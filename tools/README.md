@@ -3,6 +3,7 @@
 | Outil | Rôle |
 |---|---|
 | `verify.ps1` | Validation du dépôt : compilation, scénarios `RacingGame.Physics.Headless`, puis scripts Godot (`-GodotPath`). `-HeadlessOnly` saute Godot. |
+| `verify-quick.ps1` | Enveloppe de `verify.ps1` : lance la validation dans un processus enfant (évite le stderr fatal de PowerShell 5.1), journal complet dans `artifacts/verification/quick.log`, n'affiche que les lignes erreur, FAIL et PASS. Godot est pris dans `-GodotPath`, sinon `RACINGGAME_GODOT`, sinon `Godot_exe/`. Usage : `./tools/verify-quick.ps1 [-HeadlessOnly] [-ImportAssets]`. |
 | `validate_vehicle_schema.py` | Valide les `vehicle.json` d'après `src/RacingGame.Client/vehicles/vehicle.schema.json` (paquet Python `jsonschema` requis) : `python -I tools/validate_vehicle_schema.py [vehicle.json ...]`. Sans argument, tous les véhicules. N'affiche que les erreurs. |
 | `assetto_corsa/` | Importeur de circuits et de spéciales Assetto Corsa ([README](assetto_corsa/README.md)). |
 | `generate_chassis_probes.py` | Échantillonne les points de contact de carrosserie (`chassisGroundProbes`) d'un GLB statique, au format du manifeste (stdout) : `python -I tools/generate_chassis_probes.py <glb> --length 4.57 [--max-points 96]`. Nécessite `numpy`. |
