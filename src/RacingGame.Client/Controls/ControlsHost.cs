@@ -492,22 +492,51 @@ public partial class ControlsHost : Node
         CommitCameraChange(settings, $"Mouvements de vue {settings.ViewMotionPercent:0} %");
     }
 
-    /// <summary>Turns a door mirror from its default aim (degrees of glass, bounded by <see cref="MirrorAdjustment.MaxDegrees"/>).</summary>
-    internal void SetMirror(bool left, float yawDegrees, float pitchDegrees)
+    /// <summary>True when the loaded vehicle has a central mirror drawn as a reflection, the only central mirror the user can aim.</summary>
+    public bool CenterMirrorAdjustable { get; set; }
+
+    private static string MirrorLabel(MirrorId mirror) => mirror switch
+    {
+        MirrorId.Left => "gauche", MirrorId.Right => "droit", _ => "central"
+    };
+
+    /// <summary>Sets the turn of a mirror from its default aim (degrees of glass, bounded by <see cref="MirrorAdjustment.MaxDegrees"/>). The mode is unchanged.</summary>
+    internal void SetMirror(MirrorId mirror, float yawDegrees, float pitchDegrees)
     {
         if (_vehicleId.Length == 0) return;
         MirrorAdjustment adjustment = new MirrorAdjustment(yawDegrees, pitchDegrees).Clamped();
         VehicleUserSettings current = CurrentVehicleSettings;
-        CommitCameraChange(left ? current with { MirrorLeft = adjustment } : current with { MirrorRight = adjustment },
-            $"Rétroviseur {(left ? "gauche" : "droit")}  {adjustment.YawDegrees:+0.0;-0.0;0.0}° / {adjustment.PitchDegrees:+0.0;-0.0;0.0}°");
+        CommitCameraChange(mirror switch
+        {
+            MirrorId.Left => current with { MirrorLeft = adjustment },
+            MirrorId.Right => current with { MirrorRight = adjustment },
+            _ => current with { MirrorCenter = adjustment }
+        }, $"Rétroviseur {MirrorLabel(mirror)}  {adjustment.YawDegrees:+0.0;-0.0;0.0}° / {adjustment.PitchDegrees:+0.0;-0.0;0.0}°");
     }
 
-    /// <summary>Both door mirrors back to the aim computed from the driver's view.</summary>
-    internal void ResetMirrors() => CommitCameraChange(CurrentVehicleSettings with { MirrorLeft = default, MirrorRight = default },
-        "Rétroviseurs réinitialisés");
+    /// <summary>Switches a mirror between its default aim (false) and the user's turn (true); the stored turn is kept either way.</summary>
+    internal void SetMirrorCustom(MirrorId mirror, bool custom)
+    {
+        if (_vehicleId.Length == 0) return;
+        VehicleUserSettings current = CurrentVehicleSettings;
+        CommitCameraChange(mirror switch
+        {
+            MirrorId.Left => current with { MirrorLeftCustom = custom },
+            MirrorId.Right => current with { MirrorRightCustom = custom },
+            _ => current with { MirrorCenterCustom = custom }
+        }, $"Rétroviseur {MirrorLabel(mirror)}  {(custom ? "réglé" : "par défaut")}");
+    }
 
-    /// <summary>Public entry of <see cref="SetMirror"/>, for GDScript checks.</summary>
-    public void SetMirrorNamed(bool left, float yawDegrees, float pitchDegrees) => SetMirror(left, yawDegrees, pitchDegrees);
+    /// <summary>The three mirrors back to their default aim, with their turns at zero.</summary>
+    internal void ResetMirrors() => CommitCameraChange(CurrentVehicleSettings with
+    {
+        MirrorLeft = default, MirrorRight = default, MirrorCenter = default,
+        MirrorLeftCustom = false, MirrorRightCustom = false, MirrorCenterCustom = false
+    }, "Rétroviseurs réinitialisés");
+
+    /// <summary>Public entry of <see cref="SetMirror"/>, for GDScript checks (0 left, 1 right, 2 centre).</summary>
+    public void SetMirrorNamed(int mirror, float yawDegrees, float pitchDegrees) =>
+        SetMirror((MirrorId)Math.Clamp(mirror, 0, 2), yawDegrees, pitchDegrees);
 
     internal void AdjustSeat(ControlActionKind kind)
     {

@@ -229,8 +229,9 @@ internal sealed partial class VehicleMirrors : Node3D
     public (float Yaw, float Pitch) CenterAdjustment { get; set; }
 
     /// <summary>
-    /// Default aim: the glass sends the ray from the resting eye straight back along the vehicle, then the user's turn is
-    /// applied about the vehicle's vertical and lateral axes. The glass is fixed to the car, so head motion does not move it.
+    /// Default aim: the glass sends the ray from the resting eye straight back along the vehicle (for the interior mirror, the eye
+    /// is first moved sideways onto the mirror's axis, see <see cref="Update"/>). Then the turn is applied
+    /// about the vehicle's vertical and lateral axes. The glass is fixed to the car, so head motion does not move it.
     /// </summary>
     private Vector3 AimNormal(Vector3 center, Vector3 aimEye, Vector3 meshNormal, bool door)
     {
@@ -252,7 +253,17 @@ internal sealed partial class VehicleMirrors : Node3D
         Transform3D toWorld = mirror.Mesh.GlobalTransform;
         Vector3 center = toWorld * mirror.LocalCenter;
         Vector3 meshNormal = (toWorld.Basis.Inverse().Transposed() * mirror.LocalNormal).Normalized();
-        // Both kinds are aimed so that the resting eye sees straight back; the user's turn is added to each reflection.
+        if (mirror.Role == MirrorRole.Center && mirror.Rendering == MirrorRendering.Reflection)
+        {
+            // Interior mirror: the view is taken from the middle of the car rather than from the driver's side. The eye is
+            // moved sideways onto the mirror's lateral position (head motion still gives parallax), so the default aim
+            // looks straight back, parallel to the car's sides.
+            Vector3 side = GlobalTransform.Basis.X.Normalized();
+            Vector3 shift = side * side.Dot(center - aimEye);
+            eye += shift;
+            aimEye += shift;
+        }
+        // Both are aimed straight back from the resting eye (moved onto the car's middle for the interior mirror); the turn is added to each reflection.
         Vector3 normal = mirror.Rendering == MirrorRendering.Screen ? meshNormal : AimNormal(center, aimEye, meshNormal, mirror.Role == MirrorRole.Door);
         float distance = normal.Dot(eye - center);
         if (distance < 0f)

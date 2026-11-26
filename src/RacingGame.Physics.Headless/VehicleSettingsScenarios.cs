@@ -14,6 +14,7 @@ internal static class VehicleSettingsScenarios
         DefaultEntryRemoved();
         FileStates();
         UnknownFieldsKept();
+        MirrorModes();
         ProfileIndependence();
     }
 
@@ -126,6 +127,58 @@ internal static class VehicleSettingsScenarios
             root["vehicles"]!["a"]!["brakeBias"]?.GetValue<double>() == 0.58 &&
             root["vehicles"]!["a"]!["interiorFovDegrees"]!.GetValue<double>() == 40,
             "les champs inconnus doivent être conservés à la réécriture");
+    });
+
+    private static bool Custom(VehicleUserSettings s, MirrorId id) =>
+        (id == MirrorId.Left ? s.MirrorLeftCustom : id == MirrorId.Right ? s.MirrorRightCustom : s.MirrorCenterCustom) == true;
+
+    private static void MirrorModes() => WithDirectory(dir =>
+    {
+        var fresh = new VehicleUserSettings().Normalized();
+        Require(!Custom(fresh, MirrorId.Left) && !Custom(fresh, MirrorId.Right) && !Custom(fresh, MirrorId.Center) &&
+            fresh.MirrorCenter.IsZero && fresh.IsDefault, "les trois rétroviseurs doivent être « Par défaut » à zéro par défaut");
+
+        var bounded = new VehicleUserSettings { MirrorCenter = new(40f, float.NaN), MirrorCenterCustom = true }.Normalized();
+        Require(bounded.MirrorCenter == new MirrorAdjustment(15f, 0f) && Custom(bounded, MirrorId.Center),
+            "le réglage du rétroviseur central doit être borné à ±15° et NaN remplacé par 0");
+
+        // Default mode keeps the stored turn, and returning to the set mode brings it back.
+        var set = new VehicleUserSettings { MirrorLeft = new(4f, -2.5f), MirrorLeftCustom = true, MirrorCenter = new(1f, 2f), MirrorCenterCustom = true }.Normalized();
+        var off = (set with { MirrorLeftCustom = false, MirrorCenterCustom = false }).Normalized();
+        var back = (off with { MirrorLeftCustom = true, MirrorCenterCustom = true }).Normalized();
+        Require(!Custom(off, MirrorId.Left) && off.MirrorLeft == new MirrorAdjustment(4f, -2.5f) && off.MirrorCenter == new MirrorAdjustment(1f, 2f) &&
+            !off.IsDefault && back == set, "repasser en « Par défaut » doit conserver les valeurs, et « Réglé » les rétablir");
+
+        // Serialization round trip, with a mirror left in default mode while keeping its values.
+        VehicleSettingsStore store = new(dir);
+        VehicleSettingsLibrary library = new();
+        library.Set("a", off with { MirrorRight = new(-3f, 1f), MirrorRightCustom = true });
+        store.Save(library);
+        var loaded = new VehicleSettingsStore(dir).Load().Library!.Get("a");
+        Require(loaded == library.Get("a") && !Custom(loaded, MirrorId.Left) && loaded.MirrorLeft == new MirrorAdjustment(4f, -2.5f) &&
+            Custom(loaded, MirrorId.Right) && loaded.MirrorCenter == new MirrorAdjustment(1f, 2f),
+            "modes et valeurs des rétroviseurs doivent survivre à l’aller-retour disque");
+
+        // Reset: default mode and zero turns, entry removed.
+        library.Set("a", loaded with
+        {
+            MirrorLeft = default, MirrorRight = default, MirrorCenter = default,
+            MirrorLeftCustom = false, MirrorRightCustom = false, MirrorCenterCustom = false
+        });
+        Require(!library.Vehicles.ContainsKey("a"), "la remise à zéro des rétroviseurs doit ramener l’entrée aux valeurs par défaut");
+
+        // Files written before the modes existed.
+        File.WriteAllText(Path.Combine(dir, VehicleSettingsStore.FileName), """
+            { "version": 1, "vehicles": {
+              "vieux": { "mirrorLeft": { "yawDegrees": 3, "pitchDegrees": 0 }, "mirrorRight": { "yawDegrees": 0, "pitchDegrees": 0 } },
+              "sans": { "interiorFovDegrees": 37 } } }
+            """);
+        var old = new VehicleSettingsStore(dir).Load().Library!;
+        Require(Custom(old.Get("vieux"), MirrorId.Left) && old.Get("vieux").MirrorLeft == new MirrorAdjustment(3f, 0f) &&
+            !Custom(old.Get("vieux"), MirrorId.Right) && !Custom(old.Get("vieux"), MirrorId.Center),
+            "un ancien fichier avec un rétroviseur non nul doit le lire en « Réglé »");
+        Require(!Custom(old.Get("sans"), MirrorId.Left) && !Custom(old.Get("sans"), MirrorId.Right) && !Custom(old.Get("sans"), MirrorId.Center),
+            "un ancien fichier sans les champs doit se charger en « Par défaut »");
     });
 
     private static void ProfileIndependence()

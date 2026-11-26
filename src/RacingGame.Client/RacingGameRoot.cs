@@ -354,8 +354,11 @@ public partial class RacingGameRoot : Node3D
         _camera.InteriorFovDegrees = settings.InteriorFovDegrees;
         _camera.Seat = settings.Seat;
         _car.ViewMotionScale = settings.ViewMotionPercent / 100f;
-        _car.SetMirrorAdjustments((settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
-            (settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees));
+        _controls.CenterMirrorAdjustable = _car.HasCenterReflectionMirror;
+        _car.SetMirrorAdjustments(
+            (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
+            (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),
+            (settings.MirrorCenterCustom == true, settings.MirrorCenter.YawDegrees, settings.MirrorCenter.PitchDegrees));
     }
 
     /// <summary>Locates the vehicle Studio bank: a real file when it exists on disk (streamed), else its bytes (PCK export).</summary>

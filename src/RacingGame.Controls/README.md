@@ -8,7 +8,7 @@
 
 `ProfileStore` enregistre la bibliothèque et l’identifiant du profil actif dans le même document JSON versionné. L’écriture passe par un fichier temporaire sur le même volume. Le remplacement conserve le précédent fichier valide. Le chargement peut récupérer cette copie après une interruption ou une corruption. Le client Godot fournit le chemin de données et prend en charge l’import initial des anciens fichiers de configuration.
 
-`VehicleSettingsStore` enregistre de la même façon `vehicle-settings.json` : `VehicleSettingsLibrary` (version, `Vehicles` indexé par id de paquet) contient des `VehicleUserSettings` (FOV intérieur, siège). Les champs inconnus sont conservés. L’écriture atomique est partagée dans `AtomicJsonFile`.
+`VehicleSettingsStore` enregistre de la même façon `vehicle-settings.json` : `VehicleSettingsLibrary` (version, `Vehicles` indexé par id de paquet) contient des `VehicleUserSettings` (FOV intérieur, siège, rétroviseurs : pour chacun des trois, mode « Par défaut » / « Réglé » `MirrorLeftCustom` / `MirrorRightCustom` / `MirrorCenterCustom`, défaut faux, et décalage `MirrorLeft` / `MirrorRight` / `MirrorCenter` de ±15° conservé en mode « Par défaut » ; un ancien fichier sans mode lit un décalage gauche/droit non nul en « Réglé »). Les champs inconnus sont conservés. L’écriture atomique est partagée dans `AtomicJsonFile`.
 
 ## Périphériques
 

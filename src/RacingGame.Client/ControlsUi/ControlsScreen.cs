@@ -33,7 +33,9 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private SpinBox _wheelRotationRange = null!;
     private SpinBox _interiorFov = null!;
     private SpinBox _viewMotion = null!;
-    private readonly SpinBox[] _mirrorBoxes = new SpinBox[4];
+    private readonly SpinBox[] _mirrorBoxes = new SpinBox[6];
+    private readonly CheckBox[] _mirrorCustom = new CheckBox[3];
+    private readonly HBoxContainer[] _mirrorRows = new HBoxContainer[3];
     private Control? _priorFocus;
     private Window? _window;
     private bool _editing;
@@ -260,22 +262,33 @@ internal sealed partial class ControlsScreen : CanvasLayer
         _viewMotion.ValueChanged += value => { if (!_updating) _host.SetViewMotion((float)value); };
         motion.AddChild(_viewMotion);
         HBoxContainer mirrors = Row(_content, 10);
-        Text(mirrors, "Rétroviseurs (°, + = vers la droite / vers le haut ; 0 = réglés sur la vue du pilote, véhicule courant)", 15, Muted);
-        string[] mirrorNames = ["Gauche lacet", "Gauche hauteur", "Droit lacet", "Droit hauteur"];
-        for (int i = 0; i < _mirrorBoxes.Length; i++)
-        {
-            Text(mirrors, mirrorNames[i], 13, Muted);
-            _mirrorBoxes[i] = new SpinBox
-            {
-                Name = "Mirror" + mirrorNames[i].Replace(" ", ""), MinValue = -MirrorAdjustment.MaxDegrees,
-                MaxValue = MirrorAdjustment.MaxDegrees, Step = 0.5, CustomMinimumSize = new(100, 0)
-            };
-            _mirrorBoxes[i].ValueChanged += _ => { if (!_updating) ApplyMirrorBoxes(); };
-            mirrors.AddChild(_mirrorBoxes[i]);
-        }
+        Text(mirrors, "Rétroviseurs (véhicule courant) : « Par défaut » vise vers l'arrière depuis la vue du pilote ; « Réglé » ajoute un décalage en ° de vitre (+ = vers la droite / vers le haut)", 15, Muted);
         Button resetMirrors = new() { Name = "ResetMirrors", Text = "Réinitialiser les rétroviseurs" };
         resetMirrors.Pressed += () => { _host.ResetMirrors(); RefreshVehicleSettings(); };
         mirrors.AddChild(resetMirrors);
+        string[] mirrorNames = ["Gauche", "Droit", "Central"];
+        for (int m = 0; m < mirrorNames.Length; m++)
+        {
+            MirrorId id = (MirrorId)m;
+            HBoxContainer row = Row(_content, 10);
+            _mirrorRows[m] = row;
+            Text(row, "Rétroviseur " + mirrorNames[m].ToLowerInvariant(), 15, Muted);
+            CheckBox custom = new() { Name = "Mirror" + mirrorNames[m] + "Custom", Text = "Réglé (décoché : Par défaut)" };
+            custom.Toggled += on => { if (!_updating) { _host.SetMirrorCustom(id, on); RefreshVehicleSettings(); } };
+            _mirrorCustom[m] = custom;
+            row.AddChild(custom);
+            foreach ((int box, string axis) in new[] { (m * 2, "lacet"), (m * 2 + 1, "hauteur") })
+            {
+                Text(row, axis, 13, Muted);
+                _mirrorBoxes[box] = new SpinBox
+                {
+                    Name = "Mirror" + mirrorNames[m] + (box % 2 == 0 ? "Lacet" : "Hauteur"), MinValue = -MirrorAdjustment.MaxDegrees,
+                    MaxValue = MirrorAdjustment.MaxDegrees, Step = 0.5, CustomMinimumSize = new(100, 0)
+                };
+                _mirrorBoxes[box].ValueChanged += _ => { if (!_updating) ApplyMirrorBoxes(); };
+                row.AddChild(_mirrorBoxes[box]);
+            }
+        }
         HBoxContainer profiles = Row(_content, 8);
         Text(profiles, "Profil", 15, Muted);
         _profiles = new OptionButton { Name = "ControlsProfiles", CustomMinimumSize = new(152, 0) };
@@ -329,18 +342,27 @@ internal sealed partial class ControlsScreen : CanvasLayer
         _interiorFov.Value = _host.CurrentVehicleSettings.InteriorFovDegrees;
         _viewMotion.Value = _host.CurrentVehicleSettings.ViewMotionPercent;
         VehicleUserSettings settings = _host.CurrentVehicleSettings;
-        (_mirrorBoxes[0].Value, _mirrorBoxes[1].Value) = (settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees);
-        (_mirrorBoxes[2].Value, _mirrorBoxes[3].Value) = (settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees);
+        MirrorAdjustment[] turns = [settings.MirrorLeft, settings.MirrorRight, settings.MirrorCenter];
+        bool[] custom = [settings.MirrorLeftCustom == true, settings.MirrorRightCustom == true, settings.MirrorCenterCustom == true];
+        for (int m = 0; m < 3; m++)
+        {
+            (_mirrorBoxes[m * 2].Value, _mirrorBoxes[m * 2 + 1].Value) = (turns[m].YawDegrees, turns[m].PitchDegrees);
+            _mirrorCustom[m].ButtonPressed = custom[m];
+            _mirrorBoxes[m * 2].Editable = _mirrorBoxes[m * 2 + 1].Editable = custom[m];
+            _mirrorRows[m].Visible = m < 2 || _host.CenterMirrorAdjustable;
+        }
         _updating = updating;
     }
 
     private void ApplyMirrorBoxes()
     {
         VehicleUserSettings before = _host.CurrentVehicleSettings;
-        MirrorAdjustment left = new((float)_mirrorBoxes[0].Value, (float)_mirrorBoxes[1].Value);
-        MirrorAdjustment right = new((float)_mirrorBoxes[2].Value, (float)_mirrorBoxes[3].Value);
-        if (left != before.MirrorLeft) _host.SetMirror(true, left.YawDegrees, left.PitchDegrees);
-        if (right != before.MirrorRight) _host.SetMirror(false, right.YawDegrees, right.PitchDegrees);
+        MirrorAdjustment[] stored = [before.MirrorLeft, before.MirrorRight, before.MirrorCenter];
+        for (int m = 0; m < 3; m++)
+        {
+            MirrorAdjustment turn = new((float)_mirrorBoxes[m * 2].Value, (float)_mirrorBoxes[m * 2 + 1].Value);
+            if (turn != stored[m]) _host.SetMirror((MirrorId)m, turn.YawDegrees, turn.PitchDegrees);
+        }
     }
 
     private void SelectProfile(long index)

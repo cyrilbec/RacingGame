@@ -18,6 +18,9 @@ public readonly record struct MirrorAdjustment(float YawDegrees, float PitchDegr
     private static float Clamp(float value) => float.IsFinite(value) ? Math.Clamp(value, -MaxDegrees, MaxDegrees) : 0f;
 }
 
+/// <summary>Mirror the user can aim: the two door mirrors and the central one (reflection only).</summary>
+public enum MirrorId { Left, Right, Center }
+
 /// <summary>
 /// Per-vehicle user settings, independent of the control profile. To add a setting: one property with its
 /// default, its rule in <see cref="Normalized"/>, its term in <see cref="IsDefault"/>, and a test.
@@ -53,6 +56,15 @@ public sealed record VehicleUserSettings
     public MirrorAdjustment MirrorLeft { get; init; }
     /// <summary>Right door mirror turn from its default aim (degrees of glass).</summary>
     public MirrorAdjustment MirrorRight { get; init; }
+    /// <summary>Central mirror (reflection) turn from its default aim, in degrees of glass; the vehicle's fixed offset is kept.</summary>
+    public MirrorAdjustment MirrorCenter { get; init; }
+    /// <summary>
+    /// Mode of each mirror: false = default aim (its turn is ignored but kept), true = the user's turn applies. Null only in a file
+    /// written before the modes existed: <see cref="Normalized"/> then reads a non-zero turn as set, so that the turn is not lost.
+    /// </summary>
+    public bool? MirrorLeftCustom { get; init; }
+    public bool? MirrorRightCustom { get; init; }
+    public bool? MirrorCenterCustom { get; init; }
 
     /// <summary>Fields written by a newer game version, kept so that rewriting the file does not erase them.</summary>
     [JsonExtensionData]
@@ -62,7 +74,8 @@ public sealed record VehicleUserSettings
     [JsonIgnore]
     public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
         AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && BrakeBiasOffsetPercent is null or 0f &&
-        MirrorLeft.IsZero && MirrorRight.IsZero;
+        MirrorLeft.IsZero && MirrorRight.IsZero && MirrorCenter.IsZero &&
+        MirrorLeftCustom is null or false && MirrorRightCustom is null or false && MirrorCenterCustom is null or false;
 
     /// <summary>Bounds each field; non-finite values fall back to the default.</summary>
     public VehicleUserSettings Normalized() => this with
@@ -80,7 +93,11 @@ public sealed record VehicleUserSettings
         ThrottleLevel = ThrottleLevel is { } throttle ? Math.Clamp(throttle, 0, MaxCockpitLevel) : null,
         EngineMap = EngineMap is { } map ? Math.Clamp(map, 0, MaxCockpitLevel) : null,
         MirrorLeft = MirrorLeft.Clamped(),
-        MirrorRight = MirrorRight.Clamped()
+        MirrorRight = MirrorRight.Clamped(),
+        MirrorCenter = MirrorCenter.Clamped(),
+        MirrorLeftCustom = MirrorLeftCustom ?? !MirrorLeft.Clamped().IsZero,
+        MirrorRightCustom = MirrorRightCustom ?? !MirrorRight.Clamped().IsZero,
+        MirrorCenterCustom = MirrorCenterCustom ?? false
     };
 }
 
