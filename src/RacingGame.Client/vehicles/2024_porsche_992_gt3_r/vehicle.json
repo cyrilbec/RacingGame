@@ -7,13 +7,14 @@
     "scene": "model.tscn",
     "importedWheelRadiusMeters": 0.3355,
     "centerMirrorMode": "mirror",
+    "cabinLighting": { "centerFromEyeMeters": [0.3, -0.05, -0.2], "sizeMeters": [1.3, 1.0, 1.7], "ambientColor": "#2A2C30", "ambientEnergy": 0.35, "reflectionIntensity": 0.35 },
     "keychain": { "enabled": true, "model": "props/capybara_plush.glb" },
     "tireDeformation": { "tireMeshes": { "frontLeft": "GEO_TIRE_LF_12", "frontRight": "GEO_TIRE_RF_45", "rearLeft": "GEO_TIRE_LR_23", "rearRight": "GEO_TIRE_RR_34" } },
     "wipers": {
       "motor": { "cyclesPerMinuteLow": 45, "cyclesPerMinuteHigh": 65, "intermittentPauseSeconds": 4, "noLoadRotorRpmHigh": 3000, "marker": "WiperMotor" },
       "friction": { "staticCoefficient": 1.0, "dynamicCoefficient": 0.7 },
       "blades": [
-        { "node": "Asset/WIPER_329", "pivotMarker": "WiperPivot", "sweepAngleDeg": -30, "phaseDeg": 0, "radiusMeters": 0.57, "preloadNewtons": 10 }
+        { "node": "Asset/WIPER_329", "pivotMarker": "WiperPivot", "restAngleDeg": 80, "sweepAngleDeg": -160, "phaseDeg": 90, "radiusMeters": 0.57, "preloadNewtons": 10 }
       ]
     },
     "nodes": {

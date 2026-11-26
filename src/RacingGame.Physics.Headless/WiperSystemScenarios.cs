@@ -360,7 +360,7 @@ internal static class WiperSystemScenarios
         Require(wipers.Blades.Count == 1 && wipers.Blades[0].Node == "Asset/WIPER_329" && wipers.Blades[0].PivotMarker == "WiperPivot" &&
                 wipers.Motor.CyclesPerMinuteLow == 45f && wipers.Motor.CyclesPerMinuteHigh == 65f && wipers.Motor.IntermittentPauseSeconds == 4f &&
                 wipers.Motor.NoLoadRotorRpmHigh == 3000f && wipers.Friction.StaticCoefficient == 1f && wipers.Friction.DynamicCoefficient == .7f &&
-                MathF.Abs(wipers.Blades[0].SweepAngleDeg) is > 20f and < 32f, "valeurs de visual.wipers de la Porsche");
+                MathF.Abs(wipers.Blades[0].SweepAngleDeg) is > 159f and < 161f && wipers.Blades[0].RestAngleDeg == 80f && wipers.Blades[0].PhaseDeg == 90f, "valeurs de visual.wipers de la Porsche");
         WiperSpecs specs = wipers.ToSpecs();
         Require(specs.Blades.Count == 1 && MathF.Abs(specs.Blades[0].SweepAngleRad - wipers.Blades[0].SweepAngleDeg * MathF.PI / 180f) < 1e-6f, "ToSpecs : angle en radians");
 

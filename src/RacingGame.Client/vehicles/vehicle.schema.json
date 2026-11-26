@@ -259,6 +259,7 @@
           "additionalProperties": false
         },
         "nodes": {
+                  "restAngleDeg": { "type": "number", "minimum": -170, "maximum": 170, "default": 0, "description": "Angle of the parked blade relative to the modelled pose (degrees). The blade spans restAngleDeg to restAngleDeg + sweepAngleDeg: a single blade sweeping -80 to +80 has rest 80 and sweep -160." },
           "type": "object",
           "description": "Role of the model nodes (paths relative to the model root); a missing one turns its function off.",
           "properties": {

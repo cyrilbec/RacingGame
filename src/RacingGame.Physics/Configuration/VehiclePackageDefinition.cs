@@ -491,3 +491,9 @@ public sealed class VehicleWiperBladeConfiguration
         VehicleWipersConfiguration.Bound("visual.wipers.blades[].preloadNewtons", PreloadNewtons, 1f, 40f);
     }
 }
+    /// <summary>Angle of the parked blade relative to the modelled pose (degrees, -170 to 170; same sign as the sweep). The blade then spans
+    /// <c>RestAngleDeg</c> to <c>RestAngleDeg + SweepAngleDeg</c>: a single blade sweeping -80° to +80° has rest 80 and sweep -160. Default 0.</summary>
+    public float RestAngleDeg { get; init; }
+        VehicleWipersConfiguration.Bound("visual.wipers.blades[].restAngleDeg", RestAngleDeg, -170f, 170f);
+        if (MathF.Abs(RestAngleDeg + SweepAngleDeg) > 170f)
+            throw new InvalidDataException("visual.wipers.blades[]: restAngleDeg + sweepAngleDeg must stay within 170 degrees in magnitude.");

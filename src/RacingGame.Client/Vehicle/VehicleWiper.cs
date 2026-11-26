@@ -98,7 +98,9 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     {
         for (int i = 0; i < _blades.Length; i++)
         {
-            float yaw = i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f;
+            // The parked blade sits at its configured rest angle, so a sweep may be centred on the modelled pose.
+            float rest = _configuration.Blades[i].RestAngleDeg * MathF.PI / 180f;
+            float yaw = rest + (i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f);
             float lift = i < wipers.BladeCount ? wipers.LiftRad[i] : 0f;
             Blade blade = _blades[i];
             // Lift turns the tip toward +Y (negative rotation about +X for an arm along +Z), then the arm yaws.
