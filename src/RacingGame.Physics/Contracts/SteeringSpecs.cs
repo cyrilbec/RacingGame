@@ -89,7 +89,7 @@ public readonly record struct SteeringCueSpecs
     /// ABS modulator pulse amplitude at the steering wheel for a full release (depth 1), in N·m. Each front dump start
     /// emits one sine period scaled by the depth of the previous release. Default 2.
     /// </summary>
-    public float AbsPulseNm { get; init; } = 3.5f;
+    public float AbsPulseNm { get; init; } = 7f;
     /// <summary>ABS modulator pulse frequency, in hertz (one period per pulse). Default 40.</summary>
     public float AbsPulseHertz { get; init; } = 40f;
     /// <summary>Corner frequency separating alignment (below) from road relief (above), in hertz. Default 4.</summary>

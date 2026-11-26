@@ -153,7 +153,7 @@ Les activations (`FrontSaturation01`, `RearSlipActivation01`, `LongitudinalSlip0
 | `rearSlipReferenceSeconds` | Constante de temps de la référence « régime établi » | s | 0,35 |
 | `longitudinalSlipThreshold` / `longitudinalSlipSpan` | Glissement de saturation, et excès donnant l’amplitude complète | rapport | 0,12 / 0,2 |
 | `longitudinalVibrationNm` / `longitudinalVibrationHertz` | Amplitude crête et fréquence de la vibration (blocage et patinage) | N·m / Hz | 4 / 32 |
-| `absPulseNm` | Amplitude de l’impulsion ABS pour une relâche complète (profondeur 1), au volant ; 0 à 12 | N·m | 3,5 |
+| `absPulseNm` | Amplitude de l’impulsion ABS pour une relâche complète (profondeur 1), au volant ; 0 à 12 | N·m | 7 |
 | `absPulseHertz` | Fréquence de l’impulsion ABS (une période par impulsion) ; 10 à 150 | Hz | 40 |
 | `roadCornerHertz` | Fréquence qui sépare alignement et relief | Hz | 4 |
 
