@@ -1,0 +1,354 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Physics;
+
+public sealed partial class VehicleSimulator
+{
+    private readonly record struct AeroElement(AeroElementSpec Spec, Vector3 Arm, int Group);
+    private readonly record struct AirFlow(Vector3 Direction, float Pressure, float BetaDeg, float YawWeight)
+    {
+        public Vector3 LiftDirection => Vector3.UnitZ - Direction * Direction.Z;
+
+        public static AirFlow At(Vector3 velocity, float halfDensity)
+        {
+            float speedSquared = velocity.LengthSquared();
+            if (speedSquared <= 1e-12f) return default;
+            float horizontalSquared = velocity.X * velocity.X + velocity.Y * velocity.Y;
+            // Yaw is undefined for purely vertical flow. Blend its effects to zero below 1 m/s.
+            float beta = horizontalSquared > 1e-12f
+                ? MathF.Atan2(-velocity.Y, velocity.X) * (180f / MathF.PI) : 0f;
+            return new(velocity / MathF.Sqrt(speedSquared), halfDensity * speedSquared * Smooth(speedSquared),
+                beta, Smooth(horizontalSquared));
+        }
+    }
+
+    private struct AeroLoads
+    {
+        public Vector3 Force, Moment;
+        public float Drag, FrontDownforce, RearDownforce, Stall;
+        public float Flex;
+
+        public void Add(Vector3 arm, Vector3 force, float drag, float frontShare)
+        {
+            Force += force;
+            Moment += Vector3.Cross(arm, force);
+            Drag += drag;
+            FrontDownforce -= force.Z * frontShare;
+            RearDownforce -= force.Z * (1f - frontShare);
+        }
+    }
+
+    private AtmosphereSpecs _atmosphere = AtmosphereSpecs.Standard;
+    private AeroElement[] _aeroElements = [];
+    private float[] _aeroElementStall = [];
+    private float[] _aeroOpenings = [];
+    private Vector3 _aeroBodyArm, _aeroDamping, _aeroMapDragArm;
+    private readonly Vector3[] _aeroCornerArms = new Vector3[4];
+    private float _aeroMapStall, _aeroPreviousLateralAcceleration;
+    private int _aeroMapGroup;
+    private AeroTelemetry? _aeroTelemetry;
+
+    private void ConfigureAerodynamics()
+    {
+        if (_specs.Aerodynamics is not { Body: { } body } aero)
+        {
+            _aeroElements = [];
+            _aeroElementStall = [];
+            _aeroOpenings = [];
+            ResetAerodynamics();
+            return;
+        }
+
+        Vector3 center = AerodynamicCenter();
+        _aeroBodyArm = ReadVector(body.PositionMeters) - center;
+        _aeroDamping = ReadVector(body.RotationDampingMeterSeconds);
+        _aeroElements = aero.Elements.Where(element => aero.AeroMap is null || element.AddWithAeroMap)
+            .Select(element => new AeroElement(element, ReadVector(element.PositionMeters) - center,
+                FindGroup(element.ActiveGroup))).ToArray();
+        _aeroElementStall = new float[_aeroElements.Length];
+        _aeroOpenings = new float[aero.ActiveAero.Length];
+        _aeroMapGroup = FindGroup(aero.AeroMap?.ActiveGroup);
+        _aeroMapDragArm = new Vector3(0f, 0f, (aero.FrontReferenceHeightMeters + aero.RearReferenceHeightMeters) * .5f) - center;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            bool front = corner < 2;
+            float side = (corner & 1) == 0 ? .5f : -.5f;
+            _aeroCornerArms[corner] = new Vector3((front ? .5f : -.5f) * _specs.WheelbaseMeters,
+                side * (front ? _specs.FrontTrackMeters : _specs.RearTrackMeters),
+                front ? aero.FrontReferenceHeightMeters : aero.RearReferenceHeightMeters) - center;
+        }
+        ResetAerodynamics();
+
+        int FindGroup(string? id) => id is null ? -1 : Array.FindIndex(aero.ActiveAero, group => group.Id == id);
+    }
+
+    private Vector3 AerodynamicCenter()
+    {
+        float frontSag = _specs.EstimateStaticRideHeight(true).RideHeightLossMeters;
+        float rearSag = _specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        float sag = float.Lerp(rearSag, frontSag, _specs.FrontWeightDistribution);
+        return _specs.CenterOfMassFromAxleMidpointMeters + _chassis.CenterOffset - Vector3.UnitZ * sag;
+    }
+
+    /// <summary>Recomputes the arms to the centre of mass without touching the stall, opening or other state.</summary>
+    private void UpdateAerodynamicArms()
+    {
+        if (_specs.Aerodynamics is not { Body: { } body } aero) return;
+        Vector3 center = AerodynamicCenter();
+        _aeroBodyArm = ReadVector(body.PositionMeters) - center;
+        for (int index = 0; index < _aeroElements.Length; index++)
+            _aeroElements[index] = _aeroElements[index] with { Arm = ReadVector(_aeroElements[index].Spec.PositionMeters) - center };
+        _aeroMapDragArm = new Vector3(0f, 0f, (aero.FrontReferenceHeightMeters + aero.RearReferenceHeightMeters) * .5f) - center;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            bool front = corner < 2;
+            float side = (corner & 1) == 0 ? .5f : -.5f;
+            _aeroCornerArms[corner] = new Vector3((front ? .5f : -.5f) * _specs.WheelbaseMeters,
+                side * (front ? _specs.FrontTrackMeters : _specs.RearTrackMeters),
+                front ? aero.FrontReferenceHeightMeters : aero.RearReferenceHeightMeters) - center;
+        }
+    }
+
+    private static Vector3 ReadVector(float[] values) => new(values[0], values[1], values[2]);
+
+    private void ResetAerodynamics()
+    {
+        Array.Clear(_aeroElementStall);
+        Array.Clear(_aeroOpenings);
+        _aeroMapStall = _aeroPreviousLateralAcceleration = 0f;
+        _aeroTelemetry = null;
+    }
+
+    private ActiveAeroState ReadActiveAero()
+    {
+        Vector4 openings = default;
+        for (int group = 0; group < _aeroOpenings.Length; group++) openings[group] = _aeroOpenings[group];
+        return new(_aeroOpenings.Length, openings);
+    }
+
+    private AeroLoads ComputeAerodynamics(AerodynamicsSpec aero, Quaternion inverse, float steering, float dt, AeroWake wake)
+    {
+        Vector3 localAirVelocity = Vector3.Transform(_velocity - _atmosphere.WindVelocityMps, inverse);
+        Vector3 rotation = Vector3.Transform(_angularVelocity, inverse);
+        float halfDensity = .5f * _atmosphere.AirDensityKgPerM3;
+        AirFlow centerFlow = AirFlow.At(localAirVelocity, halfDensity);
+        AirFlow FlowAt(Vector3 arm) => AirFlow.At(localAirVelocity + Vector3.Cross(rotation, arm), halfDensity);
+
+        UpdateActiveAero(aero.ActiveAero, Vector3.Dot(_velocity, Vector3.Transform(Vector3.UnitX, _orientation)), dt);
+
+        byte groundMask = 0;
+        Vector4 heights = default;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            heights[corner] = GroundClearance(_aeroCornerArms[corner], out bool hasSurface);
+            if (!hasSurface) heights[corner] = MathF.Max(10f, aero.AeroMap?.GroundEffectFadeMeters ?? 0f);
+            if (hasSurface) groundMask |= (byte)(1 << corner);
+        }
+        float frontHeight = (heights.X + heights.Y) * .5f;
+        float rearHeight = (heights.Z + heights.W) * .5f;
+        AeroLoads loads = new() { Flex = 1f };
+
+        AeroBodySpec body = aero.Body!;
+        AirFlow bodyFlow = FlowAt(_aeroBodyArm);
+        AeroBodyYawPoint yaw = BodyPolar(body.YawPolar, bodyFlow.BetaDeg);
+        float pressureArea = bodyFlow.Pressure * body.AreaM2;
+        float drag = pressureArea * wake.DragScale *
+            (body.DragCoefficient * float.Lerp(1f, yaw.DragFactor, bodyFlow.YawWeight) +
+                aero.CoolingDrag.DuctOpening * aero.CoolingDrag.DragCoefficient);
+        Vector3 lift = bodyFlow.LiftDirection * (pressureArea * wake.DownforceScale * body.LiftCoefficient *
+            float.Lerp(1f, yaw.LiftFactor, bodyFlow.YawWeight));
+        Vector3 side = Vector3.UnitY * (pressureArea * yaw.SideCoefficient * bodyFlow.YawWeight);
+        loads.Add(_aeroBodyArm, -drag * bodyFlow.Direction + side, drag, FrontShare(_aeroBodyArm));
+        Vector3 liftArm = _aeroBodyArm;
+        if (aero.AeroMap is null)
+            liftArm.X += aero.CoolingDrag.DuctOpening * aero.CoolingDrag.FrontBalanceOffset * _specs.WheelbaseMeters;
+        loads.Add(liftArm, lift, 0f, FrontShare(liftArm));
+        loads.Moment += Vector3.UnitZ * (pressureArea * body.MomentReferenceLengthMeters *
+            yaw.YawMomentCoefficient * bodyFlow.YawWeight) - rotation * _aeroDamping * (centerFlow.Pressure * body.AreaM2);
+
+        for (int i = 0; i < _aeroElements.Length; i++)
+        {
+            AeroElement element = _aeroElements[i];
+            AeroElementSpec spec = element.Spec;
+            AirFlow flow = FlowAt(element.Arm);
+            float heightFactor = 1f;
+            float rideStall = 0f;
+            if (spec.GroundEffectFadeMeters > 0f || spec.StallRideHeightMeters > 0f)
+            {
+                float height = GroundClearance(element.Arm, out _);
+                rideStall = RideStall(spec.StallRideHeightMeters, spec.StallTransitionMeters, height);
+                if (spec.GroundEffectFadeMeters > 0f)
+                {
+                    float fade = Smooth((spec.GroundEffectFadeMeters - height) /
+                        (spec.GroundEffectFadeMeters - spec.OptimalRideHeightMeters));
+                    float peak = Smooth(height / spec.OptimalRideHeightMeters);
+                    heightFactor = float.Lerp(spec.AirborneDownforceFraction, 1f + spec.GroundEffectGain * peak, fade);
+                }
+            }
+            float retained = UpdateFlow(spec, flow, rideStall, dt, ref _aeroElementStall[i], ref loads, out float flex);
+            var (dragScale, liftScale) = ActiveScales(aero.ActiveAero, element.Group);
+            pressureArea = flow.Pressure * spec.AreaM2 * spec.TrimScale * flex;
+            drag = pressureArea * spec.DragCoefficient * dragScale * wake.DragScale;
+            float downforce = pressureArea * spec.DownforceCoefficient * liftScale * heightFactor *
+                retained * wake.DownforceScale;
+            loads.Add(element.Arm, -drag * flow.Direction - downforce * flow.LiftDirection,
+                drag, FrontShare(element.Arm));
+        }
+
+        if (aero.AeroMap is { } map)
+            AddMapLoads(aero, map, localAirVelocity, rotation, halfDensity, heights, groundMask,
+                frontHeight, rearHeight, steering, dt, wake, ref loads);
+
+        float totalDownforce = loads.FrontDownforce + loads.RearDownforce;
+        _aeroTelemetry = new(_atmosphere.AirDensityKgPerM3, halfDensity * localAirVelocity.LengthSquared(), localAirVelocity,
+            centerFlow.BetaDeg * (MathF.PI / 180f), heights, groundMask, frontHeight, rearHeight,
+            loads.Drag, loads.FrontDownforce, loads.RearDownforce, loads.Force.Y,
+            MathF.Abs(totalDownforce) > 1e-3f ? Math.Clamp(loads.FrontDownforce / totalDownforce, 0f, 1f) : null,
+            loads.Force, loads.Moment, loads.Stall, loads.Flex, ReadActiveAero());
+        return loads;
+    }
+
+    private void AddMapLoads(AerodynamicsSpec aero, AeroMapSpec map, Vector3 velocity, Vector3 rotation,
+        float halfDensity, Vector4 heights, byte groundMask, float frontHeight, float rearHeight,
+        float steering, float dt, AeroWake wake, ref AeroLoads loads)
+    {
+        var (frontIndex, frontWeight) = MapInterval(map.FrontHeightsMeters, frontHeight);
+        var (rearIndex, rearWeight) = MapInterval(map.RearHeightsMeters, rearHeight);
+        AeroMapCell[] lower = map.Cells[frontIndex];
+        AeroMapCell[] upper = map.Cells[frontIndex + 1];
+        AeroMapCell cell = AeroMapCell.Lerp(
+            AeroMapCell.Lerp(lower[rearIndex], lower[rearIndex + 1], rearWeight),
+            AeroMapCell.Lerp(upper[rearIndex], upper[rearIndex + 1], rearWeight), frontWeight);
+
+        float ground = 1f - Smooth((MathF.Max(frontHeight, rearHeight) - map.GroundEffectFadeStartMeters) /
+            (map.GroundEffectFadeMeters - map.GroundEffectFadeStartMeters));
+        float floor = MathF.Min(MathF.Min(heights.X, heights.Y), MathF.Min(heights.Z, heights.W));
+        AirFlow flow = AirFlow.At(velocity + Vector3.Cross(rotation, _aeroMapDragArm), halfDensity);
+        float retained = UpdateFlow(map, flow, ground * RideStall(map.StallRideHeightMeters, map.StallTransitionMeters, floor),
+            dt, ref _aeroMapStall, ref loads, out float flex);
+        AeroMapYawPoint yaw = MapPolar(map.YawPolar, MathF.Abs(flow.BetaDeg));
+        float balance = Math.Clamp(cell.FrontBalance + yaw.FrontBalanceOffset * flow.YawWeight +
+            aero.CoolingDrag.DuctOpening * aero.CoolingDrag.FrontBalanceOffset, 0f, 1f);
+        var (activeDrag, activeLift) = ActiveScales(aero.ActiveAero, _aeroMapGroup);
+        float drag = flow.Pressure * aero.Body!.AreaM2 * map.DragScale * flex * activeDrag * wake.DragScale *
+            float.Lerp(map.AirborneDragCoefficient ?? cell.DragCoefficient, cell.DragCoefficient, ground);
+        loads.Add(_aeroMapDragArm, -drag * flow.Direction, drag, FrontShare(_aeroMapDragArm));
+
+        float frontRoll = (groundMask & 3) == 3 ? MathF.Atan((heights.X - heights.Y) / _specs.FrontTrackMeters) : 0f;
+        float rearRoll = (groundMask & 12) == 12 ? MathF.Atan((heights.Z - heights.W) / _specs.RearTrackMeters) : 0f;
+        float roll = (frontRoll + rearRoll) * .5f;
+        float grip = 1f / (1f + map.RollLossPerRadian * MathF.Abs(roll) +
+            map.SteeringLossPerRadian * steering);
+        float liftCoefficient = float.Lerp(map.AirborneDownforceCoefficient, cell.DownforceCoefficient * grip, ground) *
+            float.Lerp(1f, yaw.DownforceRetention, flow.YawWeight) * retained;
+        float leftFront = Math.Clamp(.5f - ground * frontRoll * map.RollSplitPerRadian, 0f, 1f);
+        float leftRear = Math.Clamp(.5f - ground * rearRoll * map.RollSplitPerRadian, 0f, 1f);
+        float scale = aero.Body.AreaM2 * liftCoefficient * activeLift * wake.DownforceScale;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            bool front = corner < 2;
+            float left = front ? leftFront : leftRear;
+            float share = (front ? balance : (1f - balance) * map.RearDownforceScale) *
+                ((corner & 1) == 0 ? left : 1f - left);
+            Vector3 arm = _aeroCornerArms[corner];
+            AirFlow localFlow = AirFlow.At(velocity + Vector3.Cross(rotation, arm), halfDensity);
+            float localFlex = FlexFactor(map, localFlow.Pressure);
+            loads.Flex = MathF.Min(loads.Flex, localFlex);
+            float downforce = localFlow.Pressure * scale * share * localFlex;
+            loads.Add(arm, -downforce * localFlow.LiftDirection, 0f, front ? 1f : 0f);
+        }
+    }
+
+    private float GroundClearance(Vector3 arm, out bool hasSurface)
+    {
+        Vector3 point = _position + Vector3.Transform(arm, _orientation);
+        hasSurface = _track!.TryQuery(in point, out var surface);
+        return hasSurface ? point.Z - surface.HeightMeters : float.PositiveInfinity;
+    }
+
+    private float FrontShare(Vector3 arm) => (arm.X + _chassis.CenterOffset.X - _specs.RearAxleOffsetMeters) / _specs.WheelbaseMeters;
+
+    private void UpdateActiveAero(ActiveAeroGroupSpec[] groups, float forwardSpeed, float dt)
+    {
+        for (int i = 0; i < groups.Length; i++)
+        {
+            ActiveAeroGroupSpec group = groups[i];
+            float brake = MathF.Max(_inputs.Brake, _inputs.Handbrake);
+            bool requested = group.Activation switch
+            {
+                AeroActivation.Brake => brake >= group.BrakeThreshold,
+                AeroActivation.Automatic => brake < group.BrakeThreshold,
+                _ => _inputs.ActiveAeroRequested && brake < group.BrakeThreshold
+            };
+            bool deploy = requested && forwardSpeed > 0f && forwardSpeed >= group.MinSpeedMps &&
+                _inputs.Throttle >= group.MinThrottle &&
+                MathF.Abs(_aeroPreviousLateralAcceleration) <= group.MaxLateralAccelerationMps2;
+            float travel = dt / group.SlewTimeSeconds;
+            _aeroOpenings[i] = Math.Clamp(_aeroOpenings[i] + (deploy ? travel : -travel), 0f, 1f);
+        }
+    }
+
+    private (float Drag, float Lift) ActiveScales(ActiveAeroGroupSpec[] groups, int index) => index < 0 ? (1f, 1f)
+        : (float.Lerp(1f, groups[index].DragMultiplier, _aeroOpenings[index]),
+            float.Lerp(1f, groups[index].DownforceMultiplier, _aeroOpenings[index]));
+
+    private static float UpdateFlow(AeroFlowSpec spec, AirFlow flow, float rideStall, float dt,
+        ref float stall, ref AeroLoads loads, out float flex)
+    {
+        float yawStall = flow.YawWeight * Smooth((MathF.Abs(flow.BetaDeg) - spec.YawStallAngleDeg) / spec.YawStallTransitionDeg);
+        float target = MathF.Max(rideStall, yawStall);
+        if (target != stall)
+        {
+            float time = target > stall ? spec.StallTimeSeconds : spec.ReattachTimeSeconds;
+            stall = float.Lerp(target, stall, MathF.Exp(-dt / time));
+        }
+        flex = FlexFactor(spec, flow.Pressure);
+        loads.Stall = MathF.Max(loads.Stall, stall);
+        loads.Flex = MathF.Min(loads.Flex, flex);
+        return float.Lerp(1f, spec.StalledDownforceRetention, stall);
+    }
+
+    private static float FlexFactor(AeroFlowSpec spec, float pressure) =>
+        1f - spec.MaxFlexReduction * (1f - 1f / (1f + spec.FlexRatePerKPa * .001f * pressure));
+
+    private static float RideStall(float threshold, float transition, float height) =>
+        threshold > 0f ? Smooth((threshold - height) / transition) : 0f;
+
+    private static float Smooth(float value)
+    {
+        float t = Math.Clamp(value, 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
+    // The tensor product of two monotone cubic blends is C1 at all cell boundaries and edges.
+    private static (int Index, float Weight) MapInterval(float[] axis, float value)
+    {
+        int index = Array.BinarySearch(axis, value);
+        if (index < 0) index = ~index - 1;
+        index = Math.Clamp(index, 0, axis.Length - 2);
+        return (index, Smooth((value - axis[index]) / (axis[index + 1] - axis[index])));
+    }
+
+    private static AeroBodyYawPoint BodyPolar(AeroBodyYawPoint[] points, float beta)
+    {
+        if (points.Length == 0) return new(beta, 1f, 1f, 0f, 0f);
+        int index = 1;
+        while (index < points.Length - 1 && beta > points[index].AngleDeg) index++;
+        AeroBodyYawPoint a = points[index - 1], b = points[index];
+        float t = Math.Clamp((beta - a.AngleDeg) / (b.AngleDeg - a.AngleDeg), 0f, 1f);
+        return new(beta, float.Lerp(a.DragFactor, b.DragFactor, t), float.Lerp(a.LiftFactor, b.LiftFactor, t),
+            float.Lerp(a.SideCoefficient, b.SideCoefficient, t), float.Lerp(a.YawMomentCoefficient, b.YawMomentCoefficient, t));
+    }
+
+    private static AeroMapYawPoint MapPolar(AeroMapYawPoint[] points, float beta)
+    {
+        if (points.Length == 0) return new(beta, 1f, 0f);
+        int index = 1;
+        while (index < points.Length - 1 && beta > points[index].AngleDeg) index++;
+        AeroMapYawPoint a = points[index - 1], b = points[index];
+        float t = Smooth((beta - a.AngleDeg) / (b.AngleDeg - a.AngleDeg));
+        return new(beta, float.Lerp(a.DownforceRetention, b.DownforceRetention, t),
+            float.Lerp(a.FrontBalanceOffset, b.FrontBalanceOffset, t));
+    }
+}

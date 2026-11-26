@@ -1,0 +1,80 @@
+# Modèle de pneus
+
+Ce modèle est une approximation de simulation et ne prétend pas reproduire LMU ni les calibrations des constructeurs. Les mesures affichées sont des indicateurs, pas une télémétrie instrumentée.
+
+## Dimensions et usage des montes
+
+| Véhicule | Montage retenu | Type / usage | Statut et confiance |
+|---|---|---|---|
+| Porsche 911 GT3 R (992) 2024 | AV 300 mm, AR 310 mm, rayon 347,5 mm (valeurs du manifeste) | pneu slick de course GT3 | Dimensions du manifeste `vehicle.json`; ni marque ni composé fixés ici. Confiance moyenne pour la taille, faible pour le reste. |
+
+Source : dimensions et masses du manifeste de la Porsche.
+
+## Réglage de simulation
+
+Les réglages thermiques/adhérence sont des valeurs de calibration du jeu, pas des données constructeur. Les valeurs ci-dessous sont estimées et ont une confiance faible. L’inertie estimée du manifeste (`inertiaKgM2` de `frontModel` et `rearModel`) sert à la rotation de chaque roue et à la thermique des freins. Le solveur utilise aussi l’inertie de roue `tires.wheelInertiaKgM2` (1,35 kg·m² par défaut, valeur strictement positive du manifeste) pour la limite de transfert des différentiels, l’inertie ramenée à l’arbre de boîte, la régularisation du glissement à basse vitesse et la résolution implicite de l’adhérence statique. Les raideurs de l’empreinte statique (`tires.staticStiffness` 95, `tires.staticVelocityDamping` 0,85) et la raideur longitudinale par défaut des profils de surface (`tires.longitudinalSlipStiffness` 5,2) se règlent aussi dans le manifeste ; voir [PHYSICS.md](PHYSICS.md#constantes-de-pneu-du-manifeste). La masse de pneu est consignée comme estimation; la dynamique verticale utilise la masse totale non suspendue et ne lui ajoute pas une seconde masse. La raideur de carcasse règle l’apport de flexion à l’échauffement; la raideur radiale verticale reste le champ `unsprungWheel.tireRateNPerMeter` du manifeste. Capacité thermique, constante de transfert, pression de référence, fenêtre et usure pilotent le modèle spatial. Les planchers d’adhérence à froid sont de 0.96–0.99; la sensibilité à la pression est de 0.06–0.12 par bar d’écart.
+
+| Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre / sensibilité | Usure |
+|---|---|---|---|---|
+| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 9.5 kJ/°C, 18 s; AR 265 kN/m, 10.3 kJ/°C, 20 s | 1.95 bar; .09/bar; 65–100 °C; froid .82 | taux .002; perte max 30% |
+
+La résolution de calcul est de 3 bandes (intérieur/centre/extérieur) × 8 secteurs circonférentiels = 24 cellules par roue (96 au total), plus une température de carcasse par roue. Les huit secteurs donnent un compromis entre irrégularités localisées et coût sur un solveur à 400–1000 Hz; ce n’est pas une mesure de résolution physique réelle. Le modèle utilise une température ambiante fixe de 20 °C; ses coefficients de refroidissement selon la vitesse et l’eau restent estimatifs. L’état est préalloué; le scénario dédié mesure les allocations et le coût : 0,0069 ms par pas pour quatre pneus (96 cellules), 0 octet alloué sur 4 000 pas dans cet essai. Le résultat varie selon le processeur. L’écart mesuré à 400/800 Hz sur cinq secondes est de 0,061 °C et 4,47e-5 d’usure. Un instantané de valeur transporte température/usure des 96 cellules sans allocation dans le pas physique. Le HUD place quatre pneus en bas à droite, dans l’ordre avant gauche, avant droite, arrière gauche, arrière droite. Les cellules sont projetées sur un U ouvert vers le haut : les 8 secteurs suivent le contour et les 3 bandes occupent son épaisseur. Pour éviter que la zone de contact tournante ne fasse clignoter le dessin, chaque bande reprend la température maximale de ses 8 secteurs; la couleur reste ainsi stable sur le contour tout en montrant la bande la plus chaude de chaque zone latérale. Le bleu → vert → rouge indique froid → fenêtre optimale → chaud, selon la fenêtre configurée de l’essieu. Le U est la vue de côté du pneu (arc de ±80° autour du contact, à l’échelle de la géométrie mesurée sur le maillage) et une petite coupe arrière à sa droite montre la bande, les flancs et la ligne de sol. Ces contours viennent de la forme réellement dessinée sur le pneu 3D (`TireShapeParameters`, issue de `TireDeformationVisualizer` avec ses gains, bornes et lissage) à travers `TireHudProfile` (`RacingGame.Physics/Presentation`), qui passe chaque point par `Displace`, le jumeau CPU du shader : écrasement radial, décalage longitudinal (vue de côté), décalage latéral, inclinaison du sol et gonflement du flanc (coupe) sont donc ceux de la voiture. Une déformation réelle de quelques millimètres tient dans moins d’un pixel : le HUD multiplie tous les canaux par le même facteur `TireHudProfile.Magnification` (×6, affichage seulement), borné à 60 % de la hauteur du flanc et ±0,35 rad pour l’inclinaison. Si le pneu 3D n’est pas déformé (option désactivée, maillage absent), le HUD dessine le pneu au repos avec une géométrie générique (R 0,35 m, Rb 0,23 m, demi-largeur 0,15 m). À côté figurent la température moyenne et l’usure globale, définie comme la moyenne des 24 cellules en pourcentage. Les températures ou fenêtres indisponibles donnent des couleurs neutres plutôt que des seuils supposés. Le HUD n’affiche pas la pression. Les plages affichées restent provisoires.
+
+## Modèle d’efforts à brosses
+
+Le couple de direction qui en découle est un **couple d’alignement pur** (38 N·m en virage rapide pour la Porsche). L’utilisation de l’adhérence de chaque roue avant (`GripUtilization`) sert aussi de source à la composante de saturation de l’avant du retour de force (allègement dès 75 % d’utilisation) ; la dérive moyenne des roues arrière sert à celle du décrochage. Voir le [guide du retour de force](force-feedback.md#composantes-physiques).
+
+Le solveur calcule les efforts de glissement avec un modèle à brosses à glissement combiné : la bande adhère au sol à l’avant de l’empreinte, puis glisse à l’arrière quand la contrainte dépasse le frottement local. L’effort latéral et le couple d’auto-alignement viennent de la même empreinte. Quand la zone de glissement grandit, la chasse pneumatique diminue avant que l’effort latéral atteigne son maximum. Le couple au volant monte donc, culmine, puis s’allège avant la limite ; ce signal est celui que l’on recherche dans un simulateur à modèle physique comme rFactor 2. Les équations et les paramètres sont décrits dans [Forces des pneus](../src/RacingGame.Physics/README.md#forces-des-pneus). Le modèle n’utilise ni données ni fichiers de pneus de rFactor 2.
+
+Calibration de la Porsche 911 GT3 R (992) sur asphalte sec, estimée et non mesurée :
+
+| Paramètre | Valeur | Effet |
+|---|---|---|
+| `lateralGrip` / `longitudinalGrip` | 2,20 / 1,85 (Porsche 992) | Frottement de pic à charge nominale, `loadSensitivity` 0,15 |
+| `peakSlipAngleDegrees` | 8° | Raideur de dérive 21,3 μFz/rad (≈ 2,0 kN/° pour 3,1 kN à l’avant) ; 95 % de `Fy` vers 5° |
+| `brakeSlip` / `tractionSlip` | κ* 0,16 / 0,15 ; bloqué 0,73, patinage 0,80 | L’ABS (0,12) et l’antipatinage (0,11) agissent à environ 98 % de l’effort maximal |
+| `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,72 / 5 m/s | `Fy` vaut 0,85 μFz à 15° et 30 m/s |
+| `pneumaticTrail` | 34 mm, `loadExponent` 0,2, `decayExponent` 2, glisse −0,12 | Chasse ≈ demi-empreinte de 0,10 m / 3 ; pic de `Mz` à 2,7°, `Mz` à 44 % de son pic quand `Fy` atteint 95 % |
+| `lateralRelaxationLengthMeters` | 0,27 m (sec et mouillé) | Retard de carcasse, même carcasse sur les deux surfaces |
+
+Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire.
+
+Les autres manifestes ont été convertis mécaniquement : l’ancien début de plateau devient l’angle de saturation. Les sols meubles conservent 0,6 du pic en glisse sur 8 m/s, la glace 0,85, et les chasses gardent leur valeur nominale avec `loadExponent` 0,3 et `decayExponent` 2.
+
+### Frontière du modèle d’efforts (`ITireForceModel`)
+
+Le solveur ne connaît la loi d’effort que par `ITireForceModel` ([contrat](../src/RacingGame.Physics/Contracts/ITireForceModel.cs)), appelée pour chaque élément d’empreinte et à chaque pas. Le contrat porte quatre opérations : `LongitudinalSlope` et `LateralSlope` (raideurs initiales par unité de charge limitée par l’adhérence, qui servent aux raideurs de carcasse publiées et à la stabilisation du glissement à basse vitesse), `Evaluate` (glissement longitudinal, tangente de la dérive effective, vitesse de glissement → `NormalizedTireForce` : `X` et `Y` normalisés par `μFz`, saturation de 0 à 1) et `TrailShape` (chasse pneumatique relative à sa valeur à glissement nul). Tout le reste (charge, adhérence de surface, température, pression, usure, relaxation de carcasse, modèle statique à l’arrêt, échauffement) appartient au solveur et ne change pas avec le modèle.
+
+`BrushTireForceModel.Instance` ([adaptateur](../src/RacingGame.Physics/BrushTireForceModel.cs)) délègue à `BrushTireModel` et sert par défaut. Un autre modèle se fournit par `SimulationSetup.TireForceModel` (`null` = brosses) ; il doit être sans allocation et utilisable depuis le thread de simulation. Le contrat de déformation visuelle (ci-dessous) est indépendant : un nouveau modèle n’a pas à le modifier. Scénario : `TireForceModelScenarios.Seam` (adaptateur identique à `BrushTireModel` valeur pour valeur, modèle explicite et défaut identiques bit à bit, modèle injecté appelé et pris en compte).
+
+## Déformation visuelle
+
+Le pneu se déforme à l’écran (écrasement de la bande, gonflement du flanc, décalage latéral et longitudinal de l’empreinte, inclinaison sur vibreur ou carrossage). Cette déformation est **purement visuelle** : elle ne change aucun effort, aucun état ni `TireDeflectionMeters`. Le HUD en reprend la forme (voir plus haut) au lieu de lire `TireDeflectionMeters`.
+
+**Contrat `TireDeformation`** ([`Contracts/TireDeformation.cs`](../src/RacingGame.Physics/Contracts/TireDeformation.cs)). Seul point de contact entre le modèle de pneus et le rendu, exprimé en grandeurs géométriques et non en grandeurs propres aux brosses. Un `TireDeformationSet` (AVG, AVD, ARG, ARD) traverse `VehicleRenderSnapshot.TireDeformations` (avec `HasTireDeformations`) puis `VehiclePresentation.TireDeformations`, interpolé par `VehiclePresentationInterpolator`. Un solveur qui ne publie rien (présentation `null`) donne des pneus au repos, sans erreur.
+
+| Champ | Unité | Sens |
+|---|---|---|
+| `InContact` | — | Roue au sol ; sinon la cible visuelle est nulle. |
+| `RadialDeflectionMeters` | m, ≥ 0 | Écrasement de la bande au centre de l’empreinte. |
+| `LateralDeflectionMeters` | m, signé | Décalage de l’empreinte par rapport au plan de jante, le long de +Y. Positif quand le sol pousse le pneu vers la gauche. |
+| `LongitudinalDeflectionMeters` | m, signé | Décalage de l’empreinte par rapport au moyeu, le long de +X. Positif en traction. |
+| `GroundInclinationRad` | rad, signé | Inclinaison du sol autour de X, carrossage relatif au sol compris. Positive quand le sol monte vers +Y. |
+
+Repère de roue (ISO 8855) : X vers l’avant de la roue, Y vers la gauche le long de l’axe, Z vers le haut dans le plan de la roue. Il suit le braquage et le carrossage mais pas la rotation de la roue, et garde les mêmes signes aux quatre roues (pas de miroir gauche/droite). Signes de référence : en virage à gauche, `Lateral > 0` sur les roues chargées ; au freinage, `Longitudinal < 0` ; vibreur à gauche de la roue, `GroundInclination > 0`.
+
+**Estimation actuelle** ([`BrushTireDeformation`](../src/RacingGame.Physics/BrushTireDeformation.cs), seul code qui connaît les brosses). Le radial reprend la déflexion radiale publiée. Les décalages suivent la théorie de la corde tendue : `Δy = Fy / k_y` avec `k_y = Cα / σy` (raideur de dérive sur longueur de relaxation latérale, celle du pas courant), et `Δx = Fx / k_x` avec `k_x = Cκ / σx` (raideur de glissement longitudinal sur la demi-longueur d’empreinte, au moins 0,05 m). Sans longueur de relaxation, `σy` vaut 0,25 m. Chaque décalage est borné à ±0,05 m, l’inclinaison `−asin(n·Y)` à ±0,3 rad. Sans contact ou sans charge, le résultat est `default`. Ces raideurs ne servent qu’à la visualisation et ne rétroagissent jamais sur les efforts.
+
+**Moteur visuel.** [`TireDeformationVisualizer`](../src/RacingGame.Physics/Presentation/TireDeformationVisualizer.cs) (sans Godot) mesure la géométrie du pneu sur son maillage (`TireVisualGeometry` : rayon extérieur R, rayon de jante Rb, demi-largeur), applique les gains, les bornes (`maxDeflectionFraction` de la hauteur de flanc, 0,2 rad d’inclinaison) et un lissage exponentiel d’affichage, puis fournit le déplacement de référence de chaque sommet. `TireDeformation.gdshader` en est le jumeau GLSL ; `VehicleTireDeformation` convertit les paramètres dans le repère local de chaque maillage et alimente les uniformes d’instance. Réglages dans `visual.tireDeformation` du manifeste ([référence](../src/RacingGame.Client/vehicles/README.md#référence-des-champs)).
+
+Valeurs de la Porsche 911 GT3 R (992), mesurées par les scénarios headless (`TireDeformationScenarios`) : latéral AVD en virage à gauche à 25 m/s : +3,6 mm ; pic radial AVG sur un vibreur de 30 mm à 150 km/h : 15,4 mm contre 11,3 mm en statique ; raideur latérale effective `k_y` ≈ 618 kN/m. La déformation est donc discrète aux gains par défaut ; `lateralGain` permet de l’accentuer sans toucher à la physique.
+
+**Brancher un autre modèle de pneus.** Écrire un producteur qui remplit un `TireDeformationSet` dans le snapshot (`VehicleRenderSnapshot.TireDeformations`, `HasTireDeformations` à vrai) à partir de son propre état, en respectant le repère et les signes ci-dessus. Rien ne change côté rendu : `TireDeformationVisualizer`, `VehicleTireDeformation` et le shader ne référencent que le contrat. Le contrôle de découplage vérifie par `rg` que ces trois fichiers ne citent ni `VehicleSimulator`, ni `BrushTireModel`, ni `BrushTireDeformation`, ni les types de télémétrie ou de surface, et que `BrushTireDeformation.cs` ne cite ni `Presentation` ni `Godot`.
+
+**Limites assumées du rendu.** Le shader ne recalcule pas les normales : l’ombrage de la bande aplatie garde celles du pneu rond. Il ne reproduit que l’albédo, la rugosité, le métal, la normal map et `uv1` du `StandardMaterial3D` d’origine ; l’émission, la texture de métal et les couleurs de sommet sont ignorées, donc un pneu qui en dépend n’est pas adapté. Le composant est attaché après le `Reparent` de `BuildWheel` (`VehicleView`), quand les nœuds sont à leur place de repos.
+
+**Essais en jeu restants** (non couverts par les scénarios) : vue extérieure à Imola en virage rapide (flanc extérieur avant écrasé et décalé, sans scintillement quand la roue tourne) ; vibreurs (écrasement bref, pneu qui ne traverse pas le vibreur) ; arrêt (légère assise, pas d’enfoncement de la bande dans la route, sinon comparer la hauteur du moyeu visuel à `R − δ`) ; ombres et rétroviseurs (pas d’artefact) ; gains (`lateralGain` 2 à 3 si l’effet est trop discret, puis retour à la valeur retenue).
+
+## Limites
+
+Les sources publiques ne livrent pas les courbes de friction, capacité thermique, refroidissement, inertie thermique, usure ou rigidité de carcasse des pneus exacts. Ces paramètres nécessitent calibration avec des données d’essais. Les années et marchés d’homologation peuvent modifier les montes. La taille de pneu ne détermine pas le composé.

@@ -1,0 +1,236 @@
+using System.Diagnostics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
+using RacingGame.Physics.Threading;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Session;
+
+/// <summary>One authoritative state and stage result from a single attempt and tick.</summary>
+public readonly record struct PublishedStep(
+    long Attempt, long Tick, double SimulationTimeSeconds, VehicleFrame Vehicle, StageStatus Stage)
+{
+    public PhysicsTelemetry? Telemetry { get; init; }
+    public float Throttle01 { get; init; }
+    /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
+    public float SteeringWheelAngleRad { get; init; }
+}
+
+public enum SimulationAudioEventKind : byte { GearShift, Backfire, Impact }
+public readonly record struct SimulationAudioEvent(long Attempt, long Tick, SimulationAudioEventKind Kind, float Strength);
+
+/// <summary>Single producer (physics thread), single consumer (render thread), bounded newest-drop event pipe.</summary>
+public sealed class SimulationAudioEventQueue
+{
+    private readonly SimulationAudioEvent[] _items;
+    private long _write, _read, _dropped;
+    public SimulationAudioEventQueue(int capacity = 256)
+    {
+        if (capacity < 2) throw new ArgumentOutOfRangeException(nameof(capacity));
+        _items = new SimulationAudioEvent[capacity];
+    }
+    public long DroppedCount => Interlocked.Read(ref _dropped);
+    public bool TryWrite(in SimulationAudioEvent value)
+    {
+        long write = _write;
+        if (write - Volatile.Read(ref _read) >= _items.Length) { Interlocked.Increment(ref _dropped); return false; }
+        _items[(int)(write % _items.Length)] = value;
+        Volatile.Write(ref _write, write + 1);
+        return true;
+    }
+    public bool TryRead(out SimulationAudioEvent value)
+    {
+        long read = _read;
+        if (read >= Volatile.Read(ref _write)) { value = default; return false; }
+        value = _items[(int)(read % _items.Length)];
+        Volatile.Write(ref _read, read + 1);
+        return true;
+    }
+}
+
+/// <summary>Advances a configured solver on the caller's simulation thread.</summary>
+public sealed class PhysicsSession(
+    IVehicleSimulation solver, IDriverCommandSource commands, StageCourse? course = null,
+    ITrackQuery? assistTrack = null, SimulationRate rate = default)
+{
+    /// <summary>Fréquence par défaut (400 Hz). La fréquence effective est <see cref="Rate"/>.</summary>
+    public const int DefaultFrequencyHz = SimulationRate.DefaultFrequencyHz;
+    /// <summary>Pas par défaut, en secondes. Le pas effectif est <c>Rate.StepSeconds</c>.</summary>
+    public const double DefaultStepSeconds = 1d / DefaultFrequencyHz;
+    /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
+    public const float DefaultStepDeltaSeconds = (float)DefaultStepSeconds;
+    public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.DefaultFrequencyHz) : rate;
+
+    private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
+    private readonly TripleBuffer<SteeringTorqueSample> _steering = new(default);
+    private VehicleFrame _vehicle;
+    private long _tick;
+    private int _lastGear;
+    private bool _lastBackfire;
+    private readonly SimulationAudioEventQueue _audioEvents = new();
+    private readonly CabinVibrationQueue _cabinVibration = new(CabinVibrationQueue.DefaultCapacity,
+        rate.FrequencyHz == 0 ? SimulationRate.DefaultFrequencyHz : rate.FrequencyHz);
+    private CabinVibrationFilter? _cabinFilter;
+    private WiperSystem? _wipers;
+    private WiperAudioQueue? _wiperAudio;
+    private System.Numerics.Vector3 _wiperPreviousVelocity, _wiperForce = new(0f, 0f, 9.80665f);
+    private bool _wiperHasPreviousVelocity;
+
+    public long Attempt { get; private set; }
+    public SimulationAudioEventQueue AudioEvents => _audioEvents;
+    /// <summary>High-passed wheel suspension forces, one sample per physics step; empty until <see cref="ConfigureCabinVibration"/>.</summary>
+    public CabinVibrationQueue CabinVibration => _cabinVibration;
+
+    /// <summary>
+    /// Starts feeding <see cref="CabinVibration"/> at every physics step (sub-steps of a batch included), filtered by a
+    /// second-order high-pass at <paramref name="highPassHz"/>. Call before the loop runs; a session never configured
+    /// writes nothing.
+    /// </summary>
+    public void ConfigureCabinVibration(float highPassHz = CabinVibrationFilter.DefaultHighPassHz) =>
+        _cabinFilter = new CabinVibrationFilter(Rate.FrequencyHz, highPassHz);
+
+    /// <summary>Wiper excitation (motor and friction of each blade), one sample per physics step; null until <see cref="ConfigureWipers"/> asks for the audio.</summary>
+    public WiperAudioQueue? WiperAudio => _wiperAudio;
+
+    /// <summary>
+    /// Runs the wiper system of the vehicle at every physics step (sub-steps of a batch included) and publishes its blades in
+    /// <see cref="VehiclePresentation.Wipers"/>. The mode comes from the command, so a replay reproduces motion and sound. With
+    /// <paramref name="audio"/>, also feeds <see cref="WiperAudio"/>. Call before the loop runs.
+    /// </summary>
+    public void ConfigureWipers(WiperSpecs specs, bool audio)
+    {
+        _wipers = new WiperSystem(specs);
+        _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.DefaultCapacity, Rate.FrequencyHz) : null;
+    }
+
+    /// <summary>Reads the newest raw steering sample on the FFB worker only.</summary>
+    public bool TryReadSteeringTorque(out SteeringTorqueSample sample) => _steering.TryRead(out sample);
+
+    public PublishedStep Reset(in VehicleSpawn spawn, long? requestedAttempt = null)
+    {
+        long nextAttempt = requestedAttempt ?? checked(Attempt + 1);
+        if (nextAttempt <= Attempt)
+            throw new ArgumentOutOfRangeException(nameof(requestedAttempt), "Attempt must increase at each reset.");
+
+        commands.Reset();
+        _vehicle = solver.Reset(in spawn);
+        Attempt = nextAttempt;
+        _tick = 0;
+        _lastGear = _vehicle.State.Gear;
+        _lastBackfire = false;
+        _cabinFilter?.Reset();
+        if (_wipers is { } wipersAtReset)
+        {
+            wipersAtReset.Reset();
+            _wiperHasPreviousVelocity = false;
+            _wiperForce = new(0f, 0f, 9.80665f);
+            _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { Wipers = wipersAtReset.Presentation() } };
+        }
+        _steering.TryPublish(new SteeringTorqueSample(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f));
+        StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
+        return new PublishedStep(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
+    }
+
+    public PublishedStep Advance() => Advance(out _);
+
+    internal PublishedStep Advance(out bool steeringPublished) => AdvanceCore(true, out steeringPublished);
+
+    /// <summary>
+    /// Runs <see cref="SimulationRate.SubStepsPerBatch"/> fixed steps, then publishes one steering sample that is the mean
+    /// of those steps (the decimation to the 1 kHz force feedback rate). Allocation free.
+    /// </summary>
+    internal PublishedStep AdvanceBatch(out bool steeringPublished)
+    {
+        int count = Rate.SubStepsPerBatch;
+        if (count == 1) return AdvanceCore(true, out steeringPublished);
+        _steeringSum = default;
+        PublishedStep last = default;
+        steeringPublished = false;
+        for (int i = 0; i < count; i++)
+            last = AdvanceCore(i == count - 1, out steeringPublished);
+        return last;
+    }
+
+    private SteeringTorqueAccumulator _steeringSum;
+
+    private PublishedStep AdvanceCore(bool publishSteering, out bool steeringPublished)
+    {
+        steeringPublished = false;
+        if (Attempt == 0)
+            throw new InvalidOperationException("Reset the session before its first step.");
+
+        long nextTick = checked(_tick + 1);
+        DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
+        VehicleState state = _vehicle.State;
+        DriverObservation observation = DriverObservation.FromState(
+            state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
+            commands.UsesTarmacAssist ? assistTrack : null, _vehicle.GearChange, state.AngularVelocityRadPerSec.Z);
+        DriverInputs command = commands.GetCommand(in step, in observation);
+        float lockExcess = commands.SteeringLockExcessRadians;
+        _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
+        _tick = nextTick;
+        if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
+        PhysicsTelemetry? telemetry = ReadTelemetry();
+        if (_cabinFilter is { } cabin && telemetry is { } wheels)
+        {
+            CabinVibrationSample vibration = cabin.Process(Attempt, _tick, in wheels);
+            _cabinVibration.TryWrite(in vibration);
+        }
+        if (_vehicle.State.Gear != _lastGear)
+            _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.GearShift, 1f));
+        bool backfire = _vehicle.Presentation.BackfireActive == true;
+        if (backfire && !_lastBackfire)
+            _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Backfire, 1f));
+        if (telemetry is { } diagnostics && diagnostics.ChassisImpulseNewtonSeconds.Length() > 22f)
+            _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Impact,
+                Math.Clamp(diagnostics.ChassisImpulseNewtonSeconds.Length() / 120f, 0f, 1f)));
+        _lastGear = _vehicle.State.Gear;
+        _lastBackfire = backfire;
+        ForceFeedbackOutput torque = _vehicle.ForceFeedback.GetValueOrDefault();
+        SteeringTorqueSample instant = SteeringTorqueSample.From(in torque, Attempt, _tick, 0,
+            lockExcess, command.SteeringWheelAngleRad);
+        if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
+        if (publishSteering)
+            steeringPublished = _steering.TryPublish((Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
+                with { Timestamp = Stopwatch.GetTimestamp() });
+
+        double time = _tick / (double)Rate.FrequencyHz;
+        StageStatus stage = _stage?.Advance(new StageSample(_vehicle.State.PositionMeters, time)) ?? default;
+        return new PublishedStep(Attempt, _tick, time, _vehicle, stage)
+        {
+            Telemetry = telemetry, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
+            SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f
+        };
+    }
+
+    private const float WiperForceCutoffHz = 25f;
+
+    private void AdvanceWipers(WiperSystem wipers, in DriverInputs command)
+    {
+        float dt = Rate.StepDeltaSeconds;
+        VehicleState state = _vehicle.State;
+        System.Numerics.Quaternion toBody = System.Numerics.Quaternion.Inverse(state.Orientation);
+        System.Numerics.Vector3 velocity = state.LinearVelocityMps;
+        System.Numerics.Vector3 air = -System.Numerics.Vector3.Transform(velocity, toBody);
+        if (_wiperHasPreviousVelocity)
+        {
+            // Specific force = acceleration minus gravity, low-passed: contact jitter would otherwise shake the blades at the physics rate.
+            System.Numerics.Vector3 world = (velocity - _wiperPreviousVelocity) / dt + new System.Numerics.Vector3(0f, 0f, 9.80665f);
+            System.Numerics.Vector3 raw = System.Numerics.Vector3.Transform(world, toBody);
+            float alpha = 1f - MathF.Exp(-MathF.Tau * WiperForceCutoffHz * dt);
+            _wiperForce += (raw - _wiperForce) * alpha;
+        }
+        _wiperPreviousVelocity = velocity;
+        _wiperHasPreviousVelocity = true;
+        wipers.Step(dt, command.Wipers, command.WiperSweep, air, _wiperForce);
+        _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { Wipers = wipers.Presentation() } };
+        if (_wiperAudio is { } queue)
+        {
+            WiperAudioSample sample = WiperAudioSample.From(Attempt, _tick, wipers);
+            queue.TryWrite(in sample);
+        }
+    }
+
+    private PhysicsTelemetry? ReadTelemetry() => solver is IPhysicsTelemetrySource source &&
+        source.TryReadTelemetry(out PhysicsTelemetry telemetry) ? telemetry : null;
+}

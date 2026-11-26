@@ -1,0 +1,80 @@
+using System.Numerics;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Physics.Contracts;
+
+public struct PhysicsTelemetry
+{
+    public long SimulationTick;
+    public float SpeedMps;
+    public float EngineRpm;
+    public EngineTelemetry Engine;
+    public DrivetrainTelemetry Drivetrain;
+    public GearChangeTelemetry GearChange;
+    /// <summary>Current total vehicle mass in kg (empty vehicle, driver, fuel and ballast).</summary>
+    public float VehicleMassKg;
+    public Vector3 TotalForceNewtons;
+    public Vector3 TotalMomentNm;
+    public uint FaultFlags;
+    public int ChassisContactCount;
+    public Vector3 ChassisImpulseNewtonSeconds;
+    public WheelTelemetry FrontLeft;
+    public WheelTelemetry FrontRight;
+    public WheelTelemetry RearLeft;
+    public WheelTelemetry RearRight;
+    public ForceFeedbackOutput? ForceFeedback;
+    public AeroTelemetry? Aero;
+    /// <summary>ABS brake pressure fraction per wheel (FL, FR, RL, RR); 1 when the ABS is idle or absent.</summary>
+    public Vector4 AbsBrakePressure;
+    /// <summary>Cycling ABS modulator state; zero without a <c>cycle</c> section.</summary>
+    public AbsModulatorTelemetry AbsModulator;
+    /// <summary>Engine torque demand kept by traction control; 1 when idle or absent.</summary>
+    public float TractionTorqueFraction;
+    /// <summary>Fuel left in kg, 0 without a <c>fuel</c> section.</summary>
+    public float FuelLevelKg;
+    public float WaterTempC;
+    public float OilTempC;
+    /// <summary>Throttle share left by the pit limiter; 1 when idle or absent.</summary>
+    public float PitLimiterThrottleCap;
+}
+
+/// <summary>Openness in manifest order, with up to four devices. Unused positions are zero.</summary>
+public readonly record struct ActiveAeroState(int Count, Vector4 Openings);
+
+/// <summary>Aerodynamic loads in chassis-local ISO 8855 axes, about the sprung centre of mass.</summary>
+public readonly record struct AeroTelemetry(
+    float AirDensityKgPerM3, float DynamicPressurePa, Vector3 LocalAirVelocityMps, float BetaRadians,
+    Vector4 CornerRideHeightsMeters, byte GroundSampleMask, float FrontRideHeightMeters, float RearRideHeightMeters,
+    float DragNewtons, float FrontDownforceNewtons, float RearDownforceNewtons, float SideForceNewtons,
+    float? FrontBalance01, Vector3 ForceNewtons, Vector3 MomentNm, float Stall01,
+    float FlexFactor, ActiveAeroState ActiveAero);
+
+/// <summary>Forces use the steered wheel's forward and left axes on the contact plane.</summary>
+public readonly record struct WheelTelemetry(
+    bool HasContact, SurfaceType Surface, float NormalLoadNewtons,
+    float LongitudinalForceNewtons, float LateralForceNewtons,
+    float LongitudinalSlipRatio, float SlipAngleRadians,
+    float SuspensionCompressionMeters, float GripUtilization, float DriveTorqueNm, float EffectiveSlipAngleRadians)
+{
+    public float DominantSurfaceWeight { get; init; }
+    public float StaticGripWeight { get; init; }
+    public float TireDeflectionMeters { get; init; }
+    public float SuspensionSpeedMps { get; init; }
+    public float SuspensionForceNewtons { get; init; }
+    public float PneumaticTrailMeters { get; init; }
+    public float AligningMomentNm { get; init; }
+    public float StaticTwistMomentNm { get; init; }
+    public float SteeringPivotMomentNm { get; init; }
+    public float NormalForcePivotMomentNm { get; init; }
+    public float LongitudinalForcePivotMomentNm { get; init; }
+    public float LateralForcePivotMomentNm { get; init; }
+    public float RollingAligningPivotMomentNm { get; init; }
+    public float StaticTwistPivotMomentNm { get; init; }
+    public float WheelToColumnRatio { get; init; }
+    public float SteeringAngleRadians { get; init; }
+    public float CamberAngleRadians { get; init; }
+    public Vector3 ContactPositionMeters { get; init; }
+    /// <summary>Normalized contact patch weights in enum order: dry, wet, gravel, mud, snow, ice, dirt.</summary>
+    public Vector4 SurfaceWeights0To3 { get; init; }
+    public Vector3 SurfaceWeights4To6 { get; init; }
+}

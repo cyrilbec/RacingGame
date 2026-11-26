@@ -1,0 +1,206 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Physics;
+
+public sealed partial class VehicleSimulator
+{
+    private readonly float[] _wheelAxialSpeeds = new float[4];
+    private SprungChassis _chassis;
+    private BodyResponse _bodyResponse;
+
+    private readonly record struct WheelContact(Vector3 BaseOffset, Vector3 HubOffset, Vector3 HubVelocity,
+        Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad);
+
+    private readonly record struct BodyResponse(Vector3 InverseMass, Vector3 WheelFirstMoment, ChassisInertia InverseInertia)
+    {
+        public (Vector3 Linear, Vector3 Angular) Solve(Vector3 force, Vector3 moment)
+        {
+            Vector3 uncoupled = force * InverseMass;
+            Vector3 angular = InverseInertia.Apply(moment - Vector3.Cross(WheelFirstMoment, Transverse(uncoupled)));
+            Vector3 linear = uncoupled - Transverse(Vector3.Cross(angular, WheelFirstMoment)) * InverseMass;
+            return (linear, angular);
+        }
+
+        private static Vector3 Transverse(Vector3 vector) => new(vector.X, vector.Y, 0f);
+    }
+
+    private void SeedSuspension()
+    {
+        if (_track is null) return;
+        Vector3 forward = Vector3.Transform(Vector3.UnitX, _orientation);
+        Vector3 axis = Vector3.Transform(Vector3.UnitY, _orientation);
+        Vector3 up = Vector3.Transform(Vector3.UnitZ, _orientation);
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            bool front = wheel < 2;
+            AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
+            Vector3 hub = _position + Vector3.Transform(_localWheelOffsets[wheel], _orientation);
+            WheelSteering geometry = front && _specs.Steering.HasValue
+                ? GetFrontWheelSteering(wheel, 0f, 1f, _steeringReferenceCompression)
+                : new WheelSteering(forward, axis);
+            float deflectionAtDroop = SampleTireSupport(wheel, hub, geometry.Axle, geometry.Forward, [], out Vector3 normal, out _);
+            if (deflectionAtDroop <= 0f) continue;
+            if (_specs.GetUnsprungWheel(front) is not { } unsprung)
+            {
+                _suspensionCompression[wheel] = Math.Clamp(deflectionAtDroop, 0f, suspension.TravelMeters);
+                continue;
+            }
+
+            float normalProjection = Vector3.Dot(up, normal);
+            if (normalProjection <= 0f) continue;
+            float low = 0f;
+            float high = suspension.TravelMeters;
+            for (int i = 0; i < 16; i++)
+            {
+                float middle = (low + high) * 0.5f;
+                float tireForce = unsprung.TireRateNPerMeter * (deflectionAtDroop - middle * normalProjection);
+                float supportedWeight = suspension.GetSpringForce(middle) + unsprung.MassKg * Gravity * up.Z;
+                if (tireForce * normalProjection > supportedWeight) low = middle;
+                else high = middle;
+            }
+            _suspensionCompression[wheel] = (low + high) * 0.5f;
+        }
+    }
+
+    private WheelContact SampleWheel(int wheel, Vector3 up, Vector3 axis, Vector3 wheelForward, float dt, Span<TireSurface> patch)
+    {
+        bool front = wheel < 2;
+        Vector3 baseOffset = Vector3.Transform(_localWheelOffsets[wheel], _orientation);
+        Vector3 hubOffset = baseOffset;
+        float compression = _suspensionCompression[wheel];
+        UnsprungWheelSpecs? unsprung = _specs.GetUnsprungWheel(front);
+        if (unsprung.HasValue) hubOffset += up * compression;
+        Vector3 hub = _position + hubOffset;
+        float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);
+        Vector3 hubVelocity = VelocityAtOffset(hubOffset);
+        if (unsprung is not { } settings)
+        {
+            float nextCompression = Math.Clamp(deflection, 0f, _specs.GetSuspension(front).TravelMeters);
+            _suspensionCompression[wheel] = nextCompression;
+            // The legacy spring compression is inferred from the overlap at full droop.
+            // Keep the lever arm at the contact instead of moving it with the visual hub.
+            return new WheelContact(baseOffset, hubOffset, hubVelocity, normal, support.Arm + normal * nextCompression,
+                support.TreadWeight, (nextCompression - compression) / dt, 0f, 0f);
+        }
+
+        float compressionSpeed = _wheelAxialSpeeds[wheel] - Vector3.Dot(hubVelocity, up);
+        hubVelocity += up * compressionSpeed;
+        float armCompression = MathF.Min(deflection, -.5f * Vector3.Dot(support.Arm, normal));
+        Vector3 contactArm = support.Arm + normal * armCompression;
+        Vector3 contactVelocity = hubVelocity + Vector3.Cross(_angularVelocity, contactArm);
+        float normalLoad = deflection > 0f
+            ? MathF.Max(0f, settings.TireRateNPerMeter * deflection -
+                settings.TireDampingNsPerMeter * Vector3.Dot(contactVelocity, normal))
+            : 0f;
+        return new WheelContact(baseOffset, hubOffset, hubVelocity, normal, contactArm,
+            support.TreadWeight, compressionSpeed, deflection, normalLoad);
+    }
+
+    private float ComputeSuspensionForce(int wheel, float compressionSpeed, float dt, float roughnessScale)
+    {
+        float compression = _suspensionCompression[wheel];
+        bool front = wheel < 2;
+        UnsprungWheelSpecs? settings = _specs.GetUnsprungWheel(front);
+        if (!settings.HasValue && compression <= 0f) return 0f;
+        AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
+        float damping = suspension.GetDamperCoefficient(compressionSpeed);
+        if (settings is { } unsprung)
+        {
+            // Integrate damper force implicitly along the wheel axis.
+            damping /= 1f + damping * dt / unsprung.MassKg;
+        }
+        float opposite = _suspensionCompression[wheel ^ 1];
+        float antiRoll = settings.HasValue || opposite > 0f ? suspension.AntiRollRateNPerMeter * (compression - opposite) : 0f;
+        return (suspension.GetSpringForce(compression) + damping * compressionSpeed) * roughnessScale + antiRoll;
+    }
+
+    private void TransferWheelForces(int wheel, in WheelContact contact, Vector3 up, Vector3 groundForce,
+        Vector3 contactOffset, float suspensionForce, float dt, ref Vector3 totalForce, ref Vector3 totalMoment)
+    {
+        if (_specs.GetUnsprungWheel(wheel < 2) is not { } unsprung)
+        {
+            totalForce += groundForce;
+            totalMoment += Vector3.Cross(contactOffset, groundForce);
+            return;
+        }
+
+        Vector3 gravity = new(0f, 0f, -Gravity * unsprung.MassKg);
+        float groundAxial = Vector3.Dot(groundForce, up);
+        float gravityAxial = Vector3.Dot(gravity, up);
+        Vector3 axisRate = Vector3.Cross(_angularVelocity, up);
+        float axialAcceleration = (groundAxial + gravityAxial - suspensionForce) / unsprung.MassKg;
+        _wheelAxialSpeeds[wheel] += (axialAcceleration + Vector3.Dot(contact.HubVelocity, axisRate)) * dt;
+
+        Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
+        Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
+        Vector3 inertiaForce = -unsprung.MassKg * (guideAcceleration - up * Vector3.Dot(guideAcceleration, up));
+        Vector3 transverseGround = groundForce - up * groundAxial;
+        Vector3 transverseAtHub = gravity - up * gravityAxial + inertiaForce;
+        Vector3 spring = up * suspensionForce;
+        totalForce += spring + transverseGround + transverseAtHub;
+        // The wheel can translate along the strut, but its offset ground force can still twist the guide.
+        totalMoment += Vector3.Cross(contact.BaseOffset, spring) + Vector3.Cross(contactOffset, transverseGround) +
+            Vector3.Cross(contact.ContactArm, up * groundAxial) +
+            Vector3.Cross(contact.HubOffset, transverseAtHub);
+    }
+
+    private BodyResponse BuildBodyResponse()
+    {
+        float inverseSprungMass = 1f / _chassis.MassKg;
+        if (!_specs.FrontUnsprungWheel.HasValue)
+            return new BodyResponse(new Vector3(inverseSprungMass), Vector3.Zero, _chassis.InverseInertia);
+
+        float inverseTotalMass = 1f / _specs.MassKg;
+        Vector3 firstMoment = Vector3.Zero;
+        Vector3 diagonal = _chassis.Inertia.Diagonal;
+        Vector3 offDiagonal = _chassis.Inertia.OffDiagonal;
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            float mass = _specs.GetUnsprungWheel(wheel < 2)!.Value.MassKg;
+            Vector3 hub = _localWheelOffsets[wheel] + Vector3.UnitZ * _suspensionCompression[wheel];
+            firstMoment += mass * hub;
+            AddTransverseInertia(ref diagonal, ref offDiagonal, hub, mass);
+        }
+        // Eliminate translation from the coupled mass matrix. Wheels add inertia in the plane perpendicular to the strut.
+        AddTransverseInertia(ref diagonal, ref offDiagonal, firstMoment, -inverseTotalMass);
+        ChassisInertia effectiveInertia = new(diagonal, offDiagonal);
+        effectiveInertia.TryInvert(out ChassisInertia inverse);
+        return new BodyResponse(new Vector3(inverseTotalMass, inverseTotalMass, inverseSprungMass), firstMoment, inverse);
+    }
+
+    private static void AddTransverseInertia(ref Vector3 diagonal, ref Vector3 offDiagonal, Vector3 hub, float mass)
+    {
+        float z2 = hub.Z * hub.Z;
+        diagonal += mass * new Vector3(z2, z2, hub.X * hub.X + hub.Y * hub.Y);
+        offDiagonal -= mass * new Vector3(0f, hub.X * hub.Z, hub.Y * hub.Z);
+    }
+
+    private void IntegrateSuspensionTravel(ReadOnlySpan<WheelContact> wheels, Vector3 up, Quaternion inverseOrientation, float dt)
+    {
+        // Enforce droop and bump limits with equal and opposite impulses on the hub and chassis.
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            if (_specs.GetUnsprungWheel(wheel < 2) is not { } settings) continue;
+            Vector3 offset = wheels[wheel].HubOffset;
+            float compression = _suspensionCompression[wheel];
+            float travel = _specs.GetSuspension(wheel < 2).TravelMeters;
+            float speed = _wheelAxialSpeeds[wheel] - Vector3.Dot(VelocityAtOffset(offset), up);
+            float bounded = Math.Clamp(speed, -compression / dt, (travel - compression) / dt);
+            if (speed != bounded)
+            {
+                float inverseWheelMass = 1f / settings.MassKg;
+                float impulse = (bounded - speed) / (inverseWheelMass + GetInverseContactMass(offset, up, inverseOrientation));
+                _wheelAxialSpeeds[wheel] += impulse * inverseWheelMass;
+                ApplyBodyImpulse(offset, -up * impulse, inverseOrientation);
+            }
+            _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
+        }
+    }
+
+    private Vector3 VelocityAtOffset(Vector3 offset) => _velocity + Vector3.Cross(_angularVelocity, offset);
+
+    private static Vector3 NormalizedUp(Vector3 normal) =>
+        normal.LengthSquared() > 1e-6f ? Vector3.Normalize(normal) : Vector3.UnitZ;
+}

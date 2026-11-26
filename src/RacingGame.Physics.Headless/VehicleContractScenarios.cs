@@ -1,0 +1,286 @@
+using System.Numerics;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using RacingGame.Audio;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>
+/// Vehicle contract: checks every vehicle package with generic thresholds (no figure specific to one car), and reports
+/// which features a package provides (<c>--check-vehicle</c>).
+/// </summary>
+internal static partial class VehicleContractScenarios
+{
+    private const int Hz = 400;
+    private const float Dt = 1f / Hz;
+
+    /// <summary>Node names the game looks for in <c>model.tscn</c> (see <c>vehicles/README.md</c>).</summary>
+    private static readonly string[] ModelMarkers =
+    [
+        "DriverEye", "SteeringWheel", "WiperPivot", "Keychain", "Exhaust", "HeadlightLeft", "HeadlightRight",
+        "BrakeLightLeft", "BrakeLightRight", "WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"
+    ];
+
+    [GeneratedRegex(@"\[node name=""(\w+)""")]
+    private static partial Regex NodeName();
+
+    /// <summary>Package folders (those holding a <c>vehicle.json</c>) of a packages directory, sorted by name.</summary>
+    public static string[] PackageFolders(string packagesDirectory) => Directory.Exists(packagesDirectory)
+        ? Directory.GetDirectories(packagesDirectory).Where(folder => File.Exists(Path.Combine(folder, "vehicle.json")))
+            .Order(StringComparer.Ordinal).ToArray()
+        : [];
+
+    /// <summary>Runs the contract on every package folder; throws one error listing all the failing vehicles.</summary>
+    public static void Verify(string packagesDirectory)
+    {
+        string[] folders = PackageFolders(packagesDirectory);
+        Require(folders.Length > 0, $"aucun package de véhicule sous {packagesDirectory}");
+        List<string> failures = [];
+        foreach (string folder in folders)
+        {
+            try { VerifyPackage(folder); }
+            catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or System.Text.Json.JsonException or ArgumentException)
+            {
+                failures.Add($"{Path.GetFileName(folder)} : {exception.Message}");
+            }
+        }
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join(" ; ", failures));
+    }
+
+    private static void VerifyPackage(string folder)
+    {
+        string id = Path.GetFileName(folder);
+        VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json"));
+        VehicleSpecs specs = package.Physics.ToVehicleSpecs();
+        VerifyOptionalSections(folder, package);
+
+        // 2. Idle on flat asphalt: finite, resting.
+        Trial idle = new(specs);
+        float heightAt5 = 0f;
+        for (int i = 1; i <= 10 * Hz; i++)
+        {
+            idle.Step(new DriverInputs { RequestedGear = 0 });
+            if (i == 5 * Hz) heightAt5 = idle.Position.Z;
+        }
+        Require(idle.AllFinite, $"{id} : valeur non finie au ralenti");
+        Require(idle.Speed < .1f, $"{id} : au ralenti la voiture bouge ({idle.Speed:F3} m/s)");
+        Require(MathF.Abs(idle.Position.Z - heightAt5) < .005f,
+            $"{id} : la hauteur dérive au ralenti ({(idle.Position.Z - heightAt5) * 1000f:F1} mm entre 5 et 10 s)");
+
+        // 3. Full throttle in first gear for 5 s: accelerates, stays under the red zone + 5 %.
+        Trial launch = new(specs);
+        float peakRpm = 0f;
+        for (int i = 0; i < 5 * Hz; i++)
+        {
+            launch.Step(new DriverInputs { RequestedGear = 1, Throttle = 1f });
+            peakRpm = MathF.Max(peakRpm, launch.Frame.State.EngineRpm);
+        }
+        Require(launch.AllFinite, $"{id} : valeur non finie en accélération");
+        Require(launch.ForwardSpeed > 5f, $"{id} : plein gaz en 1re, seulement {launch.ForwardSpeed:F1} m/s après 5 s (> 5 attendu)");
+        Require(peakRpm <= specs.EngineRedlineRpm * 1.05f,
+            $"{id} : régime {peakRpm:F0} tr/min au-delà de la zone rouge + 5 % ({specs.EngineRedlineRpm * 1.05f:F0})");
+
+        // 4. Braking from 30 m/s: full stop within 10 s.
+        Trial braking = new(specs);
+        braking.Accelerate(30f);
+        for (int i = 0; i < 10 * Hz && braking.Speed > .2f; i++)
+            braking.Step(new DriverInputs { RequestedGear = braking.Frame.State.Gear, Brake = 1f });
+        Require(braking.AllFinite && braking.Speed <= .2f,
+            $"{id} : freinage depuis 30 m/s, encore {braking.Speed:F1} m/s après 10 s");
+
+        // 5 and 6. Steering left at 15 m/s: yaw rate of the expected sign; FFB torque finite and bounded all along.
+        Trial turn = new(specs);
+        turn.Accelerate(15f);
+        float maxTorque = turn.MaxTorque, yawSum = 0f;
+        int samples = 0;
+        for (int i = 0; i < 3 * Hz; i++)
+        {
+            DriverInputs hold = BumpScenarios.Drive(turn.ForwardSpeed, 15f);
+            hold.SteeringWheelAngleRad = .05f * specs.SteeringRatio;
+            turn.Step(hold);
+            if (i >= 2 * Hz) { yawSum += turn.Frame.State.AngularVelocityRadPerSec.Z; samples++; }
+        }
+        float yaw = yawSum / samples;
+        Require(turn.AllFinite && yaw > .02f, $"{id} : volant à gauche, vitesse de lacet {yaw:F3} rad/s (positive attendue)");
+        float torque = MathF.Max(MathF.Max(maxTorque, turn.MaxTorque), MathF.Max(MathF.Max(idle.MaxTorque, launch.MaxTorque), braking.MaxTorque));
+        Require(torque < 500f, $"{id} : couple FFB hors bornes ({torque:F1} N·m)");
+        Console.WriteLine($"  contrat {id} : 1re {launch.ForwardSpeed:F1} m/s en 5 s ({peakRpm:F0} tr/min max), arrêt depuis 30 m/s, lacet {yaw:F2} rad/s, couple FFB max {torque:F1} N·m");
+    }
+
+    /// <summary>Validates the optional sections that exist: dashboard screens, LEDs, cockpit, cabin vibration, Studio bank files.</summary>
+    private static void VerifyOptionalSections(string folder, VehiclePackageDefinition package)
+    {
+        // LoadPackage already validated displays, cockpit (inside Physics) and audio; build the LED engine to check the node map.
+        if (package.DashboardLights is { } lights) _ = new DashboardLightsEngine(lights);
+        if (package.Audio is { } audio)
+        {
+            AudioProfile profile = AudioProfile.FromVehicle(audio);
+            if (audio.CabinVibration is { ValueKind: System.Text.Json.JsonValueKind.Object } section &&
+                !(section.TryGetProperty("enabled", out System.Text.Json.JsonElement enabled) && enabled.ValueKind == System.Text.Json.JsonValueKind.False))
+                Require(profile.CabinVibration is not null, "audio.cabinVibration ne se charge pas");
+            foreach (string file in (audio.Bank is { } bank ? [bank] : Array.Empty<string>()).Concat(audio.StudioMasterBanks ?? []))
+                Require(File.Exists(Path.Combine(folder, file)), $"fichier audio introuvable : {file}");
+        }
+    }
+
+    /// <summary>
+    /// <c>--check-vehicle</c>: prints the package validation and the features present or absent. Returns 0 when the package loads and validates.
+    /// </summary>
+    public static int Check(string packagesDirectory, string id)
+    {
+        string folder = Path.Combine(packagesDirectory, id);
+        string manifest = Path.Combine(folder, "vehicle.json");
+        if (!File.Exists(manifest))
+        {
+            Console.Error.WriteLine($"FAIL  {id} : {manifest} introuvable.");
+            return 1;
+        }
+
+        VehiclePackageDefinition package;
+        try
+        {
+            package = VehicleConfigLoader.LoadPackage(manifest);
+            _ = package.Physics.ToVehicleSpecs();
+            VerifyOptionalSections(folder, package);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or System.Text.Json.JsonException or ArgumentException)
+        {
+            Console.WriteLine($"FAIL  {id} : package invalide : {exception.Message}");
+            return 1;
+        }
+
+        Console.WriteLine($"PASS  {id} ({package.DisplayName}) : manifeste valide");
+        Console.WriteLine("Données (vehicle.json) :");
+        Feature("carte aérodynamique", package.Physics.Aerodynamics?.AeroMap is not null);
+        Feature("cockpit (aides, répartition, cartographies)", package.Physics.Cockpit is not null);
+        Feature("écran de tableau de bord", package.DashboardDisplay is not null);
+        Feature("afficheur de chrono", package.LapTimerDisplay is not null);
+        Feature("LED du tableau de bord", package.DashboardLights is not null);
+        Feature("banque FMOD Studio", package.Audio?.Bank is not null);
+        Feature("vibrations des vibreurs", package.Audio?.CabinVibration is { ValueKind: System.Text.Json.JsonValueKind.Object });
+        Feature("porte-clés (visual.keychain)", package.Visual.KeychainEnabled);
+        Feature("essuie-glaces (visual.wipers) : " + (package.Visual.Wipers?.Blades.Count ?? 0) + " balai(s)", package.Visual.Wipers is not null);
+
+        Console.WriteLine("Nœuds du modèle (visual.nodes) :");
+        VehicleVisualNodes? declared = package.Visual.Nodes;
+        Feature("harnais : " + (declared?.Harness ?? "—"), declared?.Harness is not null);
+        Feature("filet de vitre : " + (declared?.WindowNet ?? "—"), declared?.WindowNet is not null);
+        Feature("rétroviseur central : " + (declared?.CenterMirror ?? "—"), declared?.CenterMirror is not null);
+        Feature("pare-brise : " + (declared?.Windshield ?? "—"), declared?.Windshield is not null);
+        Feature("rétroviseurs latéraux : " + (declared?.SideMirrors is { Count: > 0 } sides ? string.Join(", ", sides) : "—"), declared?.SideMirrors is { Count: > 0 });
+        Feature("peluche : " + (package.Visual.Keychain?.Model ?? "—"), package.Visual.KeychainEnabled);
+
+        Console.WriteLine("Modèle (" + package.Visual.Scene + ") :");
+        string scene = Path.Combine(folder, package.Visual.Scene);
+        if (!File.Exists(scene))
+        {
+            Console.WriteLine($"  absent  fichier de scène introuvable : {package.Visual.Scene}");
+            return 0;
+        }
+
+        HashSet<string> nodes = NodeName().Matches(File.ReadAllText(scene)).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        foreach (string marker in ModelMarkers) Feature(marker, nodes.Contains(marker));
+        return 0;
+    }
+
+    /// <summary><c>visual.centerMirrorMode</c>: "mirror" by default, "camera" is read, any other value is rejected, the reference vehicle declares "mirror".</summary>
+    public static void CenterMirrorMode(string manifestPath)
+    {
+        string text = File.ReadAllText(manifestPath);
+        VehicleVisualConfiguration porsche = LoadText(text).Visual;
+        Require(porsche.CenterMirrorMode == "mirror" && !porsche.CenterMirrorIsCamera, "la Porsche doit déclarer visual.centerMirrorMode = \"mirror\"");
+        Require(JsonNode.Parse(text)!["visual"]!["centerMirrorMode"]?.GetValue<string>() == "mirror", "le vehicle.json de la Porsche doit contenir explicitement \"mirror\"");
+
+        JsonNode absent = JsonNode.Parse(text)!;
+        absent["visual"]!.AsObject().Remove("centerMirrorMode");
+        VehicleVisualConfiguration byDefault = LoadText(absent.ToJsonString()).Visual;
+        Require(byDefault.CenterMirrorMode == "mirror" && !byDefault.CenterMirrorIsCamera, "sans visual.centerMirrorMode, le rétroviseur central est un vrai miroir");
+
+        JsonNode camera = JsonNode.Parse(text)!;
+        camera["visual"]!["centerMirrorMode"] = "camera";
+        VehicleVisualConfiguration screen = LoadText(camera.ToJsonString()).Visual;
+        Require(screen.CenterMirrorMode == "camera" && screen.CenterMirrorIsCamera, "\"camera\" doit être lu comme un écran de caméra de recul");
+
+        foreach (string bad in new[] { "", "Mirror", "screen", "mirrors", "camera " })
+        {
+            JsonNode invalid = JsonNode.Parse(text)!;
+            invalid["visual"]!["centerMirrorMode"] = bad;
+            try
+            {
+                LoadText(invalid.ToJsonString());
+            }
+            catch (InvalidDataException exception)
+            {
+                Require(exception.Message.Contains("visual.centerMirrorMode"), $"message d’erreur peu clair pour \"{bad}\" : {exception.Message}");
+                continue;
+            }
+            throw new InvalidOperationException($"visual.centerMirrorMode = \"{bad}\" doit être rejeté");
+        }
+    }
+
+    private static VehiclePackageDefinition LoadText(string json)
+    {
+        using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(json));
+        return VehicleConfigLoader.LoadPackage(stream);
+    }
+
+    private static void Feature(string name, bool present) => Console.WriteLine($"  {(present ? "présent" : "absent ")}  {name}");
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private sealed class FlatAsphalt : ITrackQuery
+    {
+        public bool TryQuery(in Vector3 point, out TrackSurfaceSample sample)
+        {
+            sample = new TrackSurfaceSample { Normal = Vector3.UnitZ, GripScale = 1f, Surface = SurfaceType.TarmacDry, MaterialId = SurfaceMaterialId.Asphalt };
+            return true;
+        }
+    }
+
+    /// <summary>Solver on flat asphalt at the contract step (400 Hz), with finiteness and FFB torque tracking.</summary>
+    private sealed class Trial
+    {
+        private readonly VehicleSimulator _solver;
+
+        public Trial(VehicleSpecs specs)
+        {
+            _solver = new VehicleSimulator(new SimulationSetup(specs, new FlatAsphalt()));
+            float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+                specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+            VehicleSpawn spawn = new(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+            Frame = _solver.Reset(in spawn);
+        }
+
+        public VehicleFrame Frame { get; private set; }
+        public bool AllFinite { get; private set; } = true;
+        public float MaxTorque { get; private set; }
+        public Vector3 Position => Frame.State.PositionMeters;
+        public float Speed => Frame.State.LinearVelocityMps.Length();
+        public float ForwardSpeed => Vector3.Transform(Frame.State.LinearVelocityMps, Quaternion.Inverse(Frame.State.Orientation)).X;
+
+        public void Step(in DriverInputs command)
+        {
+            Frame = _solver.Step(Dt, in command);
+            VehicleState state = Frame.State;
+            float torque = Frame.ForceFeedback.GetValueOrDefault().SteeringWheelTorqueNm;
+            AllFinite &= float.IsFinite(state.PositionMeters.LengthSquared()) && float.IsFinite(state.LinearVelocityMps.LengthSquared()) &&
+                float.IsFinite(state.AngularVelocityRadPerSec.LengthSquared()) && float.IsFinite(state.EngineRpm) && float.IsFinite(torque);
+            if (float.IsFinite(torque)) MaxTorque = MathF.Max(MaxTorque, MathF.Abs(torque));
+        }
+
+        /// <summary>Accelerates in a straight line to <paramref name="target"/> (at most 60 s).</summary>
+        public void Accelerate(float target)
+        {
+            for (int i = 0; i < 60 * Hz && ForwardSpeed < target; i++)
+                Step(BumpScenarios.Drive(ForwardSpeed, target + 3f));
+            for (int i = 0; i < Hz; i++) Step(BumpScenarios.Drive(ForwardSpeed, target));
+        }
+    }
+}

@@ -1,0 +1,34 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Session;
+
+/// <summary>The shared course and imported contact geometry for one rally stage.</summary>
+public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null)
+{
+    public float? PitLimitKph { get; } = pitLimitKph;
+    public StageCourse Course { get; } = course;
+    public ImportedTrack Terrain { get; } = terrain;
+
+    public VehicleSpawn GetSpawn(in VehicleSpecs specs, out float staticSagMeters)
+    {
+        RoadFrame frame = Course.Road.At(Course.SpawnStation);
+        Vector3 point = frame.Center;
+        if (!Terrain.TryQuery(in point, out TrackSurfaceSample surface))
+            throw new InvalidOperationException("Stage spawn has no contact surface.");
+
+        float frontSag = specs.EstimateStaticRideHeight(true).RideHeightLossMeters;
+        float rearSag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        staticSagMeters = float.Lerp(rearSag, frontSag, specs.FrontWeightDistribution);
+        point.Z = surface.HeightMeters + specs.CenterOfMassHeightMeters - staticSagMeters + .05f;
+
+        float yaw = MathF.Atan2(frame.Forward.Y, frame.Forward.X);
+        float pitch = MathF.Atan2(Vector2.Dot(frame.Forward, new(surface.Normal.X, surface.Normal.Y)), surface.Normal.Z)
+            + MathF.Atan2(frontSag - rearSag, specs.WheelbaseMeters);
+        Quaternion rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw)
+            * Quaternion.CreateFromAxisAngle(Vector3.UnitY, pitch)
+            * Quaternion.CreateFromAxisAngle(Vector3.UnitX, frame.Bank);
+        return new VehicleSpawn(point, rotation);
+    }
+}

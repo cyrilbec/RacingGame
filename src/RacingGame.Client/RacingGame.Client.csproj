@@ -1,0 +1,17 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
+    <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
+    <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
+    <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
+    <ProjectReference Include="..\RacingGame.Audio.Fmod\RacingGame.Audio.Fmod.csproj" />
+  </ItemGroup>
+</Project>

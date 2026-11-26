@@ -1,0 +1,272 @@
+using System.Numerics;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Physics.Contracts;
+
+/// <summary>Immutable-by-convention vehicle parameters, all expressed in SI units.</summary>
+public struct VehicleSpecs
+{
+    internal const float Gravity = 9.80665f;
+    private float? _frontWeightDistribution;
+
+    /// <summary>Total mass (kg): empty vehicle, driver, fuel and ballast.</summary>
+    public float MassKg;
+    /// <summary>Driver mass at the start (kg), included in <see cref="MassKg"/>; constant while driving.</summary>
+    public float DriverMassKg;
+    /// <summary>Diagonal inertia tensor (kg·m²), chassis-local coordinates.</summary>
+    public Vector3 InertiaTensorKgM2;
+    /// <summary>Off-diagonal entries of the chassis inertia tensor [XY, XZ, YZ], in kg·m².</summary>
+    public Vector3 InertiaOffDiagonalKgM2;
+    public float WheelbaseMeters;
+    /// <summary>Fraction of the static weight supported by the front axle on level ground.</summary>
+    public float FrontWeightDistribution
+    {
+        readonly get => _frontWeightDistribution ?? 0.5f;
+        set => _frontWeightDistribution = value;
+    }
+    public readonly float FrontAxleOffsetMeters => WheelbaseMeters * (1f - FrontWeightDistribution);
+    public readonly float RearAxleOffsetMeters => -WheelbaseMeters * FrontWeightDistribution;
+    public float FrontTrackMeters;
+    public float RearTrackMeters;
+    public float CenterOfMassHeightMeters;
+    public float CenterOfMassLateralOffsetMeters;
+    public readonly Vector3 CenterOfMassFromAxleMidpointMeters =>
+        new(WheelbaseMeters * (FrontWeightDistribution - 0.5f), CenterOfMassLateralOffsetMeters, CenterOfMassHeightMeters);
+    public ChassisCollisionSphere[]? ChassisCollisionSpheres;
+    /// <summary>Bodywork points that replace the sphere terrain contacts when present.</summary>
+    public ChassisGroundProbes? ChassisGroundProbes;
+    public float WheelRadiusMeters;
+    /// <summary>Full tire section width. A missing width scales with the wheel radius.</summary>
+    public float? TireWidthMeters;
+    public TireModelSettings? FrontTireModel;
+    public TireModelSettings? RearTireModel;
+    internal readonly float TireHalfWidthMeters => TireWidthMeters is { } width ? width * 0.5f : WheelRadiusMeters * 0.32f;
+    public float SteeringRatio;
+    /// <summary>Maximum central road-wheel steering angle in radians.</summary>
+    public float MaximumRoadWheelAngleRadians;
+    public readonly float EffectiveMaximumRoadWheelAngleRadians => MaximumRoadWheelAngleRadians > 0f
+        ? MaximumRoadWheelAngleRadians : 0.52f;
+    public float? AerodynamicDragKgPerMeter;
+    public AerodynamicsSpec? Aerodynamics;
+    public float? FrontBrakeTorqueNm;
+    public float? RearBrakeTorqueNm;
+    public float FuelCapacityKg;
+    /// <summary>Optional pit-lane speed limiter; absent means the action does nothing.</summary>
+    public PitLimiterSpecs? PitLimiter;
+    /// <summary>Optional fuel burn; absent means the fuel signals are unavailable.</summary>
+    public FuelSpecs? Fuel;
+    /// <summary>Fuel load at the start, in kg; 0 without a <c>fuel</c> section. Never changes after the specs are installed.</summary>
+    public float FuelLoadKg;
+    /// <summary>Dry mass properties and tank, used to follow the fuel level; null without a <c>fuel</c> section.</summary>
+    public FuelTankSpecs? FuelTank;
+    /// <summary>Optional engine water and oil temperatures; absent means those signals are unavailable.</summary>
+    public EngineThermalSpecs? EngineThermal;
+    /// <summary>Optional upshift-point tuning; absent means the computed point without margin.</summary>
+    public UpshiftSpecs? Upshift;
+    public AbsSpecs? Abs;
+    public TractionControlSpecs? TractionControl;
+    /// <summary>Optional settings the driver changes in the cockpit (ABS and TC levels, brake bias, engine maps).</summary>
+    public CockpitSpecs? Cockpit;
+    public float EngineIdleRpm;
+    public float EngineRedlineRpm;
+    public EngineTorquePoint[]? EngineTorqueCurveNm;
+    public EngineDynamicsSpecs? EngineDynamics;
+    public IdleCombustionFluctuationSpecs? IdleCombustionFluctuation;
+    public EngineLimiterSpecs? EngineLimiter;
+    public float[]? ForwardGearRatios;
+    public float ReverseGearRatio;
+    public float FinalDriveRatio;
+    public float TorqueConverterStallRpm;
+    public ClutchDynamicsSpecs? ClutchDynamics;
+    public TorqueConverterDynamicsSpecs? ConverterDynamics;
+    public float? GearboxInputInertiaKgM2;
+    public float? DrivetrainEfficiency;
+    public GearChangeSpecs? GearChange;
+    public Drivetrain Drivetrain;
+    public float SuspensionTravelMeters;
+    public float SuspensionSpringRateNPerMeter;
+    public float SuspensionDampingNsPerMeter;
+    public HydraulicDamperSpecs HydraulicDampers;
+    public AxleSuspensionSpecs? FrontSuspension;
+    public AxleSuspensionSpecs? RearSuspension;
+    public UnsprungWheelSpecs? FrontUnsprungWheel;
+    public UnsprungWheelSpecs? RearUnsprungWheel;
+    public float TireLongitudinalGrip;
+    public float TireLateralGrip;
+    public float TireRollingResistance;
+    public float ContactPatchHalfLengthMeters;
+    public float ContactPatchHalfWidthMeters;
+    /// <summary>Rotating inertia of one wheel with its tire and brake, in kg·m²; null keeps 1.35.</summary>
+    public float? WheelInertiaKgM2;
+    /// <summary>Stiffness of the static contact patch, per unit load and metre of deflection; null keeps 95.</summary>
+    public float? TireStaticStiffness;
+    /// <summary>Damping of the static contact patch, per unit load and m/s of slip speed; null keeps 0.85.</summary>
+    public float? TireStaticVelocityDamping;
+    /// <summary>Longitudinal slip stiffness of the surface profiles that do not set their own, per unit load and
+    /// unit of slip; null keeps 5.2.</summary>
+    public float? TireLongitudinalSlipStiffness;
+    public TurboEngineSpecs Turbo;
+    public ActiveDiffConfig FrontDifferential;
+    public ActiveDiffConfig CenterDifferential;
+    public ActiveDiffConfig RearDifferential;
+    public float CenterDiffHandbrakeThreshold;
+    public float CenterViscousCouplingNmPerRadPerSec;
+    public SurfacePhysicsProfile TarmacDryProfile;
+    public SurfacePhysicsProfile TarmacWetProfile;
+    public SurfacePhysicsProfile GravelProfile;
+    public SurfacePhysicsProfile? DirtProfile;
+    public SurfacePhysicsProfile MudProfile;
+    public SurfacePhysicsProfile SnowProfile;
+    public SurfacePhysicsProfile IceProfile;
+    public SteeringSpecs? Steering;
+
+    public readonly AxleSuspensionSpecs GetSuspension(bool front) =>
+        (front ? FrontSuspension : RearSuspension) ??
+        new(SuspensionTravelMeters, SuspensionSpringRateNPerMeter, SuspensionDampingNsPerMeter, HydraulicDampers);
+
+    public readonly UnsprungWheelSpecs? GetUnsprungWheel(bool front) => front ? FrontUnsprungWheel : RearUnsprungWheel;
+    public readonly TireModelSettings GetTireModel(bool front)
+    {
+        TireModelSettings? axleSettings = front ? FrontTireModel : RearTireModel;
+        return axleSettings ?? (TireModelSettings.Generic with
+        {
+            WidthMeters = TireWidthMeters ?? WheelRadiusMeters * 0.64f
+        });
+    }
+
+    public readonly (float SuspensionCompressionMeters, float RideHeightLossMeters) EstimateStaticRideHeight(bool front)
+    {
+        float axleShare = front ? FrontWeightDistribution : 1f - FrontWeightDistribution;
+        float wheelLoad = MassKg * Gravity * axleShare * 0.5f;
+        float unsprungWeight = (GetUnsprungWheel(front)?.MassKg ?? 0f) * Gravity;
+        float compression = GetSuspension(front).EstimateStaticCompressionMeters(MathF.Max(0f, wheelLoad - unsprungWeight));
+        float deflection = GetUnsprungWheel(front) is { } wheel ? wheelLoad / wheel.TireRateNPerMeter : 0f;
+        return (compression, compression + deflection);
+    }
+
+    internal readonly Vector3 GetWheelOffset(int wheel)
+    {
+        bool front = wheel < 2;
+        float halfTrack = (front ? FrontTrackMeters : RearTrackMeters) * 0.5f;
+        return new(front ? FrontAxleOffsetMeters : RearAxleOffsetMeters,
+            ((wheel & 1) == 0 ? halfTrack : -halfTrack) - CenterOfMassLateralOffsetMeters,
+            WheelRadiusMeters - CenterOfMassHeightMeters);
+    }
+
+    public readonly SurfacePhysicsProfile GetSurfaceProfile(SurfaceType surface) => surface switch
+    {
+        SurfaceType.TarmacWet => TarmacWetProfile,
+        SurfaceType.Gravel => GravelProfile,
+        SurfaceType.Dirt => DirtProfile ?? GravelProfile,
+        SurfaceType.Mud => MudProfile,
+        SurfaceType.Snow => SnowProfile,
+        SurfaceType.Ice => IceProfile,
+        _ => TarmacDryProfile
+    };
+
+    private static bool IsPositiveFinite(float? value) => value is null || (value.Value > 0f && float.IsFinite(value.Value));
+
+    public readonly bool IsValid
+    {
+        get
+        {
+            if (!float.IsFinite(MassKg) || !(MassKg > 0f) ||
+                !(WheelbaseMeters > 0f && FrontWeightDistribution > 0f && FrontWeightDistribution < 1f &&
+                  FrontTrackMeters > 0f && RearTrackMeters > 0f && WheelRadiusMeters > 0f &&
+                  CenterOfMassHeightMeters > 0f && SteeringRatio > 0f &&
+                  (MaximumRoadWheelAngleRadians == 0f || MaximumRoadWheelAngleRadians is > 0f and <= 0.75f)) ||
+                !ChassisInertia.IsFinite(CenterOfMassFromAxleMidpointMeters) ||
+                !(MathF.Abs(CenterOfMassLateralOffsetMeters) <
+                  (RearTrackMeters + (FrontTrackMeters - RearTrackMeters) * FrontWeightDistribution) * 0.5f) ||
+                ChassisCollisionSpheres is not { Length: > 0 and <= 12 } ||
+                ChassisCollisionSpheres.Any(sphere => !sphere.IsValid) ||
+                ChassisGroundProbes is { IsValid: false } ||
+                !IsPositiveOverride(AerodynamicDragKgPerMeter) || Aerodynamics is { IsValid: false } ||
+                !IsPositiveOverride(FrontBrakeTorqueNm) ||
+                !IsPositiveOverride(RearBrakeTorqueNm) ||
+                !(EngineIdleRpm > 0f && EngineRedlineRpm > EngineIdleRpm && float.IsFinite(EngineRedlineRpm)) ||
+                EngineDynamics?.IsValid(EngineIdleRpm) == false ||
+                IdleCombustionFluctuation is { IsValid: false } ||
+                EngineLimiter?.IsValid(EngineIdleRpm, EngineRedlineRpm) == false ||
+                !Turbo.IsValid(EngineRedlineRpm) ||
+                !(ReverseGearRatio > 0f && FinalDriveRatio > 0f && float.IsFinite(ReverseGearRatio) && float.IsFinite(FinalDriveRatio)) ||
+                ClutchDynamics is { IsValid: false } || ConverterDynamics is { IsValid: false } ||
+                (ConverterDynamics is { } converter &&
+                 (TorqueConverterStallRpm <= 0f || converter.LockupGear > ForwardGearRatios?.Length)) ||
+                (GearboxInputInertiaKgM2 is { } inertia && !(inertia is > 0f and <= 2f)) ||
+                (DrivetrainEfficiency is { } efficiency && !(efficiency is >= 0.5f and <= 1f)) ||
+                (GearChange is { } change && (!change.IsValid ||
+                    (change.Kind == GearboxKind.Planetary) != (TorqueConverterStallRpm > 0f))) ||
+                !Enum.IsDefined(Drivetrain) ||
+                !(TorqueConverterStallRpm == 0f || TorqueConverterStallRpm > EngineIdleRpm && TorqueConverterStallRpm < EngineRedlineRpm) ||
+                !GetSuspension(true).IsValid || !GetSuspension(false).IsValid ||
+                Abs is { IsValid: false } || TractionControl is { IsValid: false } || Cockpit is { IsValid: false } ||
+                PitLimiter is { IsValid: false } || Fuel is { IsValid: false } || EngineThermal is { IsValid: false } ||
+                (Upshift is { } upshift && !upshift.IsValid(ForwardGearRatios?.Length ?? 0)) ||
+                !float.IsFinite(SteeringRatio) || (Steering is { } steering &&
+                    !steering.IsValid(GetSuspension(true).TravelMeters, WheelRadiusMeters)) ||
+                FrontUnsprungWheel.HasValue != RearUnsprungWheel.HasValue ||
+                FrontUnsprungWheel is { IsValid: false } || RearUnsprungWheel is { IsValid: false } ||
+                !SprungChassis.TryCreate(in this, out _) ||
+                !(TireLongitudinalGrip > 0f && TireLateralGrip > 0f && TireRollingResistance >= 0f) ||
+                (TireWidthMeters is { } width && !(width * 0.5f > 0f && float.IsFinite(width))) ||
+                !IsPositiveFinite(WheelInertiaKgM2) || !IsPositiveFinite(TireStaticStiffness) ||
+                !IsPositiveFinite(TireStaticVelocityDamping) || !IsPositiveFinite(TireLongitudinalSlipStiffness) ||
+                FrontTireModel is { IsValid: false } || RearTireModel is { IsValid: false } ||
+                !(ContactPatchHalfLengthMeters >= 0f && ContactPatchHalfLengthMeters < WheelRadiusMeters &&
+                    ContactPatchHalfWidthMeters >= 0f && ContactPatchHalfWidthMeters < WheelRadiusMeters) ||
+                !TarmacDryProfile.HasValidTireResponse || !TarmacWetProfile.HasValidTireResponse ||
+                !GravelProfile.HasValidTireResponse || DirtProfile is { HasValidTireResponse: false } || !MudProfile.HasValidTireResponse ||
+                !SnowProfile.HasValidTireResponse || !IceProfile.HasValidTireResponse ||
+                EngineTorqueCurveNm is not { Length: > 0 } || ForwardGearRatios is not { Length: > 0 } ||
+                !FrontDifferential.HasValidPreload || !CenterDifferential.HasValidPreload || !RearDifferential.HasValidPreload ||
+                (CenterDiffHandbrakeThreshold < 0f || CenterDiffHandbrakeThreshold > 1f) ||
+                !float.IsFinite(CenterViscousCouplingNmPerRadPerSec) || CenterViscousCouplingNmPerRadPerSec < 0f)
+                return false;
+
+            float previousRpm = 0f;
+            foreach (EngineTorquePoint point in EngineTorqueCurveNm)
+            {
+                if (!float.IsFinite(point.EngineRpm) || !float.IsFinite(point.TorqueNm) ||
+                    point.EngineRpm <= previousRpm || point.TorqueNm < 0f) return false;
+                previousRpm = point.EngineRpm;
+            }
+            foreach (float ratio in ForwardGearRatios)
+                if (!float.IsFinite(ratio) || ratio <= 0f) return false;
+            return true;
+        }
+    }
+
+    private static bool IsPositiveOverride(float? value) =>
+        !value.HasValue || (float.IsFinite(value.Value) && value.Value > 0f);
+}
+
+public enum Drivetrain
+{
+    Awd = 0, // Default for specifications and manifests that omit the drivetrain.
+    Fwd,
+    Rwd
+}
+
+public readonly record struct EngineTorquePoint(float EngineRpm, float TorqueNm);
+
+/// <summary>Sphere centered in vehicle geometry coordinates (axle midpoint, nominal ground plane).</summary>
+public readonly record struct ChassisCollisionSphere(
+    Vector3 CenterMeters, float RadiusMeters, float Friction, float Restitution)
+{
+    internal bool IsValid => ChassisInertia.IsFinite(CenterMeters) && float.IsFinite(RadiusMeters) &&
+        RadiusMeters > 0f && float.IsFinite(Friction) && Friction >= 0f && Restitution is >= 0f and <= 1f;
+}
+
+/// <summary>
+/// Points sampled on the bodywork, in the same coordinates as <see cref="ChassisCollisionSphere"/>.
+/// Each point touches the terrain when it goes below the local surface height.
+/// </summary>
+public readonly record struct ChassisGroundProbes(Vector3[] PointsMeters, float Friction, float Restitution)
+{
+    public const int MaxPoints = 128;
+
+    internal bool IsValid => PointsMeters is { Length: > 0 and <= MaxPoints } &&
+        PointsMeters.All(ChassisInertia.IsFinite) && float.IsFinite(Friction) && Friction >= 0f &&
+        Restitution is >= 0f and <= 1f;
+}

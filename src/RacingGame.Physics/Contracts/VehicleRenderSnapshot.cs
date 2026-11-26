@@ -1,0 +1,89 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+
+namespace RacingGame.Physics.Contracts;
+
+[InlineArray(96)]
+public struct TireSpatialCells
+{
+    private Vector2 _element0;
+
+    public override readonly bool Equals(object? obj)
+    {
+        if (obj is not TireSpatialCells other) return false;
+        for (int i = 0; i < 96; i++)
+            if (this[i] != other[i]) return false;
+        return true;
+    }
+
+    public override readonly int GetHashCode()
+    {
+        HashCode hash = new();
+        for (int i = 0; i < 96; i++) hash.Add(this[i]);
+        return hash.ToHashCode();
+    }
+}
+
+/// <summary>Compact render-facing state. Position uses metres and orientation is a unit quaternion.</summary>
+public struct VehicleRenderSnapshot
+{
+    public ActiveAeroState ActiveAero;
+    public long SimulationTick;
+    public double SimulationTimeSeconds;
+    public Vector3 PositionMeters;
+    public Quaternion Orientation;
+    public Vector3 LinearVelocityMps;
+    public Vector3 AngularVelocityRadPerSec;
+    public float SteeringAngleRad;
+    public float EngineRpm;
+    public int Gear;
+    public RacingGame.Physics.Dashboard.DashboardSignals Dashboard;
+    /// <summary>Current centre of mass from the axle midpoint (X forward, Y left, Z up), which follows the fuel level.</summary>
+    public Vector3 CenterOfMassFromAxleMidpointMeters;
+    public GearChangeTelemetry? GearChange;
+    /// <summary>One-tick event for render/audio adapters.</summary>
+    public bool IsBackfireTriggered;
+    public bool IsBrakeLightOn;
+    public float BrakeDiscTempFrontLeftC;
+    public float BrakeDiscTempFrontRightC;
+    public float BrakeDiscTempRearLeftC;
+    public float BrakeDiscTempRearRightC;
+    public float TireTempFrontLeftC;
+    public float TireTempFrontRightC;
+    public float TireTempRearLeftC;
+    public float TireTempRearRightC;
+    public Vector4 TireWear01;
+    /// <summary>Radial tire deflection in metres, ordered front-left, front-right, rear-left, rear-right.</summary>
+    public Vector4 TireDeflectionMeters;
+    public bool HasTireDeflection;
+    /// <summary>Model-independent tire geometry in the wheel frame, ordered front-left, front-right, rear-left, rear-right.</summary>
+    public TireDeformationSet TireDeformations;
+    public bool HasTireDeformations;
+    public Vector4 TirePressureBar;
+    /// <summary>Front min/max then rear min/max of the configured grip window.</summary>
+    public Vector4 TireOptimalTemperatureC;
+    public TireSpatialCells TireCells;
+    public bool HasTireSpatialCells;
+    /// <summary>True when signed rolling speeds are available, including when the wheels are stopped.</summary>
+    public bool HasWheelAngularSpeeds;
+    public float WheelAngularSpeedFrontLeftRadPerSec;
+    public float WheelAngularSpeedFrontRightRadPerSec;
+    public float WheelAngularSpeedRearLeftRadPerSec;
+    public float WheelAngularSpeedRearRightRadPerSec;
+
+    /// <summary>Suspension compression in metres, clamped by the vehicle's suspension travel.</summary>
+    public float SuspensionCompressionFrontLeftMeters;
+    public float SuspensionCompressionFrontRightMeters;
+    public float SuspensionCompressionRearLeftMeters;
+    public float SuspensionCompressionRearRightMeters;
+
+    /// <summary>Absolute longitudinal tire slip ratio; zero is rolling without slip.</summary>
+    public float TireSlipRatioFrontLeft;
+    public float TireSlipRatioFrontRight;
+    public float TireSlipRatioRearLeft;
+    public float TireSlipRatioRearRight;
+
+    public Vector4? WheelSteeringAnglesRad;
+    public Vector4? WheelCamberAnglesRad;
+    public ForceFeedbackOutput? ForceFeedback;
+}

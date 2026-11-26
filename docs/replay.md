@@ -1,0 +1,127 @@
+# Enregistrement et rejeu de commandes
+
+Un replay est un en-tête, l'état initial du véhicule et le flux des commandes de conduite (`DriverInputs`) indexées par pas du solveur. Il ne contient ni pose ni image clé : le rejeu **re-simule** les commandes dans une `PhysicsSession` réelle. Le noyau est dans `src/RacingGame.Session/Replay/` (namespace `RacingGame.Session.Replay`) et ne dépend pas de Godot. Le client Godot sait les rejouer (voir [Rejeu dans le client](#rejeu-dans-le-client)).
+
+## Composants
+
+| Type | Rôle |
+| --- | --- |
+| `ReplayFile` | Conteneur : `ReplayHeader`, `VehicleSpawn` initial, tableau de `DriverInputs` (la commande du pas `n` est `Commands[n - 1]`). `Write`/`Read` sur un flux, `Save`/`Load` sur un chemin. Au plus `MaxSteps` = 5 000 000 pas (plus d'une heure à 1 000 Hz). |
+| `ReplayHeader` | Version du format, identifiants de véhicule et de circuit, empreintes SHA-256 de leur configuration, version du solveur, fréquence de physique, origine (`Player`, `VirtualDriver`, `Other`), paramètres libres du pilote (texte contre texte), résultat d'intégrité facultatif. |
+| `ReplayIntegrity` | Résultat de la course d'origine : chrono, portes franchies, pose finale. `FromStep` le lit sur une `PublishedStep`. |
+| `ReplayRecorder` | Décorateur d'`IDriverCommandSource` : relaie `GetCommand`, `Reset` (qui démarre un nouvel enregistrement), `UsesTarmacAssist` et `SteeringLockExcessRadians`, et mémorise la commande de chaque pas. `ToFile(header, spawn)` fige l'enregistrement. Une session qui n'en reçoit pas ne paie rien. |
+| `ReplaySource` | `IDriverCommandSource` qui sert les commandes pas à pas (`StepNumber` 1 à N). Après la dernière : commande neutre (`Brake` = `NeutralBrake` = 0,2, sans gaz ni braquage, rapport et type d'embrayage de la dernière commande) ; `IsFinished` vaut vrai dès que la dernière commande a été servie ; `Reset()` repart du pas 1. |
+| `ReplayCompatibility` | `Check(header, ReplayEnvironment)` rend un `ReplayVerdict` : `Exact`, `Avertissement` ou `Refus`, avec un message en français. |
+| `ReplayHash` | `Sha256Hex` (octets, flux, texte) et `OfFile(chemin)`, en hexadécimal minuscule (64 caractères). |
+| `ReplayCommand` | `AreIdentical(a, b)` : égalité sur les bits exacts (NaN, -0 et champ de cockpit absent compris). |
+
+L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
+
+## Format du fichier (version 1)
+
+Tous les entiers sont en petit-boutiste.
+
+```
+conteneur (48 octets)  "RGRP" | version u16 (=1) | compression u16 (=1, Brotli)
+                       | longueur du contenu u32 | longueur compressée u32 | SHA-256 du contenu (32 octets)
+données                contenu compressé en Brotli (longueur compressée octets), rien ensuite
+contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur
+                       fréquence i32 | origine u8 | nombre de paramètres i32 | (clé, valeur)* triés par clé
+                       intégrité : présence u8, puis chrono f64, portes i32, position 3×f32, orientation 4×f32
+                       état initial : position 3×f32, orientation 4×f32, rapport i32
+                       commandes : pas i32 | plages i32 | longueurs (entiers 7 bits)
+                       puis, par plans d'octets, l'écart XOR de chaque plage avec la précédente :
+                       drapeaux (2 plans), puis 11 mots × 4 plans
+```
+
+Une commande est représentée par onze mots de 32 bits (volant, accélérateur, frein, frein à main, embrayage, rapport demandé, puis niveaux d'ABS et d'antipatinage, décalage de répartition de freinage, forme de pédale et cartographie moteur du cockpit) et un mot de drapeaux (sept booléens et cinq indicateurs de présence des champs du cockpit, car `null` et `0` sont deux valeurs différentes). Les flottants sont stockés en float32 exact, **sans perte**. Les commandes identiques consécutives forment une plage ; les plages sont ensuite écrites par plans d'octets sur l'écart avec la plage précédente, ce qui laisse à zéro les octets de poids fort d'un signal lisse avant la compression Brotli. L'écriture est reproductible octet pour octet (paramètres triés, aucun horodatage).
+
+Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas) pèse environ 53 Ko, un tour d'Imola (63 082 pas, 157 s) environ 300 Ko. Un flux de 160 000 pas qui varient à chaque pas fait environ 0,9 Mo avec des signaux lisses et 2,8 Mo avec des flottants aléatoires (pire cas) ; le scénario impose moins de 4 Mo.
+
+### Lecture et fichiers invalides
+
+`ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
+
+## Garanties de déterminisme
+
+La simulation est déterministe à version identique : mêmes binaires, même véhicule, même circuit, même fréquence, mêmes commandes indexées par pas, même état initial donnent les mêmes états. Le scénario `Replay : un tour de l'ovale…` le vérifie : un tour de l'ovale piloté par l'IA est enregistré, écrit dans un flux mémoire, relu puis re-simulé dans une session et un `VehicleSimulator` neufs ; l'état publié (`VehicleState` complet et `StageStatus`) est identique **au bit près à chacun des pas**, ainsi que le chrono, les portes et la pose finale. Aucune tolérance n'est nécessaire.
+
+Ce que le replay ne garantit pas :
+
+- un autre solveur, un autre compilateur ou un autre processeur peut changer les arrondis (sinus, racines et fusions multiplication-addition des flottants dépendent du matériel et de la version du runtime) : le rejeu est alors seulement approximatif, ce que l'en-tête ne peut pas détecter ;
+- la version du solveur n'est que la version d'assembly de `RacingGame.Physics` : elle ne change pas à chaque modification du code. Les empreintes SHA-256 des configurations du véhicule et du circuit sont le meilleur garde-fou ;
+- le replay rejoue les commandes, pas la décision du pilote : une commande appliquée à un état légèrement différent (autre solveur) ne se corrige pas en cours de route et l'écart peut croître d'un virage à l'autre ;
+- la source rejouée ne reproduit ni `UsesTarmacAssist` ni `SteeringLockExcessRadians` (le retour de force de butée logicielle du volant), qui n'influencent pas le solveur.
+
+Le replay ne conserve aucun réglage du client (caméra, FFB, rendu) : seuls comptent les commandes, l'état initial et la configuration du véhicule et du circuit identifiés dans l'en-tête.
+
+## Compatibilité
+
+`ReplayCompatibility.Check` compare l'en-tête à un `ReplayEnvironment` (`ReplayEnvironment.Current` pré-remplit la version du solveur) :
+
+| Verdict | Cas |
+| --- | --- |
+| `Refus` | Véhicule différent, circuit différent, ou fréquence de physique différente (les commandes sont indexées par pas et n'auraient plus de sens). Le message nomme toutes les causes. |
+| `Avertissement` | Empreinte de configuration du véhicule ou du circuit différente, version du solveur différente, ou empreinte non vérifiable (absente de l'en-tête ou de l'état courant). Le rejeu est possible, mais le résultat peut différer. |
+| `Exact` | Tout concorde. |
+
+Changement de physique du modulateur ABS à cycles (`driverAids.abs.cycle`, facultatif, activé pour la Porsche 992) : le format (version 1), l’en-tête et les commandes restent identiques. La version du solveur n’a pas changé, car `RacingGame.Physics` ne fixe pas de `<Version>` : **aucun avertissement de solveur ne signale ce changement**. Un replay de Porsche enregistré avant ce changement reçoit en revanche l’avertissement d’empreinte du véhicule (`vehicle.json` modifié), et son résultat peut différer (cycles ABS et freinage). Les replays des autres véhicules ne sont pas touchés par le cycle ABS, mais l’empreinte de leur configuration n’a pas changé non plus.
+
+Le format lui-même n'est jamais accepté à moitié : une version inconnue est refusée à la lecture (`InvalidDataException`), avant toute comparaison.
+
+## Ligne de commande du headless
+
+- `--ai-lap <véhicule> --stage <id> --record <fichier.rgreplay>` : l'`AiDriver` (rythme 85 %, ligne centrale) conduit un tour de la spéciale `<id>` avec le véhicule `<véhicule>` ; le replay est écrit (origine `VirtualDriver`, paramètres `driver` et `pace`, empreintes SHA-256 des fichiers `vehicle.json` et `stage.json` utilisés, résultat d'intégrité). Code de sortie 1 si le tour n'est pas terminé (le fichier est alors écrit quand même).
+- `--ai-mode optimal` (avec `--ai-lap`) : le tour enregistré est celui de la recherche du chrono optimal (`OptimalLapSearch`, [README de l'IA](../src/RacingGame.AI/README.md)) au lieu du tour régulier. Le replay contient le tour d'échauffement (une boucle) puis le tour lancé ; paramètres du pilote `mode=optimal`, `pace`, `warmupLaps`, `lapSeconds` (tour lancé) et `regularSeconds`. `Integrity.ElapsedSeconds` porte le temps du tour lancé, car le chrono de la session s'arrête à la première arrivée, c'est-à-dire à la fin de l'échauffement : en rejeu dans le client, le chrono affiché s'arrête donc là, et le tour lancé se poursuit à l'écran. Pas de replay écrit si aucun tour valide n'est trouvé (code de sortie 1). La recherche est bornée par un budget en durée réelle (120 s par défaut) : sur une machine plus lente, elle s'arrête plus tôt et le tour retenu peut être plus lent (mesuré à Imola : 129,96 s en 5 itérations ici, 128,13 s avec la recherche complète).
+- `--replay-info <fichier>` : affiche l'en-tête, la durée, l'état initial et le résultat enregistré. Code de sortie 2 si le fichier est illisible.
+
+## Rejeu dans le client
+
+Le client refait le tour avec la vraie simulation (même `PhysicsSession` que pour conduire), en remplaçant les périphériques par un `ReplaySource`. Il profite donc du HUD, des caméras (suivi, capot, intérieur, libre), de l'audio et du chrono habituels. Aucune physique n'est ajoutée au client.
+
+**Lancement.**
+
+- En ligne de commande : `godot --path src/RacingGame.Client -- --replay chemin/vers/tour.rgreplay` (ou l'exécutable exporté avec `-- --replay ...`). Le menu s'ouvre un instant puis lance le rejeu ; en cas de refus, il reste affiché avec le message.
+- Depuis le menu : bouton **Rejouer un replay…** (sélecteur de fichier `*.rgreplay`). Le choix du véhicule, du circuit, de l'essence et du poids du pilote est ignoré : l'en-tête désigne le véhicule et le circuit, la masse du pilote et l'essence sont ceux du manifeste (le replay ne les enregistre pas).
+
+**Chargement et compatibilité.** `ReplayLauncher` lit le fichier (`ReplayFile.Load`), retrouve `res://vehicles/<véhicule>/vehicle.json` et `res://stages/<circuit>/stage.json`, calcule leurs empreintes SHA-256 sur les octets des fichiers (comme `--record` du headless) et appelle `ReplayCompatibility.Check`. Le rejeu tourne à la **fréquence du replay**, quel que soit le réglage de fréquence du jeu (400, 800, 1 000 ou 4 000 Hz) ; une autre fréquence n'est refusée que si le client ne la gère pas.
+
+| Cas | Comportement |
+| --- | --- |
+| Fichier absent, tronqué, altéré, de version inconnue ; véhicule ou circuit non installé ; fréquence non gérée | Refus : message clair dans le menu et dans le journal, aucun changement de scène, aucune exception non gérée. |
+| Empreinte du véhicule ou du circuit différente, version du solveur différente | Avertissement : le bandeau orange reste affiché pendant tout le rejeu, et la lecture démarre **en pause** au premier pas (Espace pour la lancer). |
+| Tout concorde | Lecture immédiate, sans bandeau d'avertissement. |
+
+L'état initial est le `VehicleSpawn` enregistré dans le fichier, pas celui que le circuit calculerait aujourd'hui.
+
+**Touches** (dédiées au rejeu, `ReplayController` ; elles ne sont pas dans le catalogue de commandes de `RacingGame.Controls` car ce ne sont pas des actions de conduite reconfigurables) :
+
+| Touche | Effet |
+| --- | --- |
+| Espace | Pause / reprise (après la fin du replay, recommence). |
+| Page haut / Page bas | Vitesse suivante / précédente : 0,25×, 0,5×, 1×, 2×, 4×. |
+| Retour arrière, ou la touche « Recommencer » du profil (R par défaut) | Redémarre au pas 1, en lecture. |
+| Échap | Écran des commandes (la simulation s'y arrête ; la pause voulue est réappliquée à la fermeture). |
+
+Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent comme en conduite.
+
+**Vitesse variable.** `RealtimePhysicsLoop.TimeScale` (0,05 à 8, 1 par défaut) ne change que l'écart entre deux échéances de la boucle : le solveur garde son pas fixe, chaque pas est calculé dans l'ordre et la commande est indexée par numéro de pas, donc l'état au pas N est identique à toutes les vitesses (scénario `échelle de temps de la boucle…`). L'interpolation d'affichage suit l'horloge de simulation. Une vitesse que la machine ne peut pas tenir est absorbée comme une échéance tardive (le rejeu va simplement moins vite, sans changer le résultat). Le son suit le temps simulé : hors 1× il est déformé, ce n'est qu'un confort d'écoute.
+
+**Fin.** Quand le dernier pas enregistré est publié, la simulation est mise en pause et le message « Replay terminé » s'affiche (Espace ou Retour arrière pour revoir). La pause est demandée à l'image suivante : quelques pas de commande neutre (frein léger) peuvent s'être exécutés après le dernier pas enregistré.
+
+**Retour de force et périphériques.** Le retour de force est inactif en rejeu (`ControlsHost.Attach(..., forceFeedback: false)` : la boucle n'est pas confiée au FFB) et aucun volant n'est requis. Les barres d'entrées du HUD montrent les pédales **enregistrées** ; le braquage affiché est l'angle réellement appliqué. Les réglages du cockpit (ABS, antipatinage, cartographie…) modifiés pendant le rejeu n'ont aucun effet : les commandes enregistrées font foi.
+
+**Limites.** Un seul replay à la fois, pas de saut à une date (aller plus loin = re-simuler depuis le début, ou accélérer), pas de fantôme ni de comparaison, pas de ralenti sélectif par image. La remise en route après l'écran des commandes peut exécuter quelques pas avant que la pause voulue soit réappliquée.
+
+## Limites
+
+- Un seul véhicule par replay, une seule tentative (un `Reset` de l'enregistreur recommence l'enregistrement).
+- Le rejeu complet se fait par re-simulation : aller à une date donnée coûte la simulation de tous les pas précédents.
+- Pas de comparaison de tours ni de fantôme : le client rejoue un seul replay à la fois (voir les limites du rejeu dans le client plus haut).
+- Une seule version du format (1) : les fichiers d'une version inconnue sont refusés, sans migration.
+
+## Vérification
+
+Le mode rejeu du client est vérifié par [`tools/verify_stage_replay.gd`](../tools/verify_stage_replay.gd), lancé par `tools/verify.ps1` sur des replays produits par le headless avec `--ai-lap … --record` (un tour complet d'Imola, un tour d'un Imola raccourci dont `stage.json` diffère, un circuit absent du jeu) : refus sans crash (fichier absent, tronqué, texte, circuit absent), véhicule et circuit de l'en-tête, progression sur l'axe de la piste, pause qui fige la simulation, reprise, vitesses 1× et 4×, redémarrage, avertissement avec départ en pause, fin en pause avec message. `verify.ps1` lance aussi le jeu normal avec `-- --replay` et contrôle la ligne `Replay playback:` du journal. Aucun chrono absolu n'est vérifié. Scénario `échelle de temps de la boucle…` : cadence proportionnelle et états identiques au pas près.
+
+Scénarios `Replay : …` de `RacingGame.Physics.Headless` ([`ReplayScenarios`](../src/RacingGame.Physics.Headless/ReplayScenarios.cs)) : aller-retour au bit près de tous les champs, taille bornée, transparence du décorateur, tour d'ovale re-simulé à l'identique, fichiers invalides refusés, compatibilité. Voir le [catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md#replay--enregistrer-et-rejouer-des-commandes).

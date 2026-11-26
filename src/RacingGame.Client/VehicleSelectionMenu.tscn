@@ -1,0 +1,168 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Vehicle/VehicleSelectionMenu.cs" id="1_menu"]
+[ext_resource type="PackedScene" path="res://Main.tscn" id="2_driving"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 26.0
+content_margin_top = 24.0
+content_margin_right = 26.0
+content_margin_bottom = 18.0
+bg_color = Color(0.09, 0.115, 0.13, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.20, 0.25, 0.27, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_list"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.08, 0.095, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selected"]
+bg_color = Color(0.18, 0.32, 0.26, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start"]
+bg_color = Color(0.66, 0.85, 0.72, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="VehicleSelectionMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+DrivingScene = ExtResource("2_driving")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.035, 0.05, 0.06, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+custom_minimum_size = Vector2(396, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Choisir une spéciale"
+
+[node name="Stages" type="OptionButton" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="VehicleLabel" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+text = "Véhicule"
+
+[node name="Vehicles" type="ItemList" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 204)
+layout_mode = 2
+theme_override_constants/line_separation = 12
+theme_override_styles/panel = SubResource("StyleBoxFlat_list")
+theme_override_styles/selected = SubResource("StyleBoxFlat_selected")
+theme_override_styles/selected_focus = SubResource("StyleBoxFlat_selected")
+
+[node name="FuelLabel" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+text = "Essence"
+
+[node name="FuelRow" type="HBoxContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+
+[node name="FuelSlider" type="HSlider" parent="Center/Panel/Content/FuelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 100.0
+step = 1.0
+value = 50.0
+focus_mode = 2
+
+[node name="FuelValue" type="Label" parent="Center/Panel/Content/FuelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+horizontal_alignment = 2
+text = "—"
+
+[node name="DriverLabel" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+text = "Poids du pilote"
+
+[node name="DriverMass" type="SpinBox" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 40.0
+max_value = 150.0
+value = 80.0
+suffix = "kg"
+
+[node name="StartButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.06, 0.12, 0.09, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_start")
+disabled = true
+text = "Démarrer la spéciale"
+
+[node name="ControlsButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Options · Commandes"
+
+[node name="ReplayButton" type="Button" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Rejouer un replay…"
+
+[node name="Status" type="Label" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.61, 1)
+autowrap_mode = 3

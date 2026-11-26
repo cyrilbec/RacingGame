@@ -1,0 +1,259 @@
+using System.Diagnostics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
+
+namespace RacingGame.Session;
+
+/// <summary>Runs a session at its fixed rate on a dedicated thread. The owning thread controls
+/// the lifecycle and reads publications. The loop can be started once.</summary>
+public sealed class RealtimePhysicsLoop
+{
+    private readonly PhysicsSession _session;
+    private readonly VehicleSpawn _spawn;
+    private readonly object _resetGate = new();
+    private readonly TripleBuffer<PublishedStep> _snapshots = new(default);
+    private Thread? _worker;
+    private bool _started;
+    private volatile bool _running;
+    private Exception? _failure;
+    private long _requestedAttempt;
+    private long _queuedAttempt;
+    private bool _pauseRequested;
+    private long _pauseRevision;
+    private long _torqueRevision;
+    private readonly RealtimeLoopOptions _options;
+    private readonly ManualResetEventSlim _publication = new(false, 2000);
+    private long _publishedBatches;
+    private double _timeScale = 1d;
+
+    public RealtimePhysicsLoop(PhysicsSession session, VehicleSpawn spawn, RealtimeLoopOptions? options = null)
+    {
+        _options = options ?? new RealtimeLoopOptions();
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _spawn = spawn;
+        _requestedAttempt = session.Attempt;
+        QueueReset();
+    }
+
+    public long RequestedAttempt => Volatile.Read(ref _requestedAttempt);
+    public bool IsRunning => _running;
+    public bool IsPaused => Volatile.Read(ref _pauseRequested);
+    public int RequestedFrequencyHz => _session.Rate.FrequencyHz;
+    public SimulationAudioEventQueue AudioEvents => _session.AudioEvents;
+    public CabinVibrationQueue CabinVibration => _session.CabinVibration;
+    /// <summary>Wiper excitation for the audio thread; null when the vehicle has no wiper sound.</summary>
+    public WiperAudioQueue? WiperAudio => _session.WiperAudio;
+    public RealtimeLoopMetrics Metrics => _metrics.Snapshot(_session.Rate.FrequencyHz);
+    private readonly RealtimeLoopMetricAccumulator _metrics = new();
+
+    /// <summary>Batches published so far (one per 1 ms deadline at 1 000 and 4 000 Hz).</summary>
+    public long PublishedBatches => Volatile.Read(ref _publishedBatches);
+
+    /// <summary>
+    /// Blocks the force feedback worker until the loop publishes a batch newer than <paramref name="seen"/>,
+    /// so the torque is processed and sent right after the physics, without an intermediate timer.
+    /// </summary>
+    public bool WaitForPublication(long seen, int timeoutMilliseconds)
+    {
+        if (PublishedBatches > seen) return true;
+        _publication.Reset();
+        if (PublishedBatches > seen) return true;
+        return _publication.Wait(timeoutMilliseconds) && PublishedBatches > seen;
+    }
+
+    /// <summary>Reports the publication-to-send delay measured by the force feedback worker, in Stopwatch ticks.</summary>
+    public void RecordSendDelay(long ticks) => _metrics.RecordSend(ticks);
+
+    public void Start()
+    {
+        if (_started)
+            throw new InvalidOperationException("The physics loop can only be started once.");
+
+        Thread worker = new(PhysicsLoop)
+        {
+            IsBackground = true,
+            Name = $"Vehicle physics ({_session.Rate.FrequencyHz} Hz)"
+        };
+        _running = true;
+        try
+        {
+            worker.Start();
+            _worker = worker;
+            _started = true;
+        }
+        catch
+        {
+            _running = false;
+            throw;
+        }
+    }
+
+    public bool Stop(TimeSpan timeout)
+    {
+        _running = false;
+        lock (_resetGate) Monitor.PulseAll(_resetGate);
+        _publication.Set();
+        if (_worker is not null && !_worker.Join(timeout))
+            return false;
+
+        _worker = null;
+        return true;
+    }
+
+    /// <summary>Smallest and largest <see cref="TimeScale"/>.</summary>
+    public const double MinTimeScale = .05, MaxTimeScale = 8d;
+
+    /// <summary>
+    /// Speed of the simulation clock against the wall clock (1 = real time). Only the spacing of the loop deadlines changes:
+    /// the solver keeps its fixed step and every step is still computed in order, so the result does not depend on it. A
+    /// scale above what the machine can compute is absorbed like any late deadline (the loop drops the lost time and runs
+    /// slower than requested). Meant for replays: with a driver, force feedback and audio expect real time.
+    /// </summary>
+    public double TimeScale
+    {
+        get => Volatile.Read(ref _timeScale);
+        set => Volatile.Write(ref _timeScale, double.IsFinite(value)
+            ? Math.Clamp(value, MinTimeScale, MaxTimeScale)
+            : throw new ArgumentOutOfRangeException(nameof(value), "The time scale must be finite."));
+    }
+
+    /// <summary>
+    /// Requests a pause at the next step boundary without changing the current attempt or simulation clock.
+    /// The request immediately invalidates steering torque until a new step completes after resuming.
+    /// </summary>
+    public void SetPaused(bool paused)
+    {
+        lock (_resetGate)
+        {
+            if (_pauseRequested == paused) return;
+            Volatile.Write(ref _pauseRevision, _pauseRevision + 1);
+            Volatile.Write(ref _pauseRequested, paused);
+            if (!paused) Monitor.PulseAll(_resetGate);
+        }
+    }
+
+    public void QueueReset()
+    {
+        lock (_resetGate)
+        {
+            _queuedAttempt = checked(_requestedAttempt + 1);
+            Volatile.Write(ref _requestedAttempt, _queuedAttempt);
+        }
+    }
+
+    public Exception? TakeFailure() => Interlocked.Exchange(ref _failure, null);
+
+    /// <summary>Independent of rendering. A queued reset immediately fences the old attempt.</summary>
+    public bool TryReadSteeringTorque(out SteeringTorqueSample sample)
+    {
+        long revision = Volatile.Read(ref _pauseRevision);
+        if (!IsPaused && Volatile.Read(ref _torqueRevision) == revision &&
+            _session.TryReadSteeringTorque(out sample) && sample.Attempt == RequestedAttempt && IsRunning &&
+            revision == Volatile.Read(ref _pauseRevision))
+            return true;
+        sample = default;
+        return false;
+    }
+
+    public bool TryReadLatest(out PublishedStep snapshot)
+    {
+        if (_snapshots.TryRead(out snapshot) && snapshot.Attempt == RequestedAttempt)
+            return true;
+
+        snapshot = default;
+        return false;
+    }
+
+    private void PhysicsLoop()
+    {
+        try
+        {
+            ConfigureThread();
+            using MonotonicDeadlineWaiter waiter = new();
+            int subSteps = _session.Rate.SubStepsPerBatch;
+            long frequency = Stopwatch.Frequency;
+            // One deadline per batch: 1 ms at 1 000 and 4 000 Hz, one step below.
+            long realTimeBatchTicks = (long)Math.Round(frequency * _session.Rate.StepSeconds * subSteps);
+            long deadline = Stopwatch.GetTimestamp();
+            long previousRevision = 0;
+            while (_running)
+            {
+                long attempt;
+                long revision;
+                long batchTicks = Math.Max(1, (long)Math.Round(realTimeBatchTicks / TimeScale));
+                lock (_resetGate)
+                {
+                    while (_running && _pauseRequested) Monitor.Wait(_resetGate);
+                    if (!_running) break;
+                    attempt = _queuedAttempt;
+                    _queuedAttempt = 0;
+                    revision = _pauseRevision;
+                }
+
+                if (revision != previousRevision)
+                {
+                    deadline = Stopwatch.GetTimestamp();
+                    previousRevision = revision;
+                }
+                if (attempt != 0)
+                {
+                    PublishedStep initial = _session.Reset(in _spawn, attempt);
+                    _snapshots.TryPublish(in initial);
+                    if (IsPaused) continue;
+                }
+
+                long calculationStart = Stopwatch.GetTimestamp();
+                PublishedStep snapshot = _session.AdvanceBatch(out bool steeringPublished);
+                long completed = Stopwatch.GetTimestamp();
+                if (steeringPublished) Volatile.Write(ref _torqueRevision, revision);
+                _snapshots.TryPublish(in snapshot);
+                // The force feedback worker wakes here, right after the batch and its publication.
+                Volatile.Write(ref _publishedBatches, _publishedBatches + 1);
+                _publication.Set();
+                deadline += batchTicks;
+
+                if (_running) waiter.WaitUntil(deadline);
+
+                // Bounded catch-up: a missed deadline is absorbed by running the next batches back to back, up to
+                // MaxCatchUpBatches late. Beyond that the loop gives the lost time up and starts a fresh interval.
+                long wake = Stopwatch.GetTimestamp();
+                long late = Math.Max(0, wake - deadline);
+                long behind = late / batchTicks;
+                long dropped = 0;
+                bool catchUp = behind >= 1;
+                if (behind > _options.MaxCatchUpBatches)
+                {
+                    dropped = behind;
+                    deadline = wake;
+                    catchUp = false;
+                }
+                _metrics.Record(completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped);
+            }
+        }
+        catch (Exception exception)
+        {
+            Interlocked.Exchange(ref _failure, exception);
+            _running = false;
+        }
+    }
+
+    private void ConfigureThread()
+    {
+        if (_options.HighPriority) Thread.CurrentThread.Priority = ThreadPriority.Highest;
+        if (_options.AffinityCore is { } core && OperatingSystem.IsWindows() && core is >= 0 and < 63)
+            SetThreadAffinityMask(GetCurrentThread(), (nuint)(1UL << core));
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern nint GetCurrentThread();
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", ExactSpelling = true)]
+    private static extern nuint SetThreadAffinityMask(nint thread, nuint mask);
+}
+
+/// <param name="HighPriority">Raises the physics thread to the highest managed priority.</param>
+/// <param name="AffinityCore">Optional logical core to pin the physics thread to, or null to let Windows schedule it.</param>
+/// <param name="MaxCatchUpBatches">
+/// Deadlines that may be missed and recovered by running batches back to back. A larger delay is dropped and counted.
+/// </param>
+public sealed record RealtimeLoopOptions(bool HighPriority = true, int? AffinityCore = null, int MaxCatchUpBatches = 4);

@@ -1,0 +1,165 @@
+using Godot;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Presentation;
+using NQuaternion = System.Numerics.Quaternion;
+using NVector3 = System.Numerics.Vector3;
+
+namespace RacingGame.Client.Vehicle;
+
+/// <summary>
+/// Moves the windscreen wipers of the model (1 to 4 blades, <c>visual.wipers</c>). The physics session owns the motion
+/// (<see cref="WiperSystem"/>: motor, linkage, lift, yaw); this class only reads the published, interpolated
+/// <see cref="WiperPresentation"/> and turns each blade about its pivot. The `WiperPivot` marker of a blade gives the glass
+/// frame (+Y normal to the glass, +Z along the parked arm, +X to the right) and the arm pivot; the blade node and the marker
+/// share the same parent. The driven angle and the yaw both turn the arm about the glass normal; the lift opens it.
+/// </summary>
+internal sealed class VehicleWiper : IVehicleVisualExtension
+{
+    private sealed class Blade(Node3D node, Transform3D rest, Transform3D pivot, Basis glassToModel)
+    {
+        public readonly Node3D Node = node;
+        public readonly Transform3D Rest = rest;
+        public readonly Transform3D Pivot = pivot;
+        public readonly Transform3D PivotInverse = pivot.AffineInverse();
+        public readonly Basis GlassToModel = glassToModel;
+    }
+
+    private readonly Blade[] _blades;
+    private readonly VehicleWipersConfiguration _configuration;
+    private readonly Node3D? _motorMarker;
+    private readonly Node3D _model;
+
+    private VehicleWiper(Node3D model, VehicleWipersConfiguration configuration, Blade[] blades, Node3D? motorMarker)
+    {
+        _model = model;
+        _configuration = configuration;
+        _blades = blades;
+        _motorMarker = motorMarker;
+    }
+
+    public int BladeCount => _blades.Length;
+
+    /// <summary>Null when <paramref name="configuration"/> is absent or a blade does not find its node and marker in the model.</summary>
+    public static VehicleWiper? Create(Node3D model, VehicleWipersConfiguration? configuration)
+    {
+        if (configuration is null) return null;
+        List<Blade> blades = [];
+        foreach (VehicleWiperBladeConfiguration declared in configuration.Blades)
+        {
+            if (model.FindChild(declared.PivotMarker, true, false) is not Node3D marker ||
+                model.GetNodeOrNull<Node3D>(declared.Node) is not { } node || node.GetParent() is not Node3D parent)
+            {
+                GD.PushWarning($"visual.wipers : balai '{declared.Node}' introuvable (nœud ou marqueur '{declared.PivotMarker}'), essuie-glaces désactivés.");
+                return null;
+            }
+            Transform3D pivot = parent.GlobalTransform.AffineInverse() * marker.GlobalTransform;
+            Basis glass = pivot.Basis.Orthonormalized();
+            blades.Add(new Blade(node, node.Transform, new Transform3D(glass, pivot.Origin), glass));
+        }
+        Node3D? motor = configuration.Motor.Marker is { } name ? model.FindChild(name, true, false) as Node3D : null;
+        return new VehicleWiper(model, configuration, [.. blades], motor);
+    }
+
+    /// <summary>
+    /// The specs of the physics, with the glass frame and the position of each blade and of the motor taken from the model.
+    /// Body frame: ISO (X forward, Y left, Z up); model axes: X right, Y up, Z back.
+    /// </summary>
+    public WiperSpecs ResolveSpecs(Vector3 axleMidpointModel)
+    {
+        WiperSpecs specs = _configuration.ToSpecs();
+        List<WiperBladeSpecs> resolved = [];
+        // Columns are the images of the body axes X, Y, Z in the model axes.
+        Basis bodyToModel = new(new Vector3(0f, 0f, -1f), new Vector3(-1f, 0f, 0f), new Vector3(0f, 1f, 0f));
+        for (int i = 0; i < _blades.Length; i++)
+        {
+            Blade blade = _blades[i];
+            // glass = glassToModelᵀ · model, and model = (-y, z, -x) of the body.
+            Quaternion q = (blade.GlassToModel.Transposed() * bodyToModel).GetRotationQuaternion();
+            resolved.Add(specs.Blades[i] with
+            {
+                GlassFromBody = new NQuaternion(q.X, q.Y, q.Z, q.W),
+                PivotBodyMeters = ModelToBody(blade.Pivot.Origin - axleMidpointModel)
+            });
+        }
+        NVector3 motor = _motorMarker is not null
+            ? ModelToBody(_model.GlobalTransform.AffineInverse() * _motorMarker.GlobalPosition - axleMidpointModel)
+            : resolved[0].PivotBodyMeters;
+        return specs with { Blades = resolved, MotorBodyMeters = motor };
+    }
+
+    private static NVector3 ModelToBody(Vector3 model) => new(-model.Z, -model.X, model.Y);
+
+    public void Reset() => Apply(default);
+
+    void IVehicleVisualExtension.Present(in VehiclePresentContext context) =>
+        Apply(context.Frame.Presentation.Wipers ?? default);
+
+    private void Apply(WiperPresentation wipers)
+    {
+        for (int i = 0; i < _blades.Length; i++)
+        {
+            float yaw = i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f;
+            float lift = i < wipers.BladeCount ? wipers.LiftRad[i] : 0f;
+            Blade blade = _blades[i];
+            // Lift turns the tip toward +Y (negative rotation about +X for an arm along +Z), then the arm yaws.
+            Basis motion = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, -lift);
+            blade.Node.Transform = blade.Pivot * new Transform3D(motion, Vector3.Zero) * blade.PivotInverse * blade.Rest;
+        }
+    }
+
+    // A point 0.8 m up the arm, in the blade's own frame: the tip, to measure the visible motion.
+    private static Vector3 TipOffset(Blade blade) => (blade.Rest.AffineInverse() * blade.Pivot) * new Vector3(0f, 0f, 0.8f);
+
+    /// <summary>Diagnostics: runs the passive dynamics of the first blade under constant glass-frame inputs, as if the vehicle had been driven so.</summary>
+    public (float YawRad, float LiftRad, float TipDisplacementMeters) Force(Vector3 air, Vector3 specificForce, float seconds)
+    {
+        WiperDynamics dynamics = new(_configuration.ToSpecs().Dynamics);
+        Blade blade = _blades[0];
+        Apply(default);
+        Vector3 before = blade.Node.Transform * TipOffset(blade);
+        for (int i = 0; i < (int)(seconds * 120f); i++)
+            dynamics.Step(1f / 120f, new NVector3(air.X, air.Y, air.Z), new NVector3(specificForce.X, specificForce.Y, specificForce.Z));
+        Apply(new WiperPresentation(1, default, new(dynamics.YawRad, 0f, 0f, 0f), new(dynamics.LiftRad, 0f, 0f, 0f), WiperMotorState.Stopped));
+        float tip = (blade.Node.Transform * TipOffset(blade) - before).Length();
+        Apply(default);
+        return (dynamics.YawRad, dynamics.LiftRad, tip);
+    }
+
+    /// <summary>
+    /// Diagnostics: runs a <see cref="WiperSystem"/> built from the resolved specs at 400 Hz in the given mode for
+    /// <paramref name="seconds"/> (with an optional one-shot sweep), then in Off for <paramref name="settleSeconds"/>, and reports, per blade, the largest and the final driven
+    /// angle and the largest displacement of its tip.
+    /// </summary>
+    public Godot.Collections.Dictionary Simulate(int mode, double seconds, bool sweepFirst, double settleSeconds)
+    {
+        WiperSystem system = new(ResolveSpecs(Vector3.Zero));
+        Vector3[] before = [.. _blades.Select(blade => blade.Node.Transform * TipOffset(blade))];
+        double[] peakTip = new double[_blades.Length], peakAngle = new double[_blades.Length];
+        NVector3 gravity = new(0f, 0f, 9.80665f);
+        int steps = (int)((seconds + settleSeconds) * 400d), driven = (int)(seconds * 400d);
+        for (int step = 0; step < steps; step++)
+        {
+            system.Step(1f / 400f, step < driven ? (WiperMode)mode : WiperMode.Off, sweepFirst && step == 0, NVector3.Zero, gravity);
+            Apply(system.Presentation());
+            for (int i = 0; i < _blades.Length; i++)
+            {
+                peakAngle[i] = Math.Max(peakAngle[i], Math.Abs(system.Blade(i).DriveAngleRad));
+                peakTip[i] = Math.Max(peakTip[i], (_blades[i].Node.Transform * TipOffset(_blades[i]) - before[i]).Length());
+            }
+        }
+        Godot.Collections.Array<double> maxAngle = [], finalAngle = [], maxTip = [], limit = [];
+        for (int i = 0; i < _blades.Length; i++)
+        {
+            maxAngle.Add(peakAngle[i]);
+            finalAngle.Add(system.Blade(i).DriveAngleRad);
+            maxTip.Add(peakTip[i]);
+            limit.Add(Math.Abs(_configuration.Blades[i].SweepAngleDeg) * Math.PI / 180d);
+        }
+        Apply(default);
+        return new Godot.Collections.Dictionary
+        {
+            ["max_angle"] = maxAngle, ["final_angle"] = finalAngle, ["max_tip"] = maxTip, ["limit"] = limit,
+            ["parked"] = system.IsParked
+        };
+    }
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS8600;CS8603;CS8625</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
+    <Compile Include="..\..\fmod\fmod.cs" Link="Bindings\fmod.cs" />
+    <Compile Include="..\..\fmod\fmod_dsp.cs" Link="Bindings\fmod_dsp.cs" />
+    <Compile Include="..\..\fmod\fmod_errors.cs" Link="Bindings\fmod_errors.cs" />
+    <Compile Include="..\..\fmod\fmod_studio.cs" Link="Bindings\fmod_studio.cs" />
+    <Content Include="..\..\fmod\fmodstudio.dll" Link="fmodstudio.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\fmod\fmod.dll" Link="fmod.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

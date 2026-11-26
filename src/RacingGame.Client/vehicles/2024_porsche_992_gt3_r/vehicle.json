@@ -1,0 +1,443 @@
+{
+  "$schema": "../vehicle.schema.json",
+  "schemaVersion": 1,
+  "id": "2024_porsche_992_gt3_r",
+  "displayName": "Porsche 911 GT3 R (992) 2024",
+  "visual": {
+    "scene": "model.tscn",
+    "importedWheelRadiusMeters": 0.3355,
+    "centerMirrorMode": "mirror",
+    "keychain": { "enabled": true, "model": "props/capybara_plush.glb" },
+    "tireDeformation": { "tireMeshes": { "frontLeft": "GEO_TIRE_LF_12", "frontRight": "GEO_TIRE_RF_45", "rearLeft": "GEO_TIRE_LR_23", "rearRight": "GEO_TIRE_RR_34" } },
+    "wipers": {
+      "motor": { "cyclesPerMinuteLow": 45, "cyclesPerMinuteHigh": 65, "intermittentPauseSeconds": 4, "noLoadRotorRpmHigh": 3000, "marker": "WiperMotor" },
+      "friction": { "staticCoefficient": 1.0, "dynamicCoefficient": 0.7 },
+      "blades": [
+        { "node": "Asset/WIPER_329", "pivotMarker": "WiperPivot", "sweepAngleDeg": -30, "phaseDeg": 0, "radiusMeters": 0.57, "preloadNewtons": 10 }
+      ]
+    },
+    "nodes": {
+      "harness": "Asset/CINTURE_ON_106/porsche_992_gt3_r_belt_on_109",
+      "windowNet": "Asset/CINTURE_ON_106/porsche_992_gt3_r_net_107",
+      "centerMirror": "Asset/COCKPIT_HR_185/MIRROR_C_327",
+      "windshield": "Asset/COCKPIT_HR_185/INT_Windshield_227",
+      "sideMirrors": ["Asset/DOOR_L_143/MIRROR_L_160", "Asset/DOOR_R_164/MIRROR_R_179"]
+    }
+  },
+  "physics": {
+    "drivetrain": "rwd",
+    "massComponents": [
+      { "name": "chassis", "massKg": 1170, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1294.5] },
+      { "name": "fuel", "massKg": 43, "positionMeters": [0.85, 0, 0.38], "inertiaKgM2": [4, 3, 5] },
+      { "name": "driver", "massKg": 80, "positionMeters": [-0.522, 0.287, 0.43], "inertiaKgM2": [6, 6, 3] }
+    ],
+    "wheelbaseMeters": 2.507,
+    "frontTrackMeters": 1.627,
+    "rearTrackMeters": 1.600,
+    "wheelRadiusMeters": 0.3475,
+    "steeringRatio": 13.0,
+    "maximumRoadWheelAngleRadians": 0.46,
+    "steeringRateRadPerSecond": 2.6,
+    "assistLateralAccelerationMps2": 18,
+    "steering": {
+      "ackermannFraction": 0.42,
+      "front": { "casterRadians": 0.165, "kingpinInclinationRadians": 0.14, "scrubRadiusMeters": 0.012 },
+      "staticTwistStiffnessNmPerRad": 210,
+      "staticTwistFrictionRadiusMeters": 0.045
+    },
+    "aerodynamicDragKgPerMeter": 0.55,
+    "aerodynamics": {
+      "frontReferenceHeightMeters": 0.07, "rearReferenceHeightMeters": 0.103,
+      "body": {
+        "areaM2": 2.082, "dragCoefficient": 0.32, "liftCoefficient": 0,
+        "positionMeters": [-0.14, 0, 0.47], "momentReferenceLengthMeters": 2.507,
+        "rotationDampingMeterSeconds": [0.06, 0.23, 0.19],
+        "yawPolar": [
+          { "angleDeg": -180, "dragFactor": 1.32, "liftFactor": 0.22, "sideCoefficient": 0, "yawMomentCoefficient": 0 },
+          { "angleDeg": -120, "dragFactor": 1.522, "liftFactor": 0.26, "sideCoefficient": -0.1652, "yawMomentCoefficient": 0.0285 },
+          { "angleDeg": -90, "dragFactor": 1.648, "liftFactor": 0.38, "sideCoefficient": -0.224, "yawMomentCoefficient": 0.0665 },
+          { "angleDeg": -45, "dragFactor": 1.36, "liftFactor": 0.64, "sideCoefficient": -0.14, "yawMomentCoefficient": 0.095 },
+          { "angleDeg": -30, "dragFactor": 1.234, "liftFactor": 0.84, "sideCoefficient": -0.0896, "yawMomentCoefficient": 0.07125 },
+          { "angleDeg": -15, "dragFactor": 1.0792, "liftFactor": 0.98, "sideCoefficient": -0.035, "yawMomentCoefficient": 0.0323 },
+          { "angleDeg": 0, "dragFactor": 1, "liftFactor": 1, "sideCoefficient": 0, "yawMomentCoefficient": 0 },
+          { "angleDeg": 15, "dragFactor": 1.0792, "liftFactor": 0.98, "sideCoefficient": 0.035, "yawMomentCoefficient": -0.0323 },
+          { "angleDeg": 30, "dragFactor": 1.234, "liftFactor": 0.84, "sideCoefficient": 0.0896, "yawMomentCoefficient": -0.07125 },
+          { "angleDeg": 45, "dragFactor": 1.36, "liftFactor": 0.64, "sideCoefficient": 0.14, "yawMomentCoefficient": -0.095 },
+          { "angleDeg": 90, "dragFactor": 1.648, "liftFactor": 0.38, "sideCoefficient": 0.224, "yawMomentCoefficient": -0.0665 },
+          { "angleDeg": 120, "dragFactor": 1.522, "liftFactor": 0.26, "sideCoefficient": 0.1652, "yawMomentCoefficient": -0.0285 },
+          { "angleDeg": 180, "dragFactor": 1.32, "liftFactor": 0.22, "sideCoefficient": 0, "yawMomentCoefficient": 0 }
+        ]
+      },
+      "coolingDrag": { "ductOpening": 0.25, "dragCoefficient": 0.025, "frontBalanceOffset": 0.012 },
+      "aeroMap": {
+        "frontHeightsMeters": [0.020, 0.040, 0.060, 0.085, 0.130],
+        "rearHeightsMeters": [0.040, 0.070, 0.100, 0.135, 0.200],
+        "cells": [
+          [{ "downforceCoefficient": 0.72, "dragCoefficient": 0.18, "frontBalance": 0.449 }, { "downforceCoefficient": 0.77, "dragCoefficient": 0.183, "frontBalance": 0.456 }, { "downforceCoefficient": 0.78, "dragCoefficient": 0.188, "frontBalance": 0.464 }, { "downforceCoefficient": 0.74, "dragCoefficient": 0.191, "frontBalance": 0.47 }, { "downforceCoefficient": 0.66, "dragCoefficient": 0.193, "frontBalance": 0.469 }],
+          [{ "downforceCoefficient": 0.83, "dragCoefficient": 0.168, "frontBalance": 0.432 }, { "downforceCoefficient": 0.91, "dragCoefficient": 0.173, "frontBalance": 0.443 }, { "downforceCoefficient": 0.94, "dragCoefficient": 0.179, "frontBalance": 0.452 }, { "downforceCoefficient": 0.91, "dragCoefficient": 0.183, "frontBalance": 0.46 }, { "downforceCoefficient": 0.78, "dragCoefficient": 0.186, "frontBalance": 0.46 }],
+          [{ "downforceCoefficient": 0.9, "dragCoefficient": 0.164, "frontBalance": 0.411 }, { "downforceCoefficient": 0.99, "dragCoefficient": 0.17, "frontBalance": 0.422 }, { "downforceCoefficient": 1.03, "dragCoefficient": 0.177, "frontBalance": 0.433 }, { "downforceCoefficient": 0.99, "dragCoefficient": 0.181, "frontBalance": 0.443 }, { "downforceCoefficient": 0.85, "dragCoefficient": 0.183, "frontBalance": 0.448 }],
+          [{ "downforceCoefficient": 0.84, "dragCoefficient": 0.163, "frontBalance": 0.398 }, { "downforceCoefficient": 0.92, "dragCoefficient": 0.168, "frontBalance": 0.407 }, { "downforceCoefficient": 0.95, "dragCoefficient": 0.175, "frontBalance": 0.416 }, { "downforceCoefficient": 0.93, "dragCoefficient": 0.179, "frontBalance": 0.425 }, { "downforceCoefficient": 0.79, "dragCoefficient": 0.181, "frontBalance": 0.43 }],
+          [{ "downforceCoefficient": 0.65, "dragCoefficient": 0.158, "frontBalance": 0.375 }, { "downforceCoefficient": 0.72, "dragCoefficient": 0.162, "frontBalance": 0.386 }, { "downforceCoefficient": 0.76, "dragCoefficient": 0.169, "frontBalance": 0.395 }, { "downforceCoefficient": 0.75, "dragCoefficient": 0.173, "frontBalance": 0.404 }, { "downforceCoefficient": 0.67, "dragCoefficient": 0.175, "frontBalance": 0.41 }]
+        ],
+        "stallRideHeightMeters": 0.043, "stallTransitionMeters": 0.018,
+        "stalledDownforceRetention": 0.30, "stallTimeSeconds": 0.013, "reattachTimeSeconds": 0.048,
+        "groundEffectFadeStartMeters": 0.18, "groundEffectFadeMeters": 0.58,
+        "airborneDownforceCoefficient": 0.32, "airborneDragCoefficient": 0.15,
+        "rollLossPerRadian": 1.15, "rollSplitPerRadian": 1.9, "steeringLossPerRadian": 0.65,
+        "rearDownforceScale": 1.0, "dragScale": 1.0,
+        "yawStallAngleDeg": 34, "yawStallTransitionDeg": 18, "flexRatePerKPa": 0.18, "maxFlexReduction": 0.12,
+        "yawPolar": [
+          { "angleDeg": 0, "downforceRetention": 1, "frontBalanceOffset": 0 },
+          { "angleDeg": 10, "downforceRetention": 0.95, "frontBalanceOffset": 0.01 },
+          { "angleDeg": 22, "downforceRetention": 0.77, "frontBalanceOffset": 0.022 },
+          { "angleDeg": 40, "downforceRetention": 0.46, "frontBalanceOffset": 0.035 },
+          { "angleDeg": 90, "downforceRetention": 0.24, "frontBalanceOffset": 0.01 },
+          { "angleDeg": 180, "downforceRetention": 0.30, "frontBalanceOffset": -0.025 }
+        ]
+      }
+    },
+    "frontBrakeTorqueNm": 2900,
+    "rearBrakeTorqueNm": 1550,
+    "pitLimiter": { "speedLimitKph": 60, "fadeBandMps": 2, "releaseSeconds": 0.6 },
+    "fuel": { "capacityKg": 86, "specificConsumptionGPerKwh": 270, "idleFlowGramsPerSecond": 0.4, "densityKgPerLiter": 0.735, "lowFuelLiters": 8 },
+    "engineThermal": { "thermostatC": 88, "waterAlarmC": 112, "oilAlarmC": 145 },
+    "upshift": { "enabled": true },
+    "driverAids": {
+      "abs": { "targetSlipRatio": 0.12, "releaseRatePerSecond": 25, "applyRatePerSecond": 12, "minimumSpeedMps": 3,
+        "cycle": { "holdSeconds": 0.012, "reapplyStepFraction": 0.12, "reapplyStepSeconds": 0.010, "recoverySlipFraction": 0.9, "minimumPressure": 0.05, "minimumPressureAtHighestLevel": 0.65, "floorRelaxSeconds": 0.025 } },
+      "tractionControl": { "targetSlipRatio": 0.11, "cutRatePerSecond": 8, "recoveryRatePerSecond": 4, "minimumTorqueFraction": 0.2 }
+    },
+    "cockpit": {
+      "abs": { "levels": 12, "defaultLevel": 8, "slipScaleAtLowest": 1.8, "slipScaleAtHighest": 0.6, "rateScaleAtLowest": 0.5, "rateScaleAtHighest": 1.5 },
+      "tractionControl": { "levels": 12, "defaultLevel": 6, "slipScaleAtLowest": 1.8, "slipScaleAtHighest": 0.6, "rateScaleAtLowest": 0.5, "rateScaleAtHighest": 1.5 },
+      "brakeBias": { "minimumOffsetPercent": -6, "maximumOffsetPercent": 6, "stepPercent": 0.5 },
+      "throttleShape": { "levels": 10, "defaultLevel": 0 },
+      "engineMaps": [
+        { "name": "RACE", "torqueScale": 1, "throttleExponentScale": 1, "fuelFlowScale": 1 }
+      ],
+      "defaultEngineMap": 0
+    },
+    "chassisGroundProbes": {
+      "friction": 0.45, "restitution": 0.04,
+      "pointsMeters": [
+        [2.312, 0.213, 0.105],
+        [2.312, -0.213, 0.105],
+        [2.087, 0.639, 0.072],
+        [2.087, 0.213, 0.075],
+        [2.087, -0.213, 0.075],
+        [2.087, -0.639, 0.072],
+        [1.661, 0.983, 0.069],
+        [1.661, 0.639, 0.095],
+        [1.661, 0.213, 0.090],
+        [1.661, -0.213, 0.090],
+        [1.661, -0.639, 0.095],
+        [1.661, -0.983, 0.069],
+        [1.235, 0.603, 0.336],
+        [1.235, 0.213, 0.059],
+        [1.235, -0.213, 0.059],
+        [1.235, -0.613, 0.318],
+        [0.809, 0.963, 0.255],
+        [0.809, 0.639, 0.061],
+        [0.809, 0.213, 0.057],
+        [0.809, -0.213, 0.057],
+        [0.809, -0.639, 0.061],
+        [0.809, -0.963, 0.255],
+        [0.383, 0.639, 0.058],
+        [0.383, 0.213, 0.057],
+        [0.383, -0.213, 0.057],
+        [0.383, -0.639, 0.058],
+        [-0.043, 0.943, 0.058],
+        [-0.043, 0.639, 0.058],
+        [-0.043, 0.213, 0.057],
+        [-0.043, -0.213, 0.057],
+        [-0.043, -0.639, 0.058],
+        [-0.043, -0.943, 0.058],
+        [-0.469, 0.953, 0.058],
+        [-0.469, 0.639, 0.058],
+        [-0.469, 0.213, 0.057],
+        [-0.469, -0.213, 0.057],
+        [-0.469, -0.639, 0.058],
+        [-0.469, -0.953, 0.058],
+        [-0.895, 0.583, 0.066],
+        [-0.895, 0.213, 0.057],
+        [-0.895, -0.213, 0.057],
+        [-0.895, -0.583, 0.066],
+        [-1.321, 0.583, 0.400],
+        [-1.321, 0.213, 0.060],
+        [-1.321, -0.213, 0.060],
+        [-1.321, -0.583, 0.400],
+        [-1.746, 0.943, 0.223],
+        [-1.746, 0.943, 0.444],
+        [-1.746, 0.639, 0.150],
+        [-1.746, 0.213, 0.100],
+        [-1.746, -0.213, 0.100],
+        [-1.746, -0.639, 0.150],
+        [-1.746, -0.943, 0.223],
+        [-1.746, -0.943, 0.444],
+        [-2.172, 0.639, 0.058],
+        [-2.172, 0.213, 0.160],
+        [-2.172, -0.213, 0.160],
+        [-2.172, -0.639, 0.058],
+        [1.554, 0.399, 0.700],
+        [1.554, -0.399, 0.700],
+        [1.235, 0.603, 0.756],
+        [1.235, -0.613, 0.759],
+        [0.756, 0.399, 0.833],
+        [0.756, -0.399, 0.833],
+        [0.383, 0.943, 0.804],
+        [0.383, -0.943, 0.804],
+        [-0.043, 0.399, 1.158],
+        [-0.043, -0.399, 1.157],
+        [-0.841, 0.399, 1.094],
+        [-0.841, -0.399, 1.094],
+        [-0.895, 0.583, 0.975],
+        [-0.895, -0.583, 0.975],
+        [-1.321, 0.583, 0.872],
+        [-1.321, -0.583, 0.872],
+        [-1.640, 0.399, 0.862],
+        [-1.640, -0.399, 0.862],
+        [-2.172, 0.893, 0.961],
+        [-2.172, 0.893, 1.191],
+        [-2.172, -0.893, 0.961],
+        [-2.172, -0.893, 1.191],
+        [-2.408, 0.639, 1.154],
+        [-2.408, 0.213, 1.153],
+        [-2.408, -0.213, 1.153],
+        [-2.408, -0.639, 1.154]
+      ]
+    },
+    "chassisCollisionSpheres": [
+      { "centerMeters": [2.10, 0, 0.30], "radiusMeters": 0.22 },
+      { "centerMeters": [2.05, -0.50, 0.33], "radiusMeters": 0.25 },
+      { "centerMeters": [2.05, 0.50, 0.33], "radiusMeters": 0.25 },
+      { "centerMeters": [-2.12, -0.55, 0.42], "radiusMeters": 0.28 },
+      { "centerMeters": [-2.12, 0.55, 0.42], "radiusMeters": 0.28 },
+      { "centerMeters": [0.45, -0.72, 0.45], "radiusMeters": 0.27 },
+      { "centerMeters": [0.45, 0.72, 0.45], "radiusMeters": 0.27 },
+      { "centerMeters": [-0.45, -0.72, 0.45], "radiusMeters": 0.27 },
+      { "centerMeters": [-0.45, 0.72, 0.45], "radiusMeters": 0.27 },
+      { "centerMeters": [0, 0, 0.31], "radiusMeters": 0.24 },
+      { "centerMeters": [0.05, 0, 0.98], "radiusMeters": 0.22 },
+      { "centerMeters": [-0.55, 0, 0.97], "radiusMeters": 0.22 }
+    ],
+    "engine": {
+      "displacementLiters": 4.194,
+      "idleRpm": 1300,
+      "redlineRpm": 9250,
+      "torqueCurve": [
+        [1300, 230], [2200, 305], [3500, 365], [4700, 410],
+        [5700, 450], [6500, 480], [7300, 490], [8100, 479],
+        [8750, 454], [9250, 419]
+      ],
+      "dynamics": {
+        "inertiaKgM2": 0.27, "idleControlTorqueNm": 140, "stallRpm": 650,
+        "engineBrakeNmAtIdle": 22, "engineBrakeNmAtRedline": 122, "throttleExponent": 0.95
+      },
+      "idleCombustionFluctuation": {
+        "eventsPerRevolution": 3, "periodicAmplitudeFraction": 0.12, "cycleVariabilityFraction": 0.035
+      },
+      "limiter": {
+        "softRpm": 9050, "cutRpm": 9250, "resumeRpm": 8975,
+        "minimumCutSeconds": 0.045, "recoverySeconds": 0.075
+      }
+    },
+    "gearbox": {
+      "forwardRatios": [3.167, 2.250, 1.769, 1.438, 1.222, 1.080],
+      "reverseRatio": 2.8,
+      "finalDriveRatio": 3.85,
+      "inputInertiaKgM2": 0.055,
+      "efficiency": 0.94,
+      "shiftDynamics": {
+        "kind": "dog", "torqueReductionSeconds": 0.018, "synchronizationSeconds": 0.032,
+        "engagementSeconds": 0.016, "torqueRecoverySeconds": 0.065,
+        "manualMatchToleranceRpm": 550, "blipThrottle": 0.80
+      },
+      "clutch": {
+        "bitePedalPosition": 0.60, "engagementExponent": 1.35,
+        "staticCapacityNm": 780, "dynamicCapacityRatio": 0.86,
+        "heatCapacityJPerC": 850, "coolingTimeSeconds": 70,
+        "fadeStartC": 145, "fadeFullC": 270, "minimumCapacityScale": 0.77,
+        "assistEngageSeconds": 0.25, "assistReleaseSeconds": 0.09,
+        "assistIdleMarginRpm": 350, "assistLaunchRpm": 3000
+      }
+    },
+    "differentials": {
+      "rear": {
+        "preloadNm": 55, "accelerationLockPercent": 44, "decelerationLockPercent": 28,
+        "throttleSensitivity": 0.65, "brakeSensitivity": 0.30,
+        "steeringSensitivity": 0.15, "axleSpeedDifferenceSensitivity": 0.65
+      }
+    },
+    "suspension": {
+      "travelMeters": 0.095,
+      "springRateNPerMeter": 93000,
+      "dampingNsPerMeter": 6500,
+      "front": {
+        "springRateNPerMeter": 83000, "antiRollRateNPerMeter": 24000,
+        "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 }
+      },
+      "rear": {
+        "springRateNPerMeter": 103000, "antiRollRateNPerMeter": 8000,
+        "unsprungWheel": { "massKg": 40, "tireRateNPerMeter": 285000, "tireDampingNsPerMeter": 1400 }
+      }
+    },
+    "tires": {
+      "radiusMeters": 0.3475,
+      "widthMeters": 0.305,
+      "longitudinalGrip": 1.0,
+      "lateralGrip": 1.0,
+      "rollingResistance": 0.015,
+      "contactPatchHalfLengthMeters": 0.10,
+      "contactPatchHalfWidthMeters": 0.12,
+      "frontModel": {
+        "widthMeters": 0.30, "massKg": 13, "inertiaKgM2": 1.55, "nominalLoadNewtons": 3100,
+        "carcassStiffnessNPerM": 250000, "heatCapacityJPerC": 9500, "carcassTimeSeconds": 18,
+        "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
+        "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
+        "wearRate": 0.002, "wearGripLoss": 0.30
+      },
+      "rearModel": {
+        "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 3770,
+        "carcassStiffnessNPerM": 265000, "heatCapacityJPerC": 10300, "carcassTimeSeconds": 20,
+        "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
+        "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
+        "wearRate": 0.002, "wearGripLoss": 0.30
+      }
+    },
+    "surfaces": {
+      "tarmacDry": {
+        "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8,
+        "lateralSlidingGripFraction": 0.72, "slidingVelocityScaleMps": 5,
+        "rollingResistance": 0.014, "loadSensitivity": 0.15,
+        "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
+        "longitudinalSlipStiffness": 25,
+        "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.80 },
+        "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
+        "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
+      },
+      "tarmacWet": {
+        "longitudinalGrip": 0.70, "lateralGrip": 0.68, "peakSlipAngleDegrees": 6,
+        "lateralSlidingGripFraction": 0.82, "slidingVelocityScaleMps": 4,
+        "rollingResistance": 0.02, "waterDepthMeters": 0.002, "aquaplaningSpeedMps": 23,
+        "lateralRelaxationLengthMeters": 0.27,
+        "longitudinalSlipStiffness": 25,
+        "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.70 },
+        "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.65 },
+        "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
+      }
+    }
+  },
+  "audio": {
+    "bank": "audio/lm_911_992_gt3r.bank",
+    "studioMasterBanks": ["audio/Master.strings.bank", "audio/Master.bank"],
+    "studioCabinVibrationGain": 6.0,
+    "wipers": {
+      "enabled": true,
+      "friction": { "gain": 0.12, "bandHz": 2000, "bandQ": 1.5, "squeakGain": 0.08, "referenceNewtons": 10, "referenceSpeedMps": 0.4 },
+      "motor": { "gain": 0.12, "teeth": 9, "humGainPerAmp": 0.004, "lowPassHz": 800, "clackLevel": 0.3 },
+      "exteriorGain": 0,
+      "limiterCeiling": 0.3,
+      "latencyMs": 6,
+      "fadeSeconds": 0.15
+    },
+    "cabinVibration": {
+      "enabled": true,
+      "gainPerNewton": 6.5e-4,
+      "highPassHz": 70.0,
+      "resonances": [
+        { "hz": 85.0, "q": 2.0, "level": 1.0 },
+        { "hz": 150.0, "q": 2.5, "level": 1.0 },
+        { "hz": 230.0, "q": 3.0, "level": 0.9 }
+      ],
+      "lowPassHz": 380.0,
+      "stereoWidth": 0.6,
+      "latencyMs": 6.0,
+      "fadeSeconds": 0.15,
+      "exteriorGain": 3.0,
+      "limiterCeiling": 0.9
+    },
+    "studioEvents": {
+      "engineExt": "{44740bb3-e599-40be-999b-1094cb6e7c23}",
+      "engineInt": "{1ed9e177-3132-431a-a018-a49d0dcc0e3e}",
+      "limiter": "{82bfa513-da20-4924-82c2-a4b1b3275fea}",
+      "gearExt": "{4759776e-134f-45e1-b054-5399339019c8}",
+      "gearInt": "{fa5e301e-f4f0-42c7-97ff-30b9e6fb8408}",
+      "backfireExt": "{71fea044-6631-4ad2-a9c0-4293c510720e}",
+      "backfireInt": "{b82c5d2e-fdb8-42d5-b2c1-aaaf2826cab2}",
+      "transmission": "{7312bb00-0e9e-4a1e-a28e-8389544baa51}",
+      "skidExt": "{d4b9646d-3817-45e7-80d2-c72b2920105c}",
+      "skidInt": "{433000a2-28d4-45e9-91e9-68ffd33d2ebe}",
+      "wind": "{96dc00c4-499c-4aed-8930-349da6da3321}"
+    }
+  },
+  "dashboardDisplay": {
+    "node": "Asset/COCKPIT_HR_185/DISPLAY_243",
+    "widthPixels": 1024,
+    "heightPixels": 390,
+    "uvOrigin": [0, 1.885],
+    "uvSize": [1, -0.76],
+    "layout": "gt3",
+    "pages": ["race1", "race2", "qual"],
+    "firstPage": "race1"
+  },
+  "lapTimerDisplay": {
+    "node": "Asset/COCKPIT_HR_185/DISPALY_RACELOGIC_245",
+    "widthPixels": 512,
+    "heightPixels": 130,
+    "uvTransposed": true,
+    "uvOrigin": [1.389, 0.694],
+    "uvSize": [0.421, 0.107],
+    "layout": "lapTimer"
+  },
+  "dashboardLights": {
+    "onIntensity": 2.0,
+    "offIntensity": 0,
+    "elements": [
+      { "type": "startupTest", "durationSeconds": 0.9 },
+      {
+        "type": "segmentBar", "signal": "rpm", "relativeTo": "upshiftRpm",
+        "nodes": [
+          "Asset/COCKPIT_HR_185/LEDRPM_0_261",
+          "Asset/COCKPIT_HR_185/LEDRPM_1_263",
+          "Asset/COCKPIT_HR_185/LEDRPM_2_265",
+          "Asset/COCKPIT_HR_185/LEDRPM_3_267",
+          "Asset/COCKPIT_HR_185/LEDRPM_4_269",
+          "Asset/COCKPIT_HR_185/LEDRPM_5_271",
+          "Asset/COCKPIT_HR_185/LEDRPM_6_273",
+          "Asset/COCKPIT_HR_185/LEDRPM_7_275"
+        ],
+        "thresholds": [-2200, -1800, -1450, -1100, -800, -550, -300, -100],
+        "hysteresis": 75, "blinkSignal": "revLimiter", "blinkOffset": 0, "frequencyHz": 8
+      },
+      {
+        "type": "centerBar", "signal": "lapDeltaSeconds", "scale": 0.5, "deadband": 0.03,
+        "gainNodes": ["Asset/COCKPIT_HR_185/LED_1_285"], "lossNodes": ["Asset/COCKPIT_HR_185/LED_6_287"]
+      },
+      {
+        "type": "indicator", "signal": "pitLimiter", "nodes": ["Asset/COCKPIT_HR_185/LED_PIT_289"],
+        "mode": "blink", "frequencyHz": 2, "fastSignal": "pitSpeeding", "fastFrequencyHz": 6,
+        "color": "#FFB000", "priority": 1
+      },
+      { "type": "indicator", "signal": "absActive", "nodes": ["Asset/COCKPIT_HR_185/LED_3_277"], "minHoldSeconds": 0.2, "color": "#FFB000" },
+      { "type": "indicator", "signal": "tcActive", "nodes": ["Asset/COCKPIT_HR_185/LED_0_281"], "minHoldSeconds": 0.2, "color": "#FFA000" },
+      { "type": "indicator", "signal": "lowFuel", "nodes": ["Asset/COCKPIT_HR_185/LED_5_283"], "color": "#FFB000" },
+      {
+        "type": "indicator", "signal": "engineAlarm", "nodes": ["Asset/COCKPIT_HR_185/LED_8_279"],
+        "mode": "blink", "frequencyHz": 3, "color": "#FF2010", "priority": 2
+      },
+      {
+        "type": "indicator", "signal": "tirePressureMaxBar", "compare": "above", "threshold": 2.9,
+        "nodes": ["Asset/COCKPIT_HR_185/LED_8_279"], "color": "#FF2010", "priority": 1
+      },
+      {
+        "type": "indicator", "signal": "stageState", "compare": "equal", "threshold": 0,
+        "nodes": ["Asset/COCKPIT_HR_185/LED_RACELOGIC_325"], "mode": "blink", "frequencyHz": 1, "color": "#FFB000", "priority": 1
+      },
+      {
+        "type": "indicator", "signal": "stageState", "compare": "equal", "threshold": 1,
+        "nodes": ["Asset/COCKPIT_HR_185/LED_RACELOGIC_325"], "color": "#20FF40", "priority": 2
+      },
+      { "type": "indicator", "signal": "engineRunning", "nodes": ["Asset/COCKPIT_HR_185/LED_LIGHTS_208"], "color": "#FFE8C0" }
+    ]
+  }
+}

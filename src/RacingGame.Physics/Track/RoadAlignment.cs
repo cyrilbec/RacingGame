@@ -1,0 +1,102 @@
+using System.Numerics;
+
+namespace RacingGame.Physics.Track;
+
+/// <summary>Stationing and projection over an imported axis, in horizontal metres.</summary>
+public sealed class RoadAlignment
+{
+    private readonly bool _orderedByX;
+    public IReadOnlyList<RoadFrame> Frames { get; }
+    public IReadOnlyList<RoadBend> Bends { get; }
+    public float Length => Frames[^1].Station;
+
+    public RoadAlignment(IEnumerable<RoadFrame> frames, IEnumerable<RoadBend> bends)
+    {
+        RoadFrame[] samples = frames.ToArray();
+        if (samples.Length < 2 || samples[0].Station != 0)
+            throw new InvalidDataException("The route must have at least two frames and start at station zero.");
+
+        _orderedByX = true;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            RoadFrame frame = samples[i];
+            if (!float.IsFinite(frame.Station) || !float.IsFinite(frame.Center.X) ||
+                !float.IsFinite(frame.Center.Y) || !float.IsFinite(frame.Center.Z) ||
+                !(MathF.Abs(frame.Forward.LengthSquared() - 1) < .001f) ||
+                !float.IsFinite(frame.Bank) || MathF.Abs(frame.Bank) >= MathF.PI / 2 ||
+                !float.IsFinite(frame.Curvature))
+                throw new InvalidDataException($"Invalid route frame at index {i}.");
+            if (i == 0) continue;
+
+            RoadFrame previous = samples[i - 1];
+            if (previous.Station >= frame.Station || Vector2.DistanceSquared(previous.XY, frame.XY) < 1e-8f ||
+                Vector2.Dot(previous.Forward, frame.Forward) <= -.999f)
+                throw new InvalidDataException($"Invalid route segment ending at frame {i}.");
+            _orderedByX &= previous.Center.X <= frame.Center.X;
+        }
+        Frames = Array.AsReadOnly(samples);
+        Bends = Array.AsReadOnly(bends.ToArray());
+    }
+
+    public RoadFrame At(float station)
+    {
+        int index = LowerBound(station, byStation: true);
+        if (index == 0 || index == Frames.Count) return Frames[Math.Min(index, Frames.Count - 1)];
+        RoadFrame a = Frames[index - 1], b = Frames[index];
+        float t = (station - a.Station) / (b.Station - a.Station);
+        return new(station, Vector3.Lerp(a.Center, b.Center, t),
+            Vector2.Normalize(Vector2.Lerp(a.Forward, b.Forward, t)),
+            float.Lerp(a.Bank, b.Bank, t), float.Lerp(a.Curvature, b.Curvature, t));
+    }
+
+    public RoadProjection Project(Vector2 point)
+    {
+        float best = float.PositiveInfinity;
+        float station = 0, offset = 0;
+        if (_orderedByX)
+        {
+            int pivot = LowerBound(point.X, byStation: false);
+            for (int i = Math.Min(pivot, Frames.Count - 2); i < Frames.Count - 1; i++)
+            {
+                if (Frames[i].Center.X - point.X > MathF.Sqrt(best)) break;
+                Check(i);
+            }
+            for (int i = Math.Min(pivot - 1, Frames.Count - 2); i >= 0; i--)
+            {
+                if (point.X - Frames[i + 1].Center.X > MathF.Sqrt(best)) break;
+                Check(i);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < Frames.Count - 1; i++) Check(i);
+        }
+        return new(station, offset, MathF.Sqrt(best));
+
+        void Check(int i)
+        {
+            RoadFrame a = Frames[i], b = Frames[i + 1];
+            Vector2 delta = b.XY - a.XY;
+            float t = Math.Clamp(Vector2.Dot(point - a.XY, delta) / delta.LengthSquared(), 0, 1);
+            Vector2 difference = point - (a.XY + delta * t);
+            float distance = difference.LengthSquared();
+            if (distance >= best) return;
+            best = distance;
+            station = float.Lerp(a.Station, b.Station, t);
+            offset = MathF.CopySign(MathF.Sqrt(distance), delta.X * difference.Y - delta.Y * difference.X);
+        }
+    }
+
+    private int LowerBound(float value, bool byStation)
+    {
+        int first = 0, end = Frames.Count;
+        while (first < end)
+        {
+            int middle = (first + end) / 2;
+            float coordinate = byStation ? Frames[middle].Station : Frames[middle].Center.X;
+            if (coordinate < value) first = middle + 1;
+            else end = middle;
+        }
+        return first;
+    }
+}

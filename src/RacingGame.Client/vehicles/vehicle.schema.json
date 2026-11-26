@@ -1,0 +1,3943 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vehicle.schema.json",
+  "title": "RacingGame vehicle package manifest",
+  "description": "vehicle.json of a vehicle package. Keys are camelCase (case-insensitive in the loader); unknown keys are rejected. Built from VehicleConfigLoader.cs, VehiclePackageDefinition.cs and the spec classes of RacingGame.Physics; cross-field rules are in the descriptions and enforced by the loader (--check-vehicle).",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path of this schema, for editors."
+    },
+    "schemaVersion": {
+      "const": 1,
+      "description": "Manifest format version."
+    },
+    "id": {
+      "type": "string",
+      "description": "Package id; equal to the folder name.",
+      "minLength": 1
+    },
+    "displayName": {
+      "type": "string",
+      "description": "Name shown in the menus.",
+      "minLength": 1
+    },
+    "visual": {
+      "type": "object",
+      "description": "Model and visual options.",
+      "properties": {
+        "scene": {
+          "$ref": "#/$defs/relPath",
+          "description": "Scene of the model, relative to the package folder (e.g. model.tscn)."
+        },
+        "importedWheelRadiusMeters": {
+          "type": "number",
+          "description": "Wheel radius of the imported model (m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "centerMirrorMode": {
+          "type": "string",
+          "description": "Kind of interior mirror (visual.nodes.centerMirror): a real planar reflection from the driver's eye, or a screen showing a rear camera.",
+          "enum": [
+            "mirror",
+            "camera"
+          ],
+          "default": "mirror"
+        },
+        "keychain": {
+          "type": "object",
+          "description": "Plush hung from the interior mirror; absent = none.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "False: no plush.",
+              "default": true
+            },
+            "model": {
+              "$ref": "#/$defs/relPath",
+              "description": "Plush GLB, relative to the package folder, origin at its loop."
+            },
+            "lengthMeters": {
+              "type": "number",
+              "description": "String length (m, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 0.09
+            },
+            "massKg": {
+              "type": "number",
+              "description": "Mass (kg, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 0.02
+            },
+            "dampingNsPerM": {
+              "type": "number",
+              "description": "Swing damping (N.s/m, >= 0).",
+              "minimum": 0,
+              "default": 0.018
+            },
+            "stringRestitution": {
+              "type": "number",
+              "description": "Restitution when the string tightens (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.1
+            },
+            "twistPeriodSeconds": {
+              "type": "number",
+              "description": "Twist period (s, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 4.5
+            },
+            "twistDampingRatio": {
+              "type": "number",
+              "description": "Twist damping ratio (>= 0).",
+              "minimum": 0,
+              "default": 0.04
+            },
+            "contactStiffnessNPerM": {
+              "type": "number",
+              "description": "Soft contact stiffness (N/m, >= 0).",
+              "minimum": 0,
+              "default": 50
+            },
+            "contactDampingNsPerM": {
+              "type": "number",
+              "description": "Soft contact damping (N.s/m, >= 0).",
+              "minimum": 0,
+              "default": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "tireDeformation": {
+          "type": "object",
+          "description": "Visual deformation of the tires from the model-independent TireDeformation contract; absent = tires are never deformed.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "False: tires are not deformed.",
+              "default": true
+            },
+            "tireMeshes": {
+              "type": "object",
+              "description": "Tire node of each wheel, relative to the imported wheel group (e.g. GEO_TIRE_LF_12); every MeshInstance3D below it is deformed. Required when enabled.",
+              "properties": {
+                "frontLeft": {
+                  "$ref": "#/$defs/relPath"
+                },
+                "frontRight": {
+                  "$ref": "#/$defs/relPath"
+                },
+                "rearLeft": {
+                  "$ref": "#/$defs/relPath"
+                },
+                "rearRight": {
+                  "$ref": "#/$defs/relPath"
+                }
+              },
+              "required": ["frontLeft", "frontRight", "rearLeft", "rearRight"],
+              "additionalProperties": false
+            },
+            "radialGain": {
+              "type": "number",
+              "description": "Multiplies the published radial compression.",
+              "minimum": 0,
+              "maximum": 5,
+              "default": 1
+            },
+            "lateralGain": {
+              "type": "number",
+              "description": "Multiplies the published lateral offset.",
+              "minimum": 0,
+              "maximum": 5,
+              "default": 1
+            },
+            "longitudinalGain": {
+              "type": "number",
+              "description": "Multiplies the published longitudinal offset.",
+              "minimum": 0,
+              "maximum": 5,
+              "default": 1
+            },
+            "bulgeFactor": {
+              "type": "number",
+              "description": "Axial bulge of the sidewall per metre of compression.",
+              "minimum": 0,
+              "maximum": 3,
+              "default": 0.6
+            },
+            "influenceAngleDegrees": {
+              "type": "number",
+              "description": "Half-angle around the contact where the carcass deforms (degrees).",
+              "minimum": 10,
+              "maximum": 120,
+              "default": 70
+            },
+            "maxDeflectionFraction": {
+              "type": "number",
+              "description": "Bound of each displacement, as a fraction of the sidewall height.",
+              "minimum": 0,
+              "maximum": 0.9,
+              "default": 0.45
+            },
+            "smoothingSeconds": {
+              "type": "number",
+              "description": "Time constant of the exponential display smoothing (s, 0 = none).",
+              "minimum": 0,
+              "maximum": 0.2,
+              "default": 0.015
+            }
+          },
+          "if": {
+            "properties": {
+              "enabled": {
+                "const": false
+              }
+            },
+            "required": ["enabled"]
+          },
+          "else": {
+            "required": ["tireMeshes"]
+          },
+          "additionalProperties": false
+        },
+        "wipers": {
+          "type": "object",
+          "description": "Windscreen wipers: a DC motor driving 1 to 4 blades through a sinusoidal linkage. Absent: the blades stay fixed and silent. Replaces the former visual.nodes.wiper (now rejected).",
+          "properties": {
+            "motor": {
+              "type": "object",
+              "description": "DC motor with gearbox. Rates are nominal ones: dry glass, vehicle at rest.",
+              "properties": {
+                "cyclesPerMinuteLow": { "type": "number", "minimum": 5, "maximum": 120, "description": "Cycles per minute at the low speed (one out-and-back stroke = one crank turn)." },
+                "cyclesPerMinuteHigh": { "type": "number", "minimum": 5, "maximum": 150, "description": "Cycles per minute at the high speed (at least the low one)." },
+                "intermittentPauseSeconds": { "type": "number", "minimum": 0, "maximum": 30, "default": 4, "description": "Rest between two intermittent cycles (s)." },
+                "noLoadRotorRpmHigh": { "type": "number", "minimum": 500, "maximum": 12000, "default": 3000, "description": "Rotor speed without load at the high speed (rpm); sets the gear ratio." },
+                "stallTorqueRatio": { "type": "number", "minimum": 1.2, "maximum": 10, "default": 2.5, "description": "Stall torque over the largest torque of the nominal load." },
+                "stallCurrentAmps": { "type": "number", "minimum": 1, "maximum": 100, "default": 18, "description": "Current at the stall torque (A); the current is proportional to the load torque." },
+                "noLoadCurrentAmps": { "type": "number", "minimum": 0, "maximum": 10, "default": 1, "description": "Current without load (A), below the stall current." },
+                "brakeSeconds": { "type": "number", "minimum": 0.01, "maximum": 0.3, "default": 0.05, "description": "Short-circuit braking time on the parking contact (s)." },
+                "spinUpSeconds": { "type": "number", "minimum": 0.01, "maximum": 0.5, "default": 0.08, "description": "Time to reach the no-load speed from rest (s)." },
+                "marker": { "type": "string", "minLength": 1, "description": "Marker of the model (a node name) that places the motor for the sound; absent = the pivot of the first blade." }
+              },
+              "required": ["cyclesPerMinuteLow", "cyclesPerMinuteHigh"],
+              "additionalProperties": false
+            },
+            "friction": {
+              "type": "object",
+              "description": "Rubber on dry glass.",
+              "properties": {
+                "staticCoefficient": { "type": "number", "minimum": 0.1, "maximum": 3, "default": 1.0, "description": "Static friction coefficient (not below the dynamic one)." },
+                "dynamicCoefficient": { "type": "number", "minimum": 0.1, "maximum": 3, "default": 0.7, "description": "Dynamic friction coefficient." },
+                "stickSlipSpeedMps": { "type": "number", "minimum": 0.01, "maximum": 1, "default": 0.12, "description": "Sliding speed under which the blade sticks and slips (m/s)." }
+              },
+              "additionalProperties": false
+            },
+            "drivenYawFactor": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.2, "description": "Fraction of the passive yaw (backlash, weathervane) that remains while the motor drives the blades." },
+            "blades": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "description": "One entry per blade.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "node": { "$ref": "#/$defs/relPath", "description": "Node of the blade (arm and blade), from the model root; shares its parent with the pivot marker." },
+                  "pivotMarker": { "type": "string", "minLength": 1, "default": "WiperPivot", "description": "Marker of the model giving the glass frame and the pivot (+Y normal to the glass, +Z along the parked arm)." },
+                  "sweepAngleDeg": { "type": "number", "description": "Signed sweep (degrees, 10 to 170 in magnitude): positive turns toward +X of the glass frame (the vehicle's right).", "minimum": -170, "maximum": 170 },
+                  "phaseDeg": { "type": "number", "minimum": -180, "maximum": 180, "default": 0, "description": "Phase on the crank: 0 tandem, 180 opposition." },
+                  "radiusMeters": { "type": "number", "minimum": 0.1, "maximum": 1.5, "description": "Effective radius of the contact of the blade with the glass (m)." },
+                  "preloadNewtons": { "type": "number", "minimum": 1, "maximum": 40, "description": "Spring preload of the blade on the glass (N)." }
+                },
+                "required": ["node", "sweepAngleDeg", "radiusMeters", "preloadNewtons"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["motor", "blades"],
+          "additionalProperties": false
+        },
+        "nodes": {
+          "type": "object",
+          "description": "Role of the model nodes (paths relative to the model root); a missing one turns its function off.",
+          "properties": {
+            "harness": {
+              "$ref": "#/$defs/relPath",
+              "description": "Node holding the harness belt meshes."
+            },
+            "windowNet": {
+              "$ref": "#/$defs/relPath",
+              "description": "Node holding the window net meshes."
+            },
+            "centerMirror": {
+              "$ref": "#/$defs/relPath",
+              "description": "Interior mirror (reflection or rear-camera screen, see visual.centerMirrorMode)."
+            },
+            "windshield": {
+              "$ref": "#/$defs/relPath",
+              "description": "Windscreen glass."
+            },
+            "sideMirrors": {
+              "type": "array",
+              "description": "Door mirrors; the one at negative model X is the left one.",
+              "items": {
+                "$ref": "#/$defs/relPath"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "scene",
+        "importedWheelRadiusMeters"
+      ]
+    },
+    "physics": {
+      "type": "object",
+      "description": "Vehicle physics. Lengths in m, masses in kg, angles in rad unless stated.",
+      "properties": {
+        "drivetrain": {
+          "type": "string",
+          "description": "Driven axles.",
+          "enum": [
+            "awd",
+            "fwd",
+            "rwd"
+          ],
+          "default": "awd"
+        },
+        "massComponents": {
+          "type": "array",
+          "description": "Mass breakdown: total mass, center of mass and inertia are derived from it.",
+          "items": {
+            "type": "object",
+            "description": "One mass of the car. Positions: X forward of the axle midpoint, Y left, Z above ground.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Component name; exactly one must be 'driver' (40 to 150 kg), at most one 'fuel' (required with the fuel section).",
+                "minLength": 1
+              },
+              "massKg": {
+                "type": "number",
+                "description": "Mass (kg, > 0).",
+                "exclusiveMinimum": 0
+              },
+              "positionMeters": {
+                "description": "Center of mass [x, y, z] (m).",
+                "$ref": "#/$defs/vec3"
+              },
+              "inertiaKgM2": {
+                "type": "array",
+                "description": "Own inertia [Ix, Iy, Iz] (kg.m2, >= 0).",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "minItems": 3,
+                "maxItems": 3,
+                "default": [
+                  0,
+                  0,
+                  0
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "massKg",
+              "positionMeters"
+            ]
+          },
+          "minItems": 1
+        },
+        "wheelbaseMeters": {
+          "type": "number",
+          "description": "Wheelbase (m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "frontTrackMeters": {
+          "type": "number",
+          "description": "Front track (m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "rearTrackMeters": {
+          "type": "number",
+          "description": "Rear track (m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "wheelRadiusMeters": {
+          "type": "number",
+          "description": "Loaded wheel radius (m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "steeringRatio": {
+          "type": "number",
+          "description": "Steering wheel to road wheel ratio (> 0).",
+          "exclusiveMinimum": 0
+        },
+        "maximumRoadWheelAngleRadians": {
+          "type": "number",
+          "description": "Maximum road wheel angle (rad, 0 or up to 0.75).",
+          "minimum": 0,
+          "maximum": 0.75,
+          "default": 0.52
+        },
+        "steeringRateRadPerSecond": {
+          "type": "number",
+          "description": "Road wheel steering rate (rad/s, > 0).",
+          "exclusiveMinimum": 0,
+          "default": 2.5
+        },
+        "assistLateralAccelerationMps2": {
+          "type": "number",
+          "description": "Lateral acceleration assumed by the digital-steering tarmac assist (m/s2).",
+          "default": 8
+        },
+        "steering": {
+          "type": "object",
+          "description": "Steering geometry and cues.",
+          "properties": {
+            "front": {
+              "description": "Geometry of both front wheels unless frontLeft/frontRight override it.",
+              "$ref": "#/$defs/steeringWheel"
+            },
+            "frontLeft": {
+              "$ref": "#/$defs/steeringWheel"
+            },
+            "frontRight": {
+              "$ref": "#/$defs/steeringWheel"
+            },
+            "ackermannFraction": {
+              "type": "number",
+              "description": "Ackermann fraction (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 1
+            },
+            "cues": {
+              "type": "object",
+              "description": "Force feedback cue thresholds.",
+              "properties": {
+                "frontSaturationStart": {
+                  "type": "number",
+                  "description": "Front saturation start (0 to <1).",
+                  "minimum": 0,
+                  "exclusiveMaximum": 1,
+                  "default": 0.75
+                },
+                "frontSaturationFull": {
+                  "type": "number",
+                  "description": "Front saturation full (above start, up to 2).",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "default": 1
+                },
+                "rearSlipDeadbandRadians": {
+                  "type": "number",
+                  "description": "Rear slip deadband (rad, 0 to 0.2).",
+                  "minimum": 0,
+                  "maximum": 0.2,
+                  "default": 0.0052
+                },
+                "rearSlipFullRadians": {
+                  "type": "number",
+                  "description": "Rear slip at full cue (rad, above deadband, up to 0.5).",
+                  "minimum": 0,
+                  "maximum": 0.5,
+                  "default": 0.07
+                },
+                "rearSlipTorqueNm": {
+                  "type": "number",
+                  "description": "Rear slip cue torque (N.m, 0 to 200).",
+                  "minimum": 0,
+                  "maximum": 200,
+                  "default": 30
+                },
+                "rearSlipReferenceSeconds": {
+                  "type": "number",
+                  "description": "Rear slip reference time (s, 0.02 to 5).",
+                  "minimum": 0.02,
+                  "maximum": 5,
+                  "default": 0.35
+                },
+                "longitudinalSlipThreshold": {
+                  "type": "number",
+                  "description": "Longitudinal slip threshold (0 excluded to 1).",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0,
+                  "default": 0.12
+                },
+                "longitudinalSlipSpan": {
+                  "type": "number",
+                  "description": "Longitudinal slip span (0 excluded to 2).",
+                  "maximum": 2,
+                  "exclusiveMinimum": 0,
+                  "default": 0.2
+                },
+                "longitudinalVibrationNm": {
+                  "type": "number",
+                  "description": "Longitudinal vibration torque (N.m, 0 to 50).",
+                  "minimum": 0,
+                  "maximum": 50,
+                  "default": 4
+                },
+                "longitudinalVibrationHertz": {
+                  "type": "number",
+                  "description": "Longitudinal vibration frequency (Hz, 5 to 150).",
+                  "minimum": 5,
+                  "maximum": 150,
+                  "default": 32
+                },
+                "absPulseNm": {
+                  "type": "number",
+                  "description": "ABS modulator pulse amplitude at the steering wheel for a full release (N.m, 0 to 12).",
+                  "minimum": 0,
+                  "maximum": 12,
+                  "default": 3.5
+                },
+                "absPulseHertz": {
+                  "type": "number",
+                  "description": "ABS modulator pulse frequency (Hz, 10 to 150).",
+                  "minimum": 10,
+                  "maximum": 150,
+                  "default": 40
+                },
+                "roadCornerHertz": {
+                  "type": "number",
+                  "description": "Road cue corner frequency (Hz, 0.5 to 50).",
+                  "minimum": 0.5,
+                  "maximum": 50,
+                  "default": 4
+                }
+              },
+              "additionalProperties": false
+            },
+            "staticTwistStiffnessNmPerRad": {
+              "type": "number",
+              "description": "Static twist stiffness (N.m/rad, 0 to 5000).",
+              "minimum": 0,
+              "maximum": 5000,
+              "default": 0
+            },
+            "staticTwistFrictionRadiusMeters": {
+              "type": "number",
+              "description": "Static twist friction radius (m, 0 to wheelRadiusMeters).",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "aerodynamicDragKgPerMeter": {
+          "type": "number",
+          "description": "Simple drag override (kg/m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "aerodynamics": {
+          "type": "object",
+          "description": "Aerodynamic model.",
+          "properties": {
+            "frontReferenceHeightMeters": {
+              "type": "number",
+              "description": "Front reference ride height (m, >= 0).",
+              "minimum": 0,
+              "default": 0.15
+            },
+            "rearReferenceHeightMeters": {
+              "type": "number",
+              "description": "Rear reference ride height (m, >= 0).",
+              "minimum": 0,
+              "default": 0.15
+            },
+            "body": {
+              "type": "object",
+              "description": "Car body drag and lift.",
+              "properties": {
+                "areaM2": {
+                  "type": "number",
+                  "description": "Reference area (m2, > 0).",
+                  "exclusiveMinimum": 0
+                },
+                "dragCoefficient": {
+                  "type": "number",
+                  "description": "Drag coefficient (>= 0).",
+                  "minimum": 0
+                },
+                "liftCoefficient": {
+                  "type": "number",
+                  "description": "Body lift coefficient.",
+                  "default": 0
+                },
+                "positionMeters": {
+                  "description": "Aerodynamic center [x, y, z] (m).",
+                  "$ref": "#/$defs/vec3"
+                },
+                "momentReferenceLengthMeters": {
+                  "type": "number",
+                  "description": "Moment reference length (m, > 0).",
+                  "exclusiveMinimum": 0,
+                  "default": 1
+                },
+                "rotationDampingMeterSeconds": {
+                  "type": "array",
+                  "description": "Rotational damping [roll, pitch, yaw] (m.s, >= 0).",
+                  "items": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "default": [
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                "yawPolar": {
+                  "type": "array",
+                  "description": "Yaw polar; empty = none.",
+                  "items": {
+                    "type": "object",
+                    "description": "Body factors at a yaw angle; first -180, last 180 (equal to the first), increasing.",
+                    "properties": {
+                      "angleDeg": {
+                        "type": "number",
+                        "description": "Yaw angle (deg)."
+                      },
+                      "dragFactor": {
+                        "type": "number",
+                        "description": "Drag factor (>= 0).",
+                        "minimum": 0
+                      },
+                      "liftFactor": {
+                        "type": "number",
+                        "description": "Lift factor (>= 0).",
+                        "minimum": 0
+                      },
+                      "sideCoefficient": {
+                        "type": "number",
+                        "description": "Side force coefficient."
+                      },
+                      "yawMomentCoefficient": {
+                        "type": "number",
+                        "description": "Yaw moment coefficient."
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "areaM2",
+                "dragCoefficient",
+                "positionMeters"
+              ]
+            },
+            "elements": {
+              "type": "array",
+              "description": "Wings, splitters, diffusers and airbrakes.",
+              "items": {
+                "type": "object",
+                "description": "Aerodynamic element.",
+                "properties": {
+                  "yawStallAngleDeg": {
+                    "type": "number",
+                    "description": "Yaw angle where the flow stalls (deg, 0 excluded to 180).",
+                    "maximum": 180,
+                    "exclusiveMinimum": 0,
+                    "default": 180
+                  },
+                  "yawStallTransitionDeg": {
+                    "type": "number",
+                    "description": "Width of the yaw stall transition (deg, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 12
+                  },
+                  "stalledDownforceRetention": {
+                    "type": "number",
+                    "description": "Downforce kept when stalled (0 to 1).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.25
+                  },
+                  "stallTimeSeconds": {
+                    "type": "number",
+                    "description": "Stall onset time (s, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 0.012
+                  },
+                  "reattachTimeSeconds": {
+                    "type": "number",
+                    "description": "Reattachment time (s, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 0.045
+                  },
+                  "flexRatePerKPa": {
+                    "type": "number",
+                    "description": "Aero flex per kPa of dynamic pressure (>= 0).",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "maxFlexReduction": {
+                    "type": "number",
+                    "description": "Maximum flex reduction (0 to 1).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.3
+                  },
+                  "activeGroup": {
+                    "type": "string",
+                    "description": "Id of an activeAero group moving this element."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "Element type.",
+                    "enum": [
+                      "wing",
+                      "groundEffectSurface",
+                      "splitter",
+                      "diffuser",
+                      "airbrake"
+                    ]
+                  },
+                  "positionMeters": {
+                    "description": "Center of pressure [x, y, z] (m).",
+                    "$ref": "#/$defs/vec3"
+                  },
+                  "areaM2": {
+                    "type": "number",
+                    "description": "Area (m2, > 0).",
+                    "exclusiveMinimum": 0
+                  },
+                  "dragCoefficient": {
+                    "type": "number",
+                    "description": "Drag coefficient (>= 0).",
+                    "minimum": 0
+                  },
+                  "downforceCoefficient": {
+                    "type": "number",
+                    "description": "Downforce coefficient."
+                  },
+                  "optimalRideHeightMeters": {
+                    "type": "number",
+                    "description": "Optimal ride height (m, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 0.12
+                  },
+                  "stallRideHeightMeters": {
+                    "type": "number",
+                    "description": "Stall ride height (m, 0 or below the optimal height).",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "stallTransitionMeters": {
+                    "type": "number",
+                    "description": "Stall transition (m, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 0.015
+                  },
+                  "groundEffectFadeMeters": {
+                    "type": "number",
+                    "description": "Ground effect fade height (m, 0 or above the optimal height).",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "groundEffectGain": {
+                    "type": "number",
+                    "description": "Ground effect gain (>= 0).",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "airborneDownforceFraction": {
+                    "type": "number",
+                    "description": "Downforce fraction when airborne (0 to 1).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 1
+                  },
+                  "addWithAeroMap": {
+                    "type": "boolean",
+                    "description": "Add to the aeroMap instead of being ignored with it.",
+                    "default": false
+                  },
+                  "trimScale": {
+                    "type": "number",
+                    "description": "Trim scale (>= 0).",
+                    "minimum": 0,
+                    "default": 1
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "positionMeters",
+                  "areaM2"
+                ]
+              }
+            },
+            "aeroMap": {
+              "type": "object",
+              "description": "Ride height map of downforce and drag.",
+              "properties": {
+                "yawStallAngleDeg": {
+                  "type": "number",
+                  "description": "Yaw angle where the flow stalls (deg, 0 excluded to 180).",
+                  "maximum": 180,
+                  "exclusiveMinimum": 0,
+                  "default": 180
+                },
+                "yawStallTransitionDeg": {
+                  "type": "number",
+                  "description": "Width of the yaw stall transition (deg, > 0).",
+                  "exclusiveMinimum": 0,
+                  "default": 12
+                },
+                "stalledDownforceRetention": {
+                  "type": "number",
+                  "description": "Downforce kept when stalled (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.25
+                },
+                "stallTimeSeconds": {
+                  "type": "number",
+                  "description": "Stall onset time (s, > 0).",
+                  "exclusiveMinimum": 0,
+                  "default": 0.012
+                },
+                "reattachTimeSeconds": {
+                  "type": "number",
+                  "description": "Reattachment time (s, > 0).",
+                  "exclusiveMinimum": 0,
+                  "default": 0.045
+                },
+                "flexRatePerKPa": {
+                  "type": "number",
+                  "description": "Aero flex per kPa of dynamic pressure (>= 0).",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "maxFlexReduction": {
+                  "type": "number",
+                  "description": "Maximum flex reduction (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.3
+                },
+                "activeGroup": {
+                  "type": "string",
+                  "description": "Id of an activeAero group moving this element."
+                },
+                "frontHeightsMeters": {
+                  "type": "array",
+                  "description": "Increasing front heights (m).",
+                  "items": {
+                    "type": "number",
+                    "description": "Front ride height (m, >= 0)",
+                    "minimum": 0
+                  },
+                  "minItems": 2
+                },
+                "rearHeightsMeters": {
+                  "type": "array",
+                  "description": "Increasing rear heights (m).",
+                  "items": {
+                    "type": "number",
+                    "description": "Rear ride height (m, >= 0)",
+                    "minimum": 0
+                  },
+                  "minItems": 2
+                },
+                "cells": {
+                  "type": "array",
+                  "description": "Grid: one row per front height, one cell per rear height.",
+                  "items": {
+                    "type": "array",
+                    "description": "Row over rearHeightsMeters.",
+                    "items": {
+                      "type": "object",
+                      "description": "Aero coefficients at one front/rear height pair.",
+                      "properties": {
+                        "downforceCoefficient": {
+                          "type": "number",
+                          "description": "Downforce coefficient (>= 0).",
+                          "minimum": 0
+                        },
+                        "dragCoefficient": {
+                          "type": "number",
+                          "description": "Drag coefficient (>= 0).",
+                          "minimum": 0
+                        },
+                        "frontBalance": {
+                          "type": "number",
+                          "description": "Front share of the downforce (0 to 1).",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "additionalProperties": false,
+                      "required": [
+                        "downforceCoefficient",
+                        "dragCoefficient",
+                        "frontBalance"
+                      ]
+                    },
+                    "minItems": 2
+                  },
+                  "minItems": 2
+                },
+                "stallRideHeightMeters": {
+                  "type": "number",
+                  "description": "Stall ride height (m, >= 0).",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "stallTransitionMeters": {
+                  "type": "number",
+                  "description": "Stall transition (m, > 0).",
+                  "exclusiveMinimum": 0,
+                  "default": 0.015
+                },
+                "groundEffectFadeStartMeters": {
+                  "type": "number",
+                  "description": "Ground effect fade start (m, >= 0).",
+                  "minimum": 0,
+                  "default": 0.2
+                },
+                "groundEffectFadeMeters": {
+                  "type": "number",
+                  "description": "Ground effect fade end (m, above the start).",
+                  "exclusiveMinimum": 0,
+                  "default": 0.65
+                },
+                "airborneDownforceCoefficient": {
+                  "type": "number",
+                  "description": "Downforce coefficient when airborne (>= 0).",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "airborneDragCoefficient": {
+                  "type": "number",
+                  "description": "Drag coefficient when airborne (>= 0); absent = map value.",
+                  "minimum": 0
+                },
+                "rollLossPerRadian": {
+                  "type": "number",
+                  "description": "Downforce loss per rad of roll (>= 0).",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "rollSplitPerRadian": {
+                  "type": "number",
+                  "description": "Balance shift per rad of roll (>= 0).",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "steeringLossPerRadian": {
+                  "type": "number",
+                  "description": "Downforce loss per rad of steering (>= 0).",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "rearDownforceScale": {
+                  "type": "number",
+                  "description": "Rear downforce scale (>= 0).",
+                  "minimum": 0,
+                  "default": 1
+                },
+                "dragScale": {
+                  "type": "number",
+                  "description": "Drag scale (>= 0).",
+                  "minimum": 0,
+                  "default": 1
+                },
+                "yawPolar": {
+                  "type": "array",
+                  "description": "Yaw polar; empty = none.",
+                  "items": {
+                    "type": "object",
+                    "description": "Retention at a yaw angle; first 0, last 180, increasing.",
+                    "properties": {
+                      "angleDeg": {
+                        "type": "number",
+                        "description": "Yaw angle (deg)."
+                      },
+                      "downforceRetention": {
+                        "type": "number",
+                        "description": "Downforce retention (0 to 1).",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "frontBalanceOffset": {
+                        "type": "number",
+                        "description": "Front balance offset (-1 to 1).",
+                        "minimum": -1,
+                        "maximum": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "frontHeightsMeters",
+                "rearHeightsMeters",
+                "cells"
+              ]
+            },
+            "activeAero": {
+              "type": "array",
+              "description": "Movable aero groups.",
+              "items": {
+                "type": "object",
+                "description": "Movable aero group (at most 4).",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Unique id referenced by activeGroup.",
+                    "minLength": 1
+                  },
+                  "activation": {
+                    "type": "string",
+                    "description": "What moves the group.",
+                    "enum": [
+                      "driver",
+                      "brake",
+                      "automatic"
+                    ]
+                  },
+                  "slewTimeSeconds": {
+                    "type": "number",
+                    "description": "Slew time (s, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 0.18
+                  },
+                  "dragMultiplier": {
+                    "type": "number",
+                    "description": "Drag multiplier when active (>= 0).",
+                    "minimum": 0,
+                    "default": 1
+                  },
+                  "downforceMultiplier": {
+                    "type": "number",
+                    "description": "Downforce multiplier when active (>= 0).",
+                    "minimum": 0,
+                    "default": 1
+                  },
+                  "minSpeedMps": {
+                    "type": "number",
+                    "description": "Minimum speed (m/s, >= 0).",
+                    "minimum": 0,
+                    "default": 0
+                  },
+                  "maxLateralAccelerationMps2": {
+                    "type": "number",
+                    "description": "Maximum lateral acceleration (m/s2, > 0).",
+                    "exclusiveMinimum": 0,
+                    "default": 999
+                  },
+                  "brakeThreshold": {
+                    "type": "number",
+                    "description": "Brake threshold (0 excluded to 1).",
+                    "maximum": 1,
+                    "exclusiveMinimum": 0,
+                    "default": 0.04
+                  },
+                  "minThrottle": {
+                    "type": "number",
+                    "description": "Minimum throttle (0 to 1).",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "activation"
+                ]
+              },
+              "maxItems": 4
+            },
+            "coolingDrag": {
+              "type": "object",
+              "description": "Cooling duct drag.",
+              "properties": {
+                "ductOpening": {
+                  "type": "number",
+                  "description": "Duct opening (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "dragCoefficient": {
+                  "type": "number",
+                  "description": "Cooling drag coefficient (>= 0).",
+                  "minimum": 0
+                },
+                "frontBalanceOffset": {
+                  "type": "number",
+                  "description": "Front balance offset (-1 to 1).",
+                  "minimum": -1,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "body"
+          ]
+        },
+        "frontBrakeTorqueNm": {
+          "type": "number",
+          "description": "Front brake torque override (N.m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "rearBrakeTorqueNm": {
+          "type": "number",
+          "description": "Rear brake torque override (N.m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "pitLimiter": {
+          "type": "object",
+          "description": "Pit lane speed limiter; absent = no limiter.",
+          "properties": {
+            "speedLimitKph": {
+              "type": "number",
+              "description": "Limit (km/h, 5 excluded to 400).",
+              "maximum": 400,
+              "exclusiveMinimum": 5,
+              "default": 60
+            },
+            "fadeBandMps": {
+              "type": "number",
+              "description": "Fade band below the limit (m/s, 0.2 to 20).",
+              "minimum": 0.2,
+              "maximum": 20,
+              "default": 2
+            },
+            "releaseSeconds": {
+              "type": "number",
+              "description": "Release time (s, 0.05 to 5).",
+              "minimum": 0.05,
+              "maximum": 5,
+              "default": 0.6
+            }
+          },
+          "additionalProperties": false
+        },
+        "fuel": {
+          "type": "object",
+          "description": "Fuel consumption and tank; requires exactly one 'fuel' mass component not above capacityKg.",
+          "properties": {
+            "capacityKg": {
+              "type": "number",
+              "description": "Tank capacity (kg, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "specificConsumptionGPerKwh": {
+              "type": "number",
+              "description": "Specific consumption (g/kWh, 50 excluded to 2000).",
+              "maximum": 2000,
+              "exclusiveMinimum": 50,
+              "default": 275
+            },
+            "idleFlowGramsPerSecond": {
+              "type": "number",
+              "description": "Idle flow (g/s, 0 to 50).",
+              "minimum": 0,
+              "maximum": 50,
+              "default": 0.4
+            },
+            "overrunCut": {
+              "type": "boolean",
+              "description": "Fuel cut on overrun.",
+              "default": true
+            },
+            "lowFuelKg": {
+              "type": "number",
+              "description": "Low fuel threshold (kg, 0 to 1000).",
+              "minimum": 0,
+              "maximum": 1000,
+              "default": 6
+            },
+            "lowFuelLiters": {
+              "type": "number",
+              "description": "Low fuel threshold (L, 0 to 1000); replaces lowFuelKg when present.",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "densityKgPerLiter": {
+              "type": "number",
+              "description": "Fuel density (kg/L, 0.3 excluded to 2).",
+              "maximum": 2,
+              "exclusiveMinimum": 0.3,
+              "default": 0.745
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "capacityKg"
+          ]
+        },
+        "engineThermal": {
+          "type": "object",
+          "description": "Water and oil temperatures.",
+          "properties": {
+            "ambientC": {
+              "type": "number",
+              "description": "Ambient temperature (degC, -50 to 60); absent = environment.",
+              "minimum": -50,
+              "maximum": 60
+            },
+            "initialWaterC": {
+              "type": "number",
+              "description": "Initial water temperature (degC, -50 to 200).",
+              "minimum": -50,
+              "maximum": 200,
+              "default": 85
+            },
+            "initialOilC": {
+              "type": "number",
+              "description": "Initial oil temperature (degC, -50 to 250).",
+              "minimum": -50,
+              "maximum": 250,
+              "default": 85
+            },
+            "thermostatC": {
+              "type": "number",
+              "description": "Thermostat opening (degC, 40 excluded to 130).",
+              "maximum": 130,
+              "exclusiveMinimum": 40,
+              "default": 88
+            },
+            "thermostatRangeC": {
+              "type": "number",
+              "description": "Thermostat range (degC, 0 excluded to 40).",
+              "maximum": 40,
+              "exclusiveMinimum": 0,
+              "default": 6
+            },
+            "closedThermostatFlow": {
+              "type": "number",
+              "description": "Flow with closed thermostat (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.12
+            },
+            "waterCapacityJPerC": {
+              "type": "number",
+              "description": "Water heat capacity (J/degC, > 1000).",
+              "exclusiveMinimum": 1000,
+              "default": 60000
+            },
+            "waterHeatFraction": {
+              "type": "number",
+              "description": "Share of heat to water (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.34
+            },
+            "baseHeatWatts": {
+              "type": "number",
+              "description": "Base heat (W, >= 0).",
+              "minimum": 0,
+              "default": 5000
+            },
+            "waterCoolingBaseWPerC": {
+              "type": "number",
+              "description": "Base water cooling (W/degC, >= 0).",
+              "minimum": 0,
+              "default": 450
+            },
+            "waterCoolingAirWPerCPerMps": {
+              "type": "number",
+              "description": "Water cooling per m/s of air (W/degC, >= 0).",
+              "minimum": 0,
+              "default": 42
+            },
+            "oilCapacityJPerC": {
+              "type": "number",
+              "description": "Oil heat capacity (J/degC, > 1000).",
+              "exclusiveMinimum": 1000,
+              "default": 18000
+            },
+            "oilHeatFraction": {
+              "type": "number",
+              "description": "Share of heat to oil (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.05
+            },
+            "oilWaterCouplingWPerC": {
+              "type": "number",
+              "description": "Oil/water coupling (W/degC, >= 0).",
+              "minimum": 0,
+              "default": 250
+            },
+            "oilCoolingBaseWPerC": {
+              "type": "number",
+              "description": "Base oil cooling (W/degC, >= 0).",
+              "minimum": 0,
+              "default": 35
+            },
+            "oilCoolingAirWPerCPerMps": {
+              "type": "number",
+              "description": "Oil cooling per m/s of air (W/degC, >= 0).",
+              "minimum": 0,
+              "default": 7
+            },
+            "waterAlarmC": {
+              "type": "number",
+              "description": "Water alarm (degC, above thermostatC).",
+              "default": 112
+            },
+            "oilAlarmC": {
+              "type": "number",
+              "description": "Oil alarm (degC, above 60).",
+              "exclusiveMinimum": 60,
+              "default": 145
+            }
+          },
+          "additionalProperties": false
+        },
+        "upshift": {
+          "type": "object",
+          "description": "Upshift indicator.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Indicator on.",
+              "default": true
+            },
+            "marginRpm": {
+              "type": "number",
+              "description": "Margin before the optimum (rpm, 0 to 3000).",
+              "minimum": 0,
+              "maximum": 3000,
+              "default": 0
+            },
+            "overrides": {
+              "type": "object",
+              "description": "Upshift rpm per gear number (500 excluded to 30000).",
+              "patternProperties": {
+                "^[1-9][0-9]*$": {
+                  "type": "number",
+                  "description": "Upshift rpm.",
+                  "maximum": 30000,
+                  "exclusiveMinimum": 500
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "driverAids": {
+          "type": "object",
+          "description": "Fixed electronic aids; absent = none.",
+          "properties": {
+            "abs": {
+              "type": "object",
+              "description": "ABS.",
+              "properties": {
+                "targetSlipRatio": {
+                  "type": "number",
+                  "description": "Target slip (0 to 1 excluded).",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                "releaseRatePerSecond": {
+                  "type": "number",
+                  "description": "Release rate (1/s, 0 excluded to 1000).",
+                  "maximum": 1000,
+                  "exclusiveMinimum": 0
+                },
+                "applyRatePerSecond": {
+                  "type": "number",
+                  "description": "Apply rate (1/s, 0 excluded to 1000).",
+                  "maximum": 1000,
+                  "exclusiveMinimum": 0
+                },
+                "minimumSpeedMps": {
+                  "type": "number",
+                  "description": "Minimum speed (m/s, 0 to 30).",
+                  "minimum": 0,
+                  "maximum": 30
+                },
+                "cycle": {
+                  "type": "object",
+                  "description": "Optional cycling ABS modulator (Dump/Hold/Reapply). Absent = continuous model.",
+                  "properties": {
+                    "holdSeconds": { "type": "number", "description": "Hold after a dump (s, 0 to 0.1).", "minimum": 0, "maximum": 0.1, "default": 0.012 },
+                    "reapplyStepFraction": { "type": "number", "description": "Pressure fraction added per reapply step (0.01 to 1).", "minimum": 0.01, "maximum": 1, "default": 0.12 },
+                    "reapplyStepSeconds": { "type": "number", "description": "Reapply step duration (s, 0.002 to 0.1), divided by the level rate scale.", "minimum": 0.002, "maximum": 0.1, "default": 0.01 },
+                    "recoverySlipFraction": { "type": "number", "description": "Dump ends when slip falls under this fraction of the target (0.1 to 1).", "minimum": 0.1, "maximum": 1, "default": 0.6 },
+                    "minimumPressure": { "type": "number", "description": "Dump pressure floor (0 to 0.9).", "minimum": 0, "maximum": 0.9, "default": 0.05 },
+                    "minimumPressureAtHighestLevel": { "type": "number", "description": "Dump floor at the highest level, interpolated from minimumPressure at level 1 (0 to 0.9).", "minimum": 0, "maximum": 0.9 },
+                    "floorRelaxSeconds": { "type": "number", "description": "Time at the level floor without slip recovery before dumping to minimumPressure (s, 0.005 to 0.5).", "minimum": 0.005, "maximum": 0.5, "default": 0.025 }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            "tractionControl": {
+              "type": "object",
+              "description": "Traction control.",
+              "properties": {
+                "targetSlipRatio": {
+                  "type": "number",
+                  "description": "Target slip (0 to 1 excluded).",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                "cutRatePerSecond": {
+                  "type": "number",
+                  "description": "Cut rate (1/s, 0 excluded to 1000).",
+                  "maximum": 1000,
+                  "exclusiveMinimum": 0
+                },
+                "recoveryRatePerSecond": {
+                  "type": "number",
+                  "description": "Recovery rate (1/s, 0 excluded to 1000).",
+                  "maximum": 1000,
+                  "exclusiveMinimum": 0
+                },
+                "minimumTorqueFraction": {
+                  "type": "number",
+                  "description": "Minimum torque fraction (0 to 1 excluded).",
+                  "minimum": 0,
+                  "exclusiveMaximum": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "cockpit": {
+          "type": "object",
+          "description": "Settings adjustable from the cockpit; absent = fixed aids and maps.",
+          "properties": {
+            "abs": {
+              "$ref": "#/$defs/aidLevel"
+            },
+            "tractionControl": {
+              "$ref": "#/$defs/aidLevel"
+            },
+            "brakeBias": {
+              "type": "object",
+              "description": "Brake bias offset.",
+              "properties": {
+                "minimumOffsetPercent": {
+                  "type": "number",
+                  "description": "Lowest offset (%, -30 to 0).",
+                  "minimum": -30,
+                  "maximum": 0,
+                  "default": -6
+                },
+                "maximumOffsetPercent": {
+                  "type": "number",
+                  "description": "Highest offset (%, 0 to 30).",
+                  "minimum": 0,
+                  "maximum": 30,
+                  "default": 6
+                },
+                "stepPercent": {
+                  "type": "number",
+                  "description": "Step (%, 0.01 excluded to 5).",
+                  "maximum": 5,
+                  "exclusiveMinimum": 0.01,
+                  "default": 0.5
+                }
+              },
+              "additionalProperties": false
+            },
+            "throttleShape": {
+              "type": "object",
+              "description": "Throttle map blend.",
+              "properties": {
+                "levels": {
+                  "type": "integer",
+                  "description": "Levels (1 to 32).",
+                  "minimum": 1,
+                  "maximum": 32,
+                  "default": 10
+                },
+                "defaultLevel": {
+                  "type": "integer",
+                  "description": "Initial level (0 to levels).",
+                  "minimum": 0,
+                  "default": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "engineMaps": {
+              "type": "array",
+              "description": "Engine maps (1 to 8).",
+              "items": {
+                "type": "object",
+                "description": "Engine map.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name (12 characters at most).",
+                    "maxLength": 12,
+                    "default": ""
+                  },
+                  "torqueScale": {
+                    "type": "number",
+                    "description": "Torque scale (0.2 excluded to 1.5).",
+                    "maximum": 1.5,
+                    "exclusiveMinimum": 0.2,
+                    "default": 1
+                  },
+                  "throttleExponentScale": {
+                    "type": "number",
+                    "description": "Throttle exponent scale (0.3 to 3).",
+                    "minimum": 0.3,
+                    "maximum": 3,
+                    "default": 1
+                  },
+                  "fuelFlowScale": {
+                    "type": "number",
+                    "description": "Fuel flow scale (0.2 to 2).",
+                    "minimum": 0.2,
+                    "maximum": 2,
+                    "default": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "defaultEngineMap": {
+              "type": "integer",
+              "description": "Index of the initial engine map (0 based).",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "chassisGroundProbes": {
+          "type": "object",
+          "description": "Body-to-ground contact points (1 to 128).",
+          "properties": {
+            "pointsMeters": {
+              "type": "array",
+              "description": "Probe points [x, y, z] (m).",
+              "items": {
+                "$ref": "#/$defs/vec3"
+              },
+              "minItems": 1,
+              "maxItems": 128
+            },
+            "friction": {
+              "type": "number",
+              "description": "Friction (>= 0).",
+              "minimum": 0,
+              "default": 0.45
+            },
+            "restitution": {
+              "type": "number",
+              "description": "Restitution (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.04
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "pointsMeters"
+          ]
+        },
+        "chassisCollisionSpheres": {
+          "type": "array",
+          "description": "Collision spheres (1 to 12).",
+          "items": {
+            "type": "object",
+            "description": "Collision sphere.",
+            "properties": {
+              "centerMeters": {
+                "description": "Center [x, y, z] (m).",
+                "$ref": "#/$defs/vec3"
+              },
+              "radiusMeters": {
+                "type": "number",
+                "description": "Radius (m, > 0).",
+                "exclusiveMinimum": 0
+              },
+              "friction": {
+                "type": "number",
+                "description": "Friction (>= 0).",
+                "minimum": 0,
+                "default": 0.45
+              },
+              "restitution": {
+                "type": "number",
+                "description": "Restitution (0 to 1).",
+                "minimum": 0,
+                "maximum": 1,
+                "default": 0.04
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "centerMeters",
+              "radiusMeters"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "engine": {
+          "type": "object",
+          "description": "Engine.",
+          "properties": {
+            "displacementLiters": {
+              "type": "number",
+              "description": "Informational displacement (L); not read by the physics."
+            },
+            "idleRpm": {
+              "type": "number",
+              "description": "Idle speed (rpm, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "redlineRpm": {
+              "type": "number",
+              "description": "Redline (rpm, above idleRpm).",
+              "exclusiveMinimum": 0
+            },
+            "torqueCurve": {
+              "type": "array",
+              "description": "Wide-open throttle torque; rpm strictly increasing, torque >= 0.",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "description": "[rpm, torque N.m]."
+              },
+              "minItems": 1
+            },
+            "turbo": {
+              "type": "object",
+              "description": "Turbo/restrictor; absent = naturally aspirated.",
+              "properties": {
+                "displacementLiters": {
+                  "type": "number",
+                  "description": "Displacement (L, 0 to 15).",
+                  "minimum": 0,
+                  "maximum": 15
+                },
+                "restrictorDiameterMm": {
+                  "type": "number",
+                  "description": "Restrictor diameter (mm, 0 to 120).",
+                  "minimum": 0,
+                  "maximum": 120
+                },
+                "maximumBoostAbsoluteBar": {
+                  "type": "number",
+                  "description": "Maximum boost (bar absolute); 0 or 1 to 6.",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "turboSpoolTimeSeconds": {
+                  "type": "number",
+                  "description": "Spool time (s, 0 to 10).",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "antiLagBoostRetentionPercent": {
+                  "type": "number",
+                  "description": "Anti-lag boost retention (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "antiLagEngineBrakingScale": {
+                  "type": "number",
+                  "description": "Anti-lag engine braking scale (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "shiftIgnitionCutSeconds": {
+                  "type": "number",
+                  "description": "Ignition cut on a shift (s, 0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "maximumPowerKw": {
+                  "type": "number",
+                  "description": "Maximum power (kW, 0 to 2500).",
+                  "minimum": 0,
+                  "maximum": 2500
+                },
+                "antiLagEnabled": {
+                  "type": "boolean",
+                  "description": "Anti-lag on."
+                },
+                "boostStartRpm": {
+                  "type": "number",
+                  "description": "Boost start (rpm); with fullBoostRpm 0 = none, else 0 < start < full <= redline.",
+                  "minimum": 0
+                },
+                "fullBoostRpm": {
+                  "type": "number",
+                  "description": "Full boost (rpm).",
+                  "minimum": 0
+                },
+                "boostFallTimeSeconds": {
+                  "type": "number",
+                  "description": "Boost fall time (s, 0 to 10).",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "restrictorStartRpm": {
+                  "type": "number",
+                  "description": "Restrictor start (rpm, 0 to below redline).",
+                  "minimum": 0
+                },
+                "restrictorLossAtRedline": {
+                  "type": "number",
+                  "description": "Restrictor loss at redline (0 to 0.65 excluded).",
+                  "minimum": 0,
+                  "exclusiveMaximum": 0.65
+                }
+              },
+              "additionalProperties": false
+            },
+            "dynamics": {
+              "type": "object",
+              "description": "Engine inertia and friction.",
+              "properties": {
+                "inertiaKgM2": {
+                  "type": "number",
+                  "description": "Inertia (kg.m2, 0.02 to 4).",
+                  "minimum": 0.02,
+                  "maximum": 4,
+                  "default": 0.42
+                },
+                "idleControlTorqueNm": {
+                  "type": "number",
+                  "description": "Idle control torque (N.m, 0 excluded to 600).",
+                  "maximum": 600,
+                  "exclusiveMinimum": 0,
+                  "default": 140
+                },
+                "stallRpm": {
+                  "type": "number",
+                  "description": "Stall speed (rpm, 100 to below idleRpm).",
+                  "minimum": 100,
+                  "default": 450
+                },
+                "engineBrakeNmAtIdle": {
+                  "type": "number",
+                  "description": "Engine braking at idle (N.m, 0 excluded to 200).",
+                  "maximum": 200,
+                  "exclusiveMinimum": 0,
+                  "default": 20
+                },
+                "engineBrakeNmAtRedline": {
+                  "type": "number",
+                  "description": "Engine braking at redline (N.m, >= idle value, up to 500).",
+                  "minimum": 0,
+                  "maximum": 500,
+                  "default": 44
+                },
+                "throttleExponent": {
+                  "type": "number",
+                  "description": "Throttle exponent (0.4 to 4).",
+                  "minimum": 0.4,
+                  "maximum": 4,
+                  "default": 1.12
+                }
+              },
+              "additionalProperties": false
+            },
+            "idleCombustionFluctuation": {
+              "type": "object",
+              "description": "Idle roughness.",
+              "properties": {
+                "eventsPerRevolution": {
+                  "type": "number",
+                  "description": "Combustion events per revolution (0.25 to 8).",
+                  "minimum": 0.25,
+                  "maximum": 8,
+                  "default": 1
+                },
+                "periodicAmplitudeFraction": {
+                  "type": "number",
+                  "description": "Periodic amplitude (0 to 0.15).",
+                  "minimum": 0,
+                  "maximum": 0.15,
+                  "default": 0.025
+                },
+                "cycleVariabilityFraction": {
+                  "type": "number",
+                  "description": "Cycle variability (0 to 0.05).",
+                  "minimum": 0,
+                  "maximum": 0.05,
+                  "default": 0.005
+                }
+              },
+              "additionalProperties": false
+            },
+            "limiter": {
+              "type": "object",
+              "description": "Rev limiter; absent = derived from redlineRpm. resume < soft < cut <= 1.1 x redline, soft >= 0.8 x redline.",
+              "properties": {
+                "softRpm": {
+                  "type": "number",
+                  "description": "Soft limit (rpm)."
+                },
+                "cutRpm": {
+                  "type": "number",
+                  "description": "Cut (rpm)."
+                },
+                "resumeRpm": {
+                  "type": "number",
+                  "description": "Resume (rpm, above idle)."
+                },
+                "minimumCutSeconds": {
+                  "type": "number",
+                  "description": "Minimum cut (s, 0 excluded to 1).",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0
+                },
+                "recoverySeconds": {
+                  "type": "number",
+                  "description": "Recovery (s, 0 excluded to 1).",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "idleRpm",
+            "redlineRpm",
+            "torqueCurve"
+          ]
+        },
+        "gearbox": {
+          "type": "object",
+          "description": "Gearbox. A torqueConverterStallRpm > 0 implies a planetary gearbox.",
+          "properties": {
+            "forwardRatios": {
+              "type": "array",
+              "description": "Forward ratios, 1st first.",
+              "items": {
+                "type": "number",
+                "description": "Gear ratio (> 0).",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1
+            },
+            "reverseRatio": {
+              "type": "number",
+              "description": "Reverse ratio (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "finalDriveRatio": {
+              "type": "number",
+              "description": "Final drive (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "torqueConverterStallRpm": {
+              "type": "number",
+              "description": "Converter stall speed (rpm); 0 = none, else between idleRpm and redlineRpm.",
+              "minimum": 0,
+              "default": 0
+            },
+            "clutch": {
+              "type": "object",
+              "description": "Clutch.",
+              "properties": {
+                "bitePedalPosition": {
+                  "type": "number",
+                  "description": "Bite point (0 excluded to 1).",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0,
+                  "default": 0.62
+                },
+                "engagementExponent": {
+                  "type": "number",
+                  "description": "Engagement exponent (0.25 to 6).",
+                  "minimum": 0.25,
+                  "maximum": 6,
+                  "default": 1.4
+                },
+                "staticCapacityNm": {
+                  "type": "number",
+                  "description": "Static capacity (N.m, 0 excluded to 10000).",
+                  "maximum": 10000,
+                  "exclusiveMinimum": 0,
+                  "default": 580
+                },
+                "dynamicCapacityRatio": {
+                  "type": "number",
+                  "description": "Dynamic/static capacity (0 excluded to 1).",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0,
+                  "default": 0.82
+                },
+                "heatCapacityJPerC": {
+                  "type": "number",
+                  "description": "Heat capacity (J/degC, 0 excluded to 100000).",
+                  "maximum": 100000,
+                  "exclusiveMinimum": 0,
+                  "default": 800
+                },
+                "coolingTimeSeconds": {
+                  "type": "number",
+                  "description": "Cooling time (s, 0 excluded to 1000).",
+                  "maximum": 1000,
+                  "exclusiveMinimum": 0,
+                  "default": 65
+                },
+                "fadeStartC": {
+                  "type": "number",
+                  "description": "Fade start (degC, >= 20).",
+                  "minimum": 20,
+                  "default": 110
+                },
+                "fadeFullC": {
+                  "type": "number",
+                  "description": "Full fade (degC, above start, up to 1000).",
+                  "minimum": 20,
+                  "maximum": 1000,
+                  "default": 270
+                },
+                "minimumCapacityScale": {
+                  "type": "number",
+                  "description": "Capacity left when fully faded (0 excluded to 1).",
+                  "maximum": 1,
+                  "exclusiveMinimum": 0,
+                  "default": 0.54
+                },
+                "assistEngageSeconds": {
+                  "type": "number",
+                  "description": "Launch assist engage time (s, 0 excluded to 5).",
+                  "maximum": 5,
+                  "exclusiveMinimum": 0,
+                  "default": 0.11
+                },
+                "assistReleaseSeconds": {
+                  "type": "number",
+                  "description": "Launch assist release time (s, 0 excluded to 5).",
+                  "maximum": 5,
+                  "exclusiveMinimum": 0,
+                  "default": 0.045
+                },
+                "assistIdleMarginRpm": {
+                  "type": "number",
+                  "description": "Assist idle margin (rpm, 0 to 3000).",
+                  "minimum": 0,
+                  "maximum": 3000,
+                  "default": 150
+                },
+                "assistLaunchRpm": {
+                  "type": "number",
+                  "description": "Assist launch speed (rpm, 0 excluded to 16000).",
+                  "maximum": 16000,
+                  "exclusiveMinimum": 0,
+                  "default": 2350
+                }
+              },
+              "additionalProperties": false
+            },
+            "converter": {
+              "type": "object",
+              "description": "Torque converter; requires torqueConverterStallRpm > 0 and lockupGear <= number of gears.",
+              "properties": {
+                "stallTorqueRatio": {
+                  "type": "number",
+                  "description": "Stall torque ratio (1 to 4).",
+                  "minimum": 1,
+                  "maximum": 4,
+                  "default": 1.9
+                },
+                "couplingSpeedRatio": {
+                  "type": "number",
+                  "description": "Coupling speed ratio (0.5 to 1 excluded).",
+                  "minimum": 0.5,
+                  "exclusiveMaximum": 1,
+                  "default": 0.86
+                },
+                "overrunCouplingNmPerRadPerSec": {
+                  "type": "number",
+                  "description": "Overrun coupling (N.m per rad/s, 0 to 100).",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 2.3
+                },
+                "lockupGear": {
+                  "type": "integer",
+                  "description": "Lock-up gear (>= 1).",
+                  "minimum": 1,
+                  "default": 4
+                },
+                "lockupEnterKph": {
+                  "type": "number",
+                  "description": "Lock-up speed (km/h, above lockupExitKph, up to 300).",
+                  "maximum": 300,
+                  "exclusiveMinimum": 0,
+                  "default": 84
+                },
+                "lockupExitKph": {
+                  "type": "number",
+                  "description": "Unlock speed (km/h, > 0).",
+                  "exclusiveMinimum": 0,
+                  "default": 80
+                },
+                "lockupThrottle": {
+                  "type": "number",
+                  "description": "Lock-up throttle limit (>= 0).",
+                  "minimum": 0,
+                  "default": 0.55
+                },
+                "unlockThrottle": {
+                  "type": "number",
+                  "description": "Unlock throttle (above lockupThrottle, up to 1).",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.72
+                },
+                "lockupSeconds": {
+                  "type": "number",
+                  "description": "Lock-up time (s, 0 excluded to 5).",
+                  "maximum": 5,
+                  "exclusiveMinimum": 0,
+                  "default": 0.42
+                },
+                "unlockSeconds": {
+                  "type": "number",
+                  "description": "Unlock time (s, 0 excluded to 5).",
+                  "maximum": 5,
+                  "exclusiveMinimum": 0,
+                  "default": 0.12
+                },
+                "lockupCapacityNm": {
+                  "type": "number",
+                  "description": "Lock-up capacity (N.m, 0 excluded to 10000).",
+                  "maximum": 10000,
+                  "exclusiveMinimum": 0,
+                  "default": 520
+                }
+              },
+              "additionalProperties": false
+            },
+            "inputInertiaKgM2": {
+              "type": "number",
+              "description": "Gearbox input inertia (kg.m2, 0 excluded to 2).",
+              "maximum": 2,
+              "exclusiveMinimum": 0
+            },
+            "efficiency": {
+              "type": "number",
+              "description": "Drivetrain efficiency (0.5 to 1).",
+              "minimum": 0.5,
+              "maximum": 1
+            },
+            "shiftSchedule": {
+              "type": "array",
+              "description": "Automatic shift schedule: one entry per adjacent gear pair (forwardRatios.length - 1).",
+              "items": {
+                "type": "object",
+                "description": "Automatic shift speeds for one gear pair; coastDownshift < lightUpshift <= fullUpshift, coastDownshift <= fullDownshift < fullUpshift.",
+                "properties": {
+                  "lightUpshiftKph": {
+                    "type": "number",
+                    "description": "Upshift at closed throttle (km/h)."
+                  },
+                  "fullUpshiftKph": {
+                    "type": "number",
+                    "description": "Upshift at full throttle (km/h)."
+                  },
+                  "coastDownshiftKph": {
+                    "type": "number",
+                    "description": "Downshift at closed throttle (km/h, > 0)."
+                  },
+                  "fullDownshiftKph": {
+                    "type": "number",
+                    "description": "Downshift at full throttle (km/h)."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "lightUpshiftKph",
+                  "fullUpshiftKph",
+                  "coastDownshiftKph",
+                  "fullDownshiftKph"
+                ]
+              }
+            },
+            "shiftDynamics": {
+              "type": "object",
+              "description": "Gear change timing. A planetary kind requires torqueConverterStallRpm > 0, and conversely. Absent = derived from the gearbox.",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "description": "Gearbox type.",
+                  "enum": [
+                    "synchronized",
+                    "dog",
+                    "planetary"
+                  ]
+                },
+                "torqueReductionSeconds": {
+                  "type": "number",
+                  "description": "Torque reduction (s, 0 excluded to 2).",
+                  "maximum": 2,
+                  "exclusiveMinimum": 0
+                },
+                "synchronizationSeconds": {
+                  "type": "number",
+                  "description": "Synchronization (s, 0 excluded to 2).",
+                  "maximum": 2,
+                  "exclusiveMinimum": 0
+                },
+                "engagementSeconds": {
+                  "type": "number",
+                  "description": "Engagement (s, 0 excluded to 2).",
+                  "maximum": 2,
+                  "exclusiveMinimum": 0
+                },
+                "torqueRecoverySeconds": {
+                  "type": "number",
+                  "description": "Torque recovery (s, 0 excluded to 2).",
+                  "maximum": 2,
+                  "exclusiveMinimum": 0
+                },
+                "manualMatchToleranceRpm": {
+                  "type": "number",
+                  "description": "Manual rev-match tolerance (rpm, 0 excluded to 4000).",
+                  "maximum": 4000,
+                  "exclusiveMinimum": 0
+                },
+                "blipThrottle": {
+                  "type": "number",
+                  "description": "Downshift blip throttle (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "torqueReductionSeconds",
+                "synchronizationSeconds",
+                "engagementSeconds",
+                "torqueRecoverySeconds",
+                "manualMatchToleranceRpm",
+                "blipThrottle"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "forwardRatios",
+            "reverseRatio",
+            "finalDriveRatio"
+          ]
+        },
+        "differentials": {
+          "type": "object",
+          "description": "Differentials; absent ones are zero-filled.",
+          "properties": {
+            "front": {
+              "$ref": "#/$defs/differential"
+            },
+            "center": {
+              "$ref": "#/$defs/differential"
+            },
+            "rear": {
+              "$ref": "#/$defs/differential"
+            }
+          },
+          "additionalProperties": false
+        },
+        "suspension": {
+          "type": "object",
+          "description": "Suspension; front/rear override the shared values.",
+          "properties": {
+            "travelMeters": {
+              "type": "number",
+              "description": "Wheel travel (m, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "springRateNPerMeter": {
+              "type": "number",
+              "description": "Spring rate (N/m, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "dampingNsPerMeter": {
+              "type": "number",
+              "description": "Damping (N.s/m, >= 0).",
+              "minimum": 0
+            },
+            "hydraulicDampers": {
+              "$ref": "#/$defs/hydraulicDampers"
+            },
+            "unsprungWheel": {
+              "$ref": "#/$defs/unsprungWheel"
+            },
+            "front": {
+              "$ref": "#/$defs/axleSuspension"
+            },
+            "rear": {
+              "$ref": "#/$defs/axleSuspension"
+            }
+          },
+          "additionalProperties": false
+        },
+        "tires": {
+          "type": "object",
+          "description": "Tires.",
+          "properties": {
+            "radiusMeters": {
+              "type": "number",
+              "description": "Tire radius (m, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "widthMeters": {
+              "type": "number",
+              "description": "Tire width (m, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "longitudinalGrip": {
+              "type": "number",
+              "description": "Longitudinal grip coefficient (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "lateralGrip": {
+              "type": "number",
+              "description": "Lateral grip coefficient (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "rollingResistance": {
+              "type": "number",
+              "description": "Rolling resistance (>= 0).",
+              "minimum": 0
+            },
+            "contactPatchHalfLengthMeters": {
+              "type": "number",
+              "description": "Contact patch half length (m, >= 0, below wheelRadiusMeters).",
+              "minimum": 0
+            },
+            "contactPatchHalfWidthMeters": {
+              "type": "number",
+              "description": "Contact patch half width (m, >= 0, below wheelRadiusMeters).",
+              "minimum": 0
+            },
+            "wheelInertiaKgM2": {
+              "type": "number",
+              "description": "Wheel inertia override (kg.m2, > 0).",
+              "exclusiveMinimum": 0
+            },
+            "staticStiffness": {
+              "type": "number",
+              "description": "Low-speed stiffness override (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "staticVelocityDamping": {
+              "type": "number",
+              "description": "Low-speed velocity damping override (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "longitudinalSlipStiffness": {
+              "type": "number",
+              "description": "Longitudinal slip stiffness override (> 0).",
+              "exclusiveMinimum": 0
+            },
+            "frontModel": {
+              "$ref": "#/$defs/tireModel"
+            },
+            "rearModel": {
+              "$ref": "#/$defs/tireModel"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "radiusMeters",
+            "longitudinalGrip",
+            "lateralGrip"
+          ]
+        },
+        "surfaces": {
+          "type": "object",
+          "description": "Surface profiles; absent ones are zero-filled. dirt absent = gravel values.",
+          "properties": {
+            "tarmacDry": {
+              "$ref": "#/$defs/surfaceProfile"
+            },
+            "tarmacWet": {
+              "$ref": "#/$defs/surfaceProfile"
+            },
+            "gravel": {
+              "$ref": "#/$defs/surfaceProfile"
+            },
+            "dirt": {
+              "$ref": "#/$defs/surfaceProfile"
+            },
+            "mud": {
+              "$ref": "#/$defs/surfaceProfile"
+            },
+            "snow": {
+              "$ref": "#/$defs/surfaceProfile"
+            },
+            "ice": {
+              "$ref": "#/$defs/surfaceProfile"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "massComponents",
+        "chassisCollisionSpheres",
+        "wheelbaseMeters",
+        "frontTrackMeters",
+        "rearTrackMeters",
+        "wheelRadiusMeters",
+        "steeringRatio",
+        "engine",
+        "gearbox",
+        "tires"
+      ]
+    },
+    "audio": {
+      "type": "object",
+      "description": "Audio. Absent = no sound; the vibration layer and the Studio bank are independent options.",
+      "properties": {
+        "bank": {
+          "type": "string",
+          "description": "FMOD Studio bank, relative to the package folder (no '..'). Absent = no engine sound.",
+          "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))[^\\\\:/]+(?:/[^\\\\:/]+)*$"
+        },
+        "studioMasterBanks": {
+          "type": "array",
+          "description": "Master and strings banks (strings first) loaded before bank.",
+          "items": {
+            "type": "string",
+            "description": "Bank path relative to the package folder.",
+            "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))[^\\\\:/]+(?:/[^\\\\:/]+)*$"
+          }
+        },
+        "studioEvents": {
+          "type": "object",
+          "description": "Studio event per role: '{guid}' or 'event:/path'.",
+          "properties": {
+            "engineExt": {
+              "type": "string",
+              "description": "Event of role engineExt.",
+              "minLength": 1
+            },
+            "engineInt": {
+              "type": "string",
+              "description": "Event of role engineInt.",
+              "minLength": 1
+            },
+            "limiter": {
+              "type": "string",
+              "description": "Event of role limiter.",
+              "minLength": 1
+            },
+            "gearExt": {
+              "type": "string",
+              "description": "Event of role gearExt.",
+              "minLength": 1
+            },
+            "gearInt": {
+              "type": "string",
+              "description": "Event of role gearInt.",
+              "minLength": 1
+            },
+            "backfireExt": {
+              "type": "string",
+              "description": "Event of role backfireExt.",
+              "minLength": 1
+            },
+            "backfireInt": {
+              "type": "string",
+              "description": "Event of role backfireInt.",
+              "minLength": 1
+            },
+            "transmission": {
+              "type": "string",
+              "description": "Event of role transmission.",
+              "minLength": 1
+            },
+            "skidExt": {
+              "type": "string",
+              "description": "Event of role skidExt.",
+              "minLength": 1
+            },
+            "skidInt": {
+              "type": "string",
+              "description": "Event of role skidInt.",
+              "minLength": 1
+            },
+            "wind": {
+              "type": "string",
+              "description": "Event of role wind.",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "studioParameters": {
+          "type": "object",
+          "description": "Studio parameter names and bounds of the bank.",
+          "properties": {
+            "rpm": {
+              "type": "string",
+              "description": "Engine rpm parameter.",
+              "minLength": 1,
+              "default": "rpms"
+            },
+            "throttle": {
+              "type": "string",
+              "description": "Engine load parameter.",
+              "minLength": 1,
+              "default": "throttle"
+            },
+            "state": {
+              "type": "string",
+              "description": "One-shot state parameter.",
+              "minLength": 1,
+              "default": "state"
+            },
+            "windSpeed": {
+              "type": "string",
+              "description": "Wind speed parameter.",
+              "minLength": 1,
+              "default": "speed"
+            },
+            "drivetrainSpeed": {
+              "type": "string",
+              "description": "Transmission speed parameter.",
+              "minLength": 1,
+              "default": "drivetrain_speed"
+            },
+            "airPressure": {
+              "type": "string",
+              "description": "Air pressure parameter.",
+              "minLength": 1,
+              "default": "air_pressure"
+            },
+            "decay": {
+              "type": "string",
+              "description": "Limiter parameter.",
+              "minLength": 1,
+              "default": "decay"
+            },
+            "engineExtMaxRpm": {
+              "type": "number",
+              "description": "Exterior engine rpm upper bound (rpm, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 20000
+            },
+            "engineIntMaxRpm": {
+              "type": "number",
+              "description": "Interior engine rpm upper bound (rpm, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 15000
+            },
+            "transmissionMaxKmh": {
+              "type": "number",
+              "description": "Transmission speed upper bound (km/h, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 350
+            },
+            "windMaxKmh": {
+              "type": "number",
+              "description": "Wind speed upper bound (km/h, > 0).",
+              "exclusiveMinimum": 0,
+              "default": 500
+            }
+          },
+          "additionalProperties": false
+        },
+        "studioCabinVibrationGain": {
+          "type": "number",
+          "description": "Linear boost of the interior wheel vibration layer while the Studio bank is active (1 to 8).",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 1
+        },
+        "wipers": {
+          "type": "object",
+          "description": "Sound of the wipers (motor and friction of each blade); only the timbre is declared here, the physical values live in visual.wipers. Absent or enabled false = silent wipers.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true, "description": "False disables the layer." },
+            "friction": {
+              "type": "object",
+              "description": "Friction of each blade on the glass: band-limited noise, amplitude = normal force x f(sliding speed), plus the stick-slip squeak.",
+              "properties": {
+                "gain": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.5, "description": "Linear gain of the friction noise." },
+                "bandHz": { "type": "number", "minimum": 200, "maximum": 8000, "default": 2000, "description": "Centre of the noise band (Hz)." },
+                "bandQ": { "type": "number", "minimum": 0.3, "maximum": 10, "default": 1.5, "description": "Quality factor of the noise band." },
+                "squeakGain": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.25, "description": "Gain of the stick-slip squeak." },
+                "referenceNewtons": { "type": "number", "minimum": 1, "maximum": 50, "default": 10, "description": "Normal force that gives the unit amplitude (N)." },
+                "referenceSpeedMps": { "type": "number", "minimum": 0.05, "maximum": 3, "default": 0.4, "description": "Sliding speed at which the amplitude reaches 63 % (m/s)." }
+              },
+              "additionalProperties": false
+            },
+            "motor": {
+              "type": "object",
+              "description": "Motor and linkage: whine at rotor speed x teeth, hum that follows the current, clacks on the events.",
+              "properties": {
+                "gain": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.35, "description": "Linear gain of the whine." },
+                "teeth": { "type": "integer", "minimum": 1, "maximum": 40, "default": 9, "description": "Teeth (or blades) of the gear: the whine is at rotor speed x teeth." },
+                "humGainPerAmp": { "type": "number", "minimum": 0, "maximum": 0.2, "default": 0.012, "description": "Gain of the hum per ampere." },
+                "lowPassHz": { "type": "number", "minimum": 100, "maximum": 4000, "default": 900, "description": "Low-pass of the motor (Hz): the muffled body heard through the scuttle." },
+                "clackLevel": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.8, "description": "Level of the parking clack; the start and the linkage slack are softer fractions of it." }
+              },
+              "additionalProperties": false
+            },
+            "exteriorGain": { "type": "number", "minimum": 0, "maximum": 4, "default": 0, "description": "Level in the exterior views (0 = silent); the interior level is 1." },
+            "limiterCeiling": { "type": "number", "minimum": 0.1, "maximum": 1.5, "default": 0.5, "description": "Ceiling of the soft limiter of this layer." },
+            "latencyMs": { "type": "number", "minimum": 1, "maximum": 50, "default": 6, "description": "Latency buffer between the physics and the audio thread (ms)." },
+            "fadeSeconds": { "type": "number", "minimum": 0.01, "maximum": 2, "default": 0.15, "description": "Fade between the interior and exterior views (s)." }
+          },
+          "additionalProperties": false
+        },
+        "cabinVibration": {
+          "type": "object",
+          "description": "Wheel vibration of the vibrators; absent or enabled false = none.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "False disables the layer.",
+              "default": true
+            },
+            "gainPerNewton": {
+              "type": "number",
+              "description": "Gain per newton of tire force (0 to 0.001).",
+              "minimum": 0,
+              "maximum": 0.001,
+              "default": 0.00012
+            },
+            "highPassHz": {
+              "type": "number",
+              "description": "High-pass frequency (Hz, 2 to 100).",
+              "minimum": 2,
+              "maximum": 100
+            },
+            "resonances": {
+              "type": "array",
+              "description": "Resonances; default 45/110/260 Hz.",
+              "items": {
+                "type": "object",
+                "description": "Cabin resonance (1 to 3).",
+                "properties": {
+                  "hz": {
+                    "type": "number",
+                    "description": "Frequency (Hz, 10 to 400).",
+                    "minimum": 10,
+                    "maximum": 400
+                  },
+                  "q": {
+                    "type": "number",
+                    "description": "Quality (0.5 to 30).",
+                    "minimum": 0.5,
+                    "maximum": 30
+                  },
+                  "level": {
+                    "type": "number",
+                    "description": "Level (0 to 4).",
+                    "minimum": 0,
+                    "maximum": 4
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "hz",
+                  "q",
+                  "level"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 3
+            },
+            "lowPassHz": {
+              "type": "number",
+              "description": "Low-pass frequency (Hz); 0 = none, else 40 to 1000.",
+              "minimum": 0,
+              "maximum": 1000,
+              "default": 0
+            },
+            "stereoWidth": {
+              "type": "number",
+              "description": "Stereo width (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.6
+            },
+            "latencyMs": {
+              "type": "number",
+              "description": "Latency (ms, 1 to 50).",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 6
+            },
+            "fadeSeconds": {
+              "type": "number",
+              "description": "Fade (s, 0.01 to 2).",
+              "minimum": 0.01,
+              "maximum": 2,
+              "default": 0.15
+            },
+            "exteriorGain": {
+              "type": "number",
+              "description": "Exterior gain (0 to 4).",
+              "minimum": 0,
+              "maximum": 4,
+              "default": 0
+            },
+            "limiterCeiling": {
+              "type": "number",
+              "description": "Limiter ceiling (0.1 to 1.5).",
+              "minimum": 0.1,
+              "maximum": 1.5,
+              "default": 0.6
+            }
+          },
+          "additionalProperties": false
+        },
+        "engineEvent": {
+          "type": "string",
+          "description": "FMOD event path (event:/..., no '..').",
+          "pattern": "^event:/(?!.*\\.\\.).*$"
+        },
+        "turboEvent": {
+          "type": "string",
+          "description": "FMOD event path (event:/..., no '..').",
+          "pattern": "^event:/(?!.*\\.\\.).*$"
+        },
+        "tireEvent": {
+          "type": "string",
+          "description": "FMOD event path (event:/..., no '..').",
+          "pattern": "^event:/(?!.*\\.\\.).*$"
+        },
+        "shiftEvent": {
+          "type": "string",
+          "description": "FMOD event path (event:/..., no '..').",
+          "pattern": "^event:/(?!.*\\.\\.).*$"
+        },
+        "backfireEvent": {
+          "type": "string",
+          "description": "FMOD event path (event:/..., no '..').",
+          "pattern": "^event:/(?!.*\\.\\.).*$"
+        },
+        "slipStart01": {
+          "type": "number",
+          "description": "Skid start slip (0 to 0.8).",
+          "minimum": 0,
+          "maximum": 0.8
+        },
+        "gripStart01": {
+          "type": "number",
+          "description": "Grip start (0.1 to 1).",
+          "minimum": 0.1,
+          "maximum": 1
+        },
+        "minTireSpeedMps": {
+          "type": "number",
+          "description": "Minimum tire speed (m/s, 0 to 20).",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "minTireLoadNewtons": {
+          "type": "number",
+          "description": "Minimum tire load (N, 0 to 2000).",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "smoothingSeconds": {
+          "type": "number",
+          "description": "Smoothing (s, 0.005 to 1).",
+          "minimum": 0.005,
+          "maximum": 1
+        },
+        "minDistanceMeters": {
+          "type": "number",
+          "description": "Attenuation start distance (m, > 0).",
+          "exclusiveMinimum": 0,
+          "default": 2
+        },
+        "maxDistanceMeters": {
+          "type": "number",
+          "description": "Attenuation end distance (m, above the start).",
+          "exclusiveMinimum": 0,
+          "default": 80
+        }
+      },
+      "additionalProperties": false
+    },
+    "dashboardLights": {
+      "type": "object",
+      "description": "Dashboard LEDs; absent = the model stays untouched.",
+      "properties": {
+        "masterSignal": {
+          "type": "string",
+          "enum": [
+            "engineRunning",
+            "revLimiter",
+            "absActive",
+            "tcActive",
+            "pitLimiter",
+            "pitSpeeding",
+            "lowFuel",
+            "engineAlarm",
+            "rpm",
+            "gear",
+            "speedKph",
+            "upshiftRpm",
+            "fuelFraction",
+            "fuelKg",
+            "waterTempC",
+            "oilTempC",
+            "tireTempMaxC",
+            "tirePressureMaxBar",
+            "brakeTempMaxC",
+            "absLevel",
+            "tcLevel",
+            "brakeBiasFrontPercent",
+            "throttleShape",
+            "engineMap",
+            "lapDeltaSeconds",
+            "stageState"
+          ],
+          "description": "Everything is off while this signal is false.",
+          "default": "engineRunning"
+        },
+        "onIntensity": {
+          "type": "number",
+          "description": "Emission multiplier of a lit LED (>= 0).",
+          "minimum": 0,
+          "default": 1.5
+        },
+        "offIntensity": {
+          "type": "number",
+          "description": "Emission multiplier of an unlit LED (>= 0).",
+          "minimum": 0,
+          "default": 0
+        },
+        "elements": {
+          "type": "array",
+          "description": "Typed elements.",
+          "items": {
+            "oneOf": [
+              {
+                "description": "Row of LEDs filling with a signal (e.g. rpm).",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "segmentBar"
+                  },
+                  "nodes": {
+                    "type": "array",
+                    "description": "Model node paths in fill order.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  },
+                  "signal": {
+                    "type": "string",
+                    "enum": [
+                      "engineRunning",
+                      "revLimiter",
+                      "absActive",
+                      "tcActive",
+                      "pitLimiter",
+                      "pitSpeeding",
+                      "lowFuel",
+                      "engineAlarm",
+                      "rpm",
+                      "gear",
+                      "speedKph",
+                      "upshiftRpm",
+                      "fuelFraction",
+                      "fuelKg",
+                      "waterTempC",
+                      "oilTempC",
+                      "tireTempMaxC",
+                      "tirePressureMaxBar",
+                      "brakeTempMaxC",
+                      "absLevel",
+                      "tcLevel",
+                      "brakeBiasFrontPercent",
+                      "throttleShape",
+                      "engineMap",
+                      "lapDeltaSeconds",
+                      "stageState"
+                    ],
+                    "description": "Driving signal."
+                  },
+                  "thresholds": {
+                    "type": "array",
+                    "description": "One threshold per node.",
+                    "items": {
+                      "type": "number",
+                      "description": "Threshold in the unit of the signal."
+                    }
+                  },
+                  "relativeTo": {
+                    "type": "string",
+                    "enum": [
+                      "engineRunning",
+                      "revLimiter",
+                      "absActive",
+                      "tcActive",
+                      "pitLimiter",
+                      "pitSpeeding",
+                      "lowFuel",
+                      "engineAlarm",
+                      "rpm",
+                      "gear",
+                      "speedKph",
+                      "upshiftRpm",
+                      "fuelFraction",
+                      "fuelKg",
+                      "waterTempC",
+                      "oilTempC",
+                      "tireTempMaxC",
+                      "tirePressureMaxBar",
+                      "brakeTempMaxC",
+                      "absLevel",
+                      "tcLevel",
+                      "brakeBiasFrontPercent",
+                      "throttleShape",
+                      "engineMap",
+                      "lapDeltaSeconds",
+                      "stageState"
+                    ],
+                    "description": "Thresholds are added to this signal."
+                  },
+                  "gearThresholds": {
+                    "type": "object",
+                    "description": "Replaces thresholds per forward gear.",
+                    "patternProperties": {
+                      "^[1-9][0-9]*$": {
+                        "type": "array",
+                        "description": "One per node.",
+                        "items": {
+                          "type": "number",
+                          "description": "Threshold."
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "hysteresis": {
+                    "type": "number",
+                    "description": "A segment turns off this far below its threshold (>= 0).",
+                    "minimum": 0,
+                    "default": 75
+                  },
+                  "colors": {
+                    "type": "array",
+                    "description": "One #RRGGBB color per node, last repeated; default green, amber, red.",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$"
+                    }
+                  },
+                  "fillOrder": {
+                    "type": "string",
+                    "description": "Fill order.",
+                    "enum": [
+                      "inOrder",
+                      "reverse"
+                    ],
+                    "default": "inOrder"
+                  },
+                  "blinkSignal": {
+                    "type": "string",
+                    "enum": [
+                      "engineRunning",
+                      "revLimiter",
+                      "absActive",
+                      "tcActive",
+                      "pitLimiter",
+                      "pitSpeeding",
+                      "lowFuel",
+                      "engineAlarm",
+                      "rpm",
+                      "gear",
+                      "speedKph",
+                      "upshiftRpm",
+                      "fuelFraction",
+                      "fuelKg",
+                      "waterTempC",
+                      "oilTempC",
+                      "tireTempMaxC",
+                      "tirePressureMaxBar",
+                      "brakeTempMaxC",
+                      "absLevel",
+                      "tcLevel",
+                      "brakeBiasFrontPercent",
+                      "throttleShape",
+                      "engineMap",
+                      "lapDeltaSeconds",
+                      "stageState"
+                    ],
+                    "description": "Whole bar blinks while this boolean signal is true."
+                  },
+                  "blinkOffset": {
+                    "type": "number",
+                    "description": "Whole bar blinks once the value reaches the reference plus this offset."
+                  },
+                  "frequencyHz": {
+                    "type": "number",
+                    "description": "Blink frequency (Hz, 0 excluded to 30).",
+                    "maximum": 30,
+                    "exclusiveMinimum": 0,
+                    "default": 8
+                  }
+                },
+                "required": [
+                  "type",
+                  "nodes",
+                  "signal",
+                  "thresholds"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Bar around a center (e.g. lap delta).",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "centerBar"
+                  },
+                  "signal": {
+                    "type": "string",
+                    "enum": [
+                      "engineRunning",
+                      "revLimiter",
+                      "absActive",
+                      "tcActive",
+                      "pitLimiter",
+                      "pitSpeeding",
+                      "lowFuel",
+                      "engineAlarm",
+                      "rpm",
+                      "gear",
+                      "speedKph",
+                      "upshiftRpm",
+                      "fuelFraction",
+                      "fuelKg",
+                      "waterTempC",
+                      "oilTempC",
+                      "tireTempMaxC",
+                      "tirePressureMaxBar",
+                      "brakeTempMaxC",
+                      "absLevel",
+                      "tcLevel",
+                      "brakeBiasFrontPercent",
+                      "throttleShape",
+                      "engineMap",
+                      "lapDeltaSeconds",
+                      "stageState"
+                    ],
+                    "description": "Driving signal (signed)."
+                  },
+                  "gainNodes": {
+                    "type": "array",
+                    "description": "Gain side nodes, from the center outwards.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  },
+                  "lossNodes": {
+                    "type": "array",
+                    "description": "Loss side nodes, from the center outwards.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  },
+                  "gainColor": {
+                    "type": "string",
+                    "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+                    "description": "Gain color."
+                  },
+                  "lossColor": {
+                    "type": "string",
+                    "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+                    "description": "Loss color."
+                  },
+                  "scale": {
+                    "type": "number",
+                    "description": "Magnitude of the last segment (above deadband).",
+                    "exclusiveMinimum": 0,
+                    "default": 1
+                  },
+                  "deadband": {
+                    "type": "number",
+                    "description": "Magnitude under which nothing is lit (>= 0).",
+                    "minimum": 0,
+                    "default": 0.02
+                  }
+                },
+                "required": [
+                  "type",
+                  "signal",
+                  "gainNodes",
+                  "lossNodes"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Warning light.",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "indicator"
+                  },
+                  "nodes": {
+                    "type": "array",
+                    "description": "Model node paths.",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  },
+                  "signal": {
+                    "type": "string",
+                    "enum": [
+                      "engineRunning",
+                      "revLimiter",
+                      "absActive",
+                      "tcActive",
+                      "pitLimiter",
+                      "pitSpeeding",
+                      "lowFuel",
+                      "engineAlarm",
+                      "rpm",
+                      "gear",
+                      "speedKph",
+                      "upshiftRpm",
+                      "fuelFraction",
+                      "fuelKg",
+                      "waterTempC",
+                      "oilTempC",
+                      "tireTempMaxC",
+                      "tirePressureMaxBar",
+                      "brakeTempMaxC",
+                      "absLevel",
+                      "tcLevel",
+                      "brakeBiasFrontPercent",
+                      "throttleShape",
+                      "engineMap",
+                      "lapDeltaSeconds",
+                      "stageState"
+                    ],
+                    "description": "Driving signal."
+                  },
+                  "compare": {
+                    "type": "string",
+                    "description": "Comparison.",
+                    "enum": [
+                      "true",
+                      "above",
+                      "below",
+                      "equal"
+                    ],
+                    "default": "true"
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "description": "Comparison value for above/below/equal.",
+                    "default": 0
+                  },
+                  "mode": {
+                    "type": "string",
+                    "description": "Lighting mode.",
+                    "enum": [
+                      "steady",
+                      "blink"
+                    ],
+                    "default": "steady"
+                  },
+                  "minHoldSeconds": {
+                    "type": "number",
+                    "description": "Minimum time lit (s, 0 to 10).",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "default": 0
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "description": "Highest priority wins on a shared node.",
+                    "default": 0
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$",
+                    "description": "Color."
+                  },
+                  "fastSignal": {
+                    "type": "string",
+                    "enum": [
+                      "engineRunning",
+                      "revLimiter",
+                      "absActive",
+                      "tcActive",
+                      "pitLimiter",
+                      "pitSpeeding",
+                      "lowFuel",
+                      "engineAlarm",
+                      "rpm",
+                      "gear",
+                      "speedKph",
+                      "upshiftRpm",
+                      "fuelFraction",
+                      "fuelKg",
+                      "waterTempC",
+                      "oilTempC",
+                      "tireTempMaxC",
+                      "tirePressureMaxBar",
+                      "brakeTempMaxC",
+                      "absLevel",
+                      "tcLevel",
+                      "brakeBiasFrontPercent",
+                      "throttleShape",
+                      "engineMap",
+                      "lapDeltaSeconds",
+                      "stageState"
+                    ],
+                    "description": "Blinks fast while this boolean signal is true."
+                  },
+                  "fastFrequencyHz": {
+                    "type": "number",
+                    "description": "Blink frequency (Hz, 0 excluded to 30).",
+                    "maximum": 30,
+                    "exclusiveMinimum": 0,
+                    "default": 6
+                  },
+                  "frequencyHz": {
+                    "type": "number",
+                    "description": "Blink frequency (Hz, 0 excluded to 30).",
+                    "maximum": 30,
+                    "exclusiveMinimum": 0,
+                    "default": 8
+                  }
+                },
+                "required": [
+                  "type",
+                  "nodes",
+                  "signal"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "description": "Lights everything briefly at engine start.",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "const": "startupTest"
+                  },
+                  "durationSeconds": {
+                    "type": "number",
+                    "description": "Duration (s, 0 excluded to 10).",
+                    "maximum": 10,
+                    "exclusiveMinimum": 0,
+                    "default": 0.8
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dashboardDisplay": {
+      "type": "object",
+      "description": "Dashboard screen drawn on a model mesh; absent = the model keeps its texture.",
+      "properties": {
+        "node": {
+          "type": "string",
+          "description": "Path of the screen node in the model; its meshes get the picture.",
+          "minLength": 1
+        },
+        "widthPixels": {
+          "type": "integer",
+          "description": "Picture width (px, 128 to 4096).",
+          "minimum": 128,
+          "maximum": 4096,
+          "default": 1024
+        },
+        "heightPixels": {
+          "type": "integer",
+          "description": "Picture height (px, 64 to 4096).",
+          "minimum": 64,
+          "maximum": 4096,
+          "default": 512
+        },
+        "uvOrigin": {
+          "type": "array",
+          "description": "UV of the picture's top-left corner on the mesh.",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            0,
+            0
+          ]
+        },
+        "uvSize": {
+          "type": "array",
+          "description": "UV extent covered by the picture, non-zero; negative values flip the axis.",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            1,
+            1
+          ]
+        },
+        "uvTransposed": {
+          "type": "boolean",
+          "description": "The picture's horizontal axis follows the mesh's V; uvOrigin and uvSize are then (V, U).",
+          "default": false
+        },
+        "layout": {
+          "type": "string",
+          "description": "Layout drawing the screen: generic (race, tyres, engine, timing, setup), gt3 (race1, race2, qual), lapTimer (timer).",
+          "enum": [
+            "generic",
+            "gt3",
+            "lapTimer"
+          ],
+          "default": "generic"
+        },
+        "pages": {
+          "type": "array",
+          "description": "Pages offered, among those of the layout; default all of them in order.",
+          "items": {
+            "type": "string",
+            "description": "Page of the layout.",
+            "enum": [
+              "race",
+              "tyres",
+              "engine",
+              "timing",
+              "setup",
+              "race1",
+              "race2",
+              "qual",
+              "timer"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "firstPage": {
+          "type": "string",
+          "description": "Page shown first; must be among pages.",
+          "enum": [
+            "race",
+            "tyres",
+            "engine",
+            "timing",
+            "setup",
+            "race1",
+            "race2",
+            "qual",
+            "timer"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node"
+      ]
+    },
+    "lapTimerDisplay": {
+      "type": "object",
+      "description": "Second screen (stand-alone stage timer), usually with the lapTimer layout.",
+      "properties": {
+        "node": {
+          "type": "string",
+          "description": "Path of the screen node in the model; its meshes get the picture.",
+          "minLength": 1
+        },
+        "widthPixels": {
+          "type": "integer",
+          "description": "Picture width (px, 128 to 4096).",
+          "minimum": 128,
+          "maximum": 4096,
+          "default": 1024
+        },
+        "heightPixels": {
+          "type": "integer",
+          "description": "Picture height (px, 64 to 4096).",
+          "minimum": 64,
+          "maximum": 4096,
+          "default": 512
+        },
+        "uvOrigin": {
+          "type": "array",
+          "description": "UV of the picture's top-left corner on the mesh.",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            0,
+            0
+          ]
+        },
+        "uvSize": {
+          "type": "array",
+          "description": "UV extent covered by the picture, non-zero; negative values flip the axis.",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            1,
+            1
+          ]
+        },
+        "uvTransposed": {
+          "type": "boolean",
+          "description": "The picture's horizontal axis follows the mesh's V; uvOrigin and uvSize are then (V, U).",
+          "default": false
+        },
+        "layout": {
+          "type": "string",
+          "description": "Layout drawing the screen: generic (race, tyres, engine, timing, setup), gt3 (race1, race2, qual), lapTimer (timer).",
+          "enum": [
+            "generic",
+            "gt3",
+            "lapTimer"
+          ],
+          "default": "generic"
+        },
+        "pages": {
+          "type": "array",
+          "description": "Pages offered, among those of the layout; default all of them in order.",
+          "items": {
+            "type": "string",
+            "description": "Page of the layout.",
+            "enum": [
+              "race",
+              "tyres",
+              "engine",
+              "timing",
+              "setup",
+              "race1",
+              "race2",
+              "qual",
+              "timer"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "firstPage": {
+          "type": "string",
+          "description": "Page shown first; must be among pages.",
+          "enum": [
+            "race",
+            "tyres",
+            "engine",
+            "timing",
+            "setup",
+            "race1",
+            "race2",
+            "qual",
+            "timer"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "node"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "displayName",
+    "physics",
+    "visual"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "description": "[x, y, z] in meters.",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "relPath": {
+      "type": "string",
+      "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))[^\\\\:?#/]+(?:/[^\\\\:?#/]+)*$",
+      "description": "Relative path with '/' separators; no '..', no ':', no backslash."
+    },
+    "unsprungWheel": {
+      "type": "object",
+      "description": "Unsprung wheel mass and tire spring (both axles must define it, or neither).",
+      "properties": {
+        "massKg": {
+          "type": "number",
+          "description": "Unsprung mass per wheel (kg).",
+          "exclusiveMinimum": 0
+        },
+        "tireRateNPerMeter": {
+          "type": "number",
+          "description": "Vertical tire stiffness (N/m); tireRate/massKg must not exceed 30000.",
+          "exclusiveMinimum": 0
+        },
+        "tireDampingNsPerMeter": {
+          "type": "number",
+          "description": "Vertical tire damping (N.s/m, >= 0); damping/massKg must not exceed 250.",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "hydraulicDampers": {
+      "type": "object",
+      "description": "Bump/rebound damper with bump stop. All three damping values must be > 0 for it to replace dampingNsPerMeter.",
+      "properties": {
+        "slowCompressionNsPerMeter": {
+          "type": "number",
+          "description": "Compression damping at low shaft speed (N.s/m)."
+        },
+        "fastCompressionNsPerMeter": {
+          "type": "number",
+          "description": "Compression damping at high shaft speed (N.s/m)."
+        },
+        "reboundNsPerMeter": {
+          "type": "number",
+          "description": "Rebound damping (N.s/m)."
+        },
+        "bumpStopEngagementTravelFraction": {
+          "type": "number",
+          "description": "Fraction of the travel where the bump stop starts (clamped to [0, 0.95])."
+        },
+        "bumpStopForceN": {
+          "type": "number",
+          "description": "Bump stop force at full travel (N); 0 = none."
+        },
+        "bumpStopExponent": {
+          "type": "number",
+          "description": "Bump stop progression exponent (clamped to [1, 6])."
+        }
+      },
+      "additionalProperties": false
+    },
+    "axleSuspension": {
+      "type": "object",
+      "description": "Per-axle override of the shared suspension values.",
+      "properties": {
+        "travelMeters": {
+          "type": "number",
+          "description": "Wheel travel (m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "springRateNPerMeter": {
+          "type": "number",
+          "description": "Spring rate (N/m, > 0).",
+          "exclusiveMinimum": 0
+        },
+        "dampingNsPerMeter": {
+          "type": "number",
+          "description": "Damping (N.s/m, >= 0).",
+          "minimum": 0
+        },
+        "hydraulicDampers": {
+          "$ref": "#/$defs/hydraulicDampers"
+        },
+        "unsprungWheel": {
+          "$ref": "#/$defs/unsprungWheel"
+        },
+        "antiRollRateNPerMeter": {
+          "type": "number",
+          "description": "Anti-roll bar rate at the wheel (N/m, >= 0).",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "steeringWheel": {
+      "type": "object",
+      "description": "Front suspension geometry of one wheel.",
+      "properties": {
+        "casterRadians": {
+          "type": "number",
+          "description": "Caster (rad, -0.35 to 0.35).",
+          "minimum": -0.35,
+          "maximum": 0.35,
+          "default": 0
+        },
+        "kingpinInclinationRadians": {
+          "type": "number",
+          "description": "Kingpin inclination (rad, 0 to 0.35).",
+          "minimum": 0,
+          "maximum": 0.35,
+          "default": 0
+        },
+        "scrubRadiusMeters": {
+          "type": "number",
+          "description": "Scrub radius (m, -0.2 to 0.2).",
+          "minimum": -0.2,
+          "maximum": 0.2,
+          "default": 0
+        },
+        "camberRadians": {
+          "type": "number",
+          "description": "Static camber (rad); |camber| + |gain| x travel <= 0.35.",
+          "default": 0
+        },
+        "camberGainRadiansPerMeter": {
+          "type": "number",
+          "description": "Camber change with compression (rad/m).",
+          "default": 0
+        },
+        "toeRadians": {
+          "type": "number",
+          "description": "Static toe (rad); |toe| + |gain| x travel <= 0.18.",
+          "default": 0
+        },
+        "toeGainRadiansPerMeter": {
+          "type": "number",
+          "description": "Toe change with compression (rad/m).",
+          "default": 0
+        },
+        "maxPivotAngleRadians": {
+          "type": "number",
+          "description": "Maximum pivot angle (rad, 0 excluded to 1.2).",
+          "maximum": 1.2,
+          "exclusiveMinimum": 0,
+          "default": 0.85
+        },
+        "leverage": {
+          "type": "number",
+          "description": "Steering leverage; leverage +/- |gain| x travel must stay in [0.25, 2].",
+          "default": 1
+        },
+        "leverageGainPerMeter": {
+          "type": "number",
+          "description": "Leverage change with compression (1/m).",
+          "default": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "aidLevel": {
+      "type": "object",
+      "description": "Adjustable ABS/TC levels (0 = off, 1..levels).",
+      "properties": {
+        "levels": {
+          "type": "integer",
+          "description": "Number of levels (1 to 32).",
+          "minimum": 1,
+          "maximum": 32,
+          "default": 12
+        },
+        "defaultLevel": {
+          "type": "integer",
+          "description": "Initial level (0 to levels).",
+          "minimum": 0,
+          "default": 6
+        },
+        "slipScaleAtLowest": {
+          "type": "number",
+          "description": "Slip target scale at level 1 (0.1 excluded to 5).",
+          "maximum": 5,
+          "exclusiveMinimum": 0.1,
+          "default": 1.8
+        },
+        "slipScaleAtHighest": {
+          "type": "number",
+          "description": "Slip target scale at the highest level (0.1 excluded to 5).",
+          "maximum": 5,
+          "exclusiveMinimum": 0.1,
+          "default": 0.6
+        },
+        "rateScaleAtLowest": {
+          "type": "number",
+          "description": "Action rate scale at level 1 (0.05 excluded to 10).",
+          "maximum": 10,
+          "exclusiveMinimum": 0.05,
+          "default": 0.5
+        },
+        "rateScaleAtHighest": {
+          "type": "number",
+          "description": "Action rate scale at the highest level (0.05 excluded to 10).",
+          "maximum": 10,
+          "exclusiveMinimum": 0.05,
+          "default": 1.5
+        }
+      },
+      "additionalProperties": false
+    },
+    "tireModel": {
+      "type": "object",
+      "description": "Thermal and wear tire model of one axle. All fields but nominalLoadNewtons are read; absent ones are 0 and fail validation.",
+      "properties": {
+        "widthMeters": {
+          "type": "number",
+          "description": "Tire width (m, 0.12 to 0.45).",
+          "minimum": 0.12,
+          "maximum": 0.45
+        },
+        "massKg": {
+          "type": "number",
+          "description": "Tire mass (kg, 3 to 40).",
+          "minimum": 3,
+          "maximum": 40
+        },
+        "inertiaKgM2": {
+          "type": "number",
+          "description": "Wheel inertia (kg.m2, 0 excluded to 8).",
+          "maximum": 8,
+          "exclusiveMinimum": 0
+        },
+        "nominalLoadNewtons": {
+          "type": "number",
+          "description": "Reference load (N); 0 = unset, else 500 to 15000.",
+          "default": 0
+        },
+        "carcassStiffnessNPerM": {
+          "type": "number",
+          "description": "Carcass stiffness (N/m, 50000 to 500000).",
+          "minimum": 50000,
+          "maximum": 500000
+        },
+        "heatCapacityJPerC": {
+          "type": "number",
+          "description": "Heat capacity (J/degC, 2000 to 30000).",
+          "minimum": 2000,
+          "maximum": 30000
+        },
+        "carcassTimeSeconds": {
+          "type": "number",
+          "description": "Carcass thermal time constant (s, 2 to 90).",
+          "minimum": 2,
+          "maximum": 90
+        },
+        "nominalPressureBar": {
+          "type": "number",
+          "description": "Nominal pressure (bar, 0.8 to 4).",
+          "minimum": 0.8,
+          "maximum": 4
+        },
+        "optimalMinC": {
+          "type": "number",
+          "description": "Lower bound of the optimal window (degC, 25 to 120).",
+          "minimum": 25,
+          "maximum": 120
+        },
+        "optimalMaxC": {
+          "type": "number",
+          "description": "Upper bound of the optimal window (degC, above optimalMinC, up to 160).",
+          "minimum": 25,
+          "maximum": 160
+        },
+        "coldGripFloor": {
+          "type": "number",
+          "description": "Grip fraction when cold (0.5 to 1).",
+          "minimum": 0.5,
+          "maximum": 1
+        },
+        "hotGripLoss": {
+          "type": "number",
+          "description": "Grip loss when overheated (0 to 0.6).",
+          "minimum": 0,
+          "maximum": 0.6
+        },
+        "pressureSensitivity": {
+          "type": "number",
+          "description": "Grip sensitivity to pressure (0 to 0.5).",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "wearRate": {
+          "type": "number",
+          "description": "Wear rate (0 to 0.01).",
+          "minimum": 0,
+          "maximum": 0.01
+        },
+        "wearGripLoss": {
+          "type": "number",
+          "description": "Grip lost at full wear (0 to 0.6).",
+          "minimum": 0,
+          "maximum": 0.6
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "widthMeters",
+        "massKg",
+        "inertiaKgM2",
+        "carcassStiffnessNPerM",
+        "heatCapacityJPerC",
+        "carcassTimeSeconds",
+        "nominalPressureBar",
+        "optimalMinC",
+        "optimalMaxC",
+        "coldGripFloor",
+        "hotGripLoss",
+        "pressureSensitivity",
+        "wearRate",
+        "wearGripLoss"
+      ]
+    },
+    "surfaceProfile": {
+      "type": "object",
+      "description": "Grip profile of one surface (brush tire model). Absent fields are 0.",
+      "properties": {
+        "longitudinalGrip": {
+          "type": "number",
+          "description": "Peak longitudinal friction coefficient."
+        },
+        "lateralGrip": {
+          "type": "number",
+          "description": "Peak lateral friction coefficient."
+        },
+        "peakSlipAngleDegrees": {
+          "type": "number",
+          "description": "Slip angle where the whole contact patch slides (deg)."
+        },
+        "diggingStartSlipRatio": {
+          "type": "number",
+          "description": "Slip ratio where digging starts."
+        },
+        "diggingPeakSlipRatio": {
+          "type": "number",
+          "description": "Slip ratio of the digging peak."
+        },
+        "rollingResistance": {
+          "type": "number",
+          "description": "Rolling resistance coefficient."
+        },
+        "lateralPlowDrag": {
+          "type": "number",
+          "description": "Lateral plowing drag."
+        },
+        "waterDepthMeters": {
+          "type": "number",
+          "description": "Water depth (m)."
+        },
+        "aquaplaningSpeedMps": {
+          "type": "number",
+          "description": "Aquaplaning onset speed (m/s)."
+        },
+        "surfaceRoughness": {
+          "type": "number",
+          "description": "Surface roughness."
+        },
+        "roughnessLoadAmplitude": {
+          "type": "number",
+          "description": "Load amplitude of the roughness."
+        },
+        "loadSensitivity": {
+          "type": "number",
+          "description": "Grip variation with load, [0, 1).",
+          "minimum": 0,
+          "exclusiveMaximum": 1,
+          "default": 0
+        },
+        "lateralRelaxationLengthMeters": {
+          "type": "number",
+          "description": "Lateral force build-up length at nominal load (m, >= 0).",
+          "minimum": 0,
+          "default": 0
+        },
+        "brakeSlip": {
+          "type": "object",
+          "description": "Braking slip curve.",
+          "properties": {
+            "peakSlipRatio": {
+              "type": "number",
+              "description": "Peak slip ratio (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            },
+            "lockedGripFraction": {
+              "type": "number",
+              "description": "Grip fraction kept when locked (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "tractionSlip": {
+          "type": "object",
+          "description": "Traction slip curve.",
+          "properties": {
+            "peakSlipRatio": {
+              "type": "number",
+              "description": "Peak slip ratio (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            },
+            "spinningGripFraction": {
+              "type": "number",
+              "description": "Grip fraction kept when spinning (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "pneumaticTrail": {
+          "type": "object",
+          "description": "Pneumatic trail.",
+          "properties": {
+            "nominalMeters": {
+              "type": "number",
+              "description": "Nominal trail (m, 0 excluded to 0.25).",
+              "maximum": 0.25,
+              "exclusiveMinimum": 0
+            },
+            "loadExponent": {
+              "type": "number",
+              "description": "Load exponent (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "decayExponent": {
+              "type": "number",
+              "description": "Decay exponent (0.5 to 4).",
+              "minimum": 0.5,
+              "maximum": 4,
+              "default": 1
+            },
+            "slidingTrailFraction": {
+              "type": "number",
+              "description": "Trail fraction while sliding (-0.5 to 0).",
+              "minimum": -0.5,
+              "maximum": 0,
+              "default": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "staticGripMultiplier": {
+          "type": "number",
+          "description": "Static grip multiplier; 0 = unset, else 1 to 2.",
+          "default": 0
+        },
+        "longitudinalSlipStiffness": {
+          "type": "number",
+          "description": "Longitudinal slip stiffness (0 to 60).",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "lateralSlidingGripFraction": {
+          "type": "number",
+          "description": "Lateral grip fraction kept in a fast slide; 0 = unset, else (0, 1].",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slidingVelocityScaleMps": {
+          "type": "number",
+          "description": "Friction drop scale with sliding speed (m/s, 0 to 50).",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "differential": {
+      "type": "object",
+      "description": "Active differential.",
+      "properties": {
+        "preloadNm": {
+          "type": "number",
+          "description": "Preload (N.m, >= 0).",
+          "minimum": 0,
+          "default": 0
+        },
+        "accelerationLockPercent": {
+          "type": "number",
+          "description": "Lock under power (%)."
+        },
+        "decelerationLockPercent": {
+          "type": "number",
+          "description": "Lock off power (%)."
+        },
+        "throttleSensitivity": {
+          "type": "number",
+          "description": "Lock sensitivity to throttle."
+        },
+        "brakeSensitivity": {
+          "type": "number",
+          "description": "Lock sensitivity to brake."
+        },
+        "steeringSensitivity": {
+          "type": "number",
+          "description": "Lock sensitivity to steering."
+        },
+        "axleSpeedDifferenceSensitivity": {
+          "type": "number",
+          "description": "Lock sensitivity to the axle speed difference."
+        },
+        "handbrakeDisengageThreshold": {
+          "type": "number",
+          "description": "Handbrake level (0 to 1) that opens the center differential.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "viscousCouplingNmPerRadPerSec": {
+          "type": "number",
+          "description": "Center viscous coupling (N.m per rad/s, >= 0).",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

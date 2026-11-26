@@ -1,0 +1,178 @@
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Session;
+
+/// <summary>Reads a stage package independently of the host filesystem and renderer.</summary>
+public sealed class StagePackage
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        IncludeFields = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }
+    };
+
+    public int SchemaVersion { get; init; }
+    public required string DisplayName { get; init; }
+    public required string Route { get; init; }
+    public required string Terrain { get; init; }
+    public required string Visual { get; init; }
+    public string? Scenery { get; init; }
+    public string? Obstacles { get; init; }
+    public required TimingDefinition Timing { get; init; }
+    public bool PreferEarlierTerrainTriangles { get; init; }
+    /// <summary>Pit-lane speed limit of this stage in km/h; replaces the vehicle's value when set.</summary>
+    public float? PitLimitKph { get; init; }
+    public SurfaceBlend[] SurfaceBlends { get; init; } = [];
+
+    public static bool IsId(string name) => name.Length > 0 &&
+        name.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '_' or '-');
+
+    public static StagePackage Read(Func<string, Stream> open)
+    {
+        StagePackage package = ReadJson<StagePackage>(open, "stage.json");
+        if (package.SchemaVersion != 1)
+            throw new InvalidDataException($"Unsupported stage schema version {package.SchemaVersion}. Expected 1.");
+        if (string.IsNullOrWhiteSpace(package.DisplayName) || package.Timing is null ||
+            package.SurfaceBlends is null)
+            throw new InvalidDataException("stage.json requires a displayName, timing and non-null surfaceBlends.");
+
+        ValidateDataPath(package.Route, ".json");
+        ValidateDataPath(package.Terrain, ".bin");
+        if (package.Scenery is { } scenery) ValidateDataPath(scenery, ".json");
+        if (package.Obstacles is { } obstacles) ValidateDataPath(obstacles, ".json");
+        if (package.Visual?.StartsWith("shared:", StringComparison.Ordinal) == true)
+            ValidateRelativePath(package.Visual["shared:".Length..]);
+        else
+            ValidateRelativePath(package.Visual);
+        if (Path.GetExtension(package.Visual) is not (".glb" or ".tscn" or ".scn"))
+            throw new InvalidDataException("visual must refer to a .glb, .tscn or .scn scene.");
+        return package;
+    }
+
+    public StageSetup Load(Func<string, Stream> open)
+    {
+        RouteDefinition route = ReadJson<RouteDefinition>(open, Route);
+        if (route.Frames is null || route.Bends is null)
+            throw new InvalidDataException($"{Route}: route frames and bends must be arrays.");
+        RoadAlignment road = new(route.Frames, route.Bends);
+        StageCourse course = Timing.Build(road);
+        StageProp[] props = Scenery is { } scenery ? ReadJson<StageProp[]>(open, scenery) : [];
+        StageSolid[] obstacles = Obstacles is { } file ? ReadJson<StageSolid[]>(open, file) : [];
+
+        foreach (StageProp prop in props)
+        {
+            if (prop.Solids is null) throw new InvalidDataException($"{Scenery}: missing prop solids.");
+            foreach (StageSolid solid in prop.Solids) ValidateSolid(solid, Scenery!);
+        }
+        foreach (StageSolid solid in obstacles) ValidateSolid(solid, Obstacles!);
+        foreach (SurfaceBlend blend in SurfaceBlends)
+            if (!Positive(blend.OffsetMeters) || !Positive(blend.HalfWidthMeters) || blend.Inside == blend.Outside)
+                throw new InvalidDataException("stage.json: invalid surface blend.");
+
+        using Stream stream = open(Terrain);
+        ImportedTrack track;
+        try
+        {
+            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
+        {
+            throw new InvalidDataException($"{Terrain}: {ex.Message}", ex);
+        }
+        float[] stations = [course.SpawnStation, course.StartStation, .. course.CheckpointStations, course.FinishStation];
+        foreach (float station in stations)
+        {
+            Vector3 point = road.At(station).Center;
+            if (!track.TryQuery(in point, out TrackSurfaceSample surface) ||
+                MathF.Abs(surface.HeightMeters - point.Z) > course.GateHalfHeight)
+                throw new InvalidDataException($"{Terrain}: no contact surface near the route at station {station}.");
+        }
+        return new StageSetup(course, track, PitLimitKph);
+    }
+
+    public static void ValidateRelativePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.IndexOfAny(['\\', ':', '?', '#', '*', '"', '<', '>', '|']) >= 0 ||
+            path.Any(char.IsControl) || path.Split('/').Any(part =>
+                part is "." or ".." || string.IsNullOrWhiteSpace(part) || part.EndsWith('.') || part != part.Trim()))
+            throw new InvalidDataException($"Invalid relative stage resource path '{path}'.");
+    }
+
+    private static void ValidateDataPath(string path, string extension)
+    {
+        ValidateRelativePath(path);
+        if (Path.GetExtension(path) != extension)
+            throw new InvalidDataException($"Stage file '{path}' must have extension '{extension}'.");
+    }
+
+    private static T ReadJson<T>(Func<string, Stream> open, string path) where T : class
+    {
+        using Stream stream = open(path);
+        try
+        {
+            return JsonSerializer.Deserialize<T>(stream, Json)
+                ?? throw new InvalidDataException($"{path}: empty JSON.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException($"{path}: {ex.Message}", ex);
+        }
+    }
+
+    private static bool Positive(float value) => float.IsFinite(value) && value > 0;
+
+    private static void ValidateSolid(StageSolid solid, string file)
+    {
+        if (!Finite(solid.Center) || !Positive(solid.HalfSize.X) || !Positive(solid.HalfSize.Y) ||
+            !Positive(solid.HalfSize.Z) ||
+            !Unit(solid.Right) || !Unit(solid.Up) || !Unit(solid.Front) ||
+            MathF.Abs(Vector3.Dot(solid.Right, solid.Up)) > .001f ||
+            MathF.Abs(Vector3.Dot(solid.Right, solid.Front)) > .001f ||
+            MathF.Abs(Vector3.Dot(solid.Front, solid.Up)) > .001f)
+            throw new InvalidDataException($"{file}: invalid oriented collision box.");
+    }
+
+    private static bool Finite(Vector3 vector) =>
+        float.IsFinite(vector.X) && float.IsFinite(vector.Y) && float.IsFinite(vector.Z);
+
+    private static bool Unit(Vector3 vector) => MathF.Abs(vector.LengthSquared() - 1) < .001f;
+
+    private sealed class RouteDefinition
+    {
+        public required RoadFrame[] Frames { get; init; }
+        public RoadBend[] Bends { get; init; } = [];
+    }
+
+    public sealed class TimingDefinition
+    {
+        public required float SpawnStationMeters { get; init; }
+        public required float StartStationMeters { get; init; }
+        public required float FinishStationMeters { get; init; }
+        public required float[] CheckpointsMeters { get; init; }
+        public required float GateHalfWidthMeters { get; init; }
+        public required float GateHalfHeightMeters { get; init; }
+
+        internal StageCourse Build(RoadAlignment road)
+        {
+            if (!float.IsFinite(SpawnStationMeters) || SpawnStationMeters < 0 ||
+                !float.IsFinite(FinishStationMeters) || FinishStationMeters > road.Length ||
+                !Positive(GateHalfWidthMeters) || !Positive(GateHalfHeightMeters) || CheckpointsMeters is null)
+                throw new InvalidDataException("stage.json: invalid timing limits.");
+            float previous = SpawnStationMeters;
+            float[] stations = [StartStationMeters, .. CheckpointsMeters, FinishStationMeters];
+            foreach (float station in stations)
+            {
+                if (!float.IsFinite(station) || station <= previous)
+                    throw new InvalidDataException("stage.json: spawn, start, checkpoints and finish must be in order.");
+                previous = station;
+            }
+            return new StageCourse(road, SpawnStationMeters, StartStationMeters, FinishStationMeters,
+                (float[])CheckpointsMeters.Clone(), GateHalfWidthMeters, GateHalfHeightMeters);
+        }
+    }
+}

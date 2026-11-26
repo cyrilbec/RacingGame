@@ -1,0 +1,133 @@
+namespace RacingGame.Physics;
+
+using RacingGame.Physics.Contracts;
+
+/// <summary>Preallocated deterministic tread/carcass model: 3 lateral lanes × 8 circumferential sectors per wheel.</summary>
+public sealed class TireSpatialState
+{
+    public const int Lanes = 3;
+    public const int Sectors = 8;
+    public const int CellsPerWheel = Lanes * Sectors;
+    private readonly float[] _treadC = new float[4 * CellsPerWheel];
+    private readonly float[] _carcassC = new float[4];
+    private readonly float[] _wear = new float[4 * CellsPerWheel];
+    private readonly float[] _pressureBar = new float[4];
+    private readonly float[] _rotationPhase = new float[4];
+
+    public TireSpatialState() => Reset(20f, 2.1f);
+
+    public void Reset(float ambientC, float pressureBar)
+    {
+        Array.Fill(_treadC, ambientC);
+        Array.Fill(_carcassC, ambientC);
+        Array.Clear(_wear);
+        Array.Fill(_pressureBar, pressureBar);
+        Array.Clear(_rotationPhase);
+    }
+
+    public void Reset(float ambientC, TireModelSettings front, TireModelSettings rear)
+    {
+        Reset(ambientC, front.NominalPressureBar);
+        _pressureBar[2] = _pressureBar[3] = rear.NominalPressureBar;
+    }
+
+    public float MeanTemperature(int wheel)
+    {
+        int start = wheel * CellsPerWheel;
+        float total = 0f;
+        for (int i = 0; i < CellsPerWheel; i++) total += _treadC[start + i];
+        return total / CellsPerWheel;
+    }
+
+    public float MeanWear(int wheel)
+    {
+        int start = wheel * CellsPerWheel;
+        float total = 0f;
+        for (int i = 0; i < CellsPerWheel; i++) total += _wear[start + i];
+        return total / CellsPerWheel;
+    }
+
+    public float Temperature(int wheel, int lane, int sector) => _treadC[Index(wheel, lane, sector)];
+    public float Wear(int wheel, int lane, int sector) => _wear[Index(wheel, lane, sector)];
+    public float CarcassTemperature(int wheel) => _carcassC[wheel];
+    public float PressureBar(int wheel) => _pressureBar[wheel];
+
+    /// <summary>Maximum tread temperature for one lateral band, independent of circumferential rotation.</summary>
+    public static float MaximumBandTemperatureC(TireSpatialCells cells, int wheel, int lane)
+    {
+        if ((uint)wheel >= 4 || (uint)lane >= Lanes) throw new ArgumentOutOfRangeException();
+        int start = wheel * CellsPerWheel + lane * Sectors;
+        float maximum = float.NegativeInfinity;
+        for (int sector = 0; sector < Sectors; sector++)
+        {
+            float temperature = cells[start + sector].X;
+            if (!float.IsFinite(temperature)) return float.NaN;
+            maximum = MathF.Max(maximum, temperature);
+        }
+        return maximum;
+    }
+
+    public TireSpatialCells GetSnapshot()
+    {
+        TireSpatialCells cells = default;
+        for (int i = 0; i < _treadC.Length; i++) cells[i] = new(_treadC[i], _wear[i]);
+        return cells;
+    }
+
+    public void Step(int wheel, float dt, float ambientC, float speedMps, float rotationRadPerSec,
+        float longitudinalSlip, float lateralSlip, float dissipatedWorkWatts, float loadN, float surfaceGrip,
+        float waterDepthMeters, TireModelSettings settings)
+    {
+        int start = wheel * CellsPerWheel;
+        // Treat the supplied value as dissipated power; distribute its energy across
+        // the cells touching the road, using each cell's share of total tire capacity.
+        float tireEnergyJ = Math.Clamp(dissipatedWorkWatts, 0f, 200_000f) * dt * .85f;
+        const float shoulderFactor = 1.15f;
+        const float centerFactor = .72f;
+        const float sectorWeightSum = 1.3f;
+        float contactWeightSum = (shoulderFactor * 2f + centerFactor) * sectorWeightSum;
+        float cellHeatCapacity = MathF.Max(1000f, settings.HeatCapacityJPerC) / CellsPerWheel;
+        _rotationPhase[wheel] += Math.Clamp(rotationRadPerSec * dt * Sectors / (2f * MathF.PI), -Sectors, Sectors);
+        int advance = Math.Clamp((int)_rotationPhase[wheel], -Sectors, Sectors);
+        _rotationPhase[wheel] -= advance;
+        // Rotate contact heating across sectors; the arrays are allocated once with the simulator.
+        for (int lane = 0; lane < Lanes; lane++)
+        for (int sector = 0; sector < Sectors; sector++)
+        {
+            int source = (sector + advance + Sectors) % Sectors;
+            int i = start + lane * Sectors + sector;
+            int src = start + lane * Sectors + source;
+            float temp = _treadC[src];
+            float neighbourSum = _treadC[start + lane * Sectors + (source + Sectors - 1) % Sectors] +
+                _treadC[start + lane * Sectors + (source + 1) % Sectors];
+            int neighbourCount = 2;
+            if (lane > 0) { neighbourSum += _treadC[start + (lane - 1) * Sectors + source]; neighbourCount++; }
+            if (lane < Lanes - 1) { neighbourSum += _treadC[start + (lane + 1) * Sectors + source]; neighbourCount++; }
+            float neighbour = neighbourSum / neighbourCount;
+            float laneFactor = lane == 1 ? centerFactor : shoulderFactor;
+            float contactWeight = sector == 0 ? 1f : sector is 1 or Sectors - 1 ? .15f : 0f;
+            float heat = contactWeight > 0f
+                ? tireEnergyJ * laneFactor * contactWeight / contactWeightSum / cellHeatCapacity
+                : 0f;
+            float roadCooling = (temp - ambientC) * (.008f + MathF.Min(speedMps, 70f) * .00025f);
+            float waterCooling = Math.Clamp(waterDepthMeters / .02f, 0f, 1f) *
+                (.04f + MathF.Min(speedMps, 70f) * .001f) * (temp - ambientC);
+            float diffusion = (neighbour - temp) * .015f;
+            _treadC[i] = Math.Clamp(temp + heat - (roadCooling + waterCooling - diffusion) * dt, ambientC, 220f);
+            float wearRate = (MathF.Abs(longitudinalSlip) + MathF.Abs(lateralSlip) * .7f) * contactWeight *
+                MathF.Max(0f, loadN / 4000f) * Math.Clamp(surfaceGrip, .2f, 1.5f) *
+                (1f + MathF.Max(0f, temp - settings.OptimalMinC) * .008f) *
+                (lane == 1 ? .8f : 1.2f) * settings.WearRate;
+            _wear[i] = Math.Clamp(_wear[src] + wearRate * dt, 0f, 1f);
+        }
+        float mean = MeanTemperature(wheel);
+        _carcassC[wheel] = Math.Clamp(_carcassC[wheel] + (mean - _carcassC[wheel]) * Math.Clamp(dt / settings.CarcassTimeSeconds, 0f, 1f), ambientC - 10f, 180f);
+        _pressureBar[wheel] = Math.Clamp(settings.NominalPressureBar * (273.15f + _carcassC[wheel]) / (273.15f + 20f), .5f, 5f);
+    }
+
+    private static int Index(int wheel, int lane, int sector)
+    {
+        if ((uint)wheel >= 4 || (uint)lane >= Lanes || (uint)sector >= Sectors) throw new ArgumentOutOfRangeException();
+        return wheel * CellsPerWheel + lane * Sectors + sector;
+    }
+}

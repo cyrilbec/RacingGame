@@ -1,0 +1,47 @@
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Physics;
+
+public sealed partial class VehicleSimulator : IVehicleSimulation
+{
+    private ITrackCollisionQuery? _barriers;
+
+    public VehicleSimulator() { }
+
+    public VehicleSimulator(SimulationSetup setup)
+    {
+        _atmosphere = setup.Atmosphere ?? AtmosphereSpecs.Standard;
+        if (!_atmosphere.IsValid)
+            throw new ArgumentException("Invalid atmosphere density or wind velocity.", nameof(setup));
+        SetVehicleSpecs(setup.Specs);
+        SetTrackQuery(setup.Surface);
+        _barriers = setup.Barriers;
+        PitLimitKphOverride = setup.PitLimitKph;
+        _tireForceModel = setup.TireForceModel ?? BrushTireForceModel.Instance;
+    }
+
+    public VehicleFrame Reset(in VehicleSpawn spawn)
+    {
+        ResetVehicle(spawn.PositionMeters, spawn.Orientation);
+        SetDriverInputs(new DriverInputs { RequestedGear = spawn.InitialGear });
+        ResetGearChange(_inputs.RequestedGear);
+        return VehicleFrame.FromSnapshot(ReadSnapshot());
+    }
+
+    public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command)
+    {
+        SetDriverInputs(in command);
+        Step(fixedDeltaSeconds);
+        return VehicleFrame.FromSnapshot(ReadSnapshot());
+    }
+
+    /// <summary>Advances one fixed step with optional wake modifiers from an external simulation.</summary>
+    public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command, in AeroWake wake)
+    {
+        if (!wake.IsValid) throw new ArgumentException("Wake factors must be in [0, 1].", nameof(wake));
+        SetDriverInputs(in command);
+        StepCore(fixedDeltaSeconds, wake);
+        return VehicleFrame.FromSnapshot(ReadSnapshot());
+    }
+}

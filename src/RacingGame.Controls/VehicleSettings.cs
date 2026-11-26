@@ -1,0 +1,117 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace RacingGame.Controls;
+
+/// <summary>
+/// Turn of one door mirror from its default aim, which sends the driver's eye straight back. Positive yaw shows more of
+/// the right-hand side, positive pitch shows higher; the image moves twice as far as the glass.
+/// </summary>
+public readonly record struct MirrorAdjustment(float YawDegrees, float PitchDegrees)
+{
+    public const float MaxDegrees = 15f;
+
+    public bool IsZero => this == default;
+
+    public MirrorAdjustment Clamped() => new(Clamp(YawDegrees), Clamp(PitchDegrees));
+
+    private static float Clamp(float value) => float.IsFinite(value) ? Math.Clamp(value, -MaxDegrees, MaxDegrees) : 0f;
+}
+
+/// <summary>
+/// Per-vehicle user settings, independent of the control profile. To add a setting: one property with its
+/// default, its rule in <see cref="Normalized"/>, its term in <see cref="IsDefault"/>, and a test.
+/// </summary>
+public sealed record VehicleUserSettings
+{
+    public const float MinInteriorFovDegrees = 10f;
+    public const float MaxInteriorFovDegrees = 100f;
+    public const float DefaultInteriorFovDegrees = 49f;
+    public const float MaxViewMotionPercent = 200f;
+    public const float DefaultViewMotionPercent = 100f;
+    /// <summary>Generous bounds of the stored cockpit values; the vehicle's own limits apply when they are used.</summary>
+    public const int MaxCockpitLevel = 32;
+    public const float MaxBrakeBiasOffsetPercent = 30f;
+
+    /// <summary>Vertical field of view of the interior view, in degrees (same scale as Le Mans Ultimate).</summary>
+    public float InteriorFovDegrees { get; init; } = DefaultInteriorFovDegrees;
+    /// <summary>Intensity of the cockpit view and harness motion, in percent of the nominal motion (0 off, 200 doubled).</summary>
+    public float ViewMotionPercent { get; init; } = DefaultViewMotionPercent;
+    /// <summary>Driver seat offset from the eye marker.</summary>
+    public SeatAdjustment Seat { get; init; }
+    /// <summary>ABS level chosen in the cockpit; null keeps the vehicle's default. 0 is off.</summary>
+    public int? AbsLevel { get; init; }
+    /// <summary>Traction control level chosen in the cockpit; null keeps the vehicle's default. 0 is off.</summary>
+    public int? TcLevel { get; init; }
+    /// <summary>Front brake share offset from the vehicle's balance, in percentage points; null or 0 keeps the default.</summary>
+    public float? BrakeBiasOffsetPercent { get; init; }
+    /// <summary>Throttle shape level chosen in the cockpit; null keeps the vehicle's default. 0 is a linear pedal.</summary>
+    public int? ThrottleLevel { get; init; }
+    /// <summary>Zero-based engine map; null keeps the vehicle's default.</summary>
+    public int? EngineMap { get; init; }
+    /// <summary>Left door mirror turn from its default aim (degrees of glass).</summary>
+    public MirrorAdjustment MirrorLeft { get; init; }
+    /// <summary>Right door mirror turn from its default aim (degrees of glass).</summary>
+    public MirrorAdjustment MirrorRight { get; init; }
+
+    /// <summary>Fields written by a newer game version, kept so that rewriting the file does not erase them.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; init; }
+
+    /// <summary>Every field back to its default and nothing to preserve: the entry need not be stored.</summary>
+    [JsonIgnore]
+    public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
+        AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && BrakeBiasOffsetPercent is null or 0f &&
+        MirrorLeft.IsZero && MirrorRight.IsZero;
+
+    /// <summary>Bounds each field; non-finite values fall back to the default.</summary>
+    public VehicleUserSettings Normalized() => this with
+    {
+        InteriorFovDegrees = float.IsFinite(InteriorFovDegrees)
+            ? Math.Clamp(InteriorFovDegrees, MinInteriorFovDegrees, MaxInteriorFovDegrees)
+            : DefaultInteriorFovDegrees,
+        ViewMotionPercent = float.IsFinite(ViewMotionPercent)
+            ? Math.Clamp(ViewMotionPercent, 0f, MaxViewMotionPercent) : DefaultViewMotionPercent,
+        Seat = Seat.Clamped(),
+        AbsLevel = AbsLevel is { } abs ? Math.Clamp(abs, 0, MaxCockpitLevel) : null,
+        TcLevel = TcLevel is { } tc ? Math.Clamp(tc, 0, MaxCockpitLevel) : null,
+        BrakeBiasOffsetPercent = BrakeBiasOffsetPercent is { } bias && float.IsFinite(bias)
+            ? Math.Clamp(bias, -MaxBrakeBiasOffsetPercent, MaxBrakeBiasOffsetPercent) : null,
+        ThrottleLevel = ThrottleLevel is { } throttle ? Math.Clamp(throttle, 0, MaxCockpitLevel) : null,
+        EngineMap = EngineMap is { } map ? Math.Clamp(map, 0, MaxCockpitLevel) : null,
+        MirrorLeft = MirrorLeft.Clamped(),
+        MirrorRight = MirrorRight.Clamped()
+    };
+}
+
+/// <summary>User settings of every vehicle, indexed by vehicle package id.</summary>
+public sealed class VehicleSettingsLibrary
+{
+    public const int CurrentVersion = 1;
+    public int Version { get; set; } = CurrentVersion;
+    public Dictionary<string, VehicleUserSettings> Vehicles { get; set; } = [];
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Unknown { get; set; }
+
+    /// <summary>Settings of a vehicle, or the defaults when it is unknown or the id is empty.</summary>
+    public VehicleUserSettings Get(string vehicleId) =>
+        !string.IsNullOrWhiteSpace(vehicleId) && Vehicles.TryGetValue(vehicleId, out var settings)
+            ? settings.Normalized() : new();
+
+    /// <summary>Stores normalized settings; an entry back to its defaults is removed.</summary>
+    public void Set(string vehicleId, VehicleUserSettings settings)
+    {
+        if (string.IsNullOrWhiteSpace(vehicleId)) return;
+        settings = settings.Normalized();
+        if (settings.IsDefault) Vehicles.Remove(vehicleId);
+        else Vehicles[vehicleId] = settings;
+    }
+
+    public VehicleSettingsLibrary Clone() => new()
+    {
+        Version = Version,
+        Vehicles = new(Vehicles),
+        Unknown = Unknown is null ? null : new(Unknown)
+    };
+
+}

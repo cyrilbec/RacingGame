@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
+    <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
+    <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
+    <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
+    <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\RacingGame.Client\stages\**\*.json;..\RacingGame.Client\stages\**\*.bin"
+          Link="stages\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,104 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
+
+namespace RacingGame.Audio;
+
+/// <summary>Consumes latest-value continuous state and drains transients on the render/audio thread.</summary>
+public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = null)
+{
+    private readonly IAudioBackend _backend = backend ?? throw new ArgumentNullException(nameof(backend));
+    private readonly AudioProfile _profile = profile ?? new AudioProfile();
+    private readonly AudioConditioner _conditioner = new(profile);
+    private long _attempt;
+    private SimulationAudioEventQueue? _events;
+    private Vector3[] _wiperBody = [], _wiperWorld = [];
+
+    /// <summary>
+    /// Positions of the wiper sources in the vehicle body frame (ISO, metres from the vehicle reference point), the motor first then
+    /// each blade pivot. They place the sounds in the exterior views and pan them in the interior one. Call once, before the first update.
+    /// </summary>
+    public void ConfigureWipers(IReadOnlyList<Vector3> bodyPositions)
+    {
+        _wiperBody = [.. bodyPositions.Take(WiperAudioSynth.MaxSources)];
+        _wiperWorld = new Vector3[_wiperBody.Length];
+        for (int i = 0; i < _wiperBody.Length; i++) _wiperWorld[i] = _wiperBody[i];
+    }
+    public long DroppedEventCount => (_events?.DroppedCount ?? 0) + _backend.DroppedEventCount;
+
+    public void Update(PublishedStep? newest, long requestedAttempt, SimulationAudioEventQueue events,
+        in AudioListener listener, float deltaSeconds, CabinVibrationQueue? cabinVibration = null, float cabinViewGain01 = 0f,
+        WiperAudioQueue? wiperAudio = null)
+    {
+        _events = events;
+        if (requestedAttempt != _attempt)
+        {
+            _attempt = requestedAttempt;
+            _conditioner.Reset();
+            _backend.Reset(_attempt);
+        }
+        if (newest is { } step && step.Attempt == requestedAttempt)
+        {
+            AudioVehicleState vehicle = Map(step);
+            ConditionedAudioState conditioned = _conditioner.Process(in vehicle, deltaSeconds);
+            _backend.SetVehicle(in conditioned, in vehicle);
+            VehicleState pose = step.Vehicle.State;
+            if (FiniteOrZero(pose.PositionMeters) == pose.PositionMeters)
+                for (int i = 0; i < _wiperBody.Length; i++)
+                    _wiperWorld[i] = pose.PositionMeters + Vector3.Transform(_wiperBody[i], pose.Orientation);
+        }
+        _backend.SetListener(in listener);
+        _backend.SetCabinVibration(cabinVibration, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
+        _backend.SetWipers(wiperAudio, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f, _wiperWorld);
+        while (events.TryRead(out SimulationAudioEvent e))
+        {
+            if (e.Attempt != _attempt) continue;
+            AudioEventKind kind = e.Kind switch
+            {
+                SimulationAudioEventKind.GearShift => AudioEventKind.GearShift,
+                SimulationAudioEventKind.Backfire => AudioEventKind.Backfire,
+                _ => AudioEventKind.Impact
+            };
+            AudioDiscreteEvent converted = new(e.Attempt, e.Tick, kind,
+                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f);
+            _backend.Play(in converted);
+        }
+        _backend.Update();
+    }
+
+    public void Dispose() => _backend.Dispose();
+
+    private AudioVehicleState Map(in PublishedStep s)
+    {
+        PhysicsTelemetry? maybe = s.Telemetry;
+        bool available = maybe.HasValue;
+        PhysicsTelemetry t = maybe.GetValueOrDefault();
+        float redline = Math.Max(_profile.RedlineRpm, _profile.IdleRpm + 1f);
+        float load = available ? s.Throttle01 : 0f;
+        bool limiter = available && t.Engine.LimiterState is EngineLimiterState.Limiting or EngineLimiterState.Cut;
+        float engineBrake = 0f;
+        float speed = s.Vehicle.State.LinearVelocityMps.Length();
+        if (available && t.Engine.Running && s.Vehicle.State.Gear != 0 && s.Throttle01 <= 0.08f &&
+            float.IsFinite(speed) && speed >= 1f)
+        {
+            // Applied combustion torque minus net torque is the modeled engine drag in Nm.
+            // The in-gear and speed gates avoid labeling neutral coast or a stationary idle as overrun.
+            float dragTorqueNm = t.Engine.AppliedCombustionTorqueNm - t.Engine.NetTorqueNm;
+            engineBrake = float.IsFinite(dragTorqueNm) ? Math.Clamp(dragTorqueNm / 60f, 0f, 1f) : 0f;
+        }
+        return new(s.Attempt, s.Tick, available, available, available && t.Engine.Running,
+            available ? t.EngineRpm : s.Vehicle.State.EngineRpm, redline, s.Throttle01,
+            available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
+            FiniteOrZero(s.Vehicle.State.PositionMeters), FiniteOrZero(s.Vehicle.State.LinearVelocityMps),
+            Wheel(available, t.FrontLeft), Wheel(available, t.FrontRight), Wheel(available, t.RearLeft), Wheel(available, t.RearRight),
+            engineBrake);
+    }
+
+    private static AudioWheelState Wheel(bool available, in WheelTelemetry w) => new(available, w.HasContact,
+        FiniteOrZero(w.ContactPositionMeters), Unit(MathF.Abs(w.LongitudinalSlipRatio)),
+        Unit(w.GripUtilization), float.IsFinite(w.NormalLoadNewtons) ? Math.Max(0f, w.NormalLoadNewtons) : 0f, w.Surface,
+        w.SurfaceWeights0To3, w.SurfaceWeights4To6);
+
+    private static Vector3 FiniteOrZero(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z) ? value : Vector3.Zero;
+    private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
+}

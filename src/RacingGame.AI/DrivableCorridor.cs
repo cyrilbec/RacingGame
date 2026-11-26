@@ -1,0 +1,135 @@
+using System.Numerics;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+
+namespace RacingGame.AI;
+
+/// <summary>How a corridor is read from a stage. Defaults suit a tarmac circuit.</summary>
+public sealed record CorridorOptions
+{
+    /// <summary>Nominal distance between nodes, in metres. The real spacing divides the course evenly.</summary>
+    public float SpacingMeters { get; init; } = 5f;
+    /// <summary>Furthest lateral reach scanned on each side of the road axis, in metres.</summary>
+    public float MaxHalfWidthMeters { get; init; } = 14f;
+    /// <summary>Distance kept from the edge of the drivable surface, in metres (negative lets a wheel run past it).</summary>
+    public float EdgeMarginMeters { get; init; }
+    /// <summary>Materials a driver may run on. Anything else (grass, gravel...) bounds the corridor.</summary>
+    public IReadOnlyList<SurfaceMaterialId> DrivableMaterials { get; init; } = [SurfaceMaterialId.Asphalt, SurfaceMaterialId.Curb];
+}
+
+/// <summary>
+/// The drivable ribbon of a stage, sampled at even stations: axis, drivable limits on each side, and grade.
+/// It knows nothing about vehicles. Offsets are signed metres to the right of the axis, as <see cref="RoadFrame.Right"/>.
+/// A circuit whose finish line is its start line is a loop; any other course is open.
+/// </summary>
+public sealed class DrivableCorridor
+{
+    private readonly Vector2[] _centre;
+    private readonly Vector2[] _normal;
+    private readonly float[] _lower;
+    private readonly float[] _upper;
+    private readonly float[] _grade;
+
+    public bool IsLoop { get; }
+    public int Count { get; }
+    public float SpacingMeters { get; }
+    /// <summary>Station of node zero on the road axis.</summary>
+    public float FirstStation { get; }
+    /// <summary>Distance covered from node zero to the last node (a loop closes back on node zero).</summary>
+    public float LengthMeters { get; }
+
+    public DrivableCorridor(StageSetup stage, CorridorOptions? options = null)
+    {
+        options ??= new CorridorOptions();
+        StageCourse course = stage.Course;
+        RoadAlignment road = course.Road;
+        RoadFrame start = road.At(course.StartStation), finish = road.At(course.FinishStation);
+        IsLoop = Vector3.Distance(start.Center, finish.Center) < 1f && Vector2.Dot(start.Forward, finish.Forward) > .999f;
+        FirstStation = IsLoop ? course.StartStation : MathF.Min(course.SpawnStation, course.StartStation);
+        float span = course.FinishStation - FirstStation;
+        if (span < 2 * options.SpacingMeters)
+            throw new InvalidOperationException("The course is too short to build a corridor.");
+
+        int intervals = Math.Max(4, (int)MathF.Round(span / options.SpacingMeters));
+        Count = IsLoop ? intervals : intervals + 1;
+        SpacingMeters = span / intervals;
+        LengthMeters = span;
+        _centre = new Vector2[Count];
+        _normal = new Vector2[Count];
+        _lower = new float[Count];
+        _upper = new float[Count];
+        _grade = new float[Count];
+        float[] height = new float[Count];
+        for (int i = 0; i < Count; i++)
+        {
+            RoadFrame frame = road.At(FirstStation + i * SpacingMeters);
+            _centre[i] = frame.XY;
+            _normal[i] = frame.Right;
+            height[i] = frame.Center.Z;
+            _lower[i] = -Reach(stage.Terrain, frame, -1, options) + options.EdgeMarginMeters;
+            _upper[i] = Reach(stage.Terrain, frame, +1, options) - options.EdgeMarginMeters;
+        }
+        Smooth(_lower);
+        Smooth(_upper);
+        for (int i = 0; i < Count; i++)
+        {
+            if (_lower[i] > _upper[i]) _lower[i] = _upper[i] = (_lower[i] + _upper[i]) / 2;
+            // Sine of the road grade over a four-node base: climbs cost drive force and help braking.
+            int before = Index(i - 2), after = Index(i + 2), separation = IsLoop ? 4 : after - before;
+            _grade[i] = separation == 0 ? 0 : (height[after] - height[before]) / (separation * SpacingMeters);
+        }
+    }
+
+    /// <summary>Node index after a step of <paramref name="i"/>: wrapped on a loop, clamped on an open course.</summary>
+    public int Index(int i) => IsLoop ? ((i % Count) + Count) % Count : Math.Clamp(i, 0, Count - 1);
+
+    public Vector2 Centre(int i) => _centre[Index(i)];
+    public float LowerOffset(int i) => _lower[Index(i)];
+    public float UpperOffset(int i) => _upper[Index(i)];
+    /// <summary>Sine of the road grade at a node (positive uphill).</summary>
+    public float Grade(int i) => _grade[Index(i)];
+
+    /// <summary>A point of the corridor at a signed lateral offset (positive to the right), clamped to its limits.</summary>
+    public Vector2 Point(int i, float offsetMeters)
+    {
+        i = Index(i);
+        return _centre[i] + Math.Clamp(offsetMeters, _lower[i], _upper[i]) * _normal[i];
+    }
+
+    /// <summary>Signed curvature (1/m, positive to the left) of the circle through three points.</summary>
+    public static float Curvature(Vector2 p0, Vector2 p1, Vector2 p2)
+    {
+        Vector2 a = p1 - p0, b = p2 - p1;
+        float denominator = a.Length() * b.Length() * (p2 - p0).Length();
+        return denominator < 1e-6f ? 0 : 2 * (a.X * b.Y - a.Y * b.X) / denominator;
+    }
+
+    // Lateral reach over drivable surface, level with the axis and clear of obstacles, scanned every 0.25 m.
+    private static float Reach(ImportedTrack terrain, RoadFrame frame, int side, CorridorOptions options)
+    {
+        float reach = 0;
+        for (float d = .25f; d <= options.MaxHalfWidthMeters; d += .25f)
+        {
+            Vector2 point = frame.XY + side * d * frame.Right;
+            if (!terrain.TryQuery(new Vector3(point, frame.Center.Z + .5f), out TrackSurfaceSample sample) ||
+                !options.DrivableMaterials.Contains(sample.MaterialId) ||
+                MathF.Abs(sample.HeightMeters - frame.Center.Z) > .6f ||
+                terrain.TryQueryCollision(new Vector3(point, sample.HeightMeters + .65f), .4f, out _))
+                break;
+            reach = d;
+        }
+        return reach;
+    }
+
+    /// <summary>The scan is quantised to 0.25 m; a moving average keeps the limit from carving ripples.</summary>
+    private void Smooth(float[] bound)
+    {
+        float[] copy = (float[])bound.Clone();
+        for (int i = 0; i < Count; i++)
+        {
+            float sum = 0;
+            for (int k = -3; k <= 3; k++) sum += copy[Index(i + k)];
+            bound[i] = sum / 7;
+        }
+    }
+}

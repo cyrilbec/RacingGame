@@ -1,0 +1,44 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Session.Replay;
+
+/// <summary>Qui a produit les commandes enregistrées.</summary>
+public enum ReplayOrigin : byte { Player = 0, VirtualDriver = 1, Other = 2 }
+
+/// <summary>Résultat de la course d'origine, pour détecter une dérive au rejeu : chrono, portes franchies, pose finale.</summary>
+public readonly record struct ReplayIntegrity(
+    double ElapsedSeconds, int CheckpointsPassed, Vector3 FinalPosition, Quaternion FinalOrientation)
+{
+    /// <summary>Résultat lu sur la dernière publication d'une session.</summary>
+    public static ReplayIntegrity FromStep(in PublishedStep step) => new(
+        step.Stage.ElapsedSeconds, step.Stage.CheckpointsPassed,
+        step.Vehicle.State.PositionMeters, step.Vehicle.State.Orientation);
+}
+
+/// <summary>
+/// Métadonnées d'un replay. Les identifiants et les empreintes sont fournis par l'appelant : le noyau ne connaît ni
+/// l'emplacement des packages ni la façon de les charger.
+/// </summary>
+public sealed record ReplayHeader
+{
+    /// <summary>Version du format du fichier ; renseignée à la lecture, ignorée à l'écriture (toujours la version courante).</summary>
+    public int FormatVersion { get; init; } = ReplayFile.CurrentFormatVersion;
+    public required string VehicleId { get; init; }
+    public required string StageId { get; init; }
+    /// <summary>SHA-256 hexadécimal de la configuration du véhicule ; vide si inconnu.</summary>
+    public string VehicleConfigSha256 { get; init; } = "";
+    /// <summary>SHA-256 hexadécimal de la configuration du circuit ; vide si inconnu.</summary>
+    public string StageConfigSha256 { get; init; } = "";
+    /// <summary>Version d'assembly de <c>RacingGame.Physics</c> au moment de l'enregistrement.</summary>
+    public string SolverVersion { get; init; } = CurrentSolverVersion;
+    /// <summary>Fréquence de physique de la session, en Hz ; les commandes sont indexées par pas de cette fréquence.</summary>
+    public required int PhysicsHz { get; init; }
+    public ReplayOrigin Origin { get; init; } = ReplayOrigin.Other;
+    /// <summary>Paramètres libres du pilote (par exemple rythme de l'IA), texte contre texte.</summary>
+    public IReadOnlyDictionary<string, string> DriverParameters { get; init; } = new Dictionary<string, string>();
+    public ReplayIntegrity? Integrity { get; init; }
+
+    public static string CurrentSolverVersion { get; } =
+        typeof(VehicleSpawn).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
+}

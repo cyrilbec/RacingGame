@@ -1,0 +1,382 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using RacingGame.Controls;
+using RacingGame.ForceFeedback;
+using Device = RacingGame.Client.Gameplay.DirectInputDevices.Device;
+using DeviceInfo = RacingGame.Client.Gameplay.DirectInputDevices.DeviceInfo;
+
+namespace RacingGame.Client.Gameplay;
+
+internal readonly record struct DevicePress(DeviceIdentity Device, InputElementId Input, long Timestamp);
+
+/// <summary>Owns all native controller handles and the selected effect on a single worker.</summary>
+internal sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOutput
+{
+    private sealed class Controller(ControlDevice description, Device? handle)
+    {
+        public ControlDevice Description { get; } = description;
+        public Device? Handle { get; set; } = handle;
+        public bool HasSample { get; set; }
+        public HashSet<int> Held { get; } = [];
+    }
+
+    private readonly long _pollInterval;
+    private readonly long _publicationInterval;
+    private static readonly long MaxInputAge = Stopwatch.Frequency / 10;
+    private readonly Dictionary<Guid, Controller> _controllers = [];
+    private readonly ConcurrentQueue<DevicePress> _presses = new();
+    private readonly Func<bool> _hasFocus;
+    private readonly Action<DirectInputWheelService, long> _tickFeedback;
+    private readonly Thread _worker;
+    private readonly nint _window;
+    private DirectInputDevices? _native;
+    private sealed record Publication(long Timestamp, DeviceSample[] Samples);
+    private Publication _publication = new(0, []);
+    private long _nextScan;
+    private long _nextPublication;
+    private volatile bool _stop;
+    private bool _wasFocused;
+    private Device? _feedbackHandle;
+    private Guid _feedbackDevice;
+    private int? _actuator;
+    private long _retryAfter;
+    private ForceFeedbackStatus _status;
+    private string? _inputIssue;
+    private string? _outputIssue;
+
+    /// <summary>
+    /// Optional pacing by the physics loop: blocks until a batch is published and returns true, or returns false on
+    /// timeout. The worker then polls, processes and sends right after the physics instead of on its own timer.
+    /// </summary>
+    public Func<bool>? WaitForPhysics { get; set; }
+
+    public DirectInputWheelService(nint window, Func<bool> hasFocus, Action<DirectInputWheelService, long> tickFeedback, int frequencyHz)
+    {
+        _window = WindowsWheelPlatform.GetOwnedTopLevelWindow(window);
+        _hasFocus = hasFocus;
+        _tickFeedback = tickFeedback;
+        _pollInterval = Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)frequencyHz));
+        _publicationInterval = 3 * _pollInterval;
+        _worker = new Thread(Run) { IsBackground = true, Name = "DirectInput controllers and force feedback" };
+        _worker.Start();
+    }
+
+    public string Id => DeviceIdentity.DirectInputBackend;
+
+    public IReadOnlyList<DeviceSample> ReadDevices()
+    {
+        var latest = Volatile.Read(ref _publication);
+        if (Stopwatch.GetTimestamp() - latest.Timestamp <= MaxInputAge) return latest.Samples;
+
+        // Keep the device inventory when input samples expire during a driver call.
+        return latest.Samples.Select(sample => new DeviceSample(sample.Device with { IsAvailable = false },
+            System.Collections.Immutable.ImmutableDictionary<InputElementId, float>.Empty)).ToArray();
+    }
+    public bool TryReadPress(out DevicePress press) => _presses.TryDequeue(out press);
+    public string? InputIssue => Volatile.Read(ref _inputIssue);
+    public string? OutputIssue => _outputIssue;
+    public ForceFeedbackStatus Status => _status;
+    public float? LastSentNormalized { get; private set; }
+
+    public void Dispose()
+    {
+        _stop = true;
+        _worker.Join(TimeSpan.FromSeconds(1));
+    }
+
+    public void SelectOutput(DeviceIdentity? target, int? actuator, long now, bool acquire)
+    {
+        _outputIssue = null;
+        if (!_hasFocus() || (_window != 0 && !WindowsWheelPlatform.IsForeground(_window)))
+        {
+            ReleaseOutput();
+            _status = ForceFeedbackStatus.Unfocused;
+            _outputIssue = "Placez la fenêtre du jeu au premier plan.";
+            return;
+        }
+        if (_window == 0)
+        {
+            ReleaseOutput();
+            _status = ForceFeedbackStatus.Unsupported;
+            _outputIssue = "Ouvrez le jeu dans une fenêtre autonome pour le FFB DirectInput.";
+            return;
+        }
+
+        var match = target is null ? null : DeviceMatcher.Resolve(target, _controllers.Values.Select(x => x.Description));
+        if (match?.Device is not { } selected || !Guid.TryParse(selected.Identity.InstanceId, out Guid id)
+            || !_controllers.TryGetValue(id, out Controller? controller))
+        {
+            ReleaseOutput();
+            _status = ForceFeedbackStatus.DeviceNotFound;
+            _outputIssue = match?.Status == DeviceMatchStatus.NeedsConfirmation
+                ? "Confirmez l’identité de la sortie FFB." : "Sortie FFB introuvable.";
+            return;
+        }
+
+        int? code = actuator;
+        if (selected.Actuators.Count == 1 && code is null)
+            code = selected.Actuators[0].Code;
+        if (code is null || !selected.Actuators.Any(x => x.Code == code))
+        {
+            ReleaseOutput();
+            _status = ForceFeedbackStatus.Unsupported;
+            _outputIssue = "Sélectionnez un actionneur compatible avec la force constante.";
+            return;
+        }
+        if (controller.Handle is null)
+        {
+            ReleaseOutput();
+            _status = ForceFeedbackStatus.AcquisitionLost;
+            _outputIssue = "La sortie est présente, mais son acquisition est indisponible.";
+            return;
+        }
+
+        if (_feedbackDevice != id || _actuator != code || !acquire)
+        {
+            ReleaseOutput();
+            if (_feedbackDevice != id || _actuator != code) _retryAfter = 0;
+            _feedbackDevice = id;
+            _actuator = code;
+        }
+        if (!acquire || _feedbackHandle != null)
+        {
+            _status = ForceFeedbackStatus.Ready;
+            return;
+        }
+        if (now < _retryAfter)
+        {
+            _status = ForceFeedbackStatus.AcquisitionLost;
+            _outputIssue = "Acquisition exclusive indisponible. Vérifiez qu’aucune autre application n’utilise la sortie.";
+            return;
+        }
+
+        _feedbackHandle = controller.Handle;
+        try
+        {
+            _feedbackHandle.OpenConstantForce(_window, code);
+            _status = ForceFeedbackStatus.Ready;
+        }
+        catch (Exception ex) when (ex is ExternalException or InvalidOperationException or NotSupportedException)
+        {
+            ReleaseOutput();
+            _retryAfter = now + Stopwatch.Frequency;
+            _status = ex is NotSupportedException ? ForceFeedbackStatus.Unsupported : ForceFeedbackStatus.AcquisitionLost;
+            _outputIssue = ex is NotSupportedException ? ex.Message
+                : "Acquisition exclusive indisponible. Vérifiez qu’aucune autre application n’utilise la sortie.";
+        }
+    }
+
+    public bool TrySend(float normalized)
+    {
+        if (_feedbackHandle is null || Status != ForceFeedbackStatus.Ready || _stop || !_hasFocus()
+            || !WindowsWheelPlatform.IsForeground(_window))
+            return false;
+        try
+        {
+            LastSentNormalized = _feedbackHandle.SendConstantForce(normalized);
+            return true;
+        }
+        catch (ExternalException)
+        {
+            ReleaseOutput();
+            _retryAfter = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+            _status = ForceFeedbackStatus.AcquisitionLost;
+            _outputIssue = "Acquisition perdue pendant l’envoi du retour de force.";
+            return false;
+        }
+    }
+
+    public void StopForce()
+    {
+        LastSentNormalized = null;
+        if (_feedbackHandle?.StopConstantForce() == false)
+            ReleaseOutput();
+    }
+
+    public void ReleaseOutput()
+    {
+        Device? handle = _feedbackHandle;
+        _feedbackHandle = null;
+        LastSentNormalized = null;
+        if (handle is null) return;
+        try
+        {
+            handle.UseInputOnly();
+        }
+        catch (ExternalException)
+        {
+            if (_controllers.TryGetValue(_feedbackDevice, out Controller? controller))
+                LoseController(controller);
+        }
+    }
+
+    private void Run()
+    {
+        try
+        {
+            using WindowsWheelPlatform.CadenceTimer timer = new();
+            long deadline = Stopwatch.GetTimestamp();
+            while (!_stop)
+            {
+                long now = Stopwatch.GetTimestamp();
+                if (now >= _nextScan)
+                {
+                    Scan();
+                    _nextScan = now + Stopwatch.Frequency;
+                }
+                bool focused = _hasFocus();
+                if (_wasFocused && !focused)
+                {
+                    ReleaseOutput();
+                    _presses.Clear();
+                }
+                Poll(now, focused);
+                _wasFocused = focused;
+                _tickFeedback(this, now);
+
+                deadline += _pollInterval;
+                if (WaitForPhysics?.Invoke() == true)
+                {
+                    deadline = Stopwatch.GetTimestamp();
+                    continue;
+                }
+                long remaining = deadline - Stopwatch.GetTimestamp();
+                if (remaining > 0) timer.Wait(remaining);
+                else if (remaining < 0) deadline = Stopwatch.GetTimestamp();
+            }
+        }
+        catch (Exception ex)
+        {
+            Volatile.Write(ref _inputIssue, $"Le service DirectInput s’est arrêté. {ex.Message}");
+        }
+        finally
+        {
+            ReleaseOutput();
+            foreach (Controller entry in _controllers.Values) entry.Handle?.Dispose();
+            _native?.Dispose();
+            _presses.Clear();
+            Volatile.Write(ref _publication, new(0, []));
+        }
+    }
+
+    private void Scan()
+    {
+        try
+        {
+            _native ??= new DirectInputDevices();
+            var devices = _native.Enumerate();
+            foreach (Guid id in _controllers.Keys.Except(devices.Select(x => x.Id)).ToArray())
+            {
+                LoseController(_controllers[id]);
+                _controllers.Remove(id);
+                _nextPublication = 0;
+            }
+            foreach (DeviceInfo info in devices)
+            {
+                if (_controllers.TryGetValue(info.Id, out Controller? entry) && entry.Handle != null) continue;
+                _controllers[info.Id] = OpenController(info, entry);
+                _nextPublication = 0;
+            }
+            Volatile.Write(ref _inputIssue, null);
+        }
+        catch (ExternalException ex)
+        {
+            Volatile.Write(ref _inputIssue, $"Énumération DirectInput indisponible. {ex.Message}");
+        }
+    }
+
+    private Controller OpenController(DeviceInfo info, Controller? previous)
+    {
+        var identity = new DeviceIdentity(DeviceIdentity.DirectInputBackend, info.Id.ToString(),
+            info.ProductId.ToString(), info.Name, ProductName: info.Product);
+        Device? handle = null;
+        try
+        {
+            handle = _native!.Open(info);
+            var inputs = handle.Axes.Order().Select(code =>
+                {
+                    var (minimum, maximum) = handle.GetAxisRange(code);
+                    return new InputElement(InputKind.Axis, code, handle.GetObjectName(true, code), minimum, maximum);
+                })
+                .Concat(handle.Buttons.Order().Select(code =>
+                    new InputElement(InputKind.Button, code, handle.GetObjectName(false, code), 0, 1))).ToArray();
+            FfbActuator[] actuators;
+            try
+            {
+                actuators = handle.CanSendConstantForce
+                    ? handle.Actuators.Order().Select(code => new FfbActuator(code, handle.GetObjectName(true, code))).ToArray()
+                    : [];
+            }
+            catch (ExternalException)
+            {
+                actuators = [];
+            }
+            return new(new ControlDevice(identity, inputs, actuators), handle);
+        }
+        catch (Exception ex) when (ex is ExternalException or InvalidOperationException)
+        {
+            handle?.Dispose();
+            return new(previous?.Description ?? new ControlDevice(identity, [], [], false), null);
+        }
+    }
+
+    private void Poll(long now, bool focused)
+    {
+        foreach (Controller entry in _controllers.Values)
+        {
+            Device? handle = entry.Handle;
+            bool readable = focused && handle is not null && handle.ReadState();
+            if (readable != entry.HasSample) _nextPublication = 0;
+            if (readable)
+            {
+                foreach (int button in handle!.Buttons)
+                {
+                    if (!handle.IsPressed(button)) entry.Held.Remove(button);
+                    else if (entry.Held.Add(button) && entry.HasSample)
+                        _presses.Enqueue(new(entry.Description.Identity, new(InputKind.Button, button), now));
+                }
+            }
+            else if (focused && handle is not null)
+            {
+                LoseController(entry);
+                _nextScan = Math.Max(_nextScan, now + _pollInterval);
+            }
+            else entry.Held.Clear();
+            entry.HasSample = readable;
+        }
+        while (_presses.Count > 256) _presses.TryDequeue(out _);
+        if (now >= _nextPublication)
+        {
+            _nextPublication = now + _publicationInterval;
+            Volatile.Write(ref _publication, new(now, _controllers.Values.Select(PublishSample).ToArray()));
+        }
+    }
+
+    private static DeviceSample PublishSample(Controller entry)
+    {
+        bool readable = entry.HasSample;
+        var inputs = entry.Description.Inputs;
+        Dictionary<InputElementId, float> values = new(readable ? inputs.Count : 0);
+        if (readable)
+            foreach (InputElement input in inputs)
+                values.Add(input.Id, input.Kind == InputKind.Axis ? entry.Handle!.ReadAxis(input.Code)
+                    : entry.Held.Contains(input.Code) ? 1f : 0f);
+        return new(entry.Description with { IsAvailable = readable }, values);
+    }
+
+    private void LoseController(Controller entry)
+    {
+        if (_feedbackHandle is not null && entry.Handle == _feedbackHandle)
+        {
+            _feedbackHandle = null;
+            LastSentNormalized = null;
+            _status = ForceFeedbackStatus.AcquisitionLost;
+        }
+        entry.Handle?.Dispose();
+        entry.Handle = null;
+        entry.HasSample = false;
+        entry.Held.Clear();
+        _nextPublication = 0;
+    }
+}

@@ -1,0 +1,207 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Configuration;
+using RacingGame.Session;
+
+namespace RacingGame.Audio;
+
+public enum AudioEventKind : byte { GearShift, Backfire, Impact }
+public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength);
+public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forward, Vector3 Up, Vector3 VelocityMps);
+public readonly record struct AudioWheelState(bool Available, bool HasContact, Vector3 PositionMeters,
+    float Slip01, float GripUtilization01, float NormalLoadNewtons, SurfaceType Surface,
+    Vector4 SurfaceWeights0To3 = default, Vector3 SurfaceWeights4To6 = default);
+public readonly record struct AudioVehicleState(long Attempt, long Tick, bool TelemetryAvailable,
+    bool EngineRunningAvailable, bool EngineRunning, float Rpm, float RedlineRpm, float EngineLoad01, float BoostBar,
+    bool LimiterActive, Vector3 EnginePositionMeters, Vector3 VelocityMps,
+    AudioWheelState FrontLeft, AudioWheelState FrontRight, AudioWheelState RearLeft, AudioWheelState RearRight,
+    float EngineBrake01 = 0f);
+/// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
+public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
+
+/// <summary>Studio parameter names and bounds; defaults are those of the Porsche 992 GT3 R bank (<c>tools/fmod_bank_inspect</c>).</summary>
+public sealed record StudioParameterSet
+{
+    public string Rpm { get; init; } = "rpms";
+    public string Throttle { get; init; } = "throttle";
+    public string State { get; init; } = "state";
+    public string WindSpeed { get; init; } = "speed";
+    public string DrivetrainSpeed { get; init; } = "drivetrain_speed";
+    public string AirPressure { get; init; } = "air_pressure";
+    public string Decay { get; init; } = "decay";
+    public float EngineExtMaxRpm { get; init; } = 20000f;
+    public float EngineIntMaxRpm { get; init; } = 15000f;
+    public float TransmissionMaxKmh { get; init; } = 350f;
+    public float WindMaxKmh { get; init; } = 500f;
+
+    public static StudioParameterSet FromVehicle(VehicleStudioParametersConfiguration? v)
+    {
+        StudioParameterSet d = new();
+        if (v is null) return d;
+        return d with
+        {
+            Rpm = v.Rpm ?? d.Rpm, Throttle = v.Throttle ?? d.Throttle, State = v.State ?? d.State,
+            WindSpeed = v.WindSpeed ?? d.WindSpeed, DrivetrainSpeed = v.DrivetrainSpeed ?? d.DrivetrainSpeed,
+            AirPressure = v.AirPressure ?? d.AirPressure, Decay = v.Decay ?? d.Decay,
+            EngineExtMaxRpm = v.EngineExtMaxRpm ?? d.EngineExtMaxRpm, EngineIntMaxRpm = v.EngineIntMaxRpm ?? d.EngineIntMaxRpm,
+            TransmissionMaxKmh = v.TransmissionMaxKmh ?? d.TransmissionMaxKmh, WindMaxKmh = v.WindMaxKmh ?? d.WindMaxKmh
+        };
+    }
+}
+
+/// <summary>Vehicle profile defaults apply first; present manifest values replace their matching fields.</summary>
+public sealed record AudioProfile
+{
+    public string? BankPath { get; init; }
+    /// <summary>Studio event per role (<see cref="StudioRole"/> names, e.g. "engineExt"): "{guid}" (works without a strings bank) or "event:/path". Null = none.</summary>
+    public IReadOnlyDictionary<string, string>? StudioEvents { get; init; }
+    /// <summary>Studio parameter names and bounds (<c>audio.studioParameters</c>); defaults reproduce the Porsche bank.</summary>
+    public StudioParameterSet StudioParameters { get; init; } = new();
+    /// <summary>Master and strings banks loaded before <see cref="BankPath"/> (strings bank first), relative to the vehicle package. Default none.</summary>
+    public IReadOnlyList<string>? StudioMasterBanks { get; init; }
+    /// <summary>Linear boost of the interior wheel-vibration layer while a Studio bank is active, so curbs stay audible over the louder Studio engine (default 1 = none, range [1, 8]).</summary>
+    public float StudioCabinVibrationGain { get; init; } = 1f;
+    /// <summary>Wheel vibration of the vibrators (<c>audio.cabinVibration</c>); null = layer disabled.</summary>
+    public CabinVibrationSpec? CabinVibration { get; init; }
+    /// <summary>Sound of the wipers (<c>audio.wipers</c>); null = silent wipers.</summary>
+    public WiperAudioSpec? Wipers { get; init; }
+    public string EngineEvent { get; init; } = "event:/Vehicles/Generic/Engine";
+    public string TurboEvent { get; init; } = "event:/Vehicles/Generic/Turbo";
+    public string TireEvent { get; init; } = "event:/Vehicles/Generic/Tire";
+    public string ShiftEvent { get; init; } = "event:/Vehicles/Generic/Shift";
+    public string BackfireEvent { get; init; } = "event:/Vehicles/Generic/Backfire";
+    public float IdleRpm { get; init; } = 850f;
+    public float RedlineRpm { get; init; } = 7000f;
+    public float SlipStart01 { get; init; } = 0.08f;
+    public float GripStart01 { get; init; } = 0.72f;
+    public float MinTireSpeedMps { get; init; } = 0.5f;
+    public float MinTireLoadNewtons { get; init; } = 150f;
+    public float MinDistanceMeters { get; init; } = 2f;
+    public float MaxDistanceMeters { get; init; } = 80f;
+    public float SmoothingSeconds { get; init; } = 0.06f;
+
+    public static AudioProfile FromVehicle(VehicleAudioConfiguration? value)
+    {
+        AudioProfile defaults = new();
+        if (value is null) return defaults;
+        return defaults with
+        {
+            BankPath = value.Bank,
+            StudioEvents = value.StudioEvents,
+            StudioMasterBanks = value.StudioMasterBanks,
+            StudioParameters = StudioParameterSet.FromVehicle(value.StudioParameters),
+            StudioCabinVibrationGain = value.StudioCabinVibrationGain ?? defaults.StudioCabinVibrationGain,
+            CabinVibration = value.CabinVibration is { } section ? CabinVibrationSpec.Parse(section) : null,
+            Wipers = value.Wipers is { } wipers ? WiperAudioSpec.Parse(wipers) : null,
+            EngineEvent = value.EngineEvent ?? defaults.EngineEvent,
+            TurboEvent = value.TurboEvent ?? defaults.TurboEvent,
+            TireEvent = value.TireEvent ?? defaults.TireEvent,
+            ShiftEvent = value.ShiftEvent ?? defaults.ShiftEvent,
+            BackfireEvent = value.BackfireEvent ?? defaults.BackfireEvent,
+            SlipStart01 = value.SlipStart01 ?? defaults.SlipStart01,
+            GripStart01 = value.GripStart01 ?? defaults.GripStart01,
+            MinTireSpeedMps = value.MinTireSpeedMps ?? defaults.MinTireSpeedMps,
+            MinTireLoadNewtons = value.MinTireLoadNewtons ?? defaults.MinTireLoadNewtons,
+            SmoothingSeconds = value.SmoothingSeconds ?? defaults.SmoothingSeconds,
+            MinDistanceMeters = value.MinDistanceMeters ?? defaults.MinDistanceMeters,
+            MaxDistanceMeters = value.MaxDistanceMeters ?? defaults.MaxDistanceMeters
+        };
+    }
+}
+
+public interface IAudioBackend : IDisposable
+{
+    bool IsAvailable { get; }
+    long DroppedEventCount { get; }
+    void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle);
+    void SetListener(in AudioListener listener);
+    void Play(in AudioDiscreteEvent audioEvent);
+    void Reset(long attempt);
+    /// <summary>
+    /// Connects the physics-rate wheel vibration queue (null disconnects) and sets the interior-view gain in [0, 1];
+    /// called every render frame. Backends without the layer ignore both.
+    /// </summary>
+    void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01);
+    /// <summary>
+    /// Connects the physics-rate wiper queue (null disconnects), sets the interior-view gain in [0, 1] and gives the world position
+    /// of each source (index 0 the motor, then the blades), for the pan and the distance of the exterior views; called every render
+    /// frame. Backends without the layer ignore all of it.
+    /// </summary>
+    void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions);
+    void Update();
+}
+
+public sealed class NullAudioBackend : IAudioBackend
+{
+    public bool IsAvailable => false;
+    public long DroppedEventCount => 0;
+    public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { }
+    public void SetListener(in AudioListener listener) { }
+    public void Play(in AudioDiscreteEvent audioEvent) { }
+    public void Reset(long attempt) { }
+    public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01) { }
+    public void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions) { }
+    public void Update() { }
+    public void Dispose() { }
+}
+
+/// <summary>Headless sink with bounded event recording and latest-state capture.</summary>
+public sealed class RecordingAudioBackend : IAudioBackend
+{
+    private readonly AudioDiscreteEvent[] _events;
+    private int _count;
+    private long _dropped;
+    public RecordingAudioBackend(int eventCapacity = 1024) => _events = new AudioDiscreteEvent[Math.Max(1, eventCapacity)];
+    public bool IsAvailable => true;
+    public long DroppedEventCount => Interlocked.Read(ref _dropped);
+    public int EventCount => _count;
+    public ConditionedAudioState LatestState { get; private set; }
+    public AudioVehicleState LatestVehicle { get; private set; }
+    public AudioListener LatestListener { get; private set; }
+    public CabinVibrationQueue? CabinQueue { get; private set; }
+    public float CabinViewGain { get; private set; }
+    public WiperAudioQueue? WiperQueue { get; private set; }
+    public float WiperViewGain { get; private set; }
+    /// <summary>World positions of the wiper sources of the last frame (motor first).</summary>
+    public Vector3[] WiperSources { get; private set; } = [];
+    public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
+    public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
+    public void SetListener(in AudioListener listener) => LatestListener = listener;
+    public void Play(in AudioDiscreteEvent audioEvent)
+    {
+        if (_count < _events.Length) _events[_count++] = audioEvent;
+        else Interlocked.Increment(ref _dropped);
+    }
+    public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01) { CabinQueue = queue; CabinViewGain = viewGain01; }
+    public void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions)
+    {
+        WiperQueue = queue;
+        WiperViewGain = viewGain01;
+        WiperSources = sourceWorldPositions.ToArray();
+    }
+    public void Reset(long attempt) { _count = 0; Interlocked.Exchange(ref _dropped, 0); LatestState = default; LatestVehicle = default; }
+    public void Update() { }
+    public void Dispose() { }
+}
+
+/// <summary>Allocation-free render/audio-rate parameter conditioning; physics remains raw and authoritative.</summary>
+public sealed class AudioConditioner
+{
+    private readonly AudioProfile _profile;
+    private float _load;
+    public AudioConditioner(AudioProfile? profile = null) => _profile = profile ?? new AudioProfile();
+    public void Reset() => _load = 0;
+
+    public ConditionedAudioState Process(in AudioVehicleState v, float deltaSeconds)
+    {
+        float dt = float.IsFinite(deltaSeconds) ? Math.Clamp(deltaSeconds, 0f, .25f) : 0f;
+        float smoothing = float.IsFinite(_profile.SmoothingSeconds) ? Math.Clamp(_profile.SmoothingSeconds, .005f, 1f) : .06f;
+        float alpha = 1f - MathF.Exp(-dt / smoothing);
+        // EngineLoad01 comes from the session's actual throttle command.
+        _load += (Unit(v.EngineLoad01) - _load) * alpha;
+        return new(_load, v.LimiterActive);
+    }
+
+    private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
+}
