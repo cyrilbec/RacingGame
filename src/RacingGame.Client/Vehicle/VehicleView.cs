@@ -36,6 +36,7 @@ public partial class VehicleView : Node3D
     private VehicleVisualNodes? _visualNodes;
     private VehicleWipersConfiguration? _wipersConfiguration;
     private bool _centerMirrorIsCamera;
+    private (float Yaw, float Pitch) _centerMirrorAim;
     private VehicleTireDeformationConfiguration? _tireDeformationConfiguration;
     private VehicleTireDeformation? _tireDeformation;
     private readonly VehicleBodyMotion _bodyMotion = new();
@@ -60,6 +61,8 @@ public partial class VehicleView : Node3D
     private VehicleDashboardDisplay? _timer;
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
+    private VehicleCabinLightingConfiguration? _cabinLighting;
+    private ReflectionProbe? _cabinProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
     internal Vector3 HoodCameraPosition { get; private set; }
@@ -88,16 +91,34 @@ public partial class VehicleView : Node3D
         _mirrors?.Present(eye, active, rear, restingEye is { } local ? GlobalTransform * local : null);
     }
 
-    /// <summary>Turn of the door mirrors from their default aim, in degrees (positive yaw shows the right, positive pitch higher).</summary>
-    internal void SetMirrorAdjustments((float Yaw, float Pitch) left, (float Yaw, float Pitch) right)
+    /// <summary>
+    /// Turn of each mirror from its default aim, in degrees (positive yaw shows the right, positive pitch higher). A mirror in
+    /// default mode (<c>Custom</c> false) ignores its values; the central one only matters for a reflection.
+    /// </summary>
+    internal void SetMirrorAdjustments((bool Custom, float Yaw, float Pitch) left, (bool Custom, float Yaw, float Pitch) right,
+        (bool Custom, float Yaw, float Pitch) center)
     {
-        (_mirrorLeft, _mirrorRight) = (left, right);
-        if (_mirrors is null) return;
-        _mirrors.LeftAdjustment = left;
-        _mirrors.RightAdjustment = right;
+        _mirrorLeft = left.Custom ? (left.Yaw, left.Pitch) : (0f, 0f);
+        _mirrorRight = right.Custom ? (right.Yaw, right.Pitch) : (0f, 0f);
+        _mirrorCenter = center.Custom ? (center.Yaw, center.Pitch) : (0f, 0f);
+        ApplyMirrorAdjustments();
     }
 
-    private (float Yaw, float Pitch) _mirrorLeft, _mirrorRight;
+    private void ApplyMirrorAdjustments()
+    {
+        if (_mirrors is null) return;
+        _mirrors.LeftAdjustment = _mirrorLeft;
+        _mirrors.RightAdjustment = _mirrorRight;
+        // Default aim + the vehicle's fixed offset + the user's turn.
+        _mirrors.CenterAdjustment = (Math.Clamp(_centerMirrorAim.Yaw + _mirrorCenter.Yaw, -MaxMirrorTotalDegrees, MaxMirrorTotalDegrees),
+            Math.Clamp(_centerMirrorAim.Pitch + _mirrorCenter.Pitch, -MaxMirrorTotalDegrees, MaxMirrorTotalDegrees));
+    }
+
+    private const float MaxMirrorTotalDegrees = 45f;
+    private (float Yaw, float Pitch) _mirrorLeft, _mirrorRight, _mirrorCenter;
+
+    /// <summary>True when the model has a central mirror drawn as a reflection (the only kind the user can aim).</summary>
+    internal bool HasCenterReflectionMirror => _mirrors?.CenterKind == "mirror";
 
     /// <summary>Centres of the left and right door mirrors in the vehicle frame, or null when the model has none.</summary>
     internal (Vector3 Left, Vector3 Right)? SideMirrorCenters => _mirrors?.SideMirrorCenters(GlobalTransform.AffineInverse());
@@ -200,7 +221,9 @@ public partial class VehicleView : Node3D
     {
         _visualNodes = visual.Nodes;
         _wipersConfiguration = visual.Wipers;
+        _cabinLighting = visual.CabinLighting is { Enabled: true } cabin ? cabin : null;
         _centerMirrorIsCamera = visual.CenterMirrorIsCamera;
+        _centerMirrorAim = (visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees);
         _tireDeformationConfiguration = visual.TireDeformation is { Enabled: true, TireMeshes: not null } tires ? tires : null;
         VehicleKeychainConfiguration? keychain = visual.Keychain;
         _keychainSettings = visual.KeychainEnabled ? keychain!.ToSettings() : null;
@@ -306,7 +329,7 @@ public partial class VehicleView : Node3D
 
     /// <summary>
     /// Verification API for tools/verify_wiper.gd: runs the wiper system of the model in <paramref name="mode"/> (0 Off, 1 Intermittent,
-    /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle, final_angle, max_tip, limit; and parked.
+    /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
     /// </summary>
     public Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
         _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
@@ -452,7 +475,7 @@ public partial class VehicleView : Node3D
         _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera);
         if (_mirrors is not null)
         {
-            (_mirrors.LeftAdjustment, _mirrors.RightAdjustment) = (_mirrorLeft, _mirrorRight);
+            ApplyMirrorAdjustments();
             AddChild(_mirrors);
         }
         _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
@@ -467,7 +490,40 @@ public partial class VehicleView : Node3D
         _startHoodCamera = HoodCameraPosition;
         _startRearCamera = RearCameraPosition;
         _startInteriorCamera = InteriorCameraPosition;
+        CreateCabinProbe();
     }
+
+    /// <summary>
+    /// Interior reflection probe (<c>visual.cabinLighting</c>): inside its box the ambient light is a dark flat colour and the reflections
+    /// come from the cabin instead of the sky. Child of the view, so it follows the car; <c>Once</c> captures a single time (the cabin is
+    /// fixed in the vehicle frame), so there is no per-frame cost. No probe without the section or without the <c>DriverEye</c> marker.
+    /// </summary>
+    private void CreateCabinProbe()
+    {
+        _cabinProbe?.QueueFree();
+        _cabinProbe = null;
+        if (_cabinLighting is not { } cabin || InteriorCameraPosition is not { } eye) return;
+        float[] center = cabin.Center, size = cabin.Size;
+        (float r, float g, float b) = cabin.AmbientRgb();
+        _cabinProbe = new ReflectionProbe
+        {
+            Name = "CabinProbe",
+            Interior = true,
+            BoxProjection = true,
+            Size = new Vector3(size[0], size[1], size[2]),
+            OriginOffset = Vector3.Zero,
+            AmbientMode = ReflectionProbe.AmbientModeEnum.Color,
+            AmbientColor = new Color(r, g, b),
+            AmbientColorEnergy = cabin.AmbientEnergy,
+            Intensity = cabin.ReflectionIntensity,
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+            Position = eye + new Vector3(center[0], center[1], center[2])
+        };
+        AddChild(_cabinProbe);
+    }
+
+    /// <summary>The cabin reflection probe, or null when the vehicle has no <c>visual.cabinLighting</c>.</summary>
+    public ReflectionProbe? CabinProbe() => _cabinProbe;
 
     internal void ResetPresentation()
     {
@@ -629,6 +685,8 @@ public partial class VehicleView : Node3D
         HoodCameraPosition = _startHoodCamera + shift;
         RearCameraPosition = _startRearCamera + shift;
         InteriorCameraPosition = _startInteriorCamera is { } interior ? interior + shift : null;
+        if (_cabinProbe is not null && _cabinLighting is { } cabin && InteriorCameraPosition is { } eye)
+            _cabinProbe.Position = eye + new Vector3(cabin.Center[0], cabin.Center[1], cabin.Center[2]);
     }
 
     private WheelView BuildWheel(int index, bool front, float side, WheelDust dust)

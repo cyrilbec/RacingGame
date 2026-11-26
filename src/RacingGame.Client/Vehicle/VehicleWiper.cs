@@ -129,14 +129,18 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
 
     /// <summary>
     /// Diagnostics: runs a <see cref="WiperSystem"/> built from the resolved specs at 400 Hz in the given mode for
-    /// <paramref name="seconds"/> (with an optional one-shot sweep), then in Off for <paramref name="settleSeconds"/>, and reports, per blade, the largest and the final driven
-    /// angle and the largest displacement of its tip.
+    /// <paramref name="seconds"/> (with an optional one-shot sweep), then in Off for <paramref name="settleSeconds"/>, and reports, per blade, the range of driven
+    /// angle covered (parked angle included), the final driven angle relative to the parked one and the largest displacement of its tip from the parked pose.
+    /// The parked driven angle is not zero when <c>phaseDeg</c> parks the crank mid-stroke (the rest angle then brings the blade back to the modelled pose).
     /// </summary>
     public Godot.Collections.Dictionary Simulate(int mode, double seconds, bool sweepFirst, double settleSeconds)
     {
         WiperSystem system = new(ResolveSpecs(Vector3.Zero));
+        Apply(system.Presentation());
+        double[] park = [.. Enumerable.Range(0, _blades.Length).Select(i => (double)system.Blade(i).DriveAngleRad)];
+        double[] lowest = [.. park], highest = [.. park];
         Vector3[] before = [.. _blades.Select(blade => blade.Node.Transform * TipOffset(blade))];
-        double[] peakTip = new double[_blades.Length], peakAngle = new double[_blades.Length];
+        double[] peakTip = new double[_blades.Length];
         NVector3 gravity = new(0f, 0f, 9.80665f);
         int steps = (int)((seconds + settleSeconds) * 400d), driven = (int)(seconds * 400d);
         for (int step = 0; step < steps; step++)
@@ -145,15 +149,17 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             Apply(system.Presentation());
             for (int i = 0; i < _blades.Length; i++)
             {
-                peakAngle[i] = Math.Max(peakAngle[i], Math.Abs(system.Blade(i).DriveAngleRad));
+                double angle = system.Blade(i).DriveAngleRad;
+                lowest[i] = Math.Min(lowest[i], angle);
+                highest[i] = Math.Max(highest[i], angle);
                 peakTip[i] = Math.Max(peakTip[i], (_blades[i].Node.Transform * TipOffset(_blades[i]) - before[i]).Length());
             }
         }
         Godot.Collections.Array<double> maxAngle = [], finalAngle = [], maxTip = [], limit = [];
         for (int i = 0; i < _blades.Length; i++)
         {
-            maxAngle.Add(peakAngle[i]);
-            finalAngle.Add(system.Blade(i).DriveAngleRad);
+            maxAngle.Add(highest[i] - lowest[i]);
+            finalAngle.Add(system.Blade(i).DriveAngleRad - park[i]);
             maxTip.Add(peakTip[i]);
             limit.Add(Math.Abs(_configuration.Blades[i].SweepAngleDeg) * Math.PI / 180d);
         }

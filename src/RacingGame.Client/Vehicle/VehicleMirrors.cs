@@ -225,12 +225,14 @@ internal sealed partial class VehicleMirrors : Node3D
     /// <summary>Turn of the left and right door mirrors from their default aim, in degrees.</summary>
     public (float Yaw, float Pitch) LeftAdjustment { get; set; }
     public (float Yaw, float Pitch) RightAdjustment { get; set; }
+    /// <summary>Total turn of the interior mirror: the vehicle's fixed offset (<c>visual.centerMirrorYawDegrees</c> / <c>centerMirrorPitchDegrees</c>) plus the user's turn when set (summed by <c>VehicleView</c>).</summary>
+    public (float Yaw, float Pitch) CenterAdjustment { get; set; }
 
     /// <summary>
     /// Default aim: the glass sends the ray from the resting eye straight back along the vehicle, then the user's turn is
     /// applied about the vehicle's vertical and lateral axes. The glass is fixed to the car, so head motion does not move it.
     /// </summary>
-    private Vector3 AimNormal(Vector3 center, Vector3 aimEye, Vector3 meshNormal)
+    private Vector3 AimNormal(Vector3 center, Vector3 aimEye, Vector3 meshNormal, bool door)
     {
         Transform3D vehicle = GlobalTransform;
         Vector3 toMirror = center - aimEye;
@@ -239,7 +241,7 @@ internal sealed partial class VehicleMirrors : Node3D
         Vector3 normal = back - toMirror.Normalized();
         if (normal.LengthSquared() < 1e-6f) return meshNormal;
         normal = normal.Normalized();
-        (float yaw, float pitch) = (vehicle.AffineInverse() * center).X < 0f ? LeftAdjustment : RightAdjustment;
+        (float yaw, float pitch) = !door ? CenterAdjustment : (vehicle.AffineInverse() * center).X < 0f ? LeftAdjustment : RightAdjustment;
         Basis turn = new Basis(vehicle.Basis.Y.Normalized(), Mathf.DegToRad(yaw))
             * new Basis(vehicle.Basis.X.Normalized(), -Mathf.DegToRad(pitch));
         return (turn * normal).Normalized();
@@ -250,8 +252,8 @@ internal sealed partial class VehicleMirrors : Node3D
         Transform3D toWorld = mirror.Mesh.GlobalTransform;
         Vector3 center = toWorld * mirror.LocalCenter;
         Vector3 meshNormal = (toWorld.Basis.Inverse().Transposed() * mirror.LocalNormal).Normalized();
-        // The central mirror keeps the orientation of its mesh; only the door mirrors are aimed and adjustable.
-        Vector3 normal = mirror.Role == MirrorRole.Door ? AimNormal(center, aimEye, meshNormal) : meshNormal;
+        // Both kinds are aimed so that the resting eye sees straight back; the user's turn is added to each reflection.
+        Vector3 normal = mirror.Rendering == MirrorRendering.Screen ? meshNormal : AimNormal(center, aimEye, meshNormal, mirror.Role == MirrorRole.Door);
         float distance = normal.Dot(eye - center);
         if (distance < 0f)
         {

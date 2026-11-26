@@ -161,11 +161,6 @@ public partial class RacingGameRoot : Node3D
         PhysicsSession session = new(solver, replaySource ?? DriverCommandSource ?? driver!, stage.Course, stage.Terrain, rate);
         PhysicsRunner runner = new() { Name = "PhysicsRunner" };
         if (_audioProfile.CabinVibration is { } vibration) session.ConfigureCabinVibration(vibration.HighPassHz);
-        if (car.ResolveWiperSpecs() is { } wiperSpecs)
-        {
-            session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
-            _audio.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
-        }
         runner.Configure(session, spawn);
 
         AddWorldEnvironment();
@@ -176,6 +171,12 @@ public partial class RacingGameRoot : Node3D
         _car = car;
         _car.Bind(in specs, staticSagMeters, stage.Terrain);
         AddChild(_car);
+        // The wiper is built by VehicleView._Ready: resolve its specs only once the car is in the tree (before the runner starts).
+        if (_car.ResolveWiperSpecs() is { } wiperSpecs)
+        {
+            session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
+            _audio.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
+        }
 
         _camera = new ChaseCamera { Name = "ChaseCamera" };
         AddChild(_camera);

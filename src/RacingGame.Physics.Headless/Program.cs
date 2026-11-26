@@ -287,6 +287,8 @@ Run("peluche capybara : repos, virage, freinage, oscillation, fil détendu, vril
 });
 Run("rétroviseur central : visual.centerMirrorMode (défaut mirror, camera lu, valeur invalide rejetée, Porsche = mirror)", () =>
     VehicleContractScenarios.CenterMirrorMode(VehicleManifest(ReferenceVehicle)));
+Run("habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, défauts, valeurs invalides rejetées)", () =>
+    VehicleContractScenarios.CabinLighting(VehicleManifest(ReferenceVehicle)));
 Run("peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)", () =>
     KeychainScenarios.Configuration(VehicleManifest(ReferenceVehicle)));
 Run("essuie-glace : repos, soulèvement aérodynamique, vent de travers, accélérations", () =>

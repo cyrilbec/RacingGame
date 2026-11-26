@@ -222,6 +222,54 @@ internal static partial class VehicleContractScenarios
         }
     }
 
+    /// <summary><c>visual.cabinLighting</c>: values read, defaults when partial, absent section = no probe, invalid values rejected.</summary>
+    public static void CabinLighting(string manifestPath)
+    {
+        string text = File.ReadAllText(manifestPath);
+        VehicleCabinLightingConfiguration cabin = LoadText(text).Visual.CabinLighting
+            ?? throw new InvalidOperationException("la Porsche doit déclarer visual.cabinLighting");
+        Require(cabin.Enabled && cabin.Size[0] > 0.3f && cabin.Size[2] > 0.3f && cabin.Center.Length == 3, "boîte de la Porsche incohérente");
+        Require(cabin.AmbientEnergy is >= 0f and <= 4f && cabin.ReflectionIntensity is >= 0f and <= 2f, "énergie ou intensité hors bornes");
+        (float r, float g, float b) = cabin.AmbientRgb();
+        Require(Math.Abs(r - 0x2A / 255f) < 1e-4f && Math.Abs(g - 0x2C / 255f) < 1e-4f && Math.Abs(b - 0x30 / 255f) < 1e-4f, "ambientColor mal convertie");
+
+        JsonNode absent = JsonNode.Parse(text)!;
+        absent["visual"]!.AsObject().Remove("cabinLighting");
+        Require(LoadText(absent.ToJsonString()).Visual.CabinLighting is null, "sans visual.cabinLighting, il ne doit pas y avoir de sonde");
+
+        JsonNode partial = JsonNode.Parse(text)!;
+        partial["visual"]!["cabinLighting"] = new JsonObject();
+        VehicleCabinLightingConfiguration defaults = LoadText(partial.ToJsonString()).Visual.CabinLighting!;
+        Require(defaults.Enabled && defaults.Size.SequenceEqual(new[] { 1.4f, 1.1f, 1.8f }) && defaults.Center.SequenceEqual(new[] { 0f, 0f, -.2f })
+            && defaults.AmbientColor == "#303236" && defaults.AmbientEnergy == .45f && defaults.ReflectionIntensity == .35f, "défauts de visual.cabinLighting");
+
+        foreach ((string field, JsonNode? bad) in new (string, JsonNode?)[]
+                 {
+                     ("sizeMeters", new JsonArray(1, 1)), ("sizeMeters", new JsonArray(1, 0.1, 1)), ("sizeMeters", new JsonArray(1, 1, 9)),
+                     ("centerFromEyeMeters", new JsonArray(0, 0)), ("centerFromEyeMeters", new JsonArray(0, 5, 0)),
+                     ("ambientColor", "red"), ("ambientColor", "#12345"), ("ambientColor", "#GG0000"),
+                     ("ambientEnergy", -1), ("ambientEnergy", 9), ("reflectionIntensity", -0.1), ("reflectionIntensity", 3)
+                 })
+        {
+            JsonNode invalid = JsonNode.Parse(text)!;
+            invalid["visual"]!["cabinLighting"]![field] = bad;
+            try
+            {
+                LoadText(invalid.ToJsonString());
+            }
+            catch (InvalidDataException exception)
+            {
+                Require(exception.Message.Contains("visual.cabinLighting"), $"message d’erreur peu clair pour {field} : {exception.Message}");
+                continue;
+            }
+            throw new InvalidOperationException($"visual.cabinLighting.{field} = {bad} doit être rejeté");
+        }
+
+        JsonNode disabled = JsonNode.Parse(text)!;
+        disabled["visual"]!["cabinLighting"]!["enabled"] = false;
+        Require(LoadText(disabled.ToJsonString()).Visual.CabinLighting is { Enabled: false }, "enabled: false doit être lu");
+    }
+
     private static VehiclePackageDefinition LoadText(string json)
     {
         using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(json));

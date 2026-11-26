@@ -147,9 +147,17 @@ public sealed class VehicleVisualConfiguration
     /// <summary>Windscreen wipers: motor, linkage and 1 to 4 blades; absent = the blades stay fixed and silent. Replaces the former <c>visual.nodes.wiper</c>.</summary>
     public VehicleWipersConfiguration? Wipers { get; init; }
 
+    /// <summary>Dark ambient light and reflections inside the cabin (a reflection probe); absent or <c>enabled: false</c> = no probe, the cabin is lit like the outside.</summary>
+    public VehicleCabinLightingConfiguration? CabinLighting { get; init; }
+
     /// <summary>Kind of interior mirror <c>visual.nodes.centerMirror</c> is: <c>"mirror"</c> (default) is a real planar reflection computed from the
     /// driver's eye, <c>"camera"</c> is a screen showing a rear camera. Any other value is rejected on load.</summary>
     public string CenterMirrorMode { get; init; } = CenterMirrorModeMirror;
+
+    /// <summary>Turn of the interior mirror's glass from its default aim (straight back from the resting eye), in degrees: positive yaw = sees more to the right, positive pitch = sees higher. Default 0, bounded by ±15.</summary>
+    public float CenterMirrorYawDegrees { get; init; }
+    /// <inheritdoc cref="CenterMirrorYawDegrees"/>
+    public float CenterMirrorPitchDegrees { get; init; }
 
     /// <summary>Value of <see cref="CenterMirrorMode"/> for a real reflection (the default).</summary>
     public const string CenterMirrorModeMirror = "mirror";
@@ -168,8 +176,11 @@ public sealed class VehicleVisualConfiguration
         TireDeformation?.Validate();
         Nodes?.Validate();
         Wipers?.Validate();
+        CabinLighting?.Validate();
         if (CenterMirrorMode is not (CenterMirrorModeMirror or CenterMirrorModeCamera))
             throw new InvalidDataException($"visual.centerMirrorMode must be \"{CenterMirrorModeMirror}\" or \"{CenterMirrorModeCamera}\", not \"{CenterMirrorMode}\".");
+        if (!(MathF.Abs(CenterMirrorYawDegrees) <= 15f) || !(MathF.Abs(CenterMirrorPitchDegrees) <= 15f))
+            throw new InvalidDataException("visual.centerMirrorYawDegrees and visual.centerMirrorPitchDegrees must be within ±15°.");
         if (!IsRelativePath(Scene))
             throw new InvalidDataException("visual.scene must be a relative path inside the vehicle directory.");
         if (!(ImportedWheelRadiusMeters > 0f) || !float.IsFinite(ImportedWheelRadiusMeters))
@@ -263,6 +274,62 @@ public sealed class VehicleKeychainConfiguration
         {
             throw new InvalidDataException($"visual.keychain: {exception.Message}");
         }
+    }
+}
+
+
+/// <summary>
+/// <c>visual.cabinLighting</c>: a box-shaped interior reflection probe fixed to the vehicle that replaces the sky ambient light and the sky
+/// reflections inside the cabin by a dark ambient colour and a dim reflection. The box is placed relative to the driver's eye (the
+/// <c>DriverEye</c> marker), in the vehicle frame (X right, Y up, Z back, metres); a vehicle without that marker gets no probe.
+/// </summary>
+public sealed class VehicleCabinLightingConfiguration
+{
+    /// <summary>False: no probe. Default true (the section being present).</summary>
+    public bool Enabled { get; init; } = true;
+    /// <summary>Centre of the box relative to the driver's eye (m; X right, Y up, Z back). Default [0, 0, -0.2].</summary>
+    public float[]? CenterFromEyeMeters { get; init; }
+    /// <summary>Full size of the box (m; X width, Y height, Z length), each 0.3 to 4. Default [1.4, 1.1, 1.8]. It must hold the cabin only, not the outer body.</summary>
+    public float[]? SizeMeters { get; init; }
+    /// <summary>Ambient colour inside the box, <c>#RRGGBB</c>. Default <c>#303236</c>.</summary>
+    public string AmbientColor { get; init; } = "#303236";
+    /// <summary>Energy of the ambient colour (0 to 4). Default 0.45.</summary>
+    public float AmbientEnergy { get; init; } = .45f;
+    /// <summary>Intensity of the reflections of the probe (0 to 2). Default 0.35.</summary>
+    public float ReflectionIntensity { get; init; } = .35f;
+
+    public static readonly float[] DefaultCenterFromEyeMeters = [0f, 0f, -.2f];
+    public static readonly float[] DefaultSizeMeters = [1.4f, 1.1f, 1.8f];
+
+    /// <summary>Centre with its default applied.</summary>
+    public float[] Center => CenterFromEyeMeters ?? DefaultCenterFromEyeMeters;
+    /// <summary>Size with its default applied.</summary>
+    public float[] Size => SizeMeters ?? DefaultSizeMeters;
+
+    /// <summary>The ambient colour as 0 to 1 red, green and blue components.</summary>
+    public (float R, float G, float B) AmbientRgb()
+    {
+        int v = Convert.ToInt32(AmbientColor[1..], 16);
+        return (((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f);
+    }
+
+    internal void Validate()
+    {
+        const string p = "visual.cabinLighting.";
+        if (CenterFromEyeMeters is { } center)
+        {
+            if (center.Length != 3 || center.Any(v => !float.IsFinite(v) || Math.Abs(v) > 3f))
+                throw new InvalidDataException(p + "centerFromEyeMeters must hold 3 finite values within 3 m.");
+        }
+        if (SizeMeters is { } size)
+        {
+            if (size.Length != 3 || size.Any(v => !float.IsFinite(v) || v < .3f || v > 4f))
+                throw new InvalidDataException(p + "sizeMeters must hold 3 values between 0.3 and 4 m.");
+        }
+        if (AmbientColor is null || AmbientColor.Length != 7 || AmbientColor[0] != '#' || !AmbientColor[1..].All(Uri.IsHexDigit))
+            throw new InvalidDataException(p + "ambientColor must be a #RRGGBB colour.");
+        VehicleWipersConfiguration.Bound(p + "ambientEnergy", AmbientEnergy, 0f, 4f);
+        VehicleWipersConfiguration.Bound(p + "reflectionIntensity", ReflectionIntensity, 0f, 2f);
     }
 }
 
@@ -471,6 +538,9 @@ public sealed class VehicleWiperBladeConfiguration
     public string PivotMarker { get; init; } = "WiperPivot";
     /// <summary>Signed sweep (degrees, 10 to 170 in magnitude): positive turns toward +X of the glass frame. Required.</summary>
     public required float SweepAngleDeg { get; init; }
+    /// <summary>Angle of the parked blade relative to the modelled pose (degrees, -170 to 170; same sign as the sweep). The blade then spans
+    /// <c>RestAngleDeg</c> to <c>RestAngleDeg + SweepAngleDeg</c>: a single blade sweeping -80° to +80° has rest 80 and sweep -160. Default 0.</summary>
+    public float RestAngleDeg { get; init; }
     /// <summary>Phase on the crank (degrees, -180 to 180): 0 tandem, 180 opposition. Default 0.</summary>
     public float PhaseDeg { get; init; }
     /// <summary>Effective radius of the contact (m, 0.1 to 1.5). Required.</summary>
@@ -486,14 +556,11 @@ public sealed class VehicleWiperBladeConfiguration
             throw new InvalidDataException("visual.wipers.blades[].pivotMarker must be a marker name.");
         if (!float.IsFinite(SweepAngleDeg) || MathF.Abs(SweepAngleDeg) is < 10f or > 170f)
             throw new InvalidDataException("visual.wipers.blades[].sweepAngleDeg must be 10 to 170 degrees in magnitude.");
+        VehicleWipersConfiguration.Bound("visual.wipers.blades[].restAngleDeg", RestAngleDeg, -170f, 170f);
+        if (MathF.Abs(RestAngleDeg + SweepAngleDeg) > 170f)
+            throw new InvalidDataException("visual.wipers.blades[]: restAngleDeg + sweepAngleDeg must stay within 170 degrees in magnitude.");
         VehicleWipersConfiguration.Bound("visual.wipers.blades[].phaseDeg", PhaseDeg, -180f, 180f);
         VehicleWipersConfiguration.Bound("visual.wipers.blades[].radiusMeters", RadiusMeters, .1f, 1.5f);
         VehicleWipersConfiguration.Bound("visual.wipers.blades[].preloadNewtons", PreloadNewtons, 1f, 40f);
     }
 }
-    /// <summary>Angle of the parked blade relative to the modelled pose (degrees, -170 to 170; same sign as the sweep). The blade then spans
-    /// <c>RestAngleDeg</c> to <c>RestAngleDeg + SweepAngleDeg</c>: a single blade sweeping -80° to +80° has rest 80 and sweep -160. Default 0.</summary>
-    public float RestAngleDeg { get; init; }
-        VehicleWipersConfiguration.Bound("visual.wipers.blades[].restAngleDeg", RestAngleDeg, -170f, 170f);
-        if (MathF.Abs(RestAngleDeg + SweepAngleDeg) > 170f)
-            throw new InvalidDataException("visual.wipers.blades[]: restAngleDeg + sweepAngleDeg must stay within 170 degrees in magnitude.");

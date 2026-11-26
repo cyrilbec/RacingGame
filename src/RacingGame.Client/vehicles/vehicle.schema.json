@@ -45,6 +45,33 @@
           ],
           "default": "mirror"
         },
+        "centerMirrorYawDegrees": {
+          "type": "number",
+          "description": "Turn of the interior mirror's glass about the vertical axis from its default aim (degrees, ±15; positive = sees more to the right).",
+          "minimum": -15,
+          "maximum": 15,
+          "default": 0
+        },
+        "centerMirrorPitchDegrees": {
+          "type": "number",
+          "description": "Turn of the interior mirror's glass about the lateral axis from its default aim (degrees, ±15; positive = sees higher).",
+          "minimum": -15,
+          "maximum": 15,
+          "default": 0
+        },
+        "cabinLighting": {
+          "type": "object",
+          "description": "Dark ambient light and dim reflections inside the cabin (interior reflection probe fixed to the vehicle, placed relative to the DriverEye marker). Absent or enabled: false = no probe.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true, "description": "False: no probe." },
+            "centerFromEyeMeters": { "type": "array", "items": { "type": "number", "minimum": -3, "maximum": 3 }, "minItems": 3, "maxItems": 3, "default": [0, 0, -0.2], "description": "Centre of the box relative to the driver's eye (m; X right, Y up, Z back)." },
+            "sizeMeters": { "type": "array", "items": { "type": "number", "minimum": 0.3, "maximum": 4 }, "minItems": 3, "maxItems": 3, "default": [1.4, 1.1, 1.8], "description": "Size of the box (m; X width, Y height, Z length): the cabin only, not the outer body." },
+            "ambientColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "default": "#303236", "description": "Ambient colour inside the box." },
+            "ambientEnergy": { "type": "number", "minimum": 0, "maximum": 4, "default": 0.45, "description": "Energy of the ambient colour." },
+            "reflectionIntensity": { "type": "number", "minimum": 0, "maximum": 2, "default": 0.35, "description": "Intensity of the probe reflections." }
+          },
+          "additionalProperties": false
+        },
         "keychain": {
           "type": "object",
           "description": "Plush hung from the interior mirror; absent = none.",
@@ -246,6 +273,7 @@
                   "node": { "$ref": "#/$defs/relPath", "description": "Node of the blade (arm and blade), from the model root; shares its parent with the pivot marker." },
                   "pivotMarker": { "type": "string", "minLength": 1, "default": "WiperPivot", "description": "Marker of the model giving the glass frame and the pivot (+Y normal to the glass, +Z along the parked arm)." },
                   "sweepAngleDeg": { "type": "number", "description": "Signed sweep (degrees, 10 to 170 in magnitude): positive turns toward +X of the glass frame (the vehicle's right).", "minimum": -170, "maximum": 170 },
+                  "restAngleDeg": { "type": "number", "minimum": -170, "maximum": 170, "default": 0, "description": "Angle of the parked blade relative to the modelled pose (degrees). The blade spans restAngleDeg to restAngleDeg + sweepAngleDeg: a single blade sweeping -80 to +80 has rest 80 and sweep -160." },
                   "phaseDeg": { "type": "number", "minimum": -180, "maximum": 180, "default": 0, "description": "Phase on the crank: 0 tandem, 180 opposition." },
                   "radiusMeters": { "type": "number", "minimum": 0.1, "maximum": 1.5, "description": "Effective radius of the contact of the blade with the glass (m)." },
                   "preloadNewtons": { "type": "number", "minimum": 1, "maximum": 40, "description": "Spring preload of the blade on the glass (N)." }
@@ -259,7 +287,6 @@
           "additionalProperties": false
         },
         "nodes": {
-                  "restAngleDeg": { "type": "number", "minimum": -170, "maximum": 170, "default": 0, "description": "Angle of the parked blade relative to the modelled pose (degrees). The blade spans restAngleDeg to restAngleDeg + sweepAngleDeg: a single blade sweeping -80 to +80 has rest 80 and sweep -160." },
           "type": "object",
           "description": "Role of the model nodes (paths relative to the model root); a missing one turns its function off.",
           "properties": {
