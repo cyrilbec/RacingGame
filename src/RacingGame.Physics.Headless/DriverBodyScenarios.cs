@@ -56,7 +56,7 @@ internal static class DriverBodyScenarios
 
         // Left-hand corner at 1.5 g: the force points left, the net swings to the right (outwards), within its 2 cm stop.
         WindowNetDynamics corner = SettleNet(2f, Rest + new Vector3(-14.7f, 0f, 0f));
-        Require(corner.CenterOffsetMeters.X is > 0.005f and <= 0.0201f, $"virage : le filet doit gonfler vers l’extérieur ({corner.CenterOffsetMeters.X * 100:F1} cm)");
+        Require(corner.CenterOffsetMeters.X is > 0.005f and <= 0.009f,$"virage : le filet doit gonfler vers l’extérieur ({corner.CenterOffsetMeters.X * 100:F1} cm)");
 
         // After the corner it keeps swinging: the lightly damped net overshoots the rest position.
         WindowNetDynamics net = SettleNet(2f, Rest + new Vector3(-14.7f, 0f, 0f));

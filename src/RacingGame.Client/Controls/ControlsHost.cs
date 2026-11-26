@@ -828,9 +828,9 @@ public partial class ControlsHost : Node
                         box = box with { PitLimiter = _pitLimiter };
                         CameraFeedback?.Invoke(_pitLimiter ? "Limiteur de stand activé" : "Limiteur de stand désactivé");
                         break;
-                    case ControlActionKind.WiperModeNext or ControlActionKind.WiperModePrevious:
-                        _wiperMode = (RacingGame.Physics.Presentation.WiperMode)Math.Clamp(
-                            (int)_wiperMode + (row.Action.Kind == ControlActionKind.WiperModeNext ? 1 : -1), 0, 3);
+                    case ControlActionKind.WiperModeCycle:
+                        // Off → Intermittent → Low → High → Off (bouclage).
+                        _wiperMode = (RacingGame.Physics.Presentation.WiperMode)(((int)_wiperMode + 1) % 4);
                         box = box with { Wipers = _wiperMode };
                         CameraFeedback?.Invoke($"Essuie-glace : {WiperModeName(_wiperMode)}");
                         break;

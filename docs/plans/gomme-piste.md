@@ -29,6 +29,7 @@ Orchestration :
 - Branche de travail `feature/gomme-piste`, créée depuis `main` une fois la branche courante fusionnée.
 - Les lots d'une même vague tournent en parallèle, chacun dans son worktree (`isolation: "worktree"`), et committent sur leur propre branche. L'orchestrateur fusionne les branches dans `feature/gomme-piste` entre deux vagues. Seuls conflits attendus : une ligne d'enregistrement de scénario dans `Program.cs` et des sections de doc, à résoudre en gardant les deux.
 - Un agent qui échoue deux fois sur le même point s'arrête et rend compte ; l'orchestrateur relance le lot avec sonnet si c'était un lot haiku.
+- **Ce chantier est suivi du chantier « surfaces hors piste »** ([surfaces-hors-piste.md](surfaces-hors-piste.md)), qui l'étend : couche `Debris`, type de surface `Curb`. L'orchestrateur l'enchaîne après L8, selon la section « Suite : chantier surfaces hors piste » en fin de plan.
 
 ## Règles communes (à inclure dans chaque prompt)
 
@@ -298,6 +299,25 @@ Puissance de glissement d'une roue (utilisée par L1 et L3, à factoriser dans `
 2. En cas d'échec : vérifier s'il est préexistant (`git stash` ou branche `main`), sinon rendre compte du scénario et de l'erreur, sans corriger.
 3. Vérifier que chaque doc citée dans les lots a bien été modifiée (`git diff --stat main`) et que `tools/README.md` liste l'outil de L2.
 4. Compte rendu : résultats, échecs, essais en jeu restants (traces au freinage bloqué, ABS, dérive, sur vibreur ; gomme visible ; sensation d'adhérence sur la trajectoire et sur les billes ; pluie).
+
+## Suite : chantier surfaces hors piste
+
+Directive pour l'orchestrateur, à appliquer **sans attendre de nouvelle instruction** une fois L8 terminé :
+
+1. **Condition** : la validation complète de L8 est verte, ou ses seuls échecs sont préexistants et identifiés comme tels. Sinon, s'arrêter, rendre compte et ne pas enchaîner.
+2. Committer l'état final de `feature/gomme-piste`, puis créer `feature/surfaces-hors-piste` **depuis `feature/gomme-piste`**. La fusion dans `main` reste à la décision de l'utilisateur et n'est pas requise pour enchaîner.
+3. Exécuter [surfaces-hors-piste.md](surfaces-hors-piste.md) de la même façon :
+   - lancer les lots par vagues, avec le modèle indiqué pour chacun ;
+   - faire tourner les lots d'une même vague en parallèle, chacun dans son worktree ;
+   - donner à chaque agent la section de son lot, plus « Règles communes » et « Contrats figés » ;
+   - fusionner entre les vagues ;
+   - faire la validation Godot complète une seule fois, à son lot L6.
+4. Rendre deux comptes rendus brefs, un par chantier. Celui de gomme-piste est donné avant d'enchaîner.
+
+Points que ce chantier doit déjà respecter pour la suite (sans les implémenter ici) :
+- Le format `RRB1` porte un numéro de version (u16) et la lecture refuse proprement une version inconnue. La suite ajoute une couche `Debris` en version 2.
+- `GripFactor` décide du choix des coefficients à partir de `SurfaceMaterialId`, et non de `SurfaceType`. Pour l'état mouillé, l'appelant calcule `wet` à partir de `WaterDepthMeters > 0` ou `Surface == TarmacWet`, sans supposer qu'un vibreur a le type `TarmacDry`. La suite ajoute `SurfaceType.Curb`.
+- `RubberSnapshot` et le shader de la surcouche restent extensibles à un troisième canal (débris) : pas de format figé sur deux octets sans version.
 
 ## Décision ouverte
 

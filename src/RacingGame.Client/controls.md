@@ -75,7 +75,7 @@ Les niveaux, la répartition et la pédale sont enregistrés par véhicule avec 
 
 Affectez **Limiteur de vitesse de stand · basculer** pour activer ou couper le limiteur de la voiture (60 km/h par défaut, modifiable par véhicule ou par spéciale). Aucune touche ni aucun bouton n’est affecté par défaut. Chaque appui bascule l’état et le HUD l’annonce ; la réinitialisation (**R**) le coupe. Une voiture sans section `pitLimiter` ignore l’action. Le voyant PIT du tableau de bord clignote lentement tant que le limiteur est actif, plus vite si la vitesse dépasse la consigne.
 
-Affectez **Essuie-glace : mode suivant / précédent** pour passer d’un cran à l’autre sur `Off` → `Intermittent` → `Low` → `High` (sans bouclage ; le HUD annonce le mode) et **Essuie-glace : un balayage** pour un seul cycle depuis le repos, même en `Off`. Aucune touche n’est affectée par défaut ; un profil enregistré sans ces actions se charge sans erreur. Le mode est conservé à la réinitialisation (**R**) : les balais reviennent seulement au repos. Une voiture sans `visual.wipers` ignore ces actions.
+Affectez **Essuie-glace : changer de mode** : chaque appui passe au mode suivant sur `Off` → `Intermittent` → `Low` → `High` → `Off` (bouclage ; le HUD annonce le mode) et **Essuie-glace : un balayage** pour un seul cycle depuis le repos, même en `Off`. Aucune touche n’est affectée par défaut ; un profil enregistré sans ces actions se charge sans erreur. Le mode est conservé à la réinitialisation (**R**) : les balais reviennent seulement au repos. Une voiture sans `visual.wipers` ignore ces actions.
 
 ## Retour de force
 

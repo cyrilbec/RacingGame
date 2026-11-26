@@ -14,7 +14,7 @@ public sealed record WindowNetSettings
     /// <summary>Damping ratio: a tensioned textile net is lightly damped and quivers briefly after a corner.</summary>
     public float Damping { get; init; } = 0.25f;
     /// <summary>Share of the free displacement (acceleration / ω²) that is reached, the straps and the frame holding the rest.</summary>
-    public float Compliance { get; init; } = 0.5f;
+    public float Compliance { get; init; } = 0.3f;
     /// <summary>Largest displacement of the centre of the net per axis (m).</summary>
     public float MaxOffsetMeters { get; init; } = 0.02f;
     /// <summary>Frequency of the ripple that runs along the net (Hz), excited by bumps and jerks.</summary>

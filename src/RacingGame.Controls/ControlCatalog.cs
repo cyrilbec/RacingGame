@@ -15,7 +15,7 @@ public enum ControlActionKind
     EngineMapNext, EngineMapPrevious, DashboardPageNext, DashboardPagePrevious,
     ThrottleShapeIncrease, ThrottleShapeDecrease,
     FreeCamera,
-    WiperModeNext, WiperModePrevious, WiperSweep
+    WiperModeCycle, WiperSweep
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -90,8 +90,7 @@ public static class ControlCatalog
         new(ControlActionKind.DashboardPagePrevious, "Écran du tableau de bord : page précédente", false, true, ControlModes.All),
         new(ControlActionKind.ThrottleShapeIncrease, "Cartographie de pédale (THR) : niveau suivant", false, true, ControlModes.All),
         new(ControlActionKind.ThrottleShapeDecrease, "Cartographie de pédale (THR) : niveau précédent", false, true, ControlModes.All),
-        new(ControlActionKind.WiperModeNext, "Essuie-glace : mode suivant", false, true, ControlModes.All),
-        new(ControlActionKind.WiperModePrevious, "Essuie-glace : mode précédent", false, true, ControlModes.All),
+        new(ControlActionKind.WiperModeCycle, "Essuie-glace : changer de mode", false, true, ControlModes.All),
         new(ControlActionKind.WiperSweep, "Essuie-glace : un balayage", false, true, ControlModes.All)
     ];
     private static readonly Dictionary<ControlAction, ControlActionDefinition> ByAction =
