@@ -19,6 +19,7 @@
 - Ne pas résumer le dépôt ni réexpliquer l'architecture : AGENTS.md et docs/ARCHITECTURE.md font foi.
 - Modifications ciblées (Edit), pas de réécriture de fichiers entiers.
 - Déléguer à des sous-agents quand c'est pertinent (lots indépendants, recherches larges, documentation, diagnostics) : toujours choisir le modèle le moins coûteux qui convient (haiku pour le mécanique, sonnet pour le code délicat) et paralléliser les travaux indépendants pour gagner du temps. Ne paralléliser que ce qui ne se gêne pas (fichiers distincts ; un seul agent à la fois pour `dotnet build`/Godot sur le même dépôt, ou utiliser un worktree). Chaque agent reçoit un prompt autonome et borné, et rend un compte rendu bref.
+- Chantier en plusieurs étapes : objectif rapide et peu coûteux. Le découper en lots indépendants décrits dans `docs/plans/<chantier>.md` (règles communes, contrats d'interface figés pour que les lots parallèles compilent seuls, vagues, modèle par lot : haiku par défaut, sonnet seulement pour le code délicat). Lots parallèles en worktree, fusion entre les vagues, validation Godot complète une seule fois à la fin. Modèle : `docs/plans/gomme-piste.md`.
 - Compte rendu final bref : fichiers modifiés, contrôles exécutés, échecs, vérifications restantes. Pas de récapitulatif des étapes ni de code recopié dans la réponse.
 - Si une information manque (chemin Godot, véhicule, circuit), poser une question courte plutôt qu'explorer.
 
