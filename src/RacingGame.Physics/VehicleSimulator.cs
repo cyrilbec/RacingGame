@@ -21,6 +21,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private readonly float[] _suspensionCompression = new float[4];
     private readonly float[] _tireSlip = new float[4];
     private readonly float[] _effectiveSlipAngles = new float[4];
+    private readonly float[] _effectiveSlipRates = new float[4];
+    private readonly float[] _effectiveSlips = new float[4];
     private readonly float[] _tireSaturation = new float[4];
     private readonly WheelTelemetry[] _wheelTelemetry = new WheelTelemetry[4];
     private readonly float[] _brakeDiscTempC = [20f, 20f, 20f, 20f];
@@ -133,6 +135,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_suspensionCompression);
         Array.Clear(_tireSlip);
         Array.Clear(_effectiveSlipAngles);
+        Array.Clear(_effectiveSlipRates);
+        Array.Clear(_effectiveSlips);
         Array.Clear(_tireSaturation);
         Array.Clear(_staticDeflections);
         Array.Clear(_tireDeformations);
@@ -313,6 +317,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             {
                 _tireDeformations[wheel] = default;
                 _effectiveSlipAngles[wheel] = 0f;
+                _effectiveSlipRates[wheel] = 0f;
+                _effectiveSlips[wheel] = 0f;
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;

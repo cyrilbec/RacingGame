@@ -39,9 +39,17 @@ Contrat (tous les paramètres sont dans `tires.frontModel` / `tires.rearModel` =
 - Hors périmètre (reste S4/S5) : effet du carrossage sur Mz, sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course).
 - Scénario `TireCamberScenarios` : formules et validation (bornes, 0 = neutre au bit près), poussée de carrossage (signe, linéarité, symétrie gauche/droite, ordre de grandeur de la formule), optimum de μ(γ) (grip maximal à γo, plus bas des deux côtés, Porsche en virage établi : utilisation arrière minimale à γo), répartition sur 3 bandes (bande intérieure plus chaude, énergie conservée, sans effet à 0), cohérence 400/4 000 Hz en virage établi, zéro allocation du pas.
 
-## Prompt 04 — S4 : carcasse — À faire
+## Prompt 04 — S4 : carcasse — Fait
 
 Relaxation longitudinale ; carcasse latérale en ressort et amortisseur au lieu du filtre du 1er ordre ; cohérence avec l'empreinte statique.
+
+Contrat (paramètres dans `tires.frontModel` / `tires.rearModel` = `TireModelSettings`, par essieu ; **0 par défaut = résultat identique au bit près**, chaque effet est court-circuité à 0 ; la Porsche n'est pas modifiée) :
+
+- `longitudinalRelaxationLengthMeters` (m, 0 à 1, défaut 0 ; ordre de grandeur réel 0,05 à 0,3) : retard du glissement longitudinal vu par la bande, `κ_eff ← κ_eff + (κ − κ_eff)(1 − e^(−V·dt/σx))` avec `V = max(0,5 ; vitesse de déplacement)` (la même distance de relaxation quelle que soit la vitesse). Seule la force des brosses (et le creusement) lit `κ_eff` ; le glissement publié (ABS, antipatinage, télémétrie) et l'échauffement gardent le glissement brut.
+- `carcassLateralDampingRatio` (ζ, 0 ou 0,2 à 3, défaut 0 = filtre du 1er ordre actuel) : l'angle de glisse effectif suit l'angle de glisse comme un ressort-amortisseur en coordonnées de roulement, `e'' + 2ζω e' + ω²(e − α) = 0` avec `ω = V/σy` ; `σy` est la longueur de relaxation latérale du profil de surface (inchangée : charge, saturation), moyenne pondérée sur l'empreinte. Intégration exacte sur le pas (cible constante), donc réponse indépendante du pas, y compris à ω·dt > 1. Régime établi = cible : aucun écart statique ; dépassement `exp(−πζ/√(1−ζ²))` sous ζ = 1.
+- Cohérence avec l'empreinte statique : l'état de carcasse (angle et vitesse) n'écrit jamais `_staticDeflections` ; à l'arrêt (`V` plancher 0,5 m/s) le mélange statique existant (`staticBlend`) reste seul maître de la force, la carcasse converge vers la cible sans dérive. Perte de contact : état remis à 0.
+- Hors périmètre : masse de carcasse indépendante (ω fixé par σy), carcasse longitudinale en ressort-amortisseur, activation sur la Porsche (S5 décide).
+- Scénario `TireCarcassScenarios` (`TireCarcass`, helper pur) : bornes et neutralité (0 au bit près), échelon de glissement (63 % après une longueur, indépendant de la vitesse et du pas), échelon d'angle (dépassement et distance du pic théoriques, ζ = 1 et 2 sans dépassement, stabilité à ω·dt élevé et à l'arrêt), véhicule en virage établi (Porsche, deux essieux actifs : déterministe à 0, utilisation inchangée à 5 %, cohérence 400/4 000 Hz à 5 %, zéro allocation).
 
 ## Prompt 05 — S5 : FFB en physique pure — À faire
 

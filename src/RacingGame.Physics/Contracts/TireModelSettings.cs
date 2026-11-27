@@ -33,6 +33,13 @@ public readonly record struct TireModelSettings(
     /// <summary>Share of the lane load moved to the inner tread band per radian of inward lean (rad^-1, 0 to 15; 0 = none).</summary>
     public float CamberLoadShiftPerRad { get; init; }
 
+    /// <summary>Longitudinal relaxation length: distance rolled for the slip ratio seen by the tread to follow a step in the wheel slip (m, 0 to 1; 0 = no lag).</summary>
+    public float LongitudinalRelaxationLengthMeters { get; init; }
+
+    /// <summary>Damping ratio of the lateral carcass as a spring-damper in rolling coordinates, in place of the first-order filter
+    /// (0.2 to 3; 0 = first-order filter). The natural length is the lateral relaxation length of the surface profile.</summary>
+    public float CarcassLateralDampingRatio { get; init; }
+
     internal bool UsesCamber => CamberThrustPerRad != 0f || CamberGripLossPerRad2 != 0f || CamberLoadShiftPerRad != 0f;
 
     /// <summary>Lateral friction multiplier at an inward lean (rad): 1 at zero lean, peak at the optimum, clamped to 0.5-1.5.</summary>
@@ -42,7 +49,8 @@ public readonly record struct TireModelSettings(
     /// <summary>Fraction of load moved from the outer to the inner band (±0.9).</summary>
     internal float CamberLaneShift(float inwardRad) => Math.Clamp(CamberLoadShiftPerRad * inwardRad, -.9f, .9f);
 
-    public bool IsValid => StaticCamberRadians is >= -.2f and <= .2f && CamberThrustPerRad is >= 0f and <= 6f &&
+    public bool IsValid => LongitudinalRelaxationLengthMeters is >= 0f and <= 1f &&
+        (CarcassLateralDampingRatio == 0f || CarcassLateralDampingRatio is >= .2f and <= 3f) && StaticCamberRadians is >= -.2f and <= .2f && CamberThrustPerRad is >= 0f and <= 6f &&
         CamberGripOptimumRadians is >= 0f and <= .15f && CamberGripLossPerRad2 is >= 0f and <= 400f &&
         CamberLoadShiftPerRad is >= 0f and <= 15f && (NominalLoadNewtons == 0f || NominalLoadNewtons is >= 500f and <= 15000f) &&
         ((FlatSpotDepthMmPerMJ == 0f && FlatSpotMaxDepthMm == 0f) ||

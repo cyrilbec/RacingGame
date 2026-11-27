@@ -240,6 +240,7 @@ public sealed partial class VehicleSimulator
         float relativeLoad = MathF.Max(normalLoad / nominalLoad, 0.05f);
         bool stabilizeLongitudinalSlip = _specs.Steering.HasValue;
         Span<float> loadScales = stackalloc float[SurfaceCount];
+        bool springCarcass = tireSettings.CarcassLateralDampingRatio > 0f;
         for (int i = 0; i < patch.Length; i++)
         {
             float weight = patch[i].Weight;
@@ -250,7 +251,8 @@ public sealed partial class VehicleSimulator
             float length = profile.LateralRelaxationLengthMeters * MathF.Sqrt(Math.Clamp(relativeLoad, 0.2f, 3f)) *
                 MathF.Max(0.35f, 1f - 0.65f * MathF.Min(_tireSaturation[wheel], 1f));
             float decay = length > 0f ? MathF.Exp(-MathF.Max(0.5f, travelSpeed) * dt / length) : 0f;
-            effectiveAngle += weight * float.Lerp(slipAngle, _effectiveSlipAngles[wheel], decay);
+            if (springCarcass) effectiveAngle += weight * slipAngle;
+            else effectiveAngle += weight * float.Lerp(slipAngle, _effectiveSlipAngles[wheel], decay);
             if (profile.StaticGripMultiplier > 0f) staticCoverage += weight;
             loadScales[i] = profile.LoadSensitivity > 0f ? MathF.Pow(relativeLoad, -profile.LoadSensitivity) : 1f;
             if (stabilizeLongitudinalSlip)
@@ -267,6 +269,9 @@ public sealed partial class VehicleSimulator
                 _tireForceModel.LongitudinalSlope(profile, brakingSlip);
             relaxationLength += weight * length;
         }
+        if (springCarcass && relaxationLength > 0f)
+            effectiveAngle = TireCarcass.SpringDamper(effectiveAngle, ref _effectiveSlipAngles[wheel], ref _effectiveSlipRates[wheel],
+                travelSpeed, relaxationLength, tireSettings.CarcassLateralDampingRatio, dt);
         _effectiveSlipAngles[wheel] = effectiveAngle;
 
         // Regularize slip near zero with the tire-wheel response time. At high speed
@@ -274,6 +279,14 @@ public sealed partial class VehicleSimulator
         // wheel slip by accelerating the tread past its rolling equilibrium.
         float stabilitySpeed = longitudinalStiffness * rollingRadius * rollingRadius * dt / _wheelInertiaKgM2;
         float slip = slipVelocity / MathF.Max(MathF.Max(speed, MathF.Abs(treadSpeed)), MathF.Max(2f, stabilitySpeed));
+
+        // Longitudinal relaxation: the brush force sees the lagged slip ratio; the published slip and the heating keep the raw one.
+        float treadSlip = slip;
+        if (tireSettings.LongitudinalRelaxationLengthMeters > 0f)
+        {
+            treadSlip = TireCarcass.Relax(slip, _effectiveSlips[wheel], travelSpeed, tireSettings.LongitudinalRelaxationLengthMeters, dt);
+            _effectiveSlips[wheel] = treadSlip;
+        }
 
         float staticSpeed = MathF.Max(travelSpeed, MathF.Abs(treadSpeed));
         float transition = Math.Clamp((staticSpeed - 0.25f) / 0.5f, 0f, 1f);
@@ -323,10 +336,10 @@ public sealed partial class VehicleSimulator
 
             float digging = 0f;
             if (profile.LongitudinalDiggingPeak > profile.LongitudinalDiggingStart)
-                digging = Math.Clamp((MathF.Abs(slip) - profile.LongitudinalDiggingStart) /
+                digging = Math.Clamp((MathF.Abs(treadSlip) - profile.LongitudinalDiggingStart) /
                     (profile.LongitudinalDiggingPeak - profile.LongitudinalDiggingStart), 0f, 1f);
             float diggingX = maxX * (1f + digging * 0.16f);
-            NormalizedTireForce brush = _tireForceModel.Evaluate(profile, slip, brakingSlip, sideSlip, slideSpeed);
+            NormalizedTireForce brush = _tireForceModel.Evaluate(profile, treadSlip, brakingSlip, sideSlip, slideSpeed);
             saturation += weight * brush.Saturation;
             float longitudinal = brush.X * diggingX;
             float lateral = -brush.Y * maxY;

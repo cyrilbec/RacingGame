@@ -3739,6 +3739,19 @@
           "maximum": 15,
           "default": 0
         },
+        "longitudinalRelaxationLengthMeters": {
+          "type": "number",
+          "description": "Longitudinal relaxation length: distance rolled for the slip ratio seen by the tread to follow a step of wheel slip (m, 0 to 1; typical 0.05 to 0.3); 0 = no lag.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "carcassLateralDampingRatio": {
+          "type": "number",
+          "description": "Damping ratio of the lateral carcass as a spring-damper (natural length = lateral relaxation length of the surface profile), in place of the first-order filter (0.2 to 3); 0 = first-order filter.",
+          "anyOf": [{ "const": 0 }, { "minimum": 0.2, "maximum": 3 }],
+          "default": 0
+        },
         "carcassStiffnessNPerM": {
           "type": "number",
           "description": "Carcass stiffness (N/m, 50000 to 500000).",

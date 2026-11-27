@@ -63,6 +63,17 @@ Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positiv
 | `camberGripOptimumRadians` (rad, 0 à 0,15, défaut 0) et `camberGripLossPerRad2` (rad⁻², 0 à 400, défaut 0) | μ(γ) avec un optimum | `μ_y × clamp(1 + s·(2·γo·γ − γ²), 0,5 ; 1,5)` : 1 à γ = 0, maximum `1 + s·γo²` en γ = γo, symétrique autour de γo ; le grip longitudinal ne change pas |
 | `camberLoadShiftPerRad` (rad⁻¹, 0 à 15, défaut 0) | charge sur les 3 bandes | `x = clamp(shift·γ, ±0,9)` : la bande intérieure reçoit ×(1+x) de l’échauffement et de l’usure, l’extérieure ×(1−x), le centre est inchangé (énergie conservée). Bande 0 = gauche du véhicule, 2 = droite ; l’intérieure d’une roue gauche est la bande 2 |
 
+## Carcasse
+
+La carcasse règle la **réponse transitoire** du pneu, sans changer son régime établi. Deux paramètres par essieu (`tires.frontModel`, `tires.rearModel`), tous deux à 0 par défaut (solveur inchangé au bit près) :
+
+| Paramètre | Rôle | Formule |
+|---|---|---|
+| `longitudinalRelaxationLengthMeters` (m, 0 à 1, défaut 0 ; réel 0,05 à 0,3) | relaxation longitudinale | `κ_eff` suit le glissement `κ` par un filtre du 1er ordre en distance : pas `1 − e^(−V·dt/σx)`, `V = max(0,5 ; vitesse)`. Seule la force des brosses lit `κ_eff` ; le glissement publié et l’échauffement restent bruts. |
+| `carcassLateralDampingRatio` (ζ, 0 ou 0,2 à 3, défaut 0) | carcasse latérale en ressort-amortisseur | remplace le filtre du 1er ordre : `e'' + 2ζω e' + ω²(e − α) = 0`, `ω = V/σy`, `σy` = longueur de relaxation latérale du profil de surface (charge, saturation inchangées). Intégration exacte sur le pas. Dépassement `exp(−πζ/√(1−ζ²))` sous ζ = 1, aucun écart statique. |
+
+À l’arrêt, la carcasse n’écrit pas la déflexion statique : le mélange `staticBlend` reste seul maître de la force. Scénario : `TireCarcassScenarios`.
+
 Hors périmètre (lots suivants) : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `TireCamberScenarios` (voir le README de `RacingGame.Physics.Headless`).
 
 ## Déformation visuelle
