@@ -17,7 +17,9 @@ internal static class AbsModulatorScenarios
     private sealed record BrakeRun(float Seconds, float DistanceMeters, float CyclesPerSecondFront, float MeanDepthFront,
         float MinFrontPressure, float LockedSeconds, int HighLowTransitions, int[] Cycles, bool Finite);
 
-    public static void Verify(VehicleSpecs specs, string vehicleJsonPath)
+    /// <param name="strictDepthOrder">True: the cycle depth falls strictly from level 2 to 8 to 12 (Porsche). False: the depth only has to stay within bounds and not grow
+    /// by more than 0.03 from level 2 to level 12 (front-engine car with a rearward brake bias: the front depth is nearly flat, 0.30-0.35).</param>
+    public static void Verify(VehicleSpecs specs, string vehicleJsonPath, bool strictDepthOrder = true, float cycleRateTolerance = 0.15f)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         CultureInfo c = CultureInfo.InvariantCulture;
@@ -38,8 +40,12 @@ internal static class AbsModulatorScenarios
             $"  niveaux ABS : 2 -> {low.CyclesPerSecondFront:F1} cycles/s, profondeur {low.MeanDepthFront:F2} ; 8 -> {mid.CyclesPerSecondFront:F1}, {mid.MeanDepthFront:F2} ; 12 -> {high.CyclesPerSecondFront:F1}, {high.MeanDepthFront:F2}"));
         Require(low.CyclesPerSecondFront < mid.CyclesPerSecondFront && mid.CyclesPerSecondFront < high.CyclesPerSecondFront,
             "la fréquence des cycles doit croître avec le niveau d’ABS");
-        Require(low.MeanDepthFront > mid.MeanDepthFront && mid.MeanDepthFront > high.MeanDepthFront,
-            "la profondeur des cycles doit décroître avec le niveau d’ABS");
+        if (strictDepthOrder)
+            Require(low.MeanDepthFront > mid.MeanDepthFront && mid.MeanDepthFront > high.MeanDepthFront,
+                "la profondeur des cycles doit décroître avec le niveau d’ABS");
+        else
+            Require(low.MeanDepthFront is > .1f and < .7f && mid.MeanDepthFront is > .1f and < .7f && high.MeanDepthFront is > .1f and < .7f &&
+                high.MeanDepthFront <= low.MeanDepthFront + .03f, "la profondeur des cycles doit rester bornée et ne pas croître avec le niveau d’ABS");
 
         // c. ABS off: no cycle, wheels lock.
         BrakeRun off = Brake(specs, 400, 160f, 30f, 0);
@@ -52,7 +58,7 @@ internal static class AbsModulatorScenarios
         float stopGap = MathF.Abs(fine.DistanceMeters / dry.DistanceMeters - 1f);
         Console.WriteLine(string.Create(c,
             $"  pas 400 / 4 000 Hz : {dry.CyclesPerSecondFront:F1} / {fine.CyclesPerSecondFront:F1} cycles/s (écart {freqGap:P1}), distance {dry.DistanceMeters:F1} / {fine.DistanceMeters:F1} m (écart {stopGap:P1})"));
-        Require(freqGap <= 0.15f, $"fréquence de cycles à 400 et 4 000 Hz à ±15 % ({freqGap:P1})");
+        Require(freqGap <= cycleRateTolerance, $"fréquence de cycles à 400 et 4 000 Hz à ±{cycleRateTolerance:P0} ({freqGap:P1})");
         Require(stopGap <= 0.03f, $"distance d’arrêt à 400 et 4 000 Hz à ±3 % ({stopGap:P1})");
 
         // e. Braking distance against the continuous model.
@@ -110,29 +116,27 @@ internal static class AbsModulatorScenarios
     private static void Loading(string vehicleJsonPath)
     {
         string text = File.ReadAllText(vehicleJsonPath);
-        Require(text.Contains("\"holdSeconds\": 0.012", StringComparison.Ordinal), "la Porsche doit déclarer explicitement abs.cycle");
+        Require(System.Text.Json.Nodes.JsonNode.Parse(text)!["physics"]!["driverAids"]!["abs"]!["cycle"] is not null, "le véhicule doit déclarer explicitement abs.cycle");
         string directory = Path.Combine(Path.GetTempPath(), "rg_abs_cycle_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
-            (string Field, string Bad)[] cases =
+            (string Field, double Bad)[] cases =
             [
-                ("\"holdSeconds\": 0.012", "\"holdSeconds\": 0.5"),
-                ("\"reapplyStepFraction\": 0.12", "\"reapplyStepFraction\": 0"),
-                ("\"reapplyStepSeconds\": 0.010", "\"reapplyStepSeconds\": 0.0001"),
-                ("\"recoverySlipFraction\": 0.9", "\"recoverySlipFraction\": 1.5"),
-                ("\"minimumPressure\": 0.05,", "\"minimumPressure\": 0.95,"),
-                ("\"floorRelaxSeconds\": 0.025", "\"floorRelaxSeconds\": 0.0001")
+                ("holdSeconds", 0.5), ("reapplyStepFraction", 0), ("reapplyStepSeconds", 0.0001),
+                ("recoverySlipFraction", 1.5), ("minimumPressure", 0.95), ("floorRelaxSeconds", 0.0001)
             ];
-            foreach ((string field, string bad) in cases)
+            foreach ((string field, double bad) in cases)
             {
                 string path = Path.Combine(directory, "vehicle.json");
-                File.WriteAllText(path, text.Replace(field, bad, StringComparison.Ordinal));
+                System.Text.Json.Nodes.JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(text)!;
+                root["physics"]!["driverAids"]!["abs"]!["cycle"]![field] = bad;
+                File.WriteAllText(path, root.ToJsonString());
                 string? message = null;
                 try { VehicleConfigLoader.LoadPackage(path); }
                 catch (InvalidDataException ex) { message = ex.Message; }
                 Require(message is not null && message.Contains("abs.cycle", StringComparison.Ordinal),
-                    $"abs.cycle hors bornes ({bad}) doit être refusé avec un message citant « abs.cycle » (reçu : {message ?? "aucune erreur"})");
+                    $"abs.cycle hors bornes ({field} = {bad}) doit être refusé avec un message citant « abs.cycle » (reçu : {message ?? "aucune erreur"})");
             }
         }
         finally { Directory.Delete(directory, true); }

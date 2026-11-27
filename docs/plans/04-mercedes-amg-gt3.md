@@ -6,7 +6,7 @@ Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot, ave
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Tu orchestres le chantier décrit dans `docs/plans/mercedes-amg-gt3.md`. Lis ce plan en entier, puis `CLAUDE.md` et `AGENTS.md`. Pose d'abord à l'utilisateur, en une seule fois, les questions de la section « Décisions à prendre avant de lancer ». Exécute ensuite M0 toi-même, puis lance les vagues dans l'ordre : sous-agents au modèle indiqué, lots d'une même vague en parallèle dans leur worktree (`isolation: "worktree"`), fusion dans `feature/mercedes-amg-gt3` entre deux vagues. Ne lance la validation Godot complète qu'une fois, dans M8. Un lot qui échoue deux fois sur le même point s'arrête et rend compte ; relance un lot haiku avec sonnet. À la fin, compte rendu bref : fichiers modifiés, contrôles exécutés, échecs, essais restant à faire en jeu (FFB sur Moza R12, son, visuels).
+> Tu orchestres le chantier décrit dans `docs/plans/04-mercedes-amg-gt3.md`. Lis ce plan en entier, puis `CLAUDE.md` et `AGENTS.md`. Pose d'abord à l'utilisateur, en une seule fois, les questions de la section « Décisions à prendre avant de lancer ». Exécute ensuite M0 toi-même, puis lance les vagues dans l'ordre : sous-agents au modèle indiqué, lots d'une même vague en parallèle dans leur worktree (`isolation: "worktree"`), fusion dans `feature/mercedes-amg-gt3` entre deux vagues. Ne lance la validation Godot complète qu'une fois, dans M8. Un lot qui échoue deux fois sur le même point s'arrête et rend compte ; relance un lot haiku avec sonnet. À la fin, compte rendu bref : fichiers modifiés, contrôles exécutés, échecs, essais restant à faire en jeu (FFB sur Moza R12, son, visuels).
 
 ## Décisions à prendre avant de lancer
 

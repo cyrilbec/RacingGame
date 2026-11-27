@@ -83,6 +83,16 @@ internal static class FuelScenarios
             "Porsche : le réservoir est à l'avant, la répartition avant doit augmenter avec la charge");
     }
 
+    /// <summary>Mercedes-AMG GT3: 1 205 kg empty + 80 kg driver = 1 285 kg (BoP limit), 88 kg of fuel (120 L) in a rear tank, half tank by default.</summary>
+    public static void Amg(VehicleConfiguration amg)
+    {
+        VehicleSpecs dry = amg.ToVehicleSpecs(0f), full = amg.ToVehicleSpecs(88f);
+        Require(MathF.Abs(dry.MassKg - 1285f) <= 0.01f && MathF.Abs(full.MassKg - 1373f) <= 0.01f && MathF.Abs(amg.ToVehicleSpecs().MassKg - 1329f) <= 0.01f,
+            $"AMG : 1285 kg à vide avec pilote (limite BoP), 1329 kg au demi-plein et 1373 kg à plein attendus ({dry.MassKg:F2} / {full.MassKg:F2})");
+        Require(full.FrontWeightDistribution < dry.FrontWeightDistribution,
+            "AMG : le réservoir est à l'arrière, la répartition avant doit diminuer avec la charge");
+    }
+
     private static float ZeroToHundred(VehicleSpecs specs)
     {
         VehicleSimulator sim = Create(specs, 1);

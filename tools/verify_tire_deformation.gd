@@ -1,19 +1,26 @@
 extends SceneTree
 
-# Verifie la deformation visuelle des pneus de la Porsche (visual.tireDeformation) : les quatre pneus portent le shader
+const Verify := preload("verify_vehicle.gd")
+
+# Verifie la deformation visuelle des pneus (Porsche par defaut, ou `--vehicle <id>`) (visual.tireDeformation) : les quatre pneus portent le shader
 # TireDeformation.gdshader (jantes et etriers gardent leur materiau), la geometrie mesuree est plausible, ForceTireDeformation
 # alimente les uniformes d'instance dans le repere local du maillage, ce repere reste orthogonal quand la roue tourne, et
 # la deformation disparait (materiaux d'origine) quand l'option est desactivee.
 
 const SHADER_NAME := "TireDeformation.gdshader"
 const WHEELS := ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"]
-const TIRES := ["GEO_TIRE_LF_12", "GEO_TIRE_RF_45", "GEO_TIRE_LR_23", "GEO_TIRE_RR_34"]
+const TIRE_KEYS := ["frontLeft", "frontRight", "rearLeft", "rearRight"]
+
+# Noms des maillages de pneu, lus dans visual.tireDeformation.tireMeshes du manifeste du vehicule verifie.
+var tires: Array = []
 
 func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--tire-deformation" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/tire-deformation-test/"):
@@ -29,10 +36,10 @@ func verify() -> void:
 	var chosen := {}
 	for index in vehicles.item_count:
 		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has("Porsche 911 GT3 R (992) 2024"):
-		fail("La Porsche est absente du sélecteur.")
+	if not chosen.has(Verify.display_name(vehicle_id)):
+		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
 		return
-	vehicles.select(chosen["Porsche 911 GT3 R (992) 2024"])
+	vehicles.select(chosen[Verify.display_name(vehicle_id)])
 	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
@@ -41,6 +48,13 @@ func verify() -> void:
 		fail("Le véhicule est introuvable.")
 		return
 
+	var manifest: Dictionary = Verify.manifest(vehicle_id)
+	var meshes: Dictionary = manifest.get("visual", {}).get("tireDeformation", {}).get("tireMeshes", {})
+	for key in TIRE_KEYS:
+		tires.append(String(meshes.get(key, "")))
+	if tires.has(""):
+		fail("%s : visual.tireDeformation.tireMeshes doit nommer les quatre pneus." % vehicle_id)
+		return
 	# 1. Shader sur les pneus, pas sur le reste de la roue.
 	for i in 4:
 		var problem := check_materials(car, i, true)
@@ -53,7 +67,6 @@ func verify() -> void:
 		return
 
 	# 2. Géométrie mesurée.
-	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://vehicles/2024_porsche_992_gt3_r/vehicle.json"))
 	var wheel_radius: float = find_key(manifest, "wheelRadiusMeters")
 	if wheel_radius <= 0.0:
 		fail("wheelRadiusMeters introuvable dans le manifeste.")
@@ -116,7 +129,7 @@ func verify() -> void:
 
 	# 5. Sans le bloc tireDeformation : aucun matériau de pneu déformable.
 	if not bool(car.call("RebuildTireDeformation", false)):
-		fail("RebuildTireDeformation(false) est refusé alors que la Porsche déclare tireDeformation.")
+		fail("RebuildTireDeformation(false) est refusé alors que le véhicule déclare tireDeformation.")
 		return
 	for i in 4:
 		var problem := check_materials(car, i, false)
@@ -134,8 +147,8 @@ func verify() -> void:
 		fail("La déformation doit revenir quand l'option est réactivée.")
 		return
 
-	print("PASS  pneus déformables (%d maillages), R %.4f m / Rb %.4f m / 2W %.4f m, δ local %.4f / vy %.4f, bas local pivoté de %.2f" % [
-		shaded, geometry.x, geometry.y, 2.0 * geometry.z, shape.x, shape.y, down_before.distance_to(down_after)])
+	print("PASS  [%s] pneus déformables (%d maillages), R %.4f m / Rb %.4f m / 2W %.4f m, δ local %.4f / vy %.4f, bas local pivoté de %.2f" % [
+		vehicle_id, shaded, geometry.x, geometry.y, 2.0 * geometry.z, shape.x, shape.y, down_before.distance_to(down_after)])
 	quit(0)
 
 # Vérifie les matériaux de la roue i : les maillages du pneu portent le shader (ou non), le reste de la roue jamais.
@@ -143,9 +156,9 @@ func check_materials(car: Node, i: int, expect_shader: bool) -> String:
 	var wheel := car.get_node_or_null(WHEELS[i])
 	if wheel == null:
 		return "Le moyeu %s est introuvable." % WHEELS[i]
-	var tire := wheel.find_child(TIRES[i], true, false)
+	var tire := wheel.find_child(tires[i], true, false)
 	if tire == null:
-		return "Le pneu %s est introuvable sous %s." % [TIRES[i], WHEELS[i]]
+		return "Le pneu %s est introuvable sous %s." % [tires[i], WHEELS[i]]
 	var meshes := wheel.find_children("*", "MeshInstance3D", true, false)
 	var tire_with_shader := 0
 	for mesh in meshes:
@@ -156,9 +169,9 @@ func check_materials(car: Node, i: int, expect_shader: bool) -> String:
 		elif count > 0:
 			return "%s (hors pneu) ne doit pas porter le shader de déformation." % mesh.name
 	if expect_shader and tire_with_shader == 0:
-		return "Aucune surface du pneu %s ne porte %s." % [TIRES[i], SHADER_NAME]
+		return "Aucune surface du pneu %s ne porte %s." % [tires[i], SHADER_NAME]
 	if not expect_shader and tire_with_shader > 0:
-		return "Le pneu %s ne doit plus porter %s." % [TIRES[i], SHADER_NAME]
+		return "Le pneu %s ne doit plus porter %s." % [tires[i], SHADER_NAME]
 	return ""
 
 func shaded_surfaces(mesh: MeshInstance3D) -> int:

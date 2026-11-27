@@ -28,6 +28,24 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 - `--stage <id>` exécute le contrôle de rejeu chronométré avec un solveur de test pour la spéciale chargée. `--chassis metrics`, `--chassis queries` et `--chassis cpu` lancent les mesures de caisse. Pour la suite complète, exécuter la commande ci-dessus sans ces options.
 - Lors d’un ajout ou d’une modification, mettre à jour la ligne correspondante et relancer la suite complète. Pour tester une régression physique, partir d’un état reproductible et faire apparaître dans le message d’échec le pas, la roue ou la mesure qui permet de la localiser.
 
+## Catalogue par véhicule (Porsche 992 et Mercedes-AMG GT3)
+
+`ReferenceVehicle` reste la Porsche (`2024_porsche_992_gt3_r`) ; `SecondVehicle` (`mercedes_amg_gt3`) reçoit un cas pour chaque scénario lié au manifeste. Une valeur propre à la voiture (banque audio, balais, bornes de performance) est un paramètre du scénario, jamais un `if` sur l'identifiant. Les contrôles qui parcourent déjà tous les packages découverts : `VehicleContractScenarios.Verify`, `StudioAudioScenarios.VerifyPackages`, `AiDriverScenarios.VerifyLaps` (ovale, déterminisme, rythme).
+
+| Domaine | Porsche | Mercedes-AMG GT3 |
+|---|---|---|
+| Audio Studio (`StudioAudioScenarios.Verify(manifeste, banque attendue, shared)`) | suite complète | profil, rôles et banque `audio/rss_gtm_mercer_v8.bank` ; `shared: false` saute les contrôles indépendants du véhicule |
+| Vibrations d'habitacle (`CabinVibrationScenarios.Verify(..., shared, delayToleranceSteps)`) | suite complète, retard avant-arrière à ±1 pas | bloc `cabinVibration` et bosse de 30 mm, retard à ±2 pas (empattement 2,63 m, le front de l'impact arrière se détecte à 20 % du pic) |
+| Essuie-glaces (`WiperSystemScenarios.Manifest(manifeste, ExpectedBlade[])`, `WiperAudioScenarios.Verify(manifeste, shared)`) | 1 balai `Asset/WIPER_329` | 2 balais `Asset/Body/WiperLeft` et `WiperRight`, pivots `WiperPivot` et `WiperPivot2`, balayages 75° et 55° |
+| `visual.*` (`TireDeformationScenarios.Configuration`, `VehicleContractScenarios.CenterMirrorMode` et `CabinLighting`, `KeychainScenarios.Configuration`) | oui | oui (quatre pneus distincts exigés dans le manifeste) |
+| Cockpit (`CockpitScenarios.AmgConfiguration`, `Aids`, `BrakeBias`, `ThrottleShape`, `EngineMaps`, `Signals`) | `PorscheConfiguration` | ABS 12 niveaux (8), TC 12 (6), 10 niveaux de pédale, 3 cartographies ; modulateur ABS avec `strictDepthOrder: false` (profondeur avant quasi plate, 0,30 à 0,35) et `cycleRateTolerance: .25` (23 % d'écart 400/4 000 Hz contre 11 %) |
+| Tableau de bord (`DashboardScenarios`) | LED, signaux, passage de rapport, limiteur, carburant, thermique | `AmgPackage` plus les cinq contrôles de signaux ; le retour de puissance du limiteur de stand est borné par la courbe de couple du véhicule (665/490 de son couple maximal, rupteur compris) |
+| Carburant (`FuelScenarios`) | `Porsche` : 1 250 kg à vide, 1 336 kg à plein | `Amg` : 1 285 kg à vide avec pilote (limite BoP), 1 329 kg au demi-plein, 1 373 kg à plein, répartition avant qui diminue (réservoir arrière) |
+| Calibrage (`CalibrationScenarios.VerifyDriverAids`, `VerifyPerformance`, `DynamicsScenarios.DownforceCornering`, `RestingChassisClearance`) | aides et appui | aides, performance, appui et sondes au repos |
+| Replay (`ReplayScenarios.RecorderIsTransparent`, `DeterministicLap`) | oui | oui (tour d'ovale par l'IA, rejeu au bit près) |
+
+Bandes de performance de la Mercedes (`PerformanceBands`, tirées de `SPECIFICATIONS.md` : 550 ch, 1 285 kg avec pilote, rupteur de 6e pour ≈ 288 km/h théoriques) : 0-100 km/h de 3,0 à 3,8 s (mesuré 3,25 s ; ordre de grandeur presse ≈ 3,2 s), 0-200 km/h de 8,0 à 10,5 s (9,05 s), vitesse atteinte de 255 à 295 km/h (270 km/h en fin de fenêtre), 200-0 km/h de 70 à 105 m (85,7 m, soit 1,8 g de moyenne avec l'appui), premier passage de 70 à 110 km/h (87 km/h) puis passages strictement croissants. Rapports, voies, freins et courbe moteur sont des estimations du manifeste : les bandes restent larges tant que la télémétrie manque. `RG_ONLY="Mercedes"` ne lance que les cas de la Mercedes.
+
 ## Aérodynamique
 
 ```powershell
@@ -40,6 +58,8 @@ dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles sr
 | Appuis GT3 | Rapport de pression à 100/200 km/h, moment autour du CoM, compression, charge et déformation des pneus, accélération latérale et couple de colonne. |
 | Effet de sol GT3 | Plongée et balance avant au freinage, sensibilité au braquage et au roulis, perte d’appui en vol, évolution du décrochage et reprise avec hystérésis. |
 | DRS de prototype synthétique | Ouverture, relâchement, fermeture au freinage, exactitude du rejeu, convergence 400/800 Hz, p50/p99 et zéro allocation sur 4 000 pas. |
+
+Deux contrôles complètent la suite pour la Mercedes-AMG GT3 : « virage à grand rayon avec appui aéro » (`DynamicsScenarios.DownforceCornering`, rayon 80 m, vitesse croissante ; affiche le pic en g et la saturation, sans seuil propre) et « sondes de caisse au repos » (`DynamicsScenarios.RestingChassisClearance`, Porsche et Mercedes : de 1 à 128 sondes `chassisGroundProbes`, aucun appui de caisse après 3 s d'affaissement sur sol plat).
 
 Les cas aérodynamiques sont exécutés par défaut avec la suite complète. `--aero verify` les isole. Pour comparer le prix du pas complet sur le même parcours et les mêmes commandes avant et après, utiliser `--ffb-benchmark cpu` avec la même configuration .NET. [Scénarios](AeroScenarios.cs) · [Guide de calibration](../../docs/aerodynamics.md)
 
@@ -162,6 +182,7 @@ Deux options du lanceur (sans lancer la suite) :
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |
 | tableau de bord : logique des LED, config invalide et config fictive | Seuils relatifs à `upshiftRpm`, hystérésis (aucun scintillement à ±30 tr/min), clignotement 8 Hz à 15–17 fronts sur 2 s avec des pas de 1/400 à 1/30 s, maintien ABS de 0,2 s, test de démarrage et balayage, tout éteint contact coupé, signaux indisponibles, messages de config invalide, barre linéaire de 10 LED d’une voiture fictive sans barre de delta | `DashboardLightsEngine` sur des signaux synthétiques et un temps réel simulé |
+| tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 | Écran `Asset/Cockpit/Display` en gabarit `amg` (pages drive, tyres, timing, UV dans [0, 1] au bon rapport d’aspect, page d’un autre gabarit refusée), chrono `Asset/Cockpit/LapTimer`, 10 LED `Led_00…09`, point de passage de la 1re sous le rupteur, barre croissante, vert puis rouge puis bleu, clignotement au point de passage | `VehicleConfigLoader.LoadPackage`, solveur |
 | tableau de bord : LED des packages véhicule | La Porsche pilote ses 17 LED dans l’ordre de la carte | `VehicleConfigLoader.LoadPackage` |
 | tableau de bord : signaux solveur, présentation et mémorisation ABS/TC | La frame du solveur porte ses signaux (et seulement les siens), l’interpolateur les transmet, ABS et TC restent actifs après le pas qui les déclenche | Roulage au pas de 1/400 s sur asphalte sec puis mouillé |
 | point de passage optimal selon la courbe de couple | Poussées égales au croisement d’une courbe décroissante, point publié = point calculé, surcharge par rapport | `UpshiftRpmCalculator` et solveur |
@@ -184,7 +205,7 @@ Deux options du lanceur (sans lancer la suite) :
 
 ## Audio FMOD Studio (`StudioAudioScenarios`)
 
-Sans FMOD : `StudioAudioMapper` borne `rpms` (20000 ext, 15000 int), vitesses (350 et 500 km/h) et valeurs non finies ; le rupteur réel déclenche `limiter` (pas moteur arrêté) ; un `GearShift` produit un seul one-shot, `_ext` ou `_int` selon la vue, sans événement pour `Impact` ; le glissement ne démarre `skid` qu'au-dessus du seuil, par roue, avec contact et vitesse ; la bascule de caméra fait un fondu equal-power sans couper les boucles ; le bloc `audio` du manifeste Porsche déclare banque, onze rôles, `studioCabinVibrationGain` 6 et `cabinVibration` (3 résonances), et un véhicule sans bloc `audio` n'a ni banque ni vibration (pas de son moteur). Le chargement réel de la banque se vérifie avec `tools/fmod_bank_inspect --instances`.
+Sans FMOD : `StudioAudioMapper` borne `rpms` (20000 ext, 15000 int), vitesses (350 et 500 km/h) et valeurs non finies ; le rupteur réel déclenche `limiter` (pas moteur arrêté) ; un `GearShift` produit un seul one-shot, `_ext` ou `_int` selon la vue, sans événement pour `Impact` ; le glissement ne démarre `skid` qu'au-dessus du seuil, par roue, avec contact et vitesse ; la bascule de caméra fait un fondu equal-power sans couper les boucles ; le bloc `audio` du manifeste Porsche déclare banque, onze rôles, `studioCabinVibrationGain` 6 et `cabinVibration` (3 résonances), et un véhicule sans bloc `audio` n'a ni banque ni vibration (pas de son moteur). Le chargement réel de la banque se vérifie avec `tools/fmod_bank_inspect --instances`. `StudioAudioScenarios.VerifyPackages` contrôle, pour chaque package qui déclare une banque (Porsche et Mercedes), ses deux Master banks, les onze rôles de `studioEvents` et un fichier réel (pas un pointeur Git LFS non tiré) ; appelé depuis `Verify`, sans nouveau scénario enregistré.
 
 ## Vibrations des roues dans l'habitacle
 

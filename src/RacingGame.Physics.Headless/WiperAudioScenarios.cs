@@ -76,16 +76,20 @@ internal static class WiperAudioScenarios
         return bestHz;
     }
 
-    public static void Verify(string porscheManifest)
+    /// <summary>Synthesis checks (vehicle-independent, <paramref name="shared"/>), then the vehicle's <c>audio.wipers</c> block.</summary>
+    public static void Verify(string porscheManifest, bool shared = true)
     {
-        SilenceGateAndAttempts();
-        BoundsAndDeterminism();
-        LevelsAndExterior();
-        PitchAndFriction();
-        Events();
-        Allocations();
+        if (shared)
+        {
+            SilenceGateAndAttempts();
+            BoundsAndDeterminism();
+            LevelsAndExterior();
+            PitchAndFriction();
+            Events();
+            Allocations();
+        }
         Configuration(porscheManifest);
-        Runtime();
+        if (shared) Runtime();
     }
 
     private static void SilenceGateAndAttempts()

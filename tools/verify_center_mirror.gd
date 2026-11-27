@@ -1,6 +1,8 @@
 extends SceneTree
 
-# Verifie le retroviseur central de la Porsche (visual.centerMirrorMode) : type attendu (mirror = vrai reflet,
+const Verify := preload("verify_vehicle.gd")
+
+# Verifie le retroviseur central (Porsche par defaut, ou `--vehicle <id>` en dernier argument) (visual.centerMirrorMode) : type attendu (mirror = vrai reflet,
 # camera = ecran de camera de recul), maillages de retroviseur resolus (central + portes) et rendu actif en vue
 # interieure. Avec un chemin PNG en 3e argument et un affichage reel (sans --headless), enregistre aussi une capture
 # de la vue interieure (artifacts/center-mirror/).
@@ -11,7 +13,9 @@ func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	var headless := DisplayServer.get_name() == "headless"
 	if args.size() < 3 or args[0] != "--center-mirror" or not ["mirror", "camera"].has(args[2]) \
@@ -31,10 +35,10 @@ func verify() -> void:
 	var chosen := {}
 	for index in vehicles.item_count:
 		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has("Porsche 911 GT3 R (992) 2024"):
-		fail("La Porsche est absente du sélecteur.")
+	if not chosen.has(Verify.display_name(vehicle_id)):
+		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
 		return
-	vehicles.select(chosen["Porsche 911 GT3 R (992) 2024"])
+	vehicles.select(chosen[Verify.display_name(vehicle_id)])
 	menu.get_node("%StartButton").pressed.emit()
 	for i in 90:
 		await process_frame
@@ -81,7 +85,7 @@ func verify() -> void:
 			for view in rig.get_children():
 				if view is SubViewport:
 					(view as SubViewport).get_texture().get_image().save_png(capture.get_basename() + "_" + String(view.name) + ".png")
-	print("PASS  retroviseur central : %s, %d maillages de retroviseur, rendu actif en vue interieure" % [expected, int(state["count"])])
+	print("PASS  [%s] retroviseur central : %s, %d maillages de retroviseur, rendu actif en vue interieure" % [vehicle_id, expected, int(state["count"])])
 	quit(0)
 
 func fail(message: String) -> void:

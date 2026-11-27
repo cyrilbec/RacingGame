@@ -1,0 +1,64 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://vehicles/mercedes_amg_gt3/mercedes_benz_amg_gt3_red_bull.glb" id="1_asset"]
+[ext_resource type="Script" path="res://Vehicle/VehicleModelNormalizer.gd" id="2_normalizer"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_laptimer"]
+size = Vector2(0.08, 0.0203)
+
+[node name="MercedesAmgGt3" type="Node3D"]
+script = ExtResource("2_normalizer")
+target_dimensions_meters = Vector3(2.049, 1.238, 4.645)
+attach_imported_wheels = true
+steering_wheel_group_path = NodePath("Asset/Cockpit/SteeringWheel")
+
+[node name="Asset" parent="." instance=ExtResource("1_asset")]
+
+[node name="WiperPivot" type="Marker3D" parent="Asset/Body"]
+transform = Transform3D(1, 0, 0, 0, 0.855, 0.519, 0, -0.519, 0.855, -0.6749, 0.7339, -0.6713)
+
+[node name="WiperPivot2" type="Marker3D" parent="Asset/Body"]
+transform = Transform3D(1, 0, 0, 0, 0.855, 0.519, 0, -0.519, 0.855, 0.2359, 0.7615, -0.706)
+
+[node name="WiperMotor" type="Marker3D" parent="Asset/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.7, -0.7)
+
+[node name="Keychain" type="Marker3D" parent="Asset"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.014, -0.121)
+
+[node name="LapTimer" type="MeshInstance3D" parent="Asset/Cockpit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.285, 0.77, -0.157)
+mesh = SubResource("QuadMesh_laptimer")
+
+[node name="WheelFrontLeft" type="Node3D" parent="."]
+position = Vector3(-0.8595, 0.34, -1.3508)
+
+[node name="WheelFrontRight" type="Node3D" parent="."]
+position = Vector3(0.8596, 0.34, -1.3508)
+
+[node name="WheelRearLeft" type="Node3D" parent="."]
+position = Vector3(-0.865, 0.3561, 1.2792)
+
+[node name="WheelRearRight" type="Node3D" parent="."]
+position = Vector3(0.865, 0.3562, 1.2792)
+
+[node name="BrakeLightLeft" type="Node3D" parent="."]
+position = Vector3(-0.587, 0.7, 2.087)
+
+[node name="BrakeLightRight" type="Node3D" parent="."]
+position = Vector3(0.577, 0.7, 2.087)
+
+[node name="HeadlightLeft" type="Node3D" parent="."]
+position = Vector3(-0.724, 0.575, -1.862)
+
+[node name="HeadlightRight" type="Node3D" parent="."]
+position = Vector3(0.724, 0.575, -1.862)
+
+[node name="Exhaust" type="Node3D" parent="."]
+position = Vector3(0.0, 0.28, 2.26)
+
+[node name="DriverEye" type="Marker3D" parent="."]
+position = Vector3(-0.4, 0.93, 0.55)
+
+[node name="SteeringWheel" type="Node3D" parent="."]
+position = Vector3(-0.3984, 0.7098, 0.2057)

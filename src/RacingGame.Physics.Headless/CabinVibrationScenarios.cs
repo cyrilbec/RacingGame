@@ -18,17 +18,22 @@ internal static class CabinVibrationScenarios
     private const int BlockFrames = 480; // 10 ms audio blocks, a typical FMOD callback is 5-21 ms
     private const float SineAmplitudeNewtons = 1000f; // keeps the soft limiter linear (< -60 dB distortion)
 
-    public static void Verify(string porscheManifestPath, VehicleSpecs porscheSpecs)
+    /// <summary>Filter and queue checks (vehicle-independent, <paramref name="shared"/>), then the vehicle's <c>cabinVibration</c> block and its response to the 30 mm strip.</summary>
+    public static void Verify(string porscheManifestPath, VehicleSpecs porscheSpecs, bool shared = true, float delayToleranceSteps = 1f)
     {
         _porsche = porscheSpecs;
-        Resampling();
-        SlowContentIsRemoved();
-        PhysicsQueueAndLiftOff();
-        Stereo();
-        ViewFade();
-        ExteriorAndLowPass();
-        Robustness();
-        Allocations();
+        _delayToleranceSteps = delayToleranceSteps;
+        if (shared)
+        {
+            Resampling();
+            SlowContentIsRemoved();
+            PhysicsQueueAndLiftOff();
+            Stereo();
+            ViewFade();
+            ExteriorAndLowPass();
+            Robustness();
+            Allocations();
+        }
         Configuration(porscheManifestPath);
         PorscheResponse();
     }
@@ -404,6 +409,7 @@ internal static class CabinVibrationScenarios
     // ---------------------------------------------------------------------------------------------------------------
     private static VehicleSpecs PorscheSpecs => _porsche ?? throw new InvalidOperationException();
     private static VehicleSpecs? _porsche;
+    private static float _delayToleranceSteps = 1f;
 
     private static void PorscheResponse()
     {
@@ -431,7 +437,7 @@ internal static class CabinVibrationScenarios
         Require(rear >= 0, "aucune réponse arrière à la bosse");
         int delay = rear - front;
         Console.WriteLine($"  retard avant→arrière {delay} pas, attendu {expectedSteps:F1} pas (empattement {specs.WheelbaseMeters:F2} m ÷ {speed:F1} m/s)");
-        Require(MathF.Abs(delay - expectedSteps) <= 1f, $"l'impact arrière doit suivre l'impact avant de empattement÷vitesse ± 1 pas ({delay} contre {expectedSteps:F1})");
+        Require(MathF.Abs(delay - expectedSteps) <= _delayToleranceSteps, $"l'impact arrière doit suivre l'impact avant de empattement÷vitesse ± {_delayToleranceSteps:F0} pas ({delay} contre {expectedSteps:F1})");
     }
 
     /// <summary>Plays recorded samples through the synth the way the realtime loop would (1 ms batches) and returns the output energy.</summary>

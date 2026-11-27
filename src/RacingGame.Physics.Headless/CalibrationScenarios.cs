@@ -551,6 +551,29 @@ internal static class CalibrationScenarios
     }
 
     /// <summary>ABS and traction control compared with the same car without aids.</summary>
+    /// <summary>Straight-line performance bands of a vehicle (real figures or documented estimates, see its SPECIFICATIONS.md).</summary>
+    public readonly record struct PerformanceBands(
+        float To100Min, float To100Max, float To200Min, float To200Max, float VmaxMinKph, float VmaxMaxKph,
+        float Brake200MinMeters, float Brake200MaxMeters, float FirstShiftMinKph, float FirstShiftMaxKph);
+
+    /// <summary>0-100 and 0-200 km/h, top speed, 200-0 km/h braking and the sequence of automatic upshifts against the vehicle's bands.</summary>
+    public static void VerifyPerformance(string name, VehicleSpecs specs, in PerformanceBands bands)
+    {
+        Bench b = Measure(specs);
+        CultureInfo c = CultureInfo.InvariantCulture;
+        Console.WriteLine(string.Create(c, $"  {name} : 0-100 {b.To100:F2} s, 0-200 {b.To200:F2} s, vmax {b.VmaxKph:F1} km/h, 200-0 {b.Brake200Meters:F1} m (pédale {b.Brake200Level:P0}), passages {string.Join("/", b.ShiftKph.Select(v => v.ToString("F0", c)))} km/h"));
+        Require(b.To100 >= bands.To100Min && b.To100 <= bands.To100Max, $"{name} : 0-100 km/h {b.To100:F2} s hors de [{bands.To100Min}, {bands.To100Max}] s");
+        Require(b.To200 >= bands.To200Min && b.To200 <= bands.To200Max, $"{name} : 0-200 km/h {b.To200:F2} s hors de [{bands.To200Min}, {bands.To200Max}] s");
+        Require(b.VmaxKph >= bands.VmaxMinKph && b.VmaxKph <= bands.VmaxMaxKph, $"{name} : vitesse atteinte {b.VmaxKph:F0} km/h hors de [{bands.VmaxMinKph}, {bands.VmaxMaxKph}] km/h");
+        Require(b.Brake200Meters >= bands.Brake200MinMeters && b.Brake200Meters <= bands.Brake200MaxMeters,
+            $"{name} : freinage 200-0 {b.Brake200Meters:F1} m hors de [{bands.Brake200MinMeters}, {bands.Brake200MaxMeters}] m");
+        Require(b.ShiftKph.Length == specs.ForwardGearRatios!.Length - 1, $"{name} : {b.ShiftKph.Length} passages mesurés, {specs.ForwardGearRatios.Length - 1} attendus");
+        Require(b.ShiftKph[0] >= bands.FirstShiftMinKph && b.ShiftKph[0] <= bands.FirstShiftMaxKph,
+            $"{name} : premier passage à {b.ShiftKph[0]:F0} km/h hors de [{bands.FirstShiftMinKph}, {bands.FirstShiftMaxKph}] km/h");
+        for (int i = 1; i < b.ShiftKph.Length; i++)
+            Require(b.ShiftKph[i] > b.ShiftKph[i - 1] + 10f && b.ShiftKph[i] < b.VmaxKph, $"{name} : passages non croissants ou au-delà de la vitesse atteinte");
+    }
+
     public static void VerifyDriverAids(string name, VehicleSpecs specs)
     {
         Require(specs.Abs.HasValue && specs.TractionControl.HasValue, $"{name} : aides absentes du manifeste");

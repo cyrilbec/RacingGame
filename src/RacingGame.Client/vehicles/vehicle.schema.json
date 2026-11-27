@@ -3304,10 +3304,11 @@
         },
         "layout": {
           "type": "string",
-          "description": "Layout drawing the screen: generic (race, tyres, engine, timing, setup), gt3 (race1, race2, qual), lapTimer (timer).",
+          "description": "Layout drawing the screen: generic (race, tyres, engine, timing, setup), gt3 (race1, race2, qual), amg (drive, tyres, timing), lapTimer (timer).",
           "enum": [
             "generic",
             "gt3",
+            "amg",
             "lapTimer"
           ],
           "default": "generic"
@@ -3327,6 +3328,7 @@
               "race1",
               "race2",
               "qual",
+              "drive",
               "timer"
             ]
           },
@@ -3345,6 +3347,7 @@
             "race1",
             "race2",
             "qual",
+            "drive",
             "timer"
           ]
         }
@@ -3410,10 +3413,11 @@
         },
         "layout": {
           "type": "string",
-          "description": "Layout drawing the screen: generic (race, tyres, engine, timing, setup), gt3 (race1, race2, qual), lapTimer (timer).",
+          "description": "Layout drawing the screen: generic (race, tyres, engine, timing, setup), gt3 (race1, race2, qual), amg (drive, tyres, timing), lapTimer (timer).",
           "enum": [
             "generic",
             "gt3",
+            "amg",
             "lapTimer"
           ],
           "default": "generic"
@@ -3433,6 +3437,7 @@
               "race1",
               "race2",
               "qual",
+              "drive",
               "timer"
             ]
           },
@@ -3451,6 +3456,7 @@
             "race1",
             "race2",
             "qual",
+            "drive",
             "timer"
           ]
         }

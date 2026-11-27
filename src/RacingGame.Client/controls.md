@@ -66,8 +66,8 @@ Douze actions numériques, sans affectation par défaut (à lier à des boutons 
 | **Antipatinage (TC) : niveau suivant / précédent** | Niveau 0 (coupé) à 12. Plus haut : coupure de couple plus tôt et plus rapide. Défaut : 6. L’écran affiche la même valeur pour TC-LA et TC-LO. |
 | **Répartition de freinage : vers l’avant / l’arrière** | Pas de 0,5 point de part avant du couple de freinage, de −6 à +6 points autour de la répartition de la voiture (65,2 % avant). Le couple total ne change pas. L’écran affiche l’écart à 50 %, avec une barre pendant 3 s après un changement. |
 | **Cartographie de pédale (THR) : niveau suivant / précédent** | Niveau 0 (pédale linéaire) à 10. Plus haut : courbe en S, avec moins de couple en début et en fin de course et plus au milieu (comme un papillon). Défaut : 0. |
-| **Cartographie moteur : suivante / précédente** | Réservée aux voitures qui offrent plusieurs cartographies. La Porsche n’en a qu’une, fixe (MAP 1) : l’action l’annonce et ne change rien. |
-| **Écran du tableau de bord : page suivante / précédente** | Parcourt les pages RACE 1, RACE 2 et QUAL de la Porsche (en boucle). |
+| **Cartographie moteur : suivante / précédente** | Réservée aux voitures qui offrent plusieurs cartographies. La Porsche n’en a qu’une, fixe (MAP 1) : l’action l’annonce et ne change rien. La Mercedes-AMG GT3 en a trois (`RACE` par défaut, `SAVE`, `WET`). |
+| **Écran du tableau de bord : page suivante / précédente** | Parcourt les pages RACE 1, RACE 2 et QUAL de la Porsche (en boucle) ; la Mercedes-AMG GT3 parcourt ses pages `drive`, `tyres` et `timing`. |
 
 Les niveaux, la répartition et la pédale sont enregistrés par véhicule avec le FOV et le siège ; revenir au niveau par défaut retire le choix. Réinitialiser (**R**) les conserve. Une voiture sans section `cockpit` dans `vehicle.json` annonce que le réglage est fixe et l’ignore. L’écran n’est dessiné qu’en vue intérieure.
 

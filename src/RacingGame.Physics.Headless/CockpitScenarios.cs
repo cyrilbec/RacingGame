@@ -84,6 +84,20 @@ internal static class CockpitScenarios
         Console.WriteLine("  configuration : section cockpit et écran de la Porsche, refus des valeurs invalides");
     }
 
+    /// <summary>Mercedes-AMG GT3 cockpit (estimated levels, see SPECIFICATIONS.md): 12 ABS and TC levels, bias, 10 pedal levels, three engine maps; amg display and lap timer.</summary>
+    public static void AmgConfiguration(string packagePath)
+    {
+        VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(packagePath);
+        CockpitSpecs cockpit = package.Physics.ToVehicleSpecs().Cockpit ?? throw new InvalidOperationException("l’AMG doit déclarer une section cockpit");
+        Require(cockpit.Abs is { Levels: 12, DefaultLevel: 8 } && cockpit.TractionControl is { Levels: 12, DefaultLevel: 6 } && cockpit.BrakeBias is not null &&
+            cockpit.ThrottleShape is { Levels: 10, DefaultLevel: 0 } && cockpit.EngineMaps is { Length: 3 } && cockpit.DefaultEngineMap == 0 &&
+            cockpit.EngineMaps[0].TorqueScale == 1f && cockpit.EngineMaps.All(map => map.TorqueScale is > .5f and <= 1f && map.FuelFlowScale is > .5f and <= 1f),
+            "l’AMG offre 12 niveaux d’ABS (8 par défaut) et de TC (6), une répartition, 10 niveaux de pédale et trois cartographies (RACE à pleine puissance)");
+        Require(package.LapTimerDisplay is { Layout: DashboardLayout.LapTimer } && package.DashboardDisplay is { Layout: DashboardLayout.Amg },
+            "l’AMG déclare l’écran amg et l’afficheur de chrono");
+        Console.WriteLine("  configuration : section cockpit de l’AMG");
+    }
+
     /// <summary>The Porsche has a single fixed engine map; the tests of the selection mechanism give it three.</summary>
     private static VehicleSpecs WithThreeMaps(VehicleSpecs specs)
     {

@@ -1,6 +1,8 @@
 extends SceneTree
 
-# Verifie que les LED du tableau de bord de la Porsche sont resolues avec des materiaux distincts et que
+const Verify := preload("verify_vehicle.gd")
+
+# Verifie (Porsche par defaut, ou `--vehicle <id>`) que les LED du tableau de bord sont resolues avec des materiaux distincts et que
 # leur emission suit les signaux forces. Une voiture sans section dashboardLights ne doit pas etre touchee.
 
 const COCKPIT := "Asset/COCKPIT_HR_185/"
@@ -9,7 +11,9 @@ func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--dashboard-leds" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/dashboard-leds-test/"):
@@ -25,18 +29,22 @@ func verify() -> void:
 	var chosen := {}
 	for index in vehicles.item_count:
 		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has("Porsche 911 GT3 R (992) 2024"):
-		fail("La Porsche est absente du sélecteur.")
+	if not chosen.has(Verify.display_name(vehicle_id)):
+		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
 		return
 
 	# 1. Porsche : LED résolues, matériaux distincts.
-	vehicles.select(chosen["Porsche 911 GT3 R (992) 2024"])
+	vehicles.select(chosen[Verify.display_name(vehicle_id)])
 	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
 	var car := current_scene.get_node_or_null("Vehicle")
 	if car == null:
 		fail("Le véhicule est absent.")
+		return
+	if vehicle_id != Verify.REFERENCE:
+		if verify_bar(car, vehicle_id):
+			quit()
 		return
 	if int(car.call("DashboardLedCount")) != 17:
 		fail("La Porsche doit résoudre 17 LED, pas %d." % int(car.call("DashboardLedCount")))
@@ -109,6 +117,82 @@ func verify() -> void:
 	car.call("ForceDashboardSignals", {}, 51.0)
 	print("PASS  LED Porsche résolues (17, matériaux distincts), émission conforme aux états forcés")
 	quit()
+
+# Voiture dont la barre de regime est decrite par dashboardLights (segmentBar) : nombre de LED, noeuds, materiaux distincts,
+# test des voyants, segments proportionnels au regime relatif, clignotement au limiteur, extinction contact coupe.
+# Retourne false (apres fail) en cas d'echec.
+func verify_bar(car: Node, vehicle_id: String) -> bool:
+	var lights: Dictionary = Verify.manifest(vehicle_id).get("dashboardLights", {})
+	var all_nodes := {}
+	var bar: Dictionary = {}
+	for element in lights.get("elements", []):
+		for key in ["nodes", "gainNodes", "lossNodes"]:
+			for node in element.get(key, []):
+				all_nodes[node] = true
+		if element.get("type", "") == "segmentBar" and bar.is_empty():
+			bar = element
+	if bar.is_empty():
+		fail("%s : dashboardLights doit déclarer une barre de régime (segmentBar)." % vehicle_id)
+		return false
+	var nodes: Array = bar["nodes"]
+	var thresholds: Array = bar["thresholds"]
+	if int(car.call("DashboardLedCount")) != all_nodes.size():
+		fail("%s doit résoudre %d LED, pas %d." % [vehicle_id, all_nodes.size(), int(car.call("DashboardLedCount"))])
+		return false
+	var missing: Array = car.call("DashboardMissingNodes")
+	if not missing.is_empty():
+		fail("Nœuds LED introuvables : %s" % [missing])
+		return false
+	if not bool(car.call("DashboardMaterialsAreDistinct")):
+		fail("Deux LED partagent un matériau : la duplication par LED est cassée.")
+		return false
+	var first: String = nodes[0]
+	var last: String = nodes[nodes.size() - 1]
+	var upshift := 7450.0
+	var base := {"engineRunning": 1.0, "rpm": 3000.0, "upshiftRpm": upshift}
+	car.call("ForceDashboardSignals", {"engineRunning": 0.0}, 9.0)
+	car.call("ForceDashboardSignals", base, 10.0)  # démarrage : test des voyants, tout est allumé
+	for node in nodes:
+		if float((car.call("DescribeDashboardLed", node) as Dictionary)["energy"]) < 1.0:
+			fail("Le test des voyants doit allumer %s au démarrage." % node)
+			return false
+	car.call("ForceDashboardSignals", base, 12.0)  # test terminé
+	var off: Dictionary = car.call("DescribeDashboardLed", first)
+	if off.is_empty() or not off["emission_enabled"] or float(off["energy"]) > 0.001:
+		fail("Une LED éteinte doit garder une émission nulle : %s" % [off])
+		return false
+	var three := base.duplicate()
+	three["rpm"] = upshift + float(thresholds[2]) + 50.0  # trois segments
+	car.call("ForceDashboardSignals", three, 20.0)
+	var lit_first: Dictionary = car.call("DescribeDashboardLed", first)
+	var lit_third: Dictionary = car.call("DescribeDashboardLed", nodes[2])
+	var dark_fourth: Dictionary = car.call("DescribeDashboardLed", nodes[3])
+	if float(lit_first["energy"]) < 1.0 or float(lit_third["energy"]) < 1.0 or float(dark_fourth["energy"]) > 0.001:
+		fail("Trois segments attendus à ce régime : %s %s %s" % [lit_first, lit_third, dark_fourth])
+		return false
+	if lit_first["emission"].g < 0.5 or lit_first["emission"].r > 0.3:
+		fail("Le premier segment doit être vert : %s" % [lit_first])
+		return false
+	var limiter := base.duplicate()
+	limiter["rpm"] = upshift + 100.0
+	limiter["revLimiter"] = 1.0
+	car.call("ForceDashboardSignals", limiter, 30.0)  # clignotement 8 Hz : phase allumée
+	var flash_on: Dictionary = car.call("DescribeDashboardLed", last)
+	car.call("ForceDashboardSignals", limiter, 30.0 + 0.0625)  # demi-période
+	var flash_off: Dictionary = car.call("DescribeDashboardLed", last)
+	if float(flash_on["energy"]) < 1.0 or float(flash_off["energy"]) > 0.001:
+		fail("Au limiteur la barre doit clignoter : %s / %s" % [flash_on, flash_off])
+		return false
+	var stopped := base.duplicate()
+	stopped["engineRunning"] = 0.0
+	car.call("ForceDashboardSignals", stopped, 50.0)
+	for node in nodes:
+		if float((car.call("DescribeDashboardLed", node) as Dictionary)["energy"]) > 0.001:
+			fail("Contact coupé : %s doit être éteinte." % node)
+			return false
+	car.call("ForceDashboardSignals", {}, 51.0)
+	print("PASS  [%s] LED résolues (%d, matériaux distincts), barre de régime conforme aux états forcés" % [vehicle_id, all_nodes.size()])
+	return true
 
 func fail(message: String) -> void:
 	push_error(message)

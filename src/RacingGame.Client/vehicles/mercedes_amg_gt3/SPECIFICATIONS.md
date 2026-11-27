@@ -1,0 +1,129 @@
+# Mercedes-AMG GT3 Evo — Spécifications
+
+> Squelette M0 : `physics` recalé par M3 (sauf blocs M6). Chaque lot remplit sa section.
+
+## Références constructeur
+
+Configuration de référence : Mercedes-AMG GT3 Evo (2020 et après), hors BoP, moteur M159 6,2 L à son niveau d'homologation « plein » (550 ch, 650 N·m).
+
+| Donnée | Valeur | Statut |
+|---|---|---|
+| Moteur | V8 6,2 L atmosphérique M159, carter sec (cylindrée 6 208 cm³) | Constructeur ; la page Haupt Racing donne 6,3 L pour la GT3 d'origine |
+| Puissance / couple | ≈ 550 ch (405 kW) à 7 300 tr/min ; ≈ 650 N·m à 4 800 tr/min, selon BoP | Constructeur (via Haupt Racing) |
+| Régime maximal | 7 600 tr/min (coupure), ralenti 1 200 | Estimation |
+| Masse | « moins de 1 285 kg » selon BoP : 1 205 kg à vide + pilote 80 kg = 1 285 kg | Constructeur ; répartition à vide estimée |
+| Dimensions | 4 746 × 2 049 × 1 238 mm | Constructeur (via Haupt Racing) |
+| Empattement | 2,63 m (base AMG GT ; l'Evo peut différer) | Estimation |
+| Voies AV / AR | 1,665 / 1,625 m | Estimation |
+| Réservoir | 120 L (≈ 88 kg à 0,735 kg/L), demi-plein par défaut (44 kg) | Constructeur |
+| Boîte | séquentielle 6 rapports en transaxle (AMG) ; rapports 2,857 / 2,133 / 1,667 / 1,375 / 1,158 / 1,000, marche arrière 2,6, pont 3,4 (≈ 288 km/h au rupteur en 6e) | Type : constructeur ; rapports et pont : **estimations** |
+| Pneus / jantes | 325/680-18 AV, 325/705-18 AR (rayon moyen retenu 0,346 m), jantes forgées 18" | Presse (carsales) |
+| ABS / TC | ABS « multi-réglable » et antipatinage optimisé pour l'usure des pneus ; nombre de niveaux non publié | Constructeur ; 12 niveaux estimés |
+| Freins | disques acier AV/AR, répartition ajustable ; couples 3 000 / 2 050 N·m par roue (59 % AV) | **Estimation** |
+| Limiteur de stand | 60 km/h | Estimation (dépend du circuit) |
+
+Sources : [Haupt Racing Team](https://hauptracingteam.de/en/mercedes-amg-gt3.html), [Mercedes-AMG Customer Racing](https://customerracing.mercedes-amg.com/en/vehicles/mercedes-amg-gt3.html) (page inaccessible en lecture automatique, consultée via les résultats de recherche), [carsales.com.au](https://www.carsales.com.au/editorial/details/mercedes-amg-gt3-racer-upgraded-119115), [lapmeta](https://www.lapmeta.com/pt/model/544) (≈ 1 300 kg, 2 050 mm, base communautaire). Rapports de boîte, voies, empattement et freins : aucune source trouvée, valeurs plausibles à confirmer par la fiche d'homologation SRO.
+
+## Modèle GLB et nœuds
+
+Source : export Sketchfab brut (179 nœuds anonymes, 57 maillages par matériau). `tools/blender/prepare_amg_gt3.py` (Blender 5.3, `blender --background --python ... -- <source.glb> <sortie.glb> [<sortie.blend>]`, utilise `tools/blender/islands.py`) supprime la chaîne de matrices Sketchfab, oriente le véhicule (avant `-Z`, haut `+Y`, `+X` à droite, conduite à gauche), sépare par îlots de triangles (sommets de même position regroupés, attributs conservés), regroupe et nomme les pièces, recopie l'attribution dans `asset.extras`. Le `.blend` de travail est hors Git (`artifacts/mercedes-amg-gt3/`). Textures intégrées (`gltf/embedded_image_handling=3` dans le `.glb.import`, comme la Porsche).
+
+**Dimensions** (modèle avant normalisation, m) : largeur 2,0516 (pneus), hauteur 1,2421, longueur 4,6454. Cibles de `model.tscn` : **2,049 × 1,238** (Haupt Racing Team, fiche Mercedes-AMG GT3 : 4 746 × 2 049 × 1 238 mm, non spécifiée « Evo ») et longueur **4,645 = mesure du modèle** (estimation : le modèle est 2 % plus court que 4 746 mm, alors que largeur et hauteur concordent à 0,3 % ; facteur de normalisation ≈ 1, aucun avertissement `VehicleModelNormalizer`).
+
+**Mesures après normalisation** (pour M3/M6) : empattement **2,630 m** (essieu avant z = −1,3506, arrière z = +1,2791) ; voie avant **1,719 m**, arrière **1,730 m** ; moyeux avant y = 0,340, arrière y = 0,356 ; rayon de pneu **0,340 m (avant) et 0,355 m (arrière)**, d'où `visual.importedWheelRadiusMeters` = 0,3475 (moyenne). Pneu : largeur 0,292 (avant) / 0,304 m (arrière), matériau opaque `StandardMaterial3D`.
+
+| Nœud (sous `Asset`) | Contenu |
+|---|---|
+| `WheelFrontLeft/Right`, `WheelRearLeft/Right` | groupes de roue, origine au moyeu, axe de rotation parallèle à X ; chacun contient `Rim<Roue>` (jante, disque, écrous, logo de bouchon), `Tire<Roue>` (tore de 1 848 triangles, pneu seul) et `<Roue>Caliper` (étriers) |
+| `Cockpit/SteeringWheel` | volant (24 968 triangles : couronne, boutons, étiquettes) ; couronne verticale (normale mesurée +Z Godot, sans inclinaison), `steering_wheel_group_path` |
+| `Cockpit/Display` | écran du tableau de bord (138 triangles) |
+| `Cockpit/Led_00…Led_09` | 10 LED de 22 triangles, de gauche à droite (X croissant) |
+| `Cockpit/CenterMirror` | glace du rétroviseur central (44 triangles, matériau propre `MirrorGlass`) ; `Cockpit/CenterMirrorHousing` : boîtier (938 triangles, non déclaré comme miroir) |
+| `Body/MirrorLeft`, `Body/MirrorRight` | glaces des rétroviseurs de portière (63 triangles, `MirrorGlass`, ex-`WorldGridMaterial`) ; les boîtiers restent dans la carrosserie |
+| `Body/Windshield` | pare-brise (630 triangles) ; l'autocollant de pare-brise reste dans `Windows_Stickers` |
+| `Body/WiperLeft`, `Body/WiperRight` | bras + balai (1 500 / 1 420 triangles), origine au pivot : gauche (−0,675 ; 0,734 ; −0,671), droite (0,236 ; 0,762 ; −0,706) en repère Godot normalisé |
+| `Body/BrakeLamps` | feux stop (matériau `BrakeLamps` rouge émissif, 1 704 triangles : barres LED des feux arrière et troisième feu central) |
+| `Cabin/Harness`, `Cabin/WindowNet` | sangles/filets côté milieu (1 662 triangles) et côté portière (1 774 triangles), voir réserves |
+| `Body/Object_N` | le reste de la carrosserie et de l'habitacle, tel que livré |
+
+Marqueurs de `model.tscn` (repère normalisé, estimés d'après la géométrie) : `DriverEye` (−0,40 ; 0,93 ; 0,55, d'après la tête d'appui), `SteeringWheel` (−0,398 ; 0,710 ; 0,206, centre de la couronne), `HeadlightLeft/Right` (±0,724 ; 0,575 ; −1,862), `BrakeLightLeft/Right` (−0,587 / 0,577 ; 0,70 ; 2,087, centre des barres LED), `Exhaust` (0 ; 0,28 ; 2,26, **estimation**, sorties sous le diffuseur). Marqueurs d'habitacle ajoutés par M4 : `Asset/Body/WiperPivot`, `Asset/Body/WiperPivot2`, `Asset/Body/WiperMotor`, `Asset/Keychain` (voir « Habitacle et visuels »).
+
+Réserves : (1) Godot rend uniques les noms de nœuds de tout le GLB, d'où `Tire<Roue>` et `Rim<Roue>` au lieu de `Tire` ; chemins pour `visual.tireDeformation.tireMeshes` : `TireFrontLeft`, `TireFrontRight`, `TireRearLeft`, `TireRearRight` (relatifs au groupe de roue). (2) Le modèle ne contient pas de harnais distinct : `Cabin/Harness` regroupe les filets/sangles côté milieu (X > −0,5) et `Cabin/WindowNet` ceux côté portière (X < −0,5), tous deux faits de sangles croisées ; à confirmer visuellement en jeu par M4. (3) L'étrier arrière gauche est plus petit (2 962 triangles contre 3 652) dans le modèle source. (4) Feux de recul et clignotants : non distingués dans le modèle, laissés sur leurs matériaux d'origine. (5) Second écran (chrono) non identifié : M5 ajoute un quad dans `model.tscn` s'il le faut.
+
+## Modèle et réglages RacingGame
+
+`physics` est entièrement recalé sur l'AMG GT3 Evo (la copie provisoire de la Porsche est remplacée), à l'exception de `aerodynamics`, `aerodynamicDragKgPerMeter`, `chassisGroundProbes` et `chassisCollisionSpheres`, repris de la Porsche jusqu'à M6.
+
+- **Masse** : 1 329 kg (1 205 à vide + pilote 80 + 44 de carburant), 48 % sur l'essieu avant, centre de gravité à x = −0,053 m. Composants `chassis` 860 kg, `engine` 255 kg (x = +0,78, moteur avant central), `gearbox` 90 kg (x = −1,05, transaxle), `fuel`, `driver`. Positions et inerties : **estimations** (répartition 48/52 retenue pour une GT3 à moteur avant ; inerties propres approximatives).
+- **Pilote** : position estimée (x −0,35 ; y +0,33, conduite à gauche ; z 0,45), à recaler sur `DriverEye` quand M1 l'aura posé.
+- **Moteur** : courbe de 360 N·m à 1 200 tr/min à 650 N·m à 4 800 tr/min (pic), 405 kW à 6 800–7 300 tr/min, 490 N·m au rupteur. Inertie 0,24 kg·m². Limiteur : souple 7 450, coupure 7 600, reprise 7 350 tr/min. Frein moteur 28 N·m au ralenti, 140 N·m au rupteur. Courbe reconstruite à partir des deux points constructeur : estimation.
+- **Boîte** : séquentielle à crabots, dynamique de passage et embrayage de la Porsche (capacité d'embrayage portée à 1 000 N·m). Rapports et pont : estimations (voir plus haut).
+- **Différentiel** arrière autobloquant : précharge 80 N·m, verrouillage 40 % en accélération, 25 % en décélération (estimation).
+- **Direction** : rapport 13, braquage maximal 0,46 rad, chasse 0,14 rad, inclinaison du pivot 0,12 rad, déport 10 mm, Ackermann 0,35 (estimations ; relief de retour de force `cues` repris de la Porsche, déjà réglé pour le Moza R12). Réglage fin à faire en jeu.
+- **Suspension** : ressorts AV / AR 92 / 98 kN/m, barres anti-roulis 22 / 10 kN/m, débattement 95 mm (estimations, moteur avant donc ressort avant plus raide que la Porsche).
+- **Aides** : ABS et TC repris de la Porsche (niveaux 12, défauts 8 et 6). `pitLimiter` 60 km/h, `fuel` 88 kg, consommation spécifique 285 g/kWh, `engineThermal` repris de la Porsche.
+- **Surfaces** : profils de la Porsche (multiplicateurs de grip du composé). Les erreurs de schéma `surfaces/tarmac*` sont préexistantes (la Porsche les a aussi).
+
+Scénarios M7 (catalogue dans `src/RacingGame.Physics.Headless/README.md`) : bandes de performance mesurées sur le solveur, 0-100 km/h 3,25 s (bande 3,0 à 3,8 s, ≈ 3,2 s en presse), 0-200 km/h 9,05 s (8,0 à 10,5 s), 200-0 km/h 85,7 m (70 à 105 m), vitesse atteinte 270 km/h (255 à 295 km/h), premier passage 87 km/h (70 à 110 km/h) : bandes larges, rapports, freins et courbe étant estimés. Le modulateur ABS à cycles de la Mercedes a une profondeur avant presque plate (0,35 / 0,30 / 0,35 aux niveaux 2 / 8 / 12) et un écart de fréquence 400/4 000 Hz de 23 % : à recaler avec les couples de frein sur télémétrie.
+
+Contrôles : `--check-vehicle mercedes_amg_gt3` PASS. Aucun essai en roulage ni calage sur télémétrie : à faire (voir `docs/vehicle-calibration.md`).
+
+## Habitacle et visuels
+
+Bloc `visual` du `vehicle.json` (lot M4). Nœuds de `visual.nodes` : `Asset/Cabin/Harness`, `Asset/Cabin/WindowNet`, `Asset/Cockpit/CenterMirror`, `Asset/Body/Windshield`, `sideMirrors` = `Asset/Body/MirrorLeft|MirrorRight`. `centerMirrorMode` = `"mirror"`, décalage `centerMirrorYawDegrees/PitchDegrees` laissé à 0 (visée automatique depuis `DriverEye` ; capture contrôlée, à affiner en jeu).
+
+- **Essuie-glaces** (`visual.wipers`, deux balais, un moteur) : `Body/WiperLeft` (pivot `WiperPivot`, x = −0,675) et `Body/WiperRight` (pivot `WiperPivot2`, x = 0,236), tandem (`phaseDeg` 0), moteur `WiperMotor` sous la baie entre les pivots (x = −0,22 ; y = 0,70 ; z = −0,70). Repère de vitre des marqueurs mesuré sur le pare-brise du GLB (plan : normale +Y = (0 ; 0,855 ; −0,519), soit 31° sur l'horizontale ; +Z = haut de la vitre, +X = droite). Le modèle est sculpté balais garés, bras horizontal vers la droite (bras à 9° (gauche) et 38° (droit) au-dessus de l'horizontale de la vitre, soit +81° / +52° du haut de la vitre) : `restAngleDeg` 0 (pose du modèle = parking), balayage vers le haut `sweepAngleDeg` −75 (gauche) et −55 (droit). Calculé sur les sommets : le balai gauche reste dans x ∈ [−0,75 ; −0,10], hauteur de vitre ≤ 0,61 m (vitre : x ±0,77, 0,66 m) ; le droit x ∈ [0,16 ; 0,75], hauteur ≤ 0,44 m ; **les balais ne se croisent pas** (écart en x ≥ 0,32 m sur tout le balayage). `radiusMeters` 0,60 / 0,50 et `preloadNewtons` 10 : **estimations** (longueurs de bras 0,81 / 0,66 m) ; cadences, moteur et frottement **repris de la Porsche** ; amplitudes et phase à confirmer sur vidéo de l'AMG GT3 Evo (non faites). Écart au contrat : le marqueur n'est pas aligné sur le bras (+Z = haut de la vitre, comme la Porsche) car la physique ignore `restAngleDeg` et pose le bras garé le long de +Z : avec +Z le long du bras horizontal, la gravité latérale faisait dériver le balai à l'arrêt (27 mm, scénario `verify_wiper` en échec).
+- **Son** (`audio.wipers`) : repris de la Porsche (timbre), à régler en jeu.
+- **Peluche** (`visual.keychain`) : `props/capybara_plush.glb` copié de la Porsche ; marqueur `Keychain` (0 ; 1,014 ; −0,121), sous la face avant du boîtier du rétroviseur central (bornes du boîtier : y 1,014–1,105, z −0,121 à −0,059).
+- **Éclairage d'habitacle** (`visual.cabinLighting`) : reprise de la Porsche (couleur, énergies), boîte 1,4 × 1,0 × 1,7 m centrée à (+0,4 ; −0,05 ; −0,2) de l'œil (le conducteur est à x = −0,40) : **estimation**.
+- **Déformation des pneus** (`visual.tireDeformation.tireMeshes`) : `TireFrontLeft|FrontRight|RearLeft|RearRight` (noms effectifs de M1, relatifs au groupe de roue).
+- **Code commun corrigé** : `VehicleHarness` et `VehicleWindowNet` ignoraient un nœud lui-même `MeshInstance3D` sans enfant (cas du GLB de la Mercedes) ; ils prennent désormais le nœud et ses descendants.
+- **Contrôles** : `--check-vehicle mercedes_amg_gt3` PASS ; copies temporaires de `tools/verify_wiper.gd`, `verify_tire_deformation.gd` et `verify_center_mirror.gd` visant la Mercedes : PASS ; capture intérieure (rétroviseur central, peluche, rétroviseurs de portière) vérifiée. Réserves : les balais sont masqués par la planche de bord en vue intérieure (vérification géométrique seulement) ; harnais et filet de vitre à confirmer en jeu (le GLB ne contient pas de harnais distinct, voir réserve 2).
+
+## Aérodynamique
+
+Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT3 Evo (recherche web : seulement des descriptions qualitatives des flics, du splitter et des tabliers de 2020). Tout ce qui suit est donc **estimé** ; les mesures de géométrie viennent du GLB.
+
+- **Mesures GLB** (`tools/analyze_vehicle_aero.py ... --length 4.645 --wheelbase 2.63 --axle-midpoint 0.0358`, roues exclues par `Rim|Tire|Wheel(Front|Rear)` car le motif par défaut attrape `SteeringWheel`) : surface frontale 2,257 m², garde au sol de la caisse 68 mm, porte-à-faux avant 0,972 m / arrière 1,043 m, emprise X de −2,358 à +2,287 m.
+- **Corps** : `areaM2` 2,257 (mesuré), Cx 0,295, soit le même produit SCx de caisse que la Porsche (0,666 m²) ; position (0,05 ; 0 ; 0,45) m, longueur de référence 2,63 m (empattement). Polaire de lacet, amortissements et refroidissement repris de la Porsche (estimation).
+- **Carte aéro** : cellules de la Porsche, coefficients multipliés par 2,082 / 2,257 pour conserver les forces avec la nouvelle surface, balance avant relevée de +0,02 (moteur avant, 48 % de masse avant) ; hauteurs de référence 70 / 103 mm (garde mesurée 68 mm à l'avant). Modificateurs de décrochage et de flexion repris de la Porsche.
+- **`aerodynamicDragKgPerMeter`** 0,64 kg/m (loi sans bloc aéro, ½ ρ SCx avec SCx ≈ 1,04 m²).
+- **Cohérence** (`--calibrate mercedes_amg_gt3`) : SCx 1,04 / 1,03 / 1,02 m² et SCz 2,08 / 2,04 / 1,96 m² à 150 / 200 / 250 km/h, balance avant 45 %. Bilan de puissance à 288 km/h (80 m/s, ≈ 7 480 tr/min, rupteur) : traînée ≈ 323 kW + roulement ≈ 18 kW pour ≈ 360 kW disponibles aux roues, la vitesse de pointe est donc limitée par le rupteur de 6e, comme prévu en M3. Le « vmax » de la calibration (270 km/h) est une valeur en fin de fenêtre d'accélération, pas l'équilibre.
+- **Sondes de caisse** : 105 points (`tools/generate_chassis_probes.py`, mêmes réglages, `--max-points 128`, pas 0,39 m dessous / 0,73 m dessus), fond plat à 70 mm, nez 110 mm, diffuseur 150–180 mm. 12 sphères de collision d'après l'emprise : nez (2,07), coins avant (1,95 ; ±0,72), coins arrière (−2,07 ; ±0,55), flancs (±0,45 ; ±0,75), fond plat, deux sphères de toit (1,21 et 1,17 m).
+- **Contrôles** : scénarios « sondes de caisse au repos » (aucun appui après affaissement, 105 sondes) et « virage à grand rayon avec appui aéro (Mercedes-AMG GT3) » : pic 2,01 g à 145 km/h, sans comportement aberrant (la sortie de piste du balayage est le comportement normal du scénario à vitesse croissante, comme pour la Porsche). Calage sur télémétrie : à faire.
+
+## Écran du tableau de bord et réglages du cockpit
+
+**Réglages du cockpit (M3)** : ABS 12 niveaux (défaut 8) et antipatinage 12 niveaux (défaut 6), échelles de glissement 1,8 à 0,6 et de vitesse 0,5 à 1,5, comme la Porsche (le nombre de niveaux de l'AMG n'est pas publié : estimation). Répartition de freinage −6 à +6 points par pas de 0,5. Cartographie de pédale : 10 niveaux, défaut 0. Cartographies moteur : `RACE` (neutre), `SAVE` (couple 0,90, débit 0,88, pédale adoucie 1,1), `WET` (couple 0,85, exposant 1,35, débit 0,90), toutes estimées. L'écran du tableau de bord est rempli par M5.
+
+**Écran (M5).** `dashboardDisplay` : nœud `Asset/Cockpit/Display` (matériau `MI_Mercedes_AMG_GT3_Evo_Cockpit_Screen`, 138 triangles, plan face au pilote), image 1 024 × 776, gabarit `amg` (imitation de l’écran Bosch de l'AMG GT3 Evo, voir `vehicles/README.md`, « Écran du tableau de bord »), pages `drive`, `tyres`, `timing`, première page `drive`. UV mesurées sur le maillage : U de 0,0217 à 0,9839, V de 0,1016 à 0,8303, d'où `uvOrigin` [0,0217 ; 0,8303] et `uvSize` [0,9622 ; −0,7287] (V inversé : V croît avec Y, l'image se lit de haut en bas). Rapport 0,9622 / 0,7287 = 1,32, celui de la géométrie (0,118 × 0,089 m), donc l'image 1 024 × 776 n'est pas déformée. Le contenu exact des pages de l'unité réelle n'étant pas publié, la disposition est une imitation (estimation) : bandeau ABS, TC, MAP, BB, rapport et vitesse, tour et écart, eau/huile, carburant. ABS, TC, réserve de carburant et alarme moteur, sans LED sur ce modèle, s'affichent à l'écran.
+
+**Chrono (M5).** Le modèle n'a pas de second écran : `model.tscn` ajoute un quad `Asset/Cockpit/LapTimer` (0,08 × 0,0203 m, soit le rapport 512 × 130 du gabarit `lapTimer`, à (−0,285 ; 0,77 ; −0,157), juste à droite de l'écran et 1 mm devant son plan). `lapTimerDisplay` : UV pleines (0 à 1, quad de Godot, sans transposition). Position et taille sont une estimation à confirmer en jeu.
+
+## LED du tableau de bord
+
+`dashboardLights` : 10 LED `Asset/Cockpit/Led_00…Led_09` (22 triangles chacune, matériau `Interactive_Lights` partagé, dupliqué par LED à l'exécution), de gauche à droite, test de démarrage de 0,9 s. Barre de régime (`segmentBar`) relative à `upshiftRpm` : seuils −1 900, −1 600, −1 300, −1 050, −820, −620, −440, −280, −140 et −40 tr/min (hystérésis 75), soit la première LED à environ 5 550 tr/min avec le point de passage de 7 450 tr/min mesuré en 1re (M3 : moteur M159, rupteur 7 600 tr/min, ralenti 1 200 tr/min) et les dix LED allumées au point de passage. Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés). Au point de passage et au limiteur, la barre clignote à 8 Hz. Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (gabarit `amg`), non par des LED. Scénario Headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » ; contrôle Godot par un aperçu temporaire des scripts `tools/verify_dashboard_*.gd` (M7 les généralisera).
+
+## Masses non suspendues et pneus
+
+Masse et répartition statique à l'avant : 1 329 kg / 48 % (1 205 kg à vide + pilote 80 kg + demi-plein 44 kg), estimée. Masse non suspendue par roue AV / AR : 38 / 41 kg (estimation, jantes forgées 18"). Raideur radiale par pneu AV / AR : 280 / 290 kN/m, amortissement radial 1 300 / 1 400 N·m·s⁻¹ (repris de la Porsche, à peine ajustés). Pneus 325/680-18 AV et 325/705-18 AR : rayon retenu 0,346 m pour les deux essieux (680 mm donne 0,340 m, 705 mm donne 0,3525 m), largeur 0,325 m, charge nominale 3 300 / 3 600 N, masse de pneu 13,5 / 14,5 kg. Composé, modèle thermique, usure et plats de pneu (4,5 mm/MJ, 3 mm) repris de la Porsche : **estimations**, sans donnée du manufacturier.
+
+## Ralenti
+
+`engine.idleCombustionFluctuation` : 4 événements par tour (V8 : quatre allumages par tour de vilebrequin), amplitude périodique 0,09, variabilité de cycle 0,03. Ralenti à 1 200 tr/min, calage à 600 tr/min. Estimations (V8 de 6,2 L à gros volant, moins lobulé que le flat-six de la Porsche), à affiner par télémétrie.
+
+## Audio
+
+**Provenance.** Banque `audio/rss_gtm_mercer_v8.bank` (170 Mo, FMOD Studio, même format 80/70 que la Porsche), versionnée via Git LFS (`.gitattributes`, décision D2). Les dossiers `sound/Mercedes AMG GT3/` ne sont pas suivis par Git ; seul le `.bank` du paquet est utilisé. Les `Master.bank` (43,8 Mo) et `Master.strings.bank` (128 Ko) sont des copies identiques (octet à octet) de celles de la Porsche, dont les 29 GUID de bus, VCA et instantanés sont communs (d'après le plan, non relus ici).
+
+**Inventaire** (`tools/fmod_bank_inspect --instances`, sortie dans `artifacts/mercedes-amg-gt3/bank_inventory.json`) : 19 événements, les 11 rôles de `studioEvents` se chargent et créent une instance (0 erreur). Bornes relevées : `rpms` 0–20000 (`engineExt`), `rpms` 0–15000 (`engineInt`), `drivetrain_speed` 0–350 (`transmission`), `speed` 0–500 (`wind`), identiques aux défauts. Aucun `studioParameters` n'est donc déclaré ; les noms de paramètres sont ceux par défaut.
+
+**Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de `GUIDs.txt`, table de M2). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Le réglage du crissement (`slipStart01`, `gripStart01`, `minTireSpeedMps`, `minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) n'est pas déclaré : ce sont les défauts documentés, comme pour la Porsche. Le bloc `audio.wipers` est ajouté par M4.
+
+**Pas de turbo.** Le V8 atmosphérique n'a pas d'événement `turbo` ni de `physics.engine.turbo` ; les événements `tractioncontrol_*`, `gear_grind`, `horn`, `door`, `wheel` et `bodywork` ne sont pas branchés, comme pour la Porsche.
+
+**Vérification.** `RacingGame.Physics.Headless` : le scénario `StudioAudioScenarios` vérifie désormais, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier réel (pas un pointeur Git LFS non tiré). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tools/verify_*` non exécutés ici).
+
+## Attribution du modèle
+
+« Mercedes AMG GT3 Evo 2020 | www.vecarz.com » par **vecarz** (https://sketchfab.com/heynic), licence **CC BY 4.0** (http://creativecommons.org/licenses/by/4.0/), source : https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-2020-wwwvecarzcom-39e77243109f4e5cb7134b6f31c8f619. Modifications : réorientation, séparation et renommage des pièces, matériaux `BrakeLamps` et `MirrorGlass`, par `tools/blender/prepare_amg_gt3.py`. L'attribution est aussi dans `asset.extras` du GLB.

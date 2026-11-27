@@ -46,7 +46,7 @@ internal sealed class VehicleHarness
             return null;
         VehicleHarness harness = new();
         Transform3D worldToModel = model.GlobalTransform.AffineInverse();
-        foreach (Node node in root.FindChildren("*", nameof(MeshInstance3D), owned: false))
+        foreach (Node node in root.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(root))
         {
             if (node is not MeshInstance3D { Mesh: { } mesh } instance) continue;
             Material? source = instance.GetActiveMaterial(0);

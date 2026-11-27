@@ -57,6 +57,7 @@ internal abstract partial class DashboardScreen : Control
     public static DashboardScreen Create(string layout, IReadOnlyList<string> pages, string? firstPage, DashboardScreenLimits limits) => layout switch
     {
         DashboardLayout.Gt3 => new Gt3DashboardScreen(pages, firstPage, limits),
+        DashboardLayout.Amg => new AmgDashboardScreen(pages, firstPage, limits),
         DashboardLayout.LapTimer => new LapTimerDashboardScreen(pages, firstPage, limits),
         _ => new GenericDashboardScreen(pages, firstPage, limits)
     };

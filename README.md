@@ -23,7 +23,7 @@ Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le m
 | **Espace** | Actionner le frein à main sur les roues arrière. |
 | **I** | Démarrer le moteur après un calage en boîte manuelle. Mettre la boîte au point mort ou enfoncer la pédale d’embrayage. |
 | **V** | Maintenir pour demander l’aéro active sur les véhicules équipés. Touche du profil clavier neuf, modifiable dans Commandes. |
-| **Cockpit (Porsche)** | Aucune touche par défaut : ABS ±, antipatinage (TC) ±, répartition de freinage avant/arrière, cartographie de pédale (THR) ±, cartographie moteur suivante/précédente et page suivante/précédente de l’écran du tableau de bord s’affectent dans Options → Commandes (voir [controls.md](src/RacingGame.Client/controls.md#réglages-du-cockpit-et-écran-du-tableau-de-bord)). Le choix est mémorisé par véhicule. |
+| **Cockpit (Porsche et Mercedes-AMG GT3)** | Aucune touche par défaut : ABS ±, antipatinage (TC) ±, répartition de freinage avant/arrière, cartographie de pédale (THR) ±, cartographie moteur suivante/précédente et page suivante/précédente de l’écran du tableau de bord s’affectent dans Options → Commandes (voir [controls.md](src/RacingGame.Client/controls.md#réglages-du-cockpit-et-écran-du-tableau-de-bord)). Le choix est mémorisé par véhicule. |
 | **Limiteur de stand** | Aucune touche par défaut : l’action **Limiteur de vitesse de stand · basculer** s’affecte dans Options → Commandes. Une notice du HUD annonce l’état ; **R** le coupe. |
 | **Essuie-glaces** | Aucune touche par défaut : **Essuie-glace : mode suivant / précédent** (`Off` → `Intermittent` → `Low` → `High`, sans bouclage) et **Essuie-glace : un balayage** (un cycle depuis le repos) s’affectent dans Options → Commandes ; le HUD annonce le mode. Le mode est conservé à la réinitialisation (**R**), l’IA et les fantômes restent en `Off`, un replay reproduit mouvement et son. Sans section `visual.wipers`, l’action est sans effet. |
 | **Échap** | Ouvrir Options → Commandes, ou fermer d’abord les panneaux de retour de force ouverts (F7, F8). |
@@ -48,6 +48,7 @@ Le menu découvre les packages dans `res://vehicles/<id>/vehicle.json` et les tr
 | Package | Comportement et rendu |
 |---|---|
 | [`2024_porsche_992_gt3_r`](src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json) | GT3 à propulsion avec carte d’appui, effet de sol et sensibilité à l’assiette. |
+| [`mercedes_amg_gt3`](src/RacingGame.Client/vehicles/mercedes_amg_gt3/vehicle.json) | Mercedes-AMG GT3 Evo 2020 (modèle Sketchfab CC BY 4.0) : GT3 à propulsion, habitacle, essuie-glaces, tableau de bord gabarit `amg`, trois cartographies moteur. |
 
 
 Dans `vehicle.json`, `physics.drivetrain` sélectionne la traction (`"fwd"`), la propulsion (`"rwd"`) ou la transmission intégrale (`"awd"`). Les anciens manifestes qui omettent ce champ gardent la transmission intégrale. [Réglages de transmission](src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques)

@@ -352,17 +352,27 @@ internal static class WiperSystemScenarios
         Require(silent.WiperAudio is null && silent.Advance().Vehicle.Presentation.Wipers is not null, "sans son : balais publiés, file non alimentée");
     }
 
-    public static void Manifest(string porscheManifest)
+    /// <summary>Wiper blades a vehicle must declare in <c>visual.wipers</c>: node, pivot marker, sweep magnitude (degrees), rest and phase angles.</summary>
+    public readonly record struct ExpectedBlade(string Node, string PivotMarker, float SweepDeg, float RestDeg, float PhaseDeg);
+
+    public static readonly ExpectedBlade[] PorscheBlades = [new("Asset/WIPER_329", "WiperPivot", 160f, 80f, 90f)];
+    public static readonly ExpectedBlade[] AmgBlades =
+        [new("Asset/Body/WiperLeft", "WiperPivot", 75f, 0f, 0f), new("Asset/Body/WiperRight", "WiperPivot2", 55f, 0f, 0f)];
+
+    public static void Manifest(string manifest, ExpectedBlade[] expected)
     {
-        string text = File.ReadAllText(porscheManifest);
+        string text = File.ReadAllText(manifest);
         VehiclePackageDefinition porsche = Load(text);
-        VehicleWipersConfiguration wipers = porsche.Visual.Wipers ?? throw new InvalidOperationException("la Porsche doit déclarer visual.wipers");
-        Require(wipers.Blades.Count == 1 && wipers.Blades[0].Node == "Asset/WIPER_329" && wipers.Blades[0].PivotMarker == "WiperPivot" &&
-                wipers.Motor.CyclesPerMinuteLow == 45f && wipers.Motor.CyclesPerMinuteHigh == 65f && wipers.Motor.IntermittentPauseSeconds == 4f &&
-                wipers.Motor.NoLoadRotorRpmHigh == 3000f && wipers.Friction.StaticCoefficient == 1f && wipers.Friction.DynamicCoefficient == .7f &&
-                MathF.Abs(wipers.Blades[0].SweepAngleDeg) is > 159f and < 161f && wipers.Blades[0].RestAngleDeg == 80f && wipers.Blades[0].PhaseDeg == 90f, "valeurs de visual.wipers de la Porsche");
+        VehicleWipersConfiguration wipers = porsche.Visual.Wipers ?? throw new InvalidOperationException("le véhicule doit déclarer visual.wipers");
+        Require(wipers.Blades.Count == expected.Length && wipers.Motor.CyclesPerMinuteLow == 45f && wipers.Motor.CyclesPerMinuteHigh == 65f &&
+                wipers.Motor.IntermittentPauseSeconds == 4f && wipers.Motor.NoLoadRotorRpmHigh == 3000f &&
+                wipers.Friction.StaticCoefficient == 1f && wipers.Friction.DynamicCoefficient == .7f, "moteur et frottement de visual.wipers");
+        for (int i = 0; i < expected.Length; i++)
+            Require(wipers.Blades[i].Node == expected[i].Node && wipers.Blades[i].PivotMarker == expected[i].PivotMarker &&
+                    MathF.Abs(MathF.Abs(wipers.Blades[i].SweepAngleDeg) - expected[i].SweepDeg) < 1f && wipers.Blades[i].RestAngleDeg == expected[i].RestDeg &&
+                    wipers.Blades[i].PhaseDeg == expected[i].PhaseDeg, $"balai {i} de visual.wipers : nœud, pivot, balayage, repos et phase");
         WiperSpecs specs = wipers.ToSpecs();
-        Require(specs.Blades.Count == 1 && MathF.Abs(specs.Blades[0].SweepAngleRad - wipers.Blades[0].SweepAngleDeg * MathF.PI / 180f) < 1e-6f, "ToSpecs : angle en radians");
+        Require(specs.Blades.Count == expected.Length && MathF.Abs(specs.Blades[0].SweepAngleRad - wipers.Blades[0].SweepAngleDeg * MathF.PI / 180f) < 1e-6f, "ToSpecs : angle en radians");
 
         JsonNode removed = JsonNode.Parse(text)!;
         removed["visual"]!.AsObject().Remove("wipers");

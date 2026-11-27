@@ -1,14 +1,24 @@
 extends SceneTree
 
-# Verifie que l'écran du tableau de bord de la Porsche est résolu sur DISPLAY_243, que ses pages se parcourent,
+const Verify := preload("verify_vehicle.gd")
+
+# Verifie que l'écran du tableau de bord (Porsche par defaut, ou `--vehicle <id>`) est résolu, que ses pages se parcourent,
 # et que les commandes de cockpit (ABS, TC, répartition, cartographie) modifient la sélection envoyée au solveur.
 # Le rendu lui-même se contrôle avec tools/capture_dashboard_display.gd (fenêtré).
+
+# Gabarit, pages et nombre de cartographies moteur attendus par voiture (SPECIFICATIONS.md de chaque package).
+const EXPECTED := {
+	"2024_porsche_992_gt3_r": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1},
+	"mercedes_amg_gt3": {"layout": "amg", "pages": ["drive", "tyres", "timing"], "maps": 3},
+}
 
 func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--dashboard-display" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/dashboard-display-test/"):
@@ -24,10 +34,10 @@ func verify() -> void:
 	var chosen := {}
 	for index in vehicles.item_count:
 		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has("Porsche 911 GT3 R (992) 2024"):
-		fail("La Porsche est absente du sélecteur.")
+	if not chosen.has(Verify.display_name(vehicle_id)):
+		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
 		return
-	vehicles.select(chosen["Porsche 911 GT3 R (992) 2024"])
+	vehicles.select(chosen[Verify.display_name(vehicle_id)])
 	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
@@ -37,37 +47,42 @@ func verify() -> void:
 		return
 
 	# 1. L'écran est résolu avec le gabarit gt3 du package, et ses pages sont celles du package.
-	var manifest = JSON.parse_string(FileAccess.get_file_as_string("res://vehicles/2024_porsche_992_gt3_r/vehicle.json"))
-	if typeof(manifest) != TYPE_DICTIONARY or manifest.get("dashboardDisplay", {}).get("layout", "") != "gt3" 			or manifest.get("lapTimerDisplay", {}).get("layout", "") != "lapTimer":
-		fail("vehicle.json doit déclarer les gabarits d'écran gt3 (tableau de bord) et lapTimer (chrono).")
+	if not EXPECTED.has(vehicle_id):
+		fail("Aucune attente d'écran pour %s : l'ajouter à EXPECTED." % vehicle_id)
+		return
+	var expected: Dictionary = EXPECTED[vehicle_id]
+	var expected_pages: Array = expected["pages"]
+	var manifest := Verify.manifest(vehicle_id)
+	if manifest.get("dashboardDisplay", {}).get("layout", "") != expected["layout"] 			or manifest.get("lapTimerDisplay", {}).get("layout", "") != "lapTimer":
+		fail("vehicle.json doit déclarer les gabarits d'écran %s (tableau de bord) et lapTimer (chrono)." % expected["layout"])
 		return
 	if not bool(car.call("DashboardDisplayResolved")) or int(car.call("DashboardDisplaySurfaceCount")) != 1:
-		fail("DISPLAY_243 doit recevoir l'écran (1 surface), pas %d." % int(car.call("DashboardDisplaySurfaceCount")))
+		fail("Le nœud d'écran doit recevoir l'écran (1 surface), pas %d." % int(car.call("DashboardDisplaySurfaceCount")))
 		return
 	var pages: Array = car.call("DashboardDisplayPages")
-	if pages != ["race1", "race2", "qual"] or String(car.call("DashboardDisplayPage")) != "race1":
-		fail("Pages attendues race1, race2, qual en commençant par race1 : %s / %s" % [pages, car.call("DashboardDisplayPage")])
+	if pages != expected_pages or String(car.call("DashboardDisplayPage")) != expected_pages[0]:
+		fail("Pages attendues %s en commençant par %s : %s / %s" % [expected_pages, expected_pages[0], pages, car.call("DashboardDisplayPage")])
 		return
 	if car.call("DashboardDisplayTexture") == null:
 		fail("La texture de l'écran doit exister.")
 		return
 
 	if int(car.call("LapTimerDisplaySurfaceCount")) != 1:
-		fail("DISPALY_RACELOGIC_245 doit recevoir l'afficheur de chrono (1 surface), pas %d." % int(car.call("LapTimerDisplaySurfaceCount")))
+		fail("Le nœud du chrono doit recevoir l'afficheur de chrono (1 surface), pas %d." % int(car.call("LapTimerDisplaySurfaceCount")))
 		return
 
 	# 2. Le changement de page boucle dans les deux sens.
 	car.call("StepDashboardDisplayPage", 1)
-	if String(car.call("DashboardDisplayPage")) != "race2":
-		fail("Page suivante : race2 attendue, %s obtenue." % car.call("DashboardDisplayPage"))
+	if String(car.call("DashboardDisplayPage")) != expected_pages[1]:
+		fail("Page suivante : %s attendue, %s obtenue." % [expected_pages[1], car.call("DashboardDisplayPage")])
 		return
 	car.call("StepDashboardDisplayPage", -1)
 	car.call("StepDashboardDisplayPage", -1)
-	if String(car.call("DashboardDisplayPage")) != "qual":
-		fail("Page précédente depuis race1 : qual attendue, %s obtenue." % car.call("DashboardDisplayPage"))
+	if String(car.call("DashboardDisplayPage")) != expected_pages[2]:
+		fail("Page précédente depuis la première : %s attendue, %s obtenue." % [expected_pages[2], car.call("DashboardDisplayPage")])
 		return
-	if not bool(car.call("ShowDashboardDisplayPage", "qual")) or bool(car.call("ShowDashboardDisplayPage", "inconnue")) \
-			or String(car.call("DashboardDisplayPage")) != "qual":
+	if not bool(car.call("ShowDashboardDisplayPage", expected_pages[2])) or bool(car.call("ShowDashboardDisplayPage", "inconnue")) \
+			or String(car.call("DashboardDisplayPage")) != expected_pages[2]:
 		fail("ShowDashboardDisplayPage doit accepter une page connue et refuser les autres.")
 		return
 
@@ -101,8 +116,12 @@ func verify() -> void:
 		fail("La répartition doit être bornée à -6 points : %s" % [host.call("DescribeCockpit")])
 		return
 	message = host.call("AdjustCockpitNamed", "EngineMapNext")
-	if not message.contains("non réglable") or int(host.call("DescribeCockpit")["map"]) != -1:
-		fail("La Porsche n'a qu'une cartographie fixe : réglage refusé attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+	if int(expected["maps"]) == 1:
+		if not message.contains("non réglable") or int(host.call("DescribeCockpit")["map"]) != -1:
+			fail("Une seule cartographie fixe : réglage refusé attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+			return
+	elif message.contains("non réglable") or int(host.call("DescribeCockpit")["map"]) != 1:
+		fail("%d cartographies : la suivante (1) doit être choisie : « %s » %s" % [expected["maps"], message, host.call("DescribeCockpit")])
 		return
 	message = host.call("AdjustCockpitNamed", "ThrottleShapeIncrease")
 	if not message.begins_with("Pédale THR 1") or int(host.call("DescribeCockpit")["throttle"]) != 1:
@@ -121,7 +140,7 @@ func verify() -> void:
 	if int(host.call("DescribeCockpit")["tc"]) != -1 or int(host.call("DescribeCockpit")["abs"]) != -1:
 		fail("TC (6) et ABS (8) de retour au niveau par défaut ne doivent plus être sélectionnés : %s" % [host.call("DescribeCockpit")])
 		return
-	print("PASS  écran Porsche résolu (gabarit gt3, 3 pages), cockpit ABS/TC/répartition/pédale borné et sélectionné")
+	print("PASS  [%s] écran résolu (gabarit %s, 3 pages), cockpit ABS/TC/répartition/pédale borné et sélectionné" % [vehicle_id, expected["layout"]])
 	quit()
 
 func fail(message: String) -> void:
