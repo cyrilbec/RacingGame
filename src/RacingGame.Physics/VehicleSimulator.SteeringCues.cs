@@ -122,6 +122,8 @@ public sealed partial class VehicleSimulator
         float rightSaturation = SmoothStep(cues.FrontSaturationStart, cues.FrontSaturationFull, fr.GripUtilization);
         float saturation = -(leftColumn * leftSaturation + rightColumn * rightSaturation) * movingGate;
         float saturation01 = MathF.Max(leftSaturation, rightSaturation) * movingGate;
+        // Physical-only front: the synthetic lightening is removed by the share (0 = untouched, bit for bit).
+        if (cues.FrontSaturationPhysicalShare != 0f) saturation *= 1f - cues.FrontSaturationPhysicalShare;
 
         // Rear breakaway: rise of the mean rear slip angle above its recent reference, counter-steer direction.
         int rearWheels = (rl.HasContact ? 1 : 0) + (rr.HasContact ? 1 : 0);
@@ -139,6 +141,7 @@ public sealed partial class VehicleSimulator
         float rearActivation = MathF.Sign(rise) * Math.Clamp((MathF.Abs(rise) - cues.RearSlipDeadbandRadians) /
             (cues.RearSlipFullRadians - cues.RearSlipDeadbandRadians), 0f, 1f) * rearGate;
         float rearTorque = rearActivation * cues.RearSlipTorqueNm;
+        if (cues.RearSlipPhysicalShare != 0f) rearTorque *= 1f - cues.RearSlipPhysicalShare;
 
         // Longitudinal slip: vibration beyond the saturation slip, and traction control activity (the ABS has its own cue).
         float slip = 0f;

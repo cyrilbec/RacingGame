@@ -555,6 +555,20 @@
                   "minimum": 0,
                   "maximum": 200,
                   "default": 1
+                },
+                "frontSaturationPhysicalShare": {
+                  "type": "number",
+                  "description": "Share of the synthetic front-saturation component removed (0 to 1); 0 leaves it unchanged, 1 keeps only the physical aligning torque.",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
+                },
+                "rearSlipPhysicalShare": {
+                  "type": "number",
+                  "description": "Share of the synthetic rear-breakaway pull removed (0 to 1); 0 leaves it unchanged, 1 keeps only the physical aligning torque.",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
                 }
               },
               "additionalProperties": false

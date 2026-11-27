@@ -101,6 +101,17 @@ public readonly record struct SteeringCueSpecs
     /// the deflection deficit); the other road sources are unchanged. Default 1 (no change).
     /// </summary>
     public float RoadFlatSpotGain { get; init; } = 1f;
+    /// <summary>
+    /// Share, 0 to 1, of the synthetic front-saturation component (lightening proportional to the aligning torque near the grip limit)
+    /// removed from the published <c>FrontSaturationNm</c>: 0 = unchanged (default, bit for bit), 1 = the front lightening comes only from the
+    /// physical aligning torque (pneumatic trail collapse). The <c>FrontSaturation01</c> activation index is not affected.
+    /// </summary>
+    public float FrontSaturationPhysicalShare { get; init; }
+    /// <summary>
+    /// Share, 0 to 1, of the synthetic rear-breakaway pull (<c>RearSlipNm</c>) removed: 0 = unchanged (default, bit for bit), 1 = no synthetic
+    /// counter-steer pull, the wheel only follows the physical aligning torque. <c>RearSlipActivation01</c> (which releases the damping) is not affected.
+    /// </summary>
+    public float RearSlipPhysicalShare { get; init; }
 
     internal bool IsValid => FrontSaturationStart is >= 0f and < 1f && FrontSaturationFull > FrontSaturationStart &&
         FrontSaturationFull <= 2f && RearSlipDeadbandRadians is >= 0f and <= 0.2f &&
@@ -110,5 +121,5 @@ public readonly record struct SteeringCueSpecs
         LongitudinalVibrationNm is >= 0f and <= 50f && LongitudinalVibrationHertz is >= 5f and <= 150f &&
         AbsPulseNm is >= 0f and <= 12f && AbsPulseHertz is >= 10f and <= 150f &&
         RoadCornerHertz is >= 0.5f and <= 50f && RoadLongitudinalShare is >= 0f and <= 1f &&
-        RoadFlatSpotGain is >= 0f and <= 200f;
+        RoadFlatSpotGain is >= 0f and <= 200f && FrontSaturationPhysicalShare is >= 0f and <= 1f && RearSlipPhysicalShare is >= 0f and <= 1f;
 }
