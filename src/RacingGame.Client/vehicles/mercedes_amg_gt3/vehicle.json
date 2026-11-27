@@ -1244,5 +1244,54 @@
         }
       }
     }
+  },
+  "audio": {
+    "bank": "audio/rss_gtm_mercer_v8.bank",
+    "studioMasterBanks": [
+      "audio/Master.strings.bank",
+      "audio/Master.bank"
+    ],
+    "studioCabinVibrationGain": 6.0,
+    "studioEvents": {
+      "engineExt": "{29cb5182-5101-47e7-8e13-665f95ba6c4b}",
+      "engineInt": "{ef8aa8dd-1c82-4bd3-94da-b997ad824849}",
+      "limiter": "{fc0141c4-5c1a-4c6c-a5d8-9d9b7050df53}",
+      "gearExt": "{72eff552-8c14-4f94-b1fa-09706df73254}",
+      "gearInt": "{f05f5184-1081-460c-9759-052fe00372fd}",
+      "backfireExt": "{6103e069-4424-4e2a-8a72-f677aec29b49}",
+      "backfireInt": "{e9ec621d-7797-4f12-8f25-787cc3889921}",
+      "transmission": "{a3f59ec6-5189-40b4-8053-53859dfede99}",
+      "skidExt": "{23a05cde-189b-4037-813c-2da36892e7bd}",
+      "skidInt": "{f147e4bb-387d-4a6e-95dc-ab4bb9081f4e}",
+      "wind": "{4ebb5f4a-e52b-43d9-ba6d-837071bc7571}"
+    },
+    "cabinVibration": {
+      "enabled": true,
+      "gainPerNewton": 0.00065,
+      "highPassHz": 70.0,
+      "resonances": [
+        {
+          "hz": 85.0,
+          "q": 2.0,
+          "level": 1.0
+        },
+        {
+          "hz": 150.0,
+          "q": 2.5,
+          "level": 1.0
+        },
+        {
+          "hz": 230.0,
+          "q": 3.0,
+          "level": 0.9
+        }
+      ],
+      "lowPassHz": 380.0,
+      "stereoWidth": 0.6,
+      "latencyMs": 6.0,
+      "fadeSeconds": 0.15,
+      "exteriorGain": 3.0,
+      "limiterCeiling": 0.9
+    }
   }
 }
