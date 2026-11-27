@@ -147,7 +147,7 @@ Modèle : Sonnet 5.5, effort `medium` (vérification d'abord ; passer à `high` 
 - Si un signal est trop faible, chercher la cause physique (déport, raideur, dynamique du modulateur) et la corriger ; sinon documenter qu'il se règle par les curseurs « Freinage et motricité » et « Charge et route ».
 - Scénarios : blocage et ABS ressentis (contenu fréquentiel du couple physique), cohérence 400 / 4 000 Hz.
 
-## Prompt 09 — Carcasse et carrossage actifs sur la Porsche — À faire
+## Prompt 09 — Carcasse et carrossage actifs sur la Porsche — Fait
 
 Modèle : Sonnet 5.5, effort `medium` (paramètres de manifeste et mesures ; les mécanismes existent déjà).
 

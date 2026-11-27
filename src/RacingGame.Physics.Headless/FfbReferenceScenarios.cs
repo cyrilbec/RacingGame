@@ -167,6 +167,16 @@ internal sealed partial class FfbPhysicsScenarios
             }
         }
 
+        // 7. Corner entry: step of the steering wheel at 30 m/s, time for the front tyre aligning moment Mz to reach 90 % of its value
+        //    at 1 s, and its overshoot (plan 07, Prompt 09: effect of the lateral carcass and of the camber on the rise of Mz).
+        foreach (bool pure in new[] { false, true })
+        {
+            (float Rise, float Overshoot) r = Variant(pure, CornerEntryRise);
+            Row("entrée en virage (échelon de volant, 30 m/s)", "délai de 90 % de la montée de Mz avant", r.Rise, r.Rise, "ms");
+            Row("entrée en virage (échelon de volant, 30 m/s)", "dépassement de Mz avant / valeur à 1 s", r.Overshoot, r.Overshoot, "%");
+            break;
+        }
+
         string directory = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "artifacts", "ffb-physique-pure");
         try
         {
@@ -174,6 +184,32 @@ internal sealed partial class FfbPhysicsScenarios
             File.WriteAllLines(Path.Combine(directory, "reference-rapport.txt"), lines);
         }
         catch (IOException) { }
+    }
+
+    private (float Rise, float Overshoot) CornerEntryRise(VehicleSpecs source)
+    {
+        VehicleSpecs specs = WithoutSyntheticRoughness(source);
+        Trial trial = new(specs, new FlatTrack(SurfaceType.TarmacDry), StaticSpawn(in specs), "ref_entree_virage", trace, Dt, Hz);
+        const float target = 30f;
+        trial.Accelerate(target, gear: 4, timeoutSeconds: 90f);
+        DriverInputs Hold(float angle) => new() { RequestedGear = 4, SteeringWheelAngleRad = angle, Throttle = Math.Clamp(.3f + .1f * (target - trial.Speed), 0f, 1f) };
+        for (int tick = 0; tick < Hz / 2; tick++) trial.Step(Hold(0f));
+        float before = trial.Telemetry.FrontLeft.AligningMomentNm + trial.Telemetry.FrontRight.AligningMomentNm;
+        int samples = 2 * Hz;
+        float[] torque = new float[samples];
+        for (int tick = 0; tick < samples; tick++)
+        {
+            trial.Step(Hold(.4f));
+            torque[tick] = trial.Telemetry.FrontLeft.AligningMomentNm + trial.Telemetry.FrontRight.AligningMomentNm;
+        }
+        int from = (int)(.95f * Hz), to = (int)(1.05f * Hz);
+        float reference = 0f; for (int i = 0; i < samples; i++) torque[i] = MathF.Abs(torque[i] - before);
+        for (int i = from; i < to; i++) reference += torque[i] / (to - from);
+        int reached = Array.FindIndex(torque, x => x >= .9f * reference);
+        float peak = torque.Take((int)(1.5f * Hz)).Max();
+        float low = torque.Skip(3).Take((int)(.3f * Hz)).Min();
+        Console.WriteLine($"    Mz avant: premier échantillon {torque[0]:F1}, 90 % à l'échantillon {reached}, creux après le pic {low:F1}, valeur à 1 s {reference:F1} N·m");
+        return (reached * 1000f / Hz, (peak / reference - 1f) * 100f);
     }
 
     private (float Mixed, float Physical) RearBreakaway(VehicleSpecs source)

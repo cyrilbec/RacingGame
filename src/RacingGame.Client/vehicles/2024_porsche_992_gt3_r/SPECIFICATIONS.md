@@ -111,6 +111,21 @@ Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide 
 
 `flatSpotDepthMmPerMJ` = 4,5 mm/MJ et `flatSpotMaxDepthMm` = 3 mm, identiques à l'avant et à l'arrière. Ce sont des estimations de comportement, sans donnée de manufacturier, réglées sur trois cibles : un blocage franc de 0,5 s à 180 km/h laisse un plat de 0,2 à 0,5 mm (mesuré 0,336 mm), un blocage de 1,5 s un plat d'au moins 1 mm (mesuré 1,147 mm), et l'ABS au niveau par défaut ne laisse aucun plat au-delà de 0,05 mm sur un tour d'Imola de l'IA (mesuré 0,012 mm). Coût du calcul du plat à 4 000 Hz : environ 5 % du temps de pas. Scénarios : `valeurs livrées de la Porsche` (blocage de 0,5 s et de 1,5 s), `plats de pneu : coût par pas` et `IA : tour d'Imola piloté par le module d'IA` (relevé du plat maximal).
 
+### Carcasse et carrossage (valeurs estimées)
+
+Plan 07, Prompt 09. Aucune donnée de manufacturier : valeurs d'estimation pour une GT3 sur slicks, à affiner par télémétrie.
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| Carrossage statique | `steering.front.camberRadians` −0,04 rad (−2,3°) | `staticCamberRadians` −0,035 rad (−2,0°) | négatif = haut vers l'intérieur ; plage GT3 usuelle −3 à −4° / −1,5 à −2,5° : l'avant est volontairement plus faible, −0,06 rad avec −0,6 rad/m fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) |
+| Pente de débattement | `camberGainRadiansPerMeter` −0,3 rad/m (−0,17°/cm) | — (non modélisée à l'arrière) | plus de carrossage négatif en compression |
+| Poussée de carrossage | `camberThrustPerRad` 0,3 | 0,3 | rad⁻¹ ; 2 (valeur « typique » du schéma) fait passer le couple à 98 % du pic latéral de 88 % à 98 % et le délai de Mz de 12,5 à 190 ms : trop fort pour un pneu de course |
+| Optimum de μ | `camberGripOptimumRadians` 0,05 rad | 0,05 rad | — |
+| Courbure de μ | `camberGripLossPerRad2` 5 rad⁻² | 5 rad⁻² | gain de μ d'environ 1 % ; 20 portait l'allègement à 96 % |
+| Déport de charge | `camberLoadShiftPerRad` 4 rad⁻¹ | 4 rad⁻¹ | chauffe et usure seulement |
+| Relaxation longitudinale | `longitudinalRelaxationLengthMeters` 0,05 m | 0,05 m | 0,10 m fait échouer le roulage d'Imola (« chemins, vibreurs, stands et tour ») et 0,15 m empêche le départ arrêté du scénario du volant lâché |
+| Carcasse latérale ressort-amortisseur | `carcassLateralDampingRatio` 0 (filtre du 1er ordre, 0,27 m) | 0 | **non activée** : à ζ = 1, le pas de volant monte de 12,5 à 25 ms, mais la continuité du braquage de l'IA à Imola (1,46 % des pas à la limite pour 0,5 % admis) et le plafond FFB d'Imola échouent ; à ζ = 0,7 le rappel au décrochage tombe de 20,5 à 11 N·m |
+
 ### Déformation visuelle des pneus
 
 `visual.tireDeformation` utilise les valeurs par défaut du manifeste : gains radial, latéral et longitudinal à 1,0, `bulgeFactor` 0,6, `influenceAngleDegrees` 70°, `maxDeflectionFraction` 0,45, `smoothingSeconds` 0,015 s. Seul `tireMeshes` est renseigné (`GEO_TIRE_LF_12`, `GEO_TIRE_RF_45`, `GEO_TIRE_LR_23`, `GEO_TIRE_RR_34`, relatifs au groupe de roue). Géométrie mesurée sur le maillage du pneu : rayon extérieur R = 0,3535 m, rayon de jante Rb = 0,2489 m, largeur 2W = 0,3579 m. Valeurs mesurées en headless : déport latéral AVD en virage à gauche à 25 m/s +3,6 mm ; pic radial AVG sur un vibreur de 30 mm à 150 km/h 15,4 mm contre 11,3 mm en statique ; raideur latérale de carcasse effective `k_y` ≈ 618 kN/m. L’effet est discret aux gains par défaut ; `lateralGain` 2 à 3 l’accentue (essai en jeu à faire).

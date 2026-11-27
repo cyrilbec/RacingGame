@@ -213,6 +213,22 @@ Plan 07, Prompt 05. Vérification, sans nouveau signal et sans gain du manifeste
 - Cause de la faiblesse : le bras de levier de l'effort longitudinal et de la charge autour du pivot est le déport au sol (12 mm sur la Porsche, estimation). Aucune correction de physique n'est faite (changer le déport décalerait la fiche cible et la direction) ; le niveau se règle par les curseurs « Freinage et motricité » (0 à 3) et « Charge et route » (0 à 3). À fond, le plat de pneu reste à environ 0,02 N·m/mm en consigne : le ressenti du plat dépend de la base et des essais matériels.
 - Le seuil de `SteeringCue` sur la consigne à la fréquence de roue (1,5 fois le couple pur) gagne un plancher de 2 mN·m : à 0,0005 N·m le rapport ne mesure plus que la mécanique de direction.
 
+### Carcasse et carrossage de la Porsche
+
+Plan 07, Prompt 09. Effet sur le couple physique (`PhysicsOnlyReferenceReport`, 400 Hz, avant → après, colonne « physique seule ») ; valeurs et raisons dans les [spécifications de la Porsche](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md#carcasse-et-carrossage-valeurs-estimées).
+
+| Grandeur | Avant | Après |
+| --- | --- | --- |
+| Couple à 98 % du pic latéral / maximum | 88,4 % | 91,0 % (bande 75 à 92 %) |
+| Rappel physique au décrochage (+1°, 300 ms) | 20,5 N·m | 20,7 N·m |
+| Blocage, bande haute RMS | 0,007 | 0,007 N·m moteur |
+| ABS niveau 8, bande haute RMS | 0,111 | 0,112 N·m moteur |
+| Vibreur, pic de variation | 3,29 | 3,37 N·m moteur |
+| Plat de pneu avant, bande haute RMS | 0,036 | 0,034 N·m moteur |
+| Entrée en virage (échelon de volant, 30 m/s) : délai de 90 % de Mz avant / dépassement | 12,5 ms / 0,39 % | 12,5 ms / 0,39 % |
+
+Le carrossage (avant −2,3°, pente −0,17°/cm) et la relaxation longitudinale à 0,05 m ne changent presque pas le couple ; un carrossage avant plus fort (−0,06 rad, −0,6 rad/m) ou une poussée de 0,4 et plus fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) (valeurs gardées : voir les spécifications). La carcasse latérale ressort-amortisseur est la seule à retarder la montée de Mz (25 ms à ζ = 1, 172 ms à ζ = 1,5) ; elle reste désactivée : elle fait échouer la continuité du braquage de l'IA et le plafond FFB à Imola, et un retard de Mz n'est pas un défaut de retour de force mais de pilote IA à réétalonner. Les gardes de la fiche cible (g latéral, freinage, Imola) ne bougent pas (1,50 / 1,64 / 1,74 g, 118 m, quasi-statique 120,6 s). Essais Moza R12 V2 à faire par l'utilisateur : entrée en virage, transitions gauche-droite, freinage en appui.
+
 ## Configurer et essayer sous Windows
 
 1. Ouvrir **Options → Commandes → Retour de force**. Le mode **Simulé** permet de vérifier le couple dans le hub F7. **DirectInput** permet de choisir une base et son actionneur indépendamment de l’axe de direction. Un nouveau profil matériel propose un gain de 0 %. [Guide des commandes](../src/RacingGame.Client/controls.md)
