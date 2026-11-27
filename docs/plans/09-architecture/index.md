@@ -35,11 +35,11 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : empreinte SHA-256 du solveur (2 véhicules × 400/1 000 Hz × 9 manœuvres, 226 800 pas par véhicule) dans `fingerprints/solver.json`, référence enregistrée sur `main` (4402b90) ; 0 octet alloué par pas.
 
 ## Prompts
 
-- [Prompt 01 — Empreinte du solveur au bit près](prompt-01.md) — À faire
+- [Prompt 01 — Empreinte du solveur au bit près](prompt-01.md) — Fait
 - [Prompt 02 — Valeurs par défaut uniques et documentation alignée](prompt-02.md) — À faire
 - [Prompt 03 — Systèmes du véhicule : carburant, thermique, trappe](prompt-03.md) — À faire
 - [Prompt 04 — Groupe motopropulseur : moteur, boîte, transmission](prompt-04.md) — À faire
