@@ -5,7 +5,70 @@
   "displayName": "Mercedes-AMG GT3 Evo",
   "visual": {
     "scene": "model.tscn",
-    "importedWheelRadiusMeters": 0.3475
+    "importedWheelRadiusMeters": 0.3475,
+    "centerMirrorMode": "mirror",
+    "cabinLighting": {
+      "centerFromEyeMeters": [0.4, -0.05, -0.2],
+      "sizeMeters": [1.4, 1.0, 1.7],
+      "ambientColor": "#2A2C30",
+      "ambientEnergy": 0.35,
+      "reflectionIntensity": 0.35
+    },
+    "keychain": {
+      "enabled": true,
+      "model": "props/capybara_plush.glb"
+    },
+    "tireDeformation": {
+      "tireMeshes": {
+        "frontLeft": "TireFrontLeft",
+        "frontRight": "TireFrontRight",
+        "rearLeft": "TireRearLeft",
+        "rearRight": "TireRearRight"
+      }
+    },
+    "wipers": {
+      "motor": {
+        "cyclesPerMinuteLow": 45,
+        "cyclesPerMinuteHigh": 65,
+        "intermittentPauseSeconds": 4,
+        "noLoadRotorRpmHigh": 3000,
+        "marker": "WiperMotor"
+      },
+      "friction": {
+        "staticCoefficient": 1.0,
+        "dynamicCoefficient": 0.7
+      },
+      "blades": [
+        {
+          "node": "Asset/Body/WiperLeft",
+          "pivotMarker": "WiperPivot",
+          "restAngleDeg": 0,
+          "sweepAngleDeg": -75,
+          "phaseDeg": 0,
+          "radiusMeters": 0.6,
+          "preloadNewtons": 10
+        },
+        {
+          "node": "Asset/Body/WiperRight",
+          "pivotMarker": "WiperPivot2",
+          "restAngleDeg": 0,
+          "sweepAngleDeg": -55,
+          "phaseDeg": 0,
+          "radiusMeters": 0.5,
+          "preloadNewtons": 10
+        }
+      ]
+    },
+    "nodes": {
+      "harness": "Asset/Cabin/Harness",
+      "windowNet": "Asset/Cabin/WindowNet",
+      "centerMirror": "Asset/Cockpit/CenterMirror",
+      "windshield": "Asset/Body/Windshield",
+      "sideMirrors": [
+        "Asset/Body/MirrorLeft",
+        "Asset/Body/MirrorRight"
+      ]
+    }
   },
   "physics": {
     "drivetrain": "rwd",
@@ -1286,6 +1349,7 @@
     }
   },
   "audio": {
+    "wipers": {"enabled": true, "friction": {"gain": 0.12, "bandHz": 2000, "bandQ": 1.5, "squeakGain": 0.08, "referenceNewtons": 10, "referenceSpeedMps": 0.4}, "motor": {"gain": 0.12, "teeth": 9, "humGainPerAmp": 0.004, "lowPassHz": 800, "clackLevel": 0.3}, "exteriorGain": 0, "limiterCeiling": 0.3, "latencyMs": 6, "fadeSeconds": 0.15},
     "bank": "audio/rss_gtm_mercer_v8.bank",
     "studioMasterBanks": [
       "audio/Master.strings.bank",
