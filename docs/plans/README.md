@@ -1,6 +1,6 @@
 # Plans : format et création
 
-Règles pour créer ou restructurer un plan. L'exécution d'un prompt n'a pas besoin de ce fichier : `AGENTS.md`, section « Plans », suffit. Partir de `_modele/`. Vérifier avec `python -I tools/check_plans.py`.
+Règles pour créer ou restructurer un plan. Pour exécuter un prompt, ce fichier est inutile : lire l'index, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre (ni les autres prompts, ni `contexte.md`, ni les archives). Partir de `_modele/`. Vérifier avec `python -I tools/check_plans.py`.
 
 ## Structure d'un plan
 
@@ -35,3 +35,13 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - Règles communes : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas `AGENTS.md`.
 - Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
 - Branche dédiée : avant le premier prompt, tirer `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan).
+
+## Fin de prompt et fin de plan
+
+- Prompt terminé et validé : sa ligne passe à `Fait` dans l'index, et « Acquis » reçoit 1 à 3 lignes (fichiers créés, valeurs mesurées, écart au plan). Un contrat codé devient un lien vers son fichier source et une ligne de résumé.
+- Commits intermédiaires autorisés à la fin de chaque prompt, avec des chemins explicites, jamais sur `main`. Avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
+- Checklist de fin de plan, dans l'ordre :
+  1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
+  2. `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.
+  3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
+  4. Merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) seulement après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.

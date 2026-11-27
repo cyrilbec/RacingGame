@@ -54,16 +54,8 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 
 ## Plans (`docs/plans/`)
 
-- Créer ou restructurer un plan : `docs/plans/README.md` (format, budget de tokens, conventions) et `docs/plans/_modele/`. Inutile pour exécuter un prompt.
-- Exécuter un prompt : lire l'index du plan, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre. Ni les autres prompts, ni `contexte.md`, ni les archives.
-- Prompt terminé et validé : sa ligne passe à `Fait` dans l'index, et « Acquis » reçoit 1 à 3 lignes (fichiers créés, valeurs mesurées, écart au plan). Un contrat codé devient un lien vers son fichier source et une ligne de résumé.
-- Branche dédiée `feature/<chantier>` depuis `main` à jour (ou celle du plan) ; commits intermédiaires autorisés à la fin de chaque prompt, avec des chemins explicites, jamais sur `main`.
-- Avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
-- Checklist de fin de plan, dans l'ordre :
-  1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
-  2. `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.
-  3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
-  4. Merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) seulement après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.
+- Exécuter un prompt : lire l'index du plan, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre (ni autres prompts, ni `contexte.md`, ni archives).
+- Créer, clore ou archiver un plan, commits de plan, fin de prompt : `docs/plans/README.md` (format, budget de tokens, checklist de fin de plan).
 
 ## Sorties de diagnostic
 

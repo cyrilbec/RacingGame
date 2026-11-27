@@ -1,4 +1,4 @@
-"""Contrôle la structure des plans de docs/plans/ (règles de docs/plans/README.md et AGENTS.md, section « Plans »).
+"""Contrôle la structure des plans de docs/plans/ (règles de docs/plans/README.md).
 
 Usage : python -I tools/check_plans.py
 
