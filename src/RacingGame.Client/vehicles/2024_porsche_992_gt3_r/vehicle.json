@@ -294,14 +294,14 @@
       "contactPatchHalfWidthMeters": 0.12,
       "compound": {
         "front": {
-          "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0,
+          "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0.3,
           "lateralSlidingGripFraction": 0.72, "slidingVelocityScaleMps": 5,
           "rollingResistance": 0.014, "loadSensitivity": 0.15,
           "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
           "longitudinalSlipStiffness": 25,
           "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.80 },
           "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
-          "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
+          "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 3.0, "slidingTrailFraction": -0.12 }
         }
       },
       "frontModel": {

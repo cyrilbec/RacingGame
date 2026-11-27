@@ -22,14 +22,15 @@ internal static class TireCompoundScenarios
             LoadSensitivity = 0.15f, LateralRelaxationLengthMeters = 0.27f, StaticGripMultiplier = 1.1f,
             LongitudinalSlipStiffness = 25f, LateralSlidingGripFraction = 0.72f, SlidingVelocityScaleMps = 5f,
             TractionSlip = new(0.15f, 0.80f), BrakeSlip = new(0.16f, 0.73f),
-            PneumaticTrail = new(0.034f, 0.2f, 2f, -0.12f)
+            // Plan 07, Prompt 04: the shipped values follow the racing-slick Mz(alpha) curve (peak angle growing with the load, trail decay exponent 3).
+            PeakSlipAngleLoadExponent = 0.3f, PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
         };
         SurfacePhysicsProfile legacyWet = new(0.70f, 0.68f, 6f * (MathF.PI / 180f), 0f, 0f, 0.02f, 0f, 0.002f, 23f, 0f, 0f)
         {
             LateralRelaxationLengthMeters = 0.27f, LongitudinalSlipStiffness = 25f,
             LateralSlidingGripFraction = 0.82f, SlidingVelocityScaleMps = 4f,
             TractionSlip = new(0.15f, 0.70f), BrakeSlip = new(0.15f, 0.65f),
-            PneumaticTrail = new(0.034f, 0.2f, 2f, -0.12f)
+            PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
         };
         Require(shipped.RearSurfaces is null, "sans compound arrière, l’arrière doit partager les profils avant");
         foreach (bool front in new[] { true, false })

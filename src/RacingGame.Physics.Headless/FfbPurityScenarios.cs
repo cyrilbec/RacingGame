@@ -65,7 +65,7 @@ internal sealed partial class FfbPhysicsScenarios
             {
                 CircleStep(trial, center, 24f, 11.5f + Math.Max(0, tick - settle) * Dt * .6f, 1f);
                 (tick < settle ? slow : understeer).Add(trial);
-                if (tick > settle && MathF.Max(trial.Telemetry.FrontLeft.GripUtilization, trial.Telemetry.FrontRight.GripUtilization) >= .985f &&
+                if (tick > settle && FrontAxleUtilization(trial.Telemetry) >= .985f &&
                     ++limited >= Hz / 2) break;
             }
         }

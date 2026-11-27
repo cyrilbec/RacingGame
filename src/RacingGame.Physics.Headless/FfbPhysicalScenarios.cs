@@ -20,7 +20,20 @@ internal sealed partial class FfbPhysicsScenarios
         return specs;
     }
 
-    private readonly record struct RampSample(float AlphaDeg, float Align, float Saturation, float Mixed, float FrontForce, float Utilization);
+    /// <summary>
+    /// Grip utilization of the front axle: the two wheels weighted by their vertical load (the sum of the lateral forces over the sum of
+    /// their limits, the limit following the load). The first wheel to saturate no longer ends a ramp: the inner wheel, lighter, saturates
+    /// before the outer one when the peak slip angle grows with the load (<c>peakSlipAngleLoadExponent</c>).
+    /// </summary>
+    private static float FrontAxleUtilization(in PhysicsTelemetry telemetry)
+    {
+        WheelTelemetry left = telemetry.FrontLeft, right = telemetry.FrontRight;
+        float load = left.NormalLoadNewtons + right.NormalLoadNewtons;
+        return load > 1f ? (left.GripUtilization * left.NormalLoadNewtons + right.GripUtilization * right.NormalLoadNewtons) / load
+            : MathF.Max(left.GripUtilization, right.GripUtilization);
+    }
+
+    private readonly record struct RampSample(float AlphaDeg, float Align, float Saturation, float Mixed, float FrontForce, float Utilization, float TireMz, float Lever, float MzPivot);
 
     /// <summary>Constant radius with a rising speed until the front tires stay at their limit: one sample per step after the settling time.</summary>
     private List<RampSample> RampToLimit(VehicleSpecs specs, float radius, float speed, string name)
@@ -36,18 +49,29 @@ internal sealed partial class FfbPhysicsScenarios
             if (tick < settle) continue;
             WheelTelemetry fl = trial.Telemetry.FrontLeft, fr = trial.Telemetry.FrontRight;
             ForceFeedbackOutput o = trial.Frame.ForceFeedback.GetValueOrDefault();
-            float utilization = MathF.Max(fl.GripUtilization, fr.GripUtilization);
+            float utilization = FrontAxleUtilization(trial.Telemetry);
+            // Column torque of the pivot moments, oriented to be positive: lever = lateral force and vertical load terms, MzPivot = tire aligning torque.
+            float direction = MathF.Sign(fl.LateralForcePivotMomentNm + fr.LateralForcePivotMomentNm);
             samples.Add(new RampSample((fl.SlipAngleRadians + fr.SlipAngleRadians) * .5f * 180f / MathF.PI, MathF.Abs(o.AlignmentNm), o.FrontSaturationNm,
-                MathF.Abs(trial.Mixed.BeforeLimitNm.GetValueOrDefault()), MathF.Abs(fl.LateralForceNewtons) + MathF.Abs(fr.LateralForceNewtons), utilization));
+                MathF.Abs(trial.Mixed.BeforeLimitNm.GetValueOrDefault()), MathF.Abs(fl.LateralForceNewtons) + MathF.Abs(fr.LateralForceNewtons), utilization,
+                MathF.Abs(fl.AligningMomentNm + fr.AligningMomentNm),
+                direction * (fl.LateralForcePivotMomentNm + fr.LateralForcePivotMomentNm + fl.NormalForcePivotMomentNm + fr.NormalForcePivotMomentNm),
+                direction * (fl.RollingAligningPivotMomentNm + fr.RollingAligningPivotMomentNm)));
             if (utilization >= .985f && ++limited >= Hz / 2) break;
         }
         return samples;
     }
 
+    // Reference Mz(alpha) of a racing slick, normalized (plan 07, Prompt 04; sources and reading in docs/force-feedback.md, "Courbe de référence Mz(α)"):
+    // the aligning torque peaks at 0.38 to 0.55 of the slip angle of the lateral force peak, and falls to between -0.10 and 0.35 of its own
+    // peak at that angle (the pneumatic trail is spent; it does not stay at its zero-slip value).
+    private const float RefMzPeakAngleMin = .38f, RefMzPeakAngleMax = .55f, RefMzAtFyPeakMin = -.10f, RefMzAtFyPeakMax = .40f;
+
     /// <summary>
-    /// A/B on the front aligning torque as the front slip angle rises to the limit. A: synthetic front saturation kept; B: removed. The
-    /// physical alignment Mz must be identical in both (the share only touches the published component), peak before the lateral force
-    /// and fall toward the limit; the lightening of the mixed torque measured with and without the synthetic component is printed.
+    /// A/B on the front aligning torque as the front slip angle rises to the limit (stopped by the saturation of the axle, not of the first
+    /// wheel). A: synthetic front saturation kept; B: removed. The physical alignment Mz must be identical in both (the share only touches the
+    /// published component). The tire Mz(alpha) must follow the reference band of a racing slick, and the physical column torque alone must
+    /// lighten at the lateral force peak by the amount that band gives with the car's own lever (lateral force times mechanical trail).
     /// </summary>
     public void AlignmentTorqueAB()
     {
@@ -69,17 +93,42 @@ internal sealed partial class FfbPhysicsScenarios
             return (r[mzIndex].AlphaDeg, r[mzIndex].Align, r[fyIndex].AlphaDeg, r[fyIndex].FrontForce, r[fyIndex].Align);
         }
         var s = Summary(ra);
-        float MixedAtFy(List<RampSample> r) { int i = r.FindIndex(x => x.FrontForce >= .98f * s.Fy); return r[Math.Max(0, i)].Mixed; }
+        int peakIndex = Math.Max(0, ra.FindIndex(x => x.FrontForce >= .98f * s.Fy));
+        float MixedAtFy(List<RampSample> r) => r[peakIndex].Mixed;
         float peakA = ra.Max(x => x.Mixed), peakB = rb.Max(x => x.Mixed);
         float lightA = MixedAtFy(ra) / peakA, lightB = MixedAtFy(rb) / peakB;
         float satPeak = ra.Max(x => MathF.Abs(x.Saturation));
+
+        // Tire Mz(alpha) against the reference band.
+        int tireMzIndex = 0;
+        for (int i = 0; i < ra.Count; i++) if (ra[i].TireMz > ra[tireMzIndex].TireMz) tireMzIndex = i;
+        float fyAngle = MathF.Abs(ra[peakIndex].AlphaDeg), tireMzPeak = ra[tireMzIndex].TireMz;
+        float mzAngleRatio = MathF.Abs(ra[tireMzIndex].AlphaDeg) / fyAngle, mzAtFy = ra[peakIndex].TireMz / tireMzPeak;
+        // Threshold of the physical column torque drawn from the band: lever (lateral force and load terms) at the lateral force peak, plus the
+        // Mz share at the two edges of the band, over the maximum of the column torque of the run.
+        float columnMax = ra.Max(x => x.Lever + x.MzPivot), mzPivotPeak = ra.Max(x => x.MzPivot);
+        float ThresholdAt(float share) => (ra[peakIndex].Lever + share * mzPivotPeak) / columnMax;
+        float columnRatio = (ra[peakIndex].Lever + ra[peakIndex].MzPivot) / columnMax, columnLow = ThresholdAt(RefMzAtFyPeakMin), columnHigh = ThresholdAt(RefMzAtFyPeakMax);
         Console.WriteLine($"  Mz(α) avant : pic d’alignement {F(s.Mz)} N·m à {F(MathF.Abs(s.AlphaAtMz))}°, pic d’effort latéral {F(s.Fy, "F0")} N à {F(MathF.Abs(s.AlphaAtFy))}° (alignement {F(s.MzAtFy / s.Mz, "P0")} du pic) ; " +
             $"couple mélangé à 98 % du pic d’effort : A {F(lightA, "P0")} / B {F(lightB, "P0")} du maximum (maxima {F(peakA)} / {F(peakB)} N·m, composante de saturation jusqu’à {F(satPeak)} N·m)");
+        Console.WriteLine($"  Mz(α) du pneu avant : pic {F(tireMzPeak, "F0")} N·m à {F(MathF.Abs(ra[tireMzIndex].AlphaDeg))}° = {F(mzAngleRatio)} de l’angle du pic d’effort ({F(fyAngle)}°), {F(mzAtFy, "P0")} du pic à cet angle ; " +
+            $"couple de colonne physique à 98 % du pic d’effort {F(columnRatio, "P0")} du maximum (seuils de la courbe de référence {F(columnLow, "P0")} à {F(columnHigh, "P0")})");
         Require(MathF.Abs(s.AlphaAtMz) < MathF.Abs(s.AlphaAtFy) && s.MzAtFy < .9f * s.Mz,
             $"l’alignement physique doit culminer avant le pic d’effort latéral et baisser d’au moins 10 % ({F(s.MzAtFy / s.Mz, "P0")} du pic)");
         Require(satPeak > 5f && rb.All(x => x.Saturation == 0f), "B : la composante de saturation doit être nulle, A : active");
-        // Guards around the measured values of the Porsche (A 38 %, B 88 %): the physics alone lightens the wheel by about 12 % at the front peak.
-        Require(lightA <= .5f && lightB is >= .75f and <= .95f, $"couple mélangé à 98 % du pic d’effort : A {lightA:P0} (attendu <= 50 %), B {lightB:P0} (attendu 75 à 95 %)");
+        Require(vehicle.TarmacDryProfile.PeakSlipAngleLoadExponent == .3f && vehicle.TarmacDryProfile.PneumaticTrail is { DecayExponent: 3f },
+            "la Porsche sèche doit porter l’exposant de charge 0,3 de l’angle de saturation et la chute de chasse (exposant de décroissance 3)");
+        Require(fyAngle >= 6f, $"la rampe doit aller jusqu’à la saturation de l’axe avant (pic d’effort à {F(fyAngle)}°, attendu 6° ou plus : la première roue saturée ne l’arrête pas)");
+        Require(mzAngleRatio is >= RefMzPeakAngleMin and <= RefMzPeakAngleMax,
+            $"Mz(α) du pneu doit culminer à {RefMzPeakAngleMin:P0} à {RefMzPeakAngleMax:P0} de l’angle du pic d’effort, courbe de référence ({mzAngleRatio:P0})");
+        Require(mzAtFy is >= RefMzAtFyPeakMin and <= RefMzAtFyPeakMax,
+            $"Mz(α) du pneu doit tomber à {RefMzAtFyPeakMin:P0} à {RefMzAtFyPeakMax:P0} de son pic à l’angle du pic d’effort ({mzAtFy:P0})");
+        Require(columnRatio >= columnLow - .005f && columnRatio <= columnHigh + .005f,
+            $"couple de colonne physique à 98 % du pic d’effort : {columnRatio:P0}, attendu {columnLow:P0} à {columnHigh:P0} d’après la courbe de référence");
+        // Mixed torque: A keeps the guard (the synthetic front saturation lightens by itself until Prompt 06); B, the physics alone, follows the
+        // threshold of the reference curve with a margin for the road and the mechanics of the setpoint (the mixed torque is not the pure column sum).
+        Require(lightA <= .5f && lightB >= columnLow - .05f && lightB <= columnHigh + .05f,
+            $"couple mélangé à 98 % du pic d’effort : A {lightA:P0} (attendu <= 50 %), B {lightB:P0} (attendu {columnLow - .05f:P0} à {columnHigh + .05f:P0})");
     }
 
     /// <summary>

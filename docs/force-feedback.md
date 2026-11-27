@@ -181,7 +181,27 @@ Mesure du plan 07 (Prompt 02), sans code de production modifié : [`PhysicsOnlyR
 
 Lecture : le physique seul garde 88 % du couple à la limite avant (contre 38 %) et le même rappel physique au décrochage ; il perd 97 à 99 % du signal de blocage, d'ABS et de plat de pneu (voie physique 0,006 à 0,11 N·m RMS avant gain), et le volant lâché diverge à 150 et 243 km/h sans avance ni amortissement.
 
-**Cibles pour les Prompts 03 à 05** : Prompt 03 (fait : voir « Mécanique de direction du véhicule »), volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) avec avance, amortissement et inertie du processeur à 0, par la mécanique de direction seule ; Prompt 04, allègement à 98 % du pic latéral proche de 88 % (courbe Mz(α) sourcée) et rappel physique au décrochage conservé (19,5 N·m) ; Prompt 05, blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques (aujourd'hui 0,006 / 0,11 / 0,037 N·m RMS), amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur (3,1 N·m).
+**Cibles pour les Prompts 03 à 05** : Prompt 03 (fait : voir « Mécanique de direction du véhicule »), volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) avec avance, amortissement et inertie du processeur à 0, par la mécanique de direction seule ; Prompt 04 (fait : voir « Allègement avant par la physique »), allègement à 98 % du pic latéral proche de 88 % (courbe Mz(α) sourcée) et rappel physique au décrochage conservé (19,5 N·m) ; Prompt 05, blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques (aujourd'hui 0,006 / 0,11 / 0,037 N·m RMS), amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur (3,1 N·m).
+
+### Allègement avant par la physique
+
+Plan 07, Prompt 04. Aucun signal ajouté : le pneu avant de la Porsche suit une courbe Mz(α) de slick, et le scénario [`AlignmentTorqueAB`](../src/RacingGame.Physics.Headless/FfbPhysicalScenarios.cs) en tire ses seuils.
+
+- `peakSlipAngleLoadExponent` à 0,3 sur sec (l'angle de saturation croît avec la charge : la roue extérieure, plus chargée, sature plus tard que l'intérieure) et `pneumaticTrail.decayExponent` à 3 (carcasse qui garde la chasse plus longtemps, puis la perd vite au voisinage de la limite). Le mouillé garde un exposant de charge 0 et hérite du même exposant de décroissance.
+- Les rampes jusqu'à la limite (scénarios de rayon constant, d'anticipation du sous-virage, A/B Mz(α), garde de pureté) s'arrêtent sur la **saturation de l'axe** (utilisation des deux roues avant pondérée par leur charge verticale), non sur la première roue : la roue intérieure atteint 98,5 % avant l'extérieure et arrêtait la rampe à 4,2° au lieu de 7,0°.
+- Le rappel au décrochage arrière reste physique (20,5 N·m, 300 ms après +1° de dérive arrière) : aucun changement de code.
+
+**Courbe de référence Mz(α) d'un slick de course.** Sources publiques : H. B. Pacejka, *Tire and Vehicle Dynamics*, 3e éd., Butterworth-Heinemann, 2012 (chap. 1, modèle à brosses et chasse pneumatique ; chap. 4, Mz de la Formule Magique) ; W. F. et D. L. Milliken, *Race Car Vehicle Dynamics*, SAE, 1995 (chap. 2, couple d'alignement en fonction de la dérive) ; T. D. Gillespie, *Fundamentals of Vehicle Dynamics*, SAE, 1992 (chap. 6, couple d'alignement et chasse pneumatique) ; essais de pneus de Formula SAE (Tire Test Consortium, Calspan TIRF, Hoosier R25B ; Kasprzak et Gentz, SAE 2006-01-3606). Les valeurs ci-dessous sont lues sur la **forme** de ces courbes, pas sur des fichiers de mesure téléchargés : estimation, confiance moyenne.
+
+| Grandeur (normalisée) | Bande de référence | Mesure Porsche (avant, sec) |
+| --- | --- | --- |
+| Angle du pic de Mz / angle du pic d'effort latéral | 0,38 à 0,55 | 0,44 (2,9° et 6,5°) |
+| Mz à l'angle du pic d'effort / pic de Mz | −0,10 à 0,40 | 0,32 |
+| Couple de colonne physique à 98 % du pic d'effort / maximum | 75 à 92 % (calculé) | 89 % |
+
+Le seuil du couple de colonne vient de la courbe : au pic d'effort, le terme de l'effort latéral au bras de levier mécanique (chasse géométrique 58 mm) et de la charge verticale, plus la part de Mz de la bande de référence, rapportés au maximum du couple de colonne de la rampe. Le bras de levier mécanique porte près de 90 % du couple au pic d'effort : tant que la chasse géométrique reste de 0,165 rad, la physique seule ne peut alléger la colonne que d'environ 10 à 15 % au pic d'effort latéral, même avec une chasse pneumatique entièrement épuisée. Les 38 % de la référence « actuel » venaient de la composante de saturation synthétique, qui sera retirée au Prompt 06.
+
+**Écarts de seuils** (expliqués dans le compte rendu du prompt) : cohérence 400 / 4 000 Hz de la saturation avant 10 % → 25 % (la manoeuvre soulève la roue intérieure à 450 N contre 3 900 N, sa charge diffère de 20 % entre les deux pas ; l'alignement physique reste à 5 %) ; plafond de l'essai d'Imola 1,15 → 1,25 fois 12 N·m (couple physique du virage le plus lent 51,7 → 56,2 N·m, pic demandé 13,7 → 14,6 N·m, 49 échantillons au-delà du plafond contre 29).
 
 ## Configurer et essayer sous Windows
 

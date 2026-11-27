@@ -131,7 +131,7 @@ Modèle : Sonnet 5.5, effort `high` (nouveau contrat et stabilité du volant lâ
 - Valeurs Porsche : inertie à partir de l'inertie des roues autour du pivot et du rapport, frottement et amortissement d'une crémaillère à assistance hydraulique GT3 ; sources ou estimations dans `SPECIFICATIONS.md`.
 - Cible : volant lâché stable à 50 / 150 / 243 km/h **avec l'avance à 0** (seuils actuels du scénario). Si la mécanique seule ne suffit pas, chercher la cause dans la physique (relaxation, retard de publication, inertie de la jante) et la documenter ; ne pas réintroduire d'avance.
 
-## Prompt 04 — Allègement avant par la physique — À faire
+## Prompt 04 — Allègement avant par la physique — Fait
 
 Modèle : Sonnet 5.5, effort `high` (modèle de pneu et seuils tirés d'une courbe Mz(α)).
 

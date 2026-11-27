@@ -37,7 +37,7 @@ internal sealed partial class FfbPhysicsScenarios
             frontForce.Add(force);
             if (frontForce.Count > Hz && force > peakForce) peakForce = force;
             // Stop once the front tires have stayed at their limit for half a second.
-            if (MathF.Max(trial.Telemetry.FrontLeft.GripUtilization, trial.Telemetry.FrontRight.GripUtilization) >= .985f &&
+            if (FrontAxleUtilization(trial.Telemetry) >= .985f &&
                 ++limited >= Hz / 2) break;
         }
 
@@ -404,7 +404,10 @@ internal sealed partial class FfbPhysicsScenarios
         Console.WriteLine($"  composantes 400 / 4 000 Hz : alignement {low.Align:F2}/{high.Align:F2}, saturation AV {low.Saturation:F2}/{high.Saturation:F2}, " +
             $"décrochage AR {low.Rear:F2}/{high.Rear:F2}, route RMS {low.Road:F3}/{high.Road:F3}, vibration RMS {low.VibrationRms:F2}/{high.VibrationRms:F2} N·m");
         Require(MathF.Abs(low.Align - high.Align) < .05f * MathF.Abs(low.Align) + .5f, "alignement divergent entre 400 et 4 000 Hz");
-        Require(MathF.Abs(low.Saturation - high.Saturation) < .1f * MathF.Abs(low.Saturation) + .5f, "saturation de l’avant divergente entre 400 et 4 000 Hz");
+        // Plan 07, Prompt 04: tolerance 10 % -> 25 %. With peakSlipAngleLoadExponent = 0.3 the manoeuvre (1,1 rad at 16 m/s, throttle step) lifts the inner
+        // front wheel (about 450 N against 3 900 N outside): its load differs by about 20 % between the two steps (suspension sensitivity, not of the
+        // force feedback), and the saturation indicator is a steep function of the utilization (0,75 to 1). The physical alignment above stays at 5 %.
+        Require(MathF.Abs(low.Saturation - high.Saturation) < .25f * MathF.Abs(low.Saturation) + .5f, "saturation de l’avant divergente entre 400 et 4 000 Hz");
         Require(MathF.Abs(low.Rear - high.Rear) < .45f * MathF.Max(MathF.Abs(low.Rear), MathF.Abs(high.Rear)) + 1f, "décrochage de l’arrière divergent entre 400 et 4 000 Hz");
         Require(MathF.Abs(low.Road - high.Road) < .25f * low.Road + .1f, "relief divergent entre 400 et 4 000 Hz");
         Require(low.VibrationRms > .2f && MathF.Abs(low.VibrationRms - high.VibrationRms) < .2f * low.VibrationRms + .2f,

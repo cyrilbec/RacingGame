@@ -57,7 +57,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             {
                 CircleStep(trial, center, radius, speed + tick * Dt * .9f, direction, gear);
                 peakTorque = MathF.Max(peakTorque, MathF.Abs(trial.Torque));
-                if (MathF.Max(trial.Telemetry.FrontLeft.GripUtilization, trial.Telemetry.FrontRight.GripUtilization) < .985f)
+                if (FrontAxleUtilization(trial.Telemetry) < .985f)
                     continue;
                 saturatedTorque += MathF.Abs(trial.Torque);
                 saturatedTrail += EffectiveTrail(trial);
@@ -121,7 +121,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
                 if (torque > peak) { peak = torque; peakSpeed = trial.Speed; }
                 if (torque > ceiling) clipped++;
             }
-            if (MathF.Max(trial.Telemetry.FrontLeft.GripUtilization, trial.Telemetry.FrontRight.GripUtilization) >= .985f &&
+            if (FrontAxleUtilization(trial.Telemetry) >= .985f &&
                 ++saturated >= Hz / 2)
             {
                 reason = "limite d’adhérence avant";
