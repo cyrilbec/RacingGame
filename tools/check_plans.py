@@ -2,12 +2,16 @@
 
 Usage : python -I tools/check_plans.py
 
-- Plans actifs (docs/plans/NN-<chantier>.md) : ligne « Orchestrateur » en tête ; chaque
-  « ## Prompt NN — Titre — statut » a un numéro unique, un statut « À faire » ou « Fait »,
-  et une ligne « Modèle » juste après. Un plan sans prompt numéroté (plan à lots) reçoit
-  un avertissement, sa structure n'est pas contrôlée.
-- Archives (docs/plans/archives/) : mêmes noms et numéros uniques ; aucun prompt « À faire ».
-  Les archives antérieures à la règle « Orchestrateur » ne sont pas contrôlées sur ce point.
+- Plan actif : dossier docs/plans/NN-<chantier>/ avec index.md, contexte.md et un fichier
+  prompt-NN.md par prompt. index.md porte la ligne « Orchestrateur » en tête, les « Règles
+  communes » (5 lignes au plus), le prompt de lancement (2 lignes au plus) et la liste
+  « ## Prompts » : « - [Prompt NN — Titre](prompt-NN.md) — À faire|Fait[ — note] ».
+  Chaque prompt-NN.md commence par « # Prompt NN — Titre » (même titre que l'index) puis une
+  ligne « Modèle ». Le statut n'existe que dans l'index.
+- Ancien format (un seul fichier NN-<chantier>.md) : accepté avec un avertissement, contrôlé
+  comme avant (titres « ## Prompt NN — Titre — statut » suivis d'une ligne « Modèle »).
+- Archives (docs/plans/archives/, fichiers ou dossiers) : noms et numéros uniques, aucun
+  prompt « À faire ».
 
 Sortie : une ligne par problème. Code de retour 1 s'il y a au moins une erreur.
 """
@@ -20,83 +24,181 @@ ROOT = Path(__file__).resolve().parent.parent
 PLANS = ROOT / "docs" / "plans"
 ARCHIVES = PLANS / "archives"
 
-NAME_RE = re.compile(r"^\d{2}-[a-z0-9-]+\.md$")
-ORCH_RE = re.compile(r"^Orchestrateur : (Haiku|Sonnet|Opus)( \d\.\d)?, thinking (low|medium|high|xhigh|max)\s*$")
-PROMPT_RE = re.compile(r"^## Prompt (\d{2}) — (.+) — (À faire|Fait)\s*$")
+LEVELS = r"(low|medium|high|xhigh|max)"
+MODELS = r"(Haiku|Sonnet|Opus)( \d\.\d)?"
+DIR_RE = re.compile(r"^\d{2}-[a-z0-9-]+$")
+FILE_RE = re.compile(r"^\d{2}-[a-z0-9-]+\.md$")
+ORCH_RE = re.compile(rf"^Orchestrateur : ({MODELS}, thinking {LEVELS}|aucun\b.*)\s*$")
+MODEL_RE = re.compile(rf"^Modèle : {MODELS}, thinking {LEVELS}\b")
+LIST_RE = re.compile(r"^- \[Prompt (\d{2}) — (.+)\]\(prompt-(\d{2})\.md\) — (À faire|Fait)( — .+)?\s*$")
+PROMPT_FILE_RE = re.compile(r"^prompt-(\d{2})\.md$")
+PROMPT_TITLE_RE = re.compile(r"^# Prompt (\d{2}) — (.+?)\s*$")
+OLD_PROMPT_RE = re.compile(r"^## Prompt (\d{2}) — (.+) — (À faire|Fait)\s*$")
 ANY_PROMPT_RE = re.compile(r"^## Prompt (?!de lancement)")
-MODEL_RE = re.compile(r"^Modèle : (Haiku|Sonnet|Opus)( \d\.\d)?, thinking (low|medium|high|xhigh|max)\b")
 
 errors = []
 warnings = []
 
 
+def rel(path):
+    return path.relative_to(ROOT)
+
+
 def err(path, line, msg):
-    errors.append(f"ERREUR {path.relative_to(ROOT)}:{line}: {msg}")
+    errors.append(f"ERREUR {rel(path)}:{line}: {msg}")
 
 
 def warn(path, msg):
-    warnings.append(f"AVERT {path.relative_to(ROOT)}: {msg}")
+    warnings.append(f"AVERT {rel(path)}: {msg}")
 
 
-def check_file(path, archived, numbers):
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if not NAME_RE.match(path.name):
-        err(path, 1, "nom attendu NN-<chantier>.md (deux chiffres, minuscules, sans espaces)")
-    m = re.match(r"^(\d{2})-", path.name)
+def section(lines, title):
+    """Lignes non vides de la section « ## title » (sous-titres compris), avec leur numéro."""
+    out, inside = [], False
+    for i, line in enumerate(lines, start=1):
+        if line.startswith("## "):
+            inside = line[3:].strip().startswith(title)
+            continue
+        if inside and line.strip():
+            out.append((i, line))
+    return out
+
+
+def check_model_line(path, lines, start, num):
+    j = start
+    while j < len(lines) and not lines[j].strip():
+        j += 1
+    model_line = lines[j] if j < len(lines) else ""
+    mm = MODEL_RE.match(model_line)
+    if not mm:
+        err(path, start, f"ligne « Modèle : <modèle>, thinking <niveau> » absente sous le prompt {num}")
+    elif mm.group(1) == "Opus" and "(" not in model_line:
+        err(path, j + 1, f"Opus sans justification sur la ligne Modèle du prompt {num}")
+
+
+def register_number(path, name, numbers):
+    m = re.match(r"^(\d{2})-", name)
     if m:
         if m.group(1) in numbers:
             err(path, 1, f"numéro de plan {m.group(1)} déjà utilisé par {numbers[m.group(1)].name}")
         numbers[m.group(1)] = path
 
-    if not archived and not any(ORCH_RE.match(l) for l in lines[:5]):
-        err(path, 1, "ligne « Orchestrateur : <modèle>, thinking <niveau> » absente en tête")
 
-    prompt_numbers = {}
+def check_dir(path, archived, numbers):
+    if not DIR_RE.match(path.name):
+        err(path, 1, "nom attendu NN-<chantier> (deux chiffres, minuscules, sans espaces)")
+    register_number(path, path.name, numbers)
+    index = path / "index.md"
+    if not index.exists():
+        err(path, 1, "index.md absent")
+        return
+    lines = index.read_text(encoding="utf-8").splitlines()
+    if not (path / "contexte.md").exists():
+        warn(path, "contexte.md absent")
+
+    if not archived:
+        if not any(ORCH_RE.match(l) for l in lines[:5]):
+            err(index, 1, "ligne « Orchestrateur : <modèle>, thinking <niveau> » ou « Orchestrateur : aucun » absente en tête")
+        rules = [l for l in section(lines, "Règles communes") if l[1].startswith("- ")]
+        if len(rules) > 5:
+            err(index, rules[0][0], f"règles communes : {len(rules)} lignes, 5 au plus")
+        launch = section(lines, "Prompt de lancement")
+        if len(launch) > 2:
+            err(index, launch[0][0], f"prompt de lancement : {len(launch)} lignes, 2 au plus")
+    for i, line in enumerate(lines, start=1):
+        if ANY_PROMPT_RE.match(line):
+            err(index, i, "prompt rédigé dans l'index : il va dans prompt-NN.md")
+
+    listed = {}
+    for i, line in section(lines, "Prompts"):
+        m = LIST_RE.match(line)
+        if not m:
+            err(index, i, "entrée mal formée (attendu : « - [Prompt NN — Titre](prompt-NN.md) — À faire|Fait[ — note] »)")
+            continue
+        num, title, file_num, status = m.group(1), m.group(2), m.group(3), m.group(4)
+        if num != file_num:
+            err(index, i, f"prompt {num} lié à prompt-{file_num}.md")
+        if num in listed:
+            err(index, i, f"numéro de prompt {num} déjà listé (ligne {listed[num][0]})")
+        listed[num] = (i, title, status)
+        if archived and status == "À faire":
+            err(index, i, "prompt « À faire » dans une archive : plan archivé partiellement fait")
+
+    files = {}
+    for f in sorted(path.glob("prompt-*.md")):
+        m = PROMPT_FILE_RE.match(f.name)
+        if not m:
+            err(f, 1, "nom attendu prompt-NN.md")
+            continue
+        files[m.group(1)] = f
+    for num, (i, title, _) in listed.items():
+        f = files.get(num)
+        if f is None:
+            err(index, i, f"prompt-{num}.md absent")
+            continue
+        plines = f.read_text(encoding="utf-8").splitlines()
+        m = PROMPT_TITLE_RE.match(plines[0] if plines else "")
+        if not m or m.group(1) != num:
+            err(f, 1, f"titre attendu « # Prompt {num} — Titre »")
+        elif m.group(2) != title:
+            err(f, 1, f"titre différent de l'index (« {title} »)")
+        if not archived:
+            check_model_line(f, plines, 1, num)
+    for num, f in files.items():
+        if num not in listed:
+            err(f, 1, "prompt absent de la liste « ## Prompts » de l'index")
+
+    if not archived:
+        if not listed:
+            err(index, 1, "liste « ## Prompts » vide ou absente")
+        elif all(s == "Fait" for _, _, s in listed.values()):
+            warn(path, "tous les prompts sont « Fait » : prêt à archiver (checklist de fin de plan)")
+
+
+def check_file(path, archived, numbers):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not FILE_RE.match(path.name):
+        err(path, 1, "nom attendu NN-<chantier>.md (deux chiffres, minuscules, sans espaces)")
+    register_number(path, path.name, numbers)
+    if archived:
+        for i, line in enumerate(lines, start=1):
+            m = OLD_PROMPT_RE.match(line)
+            if m and m.group(3) == "À faire":
+                err(path, i, "prompt « À faire » dans une archive : plan archivé partiellement fait")
+        return
+
+    warn(path, "ancien format en un seul fichier : passer au dossier NN-<chantier>/ (AGENTS.md)")
+    if not any(ORCH_RE.match(l) for l in lines[:5]):
+        err(path, 1, "ligne « Orchestrateur » absente en tête")
+    seen = {}
     for i, line in enumerate(lines, start=1):
         if not ANY_PROMPT_RE.match(line):
             continue
-        m = PROMPT_RE.match(line)
+        m = OLD_PROMPT_RE.match(line)
         if not m:
             err(path, i, "titre de prompt mal formé (attendu : « ## Prompt NN — Titre — À faire » ou « Fait »)")
             continue
-        num, status = m.group(1), m.group(3)
-        if num in prompt_numbers:
-            err(path, i, f"numéro de prompt {num} déjà utilisé (ligne {prompt_numbers[num]})")
-        prompt_numbers[num] = i
-        if archived:
-            if status == "À faire":
-                err(path, i, "prompt « À faire » dans une archive : plan archivé partiellement fait")
-            continue
-        j = i
-        while j < len(lines) and not lines[j].strip():
-            j += 1
-        model_line = lines[j] if j < len(lines) else ""
-        mm = MODEL_RE.match(model_line)
-        if not mm:
-            err(path, i, f"ligne « Modèle : <modèle>, thinking <niveau> » absente sous le prompt {num}")
-        elif mm.group(1) == "Opus" and "(" not in model_line:
-            err(path, j + 1, f"Opus sans justification sur la ligne Modèle du prompt {num}")
-
-    if not archived and not prompt_numbers:
-        warn(path, "aucun prompt numéroté (plan à lots) : structure des prompts non contrôlée")
-    if not archived and prompt_numbers and all(
-        PROMPT_RE.match(l).group(3) == "Fait" for l in lines if PROMPT_RE.match(l)
-    ):
-        warn(path, "tous les prompts sont « Fait » : prêt à archiver (checklist de fin de plan)")
+        if m.group(1) in seen:
+            err(path, i, f"numéro de prompt {m.group(1)} déjà utilisé (ligne {seen[m.group(1)]})")
+        seen[m.group(1)] = i
+        check_model_line(path, lines, i, m.group(1))
 
 
 def main():
     numbers = {}
-    active = sorted(p for p in PLANS.glob("*.md") if p.name != "_modele.md")
-    archived = sorted(ARCHIVES.glob("*.md"))
-    for p in active:
+    active_dirs = sorted(p for p in PLANS.iterdir() if p.is_dir() and p.name not in ("archives", "_modele"))
+    active_files = sorted(PLANS.glob("[0-9]*.md"))
+    archived = sorted(p for p in ARCHIVES.iterdir() if p.is_dir() or p.suffix == ".md")
+    for p in active_dirs:
+        check_dir(p, archived=False, numbers=numbers)
+    for p in active_files:
         check_file(p, archived=False, numbers=numbers)
     for p in archived:
-        check_file(p, archived=True, numbers=numbers)
+        (check_dir if p.is_dir() else check_file)(p, archived=True, numbers=numbers)
 
     for line in warnings + errors:
         print(line)
-    print(f"{len(active)} plan(s) actif(s), {len(archived)} archive(s) : "
+    print(f"{len(active_dirs) + len(active_files)} plan(s) actif(s), {len(archived)} archive(s) : "
           f"{len(errors)} erreur(s), {len(warnings)} avertissement(s).")
     return 1 if errors else 0
 

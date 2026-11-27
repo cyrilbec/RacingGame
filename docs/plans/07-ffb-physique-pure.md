@@ -8,7 +8,7 @@ Reprend la partie restante du [Prompt 05 du plan 06](06-pneu-physique.md) (FFB e
 
 **Ordre d'exécution** : 01, 02, 03, 04, 05, **09**, 06, 07, 08. Le Prompt 09 a été ajouté après coup ; il est placé dans le fichier à son rang d'exécution.
 
-Suite : cinématique de suspension, [plan 08](08-cinematique-suspension.md), après la fin de ce plan.
+Suite : cinématique de suspension, [plan 08](08-cinematique-suspension/index.md), après la fin de ce plan.
 
 ## Faits établis (2026-11-27)
 

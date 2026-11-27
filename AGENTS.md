@@ -54,21 +54,25 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 
 ## Plans (`docs/plans/`)
 
-- Nom d'un plan : `docs/plans/NN-<chantier>.md`. `NN` à deux chiffres, unique, attribué à la création et jamais réutilisé ; `<chantier>` en minuscules sans espaces. L'archive garde le même nom. Partir de `docs/plans/_modele.md`.
-- Prompts numérotés `Prompt 01`, `Prompt 02`, etc. Un numéro ne change jamais une fois attribué. Le fichier liste les prompts dans l'ordre d'exécution, qui peut différer de l'ordre des numéros.
-- Titre de chaque prompt : `## Prompt 03 — Titre — À faire`. Seuls les statuts `À faire` et `Fait` existent. Quand le prompt est terminé et validé, seule cette ligne passe à `Fait`. Un prompt qui n'est plus voulu est retiré du plan, et la raison est écrite dans la section « Décisions » du plan.
-- Chaque plan commence, juste après son titre, par une ligne `Orchestrateur : <modèle>, thinking <niveau>` (par exemple `Orchestrateur : Sonnet, thinking medium`).
-- Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). `<modèle>` : Haiku, Sonnet ou Opus (version facultative). `<niveau>` : low, medium, high, xhigh ou max. Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite sur la même ligne.
-- Ces lignes font partie du prompt : le modèle peut être ajusté tant que le prompt est `À faire`, le numéro ne change jamais.
-- Un plan peut contenir, avant le premier prompt, une section `## Prompt de lancement (à coller dans une nouvelle session)` : le texte à copier tel quel. Ce titre n'est pas un prompt numéroté.
-- Lire uniquement le prompt en cours, ses contrats figés et les règles communes du plan. Ne pas lire les autres prompts, les faits établis ni les archives.
-- Règles communes du plan : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas ce fichier : un prompt y renvoie. Prompt de lancement : 2 lignes au plus.
+- Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres, unique, attribué à la création et jamais réutilisé ; `<chantier>` en minuscules sans espaces. L'archive garde le même nom. Partir de `docs/plans/_modele/`. Trois sortes de fichiers :
+  - `index.md`, lu par chaque prompt : ligne `Orchestrateur`, objectif (2 lignes au plus), prompt de lancement, règles communes, contrats figés, acquis, liste des prompts ;
+  - `contexte.md`, pour concevoir le plan : faits établis, constats, décisions, suite. Jamais lu par un prompt ;
+  - `prompt-NN.md`, un par prompt : titre `# Prompt 03 — Titre`, ligne `Modèle` juste dessous, puis le corps.
+- Lecture : l'index et le fichier du prompt en cours, rien d'autre. Ne lire ni les autres prompts, ni `contexte.md`, ni les archives.
+- Prompts numérotés `Prompt 01`, `Prompt 02`, etc. Un numéro ne change jamais une fois attribué. La section `## Prompts` de l'index les liste dans l'ordre d'exécution, qui peut différer de l'ordre des numéros : `- [Prompt 03 — Titre](prompt-03.md) — À faire`, suivi au besoin de `— <vague, dépendances>`.
+- Le statut n'existe que dans cette liste : `À faire` ou `Fait`. Quand le prompt est terminé et validé, sa ligne passe à `Fait` et la section « Acquis » de l'index reçoit 1 à 3 lignes : ce que les prompts suivants doivent savoir (fichiers créés, valeurs mesurées, écart au plan). Un prompt qui n'est plus voulu est retiré, avec la raison dans les décisions de `contexte.md`.
+- Contrats figés : une fois codé, un contrat est remplacé par un lien vers son fichier source et une ligne de résumé.
+- L'index commence, juste après son titre, par `Orchestrateur : aucun (une session par prompt)` (par défaut : chaque prompt dans une nouvelle session, lancée avec le prompt de lancement) ou par `Orchestrateur : <modèle>, thinking <niveau>` quand des sous-agents exécutent des prompts en parallèle.
+- Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). `<modèle>` : Haiku, Sonnet ou Opus (version facultative). `<niveau>` : low, medium, high, xhigh ou max. Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite sur la même ligne. Le modèle peut être ajusté tant que le prompt est `À faire`.
+- Prompt de lancement : 2 lignes au plus, à coller tel quel dans une nouvelle session après avoir réglé `/model` selon la ligne `Modèle` du prompt. Si la session bute deux fois sur le même point, monter d'un cran l'effort, puis le modèle.
+- Règles communes : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas ce fichier.
+- Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
 - Vérifier la structure avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
 - Branche dédiée : avant le premier prompt, tirer une branche `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan si elle existe déjà). Tous les commits du plan vont sur cette branche, jamais directement sur `main`.
 - Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.
 - Checklist de fin de plan, dans l'ordre :
   1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
-  2. `git mv` du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.
+  2. `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.
   3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
   4. Merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) seulement après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.
 
