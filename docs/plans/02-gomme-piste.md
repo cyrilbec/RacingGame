@@ -2,7 +2,7 @@
 
 Orchestrateur : Sonnet, thinking medium
 
-Plan d'exécution destiné à des sous-agents peu coûteux. Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot (avec la section « Règles communes » et « Contrats figés ») dans le prompt de l'agent.
+Plan d'exécution destiné à des sous-agents peu coûteux. Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot et « Contrats figés » dans le prompt de l'agent. Les règles de `AGENTS.md` ne sont pas recopiées : l'agent les lit lui-même.
 
 ## Objectif
 
@@ -35,13 +35,10 @@ Orchestration :
 
 ## Règles communes (à inclure dans chaque prompt)
 
-- Lire `CLAUDE.md` et `AGENTS.md` à la racine : ils font foi (périmètre de lecture, économie de tokens, documentation obligatoire, validation).
-- Ne pas parcourir le dépôt : partir des fichiers cités dans le lot, chercher avec grep avant d'ouvrir, lire par plages.
+- Lire `AGENTS.md` à la racine (il fait foi) ; ne pas parcourir le dépôt, partir des fichiers cités dans le lot.
 - Itérer avec `./tools/verify.ps1 -HeadlessOnly` en filtrant la sortie (`| Select-String 'error|FAIL|PASS'`). Ne pas lancer Godot sauf dans L4, L5 et L8 (script ciblé seulement pour L4/L5, cf. lot).
 - Nouveaux scénarios headless : dans un nouveau fichier `*Scenarios.cs` du lot, enregistrés par un appel `Run` avec un libellé `PASS`/`FAIL` explicite et inscrits au catalogue `src/RacingGame.Physics.Headless/README.md` (procédure : `docs/CONTRIBUTING.md`, section « Ajouter un scénario headless »).
-- Documentation mise à jour par sections ciblées dans le même lot (paramètres : rôle, unité, valeur par défaut).
-- Commit en fin de lot sur la branche du worktree, chemins explicites, message en français.
-- Compte rendu final en moins de 15 lignes : fichiers modifiés, scénarios ajoutés, contrôles exécutés et résultats, points ouverts. Pas de code recopié.
+- Commit en fin de lot sur la branche du worktree, message en français. Compte rendu de 5 lignes, avec les scénarios ajoutés.
 - Repères : ISO 8855 dans la physique (+X avant, +Y gauche, +Z haut) ; `CoordinateConverter` pour Godot `(x, y, z) → (-y, z, -x)`.
 
 ## Contrats figés

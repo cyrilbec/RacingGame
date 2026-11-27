@@ -6,7 +6,7 @@ Objectif : physique à 2 000 Hz par défaut dans le jeu, et fréquence d'envoi d
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/10-frequence-ffb.md`, sur la branche `feature/frequence-ffb`.
+> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/10-frequence-ffb.md`, sur la branche `feature/frequence-ffb`. Lis seulement le prompt en cours, ses contrats figés et les règles communes ; `AGENTS.md` fait foi.
 
 ## Contexte et résultat attendu
 
@@ -51,16 +51,11 @@ Comportements existants touchés :
 
 ## Règles communes (à inclure dans chaque prompt)
 
-- Branche `feature/frequence-ffb` tirée de `main` à jour, après la fusion du plan 07. Commit à la fin de chaque prompt, chemins explicites.
-- Aucune allocation par pas ni par envoi FFB : tampons préalloués, pas de LINQ ni de fermeture dans les chemins temps réel.
-- Scénarios de référence à 400 Hz inchangés : leurs résultats et leurs seuils ne bougent pas.
-- FFB à 1 000 Hz (défaut) : télémétrie FFB identique au bit près à l'actuelle, à toutes les fréquences de la physique. Les scénarios FFB existants restent verts sans changer leurs seuils.
-- Itération : `$env:RG_ONLY="Fréquence"` avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles`. Fin de prompt : `./tools/verify-quick.ps1 -HeadlessOnly`.
-- Documenter dans le même commit, par sections ciblées :
-  - `docs/force-feedback.md` : sections « Fréquence de simulation et de traitement » et « Base Direct Drive », diagramme « Du contact à la base » ;
-  - `src/RacingGame.Session/README.md` ;
-  - `src/RacingGame.Physics.Headless/README.md`, pour les scénarios ajoutés.
-- Compte rendu de 5 lignes : fichiers, chiffres clés, contrôles, vérifications restantes, documents.
+- Branche `feature/frequence-ffb` tirée de `main` à jour, après la fusion du plan 07. Commit en fin de prompt.
+- Aucune allocation par pas ni par envoi FFB (tampons préalloués, pas de LINQ ni de fermeture).
+- Scénarios à 400 Hz et FFB à 1 000 Hz : résultats et seuils inchangés ; télémétrie FFB identique au bit près.
+- Itération : `$env:RG_ONLY="Fréquence"` avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles`.
+- Documentation, par sections ciblées : `docs/force-feedback.md` (« Fréquence de simulation et de traitement », « Base Direct Drive », diagramme « Du contact à la base »), `src/RacingGame.Session/README.md`, `src/RacingGame.Physics.Headless/README.md`.
 
 ## Contrats figés
 

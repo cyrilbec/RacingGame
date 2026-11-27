@@ -13,6 +13,14 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 - Ne pas résumer le dépôt ni réexpliquer l'architecture : ce fichier, `docs/ARCHITECTURE.md` et les README font foi.
 - Si une information manque (chemin Godot, véhicule, circuit), poser une question courte plutôt qu'explorer.
 
+## Économie de tokens
+
+- Une tâche = une session. Entre deux tâches indépendantes, `/clear`. Une conversation longue se résume ou se relance plutôt que de grossir.
+- Chercher avant de lire : `grep -n` ou `rg`, puis `Read` par plages (`offset`, `limit`). Ne pas relire un fichier après un `Edit` réussi.
+- Filtrer les sorties de commande (`Select-String`, `-Tail`, code de retour) ; ne jamais garder un log entier dans le contexte.
+- Une validation identique n'est pas relancée. Itérer avec les scénarios ciblés (`RG_ONLY`) avant la validation de fin.
+- Pas de sous-agents sans demande explicite (`CLAUDE.md`). Compte rendu court (section « Compte rendu »).
+
 ## Modifications
 
 - Modifications ciblées : ne pas réécrire un fichier entier pour une retouche.
@@ -53,7 +61,8 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 - Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). `<modèle>` : Haiku, Sonnet ou Opus (version facultative). `<niveau>` : low, medium, high, xhigh ou max. Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite sur la même ligne.
 - Ces lignes font partie du prompt : le modèle peut être ajusté tant que le prompt est `À faire`, le numéro ne change jamais.
 - Un plan peut contenir, avant le premier prompt, une section `## Prompt de lancement (à coller dans une nouvelle session)` : le texte à copier tel quel. Ce titre n'est pas un prompt numéroté.
-- Lire uniquement le prompt en cours, ses contrats d'interface et les règles communes du plan. Ne pas lire les autres prompts.
+- Lire uniquement le prompt en cours, ses contrats figés et les règles communes du plan. Ne pas lire les autres prompts, les faits établis ni les archives.
+- Règles communes du plan : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas ce fichier : un prompt y renvoie. Prompt de lancement : 2 lignes au plus.
 - Vérifier la structure avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
 - Branche dédiée : avant le premier prompt, tirer une branche `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan si elle existe déjà). Tous les commits du plan vont sur cette branche, jamais directement sur `main`.
 - Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.

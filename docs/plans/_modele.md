@@ -7,7 +7,7 @@ Objectif : <résultat attendu, en une ou deux phrases>.
 <!-- Facultatif : texte à coller tel quel dans une nouvelle session, avant le premier prompt. -->
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/NN-<chantier>.md`, sur la branche `feature/<chantier>`.
+> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/NN-<chantier>.md`, sur la branche `feature/<chantier>`. Lis seulement le prompt, ses contrats figés et les règles communes ; `AGENTS.md` fait foi.
 
 ## Faits établis (<date>)
 
@@ -15,9 +15,8 @@ Objectif : <résultat attendu, en une ou deux phrases>.
 
 ## Règles communes (à inclure dans chaque prompt)
 
-- Lire uniquement le prompt en cours, ses contrats d'interface et ces règles.
-- Validation : `./tools/verify-quick.ps1 -HeadlessOnly` en fin de prompt.
-- Commit intermédiaire sur `feature/<chantier>`, chemins explicites.
+- Règles de `AGENTS.md` appliquées telles quelles (lecture, validation, commit, compte rendu) : ne pas les recopier.
+- <Spécificité du chantier, 5 lignes au plus>.
 
 ## Contrats figés
 

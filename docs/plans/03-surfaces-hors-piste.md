@@ -2,7 +2,7 @@
 
 Orchestrateur : Sonnet, thinking medium
 
-Plan d'exécution destiné à des sous-agents peu coûteux. Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot, avec les sections « Règles communes » et « Contrats figés », dans le prompt de l'agent.
+Plan d'exécution destiné à des sous-agents peu coûteux. Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot et « Contrats figés » dans le prompt de l'agent. Les règles de `AGENTS.md` ne sont pas recopiées : l'agent les lit lui-même.
 
 ## Prérequis bloquant
 
@@ -59,14 +59,12 @@ Orchestration :
 
 ## Règles communes (à inclure dans chaque prompt)
 
-- Lire `CLAUDE.md` et `AGENTS.md` à la racine : ils font foi (périmètre de lecture, économie de tokens, documentation obligatoire, validation).
-- Ne pas parcourir le dépôt : partir des fichiers cités dans le lot, chercher avec grep avant d'ouvrir et lire par plages.
+- Lire `AGENTS.md` à la racine (il fait foi) ; ne pas parcourir le dépôt, partir des fichiers cités dans le lot.
 - Itérer avec `./tools/verify.ps1 -HeadlessOnly` en filtrant la sortie (`| Select-String 'error|FAIL|PASS'`). Ne lancer Godot que dans L4, L8 (script ciblé) et L6.
 - Physique : pas fixe, entrées reproductibles, unités SI, aucune allocation dans la boucle de simulation, déterminisme du rejeu conservé. Les valeurs physiques sont des **estimations documentées** (source ou raisonnement indiqué en commentaire ou dans la doc), pas des nombres magiques.
 - Nouveaux scénarios headless : dans un nouveau fichier `*Scenarios.cs` du lot, enregistrés par un appel `Run` avec un libellé `PASS`/`FAIL` explicite, et inscrits au catalogue `src/RacingGame.Physics.Headless/README.md` (procédure dans `docs/CONTRIBUTING.md`, section « Ajouter un scénario headless »).
 - Ne pas affaiblir une assertion existante sur l'asphalte. Une assertion existante qui dépendait de l'ancien repli hors piste se réécrit pour le nouveau modèle, et le compte rendu explique pourquoi.
-- Documentation mise à jour par sections ciblées dans le même lot : rôle, unité et valeur par défaut de chaque paramètre.
-- Commit en fin de lot sur la branche du worktree, avec des chemins explicites et un message en français.
+- Commit en fin de lot sur la branche du worktree, message en français. Compte rendu de 5 lignes, avec les valeurs estimées ajoutées.
 
 ## Contrats figés
 

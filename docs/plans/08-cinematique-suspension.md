@@ -21,7 +21,7 @@ Avant de coller le prompt, régler le modèle et l'effort de réflexion de la se
 
 Si la session bute (échec non compris après deux essais), monter d'un cran l'effort, puis passer à Opus, plutôt que relancer le prompt. Sous-agents : seulement sur demande, Haiku pour le mécanique (règles de `CLAUDE.md`).
 
-> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/08-cinematique-suspension.md`, sur la branche `feature/cinematique-suspension` créée depuis `main` dans un worktree séparé. Lis seulement l'objectif, les faits établis, les choix de modèle, les règles communes, les contrats figés et le prompt en cours. Respecte `AGENTS.md`. À la fin : validation du prompt, passage du titre à `Fait`, commit avec chemins explicites, compte rendu de 5 lignes.
+> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/08-cinematique-suspension.md`, sur la branche `feature/cinematique-suspension` (worktree séparé). Lis seulement le prompt en cours, ses contrats figés et les règles communes ; `AGENTS.md` fait foi.
 
 ## Faits établis (2026-11-27)
 
@@ -39,8 +39,7 @@ Si la session bute (échec non compris après deux essais), monter d'un cran l'e
 
 ## Règles communes (à inclure dans chaque prompt)
 
-- `AGENTS.md` et `CLAUDE.md` font foi. Branche `feature/cinematique-suspension` depuis `main`, worktree séparé, commits en fin de prompt avec chemins explicites.
-- Lire seulement le prompt en cours, les choix de modèle et les contrats figés.
+- Règles de `AGENTS.md` appliquées (`CLAUDE.md` pour les sous-agents). Branche `feature/cinematique-suspension` depuis `main`, worktree séparé, commit en fin de prompt.
 - Aucune composante synthétique de FFB (spécification « Principe : physique pure » de [force-feedback.md](../force-feedback.md)).
 - Sans bloc `kinematics`, résultat identique au bit près : scénario d'égalité dans chaque prompt qui touche le solveur.
 - Conserver les gardes de `TireTargetSheetScenarios` et des scénarios FFB ; tout changement voulu est expliqué, chiffres à l'appui.
