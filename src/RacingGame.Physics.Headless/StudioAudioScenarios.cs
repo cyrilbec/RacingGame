@@ -9,7 +9,8 @@ namespace RacingGame.Physics.Headless;
 /// <summary>Pure FMOD Studio mapping (state to parameters and one-shots) and the Porsche manifest block; no FMOD involved.</summary>
 internal static class StudioAudioScenarios
 {
-    public static void Verify(string porscheManifestPath)
+    /// <summary>Studio mapping on the vehicle's own profile; <paramref name="shared"/> adds the vehicle-independent checks (default parameters, all packages).</summary>
+    public static void Verify(string porscheManifestPath, string expectedBank = "audio/lm_911_992_gt3r.bank", bool shared = true)
     {
         AudioProfile profile = ManifestProfile(porscheManifestPath);
         Bounds(profile);
@@ -17,7 +18,8 @@ internal static class StudioAudioScenarios
         SingleGearTrigger(profile);
         SkidThreshold(profile);
         CameraSwitchChangesVariant(profile);
-        Manifest(profile);
+        Manifest(profile, expectedBank);
+        if (!shared) return;
         ParametersFromManifest();
         VerifyPackages(Path.GetDirectoryName(Path.GetDirectoryName(porscheManifestPath)!)!);
     }
@@ -144,13 +146,13 @@ internal static class StudioAudioScenarios
         Require(banks > 0, "no vehicle package declares a Studio bank");
     }
 
-    private static void Manifest(AudioProfile profile)
+    private static void Manifest(AudioProfile profile, string expectedBank)
     {
-        Require(profile.BankPath == "audio/lm_911_992_gt3r.bank", "The Porsche manifest declares its Studio bank.");
-        Require(profile.CabinVibration is { Resonances.Count: 3 }, "The Porsche manifest declares audio.cabinVibration.");
-        Require(profile.StudioCabinVibrationGain == 6f, "The Porsche manifest boosts the interior vibration by 6 under Studio.");
+        Require(profile.BankPath == expectedBank, $"The manifest declares its Studio bank {expectedBank}.");
+        Require(profile.CabinVibration is { Resonances.Count: 3 }, "The manifest declares audio.cabinVibration.");
+        Require(profile.StudioCabinVibrationGain == 6f, "The manifest boosts the interior vibration by 6 under Studio.");
         Require(profile.StudioEvents is { } map && Enum.GetNames<StudioRole>().All(r => map.ContainsKey(char.ToLowerInvariant(r[0]) + r[1..])),
-            "Every wired role has a Studio event id in the Porsche manifest.");
+            "Every wired role has a Studio event id in the manifest.");
         AudioProfile other = AudioProfile.FromVehicle(null);
         Require(other.StudioCabinVibrationGain == 1f, "Interior vibration boost is neutral by default.");
         Require(other.BankPath is null && other.StudioEvents is null, "Vehicles without an audio block have no Studio bank (no engine sound).");

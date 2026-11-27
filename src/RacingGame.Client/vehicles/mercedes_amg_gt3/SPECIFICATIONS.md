@@ -64,6 +64,8 @@ Réserves : (1) Godot rend uniques les noms de nœuds de tout le GLB, d'où `Tir
 - **Aides** : ABS et TC repris de la Porsche (niveaux 12, défauts 8 et 6). `pitLimiter` 60 km/h, `fuel` 88 kg, consommation spécifique 285 g/kWh, `engineThermal` repris de la Porsche.
 - **Surfaces** : profils de la Porsche (multiplicateurs de grip du composé). Les erreurs de schéma `surfaces/tarmac*` sont préexistantes (la Porsche les a aussi).
 
+Scénarios M7 (catalogue dans `src/RacingGame.Physics.Headless/README.md`) : bandes de performance mesurées sur le solveur, 0-100 km/h 3,25 s (bande 3,0 à 3,8 s, ≈ 3,2 s en presse), 0-200 km/h 9,05 s (8,0 à 10,5 s), 200-0 km/h 85,7 m (70 à 105 m), vitesse atteinte 270 km/h (255 à 295 km/h), premier passage 87 km/h (70 à 110 km/h) : bandes larges, rapports, freins et courbe étant estimés. Le modulateur ABS à cycles de la Mercedes a une profondeur avant presque plate (0,35 / 0,30 / 0,35 aux niveaux 2 / 8 / 12) et un écart de fréquence 400/4 000 Hz de 23 % : à recaler avec les couples de frein sur télémétrie.
+
 Contrôles : `--check-vehicle mercedes_amg_gt3` PASS. Aucun essai en roulage ni calage sur télémétrie : à faire (voir `docs/vehicle-calibration.md`).
 
 ## Habitacle et visuels

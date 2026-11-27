@@ -310,7 +310,7 @@ internal static class DashboardScenarios
 
         // Releasing the limiter hands the power back progressively, with no torque spike.
         float peak = 0f, maxJump = 0f, last = limited.ReadTelemetry().Engine.AppliedCombustionTorqueNm;
-        for (int i = 0; i < 400 * 2 && limited.ReadTelemetry().EngineRpm < 8600f; i++)
+        for (int i = 0; i < 400 * 2 && limited.ReadTelemetry().EngineRpm < specs.EngineLimiter!.Value.SoftRpm - 450f; i++)
         {
             limited.Step(Dt, in open);
             float torque = limited.ReadTelemetry().Engine.AppliedCombustionTorqueNm;
@@ -318,7 +318,7 @@ internal static class DashboardScenarios
             maxJump = MathF.Max(maxJump, MathF.Abs(torque - last));
             last = torque;
         }
-        Require(maxJump < 25f && peak <= 665f, $"Retour de puissance trop brutal : saut {maxJump:F1} N·m, pic {peak:F0} N·m.");
+        Require(maxJump < 25f && peak <= specs.EngineTorqueCurveNm.Max(point => point.TorqueNm) * (665f / 490f), $"Retour de puissance trop brutal : saut {maxJump:F1} N·m, pic {peak:F0} N·m.");
         Require(limited.ReadTelemetry().PitLimiterThrottleCap > 0.99f, "Le plafond de papillon doit revenir à 1 après la désactivation.");
 
         // Neutral for a car that does not configure it, or that does not engage it.

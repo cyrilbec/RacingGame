@@ -323,6 +323,10 @@ internal static class TireDeformationScenarios
     public static void Configuration(string porscheManifest)
     {
         JsonNode root = JsonNode.Parse(File.ReadAllText(porscheManifest))!;
+        VehicleTireDeformationConfiguration declared = Load(root.ToJsonString()).Visual.TireDeformation
+            ?? throw new InvalidOperationException("le véhicule doit déclarer visual.tireDeformation");
+        Require(declared.Enabled && declared.TireMeshes is { } meshes && new[] { meshes.FrontLeft, meshes.FrontRight, meshes.RearLeft, meshes.RearRight }
+            .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.Ordinal).Count() == 4, "le véhicule doit nommer quatre pneus distincts");
         root["visual"]!.AsObject().Remove("tireDeformation");
         string absentText = root.ToJsonString();
         Require(Load(absentText).Visual.TireDeformation is null, "bloc absent : TireDeformation doit être null (fonction désactivée)");

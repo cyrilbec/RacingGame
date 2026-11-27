@@ -1,13 +1,17 @@
 extends SceneTree
 
-# Verifie la camera libre (ChaseCamera.Free.cs) sur la Porsche : entree sans saut, orbite a 180 degres, tangage negatif
+const Verify := preload("verify_vehicle.gd")
+
+# Verifie la camera libre (ChaseCamera.Free.cs) sur la Porsche (ou `--vehicle <id>`) : entree sans saut, orbite a 180 degres, tangage negatif
 # (dessous) borne, repere voiture stable quand la voiture roule, sortie qui retablit la vue precedente, souris liberee.
 
 func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--free-camera" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/free-camera-test/"):
@@ -23,10 +27,10 @@ func verify() -> void:
 	var chosen := {}
 	for index in vehicles.item_count:
 		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has("Porsche 911 GT3 R (992) 2024"):
-		fail("La Porsche est absente du sélecteur.")
+	if not chosen.has(Verify.display_name(vehicle_id)):
+		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
 		return
-	vehicles.select(chosen["Porsche 911 GT3 R (992) 2024"])
+	vehicles.select(chosen[Verify.display_name(vehicle_id)])
 	menu.get_node("%StartButton").pressed.emit()
 	for i in 120:
 		await process_frame

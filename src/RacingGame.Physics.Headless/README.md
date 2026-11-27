@@ -28,6 +28,24 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 - `--stage <id>` exécute le contrôle de rejeu chronométré avec un solveur de test pour la spéciale chargée. `--chassis metrics`, `--chassis queries` et `--chassis cpu` lancent les mesures de caisse. Pour la suite complète, exécuter la commande ci-dessus sans ces options.
 - Lors d’un ajout ou d’une modification, mettre à jour la ligne correspondante et relancer la suite complète. Pour tester une régression physique, partir d’un état reproductible et faire apparaître dans le message d’échec le pas, la roue ou la mesure qui permet de la localiser.
 
+## Catalogue par véhicule (Porsche 992 et Mercedes-AMG GT3)
+
+`ReferenceVehicle` reste la Porsche (`2024_porsche_992_gt3_r`) ; `SecondVehicle` (`mercedes_amg_gt3`) reçoit un cas pour chaque scénario lié au manifeste. Une valeur propre à la voiture (banque audio, balais, bornes de performance) est un paramètre du scénario, jamais un `if` sur l'identifiant. Les contrôles qui parcourent déjà tous les packages découverts : `VehicleContractScenarios.Verify`, `StudioAudioScenarios.VerifyPackages`, `AiDriverScenarios.VerifyLaps` (ovale, déterminisme, rythme).
+
+| Domaine | Porsche | Mercedes-AMG GT3 |
+|---|---|---|
+| Audio Studio (`StudioAudioScenarios.Verify(manifeste, banque attendue, shared)`) | suite complète | profil, rôles et banque `audio/rss_gtm_mercer_v8.bank` ; `shared: false` saute les contrôles indépendants du véhicule |
+| Vibrations d'habitacle (`CabinVibrationScenarios.Verify(..., shared, delayToleranceSteps)`) | suite complète, retard avant-arrière à ±1 pas | bloc `cabinVibration` et bosse de 30 mm, retard à ±2 pas (empattement 2,63 m, le front de l'impact arrière se détecte à 20 % du pic) |
+| Essuie-glaces (`WiperSystemScenarios.Manifest(manifeste, ExpectedBlade[])`, `WiperAudioScenarios.Verify(manifeste, shared)`) | 1 balai `Asset/WIPER_329` | 2 balais `Asset/Body/WiperLeft` et `WiperRight`, pivots `WiperPivot` et `WiperPivot2`, balayages 75° et 55° |
+| `visual.*` (`TireDeformationScenarios.Configuration`, `VehicleContractScenarios.CenterMirrorMode` et `CabinLighting`, `KeychainScenarios.Configuration`) | oui | oui (quatre pneus distincts exigés dans le manifeste) |
+| Cockpit (`CockpitScenarios.AmgConfiguration`, `Aids`, `BrakeBias`, `ThrottleShape`, `EngineMaps`, `Signals`) | `PorscheConfiguration` | ABS 12 niveaux (8), TC 12 (6), 10 niveaux de pédale, 3 cartographies ; modulateur ABS avec `strictDepthOrder: false` (profondeur avant quasi plate, 0,30 à 0,35) et `cycleRateTolerance: .25` (23 % d'écart 400/4 000 Hz contre 11 %) |
+| Tableau de bord (`DashboardScenarios`) | LED, signaux, passage de rapport, limiteur, carburant, thermique | `AmgPackage` plus les cinq contrôles de signaux ; le retour de puissance du limiteur de stand est borné par la courbe de couple du véhicule (665/490 de son couple maximal, rupteur compris) |
+| Carburant (`FuelScenarios`) | `Porsche` : 1 250 kg à vide, 1 336 kg à plein | `Amg` : 1 285 kg à vide avec pilote (limite BoP), 1 329 kg au demi-plein, 1 373 kg à plein, répartition avant qui diminue (réservoir arrière) |
+| Calibrage (`CalibrationScenarios.VerifyDriverAids`, `VerifyPerformance`, `DynamicsScenarios.DownforceCornering`, `RestingChassisClearance`) | aides et appui | aides, performance, appui et sondes au repos |
+| Replay (`ReplayScenarios.RecorderIsTransparent`, `DeterministicLap`) | oui | oui (tour d'ovale par l'IA, rejeu au bit près) |
+
+Bandes de performance de la Mercedes (`PerformanceBands`, tirées de `SPECIFICATIONS.md` : 550 ch, 1 285 kg avec pilote, rupteur de 6e pour ≈ 288 km/h théoriques) : 0-100 km/h de 3,0 à 3,8 s (mesuré 3,25 s ; ordre de grandeur presse ≈ 3,2 s), 0-200 km/h de 8,0 à 10,5 s (9,05 s), vitesse atteinte de 255 à 295 km/h (270 km/h en fin de fenêtre), 200-0 km/h de 70 à 105 m (85,7 m, soit 1,8 g de moyenne avec l'appui), premier passage de 70 à 110 km/h (87 km/h) puis passages strictement croissants. Rapports, voies, freins et courbe moteur sont des estimations du manifeste : les bandes restent larges tant que la télémétrie manque. `RG_ONLY="Mercedes"` ne lance que les cas de la Mercedes.
+
 ## Aérodynamique
 
 ```powershell

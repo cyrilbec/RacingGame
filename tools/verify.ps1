@@ -34,6 +34,16 @@ function Invoke-GodotTest {
     }
 }
 
+# Les scripts verify_*.gd qui visent un vehicule recoivent `--vehicle <id>` : la Porsche (reference, nom de dossier d'origine) puis chaque autre package.
+function Invoke-GodotVehicleTest {
+    param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @())
+
+    foreach ($id in $vehicleIds) {
+        $runName = if ($id -eq $referenceVehicle) { $Name } else { "$Name/$id" }
+        Invoke-GodotTest $runName $Script $Modes ($ExtraArguments + @('--vehicle', $id))
+    }
+}
+
 if ($HeadlessOnly -and $ImportAssets) {
     throw '-ImportAssets requiert les controles Godot.'
 }
@@ -46,6 +56,10 @@ if (-not $HeadlessOnly) {
 }
 
 $client = Join-Path $repository 'src/RacingGame.Client'
+$referenceVehicle = '2024_porsche_992_gt3_r'
+$vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $client 'vehicles') |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
+    Sort-Object { $_.Name -ne $referenceVehicle }, Name | ForEach-Object { $_.Name })
 $headlessProject = 'src/RacingGame.Physics.Headless'
 $buildTarget = if ($HeadlessOnly) { $headlessProject } else { 'RacingGame.sln' }
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
@@ -107,15 +121,15 @@ try {
     Invoke-GodotTest 'controls-simulator-test' 'verify_controls_simulator.gd' @('--controls-simulator')
     Invoke-GodotTest 'ffb-ui-test' 'verify_ffb_ui.gd' @('write', 'read')
     Invoke-GodotTest 'tires-ui-test' 'verify_tires_ui.gd' @('--tires-ui')
-    Invoke-GodotTest 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
-    Invoke-GodotTest 'wiper-test' 'verify_wiper.gd' @('--wiper')
-    Invoke-GodotTest 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
-    Invoke-GodotTest 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
+    Invoke-GodotVehicleTest 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
+    Invoke-GodotVehicleTest 'wiper-test' 'verify_wiper.gd' @('--wiper')
+    Invoke-GodotVehicleTest 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
+    Invoke-GodotVehicleTest 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
     Invoke-GodotTest 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')
-    Invoke-GodotTest 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
-    Invoke-GodotTest 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
+    Invoke-GodotVehicleTest 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
+    Invoke-GodotVehicleTest 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
     Invoke-GodotTest 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')
-    Invoke-GodotTest 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
+    Invoke-GodotVehicleTest 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
 
     # Replays produits par le headless : un tour complet d'Imola (empreintes identiques), un tour d'Imola raccourci dont
     # stage.json diffère (avertissement, 12 s) et un circuit absent du jeu (refus). Aucun n'est conservé hors artifacts/.

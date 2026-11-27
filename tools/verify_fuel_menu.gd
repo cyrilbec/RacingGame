@@ -1,10 +1,20 @@
 extends SceneTree
 
+const Verify := preload("verify_vehicle.gd")
+
+# Capacite (L) et charge par defaut (L) attendues dans le curseur d'essence : reservoir / densite 0,735 kg/L, demi-plein.
+const EXPECTED_FUEL := {
+	"2024_porsche_992_gt3_r": [117.0, 59.0],
+	"mercedes_amg_gt3": [120.0, 60.0],
+}
+
 func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--fuel-menu":
 		fail("Attendu : --headless --script verify_fuel_menu.gd -- --fuel-menu dossier_userdata_isolé")
@@ -30,16 +40,18 @@ func verify() -> void:
 			"Le poids du pilote doit valoir 80 kg avec des bornes de 40 à 150 kg."):
 		return
 
-	var porsche := find_vehicle(vehicles, "Porsche")
-	if not check(porsche >= 0, "Porsche introuvable dans la liste."):
+	var car := Verify.index_in(vehicles, vehicle_id)
+	if not check(car >= 0 and EXPECTED_FUEL.has(vehicle_id), "%s introuvable dans la liste ou sans attente d'essence." % vehicle_id):
 		return
+	var capacity: float = EXPECTED_FUEL[vehicle_id][0]
+	var default_load: float = EXPECTED_FUEL[vehicle_id][1]
 
-	select_vehicle(vehicles, porsche)
-	if not check(slider.max_value == 117.0 and slider.value == 59.0 and slider.editable,
-			"Porsche : 117 L maximum et 59 L par défaut attendus (%s, %s)." % [slider.max_value, slider.value]):
+	select_vehicle(vehicles, car)
+	if not check(slider.max_value == capacity and slider.value == default_load and slider.editable,
+			"%s : %s L maximum et %s L par défaut attendus (%s, %s)." % [vehicle_id, capacity, default_load, slider.max_value, slider.value]):
 		return
-	if not check(value.text.begins_with("59 L") and value.text.contains(" kg"),
-			"Porsche : texte inattendu « %s »." % value.text):
+	if not check(value.text.begins_with("%d L" % int(default_load)) and value.text.contains(" kg"),
+			"%s : texte inattendu « %s »." % [vehicle_id, value.text]):
 		return
 
 	# Les choix sont retrouvés au retour dans le menu pendant la session.
@@ -52,12 +64,12 @@ func verify() -> void:
 	vehicles = again.get_node("%Vehicles") as ItemList
 	slider = again.get_node("%FuelSlider") as HSlider
 	driver = again.get_node("%DriverMass") as SpinBox
-	select_vehicle(vehicles, find_vehicle(vehicles, "Porsche"))
-	if not check(slider.value == 30.0, "Porsche : le choix de 30 L doit être mémorisé (%s)." % slider.value):
+	select_vehicle(vehicles, Verify.index_in(vehicles, vehicle_id))
+	if not check(slider.value == 30.0, vehicle_id + " : le choix de 30 L doit être mémorisé (%s)." % slider.value):
 		return
 	if not check(driver.value == 95.0, "Le poids du pilote doit être mémorisé (%s)." % driver.value):
 		return
-	print("PASS  menu : curseur d'essence par véhicule et poids du pilote mémorisés")
+	print("PASS  [%s] menu : curseur d'essence par véhicule et poids du pilote mémorisés" % vehicle_id)
 	quit()
 
 func find_vehicle(vehicles: ItemList, fragment: String) -> int:

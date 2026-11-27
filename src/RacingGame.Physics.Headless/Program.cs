@@ -15,6 +15,7 @@ using RacingGame.Audio;
 
 // Vehicle the calibration scenarios (masses, downforce, ABS/TC, LEDs, cockpit, fuel, Imola kerb...) are tuned on.
 const string ReferenceVehicle = "2024_porsche_992_gt3_r";
+const string SecondVehicle = "mercedes_amg_gt3";
 
 // UTF-8 so the accented check names survive redirection to the shard logs of tools/verify.ps1.
 Console.OutputEncoding = Encoding.UTF8;
@@ -172,6 +173,8 @@ if (options.AeroOnly)
 }
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
+Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
+    StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
 Run("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));
 Run("carrossage du pneu : poussée, optimum de μ(γ), répartition sur 3 bandes, cohérence 400/4 000 Hz, zéro allocation (Porsche 992)", () => TireCamberScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheConfigPath)));
@@ -227,10 +230,16 @@ Run("Replay : le décorateur d’enregistrement est transparent, la source rejou
     ReplayScenarios.RecorderIsTransparent(ReferenceVehicle, LoadSpecs(porscheConfigPath)));
 Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Porsche 992)", () =>
     ReplayScenarios.DeterministicLap(ReferenceVehicle, LoadSpecs(porscheConfigPath)));
+Run("Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Mercedes-AMG GT3)", () =>
+    ReplayScenarios.RecorderIsTransparent(SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Mercedes-AMG GT3)", () =>
+    ReplayScenarios.DeterministicLap(SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Replay : fichiers tronqués, de signature ou de version fausse, altérés ou aux comptes incohérents refusés", ReplayScenarios.InvalidFiles);
 Run("Replay : compatibilité (exact, avertissement, refus)", ReplayScenarios.Compatibility);
 Console.WriteLine($"== véhicule de référence : {ReferenceVehicle} ==");
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
+Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
+    CabinVibrationScenarios.Verify(VehicleManifest(SecondVehicle), LoadSpecs(VehicleManifest(SecondVehicle)), shared: false, delayToleranceSteps: 2f));
 
 if (options.FfbTracePath is { } ffbTracePath)
 {
@@ -244,6 +253,14 @@ Run("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)"
     CalibrationScenarios.VerifyDriverAids("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
 Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
     DynamicsScenarios.DownforceCornering("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
+Run("calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides", () =>
+    CalibrationScenarios.VerifyDriverAids("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle))));
+// Bandes tirées de SPECIFICATIONS.md (Mercedes-AMG GT3 Evo, ~550 ch, 1 285 kg avec pilote ; ordre de grandeur presse 0-100 km/h ≈ 3,2 s ;
+// la vitesse est limitée par le rupteur de 6e, ≈ 288 km/h théoriques moins la traînée ; freinage de GT3 avec appui : 1,5 à 2,2 g de moyenne).
+Run("calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports", () =>
+    CalibrationScenarios.VerifyPerformance("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle)),
+        new CalibrationScenarios.PerformanceBands(To100Min: 3.0f, To100Max: 3.8f, To200Min: 8.0f, To200Max: 10.5f, VmaxMinKph: 255f, VmaxMaxKph: 295f,
+            Brake200MinMeters: 70f, Brake200MaxMeters: 105f, FirstShiftMinKph: 70f, FirstShiftMaxKph: 110f)));
 Run("virage à grand rayon avec appui aéro (Mercedes-AMG GT3)", () =>
     DynamicsScenarios.DownforceCornering("Mercedes-AMG GT3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
 Run("sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)", () =>
@@ -323,12 +340,20 @@ Run("peluche capybara : repos, virage, freinage, oscillation, fil détendu, vril
     KeychainScenarios.TwistAndBounds();
     KeychainScenarios.ContactsAndDeterminism();
 });
+Run("déformations de pneus : visual.tireDeformation du vehicle.json (Mercedes-AMG GT3)", () =>
+    TireDeformationScenarios.Configuration(VehicleManifest(SecondVehicle)));
 Run("rétroviseur central : visual.centerMirrorMode (défaut mirror, camera lu, valeur invalide rejetée, Porsche = mirror)", () =>
     VehicleContractScenarios.CenterMirrorMode(VehicleManifest(ReferenceVehicle)));
 Run("habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, défauts, valeurs invalides rejetées)", () =>
     VehicleContractScenarios.CabinLighting(VehicleManifest(ReferenceVehicle)));
 Run("peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)", () =>
     KeychainScenarios.Configuration(VehicleManifest(ReferenceVehicle)));
+Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)", () =>
+    VehicleContractScenarios.CenterMirrorMode(VehicleManifest(SecondVehicle)));
+Run("habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)", () =>
+    VehicleContractScenarios.CabinLighting(VehicleManifest(SecondVehicle)));
+Run("peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)", () =>
+    KeychainScenarios.Configuration(VehicleManifest(SecondVehicle)));
 Run("essuie-glace : repos, soulèvement aérodynamique, vent de travers, accélérations", () =>
 {
     WiperScenarios.ParkedAndStationary();
@@ -342,8 +367,12 @@ Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSy
 Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 4000 Hz, replay)", WiperSystemScenarios.Session);
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));
+Run("essuie-glaces : audio.wipers du vehicle.json (Mercedes-AMG GT3, absente = silence, valeurs physiques exclues)", () =>
+    WiperAudioScenarios.Verify(VehicleManifest(SecondVehicle), shared: false));
 Run("essuie-glaces : visual.wipers du vehicle.json (Porsche, absente, 0 et 5 balais, champs inconnus, ancienne forme)", () =>
-    WiperSystemScenarios.Manifest(VehicleManifest(ReferenceVehicle)));
+    WiperSystemScenarios.Manifest(VehicleManifest(ReferenceVehicle), WiperSystemScenarios.PorscheBlades));
+Run("essuie-glaces : visual.wipers du vehicle.json (Mercedes-AMG GT3 : deux balais, pivots WiperPivot et WiperPivot2)", () =>
+    WiperSystemScenarios.Manifest(VehicleManifest(SecondVehicle), WiperSystemScenarios.AmgBlades));
 Run("filtrage du reset et arrêt du thread temps réel", RealtimeLoopScenarios.ResetAndStop);
 Run("pause du chrono et reprise du couple au pas suivant", RealtimeLoopScenarios.PauseAndResume);
 Run("fréquences configurées 400/800/1000 Hz, temps, reset et pause", RealtimeLoopScenarios.ConfiguredRates);
@@ -380,6 +409,22 @@ Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
     CockpitScenarios.PorscheConfiguration(porscheConfigPath);
     CockpitScenarios.Signals(LoadSpecs(porscheConfigPath));
 });
+Run("cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3", () => CockpitScenarios.AmgConfiguration(VehicleManifest(SecondVehicle)));
+Run("cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)", () => CockpitScenarios.Aids(LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(LoadSpecs(VehicleManifest(SecondVehicle)), VehicleManifest(SecondVehicle), strictDepthOrder: false, cycleRateTolerance: .25f));
+Run("cockpit : répartition de freinage (Mercedes-AMG GT3)", () => CockpitScenarios.BrakeBias(LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("cockpit : cartographie de pédale (Mercedes-AMG GT3)", () => CockpitScenarios.ThrottleShape(LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("cockpit : cartographies moteur (Mercedes-AMG GT3)", () => CockpitScenarios.EngineMaps(LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("cockpit : signaux (Mercedes-AMG GT3)", () => CockpitScenarios.Signals(LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)", () =>
+{
+    VehicleSpecs amgSpecs = LoadSpecs(VehicleManifest(SecondVehicle));
+    DashboardScenarios.SignalPath(amgSpecs);
+    DashboardScenarios.UpshiftPoint(amgSpecs);
+    DashboardScenarios.PitLimiter(amgSpecs);
+    DashboardScenarios.Fuel(amgSpecs, LoadConfiguration(VehicleManifest(SecondVehicle)));
+    DashboardScenarios.EngineThermal(amgSpecs);
+});
 Run("cockpit : ABS et antipatinage réglables (Porsche 992)", () => CockpitScenarios.Aids(LoadSpecs(porscheConfigPath)));
 Run("cockpit : modulateur ABS à cycles (Porsche 992)", () => AbsModulatorScenarios.Verify(LoadSpecs(porscheConfigPath), porscheConfigPath));
 Run("cockpit : répartition de freinage (Porsche 992)", () => CockpitScenarios.BrakeBias(LoadSpecs(porscheConfigPath)));
@@ -387,11 +432,12 @@ Run("cockpit : cartographie de pédale (Porsche 992)", () => CockpitScenarios.Th
 Run("cockpit : cartographies moteur (Porsche 992)", () => CockpitScenarios.EngineMaps(LoadSpecs(porscheConfigPath)));
 Run("cockpit : commandes, réglages par véhicule et transmission au solveur", CockpitScenarios.ControlsAndSettings);
 Run("consommation de carburant et voyant de réserve", () => DashboardScenarios.Fuel(LoadSpecs(porscheConfigPath), LoadConfiguration(porscheConfigPath)));
-(string, VehicleConfiguration)[] fuelCars = [("Porsche", LoadConfiguration(porscheConfigPath))];
+(string, VehicleConfiguration)[] fuelCars = [("Porsche", LoadConfiguration(porscheConfigPath)), ("Mercedes-AMG GT3", LoadConfiguration(VehicleManifest(SecondVehicle)))];
 Run("essence : charge par défaut au demi-plein", () => FuelScenarios.DefaultLoad(fuelCars));
 Run("essence : FuelTankSpecs.At cohérent avec Combine", () => FuelScenarios.TankMatchesCombine(fuelCars));
 Run("essence : charge variable, pilote combiné et refus", () => FuelScenarios.VariableLoad(fuelCars));
 Run("essence : masses de la Porsche à vide et à plein", () => FuelScenarios.Porsche(fuelCars[0].Item2));
+Run("essence : masses de la Mercedes-AMG GT3 à vide et à plein", () => FuelScenarios.Amg(fuelCars[1].Item2));
 Run("températures moteur et alarme", () => DashboardScenarios.EngineThermal(LoadSpecs(porscheConfigPath)));
 Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(stageSetup.Course));
 Console.WriteLine(failures == 0 ? "Tous les contrôles headless ont réussi." : $"{failures} contrôle(s) en échec.");

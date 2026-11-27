@@ -1,6 +1,8 @@
 extends SceneTree
 
-# Verifie que la Porsche declare ses essuie-glaces (visual.wipers, marqueur WiperPivot) et que le balai bouge sous le vent et les accelerations :
+const Verify := preload("verify_vehicle.gd")
+
+# Verifie (Porsche par defaut, ou `--vehicle <id>` en dernier argument) que la voiture declare ses essuie-glaces (visual.wipers, marqueur WiperPivot) et que le balai bouge sous le vent et les accelerations :
 # immobile a l'arret, souleve a haute vitesse, devie par un vent de travers ; puis le moteur : Off immobile, Low balaie son amplitude dans la vitre,
 # retour au repos en Off, un balayage depuis Off. Verifie aussi la peluche du retroviseur
 # (visual.keychain) : presente, reagit a ForceKeychain, absente quand l'option est desactivee ou que le marqueur manque.
@@ -9,7 +11,9 @@ func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
-	var args := OS.get_cmdline_user_args()
+	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
+	var args: PackedStringArray = parsed["args"]
+	var vehicle_id: String = parsed["vehicle"]
 	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--wiper" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/wiper-test/"):
@@ -25,16 +29,16 @@ func verify() -> void:
 	var chosen := {}
 	for index in vehicles.item_count:
 		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has("Porsche 911 GT3 R (992) 2024"):
-		fail("La Porsche est absente du sélecteur.")
+	if not chosen.has(Verify.display_name(vehicle_id)):
+		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
 		return
-	vehicles.select(chosen["Porsche 911 GT3 R (992) 2024"])
+	vehicles.select(chosen[Verify.display_name(vehicle_id)])
 	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
 	var car := current_scene.get_node_or_null("Vehicle")
 	if car == null or not bool(car.call("HasWiper")):
-		fail("L'essuie-glace de la Porsche n'est pas résolu (visual.nodes.wiper ou marqueur WiperPivot introuvable).")
+		fail("L'essuie-glace de %s n'est pas résolu (visual.wipers ou marqueur WiperPivot introuvable)." % vehicle_id)
 		return
 
 	var level := Vector3(0, 8.7, 0)
@@ -52,8 +56,9 @@ func verify() -> void:
 		return
 	# Essuie-glaces commandés : moteur, tringlerie et amplitude dans la vitre (visual.wipers).
 	var blades := int(car.call("WiperBladeCount"))
-	if blades < 1:
-		fail("Aucun balai résolu dans visual.wipers.")
+	var declared: int = (Verify.manifest(vehicle_id).get("visual", {}).get("wipers", {}).get("blades", []) as Array).size()
+	if blades < 1 or blades != declared:
+		fail("visual.wipers déclare %d balai(s), %d résolu(s)." % [declared, blades])
 		return
 	var idle: Dictionary = car.call("SimulateWipers", 0, 3.0, false, 0.0)
 	for i in blades:
@@ -81,7 +86,11 @@ func verify() -> void:
 		fail("Un balayage depuis Off doit parcourir l'amplitude puis se garer : %s" % [once])
 		return
 	if not bool(car.call("HasHarness")):
-		fail("Le harnais de la Porsche n'est pas résolu (visual.nodes.harness introuvable).")
+		fail("Le harnais de %s n'est pas résolu (visual.nodes.harness introuvable)." % vehicle_id)
+		return
+	# Harnais et filet de vitre : nœuds nus du modèle (maillage sans enfants) résolus eux aussi.
+	if Verify.manifest(vehicle_id).get("visual", {}).get("nodes", {}).has("windowNet") and not bool(car.call("HasWindowNet")):
+		fail("Le filet de vitre de %s n'est pas résolu (visual.nodes.windowNet introuvable)." % vehicle_id)
 		return
 	var brake: Vector3 = car.call("ForceDriver", Vector3(0, 9.81, 14.7), 2.0)
 	if brake.z > -0.02 or brake.z < -0.12:
@@ -94,7 +103,7 @@ func verify() -> void:
 		fail("Intensité 0 : la tête doit rester fixe : %s" % [off])
 		return
 	if not bool(car.call("HasKeychain")):
-		fail("La peluche de la Porsche n'est pas résolue (marqueur Keychain ou visual.keychain.model introuvable).")
+		fail("La peluche de %s n'est pas résolue (marqueur Keychain ou visual.keychain.model introuvable)." % vehicle_id)
 		return
 	if car.find_child("KeychainRoot", true, false) == null:
 		fail("La peluche est déclarée mais son nœud est absent.")
@@ -127,7 +136,7 @@ func verify() -> void:
 	car.call("RebuildKeychain", false)
 	var marker := car.find_child("Keychain", true, false)
 	if marker == null:
-		fail("Le marqueur Keychain de la Porsche est introuvable.")
+		fail("Le marqueur Keychain de %s est introuvable." % vehicle_id)
 		return
 	marker.get_parent().remove_child(marker)
 	marker.free()
@@ -135,8 +144,8 @@ func verify() -> void:
 	if bool(car.call("HasKeychain")):
 		fail("Un modèle sans marqueur Keychain ne doit pas avoir de peluche.")
 		return
-	print("PASS  essuie-glace résolu, immobile à l'arrêt, soulevé à 300 km/h (%.1f°, pointe %.0f mm), dévié en dérapage (%.1f°)" % [
-		rad_to_deg(float(fast["lift"])), float(fast["tip"]) * 1000.0, rad_to_deg(float(slide["yaw"]))])
+	print("PASS  [%s] essuie-glace résolu, immobile à l'arrêt, soulevé à 300 km/h (%.1f°, pointe %.0f mm), dévié en dérapage (%.1f°)" % [
+		vehicle_id, rad_to_deg(float(fast["lift"])), float(fast["tip"]) * 1000.0, rad_to_deg(float(slide["yaw"]))])
 	quit(0)
 
 func fail(message: String) -> void:
