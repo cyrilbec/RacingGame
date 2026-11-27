@@ -46,17 +46,22 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 
 ## Plans (`docs/plans/`)
 
-- Un plan actif est `docs/plans/<chantier>.md`, nom en minuscules sans espaces.
-- Prompts numérotés `Prompt 01`, `Prompt 02`, etc., dans l'ordre d'exécution. Un numéro ne change jamais une fois attribué.
-- Titre de chaque prompt : `## Prompt 03 — Titre — À faire`. Quand le prompt est terminé et validé, seule cette ligne passe à `Fait`.
-- Chaque plan commence par une ligne `Orchestrateur : <modèle>, thinking <niveau>` (par exemple `Orchestrateur : Sonnet, thinking medium`).
-- Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite dans le prompt.
+- Nom d'un plan : `docs/plans/NN-<chantier>.md`. `NN` à deux chiffres, unique, attribué à la création et jamais réutilisé ; `<chantier>` en minuscules sans espaces. L'archive garde le même nom. Partir de `docs/plans/_modele.md`.
+- Prompts numérotés `Prompt 01`, `Prompt 02`, etc. Un numéro ne change jamais une fois attribué. Le fichier liste les prompts dans l'ordre d'exécution, qui peut différer de l'ordre des numéros.
+- Titre de chaque prompt : `## Prompt 03 — Titre — À faire`. Seuls les statuts `À faire` et `Fait` existent. Quand le prompt est terminé et validé, seule cette ligne passe à `Fait`. Un prompt qui n'est plus voulu est retiré du plan, et la raison est écrite dans la section « Décisions » du plan.
+- Chaque plan commence, juste après son titre, par une ligne `Orchestrateur : <modèle>, thinking <niveau>` (par exemple `Orchestrateur : Sonnet, thinking medium`).
+- Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). `<modèle>` : Haiku, Sonnet ou Opus (version facultative). `<niveau>` : low, medium, high, xhigh ou max. Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite sur la même ligne.
 - Ces lignes font partie du prompt : le modèle peut être ajusté tant que le prompt est `À faire`, le numéro ne change jamais.
+- Un plan peut contenir, avant le premier prompt, une section `## Prompt de lancement (à coller dans une nouvelle session)` : le texte à copier tel quel. Ce titre n'est pas un prompt numéroté.
 - Lire uniquement le prompt en cours, ses contrats d'interface et les règles communes du plan. Ne pas lire les autres prompts.
+- Vérifier la structure avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
 - Branche dédiée : avant le premier prompt, tirer une branche `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan si elle existe déjà). Tous les commits du plan vont sur cette branche, jamais directement sur `main`.
 - Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.
-- Quand tous les prompts sont `Fait`, déplacer le plan avec `git mv` vers `docs/plans/archives/<chantier>.md`, puis corriger les liens qui le citent. Ne jamais archiver un plan partiellement fait.
-- Fin de plan : une fois la validation complète passée et le plan archivé, demander à l'utilisateur de tester la branche en jeu (indiquer quoi tester et comment la lancer). Ne merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) qu'après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et redemander un test.
+- Checklist de fin de plan, dans l'ordre :
+  1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
+  2. `git mv` du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.
+  3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
+  4. Merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) seulement après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.
 
 ## Sorties de diagnostic
 

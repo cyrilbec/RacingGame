@@ -1,5 +1,7 @@
 # Chantier « physique des surfaces hors piste » — plan par lots
 
+Orchestrateur : Sonnet, thinking medium
+
 Plan d'exécution destiné à des sous-agents peu coûteux. Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot, avec les sections « Règles communes » et « Contrats figés », dans le prompt de l'agent.
 
 ## Prérequis bloquant

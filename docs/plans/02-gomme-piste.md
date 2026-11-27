@@ -1,5 +1,7 @@
 # Chantier « gomme sur la piste et traces de glisse » — plan par lots
 
+Orchestrateur : Sonnet, thinking medium
+
 Plan d'exécution destiné à des sous-agents peu coûteux. Chaque lot est un prompt autonome : l'orchestrateur copie la section du lot (avec la section « Règles communes » et « Contrats figés ») dans le prompt de l'agent.
 
 ## Objectif

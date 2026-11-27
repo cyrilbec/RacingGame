@@ -1,5 +1,7 @@
 # Chantier « FFB en physique pure » — plan par prompts
 
+Orchestrateur : Sonnet, thinking medium
+
 Objectif : un retour de force dans l'esprit de rFactor 2. Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans aucun effet inventé. Les curseurs de l'interface ne font qu'**amplifier ou atténuer des grandeurs calculées par la physique**. Le principe devient une spécification du projet (Prompt 01), vérifiée en continu par un scénario de garde (Prompts 01 et 08).
 
 Reprend la partie restante du [Prompt 05 du plan 06](06-pneu-physique.md) (FFB en physique pure, `peakSlipAngleLoadExponent`, activation de S3 et S4 sur la Porsche) ; le Prompt 08 de ce plan la clôt.
@@ -107,7 +109,7 @@ Curseurs supprimés : Saturation de l'avant, Décrochage de l'arrière, ABS, Ine
 
 ## Prompt 01 — Spécification et garde anti-triche — À faire
 
-Modèle : Sonnet 5.5, effort `medium` (rédaction et scénario de mesure sans changement de comportement).
+Modèle : Sonnet, thinking medium (rédaction et scénario de mesure sans changement de comportement).
 
 - Écrire la spécification : section « Principe : physique pure » en tête de [force-feedback.md](../force-feedback.md) (définition autorisé / interdit ci-dessus, curseurs = gains linéaires sur des grandeurs physiques) ; règle d'une ligne dans `AGENTS.md` (section Modifications) renvoyant à cette section ; titre « Direction et retour de force » dans la fiche à copier de `src/RacingGame.Client/vehicles/README.md` et dans le `SPECIFICATIONS.md` de la Porsche (contenu : géométrie, mécanique de direction, sources ou « estimation »).
 - Scénario `FfbPurityScenarios`, **mode rapport** : sur une trace Porsche reproductible (virage lent, sous-virage, décrochage, freinage ABS, vibreurs, blocage), mesurer l'écart entre la consigne et `NominalGain × couple physique` (RMS, crête) et la part de chaque élément de l'inventaire. Il devient assertif au Prompt 08 (écart < 1e-3 N·m à gains 1 et lissage 0).
@@ -115,7 +117,7 @@ Modèle : Sonnet 5.5, effort `medium` (rédaction et scénario de mesure sans ch
 
 ## Prompt 02 — Référence « physique seule » — À faire
 
-Modèle : Sonnet 5.5, effort `low` (mesures et tableau, aucun code de production).
+Modèle : Sonnet, thinking low (mesures et tableau, aucun code de production).
 
 - Mesurer, sur les manœuvres des scénarios FFB existants, la version actuelle contre la physique seule (parts physiques à 1, vibration, ABS et avance à 0, amortissement du processeur à 0) : allègement avant, rappel au décrochage, blocage, ABS, vibreurs, plat de pneu, volant lâché à 50 / 150 / 243 km/h.
 - Tableau des écarts dans [force-feedback.md](../force-feedback.md) ; il fixe les cibles des Prompts 03 à 05.
@@ -123,7 +125,7 @@ Modèle : Sonnet 5.5, effort `low` (mesures et tableau, aucun code de production
 
 ## Prompt 03 — Mécanique de direction physique — À faire
 
-Modèle : Sonnet 5.5, effort `high` (nouveau contrat et stabilité du volant lâché sans avance).
+Modèle : Sonnet, thinking high (nouveau contrat et stabilité du volant lâché sans avance).
 
 - `SteeringSystemSpecs` et `physics.steering.system` (contrat ci-dessus), lecture par le chargeur et le schéma, transmission au processeur, composante `SteeringSystemNm`.
 - Valeurs Porsche : inertie à partir de l'inertie des roues autour du pivot et du rapport, frottement et amortissement d'une crémaillère à assistance hydraulique GT3 ; sources ou estimations dans `SPECIFICATIONS.md`.
@@ -131,7 +133,7 @@ Modèle : Sonnet 5.5, effort `high` (nouveau contrat et stabilité du volant lâ
 
 ## Prompt 04 — Allègement avant par la physique — À faire
 
-Modèle : Sonnet 5.5, effort `high` (modèle de pneu et seuils tirés d'une courbe Mz(α)).
+Modèle : Sonnet, thinking high (modèle de pneu et seuils tirés d'une courbe Mz(α)).
 
 - Reprend le reste du Prompt 05 du plan 06 : chute de la chasse pneumatique à l'approche de la limite, `peakSlipAngleLoadExponent` à 0,3, saturation de l'axe (deux roues) plutôt que de la première roue, écart 400 / 4 000 Hz.
 - Cible : courbe Mz(α) d'un slick de course tirée de sources publiques (à citer) ; le scénario A/B de `FfbPhysicalScenarios` passe sur le couple physique seul avec un seuil tiré de cette courbe.
@@ -139,7 +141,7 @@ Modèle : Sonnet 5.5, effort `high` (modèle de pneu et seuils tirés d'une cour
 
 ## Prompt 05 — Efforts longitudinaux et route par la physique — À faire
 
-Modèle : Sonnet 5.5, effort `medium` (vérification d'abord ; passer à `high` seulement si une cause physique est à corriger).
+Modèle : Sonnet, thinking medium (vérification d'abord ; passer à `high` seulement si une cause physique est à corriger).
 
 - Vérifier que blocage, patinage, ABS et antipatinage passent par `LongitudinalNm` (déport au sol, relaxation longitudinale, modulation de pression de l'ABS) et le plat de pneu par `VerticalNm`, sans gain du manifeste.
 - Si un signal est trop faible, chercher la cause physique (déport, raideur, dynamique du modulateur) et la corriger ; sinon documenter qu'il se règle par les curseurs « Freinage et motricité » et « Charge et route ».
@@ -147,7 +149,7 @@ Modèle : Sonnet 5.5, effort `medium` (vérification d'abord ; passer à `high` 
 
 ## Prompt 09 — Carcasse et carrossage actifs sur la Porsche — À faire
 
-Modèle : Sonnet 5.5, effort `medium` (paramètres de manifeste et mesures ; les mécanismes existent déjà).
+Modèle : Sonnet, thinking medium (paramètres de manifeste et mesures ; les mécanismes existent déjà).
 
 S'exécute après le Prompt 05 et avant le Prompt 06 : les composantes synthétiques sont encore là pour comparer.
 
@@ -158,7 +160,7 @@ S'exécute après le Prompt 05 et avant le Prompt 06 : les composantes synthéti
 
 ## Prompt 06 — Retrait des composantes synthétiques — À faire
 
-Modèle : Sonnet 5.5, effort `medium` (retrait étendu mais guidé par l'inventaire ; le soin porte sur les assertions remplacées).
+Modèle : Sonnet, thinking medium (retrait étendu mais guidé par l'inventaire ; le soin porte sur les assertions remplacées).
 
 - Retirer tout l'inventaire du code, des contrats, des manifestes et du schéma. Une clé supprimée dans un manifeste est refusée par le chargeur avec un message qui renvoie à la spécification.
 - Publier `LateralNm`, `VerticalNm`, `LongitudinalNm` (contrat ci-dessus).
@@ -166,7 +168,7 @@ Modèle : Sonnet 5.5, effort `medium` (retrait étendu mais guidé par l'inventa
 
 ## Prompt 07 — Curseurs et profils — À faire
 
-Modèle : Sonnet 5.5, effort `medium` (processeur, interface et migration de profils selon les contrats figés).
+Modèle : Sonnet, thinking medium (processeur, interface et migration de profils selon les contrats figés).
 
 - Processeur : gains des contrats, filtres complémentaires pour « Détails », lissage facultatif ; à gains 1, sortie = `NominalGain × (T + SteeringSystemNm)`.
 - Panneau F8 et graphe F7 : nouveaux curseurs et composantes, libellés indiquant la grandeur physique amplifiée.
@@ -175,7 +177,7 @@ Modèle : Sonnet 5.5, effort `medium` (processeur, interface et migration de pro
 
 ## Prompt 08 — Garde assertive, spécifications et validation — À faire
 
-Modèle : Sonnet 5.5, effort `low` (assertions sur un scénario existant, documentation, validation et archivage) ; `medium` si la garde révèle un écart à corriger.
+Modèle : Sonnet, thinking low (assertions sur un scénario existant, documentation, validation et archivage) ; `medium` si la garde révèle un écart à corriger.
 
 - `FfbPurityScenarios` assertif : consigne = `NominalGain × (T + SteeringSystemNm)` à gains 1 ; somme des composantes = `T` ; consigne nulle volant immobile et couple physique nul ; chaque curseur linéaire.
 - Spécifications : section « Direction et retour de force » de la Porsche remplie ; si la Mercedes est fusionnée, la sienne aussi (sinon, signaler au plan 04) ; [force-feedback.md](../force-feedback.md), `src/RacingGame.Physics/README.md` (direction et retour de force), README du headless.

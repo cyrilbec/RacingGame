@@ -1,5 +1,7 @@
 # Chantier « architecture » — découpage du solveur et du client
 
+Orchestrateur : Sonnet, thinking medium
+
 ## Objectif
 
 L'architecture des projets est saine : aucune dépendance circulaire, Godot confiné au client, contrat du solveur minimal (`IVehicleSimulation`). La dette est à l'intérieur des projets :
@@ -65,11 +67,15 @@ Conflits avec les plans actifs : le plan [07](07-ffb-physique-pure.md) réécrit
 
 ## Prompt 01 — Empreinte du solveur au bit près — À faire
 
-Sonnet. Écrire `SolverFingerprintScenarios` selon le contrat, enregistrer la référence sur l'état actuel de `main`, l'ajouter à `Program.cs` et à `src/RacingGame.Physics.Headless/README.md` (tableau des scénarios, option `--update-fingerprints`). Vérifier la sensibilité : une perturbation volontaire de 1 ulp sur un paramètre de manœuvre change l'empreinte (puis l'annuler). Vérifier la reproductibilité : deux exécutions de suite donnent la même empreinte. Rapporter le nombre de pas couverts, le temps d'exécution et les allocations par pas.
+Modèle : Sonnet, thinking medium
+
+Écrire `SolverFingerprintScenarios` selon le contrat, enregistrer la référence sur l'état actuel de `main`, l'ajouter à `Program.cs` et à `src/RacingGame.Physics.Headless/README.md` (tableau des scénarios, option `--update-fingerprints`). Vérifier la sensibilité : une perturbation volontaire de 1 ulp sur un paramètre de manœuvre change l'empreinte (puis l'annuler). Vérifier la reproductibilité : deux exécutions de suite donnent la même empreinte. Rapporter le nombre de pas couverts, le temps d'exécution et les allocations par pas.
 
 ## Prompt 02 — Valeurs par défaut uniques et documentation alignée — À faire
 
-Haiku. Sans changement de comportement (empreinte identique) :
+Modèle : Haiku, thinking low
+
+Sans changement de comportement (empreinte identique) :
 
 - Exposer dans `RacingGame.Physics` les valeurs par défaut des couples de freinage (une seule définition, par exemple propriétés calculées sur `VehicleSpecs`) et la répartition de freinage par défaut ; remplacer les quatre `?? 760f` / `?? 560f` (`RacingGameRoot.cs`, `VehicleSimulator.Cockpit.cs`, deux dans `VehicleSimulator.DriverAids.cs`).
 - Dans `RacingGameRoot`, ne plus recopier `112f` / `145f` ni `60f` (limiteur de stand) : lire les défauts de `VehicleSystemSpecs` et de la spécification du limiteur, ou les exposer s'ils manquent.
@@ -78,23 +84,33 @@ Haiku. Sans changement de comportement (empreinte identique) :
 
 ## Prompt 03 — Systèmes du véhicule : carburant, thermique, trappe — À faire
 
-Sonnet. Extraire `Fuel` et `Systems` (carburant, températures d'eau et d'huile, trappe de carburant, `_pitCap`) dans un composant `VehicleSystemsModel`. `_fuelKg` devient une propriété du composant. Les lectures depuis `Engine` et le cœur passent par ses propriétés. Point de vigilance : `_steeringReferenceCompression` (direction) et `_localWheelOffsets` (cœur) sont lus par `Fuel` : les passer en paramètre, ne pas les déplacer.
+Modèle : Sonnet, thinking medium
+
+Extraire `Fuel` et `Systems` (carburant, températures d'eau et d'huile, trappe de carburant, `_pitCap`) dans un composant `VehicleSystemsModel`. `_fuelKg` devient une propriété du composant. Les lectures depuis `Engine` et le cœur passent par ses propriétés. Point de vigilance : `_steeringReferenceCompression` (direction) et `_localWheelOffsets` (cœur) sont lus par `Fuel` : les passer en paramètre, ne pas les déplacer.
 
 ## Prompt 04 — Groupe motopropulseur : moteur, boîte, transmission — À faire
 
-Sonnet. Extraire `Engine`, `Shifting` et `Drivetrain` dans un composant `PowertrainModel` qui englobe `_engineDynamics` et `_engineLimiter`. États partagés aujourd'hui (`_engagedGear`, `_shiftTargetGear`, `_shiftPhase`, `_engineRunning`, `_previousWheelDriveTorques`) : internes au composant, exposés en lecture au cœur et à `Systems`. Les vitesses angulaires des roues et l'inertie (`_wheelAngularSpeed`, `_wheelInertiaKgM2`) restent au cœur et sont passées en paramètre. Si l'extraction en un seul composant dépasse environ 500 lignes, séparer la boîte (`GearboxModel`) du moteur.
+Modèle : Sonnet, thinking medium
+
+Extraire `Engine`, `Shifting` et `Drivetrain` dans un composant `PowertrainModel` qui englobe `_engineDynamics` et `_engineLimiter`. États partagés aujourd'hui (`_engagedGear`, `_shiftTargetGear`, `_shiftPhase`, `_engineRunning`, `_previousWheelDriveTorques`) : internes au composant, exposés en lecture au cœur et à `Systems`. Les vitesses angulaires des roues et l'inertie (`_wheelAngularSpeed`, `_wheelInertiaKgM2`) restent au cœur et sont passées en paramètre. Si l'extraction en un seul composant dépasse environ 500 lignes, séparer la boîte (`GearboxModel`) du moteur.
 
 ## Prompt 05 — Aides à la conduite : ABS et antipatinage — À faire
 
-Sonnet. Extraire `DriverAids` dans `DriverAidsModel`. `_tractionTorqueFraction`, `_absPressure` et les états de cycle ABS deviennent des propriétés en lecture. `VehicleSimulator.SteeringCues.cs` ne change que pour lire ces propriétés (modification minimale, en raison du plan 07). Utiliser les défauts de freinage introduits au prompt 02.
+Modèle : Sonnet, thinking medium
+
+Extraire `DriverAids` dans `DriverAidsModel`. `_tractionTorqueFraction`, `_absPressure` et les états de cycle ABS deviennent des propriétés en lecture. `VehicleSimulator.SteeringCues.cs` ne change que pour lire ces propriétés (modification minimale, en raison du plan 07). Utiliser les défauts de freinage introduits au prompt 02.
 
 ## Prompt 06 — Aérodynamique — À faire
 
-Sonnet. Extraire `Aerodynamics` dans `AerodynamicsModel` (atmosphère, ouvertures, télémétrie aéro, accélération latérale précédente). `_atmosphere` est lu par `Contract` et les autres par le cœur : propriétés en lecture. `_chassis` reste au cœur et est passé en paramètre.
+Modèle : Sonnet, thinking medium
+
+Extraire `Aerodynamics` dans `AerodynamicsModel` (atmosphère, ouvertures, télémétrie aéro, accélération latérale précédente). `_atmosphere` est lu par `Contract` et les autres par le cœur : propriétés en lecture. `_chassis` reste au cœur et est passé en paramètre.
 
 ## Prompt 07 — ControlsHost : réglages de cockpit et commande testable — À faire
 
-Sonnet. Résultat attendu : `ControlsHost` sous 500 lignes, comportement en jeu inchangé.
+Modèle : Sonnet, thinking medium
+
+Résultat attendu : `ControlsHost` sous 500 lignes, comportement en jeu inchangé.
 
 - Extraire les réglages de cockpit et de caméra (`AdjustCockpit`, `AdjustSeat`, `AdjustFov`, `SetInteriorFov`, `ResetFov`, `SetViewMotion`, rétroviseurs, `CommitCameraChange`, `MarkCameraDirty`, `FlushCamera`) dans une classe du client dédiée.
 - Déplacer la logique pure de construction de la commande (`PublishDriving`, `GatePedals`, grilles et rapports maintenus : `HeldGears`, `IsHeldGate`, `HeldGateActions`, `BlockHeld`, `MatchesGate`) vers `RacingGame.Controls` si elle ne dépend pas de Godot, avec des scénarios headless dans `ControlsScenarios` qui couvrent le comportement actuel (verrous de grille, pédales bloquées à la prise de focus, rapports maintenus).
@@ -103,7 +119,9 @@ Sonnet. Résultat attendu : `ControlsHost` sous 500 lignes, comportement en jeu 
 
 ## Prompt 08 — RacingGameRoot et VehicleView : assemblage — À faire
 
-Sonnet. Rebaser d'abord sur le plan 04 s'il a été fusionné.
+Modèle : Sonnet, thinking medium
+
+Rebaser d'abord sur le plan 04 s'il a été fusionné.
 
 - `RacingGameRoot` : extraire le chargement du véhicule et la configuration du tableau de bord (méthodes privées autour de la ligne 400) et le pipeline audio (`LoadStudioBank`, `ResolveBank`) dans des classes d'assemblage du client ; `_Ready` et `_Process` ne gardent que l'ordre des étapes. Conserver la règle de `docs/ARCHITECTURE.md` : sortie du jeu sur toute exception de chargement, scène à moitié construite libérée.
 - `VehicleView` : séparer par responsabilité visible (roues et déformation, tableau de bord, éléments mobiles du cockpit) sans changer le rendu.
@@ -112,7 +130,9 @@ Sonnet. Rebaser d'abord sur le plan 04 s'il a été fusionné.
 
 ## Prompt 09 — Bilan, validation complète et archivage — À faire
 
-Haiku. `./tools/verify-quick.ps1` complet. Section « Bilan » en tête de ce plan : lignes de `VehicleSimulator*` avant/après, composants créés, allocations et temps par pas avant/après, empreintes identiques. Mettre à jour `docs/ARCHITECTURE.md` (organisation interne du solveur, renvoi vers `src/RacingGame.Physics/README.md`). Archiver le plan avec `git mv` vers `archives/` et corriger les liens.
+Modèle : Haiku, thinking low
+
+`./tools/verify-quick.ps1` complet. Section « Bilan » en tête de ce plan : lignes de `VehicleSimulator*` avant/après, composants créés, allocations et temps par pas avant/après, empreintes identiques. Mettre à jour `docs/ARCHITECTURE.md` (organisation interne du solveur, renvoi vers `src/RacingGame.Physics/README.md`). Archiver le plan avec `git mv` vers `archives/` et corriger les liens.
 
 ## Décisions
 

@@ -1,5 +1,7 @@
 # Chantier « cinématique de suspension » — plan par prompts
 
+Orchestrateur : Sonnet, thinking medium
+
 Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la géométrie de direction en pentes par une **cinématique de suspension calculée à partir des points d'ancrage** (triangles, biellette de direction, crémaillère). Le braquage induit, les variations de carrossage, de pincement, de chasse et de déport, les centres de roulis, l'anti-plongée et l'anti-cabrage en découlent. Le couple au volant devient l'effort de crémaillère obtenu par les travaux virtuels, dans la continuité du plan 07 (aucun effet synthétique).
 
 **Prérequis** : [plan 07](07-ffb-physique-pure.md) terminé (FFB en physique pure), pour que chaque changement se ressente sans être masqué par des composantes ajoutées.
@@ -69,21 +71,29 @@ Avec `kinematics`, les raideurs de ressort et de barre deviennent des raideurs *
 
 ## Prompt 01 — Référence et spécification — À faire
 
+Modèle : Sonnet, thinking medium (mesures en mode rapport et rédaction, sans code délicat).
+
 - Mesures de référence sur la Porsche actuelle (mode rapport) : roulis et tangage en régime établi, plongée au freinage de 250 à 80 km/h, cabrage en accélération, couple au volant en virage lent et rapide, braquage induit sur vibreur. Résultats dans une section « Cinématique de suspension » du [README physique](../../src/RacingGame.Physics/README.md).
 - Spécification du modèle (choix ci-dessus, conventions, limites) dans cette même section ; titre « Suspension et cinématique » dans la fiche à copier de `src/RacingGame.Client/vehicles/README.md`.
 - Aucun changement de comportement.
 
 ## Prompt 02 — Solveur cinématique pur — À faire
 
+Modèle : Opus, thinking high (fermeture géométrique, jacobiennes, comparaisons analytiques).
+
 - `SuspensionKinematics` : résolution du double triangle et de la biellette pour un débattement et une course de crémaillère donnés, puis tables et dérivées.
 - Scénario `SuspensionKinematicsScenarios` : bras parallèles et égaux = carrossage constant ; chasse, inclinaison de pivot et déport statiques retrouvés à partir des points ; Ackermann issu de la biellette ; braquage induit nul pour une biellette alignée sur l'axe instantané ; centre de roulis par la construction géométrique classique (comparaison analytique) ; continuité des tables ; zéro allocation en lecture.
 
 ## Prompt 03 — Intégration dans le solveur — À faire
 
+Modèle : Opus, thinking high (égalité au bit près, conservation de l'énergie, cohérence 400 / 4 000 Hz).
+
 - Avec `kinematics` : la roue suit la trajectoire des tables ; ressort, amortisseur et barre agissent par leurs rapports de levier ; les efforts du contact passent au châssis par la jacobienne (soulèvement, anti-plongée, anti-cabrage) ; l'orientation de roue (carrossage, pincement) vient des tables.
 - Scénarios : égalité au bit près sans bloc ; géométrie d'essai à centre de roulis connu (transfert de charge géométrique attendu) ; anti-plongée mesurée au freinage ; conservation de l'énergie sur oscillation libre ; cohérence 400 / 4 000 Hz.
 
 ## Prompt 04 — Direction par la crémaillère — À faire
+
+Modèle : Opus, thinking medium (travaux virtuels sur une base déjà posée aux prompts 02 et 03).
 
 - Angle du volant → course de crémaillère → braquage de chaque roue par les tables (Ackermann et braquage induit émergents).
 - Couple au volant par travaux virtuels sur la course de crémaillère ; il remplace la projection sur le pivot quand `kinematics` est présent.
@@ -91,11 +101,15 @@ Avec `kinematics`, les raideurs de ressort et de barre deviennent des raideurs *
 
 ## Prompt 05 — Porsche : points d'ancrage — À faire
 
+Modèle : Sonnet, thinking high (estimation sourcée et recalage, peu de code).
+
 - Type de train avant et arrière de la 992 GT3 R, à sourcer ; points d'ancrage estimés à partir des cotes publiques (voies, empattement, jantes, chasse et inclinaison de pivot actuelles), marqués « estimation » dans `SPECIFICATIONS.md` (section « Suspension et cinématique »).
 - Recaler les raideurs au combiné pour garder les fréquences de caisse actuelles ; comparer aux mesures du Prompt 01 et aux gardes de la fiche cible.
 - Essais Moza R12 V2 : vibreurs, freinage en courbe, compressions, transitions.
 
 ## Prompt 06 — Validation, documentation, archivage — À faire
+
+Modèle : Sonnet, thinking low (travail mécanique).
 
 - `./tools/verify-quick.ps1` complet.
 - Documentation : README physique, `src/RacingGame.Client/vehicles/README.md` (champs `kinematics`), [force-feedback.md](../force-feedback.md) (couple par travaux virtuels), README du headless (scénarios ajoutés).
