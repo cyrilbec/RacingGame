@@ -291,7 +291,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                     radius = MathF.Max(_specs.WheelRadiusMeters * 0.5f, Vector3.Dot(contactArm, Vector3.Cross(axis, forward)));
                 forces = ComputeTireForces(wheel, patch, normalLoad, forward, left,
                     Vector3.Dot(pointVelocity, forward), Vector3.Dot(pointVelocity, left), radius,
-                    geometry.TreadTwistDelta * Vector3.Dot(geometry.PivotAxis, contact.Normal), driveTorque, brakeTorque, dt);
+                    geometry.TreadTwistDelta * Vector3.Dot(geometry.PivotAxis, contact.Normal), driveTorque, brakeTorque, dt,
+                    GetInwardCamber(wheel, axis, contact.Normal));
                 forces = forces with
                 {
                     Longitudinal = forces.Longitudinal * contact.TreadWeight,

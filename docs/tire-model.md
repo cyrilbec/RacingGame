@@ -53,6 +53,18 @@ Le solveur ne connaît la loi d’effort que par `ITireForceModel` ([contrat](..
 
 `BrushTireForceModel.Instance` ([adaptateur](../src/RacingGame.Physics/BrushTireForceModel.cs)) délègue à `BrushTireModel` et sert par défaut. Un autre modèle se fournit par `SimulationSetup.TireForceModel` (`null` = brosses) ; il doit être sans allocation et utilisable depuis le thread de simulation. Le contrat de déformation visuelle (ci-dessous) est indépendant : un nouveau modèle n’a pas à le modifier. Scénario : `TireForceModelScenarios.Seam` (adaptateur identique à `BrushTireModel` valeur pour valeur, modèle explicite et défaut identiques bit à bit, modèle injecté appelé et pris en compte).
 
+## Carrossage
+
+Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positive = haut vers l’axe de la voiture) **par rapport au sol** : `γ = asin(côté · axe_roue · normale_sol)` (côté +1 à gauche, −1 à droite). Il réunit donc la géométrie de suspension (`steering.front.camberRadians` et son gain), le roulis de caisse et le dévers de la piste. Une roue sans carrossage de direction (arrière, ou avant sans bloc `steering`) y ajoute `staticCamberRadians` (positif = haut vers l’extérieur, comme `steering.camberRadians`). Les quatre paramètres suivants sont par essieu (`tires.frontModel`, `tires.rearModel`) ; **à 0 (défaut), le solveur est inchangé au bit près** et la Porsche 992 n’est pas calibrée.
+
+| Paramètre | Rôle | Formule |
+|---|---|---|
+| `camberThrustPerRad` (rad⁻¹, 0 à 6, défaut 0 ; réel 2 à 3) | poussée de carrossage | `F = −côté · γ · k · Fz · μ_surface · charge_scale · thermique`, vers le côté où le pneu penche, ajoutée à la force latérale avant l’ellipse d’adhérence |
+| `camberGripOptimumRadians` (rad, 0 à 0,15, défaut 0) et `camberGripLossPerRad2` (rad⁻², 0 à 400, défaut 0) | μ(γ) avec un optimum | `μ_y × clamp(1 + s·(2·γo·γ − γ²), 0,5 ; 1,5)` : 1 à γ = 0, maximum `1 + s·γo²` en γ = γo, symétrique autour de γo ; le grip longitudinal ne change pas |
+| `camberLoadShiftPerRad` (rad⁻¹, 0 à 15, défaut 0) | charge sur les 3 bandes | `x = clamp(shift·γ, ±0,9)` : la bande intérieure reçoit ×(1+x) de l’échauffement et de l’usure, l’extérieure ×(1−x), le centre est inchangé (énergie conservée). Bande 0 = gauche du véhicule, 2 = droite ; l’intérieure d’une roue gauche est la bande 2 |
+
+Hors périmètre (lots suivants) : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `TireCamberScenarios` (voir le README de `RacingGame.Physics.Headless`).
+
 ## Déformation visuelle
 
 Le pneu se déforme à l’écran (écrasement de la bande, gonflement du flanc, décalage latéral et longitudinal de l’empreinte, inclinaison sur vibreur ou carrossage). Cette déformation est **purement visuelle** : elle ne change aucun effort, aucun état ni `TireDeflectionMeters`. Le HUD en reprend la forme (voir plus haut) au lieu de lire `TireDeflectionMeters`.

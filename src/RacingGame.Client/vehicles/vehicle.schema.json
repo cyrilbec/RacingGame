@@ -3665,7 +3665,7 @@
     },
     "tireModel": {
       "type": "object",
-      "description": "Thermal and wear tire model of one axle. All fields but nominalLoadNewtons, flatSpotDepthMmPerMJ and flatSpotMaxDepthMm are read; absent ones are 0 and fail validation.",
+      "description": "Thermal and wear tire model of one axle. All fields but nominalLoadNewtons, flatSpotDepthMmPerMJ, flatSpotMaxDepthMm and the camber fields are read; absent ones are 0 and fail validation.",
       "properties": {
         "widthMeters": {
           "type": "number",
@@ -3702,6 +3702,41 @@
           "description": "Maximum flat-spot depth (mm); 0, or 0.2 to 8 when flatSpotDepthMmPerMJ is above 0.",
           "minimum": 0,
           "maximum": 8,
+          "default": 0
+        },
+        "staticCamberRadians": {
+          "type": "number",
+          "description": "Camber (rad, positive = top outward, as steering.camberRadians) added to the camber read from the wheel axle, for a wheel without steering geometry (rear, or front without a steering block); -0.2 to 0.2.",
+          "minimum": -0.2,
+          "maximum": 0.2,
+          "default": 0
+        },
+        "camberThrustPerRad": {
+          "type": "number",
+          "description": "Camber thrust: lateral force per unit load and radian of inward lean, towards the lean (rad^-1, 0 to 6; typical 2 to 3); 0 = none.",
+          "minimum": 0,
+          "maximum": 6,
+          "default": 0
+        },
+        "camberGripOptimumRadians": {
+          "type": "number",
+          "description": "Inward lean at which the lateral friction peaks (rad, 0 to 0.15).",
+          "minimum": 0,
+          "maximum": 0.15,
+          "default": 0
+        },
+        "camberGripLossPerRad2": {
+          "type": "number",
+          "description": "Curvature of the lateral friction around the optimum lean: factor = clamp(1 + s(2 gammaOpt gamma - gamma^2), 0.5, 1.5) (rad^-2, 0 to 400); 0 = camber does not change mu.",
+          "minimum": 0,
+          "maximum": 400,
+          "default": 0
+        },
+        "camberLoadShiftPerRad": {
+          "type": "number",
+          "description": "Share of the load moved to the inner tread band per radian of inward lean, for tread heating and wear (rad^-1, 0 to 15); 0 = none.",
+          "minimum": 0,
+          "maximum": 15,
           "default": 0
         },
         "carcassStiffnessNPerM": {

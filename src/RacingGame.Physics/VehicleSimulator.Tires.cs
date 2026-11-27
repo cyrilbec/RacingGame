@@ -212,7 +212,7 @@ public sealed partial class VehicleSimulator
 
     private TireForces ComputeTireForces(int wheel, ReadOnlySpan<TireSurface> patch, float normalLoad,
         Vector3 forward, Vector3 left, float longitudinalSpeed, float lateralSpeed, float rollingRadius,
-        float twistDelta, float driveTorque, float brakeTorque, float dt)
+        float twistDelta, float driveTorque, float brakeTorque, float dt, float inwardCamber = 0f)
     {
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
         TireModelSettings tireSettings = _specs.GetTireModel(wheel < 2);
@@ -296,6 +296,10 @@ public sealed partial class VehicleSimulator
         float sideSlip = MathF.Tan(Math.Clamp(effectiveAngle, -1.4f, 1.4f));
         float slideSpeed = MathF.Sqrt(slipVelocity * slipVelocity + lateralSpeed * lateralSpeed);
         float saturation = 0f;
+        // Camber: thrust towards the lean (left axis = +Y; the left wheels are the even ones) and lateral mu around the optimum lean.
+        float camberThrust = tireSettings.CamberThrustPerRad != 0f
+            ? -((wheel & 1) == 0 ? 1f : -1f) * inwardCamber * tireSettings.CamberThrustPerRad : 0f;
+        float camberGrip = tireSettings.CamberGripFactor(inwardCamber);
         float rollingDirection = MathF.CopySign(SmoothUnit(speed / 0.75f), longitudinalSpeed);
         for (int i = 0; i < patch.Length; i++)
         {
@@ -310,6 +314,7 @@ public sealed partial class VehicleSimulator
                 gripScale *= Math.Clamp(1f - (speed - profile.AquaplaningSpeedMps) * waterDepth * 1.8f, 0.2f, 1f);
             float maxX = profile.LongitudinalGrip * gripScale * normalLoad * thermalGrip;
             float maxY = profile.LateralGrip * gripScale * normalLoad * thermalGrip;
+            if (camberGrip != 1f) maxY *= camberGrip;
             float holdX = maxX * profile.StaticGripMultiplier;
             float holdY = maxY * profile.StaticGripMultiplier;
             staticLimitX += holdX * weight;
@@ -325,6 +330,7 @@ public sealed partial class VehicleSimulator
             saturation += weight * brush.Saturation;
             float longitudinal = brush.X * diggingX;
             float lateral = -brush.Y * maxY;
+            if (camberThrust != 0f) lateral += camberThrust * gripScale * normalLoad * thermalGrip;
             if (speed > 0.15f)
                 longitudinal -= MathF.Sign(longitudinalSpeed) * profile.RollingResistance * normalLoad;
             if (MathF.Abs(lateralSpeed) > 0.1f)
@@ -377,7 +383,8 @@ public sealed partial class VehicleSimulator
             (2f * MathF.Max(1000f, tireSettings.CarcassStiffnessNPerM)) * speed * 0.01f;
         float tireSlipHeating = MathF.Abs(forceX * slipVelocity) + MathF.Abs(forceY * lateralSpeed);
         _tireSpatial.Step(wheel, dt, AmbientTireTemperatureC, speed, _wheelAngularSpeed[wheel],
-            slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings);
+            slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
+            inwardCamber);
         _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), AmbientTireTemperatureC - 5f, 180f);
         if (tireSettings.FlatSpotDepthMmPerMJ > 0f)
         {

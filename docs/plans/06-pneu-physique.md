@@ -26,9 +26,18 @@ Contrat livré ([`TireTargetSheetScenarios`](../../src/RacingGame.Physics.Headle
 
 Constat : le grip latéral croît trop peu avec la vitesse (appui) et le tour est ~20 s au-dessus de la fourchette ; le freinage est dans la bande. Ces écarts sont à traiter par les lots suivants ou par un calage dédié, pas dans S2. Les sources restent à préciser (liens de feuilles de temps, rayons des virages d'Imola importés) avant de resserrer les cibles.
 
-## Prompt 03 — S3 : carrossage — À faire
+## Prompt 03 — S3 : carrossage — Fait
 
 Poussée de carrossage, μ(γ) avec un optimum, répartition de la charge sur les 3 bandes thermiques (`TireSpatialState`). Aujourd'hui le carrossage n'est que géométrique (`VehicleSimulator.Steering.cs`).
+
+Contrat (tous les paramètres sont dans `tires.frontModel` / `tires.rearModel` = `TireModelSettings`, par essieu ; **0 par défaut = résultat identique au bit près**, chaque effet est court-circuité à 0 ; la Porsche n'est pas modifiée) :
+
+- Carrossage d'un pneu : inclinaison **vers l'intérieur** γ (rad, positive = haut du pneu vers l'axe de la voiture) mesurée **par rapport au sol** : `γ = asin(côté · axe_roue · normale_sol)` (côté = +1 à gauche, −1 à droite), donc géométrie de suspension (`steering.front.camberRadians` et gain), roulis de caisse et dévers sont inclus. Pour une roue sans carrossage de direction (arrière, ou avant sans bloc `steering`), `staticCamberRadians` (rad, convention de `steering.camberRadians` : positive = haut vers l’extérieur ; −0,2 à 0,2 ; défaut 0) s’ajoute.
+- `camberThrustPerRad` (rad⁻¹, 0 à 6, défaut 0 ; ordre de grandeur réel 2 à 3) : poussée latérale `F = −côté · γ · k · Fz · μ_surface · charge_scale · thermique`, vers le côté où le pneu penche, ajoutée à la force latérale du pneu **avant** l’ellipse d’adhérence (elle consomme donc du grip).
+- `camberGripOptimumRadians` (rad, 0 à 0,15, défaut 0) et `camberGripLossPerRad2` (rad⁻², 0 à 400, défaut 0) : `μ_y × clamp(1 + s·(2·γo·γ − γ²), 0,5 ; 1,5)`, soit 1 à γ = 0, maximum `1 + s·γo²` à γ = γo, parabole décroissante au-delà (grip latéral seul ; le longitudinal est inchangé).
+- `camberLoadShiftPerRad` (rad⁻¹, 0 à 15, défaut 0) : part de la charge déplacée de la bande extérieure vers l’intérieure (`x = clamp(shift·γ, ±0,9)`, intérieure ×(1+x), extérieure ×(1−x), centre inchangé : énergie conservée) pour l’échauffement et l’usure des 3 bandes de `TireSpatialState` (bande 0 = gauche du véhicule, 2 = droite ; l’intérieure d’une roue gauche est la bande 2).
+- Hors périmètre (reste S4/S5) : effet du carrossage sur Mz, sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course).
+- Scénario `TireCamberScenarios` : formules et validation (bornes, 0 = neutre au bit près), poussée de carrossage (signe, linéarité, symétrie gauche/droite, ordre de grandeur de la formule), optimum de μ(γ) (grip maximal à γo, plus bas des deux côtés, Porsche en virage établi : utilisation arrière minimale à γo), répartition sur 3 bandes (bande intérieure plus chaude, énergie conservée, sans effet à 0), cohérence 400/4 000 Hz en virage établi, zéro allocation du pas.
 
 ## Prompt 04 — S4 : carcasse — À faire
 

@@ -76,7 +76,7 @@ public sealed class TireSpatialState
 
     public void Step(int wheel, float dt, float ambientC, float speedMps, float rotationRadPerSec,
         float longitudinalSlip, float lateralSlip, float dissipatedWorkWatts, float loadN, float surfaceGrip,
-        float waterDepthMeters, TireModelSettings settings)
+        float waterDepthMeters, TireModelSettings settings, float inwardCamberRad = 0f)
     {
         int start = wheel * CellsPerWheel;
         // Treat the supplied value as dissipated power; distribute its energy across
@@ -87,6 +87,9 @@ public sealed class TireSpatialState
         const float sectorWeightSum = 1.3f;
         float contactWeightSum = (shoulderFactor * 2f + centerFactor) * sectorWeightSum;
         float cellHeatCapacity = MathF.Max(1000f, settings.HeatCapacityJPerC) / CellsPerWheel;
+        // Camber moves load from the outer to the inner band (lane 0 = vehicle left, lane 2 = right; wheels are left, right, left, right).
+        float laneShift = settings.CamberLoadShiftPerRad != 0f ? settings.CamberLaneShift(inwardCamberRad) : 0f;
+        int innerLane = (wheel & 1) == 0 ? Lanes - 1 : 0;
         _rotationPhase[wheel] += Math.Clamp(rotationRadPerSec * dt * Sectors / (2f * MathF.PI), -Sectors, Sectors);
         int advance = Math.Clamp((int)_rotationPhase[wheel], -Sectors, Sectors);
         _rotationPhase[wheel] -= advance;
@@ -105,6 +108,7 @@ public sealed class TireSpatialState
             if (lane < Lanes - 1) { neighbourSum += _treadC[start + (lane + 1) * Sectors + source]; neighbourCount++; }
             float neighbour = neighbourSum / neighbourCount;
             float laneFactor = lane == 1 ? centerFactor : shoulderFactor;
+            if (laneShift != 0f && lane != 1) laneFactor *= lane == innerLane ? 1f + laneShift : 1f - laneShift;
             float contactWeight = sector == 0 ? 1f : sector is 1 or Sectors - 1 ? .15f : 0f;
             float heat = contactWeight > 0f
                 ? tireEnergyJ * laneFactor * contactWeight / contactWeightSum / cellHeatCapacity
@@ -117,7 +121,7 @@ public sealed class TireSpatialState
             float wearRate = (MathF.Abs(longitudinalSlip) + MathF.Abs(lateralSlip) * .7f) * contactWeight *
                 MathF.Max(0f, loadN / 4000f) * Math.Clamp(surfaceGrip, .2f, 1.5f) *
                 (1f + MathF.Max(0f, temp - settings.OptimalMinC) * .008f) *
-                (lane == 1 ? .8f : 1.2f) * settings.WearRate;
+                (lane == 1 ? .8f : 1.2f * (laneShift != 0f && lane != 1 ? (lane == innerLane ? 1f + laneShift : 1f - laneShift) : 1f)) * settings.WearRate;
             _wear[i] = Math.Clamp(_wear[src] + wearRate * dt, 0f, 1f);
         }
         float mean = MeanTemperature(wheel);
