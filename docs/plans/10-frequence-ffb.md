@@ -1,8 +1,14 @@
+# Chantier « fréquence FFB » — plan par prompts
+
 Orchestrateur : Sonnet, thinking medium
 
-# Chantier « fréquence FFB » — physique à 2 000 Hz et fréquence FFB paramétrable
+Objectif : physique à 2 000 Hz par défaut dans le jeu, et fréquence d'envoi du FFB réglable dans les options (360, 500 ou 1 000 Hz, 1 000 Hz par défaut).
 
-## Objectif
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/10-frequence-ffb.md`, sur la branche `feature/frequence-ffb`.
+
+## Contexte et résultat attendu
 
 Aujourd'hui, la physique tourne par défaut à 400 Hz (choix 400, 800, 1 000 et 4 000 Hz) et le FFB suit la fréquence des lots physiques (`SimulationRate.BatchFrequencyHz` : 400, 800, 1 000 ou 1 000 Hz). Le travailleur FFB attend chaque publication (`WaitForPhysics`) et envoie une valeur par lot.
 
@@ -56,7 +62,7 @@ Comportements existants touchés :
   - `src/RacingGame.Physics.Headless/README.md`, pour les scénarios ajoutés.
 - Compte rendu de 5 lignes : fichiers, chiffres clés, contrôles, vérifications restantes, documents.
 
-## Contrats
+## Contrats figés
 
 ### Fréquence de la physique (prompt 01)
 
@@ -165,3 +171,8 @@ Modèle : Haiku, thinking low
   - physique à 2 000 Hz et FFB à 1 000 Hz : hub F8 à 2 000 pas/s, « FFB envoyé 1 000 Hz », 0 pas sauté, pas de lot abandonné ;
   - FFB à 360 Hz contre 1 000 Hz : ressenti des vibreurs et du plat de pneu, absence de grain ou de battement ;
   - options conservées après redémarrage.
+
+## Décisions
+
+- 2026-11-27 : FFB à 1 000 Hz par défaut (demande de l'utilisateur, au lieu de 360 Hz). Les lots ne dépassent jamais 1 000 Hz : ce défaut garde la sortie par lot actuelle, d'où le retrait du mode « Synchrone », devenu redondant.
+- 2026-11-27 : physique à 2 000 Hz par défaut dans le jeu seulement (demande de l'utilisateur). Les scénarios, l'IA et les replays de référence restent à 400 Hz (`ReferenceFrequencyHz`) pour ne changer ni leurs résultats ni leurs seuils.
