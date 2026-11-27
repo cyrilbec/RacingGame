@@ -8,12 +8,17 @@ public sealed class TireFlatSpotState
     public const int Bins = 64;
     private const float TwoPi = 2f * MathF.PI;
     private const double BinWidth = 2.0 * Math.PI / Bins;
+    private const double InverseBinWidth = Bins / (2.0 * Math.PI);
     private readonly float[] _profileMeters = new float[4 * Bins];
     // Prefix sums of the centred profile (profile - mean), one extra entry per wheel; rebuilt lazily.
     private readonly float[] _cumulative = new float[4 * (Bins + 1)];
     private readonly bool[] _dirty = new bool[4];
     private readonly bool[] _active = new bool[4];
     private readonly double[] _meanCache = new double[4];
+    // Depth added since the last normalisation (min subtraction, cap, lookup rebuild). A rolling wheel deposits ~1e-10 m per step:
+    // normalising only past this tolerance (0.0001 mm) keeps the 64-bin passes off the hot path, with no visible effect on a flat spot.
+    private const float NormalizeToleranceMeters = 1e-7f;
+    private readonly float[] _pendingMeters = new float[4];
 
     public void Reset()
     {
@@ -22,6 +27,7 @@ public sealed class TireFlatSpotState
         Array.Clear(_dirty);
         Array.Clear(_active);
         Array.Clear(_meanCache);
+        Array.Clear(_pendingMeters);
     }
 
     /// <summary>Deposits energyJ on the material interval [fromRad, toRad] widened by halfPatchRad on each side, shared in proportion to bin overlap.
@@ -41,16 +47,19 @@ public sealed class TireFlatSpotState
             * (2.0 * halfPatchRad / width);
         double lo = Wrap((double)fromRad - halfPatchRad);
         double hi = lo + width;
-        int first = (int)(lo / BinWidth);
-        int last = (int)(hi / BinWidth);
+        int first = (int)(lo * InverseBinWidth);
+        int last = (int)(hi * InverseBinWidth);
         int start = wheel * Bins;
         for (int b = first; b <= last; b++)
         {
             double binLo = b * BinWidth;
             double overlap = Math.Min(hi, binLo + BinWidth) - Math.Max(lo, binLo);
             if (overlap <= 0.0) continue;
-            _profileMeters[start + (b % Bins)] += (float)(depth * overlap / BinWidth);
+            _profileMeters[start + (b >= Bins ? b - Bins : b)] += (float)(depth * overlap * InverseBinWidth);
         }
+        _pendingMeters[wheel] += (float)depth;
+        if (_active[wheel] && _pendingMeters[wheel] < NormalizeToleranceMeters) return;
+        _pendingMeters[wheel] = 0f;
         float minimum = float.MaxValue;
         for (int i = 0; i < Bins; i++) minimum = MathF.Min(minimum, _profileMeters[start + i]);
         float cap = settings.FlatSpotMaxDepthMm * 1e-3f;
@@ -70,7 +79,7 @@ public sealed class TireFlatSpotState
         double length = (double)toRad - fromRad + 2.0 * halfPatchRad;
         if (length >= 2.0 * Math.PI) return 0f;
         double lo = Wrap((double)fromRad - halfPatchRad);
-        if (length < 1e-9) return (float)Centered(wheel, (int)(lo / BinWidth) % Bins);
+        if (length < 1e-9) return (float)Centered(wheel, (int)(lo * InverseBinWidth) % Bins);
         double hi = lo + length;
         double integral;
         if (hi <= 2.0 * Math.PI) integral = Antiderivative(wheel, hi) - Antiderivative(wheel, lo);
@@ -120,7 +129,7 @@ public sealed class TireFlatSpotState
     // Integral of the centred profile from 0 to angle (0 ≤ angle ≤ 2π).
     private double Antiderivative(int wheel, double angle)
     {
-        int bin = Math.Min((int)(angle / BinWidth), Bins - 1);
+        int bin = Math.Min((int)(angle * InverseBinWidth), Bins - 1);
         double fraction = angle - bin * BinWidth;
         double centred = _profileMeters[wheel * Bins + bin] - _meanCache[wheel];
         return _cumulative[wheel * (Bins + 1) + bin] + centred * fraction;
@@ -128,7 +137,12 @@ public sealed class TireFlatSpotState
 
     private static double Wrap(double angle)
     {
-        double wrapped = angle % (2.0 * Math.PI);
-        return wrapped < 0.0 ? wrapped + 2.0 * Math.PI : wrapped;
+        const double turn = 2.0 * Math.PI;
+        // Material angles are almost always within one turn of [0, 2π): avoid the slow floating-point remainder.
+        if (angle >= 0.0 && angle < turn) return angle;
+        if (angle >= turn && angle < 2.0 * turn) return angle - turn;
+        if (angle < 0.0 && angle >= -turn) return angle + turn < turn ? angle + turn : 0.0;
+        double wrapped = angle % turn;
+        return wrapped < 0.0 ? wrapped + turn : wrapped;
     }
 }

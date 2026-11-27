@@ -138,7 +138,7 @@ Effet attendu : un plat sur une roue avant se ressent comme une vibration à la 
 4. Vérifier que la vibration de l'habitacle (`CabinVibrationScenarios`, signal `SuspensionForceNewtons`) porte la fréquence de roue : énergie 5 fois supérieure au parcours sans plat. Il n'y a aucun code à écrire, seulement une assertion dans `SteeringCue`.
 5. Si `RoadLongitudinalShare` a été ajouté et mis à 1 sur la Porsche, relancer tous les scénarios « vibreurs », « route », « retour de force », « Imola » et « IA ». Aucun seuil ne doit être modifié. Si un scénario échoue, livrer la valeur à 0 et le signaler.
 
-## Prompt 05 — Calibrage et activation sur la Porsche (sonnet) — À faire
+## Prompt 05 — Calibrage et activation sur la Porsche (sonnet) — Fait
 
 Effet attendu : des valeurs plausibles et documentées comme estimations, sans donnée de manufacturier.
 

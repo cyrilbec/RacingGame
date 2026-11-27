@@ -25,7 +25,7 @@ internal static class AiDriverScenarios
     }
 
     public readonly record struct LapOutcome(bool Finished, double Seconds, int Checkpoints, float MaxOffLineMeters,
-        int Steps, float QuasiSteadySeconds);
+        int Steps, float QuasiSteadySeconds, float FlatSpotMm = 0f);
 
     public static void VerifyCorridors()
     {
@@ -104,8 +104,12 @@ internal static class AiDriverScenarios
             steps++;
             maxOffLine = MathF.Max(maxOffLine, MathF.Abs(driver.OffLineMeters));
         }
+        // The flat-spot profile only grows (bounded), so the end-of-lap depth is the lap maximum.
+        PhysicsTelemetry end = simulator.ReadTelemetry();
+        float flatSpotMm = MathF.Max(MathF.Max(end.FrontLeft.FlatSpotDepthMeters, end.FrontRight.FlatSpotDepthMeters),
+            MathF.Max(end.RearLeft.FlatSpotDepthMeters, end.RearRight.FlatSpotDepthMeters)) * 1e3f;
         return new LapOutcome(step.Stage.IsFinished, step.Stage.ElapsedSeconds, step.Stage.CheckpointsPassed, maxOffLine,
-            steps, SpeedProfile.LapSeconds(corridor, driver.TargetSpeeds));
+            steps, SpeedProfile.LapSeconds(corridor, driver.TargetSpeeds), flatSpotMm);
     }
 
     public static void VerifyLaps(IReadOnlyList<(string Id, VehicleSpecs Specs)> vehicles)
@@ -161,7 +165,8 @@ internal static class AiDriverScenarios
         LapOutcome lap = Drive(imola, id, in specs, pace: .8f, maxSeconds: 600f);
         Require(lap.Finished && lap.Checkpoints == 4 && lap.MaxOffLineMeters < 5f,
             $"l'IA doit boucler Imola (fini {lap.Finished}, {lap.Checkpoints} portes, écart {lap.MaxOffLineMeters:F1} m, {lap.Steps / 400f:F0} s simulées)");
-        Console.WriteLine($"PASS  IA : tour d'Imola en {lap.Seconds:F1} s (théorique {lap.QuasiSteadySeconds:F1} s), écart maximal {lap.MaxOffLineMeters:F2} m");
+        Require(lap.FlatSpotMm <= .05f, $"avec l'ABS par défaut, aucun plat ne doit dépasser 0,05 mm sur un tour d'Imola de l'IA (mesuré {lap.FlatSpotMm:F4} mm)");
+        Console.WriteLine($"PASS  IA : tour d'Imola en {lap.Seconds:F1} s (théorique {lap.QuasiSteadySeconds:F1} s), écart maximal {lap.MaxOffLineMeters:F2} m, plat de pneu maximal {lap.FlatSpotMm:F4} mm");
     }
 
     /// <summary>Wraps a source and keeps the steering-wheel angle it commanded at every step.</summary>

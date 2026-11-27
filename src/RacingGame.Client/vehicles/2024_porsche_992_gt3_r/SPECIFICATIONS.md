@@ -91,6 +91,10 @@ Le moteur donne 9 050 tr/min comme point de passage de chaque rapport (la pouss�
 
 Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide + pilote 80 kg + demi-plein 43 kg). Masse non suspendue par roue AV / AR : 37 / 40 kg. Raideur radiale par pneu AV / AR : 275 / 285 kN/m. Amortissement radial par pneu AV / AR : 1 300 / 1 400 N·s/m. Ces valeurs combinent des données de référence et des estimations pour les composants, les pneus, la suspension et les collisions.
 
+### Plats de pneu (valeurs estimées)
+
+`flatSpotDepthMmPerMJ` = 4,5 mm/MJ et `flatSpotMaxDepthMm` = 3 mm, identiques à l'avant et à l'arrière. Ce sont des estimations de comportement, sans donnée de manufacturier, réglées sur trois cibles : un blocage franc de 0,5 s à 180 km/h laisse un plat de 0,2 à 0,5 mm (mesuré 0,34 mm), un blocage de 1,5 s un plat d'au moins 1 mm (mesuré 1,15 mm), et l'ABS au niveau par défaut ne laisse aucun plat au-delà de 0,05 mm sur un tour d'Imola de l'IA. Scénarios : `valeurs livrées de la Porsche` (blocage de 0,5 s et de 1,5 s) et `IA : tour d'Imola piloté par le module d'IA` (relevé du plat maximal).
+
 ### Déformation visuelle des pneus
 
 `visual.tireDeformation` utilise les valeurs par défaut du manifeste : gains radial, latéral et longitudinal à 1,0, `bulgeFactor` 0,6, `influenceAngleDegrees` 70°, `maxDeflectionFraction` 0,45, `smoothingSeconds` 0,015 s. Seul `tireMeshes` est renseigné (`GEO_TIRE_LF_12`, `GEO_TIRE_RF_45`, `GEO_TIRE_LR_23`, `GEO_TIRE_RR_34`, relatifs au groupe de roue). Géométrie mesurée sur le maillage du pneu : rayon extérieur R = 0,3535 m, rayon de jante Rb = 0,2489 m, largeur 2W = 0,3579 m. Valeurs mesurées en headless : déport latéral AVD en virage à gauche à 25 m/s +3,6 mm ; pic radial AVG sur un vibreur de 30 mm à 150 km/h 15,4 mm contre 11,3 mm en statique ; raideur latérale de carcasse effective `k_y` ≈ 618 kN/m. L’effet est discret aux gains par défaut ; `lateralGain` 2 à 3 l’accentue (essai en jeu à faire).

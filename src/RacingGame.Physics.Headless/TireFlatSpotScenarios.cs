@@ -111,12 +111,12 @@ internal static class TireFlatSpotScenarios
     }
 
     /// <summary>Full brake from 180 km/h for 0.8 s; returns the flat-spot depth of each wheel in mm.</summary>
-    private static float[] BrakeDepths(VehicleSpecs specs, int hz, int? absLevel)
+    private static float[] BrakeDepths(VehicleSpecs specs, int hz, int? absLevel, float seconds = .8f)
     {
         VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
         AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);
         CockpitSelection cockpit = absLevel is { } l ? new CockpitSelection { AbsLevel = l } : default;
-        for (int i = 0; i < (int)(.8f * hz); i++)
+        for (int i = 0; i < (int)(seconds * hz); i++)
         {
             sim.SetDriverInputs(new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = cockpit });
             sim.Step(1f / hz);
@@ -165,6 +165,54 @@ internal static class TireFlatSpotScenarios
             MathF.Max(c.RearLeft.FlatSpotDepthMeters, c.RearRight.FlatSpotDepthMeters)) * 1e3f;
         Console.WriteLine($"  virage stabilisé R{radius:F0} m à {speed * 3.6f:F0} km/h pendant 60 s : plat max {cornering:E2} mm");
         Require(cornering < .02f, $"virage stabilisé sans blocage : plat < 0,02 mm (mesuré {cornering:F4})");
+    }
+
+    /// <summary>Shipped values (vehicle.json, nothing overridden): a 0.5 s lock-up from 180 km/h leaves a felt flat, 1.5 s a marked one.</summary>
+    public static void LockupShipped(VehicleSpecs shipped)
+    {
+        shipped.TarmacDryProfile = shipped.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
+        TireModelSettings front = shipped.GetTireModel(true), rear = shipped.GetTireModel(false);
+        Require(front.FlatSpotDepthMmPerMJ > 0f && rear.FlatSpotDepthMmPerMJ > 0f, "la Porsche doit livrer un plat de pneu actif (avant et arrière)");
+        float[] brief = BrakeDepths(shipped, 400, 0, .5f), long_ = BrakeDepths(shipped, 400, 0, 1.5f), brief4k = BrakeDepths(shipped, 4000, 0, .5f);
+        float b = MathF.Max(brief[0], brief[1]), l = MathF.Max(long_[0], long_[1]), bFine = MathF.Max(brief4k[0], brief4k[1]);
+        Console.WriteLine($"  valeurs livrées : {front.FlatSpotDepthMmPerMJ:F2} mm/MJ, max {front.FlatSpotMaxDepthMm:F2} mm ; blocage 0,5 s : {b:F3} mm (4 000 Hz {bFine:F3}) ; 1,5 s : {l:F3} mm (AR {MathF.Max(long_[2], long_[3]):F3})");
+        Require(b is >= .2f and <= .5f, $"blocage de 0,5 s à 180 km/h : plat de 0,2 à 0,5 mm (mesuré {b:F3})");
+        Require(l >= 1f, $"blocage de 1,5 s : plat d'au moins 1 mm (mesuré {l:F3})");
+    }
+
+    /// <summary>Mean wall-clock time per step over 20 s at 4 000 Hz of alternating full braking and throttle, with and without flat spots.</summary>
+    private static double MicrosecondsPerStep(VehicleSpecs specs, int hz)
+    {
+        VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
+        AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);
+        int steps = 20 * hz;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (int i = 0; i < steps; i++)
+        {
+            bool brake = i / (2 * hz) % 2 == 0;
+            sim.SetDriverInputs(new DriverInputs { RequestedGear = 4, Brake = brake ? 1f : 0f, Throttle = brake ? 0f : 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } });
+            sim.Step(1f / hz);
+        }
+        return System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000.0 / steps;
+    }
+
+    /// <summary>Cost of the flat-spot model: about 5 % of the step time measured (best of three, interleaved); fails above 7 % to leave room for timing noise.</summary>
+    public static void Cost(VehicleSpecs shipped)
+    {
+        VehicleSpecs without = shipped;
+        without.FrontTireModel = shipped.GetTireModel(true) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
+        without.RearTireModel = shipped.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
+        double bestWith = double.MaxValue, bestWithout = double.MaxValue;
+        MicrosecondsPerStep(without, 4000);
+        for (int i = 0; i < 3; i++)
+        {
+            bestWithout = Math.Min(bestWithout, MicrosecondsPerStep(without, 4000));
+            bestWith = Math.Min(bestWith, MicrosecondsPerStep(shipped, 4000));
+        }
+        double excess = bestWith / bestWithout - 1.0;
+        Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"  coût du plat à 4 000 Hz sur 20 s : sans {bestWithout:F2} µs/pas, avec {bestWith:F2} µs/pas ({excess * 100.0:F1} %)"));
+        Require(excess < .07, $"le plat de pneu doit coûter environ 5 % du temps de pas (limite 7 % : bruit de mesure) ({excess * 100.0:F1} %)");
     }
 
     private sealed record Course(float[][] Loads, float[] Depths, float SpeedMps, float StaticLoadSpread, float StaticSpeedMps, float StaticHeightChange);

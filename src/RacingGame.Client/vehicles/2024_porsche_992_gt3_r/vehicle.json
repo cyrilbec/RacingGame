@@ -308,14 +308,16 @@
         "carcassStiffnessNPerM": 250000, "heatCapacityJPerC": 9500, "carcassTimeSeconds": 18,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
-        "wearRate": 0.002, "wearGripLoss": 0.30
+        "wearRate": 0.002, "wearGripLoss": 0.30,
+        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3
       },
       "rearModel": {
         "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 3770,
         "carcassStiffnessNPerM": 265000, "heatCapacityJPerC": 10300, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
-        "wearRate": 0.002, "wearGripLoss": 0.30
+        "wearRate": 0.002, "wearGripLoss": 0.30,
+        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3
       }
     },
     "surfaces": {
