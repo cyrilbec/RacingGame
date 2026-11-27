@@ -32,6 +32,7 @@ namespace RacingGame.ForceFeedback;
 /// which cancels the lag of the tire and chassis response and keeps the released wheel from oscillating. Zero disables it.</param>
 /// <param name="DirectDriveRevision">Version of the settings model. Profiles saved before it (belt-drive era: filter, 80 N·m reference) are reset to the direct drive defaults when loaded.</param>
 /// <param name="SoftLockDampingNmsPerRad">Damping added beyond the vehicle lock, in N·m per rad/s, against rebound at the stop.</param>
+/// <param name="SteeringSystemGain">Gain of the steering mechanics of the vehicle (<c>physics.steering.system</c>: inertia, friction, damping), linear, 1 by default.</param>
 public sealed record ForceFeedbackSettings(
     float ReferenceTorqueNm = 12f, float OutputLimit = 1f, float NominalGain = 0.19f, int Sign = 1,
     float FilterHertz = 0f, float MaxSampleAgeSeconds = 0.035f, float GainRampSeconds = 0.14f,
@@ -42,12 +43,15 @@ public sealed record ForceFeedbackSettings(
     float DampingLowSpeedNmsPerRad = 0.8f, float DampingHighSpeedNmsPerRad = 0.15f, float DampingBlendSpeedMps = 20f,
     float RearSlipDampingRelease = 0.85f, float InertiaKgM2 = 0.005f, float FrictionNm = 0f,
     float AngularVelocityFilterHertz = 40f, float SoftLockDampingNmsPerRad = 2f, float LowBandLeadSeconds = 0.05f,
-    int DirectDriveRevision = 1, float AbsGain = 1f)
+    int DirectDriveRevision = 1, float AbsGain = 1f, float SteeringSystemGain = 1f)
 {
     /// <summary>Restoring torque, in the solver's sign convention, for a rotation beyond the vehicle lock.</summary>
-    public float SoftLockTorqueNm(float lockExcessRadians) =>
-        SoftLockRampRadians <= 0f || !float.IsFinite(lockExcessRadians) || lockExcessRadians == 0f ? 0f
-            : -MathF.Sign(lockExcessRadians) * CeilingNm * MathF.Min(1f, MathF.Abs(lockExcessRadians) / SoftLockRampRadians);
+    public float SoftLockTorqueNm(float lockExcessRadians) => SoftLockTorqueNm(lockExcessRadians, SoftLockRampRadians);
+
+    /// <summary>Same with the ramp of the rack stop of the vehicle (<c>physics.steering.system.rackStopRampRadians</c>).</summary>
+    public float SoftLockTorqueNm(float lockExcessRadians, float rampRadians) =>
+        rampRadians <= 0f || !float.IsFinite(lockExcessRadians) || lockExcessRadians == 0f ? 0f
+            : -MathF.Sign(lockExcessRadians) * CeilingNm * MathF.Min(1f, MathF.Abs(lockExcessRadians) / rampRadians);
 
     public float CeilingNm => ReferenceTorqueNm * OutputLimit;
     public float FilterTimeConstantMs => FilterHertz > 0f ? 1000f / (2f * MathF.PI * FilterHertz) : 0f;
@@ -67,7 +71,8 @@ public sealed record ForceFeedbackSettings(
             || !InRange(DampingLowSpeedNmsPerRad, 0f, 20f) || !InRange(DampingHighSpeedNmsPerRad, 0f, 20f)
             || !InRange(DampingBlendSpeedMps, 1f, 200f) || !InRange(RearSlipDampingRelease, 0f, 1f)
             || !InRange(InertiaKgM2, 0f, 1f) || !InRange(FrictionNm, 0f, 5f)
-            || !InRange(AngularVelocityFilterHertz, 5f, 500f) || !InRange(LowBandLeadSeconds, 0f, 0.2f) || !InRange(SoftLockDampingNmsPerRad, 0f, 20f))
+            || !InRange(AngularVelocityFilterHertz, 5f, 500f) || !InRange(LowBandLeadSeconds, 0f, 0.2f) || !InRange(SoftLockDampingNmsPerRad, 0f, 20f)
+            || !InRange(SteeringSystemGain, 0f, 2f))
             throw new ArgumentOutOfRangeException(nameof(ForceFeedbackSettings), "Invalid force feedback settings.");
     }
 

@@ -11,18 +11,20 @@ public readonly record struct SteeringSpecs
     public float AckermannFraction { get; init; } = 1f;
     /// <summary>Thresholds and scales of the force feedback cues (front saturation, rear breakaway, slip vibration).</summary>
     public SteeringCueSpecs Cues { get; init; } = new();
+    /// <summary>Inertia, friction, damping and rack stop of the steering system, applied by the force feedback processor.</summary>
+    public SteeringSystemSpecs System { get; init; } = new();
     // The assistance imitation and the column friction were removed: the column is a pure aligning torque.
     // These members only exist to report a clear error when an old manifest still carries the keys.
-    [System.Text.Json.Serialization.JsonPropertyName("roadTorqueRetention")]
+    [global::System.Text.Json.Serialization.JsonPropertyName("roadTorqueRetention")]
     public float? RemovedRoadTorqueRetention { get; init; }
-    [System.Text.Json.Serialization.JsonPropertyName("columnFrictionNm")]
+    [global::System.Text.Json.Serialization.JsonPropertyName("columnFrictionNm")]
     public float? RemovedColumnFrictionNm { get; init; }
     public float StaticTwistStiffnessNmPerRad { get; init; }
     public float StaticTwistFrictionRadiusMeters { get; init; }
 
     internal SteeringWheelGeometry GetWheel(int wheel) => (wheel == 0 ? FrontLeft : FrontRight) ?? Front;
 
-    internal bool IsValid(float travelMeters, float radiusMeters) => AckermannFraction is >= 0f and <= 1f && Cues.IsValid &&
+    internal bool IsValid(float travelMeters, float radiusMeters) => AckermannFraction is >= 0f and <= 1f && Cues.IsValid && System.IsValid &&
         StaticTwistStiffnessNmPerRad is >= 0f and <= 5000f &&
         StaticTwistFrictionRadiusMeters >= 0f && StaticTwistFrictionRadiusMeters <= radiusMeters &&
         Front.IsValid(travelMeters) && (FrontLeft?.IsValid(travelMeters) ?? true) &&

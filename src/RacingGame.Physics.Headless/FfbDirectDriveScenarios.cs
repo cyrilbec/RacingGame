@@ -342,6 +342,18 @@ internal sealed partial class FfbPhysicsScenarios
         Require(late < .03f && lateSpeed < .3f, $"à {speedKmh:F0} km/h le volant lâché oscille encore ({late:F4} rad, {lateSpeed:F3} rad/s)");
     }
 
+    /// <summary>
+    /// Plan 07, Prompt 03. The released wheel with the physical shares at 1 and nothing from the processor (no lead, no damping, inertia
+    /// or friction of its own): only the steering mechanics of the manifest (<c>physics.steering.system</c>) keep it from oscillating.
+    /// Same thresholds as <see cref="ReleasedWheelStability"/>.
+    /// </summary>
+    public void ReleasedWheelMechanicsOnly(float speedKmh)
+    {
+        Trial.SettingsOverride = PhysicsOnlyFfb;
+        try { new FfbPhysicsScenarios(PhysicsOnlySpecs(vehicle, mechanics: true), trace, Hz).ReleasedWheelStability(speedKmh); }
+        finally { Trial.SettingsOverride = null; }
+    }
+
     /// <summary>The components published at 400 and 4 000 Hz must agree for the same open-loop manoeuvre.</summary>
     public static void ComponentsAcrossRates(VehicleSpecs vehicle, FfbPhysicsTrace? trace)
     {

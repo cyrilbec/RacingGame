@@ -31,6 +31,7 @@ public static class SessionComposer
         ConfiguredDriver? driver = request.DriverOverride is null && replaySource is null ? new(request.Configuration) : null;
         PhysicsSession session = new(solver, replaySource ?? request.DriverOverride ?? driver!, stage.Course, stage.Terrain, request.Rate);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
+        if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
         return new(session, solver, spawn, staticSagMeters, driver, replaySource);
     }
 }

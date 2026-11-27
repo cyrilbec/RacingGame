@@ -366,7 +366,8 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             _trace = trace;
             _dt = dt;
             _hz = hz;
-            _processor = new(SettingsOverride ?? new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz));
+            _processor = new(SettingsOverride ?? new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz),
+                specs.Steering?.System);
             Reset(scenario);
         }
 

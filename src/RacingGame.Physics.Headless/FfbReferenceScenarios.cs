@@ -21,11 +21,15 @@ internal sealed partial class FfbPhysicsScenarios
         InertiaKgM2 = 0f, FrictionNm = 0f,
     };
 
-    private static VehicleSpecs PhysicsOnlySpecs(VehicleSpecs specs)
+    /// <summary>
+    /// Physical shares at 1 and flat-spot gain at 1. The steering mechanics of the manifest (<c>physics.steering.system</c>) are
+    /// removed for the report (a pure column torque) and kept with <paramref name="mechanics"/>.
+    /// </summary>
+    private static VehicleSpecs PhysicsOnlySpecs(VehicleSpecs specs, bool mechanics = false)
     {
         specs = WithShares(specs, 1f, 1f);
         SteeringSpecs steering = specs.Steering!.Value;
-        specs.Steering = steering with { Cues = steering.Cues with { RoadFlatSpotGain = 1f } };
+        specs.Steering = steering with { Cues = steering.Cues with { RoadFlatSpotGain = 1f }, System = mechanics ? steering.System : new() };
         return specs;
     }
 

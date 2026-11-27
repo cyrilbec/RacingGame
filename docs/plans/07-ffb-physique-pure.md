@@ -123,7 +123,7 @@ Modèle : Sonnet 5.5, effort `low` (mesures et tableau, aucun code de production
 - Essais Moza R12 V2 : à faire par l'utilisateur.
 - Tableau livré dans [force-feedback.md](../force-feedback.md#référence-physique-seule) ; scénario `PhysicsOnlyReferenceReport` (mode rapport).
 
-## Prompt 03 — Mécanique de direction physique — À faire
+## Prompt 03 — Mécanique de direction physique — Fait
 
 Modèle : Sonnet 5.5, effort `high` (nouveau contrat et stabilité du volant lâché sans avance).
 

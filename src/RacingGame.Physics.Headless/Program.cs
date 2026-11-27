@@ -463,6 +463,9 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
     Run("Porsche 992 GT3 R : composantes ajoutées nulles voiture arrêtée", porsche.CuesSilentAtStandstill);
     foreach (float kmh in new[] { 50f, 150f, 250f })
         Run($"Porsche 992 GT3 R : volant lâché sans oscillation entretenue à {kmh:F0} km/h", () => porsche.ReleasedWheelStability(kmh));
+    foreach (float kmh in new[] { 50f, 150f, 250f })
+        Run($"Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (avance et effets du processeur à 0) à {kmh:F0} km/h",
+            () => porsche.ReleasedWheelMechanicsOnly(kmh));
     Run("Porsche 992 GT3 R : mesure de la voie physique de l’ABS (niveaux 2, 8, 12 et 0, sec et mouillé)",
         () => FfbPhysicsScenarios.AbsPhysicalPathMeasurement(LoadSpecs(porscheConfigPath), ffbTrace));
     Run("Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 4 000 Hz)",

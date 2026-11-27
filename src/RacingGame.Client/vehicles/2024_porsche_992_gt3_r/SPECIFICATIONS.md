@@ -98,7 +98,10 @@ Principe : voir « Principe : physique pure » dans [force-feedback.md](../../..
 | Inclinaison de pivot (`kingpinInclinationRadians`) | 0,14 rad | réglage du modèle (estimation) |
 | Déport au sol (`scrubRadiusMeters`) | 0,012 m | réglage du modèle (estimation) |
 | Fraction d'Ackermann (`ackermannFraction`) | 0,42 | réglage du modèle (estimation) |
-| Mécanique de direction (inertie, frottement, amortissement, butée) | à renseigner (Prompt 03) | estimation |
+| Inertie ramenée au volant (`system.inertiaKgM2`) | 0,02 kg·m² | estimation : deux roues, pneus et fusées de 0,6 à 0,7 kg·m² chacune autour du pivot ÷ 13² (rapport `steeringRatio`) ≈ 0,008, plus crémaillère et colonne ≈ 0,012 ; la jante de la base n'est pas comptée |
+| Frottement de crémaillère (`system.frictionNm`) | 0,5 N·m au volant | estimation (crémaillère à assistance hydraulique de GT3, 0,3 à 0,8 N·m) |
+| Amortissement (`system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation (assistance et crémaillère) ; réglé pour que le volant lâché se stabilise à 150 et 243 km/h sans avance de phase |
+| Butée (`system.rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts (butée logicielle d'origine) |
 
 ## Masses non suspendues et pneus
 

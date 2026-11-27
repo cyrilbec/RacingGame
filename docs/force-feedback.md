@@ -101,6 +101,10 @@ La vitesse du volant est bornée à 40 rad/s et son accélération à 300 rad/s�
 
 **Avance de la bande basse.** Le couple d’alignement suit l’angle du volant avec un retard (relaxation du pneu, réponse du châssis) d’environ 80 ms à 240 km/h. Ce retard transforme le ressort d’alignement en amortissement négatif : un volant lâché oscillait en s’amplifiant à 150 et 240 km/h, même avec un amortissement de 1,4 N·m·s/rad. La bande basse est donc prolongée de `LowBandLeadSeconds` fois sa dérivée lissée (20 Hz), ce qui annule ce retard. L’ajout est plafonné à 5 % du couple + 4 N·m pour qu’un saut de charge ne devienne pas une pointe.
 
+**Mécanique de direction du véhicule** (plan 07, Prompt 03). Le bloc `physics.steering.system` du manifeste (`SteeringSystemSpecs`) décrit la mécanique propre à la voiture, vue du volant : `inertiaKgM2` (roues autour du pivot ÷ rapport², crémaillère, colonne, **moins** la jante de la base, 0), `frictionNm` (Coulomb, 0), `dampingNmsPerRad` (visqueux, 0), `rackStopRampRadians` (0,06) et `rackStopDampingNmsPerRad` (2) pour la butée. La session le transmet au processeur au chargement du véhicule (`PhysicsSession.ConfigureSteeringSystem`, `RealtimePhysicsLoop.SteeringSystem`) ; le solveur ne l'utilise pas. Le processeur calcule `SteeringSystemNm = −(amortissement·ω + inertie·α + frottement·tanh(ω/0,05))` à partir de l'angle de la base (cadence d'envoi) et l'ajoute après le poids, avec le gain `SteeringSystemGain`. 0 partout (hors butée) : couple de colonne seul. Sans bloc (`null`), la butée vient de `SoftLock*`. Aucune de ces valeurs ne dépend d'un indicateur d'état ni de la vitesse du véhicule.
+
+Porsche 992 GT3 R : inertie 0,02 kg·m², frottement 0,5 N·m, amortissement 0,7 N·m·s/rad (estimations, voir `SPECIFICATIONS.md`). Mesure : avec l'avance de la bande basse, l'amortissement, l'inertie et le frottement du processeur à 0, le volant lâché (modèle du scénario, inertie 0,035 kg·m²) se stabilise à 50 / 150 / 243 km/h (0,009 / 0,002 / 0,002 rad après 5 s) ; avec ce bloc à 0, il diverge à 150 et 243 km/h (366 et 316 rad), comme la référence physique seule. Le retard de réponse du pneu rend le ressort d'alignement légèrement négatif en amortissement ; l'amortissement de la crémaillère l'absorbe, sans anticipation. L'inertie du bloc s'ajoute à l'inertie de la jante, que la base fournit elle-même.
+
 | Paramètre (`ForceFeedbackSettings`) | Rôle | Unité | Défaut |
 | --- | --- | --- | --- |
 | `ReferenceTorqueNm` | Couple maximal de la base | N·m | 12 |
@@ -115,7 +119,8 @@ La vitesse du volant est bornée à 40 rad/s et son accélération à 300 rad/s�
 | `FrictionNm` | Frottement de Coulomb | N·m | 0 |
 | `AngularVelocityFilterHertz` | Filtre de la vitesse angulaire des effets | Hz | 40 |
 | `LowBandLeadSeconds` | Avance de la bande basse | s | 0,05 |
-| `SoftLockRampRadians`, `SoftLockDampingNmsPerRad` | Rampe et amortissement de la butée | rad, N·m·s/rad | 0,06, 2 |
+| `SoftLockRampRadians`, `SoftLockDampingNmsPerRad` | Rampe et amortissement de la butée (repli quand le véhicule ne fournit pas `physics.steering.system`) | rad, N·m·s/rad | 0,06, 2 |
+| `SteeringSystemGain` | Gain linéaire de la mécanique de direction du véhicule (`SteeringSystemNm`), 0 à 2 | — | 1 |
 | `MaxSampleAgeSeconds`, `GainRampSeconds` | Péremption d’un échantillon, rampe de la force globale | s | 0,035, 0,14 |
 | `Sign` | Sens de la sortie | ±1 | +1 |
 
@@ -176,7 +181,7 @@ Mesure du plan 07 (Prompt 02), sans code de production modifié : [`PhysicsOnlyR
 
 Lecture : le physique seul garde 88 % du couple à la limite avant (contre 38 %) et le même rappel physique au décrochage ; il perd 97 à 99 % du signal de blocage, d'ABS et de plat de pneu (voie physique 0,006 à 0,11 N·m RMS avant gain), et le volant lâché diverge à 150 et 243 km/h sans avance ni amortissement.
 
-**Cibles pour les Prompts 03 à 05** : Prompt 03, volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) avec avance, amortissement et inertie du processeur à 0, par la mécanique de direction seule ; Prompt 04, allègement à 98 % du pic latéral proche de 88 % (courbe Mz(α) sourcée) et rappel physique au décrochage conservé (19,5 N·m) ; Prompt 05, blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques (aujourd'hui 0,006 / 0,11 / 0,037 N·m RMS), amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur (3,1 N·m).
+**Cibles pour les Prompts 03 à 05** : Prompt 03 (fait : voir « Mécanique de direction du véhicule »), volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) avec avance, amortissement et inertie du processeur à 0, par la mécanique de direction seule ; Prompt 04, allègement à 98 % du pic latéral proche de 88 % (courbe Mz(α) sourcée) et rappel physique au décrochage conservé (19,5 N·m) ; Prompt 05, blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques (aujourd'hui 0,006 / 0,11 / 0,037 N·m RMS), amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur (3,1 N·m).
 
 ## Configurer et essayer sous Windows
 

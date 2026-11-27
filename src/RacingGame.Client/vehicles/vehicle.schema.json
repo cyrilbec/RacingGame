@@ -573,6 +573,48 @@
               },
               "additionalProperties": false
             },
+            "system": {
+              "type": "object",
+              "description": "Mechanics of the steering system seen from the steering wheel, applied by the force feedback processor. All zero (except the rack stop) means the wheel feels the column torque alone.",
+              "properties": {
+                "inertiaKgM2": {
+                  "type": "number",
+                  "description": "Inertia brought to the steering wheel (road wheels about their pivots / ratio squared, rack, column), without the rim of the base (kg.m2, 0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
+                },
+                "frictionNm": {
+                  "type": "number",
+                  "description": "Coulomb friction of the rack and the column at the steering wheel (N.m, 0 to 5).",
+                  "minimum": 0,
+                  "maximum": 5,
+                  "default": 0
+                },
+                "dampingNmsPerRad": {
+                  "type": "number",
+                  "description": "Viscous damping of the assistance and the rack at the steering wheel (N.m.s/rad, 0 to 20).",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
+                },
+                "rackStopRampRadians": {
+                  "type": "number",
+                  "description": "Rotation past the vehicle lock over which the rack stop rises to the output ceiling (rad, 0 to 1); 0 disables it.",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.06
+                },
+                "rackStopDampingNmsPerRad": {
+                  "type": "number",
+                  "description": "Damping past the vehicle lock, against rebound at the stop (N.m.s/rad, 0 to 20).",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 2
+                }
+              },
+              "additionalProperties": false
+            },
             "staticTwistStiffnessNmPerRad": {
               "type": "number",
               "description": "Static twist stiffness (N.m/rad, 0 to 5000).",
