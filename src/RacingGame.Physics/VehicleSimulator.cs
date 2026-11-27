@@ -40,8 +40,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private Vector3 _velocity;
     private Vector3 _angularVelocity;
     private Quaternion _orientation = Quaternion.Identity;
-    private float _engineRpm;
-    private bool _backfireTriggered;
+    private readonly PowertrainModel _powertrain;
     private float _backfireSnapshotRemaining;
     private long _tick;
     private double _simulationTime;
@@ -83,11 +82,11 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         ResetSteering();
         int maximumGear = specs.ForwardGearRatios!.Length;
         _inputs.RequestedGear = Math.Clamp(_inputs.RequestedGear, -1, maximumGear);
-        if (_engagedGear > maximumGear || _shiftTargetGear > maximumGear) ResetGearChange(0);
+        if (_powertrain.Gearbox.EngagedGear > maximumGear || _powertrain.Gearbox.ShiftTargetGear > maximumGear)
+            _powertrain.Gearbox.Reset(0);
         _configured = true;
-        _engineDynamics = specs.EngineDynamics ?? DefaultEngineDynamics;
-        _engineLimiter = specs.EngineLimiter ?? EngineLimiterSpecs.FromRedline(specs.EngineRedlineRpm);
-        ResetEngine();
+        _powertrain.ConfigureEngine(in specs);
+        _powertrain.ResetEngine(in _specs, _configured);
         ConfigureSystems();
         ResetSystems();
         CaptureStartMass();
@@ -154,13 +153,13 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         SeedSuspension();
         ResetSteering();
         Array.Fill(_brakeDiscTempC, 20f);
-        ResetEngine();
+        _powertrain.ResetEngine(in _specs, _configured);
         ResetSystems();
-        ResetGearChange(_inputs.RequestedGear);
-        ResetDrivetrain();
+        _powertrain.Gearbox.Reset(_inputs.RequestedGear);
+        _powertrain.ResetDrivetrain();
         ResetAerodynamics();
         ResetDriverAids();
-        _backfireTriggered = false;
+        _powertrain.BeginSubstep();
         _backfireSnapshotRemaining = 0f;
         _tick = 0;
         _simulationTime = 0;
@@ -185,7 +184,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private void Advance(float dt, AeroWake wake)
     {
         _backfireSnapshotRemaining = MathF.Max(0f, _backfireSnapshotRemaining - dt);
-        _backfireTriggered = false;
+        _powertrain.BeginSubstep();
         float frontSpeed = (_wheelAngularSpeed[0] + _wheelAngularSpeed[1]) * 0.5f;
         float rearSpeed = (_wheelAngularSpeed[2] + _wheelAngularSpeed[3]) * 0.5f;
         float frontDriveShare = _specs.Drivetrain switch
@@ -196,11 +195,14 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             _ => 0.5f
         };
         float drivenWheelSpeed = frontSpeed * frontDriveShare + rearSpeed * (1f - frontDriveShare);
-        var (shiftScale, blip, shiftClutch) = UpdateGearChange(drivenWheelSpeed, dt);
+        GearboxInputs gearboxInputs = new(_inputs.RequestedGear, _inputs.ManualGate, _inputs.ManualClutch, _inputs.Clutch,
+            _powertrain.EngineRpm, _powertrain.Limiter.CutRpm, _velocity, _orientation);
+        var (shiftScale, blip, shiftClutch) = _powertrain.Gearbox.Update(in _specs, in gearboxInputs, drivenWheelSpeed, dt);
         UpdateDriverAids(frontDriveShare, dt);
         UpdatePitLimiter(dt);
-        float overallRatio = GetGearRatio(_engagedGear) * _specs.FinalDriveRatio;
-        float engineTorque = UpdateEngineCombustion(dt, shiftScale, blip);
+        float overallRatio = GearboxModel.GearRatio(in _specs, _powertrain.Gearbox.EngagedGear) * _specs.FinalDriveRatio;
+        float engineThrottle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _tractionTorqueFraction * _systems.PitCap;
+        float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale);
         Span<float> wheelDriveTorques = stackalloc float[4];
         Span<float> resistanceTorques = stackalloc float[4];
         float steeringAngle = CentralSteeringAngle;
@@ -280,7 +282,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             Vector3 pivotArm = contactArm - geometry.HubToPivot;
             float normalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, contact.Normal * normalLoad), geometry.PivotAxis);
             float longitudinalForcePivotMoment = 0f, lateralForcePivotMoment = 0f;
-            float driveTorque = _previousWheelDriveTorques[wheel];
+            float driveTorque = _powertrain.PreviousWheelDriveTorques[wheel];
             float brakeTorque = GetWheelBrakeTorque(wheel);
             TireForces forces = default;
             if (normalLoad > 0f && contact.TreadWeight > 0f)
@@ -364,15 +366,15 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             TransferWheelForces(wheel, in contact, up, groundForce, contactOffset, suspensionForce, dt, ref totalForce, ref totalMoment);
             totalMoment += tireMoment;
         }
-        StepDrivetrain(overallRatio, _engagedGear, engineTorque, frontDriveShare, 1f - shiftClutch, dt,
-            resistanceTorques, wheelDriveTorques);
+        _powertrain.StepDrivetrain(in _specs, in _inputs, in _velocity, overallRatio, engineTorque, frontDriveShare,
+            1f - shiftClutch, dt, _wheelAngularSpeed, _wheelInertiaKgM2, resistanceTorques, wheelDriveTorques);
         for (int wheel = 0; wheel < wheelDriveTorques.Length; wheel++)
         {
             float torque = wheelDriveTorques[wheel];
             UpdateWheelRotation(wheel, torque, GetWheelBrakeTorque(wheel), resistanceTorques[wheel], dt);
             _wheelTelemetry[wheel] = _wheelTelemetry[wheel] with { DriveTorqueNm = torque };
         }
-        CompleteEngineStep();
+        _powertrain.CompleteEngineStep(in _specs, HasFuel);
         UpdateSystems(dt);
         UpdateSteeringTorque(in steering[0], in steering[1], dt);
 
@@ -392,7 +394,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         IntegrateSuspensionTravel(wheels, up, inverseOrientation, dt);
         AdvanceChassis(dt, linearKick, angularKick);
 
-        if (_backfireTriggered) _backfireSnapshotRemaining = 0.12f;
+        if (_powertrain.BackfireTriggered) _backfireSnapshotRemaining = 0.12f;
     }
 
     /// <summary>Diagnostics from the last completed step. Read on the solver thread.</summary>
@@ -400,10 +402,10 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     {
         SimulationTick = _tick,
         SpeedMps = _velocity.Length(),
-        EngineRpm = _engineRpm,
-        Engine = _engineTelemetry,
-        Drivetrain = ReadDrivetrainTelemetry(),
-        GearChange = ReadGearChange(),
+        EngineRpm = _powertrain.EngineRpm,
+        Engine = _powertrain.Engine,
+        Drivetrain = _powertrain.Drivetrain,
+        GearChange = _powertrain.Gearbox.Read(_inputs.RequestedGear),
         TotalForceNewtons = _totalForce,
         TotalMomentNm = _totalMoment,
         ChassisContactCount = _chassisContactCount,
@@ -444,11 +446,11 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         WheelCamberAnglesRad = _wheelCamberAngles,
         ForceFeedback = _steeringOutput,
         ActiveAero = _aeroTelemetry?.ActiveAero ?? new ActiveAeroState(_aeroOpenings.Length, default),
-        EngineRpm = _engineRpm,
-        Gear = _engagedGear,
+        EngineRpm = _powertrain.EngineRpm,
+        Gear = _powertrain.Gearbox.EngagedGear,
         Dashboard = BuildDashboardSignals(),
         CenterOfMassFromAxleMidpointMeters = _specs.CenterOfMassFromAxleMidpointMeters,
-        GearChange = ReadGearChange(),
+        GearChange = _powertrain.Gearbox.Read(_inputs.RequestedGear),
         IsBackfireTriggered = _backfireSnapshotRemaining > 0f,
         IsBrakeLightOn = _inputs.Brake > 0.06f,
         BrakeDiscTempFrontLeftC = _brakeDiscTempC[0],
@@ -507,7 +509,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
 
     private float GetLeftWheelTorque(float axleTorque, float leftRightSpeed, in ActiveDiffConfig diff, float dt)
     {
-        bool driving = axleTorque * _engagedGear > 0f;
+        bool driving = axleTorque * _powertrain.Gearbox.EngagedGear > 0f;
         float lockPercent = driving ? diff.AccelerationLockPercent : diff.DecelerationLockPercent;
         float rampLock = Math.Clamp(lockPercent * 0.01f * diff.AxleSpeedDifferenceSensitivity, 0f, 1f);
         float limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * 0.3f;
@@ -541,15 +543,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     // An isolated pair must not reverse its relative speed in one step solely due to locking.
     private static float LimitDifferentialTransfer(float speedDifference, float torqueLimit, float sideInertia, float dt) =>
         Math.Clamp(speedDifference * sideInertia / (2f * dt), -torqueLimit, torqueLimit);
-
-    private float GetGearRatio(int gear)
-    {
-        if (gear == -1) return -_specs.ReverseGearRatio;
-        if (gear <= 0 || _specs.ForwardGearRatios is null) return 0f;
-        return gear <= _specs.ForwardGearRatios.Length ? _specs.ForwardGearRatios[gear - 1] : 0f;
-    }
-
-    private float EvaluateTorque(float rpm) => EngineTorqueMap.Sample(_specs.EngineTorqueCurveNm, rpm);
 
     private static Vector3 TangentDirection(Vector3 vector, Vector3 normal)
     {

@@ -7,9 +7,9 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
 {
     private ITrackCollisionQuery? _barriers;
 
-    public VehicleSimulator() { }
+    public VehicleSimulator() => _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
 
-    public VehicleSimulator(SimulationSetup setup)
+    public VehicleSimulator(SimulationSetup setup) : this()
     {
         _atmosphere = setup.Atmosphere ?? AtmosphereSpecs.Standard;
         if (!_atmosphere.IsValid)
@@ -25,7 +25,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
     {
         ResetVehicle(spawn.PositionMeters, spawn.Orientation);
         SetDriverInputs(new DriverInputs { RequestedGear = spawn.InitialGear });
-        ResetGearChange(_inputs.RequestedGear);
+        _powertrain.Gearbox.Reset(_inputs.RequestedGear);
         return VehicleFrame.FromSnapshot(ReadSnapshot());
     }
 

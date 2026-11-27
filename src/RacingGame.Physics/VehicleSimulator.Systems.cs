@@ -31,7 +31,7 @@ public sealed partial class VehicleSimulator
         if (_specs.EngineTorqueCurveNm is { Length: > 0 } curve && _specs.ForwardGearRatios is { Length: > 0 } ratios)
         {
             UpshiftSpecs upshift = _specs.Upshift ?? new UpshiftSpecs();
-            float cap = _engineLimiter.SoftRpm;
+            float cap = _powertrain.Limiter.SoftRpm;
             _upshiftRpm = UpshiftRpmCalculator.Compute(curve, ratios, _specs.EngineIdleRpm, cap);
             for (int gear = 0; gear < _upshiftRpm.Length; gear++)
             {
@@ -62,12 +62,12 @@ public sealed partial class VehicleSimulator
             _absLatch = DashboardEventLatchSeconds;
         if (_specs.TractionControl is not null && _tractionTorqueFraction < 0.97f)
             _tcLatch = DashboardEventLatchSeconds;
-        if (_engineTelemetry.LimiterState != EngineLimiterState.Ready && _engineRunning)
+        if (_powertrain.Engine.LimiterState != EngineLimiterState.Ready && _powertrain.EngineRunning)
             _limiterLatch = DashboardEventLatchSeconds;
-        if (_engagedGear >= 1) _dashboardGear = _engagedGear;
+        if (_powertrain.Gearbox.EngagedGear >= 1) _dashboardGear = _powertrain.Gearbox.EngagedGear;
 
-        float powerWatts = MathF.Max(0f, _engineTelemetry.AppliedCombustionTorqueNm) * (_engineRpm / RpmPerRadPerSecond);
-        _systems.Step(dt, in _specs, _engineRunning, _inputs.Throttle, _engineRpm, powerWatts,
+        float powerWatts = MathF.Max(0f, _powertrain.Engine.AppliedCombustionTorqueNm) * (_powertrain.EngineRpm / PowertrainModel.RpmPerRadPerSecond);
+        _systems.Step(dt, in _specs, _powertrain.EngineRunning, _inputs.Throttle, _powertrain.EngineRpm, powerWatts,
             EngineMap?.FuelFlowScale ?? 1f, _velocity.Length());
     }
 
@@ -75,9 +75,9 @@ public sealed partial class VehicleSimulator
     {
         DashboardSignals signals = default;
         float speed = _velocity.Length();
-        signals.Set(DashboardSignal.EngineRunning, _engineRunning);
-        signals.Set(DashboardSignal.Rpm, _engineRpm);
-        signals.Set(DashboardSignal.Gear, _engagedGear);
+        signals.Set(DashboardSignal.EngineRunning, _powertrain.EngineRunning);
+        signals.Set(DashboardSignal.Rpm, _powertrain.EngineRpm);
+        signals.Set(DashboardSignal.Gear, _powertrain.Gearbox.EngagedGear);
         signals.Set(DashboardSignal.SpeedKph, speed * 3.6f);
         signals.Set(DashboardSignal.RevLimiter, _limiterLatch > 0f);
         if (_specs.Abs is not null) signals.Set(DashboardSignal.AbsActive, _absLatch > 0f);
