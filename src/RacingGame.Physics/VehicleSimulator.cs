@@ -417,11 +417,11 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         AbsBrakePressure = new(_absPressure[0], _absPressure[1], _absPressure[2], _absPressure[3]),
         AbsModulator = ReadAbsModulator(),
         TractionTorqueFraction = _tractionTorqueFraction,
-        FuelLevelKg = _fuelKg,
+        FuelLevelKg = _systems.FuelKg,
         VehicleMassKg = _specs.MassKg,
-        WaterTempC = _waterC,
-        OilTempC = _oilC,
-        PitLimiterThrottleCap = _pitCap
+        WaterTempC = _systems.WaterC,
+        OilTempC = _systems.OilC,
+        PitLimiterThrottleCap = _systems.PitCap
     };
 
     bool IPhysicsTelemetrySource.TryReadTelemetry(out PhysicsTelemetry telemetry)

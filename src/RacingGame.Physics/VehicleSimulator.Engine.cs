@@ -31,7 +31,7 @@ public sealed partial class VehicleSimulator
 
     private float UpdateEngineCombustion(float dt, float shiftScale, float blip)
     {
-        float throttle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _tractionTorqueFraction * _pitCap;
+        float throttle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _tractionTorqueFraction * _systems.PitCap;
         bool antiLag = _engineRunning && _specs.Turbo.AntiLagEnabled && _inputs.AntiLagEnabled &&
             throttle <= 0.05f && _inputs.Handbrake < 0.1f && _engineRpm > _specs.EngineIdleRpm * 1.2f;
         UpdateTurbo(dt, throttle, antiLag);

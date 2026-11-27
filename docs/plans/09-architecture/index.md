@@ -23,6 +23,7 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 
 ## Acquis
 
+- Prompt 03 : `VehicleSystemsModel` (`Simulation/`) possède carburant, températures eau/huile, `PitCap` et la limite de stands ; `ApplyFuelMass` reste dans le cœur (il modifie position, châssis, `_localWheelOffsets`). Pas de trappe dans le code. Empreinte identique, headless OK, compilation Client non vérifiée.
 - Prompt 02 : `VehicleSpecs.Effective{Front,Rear}BrakeTorqueNm`, `DefaultFrontBrakeSharePercent` et constantes `DefaultFront/RearBrakeTorqueNm` ; `PitLimiterSpecs.DefaultSpeedLimitKph`, `EngineThermalSpecs.DefaultWaterAlarmC/DefaultOilAlarmC` ; `InternalsVisibleTo` déplacé dans `RacingGame.Physics.csproj` ; `ARCHITECTURE.md` aligné (AI). Headless `-HeadlessOnly` OK, compilation Client non vérifiée (Godot non lancé).
 - Prompt 01 : empreinte SHA-256 du solveur (2 véhicules × 400/1 000 Hz × 9 manœuvres, 226 800 pas par véhicule) dans `fingerprints/solver.json`, référence enregistrée sur `main` (4402b90) ; 0 octet alloué par pas.
 
@@ -30,7 +31,7 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 
 - [Prompt 01 — Empreinte du solveur au bit près](prompt-01.md) — Fait
 - [Prompt 02 — Valeurs par défaut uniques et documentation alignée](prompt-02.md) — Fait
-- [Prompt 03 — Systèmes du véhicule : carburant, thermique, trappe](prompt-03.md) — À faire
+- [Prompt 03 — Systèmes du véhicule : carburant, thermique, trappe](prompt-03.md) — Fait
 - [Prompt 04 — Groupe motopropulseur : moteur, boîte, transmission](prompt-04.md) — À faire
 - [Prompt 05 — Aides à la conduite : ABS et antipatinage](prompt-05.md) — À faire
 - [Prompt 06 — Aérodynamique](prompt-06.md) — À faire
