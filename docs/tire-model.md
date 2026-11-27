@@ -126,7 +126,7 @@ Un blocage ou un glissement prolongé use toujours la même portion de bande. Le
 | ABS au niveau par défaut, tour d’Imola de l’IA | plat maximal de 0,012 mm (seuil 0,05 mm) |
 | coût à 4 000 Hz, freinages et accélérations alternés | environ 5 % du temps de pas (échec au-delà de 7 %) |
 
-Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la Porsche, la route du volant est réglée pour que ce plat soit senti : `roadLongitudinalShare` = 1 et `roadFlatSpotGain` = 56, soit environ 0,150 N·m au volant par mm de plat à la fréquence de roue (environ 19 Hz à 150 km/h). Le détail est dans [force-feedback.md](force-feedback.md) et dans [SPECIFICATIONS de la Porsche](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
+Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la Porsche, `roadLongitudinalShare` = 1 et le plat n'a aucun gain du manifeste : le signal est physique (environ 0,002 N·m au volant par mm de plat à la fréquence de roue, environ 19 Hz à 150 km/h), amplifiable par le curseur « Charge et route ». Le détail est dans [force-feedback.md](force-feedback.md) et dans [SPECIFICATIONS de la Porsche](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
 
 **Affichage.** `VehicleRenderSnapshot.TireFlatSpotDepthMm` (mm, AVG/AVD/ARG/ARD) est publié à chaque pas. Le HUD l’affiche sur la ligne d’usure au-delà de 0,1 mm (orange) ; le tableau de bord passe au rouge au-delà de 0,3 mm.
 

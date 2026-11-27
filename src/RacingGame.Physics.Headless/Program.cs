@@ -470,6 +470,8 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
         () => FfbPhysicsScenarios.AbsPhysicalPathMeasurement(LoadSpecs(porscheConfigPath), ffbTrace));
     Run("Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 4 000 Hz)",
         () => FfbPhysicsScenarios.AbsFeltAtWheel(LoadSpecs(porscheConfigPath), ffbTrace));
+    Run("Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 et 4 000 Hz",
+        () => FfbPhysicsScenarios.LongitudinalPhysicalFelt(LoadSpecs(porscheConfigPath), ffbTrace));
     Run("Porsche 992 GT3 R : FFB en physique pure, parts synthétiques à 0 inchangées, à 1 et à 0,5", porsche.PhysicalShareNeutrality);
     Run("Porsche 992 GT3 R : FFB en physique pure, A/B de l’alignement Mz(α) jusqu’à la limite avant", porsche.AlignmentTorqueAB);
     Run("Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)", () => porsche.SpontaneousCounterSteer(1f));

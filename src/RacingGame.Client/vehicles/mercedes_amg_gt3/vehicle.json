@@ -160,8 +160,7 @@
         "scrubRadiusMeters": 0.01
       },
       "cues": {
-        "roadLongitudinalShare": 1,
-        "roadFlatSpotGain": 56
+        "roadLongitudinalShare": 1
       },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045

@@ -551,7 +551,7 @@
                 },
                 "roadFlatSpotGain": {
                   "type": "number",
-                  "description": "Gain on the front tyre flat-spot share of the vertical-load moment in the road relief signal (0 to 200); 1 leaves it unchanged.",
+                  "description": "Obsolete (plan 07): no manifest sets it, removed with the synthetic cues. Gain on the front tyre flat-spot share of the vertical-load moment in the road relief signal (0 to 200); 1 leaves it unchanged.",
                   "minimum": 0,
                   "maximum": 200,
                   "default": 1

@@ -436,17 +436,21 @@ internal static class TireFlatSpotScenarios
         Console.WriteLine($"  livré (partage {shipped:F2}) : consigne à f {amp:F4} N·m pour {input:F4} en entrée (rapport {amp / MathF.Max(1e-9f, input):F2}), " +
             $"bande haute / (haute + basse) {bandRatio:P0}, crête {fp.Command.Max(MathF.Abs):F2} N·m, plafond {fp.CeilingNm:F1} N·m");
 
-        // Plan 05: ~0.15 N·m at the wheel per mm of flat. The measured physics gave ~0.002 N·m/mm (road signal), hence the dedicated
-        // cues.roadFlatSpotGain (56 on the Porsche): the thresholds below are raised on purpose (was >= 0.001 N·m in total) and now bound N·m per mm.
+        // Plan 07, Prompt 05: the manifest no longer carries a gain on the flat spot (was cues.roadFlatSpotGain = 56, which asked for 0.12 to 0.2 N·m per mm
+        // at the wheel). The signal is the physical one: the load removed by the deficit acts through the normal-force lever arm about the pivot (scrub
+        // radius 12 mm on the Porsche, an estimation), about 0.003 N·m/mm at the column. The check now binds that physical level (>= 0.0015 N·m/mm,
+        // 20 times the signal without flat spot); making it felt is the user's "Charge et route" slider (0 to 3), see docs/force-feedback.md.
         float roadNone = Tone(np.Road, fn);
         float depthMm = fc.Depths.Max() * 1e3f;
-        Require(shipped > 0f && flatGain > 1f, "le partage longitudinal et le gain de plat doivent être activés sur la Porsche");
-        Require(road >= .12f * depthMm && road <= .2f * depthMm && road >= 20f * roadNone && roadNone < .005f,
-            $"vibration au volant à f : {road:F4} N·m pour {depthMm:F2} mm ({road / depthMm:F3} N·m/mm, attendu 0,12 à 0,2) contre {roadNone:F5} sans plat (attendu 20 fois moins)");
+        Require(shipped > 0f && flatGain == 1f, "le partage longitudinal doit être activé et le manifeste ne doit porter aucun gain de plat sur la Porsche");
+        Require(road >= .0015f * depthMm && road >= 20f * roadNone && roadNone < .005f,
+            $"vibration au volant à f : {road:F4} N·m pour {depthMm:F2} mm ({road / depthMm:F4} N·m/mm, attendu au moins 0,0015) contre {roadNone:F5} sans plat (attendu 20 fois moins)");
         Require(roadRear * 5f <= road, $"plat arrière : {roadRear:F5} N·m, au moins 5 fois moins que l’avant ({road:F4})");
         Require(ampZero > 1.5f * inputZero, $"sans partage la bande basse devait amplifier la composante à f ({ampZero:F4} pour {inputZero:F4})");
-        float expected = input; // the published pure torque includes the flat-spot supplement (AlignmentNm + RoadNm = pure)
-        Require(amp <= 1.5f * MathF.Max(expected, 1e-6f), $"consigne à f amplifiée de plus de 1,5 fois ({amp:F4} pour {expected:F4})");
+        float expected = input; // the published pure torque is the physical one (AlignmentNm + RoadNm = pure)
+        // 1.5 times plus 2 mN·m: without the gain of 56 the tone is 0.0005 N·m at the input, i.e. below the motor's torque resolution, where a fixed ratio
+        // only measures the steering mechanics (inertia, friction, damping at 19 Hz); the floor keeps the bound on real amplification.
+        Require(amp <= 1.5f * MathF.Max(expected, 1e-6f) + .002f, $"consigne à f amplifiée de plus de 1,5 fois + 2 mN·m ({amp:F4} pour {expected:F4})");
         Require(bandRatio >= .7f, $"la bande haute doit porter au moins 70 % de la composante à f ({bandRatio:P0})");
         Require(fp.Command.Max(MathF.Abs) <= fp.CeilingNm + 1e-3f && float.IsFinite(amp), "la consigne dépasse le plafond");
         Require(cabinFront * cabinFront >= 5f * cabinNone * cabinNone, $"habitacle : énergie à f {cabinFront:F1} N contre {cabinNone:F2} N sans plat (attendu 5 fois l’énergie)");

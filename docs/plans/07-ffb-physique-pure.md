@@ -139,7 +139,7 @@ Modèle : Sonnet 5.5, effort `high` (modèle de pneu et seuils tirés d'une cour
 - Cible : courbe Mz(α) d'un slick de course tirée de sources publiques (à citer) ; le scénario A/B de `FfbPhysicalScenarios` passe sur le couple physique seul avec un seuil tiré de cette courbe.
 - Le rappel au décrochage arrière reste physique (contrôle seulement).
 
-## Prompt 05 — Efforts longitudinaux et route par la physique — À faire
+## Prompt 05 — Efforts longitudinaux et route par la physique — Fait
 
 Modèle : Sonnet 5.5, effort `medium` (vérification d'abord ; passer à `high` seulement si une cause physique est à corriger).
 
