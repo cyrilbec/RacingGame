@@ -61,6 +61,8 @@ public readonly record struct WheelTelemetry(
     public float TireDeflectionMeters { get; init; }
     /// <summary>Depth of the tyre's flat spot (max - min of the circumferential profile), m.</summary>
     public float FlatSpotDepthMeters { get; init; }
+    /// <summary>Deflection removed from the tyre this step by the flat spot under the patch (>= 0 when the radius is smaller), m.</summary>
+    public float FlatSpotDeficitMeters { get; init; }
     public float SuspensionSpeedMps { get; init; }
     public float SuspensionForceNewtons { get; init; }
     public float PneumaticTrailMeters { get; init; }

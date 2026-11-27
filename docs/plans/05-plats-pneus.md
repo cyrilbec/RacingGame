@@ -106,7 +106,7 @@ Effet attendu : un blocage creuse un plat sur la roue bloquée. En roulant norma
    - les profondeurs à 400 et à 4 000 Hz diffèrent de moins de 15 %.
 5. Le plat n'agit pas encore sur le contact : toutes les autres sorties restent identiques au bit près. Le vérifier en comparant `VehicleState` pas à pas avec et sans le paramètre, sur 2 s de blocage.
 
-## Prompt 03 — Effet du plat sur le contact (sonnet) — À faire
+## Prompt 03 — Effet du plat sur le contact (sonnet) — Fait
 
 Effet attendu : une fois par tour de roue, la charge normale chute quand le plat passe sous l'empreinte, et le rayon sous charge varie avec elle. La masse non suspendue, déjà dynamique, et l'amortissement du pneu filtrent naturellement ce choc.
 

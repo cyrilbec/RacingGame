@@ -30,6 +30,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     // Wheel rotation angle in [0, 2pi) and the unwrapped angle swept by the last step (rad), for the flat-spot profile.
     private readonly float[] _wheelSpinAngle = new float[4];
     private readonly float[] _wheelSpinDelta = new float[4];
+    private readonly float[] _flatSpotDeficit = new float[4];
     private VehicleSpecs _specs;
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -141,6 +142,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _tireFlatSpot.Reset();
         Array.Clear(_wheelSpinAngle);
         Array.Clear(_wheelSpinDelta);
+        Array.Clear(_flatSpotDeficit);
         _totalForce = _totalMoment = Vector3.Zero;
         _chassisContactCount = 0;
         _chassisImpulse = Vector3.Zero;
@@ -331,6 +333,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 StaticGripWeight = forces.StaticWeight,
                 TireDeflectionMeters = contact.TireDeflection,
                 FlatSpotDepthMeters = _tireFlatSpot.DepthMeters(wheel),
+                FlatSpotDeficitMeters = _flatSpotDeficit[wheel],
                 SuspensionSpeedMps = contact.CompressionSpeed,
                 SuspensionForceNewtons = suspensionForce,
                 PneumaticTrailMeters = forces.PneumaticTrail,

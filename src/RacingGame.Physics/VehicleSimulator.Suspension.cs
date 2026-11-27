@@ -87,6 +87,17 @@ public sealed partial class VehicleSimulator
 
         float compressionSpeed = _wheelAxialSpeeds[wheel] - Vector3.Dot(hubVelocity, up);
         hubVelocity += up * compressionSpeed;
+        _flatSpotDeficit[wheel] = 0f;
+        TireModelSettings tireSettings = _specs.GetTireModel(front);
+        if (deflection > 0f && tireSettings.FlatSpotDepthMmPerMJ > 0f)
+        {
+            // The flat spot under the patch (interval swept by the previous step) lowers the tyre deflection.
+            // Dynamic unsprung wheel only: the legacy branch above keeps its spring-only contact unchanged.
+            float spinTo = -_wheelSpinAngle[wheel], spinFrom = spinTo + _wheelSpinDelta[wheel];
+            float deficit = _tireFlatSpot.MeanDeficitMeters(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadiusMeters);
+            _flatSpotDeficit[wheel] = deficit;
+            deflection = MathF.Max(0f, deflection - deficit);
+        }
         float armCompression = MathF.Min(deflection, -.5f * Vector3.Dot(support.Arm, normal));
         Vector3 contactArm = support.Arm + normal * armCompression;
         Vector3 contactVelocity = hubVelocity + Vector3.Cross(_angularVelocity, contactArm);

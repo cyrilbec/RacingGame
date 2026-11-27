@@ -164,28 +164,128 @@ internal static class TireFlatSpotScenarios
             MathF.Max(c.RearLeft.FlatSpotDepthMeters, c.RearRight.FlatSpotDepthMeters)) * 1e3f;
         Console.WriteLine($"  virage stabilisé R{radius:F0} m à {speed * 3.6f:F0} km/h pendant 60 s : plat max {cornering:E2} mm");
         Require(cornering < .02f, $"virage stabilisé sans blocage : plat < 0,02 mm (mesuré {cornering:F4})");
+    }
 
-        // The flat spot does not act on the contact yet: identical outputs with and without it.
+    private sealed record Course(float[][] Loads, float[] Depths, float SpeedMps, float StaticLoadSpread, float StaticSpeedMps, float StaticHeightChange);
+
+    private static float WheelLoad(in PhysicsTelemetry t, int wheel) => wheel switch
+    {
+        0 => t.FrontLeft.NormalLoadNewtons, 1 => t.FrontRight.NormalLoadNewtons, 2 => t.RearLeft.NormalLoadNewtons, _ => t.RearRight.NormalLoadNewtons,
+    };
+
+    /// <summary>Lock-up from 180 km/h, then 150 km/h straight and steady: normal load of each wheel over 2 s, then a locked stop on the flat spot.</summary>
+    private static Course RollingCourse(VehicleSpecs specs, int hz)
+    {
+        float dt = 1f / hz;
+        VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
+        AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);
+        void Brake(float seconds, Action? sample)
+        {
+            for (int i = 0; i < (int)(seconds * hz); i++)
+            {
+                sim.SetDriverInputs(new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } });
+                sim.Step(dt);
+                sample?.Invoke();
+            }
+        }
+        Brake(.8f, null);
+        const float target = 150f / 3.6f;
+        void Cruise(float seconds, Action? sample)
+        {
+            for (int i = 0; i < (int)(seconds * hz); i++)
+            {
+                VehicleRenderSnapshot s = sim.ReadSnapshot();
+                Vector3 heading = Vector3.Transform(Vector3.UnitX, s.Orientation);
+                float steer = .8f * -MathF.Atan2(heading.Y, heading.X) + .02f * -s.PositionMeters.Y;
+                sim.SetDriverInputs(new DriverInputs
+                {
+                    RequestedGear = 4, SteeringWheelAngleRad = steer * specs.SteeringRatio,
+                    Throttle = Math.Clamp(.3f + .3f * (target - s.LinearVelocityMps.Length()), 0f, 1f),
+                });
+                sim.Step(dt);
+                sample?.Invoke();
+            }
+        }
+        Cruise(1.5f, null);
+        int count = 2 * hz, n = 0;
+        float[][] loads = [new float[count], new float[count], new float[count], new float[count]];
+        float speed = 0f;
+        Cruise(2f, () =>
+        {
+            PhysicsTelemetry t = sim.ReadTelemetry();
+            for (int w = 0; w < 4; w++) loads[w][n] = WheelLoad(in t, w);
+            speed += sim.ReadSnapshot().LinearVelocityMps.Length() / count;
+            n++;
+        });
+        PhysicsTelemetry end = sim.ReadTelemetry();
+        float[] depths = [end.FrontLeft.FlatSpotDepthMeters, end.FrontRight.FlatSpotDepthMeters, end.RearLeft.FlatSpotDepthMeters, end.RearRight.FlatSpotDepthMeters];
+
+        // Locked stop: brake fully to standstill, then watch the static load on the deepest flat.
+        Brake(12f, null);
+        int deepest = Array.IndexOf(depths, depths.Max());
+        float z0 = sim.ReadSnapshot().PositionMeters.Z, lo = float.MaxValue, hi = float.MinValue, zChange = 0f;
+        Brake(1f, () =>
+        {
+            PhysicsTelemetry t = sim.ReadTelemetry();
+            float load = WheelLoad(in t, deepest);
+            lo = MathF.Min(lo, load); hi = MathF.Max(hi, load);
+            zChange = MathF.Max(zChange, MathF.Abs(sim.ReadSnapshot().PositionMeters.Z - z0));
+        });
+        return new Course(loads, depths, speed, (hi - lo) / MathF.Max(1f, (hi + lo) * .5f), sim.ReadSnapshot().LinearVelocityMps.Length(), zChange);
+    }
+
+    /// <summary>Amplitude (N) of the component of <paramref name="x"/> at <paramref name="frequencyHz"/>, mean removed.</summary>
+    private static float ToneAmplitude(float[] x, float dt, float frequencyHz)
+    {
+        double mean = 0, re = 0, im = 0;
+        foreach (float v in x) mean += v;
+        mean /= x.Length;
+        for (int i = 0; i < x.Length; i++)
+        {
+            double phase = 2.0 * Math.PI * frequencyHz * i * dt, v = x[i] - mean;
+            re += v * Math.Cos(phase); im += v * Math.Sin(phase);
+        }
+        return (float)(2.0 * Math.Sqrt(re * re + im * im) / x.Length);
+    }
+
+    /// <summary>Once-per-turn load variation on a flat spot: tone at the wheel frequency, peak position, amplitude, rate independence, static load.</summary>
+    public static void RollingLoad(VehicleSpecs baseSpecs)
+    {
+        VehicleSpecs specs = WithFlat(baseSpecs);
+        // A 0.8 s lock-up at 3 mm/MJ digs ~0.4 mm; a faster-wearing compound (10 mm/MJ, ~1.4 mm) stands in for the 1 mm direct deposit.
+        specs.FrontTireModel = specs.GetTireModel(true) with { FlatSpotDepthMmPerMJ = 10f };
+        specs.RearTireModel = specs.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 10f };
         VehicleSpecs plain = specs;
         plain.FrontTireModel = specs.GetTireModel(true) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
         plain.RearTireModel = specs.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
-        VehicleSimulator a = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, 400), b = AbsModulatorScenarios.Spawn(plain, SurfaceType.TarmacDry, 400);
-        AbsModulatorScenarios.Drive(a, specs, 180f / 3.6f, 400);
-        AbsModulatorScenarios.Drive(b, plain, 180f / 3.6f, 400);
-        for (int i = 0; i < 800; i++)
+        float[] amplitudes = new float[2];
+        int index = 0;
+        foreach (int hz in new[] { 400, 4000 })
         {
-            var input = new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } };
-            a.SetDriverInputs(input); b.SetDriverInputs(input);
-            a.Step(1f / 400); b.Step(1f / 400);
-            VehicleRenderSnapshot sa = a.ReadSnapshot(), sb = b.ReadSnapshot();
-            PhysicsTelemetry ta = a.ReadTelemetry(), tb = b.ReadTelemetry();
-            bool same = sa.PositionMeters == sb.PositionMeters && sa.Orientation == sb.Orientation &&
-                sa.LinearVelocityMps == sb.LinearVelocityMps && sa.AngularVelocityRadPerSec == sb.AngularVelocityRadPerSec &&
-                ta.FrontLeft.NormalLoadNewtons == tb.FrontLeft.NormalLoadNewtons && ta.FrontLeft.LongitudinalForceNewtons == tb.FrontLeft.LongitudinalForceNewtons &&
-                ta.RearRight.NormalLoadNewtons == tb.RearRight.NormalLoadNewtons && ta.RearRight.LateralForceNewtons == tb.RearRight.LateralForceNewtons;
-            Require(same, $"le plat ne doit encore rien modifier au contact (écart au pas {i})");
+            Course flat = RollingCourse(specs, hz), clean = RollingCourse(plain, hz);
+            int wheel = Array.IndexOf(flat.Depths, flat.Depths.Max());
+            float depth = flat.Depths[wheel], dt = 1f / hz;
+            float f = flat.SpeedMps / specs.WheelRadiusMeters / MathF.Tau;
+            float at = ToneAmplitude(flat.Loads[wheel], dt, f), atClean = ToneAmplitude(clean.Loads[wheel], dt, f);
+            float peakF = f, peakA = 0f;
+            for (float g = f * .8f; g <= f * 1.2f; g += f * .005f)
+            {
+                float a = ToneAmplitude(flat.Loads[wheel], dt, g);
+                if (a > peakA) { peakA = a; peakF = g; }
+            }
+            float peak = (flat.Loads[wheel].Max() - flat.Loads[wheel].Min()) * .5f - (clean.Loads[wheel].Max() - clean.Loads[wheel].Min()) * .5f;
+            float rate = specs.GetUnsprungWheel(wheel < 2)!.Value.TireRateNPerMeter;
+            amplitudes[index++] = at;
+            Console.WriteLine($"  {hz} Hz : roue {wheel}, plat {depth * 1e3f:F2} mm, f {f:F2} Hz, tonalité {at:F1} N (sans plat {atClean:F2} N), pic {peakF:F2} Hz, " +
+                $"crête {peak:F0} N pour {rate * depth:F0} N (rapport {peak / (rate * depth):F2}) ; arrêt : écart de charge {flat.StaticLoadSpread:P2}, vitesse {flat.StaticSpeedMps:F3} m/s, hauteur {flat.StaticHeightChange * 1e3f:F2} mm");
+            Require(depth > .1e-3f, $"un plat doit exister (mesuré {depth * 1e3f:F3} mm)");
+            Require(at > 10f * atClean, $"tonalité à f au moins 10 fois celle du parcours sans plat ({at:F1} contre {atClean:F2} N)");
+            Require(MathF.Abs(peakF - f) <= .05f * f, $"pic à {peakF:F2} Hz, attendu {f:F2} Hz à 5 %");
+            Require(peak >= .2f * rate * depth && peak <= 1.2f * rate * depth, $"crête de variation de charge {peak:F0} N hors de 0,2 à 1,2 x {rate * depth:F0} N");
+            Require(flat.StaticLoadSpread < .01f && flat.StaticSpeedMps < .05f && flat.StaticHeightChange < .002f, "roue bloquée à l’arrêt sur son plat : charge stable et voiture posée");
         }
-        Console.WriteLine("  état identique au bit près avec et sans plat sur 2 s de blocage");
+        Require(MathF.Abs(amplitudes[0] - amplitudes[1]) <= .2f * MathF.Max(amplitudes[0], amplitudes[1]),
+            $"amplitude à 400 et 4 000 Hz : {amplitudes[0]:F1} / {amplitudes[1]:F1} N (écart > 20 %)");
     }
 
     private static void Require(bool condition, string message)
