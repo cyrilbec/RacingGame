@@ -2,7 +2,11 @@
 
 Objectif : un retour de force dans l'esprit de rFactor 2. Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans aucun effet inventé. Les curseurs de l'interface ne font qu'**amplifier ou atténuer des grandeurs calculées par la physique**. Le principe devient une spécification du projet (Prompt 01), vérifiée en continu par un scénario de garde (Prompts 01 et 08).
 
-Reprend la partie restante du [Prompt 05 du plan 06](06-pneu-physique.md) (FFB en physique pure, `peakSlipAngleLoadExponent`) ; le Prompt 08 de ce plan la clôt.
+Reprend la partie restante du [Prompt 05 du plan 06](06-pneu-physique.md) (FFB en physique pure, `peakSlipAngleLoadExponent`, activation de S3 et S4 sur la Porsche) ; le Prompt 08 de ce plan la clôt.
+
+**Ordre d'exécution** : 01, 02, 03, 04, 05, **09**, 06, 07, 08. Le Prompt 09 a été ajouté après coup ; il est placé dans le fichier à son rang d'exécution.
+
+Suite : cinématique de suspension, [plan 08](08-cinematique-suspension.md), après la fin de ce plan.
 
 ## Faits établis (2026-11-27)
 
@@ -14,6 +18,7 @@ Reprend la partie restante du [Prompt 05 du plan 06](06-pneu-physique.md) (FFB e
   - ABS : la voie physique donne environ 0,12 N·m RMS au volant (après ×0,19) sur sec au niveau 8 ;
   - volant lâché à 150 et 240 km/h : oscillation entretenue sans l'avance de la bande basse, même avec 1,4 N·m·s/rad d'amortissement (inertie du modèle de scénario : 0,035 kg·m²).
 - `peakSlipAngleLoadExponent` à 0,3 fait échouer trois scénarios FFB : la roue avant intérieure atteint 98,5 % d'utilisation avant l'extérieure.
+- Carcasse (S4 : `carcassLateralDampingRatio`, `longitudinalRelaxationLengthMeters`) et carrossage (S3 : `camberThrustPerRad`, `camberGrip*`, `camberLoadShiftPerRad`, `staticCamberRadians`) sont codés mais à 0 sur la Porsche ; son bloc `steering.front` n'a ni carrossage ni pente de débattement (`casterRadians` 0,165, `kingpinInclinationRadians` 0,14, `scrubRadiusMeters` 0,012, `ackermannFraction` 0,42).
 
 ## Définition : ce qui est de la triche
 
@@ -128,6 +133,15 @@ Curseurs supprimés : Saturation de l'avant, Décrochage de l'arrière, ABS, Ine
 - Vérifier que blocage, patinage, ABS et antipatinage passent par `LongitudinalNm` (déport au sol, relaxation longitudinale, modulation de pression de l'ABS) et le plat de pneu par `VerticalNm`, sans gain du manifeste.
 - Si un signal est trop faible, chercher la cause physique (déport, raideur, dynamique du modulateur) et la corriger ; sinon documenter qu'il se règle par les curseurs « Freinage et motricité » et « Charge et route ».
 - Scénarios : blocage et ABS ressentis (contenu fréquentiel du couple physique), cohérence 400 / 4 000 Hz.
+
+## Prompt 09 — Carcasse et carrossage actifs sur la Porsche — À faire
+
+S'exécute après le Prompt 05 et avant le Prompt 06 : les composantes synthétiques sont encore là pour comparer.
+
+- Activer sur la Porsche, par essieu : carcasse latérale en ressort-amortisseur (`carcassLateralDampingRatio`), relaxation longitudinale (`longitudinalRelaxationLengthMeters`), carrossage statique et pente de débattement à l'avant (`steering.front.camberRadians`, `camberGainRadiansPerMeter`), `staticCamberRadians` à l'arrière, poussée, optimum de μ et déport de charge de carrossage. Valeurs GT3 sourcées ou marquées « estimation » dans `SPECIFICATIONS.md` (section « Masses non suspendues et pneus »).
+- Mesurer l'effet sur le couple physique : retard et forme de la montée de Mz à l'entrée en virage, allègement avant, rappel au décrochage, blocage ; comparer aux chiffres du Prompt 02.
+- Gardes : `TireTargetSheetScenarios` (g latéral, freinage, Imola), scénarios FFB, cohérence 400 / 4 000 Hz, volant lâché. Une garde de la fiche cible ne bouge que volontairement, avec la fiche et une explication.
+- Essais Moza R12 V2 : entrée en virage, transitions gauche-droite, freinage en appui.
 
 ## Prompt 06 — Retrait des composantes synthétiques — À faire
 
