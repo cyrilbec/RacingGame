@@ -107,6 +107,31 @@ Valeurs de la Porsche 911 GT3 R (992), mesurées par les scénarios headless (`T
 
 **Essais en jeu restants** (non couverts par les scénarios) : vue extérieure à Imola en virage rapide (flanc extérieur avant écrasé et décalé, sans scintillement quand la roue tourne) ; vibreurs (écrasement bref, pneu qui ne traverse pas le vibreur) ; arrêt (légère assise, pas d’enfoncement de la bande dans la route, sinon comparer la hauteur du moyeu visuel à `R − δ`) ; ombres et rétroviseurs (pas d’artefact) ; gains (`lateralGain` 2 à 3 si l’effet est trop discret, puis retour à la valeur retenue).
 
+## Plats
+
+Un blocage ou un glissement prolongé use toujours la même portion de bande. Le plat qui en résulte revient au contact une fois par tour de roue et se ressent dans le volant et la caisse. Il a son propre état, `TireFlatSpotState` (64 cases par roue), parce que les 8 secteurs de `TireSpatialState` sont trop grossiers pour un plat, plus grand que l’empreinte (environ 33°).
+
+**Formation.** Pendant chaque pas en contact, l’énergie de glissement `tireSlipHeating × dt` est déposée sous l’empreinte, sans la flexion de carcasse : seule la puissance de glissement use la bande. La profondeur ajoutée vaut `énergie (MJ) × flatSpotDepthMmPerMJ × surface de référence / surface d’empreinte`, le dernier facteur valant 1 pour la surface nominale. Le profil est borné à `flatSpotMaxDepthMm`. Seule la partie non uniforme est conservée : l’usure uniforme reste gérée par le modèle d’usure existant, et un tour complet de glissement ne crée aucun plat. Sans roulement hors contact, aucun dépôt ; `flatSpotDepthMmPerMJ` à 0 n’appelle même pas le dépôt.
+
+**Contact.** Le déficit de rayon moyen sur l’empreinte (`MeanDeficitMeters`, nul sur un tour) est appliqué au pas. Quand le plat passe sous l’empreinte, la déflexion diminue : la charge normale, le rayon sous charge et les efforts du pneu varient une fois par tour. La masse non suspendue et l’amortissement du pneu filtrent naturellement ce choc. Une roue bloquée à l’arrêt sur son plat reste stable et la voiture reste posée.
+
+**Ressenti.** Le plat passe par les chemins existants : la composante « route » du FFB (variation de charge au-dessus de 4 Hz, voir [force-feedback.md](force-feedback.md)) et les vibrations de l’habitacle (`SuspensionForceNewtons`). Aucune composante artificielle n’est ajoutée.
+
+**Calibrage Porsche 992 GT3 R** (estimé, sans donnée constructeur) : 4,5 mm/MJ et 3 mm de plafond, identiques aux deux essieux. Mesures headless :
+
+| Cas | Résultat |
+|---|---|
+| blocage franc de 0,5 s à 180 km/h | plat de 0,336 mm (cible 0,2 à 0,5 mm) |
+| blocage de 1,5 s | plat de 1,147 mm (cible au moins 1 mm) |
+| ABS au niveau par défaut, tour d’Imola de l’IA | plat maximal de 0,012 mm (seuil 0,05 mm) |
+| coût à 4 000 Hz, freinages et accélérations alternés | environ 5 % du temps de pas (échec au-delà de 7 %) |
+
+Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la Porsche, la route du volant est réglée pour que ce plat soit senti : `roadLongitudinalShare` = 1 et `roadFlatSpotGain` = 56, soit environ 0,150 N·m au volant par mm de plat à la fréquence de roue (environ 19 Hz à 150 km/h). Le détail est dans [force-feedback.md](force-feedback.md) et dans [SPECIFICATIONS de la Porsche](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
+
+**Affichage.** `VehicleRenderSnapshot.TireFlatSpotDepthMm` (mm, AVG/AVD/ARG/ARD) est publié à chaque pas. Le HUD l’affiche sur la ligne d’usure au-delà de 0,1 mm (orange) ; le tableau de bord passe au rouge au-delà de 0,3 mm.
+
+**Limites assumées.** Un plat profond ne réduit pas encore la surface de contact locale : seule l’usure moyenne agit sur l’adhérence. La chauffe locale du plat est négligée, et la phase de rotation visuelle n’est pas celle du solveur, donc le plat ne se voit pas à l’écran. Le changement de pneus au stand n’est pas encore modélisé. Scénarios : `TireFlatSpotScenarios` (voir le README de `RacingGame.Physics.Headless`).
+
 ## Limites
 
 Les sources publiques ne livrent pas les courbes de friction, capacité thermique, refroidissement, inertie thermique, usure ou rigidité de carcasse des pneus exacts. Ces paramètres nécessitent calibration avec des données d’essais. Les années et marchés d’homologation peuvent modifier les montes. La taille de pneu ne détermine pas le composé.

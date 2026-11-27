@@ -204,7 +204,7 @@ internal static class TireFlatSpotScenarios
         without.RearTireModel = shipped.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
         double bestWith = double.MaxValue, bestWithout = double.MaxValue;
         MicrosecondsPerStep(without, 4000);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 6; i++)
         {
             bestWithout = Math.Min(bestWithout, MicrosecondsPerStep(without, 4000));
             bestWith = Math.Min(bestWith, MicrosecondsPerStep(shipped, 4000));

@@ -94,7 +94,7 @@ Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide 
 
 ### Plats de pneu (valeurs estimées)
 
-`flatSpotDepthMmPerMJ` = 4,5 mm/MJ et `flatSpotMaxDepthMm` = 3 mm, identiques à l'avant et à l'arrière. Ce sont des estimations de comportement, sans donnée de manufacturier, réglées sur trois cibles : un blocage franc de 0,5 s à 180 km/h laisse un plat de 0,2 à 0,5 mm (mesuré 0,34 mm), un blocage de 1,5 s un plat d'au moins 1 mm (mesuré 1,15 mm), et l'ABS au niveau par défaut ne laisse aucun plat au-delà de 0,05 mm sur un tour d'Imola de l'IA. Scénarios : `valeurs livrées de la Porsche` (blocage de 0,5 s et de 1,5 s) et `IA : tour d'Imola piloté par le module d'IA` (relevé du plat maximal).
+`flatSpotDepthMmPerMJ` = 4,5 mm/MJ et `flatSpotMaxDepthMm` = 3 mm, identiques à l'avant et à l'arrière. Ce sont des estimations de comportement, sans donnée de manufacturier, réglées sur trois cibles : un blocage franc de 0,5 s à 180 km/h laisse un plat de 0,2 à 0,5 mm (mesuré 0,336 mm), un blocage de 1,5 s un plat d'au moins 1 mm (mesuré 1,147 mm), et l'ABS au niveau par défaut ne laisse aucun plat au-delà de 0,05 mm sur un tour d'Imola de l'IA (mesuré 0,012 mm). Coût du calcul du plat à 4 000 Hz : environ 5 % du temps de pas. Scénarios : `valeurs livrées de la Porsche` (blocage de 0,5 s et de 1,5 s), `plats de pneu : coût par pas` et `IA : tour d'Imola piloté par le module d'IA` (relevé du plat maximal).
 
 ### Déformation visuelle des pneus
 

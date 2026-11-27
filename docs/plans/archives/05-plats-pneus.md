@@ -8,7 +8,7 @@ Une roue bloquée qui glisse use toujours la même portion de bande. Sur une vra
 2. **Contact.** Quand le plat passe sous l'empreinte, la déflexion du pneu diminue. La charge normale, le rayon sous charge et les efforts du pneu varient donc une fois par tour.
 3. **Ressenti.** Cette variation de charge passe déjà dans la composante « route » du FFB (variation, au-dessus de 4 Hz, du moment de la force normale autour du pivot) et dans les vibrations de l'habitacle, qui suivent `SuspensionForceNewtons`. Le chantier mesure ce qui arrive réellement au volant. La seule correction de routage prévue (Prompt 04) dépend de cette mesure.
 
-État au 2026-11-27 : [`TireSpatialState`](../../src/RacingGame.Physics/TireSpatialState.cs) découpe chaque pneu en 3 bandes × 8 secteurs et y calcule une usure locale. Seule la moyenne de cette usure (`MeanWear`) agit sur l'adhérence, et rien ne lit l'usure dans la chaîne FFB. Avec un secteur de 45°, plus grand que l'empreinte (environ 33°), cette grille est trop grossière pour représenter un plat : le plat a donc son propre état.
+État au 2026-11-27 : [`TireSpatialState`](../../../src/RacingGame.Physics/TireSpatialState.cs) découpe chaque pneu en 3 bandes × 8 secteurs et y calcule une usure locale. Seule la moyenne de cette usure (`MeanWear`) agit sur l'adhérence, et rien ne lit l'usure dans la chaîne FFB. Avec un secteur de 45°, plus grand que l'empreinte (environ 33°), cette grille est trop grossière pour représenter un plat : le plat a donc son propre état.
 
 ## Prérequis
 
@@ -69,7 +69,7 @@ public sealed class TireFlatSpotState
 
 ### Angle de roue (simulateur)
 
-`private readonly float[] _wheelSpinAngle = new float[4]` et `_wheelSpinAnglePrevious`. L'angle est intégré juste après `_wheelAngularSpeed[wheel] = nextSpeed;` ([VehicleSimulator.cs](../../src/RacingGame.Physics/VehicleSimulator.cs), vers la ligne 482) et ramené dans [0 ; 2π). L'intervalle balayé par un pas est `[−précédent, −courant]`, en déroulant le saut de 2π.
+`private readonly float[] _wheelSpinAngle = new float[4]` et `_wheelSpinAnglePrevious`. L'angle est intégré juste après `_wheelAngularSpeed[wheel] = nextSpeed;` ([VehicleSimulator.cs](../../../src/RacingGame.Physics/VehicleSimulator.cs), vers la ligne 482) et ramené dans [0 ; 2π). L'intervalle balayé par un pas est `[−précédent, −courant]`, en déroulant le saut de 2π.
 
 ### Télémétrie
 
@@ -96,8 +96,8 @@ Effet attendu : le code et la configuration existent, mais rien n'est encore bra
 
 Effet attendu : un blocage creuse un plat sur la roue bloquée. En roulant normalement, aucun plat n'apparaît.
 
-1. Intégrer l'angle de roue selon le contrat. Remettre les angles et `TireFlatSpotState` à zéro au même endroit que `_tireSpatial.Reset` ([VehicleSimulator.cs](../../src/RacingGame.Physics/VehicleSimulator.cs), vers la ligne 136).
-2. Dans [VehicleSimulator.Tires.cs](../../src/RacingGame.Physics/VehicleSimulator.Tires.cs), à côté de l'appel `_tireSpatial.Step(...)` avec contact (vers la ligne 377), appeler `Deposit`. L'énergie est `tireSlipHeating × dt`, sans `casingFlexHeating` : seule la puissance de glissement use la bande. L'intervalle est celui du pas, et la demi-empreinte vaut `ContactPatchHalfLengthMeters / WheelRadiusMeters`. Ne rien appeler si `FlatSpotDepthMmPerMJ == 0`. Hors contact, aucun dépôt.
+1. Intégrer l'angle de roue selon le contrat. Remettre les angles et `TireFlatSpotState` à zéro au même endroit que `_tireSpatial.Reset` ([VehicleSimulator.cs](../../../src/RacingGame.Physics/VehicleSimulator.cs), vers la ligne 136).
+2. Dans [VehicleSimulator.Tires.cs](../../../src/RacingGame.Physics/VehicleSimulator.Tires.cs), à côté de l'appel `_tireSpatial.Step(...)` avec contact (vers la ligne 377), appeler `Deposit`. L'énergie est `tireSlipHeating × dt`, sans `casingFlexHeating` : seule la puissance de glissement use la bande. L'intervalle est celui du pas, et la demi-empreinte vaut `ContactPatchHalfLengthMeters / WheelRadiusMeters`. Ne rien appeler si `FlatSpotDepthMmPerMJ == 0`. Hors contact, aucun dépôt.
 3. Publier `FlatSpotDepthMeters` dans `WheelTelemetry`.
 4. Scénario `TireFlatSpotScenarios.Lockup` (Porsche, piste plane des scénarios de freinage, ABS coupé avec `CockpitSelection { AbsLevel = 0 }` ou l'équivalent trouvé dans `AbsModulatorScenarios`), lancé avec `FlatSpotDepthMmPerMJ = 3` et `FlatSpotMaxDepthMm = 3` injectés par `with` :
    - un freinage à fond à 180 km/h pendant 0,8 s creuse un plat sur au moins une roue avant, entre 0,1 et 3 mm. Afficher la profondeur de chaque roue ;
@@ -110,7 +110,7 @@ Effet attendu : un blocage creuse un plat sur la roue bloquée. En roulant norma
 
 Effet attendu : une fois par tour de roue, la charge normale chute quand le plat passe sous l'empreinte, et le rayon sous charge varie avec elle. La masse non suspendue, déjà dynamique, et l'amortissement du pneu filtrent naturellement ce choc.
 
-1. Dans `SampleWheel` ([VehicleSimulator.Suspension.cs](../../src/RacingGame.Physics/VehicleSimulator.Suspension.cs), vers la ligne 75), branche à roue non suspendue dynamique seulement : soustraire de `deflection` `MeanDeficitMeters` lu sur l'intervalle du pas précédent. Faire cette soustraction avant le calcul de `armCompression` et de `normalLoad`, et garder `deflection` positive ou nulle. La branche historique sans roue non suspendue n'est pas modifiée ; le documenter. `TireDeflection` porte alors la valeur corrigée, et le rayon de la ligne 263 de `VehicleSimulator.cs` suit sans autre changement.
+1. Dans `SampleWheel` ([VehicleSimulator.Suspension.cs](../../../src/RacingGame.Physics/VehicleSimulator.Suspension.cs), vers la ligne 75), branche à roue non suspendue dynamique seulement : soustraire de `deflection` `MeanDeficitMeters` lu sur l'intervalle du pas précédent. Faire cette soustraction avant le calcul de `armCompression` et de `normalLoad`, et garder `deflection` positive ou nulle. La branche historique sans roue non suspendue n'est pas modifiée ; le documenter. `TireDeflection` porte alors la valeur corrigée, et le rayon de la ligne 263 de `VehicleSimulator.cs` suit sans autre changement.
 2. Si le taux est nul, ne rien lire : `deflection` reste identique au bit près.
 3. Publier `FlatSpotDeficitMeters`.
 4. Scénario `TireFlatSpotScenarios.RollingLoad`. On crée d'abord un plat par blocage (Prompt 02). Si le blocage n'est pas reproductible, on injecte un dépôt direct de 1 mm sur l'avant gauche. On roule ensuite tout droit à 150 km/h, à 400 puis à 4 000 Hz, et on mesure la charge normale de la roue sur 2 s :
@@ -128,7 +128,7 @@ Effet attendu : un plat sur une roue avant se ressent comme une vibration à la 
 1. **Mesure d'abord.** Reprendre le parcours du Prompt 03 et mesurer, à la fréquence de roue, l'amplitude de `RoadNm` et celle de `AlignmentNm` dans `ForceFeedbackOutput`. Mesurer aussi la contribution de chaque moment de pivot publié dans `WheelTelemetry` (normal, longitudinal, latéral, auto-alignement). Afficher les quatre amplitudes au volant, c'est-à-dire multipliées par `WheelPerColumn`.
 2. **Règle de décision.**
    - Si `AlignmentNm` porte moins de 30 % de l'amplitude totale à la fréquence de roue, ne rien changer au routage.
-   - Sinon, ajouter à `SteeringCueSpecs` ([SteeringSpecs.cs](../../src/RacingGame.Physics/Contracts/SteeringSpecs.cs)) `RoadLongitudinalShare`, sans unité, entre 0 et 1, défaut 0, clé `physics.steering.cues.roadLongitudinalShare`. Dans `BuildSteeringOutput` ([VehicleSimulator.SteeringCues.cs](../../src/RacingGame.Physics/VehicleSimulator.SteeringCues.cs), ligne 99), le signal passé au passe-haut devient `vertical + share × (moments longitudinaux avant × WheelPerColumn)`. `AlignmentNm = pure − road` reste vrai.
+   - Sinon, ajouter à `SteeringCueSpecs` ([SteeringSpecs.cs](../../../src/RacingGame.Physics/Contracts/SteeringSpecs.cs)) `RoadLongitudinalShare`, sans unité, entre 0 et 1, défaut 0, clé `physics.steering.cues.roadLongitudinalShare`. Dans `BuildSteeringOutput` ([VehicleSimulator.SteeringCues.cs](../../../src/RacingGame.Physics/VehicleSimulator.SteeringCues.cs), ligne 99), le signal passé au passe-haut devient `vertical + share × (moments longitudinaux avant × WheelPerColumn)`. `AlignmentNm = pure − road` reste vrai.
    - Ne pas étendre au moment latéral sans une mesure qui le justifie : il porte le ressenti du braquage rapide.
 3. Scénario `TireFlatSpotScenarios.SteeringCue`, sur le parcours du Prompt 03, à 4 000 Hz avec décimation par lots de 1 ms comme `PhysicsSession`. Si le paramètre de partage a été ajouté, le scénario utilise le réglage livré.
    - L'amplitude au volant à la fréquence de roue est ≥ 0,15 N·m pour un plat de 1 mm. Afficher la valeur et la part bande haute / bande basse.
@@ -155,13 +155,13 @@ Effet attendu : des valeurs plausibles et documentées comme estimations, sans d
 
 Effet attendu : le pilote voit qu'un pneu a un plat.
 
-1. `VehicleState` ([IVehicleSimulation.cs](../../src/RacingGame.Physics/Contracts/IVehicleSimulation.cs)) reçoit `TireFlatSpotDepthMm` (`Vector4?`, valeur nulle par défaut), rempli par `VehicleSimulator` à partir de `DepthMeters`. Recopier ce champ comme `TireWear01` dans `VehicleRenderSnapshot` et dans `VehiclePresentationInterpolator` : on garde l'échantillon le plus récent, sans interpolation.
+1. `VehicleState` ([IVehicleSimulation.cs](../../../src/RacingGame.Physics/Contracts/IVehicleSimulation.cs)) reçoit `TireFlatSpotDepthMm` (`Vector4?`, valeur nulle par défaut), rempli par `VehicleSimulator` à partir de `DepthMeters`. Recopier ce champ comme `TireWear01` dans `VehicleRenderSnapshot` et dans `VehiclePresentationInterpolator` : on garde l'échantillon le plus récent, sans interpolation.
 2. `MinimalHud` : sur la ligne d'usure de chaque roue, ajouter « · plat x,x » en orange quand le plat dépasse 0,1 mm. Garder « —% » sans donnée.
 3. Page `tyres` de `GenericDashboardScreen` : petit marqueur rouge sur la barre d'usure au-delà de 0,3 mm.
 4. Scénario de présentation : le champ est transmis, l'interpolation renvoie l'échantillon le plus récent, et une valeur nulle n'affiche rien. Le réutiliser si `PresentationScenarios` a une méthode similaire pour l'usure.
 5. Contrôle Godot : aucun script `tools/verify_*.gd` n'est nécessaire si le HUD n'est pas déjà couvert. Sinon, compléter celui qui couvre le HUD.
 
-## Prompt 07 — Documentation et validation complète (haiku) — À faire
+## Prompt 07 — Documentation et validation complète (haiku) — Fait
 
 1. Mettre à jour par sections ciblées :
    - `docs/tire-model.md` : nouvelle section « Plats » (formation, contact, limites) ;
