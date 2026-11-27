@@ -19,6 +19,7 @@ internal static class StudioAudioScenarios
         CameraSwitchChangesVariant(profile);
         Manifest(profile);
         ParametersFromManifest();
+        VerifyPackages(Path.GetDirectoryName(Path.GetDirectoryName(porscheManifestPath)!)!);
     }
 
     private static AudioWheelState Wheel(float slip, float grip = 0f, bool contact = true) =>
@@ -119,6 +120,28 @@ internal static class StudioAudioScenarios
         VehicleAudioConfiguration audio = JsonSerializer.Deserialize<VehicleAudioConfiguration>(
             doc.RootElement.GetProperty("audio").GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         return AudioProfile.FromVehicle(audio);
+    }
+
+    /// <summary>Every package that declares a Studio bank declares both Master banks, the eleven roles and a real bank file (not a Git LFS pointer).</summary>
+    public static void VerifyPackages(string packagesDirectory)
+    {
+        string[] roles = Enum.GetNames<StudioRole>().Select(r => char.ToLowerInvariant(r[0]) + r[1..]).ToArray();
+        int banks = 0;
+        foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
+        {
+            string id = Path.GetFileName(folder);
+            VehicleAudioConfiguration? audio = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json")).Audio;
+            if (audio?.Bank is not { } bank) continue;
+            banks++;
+            Require(audio.StudioMasterBanks is { } masters && masters.Any(m => m.EndsWith("/Master.bank", StringComparison.Ordinal)) &&
+                    masters.Any(m => m.EndsWith("/Master.strings.bank", StringComparison.Ordinal)),
+                $"{id} : studioMasterBanks must list Master.strings.bank and Master.bank");
+            Require(audio.StudioEvents is { } map && roles.All(map.ContainsKey), $"{id} : studioEvents must declare the eleven Studio roles");
+            FileInfo file = new(Path.Combine(folder, bank));
+            Require(file.Exists && file.Length > 1_000_000, $"{id} : bank {bank} is missing or is an unfetched Git LFS pointer");
+            Console.WriteLine($"  {id} : bank {bank} ({file.Length / 1_000_000} MB), 11 roles, Master banks present");
+        }
+        Require(banks > 0, "no vehicle package declares a Studio bank");
     }
 
     private static void Manifest(AudioProfile profile)
