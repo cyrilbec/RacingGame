@@ -51,7 +51,7 @@ Contrat (paramètres dans `tires.frontModel` / `tires.rearModel` = `TireModelSet
 - Hors périmètre : masse de carcasse indépendante (ω fixé par σy), carcasse longitudinale en ressort-amortisseur, activation sur la Porsche (S5 décide).
 - Scénario `TireCarcassScenarios` (`TireCarcass`, helper pur) : bornes et neutralité (0 au bit près), échelon de glissement (63 % après une longueur, indépendant de la vitesse et du pas), échelon d'angle (dépassement et distance du pic théoriques, ζ = 1 et 2 sans dépassement, stabilité à ω·dt élevé et à l'arrêt), véhicule en virage établi (Porsche, deux essieux actifs : déterministe à 0, utilisation inchangée à 5 %, cohérence 400/4 000 Hz à 5 %, zéro allocation).
 
-## Prompt 05 — S5 : FFB en physique pure — À faire
+## Prompt 05 — S5 : FFB en physique pure — Abandonné
 
 Scénario A/B Mz(α) et contre-braquage spontané, puis indices synthétiques `frontSaturation` et `rearSlip` à 0 par défaut une fois S3 et S4 validés. Réactiver `peakSlipAngleLoadExponent` (cible 0,3) en revoyant la chasse (croissance avec la charge, forme de décroissance) pour garder l’allègement avant la limite ; stabiliser au préalable l’écart 400/4 000 Hz de la saturation avant. Essais sur la Moza R12.
 
