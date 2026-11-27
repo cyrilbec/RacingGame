@@ -49,6 +49,9 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 - Un plan actif est `docs/plans/<chantier>.md`, nom en minuscules sans espaces.
 - Prompts numérotés `Prompt 01`, `Prompt 02`, etc., dans l'ordre d'exécution. Un numéro ne change jamais une fois attribué.
 - Titre de chaque prompt : `## Prompt 03 — Titre — À faire`. Quand le prompt est terminé et validé, seule cette ligne passe à `Fait`.
+- Chaque plan commence par une ligne `Orchestrateur : <modèle>, thinking <niveau>` (par exemple `Orchestrateur : Sonnet, thinking medium`).
+- Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite dans le prompt.
+- Ces lignes font partie du prompt : le modèle peut être ajusté tant que le prompt est `À faire`, le numéro ne change jamais.
 - Lire uniquement le prompt en cours, ses contrats d'interface et les règles communes du plan. Ne pas lire les autres prompts.
 - Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.
 - Quand tous les prompts sont `Fait`, déplacer le plan avec `git mv` vers `docs/plans/archives/<chantier>.md`, puis corriger les liens qui le citent. Ne jamais archiver un plan partiellement fait.
