@@ -11,7 +11,6 @@ Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres, uniqu
 | `index.md` | `Orchestrateur`, objectif, prompt de lancement, règles communes, liste des contrats, acquis, liste des prompts | chaque prompt |
 | `prompt-NN.md` | un prompt : `# Prompt 03 — Titre`, ligne `Modèle`, ligne `Contrats à lire`, corps | son prompt |
 | `contrat-<sujet>.md` | un contrat figé (signatures, formats, valeurs initiales) | les prompts qui le citent |
-| `orchestration.md` | vagues, worktrees, fusions, prérequis bloquants | l'orchestrateur seulement |
 | `contexte.md` | faits établis, constats, décisions, suite | jamais par un prompt |
 
 ## Budget de tokens
@@ -21,7 +20,7 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - **Index : 4 096 octets au plus** (contrôlé par `check_plans.py`). Objectif visé : 3 Ko.
 - **Contrat de plus de 10 lignes ou d'un tableau : dans `contrat-<sujet>.md`**, jamais dans l'index. L'index ne garde qu'un lien et une ligne de résumé. Découper un contrat par lecteur : un prompt ne doit pas lire ce qu'il n'utilise pas.
 - **Chaque prompt cite ses contrats** sous la ligne `Modèle`, séparée d'elle par une ligne vide : `Contrats à lire : [contrat-x.md](contrat-x.md).` Pas de citation si le prompt n'en a pas besoin. Chaque contrat doit être cité par au moins un prompt et lié depuis l'index.
-- **Orchestration, prérequis bloquants, vagues et fusions : dans `orchestration.md`** (plans avec orchestrateur), jamais dans l'index. Plan sans orchestrateur : rien à écrire.
+- **Pas d'orchestrateur** : l'utilisateur orchestre lui-même. Les dépendances et les prompts parallélisables s'écrivent dans la liste `## Prompts` (« vague 2, après prompt 01 ») ; un prérequis bloquant tient en 2 lignes dans l'index.
 - **Contrat codé** : remplacer son contenu par un lien vers le fichier source et une ligne de résumé, ou supprimer `contrat-<sujet>.md` (et ses citations) si plus aucun prompt ne le lit.
 - Un prompt vise 3 Ko (avertissement au-delà) ; au-delà, le scinder ou en sortir les listes de valeurs dans un contrat.
 - Index : pas de prose de conception (elle va dans `contexte.md`), `Acquis` limité à 1 à 3 lignes par prompt fait.
@@ -30,7 +29,7 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 
 - Prompts numérotés `Prompt 01`, `Prompt 02`, etc. Un numéro ne change jamais une fois attribué. La section `## Prompts` de l'index les liste dans l'ordre d'exécution, qui peut différer de l'ordre des numéros : `- [Prompt 03 — Titre](prompt-03.md) — À faire`, suivi au besoin de `— <vague, dépendances>`.
 - Le statut n'existe que dans cette liste : `À faire` ou `Fait`. Un prompt qui n'est plus voulu est retiré, avec la raison dans les décisions de `contexte.md`.
-- L'index commence, juste après son titre, par `Orchestrateur : aucun (une session par prompt)` (par défaut) ou par `Orchestrateur : <modèle>, thinking <niveau>` quand des sous-agents exécutent des prompts en parallèle.
+- L'index commence, juste après son titre, par `Orchestrateur : aucun (une session par prompt)`.
 - Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). `<modèle>` : Haiku, Sonnet ou Opus (version facultative). `<niveau>` : low, medium, high, xhigh ou max. Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite sur la même ligne. Le modèle peut être ajusté tant que le prompt est `À faire`.
 - Prompt de lancement : 2 lignes au plus, à coller tel quel dans une nouvelle session après avoir réglé `/model` selon la ligne `Modèle` du prompt. Il dit de lire l'index, le fichier du prompt et les contrats cités. Si la session bute deux fois sur le même point, monter d'un cran l'effort, puis le modèle.
 - Règles communes : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas `AGENTS.md`.

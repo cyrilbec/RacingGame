@@ -1,6 +1,6 @@
 # Chantier « gomme sur la piste et traces de glisse » — index
 
-Orchestrateur : Sonnet, thinking medium
+Orchestrateur : aucun (une session par prompt)
 
 Objectif : carte de gomme (gomme fine et billes) en coordonnées route, déposée par le solveur et qui module l'adhérence ; carte de référence par circuit, état de piste par session, rendu de la gomme et des traces de glisse, rejeu déterministe. Sans bloc `rubber` ou avec la piste « neuve », adhérence identique à aujourd'hui (détail dans [contexte.md](contexte.md)).
 
@@ -10,7 +10,7 @@ Objectif : carte de gomme (gomme fine et billes) en coordonnées route, déposé
 
 ## Règles communes
 
-- Branche `feature/gomme-piste` ; les prompts d'une même vague tournent en parallèle, chacun dans son worktree (voir « Orchestration »).
+- Branche `feature/gomme-piste` . Les prompts d'une même vague sont indépendants (voir la liste).
 - Godot seulement aux prompts 05 et 06 (script ciblé) et 09.
 - Nouveaux scénarios dans un nouveau `*Scenarios.cs` propre au prompt, inscrits au catalogue de `src/RacingGame.Physics.Headless/README.md` (procédure : `docs/CONTRIBUTING.md`, « Ajouter un scénario headless »).
 - Repères : ISO 8855 dans la physique (+X avant, +Y gauche, +Z haut) ; `CoordinateConverter` pour Godot `(x, y, z) → (-y, z, -x)`.
@@ -22,10 +22,6 @@ Signatures qui permettent aux prompts parallèles de compiler indépendamment. C
 
 - [contrat-physique.md](contrat-physique.md) : `RubberGrid`, `RubberSettings`, `TrackRubberState`, formule d'adhérence.
 - [contrat-session.md](contrat-session.md) : `SkidMarkSample`, `SkidMarkQueue`, `SkidMarkSettings`, puissance de glissement.
-
-## Orchestration
-
-Voir [orchestration.md](orchestration.md) (orchestrateur seulement).
 
 ## Acquis
 

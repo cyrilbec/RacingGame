@@ -1,6 +1,6 @@
 # Chantier « physique des surfaces hors piste » — index
 
-Orchestrateur : Sonnet, thinking medium
+Orchestrateur : aucun (une session par prompt)
 
 Objectif : catalogue global des surfaces hors piste (herbe, gravier, sable, terre, vibreurs), forces du sol séparées du frottement du pneu, enfoncement par roue, facteur d'adhérence par pneu, débris ramenés sur la piste ; retour de force, audio et rendu cohérents. Sur l'asphalte, forces identiques à aujourd'hui (détail dans [contexte.md](contexte.md)).
 
@@ -10,7 +10,7 @@ Objectif : catalogue global des surfaces hors piste (herbe, gravier, sable, terr
 
 ## Règles communes
 
-- Branche `feature/surfaces-hors-piste` (voir « Prérequis bloquant ») ; les prompts d'une même vague tournent en parallèle, chacun dans son worktree.
+- Branche `feature/surfaces-hors-piste` (voir « Prérequis bloquant ») . Les prompts d'une même vague sont indépendants (voir la liste).
 - Godot seulement aux prompts 05, 09 (script ciblé) et 07.
 - Valeurs physiques : estimations documentées (source ou raisonnement en commentaire ou dans la doc), unités SI ; aucune allocation par pas, rejeu déterministe.
 - Nouveaux scénarios dans un nouveau `*Scenarios.cs` propre au prompt, inscrits au catalogue headless. Aucune assertion sur l'asphalte affaiblie ; une assertion liée à l'ancien repli hors piste se réécrit, raison au compte rendu.
@@ -18,17 +18,13 @@ Objectif : catalogue global des surfaces hors piste (herbe, gravier, sable, terr
 
 ## Prérequis bloquant
 
-Le plan [02-gomme-piste](../02-gomme-piste/index.md) doit être entièrement fait et validé avant le prompt 01 ; vérification et détails dans [orchestration.md](orchestration.md).
+Le plan [02-gomme-piste](../02-gomme-piste/index.md) doit être entièrement fait et validé avant le prompt 01 ; la branche part de `feature/gomme-piste`, ou de `main` si gomme-piste y est fusionné. Avant le prompt 01, vérifier que `src/RacingGame.Physics/Track/RubberGrid.cs` et `TrackRubberState.cs` existent ; sinon s'arrêter et le signaler.
 
 ## Contrats figés
 
 - [contrat-types.md](contrat-types.md) : `SurfaceType`, correspondance des matériaux, règle « mouillé », télémétrie.
 - [contrat-catalogue.md](contrat-catalogue.md) : `OffTrackSurfaceSpec`, `SurfaceCatalog`, vibreur, contamination, facteurs de pneu, valeurs initiales.
 - Contrats de gomme-piste utilisés par le prompt 08 : [contrat-physique.md](../02-gomme-piste/contrat-physique.md).
-
-## Orchestration
-
-Voir [orchestration.md](orchestration.md) (orchestrateur seulement).
 
 ## Acquis
 

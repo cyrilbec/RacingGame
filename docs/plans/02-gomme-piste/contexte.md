@@ -14,7 +14,7 @@ Comportement inchangé par défaut : sans bloc `rubber` dans `stage.json`, ou av
 
 ## Suite : chantier surfaces hors piste
 
-Directive pour l'orchestrateur, à appliquer **sans attendre de nouvelle instruction** une fois prompt 09 terminé :
+Enchaînement prévu une fois le prompt 09 terminé (l'utilisateur orchestre) :
 
 1. **Condition** : la validation complète du prompt 09 est verte, ou ses seuls échecs sont préexistants et identifiés comme tels. Sinon, s'arrêter, rendre compte et ne pas enchaîner.
 2. Committer l'état final de `feature/gomme-piste`, puis créer `feature/surfaces-hors-piste` **depuis `feature/gomme-piste`**. La fusion dans `main` reste à la décision de l'utilisateur et n'est pas requise pour enchaîner.
@@ -34,3 +34,7 @@ Points que ce chantier doit déjà respecter pour la suite (sans les implémente
 ## Décision ouverte
 
 La calibration actuelle de la Porsche (télémétrie MoTeC d'un week-end de course) correspond plutôt à une piste gommée. Par défaut, l'état « neuve » garde le comportement actuel ; recaler ensuite si l'état « course » doit devenir la référence de calibration.
+
+## Notes de parallélisation (reprises de l'ancienne orchestration)
+
+- Les prompts d'une même vague tournent en parallèle, chacun dans son worktree (`isolation: "worktree"`), et committent sur leur propre branche. L'orchestrateur fusionne les branches dans `feature/gomme-piste` entre deux vagues. Seuls conflits attendus : une ligne d'enregistrement de scénario dans `Program.cs` et des sections de doc, à résoudre en gardant les deux.
