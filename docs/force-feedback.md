@@ -80,67 +80,50 @@ Les réglages se trouvent dans `user://simulation.cfg` (section `[simulation]`, 
 
 **Lien USB et SDK Moza.** Une base USB reçoit au mieux une consigne par milliseconde environ : l’envoi est limité à 1 kHz. Le site de Moza présente un SDK (effets constant, ressort, amortisseur, inertie, frottement et sinus, limites de couple, paramètres moteur) qui s’appuie sur Pit House. La documentation publique consultée ne démontre ni un envoi plus direct, ni un débit supérieur à la force constante DirectInput : il n’est donc **pas intégré** et DirectInput reste le chemin par défaut. À vérifier avec la documentation complète du SDK. **Bail de l’effet DirectInput** : l’effet constant a une durée finie de 50 ms. `SetParameters` met la magnitude à jour à chaque consigne (1 kHz) sans redémarrer l’effet, et l’effet est redémarré (`Start`) toutes les 20 ms pour renouveler le bail. Une mise à jour du bail à 1 kHz serait inutile ; le redémarrage toutes les 20 ms reste à écouter au volant (un à-coup serait perceptible dans les vibrations très fines).
 
-### Processeur : deux bandes, vrais N·m
+### Processeur : composantes physiques, vrais N·m
 
-Le processeur `ForceFeedbackProcessor` ne contient plus de passe-bas global. Le signal publié par la physique est séparé :
+Le processeur `ForceFeedbackProcessor` ne contient plus de passe-bas global ni aucun effet de son cru (plan 07, Prompt 06). Le couple de colonne physique `T` est publié en trois composantes dont la somme est exactement `T` (1e-4 N·m) :
 
-- **bande basse** : alignement, saturation de l’avant, décrochage de l’arrière, avec une avance `LowBandLeadSeconds` qui compense le retard de réponse du pneu et du châssis ; coupure haute facultative `FilterHertz` (0 = aucun filtre) ;
-- **bande haute** : route et vibreurs, vibration de blocage et de patinage, Aucun filtre. Les impulsions de l’ABS ne passent pas par cette bande : elles s’ajoutent hors `NominalGain` et hors `HighBandGain` (voir la formule), seul `AbsGain` les règle.
+- `LateralNm = T − VerticalNm − LongitudinalNm` : efforts latéraux et Mz (poids, transfert de charge, allègement à la limite, rappel au décrochage) ;
+- `VerticalNm = Σ NormalForcePivotMomentNm × WheelPerColumn` : charge, relief, vibreurs, plat de pneu ;
+- `LongitudinalNm = Σ LongitudinalForcePivotMomentNm × WheelPerColumn` : freinage, motricité, blocage, ABS, antipatinage.
 
-`couple demandé = (bande basse × LowBandGain + bande haute × HighBandGain) × NominalGain + effets simulés + AbsGain × impulsions ABS`, multiplié par le signe et par la force globale. Le couple de référence est le couple maximal de la base (12 N·m par défaut), la consigne normalisée vaut `couple / 12`, et le plafond (`OutputLimit` × référence) n’est qu’une **sécurité** : pas de compression ni d’écrêtage doux, la consigne est linéaire jusqu’au plafond. Le poids de la direction (`NominalGain`) est le seul réglage global de l’amplitude.
+`couple demandé = (LateralGain × LateralNm + VerticalGain × VerticalNm + LongitudinalGain × LongitudinalNm) × NominalGain + SteeringSystemGain × SteeringSystemNm`, multiplié par le signe et par la force globale ; `FilterHertz` (0 = aucun) est un lissage facultatif de la somme des composantes. À 1 partout, la consigne vaut `NominalGain × T` (plus la mécanique de direction du véhicule). Le couple de référence est le couple maximal de la base (12 N·m par défaut), la consigne normalisée vaut `couple / 12`, et le plafond (`OutputLimit` × référence) n'est qu'une **sécurité** : pas de compression, la consigne est linéaire jusqu'au plafond.
 
-Effets simulés côté jeu, à partir de la vitesse angulaire du volant (angle publié à 1 kHz, dérivé puis filtré à `AngularVelocityFilterHertz`) :
+**Retirés (Prompt 06)** : saturation de l'avant, décrochage de l'arrière, vibration de glissement longitudinal, impulsions ABS (`AbsGain`), gain du plat de pneu (`roadFlatSpotGain`), avance de la bande basse, amortissement selon la vitesse et sa relâche au décrochage, inertie et frottement du processeur, bandes basse et haute (`LowBandGain`, `HighBandGain`, `AlignmentGain`, `RoadGain`). Les indicateurs de télémétrie F7 (`SpeedMps`, grip, ABS) restent publiés ailleurs mais ne sont jamais lus par le processeur. Une clé `physics.steering.cues` encore présente dans un manifeste est refusée par le chargeur, avec un renvoi à « Principe : physique pure » ci-dessus.
 
-- un **amortissement** `c(v) = haute + (basse − haute)/(1 + (v/vitesse de mélange)²)` : fort à l’arrêt, faible à grande vitesse ;
-- cet amortissement **baisse de `RearSlipDampingRelease`** quand le train arrière décroche (activation de la composante arrière), pour que le volant parte librement en contre-braquage ;
-- une **inertie virtuelle** `InertiaKgM2` ;
-- un **frottement** `FrictionNm` (0 par défaut) ;
-- une **butée logicielle** conservée, avec son propre amortissement `SoftLockDampingNmsPerRad` pour supprimer le rebond à la butée. Elle ignore la force globale, seul le plafond la borne.
-
-La vitesse du volant est bornée à 40 rad/s et son accélération à 300 rad/s² dans le calcul des effets : au-delà, ce sont des sauts d’entrée (reset, changement de périphérique), pas un geste humain.
-
-**Avance de la bande basse.** Le couple d’alignement suit l’angle du volant avec un retard (relaxation du pneu, réponse du châssis) d’environ 80 ms à 240 km/h. Ce retard transforme le ressort d’alignement en amortissement négatif : un volant lâché oscillait en s’amplifiant à 150 et 240 km/h, même avec un amortissement de 1,4 N·m·s/rad. La bande basse est donc prolongée de `LowBandLeadSeconds` fois sa dérivée lissée (20 Hz), ce qui annule ce retard. L’ajout est plafonné à 5 % du couple + 4 N·m pour qu’un saut de charge ne devienne pas une pointe.
+Mécanique de direction : à partir de la vitesse angulaire du volant (angle publié à 1 kHz, dérivé puis filtré à `AngularVelocityFilterHertz`), seul le bloc du véhicule (`physics.steering.system`) produit un couple ; la **butée** (`SoftLockDampingNmsPerRad` en repli) ignore la force globale, seul le plafond la borne. La vitesse du volant est bornée à 40 rad/s et son accélération à 300 rad/s² : au-delà, ce sont des sauts d'entrée (reset, changement de périphérique).
 
 **Mécanique de direction du véhicule** (plan 07, Prompt 03). Le bloc `physics.steering.system` du manifeste (`SteeringSystemSpecs`) décrit la mécanique propre à la voiture, vue du volant : `inertiaKgM2` (roues autour du pivot ÷ rapport², crémaillère, colonne, **moins** la jante de la base, 0), `frictionNm` (Coulomb, 0), `dampingNmsPerRad` (visqueux, 0), `rackStopRampRadians` (0,06) et `rackStopDampingNmsPerRad` (2) pour la butée. La session le transmet au processeur au chargement du véhicule (`PhysicsSession.ConfigureSteeringSystem`, `RealtimePhysicsLoop.SteeringSystem`) ; le solveur ne l'utilise pas. Le processeur calcule `SteeringSystemNm = −(amortissement·ω + inertie·α + frottement·tanh(ω/0,05))` à partir de l'angle de la base (cadence d'envoi) et l'ajoute après le poids, avec le gain `SteeringSystemGain`. 0 partout (hors butée) : couple de colonne seul. Sans bloc (`null`), la butée vient de `SoftLock*`. Aucune de ces valeurs ne dépend d'un indicateur d'état ni de la vitesse du véhicule.
 
-Porsche 992 GT3 R : inertie 0,02 kg·m², frottement 0,5 N·m, amortissement 0,7 N·m·s/rad (estimations, voir `SPECIFICATIONS.md`). Mesure : avec l'avance de la bande basse, l'amortissement, l'inertie et le frottement du processeur à 0, le volant lâché (modèle du scénario, inertie 0,035 kg·m²) se stabilise à 50 / 150 / 243 km/h (0,009 / 0,002 / 0,002 rad après 5 s) ; avec ce bloc à 0, il diverge à 150 et 243 km/h (366 et 316 rad), comme la référence physique seule. Le retard de réponse du pneu rend le ressort d'alignement légèrement négatif en amortissement ; l'amortissement de la crémaillère l'absorbe, sans anticipation. L'inertie du bloc s'ajoute à l'inertie de la jante, que la base fournit elle-même.
+Porsche 992 GT3 R : inertie 0,02 kg·m², frottement 0,5 N·m, amortissement 0,7 N·m·s/rad (estimations, voir `SPECIFICATIONS.md`). Mesure (le processeur n'a plus ni avance, ni amortissement, ni inertie, ni frottement) : le volant lâché (modèle du scénario, inertie 0,035 kg·m²) se stabilise à 50 / 150 / 243 km/h (0,009 / 0,002 / 0,002 rad après 5 s) ; avec ce bloc à 0, il diverge à 150 et 243 km/h (366 et 316 rad), comme la référence physique seule. Le retard de réponse du pneu rend le ressort d'alignement légèrement négatif en amortissement ; l'amortissement de la crémaillère l'absorbe, sans anticipation. L'inertie du bloc s'ajoute à l'inertie de la jante, que la base fournit elle-même.
 
 | Paramètre (`ForceFeedbackSettings`) | Rôle | Unité | Défaut |
 | --- | --- | --- | --- |
 | `ReferenceTorqueNm` | Couple maximal de la base | N·m | 12 |
 | `OutputLimit` | Plafond de sécurité, part du couple de référence | 0–1 | 1 |
 | `NominalGain` | Poids de la direction, gain linéaire | — | 0,19 |
-| `FilterHertz` | Coupure facultative de la bande basse | Hz | 0 (aucun filtre) |
-| `LowBandGain`, `HighBandGain` | Gain de chaque bande | — | 1, 1 |
-| `AlignmentGain`, `FrontSaturationGain`, `RearSlipGain`, `LongitudinalSlipGain`, `RoadGain`, `AbsGain` | Gain par composante (`AbsGain` : impulsions de l’ABS, 0 à 5, réglé par le curseur « ABS ») | — | 1, 0,6, 1, 1, 1, 1 |
-| `DampingLowSpeedNmsPerRad`, `DampingHighSpeedNmsPerRad`, `DampingBlendSpeedMps` | Amortissement à vitesse nulle, à haute vitesse, et vitesse de la mi-transition | N·m·s/rad, m/s | 0,8, 0,15, 20 |
-| `RearSlipDampingRelease` | Part de l’amortissement retirée à pleine dérive arrière | 0–1 | 0,85 |
-| `InertiaKgM2` | Inertie virtuelle | kg·m² | 0,005 |
-| `FrictionNm` | Frottement de Coulomb | N·m | 0 |
-| `AngularVelocityFilterHertz` | Filtre de la vitesse angulaire des effets | Hz | 40 |
-| `LowBandLeadSeconds` | Avance de la bande basse | s | 0,05 |
+| `FilterHertz` | Lissage facultatif de la somme des composantes | Hz | 0 (aucun filtre) |
+| `LateralGain`, `VerticalGain`, `LongitudinalGain` | Gain linéaire de `LateralNm` (0–2), `VerticalNm` (0–3), `LongitudinalNm` (0–3) | — | 1, 1, 1 |
+| `AngularVelocityFilterHertz` | Filtre de la vitesse angulaire de la mécanique de direction | Hz | 40 |
 | `SoftLockRampRadians`, `SoftLockDampingNmsPerRad` | Rampe et amortissement de la butée (repli quand le véhicule ne fournit pas `physics.steering.system`) | rad, N·m·s/rad | 0,06, 2 |
 | `SteeringSystemGain` | Gain linéaire de la mécanique de direction du véhicule (`SteeringSystemNm`), 0 à 2 | — | 1 |
 | `MaxSampleAgeSeconds`, `GainRampSeconds` | Péremption d’un échantillon, rampe de la force globale | s | 0,035, 0,14 |
 | `Sign` | Sens de la sortie | ±1 | +1 |
 
-Un profil enregistré avant cette refonte (filtre 35 Hz, référence 80 N·m) est remis aux défauts au chargement en gardant `Sign` et la force globale ; la sauvegarde ajoute `directDriveRevision`. Les **gains par composante** et le poids se règlent dans le panneau **F8** et sont enregistrés dans le profil actif.
+Un profil enregistré avant cette refonte (filtre 35 Hz, référence 80 N·m) est remis aux défauts au chargement en gardant `Sign` et la force globale ; la sauvegarde ajoute `directDriveRevision`. Les **gains par composante** et le poids se règlent dans le panneau **F8** (le Prompt 07 en refond les curseurs et la migration des profils ; les gains supprimés d'un profil antérieur sont ignorés à la lecture) et sont enregistrés dans le profil actif.
 
 ### Composantes physiques
 
 | Composante | Source physique | Ce que le pilote ressent |
 | --- | --- | --- |
-| Alignement | Moments aux pivots (force latérale × chasse, Mz…), moins la partie route | Le poids normal et le transfert de charge |
-| Saturation de l’avant | Utilisation de l’adhérence avant entre 75 % et 100 %, opposée au couple d’alignement de la roue | Un allègement plus précoce et réglable qui annonce le sous-virage |
-| Décrochage de l’arrière | Montée de la dérive arrière moyenne au-dessus de sa référence lissée | Un rappel vers le contre-braquage dès 1 à 2° de dérive arrière |
-| Glissement longitudinal | Glissement au-delà de 12 %, intervention de l’antipatinage | Une vibration fine au blocage ou au patinage |
-| ABS | Début de chaque relâche d’une roue avant du modulateur ABS à cycles ; amplitude proportionnelle à la profondeur de la relâche | Une impulsion par cycle : rare et profonde à niveau d’ABS bas, fine et fréquente à niveau haut, nulle ABS coupé ou voiture arrêtée |
-| Route et vibreurs | Variation de la charge verticale avant (moment normal de pivot) au-dessus de 4 Hz | Le relief et les vibreurs ; sur la Porsche, `roadLongitudinalShare` = 1 ; le plat de pneu y est présent sans gain du manifeste (physique seule : environ 0,002 N·m au volant par mm de plat à 19 Hz, voir « Efforts longitudinaux et route par la physique ») : une vibration à la fréquence de roue dans la bande haute, pas dans la bande basse |
+| Latérale (`LateralNm`) | Forces latérales, Mz du pneu (chasse pneumatique), chasse mécanique, torsion statique | Le poids normal, le transfert de charge, l'allègement à la limite (chute de la chasse pneumatique) et le rappel au décrochage |
+| Verticale (`VerticalNm`) | Moment de pivot de la force normale (déport) | Le relief, les vibreurs, le plat de pneu (environ 0,002 N·m au volant par mm de plat à 19 Hz) |
+| Longitudinale (`LongitudinalNm`) | Moment de pivot des forces longitudinales | Le freinage, la motricité, le blocage, les cycles de l'ABS (rapides et profonds à niveau bas, fins à niveau haut, nuls ABS coupé ou voiture arrêtée) |
 
-**FFB en physique pure (lot S5 du plan [06](plans/06-pneu-physique.md)).** `frontSaturationPhysicalShare` et `rearSlipPhysicalShare` (0 à 1, 0 par défaut = inchangé au bit près) retirent une part des composantes synthétiques de saturation avant et de décrochage arrière pour ne garder que le couple d’alignement physique. Mesures sur la Porsche (scénarios `FfbPhysicalScenarios`) : le couple d’alignement culmine à 3,7° de dérive avant, bien avant le pic d’effort latéral (7,0°), et tombe à 80 % de son pic à ce moment. Au pic d’effort, le couple mélangé vaut 38 % de son maximum avec la composante de saturation (parts à 0) et 88 % sans elle : la physique seule allège d’environ 12 %, la composante synthétique apporte le reste de l’avertissement de sous-virage. Au décrochage arrière, +1° de dérive donne déjà 19,5 N·m de rappel physique en 300 ms (4,2 N·m au mélange sans la composante, 7,2 avec). Les parts restent à 0 sur la Porsche : le choix de la valeur se fait sur la base (essais à faire sur la Moza R12 V2 : sous-virage et rappel avec les parts à 0, 0,5 et 1).
+**FFB en physique pure.** Mesures sur la Porsche (scénarios `FfbPhysicalScenarios`) : le couple d'alignement culmine à 4,1° de dérive avant, bien avant le pic d'effort latéral (7,0°), et le couple de colonne physique vaut 86 à 88 % de son maximum à ce pic ; décrochage arrière : 20,6 N·m de rappel physique 300 ms après +1° de dérive arrière. L'ancienne composante synthétique (qui portait ce rapport à 38 %) est supprimée.
 
-
-Les paramètres de chaque composante (`physics.steering.cues`) sont décrits dans la [documentation de la physique](../src/RacingGame.Physics/README.md#direction-et-retour-de-force). Les composantes ajoutées restent à zéro voiture arrêtée.
+Le contrat des composantes est décrit dans la [documentation de la physique](../src/RacingGame.Physics/README.md#direction-et-retour-de-force). La voiture arrêtée, volant tenu, les composantes verticale et longitudinale restent immobiles.
 
 ### Réglages de Pit House pour une base Direct Drive
 

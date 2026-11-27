@@ -158,7 +158,7 @@ S'exécute après le Prompt 05 et avant le Prompt 06 : les composantes synthéti
 - Gardes : `TireTargetSheetScenarios` (g latéral, freinage, Imola), scénarios FFB, cohérence 400 / 4 000 Hz, volant lâché. Une garde de la fiche cible ne bouge que volontairement, avec la fiche et une explication.
 - Essais Moza R12 V2 : entrée en virage, transitions gauche-droite, freinage en appui.
 
-## Prompt 06 — Retrait des composantes synthétiques — À faire
+## Prompt 06 — Retrait des composantes synthétiques — Fait
 
 Modèle : Sonnet 5.5, effort `medium` (retrait étendu mais guidé par l'inventaire ; le soin porte sur les assertions remplacées).
 

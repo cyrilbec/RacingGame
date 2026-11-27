@@ -139,39 +139,19 @@ Pour la direction configurable, le calcul du glissement longitudinal à basse vi
 
 **Colonne neutre.** `SteeringWheelTorqueNm` est le couple d’alignement pur : la somme des moments aux pivots pondérés par le rapport cinématique. Le poids, l’amortissement, l’inertie et le frottement de colonne se règlent dans le processeur FFB. Pics du couple physique de la Porsche : 38 N·m en virage rapide, 41 N·m au tour d’Imola.
 
-**Composantes publiées.** `ForceFeedbackOutput` publie, en plus du couple pur, des composantes de même signe et de même unité (N·m au volant, positif vers la gauche). Elles sont calculées à chaque pas du solveur, y compris à 4 000 Hz, et moyennées par lot de 1 ms par la session.
+**Composantes publiées (plan 07, Prompt 06).** `ForceFeedbackOutput` publie le couple physique `T` et sa partition exacte par source d'effort, en N·m au volant, positif vers la gauche. Calculées à chaque pas du solveur (y compris à 4 000 Hz), moyennées par lot de 1 ms par la session. Aucune composante synthétique : tout vient des efforts du pneu et de la géométrie de direction.
 
-| Composante | Source physique | Valeur nulle |
+| Composante | Définition | Valeur nulle |
 | --- | --- | --- |
-| `AlignmentNm` | Couple pur moins la partie route : moments de pivot (force latérale × chasse, moment d’alignement, force longitudinale, torsion statique, charge verticale quasi statique) | Voiture droite et sans effort |
-| `RoadNm` | Variation de la charge verticale avant (moment de pivot de la force normale) filtrée passe-haut à `roadCornerHertz`, relief et vibreurs | Voiture arrêtée ou charge constante |
-| `FrontSaturationNm` | `−Σ moment_pivot_i × s_i`, avec `s_i` croissant de `frontSaturationStart` à `frontSaturationFull` de l’utilisation de l’adhérence de la roue avant i : allègement qui annonce le sous-virage | Adhérence avant sous `frontSaturationStart` |
-| `RearSlipNm` | Montée de la dérive moyenne des roues arrière au-dessus de sa référence lissée (`rearSlipReferenceSeconds`), linéaire au-delà de `rearSlipDeadbandRadians`, de signe contre-braquage, jusqu’à `rearSlipTorqueNm` | Régime établi, vitesse longitudinale sous 3 m/s |
-| `LongitudinalSlipNm` | Vibration sinusoïdale (`longitudinalVibrationHertz`, amplitude `longitudinalVibrationNm`) activée quand le glissement longitudinal dépasse `longitudinalSlipThreshold`, et par l’intervention de l’antipatinage (l’ABS a sa propre composante) | Glissement sous le seuil, sans aide active, voiture arrêtée |
-| `AbsNm` | Impulsions du modulateur ABS : à chaque début de relâche (`Dump`) d’une roue avant, une période de sinus bipolaire de fréquence `absPulseHertz`, d’amplitude `absPulseNm` × profondeur de la relâche précédente de cette roue. Les deux roues s’additionnent ; une impulsion en cours est remplacée par la suivante sur la même roue. Actif si le frein dépasse 2 %, la vitesse dépasse `minimumSpeedMps` de l’ABS et le niveau d’ABS n’est pas 0 ; `AbsActivation01` (lissé sur 0,08 s) donne l’activité. Publié hors `NominalGain` (le processeur l’ajoute après). | Pas de cycle, niveau 0, ABS absent, voiture sous `minimumSpeedMps` |
+| `LateralNm` | `T − VerticalNm − LongitudinalNm` : forces latérales, Mz du pneu, chasse, torsion statique (poids, transfert de charge, allègement à la limite, rappel au décrochage) | Voiture droite et sans effort |
+| `VerticalNm` | `Σ NormalForcePivotMomentNm × WheelPerColumn` : charge, relief, vibreurs, plat de pneu | Charge constante, voiture droite |
+| `LongitudinalNm` | `Σ LongitudinalForcePivotMomentNm × WheelPerColumn` : freinage, motricité, blocage, ABS, antipatinage | Ni frein ni motricité |
 
-**Plat de pneu (mesure du plan 05).** À la fréquence de roue, un plat avant de 1,4 mm donne au volant environ 0,003 N·m de `RoadNm` (moment normal 0,003, longitudinal 0,004, latéral 0,001, auto-alignement 0,0005 N·m). Avec `roadLongitudinalShare` = 0, 45 % de la composante passait par `AlignmentNm` et l’avance de la bande basse l’amplifiait 6,9 fois ; à 1 (Porsche) la bande haute porte 78 % et l’amplification tombe à 0,95. Un plat arrière est au moins 5 fois plus faible au volant ; la caisse le transmet par `SuspensionForceNewtons`.
+`LateralNm + VerticalNm + LongitudinalNm = SteeringWheelTorqueNm` à 1e-4 N·m (scénario `partition exacte du couple`). La vitesse (`SpeedMps`) accompagne le couple pour la télémétrie, le processeur ne la lit jamais. Il n'y a plus de porte de vitesse : la somme des composantes est le couple physique.
 
-Les activations (`FrontSaturation01`, `RearSlipActivation01`, `LongitudinalSlip01`) et la vitesse (`SpeedMps`) accompagnent le couple pour le processeur. Les composantes ajoutées sont multipliées par une porte de vitesse (nulle sous 1,5 m/s, pleine à 5 m/s) : elles restent à zéro voiture arrêtée.
+**Plat de pneu (mesure du plan 05, mise à jour Prompt 06).** À la fréquence de roue, un plat avant de 1,4 mm donne au volant environ 0,0036 N·m de `VerticalNm` (15 fois le signal sans plat) ; le reste de l'ondulation passe par `LongitudinalNm` et `LateralNm` (la composante verticale en porte 42 %). Un plat arrière est au moins 5 fois plus faible au volant ; le signal est physique, rendu plus perceptible par le curseur « Charge et route » de l'utilisateur.
 
-**Paramètres `physics.steering.cues` (tous facultatifs).**
-
-| Clé | Rôle | Unité | Défaut |
-| --- | --- | --- | --- |
-| `frontSaturationStart` / `frontSaturationFull` | Utilisation de l’adhérence avant où l’allègement commence et où il est complet | sans unité | 0,75 / 1 |
-| `rearSlipDeadbandRadians` | Montée de dérive arrière ignorée | rad | 0,0052 (0,3°) |
-| `rearSlipFullRadians` | Montée de dérive arrière donnant le couple complet (rampe linéaire) | rad | 0,07 (4°) |
-| `rearSlipTorqueNm` | Rappel contre-braquage à pleine dérive | N·m | 30 |
-| `rearSlipReferenceSeconds` | Constante de temps de la référence « régime établi » | s | 0,35 |
-| `longitudinalSlipThreshold` / `longitudinalSlipSpan` | Glissement de saturation, et excès donnant l’amplitude complète | rapport | 0,12 / 0,2 |
-| `longitudinalVibrationNm` / `longitudinalVibrationHertz` | Amplitude crête et fréquence de la vibration (blocage et patinage) | N·m / Hz | 4 / 32 |
-| `absPulseNm` | Amplitude de l’impulsion ABS pour une relâche complète (profondeur 1), au volant ; 0 à 12 | N·m | 7 |
-| `absPulseHertz` | Fréquence de l’impulsion ABS (une période par impulsion) ; 10 à 150 | Hz | 40 |
-| `roadCornerHertz` | Fréquence qui sépare alignement et relief | Hz | 4 |
-| `roadLongitudinalShare` | Part du moment de pivot de la force longitudinale avant ajoutée au signal de relief (bande haute, `RoadNm`) ; 0 à 1. `AlignmentNm = pur − RoadNm` reste vrai | sans unité | 0 |
-| `roadFlatSpotGain` | **Obsolète (plan 07, Prompt 05) : aucun manifeste ne la porte, retrait au Prompt 06.** Gain sur la part « plat de pneu » (charge retirée par le déficit de déflexion, taux × déficit, au même bras de levier) du moment normal de pivot avant. Le supplément (gain − 1) × part, filtré au-dessus de `roadCornerHertz`, s'ajoute à `RoadNm` sans être retiré de `AlignmentNm` (`AlignmentNm = pur − relief de base` ; le couple publié `SteeringWheelTorqueNm` inclut le supplément, donc `AlignmentNm + RoadNm = SteeringWheelTorqueNm` reste vrai) ; les autres sources de la route sont inchangées ; sans effet sans plat | sans unité, 0 à 200 | 1 |
-| `frontSaturationPhysicalShare` | Part (0 à 1, défaut 0) de la composante synthétique de saturation avant (`FrontSaturationNm`, allègement proportionnel au couple d’alignement près de la limite) retirée de la sortie ; 0 = inchangée au bit près, 1 = l’allègement vient du seul effondrement de la chasse pneumatique (couple d’alignement physique). L’indice `FrontSaturation01` n’est pas modifié. | — | 0 |
-| `rearSlipPhysicalShare` | Part (0 à 1, défaut 0) du rappel synthétique du décrochage arrière (`RearSlipNm`) retirée de la sortie ; 0 = inchangé au bit près, 1 = le volant ne suit que le couple d’alignement physique. `RearSlipActivation01` (qui libère l’amortissement) n’est pas modifié. | — | 0 |
+**Clé `physics.steering.cues` supprimée.** Les anciennes clés (`frontSaturation*`, `rearSlip*`, `longitudinalSlip*`, `longitudinalVibration*`, `absPulse*`, `roadCornerHertz`, `roadLongitudinalShare`, `roadFlatSpot*`, `*PhysicalShare`) n'existent plus : le chargeur refuse tout bloc `cues` avec un message renvoyant à [`docs/force-feedback.md`](../../docs/force-feedback.md) (« Principe : physique pure »). Scénario : `manifeste : la clé physics.steering.cues supprimée est refusée`.
 
 **Mécanique de direction.** `steering.system` (`SteeringSystemSpecs`, facultatif) : `inertiaKgM2` (inertie ramenée au volant moins la jante de la base, kg·m², 0 à 1, défaut 0), `frictionNm` (Coulomb au volant, N·m, 0 à 5, défaut 0), `dampingNmsPerRad` (visqueux, N·m·s/rad, 0 à 20, défaut 0), `rackStopRampRadians` (rad, 0 à 1, défaut 0,06 ; 0 = pas de butée) et `rackStopDampingNmsPerRad` (N·m·s/rad, 0 à 20, défaut 2). Le solveur ne les utilise pas : la session les transmet au processeur de retour de force, qui calcule `SteeringSystemNm` avec l'angle de la base ([force-feedback.md](../../docs/force-feedback.md)).
 

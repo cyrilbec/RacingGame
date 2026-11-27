@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using RacingGame.ForceFeedback;
+using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
@@ -29,12 +30,16 @@ internal static class FfbProcessingScenarios
         DirectDriveProcessing();
     }
 
-    /// <summary>Two bands, true N·m without compression, speed dependent damping, rear release and soft-lock damping.</summary>
+    /// <summary>
+    /// True N·m without compression, one linear gain per physical component, no telemetry indicator read by the processor, steering
+    /// mechanics of the vehicle only, and soft-lock damping.
+    /// </summary>
     private static void DirectDriveProcessing()
     {
         ForceFeedbackSettings defaults = new();
         Check(defaults.FilterHertz == 0f && defaults.ReferenceTorqueNm == 12f && defaults.OutputLimit == 1f &&
-              defaults.FrictionNm == 0f, "défauts DD : pas de filtre global, 12 N·m, plafond à 100 %, frottement nul");
+              defaults.LateralGain == 1f && defaults.VerticalGain == 1f && defaults.LongitudinalGain == 1f && defaults.SteeringSystemGain == 1f,
+            "défauts DD : pas de lissage, 12 N·m, plafond à 100 %, tous les gains de composantes à 1");
 
         // True N·m: the command is linear in the torque up to the ceiling, then clamped.
         foreach (float torque in new[] { 1f, 3f, 6f, 9f, 11.9f })
@@ -52,67 +57,61 @@ internal static class FfbProcessingScenarios
             Check(clipped.Saturated, "la saturation est signalée");
         }
 
-        // Bands: each has its own gain; the road and slip vibration are in the high band.
-        SteeringTorqueSample Components(long tick, float alignment = 0f, float road = 0f, float saturation = 0f,
-            float rear = 0f, float longitudinal = 0f, float angle = 0f, float speed = 30f, float rearActivation = 0f) =>
-            new SteeringTorqueSample(1, tick, Step * tick, true, alignment + road) with
+        // Components: LateralNm, VerticalNm and LongitudinalNm each have one linear gain (plan 07, Prompt 06). The former synthetic components
+        // (front saturation, rear slip, slip vibration, ABS pulses), their gains and the two bands were removed with their assertions.
+        SteeringTorqueSample Components(long tick, float lateral = 0f, float vertical = 0f, float longitudinal = 0f,
+            float angle = 0f, float speed = 30f) =>
+            new SteeringTorqueSample(1, tick, Step * tick, true, lateral + vertical + longitudinal) with
             {
-                HasComponents = true, AlignmentNm = alignment, RoadNm = road, FrontSaturationNm = saturation,
-                RearSlipNm = rear, LongitudinalSlipNm = longitudinal, SteeringWheelAngleRad = angle, SpeedMps = speed,
-                RearSlipActivation01 = rearActivation
+                HasComponents = true, LateralNm = lateral, VerticalNm = vertical, LongitudinalNm = longitudinal,
+                SteeringWheelAngleRad = angle, SpeedMps = speed
             };
         float Mix(ForceFeedbackSettings settings, SteeringTorqueSample sample)
         {
             SimulatedForceFeedbackOutput output = new();
-            ForceFeedbackProcessor processor = new(settings with { NominalGain = 1f, GainRampSeconds = 0f, LowBandLeadSeconds = 0f }, 100);
+            ForceFeedbackProcessor processor = new(settings with { NominalGain = 1f, GainRampSeconds = 0f }, 100);
             processor.Update(sample with { Tick = 1, Timestamp = Step }, 1, true, Step, output);
             return output.Command * settings.ReferenceTorqueNm;
         }
-        SteeringTorqueSample cues = Components(1, alignment: 4f, road: 1f, saturation: -2f, rear: -1f, longitudinal: 0.5f);
-        Close(Mix(new(), cues), 4f + 1f - 2f * .6f - 1f + .5f, "mélange par défaut des cinq composantes");
-        Close(Mix(new(HighBandGain: 0f), cues), 4f - 2f * .6f - 1f, "la bande haute à zéro retire la route et la vibration");
-        Close(Mix(new(LowBandGain: 0f), cues), 1f + .5f, "la bande basse à zéro retire l’alignement et les anticipations");
-        Close(Mix(new(FrontSaturationGain: 0f, RearSlipGain: 0f), cues), 4f + 1f + .5f, "gains de saturation et de décrochage à zéro");
-        Close(Mix(new(AlignmentGain: 2f, RoadGain: 0f, LongitudinalSlipGain: 0f), cues), 8f - 2f * .6f - 1f, "gains par composante");
-
-        // ABS pulses: true N·m at the wheel (not scaled by the nominal gain), own gain, bounded by the ceiling.
-        float AbsMix(ForceFeedbackSettings settings, float absNm)
+        SteeringTorqueSample parts = Components(1, lateral: 4f, vertical: 1f, longitudinal: 0.5f);
+        Close(Mix(new(), parts), 4f + 1f + .5f, "à 1 partout, la consigne vaut exactement la somme des composantes (NominalGain x T)");
+        Close(Mix(new(LateralGain: 0f), parts), 1f + .5f, "le gain latéral à zéro retire les efforts latéraux");
+        Close(Mix(new(VerticalGain: 0f), parts), 4f + .5f, "le gain vertical à zéro retire la charge et la route");
+        Close(Mix(new(LongitudinalGain: 0f), parts), 4f + 1f, "le gain longitudinal à zéro retire le freinage et la motricité");
+        Close(Mix(new(LateralGain: 2f, VerticalGain: 3f, LongitudinalGain: .5f), parts), 8f + 3f + .25f, "gains linéaires par composante");
+        Close(Mix(new(), new SteeringTorqueSample(1, 1, Step, true, 5f)), 5f, "un échantillon sans composantes compte comme latéral");
+        foreach (float speed in new[] { 0f, 70f })
+            Close(Mix(new(), parts with { SpeedMps = speed }), 4f + 1f + .5f, $"la vitesse publiée n’est jamais lue par le processeur ({speed} m/s)");
+        foreach ((string name, ForceFeedbackSettings invalid) in new (string, ForceFeedbackSettings)[]
         {
-            SimulatedForceFeedbackOutput output = new();
-            ForceFeedbackProcessor processor = new(settings with { GainRampSeconds = 0f, LowBandLeadSeconds = 0f }, 100);
-            processor.Update(Components(1) with { AbsNm = absNm, Tick = 1, Timestamp = Step }, 1, true, Step, output);
-            return output.Command * settings.ReferenceTorqueNm;
-        }
-        Close(AbsMix(new(), 2f), 2f, "la composante ABS n’est pas multipliée par le gain nominal (0,19)");
-        Close(AbsMix(new(AbsGain: 0f), 2f), 0f, "AbsGain à zéro annule la composante ABS");
-        Close(AbsMix(new(AbsGain: 2f), 2f), 4f, "AbsGain à 2 double la composante ABS");
-        Close(AbsMix(new(AbsGain: 1f, HighBandGain: 0f), 2f), 2f, "la bande haute à zéro ne retire pas l’ABS (gain propre)");
-        Close(AbsMix(new(AbsGain: 5f), 20f), 12f, "le plafond s’applique à la composante ABS");
-        foreach (float invalid in new[] { -0.1f, 5.1f, float.NaN })
+            ("LateralGain", new() { LateralGain = 2.1f }), ("VerticalGain", new() { VerticalGain = 3.1f }),
+            ("LongitudinalGain", new() { LongitudinalGain = float.NaN }), ("LateralGain négatif", new() { LateralGain = -.1f })
+        })
         {
             bool refused = false;
-            try { (new ForceFeedbackSettings() with { AbsGain = invalid }).Validate(); }
+            try { invalid.Validate(); }
             catch (ArgumentOutOfRangeException) { refused = true; }
-            Check(refused, $"AbsGain {invalid} hors bornes refusé");
+            Check(refused, $"{name} hors bornes refusé");
         }
 
-        // Damping from the wheel speed: stronger when slow, weaker when fast, released when the rear steps out.
-        float Damping(float speed, float rearActivation, float omega)
+        // Steering mechanics: only the vehicle's own (physics.steering.system), opposed to the wheel motion, independent of the speed.
+        float Mechanics(SteeringSystemSpecs? system, float speed, float omega)
         {
             SimulatedForceFeedbackOutput output = new();
-            ForceFeedbackProcessor processor = new(new(NominalGain: 1f, GainRampSeconds: 0f, InertiaKgM2: 0f, FilterHertz: 0f), 100);
+            ForceFeedbackProcessor processor = new(new(NominalGain: 1f, GainRampSeconds: 0f, FilterHertz: 0f), 100, system: system);
             ForceFeedbackTelemetry point = default;
             for (int tick = 1; tick <= 200; tick++)
-                point = processor.Update(Components(tick, angle: omega * tick / PhysicsSession.DefaultFrequencyHz, speed: speed,
-                    rearActivation: rearActivation), 1, true, Step * tick, output);
-            return point.EffectsNm.GetValueOrDefault();
+                point = processor.Update(Components(tick, angle: omega * tick / PhysicsSession.DefaultFrequencyHz, speed: speed),
+                    1, true, Step * tick, output);
+            return point.SteeringSystemNm.GetValueOrDefault();
         }
-        float slow = Damping(0f, 0f, 5f), fast = Damping(70f, 0f, 5f), released = Damping(0f, 1f, 5f);
-        Console.WriteLine($"  amortissement simulé à 5 rad/s : {slow:F2} N·m à l’arrêt, {fast:F2} N·m à 250 km/h, {released:F2} N·m arrière décroché");
-        Check(slow < -3.5f && fast > slow * .45f && fast < -.5f, "l’amortissement doit être plus fort à l’arrêt qu’à grande vitesse");
-        Check(MathF.Abs(released) < .25f * MathF.Abs(slow), "l’amortissement doit baisser fortement quand l’arrière décroche");
-        Check(Damping(0f, 0f, -5f) > 3.5f, "l’amortissement s’oppose au mouvement dans les deux sens");
-        Close(Damping(0f, 0f, 0f), 0f, "aucun effet simulé sans mouvement du volant");
+        SteeringSystemSpecs damper = new() { DampingNmsPerRad = .8f };
+        float still = Mechanics(damper, 0f, 5f), fast = Mechanics(damper, 70f, 5f), reverse = Mechanics(damper, 30f, -5f);
+        Console.WriteLine($"  mécanique de direction (amortissement 0,8 N·m·s/rad) à 5 rad/s : {still:F2} N·m à l’arrêt, {fast:F2} N·m à 250 km/h");
+        Check(MathF.Abs(still + 4f) < .1f && MathF.Abs(fast - still) < 1e-4f, "l’amortissement du véhicule est visqueux et ne dépend pas de la vitesse du véhicule");
+        Check(reverse > 3.9f, "la mécanique s’oppose au mouvement dans les deux sens");
+        Close(Mechanics(null, 0f, 5f), 0f, "aucune mécanique de direction sans bloc physics.steering.system");
+        Close(Mechanics(damper, 0f, 0f), 0f, "aucun effet sans mouvement du volant");
 
         // Soft lock: damping against the rebound, independent of the global gain and bounded by the ceiling.
         {

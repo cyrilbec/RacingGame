@@ -7,13 +7,8 @@ namespace RacingGame.ForceFeedback;
 /// <summary>Owns the filter and output lifecycle on one worker. The gain setter is thread-safe.</summary>
 public sealed class ForceFeedbackProcessor
 {
-    /// <summary>Largest wheel speed taken into account by the simulated damping and inertia, in rad/s.</summary>
+    /// <summary>Largest wheel speed taken into account by the steering mechanics of the vehicle, in rad/s.</summary>
     public const float MaxWheelSpeedRadPerSecond = 40f;
-    /// <summary>Cutoff of the derivative used by the low band lead, in hertz.</summary>
-    public const float LeadSmoothingHertz = 20f;
-    /// <summary>The lead may add at most this fraction of the low band plus <see cref="LeadLimitNm"/>.</summary>
-    public const float LeadLimitFraction = 0.05f;
-    public const float LeadLimitNm = 4f;
     /// <summary>Largest wheel acceleration taken into account by the simulated inertia, in rad/s².</summary>
     public const float MaxWheelAccelerationRadPerSecond2 = 300f;
     /// <summary>Wheel speed at which the Coulomb friction reaches 76 % of its value (tanh), in rad/s: no chatter around zero.</summary>
@@ -24,13 +19,10 @@ public sealed class ForceFeedbackProcessor
     private int _gainPercent;
     private float _appliedGain;
     private float _filtered;
-    private float _high;
-    private float _abs;
     private float _angle, _omega, _alpha;
     private bool _angleValid;
-    private float _effects, _system;
+    private float _system;
     private readonly SteeringSystemSpecs? _systemSpecs;
-    private float _lowPrevious, _lowRate, _lead;
     private SteeringTorqueSample _last;
     private long _attempt;
     private long _lastUpdate = -1;
@@ -71,12 +63,9 @@ public sealed class ForceFeedbackProcessor
             Neutralize(output);
             _last = default;
             _filtered = 0f;
-            _high = 0f;
-            _abs = 0f;
-            _effects = _system = 0f;
+            _system = 0f;
             _angleValid = false;
             _omega = _alpha = 0f;
-            _lowPrevious = _lowRate = _lead = 0f;
             _resumeAfterTick = 0;
             _missed = 0;
             _attempt = attempt;
@@ -123,10 +112,9 @@ public sealed class ForceFeedbackProcessor
             ? (_settings.SoftLockTorqueNm(_last.SteeringLockExcessRad, rackStopRamp)
                 - (_last.SteeringLockExcessRad == 0f ? 0f : rackStopDamping * _omega)) * _settings.Sign
             : 0f;
-        // Two bands, each with its gain, scaled by the steering weight; the simulated damping, inertia and friction and the
-        // steering mechanics of the vehicle are physical N·m added after the weight. Nothing is compressed.
-        float? mixed = valid ? (filtered * _settings.LowBandGain + _high * _settings.HighBandGain) * _settings.NominalGain + _effects
-            + _settings.SteeringSystemGain * _system + _settings.AbsGain * _abs : null;
+        // The physical torque components, each with its linear gain, scaled by the steering weight; the steering mechanics of the
+        // vehicle are physical N·m added after the weight. Nothing is compressed. All gains at 1: setpoint = NominalGain x T.
+        float? mixed = valid ? filtered * _settings.NominalGain + _settings.SteeringSystemGain * _system : null;
         float? beforeLimit = mixed * (_settings.Sign * gain) + softLock;
         float? processed = beforeLimit is { } requested
             ? Math.Clamp(requested, -_settings.CeilingNm, _settings.CeilingNm) : null;
@@ -182,8 +170,7 @@ public sealed class ForceFeedbackProcessor
         return new ForceFeedbackTelemetry(now, attempt, _last.Tick, raw, filtered, beforeLimit, processed, sent,
             saturated, gain, status, _missed, sampleAgeMs, measured)
         {
-            LowBandNm = valid ? _filtered : null, HighBandNm = valid ? _high : null,
-            EffectsNm = valid ? _effects : null, SteeringSystemNm = valid ? _system : null, WheelSpeedRadPerSecond = valid ? _omega : null
+            SteeringSystemNm = valid ? _system : null, WheelSpeedRadPerSecond = valid ? _omega : null
         };
     }
 
@@ -206,46 +193,24 @@ public sealed class ForceFeedbackProcessor
         if (!sample.IsValid || !float.IsFinite(sample.SteeringWheelTorqueNm))
         {
             _filtered = 0f;
-            _high = 0f;
-            _effects = _system = 0f;
+            _system = 0f;
             _angleValid = false;
             return;
         }
 
-        float low, high;
-        if (sample.HasComponents)
-        {
-            low = _settings.AlignmentGain * sample.AlignmentNm + _settings.FrontSaturationGain * sample.FrontSaturationNm
-                + _settings.RearSlipGain * sample.RearSlipNm;
-            high = _settings.RoadGain * sample.RoadNm + _settings.LongitudinalSlipGain * sample.LongitudinalSlipNm;
-        }
-        else
-        {
-            low = sample.SteeringWheelTorqueNm;
-            high = 0f;
-        }
-        if (_settings.LowBandLeadSeconds > 0f && sample.HasComponents && previousTick != 0 && filterWarm)
-        {
-            // Lead: low + T·d(low)/dt with the derivative smoothed at 20 Hz, so that a step is not amplified into a spike.
-            float step = (float)(_rate.StepSeconds * Math.Max(1, sample.Tick - previousTick));
-            _lowRate += ((low - _lowPrevious) / step - _lowRate) * (1f - MathF.Exp(-2f * MathF.PI * LeadSmoothingHertz * step));
-            // Bounded: a sudden load change must not be amplified into a spike.
-            float bound = LeadLimitFraction * MathF.Abs(low) + LeadLimitNm;
-            _lead = Math.Clamp(_settings.LowBandLeadSeconds * _lowRate, -bound, bound);
-            low += _lead;
-        }
-        else _lowRate = _lead = 0f;
-        _lowPrevious = sample.HasComponents ? low - _lead : low;
+        // Partition of the physical torque with one linear gain per component (a sample without components counts as lateral).
+        float mix = sample.HasComponents
+            ? _settings.LateralGain * sample.LateralNm + _settings.VerticalGain * sample.VerticalNm
+                + _settings.LongitudinalGain * sample.LongitudinalNm
+            : _settings.LateralGain * sample.SteeringWheelTorqueNm;
         float alpha = _settings.FilterHertz > 0f && filterWarm
             ? 1f - MathF.Exp(-2f * MathF.PI * _settings.FilterHertz * (float)elapsed) : 1f;
-        _filtered = float.Lerp(_filtered, low, alpha);
-        _high = high;
-        _abs = sample.HasComponents ? sample.AbsNm : 0f;
-        UpdateSimulatedEffects(in sample, previousTick);
+        _filtered = float.Lerp(_filtered, mix, alpha);
+        UpdateSteeringMechanics(in sample, previousTick);
     }
 
-    /// <summary>Damping, inertia and friction from the wheel speed derived at the sample rate, then filtered.</summary>
-    private void UpdateSimulatedEffects(in SteeringTorqueSample sample, long previousTick)
+    /// <summary>Steering mechanics of the vehicle (inertia, friction, damping) from the wheel speed derived at the sample rate, then filtered.</summary>
+    private void UpdateSteeringMechanics(in SteeringTorqueSample sample, long previousTick)
     {
         double dt = _rate.StepSeconds * Math.Max(1, sample.Tick - previousTick);
         float angle = sample.SteeringWheelAngleRad;
@@ -254,7 +219,7 @@ public sealed class ForceFeedbackProcessor
             _angle = float.IsFinite(angle) ? angle : 0f;
             _angleValid = float.IsFinite(angle);
             _omega = _alpha = 0f;
-            _effects = _system = 0f;
+            _system = 0f;
             return;
         }
         float step = (float)dt;
@@ -266,13 +231,6 @@ public sealed class ForceFeedbackProcessor
         _alpha += (Math.Clamp((_omega - previousOmega) / step, -MaxWheelAccelerationRadPerSecond2, MaxWheelAccelerationRadPerSecond2) - _alpha) * blend;
         _angle = angle;
 
-        float ratio = sample.SpeedMps / _settings.DampingBlendSpeedMps;
-        float damping = _settings.DampingHighSpeedNmsPerRad
-            + (_settings.DampingLowSpeedNmsPerRad - _settings.DampingHighSpeedNmsPerRad) / (1f + ratio * ratio);
-        damping *= 1f - _settings.RearSlipDampingRelease * MathF.Min(1f, MathF.Abs(sample.RearSlipActivation01));
-        float friction = _settings.FrictionNm * MathF.Tanh(_omega / FrictionSpeedRadPerSecond);
-        _effects = -(damping * _omega + _settings.InertiaKgM2 * _alpha + friction);
-        if (!float.IsFinite(_effects)) _effects = 0f;
         // Steering mechanics of the vehicle: viscous damping, Coulomb friction and inertia, opposed to the wheel motion.
         if (_systemSpecs is { } mechanics)
         {

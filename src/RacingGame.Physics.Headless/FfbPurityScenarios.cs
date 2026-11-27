@@ -7,7 +7,8 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Purity guard of the force feedback (plan 07): the setpoint sent by the processor at default settings (gain 100 %,
 /// no ramp) against <c>NominalGain × physical column torque</c>. Report mode: it measures the gap (RMS, peak) and the
-/// share of each synthetic element of the inventory, and fails only on non-finite values. It becomes assertive
+/// RMS of each component of the partition (lateral, vertical, longitudinal) and of the steering mechanics of the vehicle, and fails only on non-finite values
+/// or on a partition that does not close (1e-4 N·m). It becomes assertive
 /// (gap &lt; 1e-3 N·m) in Prompt 08. Vibreurs (kerbs) are not part of this trace yet.
 /// </summary>
 internal sealed partial class FfbPhysicsScenarios
@@ -17,8 +18,8 @@ internal sealed partial class FfbPhysicsScenarios
     private sealed class PurityPhase(string name)
     {
         public readonly string Name = name;
-        public double Gap, Physical, Effects, Saturation, RearSlip, Slip, Abs;
-        public float Peak;
+        public double Gap, Physical, Mechanics, Lateral, Vertical, Longitudinal;
+        public float Peak, PartitionResidual;
         public int Count;
 
         public void Add(Trial trial)
@@ -29,12 +30,12 @@ internal sealed partial class FfbPhysicsScenarios
             float gap = actual - expected;
             if (!float.IsFinite(gap)) throw new InvalidOperationException($"{Name} : consigne non finie");
             Gap += gap * gap; Physical += expected * expected;
-            float effects = trial.Mixed.EffectsNm ?? 0f;
-            Effects += effects * effects;
-            Saturation += Square(o.FrontSaturationNm * PurityNominalGain);
-            RearSlip += Square(o.RearSlipNm * PurityNominalGain);
-            Slip += Square(o.LongitudinalSlipNm * PurityNominalGain);
-            Abs += Square(o.AbsNm);
+            float mechanics = trial.Mixed.SteeringSystemNm ?? 0f;
+            Mechanics += mechanics * mechanics;
+            Lateral += Square(o.LateralNm * PurityNominalGain);
+            Vertical += Square(o.VerticalNm * PurityNominalGain);
+            Longitudinal += Square(o.LongitudinalNm * PurityNominalGain);
+            PartitionResidual = MathF.Max(PartitionResidual, MathF.Abs(o.LateralNm + o.VerticalNm + o.LongitudinalNm - o.SteeringWheelTorqueNm));
             Peak = MathF.Max(Peak, MathF.Abs(gap));
             Count++;
         }
@@ -44,8 +45,8 @@ internal sealed partial class FfbPhysicsScenarios
 
         public string Report() => string.Create(System.Globalization.CultureInfo.InvariantCulture,
             $"  {Name} : consigne physique {Rms(Physical):F2} N·m RMS ; écart RMS {Rms(Gap):F3}, crête {Peak:F3} N·m ; " +
-            $"mécanique processeur {Rms(Effects):F3}, saturation avant {Rms(Saturation):F3}, décrochage arrière {Rms(RearSlip):F3}, " +
-            $"vibration de glissement {Rms(Slip):F3}, ABS {Rms(Abs):F3} N·m RMS ({Count} pas)");
+            $"mécanique de direction {Rms(Mechanics):F3}, latéral {Rms(Lateral):F3}, vertical {Rms(Vertical):F3}, longitudinal {Rms(Longitudinal):F3} N·m RMS, " +
+            $"résidu de partition {PartitionResidual:E1} N·m ({Count} pas)");
     }
 
     /// <summary>Slow corner, understeer, power oversteer, ABS braking and lock-up on the Porsche, with the report of the gap.</summary>
@@ -107,6 +108,7 @@ internal sealed partial class FfbPhysicsScenarios
         }
 
         foreach (PurityPhase phase in phases) Console.WriteLine(phase.Report());
+        Require(phases.All(phase => phase.PartitionResidual <= 1e-4f), "la partition LateralNm + VerticalNm + LongitudinalNm ne referme pas le couple physique à 1e-4 N·m");
         Require(phases.All(phase => phase.Count > Hz / 2), "trace de pureté trop courte : une phase n’a pas été jouée");
         string directory = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "artifacts", "ffb-physique-pure");
         try

@@ -191,7 +191,7 @@ internal static class ImolaScenarios
                 peakTorque = MathF.Max(peakTorque, MathF.Abs(ffb.BeforeLimitNm.GetValueOrDefault()));
                 peakRaw = MathF.Max(peakRaw, MathF.Abs(torque.SteeringWheelTorqueNm));
                 if (MathF.Abs(ffb.BeforeLimitNm.GetValueOrDefault()) >= peakTorque)
-                    peakNote = $"t={tick / 400f:F1}s v={state.LinearVelocityMps.Length():F1} align={torque.AlignmentNm:F1} road={torque.RoadNm:F1} sat={torque.FrontSaturationNm:F1} rear={torque.RearSlipNm:F1} long={torque.LongitudinalSlipNm:F1} eff={ffb.EffectsNm:F1} low={ffb.LowBandNm:F1} high={ffb.HighBandNm:F1}";
+                    peakNote = $"t={tick / 400f:F1}s v={state.LinearVelocityMps.Length():F1} lat={torque.LateralNm:F1} vert={torque.VerticalNm:F1} long={torque.LongitudinalNm:F1} sys={ffb.SteeringSystemNm:F1}";
             }
             status = timing.Advance(new StageSample(state.PositionMeters, tick * PhysicsSession.DefaultStepSeconds));
             if (status.IsFinished) break;

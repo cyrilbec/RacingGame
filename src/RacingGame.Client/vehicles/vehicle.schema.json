@@ -428,7 +428,7 @@
         },
         "steering": {
           "type": "object",
-          "description": "Steering geometry and cues.",
+          "description": "Steering geometry and steering system. The former cues key was removed (plan 07): the loader refuses it.",
           "properties": {
             "front": {
               "description": "Geometry of both front wheels unless frontLeft/frontRight override it.",
@@ -446,132 +446,6 @@
               "minimum": 0,
               "maximum": 1,
               "default": 1
-            },
-            "cues": {
-              "type": "object",
-              "description": "Force feedback cue thresholds.",
-              "properties": {
-                "frontSaturationStart": {
-                  "type": "number",
-                  "description": "Front saturation start (0 to <1).",
-                  "minimum": 0,
-                  "exclusiveMaximum": 1,
-                  "default": 0.75
-                },
-                "frontSaturationFull": {
-                  "type": "number",
-                  "description": "Front saturation full (above start, up to 2).",
-                  "minimum": 0,
-                  "maximum": 2,
-                  "default": 1
-                },
-                "rearSlipDeadbandRadians": {
-                  "type": "number",
-                  "description": "Rear slip deadband (rad, 0 to 0.2).",
-                  "minimum": 0,
-                  "maximum": 0.2,
-                  "default": 0.0052
-                },
-                "rearSlipFullRadians": {
-                  "type": "number",
-                  "description": "Rear slip at full cue (rad, above deadband, up to 0.5).",
-                  "minimum": 0,
-                  "maximum": 0.5,
-                  "default": 0.07
-                },
-                "rearSlipTorqueNm": {
-                  "type": "number",
-                  "description": "Rear slip cue torque (N.m, 0 to 200).",
-                  "minimum": 0,
-                  "maximum": 200,
-                  "default": 30
-                },
-                "rearSlipReferenceSeconds": {
-                  "type": "number",
-                  "description": "Rear slip reference time (s, 0.02 to 5).",
-                  "minimum": 0.02,
-                  "maximum": 5,
-                  "default": 0.35
-                },
-                "longitudinalSlipThreshold": {
-                  "type": "number",
-                  "description": "Longitudinal slip threshold (0 excluded to 1).",
-                  "maximum": 1,
-                  "exclusiveMinimum": 0,
-                  "default": 0.12
-                },
-                "longitudinalSlipSpan": {
-                  "type": "number",
-                  "description": "Longitudinal slip span (0 excluded to 2).",
-                  "maximum": 2,
-                  "exclusiveMinimum": 0,
-                  "default": 0.2
-                },
-                "longitudinalVibrationNm": {
-                  "type": "number",
-                  "description": "Longitudinal vibration torque (N.m, 0 to 50).",
-                  "minimum": 0,
-                  "maximum": 50,
-                  "default": 4
-                },
-                "longitudinalVibrationHertz": {
-                  "type": "number",
-                  "description": "Longitudinal vibration frequency (Hz, 5 to 150).",
-                  "minimum": 5,
-                  "maximum": 150,
-                  "default": 32
-                },
-                "absPulseNm": {
-                  "type": "number",
-                  "description": "ABS modulator pulse amplitude at the steering wheel for a full release (N.m, 0 to 12).",
-                  "minimum": 0,
-                  "maximum": 12,
-                  "default": 7
-                },
-                "absPulseHertz": {
-                  "type": "number",
-                  "description": "ABS modulator pulse frequency (Hz, 10 to 150).",
-                  "minimum": 10,
-                  "maximum": 150,
-                  "default": 40
-                },
-                "roadCornerHertz": {
-                  "type": "number",
-                  "description": "Road cue corner frequency (Hz, 0.5 to 50).",
-                  "minimum": 0.5,
-                  "maximum": 50,
-                  "default": 4
-                },
-                "roadLongitudinalShare": {
-                  "type": "number",
-                  "description": "Share of the front longitudinal-force pivot moment added to the road relief (high band) signal (0 to 1).",
-                  "minimum": 0,
-                  "maximum": 1,
-                  "default": 0
-                },
-                "roadFlatSpotGain": {
-                  "type": "number",
-                  "description": "Obsolete (plan 07): no manifest sets it, removed with the synthetic cues. Gain on the front tyre flat-spot share of the vertical-load moment in the road relief signal (0 to 200); 1 leaves it unchanged.",
-                  "minimum": 0,
-                  "maximum": 200,
-                  "default": 1
-                },
-                "frontSaturationPhysicalShare": {
-                  "type": "number",
-                  "description": "Share of the synthetic front-saturation component removed (0 to 1); 0 leaves it unchanged, 1 keeps only the physical aligning torque.",
-                  "minimum": 0,
-                  "maximum": 1,
-                  "default": 0
-                },
-                "rearSlipPhysicalShare": {
-                  "type": "number",
-                  "description": "Share of the synthetic rear-breakaway pull removed (0 to 1); 0 leaves it unchanged, 1 keeps only the physical aligning torque.",
-                  "minimum": 0,
-                  "maximum": 1,
-                  "default": 0
-                }
-              },
-              "additionalProperties": false
             },
             "system": {
               "type": "object",

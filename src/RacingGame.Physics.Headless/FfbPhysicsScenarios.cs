@@ -421,7 +421,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
                 MathF.Abs(output.FrontRightPivotMomentNm - Telemetry.FrontRight.SteeringPivotMomentNm) > 1e-4f ||
                 MathF.Abs(leftComponents - left.SteeringPivotMomentNm) > 1e-3f ||
                 MathF.Abs(rightComponents - right.SteeringPivotMomentNm) > 1e-3f ||
-                MathF.Abs(output.AlignmentNm + output.RoadNm - output.SteeringWheelTorqueNm) > 2e-4f)
+                MathF.Abs(output.LateralNm + output.VerticalNm + output.LongitudinalNm - output.SteeringWheelTorqueNm) > 2e-4f)
                 throw new InvalidOperationException($"Couple ou décomposition de direction invalide au pas {_tick}.");
             long stamp = (long)(_tick * (double)System.Diagnostics.Stopwatch.Frequency / _hz);
             Mixed = _processor.Update(SteeringTorqueSample.From(in output, _attempt, _tick, stamp, 0f, command.SteeringWheelAngleRad),

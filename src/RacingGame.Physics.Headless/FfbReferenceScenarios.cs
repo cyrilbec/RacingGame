@@ -6,30 +6,25 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 07, Prompt 02. Report mode (no assertion except finite values): the shipped force feedback (A) against the
-/// "physics only" reference (B: physical shares at 1, flat-spot gain at 1, front saturation, rear slip, slip vibration, ABS gain and
-/// low-band lead at 0, processor damping, inertia and friction at 0), per manoeuvre. It fixes the targets of Prompts 03 to 05.
+/// Plan 07, Prompt 02, updated in Prompt 06. Report mode (no assertion except finite values): the shipped force feedback (A: with
+/// the steering mechanics of the manifest, <c>physics.steering.system</c>) against the pure column torque (B: no steering mechanics), per
+/// manoeuvre. The synthetic components, the processor damping, inertia, friction and lead of the former A were removed from the code in
+/// Prompt 06, so A and B now differ only by the steering mechanics of the vehicle. It fixes the targets of Prompts 03 to 05.
 /// Results go to the console and to artifacts/ffb-physique-pure/reference-rapport.txt.
 /// </summary>
 internal sealed partial class FfbPhysicsScenarios
 {
     private static readonly ForceFeedbackSettings ShippedFfb = new() { GainRampSeconds = 0f };
-    private static readonly ForceFeedbackSettings PhysicsOnlyFfb = new()
-    {
-        GainRampSeconds = 0f, FrontSaturationGain = 0f, RearSlipGain = 0f, LongitudinalSlipGain = 0f, AbsGain = 0f,
-        LowBandLeadSeconds = 0f, DampingLowSpeedNmsPerRad = 0f, DampingHighSpeedNmsPerRad = 0f, RearSlipDampingRelease = 0f,
-        InertiaKgM2 = 0f, FrictionNm = 0f,
-    };
+    private static readonly ForceFeedbackSettings PhysicsOnlyFfb = new() { GainRampSeconds = 0f };
 
     /// <summary>
-    /// Physical shares at 1 and flat-spot gain at 1. The steering mechanics of the manifest (<c>physics.steering.system</c>) are
-    /// removed for the report (a pure column torque) and kept with <paramref name="mechanics"/>.
+    /// The steering mechanics of the manifest (<c>physics.steering.system</c>) are removed for the report (a pure column torque)
+    /// and kept with <paramref name="mechanics"/>.
     /// </summary>
     private static VehicleSpecs PhysicsOnlySpecs(VehicleSpecs specs, bool mechanics = false)
     {
-        specs = WithShares(specs, 1f, 1f);
         SteeringSpecs steering = specs.Steering!.Value;
-        specs.Steering = steering with { Cues = steering.Cues with { RoadFlatSpotGain = 1f }, System = mechanics ? steering.System : new() };
+        specs.Steering = steering with { System = mechanics ? steering.System : new() };
         return specs;
     }
 
@@ -233,7 +228,7 @@ internal sealed partial class FfbPhysicsScenarios
         for (int tick = 0; tick < baseline; tick++)
         {
             trial.Step(Hold(throttle));
-            baseAlign += trial.Frame.ForceFeedback.GetValueOrDefault().AlignmentNm / baseline;
+            baseAlign += trial.Frame.ForceFeedback.GetValueOrDefault().SteeringWheelTorqueNm / baseline;
             baseMixed += trial.Mixed.BeforeLimitNm.GetValueOrDefault() / baseline;
             baseRear += RearSlipDeg(trial, 1f) / baseline;
         }
@@ -243,7 +238,7 @@ internal sealed partial class FfbPhysicsScenarios
             trial.Step(Hold(1f));
             if (crossedAt < 0f && RearSlipDeg(trial, 1f) - baseRear >= 1f) crossedAt = tick * 1000f / Hz;
             if (crossedAt < 0f) continue;
-            physical = MathF.Max(physical, -(trial.Frame.ForceFeedback.GetValueOrDefault().AlignmentNm - baseAlign));
+            physical = MathF.Max(physical, -(trial.Frame.ForceFeedback.GetValueOrDefault().SteeringWheelTorqueNm - baseAlign));
             mixed = MathF.Max(mixed, -(trial.Mixed.BeforeLimitNm.GetValueOrDefault() - baseMixed));
             if (tick * 1000f / Hz - crossedAt >= 300f) break;
         }
