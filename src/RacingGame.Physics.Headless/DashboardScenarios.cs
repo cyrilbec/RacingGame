@@ -135,6 +135,66 @@ internal static class DashboardScenarios
         Require(engine.Nodes.SequenceEqual(expected), "La Porsche doit piloter ses 17 LED dans l'ordre de la carte.");
     }
 
+    /// <summary>Mercedes-AMG GT3 Evo: screen on its model node with the "amg" layout, the lap timer quad, and the 10 shift lights driven by the solver's upshift point.</summary>
+    public static void AmgPackage(string amgPath)
+    {
+        VehiclePackageDefinition amg = VehicleConfigLoader.LoadPackage(amgPath);
+        DashboardDisplayConfiguration display = amg.DashboardDisplay ?? throw new InvalidOperationException("L'AMG doit déclarer dashboardDisplay.");
+        Require(display.Node == "Asset/Cockpit/Display" && display.Layout == DashboardLayout.Amg &&
+                display.EffectivePages.SequenceEqual([DashboardPage.Drive, DashboardPage.Tyres, DashboardPage.Timing]) && display.FirstPage == DashboardPage.Drive,
+            "L'écran de l'AMG est Asset/Cockpit/Display, gabarit amg, pages drive, tyres, timing.");
+        Require(display.UvSize[1] < 0f && display.UvSize[0] > 0f && display.UvOrigin[0] + display.UvSize[0] <= 1f && display.UvOrigin[1] <= 1f &&
+                display.UvOrigin[1] + display.UvSize[1] >= 0f && MathF.Abs(display.WidthPixels / (float)display.HeightPixels - MathF.Abs(display.UvSize[0] / display.UvSize[1])) < 0.02f,
+            "Les UV de l'écran de l'AMG restent dans [0, 1] et gardent le rapport d'aspect de l'image.");
+        Require(new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Amg }.EffectivePages.Count == 3,
+            "Sans liste de pages, le gabarit amg offre ses trois pages.");
+        Require(DashboardLayout.PagesOf(DashboardLayout.Amg)!.All(page => page is "drive" or "tyres" or "timing"), "Pages du gabarit amg : drive, tyres, timing.");
+        new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Amg, Pages = ["tyres", "drive"], FirstPage = "tyres" }.Validate();
+        bool refused = false;
+        try { new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Amg, Pages = ["race1"] }.Validate(); }
+        catch (InvalidDataException) { refused = true; }
+        Require(refused, "Une page d'un autre gabarit est refusée pour amg.");
+        DashboardDisplayConfiguration timer = amg.LapTimerDisplay ?? throw new InvalidOperationException("L'AMG doit déclarer lapTimerDisplay.");
+        Require(timer.Node == "Asset/Cockpit/LapTimer" && timer.Layout == DashboardLayout.LapTimer && !timer.UvTransposed,
+            "Le chrono de l'AMG est le quad Asset/Cockpit/LapTimer, gabarit lapTimer.");
+
+        DashboardLightsConfiguration lightsConfig = amg.DashboardLights ?? throw new InvalidOperationException("L'AMG doit déclarer dashboardLights.");
+        DashboardLightsEngine engine = new(lightsConfig);
+        Require(engine.Nodes.SequenceEqual(Enumerable.Range(0, 10).Select(i => $"Asset/Cockpit/Led_{i:00}")),
+            "L'AMG pilote ses 10 LED Led_00 à Led_09, de gauche à droite.");
+
+        VehicleSpecs specs = amg.Physics.ToVehicleSpecs();
+        VehicleSimulator sim = Create(specs, new FlatTrack(SurfaceType.TarmacDry), 1);
+        VehicleFrame frame = sim.Step(Dt, new DriverInputs { RequestedGear = 1 });
+        Require(frame.Presentation.Dashboard.TryGet(DashboardSignal.UpshiftRpm, out float upshift) && upshift > specs.EngineIdleRpm + 2500f &&
+                upshift <= specs.EngineRedlineRpm,
+            $"Le point de passage de l'AMG ({upshift:F0} tr/min) doit être au-dessus du ralenti + 2 500 et sous le rupteur ({specs.EngineRedlineRpm:F0}).");
+        DashboardSignals first = frame.Presentation.Dashboard;
+        engine.Update(in first, 0d);
+        // After the startup test: nothing lit at idle, one more LED per threshold, all ten at the upshift point, bar blinking from there on.
+        Require(Lit(engine, Running(specs.EngineIdleRpm, upshift), 2d) == 0, "Au ralenti, aucune LED de la barre n'est allumée.");
+        int previous = 0;
+        for (float rpm = upshift - 2200f; rpm <= upshift + 1f; rpm += 20f)
+        {
+            int lit = Lit(engine, Running(rpm, upshift), 10d + (rpm - upshift) * 0.001d);
+            Require(lit >= previous, $"La barre ne se vide pas en montant en régime ({rpm:F0} tr/min : {lit} LED).");
+            previous = lit;
+        }
+        Require(previous == 10, "Au point de passage, les 10 LED sont allumées.");
+        DashboardSignals top = Running(upshift, upshift);
+        LedState[] colors = new LedState[10];
+        int blinkOn = 0, blinkOff = 0;
+        for (double t = 20d; t < 20.5d; t += 0.005d)
+        {
+            ReadOnlySpan<LedState> now = engine.Update(in top, t);
+            if (now[0].Lit && now[9].Lit) { blinkOn++; now.CopyTo(colors); } else blinkOff++;
+        }
+        Require(blinkOn > 10 && blinkOff > 10, "Au point de passage, la barre clignote (allumée et éteinte).");
+        Require(colors[0].G > colors[0].R && colors[5].R > colors[5].G && colors[9].B > colors[9].R,
+            "Les LED sont vertes, puis rouges, puis bleues (de gauche à droite).");
+        Console.WriteLine($"  AMG : écran amg 3 pages, chrono, 10 LED (point de passage {upshift:F0} tr/min en 1re)");
+    }
+
     public static void SignalPath(VehicleSpecs specs)
     {
         VehicleSimulator sim = Create(specs, new FlatTrack(SurfaceType.TarmacDry), 1);

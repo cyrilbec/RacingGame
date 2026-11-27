@@ -74,11 +74,13 @@ _À remplir (M6)._
 
 **Réglages du cockpit (M3)** : ABS 12 niveaux (défaut 8) et antipatinage 12 niveaux (défaut 6), échelles de glissement 1,8 à 0,6 et de vitesse 0,5 à 1,5, comme la Porsche (le nombre de niveaux de l'AMG n'est pas publié : estimation). Répartition de freinage −6 à +6 points par pas de 0,5. Cartographie de pédale : 10 niveaux, défaut 0. Cartographies moteur : `RACE` (neutre), `SAVE` (couple 0,90, débit 0,88, pédale adoucie 1,1), `WET` (couple 0,85, exposant 1,35, débit 0,90), toutes estimées. L'écran du tableau de bord est rempli par M5.
 
-_Écran : à remplir (M5)._
+**Écran (M5).** `dashboardDisplay` : nœud `Asset/Cockpit/Display` (matériau `MI_Mercedes_AMG_GT3_Evo_Cockpit_Screen`, 138 triangles, plan face au pilote), image 1 024 × 776, gabarit `amg` (imitation de l’écran Bosch de l'AMG GT3 Evo, voir `vehicles/README.md`, « Écran du tableau de bord »), pages `drive`, `tyres`, `timing`, première page `drive`. UV mesurées sur le maillage : U de 0,0217 à 0,9839, V de 0,1016 à 0,8303, d'où `uvOrigin` [0,0217 ; 0,8303] et `uvSize` [0,9622 ; −0,7287] (V inversé : V croît avec Y, l'image se lit de haut en bas). Rapport 0,9622 / 0,7287 = 1,32, celui de la géométrie (0,118 × 0,089 m), donc l'image 1 024 × 776 n'est pas déformée. Le contenu exact des pages de l'unité réelle n'étant pas publié, la disposition est une imitation (estimation) : bandeau ABS, TC, MAP, BB, rapport et vitesse, tour et écart, eau/huile, carburant. ABS, TC, réserve de carburant et alarme moteur, sans LED sur ce modèle, s'affichent à l'écran.
+
+**Chrono (M5).** Le modèle n'a pas de second écran : `model.tscn` ajoute un quad `Asset/Cockpit/LapTimer` (0,08 × 0,0203 m, soit le rapport 512 × 130 du gabarit `lapTimer`, à (−0,285 ; 0,77 ; −0,157), juste à droite de l'écran et 1 mm devant son plan). `lapTimerDisplay` : UV pleines (0 à 1, quad de Godot, sans transposition). Position et taille sont une estimation à confirmer en jeu.
 
 ## LED du tableau de bord
 
-_À remplir (M5)._
+`dashboardLights` : 10 LED `Asset/Cockpit/Led_00…Led_09` (22 triangles chacune, matériau `Interactive_Lights` partagé, dupliqué par LED à l'exécution), de gauche à droite, test de démarrage de 0,9 s. Barre de régime (`segmentBar`) relative à `upshiftRpm` : seuils −1 900, −1 600, −1 300, −1 050, −820, −620, −440, −280, −140 et −40 tr/min (hystérésis 75), soit la première LED à environ 5 550 tr/min avec le point de passage de 7 450 tr/min mesuré en 1re (M3 : moteur M159, rupteur 7 600 tr/min, ralenti 1 200 tr/min) et les dix LED allumées au point de passage. Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés). Au point de passage et au limiteur, la barre clignote à 8 Hz. Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (gabarit `amg`), non par des LED. Scénario Headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » ; contrôle Godot par un aperçu temporaire des scripts `tools/verify_dashboard_*.gd` (M7 les généralisera).
 
 ## Masses non suspendues et pneus
 

@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="PackedScene" path="res://vehicles/mercedes_amg_gt3/mercedes_benz_amg_gt3_red_bull.glb" id="1_asset"]
 [ext_resource type="Script" path="res://Vehicle/VehicleModelNormalizer.gd" id="2_normalizer"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_laptimer"]
+size = Vector2(0.08, 0.0203)
 
 [node name="MercedesAmgGt3" type="Node3D"]
 script = ExtResource("2_normalizer")
@@ -10,6 +13,10 @@ attach_imported_wheels = true
 steering_wheel_group_path = NodePath("Asset/Cockpit/SteeringWheel")
 
 [node name="Asset" parent="." instance=ExtResource("1_asset")]
+
+[node name="LapTimer" type="MeshInstance3D" parent="Asset/Cockpit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.285, 0.77, -0.157)
+mesh = SubResource("QuadMesh_laptimer")
 
 [node name="WheelFrontLeft" type="Node3D" parent="."]
 position = Vector3(-0.8595, 0.34, -1.3508)

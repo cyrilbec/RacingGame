@@ -363,6 +363,7 @@ Run("profils, affectations, calibration et reconnexion simulée", ControlsScenar
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
 Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
 Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Packages(porscheConfigPath));
+Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(VehicleManifest("mercedes_amg_gt3")));
 Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(LoadSpecs(porscheConfigPath)));
 Run("point de passage optimal selon la courbe de couple", () => DashboardScenarios.UpshiftPoint(LoadSpecs(porscheConfigPath)));
 Run("limiteur de vitesse de stand", () => DashboardScenarios.PitLimiter(LoadSpecs(porscheConfigPath)));
