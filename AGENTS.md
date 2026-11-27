@@ -1,18 +1,70 @@
 # Travailler sur RacingGame
 
-## Vérification des modifications
+Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que les règles propres à Claude Code.
 
-- Avant de modifier le jeu, préciser le résultat attendu et les comportements existants que la fonctionnalité touche. Ne pas lancer `verify.ps1` avant la modification : n’exécuter la validation qu’après, sauf demande explicite. Si un échec apparaît ensuite, vérifier s’il est préexistant (par exemple avec `git stash`) avant de l’attribuer au changement. Pour un correctif, reproduire le bug avec un scénario ciblé (`RacingGame.Physics.Headless`) qui échoue avant le correctif et réussit après.
-- Ajouter ou compléter un scénario lorsqu’un comportement nouveau ou corrigé échappe aux assertions existantes. Réutiliser `RacingGame.Physics.Headless` pour les règles de conduite, la physique, le chrono, les profils et le traitement du retour de force. Pour la physique, préférer un pas fixe, des entrées reproductibles et des tolérances liées au comportement attendu. Réutiliser les scripts `tools/verify_*.gd` pour les interactions Godot.
-- Avant de déclarer une modification du jeu terminée, exécuter la validation complète depuis la racine du dépôt avec `./tools/verify-quick.ps1` (enveloppe de `verify.ps1`, cf. `tools/README.md`), ou `./tools/verify.ps1 -GodotPath <exécutable console de Godot .NET 4.7.2>`. Le chemin est aussi dans la variable `RACINGGAME_GODOT`. Ajouter `-ImportAssets` si le projet ou les ressources modifiées restent à importer dans Godot. Le mode `./tools/verify.ps1 -HeadlessOnly` permet une validation partielle si Godot est indisponible.
-- Conserver les assertions et les seuils couvrant les comportements existants. Si le changement demandé modifie un comportement vérifié, expliquer le changement attendu et l’ajustement du scénario. Diagnostiquer tout nouvel échec avant de déclarer la validation réussie.
-- Compte rendu : contrôles exécutés, échecs, vérifications restantes et documents mis à jour (ou aucun). Pour le rendu, la caméra ou le retour de force matériel, contrôler en jeu le comportement touché et signaler les essais qui restent à faire sur le matériel concerné.
+## Périmètre de lecture
+
+- Le code utile est dans `src/` (projets `RacingGame.*`) et `tools/`. Partir de là.
+- Ne jamais lister ni parcourir récursivement `artifacts/`, `.git/`, `.vs/`, `.dotnet-home/`, `fmod/`, `Godot_exe/`, `**/bin/`, `**/obj/`, `__pycache__/`. Les exclure de toute recherche.
+- Ne jamais ouvrir en entier un `.csv`, `.log`, `.glb`, `.blend`, `.exe` ou `.dll`. Pour une trace CSV : en-tête et quelques lignes, ou un script qui n'affiche que les résultats.
+- `README.md` et `docs/*.md` : repérer les titres avec grep, puis lire la section utile. Jamais en entier sauf demande explicite.
+- Ne pas ouvrir `docs/plans/archives/` sauf demande explicite.
+- Chercher avec grep/rg avant d'ouvrir un fichier ; ne lire que les plages utiles.
+- Ne pas résumer le dépôt ni réexpliquer l'architecture : ce fichier, `docs/ARCHITECTURE.md` et les README font foi.
+- Si une information manque (chemin Godot, véhicule, circuit), poser une question courte plutôt qu'explorer.
+
+## Modifications
+
+- Modifications ciblées : ne pas réécrire un fichier entier pour une retouche.
+- Avant de modifier le jeu, énoncer le résultat attendu et les comportements existants que la fonctionnalité touche.
+- Ne lancer la validation qu'après la modification, sauf demande explicite.
+- Si un échec apparaît après changement, vérifier s'il est préexistant (par exemple avec `git stash`) avant de l'attribuer au changement. Le signaler sans le corriger s'il l'est.
+- Correctif : reproduire le bug avec un scénario ciblé `RacingGame.Physics.Headless` qui échoue avant le correctif et réussit après.
+
+## Scénarios et seuils
+
+- Ajouter ou compléter un scénario quand un comportement nouveau ou corrigé échappe aux assertions existantes.
+- `RacingGame.Physics.Headless` couvre les règles de conduite, la physique, le chrono, les profils et le traitement du retour de force. Pour la physique : pas fixe, entrées reproductibles, tolérances liées au comportement attendu.
+- Les interactions Godot passent par les scripts `tools/verify_*.gd`.
+- Conserver les assertions et les seuils qui couvrent les comportements existants. Si un comportement vérifié change volontairement, expliquer le changement attendu et ajuster le scénario.
+- Diagnostiquer tout nouvel échec avant de déclarer la validation réussie.
+
+## Validation
+
+- Itération : ne lancer que les scénarios concernés. Pour un prompt de plan, `$env:RG_ONLY="<fragment du libellé>"` avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles`. Pour le reste, `./tools/verify-quick.ps1 -HeadlessOnly`.
+- Fin de prompt de plan ou de modification : `./tools/verify-quick.ps1 -HeadlessOnly`.
+- Fin de tâche, ou dernier prompt d'un plan : `./tools/verify-quick.ps1` complet, depuis la racine du dépôt. Ajouter `-ImportAssets` si des ressources restent à importer dans Godot. Le chemin de Godot est dans `RACINGGAME_GODOT` ou passé par `-GodotPath` (exécutable console de Godot .NET 4.7.2).
+- Si Godot est indisponible, `-HeadlessOnly` donne une validation partielle : le dire dans le compte rendu.
+- Ne pas relancer une validation identique si rien n'a changé.
+- Pour le rendu, la caméra ou le retour de force matériel : contrôler le comportement en jeu et lister les essais restant à faire sur le matériel concerné.
 
 ## Documentation
 
-- À la fin de chaque modification, mettre à jour la documentation concernée : `README.md`, `docs/*.md`, README des projets et dossiers touchés (par exemple `src/RacingGame.Client/vehicles/README.md`, `src/RacingGame.Physics/README.md`, `src/RacingGame.Physics.Headless/README.md`), `controls.md` et `SPECIFICATIONS.md` des véhicules. Elle doit décrire le comportement, les nouveaux paramètres de configuration (rôle, unité, valeur par défaut) et les scénarios ou scripts de vérification ajoutés.
-- Modifier la documentation par sections ciblées, sans réécrire les fichiers entiers.
+- Mettre à jour la documentation dans le même changement qui livre la fonctionnalité, pas en fin de chantier. Concernés : `README.md`, `docs/*.md`, README des projets et dossiers touchés (par exemple `src/RacingGame.Client/vehicles/README.md`, `src/RacingGame.Physics/README.md`, `src/RacingGame.Physics.Headless/README.md`), `controls.md` et `SPECIFICATIONS.md` des véhicules.
+- Décrire le comportement, les nouveaux paramètres (rôle, unité, valeur par défaut) et les scénarios ou scripts de vérification ajoutés.
+- Modifier par sections ciblées, sans réécrire le fichier.
+
+## Plans (`docs/plans/`)
+
+- Un plan actif est `docs/plans/<chantier>.md`, nom en minuscules sans espaces.
+- Prompts numérotés `Prompt 01`, `Prompt 02`, etc., dans l'ordre d'exécution. Un numéro ne change jamais une fois attribué.
+- Titre de chaque prompt : `## Prompt 03 — Titre — À faire`. Quand le prompt est terminé et validé, seule cette ligne passe à `Fait`.
+- Lire uniquement le prompt en cours, ses contrats d'interface et les règles communes du plan. Ne pas lire les autres prompts.
+- Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.
+- Quand tous les prompts sont `Fait`, déplacer le plan avec `git mv` vers `docs/plans/archives/<chantier>.md`, puis corriger les liens qui le citent. Ne jamais archiver un plan partiellement fait.
+
+## Sorties de diagnostic
+
+- Écrire les nouveaux artefacts (traces, rendus) dans `artifacts/<nom-de-tâche>/`.
+- Ne jamais les relire en entier ; rapporter seulement les chiffres clés.
 
 ## Outils réutilisables
 
-- Les scripts de développement sont dans `tools/`, indexés par `tools/README.md`. Avant d’écrire un script ponctuel, vérifier s’il en existe un : importeur de circuits et spéciales Assetto Corsa (`tools/assetto_corsa/`), toolkit GLB. Un script réutilisable se range dans `tools/` et s’ajoute à l’index.
+- Les scripts de développement sont dans `tools/`, indexés par `tools/README.md`. Avant d'écrire un script ponctuel, vérifier s'il en existe un (importeur de circuits et spéciales Assetto Corsa dans `tools/assetto_corsa/`, toolkit GLB).
+- Un script réutilisable se range dans `tools/` et s'ajoute à l'index.
+
+## Compte rendu
+
+- Bref, 5 lignes au plus sauf demande contraire.
+- Contenu : fichiers touchés ; chiffres clés ; contrôles exécutés et leurs résultats, échecs compris ; vérifications restantes (essais matériels inclus) ; documents mis à jour, ou « aucun » ; écarts par rapport au plan, s'il y en a.
+- Pas de rappel de la demande, pas de récapitulatif des étapes, pas de code recopié.
