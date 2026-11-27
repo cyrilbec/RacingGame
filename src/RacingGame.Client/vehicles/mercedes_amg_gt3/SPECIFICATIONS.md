@@ -68,7 +68,15 @@ Contrôles : `--check-vehicle mercedes_amg_gt3` PASS. Aucun essai en roulage ni 
 
 ## Aérodynamique
 
-_À remplir (M6)._
+Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT3 Evo (recherche web : seulement des descriptions qualitatives des flics, du splitter et des tabliers de 2020). Tout ce qui suit est donc **estimé** ; les mesures de géométrie viennent du GLB.
+
+- **Mesures GLB** (`tools/analyze_vehicle_aero.py ... --length 4.645 --wheelbase 2.63 --axle-midpoint 0.0358`, roues exclues par `Rim|Tire|Wheel(Front|Rear)` car le motif par défaut attrape `SteeringWheel`) : surface frontale 2,257 m², garde au sol de la caisse 68 mm, porte-à-faux avant 0,972 m / arrière 1,043 m, emprise X de −2,358 à +2,287 m.
+- **Corps** : `areaM2` 2,257 (mesuré), Cx 0,295, soit le même produit SCx de caisse que la Porsche (0,666 m²) ; position (0,05 ; 0 ; 0,45) m, longueur de référence 2,63 m (empattement). Polaire de lacet, amortissements et refroidissement repris de la Porsche (estimation).
+- **Carte aéro** : cellules de la Porsche, coefficients multipliés par 2,082 / 2,257 pour conserver les forces avec la nouvelle surface, balance avant relevée de +0,02 (moteur avant, 48 % de masse avant) ; hauteurs de référence 70 / 103 mm (garde mesurée 68 mm à l'avant). Modificateurs de décrochage et de flexion repris de la Porsche.
+- **`aerodynamicDragKgPerMeter`** 0,64 kg/m (loi sans bloc aéro, ½ ρ SCx avec SCx ≈ 1,04 m²).
+- **Cohérence** (`--calibrate mercedes_amg_gt3`) : SCx 1,04 / 1,03 / 1,02 m² et SCz 2,08 / 2,04 / 1,96 m² à 150 / 200 / 250 km/h, balance avant 45 %. Bilan de puissance à 288 km/h (80 m/s, ≈ 7 480 tr/min, rupteur) : traînée ≈ 323 kW + roulement ≈ 18 kW pour ≈ 360 kW disponibles aux roues, la vitesse de pointe est donc limitée par le rupteur de 6e, comme prévu en M3. Le « vmax » de la calibration (270 km/h) est une valeur en fin de fenêtre d'accélération, pas l'équilibre.
+- **Sondes de caisse** : 105 points (`tools/generate_chassis_probes.py`, mêmes réglages, `--max-points 128`, pas 0,39 m dessous / 0,73 m dessus), fond plat à 70 mm, nez 110 mm, diffuseur 150–180 mm. 12 sphères de collision d'après l'emprise : nez (2,07), coins avant (1,95 ; ±0,72), coins arrière (−2,07 ; ±0,55), flancs (±0,45 ; ±0,75), fond plat, deux sphères de toit (1,21 et 1,17 m).
+- **Contrôles** : scénarios « sondes de caisse au repos » (aucun appui après affaissement, 105 sondes) et « virage à grand rayon avec appui aéro (Mercedes-AMG GT3) » : pic 2,01 g à 145 km/h, sans comportement aberrant (la sortie de piste du balayage est le comportement normal du scénario à vitesse croissante, comme pour la Porsche). Calage sur télémétrie : à faire.
 
 ## Écran du tableau de bord et réglages du cockpit
 

@@ -244,6 +244,13 @@ Run("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)"
     CalibrationScenarios.VerifyDriverAids("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
 Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
     DynamicsScenarios.DownforceCornering("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
+Run("virage à grand rayon avec appui aéro (Mercedes-AMG GT3)", () =>
+    DynamicsScenarios.DownforceCornering("Mercedes-AMG GT3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
+Run("sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)", () =>
+{
+    DynamicsScenarios.RestingChassisClearance("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath));
+    DynamicsScenarios.RestingChassisClearance("Mercedes-AMG GT3", LoadSpecs(VehicleManifest("mercedes_amg_gt3")));
+});
 Run("vibreurs : Porsche sur le vibreur rapide d’Imola", () =>
 {
     StageSetup imola = LoadStage("imola_2024");

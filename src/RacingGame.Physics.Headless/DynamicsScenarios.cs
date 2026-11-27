@@ -122,6 +122,21 @@ internal static class DynamicsScenarios
             $"(max AV {peakFrontAngle:F1}° / AR {peakRearAngle:F1}°), saturation AV {frontSat * 3.6f:F0} / AR {rearSat * 3.6f:F0} km/h, sortie de piste {lost}");
     }
 
+    /// <summary>After settling on the springs at rest, no chassis ground probe may touch the road.</summary>
+    public static void RestingChassisClearance(string name, VehicleSpecs specs)
+    {
+        VehicleSimulator sim = Create(WithoutRoughness(specs), new FlatTrack(SurfaceType.TarmacDry), 0.02f);
+        int contacts = 0;
+        for (int tick = 0; tick < 4 * Frequency; tick++)
+        {
+            sim.Step(Dt);
+            if (tick >= 3 * Frequency) contacts += sim.ReadTelemetry().ChassisContactCount;
+        }
+        Require(specs.ChassisGroundProbes is { PointsMeters.Length: > 0 and <= 128 }, "chassisGroundProbes doit contenir de 1 à 128 points");
+        Require(contacts == 0, $"{name} : une sonde de caisse touche le sol à l’arrêt après affaissement ({contacts} appuis)");
+        Console.WriteLine($"  {name}: {specs.ChassisGroundProbes!.Value.PointsMeters.Length} sondes, aucun appui au sol à l’arrêt.");
+    }
+
     private static VehicleSimulator Accelerate(VehicleSpecs specs, ITrackQuery track, float speed)
     {
         VehicleSimulator sim = Create(specs, track, -0.07f);

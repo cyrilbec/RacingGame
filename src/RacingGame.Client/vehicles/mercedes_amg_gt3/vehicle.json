@@ -103,20 +103,20 @@
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
     },
-    "aerodynamicDragKgPerMeter": 0.55,
+    "aerodynamicDragKgPerMeter": 0.64,
     "aerodynamics": {
       "frontReferenceHeightMeters": 0.07,
       "rearReferenceHeightMeters": 0.103,
       "body": {
-        "areaM2": 2.082,
-        "dragCoefficient": 0.32,
+        "areaM2": 2.257,
+        "dragCoefficient": 0.295,
         "liftCoefficient": 0,
         "positionMeters": [
-          -0.14,
+          0.05,
           0,
-          0.47
+          0.45
         ],
-        "momentReferenceLengthMeters": 2.507,
+        "momentReferenceLengthMeters": 2.63,
         "rotationDampingMeterSeconds": [
           0.06,
           0.23,
@@ -239,137 +239,137 @@
         "cells": [
           [
             {
-              "downforceCoefficient": 0.72,
-              "dragCoefficient": 0.18,
-              "frontBalance": 0.449
-            },
-            {
-              "downforceCoefficient": 0.77,
-              "dragCoefficient": 0.183,
-              "frontBalance": 0.456
-            },
-            {
-              "downforceCoefficient": 0.78,
-              "dragCoefficient": 0.188,
-              "frontBalance": 0.464
-            },
-            {
-              "downforceCoefficient": 0.74,
-              "dragCoefficient": 0.191,
-              "frontBalance": 0.47
-            },
-            {
-              "downforceCoefficient": 0.66,
-              "dragCoefficient": 0.193,
+              "downforceCoefficient": 0.664,
+              "dragCoefficient": 0.166,
               "frontBalance": 0.469
+            },
+            {
+              "downforceCoefficient": 0.71,
+              "dragCoefficient": 0.169,
+              "frontBalance": 0.476
+            },
+            {
+              "downforceCoefficient": 0.72,
+              "dragCoefficient": 0.173,
+              "frontBalance": 0.484
+            },
+            {
+              "downforceCoefficient": 0.683,
+              "dragCoefficient": 0.176,
+              "frontBalance": 0.49
+            },
+            {
+              "downforceCoefficient": 0.609,
+              "dragCoefficient": 0.178,
+              "frontBalance": 0.489
+            }
+          ],
+          [
+            {
+              "downforceCoefficient": 0.766,
+              "dragCoefficient": 0.155,
+              "frontBalance": 0.452
+            },
+            {
+              "downforceCoefficient": 0.839,
+              "dragCoefficient": 0.16,
+              "frontBalance": 0.463
+            },
+            {
+              "downforceCoefficient": 0.867,
+              "dragCoefficient": 0.165,
+              "frontBalance": 0.472
+            },
+            {
+              "downforceCoefficient": 0.839,
+              "dragCoefficient": 0.169,
+              "frontBalance": 0.48
+            },
+            {
+              "downforceCoefficient": 0.72,
+              "dragCoefficient": 0.172,
+              "frontBalance": 0.48
             }
           ],
           [
             {
               "downforceCoefficient": 0.83,
-              "dragCoefficient": 0.168,
-              "frontBalance": 0.432
+              "dragCoefficient": 0.151,
+              "frontBalance": 0.431
             },
             {
-              "downforceCoefficient": 0.91,
-              "dragCoefficient": 0.173,
-              "frontBalance": 0.443
-            },
-            {
-              "downforceCoefficient": 0.94,
-              "dragCoefficient": 0.179,
-              "frontBalance": 0.452
-            },
-            {
-              "downforceCoefficient": 0.91,
-              "dragCoefficient": 0.183,
-              "frontBalance": 0.46
-            },
-            {
-              "downforceCoefficient": 0.78,
-              "dragCoefficient": 0.186,
-              "frontBalance": 0.46
-            }
-          ],
-          [
-            {
-              "downforceCoefficient": 0.9,
-              "dragCoefficient": 0.164,
-              "frontBalance": 0.411
-            },
-            {
-              "downforceCoefficient": 0.99,
-              "dragCoefficient": 0.17,
-              "frontBalance": 0.422
-            },
-            {
-              "downforceCoefficient": 1.03,
-              "dragCoefficient": 0.177,
-              "frontBalance": 0.433
-            },
-            {
-              "downforceCoefficient": 0.99,
-              "dragCoefficient": 0.181,
-              "frontBalance": 0.443
-            },
-            {
-              "downforceCoefficient": 0.85,
-              "dragCoefficient": 0.183,
-              "frontBalance": 0.448
-            }
-          ],
-          [
-            {
-              "downforceCoefficient": 0.84,
-              "dragCoefficient": 0.163,
-              "frontBalance": 0.398
-            },
-            {
-              "downforceCoefficient": 0.92,
-              "dragCoefficient": 0.168,
-              "frontBalance": 0.407
+              "downforceCoefficient": 0.913,
+              "dragCoefficient": 0.157,
+              "frontBalance": 0.442
             },
             {
               "downforceCoefficient": 0.95,
-              "dragCoefficient": 0.175,
-              "frontBalance": 0.416
+              "dragCoefficient": 0.163,
+              "frontBalance": 0.453
             },
             {
-              "downforceCoefficient": 0.93,
-              "dragCoefficient": 0.179,
-              "frontBalance": 0.425
+              "downforceCoefficient": 0.913,
+              "dragCoefficient": 0.167,
+              "frontBalance": 0.463
             },
             {
-              "downforceCoefficient": 0.79,
-              "dragCoefficient": 0.181,
-              "frontBalance": 0.43
+              "downforceCoefficient": 0.784,
+              "dragCoefficient": 0.169,
+              "frontBalance": 0.468
             }
           ],
           [
             {
-              "downforceCoefficient": 0.65,
-              "dragCoefficient": 0.158,
-              "frontBalance": 0.375
+              "downforceCoefficient": 0.775,
+              "dragCoefficient": 0.15,
+              "frontBalance": 0.418
             },
             {
-              "downforceCoefficient": 0.72,
-              "dragCoefficient": 0.162,
-              "frontBalance": 0.386
+              "downforceCoefficient": 0.849,
+              "dragCoefficient": 0.155,
+              "frontBalance": 0.427
             },
             {
-              "downforceCoefficient": 0.76,
-              "dragCoefficient": 0.169,
+              "downforceCoefficient": 0.876,
+              "dragCoefficient": 0.161,
+              "frontBalance": 0.436
+            },
+            {
+              "downforceCoefficient": 0.858,
+              "dragCoefficient": 0.165,
+              "frontBalance": 0.445
+            },
+            {
+              "downforceCoefficient": 0.729,
+              "dragCoefficient": 0.167,
+              "frontBalance": 0.45
+            }
+          ],
+          [
+            {
+              "downforceCoefficient": 0.6,
+              "dragCoefficient": 0.146,
               "frontBalance": 0.395
             },
             {
-              "downforceCoefficient": 0.75,
-              "dragCoefficient": 0.173,
-              "frontBalance": 0.404
+              "downforceCoefficient": 0.664,
+              "dragCoefficient": 0.149,
+              "frontBalance": 0.406
             },
             {
-              "downforceCoefficient": 0.67,
-              "dragCoefficient": 0.175,
-              "frontBalance": 0.41
+              "downforceCoefficient": 0.701,
+              "dragCoefficient": 0.156,
+              "frontBalance": 0.415
+            },
+            {
+              "downforceCoefficient": 0.692,
+              "dragCoefficient": 0.16,
+              "frontBalance": 0.424
+            },
+            {
+              "downforceCoefficient": 0.618,
+              "dragCoefficient": 0.161,
+              "frontBalance": 0.43
             }
           ]
         ],
@@ -523,472 +523,577 @@
       "restitution": 0.04,
       "pointsMeters": [
         [
-          2.312,
-          0.213,
-          0.105
+          2.287,
+          0.0,
+          0.117
         ],
         [
-          2.312,
-          -0.213,
-          0.105
+          2.267,
+          0.387,
+          0.112
         ],
         [
-          2.087,
-          0.639,
-          0.072
+          2.267,
+          -0.387,
+          0.112
         ],
         [
-          2.087,
-          0.213,
+          2.207,
+          0.774,
+          0.113
+        ],
+        [
+          2.207,
+          -0.774,
+          0.113
+        ],
+        [
+          1.9,
+          1.016,
+          0.088
+        ],
+        [
+          1.9,
+          0.774,
+          0.101
+        ],
+        [
+          1.9,
+          0.387,
+          0.114
+        ],
+        [
+          1.9,
+          0.0,
+          0.08
+        ],
+        [
+          1.9,
+          -0.387,
+          0.114
+        ],
+        [
+          1.9,
+          -0.774,
+          0.101
+        ],
+        [
+          1.9,
+          -1.016,
+          0.088
+        ],
+        [
+          1.513,
+          0.387,
+          0.087
+        ],
+        [
+          1.513,
+          0.0,
           0.075
         ],
         [
-          2.087,
-          -0.213,
-          0.075
+          1.513,
+          -0.387,
+          0.087
         ],
         [
-          2.087,
-          -0.639,
-          0.072
+          1.126,
+          0.666,
+          0.272
         ],
         [
-          1.661,
-          0.983,
-          0.069
+          1.126,
+          0.387,
+          0.073
         ],
         [
-          1.661,
-          0.639,
-          0.095
+          1.126,
+          0.0,
+          0.074
         ],
         [
-          1.661,
-          0.213,
-          0.09
+          1.126,
+          -0.387,
+          0.073
         ],
         [
-          1.661,
-          -0.213,
-          0.09
+          1.126,
+          -0.666,
+          0.272
         ],
         [
-          1.661,
-          -0.639,
-          0.095
+          0.739,
+          0.996,
+          0.073
         ],
         [
-          1.661,
-          -0.983,
-          0.069
+          0.739,
+          0.996,
+          0.335
         ],
         [
-          1.235,
-          0.603,
+          0.739,
+          0.774,
+          0.073
+        ],
+        [
+          0.739,
+          0.387,
+          0.074
+        ],
+        [
+          0.739,
+          0.0,
+          0.074
+        ],
+        [
+          0.739,
+          -0.387,
+          0.074
+        ],
+        [
+          0.739,
+          -0.774,
+          0.073
+        ],
+        [
+          0.739,
+          -0.996,
+          0.073
+        ],
+        [
+          0.739,
+          -0.996,
+          0.335
+        ],
+        [
+          0.351,
+          0.996,
+          0.073
+        ],
+        [
+          0.351,
+          0.996,
+          0.259
+        ],
+        [
+          0.351,
+          0.774,
+          0.073
+        ],
+        [
+          0.351,
+          0.387,
+          0.074
+        ],
+        [
+          0.351,
+          0.0,
+          0.074
+        ],
+        [
+          0.351,
+          -0.387,
+          0.074
+        ],
+        [
+          0.351,
+          -0.774,
+          0.073
+        ],
+        [
+          0.351,
+          -0.996,
+          0.073
+        ],
+        [
+          0.351,
+          -0.996,
+          0.259
+        ],
+        [
+          -0.036,
+          0.774,
+          0.074
+        ],
+        [
+          -0.036,
+          0.387,
+          0.074
+        ],
+        [
+          -0.036,
+          0.0,
+          0.074
+        ],
+        [
+          -0.036,
+          -0.387,
+          0.074
+        ],
+        [
+          -0.036,
+          -0.774,
+          0.074
+        ],
+        [
+          -0.423,
+          0.996,
+          0.074
+        ],
+        [
+          -0.423,
+          0.996,
+          0.326
+        ],
+        [
+          -0.423,
+          0.774,
+          0.074
+        ],
+        [
+          -0.423,
+          0.387,
+          0.074
+        ],
+        [
+          -0.423,
+          0.0,
+          0.074
+        ],
+        [
+          -0.423,
+          -0.387,
+          0.074
+        ],
+        [
+          -0.423,
+          -0.774,
+          0.074
+        ],
+        [
+          -0.423,
+          -0.996,
+          0.074
+        ],
+        [
+          -0.423,
+          -0.996,
+          0.326
+        ],
+        [
+          -0.81,
+          1.016,
+          0.074
+        ],
+        [
+          -0.81,
+          1.016,
           0.336
         ],
         [
-          1.235,
-          0.213,
-          0.059
+          -0.81,
+          0.774,
+          0.073
         ],
         [
-          1.235,
-          -0.213,
-          0.059
+          -0.81,
+          0.387,
+          0.074
         ],
         [
-          1.235,
-          -0.613,
-          0.318
+          -0.81,
+          0.0,
+          0.074
         ],
         [
-          0.809,
-          0.963,
-          0.255
+          -0.81,
+          -0.387,
+          0.074
         ],
         [
-          0.809,
-          0.639,
-          0.061
+          -0.81,
+          -0.774,
+          0.073
         ],
         [
-          0.809,
-          0.213,
-          0.057
+          -0.81,
+          -1.016,
+          0.074
         ],
         [
-          0.809,
-          -0.213,
-          0.057
+          -0.81,
+          -1.016,
+          0.336
         ],
         [
-          0.809,
-          -0.639,
-          0.061
+          -1.197,
+          0.666,
+          0.297
         ],
         [
-          0.809,
-          -0.963,
-          0.255
+          -1.197,
+          0.387,
+          0.074
         ],
         [
-          0.383,
-          0.639,
-          0.058
+          -1.197,
+          0.0,
+          0.074
         ],
         [
-          0.383,
-          0.213,
-          0.057
+          -1.197,
+          -0.387,
+          0.074
         ],
         [
-          0.383,
-          -0.213,
-          0.057
+          -1.197,
+          -0.666,
+          0.297
         ],
         [
-          0.383,
-          -0.639,
-          0.058
+          -1.585,
+          0.387,
+          0.077
         ],
         [
-          -0.043,
-          0.943,
-          0.058
+          -1.585,
+          0.0,
+          0.083
         ],
         [
-          -0.043,
-          0.639,
-          0.058
+          -1.585,
+          -0.387,
+          0.077
         ],
         [
-          -0.043,
-          0.213,
-          0.057
+          -1.972,
+          0.966,
+          0.153
         ],
         [
-          -0.043,
-          -0.213,
-          0.057
+          -1.972,
+          0.774,
+          0.119
         ],
         [
-          -0.043,
-          -0.639,
-          0.058
+          -1.972,
+          0.387,
+          0.181
         ],
         [
-          -0.043,
-          -0.943,
-          0.058
+          -1.972,
+          0.0,
+          0.166
         ],
         [
-          -0.469,
-          0.953,
-          0.058
+          -1.972,
+          -0.387,
+          0.181
         ],
         [
-          -0.469,
-          0.639,
-          0.058
+          -1.972,
+          -0.774,
+          0.119
         ],
         [
-          -0.469,
-          0.213,
-          0.057
+          -1.972,
+          -0.956,
+          0.154
         ],
         [
-          -0.469,
-          -0.213,
-          0.057
+          1.779,
+          0.363,
+          0.714
         ],
         [
-          -0.469,
-          -0.639,
-          0.058
+          1.779,
+          -0.363,
+          0.714
         ],
         [
-          -0.469,
-          -0.953,
-          0.058
+          1.513,
+          0.666,
+          0.653
         ],
         [
-          -0.895,
-          0.583,
-          0.066
+          1.513,
+          -0.666,
+          0.653
         ],
         [
-          -0.895,
-          0.213,
-          0.057
+          1.126,
+          0.666,
+          0.778
         ],
         [
-          -0.895,
-          -0.213,
-          0.057
+          1.126,
+          -0.666,
+          0.778
         ],
         [
-          -0.895,
-          -0.583,
-          0.066
+          1.053,
+          0.363,
+          0.812
         ],
         [
-          -1.321,
-          0.583,
-          0.4
+          1.053,
+          -0.363,
+          0.812
         ],
         [
-          -1.321,
-          0.213,
-          0.06
+          0.327,
+          0.363,
+          0.882
         ],
         [
-          -1.321,
-          -0.213,
-          0.06
+          0.327,
+          -0.363,
+          0.882
         ],
         [
-          -1.321,
-          -0.583,
-          0.4
+          -0.036,
+          1.016,
+          0.885
         ],
         [
-          -1.746,
-          0.943,
-          0.223
+          -0.036,
+          -1.016,
+          0.885
         ],
         [
-          -1.746,
-          0.943,
-          0.444
-        ],
-        [
-          -1.746,
-          0.639,
-          0.15
-        ],
-        [
-          -1.746,
-          0.213,
-          0.1
-        ],
-        [
-          -1.746,
-          -0.213,
-          0.1
-        ],
-        [
-          -1.746,
-          -0.639,
-          0.15
-        ],
-        [
-          -1.746,
-          -0.943,
-          0.223
-        ],
-        [
-          -1.746,
-          -0.943,
-          0.444
-        ],
-        [
-          -2.172,
-          0.639,
-          0.058
-        ],
-        [
-          -2.172,
-          0.213,
-          0.16
-        ],
-        [
-          -2.172,
-          -0.213,
-          0.16
-        ],
-        [
-          -2.172,
-          -0.639,
-          0.058
-        ],
-        [
-          1.554,
-          0.399,
-          0.7
-        ],
-        [
-          1.554,
           -0.399,
-          0.7
+          0.363,
+          1.209
         ],
         [
-          1.235,
-          0.603,
-          0.756
-        ],
-        [
-          1.235,
-          -0.613,
-          0.759
-        ],
-        [
-          0.756,
-          0.399,
-          0.833
-        ],
-        [
-          0.756,
           -0.399,
-          0.833
+          -0.363,
+          1.209
         ],
         [
-          0.383,
-          0.943,
-          0.804
-        ],
-        [
-          0.383,
-          -0.943,
-          0.804
-        ],
-        [
-          -0.043,
-          0.399,
-          1.158
-        ],
-        [
-          -0.043,
-          -0.399,
+          -1.125,
+          0.363,
           1.157
         ],
         [
-          -0.841,
-          0.399,
-          1.094
+          -1.125,
+          -0.363,
+          1.157
         ],
         [
-          -0.841,
-          -0.399,
-          1.094
+          -1.197,
+          0.666,
+          0.996
         ],
         [
-          -0.895,
-          0.583,
-          0.975
+          -1.197,
+          -0.666,
+          0.996
         ],
         [
-          -0.895,
-          -0.583,
-          0.975
+          -1.585,
+          0.666,
+          0.655
         ],
         [
-          -1.321,
-          0.583,
-          0.872
+          -1.585,
+          0.666,
+          0.913
         ],
         [
-          -1.321,
-          -0.583,
-          0.872
+          -1.585,
+          -0.666,
+          0.655
         ],
         [
-          -1.64,
-          0.399,
-          0.862
+          -1.585,
+          -0.666,
+          0.913
         ],
         [
-          -1.64,
-          -0.399,
-          0.862
+          -1.851,
+          0.363,
+          0.888
         ],
         [
-          -2.172,
-          0.893,
-          0.961
+          -1.851,
+          -0.363,
+          0.888
         ],
         [
-          -2.172,
-          0.893,
-          1.191
+          -2.318,
+          0.774,
+          1.214
         ],
         [
-          -2.172,
-          -0.893,
-          0.961
+          -2.318,
+          0.387,
+          1.214
         ],
         [
-          -2.172,
-          -0.893,
-          1.191
+          -2.318,
+          -0.387,
+          1.214
         ],
         [
-          -2.408,
-          0.639,
-          1.154
+          -2.318,
+          -0.774,
+          1.214
         ],
         [
-          -2.408,
-          0.213,
-          1.153
-        ],
-        [
-          -2.408,
-          -0.213,
-          1.153
-        ],
-        [
-          -2.408,
-          -0.639,
-          1.154
+          -2.338,
+          0.0,
+          0.581
         ]
       ]
     },
     "chassisCollisionSpheres": [
       {
         "centerMeters": [
-          2.1,
+          2.07,
           0,
-          0.3
+          0.34
         ],
         "radiusMeters": 0.22
       },
       {
         "centerMeters": [
-          2.05,
-          -0.5,
-          0.33
+          1.95,
+          -0.72,
+          0.36
         ],
         "radiusMeters": 0.25
       },
       {
         "centerMeters": [
-          2.05,
-          0.5,
-          0.33
+          1.95,
+          0.72,
+          0.36
         ],
         "radiusMeters": 0.25
       },
       {
         "centerMeters": [
-          -2.12,
+          -2.07,
           -0.55,
-          0.42
+          0.43
         ],
         "radiusMeters": 0.28
       },
       {
         "centerMeters": [
-          -2.12,
+          -2.07,
           0.55,
-          0.42
+          0.43
         ],
         "radiusMeters": 0.28
       },
       {
         "centerMeters": [
           0.45,
-          -0.72,
+          -0.75,
           0.45
         ],
         "radiusMeters": 0.27
@@ -996,7 +1101,7 @@
       {
         "centerMeters": [
           0.45,
-          0.72,
+          0.75,
           0.45
         ],
         "radiusMeters": 0.27
@@ -1004,7 +1109,7 @@
       {
         "centerMeters": [
           -0.45,
-          -0.72,
+          -0.75,
           0.45
         ],
         "radiusMeters": 0.27
@@ -1012,7 +1117,7 @@
       {
         "centerMeters": [
           -0.45,
-          0.72,
+          0.75,
           0.45
         ],
         "radiusMeters": 0.27
@@ -1027,17 +1132,17 @@
       },
       {
         "centerMeters": [
-          0.05,
+          -0.3,
           0,
-          0.98
+          0.99
         ],
         "radiusMeters": 0.22
       },
       {
         "centerMeters": [
-          -0.55,
+          -1.0,
           0,
-          0.97
+          0.95
         ],
         "radiusMeters": 0.22
       }
