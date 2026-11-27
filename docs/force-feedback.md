@@ -4,7 +4,7 @@ La voiture du menu et les quatre manifestes de test fournissent un couple de dir
 
 ## Principe : physique pure
 
-Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans effet inventé. Les curseurs de F8 ne sont que des **gains linéaires** sur des grandeurs physiques ; à 1 partout, la consigne vaut exactement `NominalGain × couple physique`. Chantier : [plan 07](plans/07-ffb-physique-pure.md).
+Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans effet inventé. Les curseurs de F8 ne sont que des **gains linéaires** sur des grandeurs physiques ; à 1 partout, la consigne vaut `NominalGain × T + SteeringSystemNm` : `T` est le couple physique de colonne, et la mécanique de direction du véhicule (`SteeringSystemNm`, voir plus bas) s'ajoute en N·m physiques **hors du poids**. Écart au contrat initial `NominalGain × (T + SteeringSystemNm)` : avec le poids 0,19, l'amortissement de 0,7 N·m·s/rad de la Porsche serait divisé par plus de cinq et le volant lâché diverge à 250 km/h ; la mécanique est donc un effort réel du véhicule, non pesé. Chantier : [plan 07](plans/archives/07-ffb-physique-pure.md).
 
 **Autorisé** :
 
@@ -24,7 +24,7 @@ Le couple envoyé à la base est l'effort de direction calculé par le moteur ph
 - un gain fixé dans le manifeste sur une partie du signal physique : seul l'utilisateur règle les proportions ;
 - toute porte (seuil de vitesse, zone morte) qui modifie la somme des composantes.
 
-**Garde** : le scénario `FfbPurityScenarios` (`PurityReport`) rejoue une trace Porsche (virage lent, sous-virage, décrochage arrière, freinage ABS, blocage) et mesure l'écart entre la consigne du processeur (force globale 100 %, sans rampe) et `NominalGain × couple physique`, avec la part de chaque élément à retirer. Il est en **mode rapport** (n'échoue que sur une valeur non finie ; sortie dans `artifacts/ffb-physique-pure/purete-rapport.txt`) et devient assertif (écart < 1e-3 N·m) au Prompt 08. Les vibreurs ne figurent pas encore dans la trace. Mesure initiale (avant retrait) : écart RMS de 0,5 à 2,9 N·m selon la phase, porté par la saturation de l'avant, le décrochage arrière, l'ABS et la vibration de glissement.
+**Garde** (assertive) : `FfbPurityScenarios` rejoue une trace Porsche (virage lent, sous-virage, décrochage arrière, freinage ABS, blocage) et exige, force globale 100 %, sans rampe, gains à 1 et lissage 0, que la consigne égale `NominalGain × T + SteeringSystemNm` à moins de 1e-3 N·m (mesuré : 0,000), que `LateralNm + VerticalNm + LongitudinalNm = T` à 1e-4 N·m (résidu maximal 3,8e-6), et qu'un volant immobile sans couple physique reçoive une consigne nulle. `PuritySliders` vérifie la linéarité de chaque curseur sur une même trace déterministe (poids, latéral, charge et route, freinage et motricité, mécanique de direction ; écarts < 1e-6 N·m) et l'affinité du curseur Détails. Sortie : `artifacts/ffb-physique-pure/purete-rapport.txt`. Les vibreurs ne figurent pas dans la trace. Mesure initiale (avant retrait, Prompt 01) : écart RMS de 0,5 à 2,9 N·m selon la phase, porté par la saturation de l'avant, le décrochage arrière, l'ABS et la vibration de glissement.
 
 ## Du contact à la base
 

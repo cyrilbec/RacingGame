@@ -2,7 +2,7 @@
 
 Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la géométrie de direction en pentes par une **cinématique de suspension calculée à partir des points d'ancrage** (triangles, biellette de direction, crémaillère). Le braquage induit, les variations de carrossage, de pincement, de chasse et de déport, les centres de roulis, l'anti-plongée et l'anti-cabrage en découlent. Le couple au volant devient l'effort de crémaillère obtenu par les travaux virtuels, dans la continuité du plan 07 (aucun effet synthétique).
 
-**Prérequis** : [plan 07](07-ffb-physique-pure.md) terminé (FFB en physique pure), pour que chaque changement se ressente sans être masqué par des composantes ajoutées.
+**Prérequis** : [plan 07](archives/07-ffb-physique-pure.md) terminé (FFB en physique pure), pour que chaque changement se ressente sans être masqué par des composantes ajoutées.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

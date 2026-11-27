@@ -104,6 +104,21 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 
 `dashboardLights` : 10 LED `Asset/Cockpit/Led_00…Led_09` (22 triangles chacune, matériau `Interactive_Lights` partagé, dupliqué par LED à l'exécution), de gauche à droite, test de démarrage de 0,9 s. Barre de régime (`segmentBar`) relative à `upshiftRpm` : seuils −1 900, −1 600, −1 300, −1 050, −820, −620, −440, −280, −140 et −40 tr/min (hystérésis 75), soit la première LED à environ 5 550 tr/min avec le point de passage de 7 450 tr/min mesuré en 1re (M3 : moteur M159, rupteur 7 600 tr/min, ralenti 1 200 tr/min) et les dix LED allumées au point de passage. Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés). Au point de passage et au limiteur, la barre clignote à 8 Hz. Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (gabarit `amg`), non par des LED. Scénario Headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » ; contrôle Godot par un aperçu temporaire des scripts `tools/verify_dashboard_*.gd` (M7 les généralisera).
 
+## Direction et retour de force
+
+Principe : voir « Principe : physique pure » dans [force-feedback.md](../../../../docs/force-feedback.md).
+
+| Réglage | Valeur | Source ou estimation |
+|---|---|---|
+| Chasse (`casterRadians`) | 0,14 rad | réglage du modèle (estimation) |
+| Inclinaison de pivot (`kingpinInclinationRadians`) | 0,12 rad | réglage du modèle (estimation) |
+| Déport au sol (`scrubRadiusMeters`) | 0,01 m | réglage du modèle (estimation) |
+| Fraction d'Ackermann (`ackermannFraction`) | 0,35 | réglage du modèle (estimation) |
+| Rapport de direction (`steeringRatio`) | 13 | estimation |
+| Mécanique de direction (`steering.system`) | **absente** (0 partout) | à estimer : inertie, frottement et amortissement ne sont pas décrits ; sans bloc, le couple de colonne est envoyé seul, sans amortissement, et le volant lâché n'est pas stabilisé. Les valeurs de la Porsche (0,02 kg·m², 0,5 N·m, 0,7 N·m·s/rad) ne sont pas reprises sans essai. |
+
+Essais restants : réglage fin sur le Moza R12 V2 en jeu (sous-virage, contre-braquage, ABS, vibreurs, volant lâché).
+
 ## Masses non suspendues et pneus
 
 Masse et répartition statique à l'avant : 1 329 kg / 48 % (1 205 kg à vide + pilote 80 kg + demi-plein 44 kg), estimée. Masse non suspendue par roue AV / AR : 38 / 41 kg (estimation, jantes forgées 18"). Raideur radiale par pneu AV / AR : 280 / 290 kN/m, amortissement radial 1 300 / 1 400 N·m·s⁻¹ (repris de la Porsche, à peine ajustés). Pneus 325/680-18 AV et 325/705-18 AR : rayon retenu 0,346 m pour les deux essieux (680 mm donne 0,340 m, 705 mm donne 0,3525 m), largeur 0,325 m, charge nominale 3 300 / 3 600 N, masse de pneu 13,5 / 14,5 kg. Composé, modèle thermique, usure et plats de pneu (4,5 mm/MJ, 3 mm) repris de la Porsche : **estimations**, sans donnée du manufacturier.

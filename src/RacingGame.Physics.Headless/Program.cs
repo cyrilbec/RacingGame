@@ -486,7 +486,8 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
     Run("Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant", porsche.AlignmentTorqueAB);
     Run("Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)", () => porsche.SpontaneousCounterSteer(1f));
     Run("Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (droite)", () => porsche.SpontaneousCounterSteer(-1f));
-    Run("Porsche 992 GT3 R : garde de pureté du FFB, rapport de l’écart à NominalGain × couple physique", porsche.PurityReport);
+    Run("Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction", porsche.PurityReport);
+    Run("Porsche 992 GT3 R : garde de pureté du FFB, linéarité des curseurs et consigne nulle à l’arrêt", porsche.PuritySliders);
     Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", porsche.PhysicsOnlyReferenceReport);
     Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 4 000 Hz",
         () => FfbPhysicsScenarios.ComponentsAcrossRates(LoadSpecs(porscheConfigPath), ffbTrace));

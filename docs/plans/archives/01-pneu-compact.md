@@ -2,7 +2,7 @@
 
 ## Objectif
 
-Rapprocher le modèle de pneu d'un ressenti « physique pure » (façon rFactor 2) sans données de manufacturier : peu de paramètres, tous traçables vers une source publique ou une règle de la théorie des brosses, et calés sur des comportements mesurables. Ce plan couvre la première vague, exécutable par Haiku (H1 à H3). La suite (S1 à S5) est dans [06-pneu-physique.md](../06-pneu-physique.md).
+Rapprocher le modèle de pneu d'un ressenti « physique pure » (façon rFactor 2) sans données de manufacturier : peu de paramètres, tous traçables vers une source publique ou une règle de la théorie des brosses, et calés sur des comportements mesurables. Ce plan couvre la première vague, exécutable par Haiku (H1 à H3). La suite (S1 à S5) est dans [06-pneu-physique.md](06-pneu-physique.md).
 
 ## Bilan (2026-11-27)
 
@@ -128,4 +128,4 @@ Effet attendu : un pneu se décrit par une fiche courte et sourcée. L'outil la 
 
 ## Suite
 
-Les lots S1 à S5 sont repris dans [06-pneu-physique.md](../06-pneu-physique.md).
+Les lots S1 à S5 sont repris dans [06-pneu-physique.md](06-pneu-physique.md).
