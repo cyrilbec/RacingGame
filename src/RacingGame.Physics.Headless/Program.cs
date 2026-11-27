@@ -170,6 +170,7 @@ if (options.AeroOnly)
 }
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
+Run("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
 Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);

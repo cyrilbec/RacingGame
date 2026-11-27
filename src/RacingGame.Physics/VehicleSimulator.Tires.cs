@@ -19,7 +19,7 @@ public sealed partial class VehicleSimulator
         profile.LongitudinalSlipStiffness > 0f ? profile.LongitudinalSlipStiffness : DefaultLongitudinalSlipStiffness;
     private const float AmbientTireTemperatureC = 20f;
     private ITireForceModel _tireForceModel = BrushTireForceModel.Instance;
-    private readonly SurfacePhysicsProfile[] _surfaceProfiles = new SurfacePhysicsProfile[SurfaceCount];
+    private readonly SurfacePhysicsProfile[] _surfaceProfiles = new SurfacePhysicsProfile[2 * SurfaceCount]; // front slots, then rear slots
     private readonly Vector3[] _staticDeflections = new Vector3[4];
     private readonly TireDeformation[] _tireDeformations = new TireDeformation[4];
 
@@ -84,9 +84,10 @@ public sealed partial class VehicleSimulator
 
     private void ConfigureSurfaceProfiles(in VehicleSpecs specs)
     {
-        for (int i = 0; i < SurfaceCount; i++)
+        for (int slot = 0; slot < 2 * SurfaceCount; slot++)
         {
-            SurfacePhysicsProfile profile = specs.GetSurfaceProfile((SurfaceType)i);
+            int i = slot % SurfaceCount;
+            SurfacePhysicsProfile profile = specs.GetSurfaceProfile((SurfaceType)i, slot < SurfaceCount);
             if (!(profile.LongitudinalGrip > 0f) || !(profile.LateralGrip > 0f))
             {
                 profile = new SurfacePhysicsProfile(specs.TireLongitudinalGrip, specs.TireLateralGrip,
@@ -107,7 +108,7 @@ public sealed partial class VehicleSimulator
             }
             if (specs.TireLongitudinalSlipStiffness is { } slipStiffness && !(profile.LongitudinalSlipStiffness > 0f))
                 profile = profile with { LongitudinalSlipStiffness = slipStiffness };
-            _surfaceProfiles[i] = profile;
+            _surfaceProfiles[slot] = profile;
         }
     }
 
@@ -215,6 +216,7 @@ public sealed partial class VehicleSimulator
     {
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
         TireModelSettings tireSettings = _specs.GetTireModel(wheel < 2);
+        int profileBase = wheel < 2 ? 0 : SurfaceCount;
         float waterDepthMeters = 0f;
         for (int i = 0; i < patch.Length; i++) waterDepthMeters += patch[i].WaterDepth * patch[i].Weight;
         float pressureGrip = Math.Clamp(1f - MathF.Abs(_tireSpatial.PressureBar(wheel) - tireSettings.NominalPressureBar) *
@@ -242,7 +244,7 @@ public sealed partial class VehicleSimulator
         {
             float weight = patch[i].Weight;
             if (weight <= 0f) continue;
-            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[i], relativeLoad);
+            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[profileBase + i], relativeLoad);
             // Carcass relaxation length grows with cornering stiffness (load) and shortens as the
             // sliding zone takes over the patch.
             float length = profile.LateralRelaxationLengthMeters * MathF.Sqrt(Math.Clamp(relativeLoad, 0.2f, 3f)) *
@@ -300,7 +302,7 @@ public sealed partial class VehicleSimulator
             TireSurface entry = patch[i];
             float weight = entry.Weight;
             if (weight <= 0f) continue;
-            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[i], relativeLoad);
+            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[profileBase + i], relativeLoad);
             float loadScale = loadScales[i];
             float gripScale = entry.Grip * loadScale;
             float waterDepth = MathF.Max(profile.WaterDepthMeters, entry.WaterDepth);

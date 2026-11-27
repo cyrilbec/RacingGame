@@ -83,7 +83,7 @@ internal static class TireConstantsScenarios
     }
 
     /// <summary>Launch and corner on a flat surface; returns the exact end state so two runs compare bit for bit.</summary>
-    private static (Vector3 Position, Vector3 Velocity, Vector4 Wheels, float Rpm) Launch(VehicleSpecs specs, SurfaceType surface)
+    internal static (Vector3 Position, Vector3 Velocity, Vector4 Wheels, float Rpm) Launch(VehicleSpecs specs, SurfaceType surface)
     {
         IVehicleSimulation solver = new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(surface)));
         VehicleSpawn spawn = new(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity);

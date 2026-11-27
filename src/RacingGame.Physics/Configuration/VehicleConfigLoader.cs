@@ -252,14 +252,24 @@ public sealed class VehicleConfiguration
         RearDifferential = Differentials.Rear.ToSpec(),
         CenterDiffHandbrakeThreshold = Differentials.Center.HandbrakeDisengageThreshold,
         CenterViscousCouplingNmPerRadPerSec = Differentials.Center.ViscousCouplingNmPerRadPerSec,
-        TarmacDryProfile = Surfaces.TarmacDry.ToSpec(),
-        TarmacWetProfile = Surfaces.TarmacWet.ToSpec(),
-        GravelProfile = Surfaces.Gravel.ToSpec(),
-        DirtProfile = Surfaces.Dirt?.ToSpec(),
-        MudProfile = Surfaces.Mud.ToSpec(),
-        SnowProfile = Surfaces.Snow.ToSpec(),
-        IceProfile = Surfaces.Ice.ToSpec()
+        TarmacDryProfile = Surfaces.TarmacDry.ToSpec(Tires.Compound?.Front),
+        TarmacWetProfile = Surfaces.TarmacWet.ToSpec(Tires.Compound?.Front),
+        GravelProfile = Surfaces.Gravel.ToSpec(Tires.Compound?.Front),
+        DirtProfile = Surfaces.Dirt?.ToSpec(Tires.Compound?.Front),
+        MudProfile = Surfaces.Mud.ToSpec(Tires.Compound?.Front),
+        SnowProfile = Surfaces.Snow.ToSpec(Tires.Compound?.Front),
+        IceProfile = Surfaces.Ice.ToSpec(Tires.Compound?.Front),
+        RearSurfaces = RearAxleSurfaces()
     };
+
+    /// <summary>Rear-axle profiles when the rear compound is set; null when it is absent (the rear then shares the front profiles).</summary>
+    private AxleSurfaceProfiles? RearAxleSurfaces()
+    {
+        if (Tires.Compound?.Rear is not { } rear) return null;
+        return new AxleSurfaceProfiles(Surfaces.TarmacDry.ToSpec(rear), Surfaces.TarmacWet.ToSpec(rear),
+            Surfaces.Gravel.ToSpec(rear), Surfaces.Dirt?.ToSpec(rear), Surfaces.Mud.ToSpec(rear),
+            Surfaces.Snow.ToSpec(rear), Surfaces.Ice.ToSpec(rear));
+    }
 
     public void Validate()
     {
@@ -304,6 +314,8 @@ public sealed class VehicleConfiguration
                      ("longitudinalSlipStiffness", Tires.LongitudinalSlipStiffness) })
             if (value is { } number && !(number > 0f && float.IsFinite(number)))
                 throw new InvalidDataException($"physics.tires.{name} must be positive and finite.");
+        if (Tires.Compound is { } compound && (!compound.Front.IsValid || compound.Rear is { IsValid: false }))
+            throw new InvalidDataException("physics.tires.compound requires positive longitudinalGrip, lateralGrip and peakSlipAngleDegrees for each axle.");
         if (DriverAids?.Abs?.Cycle is { IsValid: false })
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         if (!ToVehicleSpecs().IsValid)
@@ -401,6 +413,8 @@ public sealed class TireConfiguration
     public float? WidthMeters { get; init; }
     public TireModelSettings? FrontModel { get; init; }
     public TireModelSettings? RearModel { get; init; }
+    /// <summary>Compound per axle; absent = surfaces carry absolute coefficients (legacy).</summary>
+    public TireCompoundSetConfiguration? Compound { get; init; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
     public float RadiusMeters { get; init; }
     public float LongitudinalGrip { get; init; }
@@ -438,45 +452,97 @@ public sealed class SurfaceSetConfiguration
     public SurfaceProfileConfiguration Snow { get; init; } = new();
     public SurfaceProfileConfiguration Ice { get; init; } = new();
 }
-public sealed class SurfaceProfileConfiguration
+/// <summary>
+/// <c>physics.tires.compound</c>: what the rubber does, per axle (<c>front</c>, and <c>rear</c> which defaults to
+/// the front one). Peak friction coefficients, slip response, drag and sliding behaviour; surfaces only scale it.
+/// </summary>
+public sealed class TireCompoundSetConfiguration
+{
+    public TireCompoundConfiguration Front { get; init; } = new();
+    public TireCompoundConfiguration? Rear { get; init; }
+}
+
+/// <summary>Compound of one axle. Units and meaning follow <see cref="SurfacePhysicsProfile"/>; 0 = unset.</summary>
+public sealed class TireCompoundConfiguration
 {
     public float LongitudinalGrip { get; init; }
     public float LateralGrip { get; init; }
     public float PeakSlipAngleDegrees { get; init; }
+    public float PeakSlipAngleLoadExponent { get; init; }
+    public float LoadSensitivity { get; init; }
+    public float LateralRelaxationLengthMeters { get; init; }
+    public float LongitudinalSlipStiffness { get; init; }
+    public float StaticGripMultiplier { get; init; }
+    public float LateralSlidingGripFraction { get; init; }
+    public float SlidingVelocityScaleMps { get; init; }
+    public float RollingResistance { get; init; }
+    public BrakeSlipCurve? BrakeSlip { get; init; }
+    public TractionSlipCurve? TractionSlip { get; init; }
+    public PneumaticTrailSpec? PneumaticTrail { get; init; }
+    internal bool IsValid => LongitudinalGrip > 0f && LateralGrip > 0f && PeakSlipAngleDegrees > 0f &&
+        float.IsFinite(LongitudinalGrip + LateralGrip + PeakSlipAngleDegrees + RollingResistance);
+}
+
+public sealed class SurfaceProfileConfiguration
+{
+    /// <summary>Absolute peak coefficients (legacy, without a compound). With a compound, use the multipliers.</summary>
+    public float LongitudinalGrip { get; init; }
+    public float LateralGrip { get; init; }
+    /// <summary>Scale of the compound's longitudinal / lateral grip on this surface; setting either makes the
+    /// surface inherit the compound (grip, slip response, drag) for every field it does not set itself.</summary>
+    public float? LongitudinalGripMultiplier { get; init; }
+    public float? LateralGripMultiplier { get; init; }
+    /// <summary>Scale of the compound's rolling resistance on this surface (default 1).</summary>
+    public float? RollingResistanceMultiplier { get; init; }
     public float DiggingStartSlipRatio { get; init; }
     public float DiggingPeakSlipRatio { get; init; }
-    public float RollingResistance { get; init; }
     public float LateralPlowDrag { get; init; }
     public float WaterDepthMeters { get; init; }
     public float AquaplaningSpeedMps { get; init; }
     public float SurfaceRoughness { get; init; }
     public float RoughnessLoadAmplitude { get; init; }
-    public float LoadSensitivity { get; init; }
-    public float LateralRelaxationLengthMeters { get; init; }
+    // The fields below override the compound when set (an explicit 0 included); unset = compound value, or 0 without one.
+    public float? PeakSlipAngleDegrees { get; init; }
+    public float? RollingResistance { get; init; }
+    public float? LoadSensitivity { get; init; }
+    public float? LateralRelaxationLengthMeters { get; init; }
     public BrakeSlipCurve? BrakeSlip { get; init; }
     public TractionSlipCurve? TractionSlip { get; init; }
     public PneumaticTrailSpec? PneumaticTrail { get; init; }
-    public float StaticGripMultiplier { get; init; }
-    public float LongitudinalSlipStiffness { get; init; }
-    public float LateralSlidingGripFraction { get; init; }
-    public float SlidingVelocityScaleMps { get; init; }
-    public float PeakSlipAngleLoadExponent { get; init; }
-    public SurfacePhysicsProfile ToSpec() => new(LongitudinalGrip, LateralGrip,
-        PeakSlipAngleDegrees * (MathF.PI / 180f), DiggingStartSlipRatio, DiggingPeakSlipRatio,
-        RollingResistance, LateralPlowDrag, WaterDepthMeters, AquaplaningSpeedMps,
-        SurfaceRoughness, RoughnessLoadAmplitude)
+    public float? StaticGripMultiplier { get; init; }
+    public float? LongitudinalSlipStiffness { get; init; }
+    public float? LateralSlidingGripFraction { get; init; }
+    public float? SlidingVelocityScaleMps { get; init; }
+    public float? PeakSlipAngleLoadExponent { get; init; }
+
+    internal bool UsesCompound => LongitudinalGrip <= 0f && LateralGrip <= 0f &&
+        (LongitudinalGripMultiplier is not null || LateralGripMultiplier is not null);
+
+    public SurfacePhysicsProfile ToSpec(TireCompoundConfiguration? compound = null)
     {
-        LoadSensitivity = LoadSensitivity,
-        LateralRelaxationLengthMeters = LateralRelaxationLengthMeters,
-        BrakeSlip = BrakeSlip,
-        TractionSlip = TractionSlip,
-        PneumaticTrail = PneumaticTrail,
-        StaticGripMultiplier = StaticGripMultiplier,
-        LongitudinalSlipStiffness = LongitudinalSlipStiffness,
-        LateralSlidingGripFraction = LateralSlidingGripFraction,
-        SlidingVelocityScaleMps = SlidingVelocityScaleMps,
-        PeakSlipAngleLoadExponent = PeakSlipAngleLoadExponent
-    };
+        TireCompoundConfiguration? source = UsesCompound ? compound : null;
+        TireCompoundConfiguration c = source ?? new();
+        bool inherit = source is not null;
+        float longitudinal = inherit ? c.LongitudinalGrip * (LongitudinalGripMultiplier ?? 1f) : LongitudinalGrip;
+        float lateral = inherit ? c.LateralGrip * (LateralGripMultiplier ?? 1f) : LateralGrip;
+        float rolling = RollingResistance ?? (inherit ? c.RollingResistance * (RollingResistanceMultiplier ?? 1f) : 0f);
+        return new(longitudinal, lateral,
+            (PeakSlipAngleDegrees ?? c.PeakSlipAngleDegrees) * (MathF.PI / 180f), DiggingStartSlipRatio, DiggingPeakSlipRatio,
+            rolling, LateralPlowDrag, WaterDepthMeters, AquaplaningSpeedMps,
+            SurfaceRoughness, RoughnessLoadAmplitude)
+        {
+            LoadSensitivity = LoadSensitivity ?? c.LoadSensitivity,
+            LateralRelaxationLengthMeters = LateralRelaxationLengthMeters ?? c.LateralRelaxationLengthMeters,
+            BrakeSlip = BrakeSlip ?? c.BrakeSlip,
+            TractionSlip = TractionSlip ?? c.TractionSlip,
+            PneumaticTrail = PneumaticTrail ?? c.PneumaticTrail,
+            StaticGripMultiplier = StaticGripMultiplier ?? c.StaticGripMultiplier,
+            LongitudinalSlipStiffness = LongitudinalSlipStiffness ?? c.LongitudinalSlipStiffness,
+            LateralSlidingGripFraction = LateralSlidingGripFraction ?? c.LateralSlidingGripFraction,
+            SlidingVelocityScaleMps = SlidingVelocityScaleMps ?? c.SlidingVelocityScaleMps,
+            PeakSlipAngleLoadExponent = PeakSlipAngleLoadExponent ?? c.PeakSlipAngleLoadExponent
+        };
+    }
 }
 
 public sealed class DriverAidsConfiguration

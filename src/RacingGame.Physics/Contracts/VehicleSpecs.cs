@@ -119,6 +119,12 @@ public struct VehicleSpecs
     public SurfacePhysicsProfile SnowProfile;
     public SurfacePhysicsProfile IceProfile;
     public SteeringSpecs? Steering;
+    /// <summary>Profiles of the rear axle when its compound differs from the front one; null = the rear uses the
+    /// shared <c>*Profile</c> fields above (front compound).</summary>
+    public AxleSurfaceProfiles? RearSurfaces;
+
+    public readonly SurfacePhysicsProfile GetSurfaceProfile(SurfaceType surface, bool front) =>
+        !front && RearSurfaces is { } rear ? rear.Get(surface) : GetSurfaceProfile(surface);
 
     public readonly AxleSuspensionSpecs GetSuspension(bool front) =>
         (front ? FrontSuspension : RearSuspension) ??
@@ -218,6 +224,7 @@ public struct VehicleSpecs
                 !TarmacDryProfile.HasValidTireResponse || !TarmacWetProfile.HasValidTireResponse ||
                 !GravelProfile.HasValidTireResponse || DirtProfile is { HasValidTireResponse: false } || !MudProfile.HasValidTireResponse ||
                 !SnowProfile.HasValidTireResponse || !IceProfile.HasValidTireResponse ||
+                RearSurfaces is { IsValid: false } ||
                 EngineTorqueCurveNm is not { Length: > 0 } || ForwardGearRatios is not { Length: > 0 } ||
                 !FrontDifferential.HasValidPreload || !CenterDifferential.HasValidPreload || !RearDifferential.HasValidPreload ||
                 (CenterDiffHandbrakeThreshold < 0f || CenterDiffHandbrakeThreshold > 1f) ||

@@ -8,7 +8,7 @@ Suite de [01-pneu-compact](archive/01-pneu-compact.md) (bilan et chiffres dans s
 - La cohérence 400/4 000 Hz de la composante de saturation avant est déjà à 97 % de sa tolérance à exposant 0.
 - `tools/tire_sheet.py` décrit un seul composé avec une seule charge nominale (3 100 N, avant).
 
-## Prompt 01 — S1 : séparer composé et surface — À faire
+## Prompt 01 — S1 : séparer composé et surface — Fait
 
 Bloc `tires.compound` (par essieu) portant μ, α\*, κ\*, traînée et glisse ; surfaces réduites à des multiplicateurs et à des comportements propres (gravier, eau). Migration de la Porsche à résultat identique (scénario d'égalité). Prérequis de l'AMG GT3 ; la fiche de `tools/tire_sheets/` devient la source du composé, une par essieu (charge nominale propre).
 

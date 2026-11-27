@@ -104,12 +104,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("sheet", type=Path)
     parser.add_argument("--check", type=Path)
+    parser.add_argument("--axle", choices=("front", "rear"), default="front", help="essieu du composé comparé (avec --check)")
     args = parser.parse_args()
     sheet = json.loads(args.sheet.read_text(encoding="utf-8"))
     manifest, summaries = evaluate(sheet, Path("artifacts/tire-sheet") / f"{sheet['name']}.csv")
     if args.check:
         vehicle = json.loads(args.check.read_text(encoding="utf-8"))
-        actual = vehicle["physics"]["surfaces"]["tarmacDry"]
+        physics = vehicle["physics"]
+        compound = physics.get("tires", {}).get("compound", {})
+        # Composé par essieu (le arrière reprend l'avant s'il est absent) ; ancien format : profil tarmacDry.
+        actual = compound.get(args.axle) or compound.get("front") or physics["surfaces"]["tarmacDry"]
         differences = []
         def compare(prefix, expected, got):
             if isinstance(expected, dict):

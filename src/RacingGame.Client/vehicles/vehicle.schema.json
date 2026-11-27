@@ -2293,6 +2293,16 @@
               "description": "Longitudinal slip stiffness override (> 0).",
               "exclusiveMinimum": 0
             },
+            "compound": {
+              "type": "object",
+              "description": "Tire compound per axle; the front one is required, the rear one defaults to it. Without it, surfaces carry absolute coefficients (legacy).",
+              "properties": {
+                "front": { "$ref": "#/$defs/tireCompound" },
+                "rear": { "$ref": "#/$defs/tireCompound" }
+              },
+              "required": ["front"],
+              "additionalProperties": false
+            },
             "frontModel": {
               "$ref": "#/$defs/tireModel"
             },
@@ -3756,6 +3766,163 @@
         "pressureSensitivity",
         "wearRate",
         "wearGripLoss"
+      ]
+    },
+    "tireCompound": {
+      "type": "object",
+      "description": "Tire compound of one axle: peak friction, slip response, drag and sliding behaviour. Surfaces scale it with their multipliers. longitudinalGrip, lateralGrip and peakSlipAngleDegrees are required.",
+      "properties": {
+        "longitudinalGrip": {
+          "type": "number",
+          "description": "Peak longitudinal friction coefficient."
+        },
+        "lateralGrip": {
+          "type": "number",
+          "description": "Peak lateral friction coefficient."
+        },
+        "longitudinalGripMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Scale of the compound's longitudinal grip on this surface. Setting it (or lateralGripMultiplier) makes the surface inherit the compound for every field it does not set."
+        },
+        "lateralGripMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Scale of the compound's lateral grip on this surface."
+        },
+        "rollingResistanceMultiplier": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Scale of the compound's rolling resistance on this surface (default 1)."
+        },
+        "peakSlipAngleDegrees": {
+          "type": "number",
+          "description": "Slip angle where the whole contact patch slides (deg)."
+        },
+        "peakSlipAngleLoadExponent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Exponent of the saturation slip angle growth with relative load, alpha* = alpha*0 (Fz/Fz0)^n. 0 keeps a constant angle."
+        },
+        "loadSensitivity": {
+          "type": "number",
+          "description": "Grip variation with load, [0, 1).",
+          "minimum": 0,
+          "exclusiveMaximum": 1,
+          "default": 0
+        },
+        "lateralRelaxationLengthMeters": {
+          "type": "number",
+          "description": "Lateral force build-up length at nominal load (m, >= 0).",
+          "minimum": 0,
+          "default": 0
+        },
+        "longitudinalSlipStiffness": {
+          "type": "number",
+          "description": "Longitudinal slip stiffness (0 to 60).",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "staticGripMultiplier": {
+          "type": "number",
+          "description": "Static grip multiplier; 0 = unset, else 1 to 2.",
+          "default": 0
+        },
+        "lateralSlidingGripFraction": {
+          "type": "number",
+          "description": "Lateral grip fraction kept in a fast slide; 0 = unset, else (0, 1].",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slidingVelocityScaleMps": {
+          "type": "number",
+          "description": "Friction drop scale with sliding speed (m/s, 0 to 50).",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "rollingResistance": {
+          "type": "number",
+          "description": "Rolling resistance coefficient."
+        },
+        "brakeSlip": {
+          "type": "object",
+          "description": "Braking slip curve.",
+          "properties": {
+            "peakSlipRatio": {
+              "type": "number",
+              "description": "Peak slip ratio (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            },
+            "lockedGripFraction": {
+              "type": "number",
+              "description": "Grip fraction kept when locked (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "tractionSlip": {
+          "type": "object",
+          "description": "Traction slip curve.",
+          "properties": {
+            "peakSlipRatio": {
+              "type": "number",
+              "description": "Peak slip ratio (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            },
+            "spinningGripFraction": {
+              "type": "number",
+              "description": "Grip fraction kept when spinning (0 excluded to 1).",
+              "maximum": 1,
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "pneumaticTrail": {
+          "type": "object",
+          "description": "Pneumatic trail.",
+          "properties": {
+            "nominalMeters": {
+              "type": "number",
+              "description": "Nominal trail (m, 0 excluded to 0.25).",
+              "maximum": 0.25,
+              "exclusiveMinimum": 0
+            },
+            "loadExponent": {
+              "type": "number",
+              "description": "Load exponent (0 to 1).",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            },
+            "decayExponent": {
+              "type": "number",
+              "description": "Decay exponent (0.5 to 4).",
+              "minimum": 0.5,
+              "maximum": 4,
+              "default": 1
+            },
+            "slidingTrailFraction": {
+              "type": "number",
+              "description": "Trail fraction while sliding (-0.5 to 0).",
+              "minimum": -0.5,
+              "maximum": 0,
+              "default": 0
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "longitudinalGrip",
+        "lateralGrip",
+        "peakSlipAngleDegrees"
       ]
     },
     "surfaceProfile": {

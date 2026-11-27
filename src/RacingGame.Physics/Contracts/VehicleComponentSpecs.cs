@@ -1,3 +1,5 @@
+using RacingGame.Physics.Track;
+
 namespace RacingGame.Physics.Contracts;
 
 /// <summary>Per-wheel surface tuning values for the brush tire model. Coefficients are dimensionless;
@@ -36,6 +38,27 @@ public readonly record struct SurfacePhysicsProfile(
         (LateralSlidingGripFraction == 0f || LateralSlidingGripFraction is > 0f and <= 1f) &&
         SlidingVelocityScaleMps is >= 0f and <= 50f &&
         PeakSlipAngleLoadExponent is >= 0f and <= 1f;
+}
+
+/// <summary>Surface profiles of one axle, resolved from its tire compound and the surface multipliers.</summary>
+public sealed record AxleSurfaceProfiles(
+    SurfacePhysicsProfile TarmacDry, SurfacePhysicsProfile TarmacWet, SurfacePhysicsProfile Gravel,
+    SurfacePhysicsProfile? Dirt, SurfacePhysicsProfile Mud, SurfacePhysicsProfile Snow, SurfacePhysicsProfile Ice)
+{
+    public SurfacePhysicsProfile Get(SurfaceType surface) => surface switch
+    {
+        SurfaceType.TarmacWet => TarmacWet,
+        SurfaceType.Gravel => Gravel,
+        SurfaceType.Dirt => Dirt ?? Gravel,
+        SurfaceType.Mud => Mud,
+        SurfaceType.Snow => Snow,
+        SurfaceType.Ice => Ice,
+        _ => TarmacDry
+    };
+
+    internal bool IsValid => TarmacDry.HasValidTireResponse && TarmacWet.HasValidTireResponse &&
+        Gravel.HasValidTireResponse && Dirt is not { HasValidTireResponse: false } && Mud.HasValidTireResponse &&
+        Snow.HasValidTireResponse && Ice.HasValidTireResponse;
 }
 
 /// <summary>Longitudinal slip ratio at which the drive patch fully slides, and the friction fraction
