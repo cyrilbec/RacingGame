@@ -59,6 +59,8 @@ public struct VehicleRenderSnapshot
     /// <summary>Model-independent tire geometry in the wheel frame, ordered front-left, front-right, rear-left, rear-right.</summary>
     public TireDeformationSet TireDeformations;
     public bool HasTireDeformations;
+    /// <summary>Flat-spot depth in millimetres, ordered front-left, front-right, rear-left, rear-right; null when unpublished.</summary>
+    public Vector4? TireFlatSpotDepthMm;
     public Vector4 TirePressureBar;
     /// <summary>Front min/max then rear min/max of the configured grip window.</summary>
     public Vector4 TireOptimalTemperatureC;

@@ -305,7 +305,7 @@ public partial class RacingGameRoot : Node3D
         _hud.PresentFuel(in dashboard, _fuelDensityKgPerLiter);
         VehiclePresentation presented = frame.Presentation;
         _car.PresentDisplay(new DashboardScreenData(dashboard, stage, presented.TireTemperatureC, presented.TirePressureBar,
-            presented.TireWear01, presented.BrakeDiscTemperatureC, presented.TireOptimalTemperatureC),
+            presented.TireWear01, presented.BrakeDiscTemperatureC, presented.TireOptimalTemperatureC, presented.TireFlatSpotDepthMm),
             Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
         _camera.LookDirection = _controls?.LookDirection ?? 0;
         _camera.HeadOffset = _car.HeadOffset;
@@ -329,7 +329,8 @@ public partial class RacingGameRoot : Node3D
             frame.Presentation.HasTireSpatialCells ? frame.Presentation.TireCells : null,
             frame.Presentation.TireOptimalTemperatureC is { } temperatureWindow
                 ? new Godot.Vector4(temperatureWindow.X, temperatureWindow.Y, temperatureWindow.Z, temperatureWindow.W) : null,
-            frame.Presentation.ActiveAero);
+            frame.Presentation.ActiveAero, frame.Presentation.TireFlatSpotDepthMm is { } flatSpotMm
+                ? new Godot.Vector4(flatSpotMm.X, flatSpotMm.Y, flatSpotMm.Z, flatSpotMm.W) : null);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, _car.TryGetTireShape(wheel, out var tireShape, out var tireGeometry) ? tireShape : null, tireGeometry);
         float roadWheel = frame.Presentation.WheelSteeringAnglesRad is { } wheelAngles

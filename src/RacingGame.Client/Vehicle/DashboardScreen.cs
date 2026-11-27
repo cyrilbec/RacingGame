@@ -8,7 +8,7 @@ namespace RacingGame.Client.Vehicle;
 /// <summary>Per-frame data the dashboard screen draws. Wheel values are ordered front left, front right, rear left, rear right.</summary>
 internal readonly record struct DashboardScreenData(
     DashboardSignals Signals, StageStatus Stage, NVector4? TireTempC, NVector4? TirePressureBar,
-    NVector4? TireWear01, NVector4? BrakeTempC, NVector4? TireOptimalC);
+    NVector4? TireWear01, NVector4? BrakeTempC, NVector4? TireOptimalC, NVector4? TireFlatSpotMm = null);
 
 /// <summary>Static facts of the vehicle the screen needs for its scales and alarms.</summary>
 internal sealed record DashboardScreenLimits(

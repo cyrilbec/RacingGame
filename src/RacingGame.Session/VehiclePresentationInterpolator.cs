@@ -84,6 +84,7 @@ public sealed class VehiclePresentationInterpolator
                     ? Vector3.Lerp(older.CenterOfMassFromAxleMidpointMeters, newer.CenterOfMassFromAxleMidpointMeters, t)
                     : newer.CenterOfMassFromAxleMidpointMeters,
                 TireDeformations = Lerp(older.TireDeformations, newer.TireDeformations, t),
+                TireFlatSpotDepthMm = newer.TireFlatSpotDepthMm,
                 Wipers = older.Wipers is { } before && newer.Wipers is { } after
                     ? RacingGame.Physics.Presentation.WiperPresentation.Lerp(in before, in after, t) : newer.Wipers
             }) { GearChange = t < .5f ? a.GearChange : b.GearChange };

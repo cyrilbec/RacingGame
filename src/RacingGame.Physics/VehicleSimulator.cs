@@ -465,6 +465,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             _wheelTelemetry[2].HasContact ? _wheelTelemetry[2].TireDeflectionMeters : 0f,
             _wheelTelemetry[3].HasContact ? _wheelTelemetry[3].TireDeflectionMeters : 0f),
         HasTireDeflection = true,
+        TireFlatSpotDepthMm = new(_tireFlatSpot.DepthMeters(0) * 1e3f, _tireFlatSpot.DepthMeters(1) * 1e3f,
+            _tireFlatSpot.DepthMeters(2) * 1e3f, _tireFlatSpot.DepthMeters(3) * 1e3f),
         TireDeformations = new(_tireDeformations[0], _tireDeformations[1], _tireDeformations[2], _tireDeformations[3]),
         HasTireDeformations = true,
         TirePressureBar = new(_tireSpatial.PressureBar(0), _tireSpatial.PressureBar(1),

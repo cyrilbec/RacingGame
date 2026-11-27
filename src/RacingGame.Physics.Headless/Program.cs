@@ -293,6 +293,7 @@ Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", ()
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
 Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotionScenarios.RestAndAcceleration);
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);
+Run("transmission du plat de pneu à la présentation", PresentationScenarios.TireFlatSpotPresentation);
 Run("transmission et interpolation des déformations de pneus (contrat)", TireDeformationScenarios.ContractInterpolation);
 Run("déformations de pneus : estimateur à brosses pur", TireDeformationScenarios.BrushEstimator);
 Run("déformations de pneus : publication du solveur (Porsche 992)", () => TireDeformationScenarios.SolverPublishes(LoadSpecs(porscheConfigPath)));

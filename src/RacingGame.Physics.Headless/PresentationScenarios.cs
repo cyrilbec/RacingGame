@@ -64,12 +64,29 @@ internal static class PresentationScenarios
             "une déflexion indisponible doit rester explicitement absente");
     }
 
-    private static PublishedStep Step(long attempt, long tick, float x, Vector4? tireDeflection = null)
+    public static void TireFlatSpotPresentation()
+    {
+        VehiclePresentationInterpolator interpolator = new();
+        PublishedStep older = Step(1, 2, 0f, flatSpotMm: new Vector4(.1f, .2f, .3f, .4f));
+        PublishedStep newer = Step(1, 6, 0f, flatSpotMm: new Vector4(1f, 2f, 3f, 4f));
+        Require(interpolator.TrySample(1, older, 0, out _), "première publication du plat absente");
+        Require(interpolator.TrySample(1, newer, 0, out var sample) &&
+            sample.Vehicle.Presentation.TireFlatSpotDepthMm is { } values &&
+            values == new Vector4(1f, 2f, 3f, 4f),
+            "le plat doit suivre la publication la plus récente, sans interpolation");
+
+        VehiclePresentationInterpolator legacy = new();
+        Require(legacy.TrySample(1, Step(1, 1, 0f), 0, out sample) &&
+            sample.Vehicle.Presentation.TireFlatSpotDepthMm is null,
+            "un plat non publié doit rester explicitement absent");
+    }
+
+    private static PublishedStep Step(long attempt, long tick, float x, Vector4? tireDeflection = null, Vector4? flatSpotMm = null)
     {
         double time = tick * PhysicsSession.DefaultStepSeconds;
         return new(attempt, tick, time,
             new VehicleFrame(new VehicleState(new Vector3(x, 0, 0), Quaternion.Identity, Vector3.Zero, Vector3.Zero, 0f, 1),
-                new VehiclePresentation(TireDeflectionMeters: tireDeflection)),
+                new VehiclePresentation(TireDeflectionMeters: tireDeflection) { TireFlatSpotDepthMm = flatSpotMm }),
             new(true, false, 0, 3, time, null, 0f));
     }
 

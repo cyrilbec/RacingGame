@@ -39,6 +39,8 @@ public readonly record struct VehiclePresentation(
     public Vector3 CenterOfMassFromAxleMidpointMeters { get; init; }
     /// <summary>Model-independent tire geometry; null when the solver does not publish it.</summary>
     public TireDeformationSet? TireDeformations { get; init; }
+    /// <summary>Depth of the flat spot of each tyre in millimetres (front left, front right, rear left, rear right); null when the solver does not publish it. Zero means no flat spot.</summary>
+    public Vector4? TireFlatSpotDepthMm { get; init; }
     /// <summary>Windscreen wipers of the physics session; null when the vehicle has none. Filled by the session, not by the solver.</summary>
     public RacingGame.Physics.Presentation.WiperPresentation? Wipers { get; init; }
 }
@@ -73,8 +75,9 @@ public readonly record struct VehicleFrame(VehicleState State, VehiclePresentati
                 ActiveAero = state.ActiveAero,
                 Dashboard = state.Dashboard,
                 CenterOfMassFromAxleMidpointMeters = state.CenterOfMassFromAxleMidpointMeters,
-                TireDeformations = state.HasTireDeformations ? state.TireDeformations : null
-            }) { ForceFeedback = state.ForceFeedback, GearChange = state.GearChange };
+                TireDeformations = state.HasTireDeformations ? state.TireDeformations : null,
+                TireFlatSpotDepthMm = state.TireFlatSpotDepthMm
+            }){ ForceFeedback = state.ForceFeedback, GearChange = state.GearChange };
 }
 
 /// <summary>A configured solver. Reset and Step run on one owner thread and return complete value snapshots.</summary>

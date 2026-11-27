@@ -258,7 +258,8 @@ public partial class MinimalHud : CanvasLayer
 
     internal void Present(in VehicleState state, in StageStatus stage, bool simulationRunning,
         string transmission, string? diagnostic, Vector4? tireTemperaturesC = null, Vector4? tireWear01 = null,
-        TireSpatialCells? tireCells = null, Vector4? optimalTemperatureC = null, ActiveAeroState activeAero = default)
+        TireSpatialCells? tireCells = null, Vector4? optimalTemperatureC = null, ActiveAeroState activeAero = default,
+        Vector4? tireFlatSpotDepthMm = null)
     {
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
         _speed.Text = $"{MathF.Round(state.LinearVelocityMps.Length() * 3.6f):000} km/h";
@@ -298,7 +299,13 @@ public partial class MinimalHud : CanvasLayer
             _tireTempLabels[i].Text = validMean ? $"{mean:0}°" : "—°";
             _tireTempLabels[i].AddThemeColorOverride("font_color", meanColor);
             float normalizedWear = tireWear01 is { } wear && float.IsFinite(wear[i]) ? Math.Clamp(wear[i], 0f, 1f) : float.NaN;
-            _tireWearLabels[i].Text = float.IsFinite(normalizedWear) ? $"{MathF.Round(normalizedWear * 100f):0}%" : "—%";
+            // Plat au-delà de 0,1 mm : suffixe orange sur la ligne d'usure, rien sans donnée.
+            float flatMm = tireFlatSpotDepthMm is { } flat && float.IsFinite(flat[i]) ? flat[i] : float.NaN;
+            bool showFlat = flatMm > 0.1f;
+            string wearText = float.IsFinite(normalizedWear) ? $"{MathF.Round(normalizedWear * 100f):0}%" : "—%";
+            if (showFlat) wearText += string.Create(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), $" · plat {flatMm:0.0}");
+            _tireWearLabels[i].Text = wearText;
+            _tireWearLabels[i].AddThemeColorOverride("font_color", showFlat ? new Color(1f, 0.55f, 0.15f) : new Color(0.93f, 0.70f, 0.36f));
         }
         if (_tireOptimalLabel is not null)
             _tireOptimalLabel.Text = $"AV {(frontWindowValid ? $"{windowValues.X:0}–{windowValues.Y:0}" : "—")} · " +

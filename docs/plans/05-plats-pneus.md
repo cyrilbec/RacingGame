@@ -151,7 +151,7 @@ Effet attendu : des valeurs plausibles et documentées comme estimations, sans d
 4. Coût : comparer le temps de calcul moyen par pas avec et sans le paramètre sur 20 s à 4 000 Hz. L'écart doit être inférieur à 5 %. Afficher les deux valeurs.
 5. Si la Mercedes-AMG GT3 a déjà un `vehicle.json` avec `frontModel`, ne pas l'activer : la signaler dans le compte rendu.
 
-## Prompt 06 — Affichage : HUD et tableau de bord (haiku) — À faire
+## Prompt 06 — Affichage : HUD et tableau de bord (haiku) — Fait
 
 Effet attendu : le pilote voit qu'un pneu a un plat.
 

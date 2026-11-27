@@ -116,7 +116,14 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
             Text(float.IsNaN(brake) ? "—" : $"Frein {brake:0}°", cx + cellW - 10, cy + cellH - 14, 26,
                 brake > 750f ? Red : brake > 600f ? Amber : White, HorizontalAlignment.Right, 240);
             float wear = Element(_data.TireWear01, wheel, float.NaN);
-            if (!float.IsNaN(wear)) Bar(new Rect2(cx + cellW - 160, cy + 12, 148, 12), 1f - wear, wear > 0.7f ? Red : wear > 0.4f ? Amber : Green);
+            if (!float.IsNaN(wear))
+            {
+                Rect2 wearBar = new(cx + cellW - 160, cy + 12, 148, 12);
+                Bar(wearBar, 1f - wear, wear > 0.7f ? Red : wear > 0.4f ? Amber : Green);
+                // Marqueur rouge à l'extrémité de la barre : plat au-delà de 0,3 mm.
+                float flatMm = Element(_data.TireFlatSpotMm, wheel, float.NaN);
+                if (flatMm > 0.3f) DrawRect(new Rect2(wearBar.Position.X + wearBar.Size.X - 6f, wearBar.Position.Y - 6f, 6f, wearBar.Size.Y + 12f), Red);
+            }
         }
     }
 
