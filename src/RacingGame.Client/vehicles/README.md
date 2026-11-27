@@ -93,6 +93,8 @@ L’entrée est un modèle **glTF binaire `.glb`**, avec ses matériaux et textu
 
 Donner au véhicule un identifiant court et stable, par exemple `mon_vehicule`. Garder le GLB et les ressources externes référencées dans son dossier. Consigner les mesures, leurs sources et les hypothèses dans `SPECIFICATIONS.md`.
 
+Pour un GLB Sketchfab de GT3, l’outil `tools/blender/prepare_amg_gt3.py` fait l’import, la suppression de la chaîne de matrices Sketchfab, l’orientation, la séparation des roues, du volant, de l’écran, des LED, des rétroviseurs, des essuie-glaces et des feux stop, puis l’export et la recopie de l’attribution : `blender --background --python tools/blender/prepare_amg_gt3.py -- <source.glb> <sortie.glb> [<sortie.blend>]`. Le modèle de la Mercedes-AMG GT3 (`mercedes_amg_gt3`) a été produit ainsi ; le script est spécifique à ce modèle, à adapter pour un autre.
+
 ```text
 vehicles/
 └── mon_vehicule/
