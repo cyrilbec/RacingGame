@@ -1,0 +1,80 @@
+using RacingGame.AI;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>
+/// Behavioural target sheet of the car (steady lateral g, braking, lap time). The TARGETS are public-source ESTIMATES for a GT3
+/// car on slicks (docs/plans/06-pneu-physique.md), not measurements: the scenario prints the gap to them and never asserts them.
+/// What it asserts are regression GUARDS around the values measured on the Porsche 992 when the sheet was introduced, so that
+/// the tyre work of the plan cannot move the behaviour unnoticed; a guard is tightened or moved only deliberately, together
+/// with the sheet. Set RACINGGAME_TIRE_TARGET_REPORT=1 to print the measures without asserting (report mode).
+/// </summary>
+internal static class TireTargetSheetScenarios
+{
+    private const float G = 9.80665f;
+
+    /// <summary>Per speed: estimated GT3 target band of the held lateral acceleration (g) and the guard around the current measure.</summary>
+    internal static readonly (float Kph, float TargetMin, float TargetMax, float GuardMin, float GuardMax)[] Lateral =
+        [(80f, 1.6f, 2.2f, 1.35f, 1.65f), (150f, 2.0f, 2.7f, 1.50f, 1.80f), (220f, 2.4f, 3.3f, 1.63f, 1.93f)];
+    /// <summary>Full-pedal ABS stop from 250 to 80 km/h: estimated target (m, s) and guard (m, s) around the current measure.</summary>
+    internal static readonly (float TargetMinM, float TargetMaxM, float TargetMinS, float TargetMaxS, float GuardMinM, float GuardMaxM, float GuardMinS, float GuardMaxS) Braking =
+        (85f, 135f, 2.0f, 3.2f, 105f, 131f, 2.35f, 2.9f);
+    /// <summary>Imola lap (s, 4.909 km, dry): estimated target band for an optimised GT3 lap, guard on the quasi-static reference (deterministic).</summary>
+    internal static readonly (float TargetMin, float TargetMax, float GuardMin, float GuardMax) Imola = (95f, 112f, 117f, 126f);
+
+    public static void Verify(string name, VehicleSpecs specs, StageSetup imola, string id)
+    {
+        bool report = Environment.GetEnvironmentVariable("RACINGGAME_TIRE_TARGET_REPORT") == "1";
+        specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
+
+        float previousG = 0f;
+        foreach ((float kph, float tMin, float tMax, float gMin, float gMax) in Lateral)
+        {
+            float g = SteadyLateralG(specs, kph / 3.6f, out float radius);
+            Console.WriteLine($"  {name} : {kph:F0} km/h, g latéral établi {g:F2} (rayon {radius:F0} m), cible estimée {tMin:F1} à {tMax:F1} ({Gap(g, tMin, tMax)}), garde {gMin:F2} à {gMax:F2}");
+            Require(report || (g >= gMin && g <= gMax), $"{kph:F0} km/h : g latéral établi {g:F2} hors de la garde {gMin:F2} à {gMax:F2}");
+            Require(report || g > previousG, $"{kph:F0} km/h : le g latéral établi ({g:F2}) doit croître avec la vitesse (appui aéro), précédent {previousG:F2}");
+            previousG = g;
+        }
+
+        (float meters, float seconds) = CalibrationScenarios.BrakingBetween(specs, 250f / 3.6f, 80f / 3.6f);
+        Console.WriteLine($"  {name} : freinage 250 à 80 km/h {meters:F0} m en {seconds:F2} s (décélération moyenne {(250f - 80f) / 3.6f / seconds / G:F2} g), " +
+            $"cible estimée {Braking.TargetMinM:F0} à {Braking.TargetMaxM:F0} m ({Gap(meters, Braking.TargetMinM, Braking.TargetMaxM)}) et {Braking.TargetMinS:F1} à {Braking.TargetMaxS:F1} s ({Gap(seconds, Braking.TargetMinS, Braking.TargetMaxS)})");
+        Require(report || (meters >= Braking.GuardMinM && meters <= Braking.GuardMaxM && seconds >= Braking.GuardMinS && seconds <= Braking.GuardMaxS),
+            $"freinage 250 à 80 km/h : {meters:F0} m en {seconds:F2} s hors de la garde ({Braking.GuardMinM:F0} à {Braking.GuardMaxM:F0} m, {Braking.GuardMinS:F2} à {Braking.GuardMaxS:F2} s)");
+
+        DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
+        OptimalLapResult lap = OptimalLapSearch.Run(imola, in specs, capability,
+            new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 2, MaxSeconds = 90 });
+        Console.WriteLine($"  {name} : Imola, tour {lap.LapSeconds:F1} s (régulier {lap.RegularSeconds:F1} s, quasi-statique {lap.QuasiStaticSeconds:F1} s), " +
+            $"cible estimée {Imola.TargetMin:F0} à {Imola.TargetMax:F0} s ({Gap((float)lap.LapSeconds, Imola.TargetMin, Imola.TargetMax)}), garde quasi-statique {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
+        Require(report || (lap.Valid && lap.QuasiStaticSeconds >= Imola.GuardMin && lap.QuasiStaticSeconds <= Imola.GuardMax),
+            $"Imola : tour valide {lap.Valid}, référence quasi-statique {lap.QuasiStaticSeconds:F1} s hors de la garde {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
+        Console.WriteLine(report ? $"INFO  fiche cible {name} (mode rapport)" : $"PASS  fiche cible {name} dans les gardes (écarts aux cibles estimées affichés)");
+    }
+
+    private static string Gap(float value, float min, float max) =>
+        value < min ? $"{min - value:F2} sous la bande" : value > max ? $"{value - max:F2} au-dessus de la bande" : "dans la bande";
+
+    /// <summary>Highest lateral acceleration held for 2 s on a circle at <paramref name="speed"/>: the radius shrinks by 8 % until the car cannot hold it.</summary>
+    private static float SteadyLateralG(VehicleSpecs specs, float speed, out float radius)
+    {
+        float best = 0f;
+        radius = 0f;
+        float r = speed * speed / (1.0f * G);
+        for (int step = 0; step < 24; step++, r *= .92f)
+        {
+            (float g, _, _, _, bool held) = CalibrationScenarios.SteadyCorner(specs, r, speed);
+            if (!held) break;
+            if (g > best) { best = g; radius = r; }
+        }
+        return best;
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

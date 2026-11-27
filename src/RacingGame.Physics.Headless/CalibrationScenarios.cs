@@ -213,6 +213,27 @@ internal static class CalibrationScenarios
         return float.NaN;
     }
 
+    /// <summary>Full-pedal braking (ABS active) in a straight line from <paramref name="fromSpeed"/> to <paramref name="toSpeed"/> (m/s):
+    /// distance (m) and duration (s); NaN when the car leaves the lane or does not slow down in time.</summary>
+    internal static (float Meters, float Seconds) BrakingBetween(VehicleSpecs specs, float fromSpeed, float toSpeed)
+    {
+        specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
+        VehicleSimulator sim = Create(specs);
+        StraightDriver driver = new(sim, specs);
+        driver.ReachSpeed(fromSpeed + 1.5f, 120f);
+        // Lift in neutral until the entry speed is crossed so the measure starts at a repeatable speed.
+        while (sim.ReadSnapshot().LinearVelocityMps.X > fromSpeed) driver.Step(0f, 0f, neutral: true);
+        float x0 = sim.ReadSnapshot().PositionMeters.X;
+        for (int i = 0; i < 20 * Hz; i++)
+        {
+            driver.Step(0f, 1f, neutral: true);
+            VehicleRenderSnapshot s = sim.ReadSnapshot();
+            if (s.LinearVelocityMps.X <= toSpeed) return (s.PositionMeters.X - x0, (i + 1) * Dt);
+            if (MathF.Abs(s.PositionMeters.Y) > 6f) break;
+        }
+        return (float.NaN, float.NaN);
+    }
+
     private static (float Meters, float Level) BestBraking(VehicleSpecs specs, float speed)
     {
         (float best, float level) = (float.MaxValue, 1f);
