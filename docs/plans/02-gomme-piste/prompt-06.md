@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-physique.md](contrat-physique.md).
+
 **But.** Assombrir la trajectoire et afficher les billes sur tous les circuits, sans toucher aux matériaux importés.
 
 **Principe.** Une surcouche transparente construite au chargement à partir des triangles physiques `Asphalt` et `Curb` de `ImportedTrack.Triangles`, qui sont les mêmes surfaces que la route visible. Chaque sommet reçoit `(station, offset)` via `stage.Course.Road.Project` dans `UV` ; les triangles qui chevauchent la ligne de départ (saut de station) sont dépliés.

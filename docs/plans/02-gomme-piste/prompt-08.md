@@ -2,6 +2,8 @@
 
 Modèle : Haiku, thinking low
 
+Contrats à lire : [contrat-physique.md](contrat-physique.md).
+
 **But.** Laisser le joueur choisir l'état de piste avant de rouler.
 
 **Fichiers.** Menu de choix du circuit dans `src/RacingGame.Client` (le trouver par grep sur `StageCatalog` ou `PitLimitKph`), réglages persistants existants (même mécanisme que les autres réglages de session).

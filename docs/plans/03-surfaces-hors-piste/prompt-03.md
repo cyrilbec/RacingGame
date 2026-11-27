@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-types.md](contrat-types.md), [contrat-catalogue.md](contrat-catalogue.md).
+
 1. Courbes de frottement : le modèle à brosses lit les pics, la glisse et l'échelle de vitesse du catalogue. Sur sol meuble (gravier, sable), le pic doit être tardif et la chute faible, à la manière de Janosi-Hanamoto : vérifier que le modèle existant le permet, sinon ajouter une forme monotone dans `TireForceModel`. L'herbe chute fortement avec la vitesse de glissement.
 2. **Facteur par pneu** : lire `physics.tires.frontModel/rearModel.offTrackGrip` (contrat `OffTrackGripFactors`, bornes 0,5 à 1,5, absent = 1) et multiplier le μ hors piste de chaque essieu par le facteur de la surface. Renseigner les valeurs de la Porsche, mettre à jour `vehicle.schema.json`, et documenter l'ajout pour la Mercedes à venir.
 3. **Vibreurs** : profil `Curb` = profil `TarmacDry` × `DryGripFactor`, ou profil `TarmacWet` × `WetGripFactor` si l'échantillon est mouillé, avec la fraction de glisse du catalogue et le facteur pneu `Curb`. Pas d'enfoncement. La géométrie des vibreurs (`KerbScenarios`) n'est pas touchée.

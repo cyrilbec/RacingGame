@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-types.md](contrat-types.md), [contrat-catalogue.md](contrat-catalogue.md).
+
 Objectif : poser les contrats et supprimer l'ancienne voie hors piste. La physique reste provisoire (frottement du catalogue via le modèle à brosses existant, sans enfoncement) mais tout compile et toutes les assertions sur l'asphalte passent.
 
 1. Appliquer les énumérations et la correspondance des matériaux des contrats figés (`ITrackQuery.cs`, `FlatBvhTrackQuery.cs`, `ImportedTrack.cs`). `Roughness(...)` lit le catalogue.

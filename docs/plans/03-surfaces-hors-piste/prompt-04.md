@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-types.md](contrat-types.md).
+
 1. Retour de force (`docs/force-feedback.md`, code FFB) :
    - Texture granuleuse proportionnelle à `Roughness`, à la vitesse et à l'enfoncement, avec une longueur d'onde issue du catalogue.
    - Allègement de la direction sur l'herbe, venant de la faible chasse pneumatique du profil.

@@ -54,22 +54,11 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 
 ## Plans (`docs/plans/`)
 
-- Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres, unique, attribué à la création et jamais réutilisé ; `<chantier>` en minuscules sans espaces. L'archive garde le même nom. Partir de `docs/plans/_modele/`. Trois sortes de fichiers :
-  - `index.md`, lu par chaque prompt : ligne `Orchestrateur`, objectif (2 lignes au plus), prompt de lancement, règles communes, contrats figés, acquis, liste des prompts ;
-  - `contexte.md`, pour concevoir le plan : faits établis, constats, décisions, suite. Jamais lu par un prompt ;
-  - `prompt-NN.md`, un par prompt : titre `# Prompt 03 — Titre`, ligne `Modèle` juste dessous, puis le corps.
-- Lecture : l'index et le fichier du prompt en cours, rien d'autre. Ne lire ni les autres prompts, ni `contexte.md`, ni les archives.
-- Prompts numérotés `Prompt 01`, `Prompt 02`, etc. Un numéro ne change jamais une fois attribué. La section `## Prompts` de l'index les liste dans l'ordre d'exécution, qui peut différer de l'ordre des numéros : `- [Prompt 03 — Titre](prompt-03.md) — À faire`, suivi au besoin de `— <vague, dépendances>`.
-- Le statut n'existe que dans cette liste : `À faire` ou `Fait`. Quand le prompt est terminé et validé, sa ligne passe à `Fait` et la section « Acquis » de l'index reçoit 1 à 3 lignes : ce que les prompts suivants doivent savoir (fichiers créés, valeurs mesurées, écart au plan). Un prompt qui n'est plus voulu est retiré, avec la raison dans les décisions de `contexte.md`.
-- Contrats figés : une fois codé, un contrat est remplacé par un lien vers son fichier source et une ligne de résumé.
-- L'index commence, juste après son titre, par `Orchestrateur : aucun (une session par prompt)` (par défaut : chaque prompt dans une nouvelle session, lancée avec le prompt de lancement) ou par `Orchestrateur : <modèle>, thinking <niveau>` quand des sous-agents exécutent des prompts en parallèle.
-- Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). `<modèle>` : Haiku, Sonnet ou Opus (version facultative). `<niveau>` : low, medium, high, xhigh ou max. Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite sur la même ligne. Le modèle peut être ajusté tant que le prompt est `À faire`.
-- Prompt de lancement : 2 lignes au plus, à coller tel quel dans une nouvelle session après avoir réglé `/model` selon la ligne `Modèle` du prompt. Si la session bute deux fois sur le même point, monter d'un cran l'effort, puis le modèle.
-- Règles communes : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas ce fichier.
-- Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
-- Vérifier la structure avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
-- Branche dédiée : avant le premier prompt, tirer une branche `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan si elle existe déjà). Tous les commits du plan vont sur cette branche, jamais directement sur `main`.
-- Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.
+- Créer ou restructurer un plan : `docs/plans/README.md` (format, budget de tokens, conventions) et `docs/plans/_modele/`. Inutile pour exécuter un prompt.
+- Exécuter un prompt : lire l'index du plan, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre. Ni les autres prompts, ni `contexte.md`, ni les archives ; `orchestration.md` seulement si l'on est l'orchestrateur.
+- Prompt terminé et validé : sa ligne passe à `Fait` dans l'index, et « Acquis » reçoit 1 à 3 lignes (fichiers créés, valeurs mesurées, écart au plan). Un contrat codé devient un lien vers son fichier source et une ligne de résumé.
+- Branche dédiée `feature/<chantier>` depuis `main` à jour (ou celle du plan) ; commits intermédiaires autorisés à la fin de chaque prompt, avec des chemins explicites, jamais sur `main`.
+- Avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
 - Checklist de fin de plan, dans l'ordre :
   1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
   2. `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.

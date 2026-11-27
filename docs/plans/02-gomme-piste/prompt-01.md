@@ -2,6 +2,9 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-session.md](contrat-session.md).
+Contrats à lire : [contrat-physique.md](contrat-physique.md).
+
 **But.** Créer la grille, les réglages, l'état de session et leur application à l'adhérence des pneus, sans dépôt (prompt 02).
 
 **Fichiers.** Nouveaux : `src/RacingGame.Physics/Track/RubberGrid.cs`, `RubberSettings.cs`, `TrackRubberState.cs`, `src/RacingGame.Physics.Headless/RubberScenarios.cs`. Modifiés : `src/RacingGame.Physics/Contracts/IVehicleSimulation.cs` (`SimulationSetup`), `src/RacingGame.Physics/VehicleSimulator.Tires.cs` (application du facteur), `src/RacingGame.Session/StagePackage.cs`, `src/RacingGame.Session/StageSetup.cs`, `src/RacingGame.Physics.Headless/Program.cs` (enregistrement).

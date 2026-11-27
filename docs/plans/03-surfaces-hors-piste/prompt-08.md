@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-types.md](contrat-types.md), [contrat-physique.md](../02-gomme-piste/contrat-physique.md).
+
 S'appuie sur les contrats du chantier gomme-piste (`RubberGrid`, `RubberSettings`, `TrackRubberState`, formule de `GripFactor`) et les **étend sans les renommer**.
 
 1. **Couche `Debris`** dans `RubberGrid` : `Span<float> Debris`, valeurs de 0 à 1. `Sample` reçoit une surcharge avec `out float debris`. Le format `RRB1` passe en version 2 : la version 1 se lit toujours, avec `Debris = 0`. `ContentHash` inclut la couche.

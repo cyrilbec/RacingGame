@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-session.md](contrat-session.md).
+
 **But.** Produire, côté session, des échantillons de traces espacés régulièrement, sans dépendre de la cadence d'affichage.
 
 **Fichiers.** Nouveaux : `src/RacingGame.Session/SkidMarks.cs` (`SkidMarkSample`, `SkidMarkQueue`, `SkidMarkSettings`, émetteur), `src/RacingGame.Physics.Headless/SkidMarkScenarios.cs`. Modifiés : `src/RacingGame.Session/PhysicsSession.cs`, `Program.cs`.

@@ -2,6 +2,9 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-session.md](contrat-session.md).
+Contrats à lire : [contrat-physique.md](contrat-physique.md).
+
 **But.** Faire évoluer la carte pendant la conduite et garder le rejeu déterministe.
 
 **Fichiers.** `src/RacingGame.Physics/TrackRubberState.cs` (ajout `Deposit…`), `src/RacingGame.Physics/VehicleSimulator.Tires.cs` (appel), fichiers du rejeu (`ReplayFile`, chercher par grep), `src/RacingGame.Client/RacingGameRoot.cs` (construction de l'état, ligne ~124), nouveau `src/RacingGame.Physics.Headless/RubberDepositScenarios.cs`.

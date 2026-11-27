@@ -6,7 +6,7 @@ Objectif : <résultat attendu, deux lignes au plus ; le détail va dans contexte
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/NN-<chantier>/index.md`, sur la branche `feature/<chantier>`. Lis seulement cet index et le fichier du prompt ; `AGENTS.md` fait foi.
+> Exécute le premier prompt « À faire » de `docs/plans/NN-<chantier>/index.md`, sur la branche `feature/<chantier>`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
 
 ## Règles communes
 
@@ -14,7 +14,7 @@ Objectif : <résultat attendu, deux lignes au plus ; le détail va dans contexte
 
 ## Contrats figés
 
-- <Interface, format ou comportement qui ne change pas d'un prompt à l'autre. Une fois codé : lien vers le fichier source et une ligne de résumé>.
+- [contrat-<sujet>.md](contrat-<sujet>.md) : <une ligne de résumé>. Index : 4 096 octets au plus, contrats dans leurs fichiers (voir `docs/plans/README.md`).
 
 ## Acquis
 

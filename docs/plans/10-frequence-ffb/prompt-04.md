@@ -2,6 +2,8 @@
 
 Modèle : Haiku, thinking medium
 
+Contrats à lire : [contrat-ffb.md](contrat-ffb.md), [contrat-reglage.md](contrat-reglage.md).
+
 - Implémenter le contrat « Réglage et interface » en reprenant exactement le modèle de l'option `SimulationFrequency`. Transmettre `ForceFeedbackRate` à `new ForceFeedbackRuntime` dans `ControlsHost._Ready`.
 - Compléter [verify_ffb_ui.gd](../../../tools/verify_ffb_ui.gd) :
   - les sélecteurs `SimulationFrequency` et `ForceFeedbackFrequency` existent ;

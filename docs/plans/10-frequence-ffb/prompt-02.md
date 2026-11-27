@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-ffb.md](contrat-ffb.md).
+
 Créer `ForceFeedbackRate`, la file de lots, `TryReadSteeringTorqueMean`, `SteeringTorqueSample.Batches` et le comptage des lots sautés, selon les contrats. Ne toucher ni aux travailleurs ni au client.
 
 Scénarios `RacingGame.Physics.Headless`, libellés commençant par « Fréquence FFB » :

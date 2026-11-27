@@ -2,6 +2,8 @@
 
 Modèle : Haiku, thinking low
 
+Contrats à lire : [contrat-physique.md](contrat-physique.md).
+
 **But.** Produire pour chaque circuit une carte « fin de week-end de course » et calibrer `depositPerJoule` / `marblesPerJoule`.
 
 **Fichiers.** `src/RacingGame.Physics.Headless/` (option de ligne de commande, cf. `HeadlessOptions.cs`), nouveau `RubberBaselineTool.cs`, `src/RacingGame.Client/stages/imola_2024/stage.json` et `rubber.bin`, `tools/README.md`, `docs/integration-circuit-toolkit.md`.
