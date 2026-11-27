@@ -221,11 +221,11 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
             _ => new Vector4(1f, 0f, 0f, 0f)
         });
         material.SetShaderParameter("metallic", source.Metallic);
-        bool normal = source.NormalEnabled && source.NormalTexture is not null;
-        material.SetShaderParameter("use_normal", normal);
-        if (normal)
+        var normalTexture = source.NormalEnabled ? source.NormalTexture : null;
+        material.SetShaderParameter("use_normal", normalTexture is not null);
+        if (normalTexture is not null)
         {
-            material.SetShaderParameter("normal_texture", source.NormalTexture);
+            material.SetShaderParameter("normal_texture", normalTexture);
             material.SetShaderParameter("normal_scale", source.NormalScale);
         }
         material.SetShaderParameter("uv1_scale", source.Uv1Scale);
