@@ -416,12 +416,12 @@ public partial class RacingGameRoot : Node3D
             car.SetModel(model, definition.Visual.ImportedWheelRadiusMeters);
             car.ConfigureDashboard(definition.DashboardLights);
             _cockpitSpecs = specs.Cockpit;
-            float frontBrake = specs.FrontBrakeTorqueNm ?? 760f, rearBrake = specs.RearBrakeTorqueNm ?? 560f;
-            _defaultFrontBrakePercent = frontBrake / (frontBrake + rearBrake) * 100f;
+            _defaultFrontBrakePercent = specs.DefaultFrontBrakeSharePercent;
             car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
                 specs.EngineIdleRpm, specs.EngineRedlineRpm,
-                specs.EngineThermal?.WaterAlarmC ?? 112f, specs.EngineThermal?.OilAlarmC ?? 145f,
-                specs.FuelCapacityKg, _fuelDensityKgPerLiter, specs.PitLimiter?.SpeedLimitKph ?? 60f,
+                specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
+                specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC,
+                specs.FuelCapacityKg, _fuelDensityKgPerLiter, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
                 [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]), definition.LapTimerDisplay);
             return (definition.Physics, specs, car);
         }

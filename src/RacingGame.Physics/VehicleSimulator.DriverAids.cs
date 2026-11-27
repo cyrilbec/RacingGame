@@ -183,11 +183,11 @@ public sealed partial class VehicleSimulator
     private float MaxBrakeTorque(int wheel)
     {
         bool front = wheel < 2;
-        float maxBrakeTorque = front ? _specs.FrontBrakeTorqueNm ?? 760f : _specs.RearBrakeTorqueNm ?? 560f;
+        float maxBrakeTorque = front ? _specs.EffectiveFrontBrakeTorqueNm : _specs.EffectiveRearBrakeTorqueNm;
         if (_specs.Cockpit?.BrakeBias is not null)
         {
             // The total torque stays the same; the bias moves the share between the axles.
-            float total = (_specs.FrontBrakeTorqueNm ?? 760f) + (_specs.RearBrakeTorqueNm ?? 560f);
+            float total = _specs.EffectiveFrontBrakeTorqueNm + _specs.EffectiveRearBrakeTorqueNm;
             maxBrakeTorque = total * (front ? FrontBrakeShare() : 1f - FrontBrakeShare());
         }
         return maxBrakeTorque;

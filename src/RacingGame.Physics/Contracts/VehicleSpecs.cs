@@ -50,6 +50,14 @@ public struct VehicleSpecs
     public AerodynamicsSpec? Aerodynamics;
     public float? FrontBrakeTorqueNm;
     public float? RearBrakeTorqueNm;
+    /// <summary>Front brake torque per wheel used when <see cref="FrontBrakeTorqueNm"/> is absent (N·m).</summary>
+    public const float DefaultFrontBrakeTorqueNm = 760f;
+    /// <summary>Rear brake torque per wheel used when <see cref="RearBrakeTorqueNm"/> is absent (N·m).</summary>
+    public const float DefaultRearBrakeTorqueNm = 560f;
+    public readonly float EffectiveFrontBrakeTorqueNm => FrontBrakeTorqueNm ?? DefaultFrontBrakeTorqueNm;
+    public readonly float EffectiveRearBrakeTorqueNm => RearBrakeTorqueNm ?? DefaultRearBrakeTorqueNm;
+    /// <summary>Front share of the total brake torque at a zero brake-bias offset.</summary>
+    public readonly float DefaultFrontBrakeSharePercent => EffectiveFrontBrakeTorqueNm / (EffectiveFrontBrakeTorqueNm + EffectiveRearBrakeTorqueNm) * 100f;
     public float FuelCapacityKg;
     /// <summary>Optional pit-lane speed limiter; absent means the action does nothing.</summary>
     public PitLimiterSpecs? PitLimiter;

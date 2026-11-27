@@ -116,7 +116,7 @@ internal static class CockpitScenarios
     public static void Signals(VehicleSpecs specs)
     {
         specs = WithThreeMaps(specs);
-        float defaultFront = (specs.FrontBrakeTorqueNm ?? 760f) / ((specs.FrontBrakeTorqueNm ?? 760f) + (specs.RearBrakeTorqueNm ?? 560f)) * 100f;
+        float defaultFront = specs.DefaultFrontBrakeSharePercent;
         DashboardSignals defaults = Dashboard(specs, default);
         Require(Get(defaults, DashboardSignal.AbsLevel) == 8f && Get(defaults, DashboardSignal.TcLevel) == 6f &&
             Get(defaults, DashboardSignal.ThrottleShape) == 0f &&

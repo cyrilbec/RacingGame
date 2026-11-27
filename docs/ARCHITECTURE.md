@@ -15,7 +15,7 @@ Ce document décrit la structure du code, les dépendances entre projets, les th
 | `RacingGame.Audio` | Contrats, conditionnement des signaux, backends Null et Recording. | Session, Physics |
 | `RacingGame.Audio.Fmod` | Adaptateur FMOD : couche FMOD Studio (banque du véhicule, chargement non bloquant : seule source du son moteur) et DSP Core qui ne joue que les vibrations des roues et les essuie-glaces. | Audio |
 | `RacingGame.Client` | Scène Godot, raccordement des périphériques, caméra, HUD, rendu. | tous les modules ci-dessus, Godot .NET |
-| `RacingGame.Physics.Headless` | Validation sans Godot. | Session, Physics, ForceFeedback, Audio, Controls, Controls.DirectInput |
+| `RacingGame.Physics.Headless` | Validation sans Godot. | Session, Physics, AI, ForceFeedback, Audio, Controls, Controls.DirectInput |
 
 ## Principes d’architecture
 
@@ -57,11 +57,13 @@ flowchart LR
     Audio --> Physics
     Headless["RacingGame.Physics.Headless"] --> Session
     Headless --> Physics
+    Headless --> AI
     Headless --> FFB
     Headless --> Controls
     Headless --> DirectInput
     Headless --> Audio
     FFB --> Session
+    AI --> Session
     Session --> Physics
     Headless -.-> Manifests["Client/vehicles"]
 ```
