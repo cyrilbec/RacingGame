@@ -278,6 +278,7 @@ Run("frontière du modèle de pneu : adaptateur à brosses à l’identique, mod
     TireForceModelScenarios.Seam(LoadSpecs(porscheConfigPath)));
 Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
+Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotionScenarios.RestAndAcceleration);
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);
 Run("transmission et interpolation des déformations de pneus (contrat)", TireDeformationScenarios.ContractInterpolation);
 Run("déformations de pneus : estimateur à brosses pur", TireDeformationScenarios.BrushEstimator);
@@ -338,6 +339,7 @@ Run("commandes normalisées et transmission séquentielle", DrivingScenarios.Con
 Run("rétrogradage séquentiel jusqu’au neutre et à la marche arrière", DrivingScenarios.SequentialDownshiftToReverse);
 Run("transmission en H, diagnostic et reconnexion", DrivingScenarios.ConfiguredHPattern);
 Run("contrat du solveur natif : mesures de roue et couple de direction", () => SolverContractScenarios.WheelAvailability(LoadSpecs(porscheConfigPath), new FlatTrack(SurfaceType.TarmacDry)));
+Run("composition de session : pilote, injection, rejeu et fabrique", () => SessionCompositionScenarios.Verify(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), stageSetup));
 Run("assemblage partagé de la piste et de la pose de départ", () => StageSetupScenarios.Verify(VehicleManifest, stageSetup));
 Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageReplayScenarios.Verify(stageSetup.Course));
 RunFfbPhysics(null);

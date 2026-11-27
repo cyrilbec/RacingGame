@@ -89,6 +89,8 @@ Contrôles : scénarios Headless « essuie-glaces » (voir [Headless](../RacingG
 
 ## Essuie-glace passif
 
+`Presentation/VehicleBodyMotion` dérive depuis les états présentés la vitesse et la force spécifique de la caisse dans son repère ISO 8855 (X avant, Y gauche, Z haut). La gravité de repos, la dérivée entre deux trames et la conversion vers les axes du modèle conservent leur comportement. Le client l’utilise pour les effets visuels ; `VehicleBodyMotionScenarios.RestAndAcceleration` vérifie le repos, l’accélération constante, la conversion d’axes et le reset.
+
 `Presentation/WiperDynamics` (pur, sans Godot) modélise le balai à l’arrêt du moteur d’essuyage : deux oscillateurs amortis, le lacet (jeu d’engrenage, ±0,17 rad, rappel vers l’axe de l’écoulement par la pression dynamique) et le soulèvement (portance contre précharge, butée sur la vitre). Entrées : vitesse de l’air relative et force spécifique dans le repère de la vitre (+X droite, +Y normale, +Z le long du bras) ; sorties : `YawRad` et `LiftRad`. Il est piloté par le client (`VehicleWiper`) ; les paramètres sont ceux de `WiperSettings`, détaillés dans `src/RacingGame.Client/vehicles/README.md`. Scénario : `WiperScenarios` (Headless).
 
 `Presentation/DriverBodyDynamics` suit le même principe pour la tête du pilote retenue par le harnais (ressorts amortis latéral, longitudinal et vertical sur la force spécifique privée de la gravité de repos, déplacement borné à 12 cm). Il pilote la caméra intérieure et les sangles d’épaule ; l’intensité utilisateur est appliquée en aval, dans le client.

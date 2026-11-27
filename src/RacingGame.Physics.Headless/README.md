@@ -1,8 +1,12 @@
 # Contrôles de RacingGame.Physics.Headless
 
+Le scénario [composition de session](SessionCompositionScenarios.cs) vérifie le spawn, la priorité des commandes, la première publication rejouée et le refus d’une fabrique sans solveur.
+
 La suite complète est lancée par [`Program.cs`](Program.cs). Le nom de la méthode permet de retrouver les assertions, leurs seuils et les données d’essai dans le fichier lié.
 
 Le scénario `runtime DirectInput : cadence configurée, statut et arrêt du travailleur` (`DirectInputRuntimeScenarios.VerifySimulatedLifecycle`) vérifie sans Godot ni périphérique la cadence 400 Hz configurée sur le worker simulé, ses publications, son statut et l’arrêt de son thread après `Dispose`.
+
+Le scénario `mouvement de caisse : repos, accélération et validité` (`VehicleBodyMotionScenarios.RestAndAcceleration`) fige en headless la force spécifique au repos, la dérivée d’une accélération longitudinale constante, la conversion vers les axes du modèle et le reset.
 
 Pour ne lancer que ce scénario : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --directinput-runtime`.
 

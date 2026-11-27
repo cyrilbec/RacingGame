@@ -1,0 +1,36 @@
+using RacingGame.Physics;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session.Driving;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Session.Hosting;
+
+public sealed record SessionCompositionRequest(
+    VehicleConfiguration Configuration, VehicleSpecs Specs, StageSetup Stage, SimulationRate Rate,
+    ReplayFile? Replay = null, IDriverCommandSource? DriverOverride = null,
+    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null);
+
+public sealed record ComposedSession(
+    PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
+    ConfiguredDriver? Driver, ReplaySource? ReplaySource);
+
+public static class SessionComposer
+{
+    public static ComposedSession Compose(SessionCompositionRequest request)
+    {
+        VehicleSpecs specs = request.Specs;
+        StageSetup stage = request.Stage;
+        VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
+        if (request.Replay is { } replay) spawn = replay.Spawn;
+        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph);
+        IVehicleSimulation solver = request.SimulationFactory is { } factory
+            ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
+            : new VehicleSimulator(setup);
+        ReplaySource? replaySource = request.Replay is { } file ? new(file) : null;
+        ConfiguredDriver? driver = request.DriverOverride is null && replaySource is null ? new(request.Configuration) : null;
+        PhysicsSession session = new(solver, replaySource ?? request.DriverOverride ?? driver!, stage.Course, stage.Terrain, request.Rate);
+        if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
+        return new(session, solver, spawn, staticSagMeters, driver, replaySource);
+    }
+}

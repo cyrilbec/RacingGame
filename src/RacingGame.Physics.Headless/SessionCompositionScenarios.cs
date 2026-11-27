@@ -1,0 +1,55 @@
+using System.Numerics;
+using RacingGame.Physics;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Physics.Headless;
+
+internal static class SessionCompositionScenarios
+{
+    public static void Verify(VehicleConfiguration configuration, VehicleSpecs specs, StageSetup stage)
+    {
+        SimulationRate rate = new(400);
+        SessionCompositionRequest request = new(configuration, specs, stage, rate);
+        VehicleSpawn expectedSpawn = stage.GetSpawn(in specs, out float expectedSag);
+        ComposedSession normal = SessionComposer.Compose(request);
+        Require(normal.Driver is not null && normal.ReplaySource is null && normal.Spawn == expectedSpawn &&
+            normal.StaticSagMeters == expectedSag && normal.Solver is VehicleSimulator, "composition normale");
+        DriverInputs command = new() { Throttle = .6f, RequestedGear = 1 };
+        ComposedSession injected = SessionComposer.Compose(request with { DriverOverride = new ScriptedDriver([command]) });
+        Require(injected.Driver is null && injected.ReplaySource is null, "source injectée");
+        injected.Session.Reset(in expectedSpawn);
+        Require(injected.Session.Advance() == NewSession(expectedSpawn).Advance(), "commande injectée transmise au solveur");
+        VehicleSpawn replaySpawn = expectedSpawn with { PositionMeters = expectedSpawn.PositionMeters + new Vector3(0f, 0f, .1f) };
+        PublishedStep recorded = NewSession(replaySpawn).Advance();
+        ReplayFile original = new(new ReplayHeader { VehicleId = "test", StageId = "test", PhysicsHz = 400 }, replaySpawn, [command]);
+        using MemoryStream stream = new();
+        original.Write(stream);
+        stream.Position = 0;
+        ReplayFile file = ReplayFile.Read(stream);
+        ComposedSession replay = SessionComposer.Compose(request with { Replay = file, DriverOverride = new ScriptedDriver([]) });
+        Require(replay.Driver is null && replay.ReplaySource is not null && replay.Spawn == replaySpawn && replay.StaticSagMeters == expectedSag,
+            "priorité et pose du rejeu");
+        replay.Session.Reset(in replaySpawn);
+        Require(replay.Session.Advance() == recorded && replay.ReplaySource!.StepsServed == 1, "première publication du rejeu");
+        try { SessionComposer.Compose(request with { SimulationFactory = _ => null! }); }
+        catch (InvalidOperationException e) when (e.Message == "The simulation factory returned no solver.") { return; }
+        throw new InvalidOperationException("La fabrique sans solveur doit être refusée.");
+
+        PhysicsSession NewSession(VehicleSpawn spawn)
+        {
+            PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph)),
+                new ScriptedDriver([command]), stage.Course, stage.Terrain, rate);
+            session.Reset(in spawn);
+            return session;
+        }
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException($"Composition de session : {message}.");
+    }
+}

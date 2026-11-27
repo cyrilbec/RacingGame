@@ -10,6 +10,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Dashboard;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
+using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
 using RacingGame.Audio;
 using RacingGame.Audio.Fmod;
@@ -118,18 +119,14 @@ public partial class RacingGameRoot : Node3D
         var (configuration, specs, car) = vehicle;
         _preparedStage = null;
         StageSetup stage = preparedStage.Setup;
-        VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
-        // The replay starts from the recorded state, not the one the stage would compute today.
-        if (Replay is { } replayed) spawn = replayed.File.Spawn;
-        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph);
-
-        IVehicleSimulation solver;
+        _controls = ControlsHost.Get(this);
+        SimulationRate rate = Replay is { } replayRate ? new SimulationRate(replayRate.File.Header.PhysicsHz) : _controls.SimulationRate;
+        ComposedSession composed;
         try
         {
-            solver = SimulationFactory is { } createSolver
-                ? createSolver(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
-                : new VehicleSimulator(setup);
-            GD.Print($"Vehicle solver: {solver.GetType().FullName}");
+            composed = SessionComposer.Compose(new(configuration, specs, stage, rate, Replay?.File,
+                DriverCommandSource, SimulationFactory, _audioProfile.CabinVibration?.HighPassHz));
+            GD.Print($"Vehicle solver: {composed.Solver.GetType().FullName}");
         }
         catch (Exception exception)
         {
@@ -140,7 +137,7 @@ public partial class RacingGameRoot : Node3D
             return;
         }
 
-        _controls = ControlsHost.Get(this);
+        var (session, solver, spawn, staticSagMeters, driver, replaySource) = composed;
         IAudioBackend audioBackend;
         try
         {
@@ -153,14 +150,9 @@ public partial class RacingGameRoot : Node3D
             audioBackend = new NullAudioBackend();
         }
         _audio = new AudioRuntime(audioBackend, _audioProfile);
-        SimulationRate rate = Replay is { } replayRate ? new SimulationRate(replayRate.File.Header.PhysicsHz) : _controls.SimulationRate;
         _interpolator = new(rate);
         _forwardGears = configuration.Gearbox.ForwardRatios.Count;
-        ReplaySource? replaySource = Replay is { } replayFile ? new(replayFile.File) : null;
-        ConfiguredDriver? driver = DriverCommandSource is null && replaySource is null ? new(configuration) : null;
-        PhysicsSession session = new(solver, replaySource ?? DriverCommandSource ?? driver!, stage.Course, stage.Terrain, rate);
         PhysicsRunner runner = new() { Name = "PhysicsRunner" };
-        if (_audioProfile.CabinVibration is { } vibration) session.ConfigureCabinVibration(vibration.HighPassHz);
         runner.Configure(session, spawn);
 
         AddWorldEnvironment();

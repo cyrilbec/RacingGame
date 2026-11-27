@@ -2,10 +2,10 @@ using RacingGame.Physics.Contracts;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Physics.Presentation;
 
 /// <summary>Derives, from the presented states, the velocity and the specific force of the body (acceleration minus gravity), in the body frame (ISO: X forward, Y left, Z up).</summary>
-internal sealed class VehicleBodyMotion
+public sealed class VehicleBodyMotion
 {
     private const float GravityMps2 = 9.80665f;
     private NVector3? _previousVelocity;
@@ -42,6 +42,4 @@ internal sealed class VehicleBodyMotion
         IsValid = true;
     }
 
-    /// <summary>Body frame (X forward, Y left, Z up) to the model axes (X right, Y up, Z backwards).</summary>
-    public static Godot.Vector3 ToModel(NVector3 body) => new(-body.Y, body.Z, -body.X);
 }

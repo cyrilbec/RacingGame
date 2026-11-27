@@ -1,5 +1,6 @@
 using Godot;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
 
 namespace RacingGame.Client.Vehicle;
 
