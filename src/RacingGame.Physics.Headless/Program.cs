@@ -453,24 +453,42 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
         () => porsche.ConstantRadius(SurfaceType.TarmacWet, 24f, 8.5f));
     Run("Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz", porsche.FastCornerClipping);
     Run("Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz", porsche.RearSlipOnset);
-    Run("Porsche 992 GT3 R : le couple et la saturation de l’avant annoncent le sous-virage sur sec",
+    Run("Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec",
         () => porsche.UndersteerAnticipation(SurfaceType.TarmacDry, 24f, 11.5f));
-    Run("Porsche 992 GT3 R : le couple et la saturation de l’avant annoncent le sous-virage sur mouillé",
+    Run("Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé",
         () => porsche.UndersteerAnticipation(SurfaceType.TarmacWet, 24f, 8.5f));
     Run("Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)", () => porsche.RearBreakawayCue(1f));
     Run("Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)", () => porsche.RearBreakawayCue(-1f));
-    Run("Porsche 992 GT3 R : vibration de glissement nulle sous le seuil et active au-delà", porsche.LongitudinalSlipVibration);
-    Run("Porsche 992 GT3 R : composantes ajoutées nulles voiture arrêtée", porsche.CuesSilentAtStandstill);
+    Run("Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation", porsche.LongitudinalSlipVibration);
+    Run("Porsche 992 GT3 R : composantes verticale et longitudinale immobiles voiture arrêtée", porsche.CuesSilentAtStandstill);
     foreach (float kmh in new[] { 50f, 150f, 250f })
         Run($"Porsche 992 GT3 R : volant lâché sans oscillation entretenue à {kmh:F0} km/h", () => porsche.ReleasedWheelStability(kmh));
+    foreach (float kmh in new[] { 50f, 150f, 250f })
+        Run($"Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à {kmh:F0} km/h",
+            () => porsche.ReleasedWheelMechanicsOnly(kmh));
     Run("Porsche 992 GT3 R : mesure de la voie physique de l’ABS (niveaux 2, 8, 12 et 0, sec et mouillé)",
         () => FfbPhysicsScenarios.AbsPhysicalPathMeasurement(LoadSpecs(porscheConfigPath), ffbTrace));
     Run("Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 4 000 Hz)",
         () => FfbPhysicsScenarios.AbsFeltAtWheel(LoadSpecs(porscheConfigPath), ffbTrace));
-    Run("Porsche 992 GT3 R : FFB en physique pure, parts synthétiques à 0 inchangées, à 1 et à 0,5", porsche.PhysicalShareNeutrality);
-    Run("Porsche 992 GT3 R : FFB en physique pure, A/B de l’alignement Mz(α) jusqu’à la limite avant", porsche.AlignmentTorqueAB);
+    Run("Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 et 4 000 Hz",
+        () => FfbPhysicsScenarios.LongitudinalPhysicalFelt(LoadSpecs(porscheConfigPath), ffbTrace));
+    Run("manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification", () =>
+    {
+        string json = File.ReadAllText(porscheConfigPath).Replace("\"steering\": {", "\"steering\": { \"cues\": { \"roadLongitudinalShare\": 1 },");
+        try
+        {
+            VehicleConfigLoader.LoadPackage(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)));
+            throw new InvalidOperationException("le manifeste avec physics.steering.cues devait être refusé");
+        }
+        catch (InvalidDataException ex) when (ex.Message.Contains("physics.steering.cues") && ex.Message.Contains("docs/force-feedback.md")) { }
+    });
+    Run("Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)", porsche.TorquePartition);
+    Run("Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant", porsche.AlignmentTorqueAB);
     Run("Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)", () => porsche.SpontaneousCounterSteer(1f));
     Run("Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (droite)", () => porsche.SpontaneousCounterSteer(-1f));
+    Run("Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction", porsche.PurityReport);
+    Run("Porsche 992 GT3 R : garde de pureté du FFB, linéarité des curseurs et consigne nulle à l’arrêt", porsche.PuritySliders);
+    Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", porsche.PhysicsOnlyReferenceReport);
     Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 4 000 Hz",
         () => FfbPhysicsScenarios.ComponentsAcrossRates(LoadSpecs(porscheConfigPath), ffbTrace));
 }

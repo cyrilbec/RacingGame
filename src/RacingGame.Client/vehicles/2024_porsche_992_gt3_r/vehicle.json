@@ -42,8 +42,8 @@
     "assistLateralAccelerationMps2": 18,
     "steering": {
       "ackermannFraction": 0.42,
-      "front": { "casterRadians": 0.165, "kingpinInclinationRadians": 0.14, "scrubRadiusMeters": 0.012 },
-      "cues": { "roadLongitudinalShare": 1, "roadFlatSpotGain": 56 },
+      "front": { "casterRadians": 0.165, "kingpinInclinationRadians": 0.14, "scrubRadiusMeters": 0.012, "camberRadians": -0.04, "camberGainRadiansPerMeter": -0.3 },
+      "system": { "inertiaKgM2": 0.02, "frictionNm": 0.5, "dampingNmsPerRad": 0.7 },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
     },
@@ -293,14 +293,14 @@
       "contactPatchHalfWidthMeters": 0.12,
       "compound": {
         "front": {
-          "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0,
+          "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0.3,
           "lateralSlidingGripFraction": 0.72, "slidingVelocityScaleMps": 5,
           "rollingResistance": 0.014, "loadSensitivity": 0.15,
           "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
           "longitudinalSlipStiffness": 25,
           "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.80 },
           "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
-          "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
+          "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 3.0, "slidingTrailFraction": -0.12 }
         }
       },
       "frontModel": {
@@ -309,7 +309,9 @@
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
         "wearRate": 0.002, "wearGripLoss": 0.30,
-        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3
+        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
+        "longitudinalRelaxationLengthMeters": 0.05,
+        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
       },
       "rearModel": {
         "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 3770,
@@ -317,7 +319,9 @@
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
         "wearRate": 0.002, "wearGripLoss": 0.30,
-        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3
+        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
+        "staticCamberRadians": -0.035, "longitudinalRelaxationLengthMeters": 0.05,
+        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
       }
     },
     "surfaces": {

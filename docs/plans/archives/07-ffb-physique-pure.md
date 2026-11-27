@@ -8,11 +8,11 @@ Reprend la partie restante du [Prompt 05 du plan 06](06-pneu-physique.md) (FFB e
 
 **Ordre d'exécution** : 01, 02, 03, 04, 05, **09**, 06, 07, 08. Le Prompt 09 a été ajouté après coup ; il est placé dans le fichier à son rang d'exécution.
 
-Suite : cinématique de suspension, [plan 08](08-cinematique-suspension/index.md), après la fin de ce plan.
+Suite : cinématique de suspension, [plan 08](../08-cinematique-suspension/index.md), après la fin de ce plan.
 
 ## Faits établis (2026-11-27)
 
-- Le couple de colonne physique existe déjà : `Σ moment de pivot × WheelPerColumn` ([`VehicleSimulator.SteeringCues.cs`](../../src/RacingGame.Physics/VehicleSimulator.SteeringCues.cs), `pure`), avec `NormalForcePivotMomentNm` et `LongitudinalForcePivotMomentNm` par roue avant.
+- Le couple de colonne physique existe déjà : `Σ moment de pivot × WheelPerColumn` ([`VehicleSimulator.SteeringCues.cs`](../../../src/RacingGame.Physics/VehicleSimulator.SteeringCues.cs), `pure`), avec `NormalForcePivotMomentNm` et `LongitudinalForcePivotMomentNm` par roue avant.
 - Les composantes « Alignement » (`pure − roadBase`) et « Route » (`roadBase`) forment une **partition** du couple physique (somme exacte). Le reste est ajouté par-dessus.
 - Mesures déjà faites (scénarios `FfbPhysicalScenarios`, `FfbDirectDriveScenarios`) :
   - au pic d'effort latéral avant (7,0° de dérive), le couple physique seul vaut 88 % de son maximum (pic de Mz à 3,7°) ; avec la composante synthétique, 38 % ;
@@ -30,6 +30,7 @@ Suite : cinématique de suspension, [plan 08](08-cinematique-suspension/index.md
 2. La **mécanique de direction du véhicule**, en unités physiques et propre à chaque voiture : inertie ramenée au volant (roues autour du pivot, crémaillère, colonne), frottement de crémaillère, amortissement de l'assistance, butée de crémaillère. Valeurs sourcées ou marquées « estimation » dans `SPECIFICATIONS.md`.
 3. Une décomposition du couple physique en composantes dont **la somme est exactement le couple physique**, par source d'effort ou par bande de fréquence (filtres complémentaires).
 4. Des gains **linéaires** de l'utilisateur sur ces composantes ; à 1 partout, la consigne vaut exactement `NominalGain × couple physique`.
+   *Écart implémenté (Prompt 07, validé au Prompt 08)* : la consigne vaut `NominalGain × T + SteeringSystemGain × SteeringSystemNm`, la mécanique de direction étant hors du poids ; avec le poids 0,19 l'amortissement de 0,7 N·m·s/rad serait divisé et le volant lâché diverge à 250 km/h.
 5. La décimation (moyenne des sous-pas) et un lissage passe-bas facultatif réglé par l'utilisateur (0 par défaut).
 6. Les sécurités : plafond de sortie, coupure d'un échantillon périmé, rampe de la force globale, neutralisation à la perte de focus, au reset ou à l'arrêt.
 
@@ -107,23 +108,25 @@ Curseurs supprimés : Saturation de l'avant, Décrochage de l'arrière, ABS, Ine
 - Documentation par sections ciblées dans le même prompt.
 - Modèle et effort de raisonnement : indiqués en tête de chaque prompt, à régler avec `/model` avant de lancer le prompt. Haiku ne convient à aucun prompt entier (chaque prompt touche des scénarios ou de la physique) ; Opus seulement si deux tentatives Sonnet en effort `high` échouent sur le même point, et seulement pour ce point.
 
-## Prompt 01 — Spécification et garde anti-triche — À faire
+## Prompt 01 — Spécification et garde anti-triche — Fait
 
 Modèle : Sonnet, thinking medium (rédaction et scénario de mesure sans changement de comportement).
 
-- Écrire la spécification : section « Principe : physique pure » en tête de [force-feedback.md](../force-feedback.md) (définition autorisé / interdit ci-dessus, curseurs = gains linéaires sur des grandeurs physiques) ; règle d'une ligne dans `AGENTS.md` (section Modifications) renvoyant à cette section ; titre « Direction et retour de force » dans la fiche à copier de `src/RacingGame.Client/vehicles/README.md` et dans le `SPECIFICATIONS.md` de la Porsche (contenu : géométrie, mécanique de direction, sources ou « estimation »).
+- Écrire la spécification : section « Principe : physique pure » en tête de [force-feedback.md](../../force-feedback.md) (définition autorisé / interdit ci-dessus, curseurs = gains linéaires sur des grandeurs physiques) ; règle d'une ligne dans `AGENTS.md` (section Modifications) renvoyant à cette section ; titre « Direction et retour de force » dans la fiche à copier de `src/RacingGame.Client/vehicles/README.md` et dans le `SPECIFICATIONS.md` de la Porsche (contenu : géométrie, mécanique de direction, sources ou « estimation »).
 - Scénario `FfbPurityScenarios`, **mode rapport** : sur une trace Porsche reproductible (virage lent, sous-virage, décrochage, freinage ABS, vibreurs, blocage), mesurer l'écart entre la consigne et `NominalGain × couple physique` (RMS, crête) et la part de chaque élément de l'inventaire. Il devient assertif au Prompt 08 (écart < 1e-3 N·m à gains 1 et lissage 0).
 - Résultat attendu : aucun changement de comportement.
 
-## Prompt 02 — Référence « physique seule » — À faire
+## Prompt 02 — Référence « physique seule » — Fait
 
 Modèle : Sonnet, thinking low (mesures et tableau, aucun code de production).
 
 - Mesurer, sur les manœuvres des scénarios FFB existants, la version actuelle contre la physique seule (parts physiques à 1, vibration, ABS et avance à 0, amortissement du processeur à 0) : allègement avant, rappel au décrochage, blocage, ABS, vibreurs, plat de pneu, volant lâché à 50 / 150 / 243 km/h.
-- Tableau des écarts dans [force-feedback.md](../force-feedback.md) ; il fixe les cibles des Prompts 03 à 05.
+- Tableau des écarts dans [force-feedback.md](../../force-feedback.md) ; il fixe les cibles des Prompts 03 à 05.
 - Essais Moza R12 V2 (par l'utilisateur, avec le manifeste modifié localement) : ressenti de la physique seule, à noter dans le plan.
+- Essais Moza R12 V2 : à faire par l'utilisateur.
+- Tableau livré dans [force-feedback.md](../../force-feedback.md#référence-physique-seule) ; scénario `PhysicsOnlyReferenceReport` (mode rapport).
 
-## Prompt 03 — Mécanique de direction physique — À faire
+## Prompt 03 — Mécanique de direction physique — Fait
 
 Modèle : Sonnet, thinking high (nouveau contrat et stabilité du volant lâché sans avance).
 
@@ -131,7 +134,7 @@ Modèle : Sonnet, thinking high (nouveau contrat et stabilité du volant lâché
 - Valeurs Porsche : inertie à partir de l'inertie des roues autour du pivot et du rapport, frottement et amortissement d'une crémaillère à assistance hydraulique GT3 ; sources ou estimations dans `SPECIFICATIONS.md`.
 - Cible : volant lâché stable à 50 / 150 / 243 km/h **avec l'avance à 0** (seuils actuels du scénario). Si la mécanique seule ne suffit pas, chercher la cause dans la physique (relaxation, retard de publication, inertie de la jante) et la documenter ; ne pas réintroduire d'avance.
 
-## Prompt 04 — Allègement avant par la physique — À faire
+## Prompt 04 — Allègement avant par la physique — Fait
 
 Modèle : Sonnet, thinking high (modèle de pneu et seuils tirés d'une courbe Mz(α)).
 
@@ -139,7 +142,7 @@ Modèle : Sonnet, thinking high (modèle de pneu et seuils tirés d'une courbe M
 - Cible : courbe Mz(α) d'un slick de course tirée de sources publiques (à citer) ; le scénario A/B de `FfbPhysicalScenarios` passe sur le couple physique seul avec un seuil tiré de cette courbe.
 - Le rappel au décrochage arrière reste physique (contrôle seulement).
 
-## Prompt 05 — Efforts longitudinaux et route par la physique — À faire
+## Prompt 05 — Efforts longitudinaux et route par la physique — Fait
 
 Modèle : Sonnet, thinking medium (vérification d'abord ; passer à `high` seulement si une cause physique est à corriger).
 
@@ -147,7 +150,7 @@ Modèle : Sonnet, thinking medium (vérification d'abord ; passer à `high` seul
 - Si un signal est trop faible, chercher la cause physique (déport, raideur, dynamique du modulateur) et la corriger ; sinon documenter qu'il se règle par les curseurs « Freinage et motricité » et « Charge et route ».
 - Scénarios : blocage et ABS ressentis (contenu fréquentiel du couple physique), cohérence 400 / 4 000 Hz.
 
-## Prompt 09 — Carcasse et carrossage actifs sur la Porsche — À faire
+## Prompt 09 — Carcasse et carrossage actifs sur la Porsche — Fait
 
 Modèle : Sonnet, thinking medium (paramètres de manifeste et mesures ; les mécanismes existent déjà).
 
@@ -158,7 +161,7 @@ S'exécute après le Prompt 05 et avant le Prompt 06 : les composantes synthéti
 - Gardes : `TireTargetSheetScenarios` (g latéral, freinage, Imola), scénarios FFB, cohérence 400 / 4 000 Hz, volant lâché. Une garde de la fiche cible ne bouge que volontairement, avec la fiche et une explication.
 - Essais Moza R12 V2 : entrée en virage, transitions gauche-droite, freinage en appui.
 
-## Prompt 06 — Retrait des composantes synthétiques — À faire
+## Prompt 06 — Retrait des composantes synthétiques — Fait
 
 Modèle : Sonnet, thinking medium (retrait étendu mais guidé par l'inventaire ; le soin porte sur les assertions remplacées).
 
@@ -166,21 +169,21 @@ Modèle : Sonnet, thinking medium (retrait étendu mais guidé par l'inventaire 
 - Publier `LateralNm`, `VerticalNm`, `LongitudinalNm` (contrat ci-dessus).
 - Scénarios : remplacer les assertions portant sur les composantes supprimées par leur équivalent physique (Prompts 03 à 05) ; lister chaque assertion retirée ou modifiée et pourquoi.
 
-## Prompt 07 — Curseurs et profils — À faire
+## Prompt 07 — Curseurs et profils — Fait
 
 Modèle : Sonnet, thinking medium (processeur, interface et migration de profils selon les contrats figés).
 
-- Processeur : gains des contrats, filtres complémentaires pour « Détails », lissage facultatif ; à gains 1, sortie = `NominalGain × (T + SteeringSystemNm)`.
+- Processeur : gains des contrats, filtres complémentaires pour « Détails », lissage facultatif ; à gains 1, sortie = `NominalGain × T + SteeringSystemNm` (mécanique hors poids, voir l'écart des contrats figés).
 - Panneau F8 et graphe F7 : nouveaux curseurs et composantes, libellés indiquant la grandeur physique amplifiée.
 - Migration des profils (révision), `ControlsScenarios`, `FfbProcessingScenarios`, script `tools/verify_*.gd` du panneau.
 - `controls.md` : section Retour de force.
 
-## Prompt 08 — Garde assertive, spécifications et validation — À faire
+## Prompt 08 — Garde assertive, spécifications et validation — Fait
 
 Modèle : Sonnet, thinking low (assertions sur un scénario existant, documentation, validation et archivage) ; `medium` si la garde révèle un écart à corriger.
 
-- `FfbPurityScenarios` assertif : consigne = `NominalGain × (T + SteeringSystemNm)` à gains 1 ; somme des composantes = `T` ; consigne nulle volant immobile et couple physique nul ; chaque curseur linéaire.
-- Spécifications : section « Direction et retour de force » de la Porsche remplie ; si la Mercedes est fusionnée, la sienne aussi (sinon, signaler au plan 04) ; [force-feedback.md](../force-feedback.md), `src/RacingGame.Physics/README.md` (direction et retour de force), README du headless.
+- `FfbPurityScenarios` assertif : consigne = `NominalGain × T + SteeringSystemNm` à gains 1 ; somme des composantes = `T` ; consigne nulle volant immobile et couple physique nul ; chaque curseur linéaire.
+- Spécifications : section « Direction et retour de force » de la Porsche remplie ; si la Mercedes est fusionnée, la sienne aussi (sinon, signaler au plan 04) ; [force-feedback.md](../../force-feedback.md), `src/RacingGame.Physics/README.md` (direction et retour de force), README du headless.
 - `./tools/verify-quick.ps1` complet.
 - Essais Moza R12 V2 à lister : sous-virage, contre-braquage, freinage ABS, vibreurs, volant lâché, réglage de chaque curseur.
 - Passer le Prompt 05 du plan 06 à `Fait`, archiver les plans 06 et 07 avec `git mv`, corriger les liens.

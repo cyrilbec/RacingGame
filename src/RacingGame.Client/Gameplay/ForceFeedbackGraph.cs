@@ -10,14 +10,20 @@ internal partial class ForceFeedbackGraph : Control
     private static readonly Color RawColor = new(0.43f, 0.75f, 1f);
     private static readonly Color ProcessedColor = new(0.45f, 0.94f, 0.71f);
     private static readonly Color CommandColor = new(0.79f, 0.72f, 1f);
+    private static readonly Color LateralColor = new(0.98f, 0.85f, 0.35f);
+    private static readonly Color VerticalColor = new(0.55f, 0.85f, 0.4f);
+    private static readonly Color LongitudinalColor = new(0.95f, 0.5f, 0.75f);
     private static readonly Color ClippingColor = new(1f, 0.58f, 0.29f);
     private ForceFeedbackTelemetry[] _points = [];
     private int _count;
     private long _now;
     private long _attempt;
     private float _scale = 1f;
+    private Vector2? _previousLateral, _previousVertical, _previousLongitudinal;
 
     public bool IsCommand { get; init; }
+    /// <summary>Draws the three physical components (lateral, vertical, longitudinal) under the raw and processed torque.</summary>
+    public bool ShowComponents { get; init; }
     public float CommandScale { get; set; }
 
     public void Present(ForceFeedbackTelemetry[] points, int count, long now, long attempt, float scale)
@@ -49,6 +55,7 @@ internal partial class ForceFeedbackGraph : Control
 
         Vector2? previousFirst = null;
         Vector2? previousSecond = null;
+        _previousLateral = _previousVertical = _previousLongitudinal = null;
         for (int i = 0; i < _count; i++)
         {
             ForceFeedbackTelemetry point = _points[i];
@@ -59,6 +66,12 @@ internal partial class ForceFeedbackGraph : Control
                 previousFirst = DrawValue(point.SentNormalized * 100f, previousFirst, x, plot, CommandColor);
             else
             {
+                if (ShowComponents)
+                {
+                    _previousLateral = DrawValue(point.LateralNm, _previousLateral, x, plot, LateralColor);
+                    _previousVertical = DrawValue(point.VerticalNm, _previousVertical, x, plot, VerticalColor);
+                    _previousLongitudinal = DrawValue(point.LongitudinalNm, _previousLongitudinal, x, plot, LongitudinalColor);
+                }
                 previousFirst = DrawValue(point.RawTorqueNm, previousFirst, x, plot, RawColor);
                 previousSecond = DrawValue(point.ProcessedTorqueNm, previousSecond, x, plot,
                     point.Saturated ? ClippingColor : ProcessedColor);

@@ -180,7 +180,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         if (_processor is null || _processorSettings != settings || _lastOutput != output || _processorLoop != current.Loop)
         {
             if (_lastOutput is not null) _processor?.Stop(now, _lastOutput);
-            _processor = new(settings, profile.Gain, _rate);
+            _processor = new(settings, profile.Gain, _rate, current.Loop?.SteeringSystem);
             _processorSettings = settings;
             _processorLoop = current.Loop;
             _lastOutput = output;

@@ -57,7 +57,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             {
                 CircleStep(trial, center, radius, speed + tick * Dt * .9f, direction, gear);
                 peakTorque = MathF.Max(peakTorque, MathF.Abs(trial.Torque));
-                if (MathF.Max(trial.Telemetry.FrontLeft.GripUtilization, trial.Telemetry.FrontRight.GripUtilization) < .985f)
+                if (FrontAxleUtilization(trial.Telemetry) < .985f)
                     continue;
                 saturatedTorque += MathF.Abs(trial.Torque);
                 saturatedTrail += EffectiveTrail(trial);
@@ -121,7 +121,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
                 if (torque > peak) { peak = torque; peakSpeed = trial.Speed; }
                 if (torque > ceiling) clipped++;
             }
-            if (MathF.Max(trial.Telemetry.FrontLeft.GripUtilization, trial.Telemetry.FrontRight.GripUtilization) >= .985f &&
+            if (FrontAxleUtilization(trial.Telemetry) >= .985f &&
                 ++saturated >= Hz / 2)
             {
                 reason = "limite d’adhérence avant";
@@ -345,6 +345,8 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
 
     private sealed class Trial
     {
+        /// <summary>Report mode only (plan 07, Prompt 02): processor settings used by every new trial instead of the shipped defaults.</summary>
+        public static RacingGame.ForceFeedback.ForceFeedbackSettings? SettingsOverride;
         private readonly VehicleSimulator _solver;
         private readonly VehicleSpawn _spawn;
         private FfbPhysicsTrace? _trace;
@@ -364,7 +366,8 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             _trace = trace;
             _dt = dt;
             _hz = hz;
-            _processor = new(new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz));
+            _processor = new(SettingsOverride ?? new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz),
+                specs.Steering?.System);
             Reset(scenario);
         }
 
@@ -418,7 +421,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
                 MathF.Abs(output.FrontRightPivotMomentNm - Telemetry.FrontRight.SteeringPivotMomentNm) > 1e-4f ||
                 MathF.Abs(leftComponents - left.SteeringPivotMomentNm) > 1e-3f ||
                 MathF.Abs(rightComponents - right.SteeringPivotMomentNm) > 1e-3f ||
-                MathF.Abs(output.AlignmentNm + output.RoadNm - output.SteeringWheelTorqueNm) > 2e-4f)
+                MathF.Abs(output.LateralNm + output.VerticalNm + output.LongitudinalNm - output.SteeringWheelTorqueNm) > 2e-4f)
                 throw new InvalidOperationException($"Couple ou décomposition de direction invalide au pas {_tick}.");
             long stamp = (long)(_tick * (double)System.Diagnostics.Stopwatch.Frequency / _hz);
             Mixed = _processor.Update(SteeringTorqueSample.From(in output, _attempt, _tick, stamp, 0f, command.SteeringWheelAngleRad),

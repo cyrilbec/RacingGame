@@ -285,6 +285,10 @@ public sealed class VehicleConfiguration
             throw new InvalidDataException("physics.steering.roadTorqueRetention and physics.steering.columnFrictionNm were removed: " +
                 "the steering column is now a pure aligning torque. Delete both keys and tune the weight, damping, inertia and " +
                 "friction in the force feedback settings (docs/force-feedback.md).");
+        if (Steering is { RemovedCues: not null })
+            throw new InvalidDataException("physics.steering.cues was removed: the steering column torque is the physical torque alone, " +
+                "with no synthetic cue (front saturation, rear breakaway, slip vibration, ABS pulses, road share). Delete the key; " +
+                "see docs/force-feedback.md, section \"Principe : physique pure\", and the specification of the project.");
         if (MassComponents is not { Count: > 0 })
             throw new InvalidDataException("physics.massComponents is required.");
         if (ChassisCollisionSpheres is not { Count: > 0 and <= 12 })

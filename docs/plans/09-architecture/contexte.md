@@ -35,7 +35,7 @@ Champs de `VehicleSimulator` par fichier et lectures depuis un autre fichier `pa
 
 Des sous-systèmes sont déjà des objets (`_engineDynamics`, `_engineLimiter`, `_pitCap`, `_chassis`, `_bodyResponse`) : le chantier prolonge cette direction.
 
-Conflits avec les plans actifs : le plan [07](../07-ffb-physique-pure.md) réécrit `VehicleSimulator.SteeringCues.cs`, le plan [08](../08-cinematique-suspension/index.md) modifie `VehicleSimulator.Steering.cs` et la suspension. Ce chantier ne touche donc ni aux indices de direction, ni à la direction, ni à la suspension, ni aux pneus (voir « Suite »). Le plan [04](../archives/04-mercedes-amg-gt3.md) touche le client (`RacingGameRoot`, véhicules) : rebaser avant les prompts 07 et 08.
+Conflits avec les plans actifs : le plan [07](../archives/07-ffb-physique-pure.md) réécrit `VehicleSimulator.SteeringCues.cs`, le plan [08](../08-cinematique-suspension/index.md) modifie `VehicleSimulator.Steering.cs` et la suspension. Ce chantier ne touche donc ni aux indices de direction, ni à la direction, ni à la suspension, ni aux pneus (voir « Suite »). Le plan [04](../archives/04-mercedes-amg-gt3.md) touche le client (`RacingGameRoot`, véhicules) : rebaser avant les prompts 07 et 08.
 
 ## Décisions
 

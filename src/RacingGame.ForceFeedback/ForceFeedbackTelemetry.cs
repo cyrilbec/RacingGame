@@ -5,12 +5,12 @@ public readonly record struct ForceFeedbackTelemetry(
     float? BeforeLimitNm, float? ProcessedTorqueNm, float? SentNormalized, bool Saturated,
     float GlobalGain, ForceFeedbackStatus Status, long MissedSamples, float? SampleAgeMs, float? MeasuredTorqueNm = null)
 {
-    /// <summary>Low band after its gains and optional cutoff, physical N·m before the steering weight.</summary>
-    public float? LowBandNm { get; init; }
-    /// <summary>High band (road, slip vibration) after its gains, before the steering weight.</summary>
-    public float? HighBandNm { get; init; }
-    /// <summary>Simulated damping, inertia and friction, in N·m.</summary>
-    public float? EffectsNm { get; init; }
+    /// <summary>Steering mechanics of the vehicle (inertia, friction, damping), physical N·m at the wheel before the sign and the global force.</summary>
+    public float? SteeringSystemNm { get; init; }
+    /// <summary>Physical components of the column torque (partition: sum = raw torque), N·m at the wheel before the gains.</summary>
+    public float? LateralNm { get; init; }
+    public float? VerticalNm { get; init; }
+    public float? LongitudinalNm { get; init; }
     /// <summary>Filtered steering wheel speed, in rad/s, positive to the left.</summary>
     public float? WheelSpeedRadPerSecond { get; init; }
 }

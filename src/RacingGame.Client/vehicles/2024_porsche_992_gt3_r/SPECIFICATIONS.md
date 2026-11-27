@@ -18,8 +18,8 @@ La fiche de lancement de la génération 992 indique une masse d’environ 1 250
 - La courbe de couple est estimée pour atteindre environ 416 kW dans la zone haute du régime. Les rapports, l’étagement des passages, la répartition des masses, l’inertie, le centre de gravité, la direction, les freins, les suspensions, la traînée et les réglages des pneus sont des estimations de simulation. La capacité de 86 kg est une approximation pour 117 L d’essence.
 - Les pneus utilisent le modèle à brosses. Sur sec, la saturation est à 8° de dérive, κ* vaut 0,16 au freinage et 0,15 en motricité, et la chasse pneumatique est de 34 mm. Sur mouillé, la saturation est à 6° et la relaxation de carcasse reste à 0,27 m. Le couple de direction est un couple d’alignement pur (38 N·m au pic en virage rapide, 41 N·m au tour d’Imola) : le poids, l’amortissement et la sensation se règlent dans le processeur FFB, calibré pour une base Direct Drive de 12 N·m (poids 0,19). Les composantes de sous-virage, de survirage, de glissement longitudinal et de relief sont publiées avec les réglages `steering.cues` par défaut. Ces valeurs sont des estimations de simulation. [Calibration](../../../../docs/tire-model.md#modèle-defforts-à-brosses)
 - ABS à cycles activé (`driverAids.abs.cycle`) : maintien 0,012 s, marches de réappui de 0,12 toutes les 0,010 s (÷ échelle du niveau), relâche arrêtée à 0,9 × cible, plancher de relâche de 0,05 au niveau 1 interpolé jusqu’à 0,65 au niveau 12, plancher relâché après 0,025 s sur place. Au niveau 8 (scénario headless « modulateur ABS à cycles ») : 17,7 cycles/s par roue avant, profondeur 0,41 ; 7,4 cycles/s (profondeur 0,53) au niveau 2 et 33,8 cycles/s (profondeur 0,36) au niveau 12 ; niveau 0 : aucun cycle. Ces valeurs sont des **hypothèses** (non mesurées sur la voiture) ; la distance de freinage 200 → 50 km/h change de +2,1 % sur sec et de −1,8 % sur mouillé. Impulsions de volant : `cues.absPulseNm` 3,5 N·m, `absPulseHertz` 40 Hz.
-- Plats de pneu au volant : `cues.roadLongitudinalShare` vaut 1. Un plat avant de 1,4 mm donne à la fréquence de roue (19 Hz à 150 km/h) environ 0,003 N·m au volant (moments de pivot : normal 0,003, longitudinal 0,004, latéral 0,001, auto-alignement 0,0005 N·m). Sans ce partage, 45 % de cette composante passait par la bande basse et y était amplifiée 6,9 fois par l’avance. Mesure par `SteeringCue` (headless).
-- Gain dédié au plat : `cues.roadFlatSpotGain` vaut 56 (sans unité, 1 = sans amplification). Il amplifie uniquement la part « plat » (déficit de déflexion) de la variation de charge avant dans `RoadNm` : environ 0,15 N·m au volant par mm de plat à la fréquence de roue (0,002 N·m/mm sans gain), soit 0,03 N·m/mm en consigne après le poids de la direction (0,19). Les autres sources de route sont inchangées.
+- Plats de pneu au volant : le bloc `cues` n'existe plus (plan 07, Prompt 06). Un plat avant de 1,4 mm donne à la fréquence de roue (19 Hz à 150 km/h) environ 0,0036 N·m au volant de `VerticalNm` (le reste passe par `LongitudinalNm` et `LateralNm`). Mesure par `SteeringCue` (headless).
+- Plat de pneu : aucun gain dans le manifeste (l'ancien `cues.roadFlatSpotGain`, 56, est retiré). Le signal est physique : environ 0,002 N·m au volant par mm de plat à la fréquence de roue, par le déport au sol (12 mm, estimation) ; le niveau se règle par le curseur « Charge et route ».
 - Véhicule vide : 1 170 kg, soit le poids BoP de 1 250 kg **qui inclut le pilote** (80 kg) moins ce pilote, sans essence. Composant `chassis` de 1 170 kg en (−0,2856 ; 0 ; 0,4419) m, inertie propre [418,9 ; 1 201,2 ; 1 294,5] kg·m² (estimations : position et inertie reprises de l’ancienne calibration à 1 400 kg, inertie mise à l’échelle de la masse ; calcul `artifacts/fuel-system/porsche_chassis.py`).
 - Pilote : 80 kg en (−0,522 ; 0,287 ; 0,43) m, inertie [6 ; 6 ; 3] kg·m², déduit du repère `DriverEye` du modèle (œil + (−0,15 ; 0 ; −0,50) m, calcul `artifacts/fuel-system/porsche_driver.py`).
 - Carburant : capacité de 86 kg, soit 117 L à 0,735 kg/L (approximation de simulation) ; demi-plein de 43 kg par défaut ; consommation spécifique de 270 g/kWh et débit au ralenti de 0,4 g/s (estimations) ; réserve à 8 L. Réservoir FT3 estimé à l’avant, devant le pilote, en (0,85 ; 0 ; 0,38) m, inertie [4 ; 3 ; 5] kg·m².
@@ -27,7 +27,7 @@ La fiche de lancement de la génération 992 indique une masse d’environ 1 250
 - Le profil utilise le générateur moteur commun du jeu.
 - Recalage des 2026-11-24 et 2026-11-25 : frottement de pic `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral) et masse BoP corrigée (le poids de 1 250 kg inclut le pilote), d’après une télémétrie MoTeC d’Assetto Corsa Competizione à Imola (accélération, freinage et vitesses de virage retrouvés ; moteur inchangé). Estimations de simulation : voir [la méthode](../../../../docs/vehicle-calibration.md#recalage-sur-télémétrie-motec-2026-11-24).
 
-- Porsche sèche : `peakSlipAngleLoadExponent` vaut 0 (sans unité), estimation, confiance faible ; l’angle de saturation reste constant avec la charge. La valeur 0,3 (essai du 2026-11-27) fait échouer trois scénarios de retour de force : virage lent sur sec (le couple à la limite reste à 100 % du pic au lieu de moins de 92 %, chasse 32 → 16 mm au lieu de 33 → 2 mm), sous-virage sur sec (plus de baisse de 20 % du couple avant le pic d’effort avant, contre 2 078 ms d’avance à 0) et cohérence 400/4 000 Hz (saturation avant 27,1/32,4 N·m, écart hors tolérance ; à 0 : 31,4/34,9, déjà à 97 % de la tolérance). Le pneu avant extérieur, plus chargé, sature plus tard et l’allègement du volant avant la limite disparaît.
+- Porsche sèche : `peakSlipAngleLoadExponent` vaut 0,3 (sans unité), estimation, confiance faible : l’angle de saturation croît avec la charge en `(Fz/Fz0)^0,3`, la roue avant extérieure, plus chargée, sature donc plus tard que l’intérieure (le mouillé garde 0). `pneumaticTrail.decayExponent` vaut 3 (sans unité, estimation, confiance moyenne ; 2 avant le plan 07, Prompt 04) : le couple d’alignement du pneu avant culmine à 0,44 de l’angle du pic d’effort latéral (2,9° et 6,5°) et tombe à 32 % de son pic à cet angle, dans la bande d’un slick de course (pic à 0,38 à 0,55, 0,10 sous zéro à 0,40 du pic ; sources et lecture dans `docs/force-feedback.md`, « Allègement avant par la physique »). Essai du 2026-11-27 avec l’exposant 0,3 seul : il faisait échouer trois scénarios, car la rampe s’arrêtait sur la première roue saturée (la roue intérieure, à 98,5 % avant l’extérieure) ; elle s’arrête désormais sur la saturation de l’axe avant. Conséquences mesurées : chasse pneumatique en virage lent 33 → 5 mm à la limite, couple de colonne physique à 98 % du pic d’effort à 89 % du maximum (le bras de levier mécanique, chasse 0,165 rad, porte près de 90 % du couple : la physique seule allège de 10 à 15 % au plus), couple physique du virage le plus lent d’Imola 51,7 → 56,2 N·m.
 
 ## Aérodynamique
 
@@ -88,6 +88,21 @@ Sources : écran Porsche de 10,3″ avec enregistreur intégré et Bosch Race AB
 
 Le moteur donne 9 050 tr/min comme point de passage de chaque rapport (la poussée du rapport inférieur reste supérieure jusqu’au début de limitation). Systèmes ajoutés : `pitLimiter` 60 km/h, `fuel` (270 g/kWh, réserve 8 L), `engineThermal` (alarmes eau 112 °C, huile 145 °C).
 
+## Direction et retour de force
+
+Principe : voir « Principe : physique pure » dans [force-feedback.md](../../../../docs/force-feedback.md).
+
+| Réglage | Valeur | Source ou estimation |
+|---|---|---|
+| Chasse (`casterRadians`) | 0,165 rad | réglage du modèle (estimation) |
+| Inclinaison de pivot (`kingpinInclinationRadians`) | 0,14 rad | réglage du modèle (estimation) |
+| Déport au sol (`scrubRadiusMeters`) | 0,012 m | réglage du modèle (estimation) |
+| Fraction d'Ackermann (`ackermannFraction`) | 0,42 | réglage du modèle (estimation) |
+| Inertie ramenée au volant (`system.inertiaKgM2`) | 0,02 kg·m² | estimation : deux roues, pneus et fusées de 0,6 à 0,7 kg·m² chacune autour du pivot ÷ 13² (rapport `steeringRatio`) ≈ 0,008, plus crémaillère et colonne ≈ 0,012 ; la jante de la base n'est pas comptée |
+| Frottement de crémaillère (`system.frictionNm`) | 0,5 N·m au volant | estimation (crémaillère à assistance hydraulique de GT3, 0,3 à 0,8 N·m) |
+| Amortissement (`system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation (assistance et crémaillère) ; réglé pour que le volant lâché se stabilise à 150 et 243 km/h sans avance de phase |
+| Butée (`system.rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts (butée logicielle d'origine) |
+
 ## Masses non suspendues et pneus
 
 Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide + pilote 80 kg + demi-plein 43 kg). Masse non suspendue par roue AV / AR : 37 / 40 kg. Raideur radiale par pneu AV / AR : 275 / 285 kN/m. Amortissement radial par pneu AV / AR : 1 300 / 1 400 N·s/m. Ces valeurs combinent des données de référence et des estimations pour les composants, les pneus, la suspension et les collisions.
@@ -95,6 +110,21 @@ Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide 
 ### Plats de pneu (valeurs estimées)
 
 `flatSpotDepthMmPerMJ` = 4,5 mm/MJ et `flatSpotMaxDepthMm` = 3 mm, identiques à l'avant et à l'arrière. Ce sont des estimations de comportement, sans donnée de manufacturier, réglées sur trois cibles : un blocage franc de 0,5 s à 180 km/h laisse un plat de 0,2 à 0,5 mm (mesuré 0,336 mm), un blocage de 1,5 s un plat d'au moins 1 mm (mesuré 1,147 mm), et l'ABS au niveau par défaut ne laisse aucun plat au-delà de 0,05 mm sur un tour d'Imola de l'IA (mesuré 0,012 mm). Coût du calcul du plat à 4 000 Hz : environ 5 % du temps de pas. Scénarios : `valeurs livrées de la Porsche` (blocage de 0,5 s et de 1,5 s), `plats de pneu : coût par pas` et `IA : tour d'Imola piloté par le module d'IA` (relevé du plat maximal).
+
+### Carcasse et carrossage (valeurs estimées)
+
+Plan 07, Prompt 09. Aucune donnée de manufacturier : valeurs d'estimation pour une GT3 sur slicks, à affiner par télémétrie.
+
+| Paramètre | Avant | Arrière | Remarque |
+| --- | --- | --- | --- |
+| Carrossage statique | `steering.front.camberRadians` −0,04 rad (−2,3°) | `staticCamberRadians` −0,035 rad (−2,0°) | négatif = haut vers l'intérieur ; plage GT3 usuelle −3 à −4° / −1,5 à −2,5° : l'avant est volontairement plus faible, −0,06 rad avec −0,6 rad/m fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) |
+| Pente de débattement | `camberGainRadiansPerMeter` −0,3 rad/m (−0,17°/cm) | — (non modélisée à l'arrière) | plus de carrossage négatif en compression |
+| Poussée de carrossage | `camberThrustPerRad` 0,3 | 0,3 | rad⁻¹ ; 2 (valeur « typique » du schéma) fait passer le couple à 98 % du pic latéral de 88 % à 98 % et le délai de Mz de 12,5 à 190 ms : trop fort pour un pneu de course |
+| Optimum de μ | `camberGripOptimumRadians` 0,05 rad | 0,05 rad | — |
+| Courbure de μ | `camberGripLossPerRad2` 5 rad⁻² | 5 rad⁻² | gain de μ d'environ 1 % ; 20 portait l'allègement à 96 % |
+| Déport de charge | `camberLoadShiftPerRad` 4 rad⁻¹ | 4 rad⁻¹ | chauffe et usure seulement |
+| Relaxation longitudinale | `longitudinalRelaxationLengthMeters` 0,05 m | 0,05 m | 0,10 m fait échouer le roulage d'Imola (« chemins, vibreurs, stands et tour ») et 0,15 m empêche le départ arrêté du scénario du volant lâché |
+| Carcasse latérale ressort-amortisseur | `carcassLateralDampingRatio` 0 (filtre du 1er ordre, 0,27 m) | 0 | **non activée** : à ζ = 1, le pas de volant monte de 12,5 à 25 ms, mais la continuité du braquage de l'IA à Imola (1,46 % des pas à la limite pour 0,5 % admis) et le plafond FFB d'Imola échouent ; à ζ = 0,7 le rappel au décrochage tombe de 20,5 à 11 N·m |
 
 ### Déformation visuelle des pneus
 

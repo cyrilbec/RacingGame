@@ -159,10 +159,6 @@
         "kingpinInclinationRadians": 0.12,
         "scrubRadiusMeters": 0.01
       },
-      "cues": {
-        "roadLongitudinalShare": 1,
-        "roadFlatSpotGain": 56
-      },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
     },

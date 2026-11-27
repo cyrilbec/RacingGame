@@ -41,6 +41,8 @@ public sealed class RealtimePhysicsLoop
     public int RequestedFrequencyHz => _session.Rate.FrequencyHz;
     public SimulationAudioEventQueue AudioEvents => _session.AudioEvents;
     public CabinVibrationQueue CabinVibration => _session.CabinVibration;
+    /// <summary>Steering mechanics of the loaded vehicle, read once by the force feedback processor; null when none was configured.</summary>
+    public SteeringSystemSpecs? SteeringSystem => _session.SteeringSystem;
     /// <summary>Wiper excitation for the audio thread; null when the vehicle has no wiper sound.</summary>
     public WiperAudioQueue? WiperAudio => _session.WiperAudio;
     public RealtimeLoopMetrics Metrics => _metrics.Snapshot(_session.Rate.FrequencyHz);

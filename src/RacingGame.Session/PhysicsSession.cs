@@ -103,6 +103,12 @@ public sealed class PhysicsSession(
         _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.DefaultCapacity, Rate.FrequencyHz) : null;
     }
 
+    /// <summary>Steering mechanics of the loaded vehicle for the force feedback processor; null when none was configured.</summary>
+    public RacingGame.Physics.Contracts.SteeringSystemSpecs? SteeringSystem { get; private set; }
+
+    /// <summary>Records the steering mechanics of the vehicle (<c>physics.steering.system</c>). Call before the loop runs.</summary>
+    public void ConfigureSteeringSystem(RacingGame.Physics.Contracts.SteeringSystemSpecs specs) => SteeringSystem = specs;
+
     /// <summary>Reads the newest raw steering sample on the FFB worker only.</summary>
     public bool TryReadSteeringTorque(out SteeringTorqueSample sample) => _steering.TryRead(out sample);
 

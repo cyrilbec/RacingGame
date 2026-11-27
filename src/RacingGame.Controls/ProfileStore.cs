@@ -1,3 +1,4 @@
+using RacingGame.ForceFeedback;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -59,18 +60,23 @@ public sealed class ProfileStore
     }
 
     /// <summary>
-    /// Profiles saved before the direct drive processor carry a filter, an 80 N·m reference and a multiplier that no
-    /// longer mean anything. Their force feedback settings are reset to the defaults, keeping only the output sign.
+    /// Profiles saved before the physical-torque sliders (revision below 2) are migrated: the removed gains (front saturation, rear
+    /// slip, ABS, virtual inertia, friction, low band) are forgotten, the output sign and, from revision 1 (direct drive), the steering
+    /// weight are kept; the global force lives outside the settings. Profiles without a revision (belt-drive era: filter, 80 N·m
+    /// reference, meaningless multiplier) keep only the sign.
     /// </summary>
     private static void MigrateForceFeedback(JsonNode? root)
     {
         if (root?["profiles"] is not JsonArray profiles) return;
         foreach (JsonNode? profile in profiles)
         {
-            if (profile?["ffb"] is not JsonObject ffb || ffb["settings"] is not JsonObject settings ||
-                settings.ContainsKey("directDriveRevision")) continue;
-            JsonObject migrated = new() { ["directDriveRevision"] = 1 };
+            if (profile?["ffb"] is not JsonObject ffb || ffb["settings"] is not JsonObject settings) continue;
+            int revision = settings["directDriveRevision"] is JsonNode node && node.GetValueKind() == System.Text.Json.JsonValueKind.Number
+                ? node.GetValue<int>() : 0;
+            if (revision >= ForceFeedbackSettings.CurrentRevision) continue;
+            JsonObject migrated = new() { ["directDriveRevision"] = ForceFeedbackSettings.CurrentRevision };
             if (settings["sign"] is JsonNode sign) migrated["sign"] = sign.DeepClone();
+            if (revision >= 1 && settings["nominalGain"] is JsonNode weight) migrated["nominalGain"] = weight.DeepClone();
             ffb["settings"] = migrated;
         }
     }

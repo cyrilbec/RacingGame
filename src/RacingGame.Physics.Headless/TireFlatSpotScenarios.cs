@@ -381,7 +381,7 @@ internal static class TireFlatSpotScenarios
             if (++_inBatch < _sub) return;
             SteeringTorqueSample mean = _sum.Mean(in sample);
             float k = 1f / _sub;
-            Road.Add(mean.RoadNm); Alignment.Add(mean.AlignmentNm); Pure.Add(mean.SteeringWheelTorqueNm);
+            Road.Add(mean.VerticalNm); Alignment.Add(mean.LateralNm); Pure.Add(mean.SteeringWheelTorqueNm);
             Normal.Add((float)_normal * k); Longitudinal.Add((float)_longitudinal * k); Lateral.Add((float)_lateral * k);
             Aligning.Add((float)_aligning * k); Cabin.Add((float)_cabin * k);
             _processor.Update(mean, 1, true, stamp, _output);
@@ -405,49 +405,51 @@ internal static class TireFlatSpotScenarios
     {
         const int hz = 4000;
         VehicleSpecs specs = WithFlat(baseSpecs);
-        SteeringProbe Run(bool front, bool rear, float share, float gain, float? bias, out Course course, out float frequency)
+        SteeringProbe Run(bool front, bool rear, float? bias, out Course course, out float frequency)
         {
             SteeringProbe probe = new(hz);
             VehicleSpecs variant = WithAxleFlat(specs, front, rear);
-            SteeringSpecs steering = variant.Steering!.Value;
-            variant.Steering = steering with { Cues = steering.Cues with { RoadLongitudinalShare = share, RoadFlatSpotGain = gain } };
             course = RollingCourse(variant, hz, probe.Sample, stop: false, brakeBias: bias);
             frequency = course.SpeedMps / specs.WheelRadiusMeters / MathF.Tau;
             return probe;
         }
-        float shipped = specs.Steering!.Value.Cues.RoadLongitudinalShare, flatGain = specs.Steering!.Value.Cues.RoadFlatSpotGain;
-        SteeringProbe fp = Run(true, false, shipped, flatGain, null, out Course fc, out float f), rp = Run(false, true, shipped, flatGain, -RearBias, out Course rc, out float fr),
-            np = Run(false, false, shipped, flatGain, null, out _, out float fn), sp = Run(true, false, 0f, 1f, null, out _, out float fs);
+        SteeringProbe fp = Run(true, false, null, out Course fc, out float f), rp = Run(false, true, -RearBias, out Course rc, out float fr),
+            np = Run(false, false, null, out _, out float fn);
         float dt = fp.BatchSeconds;
         float Tone(List<float> x, float hertz) => ToneAmplitude(x.ToArray(), dt, hertz);
-        float road = Tone(fp.Road, f), align = Tone(fp.Alignment, f), pure = Tone(fp.Pure, f);
-        float normal = Tone(fp.Normal, f), longitudinal = Tone(fp.Longitudinal, f), lateral = Tone(fp.Lateral, f), aligning = Tone(fp.Aligning, f);
-        Console.WriteLine($"  plat avant {fc.Depths.Max() * 1e3f:F2} mm à {f:F1} Hz, au volant (N·m) : route {road:F4}, alignement {align:F4}, pur {pure:F4} ; " +
-            $"moments de pivot x WheelPerColumn : normal {normal:F4}, longitudinal {longitudinal:F4}, latéral {lateral:F4}, auto-alignement {aligning:F4}");
-        // Routing rule (plan 05, prompt 04): with the share at 0, the alignment (low band) carries this fraction of road + alignment at the wheel frequency.
-        float roadZero = Tone(sp.Road, fs), alignZero = Tone(sp.Alignment, fs), ampZero = Tone(sp.Command, fs), inputZero = Tone(sp.Pure, fs) * sp.NominalGain;
-        Console.WriteLine($"  partage 0 : route {roadZero:F4}, alignement {alignZero:F4} (part {alignZero / (roadZero + alignZero):P0}), consigne {ampZero:F4} N·m pour {inputZero:F4} en entrée (rapport {ampZero / MathF.Max(1e-9f, inputZero):F2})");
-        float roadRear = Tone(rp.Road, fr), alignRear = Tone(rp.Alignment, fr), pureRear = Tone(rp.Pure, fr), pureNone = Tone(np.Pure, fn);
+        // Plan 07, Prompt 06: the published components are the exact partition of the physical torque (LateralNm, VerticalNm, LongitudinalNm).
+        // "road" below is VerticalNm (it was the high-passed vertical moment plus the longitudinal share of the cues, both removed): the tone at the
+        // wheel frequency is the same whatever the high-pass, the longitudinal moment now has its own component.
+        float road = Tone(fp.Road, f), lateralTone = Tone(fp.Alignment, f), longitudinalTone = Tone(fp.Longitudinal, f), pure = Tone(fp.Pure, f);
+        float normal = Tone(fp.Normal, f), lateral = Tone(fp.Lateral, f), aligning = Tone(fp.Aligning, f);
+        Console.WriteLine($"  plat avant {fc.Depths.Max() * 1e3f:F2} mm à {f:F1} Hz, au volant (N·m) : vertical {road:F4}, latéral {lateralTone:F4}, longitudinal {longitudinalTone:F4}, pur {pure:F4} ; " +
+            $"moments de pivot x WheelPerColumn : normal {normal:F4}, longitudinal {longitudinalTone:F4}, latéral {lateral:F4}, auto-alignement {aligning:F4}");
+        float roadRear = Tone(rp.Road, fr), pureRear = Tone(rp.Pure, fr), pureNone = Tone(np.Pure, fn);
         float cabinFront = Tone(fp.Cabin, f), cabinRear = Tone(rp.Cabin, fr), cabinNone = Tone(np.Cabin, fn);
-        Console.WriteLine($"  sans plat : pur {pureNone:F5} N·m ; plat arrière {rc.Depths.Max() * 1e3f:F2} mm : route {roadRear:F5}, alignement {alignRear:F5}, pur {pureRear:F5} ; " +
+        Console.WriteLine($"  sans plat : pur {pureNone:F5} N·m ; plat arrière {rc.Depths.Max() * 1e3f:F2} mm : vertical {roadRear:F5}, pur {pureRear:F5} ; " +
             $"habitacle à f (N) avant {cabinFront:F1}, arrière {cabinRear:F1}, sans plat {cabinNone:F2}");
         float amp = Tone(fp.Command, f), input = pure * fp.NominalGain;
-        float bandRatio = Math.Abs(road) / MathF.Max(1e-9f, Math.Abs(road) + Math.Abs(align));
-        Console.WriteLine($"  livré (partage {shipped:F2}) : consigne à f {amp:F4} N·m pour {input:F4} en entrée (rapport {amp / MathF.Max(1e-9f, input):F2}), " +
-            $"bande haute / (haute + basse) {bandRatio:P0}, crête {fp.Command.Max(MathF.Abs):F2} N·m, plafond {fp.CeilingNm:F1} N·m");
+        Console.WriteLine($"  livré : consigne à f {amp:F4} N·m pour {input:F4} en entrée (rapport {amp / MathF.Max(1e-9f, input):F2}), " +
+            $"crête {fp.Command.Max(MathF.Abs):F2} N·m, plafond {fp.CeilingNm:F1} N·m");
 
-        // Plan 05: ~0.15 N·m at the wheel per mm of flat. The measured physics gave ~0.002 N·m/mm (road signal), hence the dedicated
-        // cues.roadFlatSpotGain (56 on the Porsche): the thresholds below are raised on purpose (was >= 0.001 N·m in total) and now bound N·m per mm.
+        // Plan 07, Prompt 05: the manifest no longer carries a gain on the flat spot (was cues.roadFlatSpotGain = 56, which asked for 0.12 to 0.2 N·m per mm
+        // at the wheel). The signal is the physical one: the load removed by the deficit acts through the normal-force lever arm about the pivot (scrub
+        // radius 12 mm on the Porsche, an estimation), about 0.003 N·m/mm at the column. The check binds that physical level (>= 0.0015 N·m/mm,
+        // 20 times the signal without flat spot, 10 times since Prompt 06: the longitudinal share that was added to the road signal by cues.roadLongitudinalShare is now the separate LongitudinalNm, measured 15 times here); making it felt is the user's "Charge et route" slider (0 to 3), see docs/force-feedback.md.
         float roadNone = Tone(np.Road, fn);
         float depthMm = fc.Depths.Max() * 1e3f;
-        Require(shipped > 0f && flatGain > 1f, "le partage longitudinal et le gain de plat doivent être activés sur la Porsche");
-        Require(road >= .12f * depthMm && road <= .2f * depthMm && road >= 20f * roadNone && roadNone < .005f,
-            $"vibration au volant à f : {road:F4} N·m pour {depthMm:F2} mm ({road / depthMm:F3} N·m/mm, attendu 0,12 à 0,2) contre {roadNone:F5} sans plat (attendu 20 fois moins)");
+        Require(road >= .0015f * depthMm && road >= 10f * roadNone && roadNone < .005f,
+            $"vibration au volant à f : {road:F4} N·m pour {depthMm:F2} mm ({road / depthMm:F4} N·m/mm, attendu au moins 0,0015) contre {roadNone:F5} sans plat (attendu 10 fois moins)");
         Require(roadRear * 5f <= road, $"plat arrière : {roadRear:F5} N·m, au moins 5 fois moins que l’avant ({road:F4})");
-        Require(ampZero > 1.5f * inputZero, $"sans partage la bande basse devait amplifier la composante à f ({ampZero:F4} pour {inputZero:F4})");
-        float expected = input; // the published pure torque includes the flat-spot supplement (AlignmentNm + RoadNm = pure)
-        Require(amp <= 1.5f * MathF.Max(expected, 1e-6f), $"consigne à f amplifiée de plus de 1,5 fois ({amp:F4} pour {expected:F4})");
-        Require(bandRatio >= .7f, $"la bande haute doit porter au moins 70 % de la composante à f ({bandRatio:P0})");
+        float expected = input; // the published pure torque is the physical one (LateralNm + VerticalNm + LongitudinalNm = pure)
+        // 1.5 times plus 2 mN·m: without the gain of 56 the tone is 0.0005 N·m at the input, i.e. below the motor's torque resolution, where a fixed ratio
+        // only measures the steering mechanics (inertia, friction, damping at 19 Hz); the floor keeps the bound on real amplification.
+        Require(amp <= 1.5f * MathF.Max(expected, 1e-6f) + .002f, $"consigne à f amplifiée de plus de 1,5 fois + 2 mN·m ({amp:F4} pour {expected:F4})");
+        float verticalShare = Math.Abs(road) / MathF.Max(1e-9f, Math.Abs(road) + Math.Abs(longitudinalTone) + Math.Abs(lateralTone));
+        Console.WriteLine($"  part de la composante verticale dans (verticale + longitudinale + latérale) à f : {verticalShare:P0}");
+        // 70 % -> 30 % (Prompt 06): the 70 % bound was on a high band (vertical + longitudinal share) against the low band; the physical partition splits the
+        // wheel-frequency tone among the three components (measured 42 % vertical, the rest through the lateral and longitudinal forces of the same load variation).
+        Require(verticalShare >= .3f, $"la composante verticale doit porter au moins 30 % de la composante à f ({verticalShare:P0})");
         Require(fp.Command.Max(MathF.Abs) <= fp.CeilingNm + 1e-3f && float.IsFinite(amp), "la consigne dépasse le plafond");
         Require(cabinFront * cabinFront >= 5f * cabinNone * cabinNone, $"habitacle : énergie à f {cabinFront:F1} N contre {cabinNone:F2} N sans plat (attendu 5 fois l’énergie)");
     }

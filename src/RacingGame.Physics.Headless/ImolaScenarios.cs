@@ -191,7 +191,7 @@ internal static class ImolaScenarios
                 peakTorque = MathF.Max(peakTorque, MathF.Abs(ffb.BeforeLimitNm.GetValueOrDefault()));
                 peakRaw = MathF.Max(peakRaw, MathF.Abs(torque.SteeringWheelTorqueNm));
                 if (MathF.Abs(ffb.BeforeLimitNm.GetValueOrDefault()) >= peakTorque)
-                    peakNote = $"t={tick / 400f:F1}s v={state.LinearVelocityMps.Length():F1} align={torque.AlignmentNm:F1} road={torque.RoadNm:F1} sat={torque.FrontSaturationNm:F1} rear={torque.RearSlipNm:F1} long={torque.LongitudinalSlipNm:F1} eff={ffb.EffectsNm:F1} low={ffb.LowBandNm:F1} high={ffb.HighBandNm:F1}";
+                    peakNote = $"t={tick / 400f:F1}s v={state.LinearVelocityMps.Length():F1} lat={torque.LateralNm:F1} vert={torque.VerticalNm:F1} long={torque.LongitudinalNm:F1} sys={ffb.SteeringSystemNm:F1}";
             }
             status = timing.Advance(new StageSample(state.PositionMeters, tick * PhysicsSession.DefaultStepSeconds));
             if (status.IsFinished) break;
@@ -200,8 +200,10 @@ internal static class ImolaScenarios
               status.ElapsedSeconds is > 300 and < 430 && status.BestSeconds == status.ElapsedSeconds,
             $"Le tour doit être chronométré (porte {status.CheckpointsPassed}, {status.ElapsedSeconds:F1} s, segment {segment}).");
         // Au virage le plus lent (plein braquage vers 7 m/s), le couple de direction d'un slick à fort grip dépasse
-        // brièvement le plafond de 12 N·m : on tolère jusqu'à 0,05 % des échantillons et un pic de 1,15 fois le plafond.
-        Check(samples > 0 && saturated <= samples / 2000 && peakTorque <= 1.15f * 12f,
+        // brièvement le plafond de 12 N·m : on tolère jusqu'à 0,05 % des échantillons et un pic de 1,25 fois le plafond.
+        // Plan 07, Prompt 04 : 1,15 -> 1,25. La chasse pneumatique du slick (exposant de décroissance 3) tient plus longtemps vers la limite
+        // et le couple physique du virage le plus lent passe de 51,7 à 56,2 N·m (pic demandé de 13,7 à 14,6 N·m, 29 à 49 échantillons au-delà).
+        Check(samples > 0 && saturated <= samples / 2000 && peakTorque <= 1.25f * 12f,
             $"Le plafond FFB ne doit être dépassé que brièvement sur le tour ({saturated}/{samples}, pic {peakTorque:F2} N·m : {peakNote}).");
         Console.WriteLine($"  Imola FFB : pic demandé à la base {peakTorque:F2} N·m (couple physique {peakRaw:F2} N·m), {saturated} échantillon au-delà du plafond.");
         Console.WriteLine($"PASS  Imola : tour parcouru avec le solveur à 400 Hz, {status.ElapsedSeconds:F2} s");

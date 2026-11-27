@@ -41,7 +41,7 @@ Comportements existants touchés :
   - `MaxSampleAgeSeconds` vaut 35 ms.
 - `SteeringTorqueAccumulator` (`SteeringTorqueSample.cs`) calcule déjà la moyenne des sous-pas.
 - [verify_ffb_ui.gd](../../../tools/verify_ffb_ui.gd) couvre le panneau FFB mais ne vérifie pas encore le sélecteur `SimulationFrequency`.
-- **Conflit** : le plan [07](../07-ffb-physique-pure.md) (prompts 06 à 08 à faire) modifie `ForceFeedbackProcessor`, `SteeringTorqueSample`, `ForceFeedbackSettings` et `ForceFeedbackPanel`. Lancer ce chantier **après la fusion du plan 07 dans `main`**.
+- **Conflit** : le plan [07](../archives/07-ffb-physique-pure.md) (prompts 06 à 08 à faire) modifie `ForceFeedbackProcessor`, `SteeringTorqueSample`, `ForceFeedbackSettings` et `ForceFeedbackPanel`. Lancer ce chantier **après la fusion du plan 07 dans `main`**.
 
 ## Décisions
 

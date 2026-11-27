@@ -56,7 +56,6 @@ public sealed partial class VehicleSimulator
     private void ResetSteering()
     {
         Array.Clear(_treadTwist);
-        ResetSteeringCues();
         if (!_specs.Steering.HasValue)
         {
             _steeringOutput = null;
@@ -107,11 +106,10 @@ public sealed partial class VehicleSimulator
 
     private void UpdateSteeringTorque(in WheelSteering left, in WheelSteering right, float dt)
     {
-        if (_specs.Steering is not { } steering) return;
-        ForceFeedbackOutput output = BuildSteeringOutput(in left, in right, steering, dt);
-        _steeringOutput = float.IsFinite(output.SteeringWheelTorqueNm) && float.IsFinite(output.AlignmentNm) &&
-            float.IsFinite(output.FrontSaturationNm) && float.IsFinite(output.RearSlipNm) &&
-            float.IsFinite(output.LongitudinalSlipNm) && float.IsFinite(output.AbsNm) ? output : default(ForceFeedbackOutput);
+        if (_specs.Steering is null) return;
+        ForceFeedbackOutput output = BuildSteeringOutput(in left, in right);
+        _steeringOutput = float.IsFinite(output.SteeringWheelTorqueNm) && float.IsFinite(output.LateralNm) &&
+            float.IsFinite(output.VerticalNm) && float.IsFinite(output.LongitudinalNm) ? output : default(ForceFeedbackOutput);
         StoreSteeringGeometry(in left, in right);
     }
 
