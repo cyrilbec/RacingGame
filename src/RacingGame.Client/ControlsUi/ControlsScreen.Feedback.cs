@@ -100,8 +100,10 @@ internal sealed partial class ControlsScreen
         signOptions.ItemSelected += index => EditSettings(value => value with { Sign = index == 0 ? 1 : -1 });
         Number(AdvancedRow("Couple maximal de la base (N·m) — 12 pour une R12 V2"), ffb.Settings.ReferenceTorqueNm,
             0.01, 10000, 0.01, amount => EditSettings(value => value with { ReferenceTorqueNm = (float)amount }));
-        Number(AdvancedRow("Coupure de la bande basse (Hz, 0 = aucun filtre)"), ffb.Settings.FilterHertz,
-            0, 1000, 0.1, amount => EditSettings(value => value with { FilterHertz = (float)amount }));
+        Number(AdvancedRow("Lissage de la sortie (Hz, 0 = aucun)"), ffb.Settings.FilterHertz,
+            0, 100, 0.1, amount => EditSettings(value => value with { FilterHertz = (float)amount }));
+        Number(AdvancedRow("Coupure des détails (Hz, bande haute du couple physique)"), ffb.Settings.DetailCutoffHertz,
+            1, 500, 0.5, amount => EditSettings(value => value with { DetailCutoffHertz = (float)amount }));
         Number(AdvancedRow("Poids de la direction (gain linéaire)"), ffb.Settings.NominalGain,
             0, 100, 0.01, amount => EditSettings(value => value with { NominalGain = (float)amount }));
         Number(AdvancedRow("Âge maximal de l’échantillon (ms)"), ffb.Settings.MaxSampleAgeSeconds * 1000,

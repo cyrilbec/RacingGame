@@ -7,6 +7,10 @@ public readonly record struct ForceFeedbackTelemetry(
 {
     /// <summary>Steering mechanics of the vehicle (inertia, friction, damping), physical N·m at the wheel before the sign and the global force.</summary>
     public float? SteeringSystemNm { get; init; }
+    /// <summary>Physical components of the column torque (partition: sum = raw torque), N·m at the wheel before the gains.</summary>
+    public float? LateralNm { get; init; }
+    public float? VerticalNm { get; init; }
+    public float? LongitudinalNm { get; init; }
     /// <summary>Filtered steering wheel speed, in rad/s, positive to the left.</summary>
     public float? WheelSpeedRadPerSecond { get; init; }
 }

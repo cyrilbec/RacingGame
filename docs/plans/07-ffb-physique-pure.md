@@ -166,7 +166,7 @@ Modèle : Sonnet 5.5, effort `medium` (retrait étendu mais guidé par l'inventa
 - Publier `LateralNm`, `VerticalNm`, `LongitudinalNm` (contrat ci-dessus).
 - Scénarios : remplacer les assertions portant sur les composantes supprimées par leur équivalent physique (Prompts 03 à 05) ; lister chaque assertion retirée ou modifiée et pourquoi.
 
-## Prompt 07 — Curseurs et profils — À faire
+## Prompt 07 — Curseurs et profils — Fait
 
 Modèle : Sonnet 5.5, effort `medium` (processeur, interface et migration de profils selon les contrats figés).
 

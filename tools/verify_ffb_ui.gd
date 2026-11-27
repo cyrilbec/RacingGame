@@ -67,6 +67,25 @@ func verify() -> void:
 	if hub.visible or not wheel.visible:
 		fail("F8 doit afficher les réglages seuls.")
 		return
+	var titles := ["Poids de la direction", "Efforts latéraux", "Charge et route", "Freinage et motricité",
+		"Mécanique de direction", "Détails", "Lissage"]
+	var mixed := wheel.find_children("*", "HSlider", true, false)
+	if mixed.size() != titles.size() + 1:
+		fail("F8 doit proposer la force globale et %d curseurs de mélange (trouvés : %d)." % [titles.size(), mixed.size()])
+		return
+	for title in titles:
+		var found := false
+		for label in wheel.find_children("*", "Label", true, false):
+			if (label as Label).text.begins_with(title):
+				found = true
+		if not found:
+			fail("Curseur F8 absent : " + title)
+			return
+	for removed in ["Saturation de l", "Décrochage", "ABS", "Inertie virtuelle", "Frottement", "Bande basse"]:
+		for label in wheel.find_children("*", "Label", true, false):
+			if (label as Label).text.begins_with(removed):
+				fail("Curseur F8 supprimé encore présent : " + removed)
+				return
 	wheel_gain.value = 63
 	tap(KEY_F7)
 	await create_timer(0.32).timeout
@@ -79,7 +98,7 @@ func verify() -> void:
 	if wheel.visible or hub.visible:
 		fail("Échap doit masquer le panneau.")
 		return
-	print("PASS  ", vehicle, " · hub et réglages, sortie simulée, gain en direct, zéro et fermeture.")
+	print("PASS  ", vehicle, " · hub et réglages, curseurs de mélange physiques, sortie simulée, gain en direct, zéro et fermeture.")
 	call_deferred("quit")
 
 # Le profil livré n'a pas de sortie FFB (mode désactivé, gain 0 %) : le test active la sortie simulée à 100 %

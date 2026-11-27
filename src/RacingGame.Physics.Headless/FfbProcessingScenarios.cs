@@ -38,7 +38,7 @@ internal static class FfbProcessingScenarios
     {
         ForceFeedbackSettings defaults = new();
         Check(defaults.FilterHertz == 0f && defaults.ReferenceTorqueNm == 12f && defaults.OutputLimit == 1f &&
-              defaults.LateralGain == 1f && defaults.VerticalGain == 1f && defaults.LongitudinalGain == 1f && defaults.SteeringSystemGain == 1f,
+              defaults.LateralGain == 1f && defaults.VerticalGain == 1f && defaults.LongitudinalGain == 1f && defaults.SteeringSystemGain == 1f && defaults.DetailGain == 1f && defaults.DirectDriveRevision == 2,
             "défauts DD : pas de lissage, 12 N·m, plafond à 100 %, tous les gains de composantes à 1");
 
         // True N·m: the command is linear in the torque up to the ceiling, then clamped.
@@ -132,6 +132,56 @@ internal static class FfbProcessingScenarios
                 away = output.Command;
             }
             Check(into < away && into < 0f, "la butée freine le volant qui y entre et retient moins celui qui s’en éloigne");
+        }
+
+        // Prompt 07: weight, mechanics gain, detail gain (complementary bands) and optional smoothing.
+        float Run(ForceFeedbackSettings settings, SteeringSystemSpecs? system, Func<long, SteeringTorqueSample> sample, int ticks, out float peakAfterStep)
+        {
+            SimulatedForceFeedbackOutput output = new();
+            ForceFeedbackProcessor processor = new(settings with { GainRampSeconds = 0f }, 100, system: system);
+            float last = 0f;
+            peakAfterStep = 0f;
+            for (int tick = 1; tick <= ticks; tick++)
+            {
+                processor.Update(sample(tick), 1, true, Step * tick, output);
+                last = output.Command * settings.ReferenceTorqueNm;
+                if (tick == ticks / 2 + 1) peakAfterStep = MathF.Max(peakAfterStep, MathF.Abs(last));
+            }
+            return last;
+        }
+        float rate = PhysicsSession.DefaultFrequencyHz;
+        SteeringTorqueSample Moving(long tick) => Components(tick, lateral: 3f, vertical: 1f, longitudinal: .5f, angle: 5f * tick / rate);
+        float weight = .19f;
+        float full = Run(new(NominalGain: weight), damper, Moving, 200, out _);
+        Close(full, weight * 4.5f - .8f * 5f, "à gains 1 et sans lissage, consigne = NominalGain x T + SteeringSystemNm (mécanique hors poids)");
+        Close(Run(new(NominalGain: weight, SteeringSystemGain: 0f), damper, Moving, 200, out _), weight * 4.5f, "le gain de mécanique à zéro retire la mécanique de direction");
+        Close(Run(new(NominalGain: weight, SteeringSystemGain: 2f), damper, Moving, 200, out _), weight * 4.5f - 1.6f * 5f, "le gain de mécanique est linéaire");
+
+        // Detail gain: a steady torque (no content above the cut-off) is untouched, a step is amplified at its edge, band sum = T.
+        SteeringTorqueSample Step5(long tick) => Components(tick, lateral: tick <= 200 ? 0f : 2f);
+        float steady3 = Run(new(NominalGain: 1f, DetailGain: 3f), null, Step5, 400, out float peak3);
+        float steady0 = Run(new(NominalGain: 1f, DetailGain: 0f), null, Step5, 400, out float peak0);
+        Run(new(NominalGain: 1f, DetailGain: 1f), null, Step5, 400, out float peak1);
+        Console.WriteLine($"  détails : valeur au premier pas d’un échelon de 2 N·m = {peak0:F2} (gain 0), {peak1:F2} (1), {peak3:F2} (3) ; régime établi {steady0:F2} / {steady3:F2}");
+        Close(steady3, 2f, "le gain de détails ne change pas le régime établi (bande basse seule)");
+        Close(steady0, 2f, "le gain de détails à zéro conserve la bande basse");
+        Close(peak1, 2f, "à 1 la consigne suit l’échelon exactement (somme des bandes = T)");
+        Check(peak0 < 1f && MathF.Abs(peak3 - (2f + 2f * (2f - peak0))) < .01f && peak3 > peak1 && peak1 > peak0, "le gain de détails amplifie linéairement le front (bande haute) seulement");
+        Close(Run(new(NominalGain: 1f, DetailGain: 3f), null, t => Components(t, lateral: 5f), 100, out _), 5f, "un couple constant n’a pas de bande haute");
+
+        // Optional smoothing: off by default, a low-pass when set, still unity gain at steady state.
+        float smoothed = Run(new(NominalGain: 1f, FilterHertz: 10f), null, Step5, 400, out float peakSmooth);
+        Check(peakSmooth < 1f && MathF.Abs(smoothed - 2f) < .05f, "le lissage facultatif retarde le front sans changer le régime établi");
+        foreach ((string name, ForceFeedbackSettings invalid) in new (string, ForceFeedbackSettings)[]
+        {
+            ("DetailGain", new() { DetailGain = 3.1f }), ("SteeringSystemGain", new() { SteeringSystemGain = 2.1f }),
+            ("Lissage au-delà de 100 Hz", new() { FilterHertz = 101f })
+        })
+        {
+            bool refused = false;
+            try { invalid.Validate(); }
+            catch (ArgumentOutOfRangeException) { refused = true; }
+            Check(refused, $"{name} hors bornes refusé");
         }
     }
 

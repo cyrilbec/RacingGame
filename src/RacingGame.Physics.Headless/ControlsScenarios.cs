@@ -350,8 +350,17 @@ internal static class ControlsScenarios
             ProfileLibrary migrated = store.Load().Library ?? throw new InvalidOperationException("profil historique illisible");
             ForceFeedbackSettings migratedSettings = migrated.ActiveProfile.Ffb.Settings;
             Require(migratedSettings.ReferenceTorqueNm == 12f && migratedSettings.FilterHertz == 0f && migratedSettings.Sign == -1 &&
-                migratedSettings.DirectDriveRevision == 1 && migrated.ActiveProfile.Ffb.Gain == 16,
+                migratedSettings.DirectDriveRevision == ForceFeedbackSettings.CurrentRevision && migratedSettings.NominalGain == 0.19f && migrated.ActiveProfile.Ffb.Gain == 16,
                 "un profil FFB historique doit revenir aux réglages direct drive en gardant le sens et la force globale");
+            // Revision 1 (direct drive, removed gains saved): the weight and the sign are kept, the removed gains and the rest are forgotten.
+            string revisionOne = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(file), @"""settings"":\s*\{[^}]*\}",
+                @"""settings"": { ""directDriveRevision"": 1, ""nominalGain"": 0.3, ""sign"": -1, ""outputLimit"": 0.5, ""absGain"": 2, ""lowBandGain"": 1.5, ""filterHertz"": 20 }");
+            File.WriteAllText(file, revisionOne);
+            ForceFeedbackSettings fromOne = store.Load().Library?.ActiveProfile.Ffb.Settings ?? throw new InvalidOperationException("profil révision 1 illisible");
+            Require(fromOne.DirectDriveRevision == ForceFeedbackSettings.CurrentRevision && fromOne.NominalGain == 0.3f && fromOne.Sign == -1 &&
+                fromOne.FilterHertz == 0f && fromOne.OutputLimit == 1f && fromOne.LateralGain == 1f && fromOne.DetailGain == 1f,
+                "un profil de révision 1 garde le sens et le poids, oublie les gains supprimés et passe à la révision courante");
+            File.WriteAllText(file, legacy);
             ProfileLibrary invalid = next.Clone();
             invalid.ActiveProfile.Name = keys.Name;
             try

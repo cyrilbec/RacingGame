@@ -42,8 +42,8 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _command = new Label { Name = "SentCommand" };
         hub.AddChild(_status);
         hub.AddChild(_statistics);
-        hub.AddChild(new Label { Text = "Couple (N·m)   ·   brut en bleu, traité en vert, saturation en orange" });
-        _torqueGraph = new ForceFeedbackGraph { Name = "TorqueGraph", CustomMinimumSize = new(0, 145) };
+        hub.AddChild(new Label { Text = "Couple (N·m)   ·   brut en bleu, traité en vert, saturation en orange   ·   efforts latéraux en jaune, charge et route en vert clair, freinage et motricité en rose" });
+        _torqueGraph = new ForceFeedbackGraph { Name = "TorqueGraph", ShowComponents = true, CustomMinimumSize = new(0, 145) };
         hub.AddChild(_torqueGraph);
         hub.AddChild(_command);
         _outputGraph = new ForceFeedbackGraph
@@ -59,10 +59,13 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         (_wheel, VBoxContainer wheel) = BuildPanel("WheelSettings", "Réglages du volant");
         (_wheelSlider, _wheelGain) = AddGain(wheel);
         wheel.AddChild(new Label { Text = "Mélange du retour de force (enregistré dans le profil)" });
-        AddMix(wheel, "Poids de la direction", 0f, 1f, 0.01f, "0.00", s => s.NominalGain, (s, v) => s with { NominalGain = v });
-        AddMix(wheel, "Efforts latéraux", 0f, 2f, 0.05f, "0.00", s => s.LateralGain, (s, v) => s with { LateralGain = v });
-        AddMix(wheel, "Charge et route", 0f, 3f, 0.05f, "0.00", s => s.VerticalGain, (s, v) => s with { VerticalGain = v });
-        AddMix(wheel, "Freinage et motricité", 0f, 3f, 0.05f, "0.00", s => s.LongitudinalGain, (s, v) => s with { LongitudinalGain = v });
+        AddMix(wheel, "Poids de la direction (échelle de tout le couple)", 0f, 1f, 0.01f, "0.00", s => s.NominalGain, (s, v) => s with { NominalGain = v });
+        AddMix(wheel, "Efforts latéraux (forces latérales et moment d’auto-alignement)", 0f, 2f, 0.05f, "0.00", s => s.LateralGain, (s, v) => s with { LateralGain = v });
+        AddMix(wheel, "Charge et route (charge verticale, relief, vibreurs, plat de pneu)", 0f, 3f, 0.05f, "0.00", s => s.VerticalGain, (s, v) => s with { VerticalGain = v });
+        AddMix(wheel, "Freinage et motricité (efforts longitudinaux, blocage, ABS)", 0f, 3f, 0.05f, "0.00", s => s.LongitudinalGain, (s, v) => s with { LongitudinalGain = v });
+        AddMix(wheel, "Mécanique de direction (inertie, frottement, amortissement du véhicule)", 0f, 2f, 0.05f, "0.00", s => s.SteeringSystemGain, (s, v) => s with { SteeringSystemGain = v });
+        AddMix(wheel, "Détails (bande haute du couple physique, au-dessus de la coupure)", 0f, 3f, 0.05f, "0.00", s => s.DetailGain, (s, v) => s with { DetailGain = v });
+        AddMix(wheel, "Lissage (passe-bas facultatif de la sortie, Hz, 0 = aucun)", 0f, 100f, 1f, "0", s => s.FilterHertz, (s, v) => s with { FilterHertz = v });
         _outputDescription = new Label();
         _filterDescription = new Label();
         wheel.AddChild(_outputDescription);
@@ -192,8 +195,8 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _outputDescription.Text = $"Sortie  {mode}   ·   Signe  {settings.Sign:+0;-0}";
         _filterDescription.Text =
             settings.FilterHertz > 0f
-                ? $"Coupure de la bande basse  {settings.FilterHertz:0.#} Hz   ·   constante de temps  {settings.FilterTimeConstantMs:0.0} ms"
-                : "Aucun filtre global : bande basse directe, bande haute séparée";
+                ? $"Lissage  {settings.FilterHertz:0.#} Hz   ·   constante de temps  {settings.FilterTimeConstantMs:0.0} ms"
+                : $"Aucun lissage   ·   coupure des détails  {settings.DetailCutoffHertz:0.#} Hz";
         _outputGraph.CommandScale = MathF.Max(5f, MathF.Ceiling(settings.OutputLimit * 20f) * 5f);
     }
 

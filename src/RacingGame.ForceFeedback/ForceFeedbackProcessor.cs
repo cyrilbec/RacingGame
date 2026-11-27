@@ -19,6 +19,7 @@ public sealed class ForceFeedbackProcessor
     private int _gainPercent;
     private float _appliedGain;
     private float _filtered;
+    private float _detailLow;
     private float _angle, _omega, _alpha;
     private bool _angleValid;
     private float _system;
@@ -63,6 +64,7 @@ public sealed class ForceFeedbackProcessor
             Neutralize(output);
             _last = default;
             _filtered = 0f;
+            _detailLow = 0f;
             _system = 0f;
             _angleValid = false;
             _omega = _alpha = 0f;
@@ -112,8 +114,9 @@ public sealed class ForceFeedbackProcessor
             ? (_settings.SoftLockTorqueNm(_last.SteeringLockExcessRad, rackStopRamp)
                 - (_last.SteeringLockExcessRad == 0f ? 0f : rackStopDamping * _omega)) * _settings.Sign
             : 0f;
-        // The physical torque components, each with its linear gain, scaled by the steering weight; the steering mechanics of the
-        // vehicle are physical N·m added after the weight. Nothing is compressed. All gains at 1: setpoint = NominalGain x T.
+        // The physical torque components, each with its linear gain, scaled by the steering weight; the steering mechanics of the vehicle
+        // (their own linear gain) are physical N·m added after the weight, so that a released wheel stays damped whatever the weight.
+        // Nothing is compressed. All gains at 1 and no smoothing: setpoint = NominalGain x T + SteeringSystemNm.
         float? mixed = valid ? filtered * _settings.NominalGain + _settings.SteeringSystemGain * _system : null;
         float? beforeLimit = mixed * (_settings.Sign * gain) + softLock;
         float? processed = beforeLimit is { } requested
@@ -170,7 +173,10 @@ public sealed class ForceFeedbackProcessor
         return new ForceFeedbackTelemetry(now, attempt, _last.Tick, raw, filtered, beforeLimit, processed, sent,
             saturated, gain, status, _missed, sampleAgeMs, measured)
         {
-            SteeringSystemNm = valid ? _system : null, WheelSpeedRadPerSecond = valid ? _omega : null
+            SteeringSystemNm = valid ? _system : null, WheelSpeedRadPerSecond = valid ? _omega : null,
+            LateralNm = valid ? (_last.HasComponents ? _last.LateralNm : _last.SteeringWheelTorqueNm) : null,
+            VerticalNm = valid && _last.HasComponents ? _last.VerticalNm : null,
+            LongitudinalNm = valid && _last.HasComponents ? _last.LongitudinalNm : null
         };
     }
 
@@ -193,16 +199,24 @@ public sealed class ForceFeedbackProcessor
         if (!sample.IsValid || !float.IsFinite(sample.SteeringWheelTorqueNm))
         {
             _filtered = 0f;
+            _detailLow = 0f;
             _system = 0f;
             _angleValid = false;
             return;
         }
 
         // Partition of the physical torque with one linear gain per component (a sample without components counts as lateral).
+        float torque = sample.SteeringWheelTorqueNm;
         float mix = sample.HasComponents
             ? _settings.LateralGain * sample.LateralNm + _settings.VerticalGain * sample.VerticalNm
                 + _settings.LongitudinalGain * sample.LongitudinalNm
-            : _settings.LateralGain * sample.SteeringWheelTorqueNm;
+            : _settings.LateralGain * torque;
+        // Complementary bands of the physical torque: low (one-pole low-pass) + high (remainder) = T exactly. The detail gain amplifies
+        // the high band only; at 1 the mix is unchanged.
+        float detailAlpha = filterWarm
+            ? 1f - MathF.Exp(-2f * MathF.PI * _settings.DetailCutoffHertz * (float)elapsed) : 1f;
+        _detailLow = float.Lerp(_detailLow, torque, detailAlpha);
+        mix += (_settings.DetailGain - 1f) * (torque - _detailLow);
         float alpha = _settings.FilterHertz > 0f && filterWarm
             ? 1f - MathF.Exp(-2f * MathF.PI * _settings.FilterHertz * (float)elapsed) : 1f;
         _filtered = float.Lerp(_filtered, mix, alpha);
