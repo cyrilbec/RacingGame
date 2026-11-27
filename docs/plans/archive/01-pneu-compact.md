@@ -2,19 +2,30 @@
 
 ## Objectif
 
-Rapprocher le modèle de pneu d'un ressenti « physique pure » (façon rFactor 2) sans données de manufacturier : peu de paramètres, tous traçables vers une source publique ou une règle de la théorie des brosses, et calés sur des comportements mesurables. Ce plan couvre la première vague, exécutable par Haiku (H1 à H3). La suite (S1 à S5) demande Sonnet.
+Rapprocher le modèle de pneu d'un ressenti « physique pure » (façon rFactor 2) sans données de manufacturier : peu de paramètres, tous traçables vers une source publique ou une règle de la théorie des brosses, et calés sur des comportements mesurables. Ce plan couvre la première vague, exécutable par Haiku (H1 à H3). La suite (S1 à S5) est dans [06-pneu-physique.md](../06-pneu-physique.md).
+
+## Bilan (2026-11-27)
+
+- Livré : champ `peakSlipAngleLoadExponent` (0 par défaut, comportement inchangé), `TireLoadScaling`, scénario « angle de saturation selon la charge (Porsche 992) », `tools/tire_sheet.py` et la fiche `tools/tire_sheets/porsche_992_gt3r_dry.json`, documentation.
+- **Exposant Porsche retenu : 0.** À 0,3, trois scénarios FFB échouent (valeurs 0 → 0,3) :
+  - « couple FFB en virage lent sur asphalte sec » : couple limite / pic 0,83 → 1,00 (seuil < 0,92), chasse à la limite 1,7 → 16,3 mm ;
+  - « le couple et la saturation de l’avant annoncent le sous-virage sur sec » : baisse de 20 % du couple 2 078 ms avant le pic d’effort avant → aucune ;
+  - « composantes cohérentes entre 400 et 4 000 Hz » : saturation avant 31,4/34,9 → 27,1/32,4 N·m (écart toléré ≈ 3,6 ; l’écart à 0 est déjà à 97 % de la tolérance, fragilité préexistante).
+  - Cause : le pneu avant extérieur, plus chargé, sature plus tard ; l’allègement du volant avant la limite disparaît. Réactiver l’exposant demande de revoir la chasse (croissance avec la charge, forme de décroissance) en même temps : à traiter avec S5.
+- Corrigé en revue : le scénario vérifie aussi l’absence d’allocation de `ScaleForLoad` et que le solveur applique l’exposant (départ braqué différent de la référence) ; replis 0,7 / 4 m/s de l’outil alignés sur `BrushTireModel` ; charge nominale de la fiche documentée (avant, 3 100 N ; arrière 3 770 N).
+- Reste : l’outil ne connaît qu’une charge nominale (une fiche par essieu viendra avec S1).
 
 ## Prompt de lancement (Haiku, à coller dans une nouvelle session)
 
-> Lis `docs/plans/pneu-compact.md` et exécute les lots H1, H2 puis H3, dans l'ordre, toi-même (pas de sous-agent). Respecte les « Règles communes » et les contrats figés à la lettre. N'ouvre que les fichiers et plages cités ; cherche avec grep avant de lire. Ne commite rien. Termine par le compte rendu demandé en H3.
+> Lis `docs/plans/archive/01-pneu-compact.md` et exécute les lots H1, H2 puis H3, dans l'ordre, toi-même (pas de sous-agent). Respecte les « Règles communes » et les contrats figés à la lettre. N'ouvre que les fichiers et plages cités ; cherche avec grep avant de lire. Ne commite rien. Termine par le compte rendu demandé en H3.
 
 ## Prompt de lancement (Sonnet coordinateur, à coller dans une nouvelle session)
 
-> Tu coordonnes le chantier `docs/plans/pneu-compact.md` (lots H1 à H3). Lis d'abord ce plan en entier, puis `CLAUDE.md`. Tu ne codes pas toi-même : tu délègues à des sous-agents **haiku**, tu relis et tu valides. Ne pas faire les lots S1 à S5.
+> Tu coordonnes le chantier `docs/plans/archive/01-pneu-compact.md` (lots H1 à H3). Lis d'abord ce plan en entier, puis `CLAUDE.md`. Tu ne codes pas toi-même : tu délègues à des sous-agents **haiku**, tu relis et tu valides. Ne pas faire les lots S1 à S5.
 >
 > **Vague 1, en parallèle (deux agents haiku, même arbre de travail, sans worktree : leurs fichiers sont disjoints).**
-> - Agent H1 : « Lis `docs/plans/pneu-compact.md`, sections Règles communes, Contrats figés et H1. Exécute H1 uniquement. Ne touche ni `tools/` ni la documentation. Tu es le seul à lancer `dotnet`. Rends un compte rendu de 10 lignes au plus : fichiers modifiés, exposant retenu pour la Porsche, lignes FAIL éventuelles, appels `LateralSlope`/`Evaluate` laissés hors des boucles. »
-> - Agent H2 : « Lis `docs/plans/pneu-compact.md`, sections Règles communes, Contrats figés et H2. Exécute H2 uniquement, en Python standard. Ne lance pas `dotnet` et ne modifie aucun fichier sous `src/`. Mets `peakSlipAngleLoadExponent` = 0.3 dans la fiche Porsche ; un écart `--check` sur ce seul champ est attendu tant que H1 n'a pas fini. Rends un compte rendu de 10 lignes au plus : fichiers créés, résumé Cα et angles des pics à charge 1 et 2, résultat de `--check`. »
+> - Agent H1 : « Lis `docs/plans/archive/01-pneu-compact.md`, sections Règles communes, Contrats figés et H1. Exécute H1 uniquement. Ne touche ni `tools/` ni la documentation. Tu es le seul à lancer `dotnet`. Rends un compte rendu de 10 lignes au plus : fichiers modifiés, exposant retenu pour la Porsche, lignes FAIL éventuelles, appels `LateralSlope`/`Evaluate` laissés hors des boucles. »
+> - Agent H2 : « Lis `docs/plans/archive/01-pneu-compact.md`, sections Règles communes, Contrats figés et H2. Exécute H2 uniquement, en Python standard. Ne lance pas `dotnet` et ne modifie aucun fichier sous `src/`. Mets `peakSlipAngleLoadExponent` = 0.3 dans la fiche Porsche ; un écart `--check` sur ce seul champ est attendu tant que H1 n'a pas fini. Rends un compte rendu de 10 lignes au plus : fichiers créés, résumé Cα et angles des pics à charge 1 et 2, résultat de `--check`. »
 >
 > **Revue après la vague 1 (toi).**
 > - `git diff --stat`, puis seulement le diff des fichiers de H1.
@@ -22,7 +33,7 @@ Rapprocher le modèle de pneu d'un ressenti « physique pure » (façon rFactor 
 > - Aligner l'exposant de la fiche Porsche sur la valeur retenue par H1, puis relancer `python -I tools/tire_sheet.py tools/tire_sheets/porsche_992_gt3r_dry.json --check src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json` jusqu'à n'avoir aucun écart.
 > - Corriger un défaut toi-même seulement s'il tient en quelques lignes ; sinon, renvoyer à l'agent concerné (SendMessage) un correctif précis.
 >
-> **Vague 2 (un agent haiku).** Agent H3 : « Lis `docs/plans/pneu-compact.md`, sections Règles communes et H3. Exécute seulement H3.1 (documentation), avec ces faits : <exposant retenu, résumé de l'outil, nom du scénario>. Ne lance aucune validation. Rends la liste des sections modifiées. »
+> **Vague 2 (un agent haiku).** Agent H3 : « Lis `docs/plans/archive/01-pneu-compact.md`, sections Règles communes et H3. Exécute seulement H3.1 (documentation), avec ces faits : <exposant retenu, résumé de l'outil, nom du scénario>. Ne lance aucune validation. Rends la liste des sections modifiées. »
 >
 > **Fin (toi).** Lancer la validation complète H3.2 une seule fois, en ne lisant que les lignes `FAIL|error` du journal. Diagnostiquer un échec avant de conclure ; s'il touche un fichier hors chantier, le signaler comme probablement préexistant. Ne rien commiter.
 >
@@ -50,7 +61,7 @@ Rapprocher le modèle de pneu d'un ressenti « physique pure » (façon rFactor 
 - Clé du manifeste : `physics.surfaces.<surface>.peakSlipAngleLoadExponent` (nombre, 0 à 1, facultatif).
 - Fiche de pneu : format JSON décrit en H2. Outil : `tools/tire_sheet.py`, Python standard sans dépendance.
 
-## H1 — Angle de saturation dépendant de la charge (code physique)
+## Prompt 01 — H1 : angle de saturation dépendant de la charge (code physique) — Fait
 
 Effet attendu : sur un vrai pneu, l'angle où l'empreinte glisse entièrement (α\*) augmente avec la charge. La raideur de dérive croît donc moins vite que la charge, et le volant s'alourdit moins linéairement pendant les transferts de charge. Avec un exposant 0, rien ne change.
 
@@ -71,7 +82,7 @@ Effet attendu : sur un vrai pneu, l'angle où l'empreinte glisse entièrement (�
 7. Schéma `src/RacingGame.Client/vehicles/vehicle.schema.json` : après la propriété `peakSlipAngleDegrees` (vers la ligne 3773), ajouter `peakSlipAngleLoadExponent` au même style (`"type": "number"`, `"minimum": 0`, `"maximum": 1`, description en anglais : `"Exponent of the saturation slip angle growth with relative load, alpha* = alpha*0 (Fz/Fz0)^n. 0 keeps a constant angle."`). Vérifier avec `python -I tools/validate_vehicle_schema.py`.
 8. Activation sur la Porsche : dans `src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json`, `physics.surfaces.tarmacDry`, ajouter `"peakSlipAngleLoadExponent": 0.3` après `peakSlipAngleDegrees`. Lancer la suite headless. Si une ligne `FAIL` apparaît, remettre la valeur à 0 (en gardant le champ), relancer pour confirmer que l'échec disparaît, et rapporter les libellés en échec.
 
-## H2 — Fiche de pneu et générateur (`tools/tire_sheet.py`)
+## Prompt 02 — H2 : fiche de pneu et générateur (`tools/tire_sheet.py`) — Fait
 
 Effet attendu : un pneu se décrit par une fiche courte et sourcée. L'outil la transforme en bloc `surfaces.tarmacDry` et en courbes, ce qui permet de régler un composé sans toucher au solveur.
 
@@ -103,7 +114,7 @@ Effet attendu : un pneu se décrit par une fiche courte et sourcée. L'outil la 
 5. Créer `tools/tire_sheets/porsche_992_gt3r_dry.json` avec les valeurs actuelles du manifeste Porsche (exemple ci-dessus ; `peakSlipAngleLoadExponent` = valeur finalement retenue en H1.8). `python -I tools/tire_sheet.py tools/tire_sheets/porsche_992_gt3r_dry.json --check src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json` doit sortir sans écart.
 6. Ajouter à `tools/README.md` une ligne au tableau (au format des lignes existantes) pour `tire_sheet.py` et le dossier `tire_sheets/`.
 
-## H3 — Documentation, validation complète, compte rendu
+## Prompt 03 — H3 : documentation, validation complète, compte rendu — Fait
 
 1. Documentation par sections ciblées, sans réécrire :
    - `src/RacingGame.Physics/README.md`, section « Forces des pneus », puce « Saturation et glisse » : une phrase sur `peakSlipAngleLoadExponent` (rôle, sans unité, 0 par défaut, `α* = α*0 · clamp(Fz/Fz0, 0.2, 3)^n`).
@@ -115,10 +126,6 @@ Effet attendu : un pneu se décrit par une fiche courte et sourcée. L'outil la 
    puis `Select-String -Path $env:TEMP\rg_verify.log -Pattern 'FAIL|error' -Context 2,2`. Si un échec concerne un fichier non touché par ce chantier, le signaler comme probablement préexistant sans tenter de le corriger.
 3. Compte rendu bref : fichiers modifiés, exposant retenu pour la Porsche (0,3 ou 0 et pourquoi), résumé de l'outil pour la Porsche (Cα et angles des pics à charge 1 et 2), contrôles exécutés et résultats, appels `LateralSlope`/`Evaluate` laissés hors des boucles s'il y en a, essais en jeu restant à faire (poids du volant pendant les transferts de charge, sur la Moza R12).
 
-## Suite (Sonnet, plus tard)
+## Suite
 
-- **S1 — Séparer composé et surface.** Bloc `tires.compound` (par essieu) portant μ, α\*, κ\*, traînée et glisse ; surfaces réduites à des multiplicateurs et à des comportements propres (gravier, eau). Migration de la Porsche à résultat identique (scénario d'égalité). Prérequis de l'AMG GT3 ; la fiche H2 devient la source du composé.
-- **S2 — Fiche cible comportementale.** g latéral à 80, 150 et 220 km/h (en régime établi), freinage de 250 à 80 km/h, fourchette de temps au tour à Imola. Sources publiques : tables BoP, feuilles de temps, vitesses des caméras embarquées croisées avec le rayon des virages des circuits importés. Scénario en mode rapport, puis tolérances.
-- **S3 — Carrossage.** Poussée de carrossage, μ(γ) avec un optimum, répartition de la charge sur les 3 bandes thermiques (`TireSpatialState`). Aujourd'hui le carrossage n'est que géométrique (`VehicleSimulator.Steering.cs`).
-- **S4 — Carcasse.** Relaxation longitudinale ; carcasse latérale en ressort et amortisseur au lieu du filtre du 1er ordre ; cohérence avec l'empreinte statique.
-- **S5 — FFB en physique pure.** Scénario A/B Mz(α) et contre-braquage spontané, puis indices synthétiques `frontSaturation` et `rearSlip` à 0 par défaut une fois S3 et S4 validés. Essais sur la Moza R12.
+Les lots S1 à S5 sont repris dans [06-pneu-physique.md](../06-pneu-physique.md).

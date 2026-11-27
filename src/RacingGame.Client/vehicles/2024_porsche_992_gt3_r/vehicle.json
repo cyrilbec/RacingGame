@@ -307,7 +307,7 @@
     },
     "surfaces": {
       "tarmacDry": {
-        "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8,
+        "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0,
         "lateralSlidingGripFraction": 0.72, "slidingVelocityScaleMps": 5,
         "rollingResistance": 0.014, "loadSensitivity": 0.15,
         "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,

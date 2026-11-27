@@ -25,6 +25,8 @@ public readonly record struct SurfacePhysicsProfile(
     /// <summary>Excess sliding speed over which friction falls from peak toward its sliding value (m/s).
     /// Zero uses 4 m/s.</summary>
     public float SlidingVelocityScaleMps { get; init; }
+    /// <summary>Growth exponent of peak slip angle with relative load; zero keeps it constant.</summary>
+    public float PeakSlipAngleLoadExponent { get; init; }
 
     internal bool HasValidTireResponse => LoadSensitivity is >= 0f and < 1f &&
         float.IsFinite(LateralRelaxationLengthMeters) && LateralRelaxationLengthMeters >= 0f &&
@@ -32,7 +34,8 @@ public readonly record struct SurfacePhysicsProfile(
         PneumaticTrail is not { IsValid: false } && (StaticGripMultiplier == 0f || StaticGripMultiplier is >= 1f and <= 2f) &&
         LongitudinalSlipStiffness is >= 0f and <= 60f &&
         (LateralSlidingGripFraction == 0f || LateralSlidingGripFraction is > 0f and <= 1f) &&
-        SlidingVelocityScaleMps is >= 0f and <= 50f;
+        SlidingVelocityScaleMps is >= 0f and <= 50f &&
+        PeakSlipAngleLoadExponent is >= 0f and <= 1f;
 }
 
 /// <summary>Longitudinal slip ratio at which the drive patch fully slides, and the friction fraction

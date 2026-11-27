@@ -101,7 +101,8 @@ public sealed partial class VehicleSimulator
                     StaticGripMultiplier = profile.StaticGripMultiplier,
                     LongitudinalSlipStiffness = profile.LongitudinalSlipStiffness,
                     LateralSlidingGripFraction = profile.LateralSlidingGripFraction,
-                    SlidingVelocityScaleMps = profile.SlidingVelocityScaleMps
+                    SlidingVelocityScaleMps = profile.SlidingVelocityScaleMps,
+                    PeakSlipAngleLoadExponent = profile.PeakSlipAngleLoadExponent
                 };
             }
             if (specs.TireLongitudinalSlipStiffness is { } slipStiffness && !(profile.LongitudinalSlipStiffness > 0f))
@@ -241,7 +242,7 @@ public sealed partial class VehicleSimulator
         {
             float weight = patch[i].Weight;
             if (weight <= 0f) continue;
-            SurfacePhysicsProfile profile = _surfaceProfiles[i];
+            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[i], relativeLoad);
             // Carcass relaxation length grows with cornering stiffness (load) and shortens as the
             // sliding zone takes over the patch.
             float length = profile.LateralRelaxationLengthMeters * MathF.Sqrt(Math.Clamp(relativeLoad, 0.2f, 3f)) *
@@ -299,7 +300,7 @@ public sealed partial class VehicleSimulator
             TireSurface entry = patch[i];
             float weight = entry.Weight;
             if (weight <= 0f) continue;
-            SurfacePhysicsProfile profile = _surfaceProfiles[i];
+            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[i], relativeLoad);
             float loadScale = loadScales[i];
             float gripScale = entry.Grip * loadScale;
             float waterDepth = MathF.Max(profile.WaterDepthMeters, entry.WaterDepth);

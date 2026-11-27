@@ -3774,6 +3774,12 @@
           "type": "number",
           "description": "Slip angle where the whole contact patch slides (deg)."
         },
+        "peakSlipAngleLoadExponent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Exponent of the saturation slip angle growth with relative load, alpha* = alpha*0 (Fz/Fz0)^n. 0 keeps a constant angle."
+        },
         "diggingStartSlipRatio": {
           "type": "number",
           "description": "Slip ratio where digging starts."

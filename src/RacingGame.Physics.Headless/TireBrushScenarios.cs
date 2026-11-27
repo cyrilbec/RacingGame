@@ -1,5 +1,6 @@
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Headless;
 using RacingGame.Physics.Track;
 
 /// <summary>Brush tire model curves on the Porsche dry profile: the steering feel at the limit comes from the
@@ -61,6 +62,58 @@ internal static class TireBrushScenarios
             MathF.Abs(BrushTireModel.TrailShape(1.5f, trail.DecayExponent, trail.SlidingTrailFraction) -
                 trail.SlidingTrailFraction) < 1e-4f,
             "la chasse doit valoir la valeur nominale sans glissement et la fraction de glisse au-delà de la saturation");
+    }
+
+    public static void LoadDependentSaturation(VehicleSpecs specs)
+    {
+        SurfacePhysicsProfile original = specs.GetSurfaceProfile(SurfaceType.TarmacDry);
+        SurfacePhysicsProfile profile = original with { PeakSlipAngleLoadExponent = 0.3f };
+        SurfacePhysicsProfile neutralProfile = original with { PeakSlipAngleLoadExponent = 0f };
+        SurfacePhysicsProfile neutral = TireLoadScaling.ScaleForLoad(neutralProfile, 2f);
+        Require(neutral.PeakSlipAngleRadians == neutralProfile.PeakSlipAngleRadians,
+            $"exposant nul : α* {neutral.PeakSlipAngleRadians:F6} au lieu de {neutralProfile.PeakSlipAngleRadians:F6}");
+
+        SurfacePhysicsProfile atHalf = TireLoadScaling.ScaleForLoad(profile, 0.5f);
+        SurfacePhysicsProfile atOne = TireLoadScaling.ScaleForLoad(profile, 1f);
+        SurfacePhysicsProfile atTwo = TireLoadScaling.ScaleForLoad(profile, 2f);
+        float expected = profile.PeakSlipAngleRadians * MathF.Pow(2f, 0.3f);
+        Require(MathF.Abs(atTwo.PeakSlipAngleRadians - expected) < 1e-4f,
+            $"α* à charge 2 {atTwo.PeakSlipAngleRadians:F6} au lieu de {expected:F6}");
+        float slopeOne = BrushTireForceModel.Instance.LateralSlope(atOne);
+        float slopeTwo = BrushTireForceModel.Instance.LateralSlope(atTwo);
+        Require(slopeTwo < slopeOne, $"pente normalisée à charge 2 {slopeTwo:F4} >= charge 1 {slopeOne:F4}");
+
+        PneumaticTrailSpec trail = profile.PneumaticTrail ??
+            throw new InvalidOperationException("La Porsche doit définir pneumaticTrail sur asphalte sec.");
+        float peakFy = 0f, peakFyAngle = 0f, peakMzAngle = 0f, peakMz = 0f;
+        const int steps = 600;
+        for (int i = 1; i <= steps; i++)
+        {
+            float angle = i * (15f * MathF.PI / 180f) / steps;
+            BrushForce force = Pure(atTwo, angle);
+            float mz = BrushTireModel.TrailShape(force.Saturation, trail.DecayExponent, trail.SlidingTrailFraction) * force.Y;
+            if (force.Y > peakFy) { peakFy = force.Y; peakFyAngle = angle; }
+            if (mz > peakMz) { peakMz = mz; peakMzAngle = angle; }
+        }
+        Require(peakMzAngle < peakFyAngle,
+            $"pic de Mz à {Deg(peakMzAngle):F2}° après le pic de Fy à {Deg(peakFyAngle):F2}°");
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+        float sum = 0f;
+        for (int i = 0; i < 10_000; i++) sum += TireLoadScaling.ScaleForLoad(profile, .5f + i * 2e-4f).PeakSlipAngleRadians;
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        Require(allocated == 0 && float.IsFinite(sum), $"ScaleForLoad alloue {allocated} octets sur 10 000 appels");
+
+        // The solver applies the exponent: a launch with steering differs from the constant-angle reference.
+        VehicleSpecs scaledSpecs = specs;
+        scaledSpecs.TarmacDryProfile = profile;
+        VehicleSpecs neutralSpecs = specs;
+        neutralSpecs.TarmacDryProfile = neutralProfile;
+        var reference = TireForceModelScenarios.Launch(neutralSpecs, SurfaceType.TarmacDry, null);
+        var scaled = TireForceModelScenarios.Launch(scaledSpecs, SurfaceType.TarmacDry, null);
+        Require(scaled != reference && float.IsFinite(scaled.Velocity.Length()),
+            "le solveur doit appliquer l’exposant de charge pendant un départ braqué");
+        Console.WriteLine($"  α* à charge 0,5/1/2 : {Deg(atHalf.PeakSlipAngleRadians):F2}/{Deg(atOne.PeakSlipAngleRadians):F2}/{Deg(atTwo.PeakSlipAngleRadians):F2}°, pics Fy/Mz à charge 2 : {Deg(peakFyAngle):F2}/{Deg(peakMzAngle):F2}°");
     }
 
     private static BrushForce Pure(in SurfacePhysicsProfile profile, float angle) =>

@@ -460,6 +460,7 @@ public sealed class SurfaceProfileConfiguration
     public float LongitudinalSlipStiffness { get; init; }
     public float LateralSlidingGripFraction { get; init; }
     public float SlidingVelocityScaleMps { get; init; }
+    public float PeakSlipAngleLoadExponent { get; init; }
     public SurfacePhysicsProfile ToSpec() => new(LongitudinalGrip, LateralGrip,
         PeakSlipAngleDegrees * (MathF.PI / 180f), DiggingStartSlipRatio, DiggingPeakSlipRatio,
         RollingResistance, LateralPlowDrag, WaterDepthMeters, AquaplaningSpeedMps,
@@ -473,7 +474,8 @@ public sealed class SurfaceProfileConfiguration
         StaticGripMultiplier = StaticGripMultiplier,
         LongitudinalSlipStiffness = LongitudinalSlipStiffness,
         LateralSlidingGripFraction = LateralSlidingGripFraction,
-        SlidingVelocityScaleMps = SlidingVelocityScaleMps
+        SlidingVelocityScaleMps = SlidingVelocityScaleMps,
+        PeakSlipAngleLoadExponent = PeakSlipAngleLoadExponent
     };
 }
 

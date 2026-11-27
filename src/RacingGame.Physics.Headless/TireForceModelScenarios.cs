@@ -77,7 +77,7 @@ internal static class TireForceModelScenarios
         }
     }
 
-    private static (Vector3 Position, Vector3 Velocity, Vector4 Wheels, float Rpm) Launch(
+    internal static (Vector3 Position, Vector3 Velocity, Vector4 Wheels, float Rpm) Launch(
         VehicleSpecs specs, SurfaceType surface, ITireForceModel? model)
     {
         IVehicleSimulation solver = new VehicleSimulator(

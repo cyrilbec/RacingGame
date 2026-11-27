@@ -1,0 +1,16 @@
+{
+  "name": "porsche_992_gt3r_dry",
+  "radiusMeters": 0.3475,
+  "contactPatchHalfLengthMeters": 0.1,
+  "nominalLoadNewtons": 3100,
+  "mu": { "lateral": 2.2, "longitudinal": 1.85, "loadSensitivity": 0.15 },
+  "lateral": { "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0, "slidingGripFraction": 0.72, "relaxationLengthMeters": 0.27 },
+  "longitudinal": { "brakePeakSlipRatio": 0.16, "lockedGripFraction": 0.73, "tractionPeakSlipRatio": 0.15, "spinningGripFraction": 0.8, "slipStiffness": 25 },
+  "slidingVelocityScaleMps": 5,
+  "staticGripMultiplier": 1.1,
+  "rollingResistance": 0.014,
+  "trail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 },
+  "sources": { "mu": "calibration actuelle du jeu, confiance faible", "radiusMeters": "Porsche Motorsport, 30/68-18 et 31/71-18",
+               "nominalLoadNewtons": "charge nominale avant du manifeste (arrière : 3770 N) ; les chiffres de l'outil valent pour l'avant",
+               "peakSlipAngleLoadExponent": "0 retenu : 0,3 fait échouer trois scénarios FFB (voir docs/plans/archive/01-pneu-compact.md)" }
+}
