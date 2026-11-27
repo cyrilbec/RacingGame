@@ -379,6 +379,14 @@ public sealed partial class VehicleSimulator
         _tireSpatial.Step(wheel, dt, AmbientTireTemperatureC, speed, _wheelAngularSpeed[wheel],
             slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings);
         _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), AmbientTireTemperatureC - 5f, 180f);
+        if (tireSettings.FlatSpotDepthMmPerMJ > 0f)
+        {
+            // Only the slip power wears the tread; the interval is the angle swept by the previous step (material angle = -wheel angle).
+            float spinFrom = -_wheelSpinAngle[wheel] + _wheelSpinDelta[wheel], spinTo = -_wheelSpinAngle[wheel];
+            float referenceArea = 2f * _specs.ContactPatchHalfLengthMeters * tireSettings.WidthMeters;
+            _tireFlatSpot.Deposit(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadiusMeters,
+                tireSlipHeating * dt, in tireSettings, referenceArea);
+        }
         float twistMoment = UpdateTreadTwist(wheel, twistDelta, relativeLoad, twistFrictionForce,
             utilization, parkedWeight, staticSpeed, dt);
         // Lateral carcass stiffness Calpha / sigma_y and longitudinal Ckappa / sigma_x.

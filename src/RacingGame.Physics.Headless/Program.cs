@@ -137,6 +137,8 @@ if (options.StageId is { } selectedStage)
             VehicleSpecs optimalSpecs = LoadSpecs(VehicleManifest(ReferenceVehicle));
             OptimalLapScenarios.VerifyImola(importedStage, ReferenceVehicle, in optimalSpecs);
         });
+        Run("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h, tour d’Imola (Porsche 992, bandes estimées)", () =>
+            TireTargetSheetScenarios.Verify("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage, ReferenceVehicle));
         Run("Imola : vibrations de l’habitacle sur le vibreur rapide", () =>
             CabinVibrationScenarios.ImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage.Terrain, VehicleManifest(ReferenceVehicle)));
     }
@@ -281,6 +283,7 @@ Run("frontière du modèle de pneu : adaptateur à brosses à l’identique, mod
     TireForceModelScenarios.Seam(LoadSpecs(porscheConfigPath)));
 Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
+Run("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
 Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotionScenarios.RestAndAcceleration);
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);

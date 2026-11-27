@@ -139,7 +139,7 @@ internal static class AbsModulatorScenarios
         Console.WriteLine("  chargement : abs.cycle hors bornes refusé (6 champs), message citant abs.cycle");
     }
 
-    private static VehicleSimulator Spawn(VehicleSpecs specs, SurfaceType surface, int hz)
+    internal static VehicleSimulator Spawn(VehicleSpecs specs, SurfaceType surface, int hz)
     {
         VehicleSimulator sim = new();
         sim.SetVehicleSpecs(in specs);
@@ -150,7 +150,7 @@ internal static class AbsModulatorScenarios
         return sim;
     }
 
-    private static void Drive(VehicleSimulator sim, VehicleSpecs specs, float speed, int hz)
+    internal static void Drive(VehicleSimulator sim, VehicleSpecs specs, float speed, int hz)
     {
         float dt = 1f / hz, cooldown = 0f;
         int gear = 1, maxGear = specs.ForwardGearRatios!.Length;

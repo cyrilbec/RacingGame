@@ -92,7 +92,7 @@ Effet attendu : le code et la configuration existent, mais rien n'est encore bra
    - la validation refuse un taux de 60, un taux de 3 avec un maximum à 0, et un maximum de 9.
 5. Ne pas toucher à `VehicleSimulator`.
 
-## Prompt 02 — Formation du plat dans le solveur (sonnet) — À faire
+## Prompt 02 — Formation du plat dans le solveur (sonnet) — Fait
 
 Effet attendu : un blocage creuse un plat sur la roue bloquée. En roulant normalement, aucun plat n'apparaît.
 

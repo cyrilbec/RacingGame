@@ -26,6 +26,10 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private readonly float[] _brakeDiscTempC = [20f, 20f, 20f, 20f];
     private readonly float[] _tireTempC = [20f, 20f, 20f, 20f];
     private readonly TireSpatialState _tireSpatial = new();
+    private readonly TireFlatSpotState _tireFlatSpot = new();
+    // Wheel rotation angle in [0, 2pi) and the unwrapped angle swept by the last step (rad), for the flat-spot profile.
+    private readonly float[] _wheelSpinAngle = new float[4];
+    private readonly float[] _wheelSpinDelta = new float[4];
     private VehicleSpecs _specs;
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -134,6 +138,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_wheelTelemetry);
         Array.Fill(_tireTempC, 20f);
         _tireSpatial.Reset(20f, _specs.GetTireModel(true), _specs.GetTireModel(false));
+        _tireFlatSpot.Reset();
+        Array.Clear(_wheelSpinAngle);
+        Array.Clear(_wheelSpinDelta);
         _totalForce = _totalMoment = Vector3.Zero;
         _chassisContactCount = 0;
         _chassisImpulse = Vector3.Zero;
@@ -323,6 +330,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 DominantSurfaceWeight = normalLoad > 0f ? surfaceWeight : 0f,
                 StaticGripWeight = forces.StaticWeight,
                 TireDeflectionMeters = contact.TireDeflection,
+                FlatSpotDepthMeters = _tireFlatSpot.DepthMeters(wheel),
                 SuspensionSpeedMps = contact.CompressionSpeed,
                 SuspensionForceNewtons = suspensionForce,
                 PneumaticTrailMeters = forces.PneumaticTrail,
@@ -480,6 +488,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _brakeDiscTempC[wheel] = Math.Clamp(_brakeDiscTempC[wheel] +
             (brakeHeatWatts / 7000f - (_brakeDiscTempC[wheel] - 20f) * 0.003f) * dt, 20f, 950f);
         _wheelAngularSpeed[wheel] = nextSpeed;
+        float spinDelta = nextSpeed * dt;
+        _wheelSpinDelta[wheel] = spinDelta;
+        _wheelSpinAngle[wheel] = MathF.IEEERemainder(_wheelSpinAngle[wheel] + spinDelta, MathF.Tau) is var a && a < 0f ? a + MathF.Tau : a;
     }
 
     private float GetLeftWheelTorque(float axleTorque, float leftRightSpeed, in ActiveDiffConfig diff, float dt)

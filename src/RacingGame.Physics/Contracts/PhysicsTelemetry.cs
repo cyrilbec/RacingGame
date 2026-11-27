@@ -59,6 +59,8 @@ public readonly record struct WheelTelemetry(
     public float DominantSurfaceWeight { get; init; }
     public float StaticGripWeight { get; init; }
     public float TireDeflectionMeters { get; init; }
+    /// <summary>Depth of the tyre's flat spot (max - min of the circumferential profile), m.</summary>
+    public float FlatSpotDepthMeters { get; init; }
     public float SuspensionSpeedMps { get; init; }
     public float SuspensionForceNewtons { get; init; }
     public float PneumaticTrailMeters { get; init; }
