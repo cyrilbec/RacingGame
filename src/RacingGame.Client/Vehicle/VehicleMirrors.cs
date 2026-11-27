@@ -275,48 +275,14 @@ internal sealed partial class VehicleMirrors : Node3D
 
         // The reflected eye lies behind the mirror and looks at it: its image, projected onto the quad, is the reflection.
         Vector3 reflectedEye = eye - 2f * distance * normal;
-        if (mirror.Role == MirrorRole.Center) return UpdateParallelFrustum(mirror, toWorld, reflectedEye, normal, distance);
-        Vector3 forward = (center - reflectedEye).Normalized();
-        Basis cameraBasis = Basis.LookingAt(forward, Vector3.Up);
-        Transform3D cameraTransform = new(cameraBasis, reflectedEye);
-
-        Basis inverse = cameraBasis.Inverse();
-        float tanX = 0f, tanY = 0f, nearestDepth = float.MaxValue;
-        foreach (Vector3 corner in mirror.LocalCorners)
-        {
-            Vector3 view = inverse * (toWorld * corner - reflectedEye);
-            float depth = -view.Z;
-            if (depth <= 0.01f) return false;
-            tanX = MathF.Max(tanX, MathF.Abs(view.X) / depth);
-            tanY = MathF.Max(tanY, MathF.Abs(view.Y) / depth);
-            nearestDepth = MathF.Min(nearestDepth, depth);
-        }
-        if (!(tanX > 1e-4f && tanY > 1e-4f)) return false;
-
-        if (!mirror.Sized)
-        {
-            int width = Math.Clamp((int)MathF.Round(TextureHeight * tanX / tanY), 64, MaxTextureWidth);
-            mirror.Viewport.Size = new Vector2I(width, TextureHeight);
-            mirror.Sized = true;
-        }
-        float aspect = (float)mirror.Viewport.Size.X / mirror.Viewport.Size.Y;
-        float halfTan = MathF.Max(tanY, tanX / aspect) * 1.05f;
-        Camera3D camera = mirror.Camera;
-        camera.KeepAspect = Camera3D.KeepAspectEnum.Height;
-        camera.Fov = Math.Clamp(Mathf.RadToDeg(2f * MathF.Atan(halfTan)), 3f, 140f);
-        camera.Near = MathF.Max(0.03f, nearestDepth * 0.95f);
-        camera.GlobalTransform = cameraTransform;
-
-        Projection viewProjection = camera.GetCameraProjection() * new Projection(cameraTransform.AffineInverse());
-        mirror.Material.SetShaderParameter("mirror_view_projection", viewProjection);
-        return true;
+        return UpdateParallelFrustum(mirror, toWorld, reflectedEye, normal, distance);
     }
 
     /// <summary>
-    /// Reflection camera for the interior mirror: it looks straight along the mirror normal and its off-axis frustum is cut on the
+    /// Reflection camera for every mirror (interior and door): it looks straight along the mirror normal and its off-axis frustum is cut on the
     /// quad, with the near plane on the glass plane. The housing, mount and anything else on the viewer's side of the glass are
-    /// clipped exactly, which the symmetric camera of <see cref="Update"/> cannot do (its near plane is perpendicular to the line of
-    /// sight, not to the glass). Those parts are merged into the cockpit meshes, so they cannot be moved to <see cref="MirrorLayer"/>.
+    /// clipped exactly, which a camera aimed at the glass centre cannot do (its near plane is perpendicular to the line of
+    /// sight, not to the glass; a door mirror's shell then fills the image). Those parts are merged into the cockpit meshes, so they cannot be moved to <see cref="MirrorLayer"/>.
     /// </summary>
     private static bool UpdateParallelFrustum(Mirror mirror, Transform3D toWorld, Vector3 reflectedEye, Vector3 normal, float distance)
     {
