@@ -11,7 +11,15 @@ public readonly record struct TireModelSettings(
     /// Zero uses a quarter of the vehicle weight, the historical behaviour.</summary>
     public float NominalLoadNewtons { get; init; }
 
-    public bool IsValid => (NominalLoadNewtons == 0f || NominalLoadNewtons is >= 500f and <= 15000f) && WidthMeters is >= .12f and <= .45f && MassKg is >= 3f and <= 40f && InertiaKgM2 is > 0f and <= 8f &&
+    /// <summary>Depth dug per megajoule of sliding energy deposited on the same strip of tread (mm/MJ, 0 to 50; 0 = no flat spot).</summary>
+    public float FlatSpotDepthMmPerMJ { get; init; }
+
+    /// <summary>Maximum flat-spot depth (mm); 0, or 0.2 to 8 when the dig rate is positive.</summary>
+    public float FlatSpotMaxDepthMm { get; init; }
+
+    public bool IsValid => (NominalLoadNewtons == 0f || NominalLoadNewtons is >= 500f and <= 15000f) &&
+        ((FlatSpotDepthMmPerMJ == 0f && FlatSpotMaxDepthMm == 0f) ||
+         (FlatSpotDepthMmPerMJ is > 0f and <= 50f && FlatSpotMaxDepthMm is >= .2f and <= 8f)) && WidthMeters is >= .12f and <= .45f && MassKg is >= 3f and <= 40f && InertiaKgM2 is > 0f and <= 8f &&
         CarcassStiffnessNPerM is >= 50000f and <= 500000f && HeatCapacityJPerC is >= 2000f and <= 30000f &&
         CarcassTimeSeconds is >= 2f and <= 90f && NominalPressureBar is >= 0.8f and <= 4f &&
         OptimalMinC is >= 25f and <= 120f && OptimalMaxC > OptimalMinC && OptimalMaxC <= 160f &&

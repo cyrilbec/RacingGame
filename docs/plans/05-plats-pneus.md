@@ -75,7 +75,7 @@ public sealed class TireFlatSpotState
 
 `WheelTelemetry` reçoit `FlatSpotDepthMeters` (profondeur du plat) et `FlatSpotDeficitMeters` (écart appliqué au pas). L'état publié reçoit `TireFlatSpotDepthMm` (`Vector4?`, Prompt 06).
 
-## Prompt 01 — État du plat, paramètres et schéma (sonnet) — À faire
+## Prompt 01 — État du plat, paramètres et schéma (sonnet) — Fait
 
 Effet attendu : le code et la configuration existent, mais rien n'est encore branché dans le solveur.
 

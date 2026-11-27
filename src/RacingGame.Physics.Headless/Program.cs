@@ -280,6 +280,7 @@ Run("angle de saturation selon la charge (Porsche 992)", () =>
 Run("frontière du modèle de pneu : adaptateur à brosses à l’identique, modèle injecté pris en compte (Porsche 992)", () =>
     TireForceModelScenarios.Seam(LoadSpecs(porscheConfigPath)));
 Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
+Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
 Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotionScenarios.RestAndAcceleration);
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);

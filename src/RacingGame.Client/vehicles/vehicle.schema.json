@@ -3658,7 +3658,7 @@
     },
     "tireModel": {
       "type": "object",
-      "description": "Thermal and wear tire model of one axle. All fields but nominalLoadNewtons are read; absent ones are 0 and fail validation.",
+      "description": "Thermal and wear tire model of one axle. All fields but nominalLoadNewtons, flatSpotDepthMmPerMJ and flatSpotMaxDepthMm are read; absent ones are 0 and fail validation.",
       "properties": {
         "widthMeters": {
           "type": "number",
@@ -3681,6 +3681,20 @@
         "nominalLoadNewtons": {
           "type": "number",
           "description": "Reference load (N); 0 = unset, else 500 to 15000.",
+          "default": 0
+        },
+        "flatSpotDepthMmPerMJ": {
+          "type": "number",
+          "description": "Flat-spot depth dug per megajoule of sliding energy deposited on the same strip of tread (mm/MJ, 0 to 50); 0 = no flat spot. Must be set together with flatSpotMaxDepthMm.",
+          "minimum": 0,
+          "maximum": 50,
+          "default": 0
+        },
+        "flatSpotMaxDepthMm": {
+          "type": "number",
+          "description": "Maximum flat-spot depth (mm); 0, or 0.2 to 8 when flatSpotDepthMmPerMJ is above 0.",
+          "minimum": 0,
+          "maximum": 8,
           "default": 0
         },
         "carcassStiffnessNPerM": {

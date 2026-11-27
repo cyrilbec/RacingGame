@@ -1,0 +1,134 @@
+namespace RacingGame.Physics;
+
+using RacingGame.Physics.Contracts;
+
+/// <summary>Circumferential profile of removed material, 64 bins per wheel, non-uniform part only (minimum brought back to 0).</summary>
+public sealed class TireFlatSpotState
+{
+    public const int Bins = 64;
+    private const float TwoPi = 2f * MathF.PI;
+    private const double BinWidth = 2.0 * Math.PI / Bins;
+    private readonly float[] _profileMeters = new float[4 * Bins];
+    // Prefix sums of the centred profile (profile - mean), one extra entry per wheel; rebuilt lazily.
+    private readonly float[] _cumulative = new float[4 * (Bins + 1)];
+    private readonly bool[] _dirty = new bool[4];
+    private readonly bool[] _active = new bool[4];
+    private readonly double[] _meanCache = new double[4];
+
+    public void Reset()
+    {
+        Array.Clear(_profileMeters);
+        Array.Clear(_cumulative);
+        Array.Clear(_dirty);
+        Array.Clear(_active);
+        Array.Clear(_meanCache);
+    }
+
+    /// <summary>Deposits energyJ on the material interval [fromRad, toRad] widened by halfPatchRad on each side, shared in proportion to bin overlap.
+    /// The energy is diluted by 2 × halfPatchRad / width, so a locked wheel digs the full depth and a rolling one a uniform (ignored) layer.
+    /// referencePatchAreaM2 (0 = patchAreaM2) is the nominal footprint used for the area scaling.</summary>
+    public void Deposit(int wheel, float fromRad, float toRad, float halfPatchRad, float energyJ,
+        in TireModelSettings settings, float patchAreaM2, float referencePatchAreaM2 = 0f)
+    {
+        if ((uint)wheel >= 4) throw new ArgumentOutOfRangeException(nameof(wheel));
+        if (!(energyJ > 0f) || !(settings.FlatSpotDepthMmPerMJ > 0f) || !(settings.FlatSpotMaxDepthMm > 0f) ||
+            !(patchAreaM2 > 0f) || !(halfPatchRad > 0f)) return;
+        if (toRad < fromRad) (fromRad, toRad) = (toRad, fromRad);
+        double width = (double)toRad - fromRad + 2.0 * halfPatchRad;
+        if (width >= 2.0 * Math.PI) return;
+        float reference = referencePatchAreaM2 > 0f ? referencePatchAreaM2 : patchAreaM2;
+        double depth = energyJ * (double)settings.FlatSpotDepthMmPerMJ * 1e-9 * (reference / patchAreaM2)
+            * (2.0 * halfPatchRad / width);
+        double lo = Wrap((double)fromRad - halfPatchRad);
+        double hi = lo + width;
+        int first = (int)(lo / BinWidth);
+        int last = (int)(hi / BinWidth);
+        int start = wheel * Bins;
+        for (int b = first; b <= last; b++)
+        {
+            double binLo = b * BinWidth;
+            double overlap = Math.Min(hi, binLo + BinWidth) - Math.Max(lo, binLo);
+            if (overlap <= 0.0) continue;
+            _profileMeters[start + (b % Bins)] += (float)(depth * overlap / BinWidth);
+        }
+        float minimum = float.MaxValue;
+        for (int i = 0; i < Bins; i++) minimum = MathF.Min(minimum, _profileMeters[start + i]);
+        float cap = settings.FlatSpotMaxDepthMm * 1e-3f;
+        for (int i = 0; i < Bins; i++)
+            _profileMeters[start + i] = MathF.Min(_profileMeters[start + i] - minimum, cap);
+        _dirty[wheel] = true;
+        _active[wheel] = true;
+    }
+
+    /// <summary>Mean radius deficit (m, ≥ 0 = smaller radius than average) over [fromRad − halfPatchRad, toRad + halfPatchRad]; 0 without flat spot.</summary>
+    public float MeanDeficitMeters(int wheel, float fromRad, float toRad, float halfPatchRad)
+    {
+        if ((uint)wheel >= 4) throw new ArgumentOutOfRangeException(nameof(wheel));
+        if (!_active[wheel]) return 0f;
+        Rebuild(wheel);
+        if (toRad < fromRad) (fromRad, toRad) = (toRad, fromRad);
+        double length = (double)toRad - fromRad + 2.0 * halfPatchRad;
+        if (length >= 2.0 * Math.PI) return 0f;
+        double lo = Wrap((double)fromRad - halfPatchRad);
+        if (length < 1e-9) return (float)Centered(wheel, (int)(lo / BinWidth) % Bins);
+        double hi = lo + length;
+        double integral;
+        if (hi <= 2.0 * Math.PI) integral = Antiderivative(wheel, hi) - Antiderivative(wheel, lo);
+        else integral = Antiderivative(wheel, 2.0 * Math.PI) - Antiderivative(wheel, lo) + Antiderivative(wheel, hi - 2.0 * Math.PI);
+        return (float)(integral / length);
+    }
+
+    /// <summary>Depth of the deepest flat spot (max − min of the profile), m.</summary>
+    public float DepthMeters(int wheel)
+    {
+        if ((uint)wheel >= 4) throw new ArgumentOutOfRangeException(nameof(wheel));
+        int start = wheel * Bins;
+        float minimum = float.MaxValue, maximum = float.MinValue;
+        for (int i = 0; i < Bins; i++)
+        {
+            minimum = MathF.Min(minimum, _profileMeters[start + i]);
+            maximum = MathF.Max(maximum, _profileMeters[start + i]);
+        }
+        return maximum - minimum;
+    }
+
+    private double Mean(int wheel)
+    {
+        int start = wheel * Bins;
+        double total = 0.0;
+        for (int i = 0; i < Bins; i++) total += _profileMeters[start + i];
+        return total / Bins;
+    }
+
+    private double Centered(int wheel, int bin) => _profileMeters[wheel * Bins + bin] - _meanCache[wheel];
+
+    private void Rebuild(int wheel)
+    {
+        if (!_dirty[wheel]) return;
+        double mean = _meanCache[wheel] = Mean(wheel);
+        int start = wheel * Bins, cumulativeStart = wheel * (Bins + 1);
+        double sum = 0.0;
+        _cumulative[cumulativeStart] = 0f;
+        for (int i = 0; i < Bins; i++)
+        {
+            sum += (_profileMeters[start + i] - mean) * BinWidth;
+            _cumulative[cumulativeStart + i + 1] = (float)sum;
+        }
+        _dirty[wheel] = false;
+    }
+
+    // Integral of the centred profile from 0 to angle (0 ≤ angle ≤ 2π).
+    private double Antiderivative(int wheel, double angle)
+    {
+        int bin = Math.Min((int)(angle / BinWidth), Bins - 1);
+        double fraction = angle - bin * BinWidth;
+        double centred = _profileMeters[wheel * Bins + bin] - _meanCache[wheel];
+        return _cumulative[wheel * (Bins + 1) + bin] + centred * fraction;
+    }
+
+    private static double Wrap(double angle)
+    {
+        double wrapped = angle % (2.0 * Math.PI);
+        return wrapped < 0.0 ? wrapped + 2.0 * Math.PI : wrapped;
+    }
+}
