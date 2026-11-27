@@ -97,6 +97,8 @@ public sealed partial class VehicleSimulator
 
         // Road relief: variation of the front vertical-load moment above the corner frequency.
         float vertical = fl.NormalForcePivotMomentNm * left.WheelPerColumn + fr.NormalForcePivotMomentNm * right.WheelPerColumn;
+        if (cues.RoadLongitudinalShare > 0f)
+            vertical += cues.RoadLongitudinalShare * (fl.LongitudinalForcePivotMomentNm * left.WheelPerColumn + fr.LongitudinalForcePivotMomentNm * right.WheelPerColumn);
         _roadLowPass += (vertical - _roadLowPass) * (1f - MathF.Exp(-2f * MathF.PI * cues.RoadCornerHertz * dt));
         float road = (vertical - _roadLowPass) * movingGate;
 

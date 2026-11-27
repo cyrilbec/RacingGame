@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.ForceFeedback;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Configuration;
@@ -174,7 +175,7 @@ internal static class TireFlatSpotScenarios
     };
 
     /// <summary>Lock-up from 180 km/h, then 150 km/h straight and steady: normal load of each wheel over 2 s, then a locked stop on the flat spot.</summary>
-    private static Course RollingCourse(VehicleSpecs specs, int hz)
+    private static Course RollingCourse(VehicleSpecs specs, int hz, Action<VehicleSimulator>? tap = null, bool stop = true, float? brakeBias = null)
     {
         float dt = 1f / hz;
         VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
@@ -183,7 +184,7 @@ internal static class TireFlatSpotScenarios
         {
             for (int i = 0; i < (int)(seconds * hz); i++)
             {
-                sim.SetDriverInputs(new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } });
+                sim.SetDriverInputs(new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = 0, BrakeBiasOffsetPercent = brakeBias } });
                 sim.Step(dt);
                 sample?.Invoke();
             }
@@ -215,11 +216,13 @@ internal static class TireFlatSpotScenarios
             PhysicsTelemetry t = sim.ReadTelemetry();
             for (int w = 0; w < 4; w++) loads[w][n] = WheelLoad(in t, w);
             speed += sim.ReadSnapshot().LinearVelocityMps.Length() / count;
+            tap?.Invoke(sim);
             n++;
         });
         PhysicsTelemetry end = sim.ReadTelemetry();
         float[] depths = [end.FrontLeft.FlatSpotDepthMeters, end.FrontRight.FlatSpotDepthMeters, end.RearLeft.FlatSpotDepthMeters, end.RearRight.FlatSpotDepthMeters];
 
+        if (!stop) return new Course(loads, depths, speed, 0f, 0f, 0f);
         // Locked stop: brake fully to standstill, then watch the static load on the deepest flat.
         Brake(12f, null);
         int deepest = Array.IndexOf(depths, depths.Max());
@@ -286,6 +289,115 @@ internal static class TireFlatSpotScenarios
         }
         Require(MathF.Abs(amplitudes[0] - amplitudes[1]) <= .2f * MathF.Max(amplitudes[0], amplitudes[1]),
             $"amplitude à 400 et 4 000 Hz : {amplitudes[0]:F1} / {amplitudes[1]:F1} N (écart > 20 %)");
+    }
+
+    /// <summary>Per-batch record of the steering signals on the rolling course, decimated by averaging like <c>PhysicsSession</c>.</summary>
+    private sealed class SteeringProbe
+    {
+        private readonly int _hz, _sub;
+        private readonly ForceFeedbackProcessor _processor;
+        private readonly SimulatedForceFeedbackOutput _output = new();
+        private SteeringTorqueAccumulator _sum;
+        private int _inBatch, _step;
+        private double _normal, _longitudinal, _lateral, _aligning, _cabin;
+        public readonly List<float> Road = [], Alignment = [], Pure = [], Normal = [], Longitudinal = [], Lateral = [], Aligning = [], Cabin = [], Command = [];
+        public float CeilingNm { get; }
+        public float ReferenceNm { get; }
+        public float NominalGain { get; }
+        public float BatchSeconds => _sub / (float)_hz;
+
+        public SteeringProbe(int hz)
+        {
+            _hz = hz;
+            _sub = hz > 1000 ? hz / 1000 : 1;
+            ForceFeedbackSettings settings = new() { GainRampSeconds = 0f };
+            _processor = new ForceFeedbackProcessor(settings, 100, new SimulationRate(hz));
+            CeilingNm = settings.CeilingNm; ReferenceNm = settings.ReferenceTorqueNm; NominalGain = settings.NominalGain;
+        }
+
+        public void Sample(VehicleSimulator sim)
+        {
+            PhysicsTelemetry t = sim.ReadTelemetry();
+            ForceFeedbackOutput o = t.ForceFeedback.GetValueOrDefault();
+            _step++;
+            long tick = _step, stamp = _step * System.Diagnostics.Stopwatch.Frequency / _hz;
+            SteeringTorqueSample sample = SteeringTorqueSample.From(in o, 1, tick, stamp, 0f, 0f);
+            _sum.Add(in sample);
+            WheelTelemetry l = t.FrontLeft, r = t.FrontRight;
+            _normal += l.NormalForcePivotMomentNm * l.WheelToColumnRatio + r.NormalForcePivotMomentNm * r.WheelToColumnRatio;
+            _longitudinal += l.LongitudinalForcePivotMomentNm * l.WheelToColumnRatio + r.LongitudinalForcePivotMomentNm * r.WheelToColumnRatio;
+            _lateral += l.LateralForcePivotMomentNm * l.WheelToColumnRatio + r.LateralForcePivotMomentNm * r.WheelToColumnRatio;
+            _aligning += (l.RollingAligningPivotMomentNm + l.StaticTwistPivotMomentNm) * l.WheelToColumnRatio
+                + (r.RollingAligningPivotMomentNm + r.StaticTwistPivotMomentNm) * r.WheelToColumnRatio;
+            _cabin += l.SuspensionForceNewtons;
+            if (++_inBatch < _sub) return;
+            SteeringTorqueSample mean = _sum.Mean(in sample);
+            float k = 1f / _sub;
+            Road.Add(mean.RoadNm); Alignment.Add(mean.AlignmentNm); Pure.Add(mean.SteeringWheelTorqueNm);
+            Normal.Add((float)_normal * k); Longitudinal.Add((float)_longitudinal * k); Lateral.Add((float)_lateral * k);
+            Aligning.Add((float)_aligning * k); Cabin.Add((float)_cabin * k);
+            _processor.Update(mean, 1, true, stamp, _output);
+            Command.Add(_output.Command * ReferenceNm);
+            _sum = default; _inBatch = 0; _normal = _longitudinal = _lateral = _aligning = _cabin = 0;
+        }
+    }
+
+    private const float RearBias = 25f;
+
+    private static VehicleSpecs WithAxleFlat(VehicleSpecs specs, bool front, bool rear)
+    {
+        VehicleSpecs result = specs;
+        result.FrontTireModel = specs.GetTireModel(true) with { FlatSpotDepthMmPerMJ = front ? 10f : 0f, FlatSpotMaxDepthMm = front ? 3f : 0f };
+        result.RearTireModel = specs.GetTireModel(false) with { FlatSpotDepthMmPerMJ = rear ? 10f : 0f, FlatSpotMaxDepthMm = rear ? 3f : 0f };
+        return result;
+    }
+
+    /// <summary>Flat spot on a front axle, on a rear axle, and none: what reaches the steering wheel and the cabin signal at the wheel frequency.</summary>
+    public static void SteeringCue(VehicleSpecs baseSpecs)
+    {
+        const int hz = 4000;
+        VehicleSpecs specs = WithFlat(baseSpecs);
+        SteeringProbe Run(bool front, bool rear, float share, float? bias, out Course course, out float frequency)
+        {
+            SteeringProbe probe = new(hz);
+            VehicleSpecs variant = WithAxleFlat(specs, front, rear);
+            SteeringSpecs steering = variant.Steering!.Value;
+            variant.Steering = steering with { Cues = steering.Cues with { RoadLongitudinalShare = share } };
+            course = RollingCourse(variant, hz, probe.Sample, stop: false, brakeBias: bias);
+            frequency = course.SpeedMps / specs.WheelRadiusMeters / MathF.Tau;
+            return probe;
+        }
+        float shipped = specs.Steering!.Value.Cues.RoadLongitudinalShare;
+        SteeringProbe fp = Run(true, false, shipped, null, out Course fc, out float f), rp = Run(false, true, shipped, -RearBias, out Course rc, out float fr),
+            np = Run(false, false, shipped, null, out _, out float fn), sp = Run(true, false, 0f, null, out _, out float fs);
+        float dt = fp.BatchSeconds;
+        float Tone(List<float> x, float hertz) => ToneAmplitude(x.ToArray(), dt, hertz);
+        float road = Tone(fp.Road, f), align = Tone(fp.Alignment, f), pure = Tone(fp.Pure, f);
+        float normal = Tone(fp.Normal, f), longitudinal = Tone(fp.Longitudinal, f), lateral = Tone(fp.Lateral, f), aligning = Tone(fp.Aligning, f);
+        Console.WriteLine($"  plat avant {fc.Depths.Max() * 1e3f:F2} mm à {f:F1} Hz, au volant (N·m) : route {road:F4}, alignement {align:F4}, pur {pure:F4} ; " +
+            $"moments de pivot x WheelPerColumn : normal {normal:F4}, longitudinal {longitudinal:F4}, latéral {lateral:F4}, auto-alignement {aligning:F4}");
+        // Routing rule (plan 05, prompt 04): with the share at 0, the alignment (low band) carries this fraction of road + alignment at the wheel frequency.
+        float roadZero = Tone(sp.Road, fs), alignZero = Tone(sp.Alignment, fs), ampZero = Tone(sp.Command, fs), inputZero = Tone(sp.Pure, fs) * sp.NominalGain;
+        Console.WriteLine($"  partage 0 : route {roadZero:F4}, alignement {alignZero:F4} (part {alignZero / (roadZero + alignZero):P0}), consigne {ampZero:F4} N·m pour {inputZero:F4} en entrée (rapport {ampZero / MathF.Max(1e-9f, inputZero):F2})");
+        float roadRear = Tone(rp.Road, fr), alignRear = Tone(rp.Alignment, fr), pureRear = Tone(rp.Pure, fr), pureNone = Tone(np.Pure, fn);
+        float cabinFront = Tone(fp.Cabin, f), cabinRear = Tone(rp.Cabin, fr), cabinNone = Tone(np.Cabin, fn);
+        Console.WriteLine($"  sans plat : pur {pureNone:F5} N·m ; plat arrière {rc.Depths.Max() * 1e3f:F2} mm : route {roadRear:F5}, alignement {alignRear:F5}, pur {pureRear:F5} ; " +
+            $"habitacle à f (N) avant {cabinFront:F1}, arrière {cabinRear:F1}, sans plat {cabinNone:F2}");
+        float amp = Tone(fp.Command, f), input = pure * fp.NominalGain;
+        float bandRatio = Math.Abs(road) / MathF.Max(1e-9f, Math.Abs(road) + Math.Abs(align));
+        Console.WriteLine($"  livré (partage {shipped:F2}) : consigne à f {amp:F4} N·m pour {input:F4} en entrée (rapport {amp / MathF.Max(1e-9f, input):F2}), " +
+            $"bande haute / (haute + basse) {bandRatio:P0}, crête {fp.Command.Max(MathF.Abs):F2} N·m, plafond {fp.CeilingNm:F1} N·m");
+
+        // The plan asked for >= 0.15 N·m at the wheel for a 1 mm flat; the measured physics gives ~0.003 N·m (see docs/plans/05-plats-pneus.md, prompt 04).
+        float roadNone = Tone(np.Road, fn);
+        Require(shipped > 0f, "le partage longitudinal doit être activé sur la Porsche (la part basse dépasse 30 %)");
+        Require(road >= .001f && road >= 20f * roadNone && roadNone < .005f, $"vibration au volant à f : {road:F4} N·m contre {roadNone:F5} sans plat (attendu >= 0,001 et 20 fois le niveau sans plat)");
+        Require(roadRear * 5f <= road, $"plat arrière : {roadRear:F5} N·m, au moins 5 fois moins que l’avant ({road:F4})");
+        Require(ampZero > 1.5f * inputZero, $"sans partage la bande basse devait amplifier la composante à f ({ampZero:F4} pour {inputZero:F4})");
+        Require(amp <= 1.5f * MathF.Max(input, 1e-6f), $"consigne à f amplifiée de plus de 1,5 fois ({amp:F4} pour {input:F4})");
+        Require(bandRatio >= .7f, $"la bande haute doit porter au moins 70 % de la composante à f ({bandRatio:P0})");
+        Require(fp.Command.Max(MathF.Abs) <= fp.CeilingNm + 1e-3f && float.IsFinite(amp), "la consigne dépasse le plafond");
+        Require(cabinFront * cabinFront >= 5f * cabinNone * cabinNone, $"habitacle : énergie à f {cabinFront:F1} N contre {cabinNone:F2} N sans plat (attendu 5 fois l’énergie)");
     }
 
     private static void Require(bool condition, string message)

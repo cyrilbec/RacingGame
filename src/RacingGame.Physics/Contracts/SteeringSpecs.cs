@@ -94,6 +94,8 @@ public readonly record struct SteeringCueSpecs
     public float AbsPulseHertz { get; init; } = 40f;
     /// <summary>Corner frequency separating alignment (below) from road relief (above), in hertz. Default 4.</summary>
     public float RoadCornerHertz { get; init; } = 4f;
+    /// <summary>Share of the front longitudinal-force pivot moment added to the road relief signal (high band), 0 to 1. Default 0.</summary>
+    public float RoadLongitudinalShare { get; init; }
 
     internal bool IsValid => FrontSaturationStart is >= 0f and < 1f && FrontSaturationFull > FrontSaturationStart &&
         FrontSaturationFull <= 2f && RearSlipDeadbandRadians is >= 0f and <= 0.2f &&
@@ -102,5 +104,5 @@ public readonly record struct SteeringCueSpecs
         LongitudinalSlipThreshold is > 0f and <= 1f && LongitudinalSlipSpan is > 0f and <= 2f &&
         LongitudinalVibrationNm is >= 0f and <= 50f && LongitudinalVibrationHertz is >= 5f and <= 150f &&
         AbsPulseNm is >= 0f and <= 12f && AbsPulseHertz is >= 10f and <= 150f &&
-        RoadCornerHertz is >= 0.5f and <= 50f;
+        RoadCornerHertz is >= 0.5f and <= 50f && RoadLongitudinalShare is >= 0f and <= 1f;
 }

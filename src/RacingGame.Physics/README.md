@@ -146,6 +146,8 @@ Pour la direction configurable, le calcul du glissement longitudinal à basse vi
 | `LongitudinalSlipNm` | Vibration sinusoïdale (`longitudinalVibrationHertz`, amplitude `longitudinalVibrationNm`) activée quand le glissement longitudinal dépasse `longitudinalSlipThreshold`, et par l’intervention de l’antipatinage (l’ABS a sa propre composante) | Glissement sous le seuil, sans aide active, voiture arrêtée |
 | `AbsNm` | Impulsions du modulateur ABS : à chaque début de relâche (`Dump`) d’une roue avant, une période de sinus bipolaire de fréquence `absPulseHertz`, d’amplitude `absPulseNm` × profondeur de la relâche précédente de cette roue. Les deux roues s’additionnent ; une impulsion en cours est remplacée par la suivante sur la même roue. Actif si le frein dépasse 2 %, la vitesse dépasse `minimumSpeedMps` de l’ABS et le niveau d’ABS n’est pas 0 ; `AbsActivation01` (lissé sur 0,08 s) donne l’activité. Publié hors `NominalGain` (le processeur l’ajoute après). | Pas de cycle, niveau 0, ABS absent, voiture sous `minimumSpeedMps` |
 
+**Plat de pneu (mesure du plan 05).** À la fréquence de roue, un plat avant de 1,4 mm donne au volant environ 0,003 N·m de `RoadNm` (moment normal 0,003, longitudinal 0,004, latéral 0,001, auto-alignement 0,0005 N·m). Avec `roadLongitudinalShare` = 0, 45 % de la composante passait par `AlignmentNm` et l’avance de la bande basse l’amplifiait 6,9 fois ; à 1 (Porsche) la bande haute porte 78 % et l’amplification tombe à 0,95. Un plat arrière est au moins 5 fois plus faible au volant ; la caisse le transmet par `SuspensionForceNewtons`.
+
 Les activations (`FrontSaturation01`, `RearSlipActivation01`, `LongitudinalSlip01`) et la vitesse (`SpeedMps`) accompagnent le couple pour le processeur. Les composantes ajoutées sont multipliées par une porte de vitesse (nulle sous 1,5 m/s, pleine à 5 m/s) : elles restent à zéro voiture arrêtée.
 
 **Paramètres `physics.steering.cues` (tous facultatifs).**
@@ -162,6 +164,7 @@ Les activations (`FrontSaturation01`, `RearSlipActivation01`, `LongitudinalSlip0
 | `absPulseNm` | Amplitude de l’impulsion ABS pour une relâche complète (profondeur 1), au volant ; 0 à 12 | N·m | 7 |
 | `absPulseHertz` | Fréquence de l’impulsion ABS (une période par impulsion) ; 10 à 150 | Hz | 40 |
 | `roadCornerHertz` | Fréquence qui sépare alignement et relief | Hz | 4 |
+| `roadLongitudinalShare` | Part du moment de pivot de la force longitudinale avant ajoutée au signal de relief (bande haute, `RoadNm`) ; 0 à 1. `AlignmentNm = pur − RoadNm` reste vrai | sans unité | 0 |
 
 **Pas de calcul.** Le solveur accepte les pas fixes de 1/400 à 1/4 000 s (`Step` borne le pas entre 1/8 000 et 1/100 s). Au-delà de 400 Hz il n’y a toujours qu’un sous-pas d’intégration par appel. L’audit des dépendances au pas (glissement implicite à basse vitesse, relaxation, torsion statique, thermique des pneus, aides, carburant) n’a révélé qu’une borne basse du pas à 1/2 000 s, qui doublait le temps simulé à 4 000 Hz et a été abaissée. La cohérence entre 400, 800 et 4 000 Hz est vérifiée par les scénarios d’aérodynamique, de pneu spatial, de relief, de traitement FFB et de composantes.
 

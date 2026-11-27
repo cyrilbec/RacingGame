@@ -43,6 +43,7 @@
     "steering": {
       "ackermannFraction": 0.42,
       "front": { "casterRadians": 0.165, "kingpinInclinationRadians": 0.14, "scrubRadiusMeters": 0.012 },
+      "cues": { "roadLongitudinalShare": 1 },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
     },

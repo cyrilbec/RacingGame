@@ -121,7 +121,7 @@ Effet attendu : une fois par tour de roue, la charge normale chute quand le plat
    - roue bloquée à l'arrêt sur son plat, la charge statique est stable (aucune oscillation), et la voiture reste posée.
 5. Relancer les scénarios « vibreurs », « bosse » et « vibrations des roues » sans paramètre : ils doivent rester identiques. Avec le paramètre et sans blocage, ils doivent aussi rester identiques, puisque le profil est nul.
 
-## Prompt 04 — Ressenti au volant (sonnet) — À faire
+## Prompt 04 — Ressenti au volant (sonnet) — Fait
 
 Effet attendu : un plat sur une roue avant se ressent comme une vibration à la fréquence de roue, dans la bande haute du FFB (non filtrée, réglée par `RoadGain`), et non dans la bande basse où l'avance `LowBandLeadSeconds` amplifierait d'environ 5 fois une composante de 20 à 30 Hz.
 

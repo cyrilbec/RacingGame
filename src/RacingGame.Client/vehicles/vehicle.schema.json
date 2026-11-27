@@ -541,6 +541,13 @@
                   "minimum": 0.5,
                   "maximum": 50,
                   "default": 4
+                },
+                "roadLongitudinalShare": {
+                  "type": "number",
+                  "description": "Share of the front longitudinal-force pivot moment added to the road relief (high band) signal (0 to 1).",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0
                 }
               },
               "additionalProperties": false
