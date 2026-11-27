@@ -41,6 +41,8 @@ dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles sr
 | Effet de sol GT3 | Plongée et balance avant au freinage, sensibilité au braquage et au roulis, perte d’appui en vol, évolution du décrochage et reprise avec hystérésis. |
 | DRS de prototype synthétique | Ouverture, relâchement, fermeture au freinage, exactitude du rejeu, convergence 400/800 Hz, p50/p99 et zéro allocation sur 4 000 pas. |
 
+Deux contrôles complètent la suite pour la Mercedes-AMG GT3 : « virage à grand rayon avec appui aéro » (`DynamicsScenarios.DownforceCornering`, rayon 80 m, vitesse croissante ; affiche le pic en g et la saturation, sans seuil propre) et « sondes de caisse au repos » (`DynamicsScenarios.RestingChassisClearance`, Porsche et Mercedes : de 1 à 128 sondes `chassisGroundProbes`, aucun appui de caisse après 3 s d'affaissement sur sol plat).
+
 Les cas aérodynamiques sont exécutés par défaut avec la suite complète. `--aero verify` les isole. Pour comparer le prix du pas complet sur le même parcours et les mêmes commandes avant et après, utiliser `--ffb-benchmark cpu` avec la même configuration .NET. [Scénarios](AeroScenarios.cs) · [Guide de calibration](../../docs/aerodynamics.md)
 
 ## Pneus, freinage et suspension
