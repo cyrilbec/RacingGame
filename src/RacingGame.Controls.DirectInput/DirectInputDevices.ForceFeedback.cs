@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Controls.DirectInput;
 
 internal sealed unsafe partial class DirectInputDevices
 {

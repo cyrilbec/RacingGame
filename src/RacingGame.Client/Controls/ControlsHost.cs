@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Godot;
 using RacingGame.Client.Gameplay;
 using RacingGame.Controls;
+using RacingGame.Controls.DirectInput;
 using RacingGame.Physics.Contracts;
 using RacingGame.ForceFeedback;
 using RacingGame.Session;

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Controls.DirectInput;
 
 internal static class WindowsWheelPlatform
 {

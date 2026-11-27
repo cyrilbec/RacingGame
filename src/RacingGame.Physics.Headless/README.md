@@ -2,6 +2,10 @@
 
 La suite complète est lancée par [`Program.cs`](Program.cs). Le nom de la méthode permet de retrouver les assertions, leurs seuils et les données d’essai dans le fichier lié.
 
+Le scénario `runtime DirectInput : cadence configurée, statut et arrêt du travailleur` (`DirectInputRuntimeScenarios.VerifySimulatedLifecycle`) vérifie sans Godot ni périphérique la cadence 400 Hz configurée sur le worker simulé, ses publications, son statut et l’arrêt de son thread après `Dispose`.
+
+Pour ne lancer que ce scénario : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --directinput-runtime`.
+
 ## Exécuter et diagnostiquer
 
 Depuis la racine du dépôt avec le SDK .NET 10, sans Godot.

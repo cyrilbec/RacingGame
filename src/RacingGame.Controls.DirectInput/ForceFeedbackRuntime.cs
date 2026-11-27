@@ -3,10 +3,10 @@ using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Session;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Controls.DirectInput;
 
 /// <summary>Runs the feedback processor and deliberate preview on their output's owning worker.</summary>
-internal sealed class ForceFeedbackRuntime : IDisposable
+public sealed class ForceFeedbackRuntime : IDisposable
 {
     private static readonly long TestDuration = Stopwatch.Frequency * 800 / 1000;
     private static readonly long TestRamp = Stopwatch.Frequency * 150 / 1000;
@@ -264,7 +264,7 @@ internal sealed class ForceFeedbackRuntime : IDisposable
 
     private void Report(string status) => Volatile.Write(ref _status, status);
 
-    internal static string Describe(ForceFeedbackStatus status) => status switch
+    public static string Describe(ForceFeedbackStatus status) => status switch
     {
         ForceFeedbackStatus.Disabled => "FFB désactivé",
         ForceFeedbackStatus.Active => "DirectInput actif",
@@ -283,7 +283,7 @@ internal sealed class ForceFeedbackRuntime : IDisposable
     };
 }
 
-internal sealed class UnavailableForceFeedbackOutput(ForceFeedbackStatus reason) : IForceFeedbackOutput
+public sealed class UnavailableForceFeedbackOutput(ForceFeedbackStatus reason) : IForceFeedbackOutput
 {
     public static readonly UnavailableForceFeedbackOutput Disabled = new(ForceFeedbackStatus.Disabled);
     public static readonly UnavailableForceFeedbackOutput Unsupported = new(ForceFeedbackStatus.Unsupported);

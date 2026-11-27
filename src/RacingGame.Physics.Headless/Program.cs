@@ -9,6 +9,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Headless;
 using RacingGame.Physics.Track;
+using RacingGame.Controls.DirectInput;
 using RacingGame.Session;
 using RacingGame.Audio;
 
@@ -20,6 +21,21 @@ Console.OutputEncoding = Encoding.UTF8;
 
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
+
+if (args.FirstOrDefault() == "--directinput-runtime")
+{
+    try
+    {
+        DirectInputRuntimeScenarios.VerifySimulatedLifecycle();
+        Console.WriteLine("PASS runtime DirectInput : cadence configurée, statut et arrêt du travailleur");
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"FAIL runtime DirectInput : {ex.Message}");
+        return 1;
+    }
+}
 
 if (!HeadlessOptions.TryParse(args, out HeadlessOptions options))
 {
@@ -326,6 +342,7 @@ Run("assemblage partagé de la piste et de la pose de départ", () => StageSetup
 Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageReplayScenarios.Verify(stageSetup.Course));
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
+Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
 Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);

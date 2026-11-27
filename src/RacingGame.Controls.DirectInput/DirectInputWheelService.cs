@@ -3,15 +3,15 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
-using Device = RacingGame.Client.Gameplay.DirectInputDevices.Device;
-using DeviceInfo = RacingGame.Client.Gameplay.DirectInputDevices.DeviceInfo;
+using Device = RacingGame.Controls.DirectInput.DirectInputDevices.Device;
+using DeviceInfo = RacingGame.Controls.DirectInput.DirectInputDevices.DeviceInfo;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Controls.DirectInput;
 
-internal readonly record struct DevicePress(DeviceIdentity Device, InputElementId Input, long Timestamp);
+public readonly record struct DevicePress(DeviceIdentity Device, InputElementId Input, long Timestamp);
 
 /// <summary>Owns all native controller handles and the selected effect on a single worker.</summary>
-internal sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOutput
+public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOutput
 {
     private sealed class Controller(ControlDevice description, Device? handle)
     {

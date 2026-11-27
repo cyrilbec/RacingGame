@@ -11,10 +11,11 @@ Ce document décrit la structure du code, les dépendances entre projets, les th
 | `RacingGame.AI` | Pilote virtuel (`IDriverCommandSource`) : couloir roulable d'un circuit, ligne, profil de vitesse, suivi de ligne. Indépendant de la voiture et du circuit. [Documentation](../src/RacingGame.AI/README.md) | Session |
 | `RacingGame.ForceFeedback` | Filtrage du couple de direction, gain, plafond. | Session |
 | `RacingGame.Controls` | Profils, calibration, résolution, backend de commandes simulé. | ForceFeedback |
+| `RacingGame.Controls.DirectInput` | Adaptateur matériel Windows DirectInput, worker de périphériques et runtime du retour de force. | Controls, ForceFeedback, Session |
 | `RacingGame.Audio` | Contrats, conditionnement des signaux, backends Null et Recording. | Session, Physics |
 | `RacingGame.Audio.Fmod` | Adaptateur FMOD : couche FMOD Studio (banque du véhicule, chargement non bloquant : seule source du son moteur) et DSP Core qui ne joue que les vibrations des roues et les essuie-glaces. | Audio |
-| `RacingGame.Client` | Scène Godot, périphériques, caméra, HUD, rendu. | tous les modules ci-dessus, Godot .NET |
-| `RacingGame.Physics.Headless` | Validation sans Godot. | Session, Physics, ForceFeedback, Audio, Controls |
+| `RacingGame.Client` | Scène Godot, raccordement des périphériques, caméra, HUD, rendu. | tous les modules ci-dessus, Godot .NET |
+| `RacingGame.Physics.Headless` | Validation sans Godot. | Session, Physics, ForceFeedback, Audio, Controls, Controls.DirectInput |
 
 ## Principes d’architecture
 
@@ -28,7 +29,8 @@ Le jeu doit pouvoir changer de client tout en conservant le modèle physique, le
 - **`RacingGame.AI` fournit des pilotes virtuels, sans toucher au solveur.** Un pilote est une `IDriverCommandSource` : il ne lit que la `DriverObservation` (vitesse, régime et, via `Kinematics`, pose, vitesse et lacet du véhicule) et rend une commande par pas, comme un volant ou une source scriptée. Le couloir roulable est lu depuis le `StageSetup` et la capacité du véhicule se mesure sur le solveur : le module ne contient ni circuit ni voiture. Un seul véhicule par session pour l'instant. [Documentation du module](../src/RacingGame.AI/README.md)
 - **`RacingGame.Session.Replay` enregistre et rejoue des commandes, pas des poses.** Un `ReplayRecorder` enveloppe n'importe quelle `IDriverCommandSource` et mémorise une commande par pas ; un `ReplaySource` les rend à une session neuve (headless ou client Godot) qui re-simule le même tour (déterministe à version, véhicule, circuit et fréquence identiques). Fichier binaire versionné et sans perte, avec empreintes des configurations pour détecter une incompatibilité. [Documentation](replay.md)
 - **`RacingGame.Controls` gère les profils et les entrées.** Il définit les actions, les calibrations, les identités de périphériques et les règles de résolution. Son backend simulé permet de vérifier ces comportements sans Godot ni matériel. Il gère aussi les réglages utilisateur par véhicule (`VehicleSettingsStore`, `user://vehicle-settings.json`), séparés des profils. [Documentation du module](../src/RacingGame.Controls/README.md)
-- **`RacingGame.Client` raccorde le jeu à Godot.** Il adapte les périphériques à la source de commandes, raccorde la boucle au cycle de vie de la scène, charge les ressources visuelles, pilote la caméra et affiche le véhicule et le HUD. Chaque client décide des formats de modèles qu’il sait charger. Le manifeste commun décrit la physique et référence le modèle par un chemin relatif au package.
+- **`RacingGame.Controls.DirectInput` isole la pile matérielle Windows.** Le projet possède l’énumération, la lecture DirectInput, le worker FFB et le runtime simulé. Le client fournit la fenêtre et le focus, puis raccorde le service aux commandes et à l’interface.
+- **`RacingGame.Client` raccorde le jeu à Godot.** Il raccorde la boucle au cycle de vie de la scène, charge les ressources visuelles, pilote la caméra et affiche le véhicule et le HUD. Chaque client décide des formats de modèles qu’il sait charger. Le manifeste commun décrit la physique et référence le modèle par un chemin relatif au package.
 
 Le temps de simulation avance par pas fixes : 2,5 ms à 400 Hz (défaut), 1,25 ms à 800 Hz et 1 ms à 1 000 Hz. Les règles de la spéciale s’appuient sur les états bruts de ces pas. L’affichage peut manquer des publications et interpoler la pose à sa propre cadence. Le chrono du HUD reste celui de la dernière publication brute de l’essai courant.
 
@@ -41,6 +43,10 @@ flowchart LR
     Client["RacingGame.Client"] --> Godot["Godot .NET"]
     Client --> Controls["RacingGame.Controls"]
     Controls --> FFB
+    Client --> DirectInput["RacingGame.Controls.DirectInput"]
+    DirectInput --> Controls
+    DirectInput --> FFB
+    DirectInput --> Session
     Client --> Session["RacingGame.Session"]
     Client --> Physics["RacingGame.Physics"]
     Client --> FFB["RacingGame.ForceFeedback"]
@@ -53,6 +59,7 @@ flowchart LR
     Headless --> Physics
     Headless --> FFB
     Headless --> Controls
+    Headless --> DirectInput
     Headless --> Audio
     FFB --> Session
     Session --> Physics
@@ -143,7 +150,7 @@ Injecter un `IDriverCommandSource` dans `PhysicsSession` ou renseigner `RacingGa
 |---|---|
 | Principal Godot | Capture des entrées (`ControlsHost`), présentation dans `_Process`, interpolation, HUD, caméra. |
 | Simulation (`RealtimePhysicsLoop`) | `PhysicsSession` : commandes, `IVehicleSimulation.Step`, chrono, publication dans un `TripleBuffer`. Fréquence 400, 800 ou 1 000 Hz. |
-| Retour de force | Lecture du tampon `SteeringTorqueSample` à lecteur unique, filtrage et envoi à la base. |
+| Retour de force | `ForceFeedbackRuntime` traite les publications à sa cadence configurée; `DirectInputWheelService` possède son worker matériel Windows et envoie les commandes à la base. |
 | Audio | Mise à jour FMOD Studio sur le thread principal (état publié et événements audio) ; callback DSP FMOD Core, qui ne joue que les vibrations des roues et les essuie-glaces, alimenté par la file `CabinVibrationQueue` des forces de suspension filtrées et par la file `WiperAudioQueue` du moteur et du frottement des balais (un élément par pas physique chacune, anneaux SPSC sans verrou, du thread de simulation au callback DSP : [vibreurs](../src/RacingGame.Audio/README.md#vibrations-des-roues-dans-lhabitacle-vue-intérieure), [essuie-glaces](../src/RacingGame.Audio/README.md#essuie-glaces--moteur-et-frottement)). |
 
 ## Couplages à surveiller

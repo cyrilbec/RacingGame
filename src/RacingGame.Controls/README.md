@@ -2,6 +2,8 @@
 
 `RacingGame.Controls` définit le catalogue, les profils, la calibration et les affectations. Il se compile avec .NET sans lancer Godot. Le client fournit ses relevés matériels au module. La session applique ensuite les rampes numériques et les règles de transmission.
 
+L’adaptateur natif Windows DirectInput et le runtime de retour de force se trouvent dans [`RacingGame.Controls.DirectInput`](../RacingGame.Controls.DirectInput/README.md), séparés de Godot. Le module présent conserve les contrats de profils, d’identités, de calibration et de backend simulé.
+
 ## Profils
 
 `ControlProfile` enregistre les choix de conduite, les affectations, le retour de force et `WheelRotationRangeDegrees`, la rotation totale butée à butée de la base (180° à 2880°, 900° par défaut). Cette valeur décrit la plage réglée par l’utilisateur dans le pilote constructeur ; le jeu ne transmet pas de commande de configuration au matériel. Les profils plus anciens qui ne contiennent pas ce champ chargent la valeur par défaut. Un axe calibré et deux entrées numériques peuvent coexister sur une commande analogique. La direction sépare la ligne d’axe des deux directions numériques. `ProfileValidation` vérifie la plage, les calibrations et les conflits selon les modes où les actions peuvent être actives ensemble.

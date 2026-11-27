@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Controls.DirectInput;
 
 /// <summary>Owns native DirectInput 8 interfaces on the calling thread.</summary>
 internal sealed unsafe partial class DirectInputDevices : IDisposable
