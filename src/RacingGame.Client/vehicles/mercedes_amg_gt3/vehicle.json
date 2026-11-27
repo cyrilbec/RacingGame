@@ -5,7 +5,7 @@
   "displayName": "Mercedes-AMG GT3 Evo",
   "visual": {
     "scene": "model.tscn",
-    "importedWheelRadiusMeters": 0.33
+    "importedWheelRadiusMeters": 0.3475
   },
   "physics": {
     "drivetrain": "rwd",
