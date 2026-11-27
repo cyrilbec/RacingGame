@@ -96,6 +96,11 @@ public readonly record struct SteeringCueSpecs
     public float RoadCornerHertz { get; init; } = 4f;
     /// <summary>Share of the front longitudinal-force pivot moment added to the road relief signal (high band), 0 to 1. Default 0.</summary>
     public float RoadLongitudinalShare { get; init; }
+    /// <summary>
+    /// Gain, 0 to 200, on the front tyre flat-spot share of the vertical-load moment in the road relief signal (the load removed by
+    /// the deflection deficit); the other road sources are unchanged. Default 1 (no change).
+    /// </summary>
+    public float RoadFlatSpotGain { get; init; } = 1f;
 
     internal bool IsValid => FrontSaturationStart is >= 0f and < 1f && FrontSaturationFull > FrontSaturationStart &&
         FrontSaturationFull <= 2f && RearSlipDeadbandRadians is >= 0f and <= 0.2f &&
@@ -104,5 +109,6 @@ public readonly record struct SteeringCueSpecs
         LongitudinalSlipThreshold is > 0f and <= 1f && LongitudinalSlipSpan is > 0f and <= 2f &&
         LongitudinalVibrationNm is >= 0f and <= 50f && LongitudinalVibrationHertz is >= 5f and <= 150f &&
         AbsPulseNm is >= 0f and <= 12f && AbsPulseHertz is >= 10f and <= 150f &&
-        RoadCornerHertz is >= 0.5f and <= 50f && RoadLongitudinalShare is >= 0f and <= 1f;
+        RoadCornerHertz is >= 0.5f and <= 50f && RoadLongitudinalShare is >= 0f and <= 1f &&
+        RoadFlatSpotGain is >= 0f and <= 200f;
 }

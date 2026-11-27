@@ -106,7 +106,7 @@ Un profil enregistré avant cette refonte (filtre 35 Hz, référence 80 N·m) es
 | Décrochage de l’arrière | Montée de la dérive arrière moyenne au-dessus de sa référence lissée | Un rappel vers le contre-braquage dès 1 à 2° de dérive arrière |
 | Glissement longitudinal | Glissement au-delà de 12 %, intervention de l’antipatinage | Une vibration fine au blocage ou au patinage |
 | ABS | Début de chaque relâche d’une roue avant du modulateur ABS à cycles ; amplitude proportionnelle à la profondeur de la relâche | Une impulsion par cycle : rare et profonde à niveau d’ABS bas, fine et fréquente à niveau haut, nulle ABS coupé ou voiture arrêtée |
-| Route et vibreurs | Variation de la charge verticale avant (moment normal de pivot) au-dessus de 4 Hz | Le relief et les vibreurs |
+| Route et vibreurs | Variation de la charge verticale avant (moment normal de pivot) au-dessus de 4 Hz | Le relief et les vibreurs ; sur la Porsche, le plat d’un pneu avant y est amplifié (`roadFlatSpotGain`, environ 0,15 N·m au volant par mm de plat avant la pondération de la direction) |
 
 Les paramètres de chaque composante (`physics.steering.cues`) sont décrits dans la [documentation de la physique](../src/RacingGame.Physics/README.md#direction-et-retour-de-force). Les composantes ajoutées restent à zéro voiture arrêtée.
 

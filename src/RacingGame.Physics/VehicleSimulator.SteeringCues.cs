@@ -5,7 +5,7 @@ namespace RacingGame.Physics;
 
 public sealed partial class VehicleSimulator
 {
-    private float _roadLowPass;
+    private float _roadLowPass, _roadFlatLowPass;
     private float _rearSlipReference;
     private bool _rearSlipReferenceValid;
     private float _slipVibrationPhase;
@@ -21,6 +21,7 @@ public sealed partial class VehicleSimulator
     private void ResetSteeringCues()
     {
         _roadLowPass = 0f;
+        _roadFlatLowPass = 0f;
         _rearSlipReference = 0f;
         _rearSlipReferenceValid = false;
         _slipVibrationPhase = 0f;
@@ -100,7 +101,21 @@ public sealed partial class VehicleSimulator
         if (cues.RoadLongitudinalShare > 0f)
             vertical += cues.RoadLongitudinalShare * (fl.LongitudinalForcePivotMomentNm * left.WheelPerColumn + fr.LongitudinalForcePivotMomentNm * right.WheelPerColumn);
         _roadLowPass += (vertical - _roadLowPass) * (1f - MathF.Exp(-2f * MathF.PI * cues.RoadCornerHertz * dt));
-        float road = (vertical - _roadLowPass) * movingGate;
+        float roadBase = (vertical - _roadLowPass) * movingGate;
+        float road = roadBase;
+        float roadExtra = 0f;
+        if (cues.RoadFlatSpotGain != 1f && _specs.GetUnsprungWheel(true) is { } frontUnsprung)
+        {
+            // Flat-spot share of the vertical-load moment: the load removed by the deficit (rate x deficit), at the same lever arm.
+            // The extra (gain - 1) times that share is added on top of the road signal (high band only), not taken from the alignment.
+            float FlatMoment(in WheelTelemetry w, float wheelPerColumn) => w.NormalLoadNewtons > 1f
+                ? -w.NormalForcePivotMomentNm * wheelPerColumn * frontUnsprung.TireRateNPerMeter * w.FlatSpotDeficitMeters / w.NormalLoadNewtons
+                : 0f;
+            float flat = (cues.RoadFlatSpotGain - 1f) * (FlatMoment(in fl, left.WheelPerColumn) + FlatMoment(in fr, right.WheelPerColumn));
+            _roadFlatLowPass += (flat - _roadFlatLowPass) * (1f - MathF.Exp(-2f * MathF.PI * cues.RoadCornerHertz * dt));
+            roadExtra = (flat - _roadFlatLowPass) * movingGate;
+            road += roadExtra;
+        }
 
         // Front saturation: lightening proportional to the aligning torque of the wheels near their grip limit.
         float leftSaturation = SmoothStep(cues.FrontSaturationStart, cues.FrontSaturationFull, fl.GripUtilization);
@@ -145,9 +160,9 @@ public sealed partial class VehicleSimulator
 
         float absNm = BuildAbsCue(cues, dt, out float abs01);
 
-        return new ForceFeedbackOutput(pure, leftMoment, rightMoment, true)
+        return new ForceFeedbackOutput(pure + roadExtra, leftMoment, rightMoment, true)
         {
-            AlignmentNm = pure - road,
+            AlignmentNm = pure - roadBase,
             RoadNm = road,
             FrontSaturationNm = saturation,
             RearSlipNm = rearTorque,

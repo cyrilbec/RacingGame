@@ -405,19 +405,19 @@ internal static class TireFlatSpotScenarios
     {
         const int hz = 4000;
         VehicleSpecs specs = WithFlat(baseSpecs);
-        SteeringProbe Run(bool front, bool rear, float share, float? bias, out Course course, out float frequency)
+        SteeringProbe Run(bool front, bool rear, float share, float gain, float? bias, out Course course, out float frequency)
         {
             SteeringProbe probe = new(hz);
             VehicleSpecs variant = WithAxleFlat(specs, front, rear);
             SteeringSpecs steering = variant.Steering!.Value;
-            variant.Steering = steering with { Cues = steering.Cues with { RoadLongitudinalShare = share } };
+            variant.Steering = steering with { Cues = steering.Cues with { RoadLongitudinalShare = share, RoadFlatSpotGain = gain } };
             course = RollingCourse(variant, hz, probe.Sample, stop: false, brakeBias: bias);
             frequency = course.SpeedMps / specs.WheelRadiusMeters / MathF.Tau;
             return probe;
         }
-        float shipped = specs.Steering!.Value.Cues.RoadLongitudinalShare;
-        SteeringProbe fp = Run(true, false, shipped, null, out Course fc, out float f), rp = Run(false, true, shipped, -RearBias, out Course rc, out float fr),
-            np = Run(false, false, shipped, null, out _, out float fn), sp = Run(true, false, 0f, null, out _, out float fs);
+        float shipped = specs.Steering!.Value.Cues.RoadLongitudinalShare, flatGain = specs.Steering!.Value.Cues.RoadFlatSpotGain;
+        SteeringProbe fp = Run(true, false, shipped, flatGain, null, out Course fc, out float f), rp = Run(false, true, shipped, flatGain, -RearBias, out Course rc, out float fr),
+            np = Run(false, false, shipped, flatGain, null, out _, out float fn), sp = Run(true, false, 0f, 1f, null, out _, out float fs);
         float dt = fp.BatchSeconds;
         float Tone(List<float> x, float hertz) => ToneAmplitude(x.ToArray(), dt, hertz);
         float road = Tone(fp.Road, f), align = Tone(fp.Alignment, f), pure = Tone(fp.Pure, f);
@@ -436,13 +436,17 @@ internal static class TireFlatSpotScenarios
         Console.WriteLine($"  livré (partage {shipped:F2}) : consigne à f {amp:F4} N·m pour {input:F4} en entrée (rapport {amp / MathF.Max(1e-9f, input):F2}), " +
             $"bande haute / (haute + basse) {bandRatio:P0}, crête {fp.Command.Max(MathF.Abs):F2} N·m, plafond {fp.CeilingNm:F1} N·m");
 
-        // The plan asked for >= 0.15 N·m at the wheel for a 1 mm flat; the measured physics gives ~0.003 N·m (see docs/plans/05-plats-pneus.md, prompt 04).
+        // Plan 05: ~0.15 N·m at the wheel per mm of flat. The measured physics gave ~0.002 N·m/mm (road signal), hence the dedicated
+        // cues.roadFlatSpotGain (56 on the Porsche): the thresholds below are raised on purpose (was >= 0.001 N·m in total) and now bound N·m per mm.
         float roadNone = Tone(np.Road, fn);
-        Require(shipped > 0f, "le partage longitudinal doit être activé sur la Porsche (la part basse dépasse 30 %)");
-        Require(road >= .001f && road >= 20f * roadNone && roadNone < .005f, $"vibration au volant à f : {road:F4} N·m contre {roadNone:F5} sans plat (attendu >= 0,001 et 20 fois le niveau sans plat)");
+        float depthMm = fc.Depths.Max() * 1e3f;
+        Require(shipped > 0f && flatGain > 1f, "le partage longitudinal et le gain de plat doivent être activés sur la Porsche");
+        Require(road >= .12f * depthMm && road <= .2f * depthMm && road >= 20f * roadNone && roadNone < .005f,
+            $"vibration au volant à f : {road:F4} N·m pour {depthMm:F2} mm ({road / depthMm:F3} N·m/mm, attendu 0,12 à 0,2) contre {roadNone:F5} sans plat (attendu 20 fois moins)");
         Require(roadRear * 5f <= road, $"plat arrière : {roadRear:F5} N·m, au moins 5 fois moins que l’avant ({road:F4})");
         Require(ampZero > 1.5f * inputZero, $"sans partage la bande basse devait amplifier la composante à f ({ampZero:F4} pour {inputZero:F4})");
-        Require(amp <= 1.5f * MathF.Max(input, 1e-6f), $"consigne à f amplifiée de plus de 1,5 fois ({amp:F4} pour {input:F4})");
+        float expected = input; // the published pure torque includes the flat-spot supplement (AlignmentNm + RoadNm = pure)
+        Require(amp <= 1.5f * MathF.Max(expected, 1e-6f), $"consigne à f amplifiée de plus de 1,5 fois ({amp:F4} pour {expected:F4})");
         Require(bandRatio >= .7f, $"la bande haute doit porter au moins 70 % de la composante à f ({bandRatio:P0})");
         Require(fp.Command.Max(MathF.Abs) <= fp.CeilingNm + 1e-3f && float.IsFinite(amp), "la consigne dépasse le plafond");
         Require(cabinFront * cabinFront >= 5f * cabinNone * cabinNone, $"habitacle : énergie à f {cabinFront:F1} N contre {cabinNone:F2} N sans plat (attendu 5 fois l’énergie)");

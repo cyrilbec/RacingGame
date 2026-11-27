@@ -548,6 +548,13 @@
                   "minimum": 0,
                   "maximum": 1,
                   "default": 0
+                },
+                "roadFlatSpotGain": {
+                  "type": "number",
+                  "description": "Gain on the front tyre flat-spot share of the vertical-load moment in the road relief signal (0 to 200); 1 leaves it unchanged.",
+                  "minimum": 0,
+                  "maximum": 200,
+                  "default": 1
                 }
               },
               "additionalProperties": false
