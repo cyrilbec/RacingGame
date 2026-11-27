@@ -345,6 +345,8 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
 
     private sealed class Trial
     {
+        /// <summary>Report mode only (plan 07, Prompt 02): processor settings used by every new trial instead of the shipped defaults.</summary>
+        public static RacingGame.ForceFeedback.ForceFeedbackSettings? SettingsOverride;
         private readonly VehicleSimulator _solver;
         private readonly VehicleSpawn _spawn;
         private FfbPhysicsTrace? _trace;
@@ -364,7 +366,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             _trace = trace;
             _dt = dt;
             _hz = hz;
-            _processor = new(new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz));
+            _processor = new(SettingsOverride ?? new RacingGame.ForceFeedback.ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz));
             Reset(scenario);
         }
 

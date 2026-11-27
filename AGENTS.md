@@ -19,6 +19,7 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 - Avant de modifier le jeu, énoncer le résultat attendu et les comportements existants que la fonctionnalité touche.
 - Ne lancer la validation qu'après la modification, sauf demande explicite.
 - Si un échec apparaît après changement, vérifier s'il est préexistant (par exemple avec `git stash`) avant de l'attribuer au changement. Le signaler sans le corriger s'il l'est.
+- Retour de force : aucun effet synthétique ; le couple vient de la physique, les curseurs sont des gains linéaires (voir « Principe : physique pure » dans `docs/force-feedback.md`).
 - Correctif : reproduire le bug avec un scénario ciblé `RacingGame.Physics.Headless` qui échoue avant le correctif et réussit après.
 
 ## Scénarios et seuils

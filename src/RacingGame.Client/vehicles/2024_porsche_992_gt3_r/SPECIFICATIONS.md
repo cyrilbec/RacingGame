@@ -88,6 +88,18 @@ Sources : écran Porsche de 10,3″ avec enregistreur intégré et Bosch Race AB
 
 Le moteur donne 9 050 tr/min comme point de passage de chaque rapport (la poussée du rapport inférieur reste supérieure jusqu’au début de limitation). Systèmes ajoutés : `pitLimiter` 60 km/h, `fuel` (270 g/kWh, réserve 8 L), `engineThermal` (alarmes eau 112 °C, huile 145 °C).
 
+## Direction et retour de force
+
+Principe : voir « Principe : physique pure » dans [force-feedback.md](../../../../docs/force-feedback.md).
+
+| Réglage | Valeur | Source ou estimation |
+|---|---|---|
+| Chasse (`casterRadians`) | 0,165 rad | réglage du modèle (estimation) |
+| Inclinaison de pivot (`kingpinInclinationRadians`) | 0,14 rad | réglage du modèle (estimation) |
+| Déport au sol (`scrubRadiusMeters`) | 0,012 m | réglage du modèle (estimation) |
+| Fraction d'Ackermann (`ackermannFraction`) | 0,42 | réglage du modèle (estimation) |
+| Mécanique de direction (inertie, frottement, amortissement, butée) | à renseigner (Prompt 03) | estimation |
+
 ## Masses non suspendues et pneus
 
 Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide + pilote 80 kg + demi-plein 43 kg). Masse non suspendue par roue AV / AR : 37 / 40 kg. Raideur radiale par pneu AV / AR : 275 / 285 kN/m. Amortissement radial par pneu AV / AR : 1 300 / 1 400 N·s/m. Ces valeurs combinent des données de référence et des estimations pour les composants, les pneus, la suspension et les collisions.

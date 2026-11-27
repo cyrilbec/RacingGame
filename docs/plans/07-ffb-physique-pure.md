@@ -105,7 +105,7 @@ Curseurs supprimés : Saturation de l'avant, Décrochage de l'arrière, ABS, Ine
 - Documentation par sections ciblées dans le même prompt.
 - Modèle et effort de raisonnement : indiqués en tête de chaque prompt, à régler avec `/model` avant de lancer le prompt. Haiku ne convient à aucun prompt entier (chaque prompt touche des scénarios ou de la physique) ; Opus seulement si deux tentatives Sonnet en effort `high` échouent sur le même point, et seulement pour ce point.
 
-## Prompt 01 — Spécification et garde anti-triche — À faire
+## Prompt 01 — Spécification et garde anti-triche — Fait
 
 Modèle : Sonnet 5.5, effort `medium` (rédaction et scénario de mesure sans changement de comportement).
 
@@ -113,13 +113,15 @@ Modèle : Sonnet 5.5, effort `medium` (rédaction et scénario de mesure sans ch
 - Scénario `FfbPurityScenarios`, **mode rapport** : sur une trace Porsche reproductible (virage lent, sous-virage, décrochage, freinage ABS, vibreurs, blocage), mesurer l'écart entre la consigne et `NominalGain × couple physique` (RMS, crête) et la part de chaque élément de l'inventaire. Il devient assertif au Prompt 08 (écart < 1e-3 N·m à gains 1 et lissage 0).
 - Résultat attendu : aucun changement de comportement.
 
-## Prompt 02 — Référence « physique seule » — À faire
+## Prompt 02 — Référence « physique seule » — Fait
 
 Modèle : Sonnet 5.5, effort `low` (mesures et tableau, aucun code de production).
 
 - Mesurer, sur les manœuvres des scénarios FFB existants, la version actuelle contre la physique seule (parts physiques à 1, vibration, ABS et avance à 0, amortissement du processeur à 0) : allègement avant, rappel au décrochage, blocage, ABS, vibreurs, plat de pneu, volant lâché à 50 / 150 / 243 km/h.
 - Tableau des écarts dans [force-feedback.md](../force-feedback.md) ; il fixe les cibles des Prompts 03 à 05.
 - Essais Moza R12 V2 (par l'utilisateur, avec le manifeste modifié localement) : ressenti de la physique seule, à noter dans le plan.
+- Essais Moza R12 V2 : à faire par l'utilisateur.
+- Tableau livré dans [force-feedback.md](../force-feedback.md#référence-physique-seule) ; scénario `PhysicsOnlyReferenceReport` (mode rapport).
 
 ## Prompt 03 — Mécanique de direction physique — À faire
 

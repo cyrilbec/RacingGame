@@ -2,6 +2,30 @@
 
 La voiture du menu et les quatre manifestes de test fournissent un couple de direction. Le mode simulé est le réglage livré et fonctionne aussi au clavier. **F7** ouvre la télémétrie en pleine spéciale. **F8** ouvre les réglages du volant. Le passage à une sortie matérielle se configure explicitement.
 
+## Principe : physique pure
+
+Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans effet inventé. Les curseurs de F8 ne sont que des **gains linéaires** sur des grandeurs physiques ; à 1 partout, la consigne vaut exactement `NominalGain × couple physique`. Chantier : [plan 07](plans/07-ffb-physique-pure.md).
+
+**Autorisé** :
+
+1. Le couple de colonne issu des efforts du pneu au contact et de la géométrie de direction (forces, Mz, chasse, déport, Ackermann, rapport).
+2. La mécanique de direction du véhicule, en unités physiques et propre à chaque voiture : inertie ramenée au volant, frottement de crémaillère, amortissement de l'assistance, butée de crémaillère. Valeurs sourcées ou marquées « estimation » dans `SPECIFICATIONS.md`.
+3. Une décomposition du couple physique en composantes dont la somme est exactement ce couple (par source d'effort ou par bande de fréquence, filtres complémentaires).
+4. Des gains linéaires de l'utilisateur sur ces composantes.
+5. La décimation (moyenne des sous-pas) et un lissage passe-bas facultatif réglé par l'utilisateur (0 par défaut).
+6. Les sécurités : plafond de sortie, coupure d'un échantillon périmé, rampe de la force globale, neutralisation à la perte de focus, au reset ou à l'arrêt.
+
+**Interdit** :
+
+- un couple dérivé d'un indicateur d'état (utilisation d'adhérence, seuil de glissement, activité de l'ABS ou de l'antipatinage, dérive arrière lissée) au lieu d'un effort ;
+- un oscillateur (sinus, impulsion) ;
+- une anticipation (avance de phase, extrapolation) ;
+- un amortissement, une inertie ou un frottement qui dépend d'un indicateur d'état ou de la vitesse sans mécanisme physique identifié ;
+- un gain fixé dans le manifeste sur une partie du signal physique : seul l'utilisateur règle les proportions ;
+- toute porte (seuil de vitesse, zone morte) qui modifie la somme des composantes.
+
+**Garde** : le scénario `FfbPurityScenarios` (`PurityReport`) rejoue une trace Porsche (virage lent, sous-virage, décrochage arrière, freinage ABS, blocage) et mesure l'écart entre la consigne du processeur (force globale 100 %, sans rampe) et `NominalGain × couple physique`, avec la part de chaque élément à retirer. Il est en **mode rapport** (n'échoue que sur une valeur non finie ; sortie dans `artifacts/ffb-physique-pure/purete-rapport.txt`) et devient assertif (écart < 1e-3 N·m) au Prompt 08. Les vibreurs ne figurent pas encore dans la trace. Mesure initiale (avant retrait) : écart RMS de 0,5 à 2,9 N·m selon la phase, porté par la saturation de l'avant, le décrochage arrière, l'ABS et la vibration de glissement.
+
 ## Du contact à la base
 
 ```mermaid
@@ -132,6 +156,27 @@ AMD Ryzen 7 5700X, .NET 10, Windows 11, Release, `DOTNET_TieredCompilation=0`, P
 | Virage rapide de 80 m | pic demandé 7,5 N·m pour 38,1 N·m de couple physique |
 
 Les mesures du sous-virage, du survirage, du blocage, de la stabilité et de la cohérence entre cadences sont dans [les scénarios headless](../src/RacingGame.Physics.Headless/README.md#couple-de-direction-et-retour-de-force). Les essais au volant sur la Moza R12 V2 restent à faire : réglage de `NominalGain`, ressenti des vibrations de glissement, rappel à 1 à 2° de dérive, redémarrage du bail toutes les 20 ms, charge processeur de l’attente active, et mesure du délai réel entre publication et envoi DirectInput dans le hub F7.
+
+## Référence physique seule
+
+Mesure du plan 07 (Prompt 02), sans code de production modifié : [`PhysicsOnlyReferenceReport`](../src/RacingGame.Physics.Headless/FfbReferenceScenarios.cs), Porsche 992 GT3 R, 400 Hz, poids 0,19, force globale 100 % sans rampe. « Physique seule » : parts physiques à 1, `roadFlatSpotGain` à 1, saturation avant, décrochage arrière, vibration de glissement, ABS et avance de la bande basse à 0, amortissement, inertie et frottement du processeur à 0. Bande haute : signal au-dessus de 8 Hz.
+
+| Manoeuvre | Grandeur | Actuel | Physique seule | Unité |
+| --- | --- | --- | --- | --- |
+| Allègement avant (rayon 24 m, jusqu'à la limite) | couple à 98 % du pic latéral / maximum | 37,9 | 88,0 | % |
+| Rappel au décrochage arrière (+1°, 300 ms après) | couple mélangé | 7,05 | 3,68 | N·m moteur |
+| idem | alignement physique | 19,47 | 19,47 | N·m volant |
+| Blocage (160 km/h) | bande haute RMS / crête | 0,477 / 0,738 | 0,006 / 0,040 | N·m moteur |
+| ABS niveau 8 (160 km/h) | bande haute RMS / crête | 1,414 / 7,397 | 0,113 / 0,320 | N·m moteur |
+| Vibreur (arête 7 cm, 9 m/s) | pic de variation du couple | 4,04 | 3,13 | N·m moteur |
+| Plat de pneu avant (0,63 mm, 150 km/h) | bande haute RMS | 0,374 | 0,037 | N·m moteur |
+| Volant lâché 50 km/h | amplitude après 5 s | 0,002 | 0,002 | rad |
+| Volant lâché 150 km/h | amplitude après 5 s | 0,002 | 368 (diverge) | rad |
+| Volant lâché 243 km/h | amplitude après 5 s | 0,002 | 316 (diverge) | rad |
+
+Lecture : le physique seul garde 88 % du couple à la limite avant (contre 38 %) et le même rappel physique au décrochage ; il perd 97 à 99 % du signal de blocage, d'ABS et de plat de pneu (voie physique 0,006 à 0,11 N·m RMS avant gain), et le volant lâché diverge à 150 et 243 km/h sans avance ni amortissement.
+
+**Cibles pour les Prompts 03 à 05** : Prompt 03, volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) avec avance, amortissement et inertie du processeur à 0, par la mécanique de direction seule ; Prompt 04, allègement à 98 % du pic latéral proche de 88 % (courbe Mz(α) sourcée) et rappel physique au décrochage conservé (19,5 N·m) ; Prompt 05, blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques (aujourd'hui 0,006 / 0,11 / 0,037 N·m RMS), amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur (3,1 N·m).
 
 ## Configurer et essayer sous Windows
 

@@ -83,6 +83,7 @@ Ajouter au dossier une fiche `SPECIFICATIONS.md` avec la variante exacte et la p
 | Masse non suspendue par roue, raideur et amortissement radiaux | | |
 | Volumes de collision et garde au sol | | |
 | Glissement au pic de freinage, adhérence à roue bloquée, adhérence statique et empreinte | | |
+| Direction et retour de force : géométrie (chasse, inclinaison de pivot, déport, Ackermann, rapport) et mécanique de direction (inertie, frottement, amortissement, butée ramenés au volant) | | |
 | Essais en jeu et écarts observés | | |
 
 ## Préparation Blender et GLB
