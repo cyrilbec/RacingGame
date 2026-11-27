@@ -13,6 +13,8 @@ public static class DashboardPage
     public const string Race1 = "race1";
     public const string Race2 = "race2";
     public const string Qual = "qual";
+    // AMG layout (also uses the Tyres and Timing names).
+    public const string Drive = "drive";
     // Lap timer layout.
     public const string Timer = "timer";
 
@@ -26,6 +28,8 @@ public static class DashboardLayout
     public const string Generic = "generic";
     /// <summary>GT3-style display (e.g. the Porsche 911 GT3 R): Race 1, Race 2 and Qual pages with pit limiter, value change and low fuel overlays.</summary>
     public const string Gt3 = "gt3";
+    /// <summary>Imitation of the Mercedes-AMG GT3 Evo Bosch display: status strip, large gear, speed, lap time and delta. Pages drive, tyres and timing.</summary>
+    public const string Amg = "amg";
     /// <summary>Stand-alone stage timer unit: the live stage time, split to the best run and state.</summary>
     public const string LapTimer = "lapTimer";
 
@@ -35,6 +39,7 @@ public static class DashboardLayout
         LapTimer => [DashboardPage.Timer],
         Generic => DashboardPage.All,
         Gt3 => [DashboardPage.Race1, DashboardPage.Race2, DashboardPage.Qual],
+        Amg => [DashboardPage.Drive, DashboardPage.Tyres, DashboardPage.Timing],
         _ => null
     };
 }
@@ -75,7 +80,7 @@ public sealed class DashboardDisplayConfiguration
             !UvOrigin.All(float.IsFinite) || !UvSize.All(float.IsFinite) || UvSize.Any(size => MathF.Abs(size) < 1e-4f))
             throw Fail("dashboardDisplay", "uvOrigin and uvSize need two finite values, with a non-zero size");
         IReadOnlyList<string> layoutPages = DashboardLayout.PagesOf(Layout)
-            ?? throw Fail("dashboardDisplay.layout", $"unknown layout '{Layout}' (known: {DashboardLayout.Generic}, {DashboardLayout.Gt3}, {DashboardLayout.LapTimer})");
+            ?? throw Fail("dashboardDisplay.layout", $"unknown layout '{Layout}' (known: {DashboardLayout.Generic}, {DashboardLayout.Gt3}, {DashboardLayout.Amg}, {DashboardLayout.LapTimer})");
         IReadOnlyList<string> pages = EffectivePages;
         if (pages.Count == 0 || pages.Any(page => !layoutPages.Contains(page)) || pages.Distinct().Count() != pages.Count)
             throw Fail("dashboardDisplay.pages", $"must list distinct pages among {string.Join(", ", layoutPages)}");

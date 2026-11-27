@@ -1397,5 +1397,94 @@
       "exteriorGain": 3.0,
       "limiterCeiling": 0.9
     }
+  },
+  "dashboardDisplay": {
+    "node": "Asset/Cockpit/Display",
+    "widthPixels": 1024,
+    "heightPixels": 776,
+    "uvOrigin": [
+      0.0217,
+      0.8303
+    ],
+    "uvSize": [
+      0.9622,
+      -0.7287
+    ],
+    "layout": "amg",
+    "pages": [
+      "drive",
+      "tyres",
+      "timing"
+    ],
+    "firstPage": "drive"
+  },
+  "lapTimerDisplay": {
+    "node": "Asset/Cockpit/LapTimer",
+    "widthPixels": 512,
+    "heightPixels": 130,
+    "uvOrigin": [
+      0,
+      0
+    ],
+    "uvSize": [
+      1,
+      1
+    ],
+    "layout": "lapTimer"
+  },
+  "dashboardLights": {
+    "onIntensity": 2.0,
+    "offIntensity": 0,
+    "elements": [
+      {
+        "type": "startupTest",
+        "durationSeconds": 0.9
+      },
+      {
+        "type": "segmentBar",
+        "signal": "rpm",
+        "relativeTo": "upshiftRpm",
+        "nodes": [
+          "Asset/Cockpit/Led_00",
+          "Asset/Cockpit/Led_01",
+          "Asset/Cockpit/Led_02",
+          "Asset/Cockpit/Led_03",
+          "Asset/Cockpit/Led_04",
+          "Asset/Cockpit/Led_05",
+          "Asset/Cockpit/Led_06",
+          "Asset/Cockpit/Led_07",
+          "Asset/Cockpit/Led_08",
+          "Asset/Cockpit/Led_09"
+        ],
+        "thresholds": [
+          -1900,
+          -1600,
+          -1300,
+          -1050,
+          -820,
+          -620,
+          -440,
+          -280,
+          -140,
+          -40
+        ],
+        "hysteresis": 75,
+        "colors": [
+          "#20E040",
+          "#20E040",
+          "#20E040",
+          "#20E040",
+          "#FF2010",
+          "#FF2010",
+          "#FF2010",
+          "#FF2010",
+          "#2060FF",
+          "#2060FF"
+        ],
+        "blinkSignal": "revLimiter",
+        "blinkOffset": 0,
+        "frequencyHz": 8
+      }
+    ]
   }
 }

@@ -110,7 +110,7 @@ Contrôles : scénarios Headless « essuie-glaces » (voir [Headless](../RacingG
 
 ## Systèmes du tableau de bord
 
-Le dossier `Dashboard/` (sans dépendance Godot) contient le registre des signaux (`DashboardSignal`, identifiants stables), leur conteneur par valeur (`DashboardSignals`, avec masque de disponibilité), la configuration `dashboardLights` et la logique pure `DashboardLightsEngine` (signaux + temps réel → état de chaque LED). `VehicleSimulator.Systems.cs` remplit les signaux à chaque pas ; ils sortent par `VehicleRenderSnapshot.Dashboard` → `VehicleFrame.Presentation.Dashboard`, puis par l’interpolateur de la session jusqu’au client.
+Le dossier `Dashboard/` (sans dépendance Godot) contient le registre des signaux (`DashboardSignal`, identifiants stables), leur conteneur par valeur (`DashboardSignals`, avec masque de disponibilité), la configuration `dashboardLights` et la logique pure `DashboardLightsEngine` (signaux + temps réel → état de chaque LED). `VehicleSimulator.Systems.cs` remplit les signaux à chaque pas ; ils sortent par `VehicleRenderSnapshot.Dashboard` → `VehicleFrame.Presentation.Dashboard`, puis par l’interpolateur de la session jusqu’au client. Les gabarits d’écran (`DashboardLayout` : `generic`, `gt3`, `amg`, `lapTimer`) et leurs pages (`DashboardPage`) sont déclarés dans `DashboardDisplayConfiguration.cs` ; chaque gabarit est dessiné côté client par une classe dérivée de `DashboardScreen`.
 
 | Système | Section `physics` | Comportement |
 |---|---|---|
