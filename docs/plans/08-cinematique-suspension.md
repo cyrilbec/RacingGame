@@ -6,6 +6,19 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
+Avant de coller le prompt, régler le modèle et l'effort de réflexion de la session avec `/model`, selon le prompt en cours :
+
+| Prompt | Modèle | Effort | Raison |
+| --- | --- | --- | --- |
+| 01 — Référence et spécification | Sonnet 5.5 | `medium` | Mesures en mode rapport et rédaction, sans code délicat |
+| 02 — Solveur cinématique pur | Opus 5.5 | `high` | Fermeture géométrique, jacobiennes, comparaisons analytiques |
+| 03 — Intégration dans le solveur | Opus 5.5 | `high` | Égalité au bit près, énergie, cohérence 400 / 4 000 Hz |
+| 04 — Direction par la crémaillère | Opus 5.5 | `medium` | Travaux virtuels sur une base déjà posée aux prompts 02 et 03 |
+| 05 — Porsche : points d'ancrage | Sonnet 5.5 | `high` | Estimation sourcée et recalage, peu de code |
+| 06 — Validation, documentation, archivage | Sonnet 5.5 | `low` | Travail mécanique |
+
+Si la session bute (échec non compris après deux essais), monter d'un cran l'effort, puis passer à Opus, plutôt que relancer le prompt. Sous-agents : seulement sur demande, Haiku pour le mécanique (règles de `CLAUDE.md`).
+
 > Exécute le prompt en cours (premier prompt « À faire ») du plan `docs/plans/08-cinematique-suspension.md`, sur la branche `feature/cinematique-suspension` créée depuis `main` dans un worktree séparé. Lis seulement l'objectif, les faits établis, les choix de modèle, les règles communes, les contrats figés et le prompt en cours. Respecte `AGENTS.md`. À la fin : validation du prompt, passage du titre à `Fait`, commit avec chemins explicites, compte rendu de 5 lignes.
 
 ## Faits établis (2026-11-27)
