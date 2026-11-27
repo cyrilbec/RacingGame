@@ -53,8 +53,10 @@ Ce fichier fait foi pour tous les agents. `CLAUDE.md` l'importe et n'ajoute que 
 - Chaque prompt précise sous son titre une ligne `Modèle : <modèle>, thinking <niveau>` (par exemple `Modèle : Haiku, thinking low`). Choisir le moins coûteux suffisant : Haiku pour le mécanique, Sonnet pour le code délicat, Opus seulement avec une justification écrite dans le prompt.
 - Ces lignes font partie du prompt : le modèle peut être ajusté tant que le prompt est `À faire`, le numéro ne change jamais.
 - Lire uniquement le prompt en cours, ses contrats d'interface et les règles communes du plan. Ne pas lire les autres prompts.
+- Branche dédiée : avant le premier prompt, tirer une branche `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan si elle existe déjà). Tous les commits du plan vont sur cette branche, jamais directement sur `main`.
 - Commits intermédiaires autorisés à la fin de chaque prompt, sur la branche de feature, avec des chemins explicites.
 - Quand tous les prompts sont `Fait`, déplacer le plan avec `git mv` vers `docs/plans/archives/<chantier>.md`, puis corriger les liens qui le citent. Ne jamais archiver un plan partiellement fait.
+- Fin de plan : une fois la validation complète passée et le plan archivé, demander à l'utilisateur de tester la branche en jeu (indiquer quoi tester et comment la lancer). Ne merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) qu'après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et redemander un test.
 
 ## Sorties de diagnostic
 
