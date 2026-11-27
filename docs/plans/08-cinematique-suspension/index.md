@@ -12,7 +12,7 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 
 ## Règles communes
 
-- Branche `feature/cinematique-suspension`, worktree séparé.
+- Branche `feature/cinematique-suspension`.
 - Sans bloc `kinematics`, résultat identique au bit près : scénario d'égalité dans chaque prompt qui touche le solveur.
 - Conserver les gardes de `TireTargetSheetScenarios` et des scénarios FFB ; tout changement voulu est expliqué, chiffres à l'appui.
 - Artefacts dans `artifacts/cinematique-suspension/`.

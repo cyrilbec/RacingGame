@@ -35,8 +35,3 @@ Comportement inchangé sur l'asphalte : tant que les roues ne touchent pas une s
 3. **Vibreurs** : inclus (type `Curb`, entrée de catalogue, prompt 03).
 4. **Débris ramenés sur la piste** : inclus (prompt 08, prompt 09). Le chantier gomme-piste est un prérequis bloquant.
 
-## Notes de parallélisation (reprises de l'ancienne orchestration)
-
-- prompt 01 est seul dans sa vague, car il change un enum utilisé par la télémétrie, l'audio et la session. Il doit compiler tout le dépôt.
-- Les prompts d'une même vague tournent en parallèle, chacun dans son worktree (`isolation: "worktree"`), et committent sur leur propre branche. L'orchestrateur fusionne entre deux vagues. prompt 02 et prompt 03 touchent tous deux `ComputeTireForces`. prompt 02 écrit dans un nouveau fichier `VehicleSimulator.Soil.cs`, prompt 03 dans `VehicleSimulator.TireContamination.cs`, et chacun ne modifie `VehicleSimulator.Tires.cs` qu'à un point d'appel. Un conflit sur ces points d'appel se résout en gardant les deux.
-- Un agent qui échoue deux fois sur le même point s'arrête et rend compte. L'orchestrateur relance alors le prompt avec sonnet si c'était un prompt haiku.
