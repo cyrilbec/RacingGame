@@ -188,12 +188,12 @@ public partial class RacingGameRoot : Node3D
         _camera.InputBlocked = () => _controls.IsEditing || _ffbPanel.HasOpenPanel;
         _camera.FreeCameraNotice += _hud.ShowNotice;
         if (Replay is null) _controls.InputHudUpdated += _hud.PresentInputs;
-        _controls.VehicleId = _vehicleId;
-        _controls.ConfigureCockpit(_cockpitSpecs, _defaultFrontBrakePercent);
-        _controls.CockpitChanged += OnCockpitChanged;
+        _controls.Cockpit.VehicleId = _vehicleId;
+        _controls.Cockpit.ConfigureCockpit(_cockpitSpecs, _defaultFrontBrakePercent);
+        _controls.Cockpit.CockpitChanged += OnCockpitChanged;
         _controls.DashboardPageRequested += _car.StepDisplayPage;
-        _controls.CameraSettingsChanged += ApplyCameraSettings;
-        _controls.CameraFeedback += _hud.ShowNotice;
+        _controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
+        _controls.Cockpit.CameraFeedback += _hud.ShowNotice;
         ApplyCameraSettings();
         _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, _controls.InputHudVisible);
         AddChild(runner);
@@ -213,10 +213,10 @@ public partial class RacingGameRoot : Node3D
         if (_controls is { } controls)
         {
             if (Replay is null) controls.InputHudUpdated -= _hud.PresentInputs;
-            controls.CameraSettingsChanged -= ApplyCameraSettings;
-            controls.CameraFeedback -= _hud.ShowNotice;
+            controls.Cockpit.CameraSettingsChanged -= ApplyCameraSettings;
+            controls.Cockpit.CameraFeedback -= _hud.ShowNotice;
             _camera.FreeCameraNotice -= _hud.ShowNotice;
-            controls.CockpitChanged -= OnCockpitChanged;
+            controls.Cockpit.CockpitChanged -= OnCockpitChanged;
             if (_car is not null) controls.DashboardPageRequested -= _car.StepDisplayPage;
         }
         if (_runner is { } runner)
@@ -343,11 +343,11 @@ public partial class RacingGameRoot : Node3D
     private void ApplyCameraSettings()
     {
         if (_controls is null) return;
-        RacingGame.Controls.VehicleUserSettings settings = _controls.CurrentVehicleSettings;
+        RacingGame.Controls.VehicleUserSettings settings = _controls.Cockpit.Current;
         _camera.InteriorFovDegrees = settings.InteriorFovDegrees;
         _camera.Seat = settings.Seat;
         _car.ViewMotionScale = settings.ViewMotionPercent / 100f;
-        _controls.CenterMirrorAdjustable = _car.HasCenterReflectionMirror;
+        _controls.Cockpit.CenterMirrorAdjustable = _car.HasCenterReflectionMirror;
         _car.SetMirrorAdjustments(
             (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
             (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),

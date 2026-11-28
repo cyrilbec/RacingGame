@@ -23,12 +23,10 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 
 ## Acquis
 
-- Prompt 06 : `AerodynamicsModel` (`Simulation/`) possède atmosphère, ouvertures actives, décrochage, accélération latérale précédente et télémétrie aéro ; `Atmosphere`, `Telemetry`, `ActiveAero`, `OpeningCount` en lecture, `SetAtmosphere` appelé par le constructeur `SimulationSetup`. Châssis, specs, état, piste et entrées passés en paramètres à `Compute`/`Configure`/`UpdateArms` ; `AeroLoads`, `AirFlow`, `AeroElement` déplacés en types `internal`. Empreinte identique, 0 octet/pas, `-HeadlessOnly` OK, compilation Client non vérifiée.
-- Prompt 05 : `DriverAidsModel` (`Simulation/`) possède ABS (modulateur cyclique par roue) et coupure antipatinage ; pression ABS, fraction de couple et états de cycle en lecture seule. Les couples de frein (`MaxBrakeTorque`, `GetWheelBrakeTorque`) restent dans le cœur. `SteeringCues` inchangé (aucune référence). Empreinte identique, headless OK, compilation Client non vérifiée.
-- Prompt 04 : `PowertrainModel` (moteur, limiteur, turbo, démarreur, embrayage/convertisseur, couplage ; `Simulation/PowertrainModel*.cs`) et `GearboxModel` (boîte, séparée car > 500 lignes) possèdent `_engineRpm`, `_engineRunning`, `_engagedGear`, phases de passage, `_previousWheelDriveTorques` ; lecture seule vers le cœur et `Systems`. Différentiels, freins et prédiction de vitesse des roues restent dans `VehicleSimulator.WheelDrive.cs`, appelés par deux délégués créés une fois au constructeur (pas d'interface ni de fermeture). Empreinte identique, 0 octet/pas, `-HeadlessOnly` OK, compilation Client non vérifiée.
-- Prompt 03 : `VehicleSystemsModel` (`Simulation/`) possède carburant, températures eau/huile, `PitCap` et la limite de stands ; `ApplyFuelMass` reste dans le cœur (il modifie position, châssis, `_localWheelOffsets`). Pas de trappe dans le code. Empreinte identique, headless OK, compilation Client non vérifiée.
-- Prompt 02 : `VehicleSpecs.Effective{Front,Rear}BrakeTorqueNm`, `DefaultFrontBrakeSharePercent` et constantes `DefaultFront/RearBrakeTorqueNm` ; `PitLimiterSpecs.DefaultSpeedLimitKph`, `EngineThermalSpecs.DefaultWaterAlarmC/DefaultOilAlarmC` ; `InternalsVisibleTo` déplacé dans `RacingGame.Physics.csproj` ; `ARCHITECTURE.md` aligné (AI). Headless `-HeadlessOnly` OK, compilation Client non vérifiée (Godot non lancé).
-- Prompt 01 : empreinte SHA-256 du solveur (2 véhicules × 400/1 000 Hz × 9 manœuvres, 226 800 pas par véhicule) dans `fingerprints/solver.json`, référence enregistrée sur `main` (4402b90) ; 0 octet alloué par pas.
+- Prompt 07 : `CockpitCameraSettings` (`Client/Controls/`, accès `ControlsHost.Cockpit`) et `CommandGates` (`RacingGame.Controls`, scénario `VerifyCommandGates`). `PublishDriving` reste au client (dépend de `Session`), en partial `ControlsHost.Driving.cs` ; `ControlsHost.cs` 459 lignes. `-HeadlessOnly` OK (un shard échoué une fois, réussi seul et à la relance) ; Godot et essais en jeu non faits.
+- Prompts 03 à 06 : `VehicleSystemsModel`, `PowertrainModel` + `GearboxModel`, `DriverAidsModel`, `AerodynamicsModel` (`Simulation/`) ; état possédé, lecture seule vers le cœur ; freins, différentiels et `ApplyFuelMass` restent dans le cœur. Empreinte identique, 0 octet/pas, headless OK, compilation Client non vérifiée.
+- Prompt 02 : `VehicleSpecs.Effective*BrakeTorqueNm` et valeurs par défaut uniques (freinage, limiteur, alarmes thermiques) ; `InternalsVisibleTo` dans le csproj ; `ARCHITECTURE.md` aligné.
+- Prompt 01 : empreinte SHA-256 du solveur dans `fingerprints/solver.json` (référence sur `main`, 4402b90).
 
 ## Prompts
 
@@ -38,6 +36,6 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 - [Prompt 04 — Groupe motopropulseur : moteur, boîte, transmission](prompt-04.md) — Fait
 - [Prompt 05 — Aides à la conduite : ABS et antipatinage](prompt-05.md) — Fait
 - [Prompt 06 — Aérodynamique](prompt-06.md) — Fait
-- [Prompt 07 — ControlsHost : réglages de cockpit et commande testable](prompt-07.md) — À faire
+- [Prompt 07 — ControlsHost : réglages de cockpit et commande testable](prompt-07.md) — Fait
 - [Prompt 08 — RacingGameRoot et VehicleView : assemblage](prompt-08.md) — À faire
 - [Prompt 09 — Bilan, validation complète et archivage](prompt-09.md) — À faire
