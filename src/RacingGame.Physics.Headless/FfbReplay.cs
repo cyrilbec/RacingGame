@@ -87,7 +87,7 @@ internal static class FfbReplay
                 throw new InvalidDataException("Identifiant ou temps de trace invalide.");
             if (attempt != previousAttempt)
             {
-                origin = checked(now + Stopwatch.Frequency / PhysicsSession.DefaultFrequencyHz);
+                origin = checked(now + Stopwatch.Frequency / PhysicsSession.ReferenceFrequencyHz);
                 previousTick = -1;
                 previousSaturated = false;
                 currentSaturationSeconds = 0d;

@@ -545,7 +545,7 @@ internal static class TireDeformationScenarios
 
     private static PublishedStep Step(long attempt, long tick, float x, TireDeformationSet? tireDeformations)
     {
-        double time = tick * PhysicsSession.DefaultStepSeconds;
+        double time = tick * PhysicsSession.ReferenceStepSeconds;
         return new(attempt, tick, time,
             new VehicleFrame(new VehicleState(new Vector3(x, 0, 0), Quaternion.Identity, Vector3.Zero, Vector3.Zero, 0f, 1),
                 new VehiclePresentation { TireDeformations = tireDeformations }),

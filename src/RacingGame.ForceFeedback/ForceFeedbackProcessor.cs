@@ -41,7 +41,7 @@ public sealed class ForceFeedbackProcessor
         settings.Validate();
         _settings = settings;
         _systemSpecs = system;
-        _rate = rate.FrequencyHz == 0 ? new(SimulationRate.DefaultFrequencyHz) : rate;
+        _rate = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
         _maxAgeTicks = (long)(settings.MaxSampleAgeSeconds * Stopwatch.Frequency);
         GlobalGainPercent = globalGainPercent;
     }

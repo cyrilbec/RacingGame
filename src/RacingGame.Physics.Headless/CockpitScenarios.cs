@@ -327,11 +327,11 @@ internal static class CockpitScenarios
         DriverControlSettings sequential = new(SessionMode.Sequential);
         CockpitSelection chosen = new() { AbsLevel = 4, TcLevel = 9, BrakeBiasOffsetPercent = 1f, EngineMap = 1, ThrottleLevel = 3 };
         driver.Capture(1, 1, in sequential, new NormalizedDrivingControls { Enabled = true, Cockpit = chosen });
-        DriverInputs command = driver.GetCommand(new DriverStep(1, PhysicsSession.DefaultStepDeltaSeconds, 1), default);
+        DriverInputs command = driver.GetCommand(new DriverStep(1, PhysicsSession.ReferenceStepDeltaSeconds, 1), default);
         Require(command.Cockpit.AbsLevel == 4 && command.Cockpit.TcLevel == 9 && command.Cockpit.BrakeBiasOffsetPercent == 1f && command.Cockpit.EngineMap == 1 && command.Cockpit.ThrottleLevel == 3,
             "le pilote doit transmettre le choix de cockpit au solveur");
         driver.Capture(1, 1, in sequential, new NormalizedDrivingControls { Cockpit = chosen });
-        Require(driver.GetCommand(new DriverStep(2, PhysicsSession.DefaultStepDeltaSeconds, 1), default).Cockpit.AbsLevel == 4,
+        Require(driver.GetCommand(new DriverStep(2, PhysicsSession.ReferenceStepDeltaSeconds, 1), default).Cockpit.AbsLevel == 4,
             "le choix de cockpit doit rester appliqué quand les commandes sont désactivées (perte de focus)");
         Console.WriteLine("  commandes et réglages : catalogue, bornes, persistance par véhicule, transmission au solveur");
     }

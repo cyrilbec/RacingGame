@@ -25,7 +25,7 @@ internal static class StageReplayScenarios
         Vector3 outward = new(-road.Forward.Y, road.Forward.X, 0f);
         VehicleSpawn spawn = new(start, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw));
 
-        const int hz = PhysicsSession.DefaultFrequencyHz;
+        const int hz = PhysicsSession.ReferenceFrequencyHz;
         const int settleTicks = hz / 2;
         const int forwardTicks = hz;
         const int brakeTicks = 3 * hz / 4;
@@ -130,7 +130,7 @@ internal static class StageReplayScenarios
         PublishedStep firstFinish = expected[stepsPerAttempt];
         PublishedStep reset = expected[stepsPerAttempt + 1];
         if (!firstFinish.Stage.IsFinished || firstFinish.Stage.CheckpointsPassed != course.CheckpointStations.Length ||
-            firstFinish.Stage.ElapsedSeconds != 16d * gates.Length / PhysicsSession.DefaultFrequencyHz - 16d / PhysicsSession.DefaultFrequencyHz ||
+            firstFinish.Stage.ElapsedSeconds != 16d * gates.Length / PhysicsSession.ReferenceFrequencyHz - 16d / PhysicsSession.ReferenceFrequencyHz ||
             reset.Attempt != 2 || reset.Tick != 0 || reset.Stage.IsRunning || reset.Stage.IsFinished ||
             reset.Stage.BestSeconds != firstFinish.Stage.ElapsedSeconds)
         {
@@ -181,7 +181,7 @@ internal static class StageReplayScenarios
 
         public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command)
         {
-            if (fixedDeltaSeconds != PhysicsSession.DefaultStepDeltaSeconds || !command.Equals(expectedCommands[_tick]))
+            if (fixedDeltaSeconds != PhysicsSession.ReferenceStepDeltaSeconds || !command.Equals(expectedCommands[_tick]))
                 throw new InvalidOperationException($"Pas ou commande incorrecte au tick {_tick + 1}.");
 
             _tick++;

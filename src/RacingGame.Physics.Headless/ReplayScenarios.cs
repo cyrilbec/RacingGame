@@ -405,7 +405,7 @@ internal static class ReplayScenarios
         ReplayHeader header = new()
         {
             VehicleId = vehicleId, StageId = stageId, VehicleConfigSha256 = ReplayHash.OfFile(vehicleJson),
-            StageConfigSha256 = ReplayHash.OfFile(stageJson), PhysicsHz = PhysicsSession.DefaultFrequencyHz,
+            StageConfigSha256 = ReplayHash.OfFile(stageJson), PhysicsHz = PhysicsSession.ReferenceFrequencyHz,
             Origin = ReplayOrigin.VirtualDriver,
             DriverParameters = new Dictionary<string, string>
             {

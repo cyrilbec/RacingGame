@@ -49,7 +49,7 @@ internal static class WiperSystemScenarios
 
     public static void MotorAndLinkage()
     {
-        foreach (int hz in new[] { 400, 800, 1000, 4000 })
+        foreach (int hz in new[] { 400, 800, 1000, 2000 })
         {
             double low = CycleSeconds(new WiperSystem(OneBlade()), hz, WiperMode.Low, NoAir);
             double high = CycleSeconds(new WiperSystem(OneBlade()), hz, WiperMode.High, NoAir);
@@ -302,7 +302,7 @@ internal static class WiperSystemScenarios
     public static void Session()
     {
         float sweep = OneBlade().Blades[0].SweepAngleRad;
-        foreach (int hz in new[] { 400, 4000 })
+        foreach (int hz in new[] { 400, 2000 })
         {
             (double hash, float peak, int parks, int starts, long samples, long lastStep, bool continuous, bool parkedAtEnd, bool silentBefore) Run()
             {

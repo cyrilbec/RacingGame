@@ -331,7 +331,7 @@ internal static class DrivingScenarios
         keyboard.Capture(1, new KeyboardControls(false, false, false, true, false));
         int toCenter = 0;
         while (keyboard.GetCommand(Step(tick++), in fast).SteeringWheelAngleRad > 0f) toCenter++;
-        float centerSeconds = toCenter * PhysicsSession.DefaultStepDeltaSeconds;
+        float centerSeconds = toCenter * PhysicsSession.ReferenceStepDeltaSeconds;
         Require(centerSeconds < 0.7f * fastRise,
             $"le contre-braquage doit ramener la direction au centre plus vite qu'elle ne s'en écarte ({centerSeconds:0.000} s)");
     }
@@ -342,7 +342,7 @@ internal static class DrivingScenarios
         keyboard.Capture(1, new KeyboardControls(false, false, true, false, false));
         for (int tick = 1; tick <= 400; tick++)
             if (keyboard.GetCommand(Step(tick), in observation).SteeringWheelAngleRad >= angle)
-                return tick * PhysicsSession.DefaultStepDeltaSeconds;
+                return tick * PhysicsSession.ReferenceStepDeltaSeconds;
         return float.PositiveInfinity;
     }
 
@@ -351,7 +351,7 @@ internal static class DrivingScenarios
         KeyboardDriver keyboard = NewKeyboard();
         keyboard.Capture(1, new KeyboardControls(false, false, left, !left, false));
         DriverInputs command = default;
-        int steps = (int)MathF.Round(seconds / PhysicsSession.DefaultStepDeltaSeconds);
+        int steps = (int)MathF.Round(seconds / PhysicsSession.ReferenceStepDeltaSeconds);
         for (int tick = 1; tick <= steps; tick++) command = keyboard.GetCommand(Step(tick), in observation);
         return command.SteeringWheelAngleRad;
     }
@@ -373,7 +373,7 @@ internal static class DrivingScenarios
         return command.SteeringWheelAngleRad;
     }
 
-    private static DriverStep Step(long number, long attempt = 1) => new(number, PhysicsSession.DefaultStepDeltaSeconds, attempt);
+    private static DriverStep Step(long number, long attempt = 1) => new(number, PhysicsSession.ReferenceStepDeltaSeconds, attempt);
 
     private static void Require(bool condition, string message)
     {

@@ -174,7 +174,7 @@ public sealed class RealtimePhysicsLoop
             using MonotonicDeadlineWaiter waiter = new();
             int subSteps = _session.Rate.SubStepsPerBatch;
             long frequency = Stopwatch.Frequency;
-            // One deadline per batch: 1 ms at 1 000 and 4 000 Hz, one step below.
+            // One deadline per batch: 1 ms at 1 000 and 2 000 Hz, one step below.
             long realTimeBatchTicks = (long)Math.Round(frequency * _session.Rate.StepSeconds * subSteps);
             long deadline = Stopwatch.GetTimestamp();
             long previousRevision = 0;

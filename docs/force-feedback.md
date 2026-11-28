@@ -138,6 +138,7 @@ AMD Ryzen 7 5700X, .NET 10, Windows 11, Release, `DOTNET_TieredCompilation=0`, P
 | --- | --- |
 | Solveur à 400 Hz (30 000 pas) | moyenne 25,96 µs/pas, p99 52,1, p99,9 122,8, max 256 µs ; 0 pas au-delà du budget de 2,5 ms |
 | Solveur à 4 000 Hz (300 000 pas) | moyenne 25,35 µs/pas ; **lot de 4 pas** : moyenne 101,4 µs, p99 176,6, p99,9 269,4, max 2 599 µs ; 2 lots sur 75 000 au-delà de 1 ms (préemption de l’ordonnanceur ; une autre série à 0) |
+| Solveur à 2 000 Hz, défaut du jeu (150 000 pas, `--ffb-benchmark cpu`, série plus récente, machine plus chargée) | moyenne 41,1 µs/pas ; **lot de 2 pas** : moyenne 82,2 µs, p99 117,3, p99,9 135,5, max 250,9 ; 0 lot sur 75 000 au-delà du budget de 1 ms. Boucle temps réel 1 s en régime établi : 2 002 pas/s, 1 001 lots/s, 0 lot abandonné |
 | Boucle temps réel à 4 000 Hz (3 essais de 0,85 s) | 3 994–3 996 pas/s (99,9 %), 999 lots/s, calcul moyen 0,12 ms par lot, retards de réveil supérieurs à 0,1 ms : 4 à 71 sur environ 850 échéances, retard maximal 0,22–0,54 ms, 0 rattrapage, 0 lot abandonné |
 | Même boucle à 400, 800 et 1 000 Hz | 399–400, 799, 998–999 pas/s ; retard maximal 0,01 à 0,13 ms (premier essai à froid à 400 Hz : 350 pas/s, retard maximal 88 ms, 40 lots abandonnés) |
 | Délai publication → envoi (consommateur FFB simulé sur un thread) | moyenne 0,013–0,016 ms, maximal 0,09–0,17 ms à 4 000 Hz |

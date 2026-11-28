@@ -93,7 +93,7 @@ internal static class TireForceModelScenarios
                 Brake = step >= 1000 ? .5f : 0f,
                 SteeringWheelAngleRad = step > 500 ? .3f : 0f
             };
-            frame = solver.Step(Session.PhysicsSession.DefaultStepDeltaSeconds, in command);
+            frame = solver.Step(Session.PhysicsSession.ReferenceStepDeltaSeconds, in command);
         }
         return (frame.State.PositionMeters, frame.State.LinearVelocityMps,
             frame.Presentation.WheelSpeedsRadPerSec ?? Vector4.Zero, frame.State.EngineRpm);

@@ -18,11 +18,13 @@ public readonly record struct CabinVibrationSample(
 /// </summary>
 public sealed class CabinVibrationQueue
 {
+    /// <summary>Capacity at the reference rate; <see cref="CapacityFor"/> keeps the same duration (about 10 s) at other rates.</summary>
     public const int DefaultCapacity = 4096;
+    public static int CapacityFor(int rateHz) => (int)((long)DefaultCapacity * rateHz / SimulationRate.ReferenceFrequencyHz);
     private readonly CabinVibrationSample[] _items;
     private long _write, _read, _dropped;
 
-    public CabinVibrationQueue(int capacity = DefaultCapacity, int rateHz = SimulationRate.DefaultFrequencyHz)
+    public CabinVibrationQueue(int capacity = DefaultCapacity, int rateHz = SimulationRate.ReferenceFrequencyHz)
     {
         if (capacity < 2) throw new ArgumentOutOfRangeException(nameof(capacity));
         if (rateHz <= 0) throw new ArgumentOutOfRangeException(nameof(rateHz));

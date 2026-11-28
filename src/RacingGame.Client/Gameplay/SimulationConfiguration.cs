@@ -15,12 +15,12 @@ internal static class SimulationConfiguration
         {
             if (value.VariantType != Variant.Type.Int) return new(SimulationRate.DefaultFrequencyHz);
             int hz = (int)value.AsInt64();
-            if (!SimulationRate.SelectableFrequenciesHz.Contains(hz)) throw new ArgumentOutOfRangeException(nameof(hz));
+            if (!SimulationRate.SupportedFrequenciesHz.Contains(hz)) throw new ArgumentOutOfRangeException(nameof(hz));
             return new(hz);
         }
         catch (ArgumentOutOfRangeException)
         {
-            GD.PushWarning("Supported simulation rates are 400, 800 and 1000 Hz. Using 400 Hz.");
+            GD.PushWarning("Supported simulation rates are 400, 800, 1000 and 2000 Hz. Using 2000 Hz.");
             return new(SimulationRate.DefaultFrequencyHz);
         }
     }

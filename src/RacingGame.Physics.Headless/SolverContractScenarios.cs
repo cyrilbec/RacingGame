@@ -23,7 +23,7 @@ internal static class SolverContractScenarios
                 Brake = step >= 400 ? 0.4f : 0f,
                 SteeringWheelAngleRad = step > 200 ? 0.25f : 0f
             };
-            frame = solver.Step(Session.PhysicsSession.DefaultStepDeltaSeconds, in command);
+            frame = solver.Step(Session.PhysicsSession.ReferenceStepDeltaSeconds, in command);
         }
         Require(frame.Presentation.WheelSpeedsRadPerSec is not null, "les vitesses de roue ont disparu en roulant");
         Require(frame.ForceFeedback is not null, "le couple de direction doit être publié par le solveur natif");

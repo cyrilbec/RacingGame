@@ -10,7 +10,7 @@ internal static class FfbRealtimeCadenceBenchmark
 {
     public static void Run(in VehicleSpecs specs, StageSetup stage)
     {
-        foreach (int hz in new[] { 400, 800, 1000, 4000 })
+        foreach (int hz in new[] { 400, 800, 1000, 2000 })
         for (int repetition = 1; repetition <= 3; repetition++)
         {
             SimulationRate rate = new(hz);

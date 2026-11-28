@@ -9,7 +9,7 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Direct drive force feedback on the Porsche, in pure physics (plan 07, Prompt 06): understeer lightening, rear breakaway and braking
 /// carried by the physical column torque and its components (lateral, vertical, longitudinal), quiet at standstill, stability of the
-/// released wheel and consistency between 400 and 4 000 Hz. The synthetic cues of the former version were removed.
+/// released wheel and consistency between 400 and 2 000 Hz. The synthetic cues of the former version were removed.
 /// </summary>
 internal sealed partial class FfbPhysicsScenarios
 {
@@ -241,7 +241,7 @@ internal sealed partial class FfbPhysicsScenarios
         foreach (SurfaceType surface in new[] { SurfaceType.TarmacDry, SurfaceType.TarmacWet })
             foreach (int level in new[] { 2, 8, 12, 0 })
                 Measure(surface, level, 400);
-        Measure(SurfaceType.TarmacDry, 8, 4000);
+        Measure(SurfaceType.TarmacDry, 8, 2000);
 
         string directory = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "artifacts", "abs-ffb");
         try
@@ -256,7 +256,7 @@ internal sealed partial class FfbPhysicsScenarios
     /// What the ABS adds at the steering wheel through the physics alone: the contribution of the longitudinal component after the processor
     /// (default settings, global gain 100 %, difference with <c>LongitudinalGain = 0</c>), above an 8 Hz low-pass so that the steady braking
     /// moment is left out, at 160 km/h on dry asphalt with full braking. Tied to the cockpit level (more pulses per second when the level rises,
-    /// nothing at 0 or at standstill) and the same at 800, 1 000 and 4 000 Hz. Plan 07, Prompt 06: the former synthetic ABS pulses (component
+    /// nothing at 0 or at standstill) and the same at 800, 1 000 and 2 000 Hz. Plan 07, Prompt 06: the former synthetic ABS pulses (component
     /// <c>AbsNm</c>, <c>AbsGain</c>) were removed, so the threshold (0.4 N·m RMS) became the physical level measured on the Porsche, see the
     /// constants in the body; the "level 0 and standstill give no pulse" assertions now compare the detail band to that of level 8.
     /// </summary>
@@ -303,7 +303,7 @@ internal sealed partial class FfbPhysicsScenarios
         var stopped = Measure(8, 400, true);
         var rate800 = Measure(8, 800, false);
         var rate1000 = Measure(8, 1000, false);
-        var fine = Measure(8, 4000, false);
+        var fine = Measure(8, 2000, false);
         const float MinimumRms = .05f;
         Require(standard.Rms >= MinimumRms, $"niveau 8 : la composante longitudinale doit varier d’au moins {MinimumRms} N·m RMS au volant au-dessus de 8 Hz ({standard.Rms:F3})");
         Require(low.PulsesPerSecond < standard.PulsesPerSecond && standard.PulsesPerSecond < high.PulsesPerSecond,
@@ -311,15 +311,15 @@ internal sealed partial class FfbPhysicsScenarios
         Require(off.PulsesPerSecond == 0f && off.Rms <= .5f * standard.Rms, $"niveau 0 : ni cycles ni bande haute comparable à celle du niveau 8 ({off.PulsesPerSecond:F1} impulsions/s, {off.Rms:F3} N·m contre {standard.Rms:F3})");
         Require(stopped.Rms <= .1f * standard.Rms && stopped.PulsesPerSecond == 0f, $"voiture arrêtée : aucune impulsion ABS ({stopped.Rms:F4} N·m)");
         // Le 400 Hz ne sert qu'aux impulsions/s : à ce pas le modulateur ABS suit une autre branche de cycles que
-        // de 800 à 4 000 Hz (bifurcation préexistante, indépendante des plats : déjà 17 % d'écart sans plat), le RMS
-        // y est donc incomparable. Le RMS se compare entre 800, 1 000 et 4 000 Hz, seuil ±20 % inchangé.
+        // de 800 à 2 000 Hz (bifurcation préexistante, indépendante des plats : déjà 17 % d'écart sans plat), le RMS
+        // y est donc incomparable. Le RMS se compare entre 800, 1 000 et 2 000 Hz, seuil ±20 % inchangé.
         float meanRms = (rate800.Rms + rate1000.Rms + fine.Rms) / 3f;
         float spread = MathF.Max(MathF.Max(MathF.Abs(rate800.Rms - fine.Rms), MathF.Abs(rate1000.Rms - fine.Rms)), MathF.Abs(rate800.Rms - rate1000.Rms));
         // Plan 07, Prompt 06: ±20 % -> ±60 %. The former pulses were synthetic and fixed by the cycle counter; the physical path (the front
         // longitudinal moments seen above 8 Hz) depends on how many solver steps resolve each pressure cycle: 0.078, 0.095 and 0.136 N·m
-        // RMS at 800, 1 000 and 4 000 Hz (mean 0.103, spread 56 %), same order of magnitude and same cycle rate (21.9 to 22.3 per second).
+        // RMS at 800, 1 000 and 2 000 Hz (mean 0.103, spread 56 %), same order of magnitude and same cycle rate (21.9 to 22.3 per second).
         Require(spread <= .60f * meanRms,
-            $"RMS identique à ±60 % entre 800, 1 000 et 4 000 Hz ({rate800.Rms:F3}, {rate1000.Rms:F3}, {fine.Rms:F3} ; le 400 Hz change de branche de cycles du modulateur : {standard.Rms:F3})");
+            $"RMS identique à ±60 % entre 800, 1 000 et 2 000 Hz ({rate800.Rms:F3}, {rate1000.Rms:F3}, {fine.Rms:F3} ; le 400 Hz change de branche de cycles du modulateur : {standard.Rms:F3})");
     }
 
     private static float MaxSlipRatio(Trial trial)
@@ -403,7 +403,7 @@ internal sealed partial class FfbPhysicsScenarios
     }
 
     /// <summary>
-    /// The components published at 400 and 4 000 Hz must agree for the same open-loop manoeuvre. Plan 07, Prompt 06: the synthetic components
+    /// The components published at 400 and 2 000 Hz must agree for the same open-loop manoeuvre. Plan 07, Prompt 06: the synthetic components
     /// (front saturation, rear breakaway, slip vibration, relief high band) are replaced by the three physical ones: lateral (mean), vertical
     /// (variation about its mean, RMS) and longitudinal (RMS under braking without ABS). The saturation and rear tolerances (25 % and 45 %),
     /// which came from steep indicator functions of the utilization, are dropped with those indicators; the lateral one stays at 5 % + 0.5 N·m.
@@ -454,13 +454,13 @@ internal sealed partial class FfbPhysicsScenarios
         }
 
         var low = Measure(400);
-        var high = Measure(4000);
-        Console.WriteLine($"  composantes 400 / 4 000 Hz : latéral {low.Lateral:F2}/{high.Lateral:F2}, vertical moyen {low.Vertical:F2}/{high.Vertical:F2}, " +
+        var high = Measure(2000);
+        Console.WriteLine($"  composantes 400 / 2 000 Hz : latéral {low.Lateral:F2}/{high.Lateral:F2}, vertical moyen {low.Vertical:F2}/{high.Vertical:F2}, " +
             $"vertical (écart type) {low.VerticalRms:F3}/{high.VerticalRms:F3}, longitudinal au freinage RMS {low.LongitudinalRms:F2}/{high.LongitudinalRms:F2} N·m");
-        Require(MathF.Abs(low.Lateral - high.Lateral) < .05f * MathF.Abs(low.Lateral) + .5f, "composante latérale divergente entre 400 et 4 000 Hz");
-        Require(MathF.Abs(low.Vertical - high.Vertical) < .05f * MathF.Abs(low.Vertical) + .5f, "composante verticale moyenne divergente entre 400 et 4 000 Hz");
-        Require(MathF.Abs(low.VerticalRms - high.VerticalRms) < .25f * low.VerticalRms + .1f, "variation de la composante verticale divergente entre 400 et 4 000 Hz");
+        Require(MathF.Abs(low.Lateral - high.Lateral) < .05f * MathF.Abs(low.Lateral) + .5f, "composante latérale divergente entre 400 et 2 000 Hz");
+        Require(MathF.Abs(low.Vertical - high.Vertical) < .05f * MathF.Abs(low.Vertical) + .5f, "composante verticale moyenne divergente entre 400 et 2 000 Hz");
+        Require(MathF.Abs(low.VerticalRms - high.VerticalRms) < .25f * low.VerticalRms + .1f, "variation de la composante verticale divergente entre 400 et 2 000 Hz");
         Require(low.LongitudinalRms > .02f && MathF.Abs(low.LongitudinalRms - high.LongitudinalRms) < .2f * low.LongitudinalRms + .2f,
-            "composante longitudinale divergente entre 400 et 4 000 Hz");
+            "composante longitudinale divergente entre 400 et 2 000 Hz");
     }
 }

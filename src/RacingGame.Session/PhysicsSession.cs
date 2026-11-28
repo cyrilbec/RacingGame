@@ -54,12 +54,12 @@ public sealed class PhysicsSession(
     ITrackQuery? assistTrack = null, SimulationRate rate = default)
 {
     /// <summary>Fréquence par défaut (400 Hz). La fréquence effective est <see cref="Rate"/>.</summary>
-    public const int DefaultFrequencyHz = SimulationRate.DefaultFrequencyHz;
+    public const int ReferenceFrequencyHz = SimulationRate.ReferenceFrequencyHz;
     /// <summary>Pas par défaut, en secondes. Le pas effectif est <c>Rate.StepSeconds</c>.</summary>
-    public const double DefaultStepSeconds = 1d / DefaultFrequencyHz;
+    public const double ReferenceStepSeconds = 1d / ReferenceFrequencyHz;
     /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
-    public const float DefaultStepDeltaSeconds = (float)DefaultStepSeconds;
-    public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.DefaultFrequencyHz) : rate;
+    public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
+    public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
     private readonly TripleBuffer<SteeringTorqueSample> _steering = new(default);
@@ -68,8 +68,9 @@ public sealed class PhysicsSession(
     private int _lastGear;
     private bool _lastBackfire;
     private readonly SimulationAudioEventQueue _audioEvents = new();
-    private readonly CabinVibrationQueue _cabinVibration = new(CabinVibrationQueue.DefaultCapacity,
-        rate.FrequencyHz == 0 ? SimulationRate.DefaultFrequencyHz : rate.FrequencyHz);
+    private readonly CabinVibrationQueue _cabinVibration = new(
+        CabinVibrationQueue.CapacityFor(rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz),
+        rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz);
     private CabinVibrationFilter? _cabinFilter;
     private readonly SkidMarkQueue _skidMarks = new();
     private SkidMarkEmitter? _skidEmitter;
@@ -111,7 +112,7 @@ public sealed class PhysicsSession(
     public void ConfigureWipers(WiperSpecs specs, bool audio)
     {
         _wipers = new WiperSystem(specs);
-        _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.DefaultCapacity, Rate.FrequencyHz) : null;
+        _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.CapacityFor(Rate.FrequencyHz), Rate.FrequencyHz) : null;
     }
 
     /// <summary>Steering mechanics of the loaded vehicle for the force feedback processor; null when none was configured.</summary>

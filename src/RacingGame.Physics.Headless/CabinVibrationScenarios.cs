@@ -47,7 +47,7 @@ internal static class CabinVibrationScenarios
     // ---------------------------------------------------------------------------------------------------------------
     private static void Resampling()
     {
-        foreach ((int rate, float hz) in new[] { (1000, 100f), (400, 60f), (4000, 100f) })
+        foreach ((int rate, float hz) in new[] { (1000, 100f), (400, 60f), (2000, 100f) })
         {
             Rig rig = new(rate, Spec());
             rig.Run(2.5, step => (SineAmplitudeNewtons * MathF.Sin(MathF.Tau * hz * step / rate), 0f, 0f, 0f));
@@ -65,7 +65,7 @@ internal static class CabinVibrationScenarios
     // ---------------------------------------------------------------------------------------------------------------
     private static void SlowContentIsRemoved()
     {
-        foreach (int rate in new[] { 400, 1000, 4000 })
+        foreach (int rate in new[] { 400, 1000, 2000 })
         {
             CabinVibrationFilter filter = new(rate);
             PhysicsTelemetry t = default;
@@ -118,7 +118,7 @@ internal static class CabinVibrationScenarios
     // ---------------------------------------------------------------------------------------------------------------
     private static void PhysicsQueueAndLiftOff()
     {
-        foreach (int hz in new[] { 400, 1000, 4000 })
+        foreach (int hz in new[] { 400, 1000, 2000 })
         {
             SimulationRate rate = new(hz);
             VehicleSimulator solver = new(new SimulationSetup(PorscheSpecs, new FlatAsphalt()));

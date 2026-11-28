@@ -139,7 +139,7 @@ public sealed class WiperAudioSynth
         _viewStep = 1f / (spec.FadeSeconds * outputRateHz);
         _gateRise = 1d - Math.Exp(-1d / (.008d * outputRateHz));
         _gateFall = 1d - Math.Exp(-1d / (GateSeconds * outputRateHz));
-        _baseStep = SimulationRate.DefaultFrequencyHz / (double)outputRateHz;
+        _baseStep = SimulationRate.ReferenceFrequencyHz / (double)outputRateHz;
         _smoothAlpha = 1d - Math.Exp(-1d / (.004d * outputRateHz));
         // Band-pass of the friction noise (unity peak gain).
         double w0 = 2d * Math.PI * Math.Min(spec.FrictionBandHz, .45d * outputRateHz) / outputRateHz;

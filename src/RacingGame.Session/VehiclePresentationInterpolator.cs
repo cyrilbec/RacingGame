@@ -10,7 +10,7 @@ public sealed class VehiclePresentationInterpolator
 {
     private readonly SimulationRate _rate;
     public VehiclePresentationInterpolator(SimulationRate rate = default) =>
-        _rate = rate.FrequencyHz == 0 ? new(SimulationRate.DefaultFrequencyHz) : rate;
+        _rate = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
     private PublishedStep _previous;
     private PublishedStep _current;
     private double _renderClock;
