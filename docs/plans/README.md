@@ -39,9 +39,9 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 ## Fin de prompt et fin de plan
 
 - Prompt terminé et validé : sa ligne passe à `Fait` dans l'index, et « Acquis » reçoit 1 à 3 lignes (fichiers créés, valeurs mesurées, écart au plan). Un contrat codé devient un lien vers son fichier source et une ligne de résumé.
-- Commits intermédiaires autorisés à la fin de chaque prompt, avec des chemins explicites, jamais sur `main`. Avant chaque commit de plan : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
+- **Obligatoire à la fin de chaque prompt, dans cet ordre** : déclarer le prompt `Fait` dans l'index (ligne `## Prompts` + « Acquis »), puis commit des fichiers du prompt (y compris l'index) avec des chemins explicites, jamais sur `main`. Avant ce commit : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur).
 - Checklist de fin de plan, dans l'ordre :
   1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
-  2. `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés. Ne jamais archiver un plan partiellement fait.
+  2. **Obligatoire à la fin du dernier prompt** : `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés, puis commit. Ne jamais archiver un plan partiellement fait.
   3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
   4. Merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) seulement après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.

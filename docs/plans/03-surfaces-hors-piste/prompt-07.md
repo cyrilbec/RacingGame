@@ -9,3 +9,5 @@ Validation complète : `./tools/verify-quick.ps1` (`AGENTS.md`, « Validation »
 - vibreur sous la pluie ;
 - débris après une sortie, et leur balayage ;
 - retour de force sur le Moza.
+
+Fin de prompt : passer ce prompt à `Fait` dans l'index, commit, puis déplacer le dossier du plan avec `git mv` vers `docs/plans/archives/`, corriger les liens, et commit (`docs/plans/README.md`, « Fin de prompt et fin de plan »).
