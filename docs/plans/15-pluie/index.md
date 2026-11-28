@@ -27,16 +27,16 @@ Prérequis bloquant : plans 02 (gomme), 03 (surfaces hors piste) et 13 (fumée, 
 
 ## Acquis
 
-- Prompt 01 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets` (`src/RacingGame.Physics/Weather/`) ; `Evaluate` sans allocation, Random en xorshift32.
-- Scénario « météo » (`WeatherScenarios.cs`) vert ; Random : 49 % de temps pluvieux (intensité >= 5) sur 100 graines.
-- Prompt 02 : `TrackDrainageMap` (RWB1, `Build`, `Uniform`, `CreateLayout`) ; `StageSetup.Drainage` (repli `Uniform` paresseux) ; `--build-drainage-map` ; `water.bin` d'Imola livré.
-- Imola : 176 cuvettes > 2 mm (max 50 mm borné), capacité p50/p95 0 mm, dévers médian 1,50 % (asphalte et vibreurs) ; 0,7 s, 2,1 Mo. Cellules aux nœuds de la grille ; 4-voisins ; scénarios dans `DrainageScenarios.cs`.
+- Prompt 01 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets` (`Physics/Weather/`) ; `Evaluate` sans allocation .
+- Prompt 02 : `TrackDrainageMap` (RWB1, `Build`, `Uniform`), `StageSetup.Drainage`, `water.bin` d'Imola (176 cuvettes > 2 mm), cellules aux nœuds, 4-voisins.
+- Prompt 03 : `TrackWaterState`, `TrackWaterSettings` (`Track/`), scénario « eau sur la piste ». `Step` 17,5 µs sur 9 800 x 96, 0 octet ; `Reset(FromWeather)` 1,4 s sur Imola ; équilibre à 5 m (I 10/50/100) 0,21/0,62/1,25 mm.
+- Membres ajoutés : `Budget`, `StockCubicMeters`, `Depths` ; réglages `TextureRetentionMeters` 0,13 mm (séchage 10,4 min), `MinHydraulicSlope`, `EvaporationRainSuppressionMmPerHour`, `OffRoadInfiltrationMmPerHour`.
 
 ## Prompts
 
 - [Prompt 01 — Météo : chronologie, intensité, préréglages](prompt-01.md) — Fait — vague 1
 - [Prompt 02 — Carte de drainage automatique](prompt-02.md) — Fait — vague 1, parallélisable avec 01 (worktree)
-- [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — À faire — après prompts 01, 02
+- [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — Fait — après prompts 01, 02
 - [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — À faire — après prompt 03
 - [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — À faire — après prompt 01
 - [Prompt 05 — Pneus pluie](prompt-05.md) — À faire — après prompt 04

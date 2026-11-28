@@ -56,6 +56,21 @@ L'adhérence est multipliée par `clamp(1 + gainSec × gomme × (1 − humidité
 
 Échelle d'intensité : 0 donne 0 mm/h ; I dans ]0, 100] donne 0,2 + 79,8 · (I / 100)² mm/h (1 : 0,2 ; 50 : 20,15 ; 100 : 80). Préréglages (`WeatherPresets.Create`) : `Dry`, `Constant` (1 à 100), `PassingShower` (sec 5 min, pic 60, retour à 0 à 20 min), `SettlingRain` (10 à 70 en 20 min), `Drying` (40 à 0 en 2 min), `Random` (épisodes secs ~12 min et pluvieux ~8 min, pics de 15 à 90, 2 h ; xorshift32 interne, même graine donne mêmes clés). Température de l'air : 18 °C moins 0,06 °C par point d'intensité. Valeurs initiales, à calibrer ; aucun effet encore sur la piste ni le véhicule.
 
+## Eau sur la piste
+
+`TrackWaterState` (`Track/`) stocke la profondeur d'eau (m) sur la grille de `TrackDrainageMap` (cellules de 0,5 m en station, environ 0,25 m en travers, bouclage en station). Le pas du solveur est son seul écrivain ; les roues écrivent par `ApplyWheelPass` seulement.
+
+- **Pas par tranches.** `Step(t, dt)` met à jour une tranche de stations (indice = `round(t / dt) mod n`, n = `SliceSeconds / dt`) : toute la grille l'est en `SliceSeconds` (0,25 s). Tableaux préalloués, aucune allocation ; calcul vectorisé (`Vector<float>`), les pas partiels et le reste scalaire font les mêmes opérations. Mesure : environ 18 µs par pas à 400 Hz sur 9 800 x 96 cellules.
+- **Pluie.** `h += r · dtw` avec `dtw = dt · TimeScale` et `r` en m/s (mm/h / 3,6e6).
+- **Ruissellement.** Eau libre `h_f = max(0, h − capacité)` ; la capacité est la cuvette de la carte plus `TextureRetentionMeters`. Vitesse de Manning `h_f^(2/3) · √max(|∇z|, Smin) / n` le long de la pente de la surface remplie, schéma amont, flux calculés dans un tampon puis appliqués (indépendant de l'ordre de parcours), sous-pas si plus de 0,5 cellule est franchie. L'eau qui sort par les bords de la bande est comptée (`Budget`).
+- **Évaporation.** `E20 · (1 + 1,5 · (1 − nuages)) · 2^((T − 20)/10)` mm/h, nulle dès que la pluie atteint `EvaporationRainSuppressionMmPerHour` (air saturé), décroissance linéaire en dessous.
+- **Roues.** `ApplyWheelPass(station, offset, largeur, vitesse, dt)` retire `h · WheelClearFraction · min(1, v/30) · v·dt/cellule` des cellules sous la largeur ; `WheelLateralShare` de la masse retirée va aux cellules voisines, le reste est chassé (retour en kg/s, pour les gerbes). Hors bande ou à l'arrêt : 0.
+- **Hors bande.** `OffRoadDepthMeters` suit pluie − évaporation − infiltration, borné à `OffRoadHoldMeters`.
+- **États.** `Reset` : Dry 0 ; Damp 0,05 mm ; Wet 0,5 mm et cuvettes à moitié ; Soaked 1,5 mm et cuvettes pleines ; FromWeather = 30 min de la première clé sans roue (au chargement, environ 1,4 s sur Imola ; piste sèche si la première clé est sèche).
+- **Lecture.** `DepthMeters` (bilinéaire), `Wetness(h, H0) = 1 − exp(−h/H0)`, `PublishIfDue` : instantané R8 (255 · √(h / 5 mm)) toutes les 0,25 s par échange de référence `volatile`, `ContentHash`.
+
+Valeurs initiales à calibrer : `ManningN` 0,015, `EvaporationMmPerHourAt20C` 0,6, `WheelClearFraction` 0,6, `WheelLateralShare` 0,3, `OffRoadHoldMeters` 2 mm, `OffRoadInfiltrationMmPerHour` 3, `TextureRetentionMeters` 0,13 mm (macrotexture : l'eau en dessous ne ruisselle pas, elle s'évapore ; sans elle le film sèche en 3 min au lieu de 10 à 40), `MinHydraulicSlope` 0,003 (une cuvette pleine déborde par son seuil), `WetnessReferenceMeters` (H0) 0,15 mm. Aucun effet encore sur l'adhérence ni sur le véhicule.
+
 ## Forces des pneus
 
 La vitesse au point de contact inclut la translation de la voiture et la rotation du châssis. Sa projection dans les axes du pneu donne le glissement longitudinal et l’angle de dérive. Un glissement longitudinal positif signifie que le pneu tourne plus vite que son déplacement longitudinal dans le repère de la roue. Un angle de dérive positif indique un déplacement vers la gauche de la roue.
