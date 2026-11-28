@@ -30,6 +30,7 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - Prompt 02 : `SuspensionKinematics` (Newton, tables débattement × crémaillère, lecture bilinéaire sans allocation) ; côté gauche, droite par `Mirrored()` ; débattement positif en compression ; pincement positif vers l'intérieur.
 - Prompt 03 : roue guidée par les tables ; efforts par travaux virtuels, identiques au bit sans bloc ; `wheelAxis` facultatif.
 - Prompt 04 : direction par crémaillère, couple par travail virtuel, Ackermann émergent, butée ; pivot et Ackermann de `steering` refusés avec `kinematics`.
+- Prompt 05 : Porsche et Mercedes en double triangle estimé ; empreintes solveur à régénérer et Imola à vérifier en finalisation.
 
 ## Prompts
 
@@ -37,6 +38,6 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - [Prompt 02 — Solveur cinématique pur](prompt-02.md) — Fait
 - [Prompt 03 — Intégration dans le solveur](prompt-03.md) — Fait
 - [Prompt 04 — Direction par la crémaillère](prompt-04.md) — Fait
-- [Prompt 05 — Porsche et Mercedes : points d'ancrage](prompt-05.md) — À faire
+- [Prompt 05 — Porsche et Mercedes : points d'ancrage](prompt-05.md) — Fait
 - [Prompt 07 — Hub de suspension (masqué par défaut)](prompt-07.md) — À faire — dépend de 03, 04, 05
 - [Prompt 06 — Validation, documentation, archivage](prompt-06.md) — À faire
