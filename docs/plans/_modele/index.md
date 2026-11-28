@@ -11,6 +11,7 @@ Objectif : <résultat attendu, deux lignes au plus ; le détail va dans contexte
 ## Règles communes
 
 - <Spécificité du chantier, 5 lignes au plus ; ne pas recopier AGENTS.md>.
+- Validation (`verify-quick`) seulement au dernier prompt du plan ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 
 ## Contrats figés
 

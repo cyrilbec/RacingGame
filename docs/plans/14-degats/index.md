@@ -14,7 +14,7 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 - Dégâts calculés en fin de pas `n`, lus par les autres modèles au pas `n + 1` ; aucun modèle ne lit `DamageModel` pendant le pas en cours.
 - Effets appliqués comme décalages ou facteurs des grandeurs existantes, jamais en recopiant les specs ; `VisualOnly` publie sans rien appliquer.
 - Valeurs Porsche du contrat : initiales ; après le prompt 03, `vehicle.json` fait foi.
-- Chaque prompt ajoute sa section à `docs/degats.md` (créé au prompt 01).
+- Chaque prompt ajoute sa section à `docs/degats.md` (créé au prompt 01). Validation (`verify-quick`) seulement au dernier prompt ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 
 ## Contrats figés
 

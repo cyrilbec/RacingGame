@@ -10,7 +10,7 @@ Objectif : outiller puis mener les essais en jeu que le headless ne couvre pas (
 
 ## Règles communes
 
-- Branche `feature/essais-hors-piste`, tirée de `main` après la fusion du plan 03.
+- Branche `feature/essais-hors-piste`, tirée de `main` après la fusion du plan 03. Validation (`verify-quick`) seulement au dernier prompt ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 - Cible : Porsche 992 GT3 R, Imola, volant DD Moza R12 V2.
 - Prompts 01 à 04 : outils et documentation seulement, aucune valeur physique, FFB ou audio modifiée.
 - Sorties de diagnostic dans `artifacts/essais-hors-piste/` ; scripts réutilisables dans `tools/` et son index.

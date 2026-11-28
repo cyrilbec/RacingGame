@@ -19,6 +19,6 @@ Contrats à lire : [contrat-pneus.md](contrat-pneus.md).
 - Sec : pneu pluie entre − 10 % et − 25 % ; après 120 s en appui stabilisé, bande du pneu pluie au-dessus de `optimalMaxC`, slick dans sa fenêtre.
 - Aquaplanage à 1,5 mm : pneu pluie neuf λ < 0,1 à 200 km/h ; usé à 70 % (bande restante 0,3), début d'aquaplanage au moins 15 % plus bas que neuf.
 
-**Sortie.** `-HeadlessOnly` vert. Doc : `src/RacingGame.Client/vehicles/README.md` (bloc `compounds`), `docs/tire-model.md` (tableau des composés), `docs/vehicle-calibration.md` (cibles pluie).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : `src/RacingGame.Client/vehicles/README.md` (bloc `compounds`), `docs/tire-model.md` (tableau des composés), `docs/vehicle-calibration.md` (cibles pluie).
 
 **Hors périmètre.** Menu (prompt 06), changement de pneus en cours de session.

@@ -12,6 +12,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (surfaces hors piste) et 13 (fumée, 
 
 ## Règles communes
 
+- Validation (`verify-quick`) seulement au dernier prompt du plan ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 - Sans météo (rien au menu, `StageSetup.Weather` sec) : forces, rejeu et empreinte identiques au bit près ; assertions existantes vertes sans retouche de seuil.
 - L'eau n'a qu'un écrivain, le pas du solveur ; les roues n'écrivent que par `ApplyWheelPass` (point d'entrée de la future course à plusieurs voitures).
 - Scénarios dans un `*Scenarios.cs` propre au prompt, inscrits au catalogue du README headless. Valeurs initiales = estimations : tout changement justifié physiquement dans le compte rendu.

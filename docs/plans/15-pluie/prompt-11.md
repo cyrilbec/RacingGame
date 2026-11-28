@@ -18,6 +18,6 @@ Contrats à lire : [contrat-eau.md](contrat-eau.md).
 - Imola sec : temps au tour identique à l'actuel.
 - Retour de force, rayon constant mouillé : couple établi avec 2 mm d'eau uniforme à ± 5 % de la même mesure sur `TarmacWet`.
 
-**Sortie.** `-HeadlessOnly` vert. Doc : `src/RacingGame.AI/README.md` (adhérence variable), `docs/force-feedback.md` (ligne de cohérence mouillé).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : `src/RacingGame.AI/README.md` (adhérence variable), `docs/force-feedback.md` (ligne de cohérence mouillé).
 
 **Hors périmètre.** Trajectoire « pluie » différente de la trajectoire sèche.

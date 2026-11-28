@@ -125,6 +125,7 @@ try {
     Invoke-GodotVehicleTest 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
     Invoke-GodotVehicleTest 'wiper-test' 'verify_wiper.gd' @('--wiper')
     Invoke-GodotVehicleTest 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
+    Invoke-GodotVehicleTest 'tire-emissions-test' 'verify_tire_emissions.gd' @('--tire-emissions')
     Invoke-GodotVehicleTest 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
     Invoke-GodotTest 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered
     Invoke-GodotTest 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')

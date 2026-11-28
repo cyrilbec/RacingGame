@@ -169,7 +169,7 @@ public partial class RacingGameRoot : Node3D
         _steeringRatio = specs.SteeringRatio;
         _steeringLockRad = specs.SteeringRatio * specs.EffectiveMaximumRoadWheelAngleRadians;
         _car = car;
-        _car.Bind(in specs, staticSagMeters, stage.Terrain);
+        _car.Bind(in specs, staticSagMeters);
         AddChild(_car);
         _car.GlobalTransform = new Transform3D(new Basis(CoordinateConverter.ToGodotRotation(spawn.Orientation)),
             CoordinateConverter.ToGodotPosition(spawn.PositionMeters));

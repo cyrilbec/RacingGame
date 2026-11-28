@@ -13,6 +13,6 @@ Contrats à lire : [contrat-modele-3d.md](contrat-modele-3d.md).
   4. **Contrôle visuel** par `look` à poids 0, 0,5 et 1 par zone, puis export GLB (morph targets inclus) à la place de l'original, original sauvegardé selon le contrat.
 - **Vérifications**
   - Comparaison des chemins de nœuds avant et après l'export, par script : aucun chemin cité ne disparaît.
-  - Import Godot (`./tools/verify-quick.ps1 -ImportAssets`) : la voiture s'affiche comme avant à poids 0.
+  - Import Godot des ressources (`-ImportAssets`, sans validation complète) : la voiture s'affiche comme avant à poids 0.
 - **Doc** : section « Modèle 3D » de `docs/degats.md` (conventions, script, relance) ; `tools/README` si l'outil y est listé.
 - **Essais restants** : contrôle en jeu de l'apparence, à lister.

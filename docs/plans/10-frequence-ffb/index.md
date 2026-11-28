@@ -10,7 +10,7 @@ Objectif : physique à 2 000 Hz par défaut dans le jeu, et fréquence d'envoi d
 
 ## Règles communes
 
-- Branche `feature/frequence-ffb` tirée de `main` à jour, après la fusion du plan 07. Commit en fin de prompt.
+- Branche `feature/frequence-ffb` tirée de `main` à jour, après la fusion du plan 07. Commit en fin de prompt. Validation (`verify-quick`) seulement au dernier prompt ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 - Aucune allocation par pas ni par envoi FFB (tampons préalloués, pas de LINQ ni de fermeture).
 - Scénarios à 400 Hz et FFB à 1 000 Hz : résultats et seuils inchangés ; télémétrie FFB identique au bit près.
 - Itération : `$env:RG_ONLY="Fréquence"` avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles`.

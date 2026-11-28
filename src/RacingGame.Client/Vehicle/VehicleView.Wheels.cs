@@ -76,7 +76,25 @@ public partial class VehicleView
             _cabinProbe.Position = eye + new Vector3(cabin.Center[0], cabin.Center[1], cabin.Center[2]);
     }
 
-    private WheelView BuildWheel(int index, bool front, float side, WheelDust dust)
+    /// <summary>Verification API for tools/verify_tire_emissions.gd: wheels with their four emitters.</summary>
+    public int TireEmissionWheelCount() => _tireEmissions?.EquippedWheels ?? 0;
+
+    /// <summary>Verification API: particles emitted by this wheel since the last reset.</summary>
+    public int TireEmissionParticles(int wheel) => _tireEmissions?.EmittedCount(wheel) ?? 0;
+
+    /// <summary>Verification API: presents cumulative counters as one frame would (rubber smoke and dust per wheel, kg; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
+    public void PresentTireEmissions(Vector4 rubberSmokeKg, Vector4 soilDustKg, int surface)
+    {
+        static TireEmission One(float smoke, float dust, int surface) =>
+            new(smoke, 0.0, 0.0, dust, 0.0, new NVector3(0f, 0f, 2f), (SurfaceType)surface, true);
+        _tireEmissions?.Advance(new TireEmissionSet(One(rubberSmokeKg.X, soilDustKg.X, surface), One(rubberSmokeKg.Y, soilDustKg.Y, surface),
+            One(rubberSmokeKg.Z, soilDustKg.Z, surface), One(rubberSmokeKg.W, soilDustKg.W, surface)));
+    }
+
+    /// <summary>Verification API: the reset of a new attempt.</summary>
+    public void ResetPresentationForVerification() => ResetPresentation();
+
+    private WheelView BuildWheel(int index, bool front, float side)
     {
         Node3D wheel = _wheelNodes[index];
         string wheelName = WheelNames[index];
@@ -99,12 +117,12 @@ public partial class VehicleView
         wheel.GetNodeOrNull<Node3D>($"{wheelName}/{wheelName}Caliper")?.Reparent(steering);
         // Rest pose (no spin, no steering): the tire geometry is measured in the wheel frame here.
         foreach (IVehicleVisualExtension extension in _extensions) extension.AttachWheel(index, wheel, steering, wheelName);
-        return new WheelView(hub, steering, spin, dust.AddEmitter(hub, _specs.WheelRadiusMeters), restPosition,
+        return new WheelView(hub, steering, spin, restPosition,
             _specs.GetSuspension(front).TravelMeters);
     }
 
-    private void UpdateWheel(WheelView wheel, float compressionMeters, float slipRatio,
-        float steeringAngle, float camber, float angularSpeed, float speed, float dt)
+    private void UpdateWheel(WheelView wheel, float compressionMeters,
+        float steeringAngle, float camber, float angularSpeed, float dt)
     {
         float compression = float.IsFinite(compressionMeters)
             ? Math.Clamp(compressionMeters, 0f, wheel.TravelMeters) : 0f;
@@ -117,19 +135,6 @@ public partial class VehicleView
             wheel.SpinRadians = Mathf.PosMod(wheel.SpinRadians - angularSpeed * dt, Mathf.Tau);
             wheel.Spin.Rotation = new Vector3(wheel.SpinRadians, 0f, 0f);
         }
-
-        float dustWeight = 1f;
-        if (_track is not null)
-        {
-            NVector3 wheelPosition = CoordinateConverter.ToIsoPosition(wheel.Hub.GlobalPosition);
-            if (!_track.TryQuery(in wheelPosition, out TrackSurfaceSample surface))
-                dustWeight = 0f;
-            else if (surface.Surface is SurfaceType.TarmacDry or SurfaceType.Curb)
-                dustWeight = surface.SecondarySurfaceWeight;
-            else if (surface.SecondarySurface is SurfaceType.TarmacDry or SurfaceType.Curb)
-                dustWeight = 1f - surface.SecondarySurfaceWeight;
-        }
-        WheelDust.UpdateEmission(wheel.Dust, slipRatio, speed, dustWeight);
     }
 
     private void ConfigureBrakeLamps()
@@ -216,12 +221,11 @@ public partial class VehicleView
         anchor.AddChild(_backfireLight);
     }
 
-    private sealed class WheelView(Node3D hub, Node3D steering, Node3D spin, GpuParticles3D dust, Vector3 restPosition, float travelMeters)
+    private sealed class WheelView(Node3D hub, Node3D steering, Node3D spin, Vector3 restPosition, float travelMeters)
     {
         public Node3D Hub { get; } = hub;
         public Node3D Steering { get; } = steering;
         public Node3D Spin { get; } = spin;
-        public GpuParticles3D Dust { get; } = dust;
         public Vector3 RestPosition { get; set; } = restPosition;
         public float TravelMeters { get; } = travelMeters;
         public float SpinRadians { get; set; }

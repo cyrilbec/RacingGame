@@ -20,6 +20,6 @@ Contrats à lire : [contrat-meteo.md](contrat-meteo.md).
 - `PassingShower` : pic à 60 entre 8 et 16 min, 0 après 20 min.
 - 0 octet alloué par `Evaluate` (mesure comme `SolverFingerprintScenarios`).
 
-**Sortie.** `-HeadlessOnly` vert. Doc : nouvelle section « Météo » dans `src/RacingGame.Physics/README.md` (échelle d'intensité, préréglages) ; ligne dans `docs/PHYSICS.md` (« Sous-systèmes »).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : nouvelle section « Météo » dans `src/RacingGame.Physics/README.md` (échelle d'intensité, préréglages) ; ligne dans `docs/PHYSICS.md` (« Sous-systèmes »).
 
 **Hors périmètre.** Eau, menu, rejeu, rendu.

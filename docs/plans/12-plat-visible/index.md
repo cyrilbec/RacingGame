@@ -10,6 +10,7 @@ Objectif : faire voir le plat sur le pneu 3D au bon endroit. La rotation affich�
 
 ## Règles communes
 
+- Validation (`verify-quick`) seulement au dernier prompt du plan ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 - Branche `feature/plat-visible` tirée de `main` à jour ; commit en fin de prompt.
 - Publication seulement : aucun effort, état ni ordre d'opérations du pas ne change. `fingerprints/solver.json` reste identique et le pas n'alloue toujours rien.
 - `-HeadlessOnly` ne compile pas le client : tout prompt qui touche `RacingGame.Client` lance aussi `dotnet build src/RacingGame.Client -c Debug`.
