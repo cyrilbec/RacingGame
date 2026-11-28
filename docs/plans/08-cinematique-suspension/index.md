@@ -28,12 +28,13 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - Prompt 01 : référence Porsche (sol plat, 400 Hz) : roulis 1,15 deg/g à 80 km/h et 0,87 deg/g à 150 km/h, plongée ~0,85 deg au freinage 250→80 km/h (118 m, 2,61 s), cabrage ~0,4 deg, couple au volant 30,8 N·m (lent) et 44,9 N·m (rapide), vibreur 4,04 N·m ; braquage induit nul par construction.
 - Prompt 01 : spécification (tables précalculées, travaux virtuels, limites) rédigée dans le README physique ; le test « Fréquence FFB temps réel » échoue avant le plan 08 (348 envois/s au lieu de 360 ± 3 %), à signaler au prompt 06.
 - Prompt 02 : `SuspensionKinematics` (Newton, tables débattement × crémaillère, lecture bilinéaire sans allocation) ; côté gauche, droite par `Mirrored()` ; débattement positif en compression ; pincement positif vers l'intérieur.
+- Prompt 03 : roue guidée par les tables (`VehicleSimulator.Kinematics.cs`) ; efforts par travaux virtuels, identiques au bit sans bloc ; avant + `steering` refusé jusqu'au 04 ; `wheelAxis` facultatif.
 
 ## Prompts
 
 - [Prompt 01 — Référence et spécification](prompt-01.md) — Fait
 - [Prompt 02 — Solveur cinématique pur](prompt-02.md) — Fait
-- [Prompt 03 — Intégration dans le solveur](prompt-03.md) — À faire
+- [Prompt 03 — Intégration dans le solveur](prompt-03.md) — Fait
 - [Prompt 04 — Direction par la crémaillère](prompt-04.md) — À faire
 - [Prompt 05 — Porsche et Mercedes : points d'ancrage](prompt-05.md) — À faire
 - [Prompt 07 — Hub de suspension (masqué par défaut)](prompt-07.md) — À faire — dépend de 03, 04, 05
