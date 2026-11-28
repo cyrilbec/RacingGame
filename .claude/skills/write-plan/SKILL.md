@@ -11,7 +11,7 @@ Session de cadrage : **Opus, effort medium** (high seulement pour un choix de mo
 
 L'arbre principal peut porter un autre chantier en cours : ne jamais y écrire.
 
-- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur `main` (`git ls-tree --name-only main docs/plans/ docs/plans/archives/`), plus un. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> main`.
+- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur **toutes les branches locales**, plus un : un plan actif vit sur sa branche de chantier, pas sur `main`. PowerShell : `git for-each-ref --format='%(refname:short)' refs/heads | ForEach-Object { git ls-tree --name-only $_ docs/plans/ docs/plans/archives/ }`, garder les noms `NN-…`, prendre le maximum. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> main`.
 - Mise à jour d'un plan actif : `git worktree add ../RacingGame-plan-NN-maj -b plan/NN-maj feature/<chantier>`.
 - Tout le travail se fait dans ce worktree, par chemins absolus. Si la branche existe déjà, s'arrêter et demander.
 
@@ -53,18 +53,20 @@ Challenger ne veut pas dire refuser : une objection s'appuie sur un fait (mesure
 La difficulté se retire ici, une fois, plutôt qu'à chaque tentative d'exécution.
 
 - **Contrats complets** : signatures, formules écrites, conventions de signe et d'unités, pseudo-code des algorithmes, cas numériques de référence (« entrée → sortie à ε près »). Rien à déduire.
-- **Tests d'abord** : pour une fonctionnalité de calcul, un prompt écrit les scénarios headless avec leurs valeurs attendues (ils échouent ou sont marqués en attente) ; les prompts suivants n'ont qu'à les faire passer.
+- **Tests d'abord** : pour une fonctionnalité de calcul, un prompt écrit les scénarios headless avec leurs valeurs attendues (ils échouent tant que le code manque : le harnais headless n'a pas d'état « en attente ») ; les prompts suivants n'ont qu'à les faire passer.
 - **Scénarios intouchables** : un prompt d'implémentation l'écrit dans son corps : « ne pas modifier `<fichiers de scénarios>` ni leurs seuils ; un seuil faux = `Bloqué (échec : …)` ».
 - **Un concept par prompt**, une à trois classes, fichiers de départ avec symboles et lignes : le sous-agent ne cherche rien d'autre.
 - **Pas de délégation dans un prompt** : un sous-agent ne lance pas de sous-agent. Ce qui dépasse le modèle du prompt passe par l'escalade de l'orchestrateur.
 
 ## 5. Choisir le modèle de chaque prompt
 
+Écrire la ligne au format exact contrôlé par `check_plans.py` : `Modèle : <Haiku|Sonnet|Opus>, thinking <niveau>`.
+
 | Travail | Modèle |
 |---|---|
-| Données, manifeste, plomberie, doc, finalisation, code suivant un contrat complet ou un modèle existant, faire passer des tests écrits | Haiku, low (medium si plusieurs fichiers) |
-| Écrire les tests et valeurs attendues, mathématiques à poser, débogage numérique, égalité au bit, raisonnement sur plusieurs modules | Sonnet, medium (high si la cause d'un écart sera à chercher) |
-| Revue du diff de la branche (plan physique ou FFB) | Sonnet, high ; Opus seulement avec justification sur la ligne `Modèle` |
+| Données, manifeste, plomberie, doc, finalisation, code suivant un contrat complet ou un modèle existant, faire passer des tests écrits | Haiku, thinking low (medium si plusieurs fichiers) |
+| Écrire les tests et valeurs attendues, mathématiques à poser, débogage numérique, égalité au bit, raisonnement sur plusieurs modules | Sonnet, thinking medium (high si la cause d'un écart sera à chercher) |
+| Revue du diff de la branche (plan physique ou FFB) | Sonnet, thinking high ; Opus seulement avec justification sur la ligne `Modèle` |
 
 Partir du cran le plus bas plausible : l'escalade de `/launch-plan` rattrape l'erreur pour un cran d'effort. Un prompt Haiku qui échouerait à coup sûr coûte plus cher qu'un Sonnet direct : dans le doute entre les deux sur du calcul, Sonnet.
 
@@ -75,6 +77,6 @@ Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue » (lit `g
 1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier (4 096 octets au plus, 3 Ko visés).
 2. `python -I tools/check_plans.py` depuis le worktree : zéro erreur, avertissements traités ou justifiés.
 3. Commit avec chemins explicites : `docs(plan NN): création du plan <chantier>` (ou `docs(plan NN): mise à jour`).
-4. Retirer le worktree (`git worktree remove ../RacingGame-plan-NN`) ; la branche reste. Mise à jour : demander avant `git merge --no-ff plan/NN-maj` sur `feature/<chantier>`.
+4. Retirer le worktree (`git worktree remove ../RacingGame-plan-NN`) ; la branche reste. Mise à jour : `feature/<chantier>` est souvent ouverte dans un autre worktree (`git worktree list`), où elle seule peut recevoir la fusion. Ne pas la fusionner soi-même : donner à l'utilisateur la commande `git merge --no-ff plan/NN-maj` à lancer dans ce worktree une fois son arbre propre (`git status` vide), ou la lancer sur sa demande explicite.
 
-Compte rendu, 5 lignes au plus : branche et commit ; nombre de prompts par modèle (Haiku / Sonnet / Opus) ; contrôles ; questions ouvertes ; lancement : session `Haiku, effort low`, `/launch-plan NN-<chantier>`.
+Compte rendu, 5 lignes au plus : branche et commit ; nombre de prompts par modèle (Haiku / Sonnet / Opus) ; contrôles ; questions ouvertes ; lancement : session `Haiku, thinking low`, `/launch-plan NN-<chantier>`.
