@@ -121,6 +121,72 @@ public sealed partial class VehicleSimulator
         return work / rate;
     }
 
+    /// <summary>Read-only copy of the pose of the four corners for the suspension hub drawing (chassis frame). No effect on the solver.</summary>
+    private SuspensionHubSnapshot BuildSuspensionHub()
+    {
+        SuspensionHubSnapshot hub = new() { WheelRadiusMeters = _specs.WheelRadiusMeters, TireHalfWidthMeters = _specs.TireHalfWidthMeters };
+        if (_rackSteering) hub.RackMeters = _rackMeters;
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            bool front = wheel < 2, right = (wheel & 1) != 0;
+            float travel = _specs.GetSuspension(front).TravelMeters;
+            ref SuspensionHubWheel item = ref hub.Wheels[wheel];
+            item.CompressionMeters = _suspensionCompression[wheel];
+            item.RollCenterHeightMeters = float.NaN;
+            item.Compression01 = travel > 0f ? Math.Clamp(_suspensionCompression[wheel] / travel, 0f, 1f) : 0f;
+            if (_kinematicWheels[wheel].Active && KinematicsOf(wheel) is { } axle)
+            {
+                ref readonly KinematicWheel kinematic = ref _kinematicWheels[wheel];
+                ref readonly KinematicPose pose = ref kinematic.Pose;
+                DoubleWishboneGeometry geometry = axle.Tables.Geometry;
+                Vector3 shift = kinematic.HubLocal - pose.WheelCenter;
+                float rackRate = right ? -axle.RackSign : axle.RackSign;
+                Vector3 tieInner = geometry.TieRodInner + new Vector3(0f, rackRate * (_rackSteering && front ? _rackMeters : 0f), 0f);
+                item.Guided = true;
+                item.RollCenterHeightMeters = pose.TryRollCenterHeight(out float rollCenter) ? rollCenter + shift.Z : float.NaN;
+                item.WheelCenter = kinematic.HubLocal;
+                item.Contact = pose.Contact + shift;
+                item.WheelAxis = pose.WheelAxis;
+                item.UpperOuter = pose.UpperBallJoint + shift;
+                item.LowerOuter = pose.LowerBallJoint + shift;
+                item.TieRodOuter = pose.TieRodOuter + shift;
+                item.SpringOuter = pose.SpringOuter + shift;
+                item.UpperInner0 = Anchor(geometry.UpperInner0, right, shift);
+                item.UpperInner1 = Anchor(geometry.UpperInner1, right, shift);
+                item.LowerInner0 = Anchor(geometry.LowerInner0, right, shift);
+                item.LowerInner1 = Anchor(geometry.LowerInner1, right, shift);
+                item.TieRodInner = Anchor(tieInner, right, shift);
+                item.SpringInner = Anchor(geometry.SpringInner, right, shift);
+                item.SteeringRad = MathF.Atan2(-pose.WheelAxis.X * (right ? -1f : 1f), MathF.Abs(pose.WheelAxis.Y));
+                if (front && !_rackSteering)
+                {
+                    float yaw = FrontYaw(right), sin = MathF.Sin(yaw), cos = MathF.Cos(yaw);
+                    item.SteeringRad += yaw;
+                    item.WheelAxis = new Vector3(item.WheelAxis.X * cos - item.WheelAxis.Y * sin, item.WheelAxis.X * sin + item.WheelAxis.Y * cos, item.WheelAxis.Z);
+                }
+            }
+            else
+            {
+                Vector3 center = _localWheelOffsets[wheel] + Vector3.UnitZ * _suspensionCompression[wheel];
+                item.WheelCenter = center;
+                item.Contact = center - Vector3.UnitZ * _specs.WheelRadiusMeters;
+                item.SpringInner = _localWheelOffsets[wheel] + Vector3.UnitZ * (travel + 0.6f * _specs.WheelRadiusMeters);
+                item.SpringOuter = center;
+                float yaw = front ? FrontYaw(right) : 0f;
+                item.SteeringRad = yaw;
+                float side = right ? -1f : 1f;
+                item.WheelAxis = new Vector3(-side * MathF.Sin(yaw), side * MathF.Cos(yaw), 0f);
+            }
+        }
+        return hub;
+    }
+
+    private static Vector3 Anchor(Vector3 left, bool right, Vector3 shift) => new Vector3(left.X, right ? -left.Y : left.Y, left.Z) + shift;
+
+    /// <summary>Yaw of a front wheel as published by the steering geometry, else the central steering angle.</summary>
+    private float FrontYaw(bool right) => _wheelSteeringAngles is { } angles ? (right ? angles.Y : angles.X)
+        : _inputs.SteeringWheelAngleRad / MathF.Max(_specs.SteeringRatio, 1e-3f);
+
     /// <summary>Static compression of a guided wheel: balance of the tyre, the spring and the weight along the hub path.</summary>
     private float SeedKinematicWheel(int wheel, AxleKinematics axle, UnsprungWheelSpecs unsprung, float travelMeters)
     {

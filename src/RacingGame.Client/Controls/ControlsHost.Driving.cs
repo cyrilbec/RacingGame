@@ -65,6 +65,15 @@ public partial class ControlsHost
         _driver?.Capture(_attempt, _generation, in settings, in box, frame.GearRequestSpan);
     }
 
+    /// <summary>Shows or hides the suspension hub and remembers the choice in the active profile.</summary>
+    private void ToggleSuspensionHub()
+    {
+        SuspensionHubVisible = !SuspensionHubVisible;
+        ActiveProfile.SuspensionHubEnabled = SuspensionHubVisible;
+        try { _store.Save(Library); }
+        catch (Exception ex) when (IsProfileError(ex)) { ProfileNotice = $"Réglage du hub non mémorisé. {ex.Message}"; }
+    }
+
     private void RunSideAction(DrivingSideAction action)
     {
         switch (action.Kind)
@@ -73,6 +82,7 @@ public partial class ControlsHost
             case ControlActionKind.FreeCamera: _freeCamera?.Invoke(); break;
             case ControlActionKind.Telemetry: _telemetry?.Invoke(); break;
             case ControlActionKind.FfbSettings: _ffbSettings?.Invoke(); break;
+            case ControlActionKind.SuspensionHub: ToggleSuspensionHub(); break;
             case ControlActionKind.FovIncrease: Cockpit.AdjustFov(1f); break;
             case ControlActionKind.FovDecrease: Cockpit.AdjustFov(-1f); break;
             case ControlActionKind.SeatForward or ControlActionKind.SeatBackward or ControlActionKind.SeatUp

@@ -55,6 +55,8 @@ public sealed class ControlProfile
     public ClutchMode Clutch { get; set; }
     public bool LegacyKeyboardReverse { get; set; }
     public bool InputHudEnabled { get; set; }
+    /// <summary>Suspension hub drawing shown in game; hidden by default. Remembered when the driver toggles it.</summary>
+    public bool SuspensionHubEnabled { get; set; }
     /// <summary>Total steering base rotation, lock to lock, in degrees. Configure the same value in its vendor driver.</summary>
     public float WheelRotationRangeDegrees { get; set; } = 900f;
     public ProfileFfb Ffb { get; set; } = new(FfbMode.Disabled, new(), true, 0);
@@ -80,6 +82,7 @@ public sealed class ControlProfile
         Clutch = Clutch,
         LegacyKeyboardReverse = LegacyKeyboardReverse,
         InputHudEnabled = InputHudEnabled,
+        SuspensionHubEnabled = SuspensionHubEnabled,
         WheelRotationRangeDegrees = WheelRotationRangeDegrees,
         Ffb = Ffb,
         Bindings = [.. Bindings]
@@ -127,7 +130,7 @@ public sealed class ControlProfile
 public readonly record struct KeyboardBindings(
     int SteerLeft, int SteerRight, int Throttle, int Brake, int Handbrake,
     int Reset, int Camera, int Telemetry, int FfbSettings, int StartEngine = 0, int ActiveAero = 0,
-    int FovIncrease = 0, int FovDecrease = 0, int FreeCamera = 0);
+    int FovIncrease = 0, int FovDecrease = 0, int FreeCamera = 0, int SuspensionHub = 0);
 
 public static class ControlDefaults
 {
@@ -156,6 +159,7 @@ public static class ControlDefaults
         if (keys.FovIncrease != 0) profile.Bindings.Add(Key(ControlActionKind.FovIncrease, keys.FovIncrease));
         if (keys.FovDecrease != 0) profile.Bindings.Add(Key(ControlActionKind.FovDecrease, keys.FovDecrease));
         if (keys.FreeCamera != 0) profile.Bindings.Add(Key(ControlActionKind.FreeCamera, keys.FreeCamera));
+        if (keys.SuspensionHub != 0) profile.Bindings.Add(Key(ControlActionKind.SuspensionHub, keys.SuspensionHub));
         return profile;
 
         static ActionBindings Key(ControlAction action, int key) =>

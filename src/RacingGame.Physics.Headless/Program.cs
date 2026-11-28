@@ -241,6 +241,7 @@ Run("cinématique intégrée : égalité sans bloc, manifeste et refus, guide ve
 Run("cinématique intégrée : centre de roulis, transfert de charge géométrique et anti-plongée au freinage (Porsche 992)", () => SuspensionIntegrationScenarios.RollAndDive(LegacyPorsche()));
 Run("cinématique intégrée : conservation de l'énergie, cohérence 400/2 000 Hz, zéro allocation (Porsche 992)", () => SuspensionIntegrationScenarios.EnergyAndRate(LegacyPorsche()));
 Run("cinématique intégrée : direction par la crémaillère (pivot équivalent, Ackermann émergent, butée, partition du couple, zéro allocation) (Porsche 992)", () => SteeringRackScenarios.Verify(LegacyPorsche()));
+Run("hub de suspension : instantané identique aux grandeurs du solveur (roue coulissante et double triangle), lecture sans effet (Porsche 992)", () => SuspensionHubScenarios.Verify(LegacyPorsche(), LoadSpecs(porscheConfigPath)));
 Run("cinématique des véhicules : points d'ancrage de la Porsche 992 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>
     VehicleKinematicsScenarios.Verify("Porsche 992", LoadSpecs(porscheConfigPath), LegacyPorsche(), -.04f, -.035f));
 Run("cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>

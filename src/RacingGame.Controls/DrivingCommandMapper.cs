@@ -116,7 +116,7 @@ public sealed class DrivingCommandMapper
                         resetRequested = true;
                         break;
                     case ControlActionKind.Camera or ControlActionKind.FreeCamera or ControlActionKind.Telemetry
-                        or ControlActionKind.FfbSettings or ControlActionKind.FovIncrease or ControlActionKind.FovDecrease
+                        or ControlActionKind.FfbSettings or ControlActionKind.SuspensionHub or ControlActionKind.FovIncrease or ControlActionKind.FovDecrease
                         or ControlActionKind.SeatForward or ControlActionKind.SeatBackward or ControlActionKind.SeatUp
                         or ControlActionKind.SeatDown or ControlActionKind.SeatPitchUp or ControlActionKind.SeatPitchDown
                         or ControlActionKind.SeatReset

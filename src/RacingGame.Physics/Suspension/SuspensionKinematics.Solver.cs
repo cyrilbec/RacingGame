@@ -185,6 +185,7 @@ internal sealed partial class SuspensionKinematics
         {
             WheelCenter = center.ToVector3(), UpperBallJoint = upper.ToVector3(), LowerBallJoint = lower.ToVector3(), WheelAxis = axis.ToVector3(),
             Contact = (center + contactDirection * _wheelRadius).ToVector3(),
+            TieRodOuter = Point(s, _tieOuter).ToVector3(), SpringOuter = springOuter.ToVector3(),
             WheelCenterPerTravel = centerZ.ToVector3(), WheelCenterPerRack = centerR.ToVector3(),
             RotationPerTravel = wz.ToVector3(), RotationPerRack = wr.ToVector3(),
             ContactPerTravel = ContactRate(wz, centerZ).ToVector3(), ContactPerRack = ContactRate(wr, centerR).ToVector3(),

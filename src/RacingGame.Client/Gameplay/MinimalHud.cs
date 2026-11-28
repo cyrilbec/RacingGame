@@ -33,6 +33,16 @@ public partial class MinimalHud : CanvasLayer
     public event Action? OptionsRequested;
     private Label? _notice;
     private double _noticeRemaining;
+    private SuspensionHubView? _suspensionHub;
+
+    /// <summary>Suspension hub drawing: shown only on request, and then fed with the pose published by the solver. Hidden, nothing is read.</summary>
+    internal void PresentSuspensionHub(bool visible, in VehiclePresentation presentation, in System.Numerics.Quaternion orientation, double delta)
+    {
+        if (_suspensionHub is null) return;
+        _suspensionHub.SetShown(visible);
+        if (visible && presentation.SuspensionHub is { } hub)
+            _suspensionHub.Present(in hub, in orientation, presentation.WheelSpeedsRadPerSec, delta);
+    }
 
     /// <summary>Shows a short message, for example a camera adjustment, for about 1.5 s.</summary>
     internal void ShowNotice(string text)
@@ -62,6 +72,13 @@ public partial class MinimalHud : CanvasLayer
         _notice.AddThemeColorOverride("font_outline_color", Colors.Black);
         _notice.AddThemeConstantOverride("outline_size", 6);
         AddChild(_notice);
+        _suspensionHub = new SuspensionHubView
+        {
+            Name = "SuspensionHub",
+            AnchorLeft = 1f, AnchorRight = 1f,
+            OffsetLeft = -18f - 3f * 216f - 12f, OffsetRight = -18f, OffsetTop = 18f, OffsetBottom = 18f + 170f
+        };
+        AddChild(_suspensionHub);
         PanelContainer panel = new()
         {
             Name = "TelemetryPanel",

@@ -61,6 +61,8 @@ public partial class ControlsHost : Node
     public bool IsFeedbackTestRunning => _feedback.IsTestRunning;
     public bool IsFocused => _focused;
     public bool InputHudVisible { get; private set; }
+    /// <summary>Suspension hub drawing; hidden by default, toggled by its control action and remembered in the profile.</summary>
+    public bool SuspensionHubVisible { get; private set; }
     /// <summary>Held look command: 0 none, 1 left, 2 right, 3 behind (see <c>ChaseCamera.LookDirection</c>).</summary>
     public int LookDirection { get; private set; }
     public event Action<float, float, float, float, float, bool>? InputHudUpdated;
@@ -141,6 +143,7 @@ public partial class ControlsHost : Node
         _ffbSettings = ffbSettings;
         _engagedGear = engagedGear;
         InputHudVisible = ActiveProfile.InputHudEnabled;
+        SuspensionHubVisible = ActiveProfile.SuspensionHubEnabled;
         _attempt = loop.RequestedAttempt;
         IsGearConfirmationRequired = false;
         _heldGearDevices = [];
@@ -273,6 +276,7 @@ public partial class ControlsHost : Node
         Library = candidate;
         ProfileNotice = null;
         InputHudVisible = saved.InputHudEnabled;
+        SuspensionHubVisible = saved.SuspensionHubEnabled;
         InputHudUpdated?.Invoke(0f, 0f, 0f, 0f, 0f, InputHudVisible);
         Cockpit.NotifyChanged();
         _feedback.Configure(saved.Ffb);

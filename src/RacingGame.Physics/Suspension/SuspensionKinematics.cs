@@ -11,6 +11,8 @@ namespace RacingGame.Physics.Suspension;
 internal sealed partial class SuspensionKinematics
 {
     private readonly KinematicPose[] _nodes;
+    /// <summary>Anchor points of the corner at rest (left side), for drawing.</summary>
+    public DoubleWishboneGeometry Geometry { get; }
     private readonly int _travelCount, _rackCount, _travelRest, _rackRest;
     private readonly float _travelStep, _rackStep, _inverseTravelStep, _inverseRackStep;
 
@@ -20,6 +22,7 @@ internal sealed partial class SuspensionKinematics
     {
         geometry.Validate();
         grid.Validate();
+        Geometry = geometry;
         InitializeRestData(geometry);
 
         _travelStep = grid.TravelStepMeters;

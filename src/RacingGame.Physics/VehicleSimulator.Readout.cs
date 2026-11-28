@@ -52,6 +52,8 @@ public sealed partial class VehicleSimulator
         AngularVelocityRadPerSec = _angularVelocity,
         SteeringAngleRad = _specs.Steering.HasValue ? CentralSteeringAngle :
             _inputs.SteeringWheelAngleRad / MathF.Max(_specs.SteeringRatio, 1e-3f),
+        SuspensionHub = BuildSuspensionHub(),
+        HasSuspensionHub = true,
         WheelSteeringAnglesRad = _wheelSteeringAngles,
         WheelCamberAnglesRad = _wheelCamberAngles,
         ForceFeedback = _steeringOutput,

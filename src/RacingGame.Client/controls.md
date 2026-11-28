@@ -33,6 +33,10 @@ Les actions **Augmenter/Réduire le champ de vision** règlent par pas de 1° le
 
 Trois actions à **maintenir**, sans affectation par défaut, orientent le regard : **Regarder à gauche** et **Regarder à droite** orientent la tête vers le centre du rétroviseur extérieur de ce côté (cap et inclinaison calculés depuis l’œil ; 80° en l’absence de rétroviseur ; vues intérieure et capot, transition lissée) ; **Regarder derrière** place la caméra à l’arrière de la carrosserie, tournée vers l’arrière, dans toutes les vues. « Derrière » l’emporte sur les côtés ; gauche et droite maintenus ensemble s’annulent. Au relâchement, la vue précédente revient.
 
+### Hub de suspension
+
+Action **Hub de suspension · afficher/masquer** (**F10** proposée par défaut pour un nouveau profil clavier ; assignable à un bouton du volant) et case « Afficher le hub de suspension » de l’écran des commandes. Masqué par défaut ; le choix est mémorisé dans le profil actif. Le dessin (vue arrière du train avant, vue de dessus, vue de profil, sans texte) reprend la pose que le solveur publie dans l’instantané : points d’ancrage, crémaillère, compression. Ressorts et contour des roues passent du vert à l’orange puis au rouge avec la compression (0,5 et 0,9 de la course). Masqué, il ne lit ni ne calcule rien.
+
 ### Caméra libre
 
 Action **Caméra libre · basculer** (sans affectation dans le catalogue ; **F9** proposée par défaut pour un nouveau profil clavier). Elle ne fait pas partie du cycle « Changer de caméra » : la touche de caméra la quitte et rétablit exactement la vue précédente (FOV compris). À l’entrée, la caméra part de la pose courante, sans saut. Le pilotage (volant, pédalier, FFB, clavier) reste actif. Les entrées de la caméra libre sont ignorées quand un panneau (commandes, FFB, menus) est ouvert ; la souris n’est capturée que pendant un glisser. **Regarder à gauche / droite / derrière** sont ignorés. Un indicateur « Caméra libre · Orbite » ou « Caméra libre · Vol (voiture|monde) » s’affiche dans le HUD.

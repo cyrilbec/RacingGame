@@ -9,6 +9,8 @@ namespace RacingGame.Physics.Suspension;
 internal struct KinematicPose
 {
     public Vector3 WheelCenter, UpperBallJoint, LowerBallJoint, WheelAxis, Contact;
+    /// <summary>Outer end of the tie rod (on the upright) and outer end of the coil-over (on the lower wishbone), for drawing.</summary>
+    public Vector3 TieRodOuter, SpringOuter;
     public Vector3 WheelCenterPerTravel, WheelCenterPerRack, RotationPerTravel, RotationPerRack, ContactPerTravel, ContactPerRack;
     /// <summary>Length of the coil-over (m).</summary>
     public float SpringLengthMeters;
@@ -87,7 +89,7 @@ internal struct KinematicPose
     public readonly KinematicPose Mirrored() => this with
     {
         WheelCenter = FlipY(WheelCenter), UpperBallJoint = FlipY(UpperBallJoint), LowerBallJoint = FlipY(LowerBallJoint),
-        WheelAxis = FlipY(WheelAxis), Contact = FlipY(Contact),
+        WheelAxis = FlipY(WheelAxis), Contact = FlipY(Contact), TieRodOuter = FlipY(TieRodOuter), SpringOuter = FlipY(SpringOuter),
         WheelCenterPerTravel = FlipY(WheelCenterPerTravel), WheelCenterPerRack = FlipY(WheelCenterPerRack),
         ContactPerTravel = FlipY(ContactPerTravel), ContactPerRack = FlipY(ContactPerRack),
         RotationPerTravel = FlipPseudoY(RotationPerTravel), RotationPerRack = FlipPseudoY(RotationPerRack)
@@ -105,6 +107,8 @@ internal struct KinematicPose
         p.LowerBallJoint = Bi(a.LowerBallJoint, b.LowerBallJoint, c.LowerBallJoint, d.LowerBallJoint, wt, wr);
         p.WheelAxis = Vector3.Normalize(Bi(a.WheelAxis, b.WheelAxis, c.WheelAxis, d.WheelAxis, wt, wr));
         p.Contact = Bi(a.Contact, b.Contact, c.Contact, d.Contact, wt, wr);
+        p.TieRodOuter = Bi(a.TieRodOuter, b.TieRodOuter, c.TieRodOuter, d.TieRodOuter, wt, wr);
+        p.SpringOuter = Bi(a.SpringOuter, b.SpringOuter, c.SpringOuter, d.SpringOuter, wt, wr);
         p.WheelCenterPerTravel = Bi(a.WheelCenterPerTravel, b.WheelCenterPerTravel, c.WheelCenterPerTravel, d.WheelCenterPerTravel, wt, wr);
         p.WheelCenterPerRack = Bi(a.WheelCenterPerRack, b.WheelCenterPerRack, c.WheelCenterPerRack, d.WheelCenterPerRack, wt, wr);
         p.RotationPerTravel = Bi(a.RotationPerTravel, b.RotationPerTravel, c.RotationPerTravel, d.RotationPerTravel, wt, wr);
