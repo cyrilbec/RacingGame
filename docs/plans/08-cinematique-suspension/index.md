@@ -1,6 +1,6 @@
 # Chantier « cinématique de suspension » — index
 
-Orchestrateur : aucun (une session par prompt)
+Orchestrateur : Haiku, thinking low
 
 Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la géométrie de direction en pentes par une **cinématique de suspension calculée à partir des points d'ancrage** (triangles, biellette de direction, crémaillère). Le braquage induit, les variations de carrossage, de pincement, de chasse et de déport, les centres de roulis, l'anti-plongée et l'anti-cabrage en découlent. Le couple au volant devient l'effort de crémaillère obtenu par les travaux virtuels, dans la continuité du plan 07 (aucun effet synthétique).
 
@@ -8,7 +8,7 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/08-cinematique-suspension/index.md`, sur la branche `feature/cinematique-suspension`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+> Orchestre le plan `docs/plans/08-cinematique-suspension/index.md` sur la branche `feature/cinematique-suspension` : lance chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, chacun dans un sous-agent au modèle de sa ligne `Modèle`. Lis seulement cet index ; `AGENTS.md` fait foi.
 
 ## Règles communes
 

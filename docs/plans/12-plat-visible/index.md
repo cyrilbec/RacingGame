@@ -1,12 +1,12 @@
 # Chantier « plat visible » — index
 
-Orchestrateur : aucun (une session par prompt)
+Orchestrateur : Haiku, thinking low
 
 Objectif : faire voir le plat sur le pneu 3D au bon endroit. La rotation affichée des roues reprend la phase du solveur, et le plat (creux et marque de surface) est dessiné par le shader de déformation. Le comportement physique et l'empreinte du solveur restent inchangés.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/12-plat-visible/index.md`, sur la branche `feature/plat-visible`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+> Orchestre le plan `docs/plans/12-plat-visible/index.md` sur la branche `feature/plat-visible` : lance chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, chacun dans un sous-agent au modèle de sa ligne `Modèle`. Lis seulement cet index ; `AGENTS.md` fait foi.
 
 ## Règles communes
 
