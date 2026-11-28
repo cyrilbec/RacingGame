@@ -58,9 +58,9 @@ public sealed partial class VehicleSimulator
         if (_absLatch > 0f) _absLatch -= dt;
         if (_tcLatch > 0f) _tcLatch -= dt;
         if (_limiterLatch > 0f) _limiterLatch -= dt;
-        if (_specs.Abs is not null && MathF.Min(MathF.Min(_absPressure[0], _absPressure[1]), MathF.Min(_absPressure[2], _absPressure[3])) < 0.97f)
+        if (_specs.Abs is not null && MathF.Min(MathF.Min(_aids.AbsPressure(0), _aids.AbsPressure(1)), MathF.Min(_aids.AbsPressure(2), _aids.AbsPressure(3))) < 0.97f)
             _absLatch = DashboardEventLatchSeconds;
-        if (_specs.TractionControl is not null && _tractionTorqueFraction < 0.97f)
+        if (_specs.TractionControl is not null && _aids.TractionTorqueFraction < 0.97f)
             _tcLatch = DashboardEventLatchSeconds;
         if (_powertrain.Engine.LimiterState != EngineLimiterState.Ready && _powertrain.EngineRunning)
             _limiterLatch = DashboardEventLatchSeconds;

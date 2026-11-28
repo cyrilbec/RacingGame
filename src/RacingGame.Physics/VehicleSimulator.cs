@@ -201,7 +201,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         UpdateDriverAids(frontDriveShare, dt);
         UpdatePitLimiter(dt);
         float overallRatio = GearboxModel.GearRatio(in _specs, _powertrain.Gearbox.EngagedGear) * _specs.FinalDriveRatio;
-        float engineThrottle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _tractionTorqueFraction * _systems.PitCap;
+        float engineThrottle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _aids.TractionTorqueFraction * _systems.PitCap;
         float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale);
         Span<float> wheelDriveTorques = stackalloc float[4];
         Span<float> resistanceTorques = stackalloc float[4];
@@ -416,9 +416,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         FrontRight = _wheelTelemetry[1],
         RearLeft = _wheelTelemetry[2],
         RearRight = _wheelTelemetry[3],
-        AbsBrakePressure = new(_absPressure[0], _absPressure[1], _absPressure[2], _absPressure[3]),
+        AbsBrakePressure = new(_aids.AbsPressure(0), _aids.AbsPressure(1), _aids.AbsPressure(2), _aids.AbsPressure(3)),
         AbsModulator = ReadAbsModulator(),
-        TractionTorqueFraction = _tractionTorqueFraction,
+        TractionTorqueFraction = _aids.TractionTorqueFraction,
         FuelLevelKg = _systems.FuelKg,
         VehicleMassKg = _specs.MassKg,
         WaterTempC = _systems.WaterC,
