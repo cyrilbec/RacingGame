@@ -1,17 +1,28 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
 
 namespace RacingGame.Session;
 
 /// <summary>The shared course and imported contact geometry for one rally stage.</summary>
-public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null, TrackDrainageMap? drainage = null)
+public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null, TrackDrainageMap? drainage = null, WeatherTimeline? weather = null)
 {
     /// <summary>Half-width of the drainage grid when the stage declares no water block.</summary>
     public const float DefaultDrainageHalfWidthMeters = 12f;
     private TrackDrainageMap? _drainage = drainage;
     /// <summary>Static drainage in road coordinates; <see cref="TrackDrainageMap.Uniform"/> when the stage ships no map.</summary>
     public TrackDrainageMap Drainage => _drainage ??= TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(Course.Road.Length, DefaultDrainageHalfWidthMeters));
+    /// <summary>Weather of the session; <see cref="WeatherTimeline.Dry"/> by default (no water state, solver unchanged).</summary>
+    public WeatherTimeline Weather { get; } = weather ?? WeatherTimeline.Dry;
+    /// <summary>Water on the track for this stage and weather; null when the weather is dry.</summary>
+    public TrackWaterState? CreateWater(InitialTrackWater initial = InitialTrackWater.FromWeather, TrackWaterSettings? settings = null)
+    {
+        if (Weather.IsDry) return null;
+        TrackWaterState water = new(Course.Road, Drainage, settings ?? new TrackWaterSettings(), Weather);
+        water.Reset(initial);
+        return water;
+    }
     public RubberGrid? RubberBaseline { get; } = rubberBaseline;
     public RubberSettings RubberSettings { get; } = rubberSettings ?? new();
     public float? PitLimitKph { get; } = pitLimitKph;

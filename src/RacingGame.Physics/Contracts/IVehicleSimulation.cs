@@ -7,7 +7,7 @@ namespace RacingGame.Physics.Contracts;
 public readonly record struct SimulationSetup(
     VehicleSpecs Specs, ITrackQuery Surface, ITrackCollisionQuery? Barriers = null,
     AtmosphereSpecs? Atmosphere = null, float? PitLimitKph = null,
-    ITireForceModel? TireForceModel = null, TrackRubberState? Rubber = null);
+    ITireForceModel? TireForceModel = null, TrackRubberState? Rubber = null, TrackWaterState? Water = null);
 
 public readonly record struct VehicleSpawn(
     Vector3 PositionMeters, Quaternion Orientation, int InitialGear = 1);

@@ -186,6 +186,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         UpdateFuelMass();
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
+        if (_water is not null) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
         _tick++;
         _simulationTime += dt;
     }
@@ -326,7 +327,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 if (_rubber is not null)
                 {
                     Vector3 point = _position + contactOffset;
-                    RoadProjection road = _rubber.Road.Project(new(point.X, point.Y));
+                    RoadProjection road = _water is null ? _rubber.Road.Project(new(point.X, point.Y)) : _wheelRoad[wheel];
                     Vector2 routeForward = _rubber.Road.At(road.Station).Forward;
                     float lateralSpeed = Vector3.Dot(pointVelocity, left);
                     float lateralDirection = lateralSpeed * Vector2.Dot(new(left.X, left.Y), new(-routeForward.Y, routeForward.X));
@@ -344,6 +345,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                     else if (surface == SurfaceType.Gravel)
                         _rubber.ThrowDebris(road.Station, road.Offset, power * dt);
                 }
+                PassThroughWater(wheel, front, pointVelocity, dt);
                 longitudinalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, forward * (forces.Longitudinal + soilForce.X)), geometry.PivotAxis);
                 lateralForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, left * (forces.Lateral + soilForce.Y)), geometry.PivotAxis);
                 groundForce += forward * forces.Longitudinal + left * forces.Lateral;
@@ -390,6 +392,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 PneumaticTrailMeters = forces.PneumaticTrail,
                 AligningMomentNm = forces.AligningMoment,
                 StaticTwistMomentNm = forces.StaticTwistMoment,
+                AquaplaningLift01 = forces.AquaplaningLift,
+                WaterDepthMeters = forces.WaterDepth,
                 SteeringPivotMomentNm = steeringPivotMoment,
                 NormalForcePivotMomentNm = steeringEnabled && front ? normalForcePivotMoment : 0f,
                 LongitudinalForcePivotMomentNm = steeringEnabled && front ? longitudinalForcePivotMoment : 0f,

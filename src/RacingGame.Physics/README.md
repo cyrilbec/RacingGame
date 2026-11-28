@@ -69,7 +69,16 @@ L'adhérence est multipliée par `clamp(1 + gainSec × gomme × (1 − humidité
 - **États.** `Reset` : Dry 0 ; Damp 0,05 mm ; Wet 0,5 mm et cuvettes à moitié ; Soaked 1,5 mm et cuvettes pleines ; FromWeather = 30 min de la première clé sans roue (au chargement, environ 1,4 s sur Imola ; piste sèche si la première clé est sèche).
 - **Lecture.** `DepthMeters` (bilinéaire), `Wetness(h, H0) = 1 − exp(−h/H0)`, `PublishIfDue` : instantané R8 (255 · √(h / 5 mm)) toutes les 0,25 s par échange de référence `volatile`, `ContentHash`.
 
-Valeurs initiales à calibrer : `ManningN` 0,015, `EvaporationMmPerHourAt20C` 0,6, `WheelClearFraction` 0,6, `WheelLateralShare` 0,3, `OffRoadHoldMeters` 2 mm, `OffRoadInfiltrationMmPerHour` 3, `TextureRetentionMeters` 0,13 mm (macrotexture : l'eau en dessous ne ruisselle pas, elle s'évapore ; sans elle le film sèche en 3 min au lieu de 10 à 40), `MinHydraulicSlope` 0,003 (une cuvette pleine déborde par son seuil), `WetnessReferenceMeters` (H0) 0,15 mm. Aucun effet encore sur l'adhérence ni sur le véhicule.
+Valeurs initiales à calibrer : `ManningN` 0,015, `EvaporationMmPerHourAt20C` 0,6, `WheelClearFraction` 0,6, `WheelLateralShare` 0,3, `OffRoadHoldMeters` 2 mm, `OffRoadInfiltrationMmPerHour` 3, `TextureRetentionMeters` 0,13 mm (macrotexture : l'eau en dessous ne ruisselle pas, elle s'évapore ; sans elle le film sèche en 3 min au lieu de 10 à 40), `MinHydraulicSlope` 0,003 (une cuvette pleine déborde par son seuil), `WetnessReferenceMeters` (H0) 0,15 mm.
+
+### Adhérence mouillée et aquaplanage
+
+`SimulationSetup.Water` (défaut `null`) branche l'état d'eau au solveur ; sans lui, le code et l'empreinte du solveur sont inchangés. Avec lui, `StepCore` appelle `Step` et `PublishIfDue` une fois par pas, et `StageSetup.CreateWater()` fabrique l'état si `Weather` n'est pas sec.
+
+- **Une projection par roue et par pas** (`Road.Project`, au point de sonde de l'empreinte) : elle donne la hauteur d'eau (`DepthMeters`, ou `OffRoadDepthMeters` hors bande) affectée aux cinq échantillons, la gomme (`GripFactor(matériau, w, ...)`) et le passage de la roue (`ApplyWheelPass`, largeur du pneu, vitesse au sol).
+- **Humidité continue** `w = 1 − exp(−h / H0)`, calculée en un seul endroit (`VehicleSimulator.WetnessOf`). L'asphalte partage le poids de l'échantillon entre `TarmacDry` (1 − w) et `TarmacWet` (w) ; les deux entrées portent la hauteur d'eau (émissions et refroidissement inchangés). Vibreur : facteur de catalogue `lerp(sec, mouillé, w)` ; le profil d'asphalte du vibreur passe au mouillé à w ≥ 0,5. Herbe, gravier, sable, terre : `lerp(1, WetFrictionFactor, w)`.
+- **Aquaplanage** (`Aquaplaning.Lift`, contrat pneus) à la place de `waterDepthMeters`/`aquaplaningSpeedMps` du profil : `λ = smoothstep(0,75 v_on ; 1,1 v_on ; v) · clamp(h_eff / 0,3 mm)`, `v_on = 1,76 √p[kPa] · clamp((3 mm / h_eff)^0,3 ; 1 ; 2,5)`. Adhérence × `(1 − 0,85 λ)` et chasse pneumatique × `(1 − 0,8 λ)` sur les entrées d'asphalte et de vibreur seulement. `WheelTelemetry.AquaplaningLift01` et `WaterDepthMeters`.
+- `TrackWaterState.Fill(h)` impose une hauteur uniforme (scénarios, outils) ; `Road` expose la route de la grille.
 
 ## Forces des pneus
 

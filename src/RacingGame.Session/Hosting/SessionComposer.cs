@@ -28,7 +28,7 @@ public static class SessionComposer
         RubberGrid? initial = request.Replay is { } playback ? playback.RubberStart : stage.RubberBaseline?.Clone();
         if (initial is not null && request.Replay is null) initial.Scale(Math.Clamp(request.RubberLevel, 0f, 1f));
         TrackRubberState? rubber = initial is not null ? new(stage.Course.Road, initial, stage.RubberSettings) : null;
-        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber);
+        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber, Water: stage.CreateWater());
         IVehicleSimulation solver = request.SimulationFactory is { } factory
             ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
             : new VehicleSimulator(setup);

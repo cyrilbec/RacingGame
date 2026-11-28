@@ -26,6 +26,8 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
         SetTrackQuery(setup.Surface);
         _barriers = setup.Barriers;
         _rubber = setup.Rubber;
+        _water = setup.Water;
+        _road = _rubber?.Road ?? _water?.Road;
         PitLimitKphOverride = setup.PitLimitKph;
         _tireForceModel = setup.TireForceModel ?? BrushTireForceModel.Instance;
     }

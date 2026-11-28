@@ -187,6 +187,10 @@ Le seuil du couple de colonne vient de la courbe : au pic d'effort, le terme de 
 
 **Écarts de seuils** (expliqués dans le compte rendu du prompt) : cohérence 400 / 4 000 Hz de la saturation avant 10 % → 25 % (la manoeuvre soulève la roue intérieure à 450 N contre 3 900 N, sa charge diffère de 20 % entre les deux pas ; l'alignement physique reste à 5 %) ; plafond de l'essai d'Imola 1,15 → 1,25 fois 12 N·m (couple physique du virage le plus lent 51,7 → 56,2 N·m, pic demandé 13,7 → 14,6 N·m, 49 échantillons au-delà du plafond contre 29).
 
+### Allègement par aquaplanage
+
+Plan 15 (pluie), prompt 04. Aucun signal ajouté : sous un film d'eau, la portance `λ` de chaque roue multiplie la chasse pneumatique du modèle à brosses par `1 − 0,8 λ` et l'adhérence par `1 − 0,85 λ`. Le couple d'auto-alignement et le couple de colonne s'allègent donc d'eux-mêmes quand les roues avant décollent (Porsche, 3 mm à 82 km/h, λ 0,66 : couple d'auto-alignement avant en baisse de 91 % par rapport à 0,05 mm à la même vitesse). Sans état d'eau, aucun changement.
+
 ### Efforts longitudinaux et route par la physique
 
 Plan 07, Prompt 05. Vérification, sans nouveau signal et sans gain du manifeste : blocage, ABS, patinage et antipatinage passent par le moment des efforts longitudinaux autour du pivot (`LongitudinalForcePivotMomentNm` × rapport, futur `LongitudinalNm`), le plat de pneu par le moment de la charge verticale (futur `VerticalNm`).

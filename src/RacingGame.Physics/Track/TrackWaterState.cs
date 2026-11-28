@@ -40,7 +40,7 @@ public sealed class TrackWaterState
         ArgumentNullException.ThrowIfNull(road); ArgumentNullException.ThrowIfNull(drainage);
         ArgumentNullException.ThrowIfNull(settings); ArgumentNullException.ThrowIfNull(weather);
         settings.Validate();
-        Settings = settings; _weather = weather; _layout = drainage.Layout;
+        Settings = settings; _weather = weather; _layout = drainage.Layout; Road = road;
         _stations = _layout.StationCells; _laterals = _layout.LateralCells;
         _loop = Vector2.Distance(road.Frames[0].XY, road.Frames[^1].XY) < 10f;
         _stationStep = _layout.LengthMeters / _stations;
@@ -66,6 +66,8 @@ public sealed class TrackWaterState
     }
 
     public TrackWaterSettings Settings { get; }
+    /// <summary>The road the cells are laid on: the solver projects each wheel on it.</summary>
+    public RoadAlignment Road { get; }
     public RoadGridLayout Layout => _layout;
     public float OffRoadDepthMeters { get; private set; }
     public WaterBudget Budget => new(_rain, _edge, _evaporated, _wheel);
@@ -106,6 +108,16 @@ public sealed class TrackWaterState
             UpdateOffRoad(in sample, FromWeatherStepSeconds);
         }
         _rain = _edge = _evaporated = _wheel = 0;
+    }
+
+    /// <summary>Imposes a uniform depth on every cell and beyond the band (scenarios and tools; not part of the step).</summary>
+    public void Fill(float depthMeters)
+    {
+        if (!float.IsFinite(depthMeters) || depthMeters < 0f) throw new ArgumentOutOfRangeException(nameof(depthMeters));
+        _depth.AsSpan().Fill(depthMeters);
+        OffRoadDepthMeters = MathF.Min(depthMeters, Settings.OffRoadHoldMeters);
+        _rain = _edge = _evaporated = _wheel = 0; _lastPublished = double.NegativeInfinity;
+        Volatile.Write(ref _latest, null);
     }
 
     /// <summary>
