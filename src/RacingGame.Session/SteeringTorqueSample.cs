@@ -13,6 +13,8 @@ public readonly record struct SteeringTorqueSample(
     float FrontLeftPivotMomentNm = 0f, float FrontRightPivotMomentNm = 0f, float SteeringLockExcessRad = 0f)
 {
     public bool HasComponents { get; init; }
+    /// <summary>Number of batch samples averaged into this one (1 for a sample read as published).</summary>
+    public int Batches { get; init; } = 1;
     /// <summary>Lateral forces and aligning moments (<c>T − VerticalNm − LongitudinalNm</c>).</summary>
     public float LateralNm { get; init; }
     /// <summary>Normal-force pivot moments: load, relief, curbs, flat spot.</summary>

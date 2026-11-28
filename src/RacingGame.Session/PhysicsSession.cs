@@ -63,6 +63,7 @@ public sealed class PhysicsSession(
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
     private readonly TripleBuffer<SteeringTorqueSample> _steering = new(default);
+    private readonly SteeringBatchQueue _steeringBatches = new();
     private VehicleFrame _vehicle;
     private long _tick;
     private int _lastGear;
@@ -124,6 +125,13 @@ public sealed class PhysicsSession(
     /// <summary>Reads the newest raw steering sample on the FFB worker only.</summary>
     public bool TryReadSteeringTorque(out SteeringTorqueSample sample) => _steering.TryRead(out sample);
 
+    /// <summary>Queue of the steering samples of each batch, read by <see cref="TryReadSteeringTorqueMean"/>.</summary>
+    public SteeringBatchQueue SteeringBatches => _steeringBatches;
+
+    /// <summary>Reads, on the FFB worker only, the mean of the batches of <paramref name="attempt"/> published since the previous read.</summary>
+    public bool TryReadSteeringTorqueMean(long attempt, out SteeringTorqueSample mean) =>
+        _steeringBatches.TryReadMean(attempt, out mean);
+
     public PublishedStep Reset(in VehicleSpawn spawn, long? requestedAttempt = null)
     {
         long nextAttempt = requestedAttempt ?? checked(Attempt + 1);
@@ -150,7 +158,9 @@ public sealed class PhysicsSession(
             _wiperForce = new(0f, 0f, 9.80665f);
             _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { Wipers = wipersAtReset.Presentation() } };
         }
-        _steering.TryPublish(new SteeringTorqueSample(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f));
+        SteeringTorqueSample resetSample = new(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f);
+        _steering.TryPublish(resetSample);
+        _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
         return new PublishedStep(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
     }
@@ -163,7 +173,7 @@ public sealed class PhysicsSession(
     /// Runs <see cref="SimulationRate.SubStepsPerBatch"/> fixed steps, then publishes one steering sample that is the mean
     /// of those steps (the decimation to the 1 kHz force feedback rate).
     /// </summary>
-    internal PublishedStep AdvanceBatch(out bool steeringPublished)
+    public PublishedStep AdvanceBatch(out bool steeringPublished)
     {
         int count = Rate.SubStepsPerBatch;
         if (count == 1) return AdvanceCore(true, out steeringPublished);
@@ -220,8 +230,12 @@ public sealed class PhysicsSession(
             lockExcess, command.SteeringWheelAngleRad);
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)
-            steeringPublished = _steering.TryPublish((Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
-                with { Timestamp = Stopwatch.GetTimestamp() });
+        {
+            SteeringTorqueSample published = (Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
+                with { Timestamp = Stopwatch.GetTimestamp() };
+            steeringPublished = _steering.TryPublish(published);
+            _steeringBatches.Write(in published);
+        }
 
         double time = _tick / (double)Rate.FrequencyHz;
         _trackRubber?.PublishIfDue(time);
