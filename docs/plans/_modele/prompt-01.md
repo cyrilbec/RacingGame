@@ -6,5 +6,5 @@ Contrats à lire : [contrat-<sujet>.md](contrat-<sujet>.md). <!-- supprimer la l
 
 - Objectif et périmètre : <…>.
 - Fichiers de départ : `<chemin>` (symboles `<Nom>`, lignes ~`<n>`). Le sous-agent ne cherche rien d'autre.
-- Scénario de validation : `RG_ONLY=<fragment>` (ou « aucun »).
+- Scénarios d'itération : `RG_ONLY=<fragment>|<fragment>` (ou « aucun ») ; fin de prompt : headless complet (`AGENTS.md`).
 - Critère de sortie : <…>.

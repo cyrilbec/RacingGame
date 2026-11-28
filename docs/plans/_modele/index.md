@@ -11,7 +11,7 @@ Objectif : <résultat attendu, deux lignes au plus ; le détail va dans contexte
 ## Règles communes
 
 - <Spécificité du chantier, 5 lignes au plus ; ne pas recopier AGENTS.md>.
-- Validation : exception au règlement de `AGENTS.md` ; ce plan : <« intermédiaires RG_ONLY, dernier prompt complet » ou précision>.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : <« RG_ONLY puis headless complet à chaque prompt, Godot au dernier » ou précision>.
 
 ## Contrats figés
 

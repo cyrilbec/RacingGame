@@ -23,8 +23,8 @@ Lancer un sous-agent (Agent) avec `model` et `effort` lus sur la ligne `Modèle`
 
 - les chemins : `docs/plans/<plan>/prompt-NN.md`, les `contrat-*.md` que ce prompt cite, et l'index ; rien d'autre (`AGENTS.md` et `CLAUDE.md` sont déjà chargés, ne pas les relire) ;
 - la branche ;
-- la consigne : exécuter le prompt ; lancer seulement les scénarios `RG_ONLY` qu'il déclare, sauf s'il est le dernier du plan ; **ne pas écrire dans l'index** ; commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ;
-- le compte rendu : 5 lignes au plus, dont la ligne `Statut : Fait | Bloqué` et les lignes « Acquis » proposées (`- Prompt NN : …`).
+- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare, puis finir par `./tools/verify-quick.ps1 -HeadlessOnly` (complet avec Godot s'il est le dernier du plan) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
+- le compte rendu : 5 lignes au plus, dont la ligne `Statut : Fait | Bloqué (échec : <cause>) | Bloqué (information manquante : <question>)` et les lignes « Acquis » proposées (`- Prompt NN : …`).
 
 Après chaque sous-agent terminé, l'orchestrateur :
 
@@ -40,6 +40,8 @@ Une seule règle, pas de cascade :
 - Tentative 2 (si échec) : même modèle, effort d'un cran de plus (`low → medium → high → xhigh → max`).
 - Tentative 3 (si échec encore) : modèle d'un cran de plus (`Haiku → Sonnet → Opus`), effort de la tentative 2. Opus seulement si le prompt porte une justification écrite.
 - Au-delà : arrêt et signalement à l'utilisateur. Ne jamais marquer `Fait` un prompt non validé.
+- `Bloqué (information manquante)` : pas d'escalade ; poser la question à l'utilisateur, puis relancer la tentative en cours avec sa réponse.
+- Tentatives 2 et 3 : elles reprennent l'arbre de la précédente au lieu de repartir de zéro. Leur prompt ajoute aux chemins habituels le compte rendu de la tentative précédente, la sortie de `git status --short` et de `git diff --stat`, et la consigne de partir de ces changements (les garder, les corriger ou les retirer).
 
 Erreur de validation (`RG_ONLY`, headless, `verify-quick`) : le sous-agent du prompt corrige au plus deux fois. Si l'erreur persiste, un sous-agent correcteur, un cran de modèle au-dessus, une seule tentative, avec : le chemin de `prompt-NN.md`, la sortie d'erreur filtrée, le résumé des tentatives (fichiers touchés, hypothèse écartée), et la consigne de ne corriger que l'erreur. S'il échoue, arrêt et signalement.
 

@@ -26,9 +26,8 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 ## Validation
 
 Seulement après modification, jamais deux fois à l'identique.
-- Itération : prompt de plan → `$env:RG_ONLY="<fragment du libellé>"` puis `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles` ; sinon `./tools/verify-quick.ps1 -HeadlessOnly`.
-- Fin de prompt d'un plan : pas de validation globale, seulement les scénarios `RG_ONLY` ; la validation revient au dernier prompt (`docs/plans/README.md`).
-- Fin de modification hors plan : `./tools/verify-quick.ps1 -HeadlessOnly`.
+- Itération : prompt de plan → `$env:RG_ONLY="<fragment>|<autre fragment>"` puis `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles` (aucun contrôle retenu = échec) ; sinon `./tools/verify-quick.ps1 -HeadlessOnly`.
+- Fin de prompt d'un plan et fin de modification hors plan : `./tools/verify-quick.ps1 -HeadlessOnly` (sortie déjà réduite aux échecs) ; une régression se corrige dans le prompt qui l'a causée. Godot complet : dernier prompt seulement.
 - Dernier prompt d'un plan : uniquement finalisation, validations et corrections éventuelles (pas de nouvelle fonctionnalité). Lancer `./tools/verify-quick.ps1` complet depuis la racine ; en cas d'échec, corriger (escalade bornée dans `.claude/skills/launch-plan/SKILL.md`). `-ImportAssets` si des ressources restent à importer.
 - Fin de tâche hors plan : `./tools/verify-quick.ps1` complet depuis la racine ; `-ImportAssets` si des ressources restent à importer. Godot : `RACINGGAME_GODOT` ou `-GodotPath` (console Godot .NET 4.7.2). Godot indisponible : validation partielle (`-HeadlessOnly`), à signaler.
 - Rendu, caméra, retour de force matériel : contrôler en jeu et lister les essais matériels restants.

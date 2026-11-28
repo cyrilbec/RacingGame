@@ -65,6 +65,10 @@ $headlessProject = 'src/RacingGame.Physics.Headless'
 $buildTarget = if ($HeadlessOnly) { $headlessProject } else { 'RacingGame.sln' }
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
+# RG_ONLY sert a l'iteration : une validation complete l'ignore, sinon elle serait partielle sans le dire.
+$previousOnly = $env:RG_ONLY
+if ($previousOnly) { Write-Host "RG_ONLY=`"$previousOnly`" ignore pour la validation complete." }
+$env:RG_ONLY = $null
 
 Push-Location $repository
 try {
@@ -173,5 +177,6 @@ try {
 }
 finally {
     $env:APPDATA = $previousAppData
+    $env:RG_ONLY = $previousOnly
     Pop-Location
 }

@@ -72,6 +72,9 @@ int failures = 0;
 (int Index, int Count) shard = Environment.GetEnvironmentVariable("RG_SHARD")?.Split('/') is [var shardIndex, var shardCount]
     && int.TryParse(shardIndex, out int si) && int.TryParse(shardCount, out int sc) && sc > 0 && si >= 0 && si < sc ? (si, sc) : (0, 1);
 int runIndex = 0;
+// RG_ONLY="a|b" : itération sur les contrôles dont le libellé contient un des fragments ; aucun contrôle retenu = échec (ExitCode).
+string[] onlyFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("RG_ONLY"));
+int executed = 0;
 
 string packagesDirectory = options.PackagesDirectory;
 string siblingStages = Path.GetFullPath(Path.Combine(packagesDirectory, "..", "stages"));
@@ -168,7 +171,7 @@ if (options.StageId is { } selectedStage)
         Run("Imola : vibrations de l’habitacle sur le vibreur rapide", () =>
             CabinVibrationScenarios.ImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage.Terrain, VehicleManifest(ReferenceVehicle)));
     }
-    return failures == 0 ? 0 : 1;
+    return ExitCode();
 }
 
 if (!Directory.Exists(packagesDirectory))
@@ -194,7 +197,7 @@ if (options.FfbBenchmarkMode is { } benchmarkMode)
 if (options.AeroOnly)
 {
     RunAero();
-    return failures == 0 ? 0 : 1;
+    return ExitCode();
 }
 Run("traces de glisse : espacement, interruptions, roulement normal et file SPSC", () => SkidMarkScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("gomme : dépôt et rejeu", RubberDepositScenarios.Verify);
@@ -210,6 +213,7 @@ Run("surfaces : contamination et bilan de dépôt", OffTrackGripScenarios.Contam
 Run("surfaces : freinage, virage, vibreurs et pneus sales", () => OffTrackGripScenarios.VehicleGrip(LoadSpecs(porscheConfigPath)));
 Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
+Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
@@ -287,7 +291,7 @@ if (options.FfbTracePath is { } ffbTracePath)
 {
     using StreamWriter csv = new(new FileStream(ffbTracePath, FileMode.CreateNew));
     RunFfbPhysics(new FfbPhysicsTrace(csv, options.TraceDecimation));
-    return failures == 0 ? 0 : 1;
+    return ExitCode();
 }
 
 RunAero();
@@ -494,8 +498,20 @@ Run("essence : masses de la Porsche à vide et à plein", () => FuelScenarios.Po
 Run("essence : masses de la Mercedes-AMG GT3 à vide et à plein", () => FuelScenarios.Amg(fuelCars[1].Item2));
 Run("températures moteur et alarme", () => DashboardScenarios.EngineThermal(LoadSpecs(porscheConfigPath)));
 Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(stageSetup.Course));
-Console.WriteLine(failures == 0 ? "Tous les contrôles headless ont réussi." : $"{failures} contrôle(s) en échec.");
-return failures == 0 ? 0 : 1;
+int exitCode = ExitCode();
+if (failures > 0) Console.WriteLine($"{failures} contrôle(s) en échec.");
+else if (exitCode == 0) Console.WriteLine("Tous les contrôles headless ont réussi.");
+return exitCode;
+
+int ExitCode()
+{
+    if (CheckFilter.NoMatchMessage(onlyFragments, executed, shard.Count) is { } noMatch)
+    {
+        Console.WriteLine($"FAIL  {noMatch}");
+        return 1;
+    }
+    return failures == 0 ? 0 : 1;
+}
 
 void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
 {
@@ -549,9 +565,9 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
 
 void Run(string name, Action test)
 {
-    // Iteration aid: RG_ONLY=texte ne lance que les contrôles dont le nom contient ce texte.
-    if (Environment.GetEnvironmentVariable("RG_ONLY") is { Length: > 0 } only && !name.Contains(only, StringComparison.OrdinalIgnoreCase)) return;
+    if (!CheckFilter.Matches(name, onlyFragments)) return;
     if (runIndex++ % shard.Count != shard.Index) return;
+    executed++;
     long start = System.Diagnostics.Stopwatch.GetTimestamp();
     string Elapsed() => $"[{System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F1} s]";
     try { test(); Console.WriteLine($"PASS  {Elapsed()} {name}"); }
