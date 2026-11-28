@@ -17,12 +17,12 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 1)
+## Format du fichier (version 2)
 
 Tous les entiers sont en petit-boutiste.
 
 ```
-conteneur (48 octets)  "RGRP" | version u16 (=1) | compression u16 (=1, Brotli)
+conteneur (48 octets)  "RGRP" | version u16 (=2) | compression u16 (=1, Brotli)
                        | longueur du contenu u32 | longueur compressée u32 | SHA-256 du contenu (32 octets)
 données                contenu compressé en Brotli (longueur compressée octets), rien ensuite
 contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur
@@ -31,10 +31,10 @@ contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, 
                        état initial : position 3×f32, orientation 4×f32, rapport i32
                        commandes : pas i32 | plages i32 | longueurs (entiers 7 bits)
                        puis, par plans d'octets, l'écart XOR de chaque plage avec la précédente :
-                       drapeaux (2 plans), puis 11 mots × 4 plans
+                       drapeaux (3 plans), puis 11 mots × 4 plans
 ```
 
-Une commande est représentée par onze mots de 32 bits (volant, accélérateur, frein, frein à main, embrayage, rapport demandé, puis niveaux d'ABS et d'antipatinage, décalage de répartition de freinage, forme de pédale et cartographie moteur du cockpit) et un mot de drapeaux (sept booléens et cinq indicateurs de présence des champs du cockpit, car `null` et `0` sont deux valeurs différentes). Les flottants sont stockés en float32 exact, **sans perte**. Les commandes identiques consécutives forment une plage ; les plages sont ensuite écrites par plans d'octets sur l'écart avec la plage précédente, ce qui laisse à zéro les octets de poids fort d'un signal lisse avant la compression Brotli. L'écriture est reproductible octet pour octet (paramètres triés, aucun horodatage).
+Une commande est représentée par onze mots de 32 bits (volant, accélérateur, frein, frein à main, embrayage, rapport demandé, puis niveaux d'ABS et d'antipatinage, décalage de répartition de freinage, forme de pédale et cartographie moteur du cockpit) et un mot de drapeaux de 24 bits : les bits 0 à 15 sont attribués (sept booléens, la position de l'essuie-glace sur deux bits, l'impulsion de balayage, le feu de pluie, cinq indicateurs de présence des champs du cockpit, car `null` et `0` sont deux valeurs différentes) et les bits 16 à 23, réservés, sont refusés à la lecture. Les flottants sont stockés en float32 exact, **sans perte**. Les commandes identiques consécutives forment une plage ; les plages sont ensuite écrites par plans d'octets sur l'écart avec la plage précédente, ce qui laisse à zéro les octets de poids fort d'un signal lisse avant la compression Brotli. L'écriture est reproductible octet pour octet (paramètres triés, aucun horodatage).
 
 Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas) pèse environ 53 Ko, un tour d'Imola (63 082 pas, 157 s) environ 300 Ko. Un flux de 160 000 pas qui varient à chaque pas fait environ 0,9 Mo avec des signaux lisses et 2,8 Mo avec des flottants aléatoires (pire cas) ; le scénario impose moins de 4 Mo.
 
@@ -73,7 +73,7 @@ Le replay ne conserve aucun réglage du client (caméra, FFB, rendu) : seuls com
 | `Avertissement` | Empreinte de configuration du véhicule ou du circuit différente, version du solveur différente, ou empreinte non vérifiable (absente de l'en-tête ou de l'état courant). Le rejeu est possible, mais le résultat peut différer. |
 | `Exact` | Tout concorde. |
 
-Changement de physique du modulateur ABS à cycles (`driverAids.abs.cycle`, facultatif, activé pour la Porsche 992) : le format (version 1), l’en-tête et les commandes restent identiques. La version du solveur n’a pas changé, car `RacingGame.Physics` ne fixe pas de `<Version>` : **aucun avertissement de solveur ne signale ce changement**. Un replay de Porsche enregistré avant ce changement reçoit en revanche l’avertissement d’empreinte du véhicule (`vehicle.json` modifié), et son résultat peut différer (cycles ABS et freinage). Les replays des autres véhicules ne sont pas touchés par le cycle ABS, mais l’empreinte de leur configuration n’a pas changé non plus.
+Changement de physique du modulateur ABS à cycles (`driverAids.abs.cycle`, facultatif, activé pour la Porsche 992) : le format (alors en version 1), l’en-tête et les commandes restent identiques. La version du solveur n’a pas changé, car `RacingGame.Physics` ne fixe pas de `<Version>` : **aucun avertissement de solveur ne signale ce changement**. Un replay de Porsche enregistré avant ce changement reçoit en revanche l’avertissement d’empreinte du véhicule (`vehicle.json` modifié), et son résultat peut différer (cycles ABS et freinage). Les replays des autres véhicules ne sont pas touchés par le cycle ABS, mais l’empreinte de leur configuration n’a pas changé non plus.
 
 Le format lui-même n'est jamais accepté à moitié : une version inconnue est refusée à la lecture (`InvalidDataException`), avant toute comparaison.
 
@@ -126,7 +126,7 @@ Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent
 - Un seul véhicule par replay, une seule tentative (un `Reset` de l'enregistreur recommence l'enregistrement).
 - Le rejeu complet se fait par re-simulation : aller à une date donnée coûte la simulation de tous les pas précédents.
 - Pas de comparaison de tours ni de fantôme : le client rejoue un seul replay à la fois (voir les limites du rejeu dans le client plus haut).
-- Une seule version du format (1) : les fichiers d'une version inconnue sont refusés, sans migration.
+- Une seule version du format (2) : les fichiers d'une version inconnue sont refusés, sans migration. La version 1 (deux plans de drapeaux, tous attribués) n'est plus lue : le message demande de régénérer le replay (`--ai-lap … --record`) ; `tools/verify.ps1` régénère ses replays à chaque lancement.
 
 ## Vérification
 

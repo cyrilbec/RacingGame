@@ -60,7 +60,7 @@ internal static class ReplayScenarios
                 !ReplayCommand.AreIdentical(commands[12], commands[13]),
             "AreIdentical doit distinguer un champ du cockpit à zéro d'un champ absent");
         ReplayHeader h = read.Header;
-        Require(h.FormatVersion == 1 && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
+        Require(h.FormatVersion == 2 && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
                 h.VehicleConfigSha256 == header.VehicleConfigSha256 && h.StageConfigSha256 == header.StageConfigSha256 &&
                 h.SolverVersion == header.SolverVersion && h.PhysicsHz == 400 && h.Origin == ReplayOrigin.VirtualDriver,
             "l'en-tête a changé à l'aller-retour");
@@ -219,12 +219,17 @@ internal static class ReplayScenarios
         byte[] wrongMagic = (byte[])bytes.Clone();
         wrongMagic[0] = (byte)'X';
         ExpectInvalid(wrongMagic, "signature fausse", "RGRP");
-        foreach (ushort version in new ushort[] { 0, 2, 999, ushort.MaxValue })
+        foreach (ushort version in new ushort[] { 0, 3, 999, ushort.MaxValue })
         {
             byte[] wrongVersion = (byte[])bytes.Clone();
             BitConverter.TryWriteBytes(wrongVersion.AsSpan(4), version);
             ExpectInvalid(wrongVersion, $"version {version}", "version");
         }
+        // Le format 1 n'est plus lu : refus explicite, qui demande de régénérer le replay.
+        byte[] oldVersion = (byte[])bytes.Clone();
+        BitConverter.TryWriteBytes(oldVersion.AsSpan(4), (ushort)1);
+        ExpectInvalid(oldVersion, "ancien format version 1", "version 1");
+        ExpectInvalid(oldVersion, "ancien format version 1 (consigne)", "Régénérez");
         byte[] wrongCompression = (byte[])bytes.Clone();
         wrongCompression[6] = 9;
         ExpectInvalid(wrongCompression, "compression inconnue", "compression");
@@ -281,9 +286,9 @@ internal static class ReplayScenarios
         byte[] extra = [.. payload, 1, 2, 3];
         ExpectInvalid(Wrap(extra), "octets en trop dans la charge utile", "en trop");
         ExpectInvalid(Wrap(payload[..^3]), "charge utile amputée de trois octets");
-        // Drapeaux inconnus : le plan de poids fort des drapeaux suit les longueurs (1 octet) et le plan de poids faible.
+        // Drapeaux inconnus : les bits 16 à 23 (3e plan, après les longueurs sur 1 octet et les deux premiers plans) sont réservés.
         byte[] badFlags = (byte[])payload.Clone();
-        badFlags[at + 8 + 1 + 1] = 0xF0;
+        badFlags[at + 8 + 1 + 2] = 0xF0;
         ExpectInvalid(Wrap(badFlags), "drapeaux inconnus", "drapeaux");
 
         // Écriture refusée avant d'atteindre le disque.
@@ -602,7 +607,7 @@ internal static class ReplayScenarios
         byte[] compressed = packed.ToArray();
         byte[] container = new byte[48 + compressed.Length];
         "RGRP"u8.CopyTo(container);
-        BitConverter.TryWriteBytes(container.AsSpan(4), (ushort)1);
+        BitConverter.TryWriteBytes(container.AsSpan(4), (ushort)ReplayFile.CurrentFormatVersion);
         BitConverter.TryWriteBytes(container.AsSpan(6), (ushort)1);
         BitConverter.TryWriteBytes(container.AsSpan(8), (uint)payload.Length);
         BitConverter.TryWriteBytes(container.AsSpan(12), (uint)compressed.Length);

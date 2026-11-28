@@ -9,6 +9,8 @@ namespace RacingGame.Session.Replay;
 public static class ReplayCommand
 {
     internal const int WordCount = 11;
+    /// <summary>Plans d'octets de drapeaux du format : 24 bits, dont les 16 bas sont attribués ; les bits 16 à 23 sont réservés et refusés à la lecture.</summary>
+    internal const int FlagPlanes = 3;
     internal const int KnownFlags = 0xFFFF;
 
     /// <summary>Vrai si les deux commandes ont exactement les mêmes bits (NaN, -0 et champs cockpit absents compris).</summary>

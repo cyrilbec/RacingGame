@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
     public const int MaxSteps = 5_000_000;
 
@@ -129,6 +129,8 @@ public sealed class ReplayFile
         if (got < head.Length) throw Truncated("l'en-tête du conteneur");
 
         int version = BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(4));
+        if (version == 1)
+            throw new InvalidDataException("Replay de version 1 : ce format n'est plus lu (la version 2 ajoute un plan de drapeaux). Régénérez le replay avec cette version de RacingGame.");
         if (version != CurrentFormatVersion)
             throw new InvalidDataException($"Version de format {version} non prise en charge (cette version de RacingGame lit la version {CurrentFormatVersion}).");
         int compression = BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(6));
@@ -239,7 +241,7 @@ public sealed class ReplayFile
         w.Write(runs);
         foreach (int length in lengths) w.Write7BitEncodedInt(length);
         // Plans d'octets de l'écart (XOR) avec la plage précédente : un signal lisse laisse les octets de poids fort à zéro.
-        for (int plane = 0; plane < 2; plane++)
+        for (int plane = 0; plane < ReplayCommand.FlagPlanes; plane++)
             for (int r = 0; r < runs; r++)
                 w.Write((byte)((flags[r] ^ (r > 0 ? flags[r - 1] : 0)) >> (8 * plane)));
         for (int word = 0; word < words; word++)
@@ -309,8 +311,8 @@ public sealed class ReplayFile
         if (steps is < 0 or > MaxSteps) throw Inconsistent($"nombre de pas hors bornes ({steps} ; maximum {MaxSteps})");
         if (runs < 0 || runs > steps || (steps > 0 && runs == 0))
             throw Inconsistent($"{runs} plages pour {steps} pas");
-        // Chaque plage coûte au moins un octet de longueur, deux de drapeaux et 4 plans pour chacun des onze mots.
-        if ((long)runs * (1 + 2 + 4 * words) > r.Remaining) throw Truncated("les commandes");
+        // Chaque plage coûte au moins un octet de longueur, trois de drapeaux et 4 plans pour chacun des onze mots.
+        if ((long)runs * (1 + ReplayCommand.FlagPlanes + 4 * words) > r.Remaining) throw Truncated("les commandes");
 
         int[] lengths = new int[runs];
         long total = 0;
@@ -325,7 +327,7 @@ public sealed class ReplayFile
         if (total != steps) throw Inconsistent($"les plages couvrent {total} pas au lieu des {steps} annoncés");
 
         int[] flags = new int[runs];
-        for (int plane = 0; plane < 2; plane++)
+        for (int plane = 0; plane < ReplayCommand.FlagPlanes; plane++)
         {
             ReadOnlySpan<byte> bytes = r.Take(runs);
             for (int i = 0; i < runs; i++) flags[i] |= bytes[i] << (8 * plane);
