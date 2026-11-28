@@ -8,7 +8,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysicsTrace? trace, int hz = PhysicsSession.DefaultFrequencyHz)
+internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysicsTrace? trace, int hz = PhysicsSession.ReferenceFrequencyHz)
 {
     private readonly int Hz = hz;
     private readonly float Dt = 1f / hz;
@@ -219,7 +219,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
     public void ParkingAndReset()
     {
         Trial first = OnFlat(SurfaceType.TarmacDry, "braquage_arret_depart_marche_arriere");
-        int scale(int tick) => (int)Math.Round(tick * Hz / (double)PhysicsSession.DefaultFrequencyHz);
+        int scale(int tick) => (int)Math.Round(tick * Hz / (double)PhysicsSession.ReferenceFrequencyHz);
         int forwardStart = scale(420), forwardEnd = scale(950), reverseSelect = scale(1130), reverseStart = scale(1270);
         DriverInputs[] script = new DriverInputs[scale(1940)];
         for (int tick = 0; tick < script.Length; tick++)

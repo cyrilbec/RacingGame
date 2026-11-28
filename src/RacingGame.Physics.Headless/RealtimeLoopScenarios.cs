@@ -3,6 +3,7 @@ using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Session.Replay;
 
 namespace RacingGame.Physics.Headless;
 
@@ -33,7 +34,7 @@ internal static class RealtimeLoopScenarios
             PublishedStep step = default;
             Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out step), Timeout),
                 $"aucune publication reçue après le reset ({loop.TakeFailure()})");
-            Require(step.Attempt == 2 && step.SimulationTimeSeconds == step.Tick / (double)PhysicsSession.DefaultFrequencyHz &&
+            Require(step.Attempt == 2 && step.SimulationTimeSeconds == step.Tick / (double)PhysicsSession.ReferenceFrequencyHz &&
                 step.Vehicle.State.Orientation == Quaternion.Identity, "publication incomplète ou mauvais essai");
             SteeringTorqueSample torque = default;
             Require(SpinWait.SpinUntil(() => loop.TryReadSteeringTorque(out torque) && torque.IsValid, Timeout)
@@ -69,7 +70,7 @@ internal static class RealtimeLoopScenarios
             Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out frozen) && frozen.Tick == 1, Timeout),
                 "le pas déjà engagé doit se terminer avant la pause");
             Thread.Sleep(25);
-            Require(frozen.SimulationTimeSeconds == PhysicsSession.DefaultStepSeconds && !loop.TryReadLatest(out _),
+            Require(frozen.SimulationTimeSeconds == PhysicsSession.ReferenceStepSeconds && !loop.TryReadLatest(out _),
                 "la pause doit figer la simulation et son chrono au dernier pas terminé");
 
             allowSteps.Reset();
@@ -92,7 +93,7 @@ internal static class RealtimeLoopScenarios
 
     public static void ConfiguredRates()
     {
-        foreach (int hz in new[] { 400, 800, 1000, 4000 })
+        foreach (int hz in new[] { 400, 800, 1000, 2000 })
         {
             SimulationRate rate = new(hz);
             using ManualResetEventSlim entered = new();
@@ -120,9 +121,48 @@ internal static class RealtimeLoopScenarios
         }
     }
 
+    /// <summary>Défaut du jeu à 2 000 Hz : lots de 2 pas à 1 000 Hz, cadence tenue sans lot abandonné, replays relus à leur fréquence.</summary>
+    public static void Physics2000Hz(VehicleSpecs specs)
+    {
+        FlatTrack track = new(SurfaceType.TarmacDry);
+        VehicleSimulator solver = new(new SimulationSetup(specs, track));
+        Require(SimulationRate.DefaultFrequencyHz == 1000 && SimulationRate.ReferenceFrequencyHz == 400
+            && new SimulationRate().FrequencyHz == 0 && new PhysicsSession(solver, new FixedCommands()).Rate.FrequencyHz == 400,
+            "défaut du jeu 1 000 Hz, référence 400 Hz (repli de default(SimulationRate))");
+        SimulationRate rate = new(2000);
+        Require(rate.SubStepsPerBatch == 2 && rate.BatchFrequencyHz == 1000, $"2 000 Hz doit donner des lots de 2 pas à 1 000 Hz ({rate.SubStepsPerBatch} pas, {rate.BatchFrequencyHz} Hz)");
+
+        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, new FixedCommands(), rate: rate), spawn);
+        loop.Start();
+        try
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(1.1));
+            _ = loop.Metrics; // ferme la fenêtre de démarrage (JIT), la suivante dure 1 s de régime établi
+            Thread.Sleep(TimeSpan.FromSeconds(1.05));
+            RealtimeLoopMetrics metrics = loop.Metrics;
+            Console.WriteLine($"  2 000 Hz temps réel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
+            Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");
+            Require(metrics.DroppedBatches == 0, $"aucun lot abandonné attendu ({metrics.DroppedBatches})");
+        }
+        finally { Require(loop.Stop(Timeout), "arrêt invalide après mesure à 2 000 Hz"); }
+
+        foreach (int hz in new[] { 2000, 400 })
+        {
+            ReplayFile file = new(new ReplayHeader { VehicleId = "v", StageId = "s", PhysicsHz = hz }, default, [default, default, default]);
+            using MemoryStream stream = new();
+            file.Write(stream);
+            stream.Position = 0;
+            ReplayFile read = ReplayFile.Read(stream);
+            Require(read.Header.PhysicsHz == hz && new SimulationRate(read.Header.PhysicsHz).FrequencyHz == hz
+                && SimulationRate.SupportedFrequenciesHz.Contains(read.Header.PhysicsHz), $"un replay enregistré à {hz} Hz doit se relire à {hz} Hz");
+        }
+    }
+
     public static void MeasureRealTimeRates(VehicleSpecs specs)
     {
-        foreach (int hz in new[] { 400, 800, 1000, 4000 })
+        foreach (int hz in new[] { 400, 800, 1000, 2000 })
         {
             SimulationRate rate = new(hz);
             FlatTrack track = new(SurfaceType.TarmacDry);

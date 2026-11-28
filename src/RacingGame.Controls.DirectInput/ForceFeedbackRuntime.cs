@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Session;
@@ -21,6 +21,8 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private readonly Thread? _simulationWorker;
     private readonly Func<long, bool> _permitRaceSend;
     private readonly SimulationRate _rate;
+    private readonly bool _followsBatches;
+    private readonly int _ffbHz;
     private State _state;
     private State? _processing;
     private TestResult? _testResult;
@@ -31,25 +33,29 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private string _status = "En attente de la sortie.";
     private volatile bool _stopped;
 
-    public ForceFeedbackRuntime(ProfileFfb settings, nint window, bool native, bool focused, SimulationRate rate)
+    public ForceFeedbackRuntime(ProfileFfb settings, nint window, bool native, bool focused, SimulationRate rate,
+        ForceFeedbackRate ffbRate = default)
     {
         _rate = rate;
+        _followsBatches = ffbRate.FollowsBatches(rate);
+        int ffbHz = _ffbHz = ffbRate.EffectiveFrequencyHz(rate);
         _state = new(settings, Focused: focused);
         _permitRaceSend = CanSendRaceForce;
         if (native)
         {
-            _directInput = new(window, () => !_stopped && Volatile.Read(ref _state).Focused, Tick, rate.BatchFrequencyHz);
-            _directInput.WaitForPhysics = WaitForPhysics;
+            _directInput = new(window, () => !_stopped && Volatile.Read(ref _state).Focused, Tick, ffbHz, rate.BatchFrequencyHz);
+            if (_followsBatches) _directInput.WaitForPhysics = WaitForPhysics;
         }
         else
         {
-            _simulationWorker = new Thread(RunWithoutNativeDevice) { IsBackground = true, Name = $"Force feedback simulation ({rate.BatchFrequencyHz} Hz)" };
+            _simulationWorker = new Thread(RunWithoutNativeDevice) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = $"Force feedback simulation ({ffbHz} Hz)" };
             _simulationWorker.Start();
         }
     }
 
     public DirectInputWheelService? DirectInput => _directInput;
     public ForceFeedbackHistory History { get; } = new();
+    public int EffectiveFrequencyHz => _ffbHz;
     public string Status => Volatile.Read(ref _status);
     public bool IsTestRunning => _state.Test is { } test && Volatile.Read(ref _testResult)?.Test != test;
     public bool DisplaysTestStatus(ProfileFfb settings) => _state.Test?.Settings == settings;
@@ -92,19 +98,20 @@ public sealed class ForceFeedbackRuntime : IDisposable
     {
         try
         {
-            long interval = Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)_rate.BatchFrequencyHz));
+            using WindowsWheelPlatform.CadenceTimer timer = new();
+            long interval = Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)_ffbHz));
             long deadline = Stopwatch.GetTimestamp();
             while (!_stopped)
             {
                 Tick(null, Stopwatch.GetTimestamp());
-                if (WaitForPhysics())
+                if (_followsBatches && WaitForPhysics())
                 {
                     deadline = Stopwatch.GetTimestamp();
                     continue;
                 }
                 deadline += interval;
                 long remaining = deadline - Stopwatch.GetTimestamp();
-                if (remaining > Stopwatch.Frequency / 1000) Thread.Sleep((int)(remaining * 1000 / Stopwatch.Frequency));
+                if (remaining > Stopwatch.Frequency / 1000) timer.Wait(remaining - Stopwatch.Frequency / 2000);
                 else while (!_stopped && Stopwatch.GetTimestamp() < deadline) Thread.SpinWait(32);
                 if (Stopwatch.GetTimestamp() >= deadline) deadline = Stopwatch.GetTimestamp();
             }
@@ -187,7 +194,12 @@ public sealed class ForceFeedbackRuntime : IDisposable
         }
         _processor.GlobalGainPercent = profile.Gain;
         long attempt = current.Loop?.RequestedAttempt ?? 0;
-        SteeringTorqueSample? sample = current.Loop?.TryReadSteeringTorque(out var torque) == true ? torque : null;
+        SteeringTorqueSample? sample = null;
+        if (current.Loop is { } source)
+        {
+            bool read = _followsBatches ? source.TryReadSteeringTorque(out var torque) : source.TryReadSteeringTorqueMean(out torque);
+            if (read) sample = torque;
+        }
         var point = _processor.Update(sample, attempt, raceActive, Math.Max(now, Stopwatch.GetTimestamp()),
             output, current.Focused, _permitRaceSend);
         History.Publish(point);

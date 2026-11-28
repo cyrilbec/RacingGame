@@ -94,7 +94,7 @@ internal static class ImolaScenarios
         VehicleState state = car.Reset(in spawn).State;
         int nextSurface = 0;
         float length = path.Zip(path[1..], Vector2.Distance).Sum();
-        int maxTicks = (int)(length / speed * 1.5f + 8) * PhysicsSession.DefaultFrequencyHz;
+        int maxTicks = (int)(length / speed * 1.5f + 8) * PhysicsSession.ReferenceFrequencyHz;
         int segment = 1;
         for (int tick = 0; tick < maxTicks; tick++)
         {
@@ -118,7 +118,7 @@ internal static class ImolaScenarios
             if (lookAhead > remaining && segment + 1 < path.Length)
                 target = path[segment] + (lookAhead - remaining) * Vector2.Normalize(path[segment + 1] - path[segment]);
             DriverInputs command = SteerTowards(state, specs, target, speed);
-            state = car.Step(PhysicsSession.DefaultStepDeltaSeconds, in command).State;
+            state = car.Step(PhysicsSession.ReferenceStepDeltaSeconds, in command).State;
 
             WheelTelemetry wheel = simulator.ReadTelemetry().FrontLeft;
             if (nextSurface < sequence.Length && wheel.HasContact &&
@@ -158,7 +158,7 @@ internal static class ImolaScenarios
         long saturated = 0, samples = 0;
         string peakNote = "";
         float handAngle = 0f;
-        for (int tick = 1; tick <= 450 * PhysicsSession.DefaultFrequencyHz; tick++)
+        for (int tick = 1; tick <= 450 * PhysicsSession.ReferenceFrequencyHz; tick++)
         {
             Vector2 point = new(state.PositionMeters.X, state.PositionMeters.Y);
             // Advance along the ordered axis. A nearest-point search over the
@@ -176,14 +176,14 @@ internal static class ImolaScenarios
             Vector2 target = targetStation <= course.FinishStation ? road.At(targetStation).XY
                 : finish.XY + (targetStation - course.FinishStation) * finish.Forward;
             DriverInputs command = SteerTowards(state, specs, target, speeds[segment]);
-            VehicleFrame frame = car.Step(PhysicsSession.DefaultStepDeltaSeconds, in command);
+            VehicleFrame frame = car.Step(PhysicsSession.ReferenceStepDeltaSeconds, in command);
             state = frame.State;
             if (frame.ForceFeedback is { IsValid: true } torque)
             {
-                long stamp = (long)(tick * (double)System.Diagnostics.Stopwatch.Frequency / PhysicsSession.DefaultFrequencyHz);
+                long stamp = (long)(tick * (double)System.Diagnostics.Stopwatch.Frequency / PhysicsSession.ReferenceFrequencyHz);
                 // The lap driver slews the wheel at the solver's maximum rate; a hand does not exceed about 4 rad/s.
-                handAngle += Math.Clamp(command.SteeringWheelAngleRad - handAngle, -4f * PhysicsSession.DefaultStepDeltaSeconds,
-                    4f * PhysicsSession.DefaultStepDeltaSeconds);
+                handAngle += Math.Clamp(command.SteeringWheelAngleRad - handAngle, -4f * PhysicsSession.ReferenceStepDeltaSeconds,
+                    4f * PhysicsSession.ReferenceStepDeltaSeconds);
                 var ffb = processor.Update(SteeringTorqueSample.From(in torque, 1, tick, stamp, 0f, handAngle),
                     1, true, stamp, wheel);
                 samples++;
@@ -193,7 +193,7 @@ internal static class ImolaScenarios
                 if (MathF.Abs(ffb.BeforeLimitNm.GetValueOrDefault()) >= peakTorque)
                     peakNote = $"t={tick / 400f:F1}s v={state.LinearVelocityMps.Length():F1} lat={torque.LateralNm:F1} vert={torque.VerticalNm:F1} long={torque.LongitudinalNm:F1} sys={ffb.SteeringSystemNm:F1}";
             }
-            status = timing.Advance(new StageSample(state.PositionMeters, tick * PhysicsSession.DefaultStepSeconds));
+            status = timing.Advance(new StageSample(state.PositionMeters, tick * PhysicsSession.ReferenceStepSeconds));
             if (status.IsFinished) break;
         }
         Check(status.IsFinished && status.CheckpointsPassed == 4 &&

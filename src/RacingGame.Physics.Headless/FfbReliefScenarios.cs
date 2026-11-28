@@ -220,7 +220,7 @@ internal sealed partial class FfbPhysicsScenarios
         Require(corner.PeakNm > .01f && corner.ExcitedWheelIsTarget,
             "la petite bosse sous une roue doit rester lisible pendant l’appui en virage");
 
-        foreach (int rate in new[] { 400, 800, 1000, 4000 })
+        foreach (int rate in new[] { 400, 800, 1000, 2000 })
         foreach (bool leftSide in new[] { true, false })
         {
             Transient result = PassOver($"petite_bosse_10_25_{rate}hz_{(leftSide ? "AVG" : "AVD")}", Rounded(.010f, .25f), 1f / rate,

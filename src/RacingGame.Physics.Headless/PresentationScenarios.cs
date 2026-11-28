@@ -19,7 +19,7 @@ internal static class PresentationScenarios
             Math.Abs(presentation.Vehicle.State.PositionMeters.X - 5f) < 1e-5f,
             "interpolation sur quatre ticks ou publication brute incorrecte");
 
-        Require(interpolator.TrySample(1, first, PhysicsSession.DefaultStepSeconds, out presentation) &&
+        Require(interpolator.TrySample(1, first, PhysicsSession.ReferenceStepSeconds, out presentation) &&
             presentation.Latest == latest &&
             Math.Abs(presentation.Vehicle.State.PositionMeters.X - 7.5f) < 1e-5f,
             "horloge ou rejet d’une publication plus ancienne incorrect");
@@ -42,7 +42,7 @@ internal static class PresentationScenarios
             "le nouvel essai doit repartir de sa première publication reçue");
 
         PublishedStep next = Step(2, 8, 10f);
-        Require(interpolator.TrySample(2, next, PhysicsSession.DefaultStepSeconds, out presentation) &&
+        Require(interpolator.TrySample(2, next, PhysicsSession.ReferenceStepSeconds, out presentation) &&
             !presentation.AttemptChanged && Math.Abs(presentation.Vehicle.State.PositionMeters.X - 5f) < 1e-5f,
             "l’horloge doit repartir du temps de simulation du nouvel essai");
     }
@@ -91,7 +91,7 @@ internal static class PresentationScenarios
         Require(interpolator.TrySample(1, Step(1, 6, 0f, emissions: Set(3)), 0, out var sample) &&
             sample.Vehicle.Presentation.TireEmissions == Set(3),
             "les compteurs doivent être ceux du plus récent des deux échantillons, jamais une moyenne");
-        Require(interpolator.TrySample(1, Step(1, 6, 0f, emissions: Set(3)), PhysicsSession.DefaultStepSeconds, out sample) &&
+        Require(interpolator.TrySample(1, Step(1, 6, 0f, emissions: Set(3)), PhysicsSession.ReferenceStepSeconds, out sample) &&
             sample.Vehicle.Presentation.TireEmissions == Set(3), "compteurs figés au milieu de l'intervalle");
 
         Require(interpolator.TrySample(2, Step(2, 4, 0f, emissions: Set(0)), 0, out sample) &&
@@ -139,7 +139,7 @@ internal static class PresentationScenarios
 
     private static PublishedStep Step(long attempt, long tick, float x, Vector4? tireDeflection = null, Vector4? flatSpotMm = null, TireEmissionSet? emissions = null)
     {
-        double time = tick * PhysicsSession.DefaultStepSeconds;
+        double time = tick * PhysicsSession.ReferenceStepSeconds;
         return new(attempt, tick, time,
             new VehicleFrame(new VehicleState(new Vector3(x, 0, 0), Quaternion.Identity, Vector3.Zero, Vector3.Zero, 0f, 1),
                 new VehiclePresentation(TireDeflectionMeters: tireDeflection) { TireFlatSpotDepthMm = flatSpotMm, TireEmissions = emissions }),

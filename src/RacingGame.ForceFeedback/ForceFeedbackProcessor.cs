@@ -41,7 +41,7 @@ public sealed class ForceFeedbackProcessor
         settings.Validate();
         _settings = settings;
         _systemSpecs = system;
-        _rate = rate.FrequencyHz == 0 ? new(SimulationRate.DefaultFrequencyHz) : rate;
+        _rate = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
         _maxAgeTicks = (long)(settings.MaxSampleAgeSeconds * Stopwatch.Frequency);
         GlobalGainPercent = globalGainPercent;
     }
@@ -191,7 +191,7 @@ public sealed class ForceFeedbackProcessor
 
     private void Accept(in SteeringTorqueSample sample)
     {
-        if (_last.Tick != 0) _missed += Math.Max(0, (sample.Tick - _last.Tick) / _rate.SubStepsPerBatch - 1);
+        if (_last.Tick != 0) _missed += Math.Max(0, (sample.Tick - _last.Tick) / _rate.SubStepsPerBatch - sample.Batches);
         double elapsed = _last.Tick == 0 ? _rate.StepSeconds * _rate.SubStepsPerBatch : ElapsedSeconds(sample.Timestamp, _last.Timestamp);
         bool filterWarm = _last.IsValid && elapsed <= _settings.MaxSampleAgeSeconds;
         long previousTick = _last.Tick;

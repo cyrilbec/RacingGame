@@ -54,22 +54,24 @@ public sealed class PhysicsSession(
     ITrackQuery? assistTrack = null, SimulationRate rate = default)
 {
     /// <summary>Fréquence par défaut (400 Hz). La fréquence effective est <see cref="Rate"/>.</summary>
-    public const int DefaultFrequencyHz = SimulationRate.DefaultFrequencyHz;
+    public const int ReferenceFrequencyHz = SimulationRate.ReferenceFrequencyHz;
     /// <summary>Pas par défaut, en secondes. Le pas effectif est <c>Rate.StepSeconds</c>.</summary>
-    public const double DefaultStepSeconds = 1d / DefaultFrequencyHz;
+    public const double ReferenceStepSeconds = 1d / ReferenceFrequencyHz;
     /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
-    public const float DefaultStepDeltaSeconds = (float)DefaultStepSeconds;
-    public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.DefaultFrequencyHz) : rate;
+    public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
+    public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
     private readonly TripleBuffer<SteeringTorqueSample> _steering = new(default);
+    private readonly SteeringBatchQueue _steeringBatches = new();
     private VehicleFrame _vehicle;
     private long _tick;
     private int _lastGear;
     private bool _lastBackfire;
     private readonly SimulationAudioEventQueue _audioEvents = new();
-    private readonly CabinVibrationQueue _cabinVibration = new(CabinVibrationQueue.DefaultCapacity,
-        rate.FrequencyHz == 0 ? SimulationRate.DefaultFrequencyHz : rate.FrequencyHz);
+    private readonly CabinVibrationQueue _cabinVibration = new(
+        CabinVibrationQueue.CapacityFor(rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz),
+        rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz);
     private CabinVibrationFilter? _cabinFilter;
     private readonly SkidMarkQueue _skidMarks = new();
     private SkidMarkEmitter? _skidEmitter;
@@ -111,7 +113,7 @@ public sealed class PhysicsSession(
     public void ConfigureWipers(WiperSpecs specs, bool audio)
     {
         _wipers = new WiperSystem(specs);
-        _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.DefaultCapacity, Rate.FrequencyHz) : null;
+        _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.CapacityFor(Rate.FrequencyHz), Rate.FrequencyHz) : null;
     }
 
     /// <summary>Steering mechanics of the loaded vehicle for the force feedback processor; null when none was configured.</summary>
@@ -122,6 +124,13 @@ public sealed class PhysicsSession(
 
     /// <summary>Reads the newest raw steering sample on the FFB worker only.</summary>
     public bool TryReadSteeringTorque(out SteeringTorqueSample sample) => _steering.TryRead(out sample);
+
+    /// <summary>Queue of the steering samples of each batch, read by <see cref="TryReadSteeringTorqueMean"/>.</summary>
+    public SteeringBatchQueue SteeringBatches => _steeringBatches;
+
+    /// <summary>Reads, on the FFB worker only, the mean of the batches of <paramref name="attempt"/> published since the previous read.</summary>
+    public bool TryReadSteeringTorqueMean(long attempt, out SteeringTorqueSample mean) =>
+        _steeringBatches.TryReadMean(attempt, out mean);
 
     public PublishedStep Reset(in VehicleSpawn spawn, long? requestedAttempt = null)
     {
@@ -149,7 +158,9 @@ public sealed class PhysicsSession(
             _wiperForce = new(0f, 0f, 9.80665f);
             _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { Wipers = wipersAtReset.Presentation() } };
         }
-        _steering.TryPublish(new SteeringTorqueSample(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f));
+        SteeringTorqueSample resetSample = new(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f);
+        _steering.TryPublish(resetSample);
+        _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
         return new PublishedStep(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
     }
@@ -162,7 +173,7 @@ public sealed class PhysicsSession(
     /// Runs <see cref="SimulationRate.SubStepsPerBatch"/> fixed steps, then publishes one steering sample that is the mean
     /// of those steps (the decimation to the 1 kHz force feedback rate).
     /// </summary>
-    internal PublishedStep AdvanceBatch(out bool steeringPublished)
+    public PublishedStep AdvanceBatch(out bool steeringPublished)
     {
         int count = Rate.SubStepsPerBatch;
         if (count == 1) return AdvanceCore(true, out steeringPublished);
@@ -219,8 +230,12 @@ public sealed class PhysicsSession(
             lockExcess, command.SteeringWheelAngleRad);
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
         if (publishSteering)
-            steeringPublished = _steering.TryPublish((Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
-                with { Timestamp = Stopwatch.GetTimestamp() });
+        {
+            SteeringTorqueSample published = (Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
+                with { Timestamp = Stopwatch.GetTimestamp() };
+            steeringPublished = _steering.TryPublish(published);
+            _steeringBatches.Write(in published);
+        }
 
         double time = _tick / (double)Rate.FrequencyHz;
         _trackRubber?.PublishIfDue(time);

@@ -311,7 +311,7 @@ internal static class TireFlatSpotScenarios
         plain.RearTireModel = specs.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
         float[] amplitudes = new float[2];
         int index = 0;
-        foreach (int hz in new[] { 400, 4000 })
+        foreach (int hz in new[] { 400, 2000 })
         {
             Course flat = RollingCourse(specs, hz), clean = RollingCourse(plain, hz);
             int wheel = Array.IndexOf(flat.Depths, flat.Depths.Max());
@@ -403,7 +403,7 @@ internal static class TireFlatSpotScenarios
     /// <summary>Flat spot on a front axle, on a rear axle, and none: what reaches the steering wheel and the cabin signal at the wheel frequency.</summary>
     public static void SteeringCue(VehicleSpecs baseSpecs)
     {
-        const int hz = 4000;
+        const int hz = 2000;
         VehicleSpecs specs = WithFlat(baseSpecs);
         SteeringProbe Run(bool front, bool rear, float? bias, out Course course, out float frequency)
         {

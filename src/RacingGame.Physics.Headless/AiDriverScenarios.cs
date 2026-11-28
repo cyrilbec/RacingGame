@@ -97,7 +97,7 @@ internal static class AiDriverScenarios
         session.Reset(in spawn);
         PublishedStep step = default;
         float maxOffLine = 0;
-        int steps = 0, limit = (int)(maxSeconds * PhysicsSession.DefaultFrequencyHz);
+        int steps = 0, limit = (int)(maxSeconds * PhysicsSession.ReferenceFrequencyHz);
         while (steps < limit && !step.Stage.IsFinished)
         {
             step = session.Advance();
@@ -193,7 +193,7 @@ internal static class AiDriverScenarios
         VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
         PublishedStep step = default;
-        for (int i = 0; i < (int)(maxSeconds * PhysicsSession.DefaultFrequencyHz) && !step.Stage.IsFinished; i++) step = session.Advance();
+        for (int i = 0; i < (int)(maxSeconds * PhysicsSession.ReferenceFrequencyHz) && !step.Stage.IsFinished; i++) step = session.Advance();
         return [.. probe.Angles];
     }
 
@@ -236,7 +236,7 @@ internal static class AiDriverScenarios
         // The chicanes need a quick wheel, so the criterion here is the rate limit of the driver, not a smooth signal: no
         // jump beyond it, and only a few steps at it. Without the limit a bump or a kerb moved the wheel by up to 1 rad in one step.
         float limitStep = new AiDriver(in specs, RacingLine.Constant(new DrivableCorridor(imola), 0), CapabilityOf(id, in specs)).MaxWheelRateRadPerSec
-            / PhysicsSession.DefaultFrequencyHz;
+            / PhysicsSession.ReferenceFrequencyHz;
         int atLimit = 0;
         for (int i = 1; i < angles.Length; i++) if (MathF.Abs(angles[i] - angles[i - 1]) > .97f * limitStep) atLimit++;
         float share = atLimit / (float)angles.Length;

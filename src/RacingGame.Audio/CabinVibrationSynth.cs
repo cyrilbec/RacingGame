@@ -145,7 +145,7 @@ public sealed class CabinVibrationSynth
         }
         _gateRise = 1d - Math.Exp(-1d / (.008d * outputRateHz));
         _gateFall = 1d - Math.Exp(-1d / (HoldReleaseSeconds * outputRateHz));
-        _baseStep = _step = SimulationRate.DefaultFrequencyHz / (double)outputRateHz;
+        _baseStep = _step = SimulationRate.ReferenceFrequencyHz / (double)outputRateHz;
     }
 
     public CabinVibrationSpec Spec => _spec;

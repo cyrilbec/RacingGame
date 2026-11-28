@@ -7,7 +7,7 @@ namespace RacingGame.Physics.Headless;
 
 internal static class FfbProcessingScenarios
 {
-    private static readonly long Step = Stopwatch.Frequency / PhysicsSession.DefaultFrequencyHz;
+    private static readonly long Step = Stopwatch.Frequency / PhysicsSession.ReferenceFrequencyHz;
 
     public static void Verify()
     {
@@ -101,7 +101,7 @@ internal static class FfbProcessingScenarios
             ForceFeedbackProcessor processor = new(new(NominalGain: 1f, GainRampSeconds: 0f, FilterHertz: 0f), 100, system: system);
             ForceFeedbackTelemetry point = default;
             for (int tick = 1; tick <= 200; tick++)
-                point = processor.Update(Components(tick, angle: omega * tick / PhysicsSession.DefaultFrequencyHz, speed: speed),
+                point = processor.Update(Components(tick, angle: omega * tick / PhysicsSession.ReferenceFrequencyHz, speed: speed),
                     1, true, Step * tick, output);
             return point.SteeringSystemNm.GetValueOrDefault();
         }
@@ -149,7 +149,7 @@ internal static class FfbProcessingScenarios
             }
             return last;
         }
-        float rate = PhysicsSession.DefaultFrequencyHz;
+        float rate = PhysicsSession.ReferenceFrequencyHz;
         SteeringTorqueSample Moving(long tick) => Components(tick, lateral: 3f, vertical: 1f, longitudinal: .5f, angle: 5f * tick / rate);
         float weight = .19f;
         float full = Run(new(NominalGain: weight), damper, Moving, 200, out _);
@@ -188,7 +188,7 @@ internal static class FfbProcessingScenarios
     private static void RateConvergence()
     {
         float baseline = float.NaN;
-        foreach (int hz in new[] { 400, 800, 1000, 4000 })
+        foreach (int hz in new[] { 400, 800, 1000, 2000 })
         {
             SimulationRate rate = new(hz);
             int sub = rate.SubStepsPerBatch;
@@ -200,7 +200,7 @@ internal static class FfbProcessingScenarios
             for (int tick = 1; tick <= rate.BatchFrequencyHz; tick++)
                 point = processor.Update(Sample(1, tick * sub, step * tick, 8f), 1, true, step * tick, output);
             Check(point.FilteredTorqueNm is > 7.99f and < 8.01f && Math.Abs(output.Command - .5f) < .001f,
-                $"filtre et rampe doivent converger à 400/800/1000/4000 Hz (échec à {hz} Hz)");
+                $"filtre et rampe doivent converger à 400/800/1000/2000 Hz (échec à {hz} Hz)");
             if (float.IsNaN(baseline)) baseline = output.Command;
             else Check(Math.Abs(output.Command - baseline) < .001f, $"sortie FFB divergente à {hz} Hz");
             Console.WriteLine($"  traitement FFB {hz} Hz : couple filtré {point.FilteredTorqueNm:F4} N·m, consigne {output.Command:P3}");

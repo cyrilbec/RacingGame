@@ -8,11 +8,11 @@ namespace RacingGame.Physics.Headless;
 
 internal static class FfbPhysicsBenchmark
 {
-    /// <summary>Measures the solver at 400 Hz (reference) and 4 000 Hz (four steps per 1 ms batch).</summary>
+    /// <summary>Measures the solver at 400 Hz (reference) and 2 000 Hz (two steps per 1 ms batch).</summary>
     public static void Run(in VehicleSpecs specs, StageSetup stage)
     {
-        Run(in specs, stage, PhysicsSession.DefaultFrequencyHz);
-        Run(in specs, stage, 4000);
+        Run(in specs, stage, PhysicsSession.ReferenceFrequencyHz);
+        Run(in specs, stage, 2000);
     }
 
     public static void Run(in VehicleSpecs specs, StageSetup stage, int hz)

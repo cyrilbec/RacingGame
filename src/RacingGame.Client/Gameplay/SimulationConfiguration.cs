@@ -15,12 +15,12 @@ internal static class SimulationConfiguration
         {
             if (value.VariantType != Variant.Type.Int) return new(SimulationRate.DefaultFrequencyHz);
             int hz = (int)value.AsInt64();
-            if (!SimulationRate.SelectableFrequenciesHz.Contains(hz)) throw new ArgumentOutOfRangeException(nameof(hz));
+            if (!SimulationRate.SupportedFrequenciesHz.Contains(hz)) throw new ArgumentOutOfRangeException(nameof(hz));
             return new(hz);
         }
         catch (ArgumentOutOfRangeException)
         {
-            GD.PushWarning("Supported simulation rates are 400, 800 and 1000 Hz. Using 400 Hz.");
+            GD.PushWarning($"Supported simulation rates are 400, 800, 1000 and 2000 Hz. Using {SimulationRate.DefaultFrequencyHz} Hz.");
             return new(SimulationRate.DefaultFrequencyHz);
         }
     }
@@ -37,6 +37,25 @@ internal static class SimulationConfiguration
         return new(priority.VariantType == Variant.Type.Bool ? priority.AsBool() : defaults.HighPriority,
             core.VariantType == Variant.Type.Int && core.AsInt64() >= 0 ? (int)core.AsInt64() : null,
             catchUp.VariantType == Variant.Type.Int ? (int)Math.Clamp(catchUp.AsInt64(), 0L, 50L) : defaults.MaxCatchUpBatches);
+    }
+
+    public static ForceFeedbackRate LoadForceFeedbackRate()
+    {
+        using ConfigFile config = new();
+        if (config.Load(Path) != Error.Ok) return new(ForceFeedbackRate.DefaultFrequencyHz);
+        Variant value = config.GetValue("force_feedback", "frequency_hz", ForceFeedbackRate.DefaultFrequencyHz);
+        long hz = value.VariantType == Variant.Type.Int ? value.AsInt64() : -1;
+        if (hz is 360 or 500 or 1000) return new((int)hz);
+        GD.PushWarning($"Supported force feedback rates are 360, 500 and 1000 Hz. Using {ForceFeedbackRate.DefaultFrequencyHz} Hz.");
+        return new(ForceFeedbackRate.DefaultFrequencyHz);
+    }
+
+    public static Error Save(ForceFeedbackRate rate)
+    {
+        using ConfigFile config = new();
+        config.Load(Path);
+        config.SetValue("force_feedback", "frequency_hz", rate.FrequencyHz);
+        return config.Save(Path);
     }
 
     public static Error Save(SimulationRate rate)

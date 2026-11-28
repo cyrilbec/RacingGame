@@ -433,7 +433,7 @@ Run("essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux b
 Run("essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)", WiperSystemScenarios.Friction);
 Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSystemScenarios.MotorData);
 Run("pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage", WindscreenScenarios.Verify);
-Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 4000 Hz, replay)", WiperSystemScenarios.Session);
+Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)", WiperSystemScenarios.Session);
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));
 Run("pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)", RainAudioScenarios.Verify);
@@ -445,7 +445,12 @@ Run("essuie-glaces : visual.wipers du vehicle.json (Mercedes-AMG GT3 : deux bala
     WiperSystemScenarios.Manifest(VehicleManifest(SecondVehicle), WiperSystemScenarios.AmgBlades));
 Run("filtrage du reset et arrêt du thread temps réel", RealtimeLoopScenarios.ResetAndStop);
 Run("pause du chrono et reprise du couple au pas suivant", RealtimeLoopScenarios.PauseAndResume);
-Run("fréquences configurées 400/800/1000 Hz, temps, reset et pause", RealtimeLoopScenarios.ConfiguredRates);
+Run("Fréquence physique 2 000 Hz : lots de 2 pas, cadence temps réel, replays 2 000 et 400 Hz (Porsche 992)", () => RealtimeLoopScenarios.Physics2000Hz(LoadSpecs(porscheConfigPath)));
+Run("fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause", RealtimeLoopScenarios.ConfiguredRates);
+Run("Fréquence FFB : ForceFeedbackRate, défaut, liste, rejets, fréquence effective et FollowsBatches", FfbRateScenarios.Rate);
+Run("Fréquence FFB : décimation à 360 Hz depuis 400 et 2 000 Hz (lots, moyenne, composante à 19 Hz)", FfbRateScenarios.Decimation);
+Run("Fréquence FFB : débordement de la file, 36 lots sautés puis reprise", FfbRateScenarios.Overflow);
+Run("Fréquence FFB : un lot par lecture, télémétrie identique au bit près", FfbRateScenarios.SingleBatchMatchesLatest);
 Run("échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)", () => RealtimeLoopScenarios.TimeScaleKeepsStepsAndResults(LoadSpecs(porscheConfigPath)));
 Run("franchissements chronométrés et reset de la spéciale", new StageScenarios(stageSetup.Course).CrossingsAndReset);
 Run("corridor et ordre des points de passage", new StageScenarios(stageSetup.Course).CorridorAndCheckpointOrder);
@@ -465,6 +470,7 @@ Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageRe
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
+Run("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
 Run("commandes hors client : réglages du véhicule", CommandMappingScenarios.VehicleSettings);
@@ -554,9 +560,9 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
             () => porsche.ReleasedWheelMechanicsOnly(kmh));
     Run("Porsche 992 GT3 R : mesure de la voie physique de l’ABS (niveaux 2, 8, 12 et 0, sec et mouillé)",
         () => FfbPhysicsScenarios.AbsPhysicalPathMeasurement(LoadSpecs(porscheConfigPath), ffbTrace));
-    Run("Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 4 000 Hz)",
+    Run("Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)",
         () => FfbPhysicsScenarios.AbsFeltAtWheel(LoadSpecs(porscheConfigPath), ffbTrace));
-    Run("Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 et 4 000 Hz",
+    Run("Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 Hz",
         () => FfbPhysicsScenarios.LongitudinalPhysicalFelt(LoadSpecs(porscheConfigPath), ffbTrace));
     Run("manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification", () =>
     {
@@ -575,7 +581,7 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
     Run("Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction", porsche.PurityReport);
     Run("Porsche 992 GT3 R : garde de pureté du FFB, linéarité des curseurs et consigne nulle à l’arrêt", porsche.PuritySliders);
     Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", porsche.PhysicsOnlyReferenceReport);
-    Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 4 000 Hz",
+    Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 2 000 Hz",
         () => FfbPhysicsScenarios.ComponentsAcrossRates(LoadSpecs(porscheConfigPath), ffbTrace));
 }
 

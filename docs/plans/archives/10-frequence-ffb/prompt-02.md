@@ -8,7 +8,7 @@ Créer `ForceFeedbackRate`, la file de lots, `TryReadSteeringTorqueMean`, `Steer
 
 Scénarios `RacingGame.Physics.Headless`, libellés commençant par « Fréquence FFB » :
 
-- `ForceFeedbackRate` : défaut à 1 000, liste des choix, rejet des valeurs hors liste, fréquence effective et `FollowsBatches` pour chaque combinaison (physique 400, 800, 1 000, 2 000 ou 4 000 Hz × FFB 360, 500 ou 1 000 Hz).
+- `ForceFeedbackRate` : défaut à 1 000, liste des choix, rejet des valeurs hors liste, fréquence effective et `FollowsBatches` pour chaque combinaison (physique 400, 800, 1 000 ou 2 000 Hz × FFB 360, 500 ou 1 000 Hz).
 - Décimation : session à 400 Hz puis à 2 000 Hz, consommateur à horloge déterministe à 360 Hz, 2 s de simulation sur un couple d'entrée connu. Attendu :
   - la somme des `Batches` lus égale le nombre de lots publiés ;
   - 0 lot sauté ;

@@ -157,6 +157,22 @@ public sealed class RealtimePhysicsLoop
         return false;
     }
 
+    /// <summary>
+    /// Same conditions as <see cref="TryReadSteeringTorque"/>; returns the mean of the batches published since the previous read
+    /// (<see cref="SteeringTorqueSample.Batches"/> of them). Batches waiting during a pause or a rejected read are discarded.
+    /// </summary>
+    public bool TryReadSteeringTorqueMean(out SteeringTorqueSample mean)
+    {
+        long revision = Volatile.Read(ref _pauseRevision);
+        if (!IsPaused && Volatile.Read(ref _torqueRevision) == revision &&
+            _session.TryReadSteeringTorqueMean(RequestedAttempt, out mean) && IsRunning &&
+            revision == Volatile.Read(ref _pauseRevision))
+            return true;
+        _session.SteeringBatches.Clear();
+        mean = default;
+        return false;
+    }
+
     public bool TryReadLatest(out PublishedStep snapshot)
     {
         if (_snapshots.TryRead(out snapshot) && snapshot.Attempt == RequestedAttempt)
@@ -174,7 +190,7 @@ public sealed class RealtimePhysicsLoop
             using MonotonicDeadlineWaiter waiter = new();
             int subSteps = _session.Rate.SubStepsPerBatch;
             long frequency = Stopwatch.Frequency;
-            // One deadline per batch: 1 ms at 1 000 and 4 000 Hz, one step below.
+            // One deadline per batch: 1 ms at 1 000 and 2 000 Hz, one step below.
             long realTimeBatchTicks = (long)Math.Round(frequency * _session.Rate.StepSeconds * subSteps);
             long deadline = Stopwatch.GetTimestamp();
             long previousRevision = 0;

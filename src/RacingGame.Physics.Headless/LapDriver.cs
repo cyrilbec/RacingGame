@@ -287,7 +287,7 @@ internal sealed class LapDriver
         VehicleSimulator simulator = new(new SimulationSetup(_specs, _stage.Terrain, _stage.Terrain));
         IVehicleSimulation car = simulator;
         VehicleState state = car.Reset(in spawn).State;
-        float dt = PhysicsSession.DefaultStepDeltaSeconds;
+        float dt = PhysicsSession.ReferenceStepDeltaSeconds;
         int[] checkpoints = new int[course.CheckpointStations.Length];
         for (int c = 0; c < checkpoints.Length; c++) checkpoints[c] = (int)MathF.Round((course.CheckpointStations[c] - _startStation) / _spacing);
         double[] splits = new double[checkpoints.Length];

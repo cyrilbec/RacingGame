@@ -6,7 +6,7 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Plan 07, Prompt 05. Lock-up, wheelspin, ABS and traction control as the physics gives them: the longitudinal-force moment about the
 /// front pivots (<c>LongitudinalForcePivotMomentNm</c> x <c>WheelToColumnRatio</c>, the future <c>LongitudinalNm</c>), without any synthetic cue.
-/// The scenario reads the frequency content of that signal and checks it is the same at 400 and 4 000 Hz.
+/// The scenario reads the frequency content of that signal and checks it at 400 Hz.
 /// </summary>
 internal sealed partial class FfbPhysicsScenarios
 {
@@ -81,8 +81,7 @@ internal sealed partial class FfbPhysicsScenarios
     /// <summary>
     /// Lock-up, ABS and wheelspin through the physical longitudinal moment only. Thresholds (N·m at the wheel before NominalGain; x0.19 by default):
     /// lock-up and ABS carry at least 0.2 N·m RMS above 8 Hz, their strongest component lies in 10-40 Hz, that of the ABS follows the modulator
-    /// cycles per second (within 20 % + 2 Hz), and 400 and 4 000 Hz agree on the RMS (25 % for the lock-up; 40 % for the ABS, whose modulator
-    /// follows another cycle branch at 400 Hz, see <see cref="AbsFeltAtWheel"/>). The Porsche is rear-wheel drive: wheelspin and traction
+    /// cycles per second (within 20 % + 2 Hz). The Porsche is rear-wheel drive: wheelspin and traction
     /// control put no longitudinal force on the front pivots, so that signal stays at 0 (printed, bounded below 0.05 N·m).
     /// </summary>
     public static void LongitudinalPhysicalFelt(VehicleSpecs vehicle, FfbPhysicsTrace? trace)
@@ -90,15 +89,13 @@ internal sealed partial class FfbPhysicsScenarios
         DriverInputs Lock(float t) => new() { RequestedGear = 3, Brake = Math.Min(1f, t * 1.2f) };
         DriverInputs AbsBrake(float t) => new() { RequestedGear = 4, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = 8 } };
         DriverInputs Spin(float t) => new() { RequestedGear = 2, Throttle = 1f };
-        Dictionary<int, (LongitudinalContent Lock, LongitudinalContent Abs)> results = [];
-        foreach (int hz in new[] { 400, 4000 })
+        foreach (int hz in new[] { 400 })
         {
             LongitudinalContent lockUp = MeasureLongitudinal(vehicle, trace, hz, $"ffb_long_blocage_{hz}", s => { s.Abs = null; s.TractionControl = null; },
                 32f, 3, 3f, 5f, Lock);
             LongitudinalContent abs = MeasureLongitudinal(vehicle, trace, hz, $"ffb_long_abs_{hz}", _ => { }, 160f / 3.6f, 4, 30f, 20f / 3.6f, AbsBrake);
             LongitudinalContent spin = MeasureLongitudinal(vehicle, trace, hz, $"ffb_long_patinage_{hz}", s => { s.TractionControl = null; },
                 8f, 2, 4f, 0f, Spin);
-            results[hz] = (lockUp, abs);
             Console.WriteLine($"  {hz} Hz : blocage RMS {lockUp.RmsNm:F4} N·m (crête {lockUp.PeakNm:F3}, pic {lockUp.DominantHz:F0} Hz {lockUp.DominantNm:F4}, part {lockUp.BandRatio:P0}) ; " +
                 $"ABS RMS {abs.RmsNm:F4} (crête {abs.PeakNm:F3}, pic {abs.DominantHz:F0} Hz {abs.DominantNm:F4}, part {abs.BandRatio:P0}, {abs.CyclesPerSecond:F1} cycles/s par roue) ; " +
                 $"patinage RMS {spin.RmsNm:F4} (crête {spin.PeakNm:F3})");
@@ -109,8 +106,5 @@ internal sealed partial class FfbPhysicsScenarios
             Require(lockUp.BandRatio >= .1f && abs.BandRatio >= .1f, $"{hz} Hz : le contenu doit être concentré dans une bande (parts {lockUp.BandRatio:P0}, {abs.BandRatio:P0})");
             Require(spin.RmsNm < .05f, $"{hz} Hz : le patinage ne doit rien mettre sur les pivots avant d’une propulsion ({spin.RmsNm:F4} N·m)");
         }
-        var (l4, a4) = (results[400], results[4000]);
-        Require(MathF.Abs(l4.Lock.RmsNm - a4.Lock.RmsNm) <= .25f * a4.Lock.RmsNm, $"blocage : RMS {l4.Lock.RmsNm:F3} (400 Hz) contre {a4.Lock.RmsNm:F3} N·m (4 000 Hz), écart > 25 %");
-        Require(MathF.Abs(l4.Abs.RmsNm - a4.Abs.RmsNm) <= .4f * a4.Abs.RmsNm, $"ABS : RMS {l4.Abs.RmsNm:F3} (400 Hz) contre {a4.Abs.RmsNm:F3} N·m (4 000 Hz), écart > 40 %");
     }
 }

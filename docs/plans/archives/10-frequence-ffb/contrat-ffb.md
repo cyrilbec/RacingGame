@@ -5,7 +5,7 @@ Lu par les prompts 02, 03 et 04.
 ## `ForceFeedbackRate` (prompt 02)
 
 - `readonly record struct ForceFeedbackRate` dans `RacingGame.Session`, à côté de `SimulationRate`.
-- `DefaultFrequencyHz = 1000` ; `SupportedFrequenciesHz => [360, 500, 1000]`. Le constructeur lève `ArgumentOutOfRangeException` pour toute valeur hors de la liste. `default(ForceFeedbackRate)` vaut 1 000 Hz.
+- `DefaultFrequencyHz = 360` ; `SupportedFrequenciesHz => [360, 500, 1000]`. Le constructeur lève `ArgumentOutOfRangeException` pour toute valeur hors de la liste. `default(ForceFeedbackRate)` vaut 360 Hz.
 - `int EffectiveFrequencyHz(SimulationRate physics)` renvoie `min(FrequencyHz, physics.BatchFrequencyHz)`.
 - `bool FollowsBatches(SimulationRate physics)` est vrai quand la fréquence effective égale `BatchFrequencyHz`. Dans ce cas, le chemin actuel est utilisé (voir prompt 03).
 

@@ -101,7 +101,7 @@ public static class LapSimulation
         LapNodeStats nodes = new(count);
         string? reason = null;
         float maxOffLine = 0, maxExcess = float.NegativeInfinity, maxFront = 0, maxRear = 0;
-        int steps = 0, limit = (int)(options.MaxSimulatedSeconds * PhysicsSession.DefaultFrequencyHz), failure = -1;
+        int steps = 0, limit = (int)(options.MaxSimulatedSeconds * PhysicsSession.ReferenceFrequencyHz), failure = -1;
         bool finished = false, outside = false;
         double seconds = 0;
 

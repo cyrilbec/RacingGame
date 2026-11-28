@@ -4,14 +4,14 @@ namespace RacingGame.Session;
 
 /// <param name="RequestedHz">Solver rate requested for the session.</param>
 /// <param name="AchievedHz">Solver steps executed per second over the last window.</param>
-/// <param name="AverageCalculationMs">Mean compute time of one batch (one step up to 1 000 Hz, four at 4 000 Hz).</param>
+/// <param name="AverageCalculationMs">Mean compute time of one batch (one step up to 1 000 Hz, two at 2 000 Hz).</param>
 /// <param name="AverageLatenessMs">Mean wake-up lateness after the deadline, in milliseconds.</param>
 /// <param name="LateDeadlines">Wake-ups later than 0.1 ms.</param>
 /// <param name="Samples">Solver steps in the window.</param>
 /// <param name="AchievedBatchHz">Deadlines served per second (the publication and force feedback rate).</param>
 /// <param name="CatchUpBatches">Batches run back to back to absorb a missed deadline (bounded policy).</param>
 /// <param name="DroppedBatches">Batches given up because the loop was further behind than the catch-up bound.</param>
-/// <param name="OverBudgetBatches">Batches whose compute time exceeded the batch period (1 ms at 1 000 and 4 000 Hz).</param>
+/// <param name="OverBudgetBatches">Batches whose compute time exceeded the batch period (1 ms at 1 000 and 2 000 Hz).</param>
 /// <param name="PublishToSendAverageMs">Mean delay from publication to the force feedback send, when reported.</param>
 public readonly record struct RealtimeLoopMetrics(int RequestedHz, double AchievedHz,
     double AverageCalculationMs, double MaxCalculationMs, double AverageLatenessMs,

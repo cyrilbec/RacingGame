@@ -36,6 +36,7 @@ public partial class ControlsHost : Node
     private double _gainSaveRemaining;
     private ProfileStore _store = null!;
     public SimulationRate SimulationRate { get; private set; }
+    public ForceFeedbackRate ForceFeedbackRate { get; private set; }
     private ConfiguredDriver? _driver;
     private RealtimePhysicsLoop? _loop;
     private ForceFeedbackRuntime _feedback = null!;
@@ -78,6 +79,13 @@ public partial class ControlsHost : Node
         if (result == Error.Ok) SimulationRate = rate;
         return result;
     }
+    internal Error SetForceFeedbackRate(int frequencyHz)
+    {
+        ForceFeedbackRate rate = new(frequencyHz);
+        Error result = SimulationConfiguration.Save(rate);
+        if (result == Error.Ok) ForceFeedbackRate = rate;
+        return result;
+    }
     internal bool IsEditing => _editing;
 
     public override void _Ready()
@@ -108,7 +116,8 @@ public partial class ControlsHost : Node
         nint handle = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(
             DisplayServer.HandleType.WindowHandle, window.GetWindowId());
         SimulationRate = SimulationConfiguration.Load();
-        _feedback = new(ActiveProfile.Ffb, handle, !headless && OperatingSystem.IsWindows(), _focused, SimulationRate);
+        ForceFeedbackRate = SimulationConfiguration.LoadForceFeedbackRate();
+        _feedback = new(ActiveProfile.Ffb, handle, !headless && OperatingSystem.IsWindows(), _focused, SimulationRate, ForceFeedbackRate);
         if (headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal))
         {
             ControlsSimulation simulation = new() { Name = "ControlsSimulation" };
