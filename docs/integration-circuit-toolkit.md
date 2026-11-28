@@ -46,6 +46,8 @@ Pour un autre circuit, préparez une table courte `nœud / matériau / rôle / p
 
 Pour un circuit Assetto Corsa, l’importeur de [tools/assetto_corsa/](../tools/assetto_corsa/README.md) produit le package. Pour un GLB qui sépare déjà les surfaces par nœud, le [lecteur partagé](../tools/glb_geometry.py) suffit pour vérifier les matériaux ; le format terrain `RST1` est décrit dans le README des stages. Renseignez le contact et les obstacles d’après l’inventaire, et remplacez les repères de la ligne de chrono et les paramètres du chrono par les mesures du nouveau circuit.
 
+La gomme visible est produite automatiquement à partir des triangles physiques d’asphalte et de vibreur lorsqu’un état de gomme est actif : aucun matériau ni maillage supplémentaire n’est nécessaire par circuit.
+
 1. Sélectionnez explicitement les nœuds de contact et vérifiez leur matériau à l’extraction. Conservez les faces orientées vers le haut et les pentes roulables. Contrôlez les normales et la couverture avant de retenir le seuil utilisé par un autre circuit.
 2. Soudez les sommets coïncidents avec une tolérance adaptée. Imola regroupe au millimètre, réutilise la position du premier sommet de chaque groupe et retire les faces dégénérées. Pour un vrai trou dans une trajectoire roulable, raccordez localement les bords mesurés, puis vérifiez le raccord sur plusieurs coupes.
 3. Écrivez un matériau physique par triangle. L’ordre des identifiants binaires est `asphalt`, `curb`, `grass`, `gravel`, `sand`, `snow`, `ice`, `dirt`. Le type d’adhérence du solveur peut avoir un autre nom que le matériau d’origine. Par exemple, `grass` utilise le profil `Mud`.
@@ -72,6 +74,12 @@ Si un axe fiable existe dans la scène, échantillonnez-le et mesurez la hauteur
 Créez `src/RacingGame.Client/stages/<id>/`. L’identifiant est le nom du dossier, en minuscules ASCII avec chiffres, tirets ou tirets bas. Fournissez `stage.json`, `route.json`, `terrain.bin`, le visuel référencé et, si nécessaire, `obstacles.json`. Référencez le GLB directement si aucun habillage de scène n’est nécessaire. Conservez la source, l’auteur, la licence et les modifications apportées aux données dérivées. Pour Imola, `attribution.json` reprend les métadonnées `asset.extras` et le README indique la dérivation.
 
 Le [sélecteur](../src/RacingGame.Client/Track/StageCatalog.cs) découvre les dossiers à partir des manifestes valides et des ressources disponibles. Si un modèle texturé est autonome, utilisez l’option Godot d’intégration des images adaptée au projet et vérifiez le rendu importé. Imola garde ses textures dans le GLB avec `gltf/embedded_image_handling=3` dans le fichier `.glb.import` livré avec le stage.
+
+### Carte de gomme de référence
+
+Après avoir assemblé la route et le terrain, générez la carte de fin de week-end avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages src/RacingGame.Client/stages --stage <id>`. L'outil simule un tour IA, accumule les dépôts avant saturation, puis répète la grille sur `--car-laps` tours avec une marche aléatoire latérale corrélée sur 50 m (`--spread`, `--seed`). Il crée `rubber.bin` et renseigne les coefficients dans `stage.json`.
+
+La carte normalise le 95e centile des cellules non nulles à 1 pour la gomme fine et à 0,6 pour les billes. Une courbe en racine carrée représente la saturation progressive de la couverture de gomme. Livrez `rubber.bin` avec le manifeste pour activer le choix de l'état de piste dans le menu.
 
 ## 6. Valider du sol au client graphique
 
@@ -149,6 +157,7 @@ Nœuds de contact et obstacles / matériaux / preuves géométriques
 Repères ISO / coutures / coupes / chevauchements résolus
 Ligne / sens / spawn / stations / distance chronométrée
 Sorties générées / commande / comparaison des empreintes
+Carte de gomme / car-laps / spread / seed
 Tests headless / client / rendu / écarts encore ouverts
 Fichiers livrés / état des modifications préexistantes
 ```

@@ -44,6 +44,10 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ## Garanties de déterminisme
 
+Avec une grille de gomme, les paramètres `rubber.level` et `rubber.sha256` figurent dans l'en-tête ; la grille initiale est jointe au fichier sous le nom `<fichier>.rubber.bin` au format RRB1. L'empreinte est vérifiée au chargement : une annexe absente, invalide ou altérée entraîne un refus. La grille est quantifiée à la précision RRB1 au début de chaque essai pour permettre sa reproduction exacte.
+
+Un ancien rejeu sans ces paramètres conserve la simulation sans gomme, même si le circuit dispose désormais d'une carte de référence.
+
 La simulation est déterministe à version identique : mêmes binaires, même véhicule, même circuit, même fréquence, mêmes commandes indexées par pas, même état initial donnent les mêmes états. Le scénario `Replay : un tour de l'ovale…` le vérifie : un tour de l'ovale piloté par l'IA est enregistré, écrit dans un flux mémoire, relu puis re-simulé dans une session et un `VehicleSimulator` neufs ; l'état publié (`VehicleState` complet et `StageStatus`) est identique **au bit près à chacun des pas**, ainsi que le chrono, les portes et la pose finale. Aucune tolérance n'est nécessaire.
 
 Ce que le replay ne garantit pas :

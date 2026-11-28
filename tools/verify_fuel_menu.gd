@@ -31,9 +31,35 @@ func verify() -> void:
 	var slider := menu.get_node_or_null("%FuelSlider") as HSlider
 	var value := menu.get_node_or_null("%FuelValue") as Label
 	var driver := menu.get_node_or_null("%DriverMass") as SpinBox
-	if not check(vehicles != null and slider != null and value != null and driver != null,
-			"Le curseur d'essence ou le poids du pilote manque au menu."):
+	var stages := menu.get_node_or_null("%Stages") as OptionButton
+	var rubber := menu.get_node_or_null("%RubberLevel") as OptionButton
+	if not check(vehicles != null and slider != null and value != null and driver != null and stages != null and rubber != null,
+			"Un contrôle du menu (essence, pilote ou état de piste) manque."):
 		return
+	if not check(rubber.item_count == 3 and rubber.get_item_text(0) == "Neuve"
+			and rubber.get_item_text(1) == "Essais" and rubber.get_item_text(2) == "Course",
+			"L'état de piste doit proposer Neuve, Essais et Course."):
+		return
+
+	# La piste sans carte doit désactiver le choix. Toute piste avec carte permet les trois niveaux.
+	var mapped_stage := -1
+	for stage_index in stages.item_count:
+		stages.select(stage_index)
+		stages.item_selected.emit(stage_index)
+		if rubber.disabled:
+			if not check(menu.get("SelectedRubberLevel") == 0.0,
+					"Un circuit sans carte doit conserver le niveau Neuve."):
+				return
+			continue
+		mapped_stage = stage_index
+		break
+	if mapped_stage >= 0:
+		for level_index in 3:
+			rubber.select(level_index)
+			rubber.item_selected.emit(level_index)
+			if not check(is_equal_approx(menu.get("SelectedRubberLevel"), level_index * 0.5),
+					"Le niveau de piste sélectionné n'est pas transmis (%d)." % level_index):
+				return
 
 	# Poids du pilote : 80 kg par défaut, de 40 à 150 kg.
 	if not check(driver.value == 80.0 and driver.min_value == 40.0 and driver.max_value == 150.0,
@@ -64,12 +90,26 @@ func verify() -> void:
 	vehicles = again.get_node("%Vehicles") as ItemList
 	slider = again.get_node("%FuelSlider") as HSlider
 	driver = again.get_node("%DriverMass") as SpinBox
+	stages = again.get_node("%Stages") as OptionButton
+	rubber = again.get_node("%RubberLevel") as OptionButton
+	if mapped_stage >= 0:
+		stages.select(mapped_stage)
+		stages.item_selected.emit(mapped_stage)
+		if not check(is_equal_approx(again.get("SelectedRubberLevel"), 1.0),
+				"Le niveau Course doit être persistant pour le circuit sélectionné."):
+			return
 	select_vehicle(vehicles, Verify.index_in(vehicles, vehicle_id))
 	if not check(slider.value == 30.0, vehicle_id + " : le choix de 30 L doit être mémorisé (%s)." % slider.value):
 		return
 	if not check(driver.value == 95.0, "Le poids du pilote doit être mémorisé (%s)." % driver.value):
 		return
-	print("PASS  [%s] menu : curseur d'essence par véhicule et poids du pilote mémorisés" % vehicle_id)
+	if mapped_stage >= 0:
+		again.get_node("%StartButton").pressed.emit()
+		await scene_changed
+		if not check(current_scene != null and current_scene.get("RubberLevel") == 1.0,
+				"Le niveau Course doit être transmis à la scène de conduite."):
+			return
+	print("PASS  [%s] menu : essence, poids du pilote et état de piste mémorisés" % vehicle_id)
 	quit()
 
 func find_vehicle(vehicles: ItemList, fragment: String) -> int:

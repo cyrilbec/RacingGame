@@ -18,14 +18,15 @@ function Invoke-Checked {
 }
 
 function Invoke-GodotTest {
-    param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @())
+    param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
 
     $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory $Name)).FullName
     $userData = Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame'
     foreach ($mode in $Modes) {
         $log = Join-Path $env:APPDATA ($mode.TrimStart('-') + '.log')
-        Invoke-Checked $godot (@(
-            '--headless', '--path', $client, '--max-fps', '60', '--quit-after', '3600',
+        $displayArguments = @(if (-not $Rendered) { '--headless' })
+        Invoke-Checked $godot ($displayArguments + @(
+            '--path', $client, '--max-fps', '60', '--quit-after', '3600',
             '--log-file', $log, '--script', (Join-Path $PSScriptRoot $Script), '--', $mode, $userData
         ) + $ExtraArguments)
         if (-not (Select-String -LiteralPath $log -Pattern '^PASS  ' -Quiet)) {
@@ -125,7 +126,9 @@ try {
     Invoke-GodotVehicleTest 'wiper-test' 'verify_wiper.gd' @('--wiper')
     Invoke-GodotVehicleTest 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
     Invoke-GodotVehicleTest 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
+    Invoke-GodotTest 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered
     Invoke-GodotTest 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')
+    Invoke-GodotTest 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered
     Invoke-GodotVehicleTest 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
     Invoke-GodotVehicleTest 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
     Invoke-GodotTest 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')

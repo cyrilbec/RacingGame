@@ -90,6 +90,14 @@ text = "Choisir une spéciale"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="RubberLabel" type="Label" parent="Center/Panel/Content"]
+layout_mode = 2
+text = "État de piste"
+
+[node name="RubberLevel" type="OptionButton" parent="Center/Panel/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="VehicleLabel" type="Label" parent="Center/Panel/Content"]
 layout_mode = 2
 text = "Véhicule"

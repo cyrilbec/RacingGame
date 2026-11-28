@@ -66,6 +66,8 @@ Les cas aérodynamiques sont exécutés par défaut avec la suite complète. `--
 ## Pneus, freinage et suspension
 
 - gomme : format, interpolation, adhérence et publication : sérialisation, rejet de fichiers invalides, interpolation, coefficients et instantanés.
+- gomme : dépôt sous la roue, projection et balayage des billes, énergie nulle et refus d'une annexe de rejeu altérée : `RubberDepositScenarios.Verify` ; tour d'ovale enregistré et rejoué au bit près avec une grille non vide : `RubberDepositScenarios.ReplayLap`.
+- gomme Imola : moyenne sous les roues de l'IA supérieure à 0,6, moyenne à 4 m inférieure à 0,2 et davantage de billes à l'extérieur qu'à l'intérieur des cinq virages les plus serrés (rapport supérieur à 2) : `RubberBaselineTool.VerifyImolaMap`.
 
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |
@@ -87,11 +89,15 @@ Pour n’exécuter que les scénarios des plats : `RG_ONLY="plats de pneu" dotne
 
 ## Terrain importé et collisions
 
+- `gomme Imola : carte de référence et distribution` : lecture et répartition de la carte de référence.
+
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |
 | assemblage partagé de la piste et de la pose de départ | Le tracé, le maillage, les surfaces, le dégagement et les volumes des décors respectent leurs contraintes. Les quatre véhicules démarrent sur le terrain importé depuis leur pose calculée et publient un couple de direction valide. | [`Verify`](StageSetupScenarios.cs) |
 
 ## Session, commandes, présentation et rejeu
+
+- `traces de glisse : espacement, interruptions, roulement normal et file SPSC` : espacement de 5 ± 1 cm au freinage bloqué, un ruban par cycle d'ABS à ±1 cycle de 45 à 22 km/h sur le sec, aucune trace à 50 km/h en roue libre et file sans perte ni duplication sous sa capacité.
 
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |

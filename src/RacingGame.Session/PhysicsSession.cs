@@ -71,15 +71,26 @@ public sealed class PhysicsSession(
     private readonly CabinVibrationQueue _cabinVibration = new(CabinVibrationQueue.DefaultCapacity,
         rate.FrequencyHz == 0 ? SimulationRate.DefaultFrequencyHz : rate.FrequencyHz);
     private CabinVibrationFilter? _cabinFilter;
+    private readonly SkidMarkQueue _skidMarks = new();
+    private SkidMarkEmitter? _skidEmitter;
     private WiperSystem? _wipers;
     private WiperAudioQueue? _wiperAudio;
     private System.Numerics.Vector3 _wiperPreviousVelocity, _wiperForce = new(0f, 0f, 9.80665f);
     private bool _wiperHasPreviousVelocity;
 
     public long Attempt { get; private set; }
+    private TrackRubberState? _trackRubber;
+    private RubberGrid? _replayRubber;
+    public RubberGrid? AttemptRubber { get; private set; }
+    public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
+    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
     /// <summary>High-passed wheel suspension forces, one sample per physics step; empty until <see cref="ConfigureCabinVibration"/>.</summary>
     public CabinVibrationQueue CabinVibration => _cabinVibration;
+    public SkidMarkQueue SkidMarks => _skidMarks;
+
+    /// <summary>Enables skid mark emission at each physics step. Configure before starting the loop.</summary>
+    public void ConfigureSkidMarks(SkidMarkSettings settings) => _skidEmitter = new(settings, _skidMarks, assistTrack);
 
     /// <summary>
     /// Starts feeding <see cref="CabinVibration"/> at every physics step (sub-steps of a batch included), filtered by a
@@ -118,6 +129,11 @@ public sealed class PhysicsSession(
         if (nextAttempt <= Attempt)
             throw new ArgumentOutOfRangeException(nameof(requestedAttempt), "Attempt must increase at each reset.");
 
+        if (_trackRubber is { } rubber)
+        {
+            AttemptRubber = (_replayRubber ?? rubber.Grid).QuantizedCopy();
+            rubber.Reset(AttemptRubber);
+        }
         commands.Reset();
         _vehicle = solver.Reset(in spawn);
         Attempt = nextAttempt;
@@ -125,6 +141,7 @@ public sealed class PhysicsSession(
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
         _cabinFilter?.Reset();
+        _skidEmitter?.Reset();
         if (_wipers is { } wipersAtReset)
         {
             wipersAtReset.Reset();
@@ -143,7 +160,7 @@ public sealed class PhysicsSession(
 
     /// <summary>
     /// Runs <see cref="SimulationRate.SubStepsPerBatch"/> fixed steps, then publishes one steering sample that is the mean
-    /// of those steps (the decimation to the 1 kHz force feedback rate). Allocation free.
+    /// of those steps (the decimation to the 1 kHz force feedback rate).
     /// </summary>
     internal PublishedStep AdvanceBatch(out bool steeringPublished)
     {
@@ -177,6 +194,11 @@ public sealed class PhysicsSession(
         _tick = nextTick;
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         PhysicsTelemetry? telemetry = ReadTelemetry();
+        if (_skidEmitter is { } skidEmitter)
+        {
+            if (telemetry is { } skidTelemetry) skidEmitter.Process(Attempt, in skidTelemetry);
+            else skidEmitter.Reset();
+        }
         if (_cabinFilter is { } cabin && telemetry is { } wheels)
         {
             CabinVibrationSample vibration = cabin.Process(Attempt, _tick, in wheels);
@@ -201,6 +223,7 @@ public sealed class PhysicsSession(
                 with { Timestamp = Stopwatch.GetTimestamp() });
 
         double time = _tick / (double)Rate.FrequencyHz;
+        _trackRubber?.PublishIfDue(time);
         StageStatus stage = _stage?.Advance(new StageSample(_vehicle.State.PositionMeters, time)) ?? default;
         return new PublishedStep(Attempt, _tick, time, _vehicle, stage)
         {

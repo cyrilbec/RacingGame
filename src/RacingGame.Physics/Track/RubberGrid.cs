@@ -82,14 +82,30 @@ public sealed class RubberGrid
     }
     public RubberGrid Clone() { RubberGrid copy = new(LengthMeters, HalfWidthMeters); _rubber.CopyTo(copy._rubber, 0); _marbles.CopyTo(copy._marbles, 0); return copy; }
     public void Scale(float factor) { for (int i = 0; i < _rubber.Length; i++) { _rubber[i] = Math.Clamp(_rubber[i] * factor, 0, 1); _marbles[i] = Math.Clamp(_marbles[i] * factor, 0, 1); } }
+
+    /// <summary>Copies the values at the precision used by RRB1 replay sidecars.</summary>
+    public RubberGrid QuantizedCopy()
+    {
+        RubberGrid copy = new(LengthMeters, HalfWidthMeters);
+        for (int i = 0; i < _rubber.Length; i++)
+        {
+            copy._rubber[i] = Decode(Encode(_rubber[i]));
+            copy._marbles[i] = Decode(Encode(_marbles[i]));
+        }
+        return copy;
+    }
+
+    private static ushort Encode(float value) => (ushort)MathF.Round(Math.Clamp(value, 0, 1) * ushort.MaxValue);
+    private static float Decode(ushort value) => value / (float)ushort.MaxValue;
+
     public void Write(Stream stream)
     {
         using BinaryWriter writer = new(stream, System.Text.Encoding.UTF8, true);
         writer.Write("RRB1"u8); writer.Write((ushort)1); writer.Write(LengthMeters); writer.Write(HalfWidthMeters); writer.Write(StationCells); writer.Write(LateralCells);
         using BrotliStream compressed = new(stream, CompressionLevel.Optimal, true);
         using BinaryWriter data = new(compressed);
-        foreach (float value in _rubber) data.Write((ushort)MathF.Round(Math.Clamp(value, 0, 1) * 65535));
-        foreach (float value in _marbles) data.Write((ushort)MathF.Round(Math.Clamp(value, 0, 1) * 65535));
+        foreach (float value in _rubber) data.Write(Encode(value));
+        foreach (float value in _marbles) data.Write(Encode(value));
     }
     public static RubberGrid Read(Stream stream)
     {
@@ -103,8 +119,8 @@ public sealed class RubberGrid
             RubberGrid grid = new(length, width);
             using BrotliStream compressed = new(stream, CompressionMode.Decompress, true);
             using BinaryReader data = new(compressed);
-            for (int i = 0; i < grid._rubber.Length; i++) grid._rubber[i] = data.ReadUInt16() / 65535f;
-            for (int i = 0; i < grid._marbles.Length; i++) grid._marbles[i] = data.ReadUInt16() / 65535f;
+            for (int i = 0; i < grid._rubber.Length; i++) grid._rubber[i] = Decode(data.ReadUInt16());
+            for (int i = 0; i < grid._marbles.Length; i++) grid._marbles[i] = Decode(data.ReadUInt16());
             if (data.Read() != -1) throw new InvalidDataException("Données supplémentaires dans la carte de gomme.");
             return grid;
         }

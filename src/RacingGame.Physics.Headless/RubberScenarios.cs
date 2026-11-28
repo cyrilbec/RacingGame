@@ -11,6 +11,8 @@ internal static class RubberScenarios
         for (int i = 0; i < grid.Rubber.Length; i++) { grid.Rubber[i] = (i % 17) / 16f; grid.Marbles[i] = (i % 9) / 8f; }
         using MemoryStream bytes = new(); grid.Write(bytes); bytes.Position = 0;
         RubberGrid copy = RubberGrid.Read(bytes);
+        RubberGrid quantized = grid.QuantizedCopy();
+        Require(copy.Rubber.SequenceEqual(quantized.Rubber) && copy.Marbles.SequenceEqual(quantized.Marbles), "quantification en mémoire identique à RRB1");
         for (int i = 0; i < grid.Rubber.Length; i++)
             Require(MathF.Abs(grid.Rubber[i] - copy.Rubber[i]) <= 1f / 65535 && MathF.Abs(grid.Marbles[i] - copy.Marbles[i]) <= 1f / 65535, "quantification");
         byte[] encoded = bytes.ToArray(); encoded[0] = 0;
@@ -43,11 +45,16 @@ internal static class RubberScenarios
         VehicleSpawn spawn = new(new Vector3(0, 0, specs.CenterOfMassHeightMeters), Quaternion.Identity);
         a.Reset(spawn); b.Reset(spawn);
         DriverInputs inputs = new() { RequestedGear = 2, Throttle = .6f, SteeringWheelAngleRad = .1f };
+        const int warmUpSteps = 400;
+        long allocatedBefore = 0;
         for (int i = 0; i < 2000; i++)
         {
+            if (i == warmUpSteps) allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             VehicleFrame x = a.Step(.0025f, inputs), y = b.Step(.0025f, inputs);
             Require(x.State == y.State, "déterminisme du solveur avec gomme");
         }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+        Require(allocated == 0, $"le solveur a alloué {allocated} octets avec la gomme");
     }
     public static void Cornering(VehicleSpecs specs)
     {
@@ -57,21 +64,21 @@ internal static class RubberScenarios
         float marbles = Measure(specs, SurfaceType.TarmacDry, 0, 1, true);
         float wet = Measure(specs, SurfaceType.TarmacWet, 0, 0, false);
         float wetRubber = Measure(specs, SurfaceType.TarmacWet, 1, 0, true);
+        Console.WriteLine($"  virage : sec {dry:F3} g, grille vide {empty:F3} g, gomme {rubber / dry:P2}, billes {marbles / dry:P2}, pluie {wetRubber / wet:P2}");
         Require(dry == empty, "grille vide : adhérence identique");
         Require(rubber / dry >= 1.03f && rubber / dry <= 1.05f, $"gomme sèche : {rubber / dry:P1}");
         Require(marbles / dry <= .75f, $"billes : {marbles / dry:P1}");
         Require(wetRubber / wet >= .87f && wetRubber / wet <= .93f, $"gomme mouillée : {wetRubber / wet:P1}");
-        Console.WriteLine($"  virage : gomme sèche {rubber / dry:P1}, billes {marbles / dry:P1}, gomme mouillée {wetRubber / wet:P1}");
     }
 
     private static float Measure(VehicleSpecs specs, SurfaceType surface, float rubber, float marbles, bool withState)
     {
-        const float dt = .0025f, radius = 80f;
+        const float dt = .0025f, radius = 100f;
         TrackRubberState? state = null;
         if (withState)
         {
             RoadAlignment road = new([new RoadFrame(0, new Vector3(-200, 0, 0), Vector2.UnitX, 0, 0), new RoadFrame(400, new Vector3(200, 0, 0), Vector2.UnitX, 0, 0)], []);
-            RubberGrid grid = new(400, 200); grid.Rubber.Fill(rubber); grid.Marbles.Fill(marbles);
+            RubberGrid grid = new(400, 240); grid.Rubber.Fill(rubber); grid.Marbles.Fill(marbles);
             state = new(road, grid, new RubberSettings { PublishIntervalSeconds = 1000 });
         }
         VehicleSimulator sim = new(new SimulationSetup(specs, new AsphaltTrack(surface), Rubber: state));

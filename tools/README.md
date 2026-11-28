@@ -1,5 +1,7 @@
 # Outils de développement
 
+Carte de gomme de référence : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages src/RacingGame.Client/stages --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` produit `rubber.bin` et calibre le bloc `rubber` de `stage.json`.
+
 | Outil | Rôle |
 |---|---|
 | `verify.ps1` | Validation du dépôt : compilation, scénarios `RacingGame.Physics.Headless`, puis scripts Godot (`-GodotPath`). `-HeadlessOnly` saute Godot. |

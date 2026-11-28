@@ -10,11 +10,12 @@ namespace RacingGame.Session.Hosting;
 public sealed record SessionCompositionRequest(
     VehicleConfiguration Configuration, VehicleSpecs Specs, StageSetup Stage, SimulationRate Rate,
     ReplayFile? Replay = null, IDriverCommandSource? DriverOverride = null,
-    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null);
+    Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
+    float RubberLevel = 0f);
 
 public sealed record ComposedSession(
     PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
-    ConfiguredDriver? Driver, ReplaySource? ReplaySource);
+    ConfiguredDriver? Driver, ReplaySource? ReplaySource, TrackRubberState? Rubber);
 
 public static class SessionComposer
 {
@@ -24,7 +25,9 @@ public static class SessionComposer
         StageSetup stage = request.Stage;
         VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
         if (request.Replay is { } replay) spawn = replay.Spawn;
-        TrackRubberState? rubber = stage.RubberBaseline is { } baseline ? new(stage.Course.Road, baseline, stage.RubberSettings) : null;
+        RubberGrid? initial = request.Replay is { } playback ? playback.RubberStart : stage.RubberBaseline?.Clone();
+        if (initial is not null && request.Replay is null) initial.Scale(Math.Clamp(request.RubberLevel, 0f, 1f));
+        TrackRubberState? rubber = initial is not null ? new(stage.Course.Road, initial, stage.RubberSettings) : null;
         SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber);
         IVehicleSimulation solver = request.SimulationFactory is { } factory
             ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
@@ -32,8 +35,9 @@ public static class SessionComposer
         ReplaySource? replaySource = request.Replay is { } file ? new(file) : null;
         ConfiguredDriver? driver = request.DriverOverride is null && replaySource is null ? new(request.Configuration) : null;
         PhysicsSession session = new(solver, replaySource ?? request.DriverOverride ?? driver!, stage.Course, stage.Terrain, request.Rate);
+        if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
-        return new(session, solver, spawn, staticSagMeters, driver, replaySource);
+        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber);
     }
 }

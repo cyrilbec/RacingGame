@@ -102,3 +102,7 @@ Sans `vehicle-settings.json`, chaque voiture démarre avec les valeurs par défa
 **Ajouter un réglage par véhicule :** (1) ajouter une propriété avec sa valeur par défaut à `VehicleUserSettings` ([VehicleSettings.cs](../RacingGame.Controls/VehicleSettings.cs)) ; (2) borner la valeur dans `Normalized()` ; (3) l’inclure dans `IsDefault` ; (4) ajouter l’assertion dans `VehicleSettingsScenarios` ; (5) lire la valeur par `ControlsHost.Cockpit.Current` et la modifier par `VehicleSettingsSession.Commit` ([VehicleSettingsSession.cs](../RacingGame.Controls/VehicleSettingsSession.cs)). Un champ absent du JSON prend sa valeur par défaut ; un champ inconnu est conservé à la réécriture. Un FOV par défaut fourni par le véhicule viendra plus tard (priorité : réglage utilisateur, puis défaut global).
 
 [Modèle de profils et backend](../RacingGame.Controls/README.md)
+
+## État de piste
+
+Le menu de choix de spéciale propose **Neuve** (0), **Essais** (0,5) et **Course** (1). Le choix est enregistré par circuit dans user://rubber-levels.cfg et réutilisé aux prochaines sessions. Le contrôle est désactivé si le paquet de circuit ne référence pas de carte de gomme.

@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.Session.Replay;
 
@@ -38,5 +39,6 @@ public sealed class ReplayRecorder(IDriverCommandSource inner, int initialCapaci
     }
 
     /// <summary>Fige l'enregistrement en un replay ; l'enregistreur peut continuer ou être réinitialisé ensuite.</summary>
-    public ReplayFile ToFile(ReplayHeader header, in VehicleSpawn spawn) => new(header, spawn, _commands.ToArray());
+    public ReplayFile ToFile(ReplayHeader header, in VehicleSpawn spawn, RubberGrid? rubberStart = null, float rubberLevel = 0f) =>
+        new(header, spawn, _commands.ToArray(), rubberStart, rubberLevel);
 }

@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using RacingGame.AI;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
@@ -466,13 +467,16 @@ internal static class ReplayScenarios
 
     /// <summary>Un tour piloté par l'IA enregistré par un <see cref="ReplayRecorder"/>, avec l'état publié à chaque pas.</summary>
     internal static LapRecording RecordLap(StageSetup stage, string stageId, string vehicleId, VehicleSpecs specs,
-        string vehicleSha, string stageSha, float pace, float maxSeconds = 600f)
+        string vehicleSha, string stageSha, float pace, float maxSeconds = 600f, RubberGrid? initialRubber = null)
     {
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
         ReplayRecorder recorder = new(new AiDriver(in specs, line, capability, pace), 30_000);
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain));
+        TrackRubberState? rubber = initialRubber is null ? null : new(stage.Course.Road, initialRubber,
+            new RubberSettings { DepositPerJoule = 1e-9f, MarblesPerJoule = 1e-9f });
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber));
         PhysicsSession session = new(simulator, recorder, stage.Course, stage.Terrain);
+        if (rubber is not null) session.ConfigureTrackRubber(rubber);
         VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
         List<VehicleState> states = [];
@@ -495,7 +499,7 @@ internal static class ReplayScenarios
             },
             Integrity = ReplayIntegrity.FromStep(in step)
         };
-        return new LapRecording(recorder.ToFile(header, spawn), step.Stage.IsFinished, states, stages);
+        return new LapRecording(recorder.ToFile(header, spawn, session.AttemptRubber, initialRubber is null ? 0f : 1f), step.Stage.IsFinished, states, stages);
     }
 
     private static List<PublishedStep> RunSteps(StageSetup stage, VehicleSpecs specs, IDriverCommandSource source, VehicleSpawn spawn, int steps)
