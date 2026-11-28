@@ -48,6 +48,21 @@ public struct SuspensionHubWheel
 public struct SuspensionHubWheels
 {
     private SuspensionHubWheel _element0;
+
+    public override readonly bool Equals(object? obj)
+    {
+        if (obj is not SuspensionHubWheels other) return false;
+        for (int i = 0; i < 4; i++)
+            if (!this[i].Equals(other[i])) return false;
+        return true;
+    }
+
+    public override readonly int GetHashCode()
+    {
+        HashCode hash = new();
+        for (int i = 0; i < 4; i++) hash.Add(this[i]);
+        return hash.ToHashCode();
+    }
 }
 
 /// <summary>Suspension of the four corners, ordered front-left, front-right, rear-left, rear-right.</summary>

@@ -136,15 +136,17 @@ public sealed partial class VehicleSimulator
             item.Compression01 = travel > 0f ? Math.Clamp(_suspensionCompression[wheel] / travel, 0f, 1f) : 0f;
             if (_kinematicWheels[wheel].Active && KinematicsOf(wheel) is { } axle)
             {
-                ref readonly KinematicWheel kinematic = ref _kinematicWheels[wheel];
-                ref readonly KinematicPose pose = ref kinematic.Pose;
+                // The pose of the step was sampled before the compression moved: resample at the published compression so the hub and
+                // the table agree (read-only, the solver state is untouched).
+                axle.SampleWheel(right, _suspensionCompression[wheel], out KinematicPose pose, out Vector3 displacement, _rackSteering && front ? _rackMeters : 0f);
+                Vector3 hubLocal = _localWheelOffsets[wheel] + Vector3.UnitZ * axle.ReferenceCompressionMeters + displacement;
                 DoubleWishboneGeometry geometry = axle.Tables.Geometry;
-                Vector3 shift = kinematic.HubLocal - pose.WheelCenter;
+                Vector3 shift = hubLocal - pose.WheelCenter;
                 float rackRate = right ? -axle.RackSign : axle.RackSign;
                 Vector3 tieInner = geometry.TieRodInner + new Vector3(0f, rackRate * (_rackSteering && front ? _rackMeters : 0f), 0f);
                 item.Guided = true;
                 item.RollCenterHeightMeters = pose.TryRollCenterHeight(out float rollCenter) ? rollCenter + shift.Z : float.NaN;
-                item.WheelCenter = kinematic.HubLocal;
+                item.WheelCenter = hubLocal;
                 item.Contact = pose.Contact + shift;
                 item.WheelAxis = pose.WheelAxis;
                 item.UpperOuter = pose.UpperBallJoint + shift;
