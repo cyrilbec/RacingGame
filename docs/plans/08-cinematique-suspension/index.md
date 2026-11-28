@@ -31,6 +31,7 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - Prompt 03 : roue guidée par les tables ; efforts par travaux virtuels, identiques au bit sans bloc ; `wheelAxis` facultatif.
 - Prompt 04 : direction par crémaillère, couple par travail virtuel, Ackermann émergent, butée ; pivot et Ackermann de `steering` refusés avec `kinematics`.
 - Prompt 05 : Porsche et Mercedes en double triangle estimé ; empreintes solveur à régénérer et Imola à vérifier en finalisation.
+- Prompt 07 : hub de suspension masqué par défaut (F10), 3 vues alimentées par la pose publiée ; choix mémorisé au profil.
 
 ## Prompts
 
