@@ -26,6 +26,7 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 | Essence : charge de départ, consommation, panne sèche (à 0 kg le moteur s’arrête et ne redémarre pas), masse variable par paliers de 0,25 kg | [Guide des véhicules § fuel](../src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques) |
 | Suspension et terrain | [Physique § Terrain](../src/RacingGame.Physics/README.md#terrain-empreinte-des-pneus-et-suspension) |
 | Transmission, différentiels, boîte | [Physique § Transmission](../src/RacingGame.Physics/README.md#transmission) |
+| Météo : chronologie, intensité de pluie, préréglages | [Physique § Météo](../src/RacingGame.Physics/README.md#météo) |
 | Direction et couple de retour de force | [Physique § Direction](../src/RacingGame.Physics/README.md#direction-et-retour-de-force), [force-feedback.md](force-feedback.md) |
 
 ## Champs du manifeste

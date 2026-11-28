@@ -27,11 +27,12 @@ Prérequis bloquant : plans 02 (gomme), 03 (surfaces hors piste) et 13 (fumée, 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets` (`src/RacingGame.Physics/Weather/`) ; `Evaluate` sans allocation, Random en xorshift32.
+- Scénario « météo » (`WeatherScenarios.cs`) vert ; Random : 49 % de temps pluvieux (intensité >= 5) sur 100 graines.
 
 ## Prompts
 
-- [Prompt 01 — Météo : chronologie, intensité, préréglages](prompt-01.md) — À faire — vague 1
+- [Prompt 01 — Météo : chronologie, intensité, préréglages](prompt-01.md) — Fait — vague 1
 - [Prompt 02 — Carte de drainage automatique](prompt-02.md) — À faire — vague 1, parallélisable avec 01 (worktree)
 - [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — À faire — après prompts 01, 02
 - [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — À faire — après prompt 03
