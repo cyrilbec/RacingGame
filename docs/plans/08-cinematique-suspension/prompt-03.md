@@ -1,6 +1,6 @@
 # Prompt 03 — Intégration dans le solveur
 
-Modèle : Opus, thinking high (égalité au bit près, conservation de l'énergie, cohérence 400 / 2 000 Hz).
+Modèle : Sonnet, thinking high (égalité au bit près, conservation de l'énergie, cohérence 400 / 2 000 Hz).
 
 Contrats à lire : [contrat-cinematique.md](contrat-cinematique.md).
 

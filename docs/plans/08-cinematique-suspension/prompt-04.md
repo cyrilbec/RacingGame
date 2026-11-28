@@ -1,6 +1,6 @@
 # Prompt 04 — Direction par la crémaillère
 
-Modèle : Opus, thinking medium (travaux virtuels sur une base déjà posée aux prompts 02 et 03).
+Modèle : Sonnet, thinking medium (travaux virtuels sur une base déjà posée aux prompts 02 et 03).
 
 Contrats à lire : [contrat-cinematique.md](contrat-cinematique.md).
 

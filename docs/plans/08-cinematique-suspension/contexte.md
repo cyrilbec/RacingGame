@@ -13,5 +13,6 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 - Physique par défaut à 2 000 Hz (référence 400 Hz, 4 000 Hz retiré du moteur, commit 3fea63e) : contrat et prompt 03 passés de 4 000 à 2 000 Hz.
 - Porsche : `steering.front` porte désormais un carrossage et une pente (voir ci-dessus) ; le contrat les déclare incompatibles avec `kinematics`.
+- Modèles : Opus retiré des prompts 02 à 04 (Sonnet, effort inchangé ; l'escalade du skill monte l'effort avant tout changement de modèle) ; prompt 01 en thinking low.
 - Mercedes fusionnée (plan 04 archivé) : elle reçoit `kinematics` comme la Porsche (prompts 05 et 06).
 - Inchangés et vérifiés : chemins des sources, README physique, fiche de vehicles/README.md, `FfbPurityScenarios`, `TireTargetSheetScenarios`, lien vers le plan 07 archivé.

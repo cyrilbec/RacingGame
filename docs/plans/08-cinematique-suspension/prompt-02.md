@@ -1,6 +1,6 @@
 # Prompt 02 — Solveur cinématique pur
 
-Modèle : Opus, thinking high (fermeture géométrique, jacobiennes, comparaisons analytiques).
+Modèle : Sonnet, thinking high (fermeture géométrique, jacobiennes, comparaisons analytiques).
 
 Contrats à lire : [contrat-cinematique.md](contrat-cinematique.md).
 
