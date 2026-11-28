@@ -6,7 +6,7 @@ Objectif : carte de gomme (gomme fine et billes) en coordonnées route, déposé
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/02-gomme-piste/index.md`, sur la branche `feature/gomme-piste`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+> Plan terminé. Les prompts et les contrats restent consultables depuis cet index.
 
 ## Règles communes
 
