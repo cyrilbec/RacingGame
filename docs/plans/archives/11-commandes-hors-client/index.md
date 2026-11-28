@@ -23,10 +23,12 @@ Objectif : sortir du client Godot vers `RacingGame.Controls` les règles de comm
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `CoordinateConverter` ([source](../../../../src/RacingGame.Client/CoordinateConverter.cs)), seule conversion de repère du client.
+- Prompt 02 : `CockpitAdjustments` et `VehicleSettingsSession` ([source](../../../../src/RacingGame.Controls/VehicleSettingsSession.cs)) dans `Controls`, testés en headless.
+- Prompt 03 : `DevicePress` et `DrivingCommandMapper` ([source](../../../../src/RacingGame.Controls/DrivingCommandMapper.cs)) dans `Controls` ; ajout de `DrivingFrame.GearRequestSpan` (écart mineur au contrat). Essais en jeu non faits : volant et pédalier Moza, boîte en H, limiteur, essuie-glaces, ABS/TC, reset.
 
 ## Prompts
 
-- [Prompt 01 — Conversion de repère unique](prompt-01.md) — À faire — indépendant des deux autres
-- [Prompt 02 — Réglages du véhicule dans Controls](prompt-02.md) — À faire
-- [Prompt 03 — Commande de conduite dans Controls](prompt-03.md) — À faire — après prompt 02 ; dernier prompt du plan
+- [Prompt 01 — Conversion de repère unique](prompt-01.md) — Fait — indépendant des deux autres
+- [Prompt 02 — Réglages du véhicule dans Controls](prompt-02.md) — Fait
+- [Prompt 03 — Commande de conduite dans Controls](prompt-03.md) — Fait — après prompt 02 ; dernier prompt du plan
