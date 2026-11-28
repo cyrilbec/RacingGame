@@ -8,7 +8,7 @@ Lu par les prompts 01 à 06. Un prompt peut ajouter un champ, pas en renommer. U
 - `SimulationSetup` : dernier paramètre facultatif `DamageMode Damage = DamageMode.Off`.
 - `Off` : `DamageModel` jamais appelé. `VisualOnly` : calculé et publié, sans effet. `Full` : effets des prompts 04 à 06.
 - Véhicule sans `physics.damage` : aucun dégât quel que soit le mode.
-- Rejeu : le mode est écrit dans `ReplayHeader` (format version 2) et réappliqué ; un fichier version 1 se lit en `Off`.
+- Rejeu : le mode est écrit dans `ReplayHeader` et réappliqué ; `ReplayFile.CurrentFormatVersion` passe de 2 à 3. Une seule version lue (règle de `docs/replay.md`) : un fichier version 2 est refusé avec le message de régénération existant.
 
 ## Zones
 

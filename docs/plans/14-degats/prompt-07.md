@@ -1,10 +1,10 @@
 # Prompt 07 — Modèle 3D Porsche (Blender)
 
-Modèle : Sonnet, thinking medium
+Modèle : Sonnet, thinking low
 
 Contrats à lire : [contrat-modele-3d.md](contrat-modele-3d.md).
 
-- **Prérequis** : l'utilisateur a ouvert dans Blender le modèle source de la Porsche. Demander le chemin du `.blend` ou du `.glb` source et la licence si elles ne sont pas connues. Aucun build ; ce prompt peut tourner en parallèle d'un autre.
+- **Prérequis** : l'utilisateur a ouvert dans Blender le modèle source de la Porsche (GLB du jeu : `src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/2024_porsche_992_gt3_r.glb`). Demander le chemin du `.blend` ou du `.glb` source et la licence si elles ne sont pas connues. Aucun build ; ce prompt peut tourner en parallèle d'un autre.
 - **Outils** : serveur MCP Blender (`get_addon_status`, `get_scene_info`, `execute_blender_code`, `look`). Rechercher les nœuds par type, jamais par nom traduit.
 - **Étapes**
   1. **Inventaire** : objets, maillages, matériaux, parties non reliées, nœuds cités par `vehicle.json` (liste extraite par script du manifeste, pas du GLB). Compte rendu à l'utilisateur, avec confirmation, avant toute modification.
