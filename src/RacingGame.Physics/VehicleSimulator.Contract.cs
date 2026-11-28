@@ -11,9 +11,10 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
 
     public VehicleSimulator(SimulationSetup setup) : this()
     {
-        _atmosphere = setup.Atmosphere ?? AtmosphereSpecs.Standard;
-        if (!_atmosphere.IsValid)
+        var atmosphere = setup.Atmosphere ?? AtmosphereSpecs.Standard;
+        if (!atmosphere.IsValid)
             throw new ArgumentException("Invalid atmosphere density or wind velocity.", nameof(setup));
+        _aerodynamics.SetAtmosphere(atmosphere);
         SetVehicleSpecs(setup.Specs);
         SetTrackQuery(setup.Surface);
         _barriers = setup.Barriers;

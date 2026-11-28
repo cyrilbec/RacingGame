@@ -34,6 +34,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private readonly float[] _wheelSpinDelta = new float[4];
     private readonly float[] _flatSpotDeficit = new float[4];
     private VehicleSpecs _specs;
+    private readonly AerodynamicsModel _aerodynamics = new();
     private ITrackQuery? _track;
     private DriverInputs _inputs;
     private Vector3 _position;
@@ -62,7 +63,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         bool enableUnsprung = specs.FrontUnsprungWheel.HasValue && !_specs.FrontUnsprungWheel.HasValue;
         _chassis = chassis;
         _specs = specs;
-        ConfigureAerodynamics();
+        _aerodynamics.Configure(in _specs, _chassis.CenterOffset);
         _wheelInertiaKgM2 = specs.WheelInertiaKgM2 ?? DefaultWheelInertiaKgM2;
         _staticStiffness = specs.TireStaticStiffness ?? DefaultStaticStiffness;
         _staticVelocityDamping = specs.TireStaticVelocityDamping ?? DefaultStaticVelocityDamping;
@@ -157,7 +158,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         ResetSystems();
         _powertrain.Gearbox.Reset(_inputs.RequestedGear);
         _powertrain.ResetDrivetrain();
-        ResetAerodynamics();
+        _aerodynamics.Reset();
         ResetDriverAids();
         _powertrain.BeginSubstep();
         _backfireSnapshotRemaining = 0f;
@@ -232,7 +233,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         if (_specs.Aerodynamics is { } aero)
         {
             float frontSteering = (MathF.Abs(steering[0].Yaw) + MathF.Abs(steering[1].Yaw)) * .5f;
-            AeroLoads loads = ComputeAerodynamics(aero, inverseOrientation, frontSteering, dt, wake);
+            AeroLoads loads = _aerodynamics.Compute(in _specs, _chassis.CenterOffset, aero, in _inputs, _track!, _position,
+                _orientation, _velocity, _angularVelocity, inverseOrientation, frontSteering, dt, wake);
             airForce = Vector3.Transform(loads.Force, _orientation);
             totalMoment = Vector3.Transform(loads.Moment, _orientation);
         }
@@ -384,7 +386,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Vector3 localAngularVelocity = Vector3.Transform(_angularVelocity, inverseOrientation);
         var (localAcceleration, localAngularAcceleration) = _bodyResponse.Solve(Vector3.Transform(totalForce, inverseOrientation),
             localMoment - Vector3.Cross(localAngularVelocity, _chassis.Inertia.Apply(localAngularVelocity)));
-        if (_aeroOpenings.Length > 0) _aeroPreviousLateralAcceleration = localAcceleration.Y;
+        _aerodynamics.RecordLateralAcceleration(localAcceleration.Y);
         Vector3 previousVelocity = _velocity;
         _velocity += Vector3.Transform(localAcceleration, _orientation) * dt;
         Vector3 linearKick = _velocity - previousVelocity;
@@ -411,7 +413,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         ChassisContactCount = _chassisContactCount,
         ChassisImpulseNewtonSeconds = _chassisImpulse,
         ForceFeedback = _steeringOutput,
-        Aero = _aeroTelemetry,
+        Aero = _aerodynamics.Telemetry,
         FrontLeft = _wheelTelemetry[0],
         FrontRight = _wheelTelemetry[1],
         RearLeft = _wheelTelemetry[2],
@@ -445,7 +447,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         WheelSteeringAnglesRad = _wheelSteeringAngles,
         WheelCamberAnglesRad = _wheelCamberAngles,
         ForceFeedback = _steeringOutput,
-        ActiveAero = _aeroTelemetry?.ActiveAero ?? new ActiveAeroState(_aeroOpenings.Length, default),
+        ActiveAero = _aerodynamics.ActiveAero,
         EngineRpm = _powertrain.EngineRpm,
         Gear = _powertrain.Gearbox.EngagedGear,
         Dashboard = BuildDashboardSignals(),

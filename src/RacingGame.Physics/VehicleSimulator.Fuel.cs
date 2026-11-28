@@ -70,7 +70,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Recomputes the values derived from the centre of mass or the weight distribution that are cached by the Configure methods.</summary>
     private void RefreshMassDependentCaches()
     {
-        UpdateAerodynamicArms();
+        _aerodynamics.UpdateArms(in _specs, _chassis.CenterOffset);
         _steeringReferenceCompression = _specs.EstimateStaticRideHeight(true).SuspensionCompressionMeters;
     }
 }

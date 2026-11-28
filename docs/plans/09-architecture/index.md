@@ -23,6 +23,7 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 
 ## Acquis
 
+- Prompt 06 : `AerodynamicsModel` (`Simulation/`) possède atmosphère, ouvertures actives, décrochage, accélération latérale précédente et télémétrie aéro ; `Atmosphere`, `Telemetry`, `ActiveAero`, `OpeningCount` en lecture, `SetAtmosphere` appelé par le constructeur `SimulationSetup`. Châssis, specs, état, piste et entrées passés en paramètres à `Compute`/`Configure`/`UpdateArms` ; `AeroLoads`, `AirFlow`, `AeroElement` déplacés en types `internal`. Empreinte identique, 0 octet/pas, `-HeadlessOnly` OK, compilation Client non vérifiée.
 - Prompt 05 : `DriverAidsModel` (`Simulation/`) possède ABS (modulateur cyclique par roue) et coupure antipatinage ; pression ABS, fraction de couple et états de cycle en lecture seule. Les couples de frein (`MaxBrakeTorque`, `GetWheelBrakeTorque`) restent dans le cœur. `SteeringCues` inchangé (aucune référence). Empreinte identique, headless OK, compilation Client non vérifiée.
 - Prompt 04 : `PowertrainModel` (moteur, limiteur, turbo, démarreur, embrayage/convertisseur, couplage ; `Simulation/PowertrainModel*.cs`) et `GearboxModel` (boîte, séparée car > 500 lignes) possèdent `_engineRpm`, `_engineRunning`, `_engagedGear`, phases de passage, `_previousWheelDriveTorques` ; lecture seule vers le cœur et `Systems`. Différentiels, freins et prédiction de vitesse des roues restent dans `VehicleSimulator.WheelDrive.cs`, appelés par deux délégués créés une fois au constructeur (pas d'interface ni de fermeture). Empreinte identique, 0 octet/pas, `-HeadlessOnly` OK, compilation Client non vérifiée.
 - Prompt 03 : `VehicleSystemsModel` (`Simulation/`) possède carburant, températures eau/huile, `PitCap` et la limite de stands ; `ApplyFuelMass` reste dans le cœur (il modifie position, châssis, `_localWheelOffsets`). Pas de trappe dans le code. Empreinte identique, headless OK, compilation Client non vérifiée.
@@ -36,7 +37,7 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 - [Prompt 03 — Systèmes du véhicule : carburant, thermique, trappe](prompt-03.md) — Fait
 - [Prompt 04 — Groupe motopropulseur : moteur, boîte, transmission](prompt-04.md) — Fait
 - [Prompt 05 — Aides à la conduite : ABS et antipatinage](prompt-05.md) — Fait
-- [Prompt 06 — Aérodynamique](prompt-06.md) — À faire
+- [Prompt 06 — Aérodynamique](prompt-06.md) — Fait
 - [Prompt 07 — ControlsHost : réglages de cockpit et commande testable](prompt-07.md) — À faire
 - [Prompt 08 — RacingGameRoot et VehicleView : assemblage](prompt-08.md) — À faire
 - [Prompt 09 — Bilan, validation complète et archivage](prompt-09.md) — À faire
