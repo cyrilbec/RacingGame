@@ -23,6 +23,14 @@ public static class SessionComposer
     {
         VehicleSpecs specs = request.Specs;
         StageSetup stage = request.Stage;
+        if (request.Replay is { } recorded)
+        {
+            // Le rejeu fait foi : météo, état initial de la piste et composé viennent de l'en-tête (sec s'il n'en a pas).
+            ReplayConditions conditions = ReplayConditionsCodec.Read(recorded.Header);
+            if (conditions.TireCompound is { } wanted && specs.TireCompoundName is not null && !string.Equals(wanted, specs.TireCompoundName, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Rejeu impossible : le replay demande le composé « {wanted} », le véhicule est équipé de « {specs.TireCompoundName} ».");
+            stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
+        }
         VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
         if (request.Replay is { } replay) spawn = replay.Spawn;
         RubberGrid? initial = request.Replay is { } playback ? playback.RubberStart : stage.RubberBaseline?.Clone();

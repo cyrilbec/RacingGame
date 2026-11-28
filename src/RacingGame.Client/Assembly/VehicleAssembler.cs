@@ -15,7 +15,7 @@ internal sealed record LoadedVehicle(VehicleConfiguration Configuration, Vehicle
 /// <summary>Reads a vehicle package and configures its view (visual, dashboard LEDs and screens). Frees the view on failure.</summary>
 internal static class VehicleAssembler
 {
-    internal static LoadedVehicle Load(string packagePath, float? fuelLoadKg, float? driverMassKg)
+    internal static LoadedVehicle Load(string packagePath, float? fuelLoadKg, float? driverMassKg, string? tireCompound = null)
     {
         var (definition, model) = VehiclePackageLoader.Load(packagePath);
         AudioProfile audio = AudioProfile.FromVehicle(definition.Audio) with
@@ -23,7 +23,8 @@ internal static class VehicleAssembler
             IdleRpm = definition.Physics.Engine.IdleRpm,
             RedlineRpm = definition.Physics.Engine.RedlineRpm
         };
-        VehicleSpecs specs = definition.Physics.ToVehicleSpecs(fuelLoadKg, driverMassKg);
+        VehicleSpecs specs = definition.Physics.ToVehicleSpecs(fuelLoadKg, driverMassKg,
+            RacingGame.Session.Replay.ReplayConditionsCodec.ResolveCompound(definition.Physics, tireCompound));
         float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
         VehicleView car = new() { Name = "Vehicle" };
         try

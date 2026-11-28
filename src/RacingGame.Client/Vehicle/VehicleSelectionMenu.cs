@@ -16,6 +16,11 @@ public partial class VehicleSelectionMenu : Control
     private StageCatalog.Entry[] _stages = [];
     private OptionButton _stageSelection = null!;
     private OptionButton _rubberSelection = null!;
+    private OptionButton _weatherPreset = null!, _weatherScale = null!, _waterInitial = null!, _tireCompound = null!;
+    private HSlider _weatherIntensity = null!;
+    private Label _weatherIntensityValue = null!, _weatherIntensityLabel = null!, _weatherSeedLabel = null!;
+    private Control _weatherIntensityRow = null!;
+    private SpinBox _weatherSeed = null!;
     private ItemList _vehicles = null!;
     private Button _startButton = null!;
     private Label _status = null!;
@@ -37,6 +42,7 @@ public partial class VehicleSelectionMenu : Control
         _rubberSelection.AddItem("Neuve");
         _rubberSelection.AddItem("Essais");
         _rubberSelection.AddItem("Course");
+        SetUpWeather();
         _startButton = GetNode<Button>("%StartButton");
         _status = GetNode<Label>("%Status");
         GetNode<Button>("%ControlsButton").Pressed += OpenControls;
@@ -87,16 +93,87 @@ public partial class VehicleSelectionMenu : Control
 
         _stageSelection.Select(0);
         OnStageSelected(0);
-        _vehicles.ItemSelected += index => { _status.Text = ""; UpdateFuelSlider((int)index); };
+        _vehicles.ItemSelected += index => { _status.Text = ""; UpdateFuelSlider((int)index); UpdateTireCompounds((int)index); };
         _vehicles.ItemActivated += index => StartStage((int)index);
         _startButton.Pressed += () => StartStage(_vehicles.GetSelectedItems().FirstOrDefault(-1));
         _vehicles.Select(0);
         UpdateFuelSlider(0);
+        UpdateTireCompounds(0);
         _vehicles.GrabFocus();
         _startButton.Disabled = false;
     }
 
     private const float DefaultDriverKg = 80f;
+
+    private static readonly string[] PresetNames =
+        ["Sec", "Pluie constante", "Averse passagère", "Pluie qui s'installe", "Séchage", "Aléatoire"];
+    private static readonly string[] InitialNames = ["Selon la météo", "Sec", "Humide", "Mouillé", "Détrempé"];
+
+    private void SetUpWeather()
+    {
+        _weatherPreset = GetNode<OptionButton>("%WeatherPreset");
+        _weatherScale = GetNode<OptionButton>("%WeatherScale");
+        _waterInitial = GetNode<OptionButton>("%WaterInitial");
+        _tireCompound = GetNode<OptionButton>("%TireCompound");
+        _weatherIntensity = GetNode<HSlider>("%WeatherIntensity");
+        _weatherIntensityValue = GetNode<Label>("%WeatherIntensityValue");
+        _weatherIntensityLabel = GetNode<Label>("%WeatherIntensityLabel");
+        _weatherIntensityRow = GetNode<Control>("%WeatherIntensityRow");
+        _weatherSeedLabel = GetNode<Label>("%WeatherSeedLabel");
+        _weatherSeed = GetNode<SpinBox>("%WeatherSeed");
+        foreach (string name in PresetNames) _weatherPreset.AddItem(name);
+        foreach (double scale in WeatherMenuSettings.Scales) _weatherScale.AddItem(string.Create(CultureInfo.InvariantCulture, $"×{scale:F0}"));
+        foreach (string name in InitialNames) _waterInitial.AddItem(name);
+        _weatherPreset.Select(WeatherMenuSettings.Preset);
+        _weatherScale.Select(WeatherMenuSettings.ScaleIndex);
+        _waterInitial.Select(WeatherMenuSettings.InitialIndex);
+        _weatherIntensity.Value = WeatherMenuSettings.Intensity;
+        _weatherSeed.Value = WeatherMenuSettings.Seed;
+        RefreshWeatherRows();
+        _weatherPreset.ItemSelected += index => { WeatherMenuSettings.Preset = (int)index; RefreshWeatherRows(); };
+        _weatherScale.ItemSelected += index => WeatherMenuSettings.ScaleIndex = (int)index;
+        _waterInitial.ItemSelected += index => WeatherMenuSettings.InitialIndex = (int)index;
+        _weatherIntensity.ValueChanged += value => { WeatherMenuSettings.Intensity = (int)value; RefreshWeatherRows(); };
+        _weatherSeed.ValueChanged += value => WeatherMenuSettings.Seed = (int)value;
+        _tireCompound.ItemSelected += index =>
+        {
+            if (_tireCompound.GetItemMetadata((int)index).AsString() is { Length: > 0 } name) WeatherMenuSettings.Compound = name;
+        };
+    }
+
+    /// <summary>The intensity only matters for the constant rain and the seed for the random weather.</summary>
+    private void RefreshWeatherRows()
+    {
+        bool constant = WeatherMenuSettings.Preset == (int)RacingGame.Physics.Weather.WeatherPreset.Constant;
+        bool random = WeatherMenuSettings.Preset == (int)RacingGame.Physics.Weather.WeatherPreset.Random;
+        _weatherIntensityLabel.Visible = constant;
+        _weatherIntensityRow.Visible = constant;
+        _weatherSeedLabel.Visible = random;
+        _weatherSeed.Visible = random;
+        _weatherIntensityValue.Text = ((int)_weatherIntensity.Value).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Lists the compounds of the selected vehicle; keeps the remembered one when the car has it, else its default.</summary>
+    private void UpdateTireCompounds(int index)
+    {
+        if (index < 0 || index >= _entries.Length) return;
+        VehicleCatalog.Entry entry = _entries[index];
+        _tireCompound.Clear();
+        string wanted = entry.TireCompounds.Any(c => string.Equals(c.Name, WeatherMenuSettings.Compound, StringComparison.OrdinalIgnoreCase))
+            ? WeatherMenuSettings.Compound : entry.DefaultTireCompound;
+        int selected = 0;
+        for (int i = 0; i < entry.TireCompounds.Length; i++)
+        {
+            _tireCompound.AddItem(entry.TireCompounds[i].Label);
+            _tireCompound.SetItemMetadata(i, entry.TireCompounds[i].Name);
+            if (string.Equals(entry.TireCompounds[i].Name, wanted, StringComparison.OrdinalIgnoreCase)) selected = i;
+        }
+        _tireCompound.Select(selected);
+    }
+
+    /// <summary>Weather, initial water and compound of the next session.</summary>
+    public RacingGame.Session.Replay.ReplayConditions SelectedConditions =>
+        WeatherMenuSettings.Conditions(_tireCompound.ItemCount > 0 ? _tireCompound.GetItemMetadata(_tireCompound.Selected).AsString() : null);
 
     /// <summary>Selected level to forward to SessionCompositionRequest for the active stage.</summary>
     public float SelectedRubberLevel => _stageSelection.Selected >= 0 && _stageSelection.Selected < _stages.Length
@@ -234,6 +311,7 @@ public partial class VehicleSelectionMenu : Control
         StageCatalog.Entry stage = _stages[stageIndex];
         RacingGameRoot game = DrivingScene.Instantiate<RacingGameRoot>();
         game.RubberLevel = SelectedRubberLevel;
+        game.Conditions = SelectedConditions;
         try
         {
             // Exact manifest defaults until the player touches a control: the half tank is not rounded to the litre.

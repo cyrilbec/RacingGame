@@ -64,6 +64,9 @@ public partial class RacingGameRoot : Node3D
     /// <summary>Driver mass chosen at the menu (kg); null keeps the manifest's driver.</summary>
     public float? DriverMassKg { get; set; }
     public float RubberLevel { get; set; }
+    /// <summary>Weather, initial track water and tire compound chosen at the menu; a replay brings its own.</summary>
+    internal ReplayConditions Conditions { get; set; } = ReplayConditions.Dry;
+    private ReplayConditions ActiveConditions => Replay is { } replay ? ReplayConditionsCodec.Read(replay.File.Header) : Conditions;
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
     {
@@ -371,12 +374,14 @@ public partial class RacingGameRoot : Node3D
         if (string.IsNullOrEmpty(id))
             id = StageCatalog.Discover().FirstOrDefault().Id
                 ?? throw new InvalidDataException("No stage package is available.");
-        return StageCatalog.Load(id);
+        var (setup, visual) = StageCatalog.Load(id);
+        ReplayConditions conditions = ActiveConditions;
+        return conditions.IsDefault ? (setup, visual) : (setup.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound), visual);
     }
 
     private (VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleView Car) LoadVehicle()
     {
-        LoadedVehicle loaded = VehicleAssembler.Load(VehiclePackagePath, FuelLoadKg, DriverMassKg);
+        LoadedVehicle loaded = VehicleAssembler.Load(VehiclePackagePath, FuelLoadKg, DriverMassKg, ActiveConditions.TireCompound);
         _audioProfile = loaded.Audio;
         _fuelDensityKgPerLiter = loaded.FuelDensityKgPerLiter;
         _vehicleId = loaded.VehicleId;

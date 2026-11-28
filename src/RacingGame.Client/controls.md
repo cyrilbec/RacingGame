@@ -106,3 +106,7 @@ Sans `vehicle-settings.json`, chaque voiture démarre avec les valeurs par défa
 ## État de piste
 
 Le menu de choix de spéciale propose **Neuve** (0), **Essais** (0,5) et **Course** (1). Le choix est enregistré par circuit dans user://rubber-levels.cfg et réutilisé aux prochaines sessions. Le contrôle est désactivé si le paquet de circuit ne référence pas de carte de gomme.
+
+## Météo
+
+Le menu propose, sous l'état de piste : **Météo** (Sec, Pluie constante, Averse passagère, Pluie qui s'installe, Séchage, Aléatoire), l'**Intensité** de 1 à 100 (pluie constante seulement), la **Graine** (météo aléatoire seulement), l'**Accélération** du temps météo (×1, ×5, ×20), l'état de la **piste au départ** (Selon la météo, Sec, Humide, Mouillé, Détrempé) et les **Pneus** (composés du véhicule choisi ; `slick` par défaut). Les choix sont enregistrés dans user://weather.cfg et réutilisés aux prochaines sessions. En rejeu, la météo, l'état de piste et le composé viennent du fichier : les choix du menu sont ignorés, et un composé que le véhicule n'a pas est refusé avec un message.
