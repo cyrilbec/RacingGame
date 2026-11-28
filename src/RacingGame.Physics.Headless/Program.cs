@@ -369,6 +369,7 @@ Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotio
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);
 Run("transmission du plat de pneu à la présentation", PresentationScenarios.TireFlatSpotPresentation);
 Run("émissions : transmission à la présentation sans interpolation", PresentationScenarios.TireEmissionPresentation);
+Run("émissions : conversion des compteurs en particules (reste, plafond, remise de référence)", PresentationScenarios.EmissionParticleBudget);
 Run("transmission et interpolation des déformations de pneus (contrat)", TireDeformationScenarios.ContractInterpolation);
 Run("déformations de pneus : estimateur à brosses pur", TireDeformationScenarios.BrushEstimator);
 Run("déformations de pneus : publication du solveur (Porsche 992)", () => TireDeformationScenarios.SolverPublishes(LoadSpecs(porscheConfigPath)));

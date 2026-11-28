@@ -103,6 +103,40 @@ internal static class PresentationScenarios
             "des émissions non publiées doivent rester explicitement absentes");
     }
 
+    public static void EmissionParticleBudget()
+    {
+        const double mass = 0.002;
+        Presentation.EmissionParticleBudget budget = new();
+        Require(budget.Take(5.0, mass) == 0, "la première lecture doit seulement fixer la référence");
+        Require(budget.Take(5.0 + 2.5 * mass, mass) == 2, "2,5 particules de masse : 2 émises");
+        Require(budget.Take(5.0 + 3.75 * mass, mass) == 1, "le reste de 0,5 doit se cumuler avec la masse suivante");
+
+        // Même masse totale, cadences d'affichage différentes : même nombre de particules.
+        Presentation.EmissionParticleBudget fine = new(), coarse = new();
+        fine.Take(0.0, mass);
+        coarse.Take(0.0, mass);
+        int fineTotal = 0;
+        for (int i = 1; i <= 100; i++) fineTotal += fine.Take(i * 0.375 * mass, mass);
+        int coarseTotal = coarse.Take(100 * 0.375 * mass, mass, int.MaxValue);
+        Require(fineTotal == coarseTotal && fineTotal == 37, $"la masse émise ne doit pas dépendre de la cadence ({fineTotal} contre {coarseTotal})");
+
+        Presentation.EmissionParticleBudget capped = new();
+        capped.Take(0.0, mass);
+        Require(capped.Take(1000 * mass + 0.5 * mass, mass) == Presentation.EmissionParticleBudget.MaxPerFrame,
+            "le nombre de particules par image doit être plafonné");
+        Require(capped.Take(1000.5 * mass + 0.4 * mass, mass) == 0, "l'excédent au-delà du plafond ne doit pas être reporté");
+
+        Presentation.EmissionParticleBudget reset = new();
+        reset.Take(10.0, mass);
+        Require(reset.Take(1.0, mass) == 0 && reset.Take(1.0 + 3.5 * mass, mass) == 3,
+            "un compteur qui décroît doit servir de nouvelle référence sans rien émettre");
+        reset.Take(1.0 + 4.0 * mass, mass);
+        reset.Reset();
+        Require(reset.Take(50.0, mass) == 0 && reset.Take(50.0 + mass, mass) == 1,
+            "après Reset, la première lecture ne doit rien émettre et le reste doit être oublié");
+        Require(budget.Take(double.NaN, mass) == 0 && budget.Take(9.0, 0.0) == 0, "valeurs invalides sans émission");
+    }
+
     private static PublishedStep Step(long attempt, long tick, float x, Vector4? tireDeflection = null, Vector4? flatSpotMm = null, TireEmissionSet? emissions = null)
     {
         double time = tick * PhysicsSession.DefaultStepSeconds;

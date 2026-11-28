@@ -15,7 +15,6 @@ public partial class VehicleView : Node3D
 {
     private static readonly string[] WheelNames = ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"];
     private VehicleSpecs _specs;
-    private ITrackQuery? _track;
     private Node3D _model = null!;
     private Node3D[] _wheelNodes = [];
     private float _importedWheelRadiusMeters;
@@ -39,6 +38,7 @@ public partial class VehicleView : Node3D
     private (float Yaw, float Pitch) _centerMirrorAim;
     private VehicleTireDeformationConfiguration? _tireDeformationConfiguration;
     private VehicleTireDeformation? _tireDeformation;
+    private VehicleTireEmissions? _tireEmissions;
     private readonly VehicleBodyMotion _bodyMotion = new();
     private readonly VehicleDriverMotion _driverMotion = new();
     // Visual effects driven by the presented frame; see IVehicleVisualExtension. The typed fields above keep a handle
@@ -155,11 +155,10 @@ public partial class VehicleView : Node3D
         if (disabled.Count > 0) GD.Print($"Fonctions désactivées (données absentes) : {string.Join(", ", disabled)}");
     }
 
-    public void Bind(in VehicleSpecs specs, float staticSagMeters, ITrackQuery? track = null)
+    public void Bind(in VehicleSpecs specs, float staticSagMeters)
     {
         _specs = specs;
         _staticSagMeters = staticSagMeters;
-        _track = track;
     }
 
     public override void _Ready()
@@ -208,18 +207,18 @@ public partial class VehicleView : Node3D
         AddHeadlight(_model.GetNodeOrNull<Node3D>("HeadlightRight"));
         if (_model.GetNodeOrNull<Node3D>("Exhaust") is { } exhaust) AddBackfireEffect(exhaust);
 
-        WheelDust dust = new();
         // Effects that need the wheels (AttachWheel) are registered before BuildWheel.
         Register(_driverMotion);
         if (_tireDeformationConfiguration is { } tireConfiguration)
             _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.ToSettings(),
                 [.. Enumerable.Range(0, WheelNames.Length).Select(wheel => tireConfiguration.TireMeshes![wheel])]));
+        _tireEmissions = Register(VehicleTireEmissions.Create(_specs.WheelRadiusMeters));
         _wheels =
         [
-            BuildWheel(0, true, -1f, dust),
-            BuildWheel(1, true, 1f, dust),
-            BuildWheel(2, false, -1f, dust),
-            BuildWheel(3, false, 1f, dust)
+            BuildWheel(0, true, -1f),
+            BuildWheel(1, true, 1f),
+            BuildWheel(2, false, -1f),
+            BuildWheel(3, false, 1f)
         ];
         HoodCameraPosition = CalculateHoodCameraPosition();
         RearCameraPosition = CalculateRearCameraPosition();
@@ -331,14 +330,12 @@ public partial class VehicleView : Node3D
         }
 
         NVector4 compression = presentation.CompressionMeters.GetValueOrDefault();
-        NVector4 slip = presentation.SlipRatio.GetValueOrDefault();
-        float speed = state.LinearVelocityMps.Length();
         for (int i = 0; i < _wheels.Length; i++)
         {
             float steering = presentation.WheelSteeringAnglesRad is { } angles ? angles[i]
                 : i < 2 ? presentation.RoadWheelAngleRad.GetValueOrDefault() : 0f;
             float camber = presentation.WheelCamberAnglesRad.GetValueOrDefault()[i] * (i % 2 == 0 ? -1f : 1f);
-            UpdateWheel(_wheels[i], compression[i], slip[i], steering, camber, wheelSpeeds[i], speed, dt);
+            UpdateWheel(_wheels[i], compression[i], steering, camber, wheelSpeeds[i], dt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
         VehiclePresentContext context = new(in frame, _bodyMotion, dt, ViewMotionScale);

@@ -26,8 +26,10 @@ Objectif : le solveur calcule par roue les masses émises (fumée de gomme, vape
 - Prompt 01 : [`TireEmissionModel`](../../../src/RacingGame.Physics/Simulation/TireEmissionModel.cs), `TireEmissionRates` (`WheelTelemetry.Emission`), scénarios « émissions : … ». Énumération du code (plan 03 déjà fait : herbe, sable, vibreur ; ni glace, boue ni neige). Écarts : `WetTarmacDepthMeters` ajouté à l'entrée, `TireSurface` passé `internal` ; burnout testé pneus à 100 °C et voiture retenue (la température moyenne monte trop lentement).
 - Prompt 02 : `TireEmission`/`TireEmissionSet`, `VehiclePresentation.TireEmissions`, scénarios « publication des compteurs » et « transmission à la présentation ». `TireEmissionModel.Read` publie surface dominante et contact. Aucun écart.
 
+- Prompt 03 : [`VehicleTireEmissions`](../../../src/RacingGame.Client/Vehicle/VehicleTireEmissions.cs) (4 émetteurs par roue), [`EmissionParticleBudget`](../../../src/RacingGame.Physics/Presentation/EmissionParticleBudget.cs) (testé en headless), `tools/verify_tire_emissions.gd`. `WheelDust`, `dustWeight`, `VehicleView._track` et le paramètre `track` de `Bind` supprimés. Écart : classe pure placée dans `Physics/Presentation` (le headless ne référence pas le client) ; contrôle Godot non exécuté (Godot indisponible).
+
 ## Prompts
 
 - [Prompt 01 — Modèle d'émission dans le solveur](prompt-01.md) — Fait
 - [Prompt 02 — Publication des émissions](prompt-02.md) — Fait
-- [Prompt 03 — Rendu des émissions dans Godot](prompt-03.md) — À faire — après prompt 02 ; dernier prompt du plan
+- [Prompt 03 — Rendu des émissions dans Godot](prompt-03.md) — Fait — dernier prompt du plan
