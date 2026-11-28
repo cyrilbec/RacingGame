@@ -28,9 +28,10 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 ## Acquis
 
 - Prompt 01 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets` (`Physics/Weather/`).
-- Prompt 02 : `TrackDrainageMap` (RWB1, `Build`, `Uniform`), `StageSetup.Drainage`, `water.bin` d'Imola (176 cuvettes > 2 mm).
-- Prompt 03 : `TrackWaterState`, `TrackWaterSettings`. `Step` 17,5 µs sur 9 800 x 96, 0 octet ; `Reset(FromWeather)` 1,4 s sur Imola ; équilibre à 5 m (I 10/50/100) 0,21/0,62/1,25 mm.
-- Prompt 04 : `SimulationSetup.Water`, `StageSetup.Weather`/`CreateWater`, `Aquaplaning.Lift`, `TrackWaterState.Fill`/`Road`, `AquaplaningLift01`. Freinage 200-50 km/h 84/98/267/543 m (0/0,05/0,3/1 mm) ; auto-alignement avant -91 % à λ 0,66.
+- Prompt 02 : `TrackDrainageMap` (RWB1, `Build`, `Uniform`), `StageSetup.Drainage`, `water.bin` d'Imola.
+- Prompt 03 : `TrackWaterState`, `TrackWaterSettings`. `Step` 17,5 µs, 0 octet.
+- Prompt 04 : `SimulationSetup.Water`, `StageSetup.Weather`/`CreateWater`, `Aquaplaning.Lift`, `TrackWaterState.Fill`/`Road`, `AquaplaningLift01`.
+- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel, champs `wet*Coefficient`. 20 mm/h 60 s : 0,83 ; balais rapides < 0,3. Pas encore branché à `PhysicsSession`.
 - Ajouts du 03 : `Budget`, `StockCubicMeters`, `Depths`, `TextureRetentionMeters` 0,13 mm (séchage 10,4 min), `MinHydraulicSlope`, `EvaporationRainSuppressionMmPerHour`, `OffRoadInfiltrationMmPerHour`.
 
 ## Prompts
@@ -39,7 +40,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - [Prompt 02 — Carte de drainage automatique](prompt-02.md) — Fait — vague 1, parallélisable avec 01 (worktree)
 - [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — Fait — après prompts 01, 02
 - [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — Fait — après prompt 03
-- [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — À faire — après prompt 01
+- [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — Fait — après prompt 01
 - [Prompt 05 — Pneus pluie](prompt-05.md) — À faire — après prompt 04
 - [Prompt 06 — Menu, session et rejeu](prompt-06.md) — À faire — après prompt 05
 - [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — À faire — après prompt 06

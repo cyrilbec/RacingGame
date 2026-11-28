@@ -44,6 +44,10 @@ public sealed record WiperFrictionSpecs
     public float DynamicCoefficient { get; init; } = .7f;
     /// <summary>Sliding speed under which the blade sticks and slips (m/s). Default 0.12.</summary>
     public float StickSlipSpeedMps { get; init; } = .12f;
+    /// <summary>Static friction coefficient on wet glass. Default 0.25.</summary>
+    public float WetStaticFriction { get; init; } = .25f;
+    /// <summary>Dynamic friction coefficient on wet glass. Default 0.15.</summary>
+    public float WetDynamicFriction { get; init; } = .15f;
 }
 
 /// <summary>One blade of the linkage.</summary>
@@ -95,6 +99,8 @@ public struct WiperBladeState
     public float StickSlip01;
     /// <summary>Friction torque of this blade brought back to the crank (N·m).</summary>
     public float CrankTorqueNm;
+    /// <summary>Wetness of the glass under the blade, 0 dry to 1 wet (as given to <see cref="WiperSystem.Step"/>).</summary>
+    public float Wetness01;
 }
 
 /// <summary>What the viewer needs per frame: angles of up to four blades, in the order of the blades.</summary>
@@ -229,7 +235,9 @@ public sealed class WiperSystem
     /// <param name="sweepRequested">One-shot pulse: a single cycle from rest, whatever the mode.</param>
     /// <param name="airVelocityBodyMps">Air velocity relative to the vehicle, body frame.</param>
     /// <param name="specificForceBodyMps2">Body acceleration minus gravity (accelerometer reading), body frame.</param>
-    public void Step(float deltaSeconds, WiperMode mode, bool sweepRequested, Vector3 airVelocityBodyMps, Vector3 specificForceBodyMps2)
+    /// <param name="wetnessUnderBlade">Wetness of the glass under each blade (0 dry to 1 wet); empty or missing blades = dry, the dry-glass behavior to the bit.</param>
+    public void Step(float deltaSeconds, WiperMode mode, bool sweepRequested, Vector3 airVelocityBodyMps, Vector3 specificForceBodyMps2,
+        ReadOnlySpan<float> wetnessUnderBlade = default)
     {
         if (!(deltaSeconds > 0f) || !float.IsFinite(deltaSeconds)) return;
         _events = WiperEvents.None;
@@ -240,6 +248,8 @@ public sealed class WiperSystem
         for (int i = 0; i < _blades.Length; i++)
         {
             WiperBladeSpecs blade = _specs.Blades[i];
+            float wet = i < wetnessUnderBlade.Length ? wetnessUnderBlade[i] : 0f;
+            _blades[i].Wetness01 = float.IsFinite(wet) ? Math.Clamp(wet, 0f, 1f) : 0f;
             Vector3 air = Vector3.Transform(airVelocityBodyMps, blade.GlassFromBody);
             Vector3 force = Vector3.Transform(specificForceBodyMps2, blade.GlassFromBody);
             _dynamics[i].Step(deltaSeconds, air, force);
@@ -316,10 +326,10 @@ public sealed class WiperSystem
             state.DriveAngleRad = DriveAngle(blade, _crankAngle);
             state.SlipSpeedMps = slip;
             float normal = state.NormalForceNewtons;
-            float mu = Mu(friction, slip);
+            float mu = Mu(friction, slip, state.Wetness01);
             state.CrankTorqueNm = moving ? mu * normal * blade.RadiusMeters * MathF.Abs(slope) : 0f;
             load += state.CrankTorqueNm;
-            state.StickSlip01 = moving && normal > 0f ? Math.Clamp(1f - slip / friction.StickSlipSpeedMps, 0f, 1f) : 0f;
+            state.StickSlip01 = moving && normal > 0f ? Math.Clamp(1f - slip / friction.StickSlipSpeedMps, 0f, 1f) * (1f - state.Wetness01) : 0f;
             float half = MathF.Floor((_crankAngle + blade.PhaseRad) / MathF.PI);
             if (moving && half != _previousHalfTurn[i]) _events |= WiperEvents.Reversal;
             _previousHalfTurn[i] = half;
@@ -355,13 +365,20 @@ public sealed class WiperSystem
         {
             WiperBladeSpecs blade = _specs.Blades[i];
             float slope = MathF.Abs(DriveSlope(blade, _crankAngle));
-            sum += Mu(friction, slope * omega * blade.RadiusMeters) * _blades[i].NormalForceNewtons * blade.RadiusMeters * slope;
+            sum += Mu(friction, slope * omega * blade.RadiusMeters, _blades[i].Wetness01) * _blades[i].NormalForceNewtons * blade.RadiusMeters * slope;
         }
         return sum;
     }
 
-    private static float Mu(WiperFrictionSpecs friction, float slipSpeed) =>
-        friction.DynamicCoefficient + (friction.StaticCoefficient - friction.DynamicCoefficient) * MathF.Exp(-slipSpeed / friction.StickSlipSpeedMps);
+    // Dry glass (wetness 0) takes the original expression untouched; wet glass interpolates toward the wet coefficients.
+    private static float Mu(WiperFrictionSpecs friction, float slipSpeed, float wetness)
+    {
+        float decay = MathF.Exp(-slipSpeed / friction.StickSlipSpeedMps);
+        float dry = friction.DynamicCoefficient + (friction.StaticCoefficient - friction.DynamicCoefficient) * decay;
+        if (wetness <= 0f) return dry;
+        float wet = friction.WetDynamicFriction + (friction.WetStaticFriction - friction.WetDynamicFriction) * decay;
+        return dry + (wet - dry) * wetness;
+    }
 
     /// <summary>Blade angle driven by a crank at <paramref name="crankAngleRad"/> (rad).</summary>
     public static float DriveAngle(WiperBladeSpecs blade, float crankAngleRad) =>

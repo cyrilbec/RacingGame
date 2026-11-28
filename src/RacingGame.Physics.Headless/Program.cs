@@ -424,6 +424,7 @@ Run("essuie-glace : repos, soulèvement aérodynamique, vent de travers, accél�
 Run("essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif", WiperSystemScenarios.MotorAndLinkage);
 Run("essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)", WiperSystemScenarios.Friction);
 Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSystemScenarios.MotorData);
+Run("pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage", WindscreenScenarios.Verify);
 Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 4000 Hz, replay)", WiperSystemScenarios.Session);
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));

@@ -257,7 +257,9 @@
               "properties": {
                 "staticCoefficient": { "type": "number", "minimum": 0.1, "maximum": 3, "default": 1.0, "description": "Static friction coefficient (not below the dynamic one)." },
                 "dynamicCoefficient": { "type": "number", "minimum": 0.1, "maximum": 3, "default": 0.7, "description": "Dynamic friction coefficient." },
-                "stickSlipSpeedMps": { "type": "number", "minimum": 0.01, "maximum": 1, "default": 0.12, "description": "Sliding speed under which the blade sticks and slips (m/s)." }
+                "stickSlipSpeedMps": { "type": "number", "minimum": 0.01, "maximum": 1, "default": 0.12, "description": "Sliding speed under which the blade sticks and slips (m/s)." },
+                "wetStaticCoefficient": { "type": "number", "minimum": 0.05, "maximum": 3, "default": 0.25, "description": "Optional. Static friction coefficient on wet glass (not below the wet dynamic one)." },
+                "wetDynamicCoefficient": { "type": "number", "minimum": 0.05, "maximum": 3, "default": 0.15, "description": "Optional. Dynamic friction coefficient on wet glass." }
               },
               "additionalProperties": false
             },
