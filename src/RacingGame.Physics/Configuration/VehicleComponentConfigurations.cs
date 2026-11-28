@@ -78,10 +78,13 @@ public sealed class AxleSuspensionConfiguration
     public HydraulicDamperSpecs? HydraulicDampers { get; init; }
     public UnsprungWheelSpecs? UnsprungWheel { get; init; }
     public float AntiRollRateNPerMeter { get; init; }
+    /// <summary>Anchor points of the suspension (plan 08); absent = wheel sliding on the vertical axis of the chassis.</summary>
+    public SuspensionKinematicsConfiguration? Kinematics { get; init; }
 
     internal AxleSuspensionSpecs ToSpec(SuspensionConfiguration shared) => new(
         TravelMeters ?? shared.TravelMeters, SpringRateNPerMeter ?? shared.SpringRateNPerMeter,
-        DampingNsPerMeter ?? shared.DampingNsPerMeter, HydraulicDampers ?? shared.HydraulicDampers, AntiRollRateNPerMeter);
+        DampingNsPerMeter ?? shared.DampingNsPerMeter, HydraulicDampers ?? shared.HydraulicDampers, AntiRollRateNPerMeter,
+        Kinematics?.ToSpec());
 }
 public sealed class TireConfiguration
 {

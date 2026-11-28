@@ -32,7 +32,8 @@ public sealed partial class VehicleSimulator
         float side = (wheel & 1) == 0 ? 1f : -1f;
         float inward = MathF.Asin(Math.Clamp(side * Vector3.Dot(axle, normal), -1f, 1f));
         // Front wheels with steering geometry already carry their static camber in the axle.
-        return wheel < 2 && _specs.Steering.HasValue ? inward : inward - tire.StaticCamberRadians;
+        return wheel < 2 && _specs.Steering.HasValue || _hasKinematics && _kinematicWheels[wheel].Active
+            ? inward : inward - tire.StaticCamberRadians;
     }
 
     private void ConfigureSteering()

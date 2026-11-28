@@ -51,7 +51,7 @@ internal static class CalibrationScenarios
         Console.WriteLine(string.Create(c, $"CAL  cercles : R40 {b.Circle40G:F2} g à {b.Circle40Kph:F0} km/h, R160 {b.Circle160G:F2} g à {b.Circle160Kph:F0} km/h"));
     }
 
-    private static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry)
+    internal static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry)
     {
         VehicleSimulator sim = new();
         sim.SetVehicleSpecs(in specs);
@@ -71,7 +71,7 @@ internal static class CalibrationScenarios
     }
 
     /// <summary>Simple straight-line driver: keeps the heading, shifts at the limiter and holds a target speed.</summary>
-    private sealed class StraightDriver(VehicleSimulator sim, VehicleSpecs specs)
+    internal sealed class StraightDriver(VehicleSimulator sim, VehicleSpecs specs)
     {
         public int Gear = 1;
         /// <summary>Cockpit settings sent with every command; null fields keep the vehicle's defaults.</summary>

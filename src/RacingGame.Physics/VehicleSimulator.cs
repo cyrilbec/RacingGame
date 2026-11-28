@@ -81,6 +81,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             if (enableUnsprung)
                 _wheelAxialSpeeds[wheel] = Vector3.Dot(VelocityAtOffset(Vector3.Transform(_localWheelOffsets[wheel], _orientation)), up);
         }
+        ConfigureKinematics();
         ConfigureSteering();
         ResetSteering();
         int maximumGear = specs.ForwardGearRatios!.Length;
@@ -135,6 +136,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _angularVelocity = Vector3.Zero;
         Array.Clear(_wheelAngularSpeed);
         Array.Clear(_wheelAxialSpeeds);
+        _chassisAcceleration = _chassisAngularAcceleration = default;
         Array.Clear(_suspensionCompression);
         Array.Clear(_tireSlip);
         Array.Clear(_sinkageMeters);
@@ -219,6 +221,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         float steeringAngle = CentralSteeringAngle;
 
         Vector3 up = Vector3.Transform(Vector3.UnitZ, _orientation);
+        UpdateKinematicPoses();
         (float steerSin, float steerCos) = MathF.SinCos(steeringAngle);
         Vector3 rearForward = Vector3.Transform(Vector3.UnitX, _orientation);
         Vector3 rearAxis = Vector3.Transform(Vector3.UnitY, _orientation);
@@ -236,6 +239,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             steering[0] = steering[1] = new WheelSteering(forward, Vector3.Cross(up, forward), Yaw: steeringAngle);
         }
         steering[2] = steering[3] = rear;
+        if (_hasKinematics) ApplyKinematicOrientation(steering, steerSin, steerCos);
 
         Quaternion inverseOrientation = Quaternion.Inverse(_orientation);
         Vector3 totalMoment = Vector3.Zero;
@@ -410,7 +414,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             };
             resistanceTorques[wheel] = forces.Longitudinal * radius;
             externalForce += groundForce;
-            TransferWheelForces(wheel, in contact, up, groundForce, contactOffset, suspensionForce, dt, ref totalForce, ref totalMoment);
+            TransferWheelForces(wheel, in contact, up, groundForce, contactOffset, suspensionForce, dt, ref totalForce, ref totalMoment, tireMoment);
             totalMoment += tireMoment;
         }
         _powertrain.StepDrivetrain(in _specs, in _inputs, in _velocity, overallRatio, engineTorque, frontDriveShare,
@@ -437,6 +441,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Vector3 linearKick = _velocity - previousVelocity;
         Vector3 angularAcceleration = Vector3.Transform(localAngularAcceleration, _orientation);
         Vector3 angularKick = angularAcceleration * dt;
+        if (_hasKinematics) { _chassisAcceleration = linearKick / dt; _chassisAngularAcceleration = angularAcceleration; }
         _angularVelocity += angularKick;
         IntegrateSuspensionTravel(wheels, up, inverseOrientation, dt);
         AdvanceChassis(dt, linearKick, angularKick);

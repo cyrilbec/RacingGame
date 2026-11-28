@@ -234,6 +234,9 @@ Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d�
 Run("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));
 Run("carrossage du pneu : poussée, optimum de μ(γ), répartition sur 3 bandes, cohérence 400/4 000 Hz, zéro allocation (Porsche 992)", () => TireCamberScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("cinématique de suspension : double triangle (parallélogramme, angles statiques, Ackermann, braquage induit, centre de roulis, leviers), dérivées, tables, zéro allocation", SuspensionKinematicsScenarios.Verify);
+Run("cinématique intégrée : égalité sans bloc, manifeste et refus, guide vertical équivalent au guide coulissant (Porsche 992)", () => SuspensionIntegrationScenarios.Equivalence(LoadSpecs(porscheConfigPath), porscheConfigPath));
+Run("cinématique intégrée : centre de roulis, transfert de charge géométrique et anti-plongée au freinage (Porsche 992)", () => SuspensionIntegrationScenarios.RollAndDive(LoadSpecs(porscheConfigPath)));
+Run("cinématique intégrée : conservation de l'énergie, cohérence 400/2 000 Hz, zéro allocation (Porsche 992)", () => SuspensionIntegrationScenarios.EnergyAndRate(LoadSpecs(porscheConfigPath)));
 Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));

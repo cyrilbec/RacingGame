@@ -3536,11 +3536,43 @@
         },
         "antiRollRateNPerMeter": {
           "type": "number",
-          "description": "Anti-roll bar rate at the wheel (N/m, >= 0).",
+          "description": "Anti-roll bar rate at the wheel (N/m, >= 0); at the bar link when kinematics is present.",
           "minimum": 0,
           "default": 0
+        },
+        "kinematics": {
+          "$ref": "#/$defs/suspensionKinematics"
         }
       },
+      "additionalProperties": false
+    },
+    "suspensionPoint": {
+      "type": "array",
+      "description": "Point [x, y, z] in metres, vehicle geometric frame (ISO 8855, origin at the axle midpoint on the ground plane).",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "suspensionKinematics": {
+      "type": "object",
+      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height (plan 08). The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link, and the front axle cannot also carry steering geometry slopes until the rack steering.",
+      "properties": {
+        "type": { "const": "doubleWishbone", "default": "doubleWishbone" },
+        "upperInner": { "type": "array", "description": "The two chassis pivots of the upper wishbone.", "items": { "$ref": "#/$defs/suspensionPoint" }, "minItems": 2, "maxItems": 2 },
+        "upperOuter": { "$ref": "#/$defs/suspensionPoint" },
+        "lowerInner": { "type": "array", "description": "The two chassis pivots of the lower wishbone.", "items": { "$ref": "#/$defs/suspensionPoint" }, "minItems": 2, "maxItems": 2 },
+        "lowerOuter": { "$ref": "#/$defs/suspensionPoint" },
+        "tieRodInner": { "$ref": "#/$defs/suspensionPoint" },
+        "tieRodOuter": { "$ref": "#/$defs/suspensionPoint" },
+        "wheelCenter": { "$ref": "#/$defs/suspensionPoint" },
+        "wheelAxis": { "$ref": "#/$defs/suspensionPoint" },
+        "springInner": { "$ref": "#/$defs/suspensionPoint" },
+        "springOuter": { "$ref": "#/$defs/suspensionPoint" },
+        "antiRollOuter": { "$ref": "#/$defs/suspensionPoint" },
+        "rackTravelPerSteeringRadian": { "type": "number", "description": "Rack travel per radian of steering wheel (m/rad, front).", "minimum": 0, "default": 0 },
+        "rackTravelLimitMeters": { "type": "number", "description": "Rack stop on each side (m, 0 to 0.3); 0 = fixed rack.", "minimum": 0, "maximum": 0.3, "default": 0 }
+      },
+      "required": ["upperInner", "upperOuter", "lowerInner", "lowerOuter", "tieRodInner", "tieRodOuter", "wheelCenter", "springInner", "springOuter", "antiRollOuter"],
       "additionalProperties": false
     },
     "steeringWheel": {
