@@ -283,6 +283,40 @@ internal static class DashboardScenarios
             $"  points de passage : {string.Join(", ", points.Select(point => point.ToString("F0", CultureInfo.InvariantCulture)))} tr/min"));
     }
 
+    /// <summary>Le signal rainLight suit la commande du feu de pluie, allumé comme éteint.</summary>
+    public static void RainLightSignal(VehicleSpecs specs)
+    {
+        VehicleSimulator sim = Create(specs, new FlatTrack(SurfaceType.TarmacDry), 1);
+        DriverInputs on = new() { RequestedGear = 1, RainLight = true };
+        sim.Step(Dt, in on);
+        Require(sim.ReadSnapshot().Dashboard.TryGet(DashboardSignal.RainLight, out float lit) && lit > 0.5f,
+            "Le signal rainLight doit être actif quand le feu de pluie est allumé.");
+        DriverInputs off = on with { RainLight = false };
+        sim.Step(Dt, in off);
+        Require(sim.ReadSnapshot().Dashboard.TryGet(DashboardSignal.RainLight, out float dark) && dark < 0.5f,
+            "Le signal rainLight doit être éteint quand le feu de pluie est éteint.");
+    }
+
+    /// <summary>Seuils de l'état de piste du HUD (Sec w &lt; 0,1 ; Humide w &lt; 0,6 ; Mouillé h &lt; 1 mm ; Détrempé) et tendance sur 2 min.</summary>
+    public static void RainHudThresholds()
+    {
+        const float h0 = 0.00015f;
+        RacingGame.Physics.Weather.TrackWaterLevel Level(float h) => RacingGame.Physics.Weather.RainHudStatus.Classify(h, h0);
+        Require(Level(0f) == RacingGame.Physics.Weather.TrackWaterLevel.Dry, "0 mm doit être Sec.");
+        Require(Level(0.00001f) == RacingGame.Physics.Weather.TrackWaterLevel.Dry, "0,01 mm (w < 0,1) doit être Sec.");
+        Require(Level(0.00005f) == RacingGame.Physics.Weather.TrackWaterLevel.Damp, "0,05 mm doit être Humide.");
+        Require(Level(0.0003f) == RacingGame.Physics.Weather.TrackWaterLevel.Wet, "0,3 mm (w = 0,86) doit être Mouillé.");
+        Require(Level(0.0005f) == RacingGame.Physics.Weather.TrackWaterLevel.Wet, "0,5 mm doit être Mouillé.");
+        Require(Level(0.002f) == RacingGame.Physics.Weather.TrackWaterLevel.Soaked, "2 mm doit être Détrempé.");
+        Require(Level(float.NaN) == RacingGame.Physics.Weather.TrackWaterLevel.Dry, "Une profondeur non finie doit être Sec.");
+        Require(RacingGame.Physics.Weather.RainHudStatus.DepthFromR8(255) is > 0.00499f and < 0.00501f
+            && RacingGame.Physics.Weather.RainHudStatus.DepthFromR8(0) == 0f, "R8 : 255 = 5 mm, 0 = sec.");
+        var timeline = new RacingGame.Physics.Weather.WeatherTimeline(new RacingGame.Physics.Weather.WeatherKey[] { new(0, 0f, 0f, 15f), new(600, 100f, 1f, 15f) });
+        
+        Require(RacingGame.Physics.Weather.RainHudStatus.Trend(timeline, 120) == RacingGame.Physics.Weather.RainTrend.Rising, "Intensité croissante : ↗.");
+        Require(RacingGame.Physics.Weather.RainHudStatus.Trend(timeline, 900) == RacingGame.Physics.Weather.RainTrend.Steady, "Après la dernière clé : →.");
+    }
+
     public static void PitLimiter(VehicleSpecs specs)
     {
         float limit = specs.PitLimiter!.SpeedLimitKph / 3.6f;

@@ -13,6 +13,7 @@ Liste de contrôle. Le détail de chaque étape suit dans ce document ; le sché
    | Section | Fonction activée |
    |---|---|
    | `visual.nodes` | harnais, filet de vitre, rétroviseurs plans (un champ par fonction) |
+   | `visual.rainLight` | feu de pluie arrière : `node`, `mode` (`steady` ou `blink`), `frequencyHz` |
    | `visual.wipers` | essuie-glaces : moteur, tringlerie, 1 à 4 balais, frottement ; son : `audio.wipers` |
    | `visual.centerMirrorMode` | rétroviseur central : reflet (`"mirror"`, défaut) ou écran de caméra arrière (`"camera"`) |
    | `visual.keychain` | peluche suspendue au rétroviseur intérieur |
@@ -233,6 +234,10 @@ Loi de la tringlerie : θ_balai(φ) = ½·A·(1 − cos(φ + p)), φ = 0 étant 
 - **`Keychain`** (`Marker3D`, facultatif) : peluche suspendue au rétroviseur intérieur, purement visuelle (aucun effet sur la physique, le retour de force ni l'audio). Le marqueur est le point d'attache, placé à partir des bornes du maillage du rétroviseur central (Porsche : milieu en X, dessous et face avant de `MIRROR_C_327`). Données du manifeste : `visual.keychain.model` (GLB de la peluche, relatif au package, origine à sa boucle ; Porsche : `props/capybara_plush.glb`), `visual.nodes.centerMirror` (maillage dont la boîte englobante devient un volume interdit) et `visual.nodes.windshield` (maillage dont la diagonale basse-avant / haute-arrière donne le plan du pare-brise). `VehicleKeychain` dessine un fil fin (courbé quand il est détendu) et la peluche orientée selon le fil, avec la vrille et l'écrasement de contact ; `KeychainPendulumDynamics` la fait bouger (pendule sphérique à fil unilatéral, voir `RacingGame.Physics/README.md`). Elle reste sur la couche visuelle 1 (la couche 2 est réservée aux faces de miroir) et n'est pas modulée par `ViewMotionPercent`, comme le filet de vitre : c'est un objet physique de l'habitacle, pas le mouvement de la tête du pilote. Toute surface de la peluche qui porte des couleurs de sommet utilise ces couleurs comme albédo (copie du matériau, `VertexColorUseAsAlbedo`). Pelage : poils géométriques courts (≈ 27 000 triangles, maillage séparé coloré par sommet : racines sombres, pointes rousses, dessous plus clair, museau sombre) sur un corps brun foncé.
 
 Le jeu fait tourner le pivot autour de son +Z selon l’angle volant (positif à gauche).
+
+#### Feu de pluie (`visual.rainLight`)
+
+Section facultative : `node` (chemin relatif à la racine du modèle, sans `..`) désigne le nœud dont les maillages s'allument quand le pilote bascule le feu de pluie (action « Feu de pluie · basculer », signal `rainLight`) ; `mode` vaut `steady` (défaut) ou `blink` ; `frequencyHz` (0,5 à 10, défaut 2) ne sert qu'en `blink`. La vue duplique les matériaux du nœud et en règle l'émission rouge. Section ou nœud absent : aucun feu, sans erreur. Valeurs hors plage rejetées au chargement (`visual.rainLight.…`). Contrôlé par `tools/verify_dashboard_display.gd` et le scénario « signal rainLight ».
 
 #### Configurer les feux arrière
 

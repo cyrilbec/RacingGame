@@ -34,6 +34,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - Prompt 09 : `RainParticles`, `WindscreenRain` + shader, `VehicleWiper.DisplayAnglesRad`. GPU I 60 : +0,08 ms.
 - Prompt 10 : `RainAudioSynth`, `RainAudioSpec` (`AudioProfile.Rain`), `IAudioBackend.SetRain`, `AudioWheelState.Wet01`, `WetSquealAttenuation`.
 - Prompt 11 : `WetGripField` + `AiDriver(wetGrip:)`, `SpeedProfile.Fill`, `Aquaplaning.OnsetSpeed`. Imola I 50 : slick +65 % (bande relevée à 40-90 %), pluie −15 % ; sec identique ; FFB 2 mm = TarmacWet.
+- Prompt 12 : `RainLightToggle` (bit 15 du rejeu), signal `rainLight`, `visual.rainLight`, `RainHudStatus` (état de piste, tendance), ligne HUD.
 - Ajouts du 03 : `Budget`, `Depths`, `Evaporation*`, `OffRoad*`.
 
 ## Prompts
@@ -49,5 +50,5 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - [Prompt 09 — Rendu de la pluie et du pare-brise](prompt-09.md) — Fait
 - [Prompt 10 — Audio de la pluie](prompt-10.md) — Fait
 - [Prompt 11 — IA et cohérence du retour de force](prompt-11.md) — Fait
-- [Prompt 12 — Feu de pluie et affichage](prompt-12.md) — À faire
+- [Prompt 12 — Feu de pluie et affichage](prompt-12.md) — Fait
 - [Prompt 13 — Validation complète et cohérence](prompt-13.md) — À faire — après tous les autres

@@ -27,6 +27,8 @@ public readonly record struct NormalizedDrivingControls
     public RacingGame.Physics.Presentation.WiperMode Wipers { get; init; }
     /// <summary>One-shot wiper sweep requested this frame; the driver latches it until the next command.</summary>
     public bool WiperSweep { get; init; }
+    /// <summary>Rear rain light on, held by the controls host and forwarded as is.</summary>
+    public bool RainLight { get; init; }
     /// <summary>ABS, TC, brake bias and engine map chosen in the cockpit, held by the controls host and forwarded as is.</summary>
     public RacingGame.Physics.Contracts.CockpitSelection Cockpit { get; init; }
     public float Handbrake { get; init; }

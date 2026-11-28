@@ -17,6 +17,8 @@ public struct DriverInputs
     public RacingGame.Physics.Presentation.WiperMode Wipers;
     /// <summary>One-shot pulse: a single wiping cycle from rest, whatever <see cref="Wipers"/> says.</summary>
     public bool WiperSweep;
+    /// <summary>Rear rain light on. Ignored by a vehicle without a <c>visual.rainLight</c> section; the AI and the ghosts leave it off.</summary>
+    public bool RainLight;
     /// <summary>Cockpit settings chosen by the driver. Null fields keep the vehicle's defaults.</summary>
     public CockpitSelection Cockpit;
     /// <summary>Hold to request deployment of driver-controlled aerodynamic devices.</summary>

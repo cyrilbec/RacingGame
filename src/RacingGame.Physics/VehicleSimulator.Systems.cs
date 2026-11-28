@@ -88,6 +88,7 @@ public sealed partial class VehicleSimulator
             signals.Set(DashboardSignal.PitLimiter, engaged);
             signals.Set(DashboardSignal.PitSpeeding, engaged && speed > PitLimitMps + 0.5f);
         }
+        signals.Set(DashboardSignal.RainLight, _inputs.RainLight);
         if (_upshiftRpm.Length > 0 && (_specs.Upshift?.Enabled ?? true))
             signals.Set(DashboardSignal.UpshiftRpm, _upshiftRpm[Math.Clamp(_dashboardGear, 1, _upshiftRpm.Length) - 1]);
         if (_specs.Fuel is { } fuel)

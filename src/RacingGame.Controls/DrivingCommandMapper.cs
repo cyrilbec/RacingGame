@@ -62,6 +62,8 @@ public sealed class DrivingCommandMapper
     public bool PitLimiter { get; private set; }
     /// <summary>Wiper stalk: kept across a reset (the driver leaves the wipers on); only the blades go back to rest.</summary>
     public WiperMode Wipers { get; private set; }
+    /// <summary>Rear rain light: a toggle kept across a reset, like the wiper stalk.</summary>
+    public bool RainLight { get; private set; }
     /// <summary>Held look command: 0 none, 1 left, 2 right, 3 behind.</summary>
     public int LookDirection { get; private set; }
 
@@ -139,6 +141,10 @@ public sealed class DrivingCommandMapper
                         wiperSweep = true;
                         _sideActions.Add(new(row.Action.Kind, "Essuie-glace : un balayage"));
                         break;
+                    case ControlActionKind.RainLightToggle:
+                        RainLight = !RainLight;
+                        _sideActions.Add(new(row.Action.Kind, RainLight ? "Feu de pluie allumé" : "Feu de pluie éteint"));
+                        break;
                     case ControlActionKind.StartEngine: restartEngine = true; break;
                     case ControlActionKind.ShiftUp: _gearRequests.Add(new(GearRequestKind.ShiftUp)); break;
                     case ControlActionKind.ShiftDown: _gearRequests.Add(new(GearRequestKind.ShiftDown)); break;
@@ -169,6 +175,7 @@ public sealed class DrivingCommandMapper
             PitLimiter = PitLimiter,
             Wipers = Wipers,
             WiperSweep = wiperSweep,
+            RainLight = RainLight,
             DigitalSteering = left || right || steer is null,
             DigitalThrottle = throttle.Digital,
             DigitalBrake = brake.Digital,

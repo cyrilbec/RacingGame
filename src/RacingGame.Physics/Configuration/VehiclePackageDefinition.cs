@@ -151,6 +151,9 @@ public sealed class VehicleVisualConfiguration
     /// <summary>Windscreen wipers: motor, linkage and 1 to 4 blades; absent = the blades stay fixed and silent. Replaces the former <c>visual.nodes.wiper</c>.</summary>
     public VehicleWipersConfiguration? Wipers { get; init; }
 
+    /// <summary>Rear rain light (a node whose meshes glow when the driver switches it on); absent = no rain light.</summary>
+    public VehicleRainLightConfiguration? RainLight { get; init; }
+
     /// <summary>Dark ambient light and reflections inside the cabin (a reflection probe); absent or <c>enabled: false</c> = no probe, the cabin is lit like the outside.</summary>
     public VehicleCabinLightingConfiguration? CabinLighting { get; init; }
 
@@ -180,6 +183,7 @@ public sealed class VehicleVisualConfiguration
         TireDeformation?.Validate();
         Nodes?.Validate();
         Wipers?.Validate();
+        RainLight?.Validate();
         CabinLighting?.Validate();
         if (CenterMirrorMode is not (CenterMirrorModeMirror or CenterMirrorModeCamera))
             throw new InvalidDataException($"visual.centerMirrorMode must be \"{CenterMirrorModeMirror}\" or \"{CenterMirrorModeCamera}\", not \"{CenterMirrorMode}\".");
@@ -281,6 +285,32 @@ public sealed class VehicleKeychainConfiguration
     }
 }
 
+
+/// <summary>
+/// <c>visual.rainLight</c>: the rear rain light. <see cref="Node"/> is a node path relative to the model root whose meshes glow when the
+/// light is on, steady or blinking at <see cref="FrequencyHz"/>. An absent or unresolved node does nothing, without error.
+/// </summary>
+public sealed class VehicleRainLightConfiguration
+{
+    public const string ModeSteady = "steady";
+    public const string ModeBlink = "blink";
+
+    public string? Node { get; init; }
+    /// <summary><c>steady</c> (default) or <c>blink</c>.</summary>
+    public string Mode { get; init; } = ModeSteady;
+    /// <summary>Blink frequency in hertz (0.5 to 10), default 2. Ignored when steady.</summary>
+    public float FrequencyHz { get; init; } = 2f;
+
+    internal void Validate()
+    {
+        if (Node is not null && !VehicleVisualConfiguration.IsRelativePath(Node))
+            throw new InvalidDataException("visual.rainLight.node must be a node path relative to the model root.");
+        if (Mode != ModeSteady && Mode != ModeBlink)
+            throw new InvalidDataException("visual.rainLight.mode must be \"steady\" or \"blink\".");
+        if (!float.IsFinite(FrequencyHz) || FrequencyHz < .5f || FrequencyHz > 10f)
+            throw new InvalidDataException("visual.rainLight.frequencyHz must be between 0.5 and 10.");
+    }
+}
 
 /// <summary>
 /// <c>visual.cabinLighting</c>: a box-shaped interior reflection probe fixed to the vehicle that replaces the sky ambient light and the sky

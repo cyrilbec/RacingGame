@@ -115,6 +115,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             AntiLagEnabled = inputs.AntiLagEnabled,
             RestartEngine = inputs.RestartEngine,
             PitLimiter = inputs.PitLimiter,
+            RainLight = inputs.RainLight,
             Cockpit = inputs.Cockpit,
             ActiveAeroRequested = inputs.ActiveAeroRequested,
             ManualClutch = inputs.ManualClutch,

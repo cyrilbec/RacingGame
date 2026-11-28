@@ -162,6 +162,60 @@ public partial class VehicleView
         AddBrakeLight(_model.GetNodeOrNull<Node3D>("BrakeLightRight"));
     }
 
+    /// <summary>Gives the <c>visual.rainLight</c> meshes their own emissive materials; an absent or unresolved node leaves the list empty.</summary>
+    private void ConfigureRainLight()
+    {
+        _rainLamps.Clear();
+        if (_rainLightConfiguration?.Node is not { } path || _model.GetNodeOrNull<Node3D>(path) is not { } node)
+            return;
+        foreach (Node candidate in node.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(node))
+        {
+            if (candidate is not MeshInstance3D { Mesh: { } mesh } instance) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                if (instance.GetActiveMaterial(surface) is not BaseMaterial3D source) continue;
+                StandardMaterial3D material = (StandardMaterial3D)source.Duplicate();
+                material.EmissionEnabled = true;
+                material.Emission = new Color(1f, 0.1f, 0.03f);
+                material.EmissionEnergyMultiplier = 0f;
+                instance.SetSurfaceOverrideMaterial(surface, material);
+                _rainLamps.Add(material);
+            }
+        }
+    }
+
+    /// <summary>True when the rain light is switched on (dashboard signal <c>rainLight</c>); false without the signal.</summary>
+    private bool _rainLightOn;
+    public bool RainLightOn() => _rainLightOn;
+    /// <summary>Number of emissive materials driven by <c>visual.rainLight.node</c> (0 when absent).</summary>
+    public int RainLightMaterialCount() => _rainLamps.Count;
+    /// <summary>Current emission energy of the rain light (0 when off or absent).</summary>
+    public float RainLightEnergy() => _rainLamps.Count > 0 ? _rainLamps[0].EmissionEnergyMultiplier : 0f;
+
+    private void PresentRainLight(in VehiclePresentation presentation, float dt)
+    {
+        ApplyRainLight(presentation.Dashboard.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.RainLight, out float value) && value > 0.5f, dt);
+    }
+
+    /// <summary>Verification only: applies the rain light signal as the solver would, for <paramref name="seconds"/> of presentation time.</summary>
+    public void SetRainLightForVerification(bool on, double seconds) => ApplyRainLight(on, (float)seconds);
+
+    private void ApplyRainLight(bool on, float dt)
+    {
+        _rainLightOn = on;
+        _rainLightClock += dt;
+        if (_rainLamps.Count == 0) return;
+        float energy = 0f;
+        if (_rainLightOn)
+        {
+            bool blink = _rainLightConfiguration is { Mode: VehicleRainLightConfiguration.ModeBlink };
+            float hz = _rainLightConfiguration?.FrequencyHz ?? 2f;
+            energy = !blink || Math.Floor(_rainLightClock * hz * 2.0) % 2.0 == 0.0 ? 3f : 0f;
+        }
+        foreach (StandardMaterial3D lamp in _rainLamps)
+            lamp.EmissionEnergyMultiplier = energy;
+    }
+
     private StandardMaterial3D CreateBrakeLamp(StandardMaterial3D material)
     {
         StandardMaterial3D lamp = (StandardMaterial3D)material.Duplicate();

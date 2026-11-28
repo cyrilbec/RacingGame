@@ -140,6 +140,26 @@ func verify() -> void:
 	if int(host.call("DescribeCockpit")["tc"]) != -1 or int(host.call("DescribeCockpit")["abs"]) != -1:
 		fail("TC (6) et ABS (8) de retour au niveau par défaut ne doivent plus être sélectionnés : %s" % [host.call("DescribeCockpit")])
 		return
+	# 5. Feu de pluie : nœud visual.rainLight absent toléré (aucune erreur, aucune émission), signal visible, ligne météo du HUD masquée sans météo.
+	var rain_materials := int(car.call("RainLightMaterialCount"))
+	car.call("SetRainLightForVerification", true, 0.1)
+	if not bool(car.call("RainLightOn")):
+		fail("Le signal rainLight allumé doit être visible sur la vue.")
+		return
+	if rain_materials == 0 and float(car.call("RainLightEnergy")) != 0.0:
+		fail("Sans nœud visual.rainLight, aucune émission n'est attendue.")
+		return
+	if rain_materials > 0 and float(car.call("RainLightEnergy")) < 0.5:
+		fail("Avec un nœud visual.rainLight, l'émission doit s'allumer (%d matériaux)." % rain_materials)
+		return
+	car.call("SetRainLightForVerification", false, 0.1)
+	if bool(car.call("RainLightOn")) or float(car.call("RainLightEnergy")) != 0.0:
+		fail("Le feu de pluie éteint ne doit rien émettre.")
+		return
+	var weather_line := current_scene.find_child("Weather", true, false) as Label
+	if weather_line == null or weather_line.visible:
+		fail("La ligne météo du HUD doit exister et rester masquée sans météo.")
+		return
 	print("PASS  [%s] écran résolu (gabarit %s, 3 pages), cockpit ABS/TC/répartition/pédale borné et sélectionné" % [vehicle_id, expected["layout"]])
 	quit()
 

@@ -63,6 +63,9 @@ public partial class VehicleView : Node3D
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
     private VehicleCabinLightingConfiguration? _cabinLighting;
+    private VehicleRainLightConfiguration? _rainLightConfiguration;
+    private readonly List<StandardMaterial3D> _rainLamps = [];
+    private double _rainLightClock;
     private ReflectionProbe? _cabinProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
@@ -126,6 +129,7 @@ public partial class VehicleView : Node3D
     {
         _visualNodes = visual.Nodes;
         _wipersConfiguration = visual.Wipers;
+        _rainLightConfiguration = visual.RainLight;
         _cabinLighting = visual.CabinLighting is { Enabled: true } cabin ? cabin : null;
         _centerMirrorIsCamera = visual.CenterMirrorIsCamera;
         _centerMirrorAim = (visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees);
@@ -174,6 +178,7 @@ public partial class VehicleView : Node3D
             + Vector3.Forward * axleMidpoint - _modelAxleMidpoint * _model.Scale;
 
         ConfigureBrakeLamps();
+        ConfigureRainLight();
         try
         {
             _dashboardLights = VehicleDashboardLights.Create(_model, _dashboardConfiguration);
@@ -320,6 +325,8 @@ public partial class VehicleView : Node3D
             lamp.EmissionEnergyMultiplier = brakeLightOn ? 2.8f : 0.12f;
         foreach (OmniLight3D lamp in _brakeLights)
             lamp.Visible = brakeLightOn;
+
+        PresentRainLight(presentation, dt);
 
         NVector4 wheelSpeeds;
         if (presentation.WheelSpeedsRadPerSec is { } measuredSpeeds)

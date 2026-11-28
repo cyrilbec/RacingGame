@@ -101,6 +101,10 @@ Sans `vehicle-settings.json`, chaque voiture démarre avec les valeurs par défa
 
 **Ajouter un réglage par véhicule :** (1) ajouter une propriété avec sa valeur par défaut à `VehicleUserSettings` ([VehicleSettings.cs](../RacingGame.Controls/VehicleSettings.cs)) ; (2) borner la valeur dans `Normalized()` ; (3) l’inclure dans `IsDefault` ; (4) ajouter l’assertion dans `VehicleSettingsScenarios` ; (5) lire la valeur par `ControlsHost.Cockpit.Current` et la modifier par `VehicleSettingsSession.Commit` ([VehicleSettingsSession.cs](../RacingGame.Controls/VehicleSettingsSession.cs)). Un champ absent du JSON prend sa valeur par défaut ; un champ inconnu est conservé à la réécriture. Un FOV par défaut fourni par le véhicule viendra plus tard (priorité : réglage utilisateur, puis défaut global).
 
+Le **feu de pluie** arrière se bascule par l'action « Feu de pluie · basculer » (clavier ou volant, sans affectation par défaut) ; le HUD annonce « Feu de pluie allumé » ou « éteint ». L'état fait partie de la commande de conduite (bit 15 de la commande de rejeu) ; l'IA et les fantômes le laissent éteint. Il n'a d'effet visible que si le véhicule déclare `visual.rainLight`.
+
+Avec une météo, le HUD ajoute une ligne : intensité (0 à 100), tendance sur 2 min de temps météo (↗, →, ↘), état de la piste sous la voiture (Sec, Humide, Mouillé, Détrempé) et composé monté.
+
 [Modèle de profils et backend](../RacingGame.Controls/README.md)
 
 ## État de piste

@@ -59,6 +59,16 @@
           "maximum": 15,
           "default": 0
         },
+        "rainLight": {
+          "type": "object",
+          "description": "Rear rain light, switched by the driver (action RainLightToggle). Absent or node missing = no light, no error.",
+          "properties": {
+            "node": { "$ref": "#/$defs/relPath", "description": "Node (relative to the model root) whose meshes glow when the light is on." },
+            "mode": { "type": "string", "enum": ["steady", "blink"], "default": "steady", "description": "Steady or blinking emission." },
+            "frequencyHz": { "type": "number", "minimum": 0.5, "maximum": 10, "default": 2, "description": "Blink frequency (Hz); ignored when steady." }
+          },
+          "additionalProperties": false
+        },
         "cabinLighting": {
           "type": "object",
           "description": "Dark ambient light and dim reflections inside the cabin (interior reflection probe fixed to the vehicle, placed relative to the DriverEye marker). Absent or enabled: false = no probe.",

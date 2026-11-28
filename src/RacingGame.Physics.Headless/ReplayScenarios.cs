@@ -23,7 +23,7 @@ internal static class ReplayScenarios
     public static void RoundTrip()
     {
         // Garde-fou : un champ ajouté à DriverInputs ou CockpitSelection doit être ajouté au codec avant de passer ici.
-        Require(typeof(DriverInputs).GetFields(BindingFlags.Public | BindingFlags.Instance).Length == 16 &&
+        Require(typeof(DriverInputs).GetFields(BindingFlags.Public | BindingFlags.Instance).Length == 17 &&
                 typeof(CockpitSelection).GetFields(BindingFlags.Public | BindingFlags.Instance).Length == 5,
             "DriverInputs ou CockpitSelection a changé de champs : étendre ReplayCommand (codec) et ce contrôle");
 
@@ -545,6 +545,7 @@ internal static class ReplayScenarios
         ActiveAeroRequested = r.Next(2) == 0, DigitalClutch = r.Next(2) == 0, ManualClutch = r.Next(2) == 0, ManualGate = r.Next(2) == 0,
         RequestedGear = r.Next(-1, 9),
         Wipers = (RacingGame.Physics.Presentation.WiperMode)r.Next(4), WiperSweep = r.Next(2) == 0,
+        RainLight = r.Next(2) == 0,
         Cockpit = new CockpitSelection
         {
             AbsLevel = r.Next(2) == 0 ? r.Next(0, 12) : null, TcLevel = r.Next(2) == 0 ? r.Next(0, 12) : null,
@@ -562,7 +563,7 @@ internal static class ReplayScenarios
                F(a.Handbrake, b.Handbrake) && F(a.Clutch, b.Clutch) && a.AntiLagEnabled == b.AntiLagEnabled &&
                a.RestartEngine == b.RestartEngine && a.PitLimiter == b.PitLimiter && a.ActiveAeroRequested == b.ActiveAeroRequested &&
                a.DigitalClutch == b.DigitalClutch && a.ManualClutch == b.ManualClutch && a.ManualGate == b.ManualGate &&
-               a.RequestedGear == b.RequestedGear && a.Wipers == b.Wipers && a.WiperSweep == b.WiperSweep && a.Cockpit.AbsLevel == b.Cockpit.AbsLevel && a.Cockpit.TcLevel == b.Cockpit.TcLevel &&
+               a.RequestedGear == b.RequestedGear && a.Wipers == b.Wipers && a.WiperSweep == b.WiperSweep && a.RainLight == b.RainLight && a.Cockpit.AbsLevel == b.Cockpit.AbsLevel && a.Cockpit.TcLevel == b.Cockpit.TcLevel &&
                N(a.Cockpit.BrakeBiasOffsetPercent, b.Cockpit.BrakeBiasOffsetPercent) &&
                a.Cockpit.ThrottleLevel == b.Cockpit.ThrottleLevel && a.Cockpit.EngineMap == b.Cockpit.EngineMap;
     }

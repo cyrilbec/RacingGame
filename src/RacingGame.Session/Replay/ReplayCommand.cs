@@ -4,12 +4,12 @@ namespace RacingGame.Session.Replay;
 
 /// <summary>
 /// Représentation sans perte d'une commande : onze mots de 32 bits (valeurs flottantes en bits exacts) et un mot de
-/// drapeaux (sept booléens, cinq présences de champs du cockpit, la position de l'essuie-glace sur deux bits et l'impulsion de balayage). Sert à la fois à comparer et à coder.
+/// drapeaux (huit booléens dont le feu de pluie, cinq présences de champs du cockpit, la position de l'essuie-glace sur deux bits et l'impulsion de balayage). Sert à la fois à comparer et à coder.
 /// </summary>
 public static class ReplayCommand
 {
     internal const int WordCount = 11;
-    internal const int KnownFlags = 0x7FFF;
+    internal const int KnownFlags = 0xFFFF;
 
     /// <summary>Vrai si les deux commandes ont exactement les mêmes bits (NaN, -0 et champs cockpit absents compris).</summary>
     public static bool AreIdentical(in DriverInputs a, in DriverInputs b)
@@ -30,6 +30,7 @@ public static class ReplayCommand
         if (c.ManualGate) f |= 1 << 6;
         f |= ((int)c.Wipers & 3) << 12;
         if (c.WiperSweep) f |= 1 << 14;
+        if (c.RainLight) f |= 1 << 15;
         w[0] = BitConverter.SingleToUInt32Bits(c.SteeringWheelAngleRad);
         w[1] = BitConverter.SingleToUInt32Bits(c.Throttle);
         w[2] = BitConverter.SingleToUInt32Bits(c.Brake);
@@ -57,6 +58,7 @@ public static class ReplayCommand
         ManualGate = (f & 1 << 6) != 0,
         Wipers = (RacingGame.Physics.Presentation.WiperMode)((f >> 12) & 3),
         WiperSweep = (f & 1 << 14) != 0,
+        RainLight = (f & 1 << 15) != 0,
         SteeringWheelAngleRad = BitConverter.UInt32BitsToSingle(w[0]),
         Throttle = BitConverter.UInt32BitsToSingle(w[1]),
         Brake = BitConverter.UInt32BitsToSingle(w[2]),

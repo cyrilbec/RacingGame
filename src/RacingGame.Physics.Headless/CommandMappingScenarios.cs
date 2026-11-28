@@ -163,6 +163,7 @@ internal static class CommandMappingScenarios
         PressFiltering();
         PressOrder();
         PitLimiterAndWipers();
+        RainLightToggle();
         ResetPress();
         ModeSettings();
     }
@@ -310,6 +311,25 @@ internal static class CommandMappingScenarios
             "un balayage et un démarrage du moteur sont portés par la commande");
         var after = Map(mapper, profile, samples);
         Require(!after.Controls.WiperSweep && !after.Controls.RestartEngine, "balayage et démarrage ne durent qu’une image");
+    }
+
+    private static void RainLightToggle()
+    {
+        ControlProfile profile = Profile(TransmissionMode.Automatic, Pad,
+            (ControlActionKind.RainLightToggle, 1), (ControlActionKind.Reset, 2));
+        DrivingCommandMapper mapper = new(new CommandGates());
+        DeviceSample[] samples = [Sample(Pad)];
+        var on = Map(mapper, profile, samples, [Press(Pad, 1, 1)]);
+        Require(mapper.RainLight && on.Controls.RainLight && on.SideActions.Single().Notice == "Feu de pluie allumé",
+            "le feu de pluie s’allume et annonce son état");
+        Require(Map(mapper, profile, samples).Controls.RainLight, "le feu de pluie reste allumé d’une image à l’autre");
+        var off = Map(mapper, profile, samples, [Press(Pad, 1, 2)]);
+        Require(!mapper.RainLight && !off.Controls.RainLight && off.SideActions.Single().Notice == "Feu de pluie éteint",
+            "le feu de pluie s’éteint et annonce son état");
+        Map(mapper, profile, samples, [Press(Pad, 1, 3)]);
+        var reset = Map(mapper, profile, samples, [Press(Pad, 2, 4)]);
+        Require(reset.ResetRequested && mapper.RainLight && reset.Controls.RainLight,
+            "Reset conserve le feu de pluie, comme l’essuie-glace");
     }
 
     private static void ResetPress()

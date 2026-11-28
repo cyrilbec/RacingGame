@@ -469,7 +469,9 @@ Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Package
 Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(VehicleManifest("mercedes_amg_gt3")));
 Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(LoadSpecs(porscheConfigPath)));
 Run("point de passage optimal selon la courbe de couple", () => DashboardScenarios.UpshiftPoint(LoadSpecs(porscheConfigPath)));
+Run("tableau de bord : seuils de l'état de piste et tendance de pluie", () => DashboardScenarios.RainHudThresholds());
 Run("limiteur de vitesse de stand", () => DashboardScenarios.PitLimiter(LoadSpecs(porscheConfigPath)));
+Run("tableau de bord : signal rainLight", () => DashboardScenarios.RainLightSignal(LoadSpecs(porscheConfigPath)));
 Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
 {
     CockpitScenarios.Levels();

@@ -38,6 +38,8 @@ public partial class RacingGameRoot : Node3D
     private VehicleView _car = null!;
     private ChaseCamera _camera = null!;
     private WeatherLook? _weatherLook;
+    private RacingGame.Physics.Track.TrackWaterState? _water;
+    private ReplayConditions _hudConditions;
     private RainParticles? _rain;
     private float? _forcedRain01;
     private Vector3 _lastCameraPosition;
@@ -172,6 +174,8 @@ public partial class RacingGameRoot : Node3D
         AddChild(preparedStage.Visual);
         if (composed.Rubber is not null || composed.Water is not null) AddChild(new RubberOverlay(stage, composed.Rubber, composed.Water));
         look.Bind(composed.Water);
+        _water = composed.Water;
+        _hudConditions = ActiveConditions;
         AddChild(look);
         _weatherLook = look;
         _rain = new RainParticles();
@@ -357,11 +361,33 @@ public partial class RacingGameRoot : Node3D
                 ? new Godot.Vector4(temperatureWindow.X, temperatureWindow.Y, temperatureWindow.Z, temperatureWindow.W) : null,
             frame.Presentation.ActiveAero, frame.Presentation.TireFlatSpotDepthMm is { } flatSpotMm
                 ? new Godot.Vector4(flatSpotMm.X, flatSpotMm.Y, flatSpotMm.Z, flatSpotMm.W) : null);
+        PresentWeatherHud(in state, presentation.Latest.SimulationTimeSeconds);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, _car.TryGetTireShape(wheel, out var tireShape, out var tireGeometry) ? tireShape : null, tireGeometry);
         float roadWheel = frame.Presentation.WheelSteeringAnglesRad is { } wheelAngles
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
+    }
+
+    /// <summary>HUD weather line: intensity, trend over 2 min, state of the track under the car and mounted compound; hidden without weather.</summary>
+    private void PresentWeatherHud(in VehicleState state, double simulatedSeconds)
+    {
+        var timeline = _hudConditions.Weather;
+        if (timeline is null || (timeline.IsDry && _water is null)) { _hud.PresentWeather(null); return; }
+        float intensity = timeline.Evaluate(simulatedSeconds).Intensity;
+        var level = RacingGame.Physics.Weather.TrackWaterLevel.Dry;
+        if (_water is { Latest: { } snapshot } water)
+        {
+            var projection = water.Road.Project(new System.Numerics.Vector2(state.PositionMeters.X, state.PositionMeters.Y));
+            if (snapshot.Layout.TryLocate(projection.Station, projection.Offset, out int s, out int l, out _, out _))
+                level = RacingGame.Physics.Weather.RainHudStatus.Classify(
+                    RacingGame.Physics.Weather.RainHudStatus.DepthFromR8(snapshot.R8[s * snapshot.Layout.LateralCells + l]),
+                    water.Settings.WetnessReferenceMeters);
+            else
+                level = RacingGame.Physics.Weather.RainHudStatus.Classify(snapshot.OffRoadDepthMeters, water.Settings.WetnessReferenceMeters);
+        }
+        _hud.PresentWeather(MinimalHud.WeatherText(intensity, RacingGame.Physics.Weather.RainHudStatus.Trend(timeline, simulatedSeconds),
+            level, _hudConditions.TireCompound));
     }
 
     /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
