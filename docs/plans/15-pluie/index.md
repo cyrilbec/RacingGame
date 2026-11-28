@@ -29,11 +29,13 @@ Prérequis bloquant : plans 02 (gomme), 03 (surfaces hors piste) et 13 (fumée, 
 
 - Prompt 01 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets` (`src/RacingGame.Physics/Weather/`) ; `Evaluate` sans allocation, Random en xorshift32.
 - Scénario « météo » (`WeatherScenarios.cs`) vert ; Random : 49 % de temps pluvieux (intensité >= 5) sur 100 graines.
+- Prompt 02 : `TrackDrainageMap` (RWB1, `Build`, `Uniform`, `CreateLayout`) ; `StageSetup.Drainage` (repli `Uniform` paresseux) ; `--build-drainage-map` ; `water.bin` d'Imola livré.
+- Imola : 176 cuvettes > 2 mm (max 50 mm borné), capacité p50/p95 0 mm, dévers médian 1,50 % (asphalte et vibreurs) ; 0,7 s, 2,1 Mo. Cellules aux nœuds de la grille ; 4-voisins ; scénarios dans `DrainageScenarios.cs`.
 
 ## Prompts
 
 - [Prompt 01 — Météo : chronologie, intensité, préréglages](prompt-01.md) — Fait — vague 1
-- [Prompt 02 — Carte de drainage automatique](prompt-02.md) — À faire — vague 1, parallélisable avec 01 (worktree)
+- [Prompt 02 — Carte de drainage automatique](prompt-02.md) — Fait — vague 1, parallélisable avec 01 (worktree)
 - [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — À faire — après prompts 01, 02
 - [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — À faire — après prompt 03
 - [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — À faire — après prompt 01

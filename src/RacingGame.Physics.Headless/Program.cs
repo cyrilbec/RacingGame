@@ -113,6 +113,9 @@ if (options.BuildRubberMap && options.StageId is { } rubberStage)
     return RubberBaselineTool.Build(LoadStage(rubberStage), LoadSpecs(VehicleManifest(ReferenceVehicle)),
         Path.Combine(stagesDirectory, rubberStage, "stage.json"), options.CarLaps, options.Spread, options.Seed);
 
+if (options.BuildDrainageMap && options.StageId is { } drainageStage)
+    return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
+
 StageSetup importedStage;
 try
 {
@@ -211,6 +214,8 @@ Run("surfaces : freinage, virage, vibreurs et pneus sales", () => OffTrackGripSc
 Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
+Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
+Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(importedStage));
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));

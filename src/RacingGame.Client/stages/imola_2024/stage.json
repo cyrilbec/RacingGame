@@ -24,5 +24,9 @@
     "halfWidthMeters": 12,
     "depositPerJoule": 2.0917398E-06,
     "marblesPerJoule": 2.4608707E-06
+  },
+  "water": {
+    "map": "water.bin",
+    "halfWidthMeters": 12
   }
 }

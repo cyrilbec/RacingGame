@@ -28,6 +28,7 @@ public sealed class StagePackage
     /// <summary>Pit-lane speed limit of this stage in km/h; replaces the vehicle's value when set.</summary>
     public float? PitLimitKph { get; init; }
     public RubberDefinition? Rubber { get; init; }
+    public WaterDefinition? Water { get; init; }
     public SurfaceBlend[] SurfaceBlends { get; init; } = [];
 
     public static bool IsId(string name) => name.Length > 0 &&
@@ -46,6 +47,8 @@ public sealed class StagePackage
         ValidateDataPath(package.Terrain, ".bin");
         if (package.Rubber is { Map: { } map }) ValidateDataPath(map, ".bin");
         if (package.Rubber is { } rubber && !Positive(rubber.HalfWidthMeters)) throw new InvalidDataException("stage.json: largeur de gomme invalide.");
+        if (package.Water is { Map: { } waterMap }) ValidateDataPath(waterMap, ".bin");
+        if (package.Water is { } water && !Positive(water.HalfWidthMeters)) throw new InvalidDataException("stage.json: largeur de la carte de drainage invalide.");
         if (package.Scenery is { } scenery) ValidateDataPath(scenery, ".json");
         if (package.Obstacles is { } obstacles) ValidateDataPath(obstacles, ".json");
         if (package.Visual?.StartsWith("shared:", StringComparison.Ordinal) == true)
@@ -107,7 +110,19 @@ public sealed class StagePackage
             if (MathF.Abs(baseline.LengthMeters - road.Length) > .01f || MathF.Abs(baseline.HalfWidthMeters - rubber.HalfWidthMeters) > .001f)
                 throw new InvalidDataException("stage.json: dimensions de la carte de gomme incompatibles avec la route.");
         }
-        return new StageSetup(course, track, PitLimitKph, baseline, Rubber?.ToSettings());
+        TrackDrainageMap? drainage = null;
+        if (Water is { } water)
+        {
+            if (water.Map is { } map)
+            {
+                try { using Stream waterStream = open(map); drainage = TrackDrainageMap.Read(waterStream); }
+                catch (FileNotFoundException) { }
+            }
+            drainage ??= TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(road.Length, water.HalfWidthMeters));
+            if (MathF.Abs(drainage.Layout.LengthMeters - road.Length) > .01f || MathF.Abs(drainage.Layout.HalfWidthMeters - water.HalfWidthMeters) > .001f)
+                throw new InvalidDataException("stage.json: dimensions de la carte de drainage incompatibles avec la route.");
+        }
+        return new StageSetup(course, track, PitLimitKph, baseline, Rubber?.ToSettings(), drainage);
     }
 
     public static void ValidateRelativePath(string? path)
@@ -172,6 +187,12 @@ public sealed class StagePackage
                 DepositPerJoule = DepositPerJoule, MarblesPerJoule = MarblesPerJoule };
         }
     }
+    public sealed class WaterDefinition
+    {
+        public string? Map { get; init; }
+        public float HalfWidthMeters { get; init; }
+    }
+
     private sealed class RouteDefinition
     {
         public required RoadFrame[] Frames { get; init; }

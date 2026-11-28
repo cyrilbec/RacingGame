@@ -1,15 +1,17 @@
 internal readonly record struct HeadlessOptions(string PackagesDirectory, string? ChassisMode,
     string? StagesDirectory, string? StageId, string? FfbTracePath, string? FfbBenchmarkMode, bool AeroOnly, string? LapVehicle = null, string? CalibrateVehicle = null, int TraceDecimation = 1, string? CheckVehicle = null,
     string? AiLapVehicle = null, string? RecordPath = null, string? ReplayInfoPath = null, string? AiMode = null,
-    bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1)
+    bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false)
 {
-    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
+    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
 
     public static bool TryParse(string[] args, out HeadlessOptions options)
     {
         options = default;
         bool buildRubberMap = args.Contains("--build-rubber-map", StringComparer.Ordinal);
         args = args.Where(argument => argument != "--build-rubber-map").ToArray();
+        bool buildDrainageMap = args.Contains("--build-drainage-map", StringComparer.Ordinal);
+        args = args.Where(argument => argument != "--build-drainage-map").ToArray();
         string? directory = null;
         string? chassisMode = null;
         string? stages = null;
@@ -109,10 +111,12 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
             return false;
         if (buildRubberMap && (stage is null || aiLap is not null || replayInfo is not null || lap is not null || calibrate is not null ||
             check is not null || chassisMode is not null || ffbTrace is not null || ffbBenchmark is not null || aeroOnly)) return false;
+        if (buildDrainageMap && (buildRubberMap || stage is null || aiLap is not null || replayInfo is not null || lap is not null || calibrate is not null ||
+            check is not null || chassisMode is not null || ffbTrace is not null || ffbBenchmark is not null || aeroOnly)) return false;
         if (!buildRubberMap && (carLaps != 600 || spread != .35f || seed != 1)) return false;
         options = new HeadlessOptions(directory ?? DefaultPackagesDirectory(), chassisMode, stages, stage,
             ffbTrace, ffbBenchmark, aeroOnly, lap, calibrate, decimation, check, aiLap, record, replayInfo, aiMode,
-            buildRubberMap, carLaps, spread, seed);
+            buildRubberMap, carLaps, spread, seed, buildDrainageMap);
         return true;
     }
 

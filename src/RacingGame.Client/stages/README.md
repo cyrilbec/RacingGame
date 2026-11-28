@@ -117,6 +117,11 @@ L’import Godot et l’export Windows utilisent les mêmes fichiers. Un dossier
 ### Gomme optionnelle
 
 Dans `stage.json`, le bloc `rubber` définit `halfWidthMeters` (demi-largeur couverte en mètres, route, vibreurs et 3 m de dégagement compris), `map` (chemin relatif facultatif vers un `.bin` RRB1), `asphalt` et `curb` (coefficients `dryGain`, `wetLoss`, `marblesLoss`), ainsi que `depositPerJoule` et `marblesPerJoule` (défaut 0). Sans bloc, aucune carte n'est chargée ; sans fichier de carte, une grille vide est créée. Les coefficients et autres réglages sont décrits dans le [README physique](../../RacingGame.Physics/README.md#gomme-sur-la-piste).
+
+### Eau et drainage optionnels
+
+Dans `stage.json`, le bloc `water` définit `halfWidthMeters` (demi-largeur de la grille d'eau en mètres, 12 par défaut des circuits livrés) et `map` (chemin relatif facultatif vers un `.bin` RWB1 produit par `--build-drainage-map`, voir [le toolkit](../../../docs/integration-circuit-toolkit.md)). La carte donne par cellule (0,5 m le long de la route, 0,25 m en travers) la profondeur de cuvette (0 à 50 mm), les pentes de la surface remplie et le matériau. Sans bloc, ou sans fichier de carte, `StageSetup.Drainage` est un dévers uniforme de 2 % sans cuvette ; les dimensions de la carte doivent correspondre à la route et à `halfWidthMeters`.
+
 ## Vérifier un package
 
 ```powershell

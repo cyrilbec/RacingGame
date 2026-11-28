@@ -68,6 +68,7 @@ Les cas aérodynamiques sont exécutés par défaut avec la suite complète. `--
 - gomme : format, interpolation, adhérence et publication : sérialisation, rejet de fichiers invalides, interpolation, coefficients et instantanés.
 - gomme : dépôt sous la roue, projection et balayage des billes, énergie nulle et refus d'une annexe de rejeu altérée : `RubberDepositScenarios.Verify` ; tour d'ovale enregistré et rejoué au bit près avec une grille non vide : `RubberDepositScenarios.ReplayLap`.
 - gomme Imola : moyenne sous les roues de l'IA supérieure à 0,6, moyenne à 4 m inférieure à 0,2 et davantage de billes à l'extérieur qu'à l'intérieur des cinq virages les plus serrés (rapport supérieur à 2) : `RubberBaselineTool.VerifyImolaMap`.
+- drainage : format RWB1 (aller-retour au quantum près, fichier tronqué, version ou signature inconnue : `InvalidDataException`), terrain synthétique incliné à 2 % avec une cuvette de 10 mm et 2 m de diamètre (capacité au centre 10 mm ± 0,5, nulle à 2 m, pente latérale 0,02 ± 0,002 hors cuvette), repli `Uniform` et bloc `water` de `stage.json` : `DrainageScenarios.Verify`. Carte d'Imola chargée (capacité médiane < 0,5 mm, au moins une cuvette > 2 mm, dévers médian entre 0,5 et 4 %) : `DrainageScenarios.Imola`.
 
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |

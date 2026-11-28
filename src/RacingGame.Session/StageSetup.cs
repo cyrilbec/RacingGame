@@ -5,8 +5,13 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Session;
 
 /// <summary>The shared course and imported contact geometry for one rally stage.</summary>
-public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null)
+public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null, TrackDrainageMap? drainage = null)
 {
+    /// <summary>Half-width of the drainage grid when the stage declares no water block.</summary>
+    public const float DefaultDrainageHalfWidthMeters = 12f;
+    private TrackDrainageMap? _drainage = drainage;
+    /// <summary>Static drainage in road coordinates; <see cref="TrackDrainageMap.Uniform"/> when the stage ships no map.</summary>
+    public TrackDrainageMap Drainage => _drainage ??= TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(Course.Road.Length, DefaultDrainageHalfWidthMeters));
     public RubberGrid? RubberBaseline { get; } = rubberBaseline;
     public RubberSettings RubberSettings { get; } = rubberSettings ?? new();
     public float? PitLimitKph { get; } = pitLimitKph;
