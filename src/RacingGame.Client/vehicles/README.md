@@ -85,6 +85,7 @@ Ajouter au dossier une fiche `SPECIFICATIONS.md` avec la variante exacte et la p
 | Volumes de collision et garde au sol | | |
 | Glissement au pic de freinage, adhérence à roue bloquée, adhérence statique et empreinte | | |
 | Direction et retour de force : géométrie (chasse, inclinaison de pivot, déport, Ackermann, rapport) et mécanique de direction (inertie, frottement, amortissement, butée ramenés au volant) | | |
+| Suspension et cinématique : points d’ancrage (triangles, biellette, combiné, barre), course de crémaillère par radian, rapports de levier, centres de roulis, anti-plongée et anti-cabrage résultants | | |
 | Essais en jeu et écarts observés | | |
 
 ## Préparation Blender et GLB

@@ -43,6 +43,35 @@ Avec `unsprungWheel` configuré sur les deux essieux, chaque roue a sa propre ma
 
 Les anciens manifestes sans `unsprungWheel` utilisent la compression géométrique déduite directement de la piste. Le pas client vaut 2,5 ms à 400 Hz, 1,25 ms à 800 Hz et 1 ms à 1 000 Hz. Pour un appel à `Step` plus long, le solveur utilise des sous-pas de 2,5 ms au maximum. [Paramètres de suspension](Contracts/VehicleComponentSpecs.cs)
 
+## Cinématique de suspension
+
+Plan 08 (en cours). Cette section fixe la référence actuelle et la spécification du modèle qui la remplace ; le contrat est [contrat-cinematique.md](../../docs/plans/08-cinematique-suspension/contrat-cinematique.md).
+
+### Référence de la Porsche 992 GT3 R (modèle actuel, avant tout changement)
+
+Roue qui coulisse sur l'axe vertical du châssis, géométrie de direction en pentes (carrossage, pincement, levier, chasse, déport, Ackermann). Mesures à 400 Hz sur sol plat sec, sans rugosité (angles du châssis tirés de l'orientation de la caisse, tangage négatif = nez bas).
+
+| Mesure | Valeur |
+| --- | --- |
+| Roulis en virage établi, rayon 60 m à 80 km/h | 0,96 deg à 0,84 g (1,15 deg/g) |
+| Roulis en virage établi, rayon 150 m à 150 km/h | 1,02 deg à 1,18 g (0,87 deg/g) |
+| Plongée au freinage ABS de 250 à 80 km/h (118 m en 2,61 s) | tangage de 0,04 à -0,81 deg (environ 0,85 deg de plongée) |
+| Cabrage en accélération pleine charge (0 à 150 km/h) | tangage de 0,17 deg à l'arrêt à 0,5-0,6 deg dès 10 m/s, soit environ 0,4 deg de cabrage |
+| Valeur absolue du couple au volant, virage lent (60 m, 80 km/h) | 30,8 N·m |
+| Valeur absolue du couple au volant, virage rapide (150 m, 150 km/h) | 44,9 N·m |
+| Vibreur (arête 7 cm, 9 m/s), pic de variation du couple de colonne | 4,04 N·m (3,13 N·m sans mécanique de direction), voir [force-feedback.md](../../docs/force-feedback.md#référence-physique-seule) |
+| Braquage induit sur vibreur | nul par construction : l'angle de roue vient de la colonne et de l'Ackermann, la suspension ne braque pas la roue |
+
+Ces chiffres servent de garde de non-régression : le Prompt 05 doit les retrouver à une tolérance annoncée, tout écart voulu est expliqué.
+
+### Spécification du modèle
+
+- Cinématique précalculée au chargement (double triangle, biellettes sans masse, rotules parfaites) en tables sur la grille débattement × course de crémaillère ; interpolation bilinéaire en pas de simulation, sans allocation.
+- Efforts par les travaux virtuels : l'effort sur le débattement et sur la crémaillère est la transposée de la jacobienne de la pose appliquée aux efforts et au moment du contact. Le couple au volant est l'effort de crémaillère ramené par le rapport de direction.
+- Convention : repère géométrique du véhicule, côté gauche renseigné, droit par symétrie ; raideurs de ressort et de barre au combiné.
+- Limites : masse des roues portée par le degré de liberté de débattement, inertie des bras négligée ; un essieu multibras est approché par un double triangle équivalent ; pas de souplesse des bras ni des rotules.
+- Sans bloc `kinematics`, résultat identique au bit près.
+
 ## Gomme sur la piste
 
 La couche **débris** est comprise entre 0 et 1. Le format RRB1 version 2 conserve les trois couches sur 16 bits ; les cartes version 1 restent lisibles avec des débris nuls. Les pneus déposent sur l’asphalte et les vibreurs la contamination qu’ils perdent : facteur `DebrisPerContamination` 1 et rayon `DebrisSplatRadiusMeters` 0,3 m par défaut. Sous une roue chargée, le balayage vaut 0,08 par mètre ; la pluie lessive les débris touchés à 0,06 par seconde. La projection depuis le gravier est réglable par `DebrisThrowPerJoule`, nul par défaut. Ces valeurs sont des estimations à calibrer. Les débris retirent 0,40 × quantité de l’adhérence sur asphalte et 0,45 sur vibreur, au sec comme sous la pluie ; la borne [0,5 ; 1,2] reste en vigueur.
