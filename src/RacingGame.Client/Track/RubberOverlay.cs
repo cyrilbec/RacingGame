@@ -10,12 +10,15 @@ public partial class RubberOverlay : MeshInstance3D
 {
     private const int MaxTextureWidth = 16384;
     private readonly record struct Vertex(NVector3 Position, NVector3 Normal, float Station, float Offset);
-    private readonly TrackRubberState _state;
+    private readonly TrackRubberState? _state;
+    private readonly TrackWaterState? _water;
+    private readonly float _roadLength;
     private readonly Task<Vertex[]> _build;
     private ShaderMaterial? _material;
-    private ImageTexture? _texture;
-    private int _version = -1;
-    private double _elapsed = .25;
+    private ImageTexture? _texture, _waterTexture;
+    private int _version = -1, _waterVersion = -1;
+    private double _elapsed = .25, _waterElapsed = .25;
+    private bool _rubberShown, _waterShown;
 
     public int TriangleCount { get; private set; }
     public float Wetness { get; set; }
@@ -26,9 +29,12 @@ public partial class RubberOverlay : MeshInstance3D
         _build = null!;
     }
 
-    public RubberOverlay(StageSetup stage, TrackRubberState state)
+    /// <summary>Overlay of the road: rubber, marbles and debris (state) and water (water); either may be missing.</summary>
+    public RubberOverlay(StageSetup stage, TrackRubberState? state, TrackWaterState? water = null)
     {
         _state = state;
+        _water = water;
+        _roadLength = stage.Course.Road.Length;
         Name = "RubberOverlay";
         Visible = false;
         _build = Task.Run(() => Build(stage.Terrain.Triangles, stage.Course.Road));
@@ -50,11 +56,26 @@ public partial class RubberOverlay : MeshInstance3D
         }
         _material!.SetShaderParameter("wetness", Mathf.Clamp(Wetness, 0, 1));
         _elapsed += delta;
-        RubberSnapshot? snapshot = _state.Latest;
-        if (snapshot == null) { Visible = false; return; }
-        if (_elapsed < .25 || snapshot.Version == _version) return;
-        _elapsed = 0;
-        Upload(snapshot);
+        _waterElapsed += delta;
+        RubberSnapshot? snapshot = _state?.Latest;
+        if (snapshot != null && _elapsed >= .25 && snapshot.Version != _version)
+        {
+            _elapsed = 0;
+            Upload(snapshot);
+        }
+        WaterSnapshot? water = _water?.Latest;
+        if (water != null)
+        {
+            _material.SetShaderParameter("rain_density", Mathf.Clamp(water.Intensity / 100f, 0, 1));
+            if (_waterElapsed >= .25 && water.Version != _waterVersion)
+            {
+                _waterElapsed = 0;
+                UploadWater(water);
+            }
+        }
+        else if (_waterShown) { _material.SetShaderParameter("has_water", false); _waterShown = false; _waterVersion = -1; }
+        if (snapshot == null && _rubberShown) { _material.SetShaderParameter("has_rubber", false); _rubberShown = false; _version = -1; }
+        Visible = _rubberShown || _waterShown;
     }
 
     private static Vertex[] Build(IReadOnlyList<TrackTriangle> triangles, RoadAlignment road)
@@ -104,7 +125,7 @@ public partial class RubberOverlay : MeshInstance3D
         if (vertices.Length > 0) mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
         Mesh = mesh;
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Track/RubberOverlay.gdshader") };
-        _material.SetShaderParameter("road_length", _state.Road.Length);
+        _material.SetShaderParameter("road_length", _roadLength);
         MaterialOverride = _material;
         Visible = false;
     }
@@ -134,7 +155,34 @@ public partial class RubberOverlay : MeshInstance3D
         _material.SetShaderParameter("lateral_cells", snapshot.LateralCells);
         _material.SetShaderParameter("texture_width", width);
         _material.SetShaderParameter("half_width", snapshot.HalfWidthMeters);
+        _material.SetShaderParameter("has_rubber", true);
         _version = snapshot.Version;
-        Visible = true;
+        _rubberShown = true;
+    }
+
+    /// <summary>R8 water map, folded in blocks of at most 16 384 stations like the rubber map.</summary>
+    private void UploadWater(WaterSnapshot snapshot)
+    {
+        RoadGridLayout layout = snapshot.Layout;
+        int width = Math.Min(layout.StationCells, MaxTextureWidth);
+        int blocks = (layout.StationCells + width - 1) / width;
+        int height = checked(layout.LateralCells * blocks);
+        byte[] pixels = new byte[checked(width * height)];
+        for (int s = 0; s < layout.StationCells; s++)
+            for (int l = 0; l < layout.LateralCells; l++)
+                pixels[((s / width * layout.LateralCells + l) * width) + s % width] = snapshot.R8[s * layout.LateralCells + l];
+        using Image image = Image.CreateFromData(width, height, false, Image.Format.R8, pixels);
+        if (_waterTexture == null || _waterTexture.GetWidth() != width || _waterTexture.GetHeight() != height)
+            _waterTexture = ImageTexture.CreateFromImage(image);
+        else _waterTexture.Update(image);
+        _material!.SetShaderParameter("water_map", _waterTexture);
+        _material.SetShaderParameter("water_station_cells", layout.StationCells);
+        _material.SetShaderParameter("water_lateral_cells", layout.LateralCells);
+        _material.SetShaderParameter("water_texture_width", width);
+        _material.SetShaderParameter("water_half_width", layout.HalfWidthMeters);
+        _material.SetShaderParameter("wetness_reference", _water!.Settings.WetnessReferenceMeters);
+        _material.SetShaderParameter("has_water", true);
+        _waterVersion = snapshot.Version;
+        _waterShown = true;
     }
 }

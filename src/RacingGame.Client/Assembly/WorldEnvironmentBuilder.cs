@@ -5,7 +5,7 @@ namespace RacingGame.Client;
 /// <summary>Sky, ambient light, post-processing and sun of the driving scene.</summary>
 internal static class WorldEnvironmentBuilder
 {
-    internal static void Add(Node3D root)
+    internal static WeatherLook Add(Node3D root)
     {
         const string skyPath = "res://assets/sky/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
         Texture2D? panorama = ResourceLoader.Exists(skyPath) ? ResourceLoader.Load<Texture2D>(skyPath) : null;
@@ -80,6 +80,7 @@ internal static class WorldEnvironmentBuilder
             sun.Basis = Basis.LookingAt(-towardSun, Vector3.Up);
         }
         root.AddChild(sun);
+        return new WeatherLook(environment, sun);
     }
 
     // Soleil du panorama kloofendal_48d (CC0, Poly Haven) : position mesurée sur l'image.

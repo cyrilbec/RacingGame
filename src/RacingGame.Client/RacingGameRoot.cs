@@ -143,7 +143,7 @@ public partial class RacingGameRoot : Node3D
             return;
         }
 
-        var (session, solver, spawn, staticSagMeters, driver, replaySource, _) = composed;
+        var (session, solver, spawn, staticSagMeters, driver, replaySource, _, _) = composed;
         IAudioBackend audioBackend;
         try
         {
@@ -163,9 +163,11 @@ public partial class RacingGameRoot : Node3D
         _skidMarkQueue = session.SkidMarks;
         runner.Configure(session, spawn);
 
-        WorldEnvironmentBuilder.Add(this);
+        WeatherLook look = WorldEnvironmentBuilder.Add(this);
         AddChild(preparedStage.Visual);
-        if (composed.Rubber is { } rubber) AddChild(new RubberOverlay(stage, rubber));
+        if (composed.Rubber is not null || composed.Water is not null) AddChild(new RubberOverlay(stage, composed.Rubber, composed.Water));
+        look.Bind(composed.Water);
+        AddChild(look);
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
 

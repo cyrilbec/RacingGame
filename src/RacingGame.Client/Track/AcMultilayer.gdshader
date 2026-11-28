@@ -29,6 +29,7 @@ uniform float fresnel_c : hint_range(0.0, 1.0) = 0.0;
 uniform float fresnel_exp : hint_range(0.5, 16.0) = 6.0;
 uniform float specular_level : hint_range(0.0, 1.0) = 0.3;
 uniform float anti_tiling : hint_range(0.0, 1.0) = 1.0;
+global uniform float rg_offroad_wetness;
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -85,12 +86,14 @@ void fragment() {
 			albedo = base * mix(1.0, clamp(grain, 0.5, 1.6), detail_strength);
 		}
 	}
-	ALBEDO = albedo;
+	// Humidité hors piste : sols teintés (herbe, terre) seulement ; les routes (mode modulate) reçoivent la surcouche d'eau.
+	float ground_wet = (use_base && !replace_base) ? 0.0 : rg_offroad_wetness;
+	ALBEDO = albedo * (1.0 - 0.3 * ground_wet);
 
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float sheen = fresnel_c * pow(1.0 - ndv, fresnel_exp);
-	ROUGHNESS = clamp(roughness_base - sheen, 0.12, 1.0);
-	SPECULAR = specular_level;
+	ROUGHNESS = clamp(roughness_base - sheen, 0.12, 1.0) * (1.0 - 0.4 * ground_wet);
+	SPECULAR = min(1.0, specular_level + 0.12 * ground_wet);
 
 	if (use_normal) {
 		// Repère tangent déduit des dérivées d'écran : le GLB n'a pas de tangentes.

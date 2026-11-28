@@ -27,12 +27,13 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 
 ## Acquis
 
-- Prompts 01-02 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets`, `TrackDrainageMap` (RWB1).
-- Prompts 03-04 : `TrackWaterState`, `TrackWaterSettings` (`Step` 17,5 µs), `SimulationSetup.Water`, `StageSetup.Weather`/`CreateWater`, `Aquaplaning.Lift`.
-- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel, `wet*Coefficient`. Pas encore branché à `PhysicsSession`.
-- Prompt 05 : `tires.compounds`, `ToVehicleSpecs(tireCompound:)`, `EvacuationMeters`, `StageSetup.TireCompound`. Wet : évacuation 1,5 mm (contrat 1,2).
-- Prompt 06 : `WeatherMenuSettings` (`user://weather.cfg`), `ReplayConditions`, `WeatherReplayScenarios` ; `StageSetup.Weather` posé par `SessionComposer`.
-- Ajouts du 03 : `Budget`, `StockCubicMeters`, `Depths`, `TextureRetentionMeters` 0,13 mm, `Evaporation*`, `OffRoadInfiltration*`.
+- Prompts 01-02 : `WeatherTimeline`, `WeatherPresets`, `TrackDrainageMap`.
+- Prompts 03-04 : `TrackWaterState`, `TrackWaterSettings`, `SimulationSetup.Water`, `StageSetup.CreateWater`, `Aquaplaning.Lift`.
+- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel. Pas branché à `PhysicsSession`.
+- Prompt 05 : `tires.compounds`, `ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`. Wet : évacuation 1,5 mm.
+- Prompt 06 : `WeatherMenuSettings`, `ReplayConditions`, `WeatherReplayScenarios` ; météo posée par `SessionComposer`.
+- Prompt 07 : `ComposedSession.Water`, `RubberOverlay(stage, rubber?, water?)`, `WeatherLook` (ciel, 2 s), global `rg_offroad_wetness`, `verify_wet_track.gd` (inscrit). Pas de vernis.
+- Ajouts du 03 : `Budget`, `Depths`, `TextureRetentionMeters` 0,13 mm, `Evaporation*`, `OffRoadInfiltration*`.
 
 ## Prompts
 
@@ -43,7 +44,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — Fait — après prompt 01
 - [Prompt 05 — Pneus pluie](prompt-05.md) — Fait — après prompt 04
 - [Prompt 06 — Menu, session et rejeu](prompt-06.md) — Fait — après prompt 05
-- [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — À faire — après prompt 06
+- [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — Fait — après prompt 06
 - [Prompt 09 — Rendu de la pluie et du pare-brise](prompt-09.md) — À faire — après prompts 07, 08
 - [Prompt 10 — Audio de la pluie](prompt-10.md) — À faire — après prompts 06, 08
 - [Prompt 11 — IA et cohérence du retour de force](prompt-11.md) — À faire — après prompt 05
