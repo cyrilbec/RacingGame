@@ -15,6 +15,8 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 
 ## Sous-systèmes
 
+- [Gomme sur la piste](../src/RacingGame.Physics/README.md#gomme-sur-la-piste) : grille de session et modulation d'adhérence.
+
 | Sous-système | Document |
 |---|---|
 | Aérodynamique (traînée, appui, effet de sol, ouvertures actives) | [aerodynamics.md](aerodynamics.md) |

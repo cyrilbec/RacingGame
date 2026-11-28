@@ -180,6 +180,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             Advance(dt / substeps, wake);
         _tick++;
         _simulationTime += dt;
+        _rubber?.PublishIfDue(_simulationTime);
     }
 
     private void Advance(float dt, AeroWake wake)

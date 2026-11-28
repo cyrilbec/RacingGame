@@ -65,6 +65,8 @@ Les cas aérodynamiques sont exécutés par défaut avec la suite complète. `--
 
 ## Pneus, freinage et suspension
 
+- gomme : format, interpolation, adhérence et publication : sérialisation, rejet de fichiers invalides, interpolation, coefficients et instantanés.
+
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |
 | courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992) | Balaye la dérive de 0 à 15° à 30 m/s sur le profil sec de la Porsche. La raideur de dérive doit valoir `3/tan(α*)` à 2 % près, et `Fy` culminer à `μFz` à `α*`. Le pic de `Mz` doit arriver avant 60 % de cet angle, et `Mz` doit être tombé sous 75 % de son pic quand `Fy` atteint 95 %. À 15°, `Fy` doit être inférieur au pic tout en restant au-dessus de la fraction de glisse. Freiner à κ = −0,10 sous 4° de dérive doit retirer plus de 20 % de l’effort latéral. La roue bloquée doit donner `lockedGripFraction`, et la chasse doit valoir sa valeur nominale sans glissement et sa fraction de glisse au-delà de la saturation. | [`TireBrushScenarios`](TireBrushScenarios.cs) |

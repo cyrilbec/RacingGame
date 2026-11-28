@@ -6,6 +6,7 @@ namespace RacingGame.Physics;
 public sealed partial class VehicleSimulator : IVehicleSimulation
 {
     private ITrackCollisionQuery? _barriers;
+    private TrackRubberState? _rubber;
 
     public VehicleSimulator() => _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
 
@@ -18,6 +19,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
         SetVehicleSpecs(setup.Specs);
         SetTrackQuery(setup.Surface);
         _barriers = setup.Barriers;
+        _rubber = setup.Rubber;
         PitLimitKphOverride = setup.PitLimitKph;
         _tireForceModel = setup.TireForceModel ?? BrushTireForceModel.Instance;
     }

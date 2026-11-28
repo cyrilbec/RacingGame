@@ -5,8 +5,10 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Session;
 
 /// <summary>The shared course and imported contact geometry for one rally stage.</summary>
-public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null)
+public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null)
 {
+    public RubberGrid? RubberBaseline { get; } = rubberBaseline;
+    public RubberSettings RubberSettings { get; } = rubberSettings ?? new();
     public float? PitLimitKph { get; } = pitLimitKph;
     public StageCourse Course { get; } = course;
     public ImportedTrack Terrain { get; } = terrain;

@@ -114,6 +114,9 @@ Les chemins de données sont relatifs au dossier de la spéciale. Le champ `visu
 
 L’import Godot et l’export Windows utilisent les mêmes fichiers. Un dossier déposé dans le projet sera découvert au prochain lancement, après l’import de ses ressources. Dans une copie distribuée, les spéciales sont embarquées au moment de l’export.
 
+### Gomme optionnelle
+
+Dans `stage.json`, le bloc `rubber` définit `halfWidthMeters` (demi-largeur couverte en mètres, route, vibreurs et 3 m de dégagement compris), `map` (chemin relatif facultatif vers un `.bin` RRB1), `asphalt` et `curb` (coefficients `dryGain`, `wetLoss`, `marblesLoss`), ainsi que `depositPerJoule` et `marblesPerJoule` (défaut 0). Sans bloc, aucune carte n'est chargée ; sans fichier de carte, une grille vide est créée. Les coefficients et autres réglages sont décrits dans le [README physique](../../RacingGame.Physics/README.md#gomme-sur-la-piste).
 ## Vérifier un package
 
 ```powershell

@@ -1,6 +1,7 @@
 using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session.Driving;
 using RacingGame.Session.Replay;
 
@@ -23,7 +24,8 @@ public static class SessionComposer
         StageSetup stage = request.Stage;
         VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
         if (request.Replay is { } replay) spawn = replay.Spawn;
-        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph);
+        TrackRubberState? rubber = stage.RubberBaseline is { } baseline ? new(stage.Course.Road, baseline, stage.RubberSettings) : null;
+        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber);
         IVehicleSimulation solver = request.SimulationFactory is { } factory
             ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
             : new VehicleSimulator(setup);

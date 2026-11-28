@@ -41,6 +41,11 @@ Avec `unsprungWheel` configuré sur les deux essieux, chaque roue a sa propre ma
 
 Les anciens manifestes sans `unsprungWheel` utilisent la compression géométrique déduite directement de la piste. Le pas client vaut 2,5 ms à 400 Hz, 1,25 ms à 800 Hz et 1 ms à 1 000 Hz. Pour un appel à `Step` plus long, le solveur utilise des sous-pas de 2,5 ms au maximum. [Paramètres de suspension](Contracts/VehicleComponentSpecs.cs)
 
+## Gomme sur la piste
+
+Une grille en coordonnées route boucle en station, avec des cellules de 0,5 m longitudinalement et 0,125 m latéralement. Elle stocke gomme et billes entre 0 et 1 ; les valeurs sont interpolées bilinéairement et valent zéro hors de la bande. Le format `RRB1` quantifie les deux champs sur 16 bits et les compresse avec Brotli. Chaque état de session copie sa grille de référence et publie périodiquement un instantané RG8.
+
+L'adhérence est multipliée par `clamp(1 + gainSec × gomme × (1 − humidité) − perteMouillé × gomme × humidité − perteBilles × billes, 0,5, 1,2)` sur asphalte et vibreur. L'humidité vaut 1 pour un revêtement mouillé ou une profondeur d'eau positive, sinon 0. Les coefficients par défaut sont respectivement 0,04 / 0,10 / 0,35 sur asphalte et 0,01 / 0,20 / 0,35 sur vibreur. Les autres matériaux sont inchangés. Sans état de gomme, le solveur conserve son comportement initial. `DepositPerJoule` et `MarblesPerJoule` valent zéro par défaut ; le dépôt sera ajouté ultérieurement. Le seuil de billes vaut 15 000 W, leur projection 1,2 m, leur balayage 0,05 par mètre et l'intervalle de publication 0,25 s.
 ## Forces des pneus
 
 La vitesse au point de contact inclut la translation de la voiture et la rotation du châssis. Sa projection dans les axes du pneu donne le glissement longitudinal et l’angle de dérive. Un glissement longitudinal positif signifie que le pneu tourne plus vite que son déplacement longitudinal dans le repère de la roue. Un angle de dérive positif indique un déplacement vers la gauche de la roue.

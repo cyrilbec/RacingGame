@@ -25,11 +25,11 @@ Signatures figées ; chaque prompt lit ceux qu'il cite.
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : grille RRB1, état de session, adhérence et scénarios ajoutés ; vérifications finales ignorées sur demande.
 
 ## Prompts
 
-- [Prompt 01 — Modèle de données et adhérence](prompt-01.md) — À faire
+- [Prompt 01 — Modèle de données et adhérence](prompt-01.md) — Fait
 - [Prompt 04 — Émission des traces de glisse](prompt-04.md) — À faire
 - [Prompt 02 — Dépôt dans le solveur et rejeu](prompt-02.md) — À faire — après prompt 01
 - [Prompt 05 — Rendu des traces de glisse](prompt-05.md) — À faire — après prompt 04
