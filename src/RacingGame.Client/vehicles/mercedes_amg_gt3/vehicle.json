@@ -154,12 +154,6 @@
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 18,
     "steering": {
-      "ackermannFraction": 0.35,
-      "front": {
-        "casterRadians": 0.14,
-        "kingpinInclinationRadians": 0.12,
-        "scrubRadiusMeters": 0.01
-      },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
     },
@@ -1328,21 +1322,41 @@
       "springRateNPerMeter": 95000,
       "dampingNsPerMeter": 6500,
       "front": {
-        "springRateNPerMeter": 92000,
-        "antiRollRateNPerMeter": 22000,
+        "springRateNPerMeter": 203700,
+        "dampingNsPerMeter": 14400,
+        "antiRollRateNPerMeter": 31000,
         "unsprungWheel": {
           "massKg": 38,
           "tireRateNPerMeter": 280000,
           "tireDampingNsPerMeter": 1300
+        },
+        "kinematics": {
+          "type": "doubleWishbone",
+          "upperInner": [[1.3933, 0.33, 0.4716], [1.1933, 0.33, 0.4656]], "upperOuter": [1.2933, 0.7622, 0.5],
+          "lowerInner": [[1.5033, 0.3, 0.1695], [1.1834, 0.3, 0.1599]], "lowerOuter": [1.3433, 0.805, 0.145],
+          "tieRodInner": [1.2218, 0.3603, 0.1832], "tieRodOuter": [1.2218, 0.7801, 0.17],
+          "wheelCenter": [1.315, 0.8325, 0.346], "wheelAxis": [0, 1, 0],
+          "springInner": [1.3433, 0.5535, 0.6009], "springOuter": [1.3433, 0.6535, 0.1509], "antiRollOuter": [1.3433, 0.7293, 0.148],
+          "rackTravelPerSteeringRadian": 0.00890, "rackTravelLimitMeters": 0.049
         }
       },
       "rear": {
-        "springRateNPerMeter": 98000,
-        "antiRollRateNPerMeter": 10000,
+        "springRateNPerMeter": 211900,
+        "dampingNsPerMeter": 14100,
+        "antiRollRateNPerMeter": 14100,
         "unsprungWheel": {
           "massKg": 41,
           "tireRateNPerMeter": 290000,
           "tireDampingNsPerMeter": 1400
+        },
+        "kinematics": {
+          "type": "doubleWishbone",
+          "upperInner": [[-1.2185, 0.33, 0.4703], [-1.4184, 0.33, 0.4763]], "upperOuter": [-1.3185, 0.7403, 0.52],
+          "lowerInner": [[-1.1514, 0.3, 0.1469], [-1.4712, 0.3, 0.1565]], "lowerOuter": [-1.3113, 0.7764, 0.16],
+          "tieRodInner": [-1.4119, 0.3936, 0.1803], "tieRodOuter": [-1.4119, 0.7734, 0.19],
+          "wheelCenter": [-1.315, 0.8125, 0.346], "wheelAxis": [0, 1, 0],
+          "springInner": [-1.3113, 0.5335, 0.6075], "springOuter": [-1.3113, 0.6335, 0.1575], "antiRollOuter": [-1.3113, 0.705, 0.1588],
+          "rackTravelPerSteeringRadian": 0.00000, "rackTravelLimitMeters": 0
         }
       }
     },

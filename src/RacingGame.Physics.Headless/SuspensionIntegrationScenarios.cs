@@ -123,10 +123,10 @@ internal static class SuspensionIntegrationScenarios
 
     /// <summary>Steady cornering averaged over two seconds. Loads are right wheel minus left wheel (the outer one in a left
     /// turn), per axle; <c>Gen</c> is the force along the wheel travel (spring, damper, bar).</summary>
-    private readonly record struct Turn(float LateralG, float RollRad, float FrontLoad, float RearLoad, float FrontGen, float RearGen,
-        float FrontLateralN, float RearLateralN);
+    internal readonly record struct Turn(float LateralG, float RollRad, float FrontLoad, float RearLoad, float FrontGen, float RearGen,
+        float FrontLateralN, float RearLateralN, float ColumnTorqueNm = 0f);
 
-    private static Turn SteadyTurn(VehicleSpecs specs, float radius, float speed)
+    internal static Turn SteadyTurn(VehicleSpecs specs, float radius, float speed)
     {
         VehicleSimulator sim = CalibrationScenarios.Create(specs);
         var straight = new CalibrationScenarios.StraightDriver(sim, specs);
@@ -135,7 +135,7 @@ internal static class SuspensionIntegrationScenarios
         Vector2 centre = new(state.PositionMeters.X, state.PositionMeters.Y + radius);
         float integral = 0, cooldown = 0, throttle = .4f;
         int gear = straight.Gear, count = 0;
-        double[] sum = new double[8];
+        double[] sum = new double[9];
         const int total = 14 * Hz, measureFrom = 12 * Hz;
         for (int tick = 0; tick < total; tick++)
         {
@@ -172,18 +172,19 @@ internal static class SuspensionIntegrationScenarios
             sum[5] += t.RearRight.SuspensionForceNewtons - t.RearLeft.SuspensionForceNewtons;
             sum[6] += t.FrontLeft.LateralForceNewtons + t.FrontRight.LateralForceNewtons;
             sum[7] += t.RearLeft.LateralForceNewtons + t.RearRight.LateralForceNewtons;
+            sum[8] += MathF.Abs(t.ForceFeedback?.SteeringWheelTorqueNm ?? 0f);
             count++;
         }
         for (int i = 0; i < sum.Length; i++) sum[i] /= count;
-        return new((float)sum[0], (float)sum[1], (float)sum[2], (float)sum[3], (float)sum[4], (float)sum[5], (float)sum[6], (float)sum[7]);
+        return new((float)sum[0], (float)sum[1], (float)sum[2], (float)sum[3], (float)sum[4], (float)sum[5], (float)sum[6], (float)sum[7], (float)sum[8]);
     }
 
     /// <summary>Straight braking, averaged over the second half of the braking: axle sums of the loads, of the travel forces and
     /// of the longitudinal forces.</summary>
-    private readonly record struct Brake(float DecelerationG, float PitchRad, float FrontLoad, float RearLoad, float FrontGen, float RearGen,
+    internal readonly record struct Brake(float DecelerationG, float PitchRad, float FrontLoad, float RearLoad, float FrontGen, float RearGen,
         float FrontLongitudinalN, float RearLongitudinalN);
 
-    private static Brake Braking(VehicleSpecs specs, float kph, float pedal)
+    internal static Brake Braking(VehicleSpecs specs, float kph, float pedal)
     {
         VehicleSimulator sim = CalibrationScenarios.Create(specs);
         var driver = new CalibrationScenarios.StraightDriver(sim, specs);
@@ -215,7 +216,7 @@ internal static class SuspensionIntegrationScenarios
 
     // ---- equality without block, vertical guide, manifest --------------------------------------------------------
 
-    public static void Equivalence(VehicleSpecs porsche, string manifestPath)
+    public static void Equivalence(VehicleSpecs porsche, string manifest)
     {
         // Without block the solver is the historical one, bit for bit (the fingerprints of the solver guard it on both packages).
         VehicleSpecs explicitNull = porsche;
@@ -224,7 +225,6 @@ internal static class SuspensionIntegrationScenarios
         Require(porsche.FrontSuspension!.Value.Kinematics is null && porsche.RearSuspension!.Value.Kinematics is null, "le manifeste livré ne doit pas porter de bloc kinematics");
         Require(TireConstantsScenarios.Launch(porsche, SurfaceType.TarmacDry) == TireConstantsScenarios.Launch(explicitNull, SurfaceType.TarmacDry),
             "kinematics absent : la simulation doit être identique au bit près");
-        string manifest = File.ReadAllText(manifestPath);
         Require(TireConstantsScenarios.Launch(Load(manifest, false), SurfaceType.TarmacDry) == TireConstantsScenarios.Launch(porsche, SurfaceType.TarmacDry),
             "le manifeste rechargé sans bloc doit reproduire la simulation au bit près");
 
