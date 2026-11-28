@@ -16,6 +16,6 @@ Contrats à lire : [contrat-pare-brise.md](contrat-pare-brise.md), [contrat-mete
 
 **Vérification.** `verify_rain_render.gd` : vue intérieure sous I 60, balais arrêtés puis en vitesse rapide ; captures dans `artifacts/pluie/` ; couverture lue par le shader cohérente avec `WindscreenWater` (valeur d'uniforme). Signaler le coût GPU mesuré (temps d'image avec et sans pluie).
 
-**Sortie.** Script Godot ciblé, `-HeadlessOnly` vert. Doc : README client (« Pluie et pare-brise »), essais en jeu à lister (lisibilité de la piste à travers la vitre, synchronisation balai et effacement).
+**Sortie.** Script Godot ciblé, scénarios ciblés verts (`RG_ONLY`). Doc : README client (« Pluie et pare-brise »), essais en jeu à lister (lisibilité de la piste à travers la vitre, synchronisation balai et effacement).
 
 **Hors périmètre.** Audio.

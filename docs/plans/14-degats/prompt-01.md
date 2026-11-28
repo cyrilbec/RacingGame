@@ -17,4 +17,4 @@ Contrats à lire : [contrat-specs.md](contrat-specs.md).
   - manifeste sans section : `Damage == null` ;
   - aller-retour du rejeu v2 et lecture d'un v1.
 - **Doc** : créer `docs/degats.md` (principe, mode, zones, section du manifeste). Lien depuis le README de Physics et la doc du rejeu.
-- **Sortie** : empreintes inchangées ; `./tools/verify-quick.ps1 -HeadlessOnly` vert.
+- **Sortie** : empreintes inchangées ; scénarios ciblés verts (`RG_ONLY`).

@@ -19,6 +19,6 @@ Contrats à lire : [contrat-meteo.md](contrat-meteo.md), [contrat-eau.md](contra
 
 **Vérification Godot.** Étendre le script d'interface existant qui couvre ce menu (sinon `tools/verify_weather_menu.gd`, inscrit dans `tools/verify.ps1`) : chaque contrôle existe, la valeur persiste après relance de la scène.
 
-**Sortie.** `./tools/verify-quick.ps1 -HeadlessOnly` puis le script Godot ciblé. Doc : `docs/replay.md`, `src/RacingGame.Client/controls.md` ou README client (menu).
+**Sortie.** scénarios ciblés (`RG_ONLY`) puis le script Godot ciblé. Doc : `docs/replay.md`, `src/RacingGame.Client/controls.md` ou README client (menu).
 
 **Hors périmètre.** Rendu, audio.

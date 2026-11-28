@@ -12,4 +12,4 @@ Contrats à lire : [contrat-publication.md](contrat-publication.md).
   - l'interpolateur rend les compteurs du plus récent des deux échantillons, jamais une moyenne ;
   - vitesse d'éjection en roulage pur : composante verticale `λ · |ω R|` à 1 % près, composante horizontale < 0,1 m/s.
 - **Contrôles** : empreinte du solveur inchangée ; 0 octet par pas ; coût à 4 000 Hz toujours < 3 %.
-- **Sortie** : `-HeadlessOnly` vert. Docs : `docs/ARCHITECTURE.md`, section « Chemins de présentation », nouvelle puce « Émissions des pneus » (chemin et règle de différence) ; section « Émissions » de `docs/tire-model.md` (« Publication »).
+- **Sortie** : scénarios de publication verts (`RG_ONLY`) ; pas de validation complète (réservée au prompt 03). Docs : `docs/ARCHITECTURE.md`, section « Chemins de présentation », nouvelle puce « Émissions des pneus » (chemin et règle de différence) ; section « Émissions » de `docs/tire-model.md` (« Publication »).

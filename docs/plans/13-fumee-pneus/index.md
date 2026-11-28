@@ -13,6 +13,7 @@ Objectif : le solveur calcule par roue les masses émises (fumée de gomme, vape
 - Branche `feature/fumee-pneus` tirée de `main` à jour ; commit en fin de prompt.
 - Sortie seulement : l'émission ne modifie aucun effort, aucun état ni l'ordre des opérations du pas existant. `fingerprints/solver.json` reste identique, 0 octet par pas.
 - Énumération `SurfaceType` : celle du code au moment du prompt. Si le prompt 01 du plan 03 est déjà fait, appliquer les lignes « plan 03 » de [contrat-modele.md](contrat-modele.md).
+- Validation (`./tools/verify-quick.ps1`) seulement au prompt 03, dernier du plan ; les prompts 01 et 02 lancent leurs scénarios ciblés (`RG_ONLY`) et rien de plus.
 - Tout prompt qui touche `RacingGame.Client` lance aussi `dotnet build src/RacingGame.Client -c Debug` (`-HeadlessOnly` ne le compile pas).
 
 ## Contrats figés

@@ -21,6 +21,6 @@ Contrats à lire : [contrat-eau.md](contrat-eau.md), [contrat-pneus.md](contrat-
 - Ligne droite à 150 km/h sous I 50 : la roue arrière voit moins d'eau que l'avant du même côté.
 - Sans `Water` : empreinte du solveur identique (`SolverFingerprintScenarios` inchangé) ; 0 octet par pas avec `Water`.
 
-**Sortie.** `-HeadlessOnly` vert. Doc : `docs/tire-model.md` (sections humidité et aquaplanage), `docs/force-feedback.md` (allègement par aquaplanage), README physique.
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : `docs/tire-model.md` (sections humidité et aquaplanage), `docs/force-feedback.md` (allègement par aquaplanage), README physique.
 
 **Hors périmètre.** Pneus pluie (prompt 05), menu.

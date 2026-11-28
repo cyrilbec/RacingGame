@@ -19,6 +19,6 @@ Contrats à lire : [contrat-eau.md](contrat-eau.md).
 - Terrain synthétique incliné à 2 % avec une cuvette de 10 mm et 2 m de diamètre : capacité au centre 10 mm ± 0,5 ; nulle à 2 m de la cuvette ; pente latérale 0,02 ± 0,002 hors cuvette.
 - Imola : la carte se charge, capacité médiane < 0,5 mm, au moins une cuvette > 2 mm, dévers médian entre 0,5 % et 4 % (signaler la valeur).
 
-**Sortie.** `-HeadlessOnly` vert. Doc : `tools/README.md` (index), `docs/integration-circuit-toolkit.md` (étape « Carte de drainage » après la carte de gomme), `src/RacingGame.Client/stages/README.md` (bloc `water`).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : `tools/README.md` (index), `docs/integration-circuit-toolkit.md` (étape « Carte de drainage » après la carte de gomme), `src/RacingGame.Client/stages/README.md` (bloc `water`).
 
 **Hors périmètre.** Évolution de l'eau (prompt 03).

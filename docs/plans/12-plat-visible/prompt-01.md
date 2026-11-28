@@ -11,5 +11,5 @@ Contrats à lire : [contrat-phase.md](contrat-phase.md).
   - solveur : sur une ligne droite à vitesse constante, la variation de `WheelSpinAnglesRad` sur N pas vaut `Σ ω·dt` (mod 2π). Roue bloquée : angle constant.
   - empreinte du solveur inchangée, 0 octet par pas.
 - **Hors périmètre** : forme du plat, shader.
-- **Sortie** : `-HeadlessOnly` vert, build Debug du client. Mettre à jour `src/RacingGame.Physics/README.md` (champ publié) et `docs/ARCHITECTURE.md` (« Chemins de présentation »).
+- **Sortie** : scénarios ciblés verts (`RG_ONLY`), build Debug du client. Mettre à jour `src/RacingGame.Physics/README.md` (champ publié) et `docs/ARCHITECTURE.md` (« Chemins de présentation »).
 - **Essais en jeu** à lister dans le compte rendu : sens et vitesse de rotation inchangés en marche avant et arrière ; aucune saccade à 250 km/h ni au ralenti ; arrêt et redémarrage d'essai sans saut de jante.

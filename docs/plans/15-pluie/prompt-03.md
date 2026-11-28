@@ -23,6 +23,6 @@ Contrats à lire : [contrat-eau.md](contrat-eau.md), [contrat-meteo.md](contrat-
 - Trajectoire : 30 passages à 50 m/s sur une ligne fixe → la ligne passe sous 0,05 mm au moins 2 fois plus vite qu'à 2 m de la ligne.
 - Déterminisme (empreintes bit à bit), 0 octet alloué par `Step` et `ApplyWheelPass`, coût moyen de `Step` < 20 µs sur une grille de la taille d'Imola (afficher la mesure).
 
-**Sortie.** `-HeadlessOnly` vert. Doc : section « Eau sur la piste » du README physique (grille, équations, réglages).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : section « Eau sur la piste » du README physique (grille, équations, réglages).
 
 **Hors périmètre.** Adhérence, solveur, rendu.

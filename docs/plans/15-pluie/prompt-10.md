@@ -20,6 +20,6 @@ Contrats à lire : [contrat-meteo.md](contrat-meteo.md), [contrat-pare-brise.md]
 - Essuie-glaces sur vitre mouillée : nombre d'événements de broutement nul ; sur vitre sèche, inchangé.
 - 0 octet alloué par bloc audio.
 
-**Sortie.** `-HeadlessOnly` vert. Doc : `src/RacingGame.Audio/README.md` (section « Pluie »). Essais en jeu : niveau relatif pluie/moteur, toit en vue intérieure.
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : `src/RacingGame.Audio/README.md` (section « Pluie »). Essais en jeu : niveau relatif pluie/moteur, toit en vue intérieure.
 
 **Hors périmètre.** Banques FMOD Studio.

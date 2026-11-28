@@ -13,4 +13,4 @@ Contrats à lire : [contrat-forme.md](contrat-forme.md).
   - glissement uniforme sur un tour : lobes vides.
   - tour ABS de l'IA : `Primary` ≤ 0,012 mm.
 - **Contrôles** : scénario de coût à 4 000 Hz toujours sous 7 % ; 0 octet par pas ; empreinte inchangée.
-- **Sortie** : `-HeadlessOnly` vert. Mettre à jour `src/RacingGame.Physics/README.md` (« Plat publié pour l'affichage ») et `docs/tire-model.md` (§ Plats, « Affichage »).
+- **Sortie** : scénarios ciblés verts (`RG_ONLY`). Mettre à jour `src/RacingGame.Physics/README.md` (« Plat publié pour l'affichage ») et `docs/tire-model.md` (§ Plats, « Affichage »).

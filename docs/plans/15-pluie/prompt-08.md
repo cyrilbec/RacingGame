@@ -20,6 +20,6 @@ Contrats à lire : [contrat-pare-brise.md](contrat-pare-brise.md).
 - Balai sur vitre qui sèche : l'humidité sous le balai repasse sous 0,2 en moins de `DryingSeconds` · 2.
 - 0 octet alloué par `Step`.
 
-**Sortie.** `-HeadlessOnly` vert. Doc : `src/RacingGame.Audio/README.md` section essuie-glaces (vitre mouillée), README physique (`Presentation/`).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`). Doc : `src/RacingGame.Audio/README.md` section essuie-glaces (vitre mouillée), README physique (`Presentation/`).
 
 **Hors périmètre.** Rendu (prompt 09), son de la pluie (prompt 10).

@@ -17,4 +17,4 @@ Contrats à lire : [contrat-modele.md](contrat-modele.md).
   - roue en l'air (saut) : débits nuls, cumuls figés ; `Reset` : cumuls à zéro ;
   - même flux de commandes deux fois : cumuls identiques au bit près.
 - **Contrôles** : empreinte du solveur inchangée ; 0 octet par pas ; coût à 4 000 Hz (sur le modèle du scénario « plats de pneu : coût par pas ») < 3 % ; scénario « architecture » vert (composant, 500 lignes).
-- **Sortie** : `-HeadlessOnly` vert. Docs : `src/RacingGame.Physics/README.md` (liste des composants) et `docs/tire-model.md` (nouvelle section « Émissions : fumée, vapeur, projections », équations et table). Compte rendu : débits mesurés du blocage, du burnout, du gravier et du mouillé.
+- **Sortie** : scénarios « émissions : … » verts (`RG_ONLY`) ; pas de validation complète (réservée au prompt 03). Docs : `src/RacingGame.Physics/README.md` (liste des composants) et `docs/tire-model.md` (nouvelle section « Émissions : fumée, vapeur, projections », équations et table). Compte rendu : débits mesurés du blocage, du burnout, du gravier et du mouillé.

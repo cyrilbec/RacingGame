@@ -17,4 +17,4 @@ Contrats à lire : [contrat-meteo.md](contrat-meteo.md), [contrat-eau.md](contra
 
 **Vérification Godot.** Étendre `tools/verify_dashboard_display.gd` ou le script HUD existant : signal visible, nœud absent toléré.
 
-**Sortie.** `-HeadlessOnly` vert puis le script ciblé. Doc : `src/RacingGame.Client/controls.md`, `src/RacingGame.Client/vehicles/README.md` (`visual.rainLight`).
+**Sortie.** scénarios ciblés verts (`RG_ONLY`) puis le script ciblé. Doc : `src/RacingGame.Client/controls.md`, `src/RacingGame.Client/vehicles/README.md` (`visual.rainLight`).

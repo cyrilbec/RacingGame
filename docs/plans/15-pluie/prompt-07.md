@@ -17,6 +17,6 @@ Contrats à lire : [contrat-eau.md](contrat-eau.md), [contrat-meteo.md](contrat-
 
 **Vérification.** `verify_wet_track.gd` : Imola avec trois états imposés (sec, I 30 à l'équilibre, I 100 avec cuvettes pleines), aucune erreur, captures (virage, ligne droite, flaque la plus profonde de la carte) dans `artifacts/pluie/`. Contrôler visuellement le scintillement et l'alignement des flaques sur les creux de la route.
 
-**Sortie.** Script Godot ciblé, `-HeadlessOnly` vert. Doc : README client du dossier `Track` (« Piste mouillée »), `docs/ARCHITECTURE.md` (chemin de présentation de l'eau).
+**Sortie.** Script Godot ciblé, scénarios ciblés verts (`RG_ONLY`). Doc : README client du dossier `Track` (« Piste mouillée »), `docs/ARCHITECTURE.md` (chemin de présentation de l'eau).
 
 **Hors périmètre.** Gouttes, pare-brise (prompt 09).

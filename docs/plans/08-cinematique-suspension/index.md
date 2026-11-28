@@ -12,6 +12,7 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 
 ## Règles communes
 
+- Validation (`verify-quick`) seulement au dernier prompt du plan ; les autres lancent leurs scénarios ciblés (`RG_ONLY`).
 - Branche `feature/cinematique-suspension`.
 - Sans bloc `kinematics`, résultat identique au bit près : scénario d'égalité dans chaque prompt qui touche le solveur.
 - Conserver les gardes de `TireTargetSheetScenarios` et des scénarios FFB ; tout changement voulu est expliqué, chiffres à l'appui.
