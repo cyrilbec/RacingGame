@@ -32,5 +32,5 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - [Prompt 02 — Solveur cinématique pur](prompt-02.md) — À faire
 - [Prompt 03 — Intégration dans le solveur](prompt-03.md) — À faire
 - [Prompt 04 — Direction par la crémaillère](prompt-04.md) — À faire
-- [Prompt 05 — Porsche : points d'ancrage](prompt-05.md) — À faire
+- [Prompt 05 — Porsche et Mercedes : points d'ancrage](prompt-05.md) — À faire
 - [Prompt 06 — Validation, documentation, archivage](prompt-06.md) — À faire

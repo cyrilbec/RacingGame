@@ -1,6 +1,6 @@
 # Prompt 01 — Référence et spécification
 
-Modèle : Sonnet, thinking medium (mesures en mode rapport et rédaction, sans code délicat).
+Modèle : Sonnet, thinking low (mesures en mode rapport et rédaction, sans code délicat).
 
 Contrats à lire : [contrat-cinematique.md](contrat-cinematique.md).
 
