@@ -23,7 +23,7 @@ Prérequis : plans 02, 03, 13 faits.
 
 ## Acquis
 
-- Prompt 13 : verify-quick en échec (code 1). Causes : empreinte solveur (signal `RainLight` du prompt 12 : hachage par index, référence à régénérer ou hacher par nom) ; `abs.cycle` (slick, vert à a880530) ; replay « drapeaux inconnus » (bit 15 = `RainLightToggle`). Eau : Step 26,9 µs sous charge seulement. Non archivé.
+- Prompt 13 : verify-quick en échec (code 1). Restent : empreinte solveur (signal `RainLight` du prompt 12 : hachage par index ; décision utilisateur, non régénérée) ; replay « drapeaux inconnus » : les 16 bits des drapeaux sont tous attribués (bit 15 = `RainLight`), plus aucun bit inconnu dans 2 plans d'octets ; il faut un 3e plan (format) : décision à prendre. Eau : Step 26,1 µs sous charge seulement. `abs.cycle` corrigé : `ValidateCompoundModels` passe après les contrôles spécifiques. Non archivé.
 - Prompts 01-04 : `WeatherTimeline`, `WeatherPresets`, `TrackDrainageMap`, `TrackWaterState`, `StageSetup.CreateWater`, `Aquaplaning.Lift`.
 - Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel.
 - Prompts 05-06 : `tires.compounds`, `StageSetup.TireCompound` (wet : 1,5 mm) ; `WeatherMenuSettings`, `ReplayConditions`.

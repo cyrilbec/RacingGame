@@ -363,6 +363,15 @@ public sealed class VehicleConfiguration
         }
         if (catalog.Default is { } preferred && !names.Contains(preferred))
             throw new InvalidDataException($"physics.tires.compounds.default '{preferred}' is not in the list.");
+    }
+
+    /// <summary>
+    /// Validates each compound as a whole vehicle. It runs after every specific check: <see cref="VehicleSpecs.IsValid"/> covers the
+    /// whole vehicle, so an invalid unrelated block (driver aids, cockpit...) would otherwise be reported as a tire model error.
+    /// </summary>
+    private void ValidateCompoundModels()
+    {
+        if (Tires.Compounds?.List is not { } list) return;
         foreach (TireCompoundVariantConfiguration variant in list)
             if (!ToVehicleSpecs(tireCompound: variant.Name).IsValid)
                 throw new InvalidDataException($"physics.tires.compounds '{variant.Name}' has invalid tire model, profile or tread settings.");
@@ -422,6 +431,7 @@ public sealed class VehicleConfiguration
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         if (!ToVehicleSpecs().IsValid)
             throw new InvalidDataException("Vehicle configuration has invalid dimensions, mass properties or solver settings.");
+        ValidateCompoundModels();
         if (Engine.TorqueCurve.Count == 0 || Gearbox.ForwardRatios.Count == 0 ||
             Tires.RadiusMeters <= 0 || Tires.LongitudinalGrip <= 0)
             throw new InvalidDataException("Engine, gearbox, suspension, and tire settings must be populated with positive values.");
