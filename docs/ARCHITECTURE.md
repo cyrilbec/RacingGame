@@ -173,6 +173,6 @@ Injecter un `IDriverCommandSource` dans `PhysicsSession` ou renseigner `RacingGa
 - `RacingGame.Physics.Headless` charge les manifestes de `Client/vehicles` comme données d’exécution : un champ de manifeste modifié touche client et validation.
 - Le tampon de couple de direction n’a qu’un lecteur, le travailleur FFB.
 - Le chargement de la spéciale et du véhicule dans `RacingGameRoot._Ready` quitte le jeu sur toute exception ; une scène à moitié construite est libérée avant la sortie.
-- `RacingGameRoot` reste le point d’assemblage des vues et du pipeline audio FMOD, et raccorde la caméra et l’écouteur.
+- `RacingGameRoot` ordonne les étapes ; le chargement du véhicule (`VehicleAssembler`), la localisation des banques Studio (`StudioBankLocator`) et le décor (`WorldEnvironmentBuilder`) vivent dans `src/RacingGame.Client/Assembly/`. `VehicleView` est découpée en fichiers partiels (`.Cockpit`, `.Dashboard`, `.Wheels`) qui partagent les mêmes champs : un changement de champ touche plusieurs fichiers.
 - `VehiclePackageLoader` charge des scènes `.tscn` ; le visuel de la piste, les écrans de tableau de bord, le HUD et les menus restent propres au client Godot.
 - Les shaders `TireDeformation`, `AcMultilayer` et `TerrainSurface` sont liés au rendu Godot.
