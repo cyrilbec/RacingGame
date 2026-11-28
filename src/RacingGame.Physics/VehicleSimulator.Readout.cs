@@ -79,6 +79,8 @@ public sealed partial class VehicleSimulator
         HasTireDeflection = true,
         TireFlatSpotDepthMm = new(_tireFlatSpot.DepthMeters(0) * 1e3f, _tireFlatSpot.DepthMeters(1) * 1e3f,
             _tireFlatSpot.DepthMeters(2) * 1e3f, _tireFlatSpot.DepthMeters(3) * 1e3f),
+        TireEmissions = new(TireEmission.Read(0), TireEmission.Read(1), TireEmission.Read(2), TireEmission.Read(3)),
+        HasTireEmissions = true,
         TireDeformations = new(_tireDeformations[0], _tireDeformations[1], _tireDeformations[2], _tireDeformations[3]),
         HasTireDeformations = true,
         TirePressureBar = new(_tireSpatial.PressureBar(0), _tireSpatial.PressureBar(1),

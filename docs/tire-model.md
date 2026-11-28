@@ -165,6 +165,10 @@ Notations : `A = L·l` aire de l'empreinte, `V_g` vitesse de glissement du sol s
 
 Vitesse d'éjection (monde ISO) : `−glissement·avant + vitesse latérale·gauche + λ·|vitesse de bande|·haut`. Scénarios `TireEmissionScenarios` (« émissions : … »).
 
+### Publication
+
+Chaque pas publie par roue (`TireEmission`, `TireEmissionSet`) les masses cumulées depuis le `Reset` (fumée, vapeur, gerbe, poussière, projections), la vitesse d'éjection du dernier pas, la surface dominante de l'empreinte et le contact. Les compteurs ne décroissent jamais pendant un essai et valent Σ débit · dt de la télémétrie ; l'interpolateur rend ceux du plus récent échantillon. Remplissage sans allocation dans `VehicleSimulator.Readout.cs`. Scénario « émissions : publication des compteurs ».
+
 **Limite connue.** La température de bande est la moyenne du pneu, qui monte lentement : à froid, un burnout de quelques secondes reste sous le seuil de 200 °C et ne fume pas ; le scénario part de pneus à 100 °C et retient la voiture.
 
 ## Limites

@@ -355,6 +355,7 @@ Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenar
 Run("émissions : mouillé, vapeur et gerbe (Porsche 992)", () => TireEmissionScenarios.Wet(LoadSpecs(porscheConfigPath)));
 Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(LoadSpecs(porscheConfigPath)));
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
+Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));
 Run("émissions : coût à 4 000 Hz (Porsche 992)", () => TireEmissionScenarios.Cost(LoadSpecs(porscheConfigPath)));
 
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
@@ -367,6 +368,7 @@ Run("interpolation entre publications espacées", PresentationScenarios.SpacedPu
 Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotionScenarios.RestAndAcceleration);
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);
 Run("transmission du plat de pneu à la présentation", PresentationScenarios.TireFlatSpotPresentation);
+Run("émissions : transmission à la présentation sans interpolation", PresentationScenarios.TireEmissionPresentation);
 Run("transmission et interpolation des déformations de pneus (contrat)", TireDeformationScenarios.ContractInterpolation);
 Run("déformations de pneus : estimateur à brosses pur", TireDeformationScenarios.BrushEstimator);
 Run("déformations de pneus : publication du solveur (Porsche 992)", () => TireDeformationScenarios.SolverPublishes(LoadSpecs(porscheConfigPath)));

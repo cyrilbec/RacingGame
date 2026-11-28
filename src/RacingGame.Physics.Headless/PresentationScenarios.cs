@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
@@ -81,12 +82,33 @@ internal static class PresentationScenarios
             "un plat non publié doit rester explicitement absent");
     }
 
-    private static PublishedStep Step(long attempt, long tick, float x, Vector4? tireDeflection = null, Vector4? flatSpotMm = null)
+    public static void TireEmissionPresentation()
+    {
+        static TireEmissionSet Set(double smoke) => new(Emission(smoke), Emission(smoke * 2), Emission(smoke * 3), Emission(smoke * 4));
+        static TireEmission Emission(double smoke) => new(smoke, 0, 0, 0, 0, Vector3.Zero, SurfaceType.TarmacDry, true);
+        VehiclePresentationInterpolator interpolator = new();
+        Require(interpolator.TrySample(1, Step(1, 2, 0f, emissions: Set(1)), 0, out _), "première publication des émissions absente");
+        Require(interpolator.TrySample(1, Step(1, 6, 0f, emissions: Set(3)), 0, out var sample) &&
+            sample.Vehicle.Presentation.TireEmissions == Set(3),
+            "les compteurs doivent être ceux du plus récent des deux échantillons, jamais une moyenne");
+        Require(interpolator.TrySample(1, Step(1, 6, 0f, emissions: Set(3)), PhysicsSession.DefaultStepSeconds, out sample) &&
+            sample.Vehicle.Presentation.TireEmissions == Set(3), "compteurs figés au milieu de l'intervalle");
+
+        Require(interpolator.TrySample(2, Step(2, 4, 0f, emissions: Set(0)), 0, out sample) &&
+            sample.AttemptChanged && sample.Vehicle.Presentation.TireEmissions == Set(0),
+            "un nouvel essai doit repartir des compteurs du premier échantillon reçu, sans mélange avec l'ancien");
+
+        VehiclePresentationInterpolator legacy = new();
+        Require(legacy.TrySample(1, Step(1, 1, 0f), 0, out sample) && sample.Vehicle.Presentation.TireEmissions is null,
+            "des émissions non publiées doivent rester explicitement absentes");
+    }
+
+    private static PublishedStep Step(long attempt, long tick, float x, Vector4? tireDeflection = null, Vector4? flatSpotMm = null, TireEmissionSet? emissions = null)
     {
         double time = tick * PhysicsSession.DefaultStepSeconds;
         return new(attempt, tick, time,
             new VehicleFrame(new VehicleState(new Vector3(x, 0, 0), Quaternion.Identity, Vector3.Zero, Vector3.Zero, 0f, 1),
-                new VehiclePresentation(TireDeflectionMeters: tireDeflection) { TireFlatSpotDepthMm = flatSpotMm }),
+                new VehiclePresentation(TireDeflectionMeters: tireDeflection) { TireFlatSpotDepthMm = flatSpotMm, TireEmissions = emissions }),
             new(true, false, 0, 3, time, null, 0f));
     }
 

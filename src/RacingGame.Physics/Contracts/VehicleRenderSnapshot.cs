@@ -61,6 +61,9 @@ public struct VehicleRenderSnapshot
     public bool HasTireDeformations;
     /// <summary>Flat-spot depth in millimetres, ordered front-left, front-right, rear-left, rear-right; null when unpublished.</summary>
     public Vector4? TireFlatSpotDepthMm;
+    /// <summary>Cumulative tyre emissions, ordered front-left, front-right, rear-left, rear-right.</summary>
+    public TireEmissionSet TireEmissions;
+    public bool HasTireEmissions;
     public Vector4 TirePressureBar;
     /// <summary>Front min/max then rear min/max of the configured grip window.</summary>
     public Vector4 TireOptimalTemperatureC;

@@ -249,6 +249,72 @@ internal static class TireEmissionScenarios
         Require(allocated == 0, $"0 octet par pas ({allocated} octets sur 400 pas)");
     }
 
+    /// <summary>Published counters: monotone during a lock, equal to the sum of rate x dt, zero after Reset; pure rolling ejects upward only.</summary>
+    public static void Publication(VehicleSpecs specs)
+    {
+        VehicleSimulator sim = Cruise(specs, SurfaceType.TarmacDry, 180f);
+        DriverInputs lockCommand = new() { RequestedGear = 0, Brake = 1f, Cockpit = NoAids };
+        double[] sum = new double[4];
+        double[] previous = new double[4];
+        bool monotone = true;
+        for (int i = 0; i < Hz; i++)
+        {
+            sim.SetDriverInputs(lockCommand);
+            sim.Step(Dt);
+            TireEmissionSet set = sim.ReadSnapshot().TireEmissions;
+            for (int w = 0; w < 4; w++)
+            {
+                sum[w] += Rates(sim, w).RubberSmokeKgPerS * (double)Dt;
+                double published = Wheel(set, w).RubberSmokeKg;
+                monotone &= published >= previous[w];
+                previous[w] = published;
+            }
+        }
+        VehicleRenderSnapshot snapshot = sim.ReadSnapshot();
+        double worst = 0.0;
+        for (int w = 0; w < 4; w++)
+            if (sum[w] > 0.0) worst = Math.Max(worst, Math.Abs(Wheel(snapshot.TireEmissions, w).RubberSmokeKg / sum[w] - 1.0));
+        Console.WriteLine($"  blocage 1 s : fumée publiée AV {previous[0]:F5}/{previous[1]:F5} kg, écart au cumul des débits {worst:E1}");
+        Require(snapshot.HasTireEmissions && previous[0] > 0.0, "les émissions doivent être publiées et non nulles après un blocage");
+        Require(monotone, "les compteurs publiés ne doivent jamais décroître pendant un essai");
+        Require(worst < 1e-6, $"compteurs publiés égaux à Σ débit · dt à 1e-6 près (écart {worst:E2})");
+        Require(Wheel(snapshot.TireEmissions, 0).HasContact && Wheel(snapshot.TireEmissions, 0).Surface == SurfaceType.TarmacDry,
+            "contact et surface dominante publiés");
+        VehicleFrame frame = VehicleFrame.FromSnapshot(in snapshot);
+        Require(frame.Presentation.TireEmissions == snapshot.TireEmissions, "VehicleFrame doit porter les émissions du cliché");
+
+        sim.ResetVehicle(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity);
+        TireEmissionSet reset = sim.ReadSnapshot().TireEmissions;
+        bool zero = true;
+        for (int w = 0; w < 4; w++)
+        {
+            TireEmission e = Wheel(reset, w);
+            zero &= e.RubberSmokeKg == 0.0 && e.SteamKg == 0.0 && e.WaterSprayKg == 0.0 && e.SoilDustKg == 0.0 && e.SoilDebrisKg == 0.0;
+        }
+        Require(zero, "après Reset, compteurs publiés à zéro");
+
+        VehicleSimulator rolling = Cruise(specs, SurfaceType.TarmacDry, 100f);
+        double worstLift = 0.0, worstHorizontal = 0.0;
+        for (int i = 0; i < Hz / 2; i++)
+        {
+            rolling.SetDriverInputs(new DriverInputs { RequestedGear = 0 });
+            rolling.Step(Dt);
+            float speed = rolling.ReadSnapshot().LinearVelocityMps.Length();
+            for (int w = 0; w < 4; w++)
+            {
+                Vector3 v = Wheel(rolling.ReadSnapshot().TireEmissions, w).EjectionVelocityMps;
+                worstLift = Math.Max(worstLift, Math.Abs(v.Z / (TireEmissionModel.DefaultLiftRatio * speed) - 1f));
+                worstHorizontal = Math.Max(worstHorizontal, new Vector2(v.X, v.Y).Length());
+            }
+        }
+        Console.WriteLine($"  roulage 100 km/h : écart de la composante verticale à λ·|ωR| {worstLift * 100.0:F2} %, composante horizontale max {worstHorizontal:F3} m/s");
+        Require(worstLift < .01, $"vitesse d'éjection verticale λ·|ωR| à 1 % près (écart {worstLift * 100.0:F2} %)");
+        Require(worstHorizontal < .1, $"vitesse d'éjection horizontale < 0,1 m/s (mesuré {worstHorizontal:F3})");
+    }
+
+    private static TireEmission Wheel(in TireEmissionSet set, int wheel) =>
+        wheel switch { 0 => set.FrontLeft, 1 => set.FrontRight, 2 => set.RearLeft, _ => set.RearRight };
+
     /// <summary>Cost of the model: four wheel steps per solver step against the measured solver step at 4 000 Hz.</summary>
     public static void Cost(VehicleSpecs specs)
     {

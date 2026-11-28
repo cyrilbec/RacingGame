@@ -65,12 +65,16 @@ internal sealed class TireEmissionModel
     private readonly TireEmissionRates[] _rates = new TireEmissionRates[4];
     private readonly double[] _totals = new double[4 * 5];
     private readonly Vector3[] _ejection = new Vector3[4];
+    private readonly SurfaceType[] _surface = new SurfaceType[4];
+    private readonly bool[] _contact = new bool[4];
 
     public void Reset()
     {
         Array.Clear(_rates);
         Array.Clear(_totals);
         Array.Clear(_ejection);
+        Array.Clear(_surface);
+        Array.Clear(_contact);
     }
 
     public TireEmissionRates Rates(int wheel) => _rates[wheel];
@@ -83,11 +87,20 @@ internal sealed class TireEmissionModel
 
     public Vector3 EjectionVelocityMps(int wheel) => _ejection[wheel];
 
+    /// <summary>Published state of one wheel: cumulative masses, last ejection velocity, dominant surface, contact.</summary>
+    public TireEmission Read(int wheel)
+    {
+        int b = wheel * 5;
+        return new(_totals[b], _totals[b + 1], _totals[b + 2], _totals[b + 3], _totals[b + 4],
+            _ejection[wheel], _surface[wheel], _contact[wheel]);
+    }
+
     /// <summary>No contact: zero rates, totals untouched.</summary>
     public void NoContact(int wheel)
     {
         _rates[wheel] = default;
         _ejection[wheel] = default;
+        _contact[wheel] = false;
     }
 
     public void Step(int wheel, in TireEmissionInput input)
@@ -101,12 +114,14 @@ internal sealed class TireEmissionModel
         float contactTime = MathF.Min(length / MathF.Max(treadSpeed, 1e-3f), DefaultMaxContactSeconds);
         float area = length * width;
         float smoke = 0f, steam = 0f, spray = 0f, dust = 0f, debris = 0f;
-        float flash = 0f, rubberWeight = 0f;
+        float flash = 0f, rubberWeight = 0f, bestWeight = 0f;
+        SurfaceType dominant = _surface[wheel];
         ReadOnlySpan<VehicleSimulator.TireSurface> patch = input.Patch;
         for (int i = 0; i < patch.Length && i < Surfaces.Length; i++)
         {
             float weight = patch[i].Weight;
             if (weight <= 0f) continue;
+            if (weight > bestWeight) { bestWeight = weight; dominant = (SurfaceType)i; }
             SurfaceEmission surface = Surfaces[i];
             float depth = patch[i].WaterDepth;
             if (i == (int)SurfaceType.TarmacWet) depth = MathF.Max(depth, input.WetTarmacDepthMeters);
@@ -141,6 +156,8 @@ internal sealed class TireEmissionModel
             }
         }
         float flashC = rubberWeight > 0f ? flash / rubberWeight : input.TreadTemperatureC;
+        _surface[wheel] = dominant;
+        _contact[wheel] = true;
         _rates[wheel] = new(smoke, steam, spray, dust, debris, flashC);
         _ejection[wheel] = -input.SlipVelocityMps * input.Forward + input.LateralSpeedMps * input.Left +
             DefaultLiftRatio * treadSpeed * input.Up;
