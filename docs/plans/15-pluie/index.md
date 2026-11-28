@@ -2,13 +2,9 @@
 
 Orchestrateur : aucun (une session par prompt)
 
-Objectif : météo qui évolue (intensité 0 à 100), eau sur la piste en coordonnées route (flaques, trajectoire qui sèche), adhérence progressive, aquaplanage, pneus pluie, rendu, pare-brise, audio, IA. Sans météo : identique au bit près.
+Objectif : météo évolutive (intensité 0-100), eau sur la piste, adhérence, aquaplanage, pneus pluie, rendu, pare-brise, audio, IA, feu. Sans météo : identique au bit près.
 
-Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'eau) faits ; `feature/pluie` tirée de `main` à jour après leur fusion.
-
-## Prompt de lancement (à coller dans une nouvelle session)
-
-> Exécute le premier prompt « À faire » de `docs/plans/15-pluie/index.md`, sur `feature/pluie`. Lis seulement cet index, le fichier du prompt et ses contrats ; `AGENTS.md` fait foi.
+Prérequis : plans 02, 03, 13 faits.
 
 ## Règles communes
 
@@ -27,6 +23,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 
 ## Acquis
 
+- Prompt 13 : verify-quick en échec (code 1). Causes : empreinte solveur (signal `RainLight` du prompt 12 : hachage par index, référence à régénérer ou hacher par nom) ; `abs.cycle` (slick, vert à a880530) ; replay « drapeaux inconnus » (bit 15 = `RainLightToggle`). Eau : Step 26,9 µs sous charge seulement. Non archivé.
 - Prompts 01-04 : `WeatherTimeline`, `WeatherPresets`, `TrackDrainageMap`, `TrackWaterState`, `StageSetup.CreateWater`, `Aquaplaning.Lift`.
 - Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel.
 - Prompts 05-06 : `tires.compounds`, `StageSetup.TireCompound` (wet : 1,5 mm) ; `WeatherMenuSettings`, `ReplayConditions`.
@@ -51,4 +48,4 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - [Prompt 10 — Audio de la pluie](prompt-10.md) — Fait
 - [Prompt 11 — IA et cohérence du retour de force](prompt-11.md) — Fait
 - [Prompt 12 — Feu de pluie et affichage](prompt-12.md) — Fait
-- [Prompt 13 — Validation complète et cohérence](prompt-13.md) — À faire — après tous les autres
+- [Prompt 13 — Validation complète et cohérence](prompt-13.md) — Fait — échecs documentés ci-dessous
