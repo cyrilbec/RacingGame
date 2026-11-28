@@ -1,6 +1,6 @@
 # Plans : format et création
 
-Règles pour créer ou restructurer un plan. Pour exécuter un prompt, ce fichier est inutile : lire l'index, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre (ni les autres prompts, ni `contexte.md`, ni les archives). Partir de `_modele/`. Vérifier avec `python -I tools/check_plans.py`.
+Règles pour créer ou restructurer un plan. Pour exécuter un prompt, ce fichier est inutile : lire l'index, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre (ni les autres prompts, ni `contexte.md`, ni les archives). Partir de `_modele/`. Vérifier avec `python -I tools/check_plans.py`. Procédure de rédaction (worktree dédié, choix des modèles) : skill `/write-plan` (`.claude/skills/write-plan/SKILL.md`).
 
 ## Structure d'un plan
 
