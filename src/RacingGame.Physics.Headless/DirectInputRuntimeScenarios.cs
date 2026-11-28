@@ -1,7 +1,12 @@
-using System.Reflection;
+﻿using System.Reflection;
 using RacingGame.Controls;
 using RacingGame.Controls.DirectInput;
+using System.Diagnostics;
+using System.Numerics;
 using RacingGame.ForceFeedback;
+using RacingGame.Physics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
@@ -41,5 +46,67 @@ internal static class DirectInputRuntimeScenarios
 
         if (worker.IsAlive)
             throw new InvalidOperationException("Le travailleur simulé tourne encore après Dispose.");
+    }
+
+    /// <summary>Cadence réelle des envois simulés : un par lot quand le FFB suit les lots, sinon une échéance fixe sur la moyenne des lots.</summary>
+    public static void RealtimeFfbRate(in VehicleSpecs specs)
+    {
+        Measure(specs, physicsHz: 2000, ffbHz: 1000, tolerance: .01);
+        Measure(specs, physicsHz: 400, ffbHz: 360, tolerance: .03);
+    }
+
+    private static void Measure(in VehicleSpecs specs, int physicsHz, int ffbHz, double tolerance)
+    {
+        SimulationRate rate = new(physicsHz);
+        ForceFeedbackRate ffb = new(ffbHz);
+        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
+        DriverInputs command = new() { RequestedGear = 1, Throttle = .25f, SteeringWheelAngleRad = .03f };
+        PhysicsSession session = new(solver, new ScriptedDriver(Enumerable.Repeat(command, physicsHz * 6)), rate: rate);
+        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        RealtimePhysicsLoop loop = new(session, new VehicleSpawn(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity));
+        var runtime = new ForceFeedbackRuntime(
+            new ProfileFfb(FfbMode.Simulated, new ForceFeedbackSettings(), LowForceTest: false, Gain: 100),
+            window: 0, native: false, focused: true, rate, ffb);
+        try
+        {
+            _ = loop.Metrics;
+            runtime.Attach(loop);
+            loop.Start();
+            ForceFeedbackTelemetry[] history = new ForceFeedbackTelemetry[1200];
+            long lastTick = 0, firstTick = 0, firstStamp = 0, sends = 0, steps = 0;
+            Stopwatch clock = Stopwatch.StartNew();
+            long lastMissed = 0, firstMissed = 0;
+            while (clock.Elapsed < TimeSpan.FromSeconds(8))
+            {
+                int count = runtime.History.CopyLatest(history);
+                for (int i = 0; i < count; i++)
+                {
+                    ForceFeedbackTelemetry point = history[i];
+                    if (!point.SentNormalized.HasValue || point.Tick <= lastTick) continue;
+                    if (firstStamp == 0) { firstStamp = point.Timestamp; firstTick = point.Tick; firstMissed = point.MissedSamples; }
+                    else if (point.Timestamp - firstStamp > Stopwatch.Frequency) goto Done;
+                    else { sends++; steps = point.Tick - firstTick; }
+                    lastTick = point.Tick;
+                    lastMissed = point.MissedSamples;
+                }
+                Thread.Sleep(1);
+            }
+            throw new InvalidOperationException($"Aucune seconde complète d’envois à {physicsHz}/{ffbHz} Hz ({sends} envois).");
+        Done:
+            double perSecond = sends;
+            double expected = ffbHz;
+            if (Math.Abs(perSecond - expected) > expected * tolerance)
+                throw new InvalidOperationException($"Cadence FFB {perSecond:F0} envois/s à {physicsHz}/{ffbHz} Hz, attendu {expected:F0} ± {tolerance:P0}.");
+            if (ffb.EffectiveFrequencyHz(rate) != rate.BatchFrequencyHz && lastMissed != firstMissed)
+                throw new InvalidOperationException($"{lastMissed - firstMissed} lots sautés à {physicsHz}/{ffbHz} Hz.");
+            // Each batch counted once: the ticks covered by the sends equal the batches they averaged (no gap, no overlap).
+            if (steps / rate.SubStepsPerBatch < sends)
+                throw new InvalidOperationException($"Lots comptés plusieurs fois à {physicsHz}/{ffbHz} Hz : {steps / rate.SubStepsPerBatch} lots pour {sends} envois.");
+        }
+        finally
+        {
+            runtime.Dispose();
+            loop.Stop(TimeSpan.FromSeconds(5));
+        }
     }
 }

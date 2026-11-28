@@ -246,7 +246,7 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         string cadence = metrics is { } m
             ? $"Physique {m.AchievedHz:0}/{m.RequestedHz} Hz · lots {m.AchievedBatchHz:0} Hz · calcul {m.AverageCalculationMs:0.00} ms (max {m.MaxCalculationMs:0.00}, hors budget {m.OverBudgetBatches}) · retard de réveil moy. {m.AverageLatenessMs:0.000} / max {m.MaxLatenessMs:0.00} ms · rattrapages {m.CatchUpBatches} · lots abandonnés {m.DroppedBatches} · publication→envoi {m.PublishToSendAverageMs:0.000} / max {m.PublishToSendMaxMs:0.00} ms"
             : "Sim arrêtée";
-        _status.Text = $"{(outdated ? "Diagnostic périmé" : ForceFeedbackRuntime.Describe(last.Status))}   ·   FFB envoyé {hz:0} Hz   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}";
+        _status.Text = $"{(outdated ? "Diagnostic périmé" : ForceFeedbackRuntime.Describe(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {Runtime.EffectiveFrequencyHz})   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}";
         _statistics.Text = valid > 0
             ? $"Pics  {rawPeak:0.00} brut / {processedPeak:0.00} traité N·m   ·   Saturation  {clipping / (float)valid:P1}"
             : "Pics et saturation en attente d’un couple valide";

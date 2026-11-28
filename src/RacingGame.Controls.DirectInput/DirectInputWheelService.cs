@@ -49,13 +49,14 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
     /// </summary>
     public Func<bool>? WaitForPhysics { get; set; }
 
-    public DirectInputWheelService(nint window, Func<bool> hasFocus, Action<DirectInputWheelService, long> tickFeedback, int frequencyHz)
+    public DirectInputWheelService(nint window, Func<bool> hasFocus, Action<DirectInputWheelService, long> tickFeedback, int frequencyHz,
+        int? batchFrequencyHz = null)
     {
         _window = WindowsWheelPlatform.GetOwnedTopLevelWindow(window);
         _hasFocus = hasFocus;
         _tickFeedback = tickFeedback;
         _pollInterval = Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)frequencyHz));
-        _publicationInterval = 3 * _pollInterval;
+        _publicationInterval = 3 * Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)(batchFrequencyHz ?? frequencyHz)));
         _worker = new Thread(Run) { IsBackground = true, Name = "DirectInput controllers and force feedback" };
         _worker.Start();
     }

@@ -470,6 +470,7 @@ Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageRe
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
+Run("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
 Run("commandes hors client : réglages du véhicule", CommandMappingScenarios.VehicleSettings);
