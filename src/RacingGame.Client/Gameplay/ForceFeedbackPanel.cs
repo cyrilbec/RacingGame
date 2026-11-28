@@ -73,18 +73,33 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _rateDescription = new Label();
         wheel.AddChild(_rateDescription);
         _rateSelector = new OptionButton { Name = "SimulationFrequency" };
-        foreach (int hz in SimulationRate.SelectableFrequenciesHz) _rateSelector.AddItem($"{hz} Hz", hz);
+        foreach (int hz in SimulationRate.SelectableFrequenciesHz) _rateSelector.AddItem(hz == 2000 ? "2 000 Hz (défaut)" : $"{hz} Hz", hz);
         _rateSelector.Select(Math.Max(0, _rateSelector.GetItemIndex(_host.SimulationRate.FrequencyHz)));
         _rateSelector.ItemSelected += index =>
         {
             int hz = (int)_rateSelector.GetItemId((int)index);
             Error result = _host.SetSimulationRate(hz);
             _rateDescription.Text = result == Error.Ok
-                ? $"Fréquence enregistrée : {hz} Hz. Redémarrez le jeu pour l’appliquer. 1 000 Hz est expérimental."
+                ? $"Fréquence de simulation enregistrée : {hz} Hz. Redémarrez le jeu pour l’appliquer."
                 : $"Échec de sauvegarde : {result}";
         };
         wheel.AddChild(_rateSelector);
-        _rateDescription.Text = $"Simulation et FFB : {_host.SimulationRate.FrequencyHz} Hz (réglage au prochain démarrage). Windows et les pilotes peuvent manquer des échéances.";
+        _rateDescription.Text = $"Simulation : {_host.SimulationRate.FrequencyHz} Hz. À 2 000 Hz : pas de 0,5 ms, 2 pas par échéance de 1 ms. Redémarrage nécessaire après modification.";
+        Label ffbDescription = new();
+        OptionButton ffbSelector = new() { Name = "ForceFeedbackFrequency" };
+        foreach (int hz in ForceFeedbackRate.SupportedFrequenciesHz)
+            ffbSelector.AddItem(hz == 1000 ? "1 000 Hz (défaut)" : $"{hz} Hz", hz);
+        ffbSelector.Select(ffbSelector.GetItemIndex(_host.ForceFeedbackRate.FrequencyHz));
+        void DescribeFfb() => ffbDescription.Text = $"FFB : {_host.ForceFeedbackRate.FrequencyHz} Hz demandés, {_host.ForceFeedbackRate.EffectiveFrequencyHz(_host.SimulationRate)} Hz effectifs avec la physique à {_host.SimulationRate.FrequencyHz} Hz. Redémarrage nécessaire après modification.";
+        ffbSelector.ItemSelected += index =>
+        {
+            Error result = _host.SetForceFeedbackRate((int)ffbSelector.GetItemId((int)index));
+            if (result == Error.Ok) DescribeFfb();
+            else ffbDescription.Text = $"Échec de sauvegarde : {result}";
+        };
+        wheel.AddChild(ffbDescription);
+        wheel.AddChild(ffbSelector);
+        DescribeFfb();
         DisplaySettings();
     }
 

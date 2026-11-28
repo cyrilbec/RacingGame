@@ -32,6 +32,27 @@ func verify() -> void:
 		return
 	var hub := panel.get_node("FfbHub") as Control
 	var wheel := panel.get_node("WheelSettings") as Control
+	var simulation_frequency := wheel.find_child("SimulationFrequency", true, false) as OptionButton
+	var feedback_frequency := wheel.find_child("ForceFeedbackFrequency", true, false) as OptionButton
+	if simulation_frequency == null or feedback_frequency == null:
+		fail("Les sélecteurs de fréquence sont absents.")
+		return
+	if args[0] == "write":
+		if simulation_frequency.get_selected_id() != 2000 or feedback_frequency.get_selected_id() != 1000:
+			fail("Fréquences par défaut attendues : 2 000 et 1 000 Hz.")
+			return
+		var config := ConfigFile.new()
+		config.set_value("simulation", "frequency_hz", 800)
+		config.save("user://simulation.cfg")
+		var index := feedback_frequency.get_item_index(500)
+		feedback_frequency.select(index)
+		feedback_frequency.item_selected.emit(index)
+		if config.load("user://simulation.cfg") != OK or config.get_value("simulation", "frequency_hz") != 800 or config.get_value("force_feedback", "frequency_hz") != 500:
+			fail("La sauvegarde FFB doit conserver la configuration physique.")
+			return
+	elif simulation_frequency.get_selected_id() != 800 or feedback_frequency.get_selected_id() != 500:
+		fail("Les fréquences enregistrées doivent être restaurées.")
+		return
 	var hub_gain := hub.find_child("GlobalGain", true, false) as Slider
 	var wheel_gain := wheel.find_child("GlobalGain", true, false) as Slider
 	var status := hub.find_child("OutputStatus", true, false) as Label
