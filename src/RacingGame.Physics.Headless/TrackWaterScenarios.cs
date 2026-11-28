@@ -19,8 +19,13 @@ internal static class TrackWaterScenarios
         Trajectory();
         InitialStatesAndSnapshot();
         Determinism();
-        CostAndAllocation();
     }
+
+    /// <summary>
+    /// Coût de <c>Step</c> (seuil de 20 µs) et zéro allocation. Mesure de temps : à lancer seule (voir <c>RunIsolated</c> dans Program.cs),
+    /// jamais en parallèle avec d'autres contrôles, car la charge des autres processus fausse la mesure.
+    /// </summary>
+    public static void Cost() => CostAndAllocation();
 
     private static RoadAlignment StraightRoad(float length) => new(
         [new RoadFrame(0, Vector3.Zero, Vector2.UnitX, 0, 0), new RoadFrame(length, new(length, 0, 0), Vector2.UnitX, 0, 0)], []);

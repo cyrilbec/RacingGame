@@ -107,6 +107,17 @@ try {
     }
     if ($failedShards) { throw "Echec des scenarios : $($failedShards -join ', '). Journaux : $shardDirectory" }
 
+    # Controles de duree (RunIsolated) : sautes par les lots ci-dessus, mesurees ici seules, sans autre processus de validation.
+    $expectedIsolated = 2 # eau (Step) et plats de pneu ; a mettre a jour a chaque RunIsolated ajoute dans Program.cs
+    $previousOnly = $env:RG_ONLY
+    $env:RG_ONLY = 'hors lot parallel'
+    try {
+        $isolated = @(& dotnet @scenarios | ForEach-Object { Write-Host $_; $_ })
+        if ($LASTEXITCODE -ne 0) { throw "Echec des controles de duree isoles (code $LASTEXITCODE)" }
+        $isolatedPassed = @($isolated | Select-String -SimpleMatch 'PASS').Count
+        if ($isolatedPassed -lt $expectedIsolated) { throw "Controles de duree isoles executes : $isolatedPassed sur $expectedIsolated attendus (filtre RG_ONLY obsolete ?)" }
+    } finally { $env:RG_ONLY = $previousOnly }
+
     if ($HeadlessOnly) {
         Write-Host 'Validation C# terminee. Les controles Godot restent a executer.'
         return
