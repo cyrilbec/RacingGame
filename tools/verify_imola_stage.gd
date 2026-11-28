@@ -86,7 +86,8 @@ func verify() -> void:
 		await RenderingServer.frame_post_draw
 		key(KEY_DOWN, true)
 		game.get_node("PhysicsRunner").call("QueueReset")
-	for frame in 3:
+	var spawn_deadline := Time.get_ticks_msec() + 2000
+	while not has_label(hud, "SPÉCIALE  Rejoindre le départ") and Time.get_ticks_msec() < spawn_deadline:
 		await process_frame
 	var spawn := car.global_position
 	if spawn.distance_to(Vector3(251.87, -13.9, -387)) > 1.0:

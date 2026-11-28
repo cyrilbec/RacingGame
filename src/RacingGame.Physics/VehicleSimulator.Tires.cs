@@ -117,9 +117,11 @@ public sealed partial class VehicleSimulator
     {
         float halfLength = _specs.ContactPatchHalfLengthMeters;
         float halfWidth = _specs.ContactPatchHalfWidthMeters;
+        RoadProjection road = _rubber is null ? default : _rubber.Road.Project(new(center.X, center.Y));
         if (!sampleTread || (halfLength == 0f && halfWidth == 0f))
         {
             if (!_track!.TryQuery(in center, out surface)) return false;
+            ApplyRubber(ref surface, road);
             AddSurfaceSample(patch, in surface, 1f);
             NormalizePatch(patch, 1f);
             return true;
@@ -156,6 +158,7 @@ public sealed partial class VehicleSimulator
             if (weight <= 0f) continue;
             normal += samples[i].Normal * weight;
             totalWeight += weight;
+            ApplyRubber(ref samples[i], road);
             AddSurfaceSample(patch, in samples[i], weight);
         }
         NormalizePatch(patch, totalWeight);
@@ -164,6 +167,12 @@ public sealed partial class VehicleSimulator
         return true;
     }
 
+    private void ApplyRubber(ref TrackSurfaceSample sample, RoadProjection road)
+    {
+        if (_rubber is null) return;
+        float wetness = sample.Surface == SurfaceType.TarmacWet || sample.WaterDepthMeters > 0f ? 1f : 0f;
+        sample.GripScale *= _rubber.GripFactor(sample.MaterialId, wetness, road.Station, road.Offset);
+    }
     private static void NormalizePatch(Span<TireSurface> patch, float totalWeight)
     {
         foreach (ref TireSurface entry in patch)

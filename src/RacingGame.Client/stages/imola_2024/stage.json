@@ -18,5 +18,11 @@
     "finishStationMeters": 4940.3602,
     "gateHalfWidthMeters": 7.5,
     "gateHalfHeightMeters": 4
+  },
+  "rubber": {
+    "map": "rubber.bin",
+    "halfWidthMeters": 12,
+    "depositPerJoule": 2.0917398E-06,
+    "marblesPerJoule": 2.4608707E-06
   }
 }

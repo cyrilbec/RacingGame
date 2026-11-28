@@ -60,6 +60,10 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 3. `StageTiming` évalue le segment entre deux positions brutes ; le temps de franchissement d'une porte est interpolé dans le pas. La publication rassemble véhicule, statut de la spéciale, tick, temps simulé et identifiant d'essai.
 4. Le thread principal peut sauter des publications ; l'interpolateur reste au plus 5 ms derrière la dernière. Le HUD lit le chrono dans le `StageStatus` brut. Au reset, les publications de l'ancien essai sont écartées et le tick repart à zéro ; la session conserve le meilleur temps.
 
+La session peut alimenter à chaque pas une file SPSC `SkidMarks` de points de contact interpolés, consommée par le thread principal. `ConfigureSkidMarks` active le flux : `SpacingMeters` fixe l'espacement (0,05 m), `StartWatts` et `FullWatts` les seuils d'intensité (4 000 et 30 000 W), `FrontWidthMeters` et `RearWidthMeters` la largeur (0,30 et 0,33 m). Les pertes dues à une file pleine sont comptées par `Dropped` ; un nouvel essai ou une interruption de glisse ouvre un nouveau ruban.
+
+La session publie un instantané de la grille de gomme toutes les 0,25 s au plus, après le pas du solveur. Le client lit la référence publiée et utilise les données de l'instantané pour mettre à jour sa texture.
+
 ## Threads
 
 | Thread | Responsabilité |

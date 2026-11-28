@@ -18,13 +18,13 @@ Objectif : catalogue global des surfaces hors piste (herbe, gravier, sable, terr
 
 ## Prérequis bloquant
 
-Le plan [02-gomme-piste](../02-gomme-piste/index.md) doit être entièrement fait et validé avant le prompt 01 ; la branche part de `feature/gomme-piste`, ou de `main` si gomme-piste y est fusionné. Avant le prompt 01, vérifier que `src/RacingGame.Physics/Track/RubberGrid.cs` et `TrackRubberState.cs` existent ; sinon s'arrêter et le signaler.
+Le plan [02-gomme-piste](../archives/02-gomme-piste/index.md) doit être entièrement fait et validé avant le prompt 01 ; la branche part de `feature/gomme-piste`, ou de `main` si gomme-piste y est fusionné. Avant le prompt 01, vérifier que `src/RacingGame.Physics/Track/RubberGrid.cs` et `TrackRubberState.cs` existent ; sinon s'arrêter et le signaler.
 
 ## Contrats figés
 
 - [contrat-types.md](contrat-types.md) : `SurfaceType`, correspondance des matériaux, règle « mouillé », télémétrie.
 - [contrat-catalogue.md](contrat-catalogue.md) : `OffTrackSurfaceSpec`, `SurfaceCatalog`, vibreur, contamination, facteurs de pneu, valeurs initiales.
-- Contrats de gomme-piste utilisés par le prompt 08 : [contrat-physique.md](../02-gomme-piste/contrat-physique.md).
+- Contrats de gomme-piste utilisés par le prompt 08 : [contrat-physique.md](../archives/02-gomme-piste/contrat-physique.md).
 
 ## Acquis
 

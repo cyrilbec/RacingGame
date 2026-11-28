@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.Session.Replay;
 
@@ -29,12 +30,21 @@ public sealed class ReplayFile
     private readonly DriverInputs[] _commands;
 
     /// <summary>Prend possession de <paramref name="commands"/> sans la copier : ne plus la modifier ensuite.</summary>
-    public ReplayFile(ReplayHeader header, VehicleSpawn spawn, DriverInputs[] commands)
+    public ReplayFile(ReplayHeader header, VehicleSpawn spawn, DriverInputs[] commands, RubberGrid? rubberStart = null, float rubberLevel = 0f)
     {
         ArgumentNullException.ThrowIfNull(header);
         ArgumentNullException.ThrowIfNull(commands);
         if (commands.Length > MaxSteps)
             throw new ArgumentException($"Un replay ne peut pas dépasser {MaxSteps} pas ({commands.Length} fournis).", nameof(commands));
+        if (rubberStart is not null)
+        {
+            SortedDictionary<string, string> parameters = new(StringComparer.Ordinal);
+            foreach (var parameter in header.DriverParameters) parameters.Add(parameter.Key, parameter.Value);
+            parameters["rubber.level"] = rubberLevel.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            parameters["rubber.sha256"] = Convert.ToHexString(rubberStart.ContentHash()).ToLowerInvariant();
+            header = header with { DriverParameters = parameters };
+            RubberStart = rubberStart.Clone();
+        }
         ValidateHeader(header, (message) => new ArgumentException(message, nameof(header)));
         Header = header;
         Spawn = spawn;
@@ -42,6 +52,7 @@ public sealed class ReplayFile
     }
 
     public ReplayHeader Header { get; }
+    public RubberGrid? RubberStart { get; private set; }
     public VehicleSpawn Spawn { get; }
     public IReadOnlyList<DriverInputs> Commands => _commands;
     public int StepCount => _commands.Length;
@@ -49,6 +60,13 @@ public sealed class ReplayFile
 
     public void Save(string path)
     {
+        if (RubberStart is { } rubber)
+        {
+            using FileStream annex = new(path + ".rubber.bin", FileMode.Create, FileAccess.Write, FileShare.None);
+            rubber.Write(annex);
+        }
+        else if (Header.DriverParameters.ContainsKey("rubber.sha256"))
+            throw new InvalidDataException("La grille de gomme du rejeu est absente.");
         using FileStream stream = new(path, FileMode.Create, FileAccess.Write, FileShare.None);
         Write(stream);
     }
@@ -56,7 +74,20 @@ public sealed class ReplayFile
     public static ReplayFile Load(string path)
     {
         using FileStream stream = File.OpenRead(path);
-        return Read(stream);
+        ReplayFile file = Read(stream);
+        if (file.Header.DriverParameters.TryGetValue("rubber.sha256", out string? expected))
+        {
+            try
+            {
+                using FileStream annex = File.OpenRead(path + ".rubber.bin");
+                RubberGrid rubber = RubberGrid.Read(annex);
+                if (!string.Equals(Convert.ToHexString(rubber.ContentHash()), expected, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("L'empreinte de la grille de gomme du rejeu ne correspond pas.");
+                file.RubberStart = rubber;
+            }
+            catch (IOException ex) { throw new InvalidDataException("La grille de gomme du rejeu est absente ou invalide.", ex); }
+        }
+        return file;
     }
 
     public void Write(Stream stream)

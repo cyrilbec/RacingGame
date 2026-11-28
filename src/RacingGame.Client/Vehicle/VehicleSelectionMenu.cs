@@ -15,6 +15,7 @@ public partial class VehicleSelectionMenu : Control
     private VehicleCatalog.Entry[] _entries = [];
     private StageCatalog.Entry[] _stages = [];
     private OptionButton _stageSelection = null!;
+    private OptionButton _rubberSelection = null!;
     private ItemList _vehicles = null!;
     private Button _startButton = null!;
     private Label _status = null!;
@@ -32,6 +33,10 @@ public partial class VehicleSelectionMenu : Control
     {
         _vehicles = GetNode<ItemList>("%Vehicles");
         _stageSelection = GetNode<OptionButton>("%Stages");
+        _rubberSelection = GetNode<OptionButton>("%RubberLevel");
+        _rubberSelection.AddItem("Neuve");
+        _rubberSelection.AddItem("Essais");
+        _rubberSelection.AddItem("Course");
         _startButton = GetNode<Button>("%StartButton");
         _status = GetNode<Label>("%Status");
         GetNode<Button>("%ControlsButton").Pressed += OpenControls;
@@ -57,6 +62,13 @@ public partial class VehicleSelectionMenu : Control
         _stages = StageCatalog.Discover();
         foreach (StageCatalog.Entry stage in _stages)
             _stageSelection.AddItem(stage.DisplayName);
+        _stageSelection.ItemSelected += OnStageSelected;
+        _rubberSelection.ItemSelected += index =>
+        {
+            int stageIndex = _stageSelection.Selected;
+            if (stageIndex >= 0 && stageIndex < _stages.Length)
+                RubberLevelSettings.Set(_stages[stageIndex].Id, index * .5f);
+        };
 
         // Lancement direct en rejeu : godot --path <client> -- --replay <fichier.rgreplay>.
         if (ReplayLauncher.RequestedPath(OS.GetCmdlineUserArgs()) is { } replayPath)
@@ -74,7 +86,7 @@ public partial class VehicleSelectionMenu : Control
         }
 
         _stageSelection.Select(0);
-        _stageSelection.ItemSelected += _ => _status.Text = "";
+        OnStageSelected(0);
         _vehicles.ItemSelected += index => { _status.Text = ""; UpdateFuelSlider((int)index); };
         _vehicles.ItemActivated += index => StartStage((int)index);
         _startButton.Pressed += () => StartStage(_vehicles.GetSelectedItems().FirstOrDefault(-1));
@@ -85,6 +97,21 @@ public partial class VehicleSelectionMenu : Control
     }
 
     private const float DefaultDriverKg = 80f;
+
+    /// <summary>Selected level to forward to SessionCompositionRequest for the active stage.</summary>
+    public float SelectedRubberLevel => _stageSelection.Selected >= 0 && _stageSelection.Selected < _stages.Length
+        && _stages[_stageSelection.Selected].HasRubberMap
+        ? RubberLevelSettings.Get(_stages[_stageSelection.Selected].Id) : 0f;
+
+    private void OnStageSelected(long index)
+    {
+        _status.Text = "";
+        if (index < 0 || index >= _stages.Length) return;
+        StageCatalog.Entry stage = _stages[(int)index];
+        _rubberSelection.Disabled = !stage.HasRubberMap;
+        _rubberSelection.Select(stage.HasRubberMap
+            ? (int)MathF.Round(RubberLevelSettings.Get(stage.Id) * 2f) : 0);
+    }
 
     private static float CapacityLiters(VehicleCatalog.Entry entry) =>
         MathF.Max(1f, MathF.Round(entry.FuelCapacityKg / entry.FuelDensityKgPerLiter));
@@ -206,6 +233,7 @@ public partial class VehicleSelectionMenu : Control
         VehicleCatalog.Entry entry = _entries[index];
         StageCatalog.Entry stage = _stages[stageIndex];
         RacingGameRoot game = DrivingScene.Instantiate<RacingGameRoot>();
+        game.RubberLevel = SelectedRubberLevel;
         try
         {
             // Exact manifest defaults until the player touches a control: the half tank is not rounded to the litre.

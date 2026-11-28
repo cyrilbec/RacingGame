@@ -310,6 +310,20 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                     AligningMoment = forces.AligningMoment * contact.TreadWeight,
                     StaticTwistMoment = forces.StaticTwistMoment * contact.TreadWeight
                 };
+                if (_rubber is not null && surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet)
+                {
+                    Vector3 point = _position + contactOffset;
+                    RoadProjection road = _rubber.Road.Project(new(point.X, point.Y));
+                    Vector2 routeForward = _rubber.Road.At(road.Station).Forward;
+                    float lateralSpeed = Vector3.Dot(pointVelocity, left);
+                    float lateralDirection = lateralSpeed * Vector2.Dot(new(left.X, left.Y), new(-routeForward.Y, routeForward.X));
+                    float longitudinalSpeed = Vector3.Dot(pointVelocity, forward);
+                    float slipSpeed = _wheelAngularSpeed[wheel] * radius - longitudinalSpeed;
+                    float power = MathF.Abs(forces.Longitudinal * slipSpeed) + MathF.Abs(forces.Lateral * lateralSpeed);
+                    _rubber.DepositFromWheel(road.Station, road.Offset, lateralDirection, power, normalLoad,
+                        MathF.Abs(longitudinalSpeed) * dt, dt, _specs.GetTireModel(front).WidthMeters,
+                        surface == SurfaceType.TarmacWet);
+                }
                 longitudinalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, forward * forces.Longitudinal), geometry.PivotAxis);
                 lateralForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, left * forces.Lateral), geometry.PivotAxis);
                 groundForce += forward * forces.Longitudinal + left * forces.Lateral;

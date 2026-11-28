@@ -5,7 +5,10 @@ namespace RacingGame.Physics.Track;
 /// <summary>Stationing and projection over an imported axis, in horizontal metres.</summary>
 public sealed class RoadAlignment
 {
+    private const int ProjectionBlockSize = 16;
+    private readonly record struct ProjectionBounds(Vector2 Min, Vector2 Max);
     private readonly bool _orderedByX;
+    private readonly ProjectionBounds[] _projectionBounds;
     public IReadOnlyList<RoadFrame> Frames { get; }
     public IReadOnlyList<RoadBend> Bends { get; }
     public float Length => Frames[^1].Station;
@@ -36,6 +39,7 @@ public sealed class RoadAlignment
         }
         Frames = Array.AsReadOnly(samples);
         Bends = Array.AsReadOnly(bends.ToArray());
+        _projectionBounds = _orderedByX ? [] : BuildProjectionBounds(samples);
     }
 
     public RoadFrame At(float station)
@@ -69,7 +73,16 @@ public sealed class RoadAlignment
         }
         else
         {
-            for (int i = 0; i < Frames.Count - 1; i++) Check(i);
+            for (int block = 0; block < _projectionBounds.Length; block++)
+            {
+                ProjectionBounds bounds = _projectionBounds[block];
+                Vector2 nearest = Vector2.Clamp(point, bounds.Min, bounds.Max);
+                if (Vector2.DistanceSquared(point, nearest) > best) continue;
+
+                int first = block * ProjectionBlockSize;
+                int end = Math.Min(first + ProjectionBlockSize, Frames.Count - 1);
+                for (int i = first; i < end; i++) Check(i);
+            }
         }
         return new(station, offset, MathF.Sqrt(best));
 
@@ -85,6 +98,26 @@ public sealed class RoadAlignment
             station = float.Lerp(a.Station, b.Station, t);
             offset = MathF.CopySign(MathF.Sqrt(distance), delta.X * difference.Y - delta.Y * difference.X);
         }
+    }
+
+    private static ProjectionBounds[] BuildProjectionBounds(RoadFrame[] frames)
+    {
+        int segments = frames.Length - 1;
+        ProjectionBounds[] bounds = new ProjectionBounds[(segments - 1) / ProjectionBlockSize + 1];
+        for (int block = 0; block < bounds.Length; block++)
+        {
+            int first = block * ProjectionBlockSize;
+            int end = Math.Min(first + ProjectionBlockSize, segments);
+            Vector2 min = frames[first].XY, max = min;
+            for (int i = first + 1; i <= end; i++)
+            {
+                min = Vector2.Min(min, frames[i].XY);
+                max = Vector2.Max(max, frames[i].XY);
+            }
+            bounds[block] = new(new(MathF.BitDecrement(min.X), MathF.BitDecrement(min.Y)),
+                new(MathF.BitIncrement(max.X), MathF.BitIncrement(max.Y)));
+        }
+        return bounds;
     }
 
     private int LowerBound(float value, bool byStation)

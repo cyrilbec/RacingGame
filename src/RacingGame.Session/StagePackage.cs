@@ -27,6 +27,7 @@ public sealed class StagePackage
     public bool PreferEarlierTerrainTriangles { get; init; }
     /// <summary>Pit-lane speed limit of this stage in km/h; replaces the vehicle's value when set.</summary>
     public float? PitLimitKph { get; init; }
+    public RubberDefinition? Rubber { get; init; }
     public SurfaceBlend[] SurfaceBlends { get; init; } = [];
 
     public static bool IsId(string name) => name.Length > 0 &&
@@ -43,6 +44,8 @@ public sealed class StagePackage
 
         ValidateDataPath(package.Route, ".json");
         ValidateDataPath(package.Terrain, ".bin");
+        if (package.Rubber is { Map: { } map }) ValidateDataPath(map, ".bin");
+        if (package.Rubber is { } rubber && !Positive(rubber.HalfWidthMeters)) throw new InvalidDataException("stage.json: largeur de gomme invalide.");
         if (package.Scenery is { } scenery) ValidateDataPath(scenery, ".json");
         if (package.Obstacles is { } obstacles) ValidateDataPath(obstacles, ".json");
         if (package.Visual?.StartsWith("shared:", StringComparison.Ordinal) == true)
@@ -92,7 +95,19 @@ public sealed class StagePackage
                 MathF.Abs(surface.HeightMeters - point.Z) > course.GateHalfHeight)
                 throw new InvalidDataException($"{Terrain}: no contact surface near the route at station {station}.");
         }
-        return new StageSetup(course, track, PitLimitKph);
+        RubberGrid? baseline = null;
+        if (Rubber is { } rubber)
+        {
+            if (rubber.Map is { } map)
+            {
+                try { using Stream rubberStream = open(map); baseline = RubberGrid.Read(rubberStream); }
+                catch (FileNotFoundException) { }
+            }
+            baseline ??= new RubberGrid(road.Length, rubber.HalfWidthMeters);
+            if (MathF.Abs(baseline.LengthMeters - road.Length) > .01f || MathF.Abs(baseline.HalfWidthMeters - rubber.HalfWidthMeters) > .001f)
+                throw new InvalidDataException("stage.json: dimensions de la carte de gomme incompatibles avec la route.");
+        }
+        return new StageSetup(course, track, PitLimitKph, baseline, Rubber?.ToSettings());
     }
 
     public static void ValidateRelativePath(string? path)
@@ -142,6 +157,21 @@ public sealed class StagePackage
 
     private static bool Unit(Vector3 vector) => MathF.Abs(vector.LengthSquared() - 1) < .001f;
 
+    public sealed class RubberDefinition
+    {
+        public string? Map { get; init; }
+        public float HalfWidthMeters { get; init; }
+        public RubberSurfaceCoefficients? Asphalt { get; init; }
+        public RubberSurfaceCoefficients? Curb { get; init; }
+        public float DepositPerJoule { get; init; }
+        public float MarblesPerJoule { get; init; }
+        public RubberSettings ToSettings()
+        {
+            RubberSettings defaults = new();
+            return defaults with { Asphalt = Asphalt ?? defaults.Asphalt, Curb = Curb ?? defaults.Curb,
+                DepositPerJoule = DepositPerJoule, MarblesPerJoule = MarblesPerJoule };
+        }
+    }
     private sealed class RouteDefinition
     {
         public required RoadFrame[] Frames { get; init; }

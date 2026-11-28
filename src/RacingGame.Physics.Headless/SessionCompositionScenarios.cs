@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
@@ -35,6 +36,19 @@ internal static class SessionCompositionScenarios
             "priorité et pose du rejeu");
         replay.Session.Reset(in replaySpawn);
         Require(replay.Session.Advance() == recorded && replay.ReplaySource!.StepsServed == 1, "première publication du rejeu");
+
+        RubberGrid baseline = new(stage.Course.Road.Length, 10f);
+        baseline.Rubber.Fill(.8f);
+        StageSetup rubberStage = new(stage.Course, stage.Terrain, stage.PitLimitKph, baseline);
+        SessionCompositionRequest rubberRequest = request with { Stage = rubberStage, RubberLevel = .5f };
+        ComposedSession rubberSession = SessionComposer.Compose(rubberRequest);
+        Require(rubberSession.Rubber?.Grid.Rubber[0] == .4f && baseline.Rubber[0] == .8f, "niveau de gomme de la session");
+        rubberSession.Session.Reset(in expectedSpawn);
+        rubberSession.Session.Advance();
+        Require(rubberSession.Rubber?.Latest is not null, "publication de la gomme par la session");
+        ComposedSession olderReplay = SessionComposer.Compose(rubberRequest with { Replay = file });
+        Require(olderReplay.Rubber is null, "un rejeu sans grille conserve la simulation d'origine");
+
         try { SessionComposer.Compose(request with { SimulationFactory = _ => null! }); }
         catch (InvalidOperationException e) when (e.Message == "The simulation factory returned no solver.") { return; }
         throw new InvalidOperationException("La fabrique sans solveur doit être refusée.");

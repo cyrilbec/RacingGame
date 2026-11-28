@@ -93,6 +93,10 @@ StageSetup LoadStage(string id)
     return StagePackage.Read(Open).Load(Open);
 }
 
+if (options.BuildRubberMap && options.StageId is { } rubberStage)
+    return RubberBaselineTool.Build(LoadStage(rubberStage), LoadSpecs(VehicleManifest(ReferenceVehicle)),
+        Path.Combine(stagesDirectory, rubberStage, "stage.json"), options.CarLaps, options.Spread, options.Seed);
+
 StageSetup importedStage;
 try
 {
@@ -131,6 +135,7 @@ if (options.StageId is { } selectedStage)
         () => StageReplayScenarios.Verify(importedStage.Course));
     if (selectedStage == "imola_2024")
     {
+        Run("gomme Imola : carte de référence et distribution", () => RubberBaselineTool.VerifyImolaMap(importedStage, LoadSpecs(VehicleManifest(ReferenceVehicle))));
         Run("Imola : chemins, vibreurs, stands et tour à 400 Hz",
             () => ImolaScenarios.Verify(importedStage, LoadSpecs(VehicleManifest(ReferenceVehicle))));
         Run("IA : tour d’Imola piloté par le module d’IA",
@@ -175,6 +180,12 @@ if (options.AeroOnly)
     RunAero();
     return failures == 0 ? 0 : 1;
 }
+Run("traces de glisse : espacement, interruptions, roulement normal et file SPSC", () => SkidMarkScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("gomme : dépôt et rejeu", RubberDepositScenarios.Verify);
+Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(ReferenceVehicle, LoadSpecs(porscheConfigPath)));
+Run("gomme : format, interpolation, adhérence et publication", RubberScenarios.Verify);
+Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
+Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));

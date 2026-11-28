@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.AI;
 
@@ -80,7 +81,7 @@ public static class LapSimulation
     /// <param name="source">The command source the session calls; defaults to <paramref name="driver"/>. A recorder wrapping
     /// the driver goes here (the driver is still read for its line and diagnostics).</param>
     public static LapRun Run(StageSetup stage, in VehicleSpecs specs, AiDriver driver, int warmupLaps,
-        LapRunOptions? options = null, IDriverCommandSource? source = null)
+        LapRunOptions? options = null, IDriverCommandSource? source = null, TrackRubberState? rubber = null)
     {
         options ??= new LapRunOptions();
         RacingLine line = driver.Line;
@@ -89,7 +90,7 @@ public static class LapSimulation
         bool loop = corridor.IsLoop;
         int warm = loop ? Math.Max(0, warmupLaps) : 0;
 
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain));
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber));
         PhysicsSession session = new(simulator, source ?? driver, stage.Course, stage.Terrain);
         VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);

@@ -8,7 +8,7 @@ internal static class StageCatalog
 {
     private const string Root = "res://stages";
 
-    internal readonly record struct Entry(string Id, string DisplayName);
+    internal readonly record struct Entry(string Id, string DisplayName, bool HasRubberMap);
 
     public static Entry[] Discover()
     {
@@ -28,7 +28,8 @@ internal static class StageCatalog
                         throw new InvalidDataException($"Missing stage file '{path}'.");
                 if (!ResourceLoader.Exists(VisualPath(id, package), nameof(PackedScene)))
                     throw new InvalidDataException($"Missing stage scene '{package.Visual}'.");
-                entries.Add(new Entry(id, package.DisplayName));
+                bool hasRubberMap = package.Rubber?.Map is { } map && FileAccess.FileExists(PackageDirectory(id).PathJoin(map));
+                entries.Add(new Entry(id, package.DisplayName, hasRubberMap));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException)
             {
@@ -67,6 +68,7 @@ internal static class StageCatalog
         if (!StagePackage.IsId(id))
             throw new InvalidDataException($"Invalid stage folder name '{id}'.");
         string resource = PackageDirectory(id).PathJoin(path);
+        if (!FileAccess.FileExists(resource)) throw new FileNotFoundException($"Cannot find '{resource}'.", resource);
         using FileAccess file = FileAccess.Open(resource, FileAccess.ModeFlags.Read)
             ?? throw new IOException($"Cannot open '{resource}': {FileAccess.GetOpenError()}.");
         return new MemoryStream(file.GetBuffer((long)file.GetLength()), writable: false);

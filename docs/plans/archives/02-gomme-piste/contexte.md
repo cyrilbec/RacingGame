@@ -18,7 +18,7 @@ Enchaînement prévu une fois le prompt 09 terminé (l'utilisateur orchestre) :
 
 1. **Condition** : la validation complète du prompt 09 est verte, ou ses seuls échecs sont préexistants et identifiés comme tels. Sinon, s'arrêter, rendre compte et ne pas enchaîner.
 2. Committer l'état final de `feature/gomme-piste`, puis créer `feature/surfaces-hors-piste` **depuis `feature/gomme-piste`**. La fusion dans `main` reste à la décision de l'utilisateur et n'est pas requise pour enchaîner.
-3. Exécuter [surfaces-hors-piste.md](../03-surfaces-hors-piste/index.md) :
+3. Exécuter le [plan surfaces hors piste](../../03-surfaces-hors-piste/index.md) :
    - faire la validation Godot complète une seule fois, à son prompt 07.
 4. Rendre deux comptes rendus brefs, un par chantier. Celui de gomme-piste est donné avant d'enchaîner.
 

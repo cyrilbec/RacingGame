@@ -33,6 +33,8 @@ public partial class RacingGameRoot : Node3D
     internal ReplayPlayback? Replay { get; set; }
 
     private PhysicsRunner? _runner;
+    private SkidMarkRenderer? _skidMarks;
+    private SkidMarkQueue? _skidMarkQueue;
     private VehicleView _car = null!;
     private ChaseCamera _camera = null!;
     private MinimalHud _hud = null!;
@@ -61,6 +63,7 @@ public partial class RacingGameRoot : Node3D
     public float? FuelLoadKg { get; set; }
     /// <summary>Driver mass chosen at the menu (kg); null keeps the manifest's driver.</summary>
     public float? DriverMassKg { get; set; }
+    public float RubberLevel { get; set; }
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
     {
@@ -125,7 +128,7 @@ public partial class RacingGameRoot : Node3D
         try
         {
             composed = SessionComposer.Compose(new(configuration, specs, stage, rate, Replay?.File,
-                DriverCommandSource, SimulationFactory, _audioProfile.CabinVibration?.HighPassHz));
+                DriverCommandSource, SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, RubberLevel));
             GD.Print($"Vehicle solver: {composed.Solver.GetType().FullName}");
         }
         catch (Exception exception)
@@ -137,7 +140,7 @@ public partial class RacingGameRoot : Node3D
             return;
         }
 
-        var (session, solver, spawn, staticSagMeters, driver, replaySource) = composed;
+        var (session, solver, spawn, staticSagMeters, driver, replaySource, _) = composed;
         IAudioBackend audioBackend;
         try
         {
@@ -153,16 +156,23 @@ public partial class RacingGameRoot : Node3D
         _interpolator = new(rate);
         _forwardGears = configuration.Gearbox.ForwardRatios.Count;
         PhysicsRunner runner = new() { Name = "PhysicsRunner" };
+        session.ConfigureSkidMarks(new SkidMarkSettings());
+        _skidMarkQueue = session.SkidMarks;
         runner.Configure(session, spawn);
 
         WorldEnvironmentBuilder.Add(this);
         AddChild(preparedStage.Visual);
+        if (composed.Rubber is { } rubber) AddChild(new RubberOverlay(stage, rubber));
+        _skidMarks = new SkidMarkRenderer();
+        AddChild(_skidMarks);
 
         _steeringRatio = specs.SteeringRatio;
         _steeringLockRad = specs.SteeringRatio * specs.EffectiveMaximumRoadWheelAngleRadians;
         _car = car;
         _car.Bind(in specs, staticSagMeters, stage.Terrain);
         AddChild(_car);
+        _car.GlobalTransform = new Transform3D(new Basis(CoordinateConverter.ToGodotRotation(spawn.Orientation)),
+            CoordinateConverter.ToGodotPosition(spawn.PositionMeters));
         // The wiper is built by VehicleView._Ready: resolve its specs only once the car is in the tree (before the runner starts).
         if (_car.ResolveWiperSpecs() is { } wiperSpecs)
         {
@@ -243,6 +253,7 @@ public partial class RacingGameRoot : Node3D
     public override void _Process(double delta)
     {
         if (_runner is null) return;
+        if (_skidMarkQueue is { } skidQueue) _skidMarks?.Drain(skidQueue);
 
         PublishedStep? newest = _runner.TryReadLatest(out PublishedStep step) ? step : null;
         Camera3D? activeCamera = GetViewport().GetCamera3D();

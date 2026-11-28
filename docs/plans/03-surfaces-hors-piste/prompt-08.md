@@ -2,7 +2,7 @@
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-types.md](contrat-types.md), [contrat-physique.md](../02-gomme-piste/contrat-physique.md).
+Contrats à lire : [contrat-types.md](contrat-types.md), [contrat-physique.md](../archives/02-gomme-piste/contrat-physique.md).
 
 S'appuie sur les contrats du chantier gomme-piste (`RubberGrid`, `RubberSettings`, `TrackRubberState`, formule de `GripFactor`) et les **étend sans les renommer**.
 
