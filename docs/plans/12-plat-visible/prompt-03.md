@@ -12,14 +12,4 @@ Contrats à lire : [contrat-phase.md](contrat-phase.md), [contrat-forme.md](cont
   - HUD (`TireHudProfile`) identique au bit près.
   - manifeste : bornes refusées, défauts appliqués.
   - contrôle de découplage (`rg`) toujours vert.
-- **Sortie** : `./tools/verify-quick.ps1` complet (Godot) ; `-ImportAssets` si le shader l'exige. Documentation :
-  - `docs/tire-model.md` : § Plats, retirer la limite « ne se voit pas » ; § Déformation visuelle.
-  - `docs/ARCHITECTURE.md` (« Déformation des pneus »).
-  - `src/RacingGame.Client/vehicles/README.md`.
-- **Fin de plan** : checklist de `docs/plans/README.md` (archive, demande d'essai).
-- **Essais en jeu** à lister :
-  - blocage franc puis arrêt : plat au sol, visible en vue extérieure ;
-  - roulage lent : le plat passe une fois par tour, sans scintillement ;
-  - `flatSpotGain` 1 puis 5 : retenir une valeur ;
-  - `flatSpotMarking` : marque visible sans paraître peinte ;
-  - roue sans plat : rendu identique à avant.
+- **Sortie** : scénarios ciblés (`RG_ONLY`) et build du client. La validation complète, la documentation et les essais en jeu sont au prompt 04.

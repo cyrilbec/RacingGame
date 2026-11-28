@@ -34,6 +34,7 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - Prompt de lancement : 2 lignes au plus, à coller tel quel dans une nouvelle session après avoir réglé `/model` selon la ligne `Modèle` du prompt. Il dit de lire l'index, le fichier du prompt et les contrats cités. Si la session bute deux fois sur le même point, monter d'un cran l'effort, puis le modèle.
 - Règles communes : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas `AGENTS.md`.
 - **Validation réservée au dernier prompt** : les prompts intermédiaires ne lancent que leurs scénarios ciblés (`RG_ONLY`) ; `./tools/verify-quick.ps1` (complet ou `-HeadlessOnly`) n'est lancé que par le dernier prompt du plan. Chaque plan le rappelle dans ses règles communes et ses prompts ne citent pas de validation complète avant ce dernier prompt.
+- **Dernier prompt réservé à la finalisation** : documentation, validation complète, corrections éventuelles, archivage. Pas de nouvelle fonctionnalité. Modèle `Haiku, thinking low`. Une correction de code délicate est confiée à un sous-agent `sonnet` que le prompt demande explicitement.
 - Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
 - Branche dédiée : avant le premier prompt, tirer `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan).
 

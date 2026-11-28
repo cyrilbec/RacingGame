@@ -29,4 +29,5 @@ Objectif : faire voir le plat sur le pneu 3D au bon endroit. La rotation affich�
 
 - [Prompt 01 — Phase de roue publiée et affichée](prompt-01.md) — À faire
 - [Prompt 02 — Forme du plat publiée](prompt-02.md) — À faire — après prompt 01 (mêmes fichiers de publication)
-- [Prompt 03 — Plat dessiné sur le pneu 3D](prompt-03.md) — À faire — après prompts 01 et 02 ; dernier prompt du plan
+- [Prompt 03 — Plat dessiné sur le pneu 3D](prompt-03.md) — À faire — après prompts 01 et 02
+- [Prompt 04 — Validation, documentation et archivage](prompt-04.md) — À faire — après prompt 03 ; dernier prompt du plan

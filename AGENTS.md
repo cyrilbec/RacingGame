@@ -14,7 +14,6 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 
 - Une tâche = une session ; `/clear` entre deux tâches.
 - Ne pas relire après un `Edit` réussi. Filtrer les sorties (`Select-String`, `-Tail`, code de retour).
-- Pas de sous-agents sans demande explicite.
 
 ## Modifications
 
@@ -29,7 +28,8 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 Seulement après modification, jamais deux fois à l'identique.
 - Itération : prompt de plan → `$env:RG_ONLY="<fragment du libellé>"` puis `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles` ; sinon `./tools/verify-quick.ps1 -HeadlessOnly`.
 - Fin de prompt ou de modification : `./tools/verify-quick.ps1 -HeadlessOnly`.
-- Fin de tâche ou dernier prompt d'un plan : `./tools/verify-quick.ps1` complet depuis la racine ; `-ImportAssets` si des ressources restent à importer. Godot : `RACINGGAME_GODOT` ou `-GodotPath` (console Godot .NET 4.7.2). Godot indisponible : validation partielle (`-HeadlessOnly`), à signaler.
+- Dernier prompt d'un plan : uniquement finalisation, validations et corrections éventuelles (pas de nouvelle fonctionnalité). Lancer `./tools/verify-quick.ps1` complet depuis la racine ; en cas d'échec, corriger (sous-agent `haiku` ou `sonnet` si l'utilisateur le demande dans le prompt). `-ImportAssets` si des ressources restent à importer.
+- Fin de tâche hors plan : `./tools/verify-quick.ps1` complet depuis la racine ; `-ImportAssets` si des ressources restent à importer. Godot : `RACINGGAME_GODOT` ou `-GodotPath` (console Godot .NET 4.7.2). Godot indisponible : validation partielle (`-HeadlessOnly`), à signaler.
 - Rendu, caméra, retour de force matériel : contrôler en jeu et lister les essais matériels restants.
 
 ## Selon la tâche (lire `docs/regles-agents.md`, section concernée)
