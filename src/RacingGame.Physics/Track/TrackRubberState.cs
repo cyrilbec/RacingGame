@@ -1,4 +1,7 @@
-﻿namespace RacingGame.Physics.Track;
+﻿using System.Numerics;
+using System.Runtime.InteropServices;
+
+namespace RacingGame.Physics.Track;
 
 public sealed record RubberSnapshot(int Version, int StationCells, int LateralCells, float HalfWidthMeters, byte[] Rg8)
 {
@@ -83,19 +86,55 @@ public sealed class TrackRubberState
     public void PublishIfDue(double simulatedSeconds)
     {
         if (simulatedSeconds - _lastPublished < Settings.PublishIntervalSeconds) return;
-        // Spans hoisted out of the loop: about 1.3 M cells at Imola, quantized on the physics thread.
         ReadOnlySpan<float> rubber = Grid.Rubber, marbles = Grid.Marbles, debrisAmounts = Grid.Debris;
         byte[] bytes = new byte[rubber.Length * 2];
         byte[] debris = _hasDebris ? new byte[debrisAmounts.Length] : [];
-        for (int i = 0; i < rubber.Length; i++)
+        int i = 0;
+        if (Vector.IsHardwareAccelerated && BitConverter.IsLittleEndian)
+        {
+            // Pack one cell into a word, with the rubber byte first in memory.
+            Span<ushort> cells = MemoryMarshal.Cast<byte, ushort>(bytes.AsSpan());
+            int width = Vector<float>.Count;
+            for (; i <= cells.Length - 2 * width; i += 2 * width)
+            {
+                Vector<uint> low = QuantizeVector(rubber[i..]) | (QuantizeVector(marbles[i..]) << 8);
+                int next = i + width;
+                Vector<uint> high = QuantizeVector(rubber[next..]) | (QuantizeVector(marbles[next..]) << 8);
+                Vector.Narrow(low, high).CopyTo(cells[i..]);
+            }
+        }
+        for (; i < rubber.Length; i++)
         {
             bytes[2 * i] = Quantize(rubber[i]);
             bytes[2 * i + 1] = Quantize(marbles[i]);
         }
-        for (int i = 0; i < debris.Length; i++) debris[i] = Quantize(debrisAmounts[i]);
+        QuantizeDebris(debrisAmounts, debris);
         Volatile.Write(ref _latest, new RubberSnapshot(++_version, Grid.StationCells, Grid.LateralCells, Grid.HalfWidthMeters, bytes) { Debris8 = debris });
         _lastPublished = simulatedSeconds;
     }
+
+    private static void QuantizeDebris(ReadOnlySpan<float> amounts, Span<byte> output)
+    {
+        int i = 0;
+        if (Vector.IsHardwareAccelerated)
+        {
+            int width = Vector<float>.Count;
+            for (; i <= output.Length - 4 * width; i += 4 * width)
+            {
+                Vector<ushort> low = Vector.Narrow(QuantizeVector(amounts[i..]), QuantizeVector(amounts[(i + width)..]));
+                Vector<ushort> high = Vector.Narrow(QuantizeVector(amounts[(i + 2 * width)..]), QuantizeVector(amounts[(i + 3 * width)..]));
+                Vector.Narrow(low, high).CopyTo(output[i..]);
+            }
+        }
+        for (; i < output.Length; i++) output[i] = Quantize(amounts[i]);
+    }
+
+    private static Vector<uint> QuantizeVector(ReadOnlySpan<float> values)
+    {
+        Vector<float> clamped = Vector.Clamp(new Vector<float>(values), Vector<float>.Zero, Vector<float>.One);
+        return Vector.AsVectorUInt32(Vector.ConvertToInt32(Vector.Round(clamped * 255f)));
+    }
+
     private static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
     public void Reset(RubberGrid initial) { Grid = initial.Clone(); _hasDebris = Grid.Debris.ContainsAnyExcept(0f); _lastPublished = double.NegativeInfinity; Volatile.Write(ref _latest, null); }
 }

@@ -91,6 +91,56 @@ internal static class RealtimeLoopScenarios
         }
     }
 
+    public static void CatchUpAfterLongStall()
+    {
+        SimulationRate rate = new(400);
+        const int catchUpLimit = 4;
+        using ManualResetEventSlim entered = new();
+        using ManualResetEventSlim release = new();
+        GatedSolver solver = new(entered, release);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver, rate: rate),
+            new VehicleSpawn(Vector3.Zero, Quaternion.Identity), new(MaxCatchUpBatches: catchUpLimit));
+        loop.Start();
+        try
+        {
+            Require(entered.Wait(Timeout), "le pas à 400 Hz doit commencer");
+            Thread.Sleep(40);
+            loop.SetPaused(true); // Observe only the first batch, including its deadline accounting.
+            release.Set();
+
+            RealtimeLoopMetrics metrics = default;
+            Require(SpinWait.SpinUntil(() => (metrics = loop.Metrics).Samples == 1, Timeout),
+                "le lot retardé doit être comptabilisé");
+            long lateBatches = (long)(metrics.MaxLatenessMs / (rate.StepSeconds * 1000d));
+            Require(lateBatches > catchUpLimit && metrics.CatchUpBatches == 1 &&
+                metrics.DroppedBatches == lateBatches - catchUpLimit,
+                $"retard de {lateBatches} lots : {metrics.DroppedBatches} abandonnés, {metrics.CatchUpBatches} début de rattrapage, attendu {lateBatches - catchUpLimit} et 1");
+        }
+        finally { release.Set(); Require(loop.Stop(Timeout), "arrêt invalide après un retard à 400 Hz"); }
+    }
+
+    public static void MetricsReadsKeepCompletedWindow()
+    {
+        using ManualResetEventSlim entered = new();
+        using ManualResetEventSlim release = new(true);
+        GatedSolver solver = new(entered, release);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver, rate: new SimulationRate(400)),
+            new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
+        loop.Start();
+        try
+        {
+            Require(SpinWait.SpinUntil(() => loop.PublishedBatches > 0, Timeout), "le premier lot doit être publié");
+            Thread.Sleep(1200);
+            loop.SetPaused(true);
+            Thread.Sleep(25);
+            RealtimeLoopMetrics first = loop.Metrics;
+            RealtimeLoopMetrics next = loop.Metrics;
+            Require(first.WindowComplete && first.Samples > 0 && next == first,
+                $"lectures successives de la fenêtre terminée : {first.AchievedHz:F1} Hz ({first.Samples} pas), puis {next.AchievedHz:F1} Hz ({next.Samples} pas)");
+        }
+        finally { Require(loop.Stop(Timeout), "arrêt invalide après lecture des métriques"); }
+    }
+
     public static void ConfiguredRates()
     {
         foreach (int hz in new[] { 400, 800, 1000, 2000 })
@@ -138,9 +188,7 @@ internal static class RealtimeLoopScenarios
         loop.Start();
         try
         {
-            Thread.Sleep(TimeSpan.FromSeconds(1.1));
-            _ = loop.Metrics; // ferme la fenêtre de démarrage (JIT), la suivante dure 1 s de régime établi
-            Thread.Sleep(TimeSpan.FromSeconds(1.05));
+            Thread.Sleep(TimeSpan.FromSeconds(2.15)); // La deuxième fenêtre d'une seconde est en régime établi.
             RealtimeLoopMetrics metrics = loop.Metrics;
             Console.WriteLine($"  2 000 Hz temps réel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
             Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");

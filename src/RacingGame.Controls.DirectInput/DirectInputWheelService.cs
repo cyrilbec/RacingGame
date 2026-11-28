@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
+using RacingGame.Physics.Threading;
 using Device = RacingGame.Controls.DirectInput.DirectInputDevices.Device;
 using DeviceInfo = RacingGame.Controls.DirectInput.DirectInputDevices.DeviceInfo;
 
@@ -27,12 +28,16 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
     private readonly Func<bool> _hasFocus;
     private readonly Action<DirectInputWheelService, long> _tickFeedback;
     private readonly Thread _worker;
+    private readonly Thread _discovery;
+    private readonly ManualResetEventSlim _stopDiscovery = new();
+    private readonly TripleBuffer<DeviceScan> _deviceScans = new(default);
     private readonly nint _window;
     private DirectInputDevices? _native;
+    private readonly record struct DeviceScan(IReadOnlyList<DeviceInfo>? Devices, string? Issue);
     private sealed record Publication(long Timestamp, DeviceSample[] Samples);
     private Publication _publication = new(0, []);
-    private long _nextScan;
     private long _nextPublication;
+    private int _disposed;
     private volatile bool _stop;
     private bool _wasFocused;
     private Device? _feedbackHandle;
@@ -58,7 +63,16 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
         _pollInterval = Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)frequencyHz));
         _publicationInterval = 3 * Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)(batchFrequencyHz ?? frequencyHz)));
         _worker = new Thread(Run) { IsBackground = true, Name = "DirectInput controllers and force feedback" };
+        _discovery = new Thread(DiscoverDevices) { IsBackground = true, Name = "DirectInput controller discovery" };
         _worker.Start();
+        try { _discovery.Start(); }
+        catch
+        {
+            _stop = true;
+            _worker.Join(TimeSpan.FromSeconds(1));
+            _stopDiscovery.Dispose();
+            throw;
+        }
     }
 
     public string Id => DeviceIdentity.DirectInputBackend;
@@ -80,8 +94,11 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _stop = true;
+        _stopDiscovery.Set();
         _worker.Join(TimeSpan.FromSeconds(1));
+        if (_discovery.Join(TimeSpan.FromSeconds(1))) _stopDiscovery.Dispose();
     }
 
     public void SelectOutput(DeviceIdentity? target, int? actuator, long now, bool acquire)
@@ -219,11 +236,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
             while (!_stop)
             {
                 long now = Stopwatch.GetTimestamp();
-                if (now >= _nextScan)
-                {
-                    Scan();
-                    _nextScan = now + Stopwatch.Frequency;
-                }
+                if (_deviceScans.TryRead(out DeviceScan scan)) ApplyDeviceScan(in scan);
                 bool focused = _hasFocus();
                 if (_wasFocused && !focused)
                 {
@@ -234,15 +247,12 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
                 _wasFocused = focused;
                 _tickFeedback(this, now);
 
-                deadline += _pollInterval;
                 if (WaitForPhysics?.Invoke() == true)
                 {
                     deadline = Stopwatch.GetTimestamp();
                     continue;
                 }
-                long remaining = deadline - Stopwatch.GetTimestamp();
-                if (remaining > 0) timer.Wait(remaining);
-                else if (remaining < 0) deadline = Stopwatch.GetTimestamp();
+                timer.WaitForNext(ref deadline, _pollInterval);
             }
         }
         catch (Exception ex)
@@ -251,6 +261,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
         }
         finally
         {
+            _stop = true;
             ReleaseOutput();
             foreach (Controller entry in _controllers.Values) entry.Handle?.Dispose();
             _native?.Dispose();
@@ -259,12 +270,46 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
         }
     }
 
-    private void Scan()
+    private void DiscoverDevices()
     {
+        DirectInputDevices? discovery = null;
         try
         {
-            _native ??= new DirectInputDevices();
-            var devices = _native.Enumerate();
+            while (!_stop)
+            {
+                long next = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+                DeviceScan scan;
+                try
+                {
+                    discovery ??= new DirectInputDevices();
+                    scan = new(discovery.Enumerate(), null);
+                }
+                catch (ExternalException ex)
+                {
+                    scan = new(null, $"Énumération DirectInput indisponible. {ex.Message}");
+                }
+                _deviceScans.TryPublish(in scan);
+                long remaining = next - Stopwatch.GetTimestamp();
+                if (remaining > 0) _stopDiscovery.Wait(TimeSpan.FromSeconds(remaining / (double)Stopwatch.Frequency));
+            }
+        }
+        catch (Exception ex)
+        {
+            DeviceScan failure = new(null, $"La recherche de périphériques DirectInput s’est arrêtée. {ex.Message}");
+            _deviceScans.TryPublish(in failure);
+        }
+        finally { discovery?.Dispose(); }
+    }
+
+    private void ApplyDeviceScan(in DeviceScan scan)
+    {
+        if (scan.Devices is not { } devices)
+        {
+            if (scan.Issue is { } issue) Volatile.Write(ref _inputIssue, issue);
+            return;
+        }
+        try
+        {
             foreach (Guid id in _controllers.Keys.Except(devices.Select(x => x.Id)).ToArray())
             {
                 LoseController(_controllers[id]);
@@ -274,6 +319,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
             foreach (DeviceInfo info in devices)
             {
                 if (_controllers.TryGetValue(info.Id, out Controller? entry) && entry.Handle != null) continue;
+                _native ??= new DirectInputDevices();
                 _controllers[info.Id] = OpenController(info, entry);
                 _nextPublication = 0;
             }
@@ -281,7 +327,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
         }
         catch (ExternalException ex)
         {
-            Volatile.Write(ref _inputIssue, $"Énumération DirectInput indisponible. {ex.Message}");
+            Volatile.Write(ref _inputIssue, $"Ouverture DirectInput indisponible. {ex.Message}");
         }
     }
 
@@ -336,11 +382,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
                         _presses.Enqueue(new(entry.Description.Identity, new(InputKind.Button, button), now));
                 }
             }
-            else if (focused && handle is not null)
-            {
-                LoseController(entry);
-                _nextScan = Math.Max(_nextScan, now + _pollInterval);
-            }
+            else if (focused && handle is not null) LoseController(entry);
             else entry.Held.Clear();
             entry.HasSample = readable;
         }

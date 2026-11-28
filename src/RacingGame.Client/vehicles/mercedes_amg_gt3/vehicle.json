@@ -6,7 +6,7 @@
   "visual": {
     "scene": "model.tscn",
     "importedWheelRadiusMeters": 0.3475,
-    "centerMirrorMode": "mirror",
+    "centerMirrorMode": "camera",
     "cabinLighting": {
       "centerFromEyeMeters": [0.4, -0.05, -0.2],
       "sizeMeters": [1.4, 1.0, 1.7],

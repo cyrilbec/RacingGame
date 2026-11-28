@@ -23,13 +23,26 @@ internal static class WindowsWheelPlatform
     {
         private const uint HighResolution = 2;
         private const uint SynchronizeAndModify = 0x00100002;
+        private static readonly long SpinMargin = Stopwatch.Frequency / 5000;
 
         public CadenceTimer()
         {
-            SafeWaitHandle = new SafeWaitHandle(CreateWaitableTimerExW(0, 0, HighResolution, SynchronizeAndModify), ownsHandle: true);
+            if (OperatingSystem.IsWindows())
+                SafeWaitHandle = new SafeWaitHandle(CreateWaitableTimerExW(0, 0, HighResolution, SynchronizeAndModify), ownsHandle: true);
         }
 
-        public void Wait(long clockTicks)
+        public void WaitForNext(ref long deadline, long interval)
+        {
+            deadline += interval;
+            long now = Stopwatch.GetTimestamp();
+            // Skip elapsed periods while keeping the phase of the next deadline.
+            if (deadline < now) deadline += (now - deadline) / interval * interval;
+            long sleep = deadline - now - SpinMargin;
+            if (sleep > 0) Wait(sleep);
+            while (Stopwatch.GetTimestamp() < deadline) Thread.SpinWait(8);
+        }
+
+        private void Wait(long clockTicks)
         {
             long relativeDueTime = -(long)Math.Ceiling(clockTicks * ((double)TimeSpan.TicksPerSecond / Stopwatch.Frequency));
             if (!SafeWaitHandle.IsInvalid && SetWaitableTimer(SafeWaitHandle, in relativeDueTime, 0, 0, 0, false))

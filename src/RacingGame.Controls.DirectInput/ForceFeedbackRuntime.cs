@@ -12,7 +12,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private static readonly long TestRamp = Stopwatch.Frequency * 150 / 1000;
 
     private sealed record Test(ProfileFfb Settings, long Start, long End);
-    private sealed record State(ProfileFfb Settings, RealtimePhysicsLoop? Loop = null, bool Focused = false,
+    private sealed record State(ProfileFfb Settings, ForceFeedbackSettings EffectiveSettings, RealtimePhysicsLoop? Loop = null, bool Focused = false,
         bool Editing = false, Test? Test = null);
     private sealed record TestResult(Test Test, string Message);
 
@@ -23,6 +23,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private readonly SimulationRate _rate;
     private readonly bool _followsBatches;
     private readonly int _ffbHz;
+    private readonly int _publicationTimeoutMs;
     private State _state;
     private State? _processing;
     private TestResult? _testResult;
@@ -39,7 +40,8 @@ public sealed class ForceFeedbackRuntime : IDisposable
         _rate = rate;
         _followsBatches = ffbRate.FollowsBatches(rate);
         int ffbHz = _ffbHz = ffbRate.EffectiveFrequencyHz(rate);
-        _state = new(settings, Focused: focused);
+        _publicationTimeoutMs = (int)Math.Ceiling(2000d / rate.BatchFrequencyHz);
+        _state = new(settings, settings.EffectiveSettings, Focused: focused);
         _permitRaceSend = CanSendRaceForce;
         if (native)
         {
@@ -65,7 +67,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     public static float GetLimit(ProfileFfb profile) => profile.EffectiveSettings.OutputLimit;
 
     public void Attach(RealtimePhysicsLoop? loop) => Publish(_state with { Loop = loop, Test = null });
-    public void Configure(ProfileFfb settings) => Publish(_state with { Settings = settings, Test = null });
+    public void Configure(ProfileFfb settings) => Publish(_state with { Settings = settings, EffectiveSettings = settings.EffectiveSettings, Test = null });
     public void SetFocused(bool focused) => Publish(_state with { Focused = focused, Test = focused ? _state.Test : null });
     public void SetEditing(bool editing) => Publish(_state with { Editing = editing, Test = null });
     public void StopTest() => Publish(_state with { Test = null });
@@ -109,11 +111,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
                     deadline = Stopwatch.GetTimestamp();
                     continue;
                 }
-                deadline += interval;
-                long remaining = deadline - Stopwatch.GetTimestamp();
-                if (remaining > Stopwatch.Frequency / 1000) timer.Wait(remaining - Stopwatch.Frequency / 2000);
-                else while (!_stopped && Stopwatch.GetTimestamp() < deadline) Thread.SpinWait(32);
-                if (Stopwatch.GetTimestamp() >= deadline) deadline = Stopwatch.GetTimestamp();
+                timer.WaitForNext(ref deadline, interval);
             }
         }
         finally
@@ -122,7 +120,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         }
     }
 
-    /// <summary>Waits for the next physics batch (at most 2 ms) so the torque leaves right after the solver.</summary>
+    /// <summary>Waits for the next physics batch for up to two batch periods, rounded to milliseconds.</summary>
     private bool WaitForPhysics()
     {
         if (Volatile.Read(ref _state).Loop is not { IsRunning: true, IsPaused: false } loop) return false;
@@ -131,7 +129,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
             _waitedLoop = loop;
             _seenBatches = 0;
         }
-        if (!loop.WaitForPublication(_seenBatches, 2)) return false;
+        if (!loop.WaitForPublication(_seenBatches, _publicationTimeoutMs)) return false;
         _seenBatches = loop.PublishedBatches;
         return true;
     }
@@ -167,7 +165,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         }
         _processing = current;
         ProfileFfb profile = current.Settings;
-        var settings = profile.Settings with { OutputLimit = GetLimit(profile) };
+        ForceFeedbackSettings settings = current.EffectiveSettings;
         bool raceActive = current.Loop is { IsRunning: true, IsPaused: false } && !current.Editing && !_stopped;
         IForceFeedbackOutput output = SelectOutput(hardware, profile, now,
             raceActive && current.Focused && profile.Gain > 0 && settings.OutputLimit > 0);

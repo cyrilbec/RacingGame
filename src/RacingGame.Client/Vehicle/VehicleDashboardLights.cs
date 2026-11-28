@@ -50,6 +50,14 @@ internal sealed class VehicleDashboardLights
                 {
                     if (instance.GetActiveMaterial(surface) is not BaseMaterial3D source) continue;
                     BaseMaterial3D material = (BaseMaterial3D)source.Duplicate();
+                    // The imported LED material may be alpha-blended with a texture whose alpha mask is (nearly) zero over
+                    // some LEDs: they stay invisible even when emissive. The LED is driven by emission alone.
+                    if (material.Transparency != BaseMaterial3D.TransparencyEnum.Disabled && material.AlbedoTexture is not null)
+                    {
+                        material.Transparency = BaseMaterial3D.TransparencyEnum.Disabled;
+                        material.AlbedoTexture = null;
+                        material.AlbedoColor = new Color(0.04f, 0.04f, 0.04f);
+                    }
                     material.EmissionEnabled = true;
                     material.Emission = Colors.Black;
                     material.EmissionEnergyMultiplier = 0f;

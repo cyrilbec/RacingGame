@@ -49,20 +49,20 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - Une valeur par défaut est définie une seule fois (constante `Default*` ou instance de specs), jamais recopiée entre configuration et specs.
 - Un champ de manifeste touche client et validation : il passe par `vehicle.schema.json` et `tools/validate_vehicle_schema.py`.
 - 500 lignes au plus par fichier de production (hors `Physics.Headless`) ; les exceptions temporaires sont listées avec leur raison (vérifié).
-- Réglages communs des projets dans `src/Directory.Build.props` ; style dans `.editorconfig`.
+- Les réglages communs dans `src/Directory.Build.props` activent l’optimisation du compilateur pour tous les projets, y compris depuis l’éditeur Godot et dans les exports Debug. Le style est défini dans `.editorconfig`.
 
 ## Flux d'une commande
 
 `ControlsHost` (thread principal : clavier, instantanés DirectInput) → `DrivingCommandMapper` (`RacingGame.Controls`, relevés et appuis → commande, effets demandés) → valeurs normalisées → `IDriverCommandSource` → `IVehicleSimulation.Step` → `VehicleFrame` brut → `StageTiming` → `PublishedStep` → `TripleBuffer` → `PhysicsRunner` (adaptateur Godot) → `VehiclePresentationInterpolator` → voiture, caméra, HUD.
 
-1. `RealtimePhysicsLoop` cadence la session à pas fixes : 2,5 ms à 400 Hz (défaut), 1,25 ms à 800 Hz, 1 ms à 1 000 Hz, 0,25 ms à 4 000 Hz (quatre pas par échéance de 1 ms) ; liste dans `SimulationRate`. Échéances monotones, pas de rafale de rattrapage ; la fréquence choisie prend effet au lancement suivant. Le pas effectif est `PhysicsSession.Rate`. [Fréquences](force-feedback.md#fréquence-de-simulation-et-de-traitement)
+1. `RealtimePhysicsLoop` cadence la session à pas fixes de 2,5 ms à 400 Hz, 1,25 ms à 800 Hz, 1 ms à 1 000 Hz (défaut) et 0,5 ms à 2 000 Hz (deux pas par échéance de 1 ms). Les échéances sont monotones. Après un retard, la boucle conserve jusqu’à quatre lots à rattraper par défaut et compte les lots excédentaires comme abandonnés. Le scénario « Rattrapage borné après un retard à 400 Hz » vérifie ce cas. La fréquence choisie prend effet au lancement suivant. Le pas effectif est `PhysicsSession.Rate`. [Fréquences](force-feedback.md#fréquence-de-simulation-et-de-traitement)
 2. À partir de l'état brut du pas `n`, la session fournit une `DriverObservation` et demande la commande du pas `n + 1`. Une source scriptée, l'IA ou un `ReplaySource` peut remplacer les périphériques.
 3. `StageTiming` évalue le segment entre deux positions brutes ; le temps de franchissement d'une porte est interpolé dans le pas. La publication rassemble véhicule, statut de la spéciale, tick, temps simulé et identifiant d'essai.
 4. Le thread principal peut sauter des publications ; l'interpolateur reste au plus 5 ms derrière la dernière. Le HUD lit le chrono dans le `StageStatus` brut. Au reset, les publications de l'ancien essai sont écartées et le tick repart à zéro ; la session conserve le meilleur temps.
 
 La session peut alimenter à chaque pas une file SPSC `SkidMarks` de points de contact interpolés, consommée par le thread principal. `ConfigureSkidMarks` active le flux : `SpacingMeters` fixe l'espacement (0,05 m), `StartWatts` et `FullWatts` les seuils d'intensité (4 000 et 30 000 W), `FrontWidthMeters` et `RearWidthMeters` la largeur (0,30 et 0,33 m). Les pertes dues à une file pleine sont comptées par `Dropped` ; un nouvel essai ou une interruption de glisse ouvre un nouveau ruban.
 
-La session publie un instantané de la grille de gomme toutes les 0,25 s au plus, après le pas du solveur. Le client lit la référence publiée et utilise les données de l'instantané pour mettre à jour sa texture.
+La session publie un instantané de la grille de gomme toutes les 0,25 s au plus, après le pas du solveur. La conversion des cellules en octets utilise les instructions vectorielles quand elles sont disponibles. Le scénario « gomme : format, interpolation, adhérence et publication » compare les octets des trois canaux à la conversion scalaire. Le client lit la référence publiée et utilise les données de l'instantané pour mettre à jour sa texture.
 
 ## Threads
 
@@ -70,7 +70,7 @@ La session publie un instantané de la grille de gomme toutes les 0,25 s au plus
 |---|---|
 | Principal Godot | Entrées (`ControlsHost`), présentation dans `_Process`, interpolation, HUD, caméra, mise à jour FMOD Studio. |
 | Simulation | `RealtimePhysicsLoop` → `PhysicsSession` : commandes, `Step`, chrono, publication dans un `TripleBuffer`. |
-| Retour de force | `ForceFeedbackRuntime` traite les publications à sa cadence ; `DirectInputWheelService` possède le worker matériel. Le tampon de couple n'a qu'un lecteur. |
+| Retour de force | `ForceFeedbackRuntime` traite les publications à sa cadence. Le worker matériel de `DirectInputWheelService` possède les périphériques ouverts. Un thread de découverte lui transmet la liste des périphériques via un `TripleBuffer`. Le tampon de couple n'a qu'un lecteur. |
 | Callback DSP FMOD | Vibrations des roues et essuie-glaces, alimentés par `CabinVibrationQueue` et `WiperAudioQueue` (un élément par pas, SPSC). [Audio](../src/RacingGame.Audio/README.md) |
 
 ## Chemins de présentation

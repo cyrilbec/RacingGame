@@ -35,6 +35,26 @@ internal static class RubberScenarios
         state.PublishIfDue(0); RubberSnapshot first = state.Latest!; state.PublishIfDue(.1);
         Require(ReferenceEquals(first, state.Latest), "intervalle de publication");
         state.PublishIfDue(.25); Require(state.Latest!.Version == first.Version + 1, "version de publication");
+
+        // Exercise several vectors and a scalar tail, including exact midpoint rounding and clipping.
+        RubberGrid channels = new(18.5f, 1.05f);
+        for (int i = 0; i < channels.Rubber.Length; i++)
+        {
+            channels.Rubber[i] = (i % 18 - 1) / 15f;
+            channels.Marbles[i] = (i % 21 - 2) / 16f;
+            channels.Debris[i] = (i % 17 - 1) / 13f;
+        }
+        TrackRubberState colored = new(road, channels, new());
+        colored.PublishIfDue(0);
+        RubberSnapshot snapshot = colored.Latest!;
+        for (int i = 0; i < channels.Rubber.Length; i++)
+        {
+            Require(snapshot.Rg8[2 * i] == Quantize(channels.Rubber[i]) &&
+                snapshot.Rg8[2 * i + 1] == Quantize(channels.Marbles[i]) && snapshot.Debris8[i] == Quantize(channels.Debris[i]),
+                $"octets de gomme, billes et débris identiques à la quantification scalaire à la cellule {i}");
+        }
+
+        static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
     }
     public static void Determinism(VehicleSpecs specs)
     {

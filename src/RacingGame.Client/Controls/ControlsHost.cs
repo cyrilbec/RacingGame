@@ -69,7 +69,7 @@ public partial class ControlsHost : Node
     public bool IsGearConfirmationRequired { get; private set; }
     public int? EngagedGear => _engagedGear?.Invoke();
     public int? RequestedGear => _driver?.Transmission.RequestedGear;
-    internal RealtimeLoopMetrics? LoopMetrics => _loop?.Metrics;
+    internal RealtimeLoopMetrics? LoopMetrics => _loop is { IsRunning: true } loop ? loop.Metrics : null;
     public string? ProfileNotice { get; private set; }
     internal ForceFeedbackRuntime Feedback => _feedback;
     internal Error SetSimulationRate(int frequencyHz)

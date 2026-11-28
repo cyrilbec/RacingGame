@@ -416,8 +416,8 @@ Run("habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sond
     VehicleContractScenarios.CabinLighting(VehicleManifest(ReferenceVehicle)));
 Run("peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)", () =>
     KeychainScenarios.Configuration(VehicleManifest(ReferenceVehicle)));
-Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)", () =>
-    VehicleContractScenarios.CenterMirrorMode(VehicleManifest(SecondVehicle)));
+Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = camera)", () =>
+    VehicleContractScenarios.CenterMirrorMode(VehicleManifest(SecondVehicle), "camera"));
 Run("habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)", () =>
     VehicleContractScenarios.CabinLighting(VehicleManifest(SecondVehicle)));
 Run("peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)", () =>
@@ -445,6 +445,8 @@ Run("essuie-glaces : visual.wipers du vehicle.json (Mercedes-AMG GT3 : deux bala
     WiperSystemScenarios.Manifest(VehicleManifest(SecondVehicle), WiperSystemScenarios.AmgBlades));
 Run("filtrage du reset et arrêt du thread temps réel", RealtimeLoopScenarios.ResetAndStop);
 Run("pause du chrono et reprise du couple au pas suivant", RealtimeLoopScenarios.PauseAndResume);
+Run("Rattrapage borné après un retard à 400 Hz", RealtimeLoopScenarios.CatchUpAfterLongStall);
+Run("Cadence physique à 400 Hz : fenêtre stable entre deux lectures", RealtimeLoopScenarios.MetricsReadsKeepCompletedWindow);
 Run("Fréquence physique 2 000 Hz : lots de 2 pas, cadence temps réel, replays 2 000 et 400 Hz (Porsche 992)", () => RealtimeLoopScenarios.Physics2000Hz(LoadSpecs(porscheConfigPath)));
 Run("fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause", RealtimeLoopScenarios.ConfiguredRates);
 Run("Fréquence FFB : ForceFeedbackRate, défaut, liste, rejets, fréquence effective et FollowsBatches", FfbRateScenarios.Rate);
@@ -470,6 +472,7 @@ Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageRe
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
+Run("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 Run("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);

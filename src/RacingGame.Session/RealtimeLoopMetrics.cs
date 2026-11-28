@@ -3,11 +3,12 @@ using System.Diagnostics;
 namespace RacingGame.Session;
 
 /// <param name="RequestedHz">Solver rate requested for the session.</param>
-/// <param name="AchievedHz">Solver steps executed per second over the last window.</param>
+/// <param name="AchievedHz">Solver steps executed per second over the latest window.</param>
 /// <param name="AverageCalculationMs">Mean compute time of one batch (one step up to 1 000 Hz, two at 2 000 Hz).</param>
 /// <param name="AverageLatenessMs">Mean wake-up lateness after the deadline, in milliseconds.</param>
 /// <param name="LateDeadlines">Wake-ups later than 0.1 ms.</param>
 /// <param name="Samples">Solver steps in the window.</param>
+/// <param name="WindowComplete">True when the window covers at least one second of active simulation.</param>
 /// <param name="AchievedBatchHz">Deadlines served per second (the publication and force feedback rate).</param>
 /// <param name="CatchUpBatches">Batches run back to back to absorb a missed deadline (bounded policy).</param>
 /// <param name="DroppedBatches">Batches given up because the loop was further behind than the catch-up bound.</param>
@@ -17,17 +18,26 @@ public readonly record struct RealtimeLoopMetrics(int RequestedHz, double Achiev
     double AverageCalculationMs, double MaxCalculationMs, double AverageLatenessMs,
     double MaxLatenessMs, long LateDeadlines, long Samples,
     double AchievedBatchHz = 0, long CatchUpBatches = 0, long DroppedBatches = 0, long OverBudgetBatches = 0,
-    double PublishToSendAverageMs = 0, double PublishToSendMaxMs = 0, long SendSamples = 0);
+    double PublishToSendAverageMs = 0, double PublishToSendMaxMs = 0, long SendSamples = 0, bool WindowComplete = false);
 
-internal sealed class RealtimeLoopMetricAccumulator
+internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
 {
     private readonly object _gate = new();
     private long _batches, _steps, _calculation, _maxCalculation, _lateness, _maxLateness, _late;
     private long _catchUp, _dropped, _overBudget, _send, _maxSend, _sendCount;
-    private long _windowStart = Stopwatch.GetTimestamp();
+    private long _windowStart;
     private RealtimeLoopMetrics _lastWindow;
 
-    public void Record(long calculationTicks, long latenessTicks, int steps, long budgetTicks, bool catchUp, long dropped)
+    public void Restart(long timestamp)
+    {
+        lock (_gate)
+        {
+            _lastWindow = default;
+            ClearWindow(timestamp);
+        }
+    }
+
+    public void Record(long timestamp, long calculationTicks, long latenessTicks, int steps, long budgetTicks, bool catchUp, long dropped)
     {
         lock (_gate)
         {
@@ -41,6 +51,11 @@ internal sealed class RealtimeLoopMetricAccumulator
             if (calculationTicks > budgetTicks) _overBudget++;
             if (catchUp) _catchUp++;
             _dropped += dropped;
+            if (timestamp - _windowStart >= Stopwatch.Frequency)
+            {
+                _lastWindow = ReadWindow(timestamp, complete: true);
+                ClearWindow(timestamp);
+            }
         }
     }
 
@@ -54,22 +69,26 @@ internal sealed class RealtimeLoopMetricAccumulator
         }
     }
 
-    public RealtimeLoopMetrics Snapshot(int requestedHz)
+    public RealtimeLoopMetrics Snapshot()
     {
         lock (_gate)
-        {
-            long now = Stopwatch.GetTimestamp(), elapsed = Math.Max(1, now - _windowStart);
-            RealtimeLoopMetrics current = new(requestedHz, _steps * (double)Stopwatch.Frequency / elapsed,
-                Ms(_calculation, _batches), Ms(_maxCalculation, 1), Ms(_lateness, _batches), Ms(_maxLateness, 1),
-                _late, _steps, _batches * (double)Stopwatch.Frequency / elapsed, _catchUp, _dropped, _overBudget,
-                Ms(_send, _sendCount), Ms(_maxSend, 1), _sendCount);
-            if (elapsed < Stopwatch.Frequency) return current;
-            _windowStart = now;
-            _batches = _steps = _calculation = _maxCalculation = _lateness = _maxLateness = _late = 0;
-            _catchUp = _dropped = _overBudget = _send = _maxSend = _sendCount = 0;
-            _lastWindow = current;
-            return current;
-        }
+            return _lastWindow.WindowComplete ? _lastWindow : ReadWindow(Stopwatch.GetTimestamp(), complete: false);
+    }
+
+    private RealtimeLoopMetrics ReadWindow(long timestamp, bool complete)
+    {
+        long elapsed = Math.Max(1, timestamp - _windowStart);
+        return new(requestedHz, _steps * (double)Stopwatch.Frequency / elapsed,
+            Ms(_calculation, _batches), Ms(_maxCalculation, 1), Ms(_lateness, _batches), Ms(_maxLateness, 1),
+            _late, _steps, _batches * (double)Stopwatch.Frequency / elapsed, _catchUp, _dropped, _overBudget,
+            Ms(_send, _sendCount), Ms(_maxSend, 1), _sendCount, complete);
+    }
+
+    private void ClearWindow(long timestamp)
+    {
+        _windowStart = timestamp;
+        _batches = _steps = _calculation = _maxCalculation = _lateness = _maxLateness = _late = 0;
+        _catchUp = _dropped = _overBudget = _send = _maxSend = _sendCount = 0;
     }
 
     private static double Ms(long ticks, long count) => count == 0 ? 0 : ticks * 1000d / Stopwatch.Frequency / count;

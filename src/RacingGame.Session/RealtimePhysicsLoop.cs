@@ -30,6 +30,7 @@ public sealed class RealtimePhysicsLoop
     {
         _options = options ?? new RealtimeLoopOptions();
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _metrics = new(session.Rate.FrequencyHz);
         _spawn = spawn;
         _requestedAttempt = session.Attempt;
         QueueReset();
@@ -45,8 +46,8 @@ public sealed class RealtimePhysicsLoop
     public SteeringSystemSpecs? SteeringSystem => _session.SteeringSystem;
     /// <summary>Wiper excitation for the audio thread; null when the vehicle has no wiper sound.</summary>
     public WiperAudioQueue? WiperAudio => _session.WiperAudio;
-    public RealtimeLoopMetrics Metrics => _metrics.Snapshot(_session.Rate.FrequencyHz);
-    private readonly RealtimeLoopMetricAccumulator _metrics = new();
+    public RealtimeLoopMetrics Metrics => _metrics.Snapshot();
+    private readonly RealtimeLoopMetricAccumulator _metrics;
 
     /// <summary>Batches published so far (one per 1 ms deadline at 1 000 and 4 000 Hz).</summary>
     public long PublishedBatches => Volatile.Read(ref _publishedBatches);
@@ -192,7 +193,9 @@ public sealed class RealtimePhysicsLoop
             long frequency = Stopwatch.Frequency;
             // One deadline per batch: 1 ms at 1 000 and 2 000 Hz, one step below.
             long realTimeBatchTicks = (long)Math.Round(frequency * _session.Rate.StepSeconds * subSteps);
+            int catchUpLimit = Math.Max(0, _options.MaxCatchUpBatches);
             long deadline = Stopwatch.GetTimestamp();
+            _metrics.Restart(deadline);
             long previousRevision = 0;
             while (_running)
             {
@@ -211,6 +214,7 @@ public sealed class RealtimePhysicsLoop
                 if (revision != previousRevision)
                 {
                     deadline = Stopwatch.GetTimestamp();
+                    _metrics.Restart(deadline);
                     previousRevision = revision;
                 }
                 if (attempt != 0)
@@ -232,20 +236,15 @@ public sealed class RealtimePhysicsLoop
 
                 if (_running) waiter.WaitUntil(deadline);
 
-                // Bounded catch-up: a missed deadline is absorbed by running the next batches back to back, up to
-                // MaxCatchUpBatches late. Beyond that the loop gives the lost time up and starts a fresh interval.
+                // Discard only the whole periods beyond the catch-up limit. Keeping the rest of the delay
+                // allows the next batches to run back to back and preserves the phase of the deadlines.
                 long wake = Stopwatch.GetTimestamp();
                 long late = Math.Max(0, wake - deadline);
                 long behind = late / batchTicks;
-                long dropped = 0;
-                bool catchUp = behind >= 1;
-                if (behind > _options.MaxCatchUpBatches)
-                {
-                    dropped = behind;
-                    deadline = wake;
-                    catchUp = false;
-                }
-                _metrics.Record(completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped);
+                long dropped = Math.Max(0, behind - catchUpLimit);
+                deadline += dropped * batchTicks;
+                bool catchUp = behind > dropped;
+                _metrics.Record(wake, completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped);
             }
         }
         catch (Exception exception)
@@ -272,6 +271,6 @@ public sealed class RealtimePhysicsLoop
 /// <param name="HighPriority">Raises the physics thread to the highest managed priority.</param>
 /// <param name="AffinityCore">Optional logical core to pin the physics thread to, or null to let Windows schedule it.</param>
 /// <param name="MaxCatchUpBatches">
-/// Deadlines that may be missed and recovered by running batches back to back. A larger delay is dropped and counted.
+/// Deadlines that may be missed and recovered by running batches back to back. Only the excess is dropped and counted.
 /// </param>
 public sealed record RealtimeLoopOptions(bool HighPriority = true, int? AffinityCore = null, int MaxCatchUpBatches = 4);

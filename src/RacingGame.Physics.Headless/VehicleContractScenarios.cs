@@ -188,12 +188,12 @@ internal static partial class VehicleContractScenarios
     }
 
     /// <summary><c>visual.centerMirrorMode</c>: "mirror" by default, "camera" is read, any other value is rejected, the reference vehicle declares "mirror".</summary>
-    public static void CenterMirrorMode(string manifestPath)
+    public static void CenterMirrorMode(string manifestPath, string expected = "mirror")
     {
         string text = File.ReadAllText(manifestPath);
         VehicleVisualConfiguration porsche = LoadText(text).Visual;
-        Require(porsche.CenterMirrorMode == "mirror" && !porsche.CenterMirrorIsCamera, "la Porsche doit déclarer visual.centerMirrorMode = \"mirror\"");
-        Require(JsonNode.Parse(text)!["visual"]!["centerMirrorMode"]?.GetValue<string>() == "mirror", "le vehicle.json de la Porsche doit contenir explicitement \"mirror\"");
+        Require(porsche.CenterMirrorMode == expected && porsche.CenterMirrorIsCamera == (expected == "camera"), $"le véhicule doit déclarer visual.centerMirrorMode = \"{expected}\"");
+        Require(JsonNode.Parse(text)!["visual"]!["centerMirrorMode"]?.GetValue<string>() == expected, $"le vehicle.json doit contenir explicitement \"{expected}\"");
 
         JsonNode absent = JsonNode.Parse(text)!;
         absent["visual"]!.AsObject().Remove("centerMirrorMode");
