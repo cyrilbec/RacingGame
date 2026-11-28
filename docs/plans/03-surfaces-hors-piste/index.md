@@ -35,7 +35,6 @@ Le plan [02-gomme-piste](../02-gomme-piste/index.md) doit être entièrement fai
 - [Prompt 01 — Contrats, catalogue, nettoyage](prompt-01.md) — À faire — après gomme-piste
 - [Prompt 02 — Sol meuble : enfoncement, compactage, bulldozing, fond plat](prompt-02.md) — À faire — après prompt 01
 - [Prompt 03 — Frottement par surface, facteur pneu, vibreurs, herbe mouillée, pneus sales](prompt-03.md) — À faire — après prompt 01
-- [Prompt 05 — Rendu : projections et poussière par surface](prompt-05.md) — À faire — après prompt 01
 - [Prompt 04 — Retour de force et audio par surface](prompt-04.md) — À faire — après prompt 02, prompt 03
 - [Prompt 06 — Calibrage : scénarios de référence et table des cibles](prompt-06.md) — À faire — après prompt 02, prompt 03
 - [Prompt 08 — Débris sur la piste : couche, dépôt, balayage, adhérence](prompt-08.md) — À faire — après prompt 03

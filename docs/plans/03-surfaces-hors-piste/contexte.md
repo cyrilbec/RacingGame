@@ -35,3 +35,4 @@ Comportement inchangé sur l'asphalte : tant que les roues ne touchent pas une s
 3. **Vibreurs** : inclus (type `Curb`, entrée de catalogue, prompt 03).
 4. **Débris ramenés sur la piste** : inclus (prompt 08, prompt 09). Le chantier gomme-piste est un prérequis bloquant.
 
+5. **Rendu des projections et de la poussière** (2026-11-28) : prompt 05 retiré. Le plan 13 (`fumee-pneus`) fait calculer ces émissions par le solveur et les rend dans le client ; un rendu décidé par le client contredisait la règle « Client sans règle de simulation ».

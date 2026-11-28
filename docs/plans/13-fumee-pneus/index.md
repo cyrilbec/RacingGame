@@ -1,0 +1,31 @@
+# Chantier « fumée des pneus » — index
+
+Orchestrateur : aucun (une session par prompt)
+
+Objectif : le solveur calcule par roue les masses émises (fumée de gomme, vapeur, gerbe d'eau, poussière, projections) selon la surface sous l'empreinte ; le client ne fait que les convertir en particules. Remplace la poussière décidée par le client (`WheelDust`).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> Exécute le premier prompt « À faire » de `docs/plans/13-fumee-pneus/index.md`, sur la branche `feature/fumee-pneus`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+
+## Règles communes
+
+- Branche `feature/fumee-pneus` tirée de `main` à jour ; commit en fin de prompt.
+- Sortie seulement : l'émission ne modifie aucun effort, aucun état ni l'ordre des opérations du pas existant. `fingerprints/solver.json` reste identique, 0 octet par pas.
+- Énumération `SurfaceType` : celle du code au moment du prompt. Si le prompt 01 du plan 03 est déjà fait, appliquer les lignes « plan 03 » de [contrat-modele.md](contrat-modele.md).
+- Tout prompt qui touche `RacingGame.Client` lance aussi `dotnet build src/RacingGame.Client -c Debug` (`-HeadlessOnly` ne le compile pas).
+
+## Contrats figés
+
+- [contrat-modele.md](contrat-modele.md) : composant `TireEmissionModel`, équations, constantes, table des surfaces, débits en télémétrie (prompt 01).
+- [contrat-publication.md](contrat-publication.md) : compteurs cumulés publiés, reset, conversion en particules côté client (prompts 02 et 03).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Modèle d'émission dans le solveur](prompt-01.md) — À faire
+- [Prompt 02 — Publication des émissions](prompt-02.md) — À faire — après prompt 01
+- [Prompt 03 — Rendu des émissions dans Godot](prompt-03.md) — À faire — après prompt 02 ; dernier prompt du plan
