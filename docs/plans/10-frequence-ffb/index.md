@@ -29,11 +29,13 @@ Objectif : physique à 2 000 Hz par défaut dans le jeu, et fréquence d'envoi d
 - Prompt 01 : cohérence FFB 400/4 000 Hz ramenée à 400 Hz seul pour les efforts longitudinaux (à 2 000 Hz, 0,130 N·m pour un seuil de 0,2).
 - Prompt 02 : `ForceFeedbackRate` (360/500/1000, défaut 1000) ; `SteeringBatchQueue` de 64 lots avec écrasement du plus ancien (compteur `OverwrittenCount`) ; `TryReadSteeringTorqueMean` vide la file quand la lecture est refusée.
 - Prompt 02 : `SteeringTorqueSample.Batches` vaut 1 par défaut ; `Accept` compte `écart de ticks / SubStepsPerBatch − Batches` ; `PhysicsSession.AdvanceBatch` est public pour les scénarios de lecture décimée.
+- Prompt 03 : `ForceFeedbackRuntime(..., ffbRate)` expose `EffectiveFrequencyHz` ; hors lots, échéance fixe et `TryReadSteeringTorqueMean` (pas de `WaitForPhysics`). `DirectInputWheelService` prend `batchFrequencyHz` pour l'intervalle de publication.
+- Prompt 03 : `Thread.Sleep` est trop grossier pour cadencer le FFB ; le travailleur simulé utilise `WindowsWheelPlatform.CadenceTimer`, thread en priorité `AboveNormal`.
 
 ## Prompts
 
 - [Prompt 01 — Physique à 2 000 Hz par défaut](prompt-01.md) — Fait
 - [Prompt 02 — Fréquence FFB et lecture décimée du couple](prompt-02.md) — Fait
-- [Prompt 03 — Cadence des travailleurs FFB](prompt-03.md) — À faire
+- [Prompt 03 — Cadence des travailleurs FFB](prompt-03.md) — Fait
 - [Prompt 04 — Options et interface](prompt-04.md) — À faire
 - [Prompt 05 — Documentation, validation complète et archivage](prompt-05.md) — À faire
