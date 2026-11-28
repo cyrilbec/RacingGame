@@ -4,7 +4,8 @@ namespace RacingGame.Physics.Contracts;
 public sealed record PitLimiterSpecs
 {
     /// <summary>Speed limit in km/h; a stage may replace it.</summary>
-    public float SpeedLimitKph { get; init; } = 60f;
+    public const float DefaultSpeedLimitKph = 60f;
+    public float SpeedLimitKph { get; init; } = DefaultSpeedLimitKph;
     /// <summary>The throttle cap falls linearly from 1 to 0 over this speed band under the limit, in m/s.</summary>
     public float FadeBandMps { get; init; } = 2f;
     /// <summary>Time to give the full throttle back once the limiter is released, in seconds.</summary>
@@ -62,8 +63,10 @@ public sealed record EngineThermalSpecs
     public float OilWaterCouplingWPerC { get; init; } = 250f;
     public float OilCoolingBaseWPerC { get; init; } = 35f;
     public float OilCoolingAirWPerCPerMps { get; init; } = 7f;
-    public float WaterAlarmC { get; init; } = 112f;
-    public float OilAlarmC { get; init; } = 145f;
+    public const float DefaultWaterAlarmC = 112f;
+    public const float DefaultOilAlarmC = 145f;
+    public float WaterAlarmC { get; init; } = DefaultWaterAlarmC;
+    public float OilAlarmC { get; init; } = DefaultOilAlarmC;
 
     internal bool IsValid => (AmbientC is null || AmbientC is >= -50f and <= 60f) &&
         InitialWaterC is >= -50f and <= 200f && InitialOilC is >= -50f and <= 250f &&

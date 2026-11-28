@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-types.md](contrat-types.md), [contrat-catalogue.md](contrat-catalogue.md).
+
 Fichier principal : `src/RacingGame.Physics/VehicleSimulator.Soil.cs`. `ComputeTireForces` et le contact de roue n'ont qu'un point d'appel chacun.
 
 1. **Enfoncement par roue** `_sinkageMeters[wheel]`. La pression de contact vaut p = Fz / (b · L) (largeur et longueur d'empreinte tirées du modèle de pneu ; à défaut, p ≈ pression de gonflage). L'enfoncement d'équilibre suit Bekker, z_eq = (p / (k_c/b + k_φ))^(1/n). Il est réduit par la vitesse, z_eq / (1 + v / SpeedReliefMps), augmenté par le glissement, × (1 + SlipSinkageGain · |κ|), et borné par `LayerDepthMeters`. z suit z_eq avec `SinkTimeConstantSeconds`. Hors sol meuble, z revient à 0 en 0,1 s environ. Chaque grandeur est pondérée par les poids du patch (transitions).

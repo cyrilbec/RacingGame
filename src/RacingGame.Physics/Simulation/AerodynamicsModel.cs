@@ -1,44 +1,46 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
 
-public sealed partial class VehicleSimulator
+internal readonly record struct AeroElement(AeroElementSpec Spec, Vector3 Arm, int Group);
+internal readonly record struct AirFlow(Vector3 Direction, float Pressure, float BetaDeg, float YawWeight)
 {
-    private readonly record struct AeroElement(AeroElementSpec Spec, Vector3 Arm, int Group);
-    private readonly record struct AirFlow(Vector3 Direction, float Pressure, float BetaDeg, float YawWeight)
+    public Vector3 LiftDirection => Vector3.UnitZ - Direction * Direction.Z;
+
+    public static AirFlow At(Vector3 velocity, float halfDensity)
     {
-        public Vector3 LiftDirection => Vector3.UnitZ - Direction * Direction.Z;
-
-        public static AirFlow At(Vector3 velocity, float halfDensity)
-        {
-            float speedSquared = velocity.LengthSquared();
-            if (speedSquared <= 1e-12f) return default;
-            float horizontalSquared = velocity.X * velocity.X + velocity.Y * velocity.Y;
-            // Yaw is undefined for purely vertical flow. Blend its effects to zero below 1 m/s.
-            float beta = horizontalSquared > 1e-12f
-                ? MathF.Atan2(-velocity.Y, velocity.X) * (180f / MathF.PI) : 0f;
-            return new(velocity / MathF.Sqrt(speedSquared), halfDensity * speedSquared * Smooth(speedSquared),
-                beta, Smooth(horizontalSquared));
-        }
+        float speedSquared = velocity.LengthSquared();
+        if (speedSquared <= 1e-12f) return default;
+        float horizontalSquared = velocity.X * velocity.X + velocity.Y * velocity.Y;
+        // Yaw is undefined for purely vertical flow. Blend its effects to zero below 1 m/s.
+        float beta = horizontalSquared > 1e-12f
+            ? MathF.Atan2(-velocity.Y, velocity.X) * (180f / MathF.PI) : 0f;
+        return new(velocity / MathF.Sqrt(speedSquared), halfDensity * speedSquared * AerodynamicsModel.Smooth(speedSquared),
+            beta, AerodynamicsModel.Smooth(horizontalSquared));
     }
+}
 
-    private struct AeroLoads
+internal struct AeroLoads
+{
+    public Vector3 Force, Moment;
+    public float Drag, FrontDownforce, RearDownforce, Stall;
+    public float Flex;
+
+    public void Add(Vector3 arm, Vector3 force, float drag, float frontShare)
     {
-        public Vector3 Force, Moment;
-        public float Drag, FrontDownforce, RearDownforce, Stall;
-        public float Flex;
-
-        public void Add(Vector3 arm, Vector3 force, float drag, float frontShare)
-        {
-            Force += force;
-            Moment += Vector3.Cross(arm, force);
-            Drag += drag;
-            FrontDownforce -= force.Z * frontShare;
-            RearDownforce -= force.Z * (1f - frontShare);
-        }
+        Force += force;
+        Moment += Vector3.Cross(arm, force);
+        Drag += drag;
+        FrontDownforce -= force.Z * frontShare;
+        RearDownforce -= force.Z * (1f - frontShare);
     }
+}
 
+/// <summary>Aerodynamic state and loads: atmosphere, active-aero openings, stall, previous lateral acceleration, telemetry.</summary>
+internal sealed class AerodynamicsModel
+{
     private AtmosphereSpecs _atmosphere = AtmosphereSpecs.Standard;
     private AeroElement[] _aeroElements = [];
     private float[] _aeroElementStall = [];
@@ -49,18 +51,32 @@ public sealed partial class VehicleSimulator
     private int _aeroMapGroup;
     private AeroTelemetry? _aeroTelemetry;
 
-    private void ConfigureAerodynamics()
+    public AtmosphereSpecs Atmosphere => _atmosphere;
+    /// <summary>Number of active-aero groups.</summary>
+    public int OpeningCount => _aeroOpenings.Length;
+    public AeroTelemetry? Telemetry => _aeroTelemetry;
+    public ActiveAeroState ActiveAero => _aeroTelemetry?.ActiveAero ?? new ActiveAeroState(_aeroOpenings.Length, default);
+
+    public void SetAtmosphere(AtmosphereSpecs atmosphere) => _atmosphere = atmosphere;
+
+    /// <summary>Records the lateral acceleration of the step, read by the active-aero activation of the next one.</summary>
+    public void RecordLateralAcceleration(float lateralAcceleration)
     {
-        if (_specs.Aerodynamics is not { Body: { } body } aero)
+        if (_aeroOpenings.Length > 0) _aeroPreviousLateralAcceleration = lateralAcceleration;
+    }
+
+    public void Configure(in VehicleSpecs specs, Vector3 chassisCenterOffset)
+    {
+        if (specs.Aerodynamics is not { Body: { } body } aero)
         {
             _aeroElements = [];
             _aeroElementStall = [];
             _aeroOpenings = [];
-            ResetAerodynamics();
+            Reset();
             return;
         }
 
-        Vector3 center = AerodynamicCenter();
+        Vector3 center = AerodynamicCenter(in specs, chassisCenterOffset);
         _aeroBodyArm = ReadVector(body.PositionMeters) - center;
         _aeroDamping = ReadVector(body.RotationDampingMeterSeconds);
         _aeroElements = aero.Elements.Where(element => aero.AeroMap is null || element.AddWithAeroMap)
@@ -74,28 +90,28 @@ public sealed partial class VehicleSimulator
         {
             bool front = corner < 2;
             float side = (corner & 1) == 0 ? .5f : -.5f;
-            _aeroCornerArms[corner] = new Vector3((front ? .5f : -.5f) * _specs.WheelbaseMeters,
-                side * (front ? _specs.FrontTrackMeters : _specs.RearTrackMeters),
+            _aeroCornerArms[corner] = new Vector3((front ? .5f : -.5f) * specs.WheelbaseMeters,
+                side * (front ? specs.FrontTrackMeters : specs.RearTrackMeters),
                 front ? aero.FrontReferenceHeightMeters : aero.RearReferenceHeightMeters) - center;
         }
-        ResetAerodynamics();
+        Reset();
 
         int FindGroup(string? id) => id is null ? -1 : Array.FindIndex(aero.ActiveAero, group => group.Id == id);
     }
 
-    private Vector3 AerodynamicCenter()
+    private static Vector3 AerodynamicCenter(in VehicleSpecs specs, Vector3 chassisCenterOffset)
     {
-        float frontSag = _specs.EstimateStaticRideHeight(true).RideHeightLossMeters;
-        float rearSag = _specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
-        float sag = float.Lerp(rearSag, frontSag, _specs.FrontWeightDistribution);
-        return _specs.CenterOfMassFromAxleMidpointMeters + _chassis.CenterOffset - Vector3.UnitZ * sag;
+        float frontSag = specs.EstimateStaticRideHeight(true).RideHeightLossMeters;
+        float rearSag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        float sag = float.Lerp(rearSag, frontSag, specs.FrontWeightDistribution);
+        return specs.CenterOfMassFromAxleMidpointMeters + chassisCenterOffset - Vector3.UnitZ * sag;
     }
 
     /// <summary>Recomputes the arms to the centre of mass without touching the stall, opening or other state.</summary>
-    private void UpdateAerodynamicArms()
+    public void UpdateArms(in VehicleSpecs specs, Vector3 chassisCenterOffset)
     {
-        if (_specs.Aerodynamics is not { Body: { } body } aero) return;
-        Vector3 center = AerodynamicCenter();
+        if (specs.Aerodynamics is not { Body: { } body } aero) return;
+        Vector3 center = AerodynamicCenter(in specs, chassisCenterOffset);
         _aeroBodyArm = ReadVector(body.PositionMeters) - center;
         for (int index = 0; index < _aeroElements.Length; index++)
             _aeroElements[index] = _aeroElements[index] with { Arm = ReadVector(_aeroElements[index].Spec.PositionMeters) - center };
@@ -104,15 +120,15 @@ public sealed partial class VehicleSimulator
         {
             bool front = corner < 2;
             float side = (corner & 1) == 0 ? .5f : -.5f;
-            _aeroCornerArms[corner] = new Vector3((front ? .5f : -.5f) * _specs.WheelbaseMeters,
-                side * (front ? _specs.FrontTrackMeters : _specs.RearTrackMeters),
+            _aeroCornerArms[corner] = new Vector3((front ? .5f : -.5f) * specs.WheelbaseMeters,
+                side * (front ? specs.FrontTrackMeters : specs.RearTrackMeters),
                 front ? aero.FrontReferenceHeightMeters : aero.RearReferenceHeightMeters) - center;
         }
     }
 
     private static Vector3 ReadVector(float[] values) => new(values[0], values[1], values[2]);
 
-    private void ResetAerodynamics()
+    public void Reset()
     {
         Array.Clear(_aeroElementStall);
         Array.Clear(_aeroOpenings);
@@ -127,21 +143,23 @@ public sealed partial class VehicleSimulator
         return new(_aeroOpenings.Length, openings);
     }
 
-    private AeroLoads ComputeAerodynamics(AerodynamicsSpec aero, Quaternion inverse, float steering, float dt, AeroWake wake)
+    public AeroLoads Compute(in VehicleSpecs specs, Vector3 chassisCenterOffset, AerodynamicsSpec aero, in DriverInputs inputs,
+        ITrackQuery track, Vector3 position, Quaternion orientation, Vector3 velocity, Vector3 angularVelocity,
+        Quaternion inverse, float steering, float dt, AeroWake wake)
     {
-        Vector3 localAirVelocity = Vector3.Transform(_velocity - _atmosphere.WindVelocityMps, inverse);
-        Vector3 rotation = Vector3.Transform(_angularVelocity, inverse);
+        Vector3 localAirVelocity = Vector3.Transform(velocity - _atmosphere.WindVelocityMps, inverse);
+        Vector3 rotation = Vector3.Transform(angularVelocity, inverse);
         float halfDensity = .5f * _atmosphere.AirDensityKgPerM3;
         AirFlow centerFlow = AirFlow.At(localAirVelocity, halfDensity);
         AirFlow FlowAt(Vector3 arm) => AirFlow.At(localAirVelocity + Vector3.Cross(rotation, arm), halfDensity);
 
-        UpdateActiveAero(aero.ActiveAero, Vector3.Dot(_velocity, Vector3.Transform(Vector3.UnitX, _orientation)), dt);
+        UpdateActiveAero(aero.ActiveAero, in inputs, Vector3.Dot(velocity, Vector3.Transform(Vector3.UnitX, orientation)), dt);
 
         byte groundMask = 0;
         Vector4 heights = default;
         for (int corner = 0; corner < 4; corner++)
         {
-            heights[corner] = GroundClearance(_aeroCornerArms[corner], out bool hasSurface);
+            heights[corner] = GroundClearance(_aeroCornerArms[corner], track, position, orientation, out bool hasSurface);
             if (!hasSurface) heights[corner] = MathF.Max(10f, aero.AeroMap?.GroundEffectFadeMeters ?? 0f);
             if (hasSurface) groundMask |= (byte)(1 << corner);
         }
@@ -159,11 +177,11 @@ public sealed partial class VehicleSimulator
         Vector3 lift = bodyFlow.LiftDirection * (pressureArea * wake.DownforceScale * body.LiftCoefficient *
             float.Lerp(1f, yaw.LiftFactor, bodyFlow.YawWeight));
         Vector3 side = Vector3.UnitY * (pressureArea * yaw.SideCoefficient * bodyFlow.YawWeight);
-        loads.Add(_aeroBodyArm, -drag * bodyFlow.Direction + side, drag, FrontShare(_aeroBodyArm));
+        loads.Add(_aeroBodyArm, -drag * bodyFlow.Direction + side, drag, FrontShare(_aeroBodyArm, in specs, chassisCenterOffset));
         Vector3 liftArm = _aeroBodyArm;
         if (aero.AeroMap is null)
-            liftArm.X += aero.CoolingDrag.DuctOpening * aero.CoolingDrag.FrontBalanceOffset * _specs.WheelbaseMeters;
-        loads.Add(liftArm, lift, 0f, FrontShare(liftArm));
+            liftArm.X += aero.CoolingDrag.DuctOpening * aero.CoolingDrag.FrontBalanceOffset * specs.WheelbaseMeters;
+        loads.Add(liftArm, lift, 0f, FrontShare(liftArm, in specs, chassisCenterOffset));
         loads.Moment += Vector3.UnitZ * (pressureArea * body.MomentReferenceLengthMeters *
             yaw.YawMomentCoefficient * bodyFlow.YawWeight) - rotation * _aeroDamping * (centerFlow.Pressure * body.AreaM2);
 
@@ -176,7 +194,7 @@ public sealed partial class VehicleSimulator
             float rideStall = 0f;
             if (spec.GroundEffectFadeMeters > 0f || spec.StallRideHeightMeters > 0f)
             {
-                float height = GroundClearance(element.Arm, out _);
+                float height = GroundClearance(element.Arm, track, position, orientation, out _);
                 rideStall = RideStall(spec.StallRideHeightMeters, spec.StallTransitionMeters, height);
                 if (spec.GroundEffectFadeMeters > 0f)
                 {
@@ -193,11 +211,11 @@ public sealed partial class VehicleSimulator
             float downforce = pressureArea * spec.DownforceCoefficient * liftScale * heightFactor *
                 retained * wake.DownforceScale;
             loads.Add(element.Arm, -drag * flow.Direction - downforce * flow.LiftDirection,
-                drag, FrontShare(element.Arm));
+                drag, FrontShare(element.Arm, in specs, chassisCenterOffset));
         }
 
         if (aero.AeroMap is { } map)
-            AddMapLoads(aero, map, localAirVelocity, rotation, halfDensity, heights, groundMask,
+            AddMapLoads(in specs, chassisCenterOffset, aero, map, localAirVelocity, rotation, halfDensity, heights, groundMask,
                 frontHeight, rearHeight, steering, dt, wake, ref loads);
 
         float totalDownforce = loads.FrontDownforce + loads.RearDownforce;
@@ -209,7 +227,7 @@ public sealed partial class VehicleSimulator
         return loads;
     }
 
-    private void AddMapLoads(AerodynamicsSpec aero, AeroMapSpec map, Vector3 velocity, Vector3 rotation,
+    private void AddMapLoads(in VehicleSpecs specs, Vector3 chassisCenterOffset, AerodynamicsSpec aero, AeroMapSpec map, Vector3 velocity, Vector3 rotation,
         float halfDensity, Vector4 heights, byte groundMask, float frontHeight, float rearHeight,
         float steering, float dt, AeroWake wake, ref AeroLoads loads)
     {
@@ -233,10 +251,10 @@ public sealed partial class VehicleSimulator
         var (activeDrag, activeLift) = ActiveScales(aero.ActiveAero, _aeroMapGroup);
         float drag = flow.Pressure * aero.Body!.AreaM2 * map.DragScale * flex * activeDrag * wake.DragScale *
             float.Lerp(map.AirborneDragCoefficient ?? cell.DragCoefficient, cell.DragCoefficient, ground);
-        loads.Add(_aeroMapDragArm, -drag * flow.Direction, drag, FrontShare(_aeroMapDragArm));
+        loads.Add(_aeroMapDragArm, -drag * flow.Direction, drag, FrontShare(_aeroMapDragArm, in specs, chassisCenterOffset));
 
-        float frontRoll = (groundMask & 3) == 3 ? MathF.Atan((heights.X - heights.Y) / _specs.FrontTrackMeters) : 0f;
-        float rearRoll = (groundMask & 12) == 12 ? MathF.Atan((heights.Z - heights.W) / _specs.RearTrackMeters) : 0f;
+        float frontRoll = (groundMask & 3) == 3 ? MathF.Atan((heights.X - heights.Y) / specs.FrontTrackMeters) : 0f;
+        float rearRoll = (groundMask & 12) == 12 ? MathF.Atan((heights.Z - heights.W) / specs.RearTrackMeters) : 0f;
         float roll = (frontRoll + rearRoll) * .5f;
         float grip = 1f / (1f + map.RollLossPerRadian * MathF.Abs(roll) +
             map.SteeringLossPerRadian * steering);
@@ -260,29 +278,30 @@ public sealed partial class VehicleSimulator
         }
     }
 
-    private float GroundClearance(Vector3 arm, out bool hasSurface)
+    private static float GroundClearance(Vector3 arm, ITrackQuery track, Vector3 position, Quaternion orientation, out bool hasSurface)
     {
-        Vector3 point = _position + Vector3.Transform(arm, _orientation);
-        hasSurface = _track!.TryQuery(in point, out var surface);
+        Vector3 point = position + Vector3.Transform(arm, orientation);
+        hasSurface = track.TryQuery(in point, out var surface);
         return hasSurface ? point.Z - surface.HeightMeters : float.PositiveInfinity;
     }
 
-    private float FrontShare(Vector3 arm) => (arm.X + _chassis.CenterOffset.X - _specs.RearAxleOffsetMeters) / _specs.WheelbaseMeters;
+    private static float FrontShare(Vector3 arm, in VehicleSpecs specs, Vector3 chassisCenterOffset) =>
+        (arm.X + chassisCenterOffset.X - specs.RearAxleOffsetMeters) / specs.WheelbaseMeters;
 
-    private void UpdateActiveAero(ActiveAeroGroupSpec[] groups, float forwardSpeed, float dt)
+    private void UpdateActiveAero(ActiveAeroGroupSpec[] groups, in DriverInputs inputs, float forwardSpeed, float dt)
     {
         for (int i = 0; i < groups.Length; i++)
         {
             ActiveAeroGroupSpec group = groups[i];
-            float brake = MathF.Max(_inputs.Brake, _inputs.Handbrake);
+            float brake = MathF.Max(inputs.Brake, inputs.Handbrake);
             bool requested = group.Activation switch
             {
                 AeroActivation.Brake => brake >= group.BrakeThreshold,
                 AeroActivation.Automatic => brake < group.BrakeThreshold,
-                _ => _inputs.ActiveAeroRequested && brake < group.BrakeThreshold
+                _ => inputs.ActiveAeroRequested && brake < group.BrakeThreshold
             };
             bool deploy = requested && forwardSpeed > 0f && forwardSpeed >= group.MinSpeedMps &&
-                _inputs.Throttle >= group.MinThrottle &&
+                inputs.Throttle >= group.MinThrottle &&
                 MathF.Abs(_aeroPreviousLateralAcceleration) <= group.MaxLateralAccelerationMps2;
             float travel = dt / group.SlewTimeSeconds;
             _aeroOpenings[i] = Math.Clamp(_aeroOpenings[i] + (deploy ? travel : -travel), 0f, 1f);
@@ -315,7 +334,7 @@ public sealed partial class VehicleSimulator
     private static float RideStall(float threshold, float transition, float height) =>
         threshold > 0f ? Smooth((threshold - height) / transition) : 0f;
 
-    private static float Smooth(float value)
+    internal static float Smooth(float value)
     {
         float t = Math.Clamp(value, 0f, 1f);
         return t * t * (3f - 2f * t);

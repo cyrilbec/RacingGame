@@ -1,8 +1,5 @@
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using RacingGame.Physics.Contracts;
-
-[assembly: InternalsVisibleTo("RacingGame.Physics.Headless")]
 
 namespace RacingGame.Physics;
 

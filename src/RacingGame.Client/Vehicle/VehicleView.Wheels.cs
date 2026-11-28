@@ -1,0 +1,229 @@
+using Godot;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Presentation;
+using RacingGame.Physics.Track;
+using NQuaternion = System.Numerics.Quaternion;
+using NVector3 = System.Numerics.Vector3;
+using NVector4 = System.Numerics.Vector4;
+
+namespace RacingGame.Client.Vehicle;
+
+/// <summary>Wheels, tire deformation, centre of mass and exterior lights of the view.</summary>
+public partial class VehicleView
+{
+    /// <summary>Verification API for tools/verify_tire_deformation.gd: number of tire meshes drawn with the deformation shader.</summary>
+    public int TireDeformationMeshCount() => _tireDeformation?.ShadedMeshCount ?? 0;
+
+    /// <summary>Verification API: tire geometry measured on the mesh (metres): x = outer radius, y = rim radius, z = half width; zero when the wheel is not deformed.</summary>
+    public Vector3 TireDeformationGeometry(int wheel) =>
+        _tireDeformation?.GeometryOf(wheel) is { } geometry ? new Vector3(geometry.OuterRadius, geometry.RimRadius, geometry.HalfWidth) : Vector3.Zero;
+
+    /// <summary>Shape and measured geometry the tire of this wheel is drawn with (what the HUD draws); false when the wheel is not deformed.</summary>
+    public bool TryGetTireShape(int wheel, out TireShapeParameters shape, out TireVisualGeometry geometry)
+    {
+        shape = default;
+        geometry = default;
+        return (uint)wheel < WheelNames.Length && _tireDeformation is not null && _tireDeformation.TryGetShape(wheel, out shape, out geometry);
+    }
+
+    /// <summary>Verification API: shape the HUD draws for this wheel (x radial, y lateral, z longitudinal in metres, w inclination in rad); zero when the wheel is not deformed.</summary>
+    public Vector4 TireHudShape(int wheel) =>
+        TryGetTireShape(wheel, out TireShapeParameters shape, out _) ? new Vector4(shape.Radial, shape.Lateral, shape.Longitudinal, shape.GroundInclinationRad) : Vector4.Zero;
+
+    /// <summary>Verification API: rebuilds the tire deformation as if <c>visual.tireDeformation.enabled</c> had this value (off restores the original materials); false without a <c>tireDeformation</c> block.</summary>
+    public bool RebuildTireDeformation(bool enabled)
+    {
+        if (_tireDeformation is null) return false;
+        _tireDeformation.SetEnabled(enabled);
+        return true;
+    }
+
+    /// <summary>
+    /// Verification API: applies a deformation at once (no smoothing) to one wheel and returns what the shader receives:
+    /// <c>meshes</c>, <c>shape</c>, <c>control</c>, <c>geometry</c> (instance uniforms of the first tire mesh) and the local frame (<c>axle</c>, <c>forward</c>, <c>down</c>).
+    /// </summary>
+    public Godot.Collections.Dictionary ForceTireDeformation(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
+        _tireDeformation?.Force(wheel, radial, lateral, longitudinal, inclinationRad) ?? [];
+
+    /// <summary>
+    /// The published pose is the total centre of mass, which moves as the fuel burns: the body and the wheel rest
+    /// positions follow it, so the model does not slide on the ground.
+    /// </summary>
+    private void ApplyCenterOfMass(NVector3 centerOfMass)
+    {
+        if (centerOfMass == default || NVector3.DistanceSquared(centerOfMass, _appliedCenterOfMass) < 1e-10f) return;
+        _appliedCenterOfMass = centerOfMass;
+        float axleMidpoint = -centerOfMass.X;
+        _model.Position = Vector3.Down * (centerOfMass.Z - _staticSagMeters)
+            + Vector3.Right * centerOfMass.Y
+            + Vector3.Forward * axleMidpoint - _modelAxleMidpoint * _model.Scale;
+        for (int i = 0; i < _wheels.Length; i++)
+        {
+            bool front = i < 2;
+            float side = (i & 1) == 0 ? -1f : 1f;
+            float track = front ? _specs.FrontTrackMeters : _specs.RearTrackMeters;
+            float axleOffset = (front ? 0.5f : -0.5f) * _specs.WheelbaseMeters - centerOfMass.X;
+            _wheels[i].RestPosition = new Vector3(side * track * 0.5f + centerOfMass.Y,
+                _specs.WheelRadiusMeters - centerOfMass.Z, -axleOffset);
+        }
+        Vector3 shift = _model.Position - _startModelPosition;
+        HoodCameraPosition = _startHoodCamera + shift;
+        RearCameraPosition = _startRearCamera + shift;
+        InteriorCameraPosition = _startInteriorCamera is { } interior ? interior + shift : null;
+        if (_cabinProbe is not null && _cabinLighting is { } cabin && InteriorCameraPosition is { } eye)
+            _cabinProbe.Position = eye + new Vector3(cabin.Center[0], cabin.Center[1], cabin.Center[2]);
+    }
+
+    private WheelView BuildWheel(int index, bool front, float side, WheelDust dust)
+    {
+        Node3D wheel = _wheelNodes[index];
+        string wheelName = WheelNames[index];
+        float track = front ? _specs.FrontTrackMeters : _specs.RearTrackMeters;
+        float axleOffset = front ? _specs.FrontAxleOffsetMeters : _specs.RearAxleOffsetMeters;
+        Vector3 restPosition = new(
+            side * track * 0.5f + _specs.CenterOfMassLateralOffsetMeters,
+            _specs.WheelRadiusMeters - _specs.CenterOfMassHeightMeters,
+            -axleOffset);
+        Node3D hub = new() { Name = wheelName, Position = restPosition };
+        Node3D steering = new() { Name = "Steering" };
+        Node3D spin = new() { Name = "Spin" };
+        AddChild(hub);
+        hub.AddChild(steering);
+        steering.AddChild(spin);
+        wheel.Reparent(spin, keepGlobalTransform: false);
+        wheel.Position = Vector3.Zero;
+        spin.Scale = Vector3.One * (_specs.WheelRadiusMeters / _importedWheelRadiusMeters);
+        // An imported caliper follows the steering and suspension without spinning with the rim.
+        wheel.GetNodeOrNull<Node3D>($"{wheelName}/{wheelName}Caliper")?.Reparent(steering);
+        // Rest pose (no spin, no steering): the tire geometry is measured in the wheel frame here.
+        foreach (IVehicleVisualExtension extension in _extensions) extension.AttachWheel(index, wheel, steering, wheelName);
+        return new WheelView(hub, steering, spin, dust.AddEmitter(hub, _specs.WheelRadiusMeters), restPosition,
+            _specs.GetSuspension(front).TravelMeters);
+    }
+
+    private void UpdateWheel(WheelView wheel, float compressionMeters, float slipRatio,
+        float steeringAngle, float camber, float angularSpeed, float speed, float dt)
+    {
+        float compression = float.IsFinite(compressionMeters)
+            ? Math.Clamp(compressionMeters, 0f, wheel.TravelMeters) : 0f;
+        wheel.Hub.Position = wheel.RestPosition + Vector3.Up * compression;
+        float yaw = float.IsFinite(steeringAngle) ? steeringAngle : 0f;
+        float roll = float.IsFinite(camber) ? camber : 0f;
+        wheel.Steering.Quaternion = new Quaternion(Vector3.Up, yaw) * new Quaternion(Vector3.Forward, roll);
+        if (float.IsFinite(angularSpeed))
+        {
+            wheel.SpinRadians = Mathf.PosMod(wheel.SpinRadians - angularSpeed * dt, Mathf.Tau);
+            wheel.Spin.Rotation = new Vector3(wheel.SpinRadians, 0f, 0f);
+        }
+
+        float dustWeight = 1f;
+        if (_track is not null)
+        {
+            NVector3 wheelPosition = CoordinateConverter.ToIsoPosition(wheel.Hub.GlobalPosition);
+            if (!_track.TryQuery(in wheelPosition, out TrackSurfaceSample surface))
+                dustWeight = 0f;
+            else if (surface.Surface == SurfaceType.TarmacDry)
+                dustWeight = surface.SecondarySurfaceWeight;
+            else if (surface.SecondarySurface == SurfaceType.TarmacDry)
+                dustWeight = 1f - surface.SecondarySurfaceWeight;
+        }
+        WheelDust.UpdateEmission(wheel.Dust, slipRatio, speed, dustWeight);
+    }
+
+    private void ConfigureBrakeLamps()
+    {
+        foreach (Node node in _model.FindChildren("*", nameof(MeshInstance3D), owned: false))
+        {
+            if (node is not MeshInstance3D { Mesh: { } mesh } meshInstance)
+                continue;
+
+            if (meshInstance.MaterialOverride is { } materialOverride)
+            {
+                if (materialOverride is StandardMaterial3D { ResourceName: "BrakeLamps" } brakeLamp)
+                    meshInstance.MaterialOverride = CreateBrakeLamp(brakeLamp);
+                continue;
+            }
+
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                if (meshInstance.GetActiveMaterial(surface) is StandardMaterial3D { ResourceName: "BrakeLamps" } brakeLamp)
+                    meshInstance.SetSurfaceOverrideMaterial(surface, CreateBrakeLamp(brakeLamp));
+            }
+        }
+
+        AddBrakeLight(_model.GetNodeOrNull<Node3D>("BrakeLightLeft"));
+        AddBrakeLight(_model.GetNodeOrNull<Node3D>("BrakeLightRight"));
+    }
+
+    private StandardMaterial3D CreateBrakeLamp(StandardMaterial3D material)
+    {
+        StandardMaterial3D lamp = (StandardMaterial3D)material.Duplicate();
+        _brakeLamps.Add(lamp);
+        return lamp;
+    }
+
+    private void AddBrakeLight(Node3D? anchor)
+    {
+        if (anchor is null) return;
+        OmniLight3D lamp = new() { LightColor = Colors.Red, OmniRange = 1f, Visible = false };
+        anchor.AddChild(lamp);
+        _brakeLights.Add(lamp);
+    }
+
+    private static void AddHeadlight(Node3D? anchor)
+    {
+        if (anchor is null) return;
+        anchor.AddChild(new SpotLight3D
+        {
+            Rotation = new Vector3(Mathf.DegToRad(-5f), 0f, 0f),
+            LightColor = new Color(1f, 0.82f, 0.61f),
+            LightEnergy = 3.2f,
+            SpotRange = 48f,
+            SpotAngle = 24f
+        });
+    }
+
+    private void AddBackfireEffect(Node3D anchor)
+    {
+        StandardMaterial3D flameMaterial = new()
+        {
+            AlbedoColor = new Color(1f, 0.25f, 0.035f),
+            EmissionEnabled = true,
+            Emission = new Color(1f, 0.19f, 0.025f),
+            EmissionEnergyMultiplier = 3.5f
+        };
+        _backfireFlame = new MeshInstance3D
+        {
+            Name = "AntiLagFlame",
+            Mesh = new SphereMesh { Radius = 0.065f, Height = 0.26f, RadialSegments = 8, Rings = 4 },
+            Position = new Vector3(0f, 0f, 0.09f),
+            Rotation = new Vector3(Mathf.Pi * 0.5f, 0f, 0f),
+            MaterialOverride = flameMaterial,
+            Visible = false
+        };
+        _backfireLight = new OmniLight3D
+        {
+            Name = "AntiLagFlash",
+            Position = new Vector3(0f, 0f, 0.12f),
+            LightColor = new Color(1f, 0.28f, 0.06f),
+            LightEnergy = 4.5f,
+            OmniRange = 5.5f,
+            Visible = false
+        };
+        anchor.AddChild(_backfireFlame);
+        anchor.AddChild(_backfireLight);
+    }
+
+    private sealed class WheelView(Node3D hub, Node3D steering, Node3D spin, GpuParticles3D dust, Vector3 restPosition, float travelMeters)
+    {
+        public Node3D Hub { get; } = hub;
+        public Node3D Steering { get; } = steering;
+        public Node3D Spin { get; } = spin;
+        public GpuParticles3D Dust { get; } = dust;
+        public Vector3 RestPosition { get; set; } = restPosition;
+        public float TravelMeters { get; } = travelMeters;
+        public float SpinRadians { get; set; }
+    }
+}

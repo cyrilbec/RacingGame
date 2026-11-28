@@ -241,15 +241,15 @@ internal sealed partial class ControlsScreen : CanvasLayer
             Name = "InteriorFov", MinValue = VehicleUserSettings.MinInteriorFovDegrees, MaxValue = VehicleUserSettings.MaxInteriorFovDegrees,
             Step = 1, Value = VehicleUserSettings.DefaultInteriorFovDegrees, CustomMinimumSize = new(130, 0)
         };
-        _interiorFov.ValueChanged += value => { if (!_updating) _host.SetInteriorFov((float)value); };
+        _interiorFov.ValueChanged += value => { if (!_updating) _host.Cockpit.SetInteriorFov((float)value); };
         fov.AddChild(_interiorFov);
         Button resetFov = new() { Name = "ResetFov", Text = "Réinitialiser le FOV (véhicule courant)" };
-        resetFov.Pressed += () => { _host.ResetFov(); RefreshVehicleSettings(); };
+        resetFov.Pressed += () => { _host.Cockpit.ResetFov(); RefreshVehicleSettings(); };
         fov.AddChild(resetFov);
         Button resetSeat = new() { Name = "ResetSeat", Text = "Réinitialiser le siège (véhicule courant)" };
         resetSeat.Pressed += () =>
         {
-            _host.ResetSeat();
+            _host.Cockpit.ResetSeat();
         };
         fov.AddChild(resetSeat);
         HBoxContainer motion = Row(_content, 10);
@@ -259,12 +259,12 @@ internal sealed partial class ControlsScreen : CanvasLayer
             Name = "ViewMotion", MinValue = 0, MaxValue = VehicleUserSettings.MaxViewMotionPercent,
             Step = 5, Value = VehicleUserSettings.DefaultViewMotionPercent, CustomMinimumSize = new(130, 0)
         };
-        _viewMotion.ValueChanged += value => { if (!_updating) _host.SetViewMotion((float)value); };
+        _viewMotion.ValueChanged += value => { if (!_updating) _host.Cockpit.SetViewMotion((float)value); };
         motion.AddChild(_viewMotion);
         HBoxContainer mirrors = Row(_content, 10);
         Text(mirrors, "Rétroviseurs (véhicule courant) : « Par défaut » vise vers l'arrière depuis la vue du pilote ; « Réglé » ajoute un décalage en ° de vitre (+ = vers la droite / vers le haut)", 15, Muted);
         Button resetMirrors = new() { Name = "ResetMirrors", Text = "Réinitialiser les rétroviseurs" };
-        resetMirrors.Pressed += () => { _host.ResetMirrors(); RefreshVehicleSettings(); };
+        resetMirrors.Pressed += () => { _host.Cockpit.ResetMirrors(); RefreshVehicleSettings(); };
         mirrors.AddChild(resetMirrors);
         string[] mirrorNames = ["Gauche", "Droit", "Central"];
         for (int m = 0; m < mirrorNames.Length; m++)
@@ -274,7 +274,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
             _mirrorRows[m] = row;
             Text(row, "Rétroviseur " + mirrorNames[m].ToLowerInvariant(), 15, Muted);
             CheckBox custom = new() { Name = "Mirror" + mirrorNames[m] + "Custom", Text = "Réglé (décoché : Par défaut)" };
-            custom.Toggled += on => { if (!_updating) { _host.SetMirrorCustom(id, on); RefreshVehicleSettings(); } };
+            custom.Toggled += on => { if (!_updating) { _host.Cockpit.SetMirrorCustom(id, on); RefreshVehicleSettings(); } };
             _mirrorCustom[m] = custom;
             row.AddChild(custom);
             foreach ((int box, string axis) in new[] { (m * 2, "lacet"), (m * 2 + 1, "hauteur") })
@@ -339,9 +339,9 @@ internal sealed partial class ControlsScreen : CanvasLayer
     {
         bool updating = _updating;
         _updating = true;
-        _interiorFov.Value = _host.CurrentVehicleSettings.InteriorFovDegrees;
-        _viewMotion.Value = _host.CurrentVehicleSettings.ViewMotionPercent;
-        VehicleUserSettings settings = _host.CurrentVehicleSettings;
+        _interiorFov.Value = _host.Cockpit.Current.InteriorFovDegrees;
+        _viewMotion.Value = _host.Cockpit.Current.ViewMotionPercent;
+        VehicleUserSettings settings = _host.Cockpit.Current;
         MirrorAdjustment[] turns = [settings.MirrorLeft, settings.MirrorRight, settings.MirrorCenter];
         bool[] custom = [settings.MirrorLeftCustom == true, settings.MirrorRightCustom == true, settings.MirrorCenterCustom == true];
         for (int m = 0; m < 3; m++)
@@ -349,19 +349,19 @@ internal sealed partial class ControlsScreen : CanvasLayer
             (_mirrorBoxes[m * 2].Value, _mirrorBoxes[m * 2 + 1].Value) = (turns[m].YawDegrees, turns[m].PitchDegrees);
             _mirrorCustom[m].ButtonPressed = custom[m];
             _mirrorBoxes[m * 2].Editable = _mirrorBoxes[m * 2 + 1].Editable = custom[m];
-            _mirrorRows[m].Visible = m < 2 || _host.CenterMirrorAdjustable;
+            _mirrorRows[m].Visible = m < 2 || _host.Cockpit.CenterMirrorAdjustable;
         }
         _updating = updating;
     }
 
     private void ApplyMirrorBoxes()
     {
-        VehicleUserSettings before = _host.CurrentVehicleSettings;
+        VehicleUserSettings before = _host.Cockpit.Current;
         MirrorAdjustment[] stored = [before.MirrorLeft, before.MirrorRight, before.MirrorCenter];
         for (int m = 0; m < 3; m++)
         {
             MirrorAdjustment turn = new((float)_mirrorBoxes[m * 2].Value, (float)_mirrorBoxes[m * 2 + 1].Value);
-            if (turn != stored[m]) _host.SetMirror((MirrorId)m, turn.YawDegrees, turn.PitchDegrees);
+            if (turn != stored[m]) _host.Cockpit.SetMirror((MirrorId)m, turn.YawDegrees, turn.PitchDegrees);
         }
     }
 

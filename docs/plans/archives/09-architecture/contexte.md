@@ -2,6 +2,24 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
+## Bilan
+
+- **Lignes `VehicleSimulator*.cs`** (`src/RacingGame.Physics`) : avant (`f0e4136`, prompt 01) 3 273 lignes en 15 fichiers ; après 2 109 en 12 fichiers, dont `VehicleSimulator.cs` 584 → 579. Les 6 classes de `Simulation/` totalisent 1 336 lignes ; l'ensemble passe à 3 445 (en-têtes, usings et contrats ajoutés).
+- **Composants créés** (`Simulation/`, `internal sealed`) : `PowertrainModel` (avec `.Drivetrain`), `GearboxModel`, `DriverAidsModel`, `AerodynamicsModel`, `VehicleSystemsModel`. Côté client : `CockpitCameraSettings`, `CommandGates`, `VehicleAssembler`, `StudioBankLocator`, `WorldEnvironmentBuilder`, et les partiels `VehicleView.Cockpit/Dashboard/Wheels`, `ControlsHost.Driving`.
+- **Allocations** : 0 octet par pas avant et après, deux véhicules, 400 et 1 000 Hz.
+- **Temps par pas** (µs, une mesure par configuration, machine de dev, bruit de quelques pour cent) :
+
+| Véhicule | Fréquence | Avant (`f0e4136`) | Après (`HEAD`) |
+|---|---|---|---|
+| 992 GT3 R | 400 Hz | 14,98 | 15,50 |
+| 992 GT3 R | 1 000 Hz | 10,68 | 10,42 |
+| AMG GT3 | 400 Hz | 8,68 | 8,44 |
+| AMG GT3 | 1 000 Hz | 8,71 | 8,76 |
+
+- **Empreintes** : identiques (scénario `SolverFingerprintScenarios` passé avant et après, référence `fingerprints/solver.json` inchangée).
+- **Validation** : `./tools/verify-quick.ps1` complet, code de retour 0 (Godot disponible).
+- **Essais en jeu** : à faire par l'utilisateur sur la branche (conduite, cockpit, HUD, retour de force).
+
 ## Objectif
 
 L'architecture des projets est saine : aucune dépendance circulaire, Godot confiné au client, contrat du solveur minimal (`IVehicleSimulation`). La dette est à l'intérieur des projets :

@@ -38,6 +38,10 @@ if (args.FirstOrDefault() == "--directinput-runtime")
     }
 }
 
+// --update-fingerprints: rewrites fingerprints/solver.json instead of comparing (changes of behaviour wanted outside the architecture plan only).
+bool updateFingerprints = args.Contains("--update-fingerprints");
+if (updateFingerprints) args = args.Where(argument => argument != "--update-fingerprints").ToArray();
+
 if (!HeadlessOptions.TryParse(args, out HeadlessOptions options))
 {
     Console.Error.WriteLine(HeadlessOptions.Usage);
@@ -180,6 +184,8 @@ Run("carrossage du pneu : poussée, optimum de μ(γ), répartition sur 3 bandes
 Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
+foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
+    Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, neuf manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
 Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
 Run("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
 {

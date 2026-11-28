@@ -30,7 +30,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Front share of the total brake torque at a zero offset.</summary>
     private float DefaultFrontBrakeShare()
     {
-        float front = _specs.FrontBrakeTorqueNm ?? 760f, rear = _specs.RearBrakeTorqueNm ?? 560f;
+        float front = _specs.EffectiveFrontBrakeTorqueNm, rear = _specs.EffectiveRearBrakeTorqueNm;
         return front / (front + rear);
     }
 

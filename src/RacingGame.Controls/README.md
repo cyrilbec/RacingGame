@@ -12,6 +12,8 @@ L’adaptateur natif Windows DirectInput et le runtime de retour de force se tro
 
 `VehicleSettingsStore` enregistre de la même façon `vehicle-settings.json` : `VehicleSettingsLibrary` (version, `Vehicles` indexé par id de paquet) contient des `VehicleUserSettings` (FOV intérieur, siège, rétroviseurs : pour chacun des trois, mode « Par défaut » / « Réglé » `MirrorLeftCustom` / `MirrorRightCustom` / `MirrorCenterCustom`, défaut faux, et décalage `MirrorLeft` / `MirrorRight` / `MirrorCenter` de ±15° conservé en mode « Par défaut » ; un ancien fichier sans mode lit un décalage gauche/droit non nul en « Réglé »). Les champs inconnus sont conservés. L’écriture atomique est partagée dans `AtomicJsonFile`.
 
+`CommandGates` regroupe les verrous appliqués entre les relevés et la commande, sans état Godot : entrées à relâcher avant de compter (`BlockHeld`, `ReleaseUnheld`), pédale figée à l’acquisition maintenue au repos jusqu’à son premier mouvement (`GatePedals`), crans de boîte en H maintenus (`HeldGateActions`, `HeldGears`, `ConnectedGearDevices`). `ControlsHost` (client) lui fournit les relevés et publie la commande ; la construction de `NormalizedDrivingControls` reste dans le client car elle dépend de `RacingGame.Session`.
+
 ## Périphériques
 
 Un backend implémente `IControlBackend` et publie des `DeviceSample` avec l’identité, la liste des entrées, leurs plages et leurs valeurs brutes. Le propriétaire du backend sérialise l’accès et contrôle sa durée de vie. Les codes d’entrée sont stables pour un périphérique donné et distincts par type. Une valeur numérique utilise 0 au repos et 1 à l’appui. Un backend avec sortie de force peut exposer `IForceFeedbackBackend` en partageant l’acquisition du périphérique.

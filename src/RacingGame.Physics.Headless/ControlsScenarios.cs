@@ -17,6 +17,7 @@ internal static class ControlsScenarios
         VerifyIdentity();
         VerifyPersistence();
         VerifyCameraSettings();
+        VerifyCommandGates();
         VerifyFreeCamera();
     }
 
@@ -295,6 +296,65 @@ internal static class ControlsScenarios
             BindingResolver.Resolve(profile, backend.ReadDevices()).Get(ControlActionKind.ShiftUp)
                 .Primary is { IsAvailable: false, IsDown: false },
             "une déconnexion doit annuler les boutons et arrêter l’effet");
+    }
+
+    private static void VerifyCommandGates()
+    {
+        using var backend = new SimulatedControlBackend();
+        InputElement second = new(InputKind.Button, 2, "Bouton 2", 0, 1);
+        backend.Connect(new ControlDevice(Wheel, [Axis, Button, second], []));
+        backend.Connect(new ControlDevice(Handbrake, [Axis], []));
+
+        // A pedal reporting a stale mid-travel value stays at rest until its raw value first changes.
+        ControlProfile pedals = ControlDefaults.Hardware("Pédales");
+        pedals.SetBindings(new(ControlActionKind.Throttle, new AxisBinding(Handbrake, Axis.Code, AxisCalibration.Pedal(100, 500, 0f))));
+        CommandGates gates = new();
+        backend.SetInput(Handbrake.InstanceId, InputKind.Axis, Axis.Code, 300);
+        float Throttle() => BindingResolver.Resolve(pedals, gates.GatePedals(pedals, backend.ReadDevices())).Pedal(ControlActionKind.Throttle);
+        Require(Near(Throttle(), 0f) && Near(Throttle(), 0f), "une pédale à valeur figée à l’acquisition doit rester au repos");
+        backend.SetInput(Handbrake.InstanceId, InputKind.Axis, Axis.Code, 310);
+        Require(Throttle() > 0.01f, "la pédale doit répondre dès que sa valeur brute change");
+        backend.SetInput(Handbrake.InstanceId, InputKind.Axis, Axis.Code, 300);
+        Require(Throttle() > 0.01f, "une pédale armée ne revient pas au verrou de repos");
+
+        // Maintained gear gates: both held means a conflict; a held gate must be released unless the screen close arms it.
+        ControlProfile box = ControlDefaults.Hardware("Boîte en H");
+        box.Transmission = TransmissionMode.HPattern;
+        box.SetBindings(new(ControlAction.ForGear(1), Primary: new DigitalBinding(Wheel, Button.Code, DigitalBehavior.Held)));
+        box.SetBindings(new(ControlAction.ForGear(2), Primary: new DigitalBinding(Wheel, second.Code, DigitalBehavior.Held)));
+        box.SetBindings(new(ControlAction.ForGear(3), Primary: new DigitalBinding(Wheel, 9)));
+        ControlAction[] held = CommandGates.HeldGateActions(box).ToArray();
+        Require(held.Length == 2 && held.All(action => action.Kind == ControlActionKind.Gear),
+            "seuls les rapports affectés en maintenu sont des crans");
+        backend.SetInput(Wheel.InstanceId, InputKind.Button, Button.Code, 1);
+        IReadOnlyList<DeviceSample> samples = backend.ReadDevices();
+        ResolvedControls resolved = BindingResolver.Resolve(box, samples);
+        Require(gates.HeldGears(resolved, held).SequenceEqual([1]) &&
+            CommandGates.ConnectedGearDevices(resolved, held).Single() == Wheel,
+            "un cran maintenu donne son rapport et son périphérique");
+        backend.SetInput(Wheel.InstanceId, InputKind.Button, second.Code, 1);
+        resolved = BindingResolver.Resolve(box, backend.ReadDevices());
+        Require(gates.HeldGears(resolved, held).Length == 2, "deux crans maintenus ensemble doivent être détectés");
+
+        gates.BlockHeld(backend.ReadDevices(), box);
+        resolved = BindingResolver.Resolve(box, backend.ReadDevices());
+        Require(gates.IsBlocked(Wheel, Button.Id) && !gates.IsDown(resolved.Get(ControlAction.ForGear(1))) &&
+            gates.HeldGears(resolved, held).Length == 0 && gates.HeldGears(resolved, held, requireReleased: false).Length == 2,
+            "un cran déjà maintenu à la prise de focus doit être relâché avant de compter");
+        gates.ReleaseGateInputs(box, backend.ReadDevices());
+        Require(!gates.IsBlocked(Wheel, Button.Id) && gates.HeldGears(resolved, held).Length == 2,
+            "la confirmation de la boîte arme les crans maintenus");
+        gates.BlockHeld(backend.ReadDevices(), box, [Handbrake]);
+        Require(!gates.IsBlocked(Wheel, Button.Id), "le filtre de périphérique limite le blocage");
+        gates.AllowHeldGearOnClose = true;
+        gates.BlockHeld(backend.ReadDevices(), box);
+        Require(!gates.IsBlocked(Wheel, Button.Id), "à la fermeture d’un écran, un cran maintenu reste armé");
+        gates.AllowHeldGearOnClose = false;
+        backend.SetInput(Wheel.InstanceId, InputKind.Button, Button.Code, 0);
+        backend.SetInput(Wheel.InstanceId, InputKind.Button, second.Code, 0);
+        gates.BlockHeld(backend.ReadDevices(), box);
+        gates.ReleaseUnheld(backend.ReadDevices().ToDictionary(sample => sample.Device.Identity));
+        Require(!gates.IsBlocked(Wheel, Button.Id), "un bouton relâché cesse d’être bloqué");
     }
 
     private static void VerifyIdentity()

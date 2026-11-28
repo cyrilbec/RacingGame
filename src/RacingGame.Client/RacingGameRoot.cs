@@ -141,7 +141,7 @@ public partial class RacingGameRoot : Node3D
         IAudioBackend audioBackend;
         try
         {
-            audioBackend = new FmodCoreAudioBackend(_audioProfile, LoadStudioBank(),
+            audioBackend = new FmodCoreAudioBackend(_audioProfile, StudioBankLocator.Load(_audioProfile, VehiclePackagePath),
                 message => GD.PushWarning(message));
         }
         catch (Exception exception)
@@ -155,7 +155,7 @@ public partial class RacingGameRoot : Node3D
         PhysicsRunner runner = new() { Name = "PhysicsRunner" };
         runner.Configure(session, spawn);
 
-        AddWorldEnvironment();
+        WorldEnvironmentBuilder.Add(this);
         AddChild(preparedStage.Visual);
 
         _steeringRatio = specs.SteeringRatio;
@@ -188,12 +188,12 @@ public partial class RacingGameRoot : Node3D
         _camera.InputBlocked = () => _controls.IsEditing || _ffbPanel.HasOpenPanel;
         _camera.FreeCameraNotice += _hud.ShowNotice;
         if (Replay is null) _controls.InputHudUpdated += _hud.PresentInputs;
-        _controls.VehicleId = _vehicleId;
-        _controls.ConfigureCockpit(_cockpitSpecs, _defaultFrontBrakePercent);
-        _controls.CockpitChanged += OnCockpitChanged;
+        _controls.Cockpit.VehicleId = _vehicleId;
+        _controls.Cockpit.ConfigureCockpit(_cockpitSpecs, _defaultFrontBrakePercent);
+        _controls.Cockpit.CockpitChanged += OnCockpitChanged;
         _controls.DashboardPageRequested += _car.StepDisplayPage;
-        _controls.CameraSettingsChanged += ApplyCameraSettings;
-        _controls.CameraFeedback += _hud.ShowNotice;
+        _controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
+        _controls.Cockpit.CameraFeedback += _hud.ShowNotice;
         ApplyCameraSettings();
         _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, _controls.InputHudVisible);
         AddChild(runner);
@@ -213,10 +213,10 @@ public partial class RacingGameRoot : Node3D
         if (_controls is { } controls)
         {
             if (Replay is null) controls.InputHudUpdated -= _hud.PresentInputs;
-            controls.CameraSettingsChanged -= ApplyCameraSettings;
-            controls.CameraFeedback -= _hud.ShowNotice;
+            controls.Cockpit.CameraSettingsChanged -= ApplyCameraSettings;
+            controls.Cockpit.CameraFeedback -= _hud.ShowNotice;
             _camera.FreeCameraNotice -= _hud.ShowNotice;
-            controls.CockpitChanged -= OnCockpitChanged;
+            controls.Cockpit.CockpitChanged -= OnCockpitChanged;
             if (_car is not null) controls.DashboardPageRequested -= _car.StepDisplayPage;
         }
         if (_runner is { } runner)
@@ -343,44 +343,15 @@ public partial class RacingGameRoot : Node3D
     private void ApplyCameraSettings()
     {
         if (_controls is null) return;
-        RacingGame.Controls.VehicleUserSettings settings = _controls.CurrentVehicleSettings;
+        RacingGame.Controls.VehicleUserSettings settings = _controls.Cockpit.Current;
         _camera.InteriorFovDegrees = settings.InteriorFovDegrees;
         _camera.Seat = settings.Seat;
         _car.ViewMotionScale = settings.ViewMotionPercent / 100f;
-        _controls.CenterMirrorAdjustable = _car.HasCenterReflectionMirror;
+        _controls.Cockpit.CenterMirrorAdjustable = _car.HasCenterReflectionMirror;
         _car.SetMirrorAdjustments(
             (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
             (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),
             (settings.MirrorCenterCustom == true, settings.MirrorCenter.YawDegrees, settings.MirrorCenter.PitchDegrees));
-    }
-
-    /// <summary>Locates the vehicle Studio bank: a real file when it exists on disk (streamed), else its bytes (PCK export).</summary>
-    private StudioBankSource? LoadStudioBank()
-    {
-        if (_audioProfile.BankPath is not { } relative) return null;
-        try
-        {
-            string directory = VehiclePackagePath[..(VehiclePackagePath.LastIndexOf('/') + 1)];
-            List<StudioBankSource> masters = new();
-            foreach (string master in _audioProfile.StudioMasterBanks ?? Array.Empty<string>())
-                if (ResolveBank(directory + master) is { } m) masters.Add(m);
-                else GD.PushWarning($"Studio master bank '{master}' not found; continuing without it.");
-            if (ResolveBank(directory + relative) is { } source) return source with { Masters = masters };
-            GD.PushWarning($"Studio bank '{directory + relative}' not found; no engine sound.");
-        }
-        catch (Exception exception)
-        {
-            GD.PushWarning($"Studio bank unavailable; no engine sound: {exception.GetBaseException().Message}");
-        }
-        return null;
-    }
-
-    private static StudioBankSource? ResolveBank(string path)
-    {
-        string disk = ProjectSettings.GlobalizePath(path);
-        if (System.IO.File.Exists(disk)) return new StudioBankSource(disk, null);
-        byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
-        return bytes.Length > 0 ? new StudioBankSource(null, bytes) : null;
     }
 
     private static NVector3 ToIsoNumerics(Vector3 value)
@@ -400,116 +371,12 @@ public partial class RacingGameRoot : Node3D
 
     private (VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleView Car) LoadVehicle()
     {
-        var (definition, model) = VehiclePackageLoader.Load(VehiclePackagePath);
-        _audioProfile = AudioProfile.FromVehicle(definition.Audio) with
-        {
-            IdleRpm = definition.Physics.Engine.IdleRpm,
-            RedlineRpm = definition.Physics.Engine.RedlineRpm
-        };
-        VehicleSpecs specs = definition.Physics.ToVehicleSpecs(FuelLoadKg, DriverMassKg);
-        _fuelDensityKgPerLiter = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
-        _vehicleId = definition.Id;
-        VehicleView car = new() { Name = "Vehicle" };
-        try
-        {
-            car.ConfigureVisual(definition.Visual, VehiclePackagePath.GetBaseDir());
-            car.SetModel(model, definition.Visual.ImportedWheelRadiusMeters);
-            car.ConfigureDashboard(definition.DashboardLights);
-            _cockpitSpecs = specs.Cockpit;
-            float frontBrake = specs.FrontBrakeTorqueNm ?? 760f, rearBrake = specs.RearBrakeTorqueNm ?? 560f;
-            _defaultFrontBrakePercent = frontBrake / (frontBrake + rearBrake) * 100f;
-            car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
-                specs.EngineIdleRpm, specs.EngineRedlineRpm,
-                specs.EngineThermal?.WaterAlarmC ?? 112f, specs.EngineThermal?.OilAlarmC ?? 145f,
-                specs.FuelCapacityKg, _fuelDensityKgPerLiter, specs.PitLimiter?.SpeedLimitKph ?? 60f,
-                [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]), definition.LapTimerDisplay);
-            return (definition.Physics, specs, car);
-        }
-        catch
-        {
-            car.Free();
-            throw;
-        }
+        LoadedVehicle loaded = VehicleAssembler.Load(VehiclePackagePath, FuelLoadKg, DriverMassKg);
+        _audioProfile = loaded.Audio;
+        _fuelDensityKgPerLiter = loaded.FuelDensityKgPerLiter;
+        _vehicleId = loaded.VehicleId;
+        _cockpitSpecs = loaded.Specs.Cockpit;
+        _defaultFrontBrakePercent = loaded.Specs.DefaultFrontBrakeSharePercent;
+        return (loaded.Configuration, loaded.Specs, loaded.Car);
     }
-
-    private void AddWorldEnvironment()
-    {
-        const string skyPath = "res://assets/sky/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
-        Texture2D? panorama = ResourceLoader.Exists(skyPath) ? ResourceLoader.Load<Texture2D>(skyPath) : null;
-        Material skyMaterial = panorama is not null
-            ? new PanoramaSkyMaterial { Panorama = panorama }
-            : new ProceduralSkyMaterial
-            {
-                SkyTopColor = new Color(0.19f, 0.33f, 0.51f),
-                SkyHorizonColor = new Color(0.79f, 0.73f, 0.68f),
-                GroundBottomColor = new Color(0.12f, 0.14f, 0.12f),
-                GroundHorizonColor = new Color(0.46f, 0.43f, 0.37f),
-                SunAngleMax = 16f,
-                UseDebanding = true
-            };
-        Godot.Environment environment = new()
-        {
-            BackgroundMode = Godot.Environment.BGMode.Sky,
-            Sky = new Sky { SkyMaterial = skyMaterial },
-            AmbientLightSource = Godot.Environment.AmbientSource.Sky,
-            AmbientLightSkyContribution = 0.55f,
-            AmbientLightColor = new Color(0.78f, 0.79f, 0.75f),
-            AmbientLightEnergy = 0.94f,
-            FogEnabled = true,
-            FogLightColor = new Color(0.55f, 0.66f, 0.80f),
-            FogDensity = 0.00053f,
-            FogSunScatter = 0.12f,
-            FogAerialPerspective = 0.33f,
-            FogSkyAffect = 0.22f,
-            TonemapMode = Godot.Environment.ToneMapper.Aces,
-            SsaoEnabled = true,
-            SsaoRadius = 1.0f,
-            SsaoIntensity = 0.85f,
-            GlowEnabled = true,
-            GlowIntensity = 0.35f,
-            GlowBloom = 0f,
-            GlowHdrThreshold = 1.2f,
-            SsrEnabled = true,
-            SsrMaxSteps = 64,
-            SsrFadeIn = 0.15f,
-            SsrFadeOut = 2.0f,
-            SsilEnabled = true,
-            SsilIntensity = 0.6f,
-            SsaoPower = 1.0f,
-            SsaoLightAffect = 0.08f
-        };
-        WorldEnvironment world = new() { Name = "WorldEnvironment", Environment = environment };
-        AddChild(world);
-
-        DirectionalLight3D sun = new()
-        {
-            Name = "Sun",
-            Rotation = new Vector3(Mathf.DegToRad(-18f), Mathf.DegToRad(68f), 0f),
-            LightColor = new Color(1f, 0.86f, 0.68f),
-            LightEnergy = 1.4f,
-            ShadowEnabled = true,
-            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
-            DirectionalShadowMaxDistance = 325f,
-            DirectionalShadowSplit1 = 0.06f,
-            DirectionalShadowSplit2 = 0.2f,
-            DirectionalShadowSplit3 = 0.5f,
-            ShadowBlur = 0.8f
-        };
-        if (panorama is not null)
-        {
-            // Aligne la lumière sur le soleil du panorama (u = fraction horizontale, élévation en degrés).
-            float azimuth = (SkySunU - 0.5f) * Mathf.Tau;
-            float elevation = Mathf.DegToRad(SkySunElevationDegrees);
-            Vector3 towardSun = new(
-                Mathf.Sin(azimuth) * Mathf.Cos(elevation),
-                Mathf.Sin(elevation),
-                -Mathf.Cos(azimuth) * Mathf.Cos(elevation));
-            sun.Basis = Basis.LookingAt(-towardSun, Vector3.Up);
-        }
-        AddChild(sun);
-    }
-
-    // Soleil du panorama kloofendal_48d (CC0, Poly Haven) : position mesurée sur l'image.
-    private const float SkySunU = 0.595f;
-    private const float SkySunElevationDegrees = 48f;
 }

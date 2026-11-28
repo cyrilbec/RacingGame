@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./artifacts/**)",
+      "Read(./.vs/**)",
+      "Read(./.dotnet-home/**)",
+      "Read(./fmod/**)",
+      "Read(./Godot_exe/**)",
+      "Read(**/bin/**)",
+      "Read(**/obj/**)",
+      "Read(**/__pycache__/**)",
+      "Read(./docs/plans/archives/**)",
+      "Read(**/*.csv)",
+      "Read(**/*.log)",
+      "Read(**/*.glb)",
+      "Read(**/*.blend)",
+      "Read(**/*.exe)",
+      "Read(**/*.dll)"
+    ]
+  }
+}

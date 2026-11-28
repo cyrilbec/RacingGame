@@ -1,0 +1,183 @@
+using Godot;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Presentation;
+using RacingGame.Physics.Track;
+using NQuaternion = System.Numerics.Quaternion;
+using NVector3 = System.Numerics.Vector3;
+using NVector4 = System.Numerics.Vector4;
+
+namespace RacingGame.Client.Vehicle;
+
+/// <summary>Cockpit of the view: mirrors, wiper, plush, window net, driver motion and cabin probe.</summary>
+public partial class VehicleView
+{
+    /// <summary>Renders the model's mirrors for the viewer's eye (world space); off, they keep the model's own material.</summary>
+    /// <param name="restingEye">Driver's eye in the vehicle frame (seat included, no head motion): the door mirrors are aimed from it.</param>
+    internal void PresentMirrors(Vector3 eye, bool active, Vector3? restingEye = null)
+    {
+        // The interior screen shows a camera at the rear of the body, looking backwards.
+        Transform3D rear = GlobalTransform * new Transform3D(
+            new Basis(Vector3.Up, Mathf.Pi) * new Basis(Vector3.Right, Mathf.DegToRad(-6f)), RearCameraPosition);
+        _mirrors?.Present(eye, active, rear, restingEye is { } local ? GlobalTransform * local : null);
+    }
+
+    /// <summary>
+    /// Turn of each mirror from its default aim, in degrees (positive yaw shows the right, positive pitch higher). A mirror in
+    /// default mode (<c>Custom</c> false) ignores its values; the central one only matters for a reflection.
+    /// </summary>
+    internal void SetMirrorAdjustments((bool Custom, float Yaw, float Pitch) left, (bool Custom, float Yaw, float Pitch) right,
+        (bool Custom, float Yaw, float Pitch) center)
+    {
+        _mirrorLeft = left.Custom ? (left.Yaw, left.Pitch) : (0f, 0f);
+        _mirrorRight = right.Custom ? (right.Yaw, right.Pitch) : (0f, 0f);
+        _mirrorCenter = center.Custom ? (center.Yaw, center.Pitch) : (0f, 0f);
+        ApplyMirrorAdjustments();
+    }
+
+    private void ApplyMirrorAdjustments()
+    {
+        if (_mirrors is null) return;
+        _mirrors.LeftAdjustment = _mirrorLeft;
+        _mirrors.RightAdjustment = _mirrorRight;
+        // Default aim + the vehicle's fixed offset + the user's turn.
+        _mirrors.CenterAdjustment = (Math.Clamp(_centerMirrorAim.Yaw + _mirrorCenter.Yaw, -MaxMirrorTotalDegrees, MaxMirrorTotalDegrees),
+            Math.Clamp(_centerMirrorAim.Pitch + _mirrorCenter.Pitch, -MaxMirrorTotalDegrees, MaxMirrorTotalDegrees));
+    }
+
+    private const float MaxMirrorTotalDegrees = 45f;
+    private (float Yaw, float Pitch) _mirrorLeft, _mirrorRight, _mirrorCenter;
+
+    /// <summary>True when the model has a central mirror drawn as a reflection (the only kind the user can aim).</summary>
+    internal bool HasCenterReflectionMirror => _mirrors?.CenterKind == "mirror";
+
+    /// <summary>Centres of the left and right door mirrors in the vehicle frame, or null when the model has none.</summary>
+    internal (Vector3 Left, Vector3 Right)? SideMirrorCenters => _mirrors?.SideMirrorCenters(GlobalTransform.AffineInverse());
+    /// <summary>Driver's eye in the vehicle frame, or null when the model has no `DriverEye` marker.</summary>
+    internal Vector3? InteriorCameraPosition { get; private set; }
+
+    /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no wiper.</summary>
+    public bool HasWiper() => _wiper is not null;
+
+    /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no harness.</summary>
+    public bool HasHarness() => _driverMotion.Harness is not null;
+
+    /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no plush or the option is off.</summary>
+    public bool HasKeychain() => _keychain is not null;
+
+    /// <summary>Verification API for tools/verify_center_mirror.gd: "mirror", "camera", or "none" without a central mirror.</summary>
+    public string CenterMirrorKind() => _mirrors?.CenterKind ?? "none";
+
+    /// <summary>Verification API: number of mirror meshes (central + door) and whether the rig is rendering.</summary>
+    public Godot.Collections.Dictionary MirrorState() => new()
+    {
+        ["count"] = _mirrors?.Count ?? 0,
+        ["active"] = _mirrors?.IsActive ?? false,
+        ["doors"] = SideMirrorCenters is not null
+    };
+
+    /// <summary>Verification API: rebuilds the plush as if <c>visual.keychain.enabled</c> had this value (off frees its nodes).</summary>
+    public void RebuildKeychain(bool enabled)
+    {
+        if (_keychain is not null)
+        {
+            _extensions.Remove(_keychain);
+            _keychain.Free();
+            _keychain = null;
+        }
+        _keychainSettings = enabled ? _keychainSettings ?? new KeychainPendulumSettings() : null;
+        CreateKeychain();
+    }
+
+    /// <summary>Verification API: settles the plush under a constant specific force (model axes: X right, Y up, Z back); returns its position from the pivot (m), the string length and the twist (rad).</summary>
+    public Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
+    {
+        if (_keychain is null) return [];
+        _keychain.Reset();
+        for (int i = 0; i < (int)(seconds * 120.0); i++) _keychain.Step(1f / 120f, ToNumerics(specificForce));
+        _keychain.Present();
+        return new Godot.Collections.Dictionary
+        {
+            ["position"] = ToGodot(_keychain.Dynamics.PositionMeters), ["distance"] = _keychain.Dynamics.DistanceMeters,
+            ["twist"] = _keychain.Dynamics.TwistRad
+        };
+    }
+
+    private void CreateKeychain() =>
+        _keychain = Register(_keychainSettings is { } settings
+            ? VehicleKeychain.Create(_model, settings, _keychainModelPath, _visualNodes?.CenterMirror, _visualNodes?.Windshield)
+            : null);
+
+    /// <summary>Adds an effect to the list driven by <see cref="Present"/>; null (the model lacks what it needs) is ignored.</summary>
+    private T? Register<T>(T? extension) where T : class, IVehicleVisualExtension
+    {
+        if (extension is not null) _extensions.Add(extension);
+        return extension;
+    }
+
+    /// <summary>Verification API: false when the model has no window net.</summary>
+    public bool HasWindowNet() => _windowNet is not null;
+
+    /// <summary>Settles the driver's head under a constant specific force (model axes: X right, Y up, Z back); returns its offset, scaled by the user intensity.</summary>
+    public Vector3 ForceDriver(Vector3 specificForce, double seconds)
+    {
+        _driverMotion.Force(ToNumerics(specificForce), seconds, ViewMotionScale);
+        return HeadOffset;
+    }
+
+    public void SetViewMotionScale(float scale) => ViewMotionScale = scale;
+
+    /// <summary>Settles the wiper under constant glass-frame air velocity and specific force; returns yaw, lift (rad) and tip displacement (m).</summary>
+    public Godot.Collections.Dictionary ForceWiper(Vector3 air, Vector3 specificForce, double seconds)
+    {
+        if (_wiper is null) return [];
+        var (yaw, lift, tip) = _wiper.Force(air, specificForce, (float)seconds);
+        return new Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
+    }
+
+    /// <summary>Verification API for tools/verify_wiper.gd: number of blades of the model.</summary>
+    public int WiperBladeCount() => _wiper?.BladeCount ?? 0;
+
+    /// <summary>
+    /// Verification API for tools/verify_wiper.gd: runs the wiper system of the model in <paramref name="mode"/> (0 Off, 1 Intermittent,
+    /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
+    /// </summary>
+    public Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
+        _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
+
+    /// <summary>The specs of the wipers resolved on the model (glass frames, pivots, motor); null when the vehicle declares none or the model lacks them.</summary>
+    internal RacingGame.Physics.Presentation.WiperSpecs? ResolveWiperSpecs() => _wiper?.ResolveSpecs(_modelAxleMidpoint);
+
+    /// <summary>
+    /// Interior reflection probe (<c>visual.cabinLighting</c>): inside its box the ambient light is a dark flat colour and the reflections
+    /// come from the cabin instead of the sky. Child of the view, so it follows the car; <c>Once</c> captures a single time (the cabin is
+    /// fixed in the vehicle frame), so there is no per-frame cost. No probe without the section or without the <c>DriverEye</c> marker.
+    /// </summary>
+    private void CreateCabinProbe()
+    {
+        _cabinProbe?.QueueFree();
+        _cabinProbe = null;
+        if (_cabinLighting is not { } cabin || InteriorCameraPosition is not { } eye) return;
+        float[] center = cabin.Center, size = cabin.Size;
+        (float r, float g, float b) = cabin.AmbientRgb();
+        _cabinProbe = new ReflectionProbe
+        {
+            Name = "CabinProbe",
+            Interior = true,
+            BoxProjection = true,
+            Size = new Vector3(size[0], size[1], size[2]),
+            OriginOffset = Vector3.Zero,
+            AmbientMode = ReflectionProbe.AmbientModeEnum.Color,
+            AmbientColor = new Color(r, g, b),
+            AmbientColorEnergy = cabin.AmbientEnergy,
+            Intensity = cabin.ReflectionIntensity,
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+            Position = eye + new Vector3(center[0], center[1], center[2])
+        };
+        AddChild(_cabinProbe);
+    }
+
+    /// <summary>The cabin reflection probe, or null when the vehicle has no <c>visual.cabinLighting</c>.</summary>
+    public ReflectionProbe? CabinProbe() => _cabinProbe;
+}

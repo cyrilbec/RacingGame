@@ -1,4 +1,4 @@
-"""Contrôle la structure des plans de docs/plans/ (règles de AGENTS.md, section « Plans »).
+"""Contrôle la structure des plans de docs/plans/ (règles de docs/plans/README.md).
 
 Usage : python -I tools/check_plans.py
 
@@ -8,6 +8,10 @@ Usage : python -I tools/check_plans.py
   « ## Prompts » : « - [Prompt NN — Titre](prompt-NN.md) — À faire|Fait[ — note] ».
   Chaque prompt-NN.md commence par « # Prompt NN — Titre » (même titre que l'index) puis une
   ligne « Modèle ». Le statut n'existe que dans l'index.
+- Budget de tokens : index.md de 4 096 octets au plus ; chaque contrat-*.md
+  est lié depuis l'index ; chaque ligne « Contrats à lire : » d'un prompt ne cite que des
+  fichiers existants ; chaque contrat est cité par au moins un prompt ; prompt de 3 Ko au plus
+  (avertissement).
 - Ancien format (un seul fichier NN-<chantier>.md) : accepté avec un avertissement, contrôlé
   comme avant (titres « ## Prompt NN — Titre — statut » suivis d'une ligne « Modèle »).
 - Archives (docs/plans/archives/, fichiers ou dossiers) : noms et numéros uniques, aucun
@@ -23,6 +27,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PLANS = ROOT / "docs" / "plans"
 ARCHIVES = PLANS / "archives"
+INDEX_MAX_BYTES = 4096
+PROMPT_WARN_BYTES = 3072
+CONTRATS_RE = re.compile(r"^Contrats à lire : (.+)$")
+LINK_RE = re.compile(r"\]\(([^)]+\.md)\)")
 
 LEVELS = r"(low|medium|high|xhigh|max)"
 MODELS = r"(Haiku|Sonnet|Opus)( \d\.\d)?"
@@ -109,6 +117,15 @@ def check_dir(path, archived, numbers):
         if ANY_PROMPT_RE.match(line):
             err(index, i, "prompt rédigé dans l'index : il va dans prompt-NN.md")
 
+    if not archived:
+        size = index.stat().st_size
+        if size > INDEX_MAX_BYTES:
+            err(index, 1, f"index de {size} octets, {INDEX_MAX_BYTES} au plus : sortir les contrats dans contrat-<sujet>.md")
+        index_text = "\n".join(lines)
+        for extra in sorted(path.glob("contrat-*.md")):
+            if f"]({extra.name})" not in index_text:
+                err(extra, 1, "fichier non lié depuis index.md")
+
     listed = {}
     for i, line in section(lines, "Prompts"):
         m = LIST_RE.match(line)
@@ -124,6 +141,7 @@ def check_dir(path, archived, numbers):
         if archived and status == "À faire":
             err(index, i, "prompt « À faire » dans une archive : plan archivé partiellement fait")
 
+    cited = set()
     files = {}
     for f in sorted(path.glob("prompt-*.md")):
         m = PROMPT_FILE_RE.match(f.name)
@@ -144,6 +162,20 @@ def check_dir(path, archived, numbers):
             err(f, 1, f"titre différent de l'index (« {title} »)")
         if not archived:
             check_model_line(f, plines, 1, num)
+            if f.stat().st_size > PROMPT_WARN_BYTES:
+                warn(f, f"prompt de {f.stat().st_size} octets (> {PROMPT_WARN_BYTES}) : sortir les valeurs dans un contrat ou le scinder")
+            for k, pl in enumerate(plines, start=1):
+                cm = CONTRATS_RE.match(pl)
+                if not cm:
+                    continue
+                for target in LINK_RE.findall(cm.group(1)):
+                    cited.add((f.parent / target).resolve())
+                    if not (f.parent / target).exists():
+                        err(f, k, f"contrat cité introuvable : {target}")
+    if not archived:
+        for c in sorted(path.glob("contrat-*.md")):
+            if c.resolve() not in cited:
+                err(c, 1, "contrat cité par aucun prompt (ligne « Contrats à lire : »)")
     for num, f in files.items():
         if num not in listed:
             err(f, 1, "prompt absent de la liste « ## Prompts » de l'index")

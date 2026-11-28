@@ -15,7 +15,7 @@ Ce document décrit la structure du code, les dépendances entre projets, les th
 | `RacingGame.Audio` | Contrats, conditionnement des signaux, backends Null et Recording. | Session, Physics |
 | `RacingGame.Audio.Fmod` | Adaptateur FMOD : couche FMOD Studio (banque du véhicule, chargement non bloquant : seule source du son moteur) et DSP Core qui ne joue que les vibrations des roues et les essuie-glaces. | Audio |
 | `RacingGame.Client` | Scène Godot, raccordement des périphériques, caméra, HUD, rendu. | tous les modules ci-dessus, Godot .NET |
-| `RacingGame.Physics.Headless` | Validation sans Godot. | Session, Physics, ForceFeedback, Audio, Controls, Controls.DirectInput |
+| `RacingGame.Physics.Headless` | Validation sans Godot. | Session, Physics, AI, ForceFeedback, Audio, Controls, Controls.DirectInput |
 
 ## Principes d’architecture
 
@@ -57,11 +57,13 @@ flowchart LR
     Audio --> Physics
     Headless["RacingGame.Physics.Headless"] --> Session
     Headless --> Physics
+    Headless --> AI
     Headless --> FFB
     Headless --> Controls
     Headless --> DirectInput
     Headless --> Audio
     FFB --> Session
+    AI --> Session
     Session --> Physics
     Headless -.-> Manifests["Client/vehicles"]
 ```
@@ -128,7 +130,11 @@ La **déformation visuelle des pneus** suit le même principe. Le solveur publie
 
 La **caméra libre** d’inspection (orbite autour d’un pivot attaché à la voiture, ou vol libre) est un état de `ChaseCamera` (partielle `ChaseCamera.Free.cs`, qui garde l’unique caméra courante, son FOV et la pose de départ) ; sa logique pure (bornes, lissage, repères voiture/monde) est dans `FreeCameraRig` (`RacingGame.Controls`, sans Godot, testée en headless). Elle consomme la pose interpolée déjà passée à `Present`, laisse l’audio et les rétroviseurs en comportement « hors intérieur » et n’intercepte la souris que pendant un glisser. [Caméra libre](../src/RacingGame.Controls/FreeCameraRig.cs)
 
-Les réglages du cockpit suivent le chemin du limiteur de stand : `ControlsHost` détient le choix du pilote (stocké par véhicule dans `VehicleUserSettings`), `NormalizedDrivingControls.Cockpit` → `ConfiguredDriver` → `DriverInputs.Cockpit` → solveur, qui publie les valeurs appliquées dans `absLevel`, `tcLevel`, `brakeBiasFrontPercent` et `engineMap`. L’écran du tableau de bord lit ces signaux et ceux de la spéciale ; il est dessiné dans un `SubViewport` seulement en vue intérieure. `VehicleDashboardDisplay` applique l’image au nœud désigné par `dashboardDisplay.node` ; `DashboardScreen` porte la mécanique commune (données, horloge, encadré de valeur modifiée) et ses gabarits dérivés dessinent les pages : `GenericDashboardScreen` pour toute voiture, `Gt3DashboardScreen` pour la 911 GT3 R (992), `AmgDashboardScreen` pour la Mercedes-AMG GT3 Evo, choisis par `dashboardDisplay.layout`.
+Les réglages du cockpit suivent le chemin du limiteur de stand : `ControlsHost` route les actions vers `CockpitCameraSettings`, qui détient le choix du pilote (stocké par véhicule dans `VehicleUserSettings`), `NormalizedDrivingControls.Cockpit` → `ConfiguredDriver` → `DriverInputs.Cockpit` → solveur, qui publie les valeurs appliquées dans `absLevel`, `tcLevel`, `brakeBiasFrontPercent` et `engineMap`. L’écran du tableau de bord lit ces signaux et ceux de la spéciale ; il est dessiné dans un `SubViewport` seulement en vue intérieure. `VehicleDashboardDisplay` applique l’image au nœud désigné par `dashboardDisplay.node` ; `DashboardScreen` porte la mécanique commune (données, horloge, encadré de valeur modifiée) et ses gabarits dérivés dessinent les pages : `GenericDashboardScreen` pour toute voiture, `Gt3DashboardScreen` pour la 911 GT3 R (992), `AmgDashboardScreen` pour la Mercedes-AMG GT3 Evo, choisis par `dashboardDisplay.layout`.
+
+## Organisation interne du solveur
+
+`VehicleSimulator` est la façade du solveur intégré. Il délègue l'état des sous-systèmes à des classes `internal` de `Simulation/` (groupe motopropulseur, aides à la conduite, aérodynamique, carburant et thermique) et garde la chaîne de pas dans ses partiels. Les API publiques ne changent pas. [Détail des composants et règles de modification](../src/RacingGame.Physics/README.md#organisation-interne-de-vehiclesimulator)
 
 ## Brancher un autre solveur
 
@@ -171,6 +177,6 @@ Injecter un `IDriverCommandSource` dans `PhysicsSession` ou renseigner `RacingGa
 - `RacingGame.Physics.Headless` charge les manifestes de `Client/vehicles` comme données d’exécution : un champ de manifeste modifié touche client et validation.
 - Le tampon de couple de direction n’a qu’un lecteur, le travailleur FFB.
 - Le chargement de la spéciale et du véhicule dans `RacingGameRoot._Ready` quitte le jeu sur toute exception ; une scène à moitié construite est libérée avant la sortie.
-- `RacingGameRoot` reste le point d’assemblage des vues et du pipeline audio FMOD, et raccorde la caméra et l’écouteur.
+- `RacingGameRoot` ordonne les étapes ; le chargement du véhicule (`VehicleAssembler`), la localisation des banques Studio (`StudioBankLocator`) et le décor (`WorldEnvironmentBuilder`) vivent dans `src/RacingGame.Client/Assembly/`. `VehicleView` est découpée en fichiers partiels (`.Cockpit`, `.Dashboard`, `.Wheels`) qui partagent les mêmes champs : un changement de champ touche plusieurs fichiers.
 - `VehiclePackageLoader` charge des scènes `.tscn` ; le visuel de la piste, les écrans de tableau de bord, le HUD et les menus restent propres au client Godot.
 - Les shaders `TireDeformation`, `AcMultilayer` et `TerrainSurface` sont liés au rendu Godot.

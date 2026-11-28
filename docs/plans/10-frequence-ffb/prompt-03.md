@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-ffb.md](contrat-ffb.md).
+
 - Nouvelle signature : `ForceFeedbackRuntime(..., SimulationRate rate, ForceFeedbackRate ffbRate = default)`.
   - Si `ffbRate.FollowsBatches(rate)` : chemin actuel inchangé (`WaitForPhysics`, `TryReadSteeringTorque`, une sortie par lot).
   - Sinon : le travailleur DirectInput et le travailleur simulé tournent sur une échéance fixe à `EffectiveFrequencyHz`, sans `WaitForPhysics`, et lisent `TryReadSteeringTorqueMean`.

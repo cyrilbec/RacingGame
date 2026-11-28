@@ -34,3 +34,4 @@ Comportement inchangé sur l'asphalte : tant que les roues ne touchent pas une s
 2. **Facteur par pneu** : inclus (prompt 03, `offTrackGrip` par modèle de pneu).
 3. **Vibreurs** : inclus (type `Curb`, entrée de catalogue, prompt 03).
 4. **Débris ramenés sur la piste** : inclus (prompt 08, prompt 09). Le chantier gomme-piste est un prérequis bloquant.
+

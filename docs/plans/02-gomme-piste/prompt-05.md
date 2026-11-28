@@ -2,6 +2,8 @@
 
 Modèle : Sonnet, thinking medium
 
+Contrats à lire : [contrat-session.md](contrat-session.md).
+
 **But.** Rubans noirs réalistes par roue, persistants pendant la session.
 
 **Fichiers.** Nouveaux : `src/RacingGame.Client/Track/SkidMarkRenderer.cs`, `SkidMark.gdshader`, `tools/verify_skidmarks.gd`. Modifiés : `src/RacingGame.Client/RacingGameRoot.cs` (création, `ConfigureSkidMarks`, vidage de la file dans `_Process`), `tools/verify.ps1` (ligne `Invoke-GodotTest 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks')`).

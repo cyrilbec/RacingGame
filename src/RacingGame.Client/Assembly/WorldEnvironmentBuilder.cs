@@ -1,0 +1,88 @@
+using Godot;
+
+namespace RacingGame.Client;
+
+/// <summary>Sky, ambient light, post-processing and sun of the driving scene.</summary>
+internal static class WorldEnvironmentBuilder
+{
+    internal static void Add(Node3D root)
+    {
+        const string skyPath = "res://assets/sky/kloofendal_48d_partly_cloudy_puresky_4k.hdr";
+        Texture2D? panorama = ResourceLoader.Exists(skyPath) ? ResourceLoader.Load<Texture2D>(skyPath) : null;
+        Material skyMaterial = panorama is not null
+            ? new PanoramaSkyMaterial { Panorama = panorama }
+            : new ProceduralSkyMaterial
+            {
+                SkyTopColor = new Color(0.19f, 0.33f, 0.51f),
+                SkyHorizonColor = new Color(0.79f, 0.73f, 0.68f),
+                GroundBottomColor = new Color(0.12f, 0.14f, 0.12f),
+                GroundHorizonColor = new Color(0.46f, 0.43f, 0.37f),
+                SunAngleMax = 16f,
+                UseDebanding = true
+            };
+        Godot.Environment environment = new()
+        {
+            BackgroundMode = Godot.Environment.BGMode.Sky,
+            Sky = new Sky { SkyMaterial = skyMaterial },
+            AmbientLightSource = Godot.Environment.AmbientSource.Sky,
+            AmbientLightSkyContribution = 0.55f,
+            AmbientLightColor = new Color(0.78f, 0.79f, 0.75f),
+            AmbientLightEnergy = 0.94f,
+            FogEnabled = true,
+            FogLightColor = new Color(0.55f, 0.66f, 0.80f),
+            FogDensity = 0.00053f,
+            FogSunScatter = 0.12f,
+            FogAerialPerspective = 0.33f,
+            FogSkyAffect = 0.22f,
+            TonemapMode = Godot.Environment.ToneMapper.Aces,
+            SsaoEnabled = true,
+            SsaoRadius = 1.0f,
+            SsaoIntensity = 0.85f,
+            GlowEnabled = true,
+            GlowIntensity = 0.35f,
+            GlowBloom = 0f,
+            GlowHdrThreshold = 1.2f,
+            SsrEnabled = true,
+            SsrMaxSteps = 64,
+            SsrFadeIn = 0.15f,
+            SsrFadeOut = 2.0f,
+            SsilEnabled = true,
+            SsilIntensity = 0.6f,
+            SsaoPower = 1.0f,
+            SsaoLightAffect = 0.08f
+        };
+        WorldEnvironment world = new() { Name = "WorldEnvironment", Environment = environment };
+        root.AddChild(world);
+
+        DirectionalLight3D sun = new()
+        {
+            Name = "Sun",
+            Rotation = new Vector3(Mathf.DegToRad(-18f), Mathf.DegToRad(68f), 0f),
+            LightColor = new Color(1f, 0.86f, 0.68f),
+            LightEnergy = 1.4f,
+            ShadowEnabled = true,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
+            DirectionalShadowMaxDistance = 325f,
+            DirectionalShadowSplit1 = 0.06f,
+            DirectionalShadowSplit2 = 0.2f,
+            DirectionalShadowSplit3 = 0.5f,
+            ShadowBlur = 0.8f
+        };
+        if (panorama is not null)
+        {
+            // Aligne la lumière sur le soleil du panorama (u = fraction horizontale, élévation en degrés).
+            float azimuth = (SkySunU - 0.5f) * Mathf.Tau;
+            float elevation = Mathf.DegToRad(SkySunElevationDegrees);
+            Vector3 towardSun = new(
+                Mathf.Sin(azimuth) * Mathf.Cos(elevation),
+                Mathf.Sin(elevation),
+                -Mathf.Cos(azimuth) * Mathf.Cos(elevation));
+            sun.Basis = Basis.LookingAt(-towardSun, Vector3.Up);
+        }
+        root.AddChild(sun);
+    }
+
+    // Soleil du panorama kloofendal_48d (CC0, Poly Haven) : position mesurée sur l'image.
+    private const float SkySunU = 0.595f;
+    private const float SkySunElevationDegrees = 48f;
+}

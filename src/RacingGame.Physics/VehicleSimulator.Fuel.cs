@@ -8,7 +8,6 @@ public sealed partial class VehicleSimulator
     /// <summary>The mass properties follow the fuel level in steps of this size, in kg (quasi-static update).</summary>
     public const float FuelMassUpdateStepKg = 0.25f;
 
-    private float _fuelAppliedKg;
     private VehicleSpecs _startSpecs;
     private SprungChassis _startChassis;
     private readonly Vector3[] _startWheelOffsets = new Vector3[4];
@@ -17,9 +16,8 @@ public sealed partial class VehicleSimulator
     private void UpdateFuelMass()
     {
         if (_specs.Fuel is null || _specs.FuelTank is null) return;
-        float level = _fuelKg;
-        if (MathF.Abs(level - _fuelAppliedKg) >= FuelMassUpdateStepKg || (level <= 0f && _fuelAppliedKg > 0f))
-            ApplyFuelMass(level);
+        if (_systems.FuelMassOutdated(FuelMassUpdateStepKg))
+            ApplyFuelMass(_systems.FuelKg);
     }
 
     /// <summary>Remembers the mass properties installed by <c>SetVehicleSpecs</c>, restored by every reset.</summary>
@@ -28,7 +26,7 @@ public sealed partial class VehicleSimulator
         _startSpecs = _specs;
         _startChassis = _chassis;
         Array.Copy(_localWheelOffsets, _startWheelOffsets, _startWheelOffsets.Length);
-        _fuelAppliedKg = _specs.Fuel is not null ? _specs.FuelLoadKg : 0f;
+        _systems.SetAppliedFuelKg(_specs.Fuel is not null ? _specs.FuelLoadKg : 0f);
     }
 
     private void RestoreStartMass()
@@ -37,7 +35,7 @@ public sealed partial class VehicleSimulator
         _specs = _startSpecs;
         _chassis = _startChassis;
         Array.Copy(_startWheelOffsets, _localWheelOffsets, _startWheelOffsets.Length);
-        _fuelAppliedKg = _specs.FuelLoadKg;
+        _systems.SetAppliedFuelKg(_specs.FuelLoadKg);
         RefreshMassDependentCaches();
     }
 
@@ -65,14 +63,14 @@ public sealed partial class VehicleSimulator
         _specs = next;
         for (int wheel = 0; wheel < _localWheelOffsets.Length; wheel++)
             _localWheelOffsets[wheel] = next.GetWheelOffset(wheel) - chassis.CenterOffset;
-        _fuelAppliedKg = fuelKg;
+        _systems.SetAppliedFuelKg(fuelKg);
         RefreshMassDependentCaches();
     }
 
     /// <summary>Recomputes the values derived from the centre of mass or the weight distribution that are cached by the Configure methods.</summary>
     private void RefreshMassDependentCaches()
     {
-        UpdateAerodynamicArms();
+        _aerodynamics.UpdateArms(in _specs, _chassis.CenterOffset);
         _steeringReferenceCompression = _specs.EstimateStaticRideHeight(true).SuspensionCompressionMeters;
     }
 }

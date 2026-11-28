@@ -1,11 +1,12 @@
 using RacingGame.Physics.Contracts;
+using System.Numerics;
 
 namespace RacingGame.Physics;
 
-public sealed partial class VehicleSimulator
+internal sealed partial class PowertrainModel
 {
     private const float AmbientClutchTemperatureC = 20f;
-    private static readonly ClutchDynamicsSpecs DefaultClutch = new();
+    internal static readonly ClutchDynamicsSpecs DefaultClutch = new();
     private static readonly TorqueConverterDynamicsSpecs DefaultConverter = new();
     private readonly float[] _previousWheelDriveTorques = new float[4];
     private float _transmissionInputSpeed;
@@ -18,7 +19,10 @@ public sealed partial class VehicleSimulator
     private float _converterLockup;
     private DrivetrainTelemetry _drivetrainTelemetry;
 
-    private void ResetDrivetrain()
+    /// <summary>Drive torque each wheel received at the previous substep, in N·m.</summary>
+    public ReadOnlySpan<float> PreviousWheelDriveTorques => _previousWheelDriveTorques;
+
+    public void ResetDrivetrain()
     {
         _transmissionInputSpeed = _assistedClutchEngagement = 0f;
         _clutchTemperatureC = AmbientClutchTemperatureC;
@@ -30,35 +34,35 @@ public sealed partial class VehicleSimulator
             AmbientClutchTemperatureC, 0f, 0f, 0f, 1f, 0f, 0f, 0f);
     }
 
-    private DrivetrainTelemetry ReadDrivetrainTelemetry() => _drivetrainTelemetry;
-
-    private void StepDrivetrain(float overallRatio, int engagedGear, float engineNetTorque, float frontDriveShare,
-        float shiftEngagement, float dt, ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
+    public void StepDrivetrain(in VehicleSpecs specs, in DriverInputs inputs, in Vector3 velocity, float overallRatio,
+        float engineNetTorque, float frontDriveShare, float shiftEngagement, float dt, ReadOnlySpan<float> wheelAngularSpeed,
+        float wheelInertiaKgM2, ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
     {
-        ClutchDynamicsSpecs clutch = _specs.ClutchDynamics ?? DefaultClutch;
-        float shaftInertia = _specs.GearboxInputInertiaKgM2 ?? 0.085f;
+        ClutchDynamicsSpecs clutch = specs.ClutchDynamics ?? DefaultClutch;
+        float shaftInertia = specs.GearboxInputInertiaKgM2 ?? 0.085f;
         float engineResponse = dt / _engineDynamics.InertiaKgM2;
         float engineSpeed = _engineRpm / RpmPerRadPerSecond;
+        int engagedGear = Gearbox.EngagedGear;
         bool inGear = overallRatio != 0f;
         float shaftSpeed = inGear
-            ? DrivenShaftSpeed(overallRatio, frontDriveShare, _wheelAngularSpeed)
+            ? DrivenShaftSpeed(overallRatio, frontDriveShare, wheelAngularSpeed)
             : _transmissionInputSpeed;
-        float engagement = GetClutchEngagement(clutch, shaftSpeed, inGear, dt) * shiftEngagement;
+        float engagement = GetClutchEngagement(in specs, in inputs, clutch, shaftSpeed, inGear, dt) * shiftEngagement;
         float fade = Math.Clamp((_clutchTemperatureC - clutch.FadeStartC) / (clutch.FadeFullC - clutch.FadeStartC), 0f, 1f);
         float thermalCapacity = float.Lerp(1f, clutch.MinimumCapacityScale, fade);
         bool synchronized = MathF.Abs(engineSpeed - shaftSpeed) < 0.025f;
         float staticCapacity = clutch.StaticCapacityNm * engagement * thermalCapacity;
         float pumpTorque = 0f, turbineTorque = 0f, speedRatio = 0f, torqueRatio = 1f;
-        if (_specs.TorqueConverterStallRpm > 0f)
+        if (specs.TorqueConverterStallRpm > 0f)
         {
-            TorqueConverterDynamicsSpecs converter = _specs.ConverterDynamics ?? DefaultConverter;
+            TorqueConverterDynamicsSpecs converter = specs.ConverterDynamics ?? DefaultConverter;
             speedRatio = Math.Clamp(shaftSpeed / MathF.Max(engineSpeed, 1f), 0f, 1f);
-            UpdateConverterLockup(converter, engagedGear, speedRatio, dt);
+            UpdateConverterLockup(in inputs, in velocity, converter, engagedGear, speedRatio, dt);
             staticCapacity = converter.LockupCapacityNm * _converterLockup * engagement * thermalCapacity;
             float wheelWeightSquares = (frontDriveShare * frontDriveShare + (1f - frontDriveShare) * (1f - frontDriveShare)) * 0.5f;
-            float shaftResponse = inGear ? dt / (shaftInertia + _wheelInertiaKgM2 / (overallRatio * overallRatio * wheelWeightSquares))
+            float shaftResponse = inGear ? dt / (shaftInertia + wheelInertiaKgM2 / (overallRatio * overallRatio * wheelWeightSquares))
                 : dt / shaftInertia;
-            (pumpTorque, turbineTorque, torqueRatio) = GetConverterTorques(converter, engineSpeed, shaftSpeed,
+            (pumpTorque, turbineTorque, torqueRatio) = GetConverterTorques(in specs, converter, engineSpeed, shaftSpeed,
                 engineResponse, shaftResponse, engagement * (1f - _converterLockup));
         }
 
@@ -71,7 +75,7 @@ public sealed partial class VehicleSimulator
         if (inGear)
         {
             TransmissionStep step = new(overallRatio, frontDriveShare, dt, shaftInertia, engineResponse,
-                engineFreeSpeed, shaftSpeed, turbineTorque, _specs.DrivetrainEfficiency ?? 0.88f);
+                engineFreeSpeed, shaftSpeed, turbineTorque, specs.DrivetrainEfficiency ?? 0.88f);
             CouplingSolution solution = SolveCoupling(in step, synchronized ? staticCapacity : dynamicCapacity,
                 resistanceTorques, wheelDriveTorques);
             if (synchronized && staticCapacity > 0f && MathF.Abs(solution.RequiredClutchTorque) > staticCapacity + 0.01f)
@@ -87,17 +91,17 @@ public sealed partial class VehicleSimulator
             // In neutral the layshaft still spins with the clutch. Its bearing drag is very small.
             float shaftResponse = dt / shaftInertia;
             float shaftFreeSpeed = shaftSpeed * MathF.Exp(-dt * 0.4f) + turbineTorque * shaftResponse;
-            float synchronizerTorque = GetSynchronizerTorque(shaftFreeSpeed, shaftInertia, out float synchronizerRatio);
+            float synchronizerTorque = GetSynchronizerTorque(in specs, shaftFreeSpeed, shaftInertia, out float synchronizerRatio);
             shaftFreeSpeed += synchronizerTorque * shaftResponse;
             requiredClutchTorque = (engineFreeSpeed - shaftFreeSpeed) / (shaftResponse + engineResponse);
             float capacity = synchronized && MathF.Abs(requiredClutchTorque) <= staticCapacity ? staticCapacity : dynamicCapacity;
             clutchTorque = Math.Clamp(requiredClutchTorque, -capacity, capacity);
             _transmissionInputSpeed = shaftFreeSpeed + clutchTorque * shaftResponse;
             shaftInputTorque = shaftTorqueAfterLoss = 0f;
-            DistributeWheelTorque(-synchronizerTorque * synchronizerRatio, frontDriveShare, dt, wheelDriveTorques);
+            _distributeWheelTorque(-synchronizerTorque * synchronizerRatio, frontDriveShare, dt, wheelDriveTorques);
             float averageInputSpeed = (shaftSpeed + _transmissionInputSpeed) * 0.5f;
             _gearboxEnergyLossJ += MathF.Max(0f, synchronizerTorque *
-                (_shiftDrivenWheelSpeed * synchronizerRatio - averageInputSpeed) * dt);
+                (Gearbox.ShiftDrivenWheelSpeed * synchronizerRatio - averageInputSpeed) * dt);
         }
 
         wheelDriveTorques.CopyTo(_previousWheelDriveTorques);
@@ -120,65 +124,67 @@ public sealed partial class VehicleSimulator
             _converterLockup, _converterEnergyLossJ, _gearboxEnergyLossJ);
     }
 
-    private float GetSynchronizerTorque(float shaftSpeed, float shaftInertia, out float ratio)
+    private float GetSynchronizerTorque(in VehicleSpecs specs, float shaftSpeed, float shaftInertia, out float ratio)
     {
         ratio = 0f;
-        GearChangeSpecs settings = GearChangeSettings;
+        GearChangeSpecs settings = GearboxModel.Settings(in specs);
         if (settings.Kind != GearboxKind.Synchronized ||
-            _shiftPhase is not (GearShiftPhase.Synchronization or GearShiftPhase.Engagement))
+            Gearbox.ShiftPhase is not (GearShiftPhase.Synchronization or GearShiftPhase.Engagement))
             return 0f;
 
-        ratio = GetGearRatio(_shiftTargetGear) * _specs.FinalDriveRatio;
-        float speedGap = _shiftDrivenWheelSpeed * ratio - shaftSpeed;
+        ratio = GearboxModel.GearRatio(in specs, Gearbox.ShiftTargetGear) * specs.FinalDriveRatio;
+        float speedGap = Gearbox.ShiftDrivenWheelSpeed * ratio - shaftSpeed;
         float responseTime = MathF.Max(0.015f, settings.SynchronizationSeconds * 0.23f);
         return Math.Clamp(speedGap * shaftInertia / responseTime, -70f, 70f);
     }
 
-    private float GetClutchEngagement(ClutchDynamicsSpecs clutch, float shaftSpeed, bool inGear, float dt)
+    private float GetClutchEngagement(in VehicleSpecs specs, in DriverInputs inputs, ClutchDynamicsSpecs clutch,
+        float shaftSpeed, bool inGear, float dt)
     {
-        float pedalEngagement = _inputs.Clutch > 0f
-            ? MathF.Pow(Math.Clamp(1f - _inputs.Clutch / clutch.BitePedalPosition, 0f, 1f), clutch.EngagementExponent)
+        float pedalEngagement = inputs.Clutch > 0f
+            ? MathF.Pow(Math.Clamp(1f - inputs.Clutch / clutch.BitePedalPosition, 0f, 1f), clutch.EngagementExponent)
             : 1f;
-        if (_inputs.ManualClutch)
+        if (inputs.ManualClutch)
         {
             _assistedClutchEngagement = 0f;
             return pedalEngagement;
         }
-        if (_inputs.DigitalClutch && _inputs.Clutch >= clutch.BitePedalPosition)
+        if (inputs.DigitalClutch && inputs.Clutch >= clutch.BitePedalPosition)
         {
             _assistedClutchEngagement = 0f;
             return 0f;
         }
 
-        if (_specs.TorqueConverterStallRpm > 0f) return 1f - _inputs.Clutch;
+        if (specs.TorqueConverterStallRpm > 0f) return 1f - inputs.Clutch;
         if (!inGear)
         {
-            if (_shiftPhase == GearShiftPhase.Idle) _assistedClutchEngagement = 0f;
+            if (Gearbox.ShiftPhase == GearShiftPhase.Idle) _assistedClutchEngagement = 0f;
             return pedalEngagement;
         }
 
-        float idle = _specs.EngineIdleRpm;
+        float idle = specs.EngineIdleRpm;
         float targetRpm = float.Lerp(idle + clutch.AssistIdleMarginRpm,
-            MathF.Max(idle + clutch.AssistIdleMarginRpm, clutch.AssistLaunchRpm), _inputs.Throttle * _inputs.Throttle);
+            MathF.Max(idle + clutch.AssistIdleMarginRpm, clutch.AssistLaunchRpm), inputs.Throttle * inputs.Throttle);
         float launchCapacity = Math.Clamp((_engineRpm - targetRpm) / 850f + 0.12f, 0f, 1f);
-        if (_inputs.Throttle < 0.025f) launchCapacity = 0f;
+        if (inputs.Throttle < 0.025f) launchCapacity = 0f;
         float coupledCapacity = Math.Clamp((shaftSpeed * RpmPerRadPerSecond - idle * 0.72f) / (idle * 0.38f), 0f, 1f);
         float target = !_engineRunning ? 0f : MathF.Max(launchCapacity, coupledCapacity);
         float timeConstant = target > _assistedClutchEngagement ? clutch.AssistEngageSeconds : clutch.AssistReleaseSeconds;
         _assistedClutchEngagement += (target - _assistedClutchEngagement) * (1f - MathF.Exp(-dt / timeConstant));
         // Keep a light initial bite while the engine builds launch RPM; the filtered clamp force
         // supplies the rest when the governor has enough headroom to avoid bogging.
-        float initialBite = _engineRunning ? 0.018f * _inputs.Throttle * Unit((_engineRpm - idle * 0.88f) / (idle * 0.12f)) : 0f;
-        return _inputs.Clutch > 0f
+        float initialBite = _engineRunning ? 0.018f * inputs.Throttle * Unit((_engineRpm - idle * 0.88f) / (idle * 0.12f)) : 0f;
+        return inputs.Clutch > 0f
             ? pedalEngagement : MathF.Max(initialBite, _assistedClutchEngagement);
     }
 
-    private void UpdateConverterLockup(TorqueConverterDynamicsSpecs converter, int gear, float speedRatio, float dt)
+    private void UpdateConverterLockup(in DriverInputs inputs, in Vector3 velocity, TorqueConverterDynamicsSpecs converter,
+        int gear, float speedRatio, float dt)
     {
-        float speedKph = _velocity.Length() * 3.6f;
-        if (gear != converter.LockupGear || speedKph <= converter.LockupExitKph || _inputs.Throttle >= converter.UnlockThrottle)
+        float speedKph = velocity.Length() * 3.6f;
+        if (gear != converter.LockupGear || speedKph <= converter.LockupExitKph || inputs.Throttle >= converter.UnlockThrottle)
             _converterLockupRequested = false;
-        else if (speedKph >= converter.LockupEnterKph && _inputs.Throttle <= converter.LockupThrottle &&
+        else if (speedKph >= converter.LockupEnterKph && inputs.Throttle <= converter.LockupThrottle &&
             speedRatio >= converter.CouplingSpeedRatio - 0.08f)
             _converterLockupRequested = true;
         _converterLockup = _converterLockupRequested
@@ -186,8 +192,9 @@ public sealed partial class VehicleSimulator
             : MathF.Max(0f, _converterLockup - dt / converter.UnlockSeconds);
     }
 
-    private (float PumpTorque, float TurbineTorque, float TorqueRatio) GetConverterTorques(TorqueConverterDynamicsSpecs converter,
-        float pumpSpeed, float turbineSpeed, float engineResponse, float shaftResponse, float engagement)
+    private static (float PumpTorque, float TurbineTorque, float TorqueRatio) GetConverterTorques(in VehicleSpecs specs,
+        TorqueConverterDynamicsSpecs converter, float pumpSpeed, float turbineSpeed, float engineResponse,
+        float shaftResponse, float engagement)
     {
         float slip = pumpSpeed - turbineSpeed;
         if (slip < 0f)
@@ -197,9 +204,9 @@ public sealed partial class VehicleSimulator
             return (overrunTorque, overrunTorque, 1f);
         }
 
-        float stallRpm = _specs.TorqueConverterStallRpm;
+        float stallRpm = specs.TorqueConverterStallRpm;
         float stallSpeed = stallRpm / RpmPerRadPerSecond;
-        float stallTorque = EvaluateTorque(stallRpm);
+        float stallTorque = EvaluateTorque(in specs, stallRpm);
         float pumpRatio = pumpSpeed / stallSpeed;
         float speedRatio = Math.Clamp(turbineSpeed / MathF.Max(pumpSpeed, 1f), 0f, 1f);
         float torqueRatio = float.Lerp(converter.StallTorqueRatio, 1f, Math.Clamp(speedRatio / converter.CouplingSpeedRatio, 0f, 1f));
@@ -217,8 +224,8 @@ public sealed partial class VehicleSimulator
     private readonly record struct CouplingSolution(float ShaftSpeed, float RequiredClutchTorque, float ClutchTorque,
         float ShaftInputTorque, float ShaftTorqueAfterLoss, float Residual);
 
-    private CouplingSolution SolveCoupling(in TransmissionStep step, float capacity, ReadOnlySpan<float> resistanceTorques,
-        Span<float> wheelDriveTorques)
+    private CouplingSolution SolveCoupling(in TransmissionStep step, float capacity,
+        ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
     {
         CouplingSolution result = EvaluateCoupling(in step, 0f, capacity, resistanceTorques, wheelDriveTorques);
         if (MathF.Abs(result.Residual) <= 0.002f) return result;
@@ -246,14 +253,9 @@ public sealed partial class VehicleSimulator
     private CouplingSolution EvaluateCoupling(in TransmissionStep step, float wheelTorque, float capacity,
         ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
     {
-        DistributeWheelTorque(wheelTorque * step.Ratio, step.FrontShare, step.Dt, wheelDriveTorques);
+        _distributeWheelTorque(wheelTorque * step.Ratio, step.FrontShare, step.Dt, wheelDriveTorques);
         Span<float> nextSpeeds = stackalloc float[4];
-        for (int wheel = 0; wheel < nextSpeeds.Length; wheel++)
-        {
-            float brake = GetWheelBrakeTorque(wheel);
-            nextSpeeds[wheel] = PredictWheelSpeed(wheel, _wheelAngularSpeed[wheel], wheelDriveTorques[wheel], brake,
-                resistanceTorques[wheel], step.Dt, out _);
-        }
+        _predictWheelSpeeds(wheelDriveTorques, resistanceTorques, step.Dt, nextSpeeds);
 
         float shaftSpeed = DrivenShaftSpeed(step.Ratio, step.FrontShare, nextSpeeds);
         float torqueAfterLoss = wheelTorque + step.ShaftInertia * (shaftSpeed - step.ShaftSpeed) / step.Dt;
@@ -270,31 +272,6 @@ public sealed partial class VehicleSimulator
             shaftInputTorque - step.TurbineTorque - clutchTorque);
     }
 
-    private void DistributeWheelTorque(float totalTorque, float frontDriveShare, float dt, Span<float> wheelDriveTorques)
-    {
-        float frontSpeed = (_wheelAngularSpeed[0] + _wheelAngularSpeed[1]) * 0.5f;
-        float rearSpeed = (_wheelAngularSpeed[2] + _wheelAngularSpeed[3]) * 0.5f;
-        float frontTorque = frontDriveShare == 0.5f
-            ? GetCenterDifferentialFrontTorque(totalTorque, frontSpeed, rearSpeed, dt)
-            : totalTorque * frontDriveShare;
-        float rearTorque = totalTorque - frontTorque;
-        wheelDriveTorques[0] = _specs.Drivetrain == Drivetrain.Rwd ? 0f :
-            GetLeftWheelTorque(frontTorque, _wheelAngularSpeed[0] - _wheelAngularSpeed[1], in _specs.FrontDifferential, dt);
-        wheelDriveTorques[1] = frontTorque - wheelDriveTorques[0];
-        wheelDriveTorques[2] = _specs.Drivetrain == Drivetrain.Fwd ? 0f :
-            GetLeftWheelTorque(rearTorque, _wheelAngularSpeed[2] - _wheelAngularSpeed[3], in _specs.RearDifferential, dt);
-        wheelDriveTorques[3] = rearTorque - wheelDriveTorques[2];
-    }
-
     private static float DrivenShaftSpeed(float ratio, float frontShare, ReadOnlySpan<float> wheelSpeeds) =>
         ratio * 0.5f * (frontShare * (wheelSpeeds[0] + wheelSpeeds[1]) + (1f - frontShare) * (wheelSpeeds[2] + wheelSpeeds[3]));
-
-    private float PredictWheelSpeed(int wheel, float wheelSpeed, float driveTorque, float brakeTorque, float resistanceTorque,
-        float dt, out float brakeDelta)
-    {
-        float inertia = _specs.GetTireModel(wheel < 2).InertiaKgM2;
-        float freeSpeed = wheelSpeed + (driveTorque - resistanceTorque) / inertia * dt;
-        brakeDelta = MathF.Min(MathF.Abs(freeSpeed), brakeTorque / inertia * dt);
-        return Math.Clamp(MathF.CopySign(MathF.Abs(freeSpeed) - brakeDelta, freeSpeed), -260f, 260f);
-    }
 }
