@@ -1,6 +1,6 @@
 # Prompt 01 — <Titre>
 
-Modèle : Sonnet, thinking medium (<raison si Opus>).
+Modèle : Haiku, thinking low (<Sonnet si calcul ou débogage délicat ; raison si Opus>).
 
 Contrats à lire : [contrat-<sujet>.md](contrat-<sujet>.md). <!-- supprimer la ligne sans contrat -->
 
