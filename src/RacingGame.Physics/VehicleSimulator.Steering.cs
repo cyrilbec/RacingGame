@@ -65,9 +65,19 @@ public sealed partial class VehicleSimulator
         }
 
         _steeringOutput = default(ForceFeedbackOutput);
-        (float sin, float cos) = MathF.SinCos(CentralSteeringAngle);
-        WheelSteering left = GetFrontWheelSteering(0, sin, cos, _suspensionCompression[0]);
-        WheelSteering right = GetFrontWheelSteering(1, sin, cos, _suspensionCompression[1]);
+        WheelSteering left, right;
+        if (_rackSteering)
+        {
+            UpdateKinematicPoses();
+            left = RackWheelSteering(0);
+            right = RackWheelSteering(1);
+        }
+        else
+        {
+            (float sin, float cos) = MathF.SinCos(CentralSteeringAngle);
+            left = GetFrontWheelSteering(0, sin, cos, _suspensionCompression[0]);
+            right = GetFrontWheelSteering(1, sin, cos, _suspensionCompression[1]);
+        }
         StoreSteeringGeometry(in left, in right);
     }
 

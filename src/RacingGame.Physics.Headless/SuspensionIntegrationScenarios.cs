@@ -31,7 +31,8 @@ internal static class SuspensionIntegrationScenarios
 
     /// <summary>Test corner, left side: wheel at the track, wheel axis carrying the static camber of the tyre model.
     /// <paramref name="rollCenterMeters"/> tilts the arms in front view, <paramref name="sideTiltRadians"/> the pivot axes in side view.</summary>
-    private static SuspensionKinematicsSpecs Corner(in VehicleSpecs v, bool front, float rollCenterMeters, float sideTiltRadians, float armMeters)
+    internal static SuspensionKinematicsSpecs Corner(in VehicleSpecs v, bool front, float rollCenterMeters, float sideTiltRadians, float armMeters,
+        float tieShiftMeters = 0f, float rackPerRadian = 0f, float rackLimitMeters = 0f)
     {
         float half = (front ? v.FrontTrackMeters : v.RearTrackMeters) * .5f;
         float x = front ? v.FrontAxleOffsetMeters : v.RearAxleOffsetMeters;
@@ -45,7 +46,8 @@ internal static class SuspensionIntegrationScenarios
         {
             UpperInner0 = upperInner + axis, UpperInner1 = upperInner - axis, UpperOuter = upperOuter,
             LowerInner0 = lowerInner + axis, LowerInner1 = lowerInner - axis, LowerOuter = lowerOuter,
-            TieRodInner = tieOuter - radial, TieRodOuter = tieOuter, WheelCenter = wheel,
+            TieRodInner = tieOuter - radial + new Vector3(tieShiftMeters, 0f, 0f), TieRodOuter = tieOuter, WheelCenter = wheel,
+            RackTravelPerSteeringRadian = rackPerRadian, RackTravelLimitMeters = rackLimitMeters,
             WheelAxis = new Vector3(0f, MathF.Cos(camber), -MathF.Sin(camber)),
             SpringInner = lowerOuter + new Vector3(0f, 0f, .35f), SpringOuter = lowerOuter, AntiRollOuter = lowerOuter
         };
@@ -57,10 +59,11 @@ internal static class SuspensionIntegrationScenarios
         return new Vector3(v.X * c + v.Z * s, v.Y, -v.X * s + v.Z * c);
     }
 
-    private static AxleSuspensionSpecs Guided(in VehicleSpecs v, bool front, float rollCenter, float sideTilt, float arm)
+    internal static AxleSuspensionSpecs Guided(in VehicleSpecs v, bool front, float rollCenter, float sideTilt, float arm,
+        float tieShift = 0f, float rackPerRadian = 0f, float rackLimit = 0f)
     {
         AxleSuspensionSpecs legacy = v.GetSuspension(front);
-        SuspensionKinematicsSpecs block = Corner(in v, front, rollCenter, sideTilt, arm);
+        SuspensionKinematicsSpecs block = Corner(in v, front, rollCenter, sideTilt, arm, tieShift, rackPerRadian, rackLimit);
         var tables = new SuspensionKinematics(block.ToGeometry(v.WheelRadiusMeters), new KinematicsGrid());
         tables.Sample(0f, 0f, out KinematicPose rest);
         float spring = rest.SpringRatio, bar = rest.AntiRollRatio, s2 = 1f / (spring * spring);
@@ -304,10 +307,10 @@ internal static class SuspensionIntegrationScenarios
             Vector3 outer = source.RearSuspension!.Value.Kinematics!.TieRodOuter;
             physics["suspension"]!["rear"]!["kinematics"]!["tieRodInner"] = Point(outer + new Vector3(-.06f, 0f, 0f));
         });
-        // The steered axle keeps its slopes until the rack steering: the block is refused together with a steering geometry.
+        // On the steered axle the rack drives the wheels: a block without rack travel is refused together with physics.steering.
         try { Load(manifest, false, physics => physics["suspension"]!["front"]!["kinematics"] = ToJson(source.FrontSuspension!.Value.Kinematics!)); }
         catch (InvalidDataException) { return; }
-        throw new InvalidOperationException("kinematics à l'avant avec physics.steering : refus attendu tant que la crémaillère ne pilote pas la direction");
+        throw new InvalidOperationException("kinematics à l'avant avec physics.steering mais sans course de crémaillère : refus attendu");
     }
 
     // ---- roll centre and anti-dive -------------------------------------------------------------------------------
@@ -434,7 +437,7 @@ internal static class SuspensionIntegrationScenarios
         Require(bytes == 0, $"les roues guidées ont alloué {bytes} octets en 4 000 pas");
     }
 
-    private static (long Bytes, double Microseconds) Cost(VehicleSpecs specs)
+    internal static (long Bytes, double Microseconds) Cost(VehicleSpecs specs)
     {
         VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
         sim.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity));
@@ -447,7 +450,7 @@ internal static class SuspensionIntegrationScenarios
         return (GC.GetAllocatedBytesForCurrentThread() - before, microseconds);
     }
 
-    private static void Require(bool condition, string message)
+    internal static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }

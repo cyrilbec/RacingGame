@@ -14,6 +14,9 @@ public sealed partial class VehicleSimulator
     private bool _hasKinematics;
     // Acceleration of the chassis at the last step (world axes): the lateral inertia of a guided wheel along the slope of its path.
     private Vector3 _chassisAcceleration, _chassisAngularAcceleration;
+    // Steering by the rack (front axle with kinematics and physics.steering): travel of the rack, positive for a left turn.
+    private bool _rackSteering;
+    private float _rackMeters;
 
     /// <summary>State of a guided wheel for the current step: pose, hub in the chassis frame, derivative of the hub path in world
     /// axes (the guide direction, nearly vertical, in metres of hub travel per metre of wheel travel).</summary>
@@ -22,6 +25,8 @@ public sealed partial class VehicleSimulator
         public bool Active;
         public KinematicPose Pose;
         public Vector3 HubLocal, GuideWorld;
+        /// <summary>Rates of the hub and of the upright per metre of rack in world axes (rack steering only).</summary>
+        public Vector3 HubPerRack, RotationPerRack;
     }
 
     private AxleKinematics? KinematicsOf(int wheel) => _axleKinematics[wheel < 2 ? 0 : 1];
@@ -31,6 +36,8 @@ public sealed partial class VehicleSimulator
         _axleKinematics[0] = AxleKinematics.Create(in _specs, true);
         _axleKinematics[1] = AxleKinematics.Create(in _specs, false);
         _hasKinematics = _axleKinematics[0] is not null || _axleKinematics[1] is not null;
+        _rackSteering = _specs.Steering.HasValue && _axleKinematics[0] is { RackLimitMeters: > 0f, RackTravelPerSteeringRadian: > 0f };
+        _rackMeters = 0f;
         for (int wheel = 0; wheel < _kinematicWheels.Length; wheel++)
             _kinematicWheels[wheel] = new KinematicWheel { Active = KinematicsOf(wheel) is not null };
     }
@@ -39,11 +46,22 @@ public sealed partial class VehicleSimulator
     private void UpdateKinematicPoses()
     {
         if (!_hasKinematics) return;
+        if (_rackSteering)
+        {
+            AxleKinematics front = _axleKinematics[0]!;
+            _rackMeters = Math.Clamp(_inputs.SteeringWheelAngleRad * front.RackTravelPerSteeringRadian, -front.RackLimitMeters, front.RackLimitMeters);
+        }
         for (int wheel = 0; wheel < _kinematicWheels.Length; wheel++)
         {
             if (KinematicsOf(wheel) is not { } axle) continue;
             ref KinematicWheel kinematic = ref _kinematicWheels[wheel];
-            axle.SampleWheel((wheel & 1) != 0, _suspensionCompression[wheel], out kinematic.Pose, out Vector3 displacement);
+            bool racked = _rackSteering && wheel < 2;
+            axle.SampleWheel((wheel & 1) != 0, _suspensionCompression[wheel], out kinematic.Pose, out Vector3 displacement, racked ? _rackMeters : 0f);
+            if (racked)
+            {
+                kinematic.HubPerRack = Vector3.Transform(kinematic.Pose.WheelCenterPerRack, _orientation);
+                kinematic.RotationPerRack = Vector3.Transform(kinematic.Pose.RotationPerRack, _orientation);
+            }
             kinematic.HubLocal = _localWheelOffsets[wheel] + Vector3.UnitZ * axle.ReferenceCompressionMeters + displacement;
             kinematic.GuideWorld = Vector3.Transform(kinematic.Pose.WheelCenterPerTravel, _orientation);
         }
@@ -59,6 +77,11 @@ public sealed partial class VehicleSimulator
         for (int wheel = 0; wheel < steering.Length; wheel++)
         {
             if (!_kinematicWheels[wheel].Active) continue;
+            if (_rackSteering && wheel < 2)
+            {
+                steering[wheel] = RackWheelSteering(wheel);
+                continue;
+            }
             Vector3 axle = KinematicAxle(in _kinematicWheels[wheel].Pose, wheel);
             if (wheel < 2) axle = new Vector3(axle.X * steerCos - axle.Y * steerSin, axle.X * steerSin + axle.Y * steerCos, axle.Z);
             Vector3 forward = Vector3.Normalize(Vector3.Cross(axle, Vector3.UnitZ));
@@ -66,6 +89,36 @@ public sealed partial class VehicleSimulator
             steering[wheel] = new WheelSteering(Vector3.Transform(forward, _orientation), Vector3.Transform(axle, _orientation),
                 Yaw: MathF.Atan2(-axle.X, axle.Y), Camber: MathF.Asin(Math.Clamp(-side * axle.Z, -1f, 1f)));
         }
+    }
+
+    /// <summary>Steering of a front wheel driven by the rack, from its pose. The upright turns about the instantaneous axis of its
+    /// rate per metre of rack: that axis plays the pivot of the slope-based geometry (rolling and static twist, tread twist), and
+    /// the column torque is the virtual work on the rack (<see cref="RackMoment"/>), so the wheel-per-column ratio is the rate of
+    /// the upright times the rack travel per radian of the steering wheel. <c>PivotAngle</c> carries the rack travel (m).</summary>
+    private WheelSteering RackWheelSteering(int wheel)
+    {
+        ref readonly KinematicWheel kinematic = ref _kinematicWheels[wheel];
+        Vector3 axle = KinematicAxle(in kinematic.Pose, wheel);
+        Vector3 forward = Vector3.Normalize(Vector3.Cross(axle, Vector3.UnitZ));
+        float side = (wheel & 1) == 0 ? 1f : -1f;
+        float rate = kinematic.RotationPerRack.Length();
+        Vector3 pivotAxis = rate > 1e-6f ? kinematic.RotationPerRack / rate : Vector3.UnitZ;
+        return new WheelSteering(Vector3.Transform(forward, _orientation), Vector3.Transform(axle, _orientation), pivotAxis,
+            PivotAngle: _rackMeters, WheelPerColumn: rate * _axleKinematics[0]!.RackTravelPerSteeringRadian,
+            TreadTwistDelta: rate * (_rackMeters - _previousPivotAngle[wheel]),
+            Yaw: MathF.Atan2(-axle.X, axle.Y), Camber: MathF.Asin(Math.Clamp(-side * axle.Z, -1f, 1f)));
+    }
+
+    /// <summary>Moment on the pivot-equivalent axis of a rack-steered wheel (N.m): the virtual work of a ground force and a moment at
+    /// the contact on the rack travel, divided by the rate of the upright. It plays the pivot moment of the slope-based geometry.</summary>
+    private float RackMoment(int wheel, Vector3 contactArm, Vector3 force, Vector3 moment)
+    {
+        ref readonly KinematicWheel kinematic = ref _kinematicWheels[wheel];
+        float rate = kinematic.RotationPerRack.Length();
+        if (rate < 1e-6f) return 0f;
+        float work = Vector3.Dot(force, kinematic.HubPerRack) +
+            Vector3.Dot(Vector3.Cross(contactArm, force) + moment, kinematic.RotationPerRack);
+        return work / rate;
     }
 
     /// <summary>Static compression of a guided wheel: balance of the tyre, the spring and the weight along the hub path.</summary>

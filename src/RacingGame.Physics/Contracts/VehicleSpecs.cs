@@ -248,10 +248,12 @@ public struct VehicleSpecs
         }
     }
 
-    /// <summary>Kinematics need the dynamic unsprung wheel; the steered axle keeps its slope-based geometry until the rack steering (plan 08, prompt 04).</summary>
+    /// <summary>Kinematics need the dynamic unsprung wheel. On the steered axle the rack drives the wheels: it needs a rack travel per
+    /// steering wheel radian and a stop, and the pivot geometry and Ackermann fraction of <c>physics.steering</c> are refused.</summary>
     private readonly bool KinematicsValid(bool front) => GetSuspension(front).Kinematics is not { } block ||
-        GetUnsprungWheel(front).HasValue && !(front && Steering.HasValue) &&
-        block.IsValid(WheelRadiusMeters, (front ? FrontTrackMeters : RearTrackMeters) * 0.5f);
+        GetUnsprungWheel(front).HasValue && block.IsValid(WheelRadiusMeters, (front ? FrontTrackMeters : RearTrackMeters) * 0.5f) &&
+        (!front || Steering is not { } steering ||
+            block.RackTravelPerSteeringRadian > 0f && block.RackTravelLimitMeters > 0f && steering.HasNoPivotGeometry);
 
     private static bool IsPositiveOverride(float? value) =>
         !value.HasValue || (float.IsFinite(value.Value) && value.Value > 0f);

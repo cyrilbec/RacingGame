@@ -298,7 +298,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             Vector3 contactOffset = contact.HubOffset + contactArm;
             Vector3 groundForce = contact.Normal * normalLoad;
             Vector3 pivotArm = contactArm - geometry.HubToPivot;
-            float normalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, contact.Normal * normalLoad), geometry.PivotAxis);
+            bool rackWheel = _rackSteering && front;
+            float normalForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, contact.Normal * normalLoad, Vector3.Zero)
+                : Vector3.Dot(Vector3.Cross(pivotArm, contact.Normal * normalLoad), geometry.PivotAxis);
             float longitudinalForcePivotMoment = 0f, lateralForcePivotMoment = 0f;
             float driveTorque = _powertrain.PreviousWheelDriveTorques[wheel];
             float brakeTorque = GetWheelBrakeTorque(wheel);
@@ -351,8 +353,10 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                         _rubber.ThrowDebris(road.Station, road.Offset, power * dt);
                 }
                 PassThroughWater(wheel, front, pointVelocity, dt);
-                longitudinalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, forward * (forces.Longitudinal + soilForce.X)), geometry.PivotAxis);
-                lateralForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, left * (forces.Lateral + soilForce.Y)), geometry.PivotAxis);
+                longitudinalForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, forward * (forces.Longitudinal + soilForce.X), Vector3.Zero)
+                    : Vector3.Dot(Vector3.Cross(pivotArm, forward * (forces.Longitudinal + soilForce.X)), geometry.PivotAxis);
+                lateralForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, left * (forces.Lateral + soilForce.Y), Vector3.Zero)
+                    : Vector3.Dot(Vector3.Cross(pivotArm, left * (forces.Lateral + soilForce.Y)), geometry.PivotAxis);
                 groundForce += forward * forces.Longitudinal + left * forces.Lateral;
                 _tireDeformations[wheel] = BrushTireDeformation.Estimate(new(true, normalLoad, forces.Longitudinal, forces.Lateral,
                     forces.LongitudinalCarcassStiffness, forces.LateralCarcassStiffness, contact.TireDeflection,
@@ -375,9 +379,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             Vector3 tireMoment = contact.Normal * forces.AligningMoment;
             float rollingAligningPivotMoment = Vector3.Dot(contact.Normal * (forces.AligningMoment - forces.StaticTwistMoment), geometry.PivotAxis);
             float staticTwistPivotMoment = Vector3.Dot(contact.Normal * forces.StaticTwistMoment, geometry.PivotAxis);
-            float steeringPivotMoment = steeringEnabled && front
-                ? Vector3.Dot(Vector3.Cross(contactArm - geometry.HubToPivot, groundForce) + tireMoment, geometry.PivotAxis)
-                : 0f;
+            float steeringPivotMoment = !(steeringEnabled && front) ? 0f : rackWheel ? RackMoment(wheel, contactArm, groundForce, tireMoment)
+                : Vector3.Dot(Vector3.Cross(contactArm - geometry.HubToPivot, groundForce) + tireMoment, geometry.PivotAxis);
             _tireSlip[wheel] = MathF.Abs(forces.Slip);
             _wheelTelemetry[wheel] = new WheelTelemetry(normalLoad > 0f, surface, normalLoad,
                 forces.Longitudinal, forces.Lateral, forces.Slip, forces.SlipAngle,

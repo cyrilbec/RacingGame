@@ -237,6 +237,7 @@ Run("cinématique de suspension : double triangle (parallélogramme, angles stat
 Run("cinématique intégrée : égalité sans bloc, manifeste et refus, guide vertical équivalent au guide coulissant (Porsche 992)", () => SuspensionIntegrationScenarios.Equivalence(LoadSpecs(porscheConfigPath), porscheConfigPath));
 Run("cinématique intégrée : centre de roulis, transfert de charge géométrique et anti-plongée au freinage (Porsche 992)", () => SuspensionIntegrationScenarios.RollAndDive(LoadSpecs(porscheConfigPath)));
 Run("cinématique intégrée : conservation de l'énergie, cohérence 400/2 000 Hz, zéro allocation (Porsche 992)", () => SuspensionIntegrationScenarios.EnergyAndRate(LoadSpecs(porscheConfigPath)));
+Run("cinématique intégrée : direction par la crémaillère (pivot équivalent, Ackermann émergent, butée, partition du couple, zéro allocation) (Porsche 992)", () => SteeringRackScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));

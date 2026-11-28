@@ -21,6 +21,11 @@ internal sealed class AxleKinematics
     /// <summary>Coil-over length at full droop (m).</summary>
     public float DroopLengthMeters { get; }
     public float RackTravelPerSteeringRadian { get; }
+    /// <summary>+1 when the rack of the manifest (towards +Y) steers the left wheel to the left, -1 otherwise: it follows from the
+    /// side of the axle where the tie rod stands. The signed rack of <see cref="SampleWheel"/> is positive for a left turn.</summary>
+    public float RackSign { get; }
+    /// <summary>Rack stop (m, each side).</summary>
+    public float RackLimitMeters => Tables.RackLimitMeters;
     private readonly Vector3 _restWheelCenter;
 
     private AxleKinematics(SuspensionKinematics tables, float reference, AxleSuspensionSpecs coilOver, float droopLength, float rackPerRadian)
@@ -32,6 +37,7 @@ internal sealed class AxleKinematics
         RackTravelPerSteeringRadian = rackPerRadian;
         tables.Sample(0f, 0f, out KinematicPose rest);
         _restWheelCenter = rest.WheelCenter;
+        RackSign = rest.RotationPerRack.Z < 0f ? -1f : 1f;
     }
 
     /// <summary>Tables of the axle, or null without a <c>kinematics</c> block. Throws on a geometry the linkage cannot follow.</summary>
@@ -80,14 +86,22 @@ internal sealed class AxleKinematics
     }
 
     /// <summary>Pose of the wheel at a compression (m from full droop); the right side is the mirror of the left one.
-    /// <paramref name="displacement"/> is the move of the wheel centre from its static position, in the chassis frame.</summary>
-    public void SampleWheel(bool right, float compressionMeters, out KinematicPose pose, out Vector3 displacement)
+    /// <paramref name="displacement"/> is the move of the wheel centre from its static position, in the chassis frame.
+    /// <paramref name="rackMeters"/> is the rack travel, positive for a left turn (clamped to the stop); the per-rack rates of the pose
+    /// are per metre of that signed rack, on both sides.</summary>
+    public void SampleWheel(bool right, float compressionMeters, out KinematicPose pose, out Vector3 displacement, float rackMeters = 0f)
     {
-        Tables.Sample(compressionMeters - ReferenceCompressionMeters, 0f, out pose);
+        float rate = right ? -RackSign : RackSign;
+        Tables.Sample(compressionMeters - ReferenceCompressionMeters, rate * rackMeters, out pose);
         displacement = pose.WheelCenter - _restWheelCenter;
-        if (!right) return;
-        pose = pose.Mirrored();
-        displacement.Y = -displacement.Y;
+        if (right)
+        {
+            pose = pose.Mirrored();
+            displacement.Y = -displacement.Y;
+        }
+        pose.WheelCenterPerRack *= rate;
+        pose.RotationPerRack *= rate;
+        pose.ContactPerRack *= rate;
     }
 
     /// <summary>Force along the wheel travel (virtual work of the spring, the damper and the bar) at the pose, N. The damper is
