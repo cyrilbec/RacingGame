@@ -27,27 +27,27 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 
 ## Acquis
 
-- Prompts 01-02 : `WeatherTimeline`, `WeatherPresets`, `TrackDrainageMap`.
-- Prompts 03-04 : `TrackWaterState`, `TrackWaterSettings`, `StageSetup.CreateWater`, `Aquaplaning.Lift`.
-- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel, hors `PhysicsSession`.
-- Prompts 05-06 : `tires.compounds`, `StageSetup.TireCompound` (wet : évacuation 1,5 mm) ; `WeatherMenuSettings`, `ReplayConditions` ; météo posée par `SessionComposer`.
-- Prompt 07 : `ComposedSession.Water`, `RubberOverlay(stage, rubber?, water?)`, `WeatherLook` (ciel, 2 s), `rg_offroad_wetness`.
-- Prompt 09 : `RainParticles` (`WeatherLook.Rain01`), `WindscreenRain` + shader, `VehicleWiper.DisplayAnglesRad`. GPU I 60 : +0,08 ms.
+- Prompts 01-04 : `WeatherTimeline`, `WeatherPresets`, `TrackDrainageMap`, `TrackWaterState`, `StageSetup.CreateWater`, `Aquaplaning.Lift`.
+- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel.
+- Prompts 05-06 : `tires.compounds`, `StageSetup.TireCompound` (wet : 1,5 mm) ; `WeatherMenuSettings`, `ReplayConditions`.
+- Prompt 07 : `ComposedSession.Water`, `RubberOverlay(..., water?)`, `WeatherLook`, `rg_offroad_wetness`.
+- Prompt 09 : `RainParticles`, `WindscreenRain` + shader, `VehicleWiper.DisplayAnglesRad`. GPU I 60 : +0,08 ms.
 - Prompt 10 : `RainAudioSynth`, `RainAudioSpec` (`AudioProfile.Rain`), `IAudioBackend.SetRain`, `AudioWheelState.Wet01`, `WetSquealAttenuation`.
+- Prompt 11 : `WetGripField` + `AiDriver(wetGrip:)`, `SpeedProfile.Fill`, `Aquaplaning.OnsetSpeed`. Imola I 50 : slick +65 % (bande relevée à 40-90 %), pluie −15 % ; sec identique ; FFB 2 mm = TarmacWet.
 - Ajouts du 03 : `Budget`, `Depths`, `Evaporation*`, `OffRoad*`.
 
 ## Prompts
 
-- [Prompt 01 — Météo : chronologie, intensité, préréglages](prompt-01.md) — Fait — vague 1
-- [Prompt 02 — Carte de drainage automatique](prompt-02.md) — Fait — vague 1, parallélisable avec 01 (worktree)
+- [Prompt 01 — Météo : chronologie, intensité, préréglages](prompt-01.md) — Fait
+- [Prompt 02 — Carte de drainage automatique](prompt-02.md) — Fait
 - [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — Fait — après prompts 01, 02
-- [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — Fait — après prompt 03
-- [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — Fait — après prompt 01
-- [Prompt 05 — Pneus pluie](prompt-05.md) — Fait — après prompt 04
-- [Prompt 06 — Menu, session et rejeu](prompt-06.md) — Fait — après prompt 05
-- [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — Fait — après prompt 06
+- [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — Fait
+- [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — Fait
+- [Prompt 05 — Pneus pluie](prompt-05.md) — Fait
+- [Prompt 06 — Menu, session et rejeu](prompt-06.md) — Fait
+- [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — Fait
 - [Prompt 09 — Rendu de la pluie et du pare-brise](prompt-09.md) — Fait
 - [Prompt 10 — Audio de la pluie](prompt-10.md) — Fait
-- [Prompt 11 — IA et cohérence du retour de force](prompt-11.md) — À faire — après prompt 05
-- [Prompt 12 — Feu de pluie et affichage](prompt-12.md) — À faire — après prompt 06
+- [Prompt 11 — IA et cohérence du retour de force](prompt-11.md) — Fait
+- [Prompt 12 — Feu de pluie et affichage](prompt-12.md) — À faire
 - [Prompt 13 — Validation complète et cohérence](prompt-13.md) — À faire — après tous les autres

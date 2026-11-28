@@ -191,6 +191,10 @@ Le seuil du couple de colonne vient de la courbe : au pic d'effort, le terme de 
 
 Plan 15 (pluie), prompt 04. Aucun signal ajouté : sous un film d'eau, la portance `λ` de chaque roue multiplie la chasse pneumatique du modèle à brosses par `1 − 0,8 λ` et l'adhérence par `1 − 0,85 λ`. Le couple d'auto-alignement et le couple de colonne s'allègent donc d'eux-mêmes quand les roues avant décollent (Porsche, 3 mm à 82 km/h, λ 0,66 : couple d'auto-alignement avant en baisse de 91 % par rapport à 0,05 mm à la même vitesse). Sans état d'eau, aucun changement.
 
+### Cohérence mouillé
+
+Plan 15 (pluie), prompt 11. Aucun réglage modifié. Le scénario `IA mouillée` ([`WetAiScenarios`](../src/RacingGame.Physics.Headless/WetAiScenarios.cs)) compare, sur un virage tenu (R 30 m, 12 m/s, Porsche slick), le couple de colonne établi sur `TarmacWet` à celui sous 2 mm d'eau uniforme sur asphalte sec : écart mesuré sous 0,1 % (16,87 N·m contre 16,86 N·m), seuil ± 5 %.
+
 ### Efforts longitudinaux et route par la physique
 
 Plan 07, Prompt 05. Vérification, sans nouveau signal et sans gain du manifeste : blocage, ABS, patinage et antipatinage passent par le moment des efforts longitudinaux autour du pivot (`LongitudinalForcePivotMomentNm` × rapport, futur `LongitudinalNm`), le plat de pneu par le moment de la charge verticale (futur `VerticalNm`).

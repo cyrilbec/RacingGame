@@ -18,6 +18,12 @@ public static class Aquaplaning
     /// <summary>Share of the pneumatic trail (brush half-length) lost at full lift.</summary>
     public const float TrailLoss = 0.8f;
 
+    /// <summary>Speed at which the water wedge starts to lift a tread under a film of <paramref name="effectiveDepthMeters"/>
+    /// (depth left once the grooves have cleared theirs), in m/s.</summary>
+    public static float OnsetSpeed(float effectiveDepthMeters, float pressureKilopascals) =>
+        HorneCoefficient * MathF.Sqrt(pressureKilopascals) *
+        Math.Clamp(MathF.Pow(ReferenceDepthMeters / effectiveDepthMeters, ThinFilmExponent), 1f, MaxThinFilmFactor);
+
     /// <summary>Lift λ from 0 (tread on the road) to 1 (afloat).</summary>
     /// <param name="depthMeters">Water depth at the centre of the contact.</param>
     /// <param name="pressureKilopascals">Instantaneous tyre pressure.</param>
@@ -28,8 +34,7 @@ public static class Aquaplaning
     {
         float effective = MathF.Max(0f, depthMeters - evacuationMeters * Math.Clamp(treadLeft01, 0f, 1f));
         if (!(effective > 0f) || !(pressureKilopascals > 0f) || !(speedMps > 0f)) return 0f;
-        float onset = HorneCoefficient * MathF.Sqrt(pressureKilopascals) *
-            Math.Clamp(MathF.Pow(ReferenceDepthMeters / effective, ThinFilmExponent), 1f, MaxThinFilmFactor);
+        float onset = OnsetSpeed(effective, pressureKilopascals);
         float t = Math.Clamp((speedMps - OnsetLow * onset) / ((OnsetHigh - OnsetLow) * onset), 0f, 1f);
         return t * t * (3f - 2f * t) * Math.Clamp(effective / FullLiftDepthMeters, 0f, 1f);
     }
