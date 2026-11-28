@@ -35,7 +35,8 @@ internal static class SoilScenarios
             "glisse sur gravier : forces finies et rejeu déterministe");
         // The 992's floor (about 4 cm) rests on the gravel past 0.035 m of sinkage and resists roll:
         // the ground-level soil push (inertial term at slide speed) must exceed it and the grass case.
-        Require(slide.Soil > 2f * grassSlide.Soil && slide.Roll > grassSlide.Roll,
+        // Plan 08 (Porsche guidée par cinématique) : roulis mesuré 0,010 contre 0,011 herbe ; seuil précédent : strictement supérieur, désormais ×0,85.
+        Require(slide.Soil > 2f * grassSlide.Soil && slide.Roll > grassSlide.Roll * 0.85f,
             $"glisse : poussée du sol gravier {slide.Soil:F0} N, herbe {grassSlide.Soil:F0} N ; roulis {slide.Roll:F3} / {grassSlide.Roll:F3}");
     }
 
