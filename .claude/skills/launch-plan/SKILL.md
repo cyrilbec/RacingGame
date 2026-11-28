@@ -36,9 +36,9 @@ Pour chaque prompt « À faire », dans l'ordre de la liste :
 
 ## 4. Finalisation
 
-Quand tous les prompts sont `Fait`, le dernier prompt du plan (finalisation) a déjà lancé la validation complète `./tools/verify-quick.ps1`. Vérifier avant de continuer :
+Quand tous les prompts sont `Fait`, le dernier prompt du plan (finalisation) a déjà lancé la validation complète `./tools/verify-quick.ps1`. Ne pas la relancer : lire son compte rendu, et vérifier avant de continuer :
 
-1. `python -I tools/check_plans.py` sans erreur, et `./tools/verify-quick.ps1` complet passé (sinon corriger ou signaler).
+1. `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique `verify-quick` complet passé (sinon corriger ou signaler).
 2. Archiver le plan : `git mv docs/plans/<plan> docs/plans/archives/`, liens corrigés, commit.
 3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer. Attendre sa réponse.
 4. Sur son accord explicite seulement : merger dans `main` avec `git merge --no-ff feature/<chantier>` depuis `main` à jour. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.
