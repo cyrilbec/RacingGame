@@ -24,7 +24,8 @@ Enchaînement prévu une fois le prompt 09 terminé (l'utilisateur orchestre) :
 
 Points que ce chantier doit déjà respecter pour la suite (sans les implémenter ici) :
 - Le format `RRB1` porte un numéro de version (u16) et la lecture refuse proprement une version inconnue. La suite ajoute une couche `Debris` en version 2.
-- `GripFactor` décide du choix des coefficients à partir de `SurfaceMaterialId`, et non de `SurfaceType`. Pour l'état mouillé, l'appelant calcule `wet` à partir de `WaterDepthMeters > 0` ou `Surface == TarmacWet`, sans supposer qu'un vibreur a le type `TarmacDry`. La suite ajoute `SurfaceType.Curb`.
+- `GripFactor` décide du choix des coefficients à partir de `SurfaceMaterialId`, et non de `SurfaceType`. Pour l'état mouillé, l'appelant calcule `wetness` (0 ou 1 ici) à partir de `WaterDepthMeters > 0` ou `Surface == TarmacWet`, sans supposer qu'un vibreur a le type `TarmacDry`. La suite ajoute `SurfaceType.Curb`.
+- 2026-11-28, plan 15-pluie : `GripFactor` prend une humidité continue (`float wetness`) et la géométrie de grille est extraite dans `RoadGridLayout`, réutilisée par la grille d'eau. Avec `wetness` ∈ {0, 1}, la formule est identique à la formule binaire initiale.
 - `RubberSnapshot` et le shader de la surcouche restent extensibles à un troisième canal (débris) : pas de format figé sur deux octets sans version.
 
 ## Décision ouverte

@@ -7,11 +7,21 @@ Lu par les prompts 01, 02, 03, 06, 08. Un prompt peut ajouter des membres, pas r
 ```csharp
 namespace RacingGame.Physics.Track;
 
+/// Géométrie d'une grille en coordonnées route, partagée par la gomme et l'eau (plan 15-pluie). Station bouclée.
+public readonly record struct RoadGridLayout(float LengthMeters, float HalfWidthMeters, float StationCellMeters, float LateralCellMeters)
+{
+    public int StationCells { get; }   // ceil(LengthMeters / StationCellMeters)
+    public int LateralCells { get; }   // ceil(2 · HalfWidthMeters / LateralCellMeters)
+    /// Cellule basse et fractions bilinéaires ; faux hors bande.
+    public bool TryLocate(float station, float offset, out int stationCell, out int lateralCell, out float stationFraction, out float lateralFraction);
+}
+
 /// Grille en coordonnées route. Station bouclée sur la longueur du circuit, écart latéral signé (+ à gauche).
 public sealed class RubberGrid
 {
     public const float StationCellMeters = 0.5f, LateralCellMeters = 0.125f;
     public RubberGrid(float lengthMeters, float halfWidthMeters);
+    public RoadGridLayout Layout { get; } // Sample et Splat passent par Layout.TryLocate
     public float LengthMeters { get; }
     public float HalfWidthMeters { get; }
     public int StationCells { get; }
@@ -49,7 +59,8 @@ public sealed class TrackRubberState
     public RubberSettings Settings { get; }
     public RoadAlignment Road { get; }
     /// Facteur multiplicatif d'adhérence pour un échantillon de contact, au point projeté (station, offset).
-    public float GripFactor(SurfaceMaterialId material, bool wet, float station, float offset);
+    /// wetness : 0 sec, 1 mouillé ; continu à partir du plan 15-pluie.
+    public float GripFactor(SurfaceMaterialId material, float wetness, float station, float offset);
     /// Instantané quantifié pour le rendu ; null avant la première publication.
     public RubberSnapshot? Latest { get; }
     public void PublishIfDue(double simulatedSeconds);
@@ -62,4 +73,4 @@ public sealed record RubberSnapshot(int Version, int StationCells, int LateralCe
 
 `SimulationSetup` reçoit un paramètre optionnel nommé `TrackRubberState? Rubber = null` (prompt 01). `StageSetup` expose `RubberGrid? RubberBaseline` et `RubberSettings RubberSettings` (prompt 01).
 
-Formule d'adhérence (prompt 01) : `facteur = 1 + c.DryGain·rubber − c.MarblesLoss·marbles` sur le sec, `1 − c.WetLoss·rubber − c.MarblesLoss·marbles` sous la pluie, borné à [0,5 ; 1,2]. `c` = coefficients du matériau (`Curb` pour les vibreurs, `Asphalt` sinon ; aucun effet sur herbe, gravier, etc.). Pluie = `Surface == TarmacWet` ou `WaterDepthMeters > 0`.
+Formule d'adhérence (prompt 01) : `facteur = 1 + c.DryGain·rubber·(1 − w) − c.WetLoss·rubber·w − c.MarblesLoss·marbles`, borné à [0,5 ; 1,2], avec `w` = `wetness`. `c` = coefficients du matériau (`Curb` pour les vibreurs, `Asphalt` sinon ; aucun effet sur herbe, gravier, etc.). Dans ce plan, `w` = 1 si `Surface == TarmacWet` ou `WaterDepthMeters > 0`, sinon 0.
