@@ -1,12 +1,12 @@
 # Chantier « dégâts » — index
 
-Orchestrateur : aucun (une session par prompt)
+Orchestrateur : Haiku, thinking low
 
 Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée aux contacts de caisse, avec effets sur train roulant, direction, aéro, refroidissement, moteur, pneus et géométrie de collision ; rendu, audio et tableau de bord. Calibration sur la Porsche 992 GT3 R.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/14-degats/index.md`, sur la branche `feature/degats`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+> Orchestre le plan `docs/plans/14-degats/index.md` sur la branche `feature/degats` : lance chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, chacun dans un sous-agent au modèle de sa ligne `Modèle`. Lis seulement cet index ; `AGENTS.md` fait foi.
 
 ## Règles communes
 

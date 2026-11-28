@@ -1,12 +1,12 @@
 # Chantier « fréquence FFB » — index
 
-Orchestrateur : aucun (une session par prompt)
+Orchestrateur : Haiku, thinking low
 
 Objectif : physique à 2 000 Hz par défaut dans le jeu, et fréquence d'envoi du FFB réglable dans les options (360, 500 ou 1 000 Hz, 1 000 Hz par défaut).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/10-frequence-ffb/index.md`, sur la branche `feature/frequence-ffb`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+> Orchestre le plan `docs/plans/10-frequence-ffb/index.md` sur la branche `feature/frequence-ffb` : lance chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, chacun dans un sous-agent au modèle de sa ligne `Modèle`. Lis seulement cet index ; `AGENTS.md` fait foi.
 
 ## Règles communes
 

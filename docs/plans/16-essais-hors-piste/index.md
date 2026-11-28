@@ -1,12 +1,12 @@
 # Chantier « essais en jeu des surfaces hors piste » — index
 
-Orchestrateur : aucun (une session par prompt)
+Orchestrateur : Haiku, thinking low
 
 Objectif : outiller puis mener les essais en jeu que le headless ne couvre pas (gravier, sable, herbe, vibreurs, retour de force, audio, débris sur la piste), puis corriger d'après les relevés. Détail dans [contexte.md](contexte.md).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> Exécute le premier prompt « À faire » de `docs/plans/16-essais-hors-piste/index.md`, sur la branche `feature/essais-hors-piste`. Lis seulement cet index, le fichier du prompt et les contrats qu'il cite ; `AGENTS.md` fait foi.
+> Orchestre le plan `docs/plans/16-essais-hors-piste/index.md` sur la branche `feature/essais-hors-piste` : lance chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, chacun dans un sous-agent au modèle de sa ligne `Modèle`. Lis seulement cet index ; `AGENTS.md` fait foi.
 
 ## Règles communes
 
