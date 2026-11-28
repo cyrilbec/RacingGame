@@ -1,0 +1,221 @@
+﻿{
+    "additionalProperties":  false,
+    "properties":  {
+                       "dirt":  {
+                                    "$ref":  "#/$defs/surface"
+                                },
+                       "contamination":  {
+                                             "additionalProperties":  false,
+                                             "properties":  {
+                                                                "pickupPerMeter":  {
+                                                                                       "maximum":  1,
+                                                                                       "type":  "number",
+                                                                                       "minimum":  0
+                                                                                   },
+                                                                "pickupPerJoule":  {
+                                                                                       "maximum":  1,
+                                                                                       "type":  "number",
+                                                                                       "minimum":  0
+                                                                                   },
+                                                                "slideCleaningGain":  {
+                                                                                          "maximum":  100,
+                                                                                          "type":  "number",
+                                                                                          "minimum":  0
+                                                                                      },
+                                                                "cleanDistanceMeters":  {
+                                                                                            "maximum":  100000,
+                                                                                            "type":  "number",
+                                                                                            "minimum":  0.001
+                                                                                        },
+                                                                "maxGripLoss":  {
+                                                                                    "maximum":  1,
+                                                                                    "type":  "number",
+                                                                                    "minimum":  0
+                                                                                }
+                                                            },
+                                             "type":  "object",
+                                             "required":  [
+                                                              "pickupPerJoule",
+                                                              "pickupPerMeter",
+                                                              "maxGripLoss",
+                                                              "cleanDistanceMeters",
+                                                              "slideCleaningGain"
+                                                          ]
+                                         },
+                       "gravel":  {
+                                      "$ref":  "#/$defs/surface"
+                                  },
+                       "sand":  {
+                                    "$ref":  "#/$defs/surface"
+                                },
+                       "curb":  {
+                                    "additionalProperties":  false,
+                                    "properties":  {
+                                                       "slidingFrictionFraction":  {
+                                                                                       "maximum":  1,
+                                                                                       "type":  "number",
+                                                                                       "minimum":  0
+                                                                                   },
+                                                       "wetGripFactor":  {
+                                                                             "maximum":  1.5,
+                                                                             "type":  "number",
+                                                                             "minimum":  0
+                                                                         },
+                                                       "dryGripFactor":  {
+                                                                             "maximum":  1.5,
+                                                                             "type":  "number",
+                                                                             "minimum":  0
+                                                                         }
+                                                   },
+                                    "type":  "object",
+                                    "required":  [
+                                                     "dryGripFactor",
+                                                     "wetGripFactor",
+                                                     "slidingFrictionFraction"
+                                                 ]
+                                },
+                       "grass":  {
+                                     "$ref":  "#/$defs/surface"
+                                 }
+                   },
+    "type":  "object",
+    "required":  [
+                     "grass",
+                     "gravel",
+                     "sand",
+                     "dirt",
+                     "curb",
+                     "contamination"
+                 ],
+    "$defs":  {
+                  "surface":  {
+                                  "additionalProperties":  false,
+                                  "properties":  {
+                                                     "peakFriction":  {
+                                                                          "maximum":  3,
+                                                                          "type":  "number",
+                                                                          "minimum":  0.001
+                                                                      },
+                                                     "slidingFrictionFraction":  {
+                                                                                     "maximum":  1,
+                                                                                     "type":  "number",
+                                                                                     "minimum":  0.001
+                                                                                 },
+                                                     "slidingVelocityScaleMps":  {
+                                                                                     "maximum":  100,
+                                                                                     "type":  "number",
+                                                                                     "minimum":  0.001
+                                                                                 },
+                                                     "peakSlipRatio":  {
+                                                                           "maximum":  2,
+                                                                           "type":  "number",
+                                                                           "minimum":  0.001
+                                                                       },
+                                                     "peakSlipAngleDegrees":  {
+                                                                                  "maximum":  90,
+                                                                                  "type":  "number",
+                                                                                  "minimum":  0.001
+                                                                              },
+                                                     "wetFrictionFactor":  {
+                                                                               "maximum":  1.5,
+                                                                               "type":  "number",
+                                                                               "minimum":  0
+                                                                           },
+                                                     "layerDepthMeters":  {
+                                                                              "maximum":  2,
+                                                                              "type":  "number",
+                                                                              "minimum":  0
+                                                                          },
+                                                     "sinkageExponent":  {
+                                                                             "maximum":  3,
+                                                                             "type":  "number",
+                                                                             "minimum":  0.01
+                                                                         },
+                                                     "cohesiveModulus":  {
+                                                                             "maximum":  100000000,
+                                                                             "type":  "number",
+                                                                             "minimum":  0
+                                                                         },
+                                                     "frictionalModulus":  {
+                                                                               "maximum":  100000000,
+                                                                               "type":  "number",
+                                                                               "minimum":  0
+                                                                           },
+                                                     "speedReliefMps":  {
+                                                                            "maximum":  100,
+                                                                            "type":  "number",
+                                                                            "minimum":  0.001
+                                                                        },
+                                                     "slipSinkageGain":  {
+                                                                             "maximum":  10,
+                                                                             "type":  "number",
+                                                                             "minimum":  0
+                                                                         },
+                                                     "sinkTimeConstantSeconds":  {
+                                                                                     "maximum":  100,
+                                                                                     "type":  "number",
+                                                                                     "minimum":  0.001
+                                                                                 },
+                                                     "bulldozingCoefficient":  {
+                                                                                   "maximum":  300,
+                                                                                   "type":  "number",
+                                                                                   "minimum":  0
+                                                                               },
+                                                     "soilDensityKgM3":  {
+                                                                             "maximum":  5000,
+                                                                             "type":  "number",
+                                                                             "minimum":  1
+                                                                         },
+                                                     "chassisFriction":  {
+                                                                             "maximum":  3,
+                                                                             "type":  "number",
+                                                                             "minimum":  0
+                                                                         },
+                                                     "roughness":  {
+                                                                       "maximum":  1,
+                                                                       "type":  "number",
+                                                                       "minimum":  0
+                                                                   },
+                                                     "roughnessLoadAmplitude":  {
+                                                                                    "maximum":  0.25,
+                                                                                    "type":  "number",
+                                                                                    "minimum":  0
+                                                                                },
+                                                     "roughnessWavelengthMeters":  {
+                                                                                       "maximum":  100,
+                                                                                       "type":  "number",
+                                                                                       "minimum":  0.001
+                                                                                   },
+                                                     "soilInertiaCoefficient":  {
+                                                                                    "maximum":  5,
+                                                                                    "type":  "number",
+                                                                                    "minimum":  0
+                                                                                }
+                                                 },
+                                  "type":  "object",
+                                  "required":  [
+                                                   "peakFriction",
+                                                   "slidingFrictionFraction",
+                                                   "slidingVelocityScaleMps",
+                                                   "peakSlipRatio",
+                                                   "peakSlipAngleDegrees",
+                                                   "wetFrictionFactor",
+                                                   "layerDepthMeters",
+                                                   "sinkageExponent",
+                                                   "cohesiveModulus",
+                                                   "frictionalModulus",
+                                                   "speedReliefMps",
+                                                   "slipSinkageGain",
+                                                   "sinkTimeConstantSeconds",
+                                                   "bulldozingCoefficient",
+                                                   "soilDensityKgM3",
+                                                   "chassisFriction",
+                                                   "roughness",
+                                                   "roughnessLoadAmplitude",
+                                                   "roughnessWavelengthMeters"
+                                               ]
+                              }
+              },
+    "title":  "Off-track surfaces",
+    "$schema":  "https://json-schema.org/draft/2020-12/schema"
+}

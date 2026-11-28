@@ -28,15 +28,22 @@ Le plan [02-gomme-piste](../archives/02-gomme-piste/index.md) doit être entièr
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- 01 : `Surfaces/SurfaceCatalog.cs`, `OffTrackSurfaceSpec.cs`, `surfaces/surfaces.json` et son schéma, lus par le client et le headless.
+- 02 : `VehicleSimulator.Soil.cs` (Bekker, compactage, poussée, fond plat) ; `SoilScenarios`.
+- 03 : frottement par surface, facteurs pneu, vibreurs, pneus sales (`TireContaminationModel`) ; `OffTrackGripScenarios`.
+- 04 : retour de force et audio par surface (`SurfaceAudioSynth`) ; `OffTrackFfbScenarios`.
+- 06 : `tools/surfaces/calibrate_offtrack.py`, table des cibles dans `docs/PHYSICS.md`.
+- 08 : couche de débris dans `RubberGrid` et `TrackRubberState` (RRB1 v2) ; `TrackDebrisScenarios`.
+- 09 : canal débris (RGB8) dans `RubberOverlay`.
+- 07 : terme inertiel `soilInertiaCoefficient` (ρ·b·z·v²) ; gravier 110 m, sable 84 m depuis 150 km/h. Vibreur à 80 km/h, lacet à cheval vers l'asphalte, shader `cell` en vec3, publication gomme 83 → 25 ms (Debug).
 
 ## Prompts
 
-- [Prompt 01 — Contrats, catalogue, nettoyage](prompt-01.md) — À faire — après gomme-piste
-- [Prompt 02 — Sol meuble : enfoncement, compactage, bulldozing, fond plat](prompt-02.md) — À faire — après prompt 01
-- [Prompt 03 — Frottement par surface, facteur pneu, vibreurs, herbe mouillée, pneus sales](prompt-03.md) — À faire — après prompt 01
-- [Prompt 04 — Retour de force et audio par surface](prompt-04.md) — À faire — après prompt 02, prompt 03
-- [Prompt 06 — Calibrage : scénarios de référence et table des cibles](prompt-06.md) — À faire — après prompt 02, prompt 03
-- [Prompt 08 — Débris sur la piste : couche, dépôt, balayage, adhérence](prompt-08.md) — À faire — après prompt 03
-- [Prompt 09 — Rendu des débris sur la piste](prompt-09.md) — À faire — après prompt 08
-- [Prompt 07 — Validation complète et cohérence de la doc](prompt-07.md) — À faire — après tous les autres
+- [Prompt 01 — Contrats, catalogue, nettoyage](prompt-01.md) — Fait — après gomme-piste
+- [Prompt 02 — Sol meuble : enfoncement, compactage, bulldozing, fond plat](prompt-02.md) — Fait — après prompt 01
+- [Prompt 03 — Frottement par surface, facteur pneu, vibreurs, herbe mouillée, pneus sales](prompt-03.md) — Fait — après prompt 01
+- [Prompt 04 — Retour de force et audio par surface](prompt-04.md) — Fait — après prompt 02, prompt 03
+- [Prompt 06 — Calibrage : scénarios de référence et table des cibles](prompt-06.md) — Fait — après prompt 02, prompt 03
+- [Prompt 08 — Débris sur la piste : couche, dépôt, balayage, adhérence](prompt-08.md) — Fait — après prompt 03
+- [Prompt 09 — Rendu des débris sur la piste](prompt-09.md) — Fait — après prompt 08
+- [Prompt 07 — Validation complète et cohérence de la doc](prompt-07.md) — Fait — après tous les autres

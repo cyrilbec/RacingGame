@@ -1,15 +1,20 @@
 ﻿namespace RacingGame.Physics.Track;
 
-public readonly record struct RubberSurfaceCoefficients(float DryGain, float WetLoss, float MarblesLoss);
+public readonly record struct RubberSurfaceCoefficients(float DryGain, float WetLoss, float MarblesLoss, float DebrisLoss = 0f);
 
 public sealed record RubberSettings
 {
-    public RubberSurfaceCoefficients Asphalt { get; init; } = new(.04f, .10f, .35f);
-    public RubberSurfaceCoefficients Curb { get; init; } = new(.01f, .20f, .35f);
+    public RubberSurfaceCoefficients Asphalt { get; init; } = new(.04f, .10f, .35f, .40f);
+    public RubberSurfaceCoefficients Curb { get; init; } = new(.01f, .20f, .35f, .45f);
     public float DepositPerJoule { get; init; }
     public float MarblesPerJoule { get; init; }
     public float MarblesThresholdWatts { get; init; } = 15_000f;
     public float MarblesThrowMeters { get; init; } = 1.2f;
     public float MarblesSweepPerMeter { get; init; } = .05f;
+    // Estimations initiales : transfert et balayage à calibrer ; projection désactivée par défaut.
+    public float DebrisPerContamination { get; init; } = 1f;
+    public float DebrisSplatRadiusMeters { get; init; } = .3f;
+    public float DebrisThrowPerJoule { get; init; }
+    public float DebrisSweepPerMeter { get; init; } = .08f;
     public float PublishIntervalSeconds { get; init; } = .25f;
 }

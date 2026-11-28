@@ -311,6 +311,7 @@
         "wearRate": 0.002, "wearGripLoss": 0.30,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "longitudinalRelaxationLengthMeters": 0.05,
+        "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.90, "curb": 1 },
         "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
       },
       "rearModel": {
@@ -321,6 +322,7 @@
         "wearRate": 0.002, "wearGripLoss": 0.30,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "staticCamberRadians": -0.035, "longitudinalRelaxationLengthMeters": 0.05,
+        "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.90, "curb": 1 },
         "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
       }
     },

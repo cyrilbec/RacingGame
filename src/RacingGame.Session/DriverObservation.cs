@@ -32,5 +32,5 @@ public readonly record struct DriverObservation(
             new DriverKinematics(positionMeters, orientation, linearVelocityMps, yawRateRadPerSec));
     }
 
-    private static bool IsTarmac(SurfaceType surface) => surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet;
+    private static bool IsTarmac(SurfaceType surface) => surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb;
 }

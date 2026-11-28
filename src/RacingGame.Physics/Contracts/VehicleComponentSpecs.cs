@@ -7,8 +7,7 @@ namespace RacingGame.Physics.Contracts;
 /// is the slip angle at which the whole contact patch slides (brush saturation, λ = 1).</summary>
 public readonly record struct SurfacePhysicsProfile(
     float LongitudinalGrip, float LateralGrip, float PeakSlipAngleRadians,
-    float LongitudinalDiggingStart, float LongitudinalDiggingPeak,
-    float RollingResistance, float LateralPlowDrag,
+    float RollingResistance,
     float WaterDepthMeters, float AquaplaningSpeedMps,
     float SurfaceRoughness, float RoughnessLoadAmplitude)
 {
@@ -42,23 +41,15 @@ public readonly record struct SurfacePhysicsProfile(
 
 /// <summary>Surface profiles of one axle, resolved from its tire compound and the surface multipliers.</summary>
 public sealed record AxleSurfaceProfiles(
-    SurfacePhysicsProfile TarmacDry, SurfacePhysicsProfile TarmacWet, SurfacePhysicsProfile Gravel,
-    SurfacePhysicsProfile? Dirt, SurfacePhysicsProfile Mud, SurfacePhysicsProfile Snow, SurfacePhysicsProfile Ice)
+    SurfacePhysicsProfile TarmacDry, SurfacePhysicsProfile TarmacWet)
 {
     public SurfacePhysicsProfile Get(SurfaceType surface) => surface switch
     {
         SurfaceType.TarmacWet => TarmacWet,
-        SurfaceType.Gravel => Gravel,
-        SurfaceType.Dirt => Dirt ?? Gravel,
-        SurfaceType.Mud => Mud,
-        SurfaceType.Snow => Snow,
-        SurfaceType.Ice => Ice,
         _ => TarmacDry
     };
 
-    internal bool IsValid => TarmacDry.HasValidTireResponse && TarmacWet.HasValidTireResponse &&
-        Gravel.HasValidTireResponse && Dirt is not { HasValidTireResponse: false } && Mud.HasValidTireResponse &&
-        Snow.HasValidTireResponse && Ice.HasValidTireResponse;
+    internal bool IsValid => TarmacDry.HasValidTireResponse && TarmacWet.HasValidTireResponse;
 }
 
 /// <summary>Longitudinal slip ratio at which the drive patch fully slides, and the friction fraction

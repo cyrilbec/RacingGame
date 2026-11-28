@@ -113,6 +113,8 @@ Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide 
 
 ### Carcasse et carrossage (valeurs estimées)
 
+Les slicks utilisent des facteurs hors piste estimés par essieu : herbe 0,85, terre 0,90, gravier, sable et vibreur 1,00 ; ils restent à calibrer.
+
 Plan 07, Prompt 09. Aucune donnée de manufacturier : valeurs d'estimation pour une GT3 sur slicks, à affiner par télémétrie.
 
 | Paramètre | Avant | Arrière | Remarque |

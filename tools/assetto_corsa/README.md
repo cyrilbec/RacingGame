@@ -22,7 +22,7 @@ Types de pistes :
 - **Circuit fermé** (défaut si l’axe AI se referme) : un tour, départ et arrivée sur `AC_TIME_0`, passages sur les `AC_TIME_n`.
 - **Spéciale point à point** (axe AI ouvert, ou `--mode point-to-point`) : départ sur `AC_TIME_0`, arrivée sur le dernier `AC_TIME_n`.
 - **Sans `fast_lane.ai`** : fournir l’axe avec `--axis axe.csv`.
-- **Surfaces rallye** : `GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK` sont reconnues ; `--surface-map` corrige une correspondance.
+- **Surfaces** : `GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK` sont reconnues ; `SNOW` et `ICE` deviennent `DIRT` avec un avertissement. `--surface-map` corrige une correspondance.
 
 Options, correspondances AC → jeu, limites et vérification : section [Importer un circuit Assetto Corsa](../../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa).
 

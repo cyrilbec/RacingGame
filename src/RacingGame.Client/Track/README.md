@@ -2,7 +2,7 @@
 
 ## Gomme visible
 
-Lorsque la session possède un état de gomme, une surcouche transparente est construite en arrière-plan à partir des triangles physiques d'asphalte et de vibreur. Elle utilise les coordonnées de route et ne modifie pas les matériaux importés. Une image RG8 est actualisée au plus quatre fois par seconde depuis les instantanés publiés par la simulation ; les billes sont granulées et l'humidité réduit la rugosité de la gomme. La construction et les coordonnées de route peuvent être réutilisées pour une future couche d'eau.
+Lorsque la session possède un état de gomme, une surcouche transparente est construite en arrière-plan à partir des triangles physiques d'asphalte et de vibreur. Elle utilise les coordonnées de route et ne modifie pas les matériaux importés. Une texture RGB est actualisée au plus quatre fois par seconde depuis les instantanés publiés par la simulation : gomme, billes, puis débris. La gomme s'assombrit et devient plus lisse quand elle est humide ; les billes apparaissent en grains clairs, tandis que les débris forment un dépôt granuleux brun-gris, opaque à 70 % de leur niveau et très rugueux. L'instantané conserve le canal RG8 gomme/billes existant et publie les débris dans un tableau parallèle, absent des anciens lecteurs étant traité comme nul. Essai en jeu restant : sortie dans l'herbe puis retour en piste, pour vérifier la trace de dépôt.
 
 ## Traces de glisse
 

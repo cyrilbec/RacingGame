@@ -287,7 +287,9 @@ finally { $env:APPDATA = $previousAppData }
 
 ## Calibration et référence
 
-Les profils de retour de force reposent sur des estimations de géométrie, d’assistance, de torsion et de chasse pneumatique sur toutes les surfaces. Les valeurs sur mouillé, boue, neige et glace sont des **estimations** : mêmes carcasse et nominal que le sec sur surface dure, 0,8 × le nominal de la terre sur surface meuble, fade longitudinal égal à deux fois le glissement de pic au freinage de la surface, et fraction de chasse négative (`slidingTrailFraction`) seulement sur l’asphalte des véhicules routiers. Chaque profil réutilise le rapport de direction et les paramètres d’adhérence de son manifeste. La référence est la Porsche 992 GT3 R.
+Les profils de retour de force reposent sur des estimations de géométrie, d’assistance, de torsion et de chasse pneumatique. Chaque profil réutilise le rapport de direction et les paramètres d’adhérence de son manifeste. La référence est la Porsche 992 GT3 R.
+
+Sur sol meuble, la rugosité du catalogue module la charge de contact selon la position, la longueur d'onde, la vitesse et l'enfoncement. Le couple au pivot inclut aussi les forces de compactage et de poussée latérale ; la direction s'allège sur l'herbe où la chasse pneumatique du profil est faible. Ces efforts suivent la même chaîne physique que les autres forces de roue. La texture supplémentaire de sol est nulle sur l'asphalte.
 
 Les contrôles headless mesurent la cohérence interne et les régressions du modèle. Pour remplacer les estimations, relever l’alignement et le déplacement de la géométrie selon le braquage et le débattement, les charges statiques, les forces et `Mz` du pneu selon la charge et les glissements, puis le couple d’une colonne instrumentée selon l’angle, la vitesse et l’assistance. Les données de compliance de la direction restent à mesurer.
 

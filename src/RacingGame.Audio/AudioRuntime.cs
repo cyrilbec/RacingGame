@@ -91,7 +91,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
             FiniteOrZero(s.Vehicle.State.PositionMeters), FiniteOrZero(s.Vehicle.State.LinearVelocityMps),
             Wheel(available, t.FrontLeft), Wheel(available, t.FrontRight), Wheel(available, t.RearLeft), Wheel(available, t.RearRight),
-            engineBrake);
+            engineBrake, available && t.ChassisSoilContact);
     }
 
     private static AudioWheelState Wheel(bool available, in WheelTelemetry w) => new(available, w.HasContact,

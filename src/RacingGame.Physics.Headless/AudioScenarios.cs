@@ -23,6 +23,27 @@ internal static class AudioScenarios
         AudioWheelState loaded = new(true, true, Vector3.Zero, .6f, .7f, 3000f, SurfaceType.TarmacWet,
             new Vector4(0f, .25f, .25f, .25f), new Vector3(.1f, .05f, .1f));
         AudioVehicleState moving = stopped with { VelocityMps = new Vector3(12f, 0f, 0f), FrontLeft = loaded };
+        SurfaceAudioSynth soil = new(48000);
+        AudioWheelState surfaceWheel = loaded with { SurfaceWeights0To3 = new Vector4(1f, 0f, 0f, 0f), SurfaceWeights4To6 = Vector3.Zero };
+        AudioVehicleState surfaceVehicle = moving with { FrontLeft = surfaceWheel, FrontRight = surfaceWheel, RearLeft = surfaceWheel, RearRight = surfaceWheel };
+        soil.SetVehicle(in surfaceVehicle);
+        Require(soil.NextSample() == 0f, "Asphalt without chassis contact must not produce soil audio.");
+        foreach (int surface in new[] { 2, 3, 4 })
+        {
+            AudioWheelState wheel = surfaceWheel with
+            {
+                SurfaceWeights0To3 = surface == 2 ? new Vector4(0f, 0f, 1f, 0f) : surface == 3 ? new Vector4(0f, 0f, 0f, 1f) : Vector4.Zero,
+                SurfaceWeights4To6 = surface == 4 ? Vector3.UnitX : Vector3.Zero
+            };
+            AudioVehicleState v = surfaceVehicle with { FrontLeft = wheel };
+            soil.SetVehicle(in v);
+            float energy = 0f;
+            for (int i = 0; i < 512; i++) energy += MathF.Abs(soil.NextSample());
+            Require(float.IsFinite(energy) && energy > 0f, $"Soil surface {surface} must produce finite rolling sound.");
+        }
+        surfaceVehicle = surfaceVehicle with { ChassisSoilContact = true };
+        soil.SetVehicle(in surfaceVehicle);
+        Require(soil.NextSample() != 0f, "Soil chassis contact must produce scrape audio.");
 
         foreach (int pollHz in new[] { 30, 60 })
         {

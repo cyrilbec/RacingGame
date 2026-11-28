@@ -8,6 +8,7 @@ namespace RacingGame.Client.Track;
 public partial class RubberOverlayVerifier : Node3D
 {
     private RubberOverlay _overlay = null!;
+    private TrackRubberState _state = null!;
     private StageSetup _stage = null!;
     private Camera3D _camera = null!;
     private int _expected;
@@ -25,8 +26,10 @@ public partial class RubberOverlayVerifier : Node3D
                 int i = s * grid.LateralCells + l;
                 grid.Rubber[i] = MathF.Abs(offset) < 2 ? .9f : 0;
                 grid.Marbles[i] = offset > 4 && offset < 7 ? .9f : 0;
+                grid.Debris[i] = offset < -4 && offset > -7 ? .9f : 0;
             }
         TrackRubberState state = new(stage.Course.Road, grid, new());
+        _state = state;
         state.PublishIfDue(0);
         _expected = stage.Terrain.Triangles.Count(t => t.MaterialId is SurfaceMaterialId.Asphalt or SurfaceMaterialId.Curb);
         _overlay = new(stage, state);
@@ -40,6 +43,7 @@ public partial class RubberOverlayVerifier : Node3D
     public int ExpectedTriangles() => _expected;
     public int OverlayTriangles() => _overlay.TriangleCount;
     public bool OverlayVisible() => _overlay.Visible;
+    public bool DebrisChannelPresent() => _state.Latest is { Debris8.Length: > 0 } snapshot && snapshot.Debris8.Any(value => value > 0);
 
     public void SetView(int view)
     {

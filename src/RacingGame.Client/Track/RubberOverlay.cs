@@ -114,15 +114,18 @@ public partial class RubberOverlay : MeshInstance3D
         int width = Math.Min(snapshot.StationCells, MaxTextureWidth);
         int blocks = (snapshot.StationCells + width - 1) / width;
         int height = checked(snapshot.LateralCells * blocks);
-        byte[] pixels = new byte[checked(width * height * 2)];
+        byte[] pixels = new byte[checked(width * height * 3)];
         for (int s = 0; s < snapshot.StationCells; s++)
             for (int l = 0; l < snapshot.LateralCells; l++)
             {
-                int source = (s * snapshot.LateralCells + l) * 2;
-                int target = ((s / width * snapshot.LateralCells + l) * width + s % width) * 2;
-                pixels[target] = snapshot.Rg8[source]; pixels[target + 1] = snapshot.Rg8[source + 1];
+                int cell = s * snapshot.LateralCells + l;
+                int source = cell * 2;
+                int target = ((s / width * snapshot.LateralCells + l) * width + s % width) * 3;
+                pixels[target] = snapshot.Rg8[source];
+                pixels[target + 1] = snapshot.Rg8[source + 1];
+                pixels[target + 2] = snapshot.Debris8.Length == snapshot.StationCells * snapshot.LateralCells ? snapshot.Debris8[cell] : (byte)0;
             }
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rg8, pixels);
+        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgb8, pixels);
         if (_texture == null || _texture.GetWidth() != width || _texture.GetHeight() != height)
             _texture = ImageTexture.CreateFromImage(image);
         else _texture.Update(image);

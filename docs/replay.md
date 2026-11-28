@@ -44,6 +44,8 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ## Garanties de déterminisme
 
+La version 2 de RRB1 enregistre aussi les débris de piste. Une annexe version 1 reste lisible, avec une couche de débris initialement nulle ; son empreinte est vérifiée sur l’annexe d’origine. Lors d’une nouvelle sauvegarde elle est écrite en version 2 avec une empreinte actualisée.
+
 Avec une grille de gomme, les paramètres `rubber.level` et `rubber.sha256` figurent dans l'en-tête ; la grille initiale est jointe au fichier sous le nom `<fichier>.rubber.bin` au format RRB1. L'empreinte est vérifiée au chargement : une annexe absente, invalide ou altérée entraîne un refus. La grille est quantifiée à la précision RRB1 au début de chaque essai pour permettre sa reproduction exacte.
 
 Un ancien rejeu sans ces paramètres conserve la simulation sans gomme, même si le circuit dispose désormais d'une carte de référence.

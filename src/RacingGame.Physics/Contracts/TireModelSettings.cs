@@ -1,5 +1,13 @@
 namespace RacingGame.Physics.Contracts;
 
+/// <summary>Estimated tire-specific multipliers for off-track friction.</summary>
+public readonly record struct OffTrackGripFactors(float Grass = 1f, float Gravel = 1f, float Sand = 1f, float Dirt = 1f, float Curb = 1f)
+{
+    public OffTrackGripFactors() : this(1f, 1f, 1f, 1f, 1f) { }
+    public bool IsValid => Grass is >= .5f and <= 1.5f && Gravel is >= .5f and <= 1.5f &&
+        Sand is >= .5f and <= 1.5f && Dirt is >= .5f and <= 1.5f && Curb is >= .5f and <= 1.5f;
+}
+
 /// <summary>Per-axle tire calibration. Values are simulation estimates, not manufacturer data.</summary>
 public readonly record struct TireModelSettings(
     float WidthMeters, float MassKg, float InertiaKgM2, float CarcassStiffnessNPerM, float HeatCapacityJPerC,
@@ -7,6 +15,7 @@ public readonly record struct TireModelSettings(
     float ColdGripFloor, float HotGripLoss, float PressureSensitivity, float WearRate,
     float WearGripLoss)
 {
+    public OffTrackGripFactors? OffTrackGrip { get; init; }
     /// <summary>Load at which the tyre gives its nominal friction coefficient; load sensitivity is relative to it.
     /// Zero uses a quarter of the vehicle weight, the historical behaviour.</summary>
     public float NominalLoadNewtons { get; init; }
@@ -49,7 +58,7 @@ public readonly record struct TireModelSettings(
     /// <summary>Fraction of load moved from the outer to the inner band (±0.9).</summary>
     internal float CamberLaneShift(float inwardRad) => Math.Clamp(CamberLoadShiftPerRad * inwardRad, -.9f, .9f);
 
-    public bool IsValid => LongitudinalRelaxationLengthMeters is >= 0f and <= 1f &&
+    public bool IsValid => (!OffTrackGrip.HasValue || OffTrackGrip.Value.IsValid) && LongitudinalRelaxationLengthMeters is >= 0f and <= 1f &&
         (CarcassLateralDampingRatio == 0f || CarcassLateralDampingRatio is >= .2f and <= 3f) && StaticCamberRadians is >= -.2f and <= .2f && CamberThrustPerRad is >= 0f and <= 6f &&
         CamberGripOptimumRadians is >= 0f and <= .15f && CamberGripLossPerRad2 is >= 0f and <= 400f &&
         CamberLoadShiftPerRad is >= 0f and <= 15f && (NominalLoadNewtons == 0f || NominalLoadNewtons is >= 500f and <= 15000f) &&

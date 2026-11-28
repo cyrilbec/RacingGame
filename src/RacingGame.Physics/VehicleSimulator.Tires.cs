@@ -1,12 +1,13 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
 
 public sealed partial class VehicleSimulator
 {
-    private const int SurfaceCount = (int)SurfaceType.Dirt + 1;
+    private const int SurfaceCount = (int)SurfaceType.Curb + 1;
     internal const float DefaultStaticStiffness = 95f;
     internal const float DefaultStaticVelocityDamping = .85f;
     internal const float DefaultLongitudinalSlipStiffness = 5.2f;
@@ -22,6 +23,39 @@ public sealed partial class VehicleSimulator
     private readonly SurfacePhysicsProfile[] _surfaceProfiles = new SurfacePhysicsProfile[2 * SurfaceCount]; // front slots, then rear slots
     private readonly Vector3[] _staticDeflections = new Vector3[4];
     private readonly TireDeformation[] _tireDeformations = new TireDeformation[4];
+
+    private float SurfaceGripScale(int index, in TireSurface entry, in TireModelSettings tire, int wheel)
+    {
+        OffTrackGripFactors factors = tire.OffTrackGrip ?? new OffTrackGripFactors();
+        SurfaceType surface = (SurfaceType)index;
+        float factor = surface switch
+        {
+            SurfaceType.Grass => factors.Grass, SurfaceType.Gravel => factors.Gravel,
+            SurfaceType.Sand => factors.Sand, SurfaceType.Dirt => factors.Dirt,
+            SurfaceType.Curb => factors.Curb * (entry.WaterDepth > 0f ? _surfaceCatalog.Curb.WetGripFactor : _surfaceCatalog.Curb.DryGripFactor),
+            _ => 1f
+        };
+        if (surface is SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt && entry.WaterDepth > 0f)
+            factor *= _surfaceCatalog.Get(surface).WetFrictionFactor;
+        if (surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb)
+            factor *= 1f - _surfaceCatalog.Contamination.MaxGripLoss * _tireContamination.Amount(wheel);
+        return entry.Grip * factor;
+    }
+
+    private SurfacePhysicsProfile SurfaceProfile(int profileBase, int index, in TireSurface entry, float relativeLoad)
+    {
+        int profileIndex = index == (int)SurfaceType.Curb
+            ? (entry.WaterDepth > 0f ? (int)SurfaceType.TarmacWet : (int)SurfaceType.TarmacDry) : index;
+        SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[profileBase + profileIndex], relativeLoad);
+        if (index == (int)SurfaceType.Curb)
+        {
+            float sliding = _surfaceCatalog.Curb.SlidingFrictionFraction;
+            profile = profile with { LateralSlidingGripFraction = sliding,
+                BrakeSlip = profile.BrakeSlip is { } brake ? brake with { LockedGripFraction = sliding } : null,
+                TractionSlip = profile.TractionSlip is { } traction ? traction with { SpinningGripFraction = sliding } : null };
+        }
+        return profile;
+    }
 
     private struct TireSurface
     {
@@ -87,12 +121,26 @@ public sealed partial class VehicleSimulator
         for (int slot = 0; slot < 2 * SurfaceCount; slot++)
         {
             int i = slot % SurfaceCount;
-            SurfacePhysicsProfile profile = specs.GetSurfaceProfile((SurfaceType)i, slot < SurfaceCount);
+            SurfaceType type = (SurfaceType)i;
+            SurfacePhysicsProfile profile = specs.GetSurfaceProfile(type, slot < SurfaceCount);
+            if (type is SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt)
+            {
+                ref readonly OffTrackSurfaceSpec ground = ref _surfaceCatalog.Get(type);
+                profile = new SurfacePhysicsProfile(ground.PeakFriction, ground.PeakFriction,
+                    ground.PeakSlipAngleDegrees * (MathF.PI / 180f), specs.TireRollingResistance,
+                    0f, 0f, ground.Roughness, ground.RoughnessLoadAmplitude)
+                {
+                    BrakeSlip = new(ground.PeakSlipRatio, ground.SlidingFrictionFraction),
+                    TractionSlip = new(ground.PeakSlipRatio, ground.SlidingFrictionFraction),
+                    LateralSlidingGripFraction = ground.SlidingFrictionFraction,
+                    SlidingVelocityScaleMps = ground.SlidingVelocityScaleMps
+                };
+            }
             if (!(profile.LongitudinalGrip > 0f) || !(profile.LateralGrip > 0f))
             {
                 profile = new SurfacePhysicsProfile(specs.TireLongitudinalGrip, specs.TireLateralGrip,
                     7f * (MathF.PI / 180f),
-                    0f, 0f, specs.TireRollingResistance, 0f, 0f, 0f, 0f, 0f)
+                    specs.TireRollingResistance, 0f, 0f, 0f, 0f)
                 {
                     LoadSensitivity = profile.LoadSensitivity,
                     LateralRelaxationLengthMeters = profile.LateralRelaxationLengthMeters,
@@ -254,7 +302,7 @@ public sealed partial class VehicleSimulator
         {
             float weight = patch[i].Weight;
             if (weight <= 0f) continue;
-            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[profileBase + i], relativeLoad);
+            SurfacePhysicsProfile profile = SurfaceProfile(profileBase, i, patch[i], relativeLoad);
             // Carcass relaxation length grows with cornering stiffness (load) and shortens as the
             // sliding zone takes over the patch.
             float length = profile.LateralRelaxationLengthMeters * MathF.Sqrt(Math.Clamp(relativeLoad, 0.2f, 3f)) *
@@ -268,10 +316,10 @@ public sealed partial class VehicleSimulator
             {
                 // Initial longitudinal slope of the force model, scaled by mu.
                 float slope = profile.LongitudinalGrip * _tireForceModel.LongitudinalSlope(profile, brakingSlip) *
-                    patch[i].Grip;
+                    SurfaceGripScale(i, patch[i], tireSettings, wheel);
                 longitudinalStiffness += weight * slope * loadScales[i] * normalLoad;
             }
-            float gripLoad = patch[i].Grip * loadScales[i] * normalLoad;
+            float gripLoad = SurfaceGripScale(i, patch[i], tireSettings, wheel) * loadScales[i] * normalLoad;
             // Initial slopes of the force model: C_alpha and C_kappa = mu Fz x normalized slope.
             cornering += weight * profile.LateralGrip * gripLoad * _tireForceModel.LateralSlope(profile);
             longitudinalSlope += weight * profile.LongitudinalGrip * gripLoad *
@@ -328,9 +376,9 @@ public sealed partial class VehicleSimulator
             TireSurface entry = patch[i];
             float weight = entry.Weight;
             if (weight <= 0f) continue;
-            SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[profileBase + i], relativeLoad);
+            SurfacePhysicsProfile profile = SurfaceProfile(profileBase, i, entry, relativeLoad);
             float loadScale = loadScales[i];
-            float gripScale = entry.Grip * loadScale;
+            float gripScale = SurfaceGripScale(i, entry, tireSettings, wheel) * loadScale;
             float waterDepth = MathF.Max(profile.WaterDepthMeters, entry.WaterDepth);
             if (waterDepth > 0f && profile.AquaplaningSpeedMps > 0f && speed > profile.AquaplaningSpeedMps)
                 gripScale *= Math.Clamp(1f - (speed - profile.AquaplaningSpeedMps) * waterDepth * 1.8f, 0.2f, 1f);
@@ -343,21 +391,14 @@ public sealed partial class VehicleSimulator
             staticLimitY += holdY * weight;
             twistFrictionForce += weight * MathF.Min(maxX, maxY) * MathF.Max(1f, profile.StaticGripMultiplier);
 
-            float digging = 0f;
-            if (profile.LongitudinalDiggingPeak > profile.LongitudinalDiggingStart)
-                digging = Math.Clamp((MathF.Abs(treadSlip) - profile.LongitudinalDiggingStart) /
-                    (profile.LongitudinalDiggingPeak - profile.LongitudinalDiggingStart), 0f, 1f);
-            float diggingX = maxX * (1f + digging * 0.16f);
             NormalizedTireForce brush = _tireForceModel.Evaluate(profile, treadSlip, brakingSlip, sideSlip, slideSpeed);
             saturation += weight * brush.Saturation;
-            float longitudinal = brush.X * diggingX;
+            float longitudinal = brush.X * maxX;
             float lateral = -brush.Y * maxY;
             if (camberThrust != 0f) lateral += camberThrust * gripScale * normalLoad * thermalGrip;
-            if (speed > 0.15f)
+            if ((i <= (int)SurfaceType.TarmacWet || i == (int)SurfaceType.Curb) && speed > 0.15f)
                 longitudinal -= MathF.Sign(longitudinalSpeed) * profile.RollingResistance * normalLoad;
-            if (MathF.Abs(lateralSpeed) > 0.1f)
-                lateral -= MathF.Sign(lateralSpeed) * profile.LateralPlowDrag * normalLoad;
-            ClampGrip(ref longitudinal, ref lateral, diggingX, maxY);
+            ClampGrip(ref longitudinal, ref lateral, maxX, maxY);
 
             float blend = profile.StaticGripMultiplier > 0f ? staticBlend : 0f;
             if (profile.PneumaticTrail is { } trail)
@@ -404,6 +445,9 @@ public sealed partial class VehicleSimulator
         float casingFlexHeating = normalLoad * normalLoad /
             (2f * MathF.Max(1000f, tireSettings.CarcassStiffnessNPerM)) * speed * 0.01f;
         float tireSlipHeating = MathF.Abs(forceX * slipVelocity) + MathF.Abs(forceY * lateralSpeed);
+        _tireContamination.Step(wheel, patch[2].Weight, patch[3].Weight, patch[4].Weight, patch[5].Weight,
+            patch[0].Weight + patch[1].Weight + patch[6].Weight, travelSpeed * dt, slideSpeed * dt,
+            tireSlipHeating * dt, _surfaceCatalog.Contamination);
         _tireSpatial.Step(wheel, dt, AmbientTireTemperatureC, speed, _wheelAngularSpeed[wheel],
             slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
             inwardCamber);
@@ -423,58 +467,5 @@ public sealed partial class VehicleSimulator
         float longitudinalCarcass = longitudinalSlope / MathF.Max(_specs.ContactPatchHalfLengthMeters, 0.05f);
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
             pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass);
-    }
-
-    private static float TireTemperatureGrip(float temperatureC, TireModelSettings settings)
-    {
-        if (temperatureC < settings.OptimalMinC)
-            return float.Lerp(settings.ColdGripFloor, 1f, Math.Clamp((temperatureC - 20f) /
-                MathF.Max(1f, settings.OptimalMinC - 20f), 0f, 1f));
-        if (temperatureC <= settings.OptimalMaxC) return 1f;
-        return float.Lerp(1f, 1f - settings.HotGripLoss,
-            Math.Clamp((temperatureC - settings.OptimalMaxC) / 55f, 0f, 1f));
-    }
-
-    private void CoolTireTemperature(int wheel, float dt)
-    {
-        _tireSpatial.Step(wheel, dt, AmbientTireTemperatureC, 0f, 0f, 0f, 0f, 0f, 0f, 1f,
-            0f, _specs.GetTireModel(wheel < 2));
-        _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
-    }
-
-    private float ImplicitStaticSlip(float treadSpeed, float roadSpeed, float radius, float load,
-        float previousDeflection, float decay, float driveTorque, float brakeTorque, float dt)
-    {
-        float treadPerTorque = radius * dt / _wheelInertiaKgM2;
-        float treadPerForce = treadPerTorque * radius;
-        float forceAtZeroSlip = -load * _staticStiffness * previousDeflection * decay;
-        float forcePerSlipSpeed = load * (_staticVelocityDamping + _staticStiffness * dt * decay);
-        // Solve the longitudinal bristle spring and wheel inertia together before
-        // limiting the resulting effort by the patch grip ellipse.
-        float residualTread = treadSpeed + treadPerTorque * driveTorque +
-            treadPerForce * (forcePerSlipSpeed * roadSpeed - forceAtZeroSlip);
-        float brakedTread = MathF.CopySign(MathF.Max(0f, MathF.Abs(residualTread) - treadPerTorque * brakeTorque), residualTread);
-        return brakedTread / (1f + treadPerForce * forcePerSlipSpeed) - roadSpeed;
-    }
-
-    internal static float SmoothUnit(float value)
-    {
-        float unit = Math.Clamp(value, 0f, 1f);
-        return unit * unit * (3f - 2f * unit);
-    }
-
-    private static float GripUsage(float x, float y, float limitX, float limitY, float minLimit)
-    {
-        float ratioX = x / MathF.Max(limitX, minLimit);
-        float ratioY = y / MathF.Max(limitY, minLimit);
-        return MathF.Sqrt(ratioX * ratioX + ratioY * ratioY);
-    }
-
-    private static void ClampGrip(ref float x, ref float y, float limitX, float limitY, float minLimit = 1f)
-    {
-        float usage = GripUsage(x, y, limitX, limitY, minLimit);
-        if (usage <= 1f) return;
-        x /= usage;
-        y /= usage;
     }
 }
