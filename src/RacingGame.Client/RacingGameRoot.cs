@@ -288,7 +288,8 @@ public partial class RacingGameRoot : Node3D
             try
             {
                 audio.Update(newest, _runner.RequestedAttempt, _runner.Loop.AudioEvents, in listener, dt,
-                    _runner.Loop.CabinVibration, _camera.ShowsInterior ? 1f : 0f, _runner.Loop.WiperAudio);
+                    _runner.Loop.CabinVibration, _camera.ShowsInterior ? 1f : 0f, _runner.Loop.WiperAudio,
+                    _forcedRain01 ?? _weatherLook?.Rain01 ?? 0f);
             }
             catch (Exception exception)
             {

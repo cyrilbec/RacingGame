@@ -430,6 +430,7 @@ Run("pare-brise mouillé : couverture, essuyage, décrochage par le vent, frotte
 Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 4000 Hz, replay)", WiperSystemScenarios.Session);
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));
+Run("pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)", RainAudioScenarios.Verify);
 Run("essuie-glaces : audio.wipers du vehicle.json (Mercedes-AMG GT3, absente = silence, valeurs physiques exclues)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(SecondVehicle), shared: false));
 Run("essuie-glaces : visual.wipers du vehicle.json (Porsche, absente, 0 et 5 balais, champs inconnus, ancienne forme)", () =>

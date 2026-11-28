@@ -31,9 +31,10 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - Prompts 03-04 : `TrackWaterState`, `TrackWaterSettings`, `StageSetup.CreateWater`, `Aquaplaning.Lift`.
 - Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel, hors `PhysicsSession`.
 - Prompts 05-06 : `tires.compounds`, `StageSetup.TireCompound` (wet : évacuation 1,5 mm) ; `WeatherMenuSettings`, `ReplayConditions` ; météo posée par `SessionComposer`.
-- Prompt 07 : `ComposedSession.Water`, `RubberOverlay(stage, rubber?, water?)`, `WeatherLook` (ciel, 2 s), `rg_offroad_wetness`, `verify_wet_track.gd`.
-- Prompt 09 : `RainParticles` (20 000 max, `WeatherLook.Rain01`), `WindscreenRain` + shader (surcouche de `windshield`), `VehicleWiper.DisplayAnglesRad`, `verify_rain_render.gd`. GPU I 60 : +0,08 ms.
-- Ajouts du 03 : `Budget`, `Depths`, `TextureRetentionMeters` 0,13 mm, `Evaporation*`, `OffRoad*`.
+- Prompt 07 : `ComposedSession.Water`, `RubberOverlay(stage, rubber?, water?)`, `WeatherLook` (ciel, 2 s), `rg_offroad_wetness`.
+- Prompt 09 : `RainParticles` (`WeatherLook.Rain01`), `WindscreenRain` + shader, `VehicleWiper.DisplayAnglesRad`. GPU I 60 : +0,08 ms.
+- Prompt 10 : `RainAudioSynth`, `RainAudioSpec` (`AudioProfile.Rain`), `IAudioBackend.SetRain`, `AudioWheelState.Wet01`, `WetSquealAttenuation`.
+- Ajouts du 03 : `Budget`, `Depths`, `Evaporation*`, `OffRoad*`.
 
 ## Prompts
 
@@ -46,7 +47,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - [Prompt 06 — Menu, session et rejeu](prompt-06.md) — Fait — après prompt 05
 - [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — Fait — après prompt 06
 - [Prompt 09 — Rendu de la pluie et du pare-brise](prompt-09.md) — Fait
-- [Prompt 10 — Audio de la pluie](prompt-10.md) — À faire — après prompts 06, 08
+- [Prompt 10 — Audio de la pluie](prompt-10.md) — Fait
 - [Prompt 11 — IA et cohérence du retour de force](prompt-11.md) — À faire — après prompt 05
 - [Prompt 12 — Feu de pluie et affichage](prompt-12.md) — À faire — après prompt 06
 - [Prompt 13 — Validation complète et cohérence](prompt-13.md) — À faire — après tous les autres

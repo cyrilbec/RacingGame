@@ -87,6 +87,19 @@ Les paramètres physiques (précharge, rayon, coefficients de frottement, couple
 
 Contrôles : `WiperAudioScenarios` et `WiperSystemScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md#essuie-glaces)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
 
+## Pluie
+
+`RainAudioSynth` (synthèse gérée, sans FMOD, sans allocation, graines fixes, `Reset(tentative)`), montée sur le DSP Core à côté des essuie-glaces ; `RainAudioSpec` (défauts dans `AudioProfile.Rain`, valeurs de départ à régler à l’écoute) :
+
+- **Pluie** : bruit rose passe-bas dont la coupure (1,5 à 7,5 kHz) et le niveau suivent l’intensité de `WeatherLook.Rain01` (relayée par `AudioRuntime.Update(..., rain01)` puis `IAudioBackend.SetRain`). Sortie exactement nulle sans pluie ni gerbe.
+- **Toit (vue intérieure)** : impulsions aléatoires, cadence `RoofImpactsPerSecond · intensité · (1 + vitesse / RoofSpeedReferenceMps)`, plus un fond étouffé (`InteriorBedGain`). La vue extérieure entend le fond seul.
+- **Pneus** : un souffle large bande (500 Hz à 6 kHz) par roue, niveau `1 - exp(-gerbe / SprayReferenceKgPerS)` avec la gerbe `WheelTelemetry.Emission.WaterSprayKgPerS`, placé à la roue (pan et distance en vue extérieure, gain unité en vue intérieure).
+- **Crissement** : `StudioAudioMapper.RawSkid` est atténué de `AudioProfile.WetSquealAttenuation` (0,6) selon `AudioWheelState.Wet01` (poids « mouillé » de l’empreinte ou profondeur d’eau / 1 mm) ; inchangé au sec.
+- **Essuie-glaces** : synthé inchangé ; le broutement disparaît avec le frottement mouillé (prompt 08).
+- **Manifeste** : `audio.studioParameters.rainIntensity` (« rain_intensity ») et `tireSpray` (« tire_spray ») sont réservés aux événements d’une future banque Studio ; la couche synthétisée ne les lit pas.
+
+Contrôles : `RainAudioScenarios`. À écouter en jeu : niveau relatif pluie / moteur, impacts du toit en vue intérieure, souffle des pneus, tous les réglages de `RainAudioSpec`.
+
 ## FMOD Studio et manifeste véhicule
 
 `FmodCoreAudioBackend` encapsule un seul système Core. Si le manifeste véhicule déclare `audio.bank`, il crée à la place un système Studio (seule source du son moteur) (`fmodstudio.dll` 2.04, `fmod/fmod_studio.cs`) qui possède ce même système Core, puis charge la banque **sans bloquer** (`LOAD_BANK_FLAGS.NONBLOCKING`, `ALLOW_MISSING_PLUGINS` car les banques Assetto Corsa citent des plugins absents). Un fichier réel est streamé par FMOD ; en export PCK le client lit les octets via `Godot.FileAccess` (`StudioBankSource`). Une **Master bank 2.04 est nécessaire pour entendre quoi que ce soit** : sans le bus master qu'elle définit, les événements passent de `STARTING` à `STOPPED` sans son (constaté avec `fmod_bank_inspect --play`). La banque voiture seule se charge et s'instancie, mais reste muette ; si le moteur Studio s'arrête 30 images de suite, la couche se désactive avec un message dans le journal (plus de son moteur ; les vibrations continuent). Les banques maîtres se déclarent dans `studioMasterBanks` (strings bank d'abord). Les événements sont résolus par GUID (`{…}`), les chemins `event:/…` ne marchent qu'avec une strings bank.

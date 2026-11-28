@@ -38,6 +38,9 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private GCHandle _cabinHandle;
     private WiperAudioSynth? _wipers;
     private GCHandle _wipersHandle;
+    private RainAudioSynth? _rain;
+    private GCHandle _rainHandle;
+    private float _rainIntensity, _rainView;
     private SurfaceAudioSynth? _surface;
     private GCHandle _surfaceHandle;
     private Vector3[] _wiperSources = [];
@@ -91,6 +94,9 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
                 _wipersHandle = GCHandle.Alloc(_wipers);
                 _context->WipersHandle = GCHandle.ToIntPtr(_wipersHandle);
             }
+            _rain = new RainAudioSynth(_profile.Rain, _context->SampleRate);
+            _rainHandle = GCHandle.Alloc(_rain);
+            _context->RainHandle = GCHandle.ToIntPtr(_rainHandle);
             if (_useStudio)
             {
                 FMOD.RESULT studioInit = _studio.initialize(64, FMOD.Studio.INITFLAGS.ALLOW_MISSING_PLUGINS, FMOD.INITFLAGS._3D_RIGHTHANDED, IntPtr.Zero);
@@ -199,6 +205,12 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         sourceWorldPositions.CopyTo(_wiperSources);
     }
 
+    public void SetRain(float intensity01, float viewGain01)
+    {
+        _rainIntensity = intensity01;
+        _rainView = viewGain01;
+    }
+
     public void Play(in AudioDiscreteEvent audioEvent)
     {
         if (_studioLayer is { Ready: true } layer) layer.Play(in audioEvent);
@@ -208,6 +220,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     {
         _cabin?.Reset(attempt);
         _wipers?.Reset(attempt);
+        _rain?.Reset(attempt);
         _studioLayer?.Reset();
         _vehicle = default;
     }
@@ -235,6 +248,17 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             for (int i = 0; i < _wiperSources.Length; i++)
                 wipers.SetSourceSpatial(i, Pan(_wiperSources[i], _listener.PositionMeters, right),
                     _vehicle.FrontLeft.Available ? DistanceGain(_wiperSources[i], _listener.PositionMeters) : 0f);
+        }
+        if (_rain is { } rain)
+        {
+            // The rain follows the weather; each wheel throws its spray from where it is (pan and distance gain from the listener).
+            rain.SetRain(_rainIntensity, _vehicle.VelocityMps.Length());
+            rain.SetViewGain(_rainView);
+            Span<AudioWheelState> sprayWheels = stackalloc AudioWheelState[4] { _vehicle.FrontLeft, _vehicle.FrontRight, _vehicle.RearLeft, _vehicle.RearRight };
+            for (int i = 0; i < sprayWheels.Length; i++)
+                rain.SetWheel(i, sprayWheels[i].Available ? sprayWheels[i].WaterSprayKgPerS : 0f,
+                    Pan(sprayWheels[i].PositionMeters, _listener.PositionMeters, right),
+                    DistanceGain(sprayWheels[i].PositionMeters, _listener.PositionMeters));
         }
         if (_studioLayer is { } layer) layer.Update(DeltaSeconds());
         Check(_useStudio ? _studio.update() : _system.update(), "System.Update");
@@ -271,6 +295,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         {
             _context->CabinHandle = IntPtr.Zero;
             _context->WipersHandle = IntPtr.Zero;
+            _context->RainHandle = IntPtr.Zero;
             _context->SurfaceHandle = IntPtr.Zero;
             Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, _contextMemory);
             Marshal.FreeHGlobal(_contextMemory);
@@ -280,6 +305,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         else Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, new IntPtr(1));
         if (_cabinHandle.IsAllocated) _cabinHandle.Free();
         if (_wipersHandle.IsAllocated) _wipersHandle.Free();
+        if (_rainHandle.IsAllocated) _rainHandle.Free();
         if (_surfaceHandle.IsAllocated) _surfaceHandle.Free();
     }
 
@@ -376,6 +402,9 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         WiperAudioSynth? wipers = c->WipersHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<WiperAudioSynth>(GCHandle.FromIntPtr(c->WipersHandle).Target);
         wipers?.BeginBlock((int)length);
+        RainAudioSynth? rain = c->RainHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<RainAudioSynth>(GCHandle.FromIntPtr(c->RainHandle).Target);
+        rain?.BeginBlock();
         SurfaceAudioSynth? surface = c->SurfaceHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<SurfaceAudioSynth>(GCHandle.FromIntPtr(c->SurfaceHandle).Target);
 
@@ -387,6 +416,11 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             {
                 wipers.NextSample(out float wiperLeft, out float wiperRight);
                 left += wiperLeft; right += wiperRight;
+            }
+            if (rain is not null)
+            {
+                rain.NextSample(out float rainLeft, out float rainRight);
+                left += rainLeft; right += rainRight;
             }
             if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
             int offset = (int)frame * channels;
@@ -409,6 +443,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         public int SampleRate;
         public IntPtr CabinHandle;
         public IntPtr WipersHandle;
+        public IntPtr RainHandle;
         public IntPtr SurfaceHandle;
         public long ProcessedBlocks;
     }

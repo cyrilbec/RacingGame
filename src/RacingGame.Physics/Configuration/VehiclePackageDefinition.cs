@@ -111,6 +111,10 @@ public sealed class VehicleStudioParametersConfiguration
     public string? AirPressure { get; init; }
     /// <summary>Limiter event parameter, default "decay".</summary>
     public string? Decay { get; init; }
+    /// <summary>Rain intensity parameter (0 to 1), default "rain_intensity".</summary>
+    public string? RainIntensity { get; init; }
+    /// <summary>Tyre spray parameter (0 to 1), default "tire_spray".</summary>
+    public string? TireSpray { get; init; }
     /// <summary>Upper bound of the exterior engine rpm parameter in rpm, default 20000.</summary>
     public float? EngineExtMaxRpm { get; init; }
     /// <summary>Upper bound of the interior engine rpm parameter in rpm, default 15000.</summary>
@@ -122,7 +126,7 @@ public sealed class VehicleStudioParametersConfiguration
 
     internal void Validate()
     {
-        foreach (string? name in new[] { Rpm, Throttle, State, WindSpeed, DrivetrainSpeed, AirPressure, Decay })
+        foreach (string? name in new[] { Rpm, Throttle, State, WindSpeed, DrivetrainSpeed, AirPressure, Decay, RainIntensity, TireSpray })
             if (name is not null && string.IsNullOrWhiteSpace(name))
                 throw new InvalidDataException("audio.studioParameters names must not be empty.");
         foreach (float? max in new[] { EngineExtMaxRpm, EngineIntMaxRpm, TransmissionMaxKmh, WindMaxKmh })
