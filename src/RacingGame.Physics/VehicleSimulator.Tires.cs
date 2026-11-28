@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Surfaces;
 
@@ -57,7 +58,7 @@ public sealed partial class VehicleSimulator
         return profile;
     }
 
-    private struct TireSurface
+    internal struct TireSurface
     {
         public float Weight;
         public float Grip;
@@ -452,6 +453,14 @@ public sealed partial class VehicleSimulator
             slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
             inwardCamber);
         _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), AmbientTireTemperatureC - 5f, 180f);
+        TireEmission.Step(wheel, new TireEmissionInput
+        {
+            Dt = dt, SlipPowerW = tireSlipHeating, LongitudinalSpeedMps = longitudinalSpeed, LateralSpeedMps = lateralSpeed,
+            TreadSpeedMps = treadSpeed, SlipVelocityMps = slipVelocity, TreadTemperatureC = _tireTempC[wheel],
+            AmbientC = AmbientTireTemperatureC, PatchLengthMeters = 2f * _specs.ContactPatchHalfLengthMeters,
+            PatchWidthMeters = tireSettings.WidthMeters, Forward = forward, Left = left, Up = Vector3.Cross(forward, left),
+            WetTarmacDepthMeters = _surfaceProfiles[profileBase + (int)SurfaceType.TarmacWet].WaterDepthMeters, Patch = patch
+        });
         if (tireSettings.FlatSpotDepthMmPerMJ > 0f)
         {
             // Only the slip power wears the tread; the interval is the angle swept by the previous step (material angle = -wheel angle).

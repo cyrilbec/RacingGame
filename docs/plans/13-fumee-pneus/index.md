@@ -22,10 +22,10 @@ Objectif : le solveur calcule par roue les masses émises (fumée de gomme, vape
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : [`TireEmissionModel`](../../../src/RacingGame.Physics/Simulation/TireEmissionModel.cs), `TireEmissionRates` (`WheelTelemetry.Emission`), scénarios « émissions : … ». Énumération du code (plan 03 déjà fait : herbe, sable, vibreur ; ni glace, boue ni neige). Écarts : `WetTarmacDepthMeters` ajouté à l'entrée, `TireSurface` passé `internal` ; burnout testé pneus à 100 °C et voiture retenue (la température moyenne monte trop lentement).
 
 ## Prompts
 
-- [Prompt 01 — Modèle d'émission dans le solveur](prompt-01.md) — À faire
+- [Prompt 01 — Modèle d'émission dans le solveur](prompt-01.md) — Fait
 - [Prompt 02 — Publication des émissions](prompt-02.md) — À faire — après prompt 01
 - [Prompt 03 — Rendu des émissions dans Godot](prompt-03.md) — À faire — après prompt 02 ; dernier prompt du plan

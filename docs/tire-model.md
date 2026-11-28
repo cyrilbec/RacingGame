@@ -138,6 +138,35 @@ Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la
 
 **Limites assumées.** Un plat profond ne réduit pas encore la surface de contact locale : seule l’usure moyenne agit sur l’adhérence. La chauffe locale du plat est négligée, et la phase de rotation visuelle n’est pas celle du solveur, donc le plat ne se voit pas à l’écran. Le changement de pneus au stand n’est pas encore modélisé. Scénarios : `TireFlatSpotScenarios` (voir le README de `RacingGame.Physics.Headless`).
 
+## Émissions : fumée, vapeur, projections
+
+`TireEmissionModel` (sortie seule : aucun effort, aucun état du solveur n'en dépend) donne par roue, à chaque pas, des débits massiques en kg/s lus dans `WheelTelemetry.Emission` (`TireEmissionRates`) et cumulés en `double` depuis le dernier `Reset`. Une roue sans contact a des débits nuls et des cumuls figés. L'appel suit l'échauffement du pneu dans `ComputeTireForces` ; la puissance de glissement est `tireSlipHeating`. Pour chaque entrée de l'empreinte (poids `w`), le débit total est Σ w · débit.
+
+Notations : `A = L·l` aire de l'empreinte, `V_g` vitesse de glissement du sol sous la roue, `P` puissance de glissement, `h` hauteur d'eau (sur `TarmacWet`, au moins `waterDepthMeters` du profil).
+
+**Surfaces de gomme** (bitume sec, mouillé, vibreur) : `β = e_g / (e_g + e_s)` ; avec de l'eau, `ṁ_w = ρ_w·h·l·max(V_g, L/τ)`, vapeur `min(P, ṁ_w·E_v) / E_v`, gerbe `ρ_w·h·l·V_g − vapeur` et puissance sèche `P − ṁ_w·E_v` ; température éclair `T_f = T_bande + 2·(β·P_sec/A)·√(t_c/π)/e_g`, `t_c = min(L/|vitesse de bande|, 0,2 s)` ; fumée `smoothstep(200, 320 °C, T_f) · β · P_sec / E_abl`.
+
+**Sols** (herbe, gravier, sable, terre) : matière arrachée `P/E_sol + ρ_sol·d·l·|vitesse de bande|` ; poussière `f·ṁ` avec `f = f_fine·exp(−h/0,2 mm)`, projections `(1−f)·ṁ` ; gerbe `ρ_w·h·l·V_g` si `h > 0`.
+
+| Constante | Valeur | Constante | Valeur |
+|---|---|---|---|
+| `e_g` | 700 W·s½/(m²·K) | `E_abl` | 4 MJ/kg |
+| `ρ_w`, `τ` | 1 000 kg/m³, 4 s | `E_v` | 4 186·(100 − T_ambiante) + 2,257 MJ/kg |
+| `λ` (levée) | 0,25 | `t_max` | 0,2 s |
+
+| Surface | Famille | `e_s` | `E_sol` J/kg | `ρ_sol` kg/m³ | `d` m | `f_fine` |
+|---|---|---|---|---|---|---|
+| bitume sec / mouillé | gomme | 1 300 | | | | |
+| vibreur | gomme | 1 500 | | | | |
+| gravier | sol | 700 | 5 000 | 1 600 | 5e-5 | 0,03 |
+| terre | sol | 900 | 8 000 | 1 400 | 3e-5 | 0,15 |
+| herbe | sol | 1 000 | 15 000 | 900 | 5e-6 | 0,01 |
+| sable | sol | 500 | 3 000 | 1 550 | 5e-5 | 0,05 |
+
+Vitesse d'éjection (monde ISO) : `−glissement·avant + vitesse latérale·gauche + λ·|vitesse de bande|·haut`. Scénarios `TireEmissionScenarios` (« émissions : … »).
+
+**Limite connue.** La température de bande est la moyenne du pneu, qui monte lentement : à froid, un burnout de quelques secondes reste sous le seuil de 200 °C et ne fume pas ; le scénario part de pneus à 100 °C et retient la voiture.
+
 ## Limites
 
 Les sources publiques ne livrent pas les courbes de friction, capacité thermique, refroidissement, inertie thermique, usure ou rigidité de carcasse des pneus exacts. Ces paramètres nécessitent calibration avec des données d’essais. Les années et marchés d’homologation peuvent modifier les montes. La taille de pneu ne détermine pas le composé.

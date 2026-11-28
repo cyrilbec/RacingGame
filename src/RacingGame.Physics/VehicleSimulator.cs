@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
@@ -29,6 +30,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private readonly float[] _tireTempC = [20f, 20f, 20f, 20f];
     private readonly TireSpatialState _tireSpatial = new();
     private readonly TireFlatSpotState _tireFlatSpot = new();
+    internal readonly TireEmissionModel TireEmission = new();
     // Wheel rotation angle in [0, 2pi) and the unwrapped angle swept by the last step (rad), for the flat-spot profile.
     private readonly float[] _wheelSpinAngle = new float[4];
     private readonly float[] _wheelSpinDelta = new float[4];
@@ -147,6 +149,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _tireSpatial.Reset(20f, _specs.GetTireModel(true), _specs.GetTireModel(false));
         _tireContamination.Reset();
         _tireFlatSpot.Reset();
+        TireEmission.Reset();
         Array.Clear(_wheelSpinAngle);
         Array.Clear(_wheelSpinDelta);
         Array.Clear(_flatSpotDeficit);
@@ -359,6 +362,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
                 CoolTireTemperature(wheel, dt);
+                TireEmission.NoContact(wheel);
             }
 
             Vector3 tireMoment = contact.Normal * forces.AligningMoment;
@@ -380,6 +384,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 FlatSpotDepthMeters = _tireFlatSpot.DepthMeters(wheel),
                 FlatSpotDeficitMeters = _flatSpotDeficit[wheel],
                 TireContamination = _tireContamination.Amount(wheel),
+                Emission = TireEmission.Rates(wheel),
                 SuspensionSpeedMps = contact.CompressionSpeed,
                 SuspensionForceNewtons = suspensionForce,
                 PneumaticTrailMeters = forces.PneumaticTrail,

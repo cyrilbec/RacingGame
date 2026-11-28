@@ -68,6 +68,8 @@ public readonly record struct WheelTelemetry(
     public float FlatSpotDeficitMeters { get; init; }
     /// <summary>Contamination of the tread, from 0 to 1.</summary>
     public float TireContamination { get; init; }
+    /// <summary>Emission rates of the last step (smoke, steam, spray, dust, debris), zero without contact.</summary>
+    public TireEmissionRates Emission { get; init; }
     public float SuspensionSpeedMps { get; init; }
     public float SuspensionForceNewtons { get; init; }
     public float PneumaticTrailMeters { get; init; }
