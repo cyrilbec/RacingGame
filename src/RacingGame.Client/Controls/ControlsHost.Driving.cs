@@ -80,7 +80,7 @@ public partial class ControlsHost
                 or ControlActionKind.SeatReset:
                 Cockpit.AdjustSeat(action.Kind);
                 break;
-            case ControlActionKind.PitLimiter or ControlActionKind.WiperModeCycle or ControlActionKind.WiperSweep:
+            case ControlActionKind.PitLimiter or ControlActionKind.WiperModeCycle or ControlActionKind.WiperSweep or ControlActionKind.RainLightToggle:
                 Cockpit.Announce(action.Notice!);
                 break;
             case ControlActionKind.AbsIncrease or ControlActionKind.AbsDecrease or ControlActionKind.TcIncrease

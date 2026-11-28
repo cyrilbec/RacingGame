@@ -22,6 +22,13 @@ ControlsHost="*res://Controls/ControlsHost.cs"
 
 project/assembly_name="RacingGame.Client"
 
+[shader_globals]
+
+rg_offroad_wetness={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

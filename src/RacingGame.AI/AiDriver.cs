@@ -21,11 +21,15 @@ public sealed class AiDriver : IDriverCommandSource
     private int _index, _gear = 1;
     private float _shiftCooldown, _filteredLateralG, _throttle, _brake, _wheel, _filteredYawError;
     private bool _hasWheel;
+    private readonly WetGripField? _wetGrip;
+    private float _wetClock = WetGripField.RefreshSeconds;
 
+    /// <param name="wetGrip">Water on the track under the line; when given, the profile is recomputed from it every
+    /// <see cref="WetGripField.RefreshSeconds"/> of simulated time (and at the first command). Null leaves the dry profile untouched.</param>
     /// <param name="speedScale">Optional coefficient per node on the cornering limit of the speed profile (see
     /// <see cref="SpeedProfile.Compute(RacingLine, DriverCapability, float, IReadOnlyList{float}?)"/>); null leaves the profile as is.</param>
     public AiDriver(in VehicleSpecs specs, RacingLine line, DriverCapability capability, float pace = 1f,
-        IReadOnlyList<float>? speedScale = null)
+        IReadOnlyList<float>? speedScale = null, WetGripField? wetGrip = null)
     {
         if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
             throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
@@ -33,6 +37,7 @@ public sealed class AiDriver : IDriverCommandSource
         _line = line;
         _capability = capability;
         _target = SpeedProfile.Compute(line, capability, pace, speedScale);
+        _wetGrip = wetGrip;
         // Direction of the line at every node, over the neighbouring nodes (so it varies smoothly between them).
         DrivableCorridor corridor = line.Corridor;
         _tangent = new Vector2[corridor.Count];
@@ -79,6 +84,7 @@ public sealed class AiDriver : IDriverCommandSource
         _shiftCooldown = _filteredLateralG = _throttle = _brake = _wheel = _filteredYawError = 0;
         _hasWheel = false;
         LoopsCompleted = 0;
+        _wetClock = WetGripField.RefreshSeconds;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
     }
 
@@ -89,6 +95,7 @@ public sealed class AiDriver : IDriverCommandSource
         DrivableCorridor corridor = _line.Corridor;
         IReadOnlyList<Vector2> line = _line.Points;
         float dt = step.DeltaSeconds;
+        if (_wetGrip is not null) RefreshWetProfile(dt);
         Vector2 point = new(body.PositionMeters.X, body.PositionMeters.Y);
         float speed = body.LinearVelocityMps.Length();
 
@@ -186,6 +193,16 @@ public sealed class AiDriver : IDriverCommandSource
             Throttle = _throttle,
             Brake = _brake,
         };
+    }
+
+    /// <summary>Re-reads the water under the line every few simulated seconds and rebuilds the speed profile in place.</summary>
+    private void RefreshWetProfile(float dt)
+    {
+        _wetClock += dt;
+        if (_wetClock < WetGripField.RefreshSeconds) return;
+        _wetClock = 0f;
+        _wetGrip!.Refresh();
+        SpeedProfile.Fill(_target, _line, _capability, Pace, SpeedScale, _wetGrip.Grip, _wetGrip.SpeedCap);
     }
 
     /// <summary>

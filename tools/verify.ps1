@@ -66,8 +66,8 @@ $buildTarget = if ($HeadlessOnly) { $headlessProject } else { 'RacingGame.sln' }
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
 # RG_ONLY sert a l'iteration : une validation complete l'ignore, sinon elle serait partielle sans le dire.
-$previousOnly = $env:RG_ONLY
-if ($previousOnly) { Write-Host "RG_ONLY=`"$previousOnly`" ignore pour la validation complete." }
+$callerOnly = $env:RG_ONLY
+if ($callerOnly) { Write-Host "RG_ONLY=`"$callerOnly`" ignore pour la validation complete." }
 $env:RG_ONLY = $null
 
 Push-Location $repository
@@ -111,6 +111,17 @@ try {
     }
     if ($failedShards) { throw "Echec des scenarios : $($failedShards -join ', '). Journaux : $shardDirectory" }
 
+    # Controles de duree (RunIsolated) : sautes par les lots ci-dessus, mesurees ici seules, sans autre processus de validation.
+    $expectedIsolated = 2 # eau (Step) et plats de pneu ; a mettre a jour a chaque RunIsolated ajoute dans Program.cs
+    $previousOnly = $env:RG_ONLY
+    $env:RG_ONLY = 'hors lot parallel'
+    try {
+        $isolated = @(& dotnet @scenarios | ForEach-Object { Write-Host $_; $_ })
+        if ($LASTEXITCODE -ne 0) { throw "Echec des controles de duree isoles (code $LASTEXITCODE)" }
+        $isolatedPassed = @($isolated | Select-String -SimpleMatch 'PASS').Count
+        if ($isolatedPassed -lt $expectedIsolated) { throw "Controles de duree isoles executes : $isolatedPassed sur $expectedIsolated attendus (filtre RG_ONLY obsolete ?)" }
+    } finally { $env:RG_ONLY = $previousOnly }
+
     if ($HeadlessOnly) {
         Write-Host 'Validation C# terminee. Les controles Godot restent a executer.'
         return
@@ -134,6 +145,8 @@ try {
     Invoke-GodotTest 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered
     Invoke-GodotTest 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')
     Invoke-GodotTest 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered
+    Invoke-GodotTest 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered
+    Invoke-GodotTest 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered
     Invoke-GodotVehicleTest 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
     Invoke-GodotVehicleTest 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
     Invoke-GodotTest 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')
@@ -177,6 +190,6 @@ try {
 }
 finally {
     $env:APPDATA = $previousAppData
-    $env:RG_ONLY = $previousOnly
+    $env:RG_ONLY = $callerOnly
     Pop-Location
 }

@@ -75,6 +75,10 @@ public readonly record struct WheelTelemetry(
     public float PneumaticTrailMeters { get; init; }
     public float AligningMomentNm { get; init; }
     public float StaticTwistMomentNm { get; init; }
+    /// <summary>Aquaplaning lift of the tyre, from 0 (on the road) to 1 (afloat); zero without water on the track.</summary>
+    public float AquaplaningLift01 { get; init; }
+    /// <summary>Mean water depth under the tread (m), from the water state or the track sample.</summary>
+    public float WaterDepthMeters { get; init; }
     public float SteeringPivotMomentNm { get; init; }
     public float NormalForcePivotMomentNm { get; init; }
     public float LongitudinalForcePivotMomentNm { get; init; }

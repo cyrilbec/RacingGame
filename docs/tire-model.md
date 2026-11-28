@@ -26,7 +26,7 @@ La résolution de calcul est de 3 bandes (intérieur/centre/extérieur) × 8 sec
 
 ## Modèle d’efforts à brosses
 
-Hors piste, les pics de glissement et fractions de glisse viennent du catalogue de surfaces. Le gravier et le sable ont un pic plus tardif et une faible chute ; l'herbe perd davantage d'adhérence en glisse. Chaque essieu peut multiplier le coefficient par `offTrackGrip` (défaut 1). Les vibreurs utilisent le profil d'asphalte sec ou mouillé multiplié par les facteurs du catalogue. Un sol hors piste mouillé applique son facteur humide dès qu'une profondeur d'eau est présente.
+Hors piste, les pics de glissement et fractions de glisse viennent du catalogue de surfaces. Le gravier et le sable ont un pic plus tardif et une faible chute ; l'herbe perd davantage d'adhérence en glisse. Chaque essieu peut multiplier le coefficient par `offTrackGrip` (défaut 1). Les vibreurs utilisent le profil d'asphalte sec ou mouillé multiplié par les facteurs du catalogue. Un sol hors piste mouillé applique son facteur humide dès qu'une profondeur d'eau est présente (sans état d'eau ; avec lui, voir « Humidité continue et aquaplanage »).
 
 La contamination est suivie par roue et surface d'origine. Elle augmente avec la distance et l'énergie de glissement sur les sols meubles ; sur asphalte et vibreur, elle réduit l'adhérence puis décroît exponentiellement avec la distance, plus vite en glisse. Les quantités perdues sont conservées jusqu'à leur consommation par le modèle de dépôt.
 
@@ -61,6 +61,23 @@ Les autres manifestes ont été convertis mécaniquement : l’ancien début de 
 Le solveur ne connaît la loi d’effort que par `ITireForceModel` ([contrat](../src/RacingGame.Physics/Contracts/ITireForceModel.cs)), appelée pour chaque élément d’empreinte et à chaque pas. Le contrat porte quatre opérations : `LongitudinalSlope` et `LateralSlope` (raideurs initiales par unité de charge limitée par l’adhérence, qui servent aux raideurs de carcasse publiées et à la stabilisation du glissement à basse vitesse), `Evaluate` (glissement longitudinal, tangente de la dérive effective, vitesse de glissement → `NormalizedTireForce` : `X` et `Y` normalisés par `μFz`, saturation de 0 à 1) et `TrailShape` (chasse pneumatique relative à sa valeur à glissement nul). Tout le reste (charge, adhérence de surface, température, pression, usure, relaxation de carcasse, modèle statique à l’arrêt, échauffement) appartient au solveur et ne change pas avec le modèle.
 
 `BrushTireForceModel.Instance` ([adaptateur](../src/RacingGame.Physics/BrushTireForceModel.cs)) délègue à `BrushTireModel` et sert par défaut. Un autre modèle se fournit par `SimulationSetup.TireForceModel` (`null` = brosses) ; il doit être sans allocation et utilisable depuis le thread de simulation. Le contrat de déformation visuelle (ci-dessous) est indépendant : un nouveau modèle n’a pas à le modifier. Scénario : `TireForceModelScenarios.Seam` (adaptateur identique à `BrushTireModel` valeur pour valeur, modèle explicite et défaut identiques bit à bit, modèle injecté appelé et pris en compte).
+
+### Humidité continue et aquaplanage
+
+Avec un `TrackWaterState` (météo non sèche), la hauteur d'eau `h` sous l'empreinte vient de la grille d'eau, une projection par roue et par pas, et l'humidité `w = 1 − exp(−h / H0)` (H0 = 0,15 mm) remplace l'indicateur sec/mouillé. L'asphalte répartit son poids entre le profil sec (1 − w) et le profil mouillé (w) ; la gomme du plan 02 reçoit le même `w` ; le vibreur et le sol hors piste interpolent leurs facteurs de catalogue avec `w`. Sans état d'eau, la règle binaire d'avant reste en vigueur, au bit près.
+
+L'aquaplanage par roue remplace la formule linéaire du profil mouillé : `v_H = 1,76 √p` (p en kPa, pression instantanée), `h_eff = max(0, h − sculptures · bande restante)` (0 pour un slick), `v_on = v_H · clamp((3 mm / h_eff)^0,3 ; 1 ; 2,5)`, portance `λ = smoothstep(0,75 v_on ; 1,1 v_on ; v) · clamp(h_eff / 0,3 mm ; 0 ; 1)`. Effets : adhérence × `(1 − 0,85 λ)` ; chasse pneumatique du modèle à brosses × `(1 − 0,8 λ)`, ce qui allège le couple d'auto-alignement sans effet ajouté. Un slick à 1,95 bar décolle à 66 km/h sous 3 mm (λ 0,98 à 95 km/h) et à 114 km/h sous 0,5 mm. Sur la Porsche, `λ` publié par roue (`AquaplaningLift01`) à 82 km/h sous 3 mm : 0,66 ; le couple d'auto-alignement avant tombe de 91 % et la chasse de 80 % par rapport à un film de 0,05 mm à la même vitesse. Valeurs initiales à calibrer ; scénario `WetGripScenarios`.
+
+### Composés : slick et pneu pluie
+
+`physics.tires.compounds` déclare plusieurs composés par voiture (`default`, `list`) ; le composé est choisi à la création de la simulation (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) et ne change pas en cours de session. Chaque entrée porte son `compound` (caoutchouc par essieu), ses `surfaces` (`tarmacDry`, `tarmacWet`), `treadDepthMm`, `evacuationMm` (hauteur d'eau évacuée par les sculptures à bande pleine, au plus `treadDepthMm`) et `modelOverrides` : seuls les champs cités remplacent ceux de `frontModel` et `rearModel` (les deux essieux). Sans bloc `compounds`, `compound` et `surfaces` forment un composé unique `slick`, identique au bit près ; avec le bloc, ces deux clés de premier niveau sont refusées, comme un nom de composé inconnu. Les specs portent `TireCompoundName`, `EvacuationMeters` et `TreadDepthMeters` ; l'aquaplanage par roue lit `EvacuationMeters`.
+
+| Composé | Sec (× slick) | Mouillé (μ latéral) | Fenêtre | Surchauffe, usure | Sculptures |
+|---|---|---|---|---|---|
+| `slick` | 1 | 0,68 (Porsche, AMG) | 65–100 °C | `hotGripLoss` 0,28, `wearRate` 0,002 | 0 / 0 mm |
+| `wet` (pneu pluie) | 0,80 | 0,95 (× 1,4) | 40–75 °C | `hotGripLoss` 0,45, `wearRate` 0,006, `heatCapacityJPerC` 6 500 | 3 mm, évacue 1,5 mm |
+
+Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier), identiques sur la Porsche et l'AMG. L'évacuation de 1,5 mm (1,2 mm dans le contrat initial) garde le pneu pluie neuf à λ < 0,1 à 200 km/h sous 1,5 mm d'eau ; usé à 70 %, l'aquaplanage commence bien plus bas (97 km/h). La capacité thermique réduite (6 500 J/°C contre 9 500 à 10 300) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
 
 ## Carrossage
 

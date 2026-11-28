@@ -32,7 +32,8 @@ public sealed class VehicleWipersConfiguration
         Friction = new()
         {
             StaticCoefficient = Friction.StaticCoefficient, DynamicCoefficient = Friction.DynamicCoefficient,
-            StickSlipSpeedMps = Friction.StickSlipSpeedMps
+            StickSlipSpeedMps = Friction.StickSlipSpeedMps,
+            WetStaticFriction = Friction.WetStaticCoefficient, WetDynamicFriction = Friction.WetDynamicCoefficient
         },
         Blades = [.. Blades.Select(blade => new RacingGame.Physics.Presentation.WiperBladeSpecs
         {
@@ -117,9 +118,17 @@ public sealed class VehicleWiperFrictionConfiguration
     public float DynamicCoefficient { get; init; } = Defaults.DynamicCoefficient;
     /// <summary>Sliding speed under which the blade sticks and slips (m/s, 0.01 to 1). Default 0.12.</summary>
     public float StickSlipSpeedMps { get; init; } = Defaults.StickSlipSpeedMps;
+    /// <summary>Static coefficient on wet glass (0.05 to 3, above the wet dynamic one). Optional, default 0.25.</summary>
+    public float WetStaticCoefficient { get; init; } = Defaults.WetStaticFriction;
+    /// <summary>Dynamic coefficient on wet glass (0.05 to 3). Optional, default 0.15.</summary>
+    public float WetDynamicCoefficient { get; init; } = Defaults.WetDynamicFriction;
 
     internal void Validate()
     {
+        VehicleWipersConfiguration.Bound("visual.wipers.friction.wetDynamicCoefficient", WetDynamicCoefficient, .05f, 3f);
+        VehicleWipersConfiguration.Bound("visual.wipers.friction.wetStaticCoefficient", WetStaticCoefficient, .05f, 3f);
+        if (WetStaticCoefficient < WetDynamicCoefficient)
+            throw new InvalidDataException("visual.wipers.friction.wetStaticCoefficient must not be below wetDynamicCoefficient.");
         VehicleWipersConfiguration.Bound("visual.wipers.friction.dynamicCoefficient", DynamicCoefficient, .1f, 3f);
         VehicleWipersConfiguration.Bound("visual.wipers.friction.staticCoefficient", StaticCoefficient, .1f, 3f);
         if (StaticCoefficient < DynamicCoefficient)

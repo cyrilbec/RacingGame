@@ -14,6 +14,8 @@ public static class DashboardSignal
     public const string PitSpeeding = "pitSpeeding";
     public const string LowFuel = "lowFuel";
     public const string EngineAlarm = "engineAlarm";
+    /// <summary>Rear rain light on.</summary>
+    public const string RainLight = "rainLight";
     // Values.
     public const string Rpm = "rpm";
     public const string Gear = "gear";
@@ -42,13 +44,13 @@ public static class DashboardSignal
 
     private static readonly string[] Names =
     [
-        EngineRunning, RevLimiter, AbsActive, TcActive, PitLimiter, PitSpeeding, LowFuel, EngineAlarm,
+        EngineRunning, RevLimiter, AbsActive, TcActive, PitLimiter, PitSpeeding, LowFuel, EngineAlarm, RainLight,
         Rpm, Gear, SpeedKph, UpshiftRpm, FuelFraction, FuelKg, WaterTempC, OilTempC,
         TireTempMaxC, TirePressureMaxBar, BrakeTempMaxC, AbsLevel, TcLevel, BrakeBiasFrontPercent, ThrottleShape, EngineMap,
         LapDeltaSeconds, StageState
     ];
 
-    public const int Count = 26;
+    public const int Count = 27;
     public static IReadOnlyList<string> All => Names;
 
     public static bool TryGetIndex(string id, out int index)

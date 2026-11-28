@@ -107,6 +107,8 @@ Principe : voir « Principe : physique pure » dans [force-feedback.md](../../..
 
 Masse et répartition statique à l’avant : 1 293 kg / 42 % (1 170 kg à vide + pilote 80 kg + demi-plein 43 kg). Masse non suspendue par roue AV / AR : 37 / 40 kg. Raideur radiale par pneu AV / AR : 275 / 285 kN/m. Amortissement radial par pneu AV / AR : 1 300 / 1 400 N·s/m. Ces valeurs combinent des données de référence et des estimations pour les composants, les pneus, la suspension et les collisions.
 
+Composés (`physics.tires.compounds`) : `slick` (valeurs ci-dessus) et `wet` (pneu pluie). **Estimations de simulation**, sans donnée du manufacturier, confiance faible : adhérence sèche × 0,80 ; μ latéral et longitudinal mouillés × 1,4 ; fenêtre 40–75 °C, `hotGripLoss` 0,45, `wearRate` 0,006, capacité thermique 6 500 J/°C ; sculptures 3 mm, évacuation 1,5 mm.
+
 ### Plats de pneu (valeurs estimées)
 
 `flatSpotDepthMmPerMJ` = 4,5 mm/MJ et `flatSpotMaxDepthMm` = 3 mm, identiques à l'avant et à l'arrière. Ce sont des estimations de comportement, sans donnée de manufacturier, réglées sur trois cibles : un blocage franc de 0,5 s à 180 km/h laisse un plat de 0,2 à 0,5 mm (mesuré 0,336 mm), un blocage de 1,5 s un plat d'au moins 1 mm (mesuré 1,147 mm), et l'ABS au niveau par défaut ne laisse aucun plat au-delà de 0,05 mm sur un tour d'Imola de l'IA (mesuré 0,012 mm). Coût du calcul du plat à 4 000 Hz : environ 5 % du temps de pas. Scénarios : `valeurs livrées de la Porsche` (blocage de 0,5 s et de 1,5 s), `plats de pneu : coût par pas` et `IA : tour d'Imola piloté par le module d'IA` (relevé du plat maximal).

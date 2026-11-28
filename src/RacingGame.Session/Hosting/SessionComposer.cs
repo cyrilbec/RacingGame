@@ -15,7 +15,7 @@ public sealed record SessionCompositionRequest(
 
 public sealed record ComposedSession(
     PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
-    ConfiguredDriver? Driver, ReplaySource? ReplaySource, TrackRubberState? Rubber);
+    ConfiguredDriver? Driver, ReplaySource? ReplaySource, TrackRubberState? Rubber, TrackWaterState? Water = null);
 
 public static class SessionComposer
 {
@@ -23,12 +23,21 @@ public static class SessionComposer
     {
         VehicleSpecs specs = request.Specs;
         StageSetup stage = request.Stage;
+        if (request.Replay is { } recorded)
+        {
+            // Le rejeu fait foi : météo, état initial de la piste et composé viennent de l'en-tête (sec s'il n'en a pas).
+            ReplayConditions conditions = ReplayConditionsCodec.Read(recorded.Header);
+            if (conditions.TireCompound is { } wanted && specs.TireCompoundName is not null && !string.Equals(wanted, specs.TireCompoundName, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Rejeu impossible : le replay demande le composé « {wanted} », le véhicule est équipé de « {specs.TireCompoundName} ».");
+            stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
+        }
         VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
         if (request.Replay is { } replay) spawn = replay.Spawn;
         RubberGrid? initial = request.Replay is { } playback ? playback.RubberStart : stage.RubberBaseline?.Clone();
         if (initial is not null && request.Replay is null) initial.Scale(Math.Clamp(request.RubberLevel, 0f, 1f));
         TrackRubberState? rubber = initial is not null ? new(stage.Course.Road, initial, stage.RubberSettings) : null;
-        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber);
+        TrackWaterState? water = stage.CreateWater();
+        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber, Water: water);
         IVehicleSimulation solver = request.SimulationFactory is { } factory
             ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
             : new VehicleSimulator(setup);
@@ -38,6 +47,6 @@ public static class SessionComposer
         if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
-        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber);
+        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water);
     }
 }

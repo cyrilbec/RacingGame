@@ -29,15 +29,16 @@ public sealed partial class VehicleSimulator
     {
         OffTrackGripFactors factors = tire.OffTrackGrip ?? new OffTrackGripFactors();
         SurfaceType surface = (SurfaceType)index;
+        float wet = EntryWetness(in entry);
         float factor = surface switch
         {
             SurfaceType.Grass => factors.Grass, SurfaceType.Gravel => factors.Gravel,
             SurfaceType.Sand => factors.Sand, SurfaceType.Dirt => factors.Dirt,
-            SurfaceType.Curb => factors.Curb * (entry.WaterDepth > 0f ? _surfaceCatalog.Curb.WetGripFactor : _surfaceCatalog.Curb.DryGripFactor),
+            SurfaceType.Curb => factors.Curb * float.Lerp(_surfaceCatalog.Curb.DryGripFactor, _surfaceCatalog.Curb.WetGripFactor, wet),
             _ => 1f
         };
-        if (surface is SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt && entry.WaterDepth > 0f)
-            factor *= _surfaceCatalog.Get(surface).WetFrictionFactor;
+        if (surface is SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt && wet > 0f)
+            factor *= float.Lerp(1f, _surfaceCatalog.Get(surface).WetFrictionFactor, wet);
         if (surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb)
             factor *= 1f - _surfaceCatalog.Contamination.MaxGripLoss * _tireContamination.Amount(wheel);
         return entry.Grip * factor;
@@ -46,7 +47,7 @@ public sealed partial class VehicleSimulator
     private SurfacePhysicsProfile SurfaceProfile(int profileBase, int index, in TireSurface entry, float relativeLoad)
     {
         int profileIndex = index == (int)SurfaceType.Curb
-            ? (entry.WaterDepth > 0f ? (int)SurfaceType.TarmacWet : (int)SurfaceType.TarmacDry) : index;
+            ? (EntryWetness(in entry) >= .5f ? (int)SurfaceType.TarmacWet : (int)SurfaceType.TarmacDry) : index;
         SurfacePhysicsProfile profile = TireLoadScaling.ScaleForLoad(_surfaceProfiles[profileBase + profileIndex], relativeLoad);
         if (index == (int)SurfaceType.Curb)
         {
@@ -69,7 +70,7 @@ public sealed partial class VehicleSimulator
     private readonly record struct TireForces(float Longitudinal, float Lateral, float Slip, float SlipAngle,
         float EffectiveSlipAngle, float GripUtilization, float StaticWeight, float PneumaticTrail,
         float AligningMoment, float StaticTwistMoment,
-        float LongitudinalCarcassStiffness = 0f, float LateralCarcassStiffness = 0f);
+        float LongitudinalCarcassStiffness = 0f, float LateralCarcassStiffness = 0f, float AquaplaningLift = 0f, float WaterDepth = 0f);
 
     private readonly record struct TireSupport(Vector3 Arm, float TreadWeight);
 
@@ -103,6 +104,7 @@ public sealed partial class VehicleSimulator
         Vector3 probe = hub + support.Arm;
         if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, out TrackSurfaceSample surface))
             return 0f;
+        if (!patch.IsEmpty) _wheelRoad[wheel] = _sampledRoad;
 
         Vector3 surfaceNormal = NormalizedUp(surface.Normal);
         if (normal != surfaceNormal)
@@ -166,10 +168,13 @@ public sealed partial class VehicleSimulator
     {
         float halfLength = _specs.ContactPatchHalfLengthMeters;
         float halfWidth = _specs.ContactPatchHalfWidthMeters;
-        RoadProjection road = _rubber is null ? default : _rubber.Road.Project(new(center.X, center.Y));
+        RoadProjection road = _road is null ? default : _road.Project(new(center.X, center.Y));
+        _sampledRoad = road;
+        float depth = SampledWaterDepth(in road);
         if (!sampleTread || (halfLength == 0f && halfWidth == 0f))
         {
             if (!_track!.TryQuery(in center, out surface)) return false;
+            if (_water is not null) surface.WaterDepthMeters = depth;
             ApplyRubber(ref surface, road);
             AddSurfaceSample(patch, in surface, 1f);
             NormalizePatch(patch, 1f);
@@ -207,6 +212,7 @@ public sealed partial class VehicleSimulator
             if (weight <= 0f) continue;
             normal += samples[i].Normal * weight;
             totalWeight += weight;
+            if (_water is not null) samples[i].WaterDepthMeters = depth;
             ApplyRubber(ref samples[i], road);
             AddSurfaceSample(patch, in samples[i], weight);
         }
@@ -219,8 +225,7 @@ public sealed partial class VehicleSimulator
     private void ApplyRubber(ref TrackSurfaceSample sample, RoadProjection road)
     {
         if (_rubber is null) return;
-        float wetness = sample.Surface == SurfaceType.TarmacWet || sample.WaterDepthMeters > 0f ? 1f : 0f;
-        sample.GripScale *= _rubber.GripFactor(sample.MaterialId, wetness, road.Station, road.Offset);
+        sample.GripScale *= _rubber.GripFactor(sample.MaterialId, SampleWetness(in sample), road.Station, road.Offset);
     }
     private static void NormalizePatch(Span<TireSurface> patch, float totalWeight)
     {
@@ -234,17 +239,28 @@ public sealed partial class VehicleSimulator
         }
     }
 
-    private static void AddSurfaceSample(Span<TireSurface> patch, in TrackSurfaceSample sample, float weight)
+    private void AddSurfaceSample(Span<TireSurface> patch, in TrackSurfaceSample sample, float weight)
     {
         if (patch.IsEmpty) return;
         float secondary = Unit(sample.SecondarySurfaceWeight);
-        Accumulate(sample.Surface, in sample, weight * (1f - secondary), patch);
-        if (secondary > 0f) Accumulate(sample.SecondarySurface, in sample, weight * secondary, patch);
+        float wet = _water is null ? 0f : WetnessOf(sample.WaterDepthMeters);
+        Accumulate(sample.Surface, in sample, weight * (1f - secondary), wet, patch);
+        if (secondary > 0f) Accumulate(sample.SecondarySurface, in sample, weight * secondary, wet, patch);
 
-        static void Accumulate(SurfaceType surface, in TrackSurfaceSample sample, float weight, Span<TireSurface> patch)
+        static void Accumulate(SurfaceType surface, in TrackSurfaceSample sample, float weight, float wet, Span<TireSurface> patch)
         {
             int index = (int)surface < SurfaceCount ? (int)surface : (int)SurfaceType.TarmacDry;
-            ref TireSurface entry = ref patch[index];
+            if (wet > 0f && index == (int)SurfaceType.TarmacDry)
+            {
+                // Dry asphalt shares its weight between the dry and the wet profile; both carry the depth.
+                Add(ref patch[(int)SurfaceType.TarmacWet], weight * wet, in sample);
+                weight *= 1f - wet;
+            }
+            Add(ref patch[index], weight, in sample);
+        }
+
+        static void Add(ref TireSurface entry, float weight, in TrackSurfaceSample sample)
+        {
             entry.Weight += weight;
             entry.Grip += weight * MathF.Max(0.1f, sample.GripScale);
             entry.Roughness += weight * sample.SurfaceRoughness;
@@ -288,6 +304,7 @@ public sealed partial class VehicleSimulator
         bool brakingSlip = longitudinalSpeed * slipVelocity < 0f;
         float slipAngle = MathF.Atan2(lateralSpeed, MathF.Max(speed, 1.6f));
         float travelSpeed = MathF.Sqrt(lateralSpeed * lateralSpeed + longitudinalSpeed * longitudinalSpeed);
+        float lift = WheelAquaplaningLift(wheel, patch, travelSpeed);
         float effectiveAngle = 0f;
         float staticCoverage = 0f;
         float longitudinalStiffness = 0f;
@@ -380,9 +397,7 @@ public sealed partial class VehicleSimulator
             SurfacePhysicsProfile profile = SurfaceProfile(profileBase, i, entry, relativeLoad);
             float loadScale = loadScales[i];
             float gripScale = SurfaceGripScale(i, entry, tireSettings, wheel) * loadScale;
-            float waterDepth = MathF.Max(profile.WaterDepthMeters, entry.WaterDepth);
-            if (waterDepth > 0f && profile.AquaplaningSpeedMps > 0f && speed > profile.AquaplaningSpeedMps)
-                gripScale *= Math.Clamp(1f - (speed - profile.AquaplaningSpeedMps) * waterDepth * 1.8f, 0.2f, 1f);
+            gripScale *= AquaplaningScale(in profile, in entry, i, speed, lift);
             float maxX = profile.LongitudinalGrip * gripScale * normalLoad * thermalGrip;
             float maxY = profile.LateralGrip * gripScale * normalLoad * thermalGrip;
             if (camberGrip != 1f) maxY *= camberGrip;
@@ -407,6 +422,7 @@ public sealed partial class VehicleSimulator
                 // Brush trail: the adhesion zone carries the side force behind the patch center.
                 // It shrinks as the sliding zone grows, so Mz peaks well before Fy and drops toward the limit.
                 float nominalTrail = trail.NominalMeters * MathF.Pow(Math.Clamp(relativeLoad, 0.2f, 3f), trail.LoadExponent);
+                if (lift > 0f && IsPaved(i)) nominalTrail *= 1f - Aquaplaning.TrailLoss * lift;
                 float length = nominalTrail * _tireForceModel.TrailShape(brush.Saturation, trail.DecayExponent, trail.SlidingTrailFraction);
                 float signedTrail = length * rollingDirection * (1f - parkedWeight);
                 // Pneumatic trail is measured behind the patch center in the direction of
@@ -459,7 +475,7 @@ public sealed partial class VehicleSimulator
             TreadSpeedMps = treadSpeed, SlipVelocityMps = slipVelocity, TreadTemperatureC = _tireTempC[wheel],
             AmbientC = AmbientTireTemperatureC, PatchLengthMeters = 2f * _specs.ContactPatchHalfLengthMeters,
             PatchWidthMeters = tireSettings.WidthMeters, Forward = forward, Left = left, Up = Vector3.Cross(forward, left),
-            WetTarmacDepthMeters = _surfaceProfiles[profileBase + (int)SurfaceType.TarmacWet].WaterDepthMeters, Patch = patch
+            WetTarmacDepthMeters = _water is null ? _surfaceProfiles[profileBase + (int)SurfaceType.TarmacWet].WaterDepthMeters : 0f, Patch = patch
         });
         if (tireSettings.FlatSpotDepthMmPerMJ > 0f)
         {
@@ -475,6 +491,6 @@ public sealed partial class VehicleSimulator
         float lateralCarcass = cornering / (relaxationLength > 0f ? relaxationLength : BrushTireDeformation.FallbackRelaxationLengthMeters);
         float longitudinalCarcass = longitudinalSlope / MathF.Max(_specs.ContactPatchHalfLengthMeters, 0.05f);
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
-            pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass);
+            pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters);
     }
 }

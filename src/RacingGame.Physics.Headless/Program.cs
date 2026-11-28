@@ -116,6 +116,9 @@ if (options.BuildRubberMap && options.StageId is { } rubberStage)
     return RubberBaselineTool.Build(LoadStage(rubberStage), LoadSpecs(VehicleManifest(ReferenceVehicle)),
         Path.Combine(stagesDirectory, rubberStage, "stage.json"), options.CarLaps, options.Spread, options.Seed);
 
+if (options.BuildDrainageMap && options.StageId is { } drainageStage)
+    return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
+
 StageSetup importedStage;
 try
 {
@@ -214,6 +217,15 @@ Run("surfaces : freinage, virage, vibreurs et pneus sales", () => OffTrackGripSc
 Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
+Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
+Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
+Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(importedStage));
+Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
+RunIsolated("eau sur la piste : coût de Step et zéro allocation (mesuré seul, hors lot parallel)", TrackWaterScenarios.Cost);
+Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
+Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(importedStage, VehicleManifest(ReferenceVehicle), ReferenceVehicle));
+Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
@@ -365,7 +377,7 @@ Run("émissions : coût à 4 000 Hz (Porsche 992)", () => TireEmissionScenarios.
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
 Run("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(LoadSpecs(porscheConfigPath)));
-Run("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => TireFlatSpotScenarios.Cost(LoadSpecs(porscheConfigPath)));
+RunIsolated("plats de pneu : coût par pas à 4 000 Hz (Porsche 992, mesuré seul, hors lot parallel)", () => TireFlatSpotScenarios.Cost(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(LoadSpecs(porscheConfigPath)));
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
@@ -420,9 +432,11 @@ Run("essuie-glace : repos, soulèvement aérodynamique, vent de travers, accél�
 Run("essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif", WiperSystemScenarios.MotorAndLinkage);
 Run("essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)", WiperSystemScenarios.Friction);
 Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSystemScenarios.MotorData);
+Run("pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage", WindscreenScenarios.Verify);
 Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 4000 Hz, replay)", WiperSystemScenarios.Session);
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));
+Run("pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)", RainAudioScenarios.Verify);
 Run("essuie-glaces : audio.wipers du vehicle.json (Mercedes-AMG GT3, absente = silence, valeurs physiques exclues)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(SecondVehicle), shared: false));
 Run("essuie-glaces : visual.wipers du vehicle.json (Porsche, absente, 0 et 5 balais, champs inconnus, ancienne forme)", () =>
@@ -460,7 +474,9 @@ Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Package
 Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(VehicleManifest("mercedes_amg_gt3")));
 Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(LoadSpecs(porscheConfigPath)));
 Run("point de passage optimal selon la courbe de couple", () => DashboardScenarios.UpshiftPoint(LoadSpecs(porscheConfigPath)));
+Run("tableau de bord : seuils de l'état de piste et tendance de pluie", () => DashboardScenarios.RainHudThresholds());
 Run("limiteur de vitesse de stand", () => DashboardScenarios.PitLimiter(LoadSpecs(porscheConfigPath)));
+Run("tableau de bord : signal rainLight", () => DashboardScenarios.RainLightSignal(LoadSpecs(porscheConfigPath)));
 Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
 {
     CockpitScenarios.Levels();
@@ -561,6 +577,14 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
     Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", porsche.PhysicsOnlyReferenceReport);
     Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 4 000 Hz",
         () => FfbPhysicsScenarios.ComponentsAcrossRates(LoadSpecs(porscheConfigPath), ffbTrace));
+}
+
+// Contrôle de durée : sauté quand RG_SHARD répartit la suite entre plusieurs processus lancés ensemble (la charge fausserait la
+// mesure). tools/verify.ps1 le lance seul, après les lots parallèles ; sans RG_SHARD il s'exécute dans la suite normale.
+void RunIsolated(string name, Action test)
+{
+    if (shard.Count > 1) return;
+    Run(name, test);
 }
 
 void Run(string name, Action test)

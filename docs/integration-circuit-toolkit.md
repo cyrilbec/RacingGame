@@ -81,6 +81,10 @@ Après avoir assemblé la route et le terrain, générez la carte de fin de week
 
 La carte normalise le 95e centile des cellules non nulles à 1 pour la gomme fine et à 0,6 pour les billes. Une courbe en racine carrée représente la saturation progressive de la couverture de gomme. Livrez `rubber.bin` avec le manifeste pour activer le choix de l'état de piste dans le menu.
 
+### Carte de drainage
+
+Après la carte de gomme, générez la carte de drainage avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages src/RacingGame.Client/stages --stage <id>`. L'outil échantillonne le contact du circuit au centre de chaque cellule de la grille route (0,5 m le long de la route, 0,25 m en travers, ±12 m), remplit les cuvettes par inondation prioritaire et calcule les pentes de la surface remplie. Il crée `water.bin` (RWB1 : capacité de cuvette, pentes longitudinale et latérale, matériau) et le bloc `water` de `stage.json`, sans aucune retouche manuelle. Il affiche la taille, la durée, le nombre de cuvettes de plus de 2 mm, les capacités p50/p95/max et le dévers médian (asphalte et vibreurs). Sans bloc `water`, le jeu retombe sur un dévers uniforme de 2 % sans cuvette.
+
 ## 6. Valider du sol au client graphique
 
 ### Scénarios ciblés

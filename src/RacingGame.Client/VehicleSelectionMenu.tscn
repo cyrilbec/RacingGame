@@ -98,6 +98,82 @@ text = "État de piste"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="WeatherGrid" type="GridContainer" parent="Center/Panel/Content"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="WeatherLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+layout_mode = 2
+text = "Météo"
+
+[node name="WeatherPreset" type="OptionButton" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WeatherIntensityLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Intensité"
+
+[node name="WeatherIntensityRow" type="HBoxContainer" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WeatherIntensity" type="HSlider" parent="Center/Panel/Content/WeatherGrid/WeatherIntensityRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 100.0
+step = 1.0
+value = 40.0
+focus_mode = 2
+
+[node name="WeatherIntensityValue" type="Label" parent="Center/Panel/Content/WeatherGrid/WeatherIntensityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+horizontal_alignment = 2
+text = "40"
+
+[node name="WeatherSeedLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Graine"
+
+[node name="WeatherSeed" type="SpinBox" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 999999.0
+
+[node name="WeatherScaleLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+layout_mode = 2
+text = "Accélération"
+
+[node name="WeatherScale" type="OptionButton" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WaterInitialLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+layout_mode = 2
+text = "Piste au départ"
+
+[node name="WaterInitial" type="OptionButton" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TireCompoundLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+layout_mode = 2
+text = "Pneus"
+
+[node name="TireCompound" type="OptionButton" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="VehicleLabel" type="Label" parent="Center/Panel/Content"]
 layout_mode = 2
 text = "Véhicule"

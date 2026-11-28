@@ -130,6 +130,10 @@ Si le budget est épuisé (`StopReason` « iterations » ou « time »), le rés
 
 Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 40 à 90 fois le temps réel ; un tour chronométré avec son échauffement coûte le double. La recherche en parallèle gagne un facteur 3 (chicane : 6,2 s en séquentiel contre 2,3 s). Le budget par défaut (30 itérations, 120 s) laisse l'ovale et la chicane converger largement et ramène Imola à la limite sur 16 cœurs : sur moins de cœurs, la durée maximale arrêtera la recherche avant la convergence, sans conséquence sur la validité. Le gain à Imola est grand parce que le couloir y est large (jusqu'à 14 m de chaque côté, selon l'asphalte contigu) et que la ligne centrée est loin d'être la plus rapide ; il vaut pour le modèle simulé, pas pour un tour réel.
 
+## Adhérence variable (eau sur la piste)
+
+Plan 15 (pluie), prompt 11. `WetGripField` lit l'eau (`TrackWaterState`) sous la ligne : par nœud, la moyenne de `(1 − w) + w · ratio` sur trois points à ± 1 m de la ligne (`w` = humidité de la profondeur, `ratio` = adhérence latérale du profil mouillé du composé monté sur son profil sec, `WetGripField.WetRatioOf`), et une vitesse plafonnée à 0,9 fois le début d'aquaplanage (`Aquaplaning.OnsetSpeed`) là où le film dépasse 1 mm. `new AiDriver(..., wetGrip: champ)` relit l'eau à la première commande puis toutes les 5 s de temps simulé, hors du pas du solveur, et refait le profil en place (`SpeedProfile.Fill`, tableaux préalloués) : le grip latéral (base et appui) et le freinage sont multipliés par le facteur, la poussée est bornée à ce facteur fois la poussée maximale du sec. La capacité reste mesurée sur le sec avec le composé monté. Sans `wetGrip`, le profil est celui du sec au bit près (tour d'Imola sec 157,035257 s avant et après). Imola, Porsche, I 50 à l'équilibre, pace 0,8 : slick +65 % sur le sec (le slick ne garde que 31 % de son adhérence latérale sur mouillé), pneus pluie 16 % plus rapides que le slick (219 s contre 259 s). Pas de trajectoire « pluie » distincte.
+
 ## Limites actuelles
 
 - Un seul véhicule par session : il n'existe ni plusieurs simulations dans une session de jeu, ni collision voiture contre voiture, ni dépassement. Le pilote suit sa ligne sans voir les autres.
@@ -137,7 +141,7 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 - Le mode optimal ne tient compte ni de l'usure ni du carburant, et l'échauffement ne couvre qu'une boucle. Les mélanges de lignes et les seuils d'apprentissage sont réglés sur la Porsche 992, l'ovale, la chicane et Imola ; une autre voiture peut demander d'autres valeurs.
 - Un `OptimalLapResult` ne se rejoue que sur le même solveur, la même capacité et les mêmes options.
 - La capacité se mesure dans le projet headless ; le jeu n'a pas encore de moyen de l'obtenir (mesure déplacée dans le module, ou valeurs mises en cache dans le package du véhicule).
-- Asphalte sec seulement ; pas de reprise après une sortie de piste.
+- Asphalte sec ou eau lue sous la ligne (voir adhérence variable) ; pas de reprise après une sortie de piste.
 - Pas d'enregistrement ni de rejeu des commandes (le résultat optimal est rejouable en recréant le pilote, pas en relisant des commandes).
 
 ## Vérification

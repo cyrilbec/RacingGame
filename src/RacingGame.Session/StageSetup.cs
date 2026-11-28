@@ -1,12 +1,38 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
 
 namespace RacingGame.Session;
 
 /// <summary>The shared course and imported contact geometry for one rally stage.</summary>
-public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null)
+public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float? pitLimitKph = null, RubberGrid? rubberBaseline = null, RubberSettings? rubberSettings = null, TrackDrainageMap? drainage = null, WeatherTimeline? weather = null)
 {
+    /// <summary>Half-width of the drainage grid when the stage declares no water block.</summary>
+    public const float DefaultDrainageHalfWidthMeters = 12f;
+    private TrackDrainageMap? _drainage = drainage;
+    /// <summary>Static drainage in road coordinates; <see cref="TrackDrainageMap.Uniform"/> when the stage ships no map.</summary>
+    public TrackDrainageMap Drainage => _drainage ??= TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(Course.Road.Length, DefaultDrainageHalfWidthMeters));
+    /// <summary>Weather of the session; <see cref="WeatherTimeline.Dry"/> by default (no water state, solver unchanged).</summary>
+    public WeatherTimeline Weather { get; } = weather ?? WeatherTimeline.Dry;
+    /// <summary>Water on the track at the start; <see cref="InitialTrackWater.FromWeather"/> follows the weather (dry without rain).</summary>
+    public InitialTrackWater InitialWater { get; init; } = InitialTrackWater.FromWeather;
+    /// <summary>Water on the track for this stage; null when the weather is dry and the track starts dry (solver unchanged).</summary>
+    /// <param name="initial">Overrides <see cref="InitialWater"/>.</param>
+    public TrackWaterState? CreateWater(InitialTrackWater? initial = null, TrackWaterSettings? settings = null)
+    {
+        InitialTrackWater start = initial ?? InitialWater;
+        if (Weather.IsDry && start is InitialTrackWater.Dry or InitialTrackWater.FromWeather) return null;
+        TrackWaterState water = new(Course.Road, Drainage, settings ?? new TrackWaterSettings(), Weather);
+        water.Reset(start);
+        return water;
+    }
+    /// <summary>Same stage with another weather, initial water and tire compound (the course, terrain and rubber are shared).</summary>
+    public StageSetup WithConditions(WeatherTimeline weather, InitialTrackWater initialWater, string? tireCompound) =>
+        new(Course, Terrain, PitLimitKph, RubberBaseline, RubberSettings, _drainage, weather) { InitialWater = initialWater, TireCompound = tireCompound };
+    /// <summary>Tire compound of the session (name of a <c>physics.tires.compounds</c> entry); null = the car's default.
+    /// Passed to <c>VehicleConfiguration.ToVehicleSpecs(tireCompound:)</c> when the simulation is created.</summary>
+    public string? TireCompound { get; init; }
     public RubberGrid? RubberBaseline { get; } = rubberBaseline;
     public RubberSettings RubberSettings { get; } = rubberSettings ?? new();
     public float? PitLimitKph { get; } = pitLimitKph;

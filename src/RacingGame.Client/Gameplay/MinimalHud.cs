@@ -17,6 +17,7 @@ public partial class MinimalHud : CanvasLayer
     private Label? _status;
     private Label? _activeAero;
     private Label? _fuel;
+    private Label? _weather;
     private Label? _stageLine;
     private Label? _tireOptimalLabel;
     private Control? _inputBars;
@@ -95,6 +96,9 @@ public partial class MinimalHud : CanvasLayer
         _fuel = AddLine(rows, "ESSENCE", 12, new Color(0.80f, 0.83f, 0.82f));
         _fuel.Name = "Fuel";
         _fuel.Hide();
+        _weather = AddLine(rows, "", 12, new Color(0.62f, 0.84f, 0.94f));
+        _weather.Name = "Weather";
+        _weather.Hide();
         Button options = new() { Name = "OptionsButton", Text = "Options → Commandes · Échap", FocusMode = Control.FocusModeEnum.None };
         options.Pressed += () => OptionsRequested?.Invoke();
         rows.AddChild(options);
@@ -195,6 +199,20 @@ public partial class MinimalHud : CanvasLayer
             label.CustomMinimumSize = new Vector2(34, 13);
         }
     }
+
+    /// <summary>Weather line: intensity, trend, state of the track under the car and mounted compound. Hidden when <paramref name="text"/> is null.</summary>
+    internal void PresentWeather(string? text)
+    {
+        if (_weather is null) return;
+        _weather.Visible = text is not null;
+        if (text is not null) _weather.Text = text;
+    }
+
+    /// <summary>Text of the weather line, e.g. <c>PLUIE 45% ↗ · Mouillé · pneus pluie</c>.</summary>
+    internal static string WeatherText(float intensity, RacingGame.Physics.Weather.RainTrend trend,
+        RacingGame.Physics.Weather.TrackWaterLevel level, string? compound)
+        => $"PLUIE {Math.Clamp(intensity, 0f, 100f):0}% {RacingGame.Physics.Weather.RainHudStatus.Arrow(trend)} · " +
+           $"{RacingGame.Physics.Weather.RainHudStatus.Label(level)} · {(string.IsNullOrEmpty(compound) ? "pneus par défaut" : compound)}";
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
     {

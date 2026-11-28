@@ -60,6 +60,61 @@ public partial class VehicleView
     /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no wiper.</summary>
     public bool HasWiper() => _wiper is not null;
 
+    /// <summary>Rain rate received by the windscreen (mm/h); set each frame by the owner of the weather. Without a windshield node it is ignored.</summary>
+    internal void SetRainRate(float millimetersPerHour)
+    {
+        if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
+    }
+
+    /// <summary>
+    /// Box of the car body in which no raindrop is drawn (the cabin and the bodywork): world-to-car transform, centre and half extents in the car frame.
+    /// </summary>
+    internal (Transform3D CarFromWorld, Vector3 Center, Vector3 Half) RainRejectBox()
+    {
+        float axleMidpoint = (_specs.FrontAxleOffsetMeters + _specs.RearAxleOffsetMeters) * 0.5f;
+        float width = MathF.Max(_specs.FrontTrackMeters, _specs.RearTrackMeters);
+        return (GlobalTransform.AffineInverse(),
+            new Vector3(_specs.CenterOfMassLateralOffsetMeters, 0.65f - _specs.CenterOfMassHeightMeters, -axleMidpoint),
+            new Vector3(width * 0.5f + 0.3f, 0.7f, _specs.WheelbaseMeters * 0.5f + 0.9f));
+    }
+
+    /// <summary>
+    /// Verification API for tools/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
+    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed and the
+    /// one the shader reads (mean of the swept sectors and of the unswept glass) and whether the overlay is on. Empty without windscreen.
+    /// </summary>
+    public Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
+    {
+        if (_windscreen is not { } screen) return [];
+        WiperSystem? system = _wiper is null ? null : new WiperSystem(_wiper.ResolveSpecs(Vector3.Zero));
+        NVector3 gravity = new(0f, 0f, 9.80665f);
+        screen.RainRateMmPerH = rainMmPerH;
+        for (int step = 0; step < (int)(seconds * 120d); step++)
+        {
+            if (system is not null)
+            {
+                system.Step(1f / 120f, (WiperMode)mode, false, NVector3.Zero, gravity);
+                _wiper!.Apply(system.Presentation());
+            }
+            screen.Step(1f / 120f, NVector3.Zero);
+        }
+        double modelSwept = 0d, shaderSwept = 0d, worst = 0d;
+        int count = screen.BladeCount * screen.Sectors;
+        for (int b = 0; b < screen.BladeCount; b++)
+            for (int s = 0; s < screen.Sectors; s++)
+            {
+                modelSwept += screen.ModelCoverage(b, s);
+                shaderSwept += screen.ShaderCoverage(b, s);
+                worst = Math.Max(worst, Math.Abs(screen.ModelCoverage(b, s) - screen.ShaderCoverage(b, s)));
+            }
+        return new Godot.Collections.Dictionary
+        {
+            ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["shader_swept"] = count > 0 ? shaderSwept / count : 0d,
+            ["model_unswept"] = screen.ModelUnswept, ["shader_unswept"] = screen.ShaderUnswept,
+            ["worst_sector_gap"] = worst, ["overlay"] = screen.OverlayActive
+        };
+    }
+
     /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no harness.</summary>
     public bool HasHarness() => _driverMotion.Harness is not null;
 

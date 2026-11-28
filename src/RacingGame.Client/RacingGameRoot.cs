@@ -37,6 +37,13 @@ public partial class RacingGameRoot : Node3D
     private SkidMarkQueue? _skidMarkQueue;
     private VehicleView _car = null!;
     private ChaseCamera _camera = null!;
+    private WeatherLook? _weatherLook;
+    private RacingGame.Physics.Track.TrackWaterState? _water;
+    private ReplayConditions _hudConditions;
+    private RainParticles? _rain;
+    private float? _forcedRain01;
+    private Vector3 _lastCameraPosition;
+    private bool _hasCameraPosition;
     private MinimalHud _hud = null!;
     private ControlsHost? _controls;
     private ForceFeedbackPanel? _ffbPanel;
@@ -64,6 +71,9 @@ public partial class RacingGameRoot : Node3D
     /// <summary>Driver mass chosen at the menu (kg); null keeps the manifest's driver.</summary>
     public float? DriverMassKg { get; set; }
     public float RubberLevel { get; set; }
+    /// <summary>Weather, initial track water and tire compound chosen at the menu; a replay brings its own.</summary>
+    internal ReplayConditions Conditions { get; set; } = ReplayConditions.Dry;
+    private ReplayConditions ActiveConditions => Replay is { } replay ? ReplayConditionsCodec.Read(replay.File.Header) : Conditions;
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
     {
@@ -140,7 +150,7 @@ public partial class RacingGameRoot : Node3D
             return;
         }
 
-        var (session, solver, spawn, staticSagMeters, driver, replaySource, _) = composed;
+        var (session, solver, spawn, staticSagMeters, driver, replaySource, _, _) = composed;
         IAudioBackend audioBackend;
         try
         {
@@ -160,9 +170,16 @@ public partial class RacingGameRoot : Node3D
         _skidMarkQueue = session.SkidMarks;
         runner.Configure(session, spawn);
 
-        WorldEnvironmentBuilder.Add(this);
+        WeatherLook look = WorldEnvironmentBuilder.Add(this);
         AddChild(preparedStage.Visual);
-        if (composed.Rubber is { } rubber) AddChild(new RubberOverlay(stage, rubber));
+        if (composed.Rubber is not null || composed.Water is not null) AddChild(new RubberOverlay(stage, composed.Rubber, composed.Water));
+        look.Bind(composed.Water);
+        _water = composed.Water;
+        _hudConditions = ActiveConditions;
+        AddChild(look);
+        _weatherLook = look;
+        _rain = new RainParticles();
+        AddChild(_rain);
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
 
@@ -275,7 +292,8 @@ public partial class RacingGameRoot : Node3D
             try
             {
                 audio.Update(newest, _runner.RequestedAttempt, _runner.Loop.AudioEvents, in listener, dt,
-                    _runner.Loop.CabinVibration, _camera.ShowsInterior ? 1f : 0f, _runner.Loop.WiperAudio);
+                    _runner.Loop.CabinVibration, _camera.ShowsInterior ? 1f : 0f, _runner.Loop.WiperAudio,
+                    _forcedRain01 ?? _weatherLook?.Rain01 ?? 0f);
             }
             catch (Exception exception)
             {
@@ -323,6 +341,7 @@ public partial class RacingGameRoot : Node3D
         _camera.HeadAngles = _car.HeadAngles;
         _camera.SideMirrors = _car.SideMirrorCenters;
         _camera.Present(in state, in pose, _car.HoodCameraPosition, _car.InteriorCameraPosition, _car.RearCameraPosition, delta);
+        PresentRain(delta);
         _car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             _car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.Seat.UpMeters, -_camera.Seat.ForwardMeters) : null);
@@ -342,12 +361,59 @@ public partial class RacingGameRoot : Node3D
                 ? new Godot.Vector4(temperatureWindow.X, temperatureWindow.Y, temperatureWindow.Z, temperatureWindow.W) : null,
             frame.Presentation.ActiveAero, frame.Presentation.TireFlatSpotDepthMm is { } flatSpotMm
                 ? new Godot.Vector4(flatSpotMm.X, flatSpotMm.Y, flatSpotMm.Z, flatSpotMm.W) : null);
+        PresentWeatherHud(in state, presentation.Latest.SimulationTimeSeconds);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, _car.TryGetTireShape(wheel, out var tireShape, out var tireGeometry) ? tireShape : null, tireGeometry);
         float roadWheel = frame.Presentation.WheelSteeringAnglesRad is { } wheelAngles
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
     }
+
+    /// <summary>HUD weather line: intensity, trend over 2 min, state of the track under the car and mounted compound; hidden without weather.</summary>
+    private void PresentWeatherHud(in VehicleState state, double simulatedSeconds)
+    {
+        var timeline = _hudConditions.Weather;
+        if (timeline is null || (timeline.IsDry && _water is null)) { _hud.PresentWeather(null); return; }
+        float intensity = timeline.Evaluate(simulatedSeconds).Intensity;
+        var level = RacingGame.Physics.Weather.TrackWaterLevel.Dry;
+        if (_water is { Latest: { } snapshot } water)
+        {
+            var projection = water.Road.Project(new System.Numerics.Vector2(state.PositionMeters.X, state.PositionMeters.Y));
+            if (snapshot.Layout.TryLocate(projection.Station, projection.Offset, out int s, out int l, out _, out _))
+                level = RacingGame.Physics.Weather.RainHudStatus.Classify(
+                    RacingGame.Physics.Weather.RainHudStatus.DepthFromR8(snapshot.R8[s * snapshot.Layout.LateralCells + l]),
+                    water.Settings.WetnessReferenceMeters);
+            else
+                level = RacingGame.Physics.Weather.RainHudStatus.Classify(snapshot.OffRoadDepthMeters, water.Settings.WetnessReferenceMeters);
+        }
+        _hud.PresentWeather(MinimalHud.WeatherText(intensity, RacingGame.Physics.Weather.RainHudStatus.Trend(timeline, simulatedSeconds),
+            level, _hudConditions.TireCompound));
+    }
+
+    /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
+    private void PresentRain(double delta)
+    {
+        float intensity = _forcedRain01 ?? _weatherLook?.Rain01 ?? 0f;
+        _car.SetRainRate(RacingGame.Physics.Weather.RainIntensity.ToMillimetersPerHour(intensity * 100f));
+        if (_rain is null) return;
+        Vector3 position = _camera.GlobalPosition;
+        Vector3 velocity = _hasCameraPosition && delta > 1e-4 ? (position - _lastCameraPosition) / (float)delta : Vector3.Zero;
+        if (velocity.LengthSquared() > 150f * 150f) velocity = Vector3.Zero;
+        _lastCameraPosition = position;
+        _hasCameraPosition = true;
+        var (carFromWorld, center, half) = _car.RainRejectBox();
+        _rain.Present(position, velocity, intensity, carFromWorld, center, half);
+    }
+
+    /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
+    public void SetRainForVerification(float intensity01) => _forcedRain01 = intensity01 < 0f ? null : intensity01;
+
+    /// <summary>Verification API: state of the rain particles (visible, count, streak direction).</summary>
+    public Godot.Collections.Dictionary RainState() => new()
+    {
+        ["raining"] = _rain?.Raining ?? false, ["particles"] = _rain?.ActiveParticles ?? 0, ["max"] = _rain?.MaxParticles ?? 0,
+        ["intensity"] = _rain?.Intensity01 ?? 0f, ["direction"] = _rain?.StreakDirection ?? Vector3.Zero
+    };
 
     private void OnCockpitChanged(string message) => _car.NotifyDisplay(message, Time.GetTicksUsec() / 1e6);
 
@@ -371,12 +437,14 @@ public partial class RacingGameRoot : Node3D
         if (string.IsNullOrEmpty(id))
             id = StageCatalog.Discover().FirstOrDefault().Id
                 ?? throw new InvalidDataException("No stage package is available.");
-        return StageCatalog.Load(id);
+        var (setup, visual) = StageCatalog.Load(id);
+        ReplayConditions conditions = ActiveConditions;
+        return conditions.IsDefault ? (setup, visual) : (setup.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound), visual);
     }
 
     private (VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleView Car) LoadVehicle()
     {
-        LoadedVehicle loaded = VehicleAssembler.Load(VehiclePackagePath, FuelLoadKg, DriverMassKg);
+        LoadedVehicle loaded = VehicleAssembler.Load(VehiclePackagePath, FuelLoadKg, DriverMassKg, ActiveConditions.TireCompound);
         _audioProfile = loaded.Audio;
         _fuelDensityKgPerLiter = loaded.FuelDensityKgPerLiter;
         _vehicleId = loaded.VehicleId;

@@ -28,6 +28,7 @@ public partial class VehicleView : Node3D
     private Vector3 _startRearCamera;
     private VehicleMirrors? _mirrors;
     private VehicleWiper? _wiper;
+    private WindscreenRain? _windscreen;
     private VehicleWindowNet? _windowNet;
     private VehicleKeychain? _keychain;
     private KeychainPendulumSettings? _keychainSettings;
@@ -62,6 +63,9 @@ public partial class VehicleView : Node3D
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
     private VehicleCabinLightingConfiguration? _cabinLighting;
+    private VehicleRainLightConfiguration? _rainLightConfiguration;
+    private readonly List<StandardMaterial3D> _rainLamps = [];
+    private double _rainLightClock;
     private ReflectionProbe? _cabinProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
@@ -125,6 +129,7 @@ public partial class VehicleView : Node3D
     {
         _visualNodes = visual.Nodes;
         _wipersConfiguration = visual.Wipers;
+        _rainLightConfiguration = visual.RainLight;
         _cabinLighting = visual.CabinLighting is { Enabled: true } cabin ? cabin : null;
         _centerMirrorIsCamera = visual.CenterMirrorIsCamera;
         _centerMirrorAim = (visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees);
@@ -148,6 +153,7 @@ public partial class VehicleView : Node3D
         Check(_model.GetNodeOrNull<Node3D>("HeadlightLeft") is not null && _model.GetNodeOrNull<Node3D>("HeadlightRight") is not null, "phares (Headlight*)");
         Check(_model.GetNodeOrNull<Node3D>("BrakeLightLeft") is not null && _model.GetNodeOrNull<Node3D>("BrakeLightRight") is not null, "feux stop (BrakeLight*)");
         Check(_wiper is not null, "essuie-glace (visual.wipers + marqueurs WiperPivot)");
+        Check(_windscreen is not null, "eau sur le pare-brise (visual.nodes.windshield)");
         Check(_driverMotion.Harness is not null, "harnais (visual.nodes.harness)");
         Check(_windowNet is not null, "filet de vitre (visual.nodes.windowNet)");
         Check(_keychain is not null, "peluche (visual.keychain.model + Keychain)");
@@ -172,6 +178,7 @@ public partial class VehicleView : Node3D
             + Vector3.Forward * axleMidpoint - _modelAxleMidpoint * _model.Scale;
 
         ConfigureBrakeLamps();
+        ConfigureRainLight();
         try
         {
             _dashboardLights = VehicleDashboardLights.Create(_model, _dashboardConfiguration);
@@ -229,6 +236,7 @@ public partial class VehicleView : Node3D
             AddChild(_mirrors);
         }
         _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
+        _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
@@ -317,6 +325,8 @@ public partial class VehicleView : Node3D
             lamp.EmissionEnergyMultiplier = brakeLightOn ? 2.8f : 0.12f;
         foreach (OmniLight3D lamp in _brakeLights)
             lamp.Visible = brakeLightOn;
+
+        PresentRainLight(presentation, dt);
 
         NVector4 wheelSpeeds;
         if (presentation.WheelSpeedsRadPerSec is { } measuredSpeeds)

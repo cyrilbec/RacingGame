@@ -101,8 +101,16 @@ Sans `vehicle-settings.json`, chaque voiture démarre avec les valeurs par défa
 
 **Ajouter un réglage par véhicule :** (1) ajouter une propriété avec sa valeur par défaut à `VehicleUserSettings` ([VehicleSettings.cs](../RacingGame.Controls/VehicleSettings.cs)) ; (2) borner la valeur dans `Normalized()` ; (3) l’inclure dans `IsDefault` ; (4) ajouter l’assertion dans `VehicleSettingsScenarios` ; (5) lire la valeur par `ControlsHost.Cockpit.Current` et la modifier par `VehicleSettingsSession.Commit` ([VehicleSettingsSession.cs](../RacingGame.Controls/VehicleSettingsSession.cs)). Un champ absent du JSON prend sa valeur par défaut ; un champ inconnu est conservé à la réécriture. Un FOV par défaut fourni par le véhicule viendra plus tard (priorité : réglage utilisateur, puis défaut global).
 
+Le **feu de pluie** arrière se bascule par l'action « Feu de pluie · basculer » (clavier ou volant, sans affectation par défaut) ; le HUD annonce « Feu de pluie allumé » ou « éteint ». L'état fait partie de la commande de conduite (bit 15 de la commande de rejeu) ; l'IA et les fantômes le laissent éteint. Il n'a d'effet visible que si le véhicule déclare `visual.rainLight`.
+
+Avec une météo, le HUD ajoute une ligne : intensité (0 à 100), tendance sur 2 min de temps météo (↗, →, ↘), état de la piste sous la voiture (Sec, Humide, Mouillé, Détrempé) et composé monté.
+
 [Modèle de profils et backend](../RacingGame.Controls/README.md)
 
 ## État de piste
 
 Le menu de choix de spéciale propose **Neuve** (0), **Essais** (0,5) et **Course** (1). Le choix est enregistré par circuit dans user://rubber-levels.cfg et réutilisé aux prochaines sessions. Le contrôle est désactivé si le paquet de circuit ne référence pas de carte de gomme.
+
+## Météo
+
+Le menu propose, sous l'état de piste : **Météo** (Sec, Pluie constante, Averse passagère, Pluie qui s'installe, Séchage, Aléatoire), l'**Intensité** de 1 à 100 (pluie constante seulement), la **Graine** (météo aléatoire seulement), l'**Accélération** du temps météo (×1, ×5, ×20), l'état de la **piste au départ** (Selon la météo, Sec, Humide, Mouillé, Détrempé) et les **Pneus** (composés du véhicule choisi ; `slick` par défaut). Les choix sont enregistrés dans user://weather.cfg et réutilisés aux prochaines sessions. En rejeu, la météo, l'état de piste et le composé viennent du fichier : les choix du menu sont ignorés, et un composé que le véhicule n'a pas est refusé avec un message.

@@ -12,7 +12,15 @@ public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forw
 public readonly record struct AudioWheelState(bool Available, bool HasContact, Vector3 PositionMeters,
     float Slip01, float GripUtilization01, float NormalLoadNewtons, SurfaceType Surface,
     // Poids : sec, mouillé, herbe, gravier ; sable, terre, vibreur.
-    Vector4 SurfaceWeights0To3 = default, Vector3 SurfaceWeights4To6 = default);
+    Vector4 SurfaceWeights0To3 = default, Vector3 SurfaceWeights4To6 = default,
+    // Eau sous la bande de roulement (m) et gerbe projetée (kg/s) ; nuls sans eau sur la piste.
+    float WaterDepthMeters = 0f, float WaterSprayKgPerS = 0f)
+{
+    /// <summary>Part of the contact patch that is wet, in [0, 1]: the wet surface weight or the water depth over <see cref="FullyWetDepthMeters"/>, the larger.</summary>
+    public float Wet01 => Math.Max(Clamp01(SurfaceWeights0To3.Y), Clamp01(WaterDepthMeters / FullyWetDepthMeters));
+    public const float FullyWetDepthMeters = .001f;
+    private static float Clamp01(float v) => float.IsFinite(v) ? Math.Clamp(v, 0f, 1f) : 0f;
+}
 public readonly record struct AudioVehicleState(long Attempt, long Tick, bool TelemetryAvailable,
     bool EngineRunningAvailable, bool EngineRunning, float Rpm, float RedlineRpm, float EngineLoad01, float BoostBar,
     bool LimiterActive, Vector3 EnginePositionMeters, Vector3 VelocityMps,
@@ -31,6 +39,9 @@ public sealed record StudioParameterSet
     public string DrivetrainSpeed { get; init; } = "drivetrain_speed";
     public string AirPressure { get; init; } = "air_pressure";
     public string Decay { get; init; } = "decay";
+    /// <summary>Rain intensity (0 to 1) and tyre spray (0 to 1) parameters, for the events of a future Studio bank; the synthesized rain layer does not read them.</summary>
+    public string RainIntensity { get; init; } = "rain_intensity";
+    public string TireSpray { get; init; } = "tire_spray";
     public float EngineExtMaxRpm { get; init; } = 20000f;
     public float EngineIntMaxRpm { get; init; } = 15000f;
     public float TransmissionMaxKmh { get; init; } = 350f;
@@ -45,6 +56,7 @@ public sealed record StudioParameterSet
             Rpm = v.Rpm ?? d.Rpm, Throttle = v.Throttle ?? d.Throttle, State = v.State ?? d.State,
             WindSpeed = v.WindSpeed ?? d.WindSpeed, DrivetrainSpeed = v.DrivetrainSpeed ?? d.DrivetrainSpeed,
             AirPressure = v.AirPressure ?? d.AirPressure, Decay = v.Decay ?? d.Decay,
+            RainIntensity = v.RainIntensity ?? d.RainIntensity, TireSpray = v.TireSpray ?? d.TireSpray,
             EngineExtMaxRpm = v.EngineExtMaxRpm ?? d.EngineExtMaxRpm, EngineIntMaxRpm = v.EngineIntMaxRpm ?? d.EngineIntMaxRpm,
             TransmissionMaxKmh = v.TransmissionMaxKmh ?? d.TransmissionMaxKmh, WindMaxKmh = v.WindMaxKmh ?? d.WindMaxKmh
         };
@@ -67,6 +79,10 @@ public sealed record AudioProfile
     public CabinVibrationSpec? CabinVibration { get; init; }
     /// <summary>Sound of the wipers (<c>audio.wipers</c>); null = silent wipers.</summary>
     public WiperAudioSpec? Wipers { get; init; }
+    /// <summary>Rain, roof and tyre-spray layer (<see cref="RainAudioSynth"/>); silent without rain.</summary>
+    public RainAudioSpec Rain { get; init; } = new();
+    /// <summary>Share of the tyre squeal removed on a fully wet contact patch, in [0, 1]; 0 on a dry patch whatever the value.</summary>
+    public float WetSquealAttenuation { get; init; } = .6f;
     public string EngineEvent { get; init; } = "event:/Vehicles/Generic/Engine";
     public string TurboEvent { get; init; } = "event:/Vehicles/Generic/Turbo";
     public string TireEvent { get; init; } = "event:/Vehicles/Generic/Tire";
@@ -130,6 +146,8 @@ public interface IAudioBackend : IDisposable
     /// frame. Backends without the layer ignore all of it.
     /// </summary>
     void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions);
+    /// <summary>Rain intensity in [0, 1] and interior-view gain in [0, 1]; called every render frame. Backends without the layer ignore both.</summary>
+    void SetRain(float intensity01, float viewGain01);
     void Update();
 }
 
@@ -143,6 +161,7 @@ public sealed class NullAudioBackend : IAudioBackend
     public void Reset(long attempt) { }
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01) { }
     public void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions) { }
+    public void SetRain(float intensity01, float viewGain01) { }
     public void Update() { }
     public void Dispose() { }
 }
@@ -166,6 +185,9 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public float WiperViewGain { get; private set; }
     /// <summary>World positions of the wiper sources of the last frame (motor first).</summary>
     public Vector3[] WiperSources { get; private set; } = [];
+    public float RainIntensity { get; private set; }
+    public float RainViewGain { get; private set; }
+    public void SetRain(float intensity01, float viewGain01) { RainIntensity = intensity01; RainViewGain = viewGain01; }
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
     public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
     public void SetListener(in AudioListener listener) => LatestListener = listener;

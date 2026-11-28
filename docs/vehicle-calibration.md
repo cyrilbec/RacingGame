@@ -117,6 +117,17 @@ Le module [`RacingGame.AI`](../src/RacingGame.AI/README.md) reprend la méthode 
 - À Imola, la ligne qui minimise le temps du QSS n'est pas suivie telle quelle (tour invalide) ; un mélange à 60 % avec le centre l'est. Si un changement de voiture rend le tour optimal invalide, regarder d'abord `OptimalLapResult.History` (quelle piste, quels tours perdus) et `LapRun.Nodes` (où la voiture glisse).
 - Limite connue du circuit : les limites sont jugées par matériau (asphalte et vibreurs). Une zone d'asphalte à côté de la piste reste roulable : un tour optimal rapide peut couper par une échappatoire asphaltée. Contrôler la ligne retenue (`LineOffsets`) avant de s'en servir comme référence.
 
+## Cibles du pneu pluie
+
+Le pneu pluie (`compounds[wet]`) se cale sur des cibles relatives au slick de la même voiture, mesurées par le scénario `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)) :
+
+- sous intensité 50 à l'équilibre (virage R 30 m, pic d'accélération latérale) : au moins + 25 % sur le slick (Porsche : + 35 % ; μ latéral mouillé × 1,4) ;
+- sur le sec : entre − 10 % et − 25 % (Porsche : − 18 %, adhérence × 0,80) ;
+- après 120 s d'appui à 94 % de la vitesse limite sur R 100 m (Porsche) : bande avant extérieure du pneu pluie au-dessus de `optimalMaxC` (85 °C pour 75), slick dans sa fenêtre (70 °C pour 65–100) ;
+- aquaplanage sous 1,5 mm : pneu pluie neuf λ < 0,1 à 200 km/h ; usé à 70 %, début d'aquaplanage au moins 15 % plus bas que neuf.
+
+Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`), puis sculptures (`evacuationMm`), puis fenêtre et capacité thermique. La capacité thermique domine la température d'équilibre (`ΔT = P / (C · k)`) : la baisser échauffe davantage à puissance égale. Valeurs estimées, à confirmer sur un tour mouillé (Imola).
+
 ## Limites
 
 - Le pilote de référence reste plus lent que le QSS, surtout en sortie des virages lents. Le QSS est la référence de la voiture ; le tour du pilote sert à vérifier que la voiture tient la piste.

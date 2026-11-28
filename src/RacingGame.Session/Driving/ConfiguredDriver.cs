@@ -181,6 +181,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
             command.PitLimiter = _controls.Enabled && _controls.PitLimiter;
             command.Wipers = _controls.Enabled ? _controls.Wipers : RacingGame.Physics.Presentation.WiperMode.Off;
             command.WiperSweep = _wiperSweepPending;
+            command.RainLight = _controls.Enabled && _controls.RainLight;
             _wiperSweepPending = false;
             command.Cockpit = _controls.Cockpit;
             _restartEnginePending = false;

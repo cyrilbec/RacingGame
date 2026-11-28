@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
@@ -9,7 +10,7 @@ namespace RacingGame.Physics.Configuration;
 /// <summary>Loads the supplied vehicle data and maps the fields supported by this physics contract.</summary>
 public static class VehicleConfigLoader
 {
-    private static readonly JsonSerializerOptions Options = new()
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Disallow,
@@ -125,7 +126,11 @@ public sealed class VehicleConfiguration
     public SuspensionConfiguration Suspension { get; init; } = new();
     public TireConfiguration Tires { get; init; } = new();
     public DifferentialSetConfiguration Differentials { get; init; } = new();
-    public SurfaceSetConfiguration Surfaces { get; init; } = new();
+    private SurfaceSetConfiguration? _surfaces;
+    private static readonly SurfaceSetConfiguration NoSurfaces = new();
+    /// <summary>Asphalt multipliers of the single-compound layout; replaced by <c>tires.compounds[].surfaces</c> with a <c>compounds</c> block.</summary>
+    public SurfaceSetConfiguration Surfaces { get => _surfaces ?? NoSurfaces; init => _surfaces = value; }
+    internal bool HasSurfaces => _surfaces is not null;
 
     /// <summary>Reserved mass component name of the driver (exactly one).</summary>
     public const string DriverComponentName = "driver";
@@ -138,10 +143,25 @@ public sealed class VehicleConfiguration
     [JsonIgnore]
     public float DefaultDriverMassKg => MassComponents?.FirstOrDefault(IsDriver)?.MassKg ?? 0f;
 
+    /// <summary>Compounds the car can be fitted with (a single <c>slick</c> without a <c>compounds</c> block).</summary>
+    [JsonIgnore]
+    public IReadOnlyList<TireCompoundOption> TireCompoundOptions => Tires.Compounds?.List is { Count: > 0 } list
+        ? [.. list.Select(variant => new TireCompoundOption(variant.Name ?? "", variant.Label ?? variant.Name ?? ""))]
+        : [new TireCompoundOption(LegacyCompoundName, "Slicks")];
+
+    /// <summary>Name of the compound used when none is requested.</summary>
+    [JsonIgnore]
+    public string DefaultTireCompound => Tires.Compounds?.List is { Count: > 0 } list
+        ? Tires.Compounds.Default ?? list[0].Name ?? "" : LegacyCompoundName;
+
+    internal const string LegacyCompoundName = "slick";
+
     /// <param name="fuelLoadKg">Fuel load at the start (kg); null keeps the default load.</param>
     /// <param name="driverMassKg">Driver mass (kg, 40 to 150); null keeps the manifest's driver.</param>
-    public VehicleSpecs ToVehicleSpecs(float? fuelLoadKg = null, float? driverMassKg = null)
+    /// <param name="tireCompound">Compound name; null keeps the default one. An unknown name throws.</param>
+    public VehicleSpecs ToVehicleSpecs(float? fuelLoadKg = null, float? driverMassKg = null, string? tireCompound = null)
     {
+        ResolvedCompound compound = ResolveCompound(tireCompound);
         if (MassComponents is not { Count: > 0 } components)
             throw new InvalidDataException("physics.massComponents is required.");
         float driver = driverMassKg ?? DefaultDriverMassKg;
@@ -154,7 +174,7 @@ public sealed class VehicleConfiguration
         if (Fuel is null || loaded.FirstOrDefault(IsFuel) is not { } tank)
         {
             var (mass, center, inertia, offDiagonal) = MassComponentConfiguration.Combine(loaded);
-            VehicleSpecs plain = ToVehicleSpecs(mass, 0.5f + center.X / WheelbaseMeters, center.Y, center.Z, inertia, offDiagonal);
+            VehicleSpecs plain = ToVehicleSpecs(mass, 0.5f + center.X / WheelbaseMeters, center.Y, center.Z, inertia, offDiagonal, compound);
             plain.DriverMassKg = driver;
             return plain;
         }
@@ -172,7 +192,7 @@ public sealed class VehicleConfiguration
             new(tankInertia[0] / tank.MassKg, tankInertia[1] / tank.MassKg, tankInertia[2] / tank.MassKg));
         MassProperties properties = fuelTank.At(load);
         VehicleSpecs specs = ToVehicleSpecs(properties.MassKg, 0.5f + properties.CenterMeters.X / WheelbaseMeters,
-            properties.CenterMeters.Y, properties.CenterMeters.Z, properties.InertiaKgM2, properties.InertiaOffDiagonalKgM2);
+            properties.CenterMeters.Y, properties.CenterMeters.Z, properties.InertiaKgM2, properties.InertiaOffDiagonalKgM2, compound);
         specs.DriverMassKg = driver;
         specs.FuelLoadKg = load;
         specs.FuelTank = fuelTank;
@@ -193,7 +213,7 @@ public sealed class VehicleConfiguration
         ["massKg", "inertiaTensorKgM2", "frontWeightDistribution", "centerOfMassHeightMeters"];
 
     private VehicleSpecs ToVehicleSpecs(float mass, float frontWeight, float lateralCenter, float centerHeight,
-        Vector3 inertia, Vector3 offDiagonal) => new()
+        Vector3 inertia, Vector3 offDiagonal, ResolvedCompound compound) => new()
     {
         MassKg = mass,
         InertiaTensorKgM2 = inertia,
@@ -208,8 +228,11 @@ public sealed class VehicleConfiguration
         ChassisGroundProbes = ChassisGroundProbes?.ToSpec(),
         WheelRadiusMeters = WheelRadiusMeters,
         TireWidthMeters = Tires.WidthMeters,
-        FrontTireModel = Tires.FrontModel,
-        RearTireModel = Tires.RearModel,
+        FrontTireModel = compound.FrontModel,
+        RearTireModel = compound.RearModel,
+        TireCompoundName = compound.Name,
+        EvacuationMeters = compound.EvacuationMeters,
+        TreadDepthMeters = compound.TreadDepthMeters,
         SteeringRatio = SteeringRatio,
         MaximumRoadWheelAngleRadians = MaximumRoadWheelAngleRadians,
         Steering = Steering,
@@ -267,16 +290,91 @@ public sealed class VehicleConfiguration
         RearDifferential = Differentials.Rear.ToSpec(),
         CenterDiffHandbrakeThreshold = Differentials.Center.HandbrakeDisengageThreshold,
         CenterViscousCouplingNmPerRadPerSec = Differentials.Center.ViscousCouplingNmPerRadPerSec,
-        TarmacDryProfile = Surfaces.TarmacDry.ToSpec(Tires.Compound?.Front),
-        TarmacWetProfile = Surfaces.TarmacWet.ToSpec(Tires.Compound?.Front),
-        RearSurfaces = RearAxleSurfaces()
+        TarmacDryProfile = compound.Surfaces.TarmacDry.ToSpec(compound.Rubber?.Front),
+        TarmacWetProfile = compound.Surfaces.TarmacWet.ToSpec(compound.Rubber?.Front),
+        RearSurfaces = RearAxleSurfaces(compound)
     };
 
     /// <summary>Rear-axle profiles when the rear compound is set; null when it is absent (the rear then shares the front profiles).</summary>
-    private AxleSurfaceProfiles? RearAxleSurfaces()
+    private static AxleSurfaceProfiles? RearAxleSurfaces(ResolvedCompound compound)
     {
-        if (Tires.Compound?.Rear is not { } rear) return null;
-        return new AxleSurfaceProfiles(Surfaces.TarmacDry.ToSpec(rear), Surfaces.TarmacWet.ToSpec(rear));
+        if (compound.Rubber?.Rear is not { } rear) return null;
+        return new AxleSurfaceProfiles(compound.Surfaces.TarmacDry.ToSpec(rear), compound.Surfaces.TarmacWet.ToSpec(rear));
+    }
+
+    /// <summary>What a compound name resolves to: rubber, surface multipliers, tire models and tread.</summary>
+    private readonly record struct ResolvedCompound(string Name, TireCompoundSetConfiguration? Rubber, SurfaceSetConfiguration Surfaces,
+        TireModelSettings? FrontModel, TireModelSettings? RearModel, float EvacuationMeters, float TreadDepthMeters);
+
+    private ResolvedCompound ResolveCompound(string? name)
+    {
+        if (Tires.Compounds is not { List: { Count: > 0 } list } catalog)
+        {
+            if (name is not null && !string.Equals(name, LegacyCompoundName, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException($"Unknown tire compound '{name}': this vehicle has the single compound '{LegacyCompoundName}'.", nameof(name));
+            return new(LegacyCompoundName, Tires.Compound, Surfaces, Tires.FrontModel, Tires.RearModel, 0f, 0f);
+        }
+        string wanted = name ?? catalog.Default ?? list[0].Name ?? "";
+        TireCompoundVariantConfiguration variant = list.FirstOrDefault(entry =>
+                string.Equals(entry.Name, wanted, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException($"Unknown tire compound '{wanted}'; available: {string.Join(", ", list.Select(entry => entry.Name))}.", nameof(name));
+        return new(variant.Name!, variant.Compound, variant.Surfaces ?? new(),
+            OverlayModel(Tires.FrontModel, variant.ModelOverrides, "frontModel"),
+            OverlayModel(Tires.RearModel, variant.ModelOverrides, "rearModel"),
+            variant.EvacuationMm * 0.001f, variant.TreadDepthMm * 0.001f);
+    }
+
+    /// <summary>The tire model with the cited fields replaced; every other field keeps its value.</summary>
+    private static TireModelSettings? OverlayModel(TireModelSettings? model, Dictionary<string, JsonElement>? overrides, string block)
+    {
+        if (overrides is not { Count: > 0 }) return model;
+        if (model is not { } baseModel)
+            throw new InvalidDataException($"physics.tires.compounds modelOverrides require physics.tires.{block}.");
+        JsonObject node = JsonSerializer.SerializeToNode(baseModel, VehicleConfigLoader.Options)!.AsObject();
+        node.Remove(nameof(TireModelSettings.IsValid));
+        foreach ((string key, JsonElement value) in overrides)
+        {
+            string? field = node.Select(pair => pair.Key).FirstOrDefault(candidate => string.Equals(candidate, key, StringComparison.OrdinalIgnoreCase));
+            if (field is null)
+                throw new InvalidDataException($"physics.tires.compounds modelOverrides.{key} is not a tire model field.");
+            node[field] = JsonNode.Parse(value.GetRawText());
+        }
+        return node.Deserialize<TireModelSettings>(VehicleConfigLoader.Options);
+    }
+
+    private void ValidateCompounds()
+    {
+        if (Tires.Compounds is not { } catalog) return;
+        if (Tires.Compound is not null || HasSurfaces)
+            throw new InvalidDataException("physics.tires.compounds replaces physics.tires.compound and physics.surfaces: move both into each compound entry.");
+        if (catalog.List is not { Count: > 0 } list)
+            throw new InvalidDataException("physics.tires.compounds.list requires at least one compound.");
+        HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+        foreach (TireCompoundVariantConfiguration variant in list)
+        {
+            if (variant is null || string.IsNullOrWhiteSpace(variant.Name) || !names.Add(variant.Name))
+                throw new InvalidDataException("physics.tires.compounds.list entries require a unique name.");
+            if (variant.Compound is not { } rubber || !rubber.Front.IsValid || rubber.Rear is { IsValid: false } ||
+                variant.Surfaces is not { TarmacDry: not null, TarmacWet: not null })
+                throw new InvalidDataException($"physics.tires.compounds '{variant.Name}' requires a valid compound (positive longitudinalGrip, lateralGrip, peakSlipAngleDegrees) and surfaces.tarmacDry/tarmacWet.");
+            if (!(variant.TreadDepthMm >= 0f && variant.EvacuationMm >= 0f && variant.EvacuationMm <= variant.TreadDepthMm &&
+                  float.IsFinite(variant.TreadDepthMm)))
+                throw new InvalidDataException($"physics.tires.compounds '{variant.Name}': evacuationMm must lie between 0 and treadDepthMm.");
+        }
+        if (catalog.Default is { } preferred && !names.Contains(preferred))
+            throw new InvalidDataException($"physics.tires.compounds.default '{preferred}' is not in the list.");
+    }
+
+    /// <summary>
+    /// Validates each compound as a whole vehicle. It runs after every specific check: <see cref="VehicleSpecs.IsValid"/> covers the
+    /// whole vehicle, so an invalid unrelated block (driver aids, cockpit...) would otherwise be reported as a tire model error.
+    /// </summary>
+    private void ValidateCompoundModels()
+    {
+        if (Tires.Compounds?.List is not { } list) return;
+        foreach (TireCompoundVariantConfiguration variant in list)
+            if (!ToVehicleSpecs(tireCompound: variant.Name).IsValid)
+                throw new InvalidDataException($"physics.tires.compounds '{variant.Name}' has invalid tire model, profile or tread settings.");
     }
 
     public void Validate()
@@ -328,10 +426,12 @@ public sealed class VehicleConfiguration
                 throw new InvalidDataException($"physics.tires.{name} must be positive and finite.");
         if (Tires.Compound is { } compound && (!compound.Front.IsValid || compound.Rear is { IsValid: false }))
             throw new InvalidDataException("physics.tires.compound requires positive longitudinalGrip, lateralGrip and peakSlipAngleDegrees for each axle.");
+        ValidateCompounds();
         if (DriverAids?.Abs?.Cycle is { IsValid: false })
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         if (!ToVehicleSpecs().IsValid)
             throw new InvalidDataException("Vehicle configuration has invalid dimensions, mass properties or solver settings.");
+        ValidateCompoundModels();
         if (Engine.TorqueCurve.Count == 0 || Gearbox.ForwardRatios.Count == 0 ||
             Tires.RadiusMeters <= 0 || Tires.LongitudinalGrip <= 0)
             throw new InvalidDataException("Engine, gearbox, suspension, and tire settings must be populated with positive values.");
@@ -342,3 +442,6 @@ public sealed class VehicleConfiguration
             throw new InvalidDataException("Automatic gearbox needs one valid shift schedule entry per adjacent gear pair.");
     }
 }
+
+/// <summary>A compound a car can be fitted with: its name (stored in the replay) and the label shown in the menu.</summary>
+public readonly record struct TireCompoundOption(string Name, string Label);

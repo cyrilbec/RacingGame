@@ -113,7 +113,10 @@ public sealed class StudioAudioMapper
         if (!w.Available || !w.HasContact || speedMps < _profile.MinTireSpeedMps || w.NormalLoadNewtons < _profile.MinTireLoadNewtons) return 0f;
         float slip = Math.Max(0f, w.Slip01 - _profile.SlipStart01);
         float grip = Math.Max(0f, (w.GripUtilization01 - _profile.GripStart01) / Math.Max(1e-3f, 1f - _profile.GripStart01));
-        return Math.Clamp(Math.Max(slip, grip) / SkidFullAt, 0f, 1f);
+        float raw = Math.Clamp(Math.Max(slip, grip) / SkidFullAt, 0f, 1f);
+        // The squeal fades on a wet patch (water film between rubber and road); a dry patch leaves it untouched.
+        float wet = w.Wet01;
+        return wet > 0f ? raw * (1f - Math.Clamp(_profile.WetSquealAttenuation, 0f, 1f) * wet) : raw;
     }
 
     private float _speed;

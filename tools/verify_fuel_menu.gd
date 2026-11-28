@@ -80,6 +80,45 @@ func verify() -> void:
 			"%s : texte inattendu « %s »." % [vehicle_id, value.text]):
 		return
 
+	# Météo : chaque contrôle existe, avec ses choix.
+	var preset := menu.get_node_or_null("%WeatherPreset") as OptionButton
+	var intensity := menu.get_node_or_null("%WeatherIntensity") as HSlider
+	var seed_box := menu.get_node_or_null("%WeatherSeed") as SpinBox
+	var scale := menu.get_node_or_null("%WeatherScale") as OptionButton
+	var initial := menu.get_node_or_null("%WaterInitial") as OptionButton
+	var tires := menu.get_node_or_null("%TireCompound") as OptionButton
+	if not check(preset != null and intensity != null and seed_box != null and scale != null and initial != null and tires != null,
+			"Un contrôle météo du menu (préréglage, intensité, graine, accélération, état de piste ou pneus) manque."):
+		return
+	if not check(preset.item_count == 6 and scale.item_count == 3 and initial.item_count == 5 and tires.item_count >= 1
+			and intensity.min_value == 1.0 and intensity.max_value == 100.0,
+			"Météo : 6 préréglages, 3 accélérations, 5 états de piste, intensité de 1 à 100 et au moins un composé attendus."):
+		return
+	if not check(initial.get_item_text(0) == "Selon la météo" and initial.get_item_text(4) == "Détrempé"
+			and scale.get_item_text(2) == "×20", "Libellés de l'état de piste ou de l'accélération inattendus."):
+		return
+	preset.select(1)
+	preset.item_selected.emit(1)
+	if not check(intensity.is_visible_in_tree() and not seed_box.is_visible_in_tree(), "L'intensité n'apparaît que pour la pluie constante."):
+		return
+	intensity.value = 73.0
+	preset.select(5)
+	preset.item_selected.emit(5)
+	if not check(seed_box.is_visible_in_tree() and not intensity.is_visible_in_tree(), "La graine n'apparaît que pour la météo aléatoire."):
+		return
+	seed_box.value = 4242.0
+	scale.select(2)
+	scale.item_selected.emit(2)
+	initial.select(3)
+	initial.item_selected.emit(3)
+	var wet_index := -1
+	for tire_index in tires.item_count:
+		if tires.get_item_metadata(tire_index) == "wet":
+			wet_index = tire_index
+	if wet_index >= 0:
+		tires.select(wet_index)
+		tires.item_selected.emit(wet_index)
+
 	# Les choix sont retrouvés au retour dans le menu pendant la session.
 	driver.value = 95.0
 	slider.value = 30.0
@@ -103,6 +142,16 @@ func verify() -> void:
 		return
 	if not check(driver.value == 95.0, "Le poids du pilote doit être mémorisé (%s)." % driver.value):
 		return
+	# Météo : valeurs persistantes (fichier user://weather.cfg) après relance de la scène.
+	if not check(again.get_node("%WeatherPreset").selected == 5 and again.get_node("%WeatherIntensity").value == 73.0
+			and again.get_node("%WeatherSeed").value == 4242.0 and again.get_node("%WeatherScale").selected == 2
+			and again.get_node("%WaterInitial").selected == 3,
+			"La météo choisie (préréglage, intensité, graine, accélération, état de piste) doit persister."):
+		return
+	if wet_index >= 0:
+		var again_tires := again.get_node("%TireCompound") as OptionButton
+		if not check(again_tires.get_item_metadata(again_tires.selected) == "wet", "Le composé choisi doit persister."):
+			return
 	if mapped_stage >= 0:
 		again.get_node("%StartButton").pressed.emit()
 		await scene_changed

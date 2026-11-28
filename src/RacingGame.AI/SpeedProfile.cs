@@ -17,37 +17,56 @@ public static class SpeedProfile
     /// </summary>
     public static float[] Compute(RacingLine line, DriverCapability capability, float pace, IReadOnlyList<float>? nodeScale)
     {
-        if (nodeScale is not null && nodeScale.Count != line.Corridor.Count)
-            throw new ArgumentException("The speed coefficients need one value per corridor node.", nameof(nodeScale));
-        if (!(pace > 0 && pace <= 1)) throw new ArgumentOutOfRangeException(nameof(pace), "Pace must be in (0, 1].");
+        float[] speeds = new float[line.Corridor.Count];
+        Fill(speeds, line, capability, pace, nodeScale, null, null);
+        return speeds;
+    }
+
+    /// <summary>
+    /// As <see cref="Compute(RacingLine, DriverCapability, float, IReadOnlyList{float}?)"/> into a caller-owned array, with the
+    /// grip left on a wet track: <paramref name="grip"/> scales the cornering, drive and brake limits of every node (one is dry),
+    /// <paramref name="speedCap"/> caps the node speed (aquaplaning). Either may be null; with both null the result is the dry profile.
+    /// Allocates nothing for a loop or an open course.
+    /// </summary>
+    public static void Fill(float[] speeds, RacingLine line, DriverCapability capability, float pace,
+        IReadOnlyList<float>? nodeScale, IReadOnlyList<float>? grip, IReadOnlyList<float>? speedCap)
+    {
         DrivableCorridor corridor = line.Corridor;
         int count = corridor.Count;
+        if (nodeScale is not null && nodeScale.Count != count)
+            throw new ArgumentException("The speed coefficients need one value per corridor node.", nameof(nodeScale));
+        if ((grip is not null && grip.Count != count) || (speedCap is not null && speedCap.Count != count) || speeds.Length != count)
+            throw new ArgumentException("The wet-grip data and the result need one value per corridor node.", nameof(grip));
+        if (!(pace > 0 && pace <= 1)) throw new ArgumentOutOfRangeException(nameof(pace), "Pace must be in (0, 1].");
         float spacing = corridor.SpacingMeters, g = DriverCapability.Gravity;
-        float[] cap = new float[count];
+        // Drive force is limited by the tyres only where the dry table is: its peak is the traction limit on a dry road.
+        float tractionPeak = 0f;
+        for (int i = 0; i < capability.AccelerationMps2.Count; i++) tractionPeak = MathF.Max(tractionPeak, capability.AccelerationMps2[i]);
+        float Drive(int i, float v) => grip is null ? capability.Acceleration(v) : MathF.Min(capability.Acceleration(v), grip[i] * tractionPeak);
         for (int i = 0; i < count; i++)
         {
-            float k = MathF.Abs(line.Curvature[i]);
-            float denominator = k - capability.LateralPerSpeedSqG * g;
+            float k = MathF.Abs(line.Curvature[i]), f = grip?[i] ?? 1f;
+            float denominator = k - capability.LateralPerSpeedSqG * f * g;
             float limit = denominator <= 1e-6f ? capability.MaxSpeedMps
-                : MathF.Sqrt(capability.LateralBaseG * g / denominator);
-            cap[i] = MathF.Min(capability.MaxSpeedMps, limit) * pace * (nodeScale?[i] ?? 1f);
+                : MathF.Sqrt(capability.LateralBaseG * f * g / denominator);
+            speeds[i] = MathF.Min(capability.MaxSpeedMps, limit) * pace * (nodeScale?[i] ?? 1f);
+            if (speedCap is not null) speeds[i] = MathF.Min(speeds[i], speedCap[i]);
         }
 
         float Ellipse(int i, float v)
         {
-            float use = v * v * MathF.Abs(line.Curvature[i]) / capability.LateralMps2(v);
+            float use = v * v * MathF.Abs(line.Curvature[i]) / (capability.LateralMps2(v) * (grip?[i] ?? 1f));
             return MathF.Sqrt(MathF.Max(.06f, 1 - use * use));
         }
 
         void Brake(float[] v, int i, int next) =>
             v[i] = MathF.Min(v[i], MathF.Sqrt(MathF.Max(1f, v[next] * v[next] + 2 * spacing *
-                (capability.Deceleration(v[next]) * Ellipse(next, v[next]) + g * corridor.Grade(next)))));
+                (capability.Deceleration(v[next]) * (grip?[next] ?? 1f) * Ellipse(next, v[next]) + g * corridor.Grade(next)))));
 
         void Accelerate(float[] v, int i, int next) =>
             v[next] = MathF.Min(v[next], MathF.Sqrt(MathF.Max(1f, v[i] * v[i] + 2 * spacing *
-                (capability.Acceleration(v[i]) * Ellipse(i, v[i]) - g * corridor.Grade(i)))));
+                (Drive(i, v[i]) * Ellipse(i, v[i]) - g * corridor.Grade(i)))));
 
-        float[] speeds = (float[])cap.Clone();
         if (corridor.IsLoop)
         {
             // Two turns around the loop let the constraint settle across the closing node.
@@ -60,7 +79,6 @@ public static class SpeedProfile
             speeds[0] = MathF.Min(speeds[0], 3f);
             for (int i = 0; i < count - 1; i++) Accelerate(speeds, i, i + 1);
         }
-        return speeds;
     }
 
     /// <summary>Time to cover the line at the given node speeds, in seconds (trapezoidal between nodes).</summary>

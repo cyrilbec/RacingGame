@@ -2,6 +2,8 @@
 
 Carte de gomme de référence : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages src/RacingGame.Client/stages --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` produit `rubber.bin` et calibre le bloc `rubber` de `stage.json`.
 
+Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages src/RacingGame.Client/stages --stage <id>` échantillonne le terrain, remplit les cuvettes, écrit `water.bin` (RWB1) et le bloc `water` de `stage.json`, puis n'affiche que taille, durée, cuvettes > 2 mm, capacités p50/p95/max et dévers médian.
+
 | Outil | Rôle |
 |---|---|
 | `verify.ps1` | Validation du dépôt : compilation, scénarios `RacingGame.Physics.Headless`, puis scripts Godot (`-GodotPath`). `-HeadlessOnly` saute Godot. |

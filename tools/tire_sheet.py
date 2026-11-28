@@ -105,6 +105,7 @@ def main():
     parser.add_argument("sheet", type=Path)
     parser.add_argument("--check", type=Path)
     parser.add_argument("--axle", choices=("front", "rear"), default="front", help="essieu du composé comparé (avec --check)")
+    parser.add_argument("--compound", help="nom du composé comparé quand le manifeste déclare tires.compounds (défaut : le composé par défaut)")
     args = parser.parse_args()
     sheet = json.loads(args.sheet.read_text(encoding="utf-8"))
     manifest, summaries = evaluate(sheet, Path("artifacts/tire-sheet") / f"{sheet['name']}.csv")
@@ -112,6 +113,11 @@ def main():
         vehicle = json.loads(args.check.read_text(encoding="utf-8"))
         physics = vehicle["physics"]
         compound = physics.get("tires", {}).get("compound", {})
+        # Avec tires.compounds : composé nommé par --compound (défaut : le composé par défaut du manifeste).
+        catalog = physics.get("tires", {}).get("compounds")
+        if catalog:
+            wanted = args.compound or catalog.get("default") or catalog["list"][0]["name"]
+            compound = next(entry for entry in catalog["list"] if entry["name"] == wanted)["compound"]
         # Composé par essieu (le arrière reprend l'avant s'il est absent) ; ancien format : profil tarmacDry.
         actual = compound.get(args.axle) or compound.get("front") or physics["surfaces"]["tarmacDry"]
         differences = []

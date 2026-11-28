@@ -28,7 +28,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
 
     public void Update(PublishedStep? newest, long requestedAttempt, SimulationAudioEventQueue events,
         in AudioListener listener, float deltaSeconds, CabinVibrationQueue? cabinVibration = null, float cabinViewGain01 = 0f,
-        WiperAudioQueue? wiperAudio = null)
+        WiperAudioQueue? wiperAudio = null, float rain01 = 0f)
     {
         _events = events;
         if (requestedAttempt != _attempt)
@@ -50,6 +50,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         _backend.SetListener(in listener);
         _backend.SetCabinVibration(cabinVibration, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
         _backend.SetWipers(wiperAudio, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f, _wiperWorld);
+        _backend.SetRain(float.IsFinite(rain01) ? Math.Clamp(rain01, 0f, 1f) : 0f,
+            float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
         while (events.TryRead(out SimulationAudioEvent e))
         {
             if (e.Attempt != _attempt) continue;
@@ -97,7 +99,9 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private static AudioWheelState Wheel(bool available, in WheelTelemetry w) => new(available, w.HasContact,
         FiniteOrZero(w.ContactPositionMeters), Unit(MathF.Abs(w.LongitudinalSlipRatio)),
         Unit(w.GripUtilization), float.IsFinite(w.NormalLoadNewtons) ? Math.Max(0f, w.NormalLoadNewtons) : 0f, w.Surface,
-        w.SurfaceWeights0To3, w.SurfaceWeights4To6);
+        w.SurfaceWeights0To3, w.SurfaceWeights4To6,
+        float.IsFinite(w.WaterDepthMeters) ? Math.Max(0f, w.WaterDepthMeters) : 0f,
+        float.IsFinite(w.Emission.WaterSprayKgPerS) ? Math.Max(0f, w.Emission.WaterSprayKgPerS) : 0f);
 
     private static Vector3 FiniteOrZero(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z) ? value : Vector3.Zero;
     private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;

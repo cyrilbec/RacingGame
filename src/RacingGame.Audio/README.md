@@ -59,6 +59,8 @@ Même principe que les vibreurs : **tout le son vient de la physique**, à pas f
 3. **Timbre.** *Frottement* (par balai) : bruit blanc de graine fixe filtré par un passe-bande (`bandHz`, `bandQ`), amplitude = `gain` × force normale / `referenceNewtons` × (1 − e^(−vitesse / `referenceSpeedMps`)) × (1 + 2 × adhérence-glissement), plus un grincement (sinusoïde autour de 1,8 kHz qui dérive, amplitude ∝ adhérence-glissement² × force normale × `squeakGain`). Un balai décollé (force normale nulle) ou immobile est muet. *Moteur* : sifflement du rotor et de l’engrenage à la fréquence vitesse du rotor × `teeth` (avec ses 2ᵉ et 3ᵉ harmoniques ; il baisse donc sous la charge du frottement), bourdonnement dont le niveau suit le courant (`humGainPerAmp` × A), clacs sur les événements (un choc sourd bref : fort au parking `clackLevel`, 35 % au démarrage, 12 % à chaque inversion du balai), le tout passé dans un passe-bas Butterworth (`lowPassHz`, son sourd derrière la baie).
 4. **Mixage et espace** : chaque source (0 = moteur, 1 à 4 = balais) est panoramiquée **selon sa position réelle** par rapport à l’auditeur (la position monde vient de la position du moteur et des pivots, repère carrosserie, et de la pose du véhicule : `AudioRuntime.ConfigureWipers` puis `Update`) et atténuée par la même loi de distance que les roues en vue extérieure. Niveau = `exteriorGain` + (1 − `exteriorGain`) × mélange de vue (1 en vue Intérieure, rampe de `fadeSeconds`) : `exteriorGain` 0 (défaut) rend les vues extérieures muettes. Limiteur doux propre `c × tanh(x / c)` (`limiterCeiling`), puis somme avec le signal des vibreurs dans le callback.
 
+**Vitre mouillée** (plan pluie, prompt 08) : `WiperSystem.Step` accepte l'humidité sous chaque balai (`WindscreenWater.WetnessUnderBlade`). Le frottement μ glisse de la vitre sèche vers la vitre mouillée (0,25 / 0,15), donc force normale × μ et le couple moteur baissent, et `StickSlip01` tombe à 0 : plus de crissement ni de broutement sur vitre mouillée. Le son de la pluie elle-même n'en fait pas partie (prompt 10).
+
 **Déterminisme** : générateurs xorshift à graine fixe, réinitialisés par `Reset` (le fondu de vue repart aussi de 0). **Replay** : le mode du levier et l’impulsion « un balayage » sont dans `DriverInputs` ; le replay les enregistre (deux bits de mode et un bit d’impulsion dans le mot de drapeaux de `ReplayCommand`, `KnownFlags` passé de `0x0FFF` à `0x7FFF`) donc le mouvement **et** le son se reproduisent sans autre donnée. Un replay écrit par cette version avec les essuie-glaces actifs n’est pas lisible par une version antérieure (drapeaux inconnus) ; les anciens replays se relisent (mode Off).
 
 **Paramètres** (`audio.wipers` de `vehicle.json`, lu par `AudioProfile.FromVehicle` via `WiperAudioSpec.Parse` ; section absente = silence ; champs inconnus rejetés) :
@@ -84,6 +86,19 @@ Même principe que les vibreurs : **tout le son vient de la physique**, à pas f
 Les paramètres physiques (précharge, rayon, coefficients de frottement, couple) ne sont **jamais** redéclarés ici : ils sont dans `visual.wipers`. Les niveaux de la Porsche sont des **réglages de départ à valider à l’écoute** (sous le moteur thermique en vue intérieure).
 
 Contrôles : `WiperAudioScenarios` et `WiperSystemScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md#essuie-glaces)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
+
+## Pluie
+
+`RainAudioSynth` (synthèse gérée, sans FMOD, sans allocation, graines fixes, `Reset(tentative)`), montée sur le DSP Core à côté des essuie-glaces ; `RainAudioSpec` (défauts dans `AudioProfile.Rain`, valeurs de départ à régler à l’écoute) :
+
+- **Pluie** : bruit rose passe-bas dont la coupure (1,5 à 7,5 kHz) et le niveau suivent l’intensité de `WeatherLook.Rain01` (relayée par `AudioRuntime.Update(..., rain01)` puis `IAudioBackend.SetRain`). Sortie exactement nulle sans pluie ni gerbe.
+- **Toit (vue intérieure)** : impulsions aléatoires, cadence `RoofImpactsPerSecond · intensité · (1 + vitesse / RoofSpeedReferenceMps)`, plus un fond étouffé (`InteriorBedGain`). La vue extérieure entend le fond seul.
+- **Pneus** : un souffle large bande (500 Hz à 6 kHz) par roue, niveau `1 - exp(-gerbe / SprayReferenceKgPerS)` avec la gerbe `WheelTelemetry.Emission.WaterSprayKgPerS`, placé à la roue (pan et distance en vue extérieure, gain unité en vue intérieure).
+- **Crissement** : `StudioAudioMapper.RawSkid` est atténué de `AudioProfile.WetSquealAttenuation` (0,6) selon `AudioWheelState.Wet01` (poids « mouillé » de l’empreinte ou profondeur d’eau / 1 mm) ; inchangé au sec.
+- **Essuie-glaces** : synthé inchangé ; le broutement disparaît avec le frottement mouillé (prompt 08).
+- **Manifeste** : `audio.studioParameters.rainIntensity` (« rain_intensity ») et `tireSpray` (« tire_spray ») sont réservés aux événements d’une future banque Studio ; la couche synthétisée ne les lit pas.
+
+Contrôles : `RainAudioScenarios`. À écouter en jeu : niveau relatif pluie / moteur, impacts du toit en vue intérieure, souffle des pneus, tous les réglages de `RainAudioSpec`.
 
 ## FMOD Studio et manifeste véhicule
 
