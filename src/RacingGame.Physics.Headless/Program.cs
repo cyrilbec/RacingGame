@@ -416,8 +416,8 @@ Run("habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sond
     VehicleContractScenarios.CabinLighting(VehicleManifest(ReferenceVehicle)));
 Run("peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)", () =>
     KeychainScenarios.Configuration(VehicleManifest(ReferenceVehicle)));
-Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = camera)", () =>
-    VehicleContractScenarios.CenterMirrorMode(VehicleManifest(SecondVehicle), "camera"));
+Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)", () =>
+    VehicleContractScenarios.CenterMirrorMode(VehicleManifest(SecondVehicle)));
 Run("habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)", () =>
     VehicleContractScenarios.CabinLighting(VehicleManifest(SecondVehicle)));
 Run("peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)", () =>

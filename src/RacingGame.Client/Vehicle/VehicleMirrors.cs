@@ -74,7 +74,7 @@ internal sealed partial class VehicleMirrors : Node3D
     private const float ScreenCameraFovDegrees = 28f;
 
     /// <summary>Where the mirror is: the interior mirror or a door mirror.</summary>
-    private enum MirrorRole { Center, Door }
+    private enum MirrorRole { Center, Door, Screen }
 
     /// <summary>How the mirror is drawn: a planar reflection of the viewer's eye, or the image of a rear camera.</summary>
     private enum MirrorRendering { Reflection, Screen }
@@ -112,7 +112,8 @@ internal sealed partial class VehicleMirrors : Node3D
 
     /// <summary>Builds the mirror rig for a model (paths from the model root), or returns null when none of the declared nodes holds a mesh.</summary>
     /// <param name="centerIsCamera">True: the central mirror is a rear-camera screen; false: a real reflection (<c>visual.centerMirrorMode</c>).</param>
-    public static VehicleMirrors? Create(Node3D model, string? centerMirror, IReadOnlyList<string>? sideMirrors, bool centerIsCamera = false)
+    public static VehicleMirrors? Create(Node3D model, string? centerMirror, IReadOnlyList<string>? sideMirrors, bool centerIsCamera = false,
+        string? rearCameraScreen = null)
     {
         VehicleMirrors rig = new() { Name = "Mirrors" };
         // The glTF import nests the mesh: a Node3D holds a MeshInstance3D ("Object_N"); the declared node may be either.
@@ -120,20 +121,26 @@ internal sealed partial class VehicleMirrors : Node3D
         if (centerMirror is not null && model.GetNodeOrNull(centerMirror) is { } center) holders.Add((center, MirrorRole.Center));
         foreach (string path in sideMirrors ?? [])
             if (model.GetNodeOrNull(path) is { } side) holders.Add((side, MirrorRole.Door));
+        // A dashboard screen fed by the rear camera; the interior mirror stays whatever centerMirrorMode says.
+        if (rearCameraScreen is not null && model.GetNodeOrNull(rearCameraScreen) is { } screenNode) holders.Add((screenNode, MirrorRole.Screen));
         IEnumerable<(Node Node, MirrorRole Role)> meshes = holders.SelectMany(entry =>
             entry.Holder.FindChildren("*", nameof(MeshInstance3D), true, false).Prepend(entry.Holder).Select(node => (node, entry.Role)));
         foreach ((Node node, MirrorRole role) in meshes)
         {
-            bool isScreen = role == MirrorRole.Center && centerIsCamera;
+            bool isScreen = role == MirrorRole.Screen || role == MirrorRole.Center && centerIsCamera;
             if (node is not MeshInstance3D { Mesh: { } mesh } instance) continue;
             Aabb bounds = mesh.GetAabb();
             if (!(bounds.Size.LengthSquared() > 1e-8f)) continue;
 
             PlaneFit fit = FitPlane(mesh);
+            // A dedicated screen keeps the aspect ratio of its glass, so the image is not stretched.
+            Vector2I screenSize = role == MirrorRole.Screen && fit.HalfV > 1e-5f
+                ? new Vector2I(Math.Clamp((int)MathF.Round(TextureHeight * fit.HalfU / fit.HalfV), 64, MaxTextureWidth), TextureHeight)
+                : new Vector2I(ScreenWidth, ScreenHeight);
             SubViewport viewport = new()
             {
                 Name = $"{instance.Name}_View",
-                Size = isScreen ? new Vector2I(ScreenWidth, ScreenHeight) : new Vector2I(TextureHeight, TextureHeight),
+                Size = isScreen ? screenSize : new Vector2I(TextureHeight, TextureHeight),
                 RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
                 Msaa3D = Viewport.Msaa.Disabled,
                 GuiDisableInput = true,

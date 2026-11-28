@@ -6,7 +6,7 @@
   "visual": {
     "scene": "model.tscn",
     "importedWheelRadiusMeters": 0.3475,
-    "centerMirrorMode": "camera",
+    "centerMirrorMode": "mirror",
     "cabinLighting": {
       "centerFromEyeMeters": [0.4, -0.05, -0.2],
       "sizeMeters": [1.4, 1.0, 1.7],
@@ -64,6 +64,7 @@
       "windowNet": "Asset/Cabin/WindowNet",
       "centerMirror": "Asset/Cockpit/CenterMirror",
       "windshield": "Asset/Body/Windshield",
+      "rearCameraScreen": "Asset/Body/Object_178",
       "sideMirrors": [
         "Asset/Body/MirrorLeft",
         "Asset/Body/MirrorRight"

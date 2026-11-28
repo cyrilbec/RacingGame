@@ -318,6 +318,10 @@
               "$ref": "#/$defs/relPath",
               "description": "Windscreen glass."
             },
+            "rearCameraScreen": {
+              "$ref": "#/$defs/relPath",
+              "description": "Dashboard screen showing a camera at the rear of the body, looking backwards (independent of the interior mirror)."
+            },
             "sideMirrors": {
               "type": "array",
               "description": "Door mirrors; the one at negative model X is the left one.",

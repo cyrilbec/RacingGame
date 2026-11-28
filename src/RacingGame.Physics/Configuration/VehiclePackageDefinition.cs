@@ -216,11 +216,13 @@ public sealed class VehicleVisualNodes
     public string? Windshield { get; init; }
     /// <summary>Door mirrors: the one at negative model X is the left one.</summary>
     public IReadOnlyList<string>? SideMirrors { get; init; }
+    /// <summary>Dashboard screen showing a camera at the rear of the body, looking backwards; independent of the interior mirror.</summary>
+    public string? RearCameraScreen { get; init; }
 
     internal void Validate()
     {
         foreach ((string field, string? path) in new[]
-                 { ("harness", Harness), ("windowNet", WindowNet), ("centerMirror", CenterMirror), ("windshield", Windshield) })
+                 { ("harness", Harness), ("windowNet", WindowNet), ("centerMirror", CenterMirror), ("windshield", Windshield), ("rearCameraScreen", RearCameraScreen) })
             if (path is not null && !VehicleVisualConfiguration.IsRelativePath(path))
                 throw new InvalidDataException($"visual.nodes.{field} must be a node path relative to the model root.");
         foreach (string path in SideMirrors ?? [])

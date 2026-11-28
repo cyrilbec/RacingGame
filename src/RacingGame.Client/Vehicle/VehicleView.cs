@@ -229,7 +229,7 @@ public partial class VehicleView : Node3D
         ];
         HoodCameraPosition = CalculateHoodCameraPosition();
         RearCameraPosition = CalculateRearCameraPosition();
-        _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera);
+        _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera, _visualNodes?.RearCameraScreen);
         if (_mirrors is not null)
         {
             ApplyMirrorAdjustments();
