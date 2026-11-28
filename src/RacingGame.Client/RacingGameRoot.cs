@@ -37,6 +37,11 @@ public partial class RacingGameRoot : Node3D
     private SkidMarkQueue? _skidMarkQueue;
     private VehicleView _car = null!;
     private ChaseCamera _camera = null!;
+    private WeatherLook? _weatherLook;
+    private RainParticles? _rain;
+    private float? _forcedRain01;
+    private Vector3 _lastCameraPosition;
+    private bool _hasCameraPosition;
     private MinimalHud _hud = null!;
     private ControlsHost? _controls;
     private ForceFeedbackPanel? _ffbPanel;
@@ -168,6 +173,9 @@ public partial class RacingGameRoot : Node3D
         if (composed.Rubber is not null || composed.Water is not null) AddChild(new RubberOverlay(stage, composed.Rubber, composed.Water));
         look.Bind(composed.Water);
         AddChild(look);
+        _weatherLook = look;
+        _rain = new RainParticles();
+        AddChild(_rain);
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
 
@@ -328,6 +336,7 @@ public partial class RacingGameRoot : Node3D
         _camera.HeadAngles = _car.HeadAngles;
         _camera.SideMirrors = _car.SideMirrorCenters;
         _camera.Present(in state, in pose, _car.HoodCameraPosition, _car.InteriorCameraPosition, _car.RearCameraPosition, delta);
+        PresentRain(delta);
         _car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             _car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.Seat.UpMeters, -_camera.Seat.ForwardMeters) : null);
@@ -353,6 +362,31 @@ public partial class RacingGameRoot : Node3D
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
     }
+
+    /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
+    private void PresentRain(double delta)
+    {
+        float intensity = _forcedRain01 ?? _weatherLook?.Rain01 ?? 0f;
+        _car.SetRainRate(RacingGame.Physics.Weather.RainIntensity.ToMillimetersPerHour(intensity * 100f));
+        if (_rain is null) return;
+        Vector3 position = _camera.GlobalPosition;
+        Vector3 velocity = _hasCameraPosition && delta > 1e-4 ? (position - _lastCameraPosition) / (float)delta : Vector3.Zero;
+        if (velocity.LengthSquared() > 150f * 150f) velocity = Vector3.Zero;
+        _lastCameraPosition = position;
+        _hasCameraPosition = true;
+        var (carFromWorld, center, half) = _car.RainRejectBox();
+        _rain.Present(position, velocity, intensity, carFromWorld, center, half);
+    }
+
+    /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
+    public void SetRainForVerification(float intensity01) => _forcedRain01 = intensity01 < 0f ? null : intensity01;
+
+    /// <summary>Verification API: state of the rain particles (visible, count, streak direction).</summary>
+    public Godot.Collections.Dictionary RainState() => new()
+    {
+        ["raining"] = _rain?.Raining ?? false, ["particles"] = _rain?.ActiveParticles ?? 0, ["max"] = _rain?.MaxParticles ?? 0,
+        ["intensity"] = _rain?.Intensity01 ?? 0f, ["direction"] = _rain?.StreakDirection ?? Vector3.Zero
+    };
 
     private void OnCockpitChanged(string message) => _car.NotifyDisplay(message, Time.GetTicksUsec() / 1e6);
 

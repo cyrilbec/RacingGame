@@ -28,6 +28,7 @@ public partial class VehicleView : Node3D
     private Vector3 _startRearCamera;
     private VehicleMirrors? _mirrors;
     private VehicleWiper? _wiper;
+    private WindscreenRain? _windscreen;
     private VehicleWindowNet? _windowNet;
     private VehicleKeychain? _keychain;
     private KeychainPendulumSettings? _keychainSettings;
@@ -148,6 +149,7 @@ public partial class VehicleView : Node3D
         Check(_model.GetNodeOrNull<Node3D>("HeadlightLeft") is not null && _model.GetNodeOrNull<Node3D>("HeadlightRight") is not null, "phares (Headlight*)");
         Check(_model.GetNodeOrNull<Node3D>("BrakeLightLeft") is not null && _model.GetNodeOrNull<Node3D>("BrakeLightRight") is not null, "feux stop (BrakeLight*)");
         Check(_wiper is not null, "essuie-glace (visual.wipers + marqueurs WiperPivot)");
+        Check(_windscreen is not null, "eau sur le pare-brise (visual.nodes.windshield)");
         Check(_driverMotion.Harness is not null, "harnais (visual.nodes.harness)");
         Check(_windowNet is not null, "filet de vitre (visual.nodes.windowNet)");
         Check(_keychain is not null, "peluche (visual.keychain.model + Keychain)");
@@ -229,6 +231,7 @@ public partial class VehicleView : Node3D
             AddChild(_mirrors);
         }
         _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
+        _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();

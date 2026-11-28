@@ -15,8 +15,9 @@ namespace RacingGame.Client.Vehicle;
 /// </summary>
 internal sealed class VehicleWiper : IVehicleVisualExtension
 {
-    private sealed class Blade(Node3D node, Transform3D rest, Transform3D pivot, Basis glassToModel)
+    private sealed class Blade(Node3D node, Transform3D rest, Transform3D pivot, Basis glassToModel, Transform3D pivotInModel)
     {
+        public readonly Transform3D PivotInModel = pivotInModel;
         public readonly Node3D Node = node;
         public readonly Transform3D Rest = rest;
         public readonly Transform3D Pivot = pivot;
@@ -25,6 +26,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     }
 
     private readonly Blade[] _blades;
+    private readonly float[] _displayAngles;
     private readonly VehicleWipersConfiguration _configuration;
     private readonly Node3D? _motorMarker;
     private readonly Node3D _model;
@@ -35,9 +37,32 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
         _configuration = configuration;
         _blades = blades;
         _motorMarker = motorMarker;
+        _displayAngles = new float[blades.Length];
     }
 
     public int BladeCount => _blades.Length;
+
+    /// <summary>Displayed angle of each blade about the glass normal (rad), as last applied: what <see cref="RacingGame.Physics.Presentation.WindscreenWater"/> reads.</summary>
+    internal ReadOnlySpan<float> DisplayAnglesRad => _displayAngles;
+
+    /// <summary>Range swept by all the blades (rad): from the parked angle to the end of the sweep, widened over the blades.</summary>
+    internal (float Min, float Max) SweepRangeRad()
+    {
+        float lo = float.MaxValue, hi = float.MinValue;
+        foreach (VehicleWiperBladeConfiguration blade in _configuration.Blades)
+        {
+            float a = blade.RestAngleDeg * MathF.PI / 180f, b = (blade.RestAngleDeg + blade.SweepAngleDeg) * MathF.PI / 180f;
+            lo = MathF.Min(lo, MathF.Min(a, b));
+            hi = MathF.Max(hi, MathF.Max(a, b));
+        }
+        return (lo, hi);
+    }
+
+    /// <summary>Effective radius of the blade (m).</summary>
+    internal float RadiusMeters(int blade) => _configuration.Blades[blade].RadiusMeters;
+
+    /// <summary>Glass frame of the blade pivot in the model frame (+Y normal to the glass, +Z along the parked arm).</summary>
+    internal Transform3D PivotInModel(int blade) => _blades[blade].PivotInModel;
 
     /// <summary>Null when <paramref name="configuration"/> is absent or a blade does not find its node and marker in the model.</summary>
     public static VehicleWiper? Create(Node3D model, VehicleWipersConfiguration? configuration)
@@ -54,7 +79,9 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             }
             Transform3D pivot = parent.GlobalTransform.AffineInverse() * marker.GlobalTransform;
             Basis glass = pivot.Basis.Orthonormalized();
-            blades.Add(new Blade(node, node.Transform, new Transform3D(glass, pivot.Origin), glass));
+            Transform3D inModel = model.GlobalTransform.AffineInverse() * marker.GlobalTransform;
+            blades.Add(new Blade(node, node.Transform, new Transform3D(glass, pivot.Origin), glass,
+                new Transform3D(inModel.Basis.Orthonormalized(), inModel.Origin)));
         }
         Node3D? motor = configuration.Motor.Marker is { } name ? model.FindChild(name, true, false) as Node3D : null;
         return new VehicleWiper(model, configuration, [.. blades], motor);
@@ -92,7 +119,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     void IVehicleVisualExtension.Present(in VehiclePresentContext context) =>
         Apply(context.Frame.Presentation.Wipers ?? default);
 
-    private void Apply(WiperPresentation wipers)
+    internal void Apply(WiperPresentation wipers)
     {
         for (int i = 0; i < _blades.Length; i++)
         {
@@ -100,6 +127,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             float rest = _configuration.Blades[i].RestAngleDeg * MathF.PI / 180f;
             float yaw = rest + (i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f);
             float lift = i < wipers.BladeCount ? wipers.LiftRad[i] : 0f;
+            _displayAngles[i] = yaw;
             Blade blade = _blades[i];
             // Lift turns the tip toward +Y (negative rotation about +X for an arm along +Z), then the arm yaws.
             Basis motion = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, -lift);

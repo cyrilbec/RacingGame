@@ -131,6 +131,7 @@ try {
     Invoke-GodotTest 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')
     Invoke-GodotTest 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered
     Invoke-GodotTest 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered
+    Invoke-GodotTest 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered
     Invoke-GodotVehicleTest 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
     Invoke-GodotVehicleTest 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
     Invoke-GodotTest 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')

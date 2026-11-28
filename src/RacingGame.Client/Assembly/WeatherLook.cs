@@ -31,6 +31,9 @@ internal sealed partial class WeatherLook : Node
         _skyAffect = environment.FogSkyAffect; _ambientColor = environment.AmbientLightColor; _fogColor = environment.FogLightColor;
     }
 
+    /// <summary>Smoothed rain intensity, 0 to 1 (what the sky shows): the rain particles and the windscreen follow it.</summary>
+    internal float Rain01 => _rain;
+
     internal void Bind(TrackWaterState? water)
     {
         _water = water;
