@@ -9,7 +9,7 @@ Contrats à lire : [contrat-physique.md](contrat-physique.md).
   - files audio de cabine et d'essuie-glace : fréquence transmise à la construction, capacité en secondes ;
   - repli de `ReplayLauncher` ;
   - interpolation de présentation.
-- Ajouter 2 000 Hz aux scénarios qui balaient les fréquences : `RealtimeLoopScenarios` (listes l. 95 et 125, libellé « fréquences configurées »), la cohérence FFB 400/4 000 Hz si elle se généralise sans nouveau seuil, et `FfbPhysicsBenchmark`.
+- Ajouter 2 000 Hz aux scénarios qui balaient les fréquences : `RealtimeLoopScenarios` (listes l. 95 et 125, libellé « fréquences configurées »), la cohérence FFB 400 Hz si elle se généralise sans nouveau seuil, et `FfbPhysicsBenchmark`.
 - Scénario « Fréquence physique 2 000 Hz » :
   - `SubStepsPerBatch` = 2, lots à 1 000 Hz ;
   - boucle temps réel pendant 1 s : 1 990 à 2 000 pas/s, aucun lot abandonné ;

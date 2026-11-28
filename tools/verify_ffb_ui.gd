@@ -38,8 +38,8 @@ func verify() -> void:
 		fail("Les sélecteurs de fréquence sont absents.")
 		return
 	if args[0] == "write":
-		if simulation_frequency.get_selected_id() != 2000 or feedback_frequency.get_selected_id() != 1000:
-			fail("Fréquences par défaut attendues : 2 000 et 1 000 Hz.")
+		if simulation_frequency.get_selected_id() != 1000 or feedback_frequency.get_selected_id() != 360:
+			fail("Fréquences par défaut attendues : 1 000 et 360 Hz.")
 			return
 		var config := ConfigFile.new()
 		config.set_value("simulation", "frequency_hz", 800)

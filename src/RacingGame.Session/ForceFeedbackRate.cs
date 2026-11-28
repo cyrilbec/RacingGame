@@ -7,7 +7,7 @@ namespace RacingGame.Session;
 /// </remarks>
 public readonly record struct ForceFeedbackRate
 {
-    public const int DefaultFrequencyHz = 1000;
+    public const int DefaultFrequencyHz = 360;
     public static ReadOnlySpan<int> SupportedFrequenciesHz => [360, 500, 1000];
 
     private readonly int _frequencyHz;

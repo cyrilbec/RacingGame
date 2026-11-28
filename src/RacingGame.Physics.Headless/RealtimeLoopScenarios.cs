@@ -126,10 +126,10 @@ internal static class RealtimeLoopScenarios
     {
         FlatTrack track = new(SurfaceType.TarmacDry);
         VehicleSimulator solver = new(new SimulationSetup(specs, track));
-        Require(SimulationRate.DefaultFrequencyHz == 2000 && SimulationRate.ReferenceFrequencyHz == 400
+        Require(SimulationRate.DefaultFrequencyHz == 1000 && SimulationRate.ReferenceFrequencyHz == 400
             && new SimulationRate().FrequencyHz == 0 && new PhysicsSession(solver, new FixedCommands()).Rate.FrequencyHz == 400,
-            "défaut du jeu 2 000 Hz, référence 400 Hz (repli de default(SimulationRate))");
-        SimulationRate rate = new(SimulationRate.DefaultFrequencyHz);
+            "défaut du jeu 1 000 Hz, référence 400 Hz (repli de default(SimulationRate))");
+        SimulationRate rate = new(2000);
         Require(rate.SubStepsPerBatch == 2 && rate.BatchFrequencyHz == 1000, $"2 000 Hz doit donner des lots de 2 pas à 1 000 Hz ({rate.SubStepsPerBatch} pas, {rate.BatchFrequencyHz} Hz)");
 
         float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;

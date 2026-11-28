@@ -7,7 +7,7 @@ namespace RacingGame.Physics;
 
 /// <summary>
 /// Standalone four-wheel vehicle simulation. This class has no Godot dependency and is stepped by the
-/// client's dedicated fixed-step worker (400, 800 or 1000 Hz). It uses suspension spring forces, combined-slip tire forces,
+/// client's dedicated fixed-step worker (400, 800, 1000 or 2000 Hz). It uses suspension spring forces, combined-slip tire forces,
 /// a configurable drivetrain, braking, steering, gravity, and a symmetric chassis inertia tensor.
 /// </summary>
 public sealed partial class VehicleSimulator : IPhysicsTelemetrySource

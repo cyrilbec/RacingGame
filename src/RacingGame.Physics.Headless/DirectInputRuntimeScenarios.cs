@@ -17,7 +17,7 @@ internal static class DirectInputRuntimeScenarios
     {
         var runtime = new ForceFeedbackRuntime(
             new ProfileFfb(FfbMode.Simulated, new ForceFeedbackSettings(), LowForceTest: false, Gain: 100),
-            window: 0, native: false, focused: true, new SimulationRate(400));
+            window: 0, native: false, focused: true, new SimulationRate(400), new ForceFeedbackRate(1000));
         FieldInfo workerField = typeof(ForceFeedbackRuntime).GetField("_simulationWorker", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Le travailleur simulé n’est pas accessible pour vérifier son arrêt.");
         Thread worker = (Thread?)workerField.GetValue(runtime)

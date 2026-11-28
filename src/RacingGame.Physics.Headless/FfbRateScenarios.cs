@@ -14,8 +14,8 @@ internal static class FfbRateScenarios
 
     public static void Rate()
     {
-        Check(ForceFeedbackRate.DefaultFrequencyHz == 1000 && default(ForceFeedbackRate).FrequencyHz == 1000
-            && new ForceFeedbackRate(500).FrequencyHz == 500, "défaut à 1 000 Hz, y compris default(ForceFeedbackRate)");
+        Check(ForceFeedbackRate.DefaultFrequencyHz == 360 && default(ForceFeedbackRate).FrequencyHz == 360
+            && new ForceFeedbackRate(500).FrequencyHz == 500, "défaut à 360 Hz, y compris default(ForceFeedbackRate)");
         Check(ForceFeedbackRate.SupportedFrequenciesHz.SequenceEqual([360, 500, 1000]), "choix 360, 500 et 1 000 Hz");
         foreach (int invalid in new[] { 0, -1, 250, 400, 720, 2000, 4000 })
         {

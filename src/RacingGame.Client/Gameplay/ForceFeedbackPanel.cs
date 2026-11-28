@@ -73,7 +73,7 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _rateDescription = new Label();
         wheel.AddChild(_rateDescription);
         _rateSelector = new OptionButton { Name = "SimulationFrequency" };
-        foreach (int hz in SimulationRate.SelectableFrequenciesHz) _rateSelector.AddItem(hz == 2000 ? "2 000 Hz (défaut)" : $"{hz} Hz", hz);
+        foreach (int hz in SimulationRate.SelectableFrequenciesHz) _rateSelector.AddItem(hz == SimulationRate.DefaultFrequencyHz ? "1 000 Hz (défaut)" : hz == 2000 ? "2 000 Hz" : $"{hz} Hz", hz);
         _rateSelector.Select(Math.Max(0, _rateSelector.GetItemIndex(_host.SimulationRate.FrequencyHz)));
         _rateSelector.ItemSelected += index =>
         {
@@ -88,7 +88,7 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         Label ffbDescription = new();
         OptionButton ffbSelector = new() { Name = "ForceFeedbackFrequency" };
         foreach (int hz in ForceFeedbackRate.SupportedFrequenciesHz)
-            ffbSelector.AddItem(hz == 1000 ? "1 000 Hz (défaut)" : $"{hz} Hz", hz);
+            ffbSelector.AddItem(hz == ForceFeedbackRate.DefaultFrequencyHz ? $"{hz} Hz (défaut)" : hz == 1000 ? "1 000 Hz" : $"{hz} Hz", hz);
         ffbSelector.Select(ffbSelector.GetItemIndex(_host.ForceFeedbackRate.FrequencyHz));
         void DescribeFfb() => ffbDescription.Text = $"FFB : {_host.ForceFeedbackRate.FrequencyHz} Hz demandés, {_host.ForceFeedbackRate.EffectiveFrequencyHz(_host.SimulationRate)} Hz effectifs avec la physique à {_host.SimulationRate.FrequencyHz} Hz. Redémarrage nécessaire après modification.";
         ffbSelector.ItemSelected += index =>

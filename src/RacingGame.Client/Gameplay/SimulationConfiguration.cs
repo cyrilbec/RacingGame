@@ -20,7 +20,7 @@ internal static class SimulationConfiguration
         }
         catch (ArgumentOutOfRangeException)
         {
-            GD.PushWarning("Supported simulation rates are 400, 800, 1000 and 2000 Hz. Using 2000 Hz.");
+            GD.PushWarning($"Supported simulation rates are 400, 800, 1000 and 2000 Hz. Using {SimulationRate.DefaultFrequencyHz} Hz.");
             return new(SimulationRate.DefaultFrequencyHz);
         }
     }
@@ -46,7 +46,7 @@ internal static class SimulationConfiguration
         Variant value = config.GetValue("force_feedback", "frequency_hz", ForceFeedbackRate.DefaultFrequencyHz);
         long hz = value.VariantType == Variant.Type.Int ? value.AsInt64() : -1;
         if (hz is 360 or 500 or 1000) return new((int)hz);
-        GD.PushWarning("Supported force feedback rates are 360, 500 and 1000 Hz. Using 1000 Hz.");
+        GD.PushWarning($"Supported force feedback rates are 360, 500 and 1000 Hz. Using {ForceFeedbackRate.DefaultFrequencyHz} Hz.");
         return new(ForceFeedbackRate.DefaultFrequencyHz);
     }
 
