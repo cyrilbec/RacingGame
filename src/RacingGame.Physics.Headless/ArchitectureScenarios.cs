@@ -18,7 +18,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Session"] = ["RacingGame.Physics"],
         ["RacingGame.AI"] = ["RacingGame.Session"],
         ["RacingGame.ForceFeedback"] = ["RacingGame.Session"],
-        ["RacingGame.Controls"] = ["RacingGame.ForceFeedback"],
+        ["RacingGame.Controls"] = ["RacingGame.ForceFeedback", "RacingGame.Physics"],
         ["RacingGame.Controls.DirectInput"] = ["RacingGame.Controls", "RacingGame.ForceFeedback", "RacingGame.Session"],
         ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],

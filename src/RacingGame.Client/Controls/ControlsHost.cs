@@ -51,7 +51,7 @@ public partial class ControlsHost : Node
 
     public static ControlsHost Get(Node context) => context.GetNode<ControlsHost>("/root/ControlsHost");
     /// <summary>Per-vehicle cockpit, seat, FOV and mirror settings.</summary>
-    public CockpitCameraSettings Cockpit { get; private set; } = null!;
+    public VehicleSettingsSession Cockpit { get; private set; } = null!;
     public ProfileLibrary Library { get; private set; } = null!;
     public ControlProfile ActiveProfile => Library.ActiveProfile;
     public IReadOnlyList<DeviceSample> Samples { get; private set; } = [];

@@ -12,6 +12,8 @@ L’adaptateur natif Windows DirectInput et le runtime de retour de force se tro
 
 `VehicleSettingsStore` enregistre de la même façon `vehicle-settings.json` : `VehicleSettingsLibrary` (version, `Vehicles` indexé par id de paquet) contient des `VehicleUserSettings` (FOV intérieur, siège, rétroviseurs : pour chacun des trois, mode « Par défaut » / « Réglé » `MirrorLeftCustom` / `MirrorRightCustom` / `MirrorCenterCustom`, défaut faux, et décalage `MirrorLeft` / `MirrorRight` / `MirrorCenter` de ±15° conservé en mode « Par défaut » ; un ancien fichier sans mode lit un décalage gauche/droit non nul en « Réglé »). Les champs inconnus sont conservés. L’écriture atomique est partagée dans `AtomicJsonFile`.
 
+`CockpitAdjustments` regroupe les règles pures des réglages d’aides (ABS, antipatinage, répartition, cartographies) et du siège, sans état ni événement. `VehicleSettingsSession` garde les valeurs par véhicule, annonce les changements et diffère la sauvegarde de 0,5 s (`Tick`, `Flush` au changement de véhicule) ; le client ne fait que lui router les actions.
+
 `CommandGates` regroupe les verrous appliqués entre les relevés et la commande, sans état Godot : entrées à relâcher avant de compter (`BlockHeld`, `ReleaseUnheld`), pédale figée à l’acquisition maintenue au repos jusqu’à son premier mouvement (`GatePedals`), crans de boîte en H maintenus (`HeldGateActions`, `HeldGears`, `ConnectedGearDevices`). `ControlsHost` (client) lui fournit les relevés et publie la commande ; la construction de `NormalizedDrivingControls` reste dans le client car elle dépend de `RacingGame.Session`.
 
 ## Périphériques

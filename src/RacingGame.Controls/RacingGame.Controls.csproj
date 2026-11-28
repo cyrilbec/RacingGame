@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
+    <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
   </ItemGroup>
 </Project>

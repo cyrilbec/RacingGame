@@ -1,13 +1,12 @@
-using RacingGame.Controls;
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Client.Controls;
+namespace RacingGame.Controls;
 
 /// <summary>
 /// Per-vehicle cockpit and camera settings: ABS, TC, brake bias, engine map, throttle map, FOV, seat, mirrors.
-/// Owns the stored values and their delayed save; <see cref="ControlsHost"/> only routes the actions to it.
+/// Owns the stored values and their delayed save; <c>ControlsHost</c> only routes the actions to it.
 /// </summary>
-public sealed class CockpitCameraSettings
+public sealed class VehicleSettingsSession
 {
     private const double SaveDelaySeconds = 0.5;
 
@@ -21,7 +20,7 @@ public sealed class CockpitCameraSettings
     private double _saveRemaining;
 
     /// <param name="reportProblem">Receives a warning when the settings cannot be saved.</param>
-    public CockpitCameraSettings(Action<string> reportProblem) => _reportProblem = reportProblem;
+    public VehicleSettingsSession(Action<string> reportProblem) => _reportProblem = reportProblem;
 
     /// <summary>Raised when the active profile's interior FOV or the current seat offset changed.</summary>
     public event Action? CameraSettingsChanged;
@@ -59,23 +58,7 @@ public sealed class CockpitCameraSettings
     }
 
     /// <summary>Selection sent to the solver: stored choices bounded by the vehicle's own limits.</summary>
-    public CockpitSelection Selection
-    {
-        get
-        {
-            VehicleUserSettings stored = Current;
-            CockpitSelection selection = default;
-            if (_cockpit?.Abs is { } abs && stored.AbsLevel is { } absLevel) selection.AbsLevel = abs.Clamp(absLevel);
-            if (_cockpit?.TractionControl is { } tc && stored.TcLevel is { } tcLevel) selection.TcLevel = tc.Clamp(tcLevel);
-            if (_cockpit?.BrakeBias is { } bias && stored.BrakeBiasOffsetPercent is { } offset)
-                selection.BrakeBiasOffsetPercent = bias.Clamp(offset);
-            if (_cockpit?.ThrottleShape is { } shape && stored.ThrottleLevel is { } throttleLevel)
-                selection.ThrottleLevel = shape.Clamp(throttleLevel);
-            if (_cockpit?.EngineMaps is { Length: > 0 } maps && stored.EngineMap is { } map)
-                selection.EngineMap = Math.Clamp(map, 0, maps.Length - 1);
-            return selection;
-        }
-    }
+    public CockpitSelection Selection => CockpitAdjustments.Selection(_cockpit, Current);
 
     /// <summary>Reads the stored settings from <paramref name="directory"/>. Returns a warning, or null.</summary>
     public string? Load(string directory)
@@ -113,50 +96,12 @@ public sealed class CockpitCameraSettings
     public string? AdjustCockpit(ControlActionKind kind)
     {
         if (_vehicleId.Length == 0) return null;
-        VehicleUserSettings current = Current;
-        VehicleUserSettings updated = current;
-        string message;
-        switch (kind)
-        {
-            case ControlActionKind.AbsIncrease or ControlActionKind.AbsDecrease:
-                if (_cockpit?.Abs is not { } abs) return Announce("ABS non réglable sur ce véhicule");
-                int absLevel = abs.Clamp((current.AbsLevel ?? abs.DefaultLevel) + (kind == ControlActionKind.AbsIncrease ? 1 : -1));
-                updated = current with { AbsLevel = absLevel == abs.DefaultLevel ? null : absLevel };
-                message = absLevel == 0 ? "ABS coupé" : $"ABS {absLevel}";
-                break;
-            case ControlActionKind.TcIncrease or ControlActionKind.TcDecrease:
-                if (_cockpit?.TractionControl is not { } tc) return Announce("Antipatinage non réglable sur ce véhicule");
-                int tcLevel = tc.Clamp((current.TcLevel ?? tc.DefaultLevel) + (kind == ControlActionKind.TcIncrease ? 1 : -1));
-                updated = current with { TcLevel = tcLevel == tc.DefaultLevel ? null : tcLevel };
-                message = tcLevel == 0 ? "Antipatinage coupé" : $"Antipatinage {tcLevel}";
-                break;
-            case ControlActionKind.BrakeBiasForward or ControlActionKind.BrakeBiasRearward:
-                if (_cockpit?.BrakeBias is not { } bias) return Announce("Répartition de freinage non réglable sur ce véhicule");
-                float step = bias.StepPercent;
-                float offset = (current.BrakeBiasOffsetPercent ?? 0f) + (kind == ControlActionKind.BrakeBiasForward ? step : -step);
-                // Rounding to the step keeps repeated presses from drifting.
-                offset = bias.Clamp(MathF.Round(offset / step) * step);
-                updated = current with { BrakeBiasOffsetPercent = MathF.Abs(offset) < 1e-4f ? null : offset };
-                message = $"Répartition {_defaultFrontBrakePercent + offset:0.0} % AV";
-                break;
-            case ControlActionKind.ThrottleShapeIncrease or ControlActionKind.ThrottleShapeDecrease:
-                if (_cockpit?.ThrottleShape is not { } shape) return Announce("Cartographie de pédale non réglable sur ce véhicule");
-                int throttleLevel = shape.Clamp((current.ThrottleLevel ?? shape.DefaultLevel) + (kind == ControlActionKind.ThrottleShapeIncrease ? 1 : -1));
-                updated = current with { ThrottleLevel = throttleLevel == shape.DefaultLevel ? null : throttleLevel };
-                message = $"Pédale THR {throttleLevel}";
-                break;
-            default:
-                if (_cockpit?.EngineMaps is not { Length: > 1 } maps) return Announce("Cartographie moteur non réglable sur ce véhicule");
-                int index = Math.Clamp(current.EngineMap ?? _cockpit.DefaultEngineMap, 0, maps.Length - 1);
-                index = (index + (kind == ControlActionKind.EngineMapNext ? 1 : maps.Length - 1)) % maps.Length;
-                updated = current with { EngineMap = index == _cockpit.DefaultEngineMap ? null : index };
-                message = maps[index].Name.Length > 0 ? $"Cartographie {index + 1} · {maps[index].Name}" : $"Cartographie {index + 1}";
-                break;
-        }
-        _library.Set(_vehicleId, updated.Normalized());
+        CockpitStep step = CockpitAdjustments.Adjust(_cockpit, Current, kind, _defaultFrontBrakePercent);
+        if (!step.Changed) return Announce(step.Message);
+        _library.Set(_vehicleId, step.Settings);
         MarkDirty();
-        CockpitChanged?.Invoke(message);
-        return Announce(message);
+        CockpitChanged?.Invoke(step.Message);
+        return Announce(step.Message);
     }
 
     public void AdjustFov(float deltaDegrees) => SetInteriorFov(Current.InteriorFovDegrees + deltaDegrees);
@@ -225,35 +170,7 @@ public sealed class CockpitCameraSettings
     {
         if (_vehicleId.Length == 0) return;
         VehicleUserSettings current = Current;
-        SeatAdjustment seat = current.Seat;
-        string message;
-        switch (kind)
-        {
-            case ControlActionKind.SeatForward or ControlActionKind.SeatBackward:
-                seat = seat with { ForwardMeters = seat.ForwardMeters
-                    + (kind == ControlActionKind.SeatForward ? 1 : -1) * SeatAdjustment.ForwardStepMeters };
-                seat = seat.Clamped();
-                message = $"Siège  {seat.ForwardMeters * 100f:+0.0;-0.0;0.0} cm";
-                break;
-            case ControlActionKind.SeatUp or ControlActionKind.SeatDown:
-                seat = seat with { UpMeters = seat.UpMeters
-                    + (kind == ControlActionKind.SeatUp ? 1 : -1) * SeatAdjustment.UpStepMeters };
-                seat = seat.Clamped();
-                message = $"Hauteur  {seat.UpMeters * 100f:+0.0;-0.0;0.0} cm";
-                break;
-            case ControlActionKind.SeatPitchUp or ControlActionKind.SeatPitchDown:
-                seat = seat with { PitchDegrees = seat.PitchDegrees
-                    + (kind == ControlActionKind.SeatPitchUp ? 1 : -1) * SeatAdjustment.PitchStepDegrees };
-                seat = seat.Clamped();
-                message = $"Regard  {seat.PitchDegrees:+0.0;-0.0;0.0}°";
-                break;
-            default:
-                seat = default;
-                message = "Siège réinitialisé";
-                break;
-        }
-        // Rounding keeps repeated half-centimetre steps from drifting away from zero.
-        seat = new(MathF.Round(seat.ForwardMeters, 4), MathF.Round(seat.UpMeters, 4), MathF.Round(seat.PitchDegrees, 3));
+        var (seat, message) = CockpitAdjustments.AdjustSeat(current.Seat, kind);
         Commit(current with { Seat = seat }, message);
     }
 
