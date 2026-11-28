@@ -31,6 +31,11 @@ Pour chaque prompt « À faire », dans l'ordre de la liste :
 ## 3. Bloqué ou en échec
 
 - Un sous-agent qui bute : relancer ce prompt avec un cran d'effort de plus, puis un modèle de plus, après deux échecs sur le même point.
+- Erreur d'un test de validation (`RG_ONLY`, headless, `verify-quick`) : le sous-agent du prompt corrige lui-même au plus deux fois. Si l'erreur persiste après ces deux itérations de correction, déléguer la correction à un sous-agent plus puissant, sans reprendre le prompt complet :
+  - Modèle : un cran au-dessus du modèle du prompt. `haiku` → `sonnet` ; `sonnet` → `opus` ; `opus` → `opus` avec un effort plus élevé. Ne jamais monter à `opus` pour une correction qu'un `sonnet` peut traiter seul.
+  - Effort : estimé d'après l'erreur. Seuil, nom de scénario, faute de frappe ou fichier manquant : `medium`. Comportement physique ou régression touchant un autre scénario : `high`. Toujours en échec avec `high` : `xhigh` sur `opus`.
+  - Le prompt du sous-agent contient : le chemin de `prompt-NN.md` et des `contrat-*.md` cités, la sortie d'erreur filtrée (pas le log complet), un résumé des deux tentatives précédentes (fichiers touchés, hypothèse écartée), la commande de validation à relancer, et la consigne de ne corriger que l'erreur.
+  - Le compte rendu du correcteur indique le modèle et l'effort utilisés. Si la correction échoue aussi, s'arrêter et signaler.
 - Prompt bloquant dont dépendent les suivants : s'arrêter et signaler ce qui bloque. Les prompts indépendants peuvent continuer.
 - Ne jamais marquer `Fait` un prompt non validé.
 
