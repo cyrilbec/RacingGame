@@ -8,7 +8,6 @@ using RacingGame.ForceFeedback;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
 using CompositionMode = RacingGame.Controls.TransmissionMode;
-using SessionMode = RacingGame.Session.Driving.TransmissionMode;
 
 namespace RacingGame.Client.Controls;
 
@@ -23,10 +22,11 @@ public partial class ControlsHost : Node
 
     private readonly List<DevicePress> _presses = [];
     private readonly CommandGates _gates = new();
+    private readonly DrivingCommandMapper _mapper;
     private readonly List<IControlBackend> _backends = [];
     private HashSet<(DeviceIdentity Device, InputElementId Input)> _additionalHeld = [];
     private HashSet<DeviceIdentity> _available = [];
-    private HashSet<DeviceIdentity> _heldGearDevices = [];
+    private IReadOnlyCollection<DeviceIdentity> _heldGearDevices = [];
     private bool _focused;
     private bool _editing;
     private long _generation;
@@ -40,18 +40,17 @@ public partial class ControlsHost : Node
     private RealtimePhysicsLoop? _loop;
     private ForceFeedbackRuntime _feedback = null!;
     private Action? _reset;
-    private bool _pitLimiter;
-    // Wiper stalk: kept across a reset (the driver leaves the wipers on); only the blades go back to rest.
-    private RacingGame.Physics.Presentation.WiperMode _wiperMode;
     private Action? _camera;
     private Action? _freeCamera;
     private Action? _telemetry;
     private Action? _ffbSettings;
     private Func<int?>? _engagedGear;
 
+    public ControlsHost() => _mapper = new(_gates);
+
     public static ControlsHost Get(Node context) => context.GetNode<ControlsHost>("/root/ControlsHost");
     /// <summary>Per-vehicle cockpit, seat, FOV and mirror settings.</summary>
-    public CockpitCameraSettings Cockpit { get; private set; } = null!;
+    public VehicleSettingsSession Cockpit { get; private set; } = null!;
     public ProfileLibrary Library { get; private set; } = null!;
     public ControlProfile ActiveProfile => Library.ActiveProfile;
     public IReadOnlyList<DeviceSample> Samples { get; private set; } = [];
@@ -135,7 +134,7 @@ public partial class ControlsHost : Node
         InputHudVisible = ActiveProfile.InputHudEnabled;
         _attempt = loop.RequestedAttempt;
         IsGearConfirmationRequired = false;
-        _heldGearDevices.Clear();
+        _heldGearDevices = [];
         Invalidate(releaseHeld: true);
         _feedback.Attach(forceFeedback ? loop : null);
     }
@@ -149,7 +148,7 @@ public partial class ControlsHost : Node
         _reset = _camera = _freeCamera = _telemetry = _ffbSettings = null;
         _engagedGear = null;
         IsGearConfirmationRequired = false;
-        _heldGearDevices.Clear();
+        _heldGearDevices = [];
         EndEditing();
         FlushGain();
         Cockpit.Flush();
@@ -273,7 +272,7 @@ public partial class ControlsHost : Node
         {
             IsGearConfirmationRequired = false;
             _gates.AllowHeldGearOnClose = false;
-            _heldGearDevices.Clear();
+            _heldGearDevices = [];
         }
         Invalidate(releaseHeld: true);
         if (_editing || !_focused) PublishNeutral();

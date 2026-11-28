@@ -175,7 +175,7 @@ if (options.AeroOnly)
     RunAero();
     return failures == 0 ? 0 : 1;
 }
-Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers", ArchitectureScenarios.Verify);
+Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
@@ -405,6 +405,7 @@ Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur"
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
 Run("commandes hors client : réglages du véhicule", CommandMappingScenarios.VehicleSettings);
+Run("commandes hors client : commande de conduite", CommandMappingScenarios.DrivingCommand);
 Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
 Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Packages(porscheConfigPath));
 Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(VehicleManifest("mercedes_amg_gt3")));

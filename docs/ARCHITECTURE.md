@@ -12,7 +12,7 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Session` | Session à pas fixe, boucle temps réel, interpolation, aides, parcours, chrono, rejeu ([replay](replay.md)), composition (`SessionComposer`). | Physics |
 | `RacingGame.AI` | Pilote virtuel (`IDriverCommandSource`) : lit la `DriverObservation` et le couloir du `StageSetup`, ni circuit ni voiture dans le code. [README](../src/RacingGame.AI/README.md) | Session |
 | `RacingGame.ForceFeedback` | Filtrage du couple de direction, gain, plafond ; même traitement en simulé et sur matériel. [FFB](force-feedback.md#du-contact-à-la-base) | Session |
-| `RacingGame.Controls` | Actions, profils (avec leurs réglages FFB), calibration, résolution, backend simulé, réglages par véhicule. [README](../src/RacingGame.Controls/README.md) | ForceFeedback |
+| `RacingGame.Controls` | Actions, profils (avec leurs réglages FFB), calibration, résolution, backend simulé, réglages par véhicule. [README](../src/RacingGame.Controls/README.md) | ForceFeedback, Physics, Session |
 | `RacingGame.Controls.DirectInput` | Pile matérielle Windows : énumération, lecture, worker et runtime FFB. [README](../src/RacingGame.Controls.DirectInput/README.md) | Controls, ForceFeedback, Session |
 | `RacingGame.Audio` | Conditionne l'état publié et les événements de session ; backends Null et Recording. Ne commande jamais le solveur. [README](../src/RacingGame.Audio/README.md) | Session, Physics |
 | `RacingGame.Audio.Fmod` | FMOD Studio (banque du véhicule, seule source du son moteur) ; DSP Core pour vibrations des roues et essuie-glaces. Repli silencieux sans FMOD. | Audio |
@@ -33,7 +33,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 **Cœur et client**
 - `Client` ne contient aucune règle de simulation (physique, chrono, aides) : il assemble, affiche et convertit. `RacingGameRoot` est la racine de composition.
-- Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière du moteur : `CoordinateConverter` applique `(x, y, z) → (-y, z, -x)` vers Godot.
+- Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière du moteur : `CoordinateConverter` applique `(x, y, z) → (-y, z, -x)` vers Godot (vérifié : `ArchitectureScenarios`).
 - Le solveur (`RacingGame.Physics`, `Contracts`, `Track`, `Threading`) n'utilise de `Presentation/` et `Dashboard/` que des données (structs, enums) ; la présentation ne lit ni `VehicleSimulator` ni ses types internes (vérifié). Rien n'est renvoyé au solveur.
 
 **Solveur**
@@ -53,7 +53,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 ## Flux d'une commande
 
-`ControlsHost` (thread principal : clavier, instantanés DirectInput) → valeurs normalisées → `IDriverCommandSource` → `IVehicleSimulation.Step` → `VehicleFrame` brut → `StageTiming` → `PublishedStep` → `TripleBuffer` → `PhysicsRunner` (adaptateur Godot) → `VehiclePresentationInterpolator` → voiture, caméra, HUD.
+`ControlsHost` (thread principal : clavier, instantanés DirectInput) → `DrivingCommandMapper` (`RacingGame.Controls`, relevés et appuis → commande, effets demandés) → valeurs normalisées → `IDriverCommandSource` → `IVehicleSimulation.Step` → `VehicleFrame` brut → `StageTiming` → `PublishedStep` → `TripleBuffer` → `PhysicsRunner` (adaptateur Godot) → `VehiclePresentationInterpolator` → voiture, caméra, HUD.
 
 1. `RealtimePhysicsLoop` cadence la session à pas fixes : 2,5 ms à 400 Hz (défaut), 1,25 ms à 800 Hz, 1 ms à 1 000 Hz, 0,25 ms à 4 000 Hz (quatre pas par échéance de 1 ms) ; liste dans `SimulationRate`. Échéances monotones, pas de rafale de rattrapage ; la fréquence choisie prend effet au lancement suivant. Le pas effectif est `PhysicsSession.Rate`. [Fréquences](force-feedback.md#fréquence-de-simulation-et-de-traitement)
 2. À partir de l'état brut du pas `n`, la session fournit une `DriverObservation` et demande la commande du pas `n + 1`. Une source scriptée, l'IA ou un `ReplaySource` peut remplacer les périphériques.
@@ -74,7 +74,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 Le solveur publie dans `VehicleRenderSnapshot` → `VehicleFrame.Presentation` → `PublishedStep` → `VehiclePresentationInterpolator` → `RacingGameRoot` / `VehicleView`.
 
 - **Tableau de bord** : `DashboardSignals` (signaux identifiés par des chaînes stables). Le client y ajoute ceux de la spéciale (`lapDeltaSeconds`, `stageState`). `VehicleDashboardLights` évalue `DashboardLightsEngine` à l'heure réelle (section `dashboardLights` du package) ; l'écran (`dashboardDisplay.layout` : `GenericDashboardScreen`, `Gt3DashboardScreen`, `AmgDashboardScreen`) est dessiné dans un `SubViewport` en vue intérieure seulement.
-- **Commandes de cockpit** : `ControlsHost` → `CockpitCameraSettings` (choix par véhicule dans `VehicleUserSettings`) → `DriverInputs.Cockpit` → solveur, qui publie les valeurs appliquées (`absLevel`, `tcLevel`, `brakeBiasFrontPercent`, `engineMap`). `PitLimiter` suit le même chemin.
+- **Commandes de cockpit** : `ControlsHost` → `VehicleSettingsSession` (règles dans `CockpitAdjustments`) (choix par véhicule dans `VehicleUserSettings`) → `DriverInputs.Cockpit` → solveur, qui publie les valeurs appliquées (`absLevel`, `tcLevel`, `brakeBiasFrontPercent`, `engineMap`). `PitLimiter` suit le même chemin.
 - **Essuie-glaces** : `WiperSystem` avance à chaque pas physique (`PhysicsSession.ConfigureWipers`) à partir du mode de `DriverInputs`, donc rejoué ; angles publiés dans `VehiclePresentation.Wipers`, appliqués par `VehicleWiper`. [Détail](../src/RacingGame.Physics/README.md#essuie-glaces--moteur-tringlerie-et-frottement)
 - **Mouvements de caisse** : `VehicleBodyMotion` dérive une fois par image vitesse et force spécifique de la caisse pour `DriverBodyDynamics` et la caméra intérieure ; intensité `VehicleUserSettings.ViewMotionPercent`.
 - **Déformation des pneus** : `TireDeformationSet` (si `HasTireDeformations`) → `VehicleTireDeformation` → `TireDeformationVisualizer` → `TireDeformation.gdshader` ; la même forme alimente le HUD (`TireHudProfile`). [Modèle de pneus](tire-model.md#déformation-visuelle)
@@ -84,7 +84,7 @@ Le solveur publie dans `VehicleRenderSnapshot` → `VehicleFrame.Presentation` �
 ## Points d'extension
 
 - **Autre solveur** : implémenter `IVehicleSimulation` avec un constructeur qui reçoit `SimulationSetup`, puis `SessionCompositionRequest.SimulationFactory` ou `RacingGameRoot.SimulationFactory` avant l'entrée dans l'arbre de scène. Déformation des pneus facultative (`HasTireDeformations` faux : pneus au repos). Pour ne changer que la loi d'effort : `ITireForceModel` via `SimulationSetup.TireForceModel`. [Contrat](../src/RacingGame.Physics/Contracts/IVehicleSimulation.cs) · [Pneus](tire-model.md#frontière-du-modèle-defforts-itireforcemodel)
-- **Autre client** : fournir une `IDriverCommandSource` ([contrat](../src/RacingGame.Session/IDriverCommandSource.cs)) et, s'il lit des périphériques, un `IControlBackend` ; composer avec `SessionComposer`, cadencer avec `RealtimePhysicsLoop`, consommer `PublishedStep`. Dans le client Godot, `RacingGameRoot.DriverCommandSource`, renseigné avant l'entrée dans l'arbre, remplace les périphériques. Retour de force via `IForceFeedbackOutput`, audio via les contrats de `RacingGame.Audio`.
+- **Autre client** : fournir une `IDriverCommandSource` ([contrat](../src/RacingGame.Session/IDriverCommandSource.cs)) et, s'il lit des périphériques, un `IControlBackend` et, pour réutiliser les règles de commande (boîte, limiteur, essuie-glace, reset), `DrivingCommandMapper.Map` de `RacingGame.Controls` : le client n'exécute que les effets de `DrivingFrame` ; composer avec `SessionComposer`, cadencer avec `RealtimePhysicsLoop`, consommer `PublishedStep`. Dans le client Godot, `RacingGameRoot.DriverCommandSource`, renseigné avant l'entrée dans l'arbre, remplace les périphériques. Retour de force via `IForceFeedbackOutput`, audio via les contrats de `RacingGame.Audio`.
 - **Commandes** : `DriverInputs` porte l'angle du volant en radians, les pédales et le frein à main de 0 à 1 ; rapport `-1` arrière, `0` neutre, positif en avant. [Commandes](../src/RacingGame.Physics/Contracts/DriverInputs.cs)
 - **Rejeu** : `SessionComposer` prend une source injectée (`DriverOverride`) ou un fichier `Replay`, prioritaire, qui fournit sa pose initiale ; sinon un `ConfiguredDriver`. En rejeu dans le client (`--replay` ou menu), aucun périphérique n'est lu, `RealtimePhysicsLoop.TimeScale` ralentit ou accélère sans toucher au pas fixe, et le retour de force n'est pas branché. Comparer deux cadences d'affichage : même état initial, piste et commandes indexées par pas, comparaison des publications brutes. [Replay](replay.md)
 

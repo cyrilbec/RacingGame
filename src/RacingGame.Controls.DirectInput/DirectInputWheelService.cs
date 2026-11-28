@@ -8,8 +8,6 @@ using DeviceInfo = RacingGame.Controls.DirectInput.DirectInputDevices.DeviceInfo
 
 namespace RacingGame.Controls.DirectInput;
 
-public readonly record struct DevicePress(DeviceIdentity Device, InputElementId Input, long Timestamp);
-
 /// <summary>Owns all native controller handles and the selected effect on a single worker.</summary>
 public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOutput
 {
