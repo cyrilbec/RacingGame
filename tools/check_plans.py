@@ -12,6 +12,8 @@ Usage : python -I tools/check_plans.py
   est lié depuis l'index ; chaque ligne « Contrats à lire : » d'un prompt ne cite que des
   fichiers existants ; chaque contrat est cité par au moins un prompt ; prompt de 3 Ko au plus
   (avertissement).
+- Contrats et code : identifiant en backticks (`Type`, `Type.Membre`) d'un contrat cité par un
+  prompt « Fait », absent de src/*.cs : avertissement (noms de 4 lettres au moins).
 - Ancien format (un seul fichier NN-<chantier>.md) : accepté avec un avertissement, contrôlé
   comme avant (titres « ## Prompt NN — Titre — statut » suivis d'une ligne « Modèle »).
 - Archives (docs/plans/archives/, fichiers ou dossiers) : noms et numéros uniques, aucun
@@ -31,6 +33,7 @@ INDEX_MAX_BYTES = 4096
 PROMPT_WARN_BYTES = 3072
 CONTRATS_RE = re.compile(r"^Contrats à lire : (.+)$")
 LINK_RE = re.compile(r"\]\(([^)]+\.md)\)")
+IDENT_RE = re.compile(r"`([A-Z][A-Za-z0-9]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)`")
 
 LEVELS = r"(low|medium|high|xhigh|max)"
 MODELS = r"(Haiku|Sonnet|Opus)( \d\.\d)?"
@@ -84,6 +87,43 @@ def check_model_line(path, lines, start, num):
         err(path, j + 1, f"Opus sans justification sur la ligne Modèle du prompt {num}")
 
 
+_SOURCE_TOKENS = None
+
+
+def source_tokens():
+    """Mots (identifiants) présents dans les .cs de src/, calculés une fois."""
+    global _SOURCE_TOKENS
+    if _SOURCE_TOKENS is None:
+        _SOURCE_TOKENS = set()
+        for f in (ROOT / "src").rglob("*.cs"):
+            if {"bin", "obj"} & set(f.parts):
+                continue
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            _SOURCE_TOKENS.update(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text))
+    return _SOURCE_TOKENS
+
+
+def check_contract_identifiers(path, listed, files):
+    """Avertit si un identifiant d'un contrat cité par un prompt « Fait » est absent de src/."""
+    seen = set()
+    for num, (_, _, status) in listed.items():
+        if status != "Fait" or num not in files:
+            continue
+        for pl in files[num].read_text(encoding="utf-8").splitlines():
+            cm = CONTRATS_RE.match(pl)
+            if not cm:
+                continue
+            for target in LINK_RE.findall(cm.group(1)):
+                contract = path / target
+                if not contract.exists() or contract in seen:
+                    continue
+                seen.add(contract)
+                for tok in IDENT_RE.findall(contract.read_text(encoding="utf-8")):
+                    name = tok.split(".")[-1]
+                    if len(name) >= 4 and name not in source_tokens():
+                        warn(contract, f"identifiant « {tok} » absent de src/ (prompt {num} « Fait ») : renommé, ou prévu plus tard ?")
+
+
 def register_number(path, name, numbers):
     m = re.match(r"^(\d{2})-", name)
     if m:
@@ -127,6 +167,7 @@ def check_dir(path, archived, numbers):
                 err(extra, 1, "fichier non lié depuis index.md")
 
     listed = {}
+    order, deps = [], {}
     for i, line in section(lines, "Prompts"):
         m = LIST_RE.match(line)
         if not m:
@@ -138,6 +179,9 @@ def check_dir(path, archived, numbers):
         if num in listed:
             err(index, i, f"numéro de prompt {num} déjà listé (ligne {listed[num][0]})")
         listed[num] = (i, title, status)
+        order.append(num)
+        dm = re.search(r"dépend de ([\d, ]+)", m.group(5) or "")
+        deps[num] = (i, re.findall(r"\d{2}", dm.group(1)) if dm else [])
         if archived and status == "À faire":
             err(index, i, "prompt « À faire » dans une archive : plan archivé partiellement fait")
 
@@ -185,6 +229,18 @@ def check_dir(path, archived, numbers):
             err(index, 1, "liste « ## Prompts » vide ou absente")
         elif all(s == "Fait" for _, _, s in listed.values()):
             warn(path, "tous les prompts sont « Fait » : prêt à archiver (checklist de fin de plan)")
+    if not archived:
+        check_contract_identifiers(path, listed, files)
+        for num, (i, ds) in deps.items():
+            for d in ds:
+                if d not in listed:
+                    err(index, i, f"prompt {num} dépend de {d}, absent de la liste")
+                elif order.index(d) > order.index(num):
+                    err(index, i, f"prompt {num} dépend de {d}, listé après lui")
+        acquis = [l for _, l in section(lines, "Acquis")]
+        for num, (_, _, status) in listed.items():
+            if status == "Fait" and not any(re.match(rf"^- Prompt {num}\b", l) for l in acquis):
+                err(index, listed[num][0], f"prompt {num} « Fait » sans ligne « - Prompt {num} : » dans « Acquis »")
 
 
 def check_file(path, archived, numbers):
