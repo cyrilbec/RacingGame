@@ -9,7 +9,7 @@ public enum SurfaceMaterialId : byte
 }
 
 /// <summary>Solver-specific surface family, independently queried at every wheel.</summary>
-public enum SurfaceType : byte { TarmacDry, TarmacWet, Gravel, Mud, Snow, Ice, Dirt }
+public enum SurfaceType : byte { TarmacDry, TarmacWet, Grass, Gravel, Sand, Dirt, Curb }
 
 /// <summary>Surface information at a world-space query point in ISO 8855 coordinates.</summary>
 public struct TrackSurfaceSample

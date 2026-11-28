@@ -1,6 +1,8 @@
 using System.Numerics;
+using System.Text.Json.Nodes;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Surfaces;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
@@ -272,13 +274,23 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
     private Trial OnFlat(SurfaceType surface, string scenario)
     {
         VehicleSpecs specs = WithoutSyntheticRoughness(vehicle);
-        return new Trial(specs, new FlatTrack(surface), StaticSpawn(in specs), scenario, trace, Dt, Hz);
+        return new Trial(specs, new FlatTrack(surface), StaticSpawn(in specs), scenario, trace, Dt, Hz, SmoothCatalog.Value);
     }
+
+    private static readonly Lazy<SurfaceCatalog> SmoothCatalog = new(() =>
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "surfaces", "surfaces.json");
+        JsonNode data = JsonNode.Parse(File.ReadAllText(path))!;
+        foreach (string surface in new[] { "grass", "gravel", "sand", "dirt" })
+            data[surface]!["roughnessLoadAmplitude"] = 0f;
+        string temporary = Path.GetTempFileName();
+        try { File.WriteAllText(temporary, data.ToJsonString()); return SurfaceCatalog.Load(temporary); }
+        finally { File.Delete(temporary); }
+    });
 
     private static VehicleSpecs WithoutSyntheticRoughness(VehicleSpecs specs)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
-        if (specs.DirtProfile is { } dirt) specs.DirtProfile = dirt with { RoughnessLoadAmplitude = 0f };
         return specs;
     }
 
@@ -359,9 +371,11 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
         private double _time;
 
         public Trial(VehicleSpecs specs, ITrackQuery track, VehicleSpawn spawn, string scenario, FfbPhysicsTrace? trace,
-            float dt = 1f / 400f, int hz = 400)
+            float dt = 1f / 400f, int hz = 400, SurfaceCatalog? catalog = null)
         {
-            _solver = new VehicleSimulator(new SimulationSetup(specs, track));
+            _solver = new VehicleSimulator(catalog);
+            _solver.SetVehicleSpecs(in specs);
+            _solver.SetTrackQuery(track);
             _spawn = spawn;
             _trace = trace;
             _dt = dt;

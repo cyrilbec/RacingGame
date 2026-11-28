@@ -27,7 +27,7 @@ public static class VehicleConfigLoader
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using FileStream stream = File.OpenRead(path);
-        VehicleConfiguration config = JsonSerializer.Deserialize<VehicleConfiguration>(stream, Options)
+        VehicleConfiguration config = Deserialize<VehicleConfiguration>(stream)
             ?? throw new InvalidDataException("Vehicle configuration is empty.");
         config.Validate();
         return config;
@@ -53,7 +53,7 @@ public static class VehicleConfigLoader
     public static VehiclePackageDefinition LoadPackage(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        VehiclePackageDefinition package = JsonSerializer.Deserialize<VehiclePackageDefinition>(stream, Options)
+        VehiclePackageDefinition package = Deserialize<VehiclePackageDefinition>(stream)
             ?? throw new InvalidDataException("Vehicle package is empty.");
         if (package.SchemaVersion != 1)
             throw new InvalidDataException($"Unsupported vehicle schema version {package.SchemaVersion}. Expected 1.");
@@ -68,6 +68,21 @@ public static class VehicleConfigLoader
         package.DashboardDisplay?.Validate();
         package.LapTimerDisplay?.Validate();
         return package;
+    }
+
+    private static T? Deserialize<T>(Stream stream)
+    {
+        try { return JsonSerializer.Deserialize<T>(stream, Options); }
+        catch (JsonException ex) when (ex.Path is { } path &&
+            (path.Contains(".surfaces.", StringComparison.OrdinalIgnoreCase)) &&
+            (path.EndsWith(".gravel", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".dirt", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".mud", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".snow", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".ice", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidDataException("Les profils hors piste du véhicule ont été supprimés : utiliser surfaces.json.", ex);
+        }
     }
 }
 
@@ -254,11 +269,6 @@ public sealed class VehicleConfiguration
         CenterViscousCouplingNmPerRadPerSec = Differentials.Center.ViscousCouplingNmPerRadPerSec,
         TarmacDryProfile = Surfaces.TarmacDry.ToSpec(Tires.Compound?.Front),
         TarmacWetProfile = Surfaces.TarmacWet.ToSpec(Tires.Compound?.Front),
-        GravelProfile = Surfaces.Gravel.ToSpec(Tires.Compound?.Front),
-        DirtProfile = Surfaces.Dirt?.ToSpec(Tires.Compound?.Front),
-        MudProfile = Surfaces.Mud.ToSpec(Tires.Compound?.Front),
-        SnowProfile = Surfaces.Snow.ToSpec(Tires.Compound?.Front),
-        IceProfile = Surfaces.Ice.ToSpec(Tires.Compound?.Front),
         RearSurfaces = RearAxleSurfaces()
     };
 
@@ -266,16 +276,14 @@ public sealed class VehicleConfiguration
     private AxleSurfaceProfiles? RearAxleSurfaces()
     {
         if (Tires.Compound?.Rear is not { } rear) return null;
-        return new AxleSurfaceProfiles(Surfaces.TarmacDry.ToSpec(rear), Surfaces.TarmacWet.ToSpec(rear),
-            Surfaces.Gravel.ToSpec(rear), Surfaces.Dirt?.ToSpec(rear), Surfaces.Mud.ToSpec(rear),
-            Surfaces.Snow.ToSpec(rear), Surfaces.Ice.ToSpec(rear));
+        return new AxleSurfaceProfiles(Surfaces.TarmacDry.ToSpec(rear), Surfaces.TarmacWet.ToSpec(rear));
     }
 
     public void Validate()
     {
         if (Engine?.TorqueCurve is null || Engine.TorqueCurve.Any(point => point is null) || Gearbox?.ForwardRatios is null ||
             Suspension is null || Tires is null || Differentials is not { Front: not null, Center: not null, Rear: not null } ||
-            Surfaces is not { TarmacDry: not null, TarmacWet: not null, Gravel: not null, Mud: not null, Snow: not null, Ice: not null })
+            Surfaces is not { TarmacDry: not null, TarmacWet: not null })
             throw new InvalidDataException("Vehicle configuration blocks and their entries must not be null.");
         if (AdditionalSpecs is { } extra)
             foreach (string key in extra.Keys)

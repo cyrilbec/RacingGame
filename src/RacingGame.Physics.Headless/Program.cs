@@ -38,6 +38,22 @@ if (args.FirstOrDefault() == "--directinput-runtime")
     }
 }
 
+if (args.Contains("--offtrack-calibration", StringComparer.Ordinal))
+{
+    int vehiclesIndex = Array.IndexOf(args, "--vehicles");
+    string packages = vehiclesIndex >= 0 && vehiclesIndex + 1 < args.Length
+        ? args[vehiclesIndex + 1] : Path.Combine("src", "RacingGame.Client", "vehicles");
+    string manifest = Path.Combine(packages, ReferenceVehicle, "vehicle.json");
+    if (!File.Exists(manifest))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {manifest}.");
+        return 2;
+    }
+    SoilScenarios.ReportCalibration(LoadSpecs(manifest));
+    OffTrackGripScenarios.ReportCalibration(LoadSpecs(manifest));
+    return 0;
+}
+
 // --update-fingerprints: rewrites fingerprints/solver.json instead of comparing (changes of behaviour wanted outside the architecture plan only).
 bool updateFingerprints = args.Contains("--update-fingerprints");
 if (updateFingerprints) args = args.Where(argument => argument != "--update-fingerprints").ToArray();
@@ -184,6 +200,14 @@ Run("traces de glisse : espacement, interruptions, roulement normal et file SPSC
 Run("gomme : dépôt et rejeu", RubberDepositScenarios.Verify);
 Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(ReferenceVehicle, LoadSpecs(porscheConfigPath)));
 Run("gomme : format, interpolation, adhérence et publication", RubberScenarios.Verify);
+Run("surfaces : catalogue, bornes et matériaux", () => SurfaceCatalogScenarios.Verify(porscheConfigPath));
+Run("débris : retour sur piste et balayage", () => TrackDebrisScenarios.DepositAndSweep(LoadSpecs(porscheConfigPath)));
+Run("débris : adhérence en virage", () => TrackDebrisScenarios.Cornering(LoadSpecs(porscheConfigPath)));
+Run("débris : format et rejeu", () => TrackDebrisScenarios.FormatAndReplay(LoadSpecs(porscheConfigPath)));
+Run("sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)", () => SoilScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("sol meuble : texture et chasse du retour de force (Porsche 992)", () => OffTrackFfbScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("surfaces : contamination et bilan de dépôt", OffTrackGripScenarios.Contamination);
+Run("surfaces : freinage, virage, vibreurs et pneus sales", () => OffTrackGripScenarios.VehicleGrip(LoadSpecs(porscheConfigPath)));
 Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);

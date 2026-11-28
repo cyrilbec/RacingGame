@@ -1,5 +1,6 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
 
@@ -7,8 +8,13 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
 {
     private ITrackCollisionQuery? _barriers;
     private TrackRubberState? _rubber;
+    private readonly SurfaceCatalog _surfaceCatalog;
 
-    public VehicleSimulator() => _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
+    public VehicleSimulator(SurfaceCatalog? surfaceCatalog = null)
+    {
+        _surfaceCatalog = surfaceCatalog ?? SurfaceCatalog.Default;
+        _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
+    }
 
     public VehicleSimulator(SimulationSetup setup) : this()
     {

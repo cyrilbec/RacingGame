@@ -121,11 +121,6 @@ public struct VehicleSpecs
     public float CenterViscousCouplingNmPerRadPerSec;
     public SurfacePhysicsProfile TarmacDryProfile;
     public SurfacePhysicsProfile TarmacWetProfile;
-    public SurfacePhysicsProfile GravelProfile;
-    public SurfacePhysicsProfile? DirtProfile;
-    public SurfacePhysicsProfile MudProfile;
-    public SurfacePhysicsProfile SnowProfile;
-    public SurfacePhysicsProfile IceProfile;
     public SteeringSpecs? Steering;
     /// <summary>Profiles of the rear axle when its compound differs from the front one; null = the rear uses the
     /// shared <c>*Profile</c> fields above (front compound).</summary>
@@ -170,11 +165,6 @@ public struct VehicleSpecs
     public readonly SurfacePhysicsProfile GetSurfaceProfile(SurfaceType surface) => surface switch
     {
         SurfaceType.TarmacWet => TarmacWetProfile,
-        SurfaceType.Gravel => GravelProfile,
-        SurfaceType.Dirt => DirtProfile ?? GravelProfile,
-        SurfaceType.Mud => MudProfile,
-        SurfaceType.Snow => SnowProfile,
-        SurfaceType.Ice => IceProfile,
         _ => TarmacDryProfile
     };
 
@@ -230,8 +220,6 @@ public struct VehicleSpecs
                 !(ContactPatchHalfLengthMeters >= 0f && ContactPatchHalfLengthMeters < WheelRadiusMeters &&
                     ContactPatchHalfWidthMeters >= 0f && ContactPatchHalfWidthMeters < WheelRadiusMeters) ||
                 !TarmacDryProfile.HasValidTireResponse || !TarmacWetProfile.HasValidTireResponse ||
-                !GravelProfile.HasValidTireResponse || DirtProfile is { HasValidTireResponse: false } || !MudProfile.HasValidTireResponse ||
-                !SnowProfile.HasValidTireResponse || !IceProfile.HasValidTireResponse ||
                 RearSurfaces is { IsValid: false } ||
                 EngineTorqueCurveNm is not { Length: > 0 } || ForwardGearRatios is not { Length: > 0 } ||
                 !FrontDifferential.HasValidPreload || !CenterDifferential.HasValidPreload || !RearDifferential.HasValidPreload ||

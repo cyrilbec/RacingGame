@@ -38,6 +38,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private GCHandle _cabinHandle;
     private WiperAudioSynth? _wipers;
     private GCHandle _wipersHandle;
+    private SurfaceAudioSynth? _surface;
+    private GCHandle _surfaceHandle;
     private Vector3[] _wiperSources = [];
 
     static FmodCoreAudioBackend()
@@ -74,6 +76,9 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             _systemCreated = true;
             Check(_system.getSoftwareFormat(out int sampleRate, out _, out _), "getSoftwareFormat");
             _context->SampleRate = sampleRate is >= 8000 and <= 192000 ? sampleRate : 48000;
+            _surface = new SurfaceAudioSynth(_context->SampleRate);
+            _surfaceHandle = GCHandle.Alloc(_surface);
+            _context->SurfaceHandle = GCHandle.ToIntPtr(_surfaceHandle);
             if (_profile.CabinVibration is { } cabinSpec)
             {
                 _cabin = new CabinVibrationSynth(cabinSpec, _context->SampleRate);
@@ -211,6 +216,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     public void Update()
     {
         if (!IsAvailable) return;
+        _surface?.SetVehicle(in _vehicle);
         Vector3 forward = NormalizeOr(_listener.Forward, Vector3.UnitX);
         Vector3 up = NormalizeOr(_listener.Up, Vector3.UnitZ);
         Vector3 right = NormalizeOr(Vector3.Cross(forward, up), -Vector3.UnitY);
@@ -265,6 +271,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         {
             _context->CabinHandle = IntPtr.Zero;
             _context->WipersHandle = IntPtr.Zero;
+            _context->SurfaceHandle = IntPtr.Zero;
             Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, _contextMemory);
             Marshal.FreeHGlobal(_contextMemory);
             _contextMemory = IntPtr.Zero;
@@ -273,6 +280,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         else Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, new IntPtr(1));
         if (_cabinHandle.IsAllocated) _cabinHandle.Free();
         if (_wipersHandle.IsAllocated) _wipersHandle.Free();
+        if (_surfaceHandle.IsAllocated) _surfaceHandle.Free();
     }
 
     private float DistanceGain(Vector3 source, Vector3 listener)
@@ -368,6 +376,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         WiperAudioSynth? wipers = c->WipersHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<WiperAudioSynth>(GCHandle.FromIntPtr(c->WipersHandle).Target);
         wipers?.BeginBlock((int)length);
+        SurfaceAudioSynth? surface = c->SurfaceHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<SurfaceAudioSynth>(GCHandle.FromIntPtr(c->SurfaceHandle).Target);
 
         for (uint frame = 0; frame < length; frame++)
         {
@@ -378,6 +388,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
                 wipers.NextSample(out float wiperLeft, out float wiperRight);
                 left += wiperLeft; right += wiperRight;
             }
+            if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
             int offset = (int)frame * channels;
             if (channels == 1) samples[offset] = ClampSample((left + right) * .5f);
             else
@@ -398,6 +409,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         public int SampleRate;
         public IntPtr CabinHandle;
         public IntPtr WipersHandle;
+        public IntPtr SurfaceHandle;
         public long ProcessedBlocks;
     }
 }

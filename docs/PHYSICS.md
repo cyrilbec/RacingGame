@@ -34,6 +34,32 @@ Le manifeste `vehicle.json` (bloc `physics`) est lu par le client et par le head
 
 Point d’attention : `tires.frontModel.inertiaKgM2` et `rearModel.inertiaKgM2` ne servent qu’à la rotation de chaque roue et à la thermique des freins. Les autres calculs utilisent l’inertie de roue du solveur, réglable par véhicule avec `tires.wheelInertiaKgM2` (ci-dessous).
 
+## Surfaces hors piste
+
+Les débris apportés par les pneus forment une couche de piste persistante, balayée par les roues et lessivée par la pluie. Ils réduisent l’adhérence sur l’asphalte et les vibreurs ; leurs coefficients et le format de carte sont décrits dans [Gomme sur la piste](../src/RacingGame.Physics/README.md#gomme-sur-la-piste).
+
+Les pneus utilisent les courbes du catalogue et les facteurs facultatifs par essieu `offTrackGrip`. Les vibreurs restent rigides et reprennent le profil d'asphalte sec ou mouillé avec leurs facteurs propres. La contamination de chaque roue est publiée en télémétrie et réduit temporairement l'adhérence sur les surfaces dures ; voir [modèle de pneus](tire-model.md#modèle-defforts-à-brosses).
+
+Le catalogue partagé [surfaces.json](../src/RacingGame.Client/surfaces/surfaces.json) décrit herbe, gravier, sable et terre indépendamment du véhicule. Les coefficients de pic initiaux sont respectivement 0,50, 0,60, 0,53 et 0,70 ; ce sont des estimations à calibrer. Les paramètres de sable et de limon sableux s’appuient sur J. Y. Wong, *Theory of Ground Vehicles* ; ceux de gravier et d’herbe sont estimés. Le scénario « surfaces : catalogue » couvre chargement, bornes, matériaux et refus des anciens profils de véhicule.
+
+#### Références de calibrage hors piste
+
+Le tableau donne les cibles actuellement explicites dans les scénarios. Les mesures de la Porsche 992 GT3 R sont produites par `python -I tools/surfaces/calibrate_offtrack.py` : roue libre initialisée à 150 km/h pour la décélération, l’arrêt et l’enfoncement; cercle constant à 60 km/h pour le g latéral; essais freinage et cercle vibreur sec/mouillé (à 80 km/h dans le scénario, pour saturer l'adhérence au sec); vérification des facteurs déclarés aux deux essieux. Le script n’a pas été exécuté pour établir ce tableau de références; ses valeurs mesurées restent à relever durant la validation finale. « — » indique qu’aucun seuil n’est fixé par les contrats ou scénarios actuels.
+
+| Surface / essai | Décélération (g) | Distance d’arrêt (m) | g latéral | Enfoncement maximal (m) |
+|---|---:|---:|---:|---:|
+| Herbe | — | — | — | < 0,020 |
+| Gravier | 0,50–1,10 | 50–150 | — | 0,040–0,120 |
+| Sable | — | inférieure au gravier | — | — |
+| Terre | — | — | 0,55–0,80 | — |
+| Vibreur sec / mouillé | — | — | rapport vibreur/sec 0,88–0,98; rapport mouillé inférieur au rapport sec | rigide (0) |
+| Facteur Porsche sur herbe | rapport de distance avec facteur 0,85 : 1,10–1,25; défaut implicite identique au facteur 1 | — | — | — |
+| Facteurs Porsche par essieu (herbe, gravier, sable, terre, vibreur) | — | — | valeurs du manifeste : 0,85 / 1,00 / 1,00 / 0,90 / 1,00; bornes admises 0,5–1,5 | — |
+
+### Sol meuble
+
+L'enfoncement de chaque roue suit l'équilibre de Bekker calculé avec la charge et l'aire de l'empreinte ; la vitesse réduit cet équilibre, le glissement l'augmente et l'épaisseur de couche le borne. Les parts de l'empreinte pondèrent les propriétés du sol et l'enfoncement revient progressivement à zéro sur route. Le support de roue est abaissé d'autant, tandis que le fond plat rencontre la surface d'origine avec le frottement du catalogue. La résistance de compactage et la poussée du sol s'ajoutent aux forces du pneu après leur limite d'adhérence ; la poussée s'oppose à la vitesse du contact dans les deux directions. La télémétrie expose l'enfoncement en mètres et la résistance en newtons. Les valeurs du catalogue sont des estimations initiales, à calibrer. La poussée par roue vaut ρ·b·z·(C_b·g·z + C_i·v²) : C_b (`bulldozingCoefficient`) est la poussée passive 0,5·K_pγ (Wong, *Theory of Ground Vehicles*, Terzaghi), d'environ 70 pour un gravier roulé (φ ≈ 40°) et 30 pour le sable sec (φ ≈ 30°) ; C_i (`soilInertiaCoefficient`, facultatif, 0 par défaut) est la part du flux de quantité de mouvement du sol déplacé, estimée à 0,15 pour le gravier et 0,4 pour le sable. Ce terme freine fort à l'entrée du bac et s'annule au pas : sans lui, une résistance assez forte pour arrêter la voiture en moins de 150 m l'empêcherait aussi de rouler au pas dans le sable (motricité d'environ 6,7 kN). Mesures Porsche 992 depuis 150 km/h : gravier 110 m (0,69 g), z max 0,041 m ; sable 84 m, z max 0,032 m (k_φ de Wong, allègement en vitesse à 100 m/s). Le fond plat (environ 4 cm) porte sur le gravier dès 0,035 m d'enfoncement ; en glisse à 30°, la poussée latérale du sol l'emporte et fait rouler la caisse plus que sur l'herbe.
+
 ## Inertie des roues
 
 Deux valeurs coexistent :

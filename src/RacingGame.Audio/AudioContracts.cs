@@ -11,12 +11,13 @@ public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioE
 public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forward, Vector3 Up, Vector3 VelocityMps);
 public readonly record struct AudioWheelState(bool Available, bool HasContact, Vector3 PositionMeters,
     float Slip01, float GripUtilization01, float NormalLoadNewtons, SurfaceType Surface,
+    // Poids : sec, mouillé, herbe, gravier ; sable, terre, vibreur.
     Vector4 SurfaceWeights0To3 = default, Vector3 SurfaceWeights4To6 = default);
 public readonly record struct AudioVehicleState(long Attempt, long Tick, bool TelemetryAvailable,
     bool EngineRunningAvailable, bool EngineRunning, float Rpm, float RedlineRpm, float EngineLoad01, float BoostBar,
     bool LimiterActive, Vector3 EnginePositionMeters, Vector3 VelocityMps,
     AudioWheelState FrontLeft, AudioWheelState FrontRight, AudioWheelState RearLeft, AudioWheelState RearRight,
-    float EngineBrake01 = 0f);
+    float EngineBrake01 = 0f, bool ChassisSoilContact = false);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 

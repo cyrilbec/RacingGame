@@ -17,6 +17,7 @@ public struct PhysicsTelemetry
     public Vector3 TotalMomentNm;
     public uint FaultFlags;
     public int ChassisContactCount;
+    public bool ChassisSoilContact;
     public Vector3 ChassisImpulseNewtonSeconds;
     public WheelTelemetry FrontLeft;
     public WheelTelemetry FrontRight;
@@ -57,12 +58,16 @@ public readonly record struct WheelTelemetry(
     float SuspensionCompressionMeters, float GripUtilization, float DriveTorqueNm, float EffectiveSlipAngleRadians)
 {
     public float DominantSurfaceWeight { get; init; }
+    public float SinkageMeters { get; init; }
+    public float SoilResistanceNewtons { get; init; }
     public float StaticGripWeight { get; init; }
     public float TireDeflectionMeters { get; init; }
     /// <summary>Depth of the tyre's flat spot (max - min of the circumferential profile), m.</summary>
     public float FlatSpotDepthMeters { get; init; }
     /// <summary>Deflection removed from the tyre this step by the flat spot under the patch (>= 0 when the radius is smaller), m.</summary>
     public float FlatSpotDeficitMeters { get; init; }
+    /// <summary>Contamination of the tread, from 0 to 1.</summary>
+    public float TireContamination { get; init; }
     public float SuspensionSpeedMps { get; init; }
     public float SuspensionForceNewtons { get; init; }
     public float PneumaticTrailMeters { get; init; }
@@ -79,6 +84,8 @@ public readonly record struct WheelTelemetry(
     public float CamberAngleRadians { get; init; }
     public Vector3 ContactPositionMeters { get; init; }
     /// <summary>Normalized contact patch weights in enum order: dry, wet, gravel, mud, snow, ice, dirt.</summary>
+    /// <summary>Sec, mouillé, herbe, gravier.</summary>
     public Vector4 SurfaceWeights0To3 { get; init; }
+    /// <summary>Sable, terre, vibreur.</summary>
     public Vector3 SurfaceWeights4To6 { get; init; }
 }

@@ -121,11 +121,6 @@ public sealed class SurfaceSetConfiguration
 {
     public SurfaceProfileConfiguration TarmacDry { get; init; } = new();
     public SurfaceProfileConfiguration TarmacWet { get; init; } = new();
-    public SurfaceProfileConfiguration Gravel { get; init; } = new();
-    public SurfaceProfileConfiguration? Dirt { get; init; }
-    public SurfaceProfileConfiguration Mud { get; init; } = new();
-    public SurfaceProfileConfiguration Snow { get; init; } = new();
-    public SurfaceProfileConfiguration Ice { get; init; } = new();
 }
 /// <summary>
 /// <c>physics.tires.compound</c>: what the rubber does, per axle (<c>front</c>, and <c>rear</c> which defaults to
@@ -169,9 +164,6 @@ public sealed class SurfaceProfileConfiguration
     public float? LateralGripMultiplier { get; init; }
     /// <summary>Scale of the compound's rolling resistance on this surface (default 1).</summary>
     public float? RollingResistanceMultiplier { get; init; }
-    public float DiggingStartSlipRatio { get; init; }
-    public float DiggingPeakSlipRatio { get; init; }
-    public float LateralPlowDrag { get; init; }
     public float WaterDepthMeters { get; init; }
     public float AquaplaningSpeedMps { get; init; }
     public float SurfaceRoughness { get; init; }
@@ -202,8 +194,8 @@ public sealed class SurfaceProfileConfiguration
         float lateral = inherit ? c.LateralGrip * (LateralGripMultiplier ?? 1f) : LateralGrip;
         float rolling = RollingResistance ?? (inherit ? c.RollingResistance * (RollingResistanceMultiplier ?? 1f) : 0f);
         return new(longitudinal, lateral,
-            (PeakSlipAngleDegrees ?? c.PeakSlipAngleDegrees) * (MathF.PI / 180f), DiggingStartSlipRatio, DiggingPeakSlipRatio,
-            rolling, LateralPlowDrag, WaterDepthMeters, AquaplaningSpeedMps,
+            (PeakSlipAngleDegrees ?? c.PeakSlipAngleDegrees) * (MathF.PI / 180f),
+            rolling, WaterDepthMeters, AquaplaningSpeedMps,
             SurfaceRoughness, RoughnessLoadAmplitude)
         {
             LoadSensitivity = LoadSensitivity ?? c.LoadSensitivity,

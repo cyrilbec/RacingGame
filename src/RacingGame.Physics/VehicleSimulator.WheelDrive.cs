@@ -40,4 +40,41 @@ public sealed partial class VehicleSimulator
         brakeDelta = MathF.Min(MathF.Abs(freeSpeed), brakeTorque / inertia * dt);
         return Math.Clamp(MathF.CopySign(MathF.Abs(freeSpeed) - brakeDelta, freeSpeed), -260f, 260f);
     }
+
+    private float GetLeftWheelTorque(float axleTorque, float leftRightSpeed, in ActiveDiffConfig diff, float dt)
+    {
+        bool driving = axleTorque * _powertrain.Gearbox.EngagedGear > 0f;
+        float lockPercent = driving ? diff.AccelerationLockPercent : diff.DecelerationLockPercent;
+        float rampLock = Math.Clamp(lockPercent * 0.01f * diff.AxleSpeedDifferenceSensitivity, 0f, 1f);
+        float limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * 0.3f;
+        float transfer = LimitDifferentialTransfer(leftRightSpeed, limit, _wheelInertiaKgM2, dt);
+        return axleTorque * 0.5f - transfer;
+    }
+
+    private float GetCenterDifferentialFrontTorque(float totalTorque, float frontSpeed, float rearSpeed, float dt)
+    {
+        float speedDifference = frontSpeed - rearSpeed;
+        if (_specs.CenterViscousCouplingNmPerRadPerSec > 0f)
+        {
+            float viscousLimit = MathF.Min(MathF.Abs(speedDifference) * _specs.CenterViscousCouplingNmPerRadPerSec, MathF.Abs(totalTorque) * 0.4f);
+            return totalTorque * 0.5f - LimitDifferentialTransfer(speedDifference, viscousLimit, _wheelInertiaKgM2 * 2f, dt);
+        }
+
+        float limit = _specs.CenterDifferential.PreloadNm + MathF.Abs(totalTorque) * ComputeCenterLock(speedDifference) * 0.25f;
+        return totalTorque * 0.5f - LimitDifferentialTransfer(speedDifference, limit, _wheelInertiaKgM2 * 2f, dt);
+    }
+
+    private float ComputeCenterLock(float speedDifference)
+    {
+        ActiveDiffConfig diff = _specs.CenterDifferential;
+        float acceleration = diff.AccelerationLockPercent * 0.01f * _inputs.Throttle * diff.ThrottleSensitivity;
+        float deceleration = diff.DecelerationLockPercent * 0.01f * _inputs.Brake * diff.BrakeSensitivity;
+        float turnRelease = Math.Clamp(MathF.Abs(_inputs.SteeringWheelAngleRad) / MathF.Max(_specs.SteeringRatio * 0.5f, 0.1f), 0f, 1f) * diff.SteeringSensitivity;
+        float speedCorrection = Math.Clamp(MathF.Abs(speedDifference) * diff.AxleSpeedDifferenceSensitivity * 0.03f, 0f, 0.2f);
+        return Math.Clamp(acceleration + deceleration - turnRelease + speedCorrection, 0f, 1f);
+    }
+
+    // An isolated pair must not reverse its relative speed in one step solely due to locking.
+    private static float LimitDifferentialTransfer(float speedDifference, float torqueLimit, float sideInertia, float dt) =>
+        Math.Clamp(speedDifference * sideInertia / (2f * dt), -torqueLimit, torqueLimit);
 }

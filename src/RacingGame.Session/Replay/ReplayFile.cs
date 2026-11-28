@@ -51,7 +51,7 @@ public sealed class ReplayFile
         _commands = commands;
     }
 
-    public ReplayHeader Header { get; }
+    public ReplayHeader Header { get; private set; }
     public RubberGrid? RubberStart { get; private set; }
     public VehicleSpawn Spawn { get; }
     public IReadOnlyList<DriverInputs> Commands => _commands;
@@ -62,6 +62,10 @@ public sealed class ReplayFile
     {
         if (RubberStart is { } rubber)
         {
+            SortedDictionary<string, string> parameters = new(StringComparer.Ordinal);
+            foreach (var parameter in Header.DriverParameters) parameters.Add(parameter.Key, parameter.Value);
+            parameters["rubber.sha256"] = Convert.ToHexString(rubber.ContentHash()).ToLowerInvariant();
+            Header = Header with { DriverParameters = parameters };
             using FileStream annex = new(path + ".rubber.bin", FileMode.Create, FileAccess.Write, FileShare.None);
             rubber.Write(annex);
         }
@@ -81,7 +85,8 @@ public sealed class ReplayFile
             {
                 using FileStream annex = File.OpenRead(path + ".rubber.bin");
                 RubberGrid rubber = RubberGrid.Read(annex);
-                if (!string.Equals(Convert.ToHexString(rubber.ContentHash()), expected, StringComparison.OrdinalIgnoreCase))
+                annex.Position = 0;
+                if (!string.Equals(Convert.ToHexString(SHA256.HashData(annex)), expected, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("L'empreinte de la grille de gomme du rejeu ne correspond pas.");
                 file.RubberStart = rubber;
             }

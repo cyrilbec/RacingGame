@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics.Headless;
 
@@ -17,7 +18,7 @@ internal static class TireCompoundScenarios
         VehicleSpecs shipped = Load(manifest, null);
 
         // Values of the surfaces before the migration (absolute coefficients on each surface).
-        SurfacePhysicsProfile legacyDry = new(1.85f, 2.20f, 8f * (MathF.PI / 180f), 0f, 0f, 0.014f, 0f, 0f, 0f, 0f, 0f)
+        SurfacePhysicsProfile legacyDry = new(1.85f, 2.20f, 8f * (MathF.PI / 180f), 0.014f, 0f, 0f, 0f, 0f)
         {
             LoadSensitivity = 0.15f, LateralRelaxationLengthMeters = 0.27f, StaticGripMultiplier = 1.1f,
             LongitudinalSlipStiffness = 25f, LateralSlidingGripFraction = 0.72f, SlidingVelocityScaleMps = 5f,
@@ -25,7 +26,7 @@ internal static class TireCompoundScenarios
             // Plan 07, Prompt 04: the shipped values follow the racing-slick Mz(alpha) curve (peak angle growing with the load, trail decay exponent 3).
             PeakSlipAngleLoadExponent = 0.3f, PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
         };
-        SurfacePhysicsProfile legacyWet = new(0.70f, 0.68f, 6f * (MathF.PI / 180f), 0f, 0f, 0.02f, 0f, 0.002f, 23f, 0f, 0f)
+        SurfacePhysicsProfile legacyWet = new(0.70f, 0.68f, 6f * (MathF.PI / 180f), 0.02f, 0.002f, 23f, 0f, 0f)
         {
             LateralRelaxationLengthMeters = 0.27f, LongitudinalSlipStiffness = 25f,
             LateralSlidingGripFraction = 0.82f, SlidingVelocityScaleMps = 4f,
@@ -38,8 +39,8 @@ internal static class TireCompoundScenarios
             Same(shipped.GetSurfaceProfile(SurfaceType.TarmacDry, front), legacyDry, $"sec ({(front ? "avant" : "arrière")})");
             Same(shipped.GetSurfaceProfile(SurfaceType.TarmacWet, front), legacyWet, $"mouillé ({(front ? "avant" : "arrière")})");
         }
-        // Surfaces that set no grip keep the tire-level fallback of the solver, compound or not.
-        Require(!(shipped.GravelProfile.LongitudinalGrip > 0f), "une surface sans grip ne doit pas hériter du composé");
+        Require(SurfaceCatalog.Default.Get(SurfaceType.Gravel).PeakFriction == .60f,
+            "le gravier utilise le catalogue au lieu du repli sur le véhicule");
 
         // A rear compound of its own reaches the rear profiles only, with the surface multipliers applied to it.
         VehicleSpecs split = Load(manifest, root =>

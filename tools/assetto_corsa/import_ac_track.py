@@ -49,7 +49,7 @@ SURFACES = {
     "KERB": (CURB, 0), "CURB": (CURB, 0),
     "PITLANE": (ASPHALT, 1), "ROAD": (ASPHALT, 2), "LINES": (ASPHALT, 2), "EDGE": (ASPHALT, 3),
     "SAND": (SAND, 4), "CUT": (ASPHALT, 5), "GRAVEL": (GRAVEL, 5), "DIRT": (DIRT, 5),
-    "SNOW": (SNOW, 5), "ICE": (ICE, 5), "GRASS": (GRASS, 6),
+    "SNOW": (DIRT, 5), "ICE": (DIRT, 5), "GRASS": (GRASS, 6),
     # Rallye et pistes tout-terrain : boue, roche, anciens noms du bitume.
     "MUD": (DIRT, 5), "ROCK": (GRAVEL, 5), "ASPHALT": (ASPHALT, 2), "TARMAC": (ASPHALT, 2),
     "CONCRETE": (ASPHALT, 2),
@@ -135,6 +135,12 @@ def load_surfaces(data_dir, overrides, report):
     mapping = {key: list(value) for key, value in SURFACES.items()}
     for key, value in (overrides or {}).items():
         mapping[key.upper()] = [MATERIAL_NAMES.index(value[0]) if isinstance(value[0], str) else value[0], value[1]]
+    for key, value in mapping.items():
+        if value[0] in (SNOW, ICE):
+            value[0] = DIRT
+            report.warn(f"Surface {key} : neige/glace remplacée par DIRT.")
+        elif key in ("SNOW", "ICE") and key in table and value[0] == DIRT:
+            report.warn(f"Surface {key} remplacée par DIRT.")
     return table, mapping
 
 
@@ -181,6 +187,9 @@ def collect_geometry(models, table, mapping, report):
     if unknown:
         report.warn("Clés de surface inconnues, classées d'après le frottement : " +
                     ", ".join(f"{k} (mu={v})" for k, v in unknown.items()) + ". Utiliser --surface-map.")
+    for key in sorted({key for key, _, _ in pieces} & {"SNOW", "ICE"} - table.keys()):
+        if mapping[key][0] == DIRT:
+            report.warn(f"Surface {key} remplacée par DIRT.")
     return pieces, walls, markers
 
 

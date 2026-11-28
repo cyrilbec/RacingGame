@@ -1,6 +1,10 @@
 ﻿namespace RacingGame.Physics.Track;
 
-public sealed record RubberSnapshot(int Version, int StationCells, int LateralCells, float HalfWidthMeters, byte[] Rg8);
+public sealed record RubberSnapshot(int Version, int StationCells, int LateralCells, float HalfWidthMeters, byte[] Rg8)
+{
+    /// <summary>Quantized debris channel parallel to the existing RG8 rubber/marbles image.</summary>
+    public byte[] Debris8 { get; init; } = [];
+}
 
 public sealed class TrackRubberState
 {
@@ -9,8 +13,11 @@ public sealed class TrackRubberState
     private RubberSnapshot? _latest;
     private double _lastPublished = double.NegativeInfinity;
     private int _version;
+    // Debris stay absent on most stages: skip quantizing that channel (one byte per cell, about
+    // 1.3 M cells at Imola) on the physics thread until some has been laid.
+    private bool _hasDebris;
     public TrackRubberState(RoadAlignment road, RubberGrid initial, RubberSettings settings)
-    { Road = road; Grid = initial.Clone(); Settings = settings; }
+    { Road = road; Grid = initial.Clone(); Settings = settings; _hasDebris = Grid.Debris.ContainsAnyExcept(0f); }
     public RubberGrid Grid { get; private set; }
     public RubberSettings Settings { get; }
     public RoadAlignment Road { get; }
@@ -39,24 +46,56 @@ public sealed class TrackRubberState
             if (underThrow && marbles != 0f) value += marbles;
             if (rain != 0f) value *= 1f - rain;
             Grid.Marbles[index] = Math.Clamp(value, 0f, 1f);
+            if (underWheel)
+            {
+                float debrisSweep = normalLoadN > 500f ? Math.Clamp(Settings.DebrisSweepPerMeter * MathF.Max(0f, distanceRolledM), 0f, 1f) : 0f;
+                float debrisRain = wet ? Math.Clamp(.06f * dt, 0f, 1f) : 0f;
+                Grid.Debris[index] *= (1f - debrisSweep) * (1f - debrisRain);
+            }
         }
     }
     public float GripFactor(SurfaceMaterialId material, float wetness, float station, float offset)
     {
         if (material is not (SurfaceMaterialId.Asphalt or SurfaceMaterialId.Curb)) return 1f;
-        Grid.Sample(station, offset, out float rubber, out float marbles);
+        Grid.Sample(station, offset, out float rubber, out float marbles, out float debris);
         RubberSurfaceCoefficients c = material == SurfaceMaterialId.Curb ? Settings.Curb : Settings.Asphalt;
         float w = Math.Clamp(wetness, 0f, 1f);
-        return Math.Clamp(1f + c.DryGain * rubber * (1f - w) - c.WetLoss * rubber * w - c.MarblesLoss * marbles, .5f, 1.2f);
+        float grip = 1f + c.DryGain * rubber * (1f - w) - c.WetLoss * rubber * w - c.MarblesLoss * marbles;
+        if (debris != 0f) grip -= c.DebrisLoss * debris;
+        return Math.Clamp(grip, .5f, 1.2f);
+    }
+
+    public void DepositDebris(float station, float offset, float contamination)
+    {
+        float amount = MathF.Max(0f, contamination) * Settings.DebrisPerContamination;
+        if (amount > 0f) _hasDebris = true;
+        Grid.Splat(station, offset, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
+    }
+
+    public void ThrowDebris(float station, float offset, float slidingEnergyJoules)
+    {
+        if (Settings.DebrisThrowPerJoule <= 0f || MathF.Abs(offset) > Grid.HalfWidthMeters + Settings.DebrisSplatRadiusMeters) return;
+        float edge = Math.Clamp(offset, -Grid.HalfWidthMeters, Grid.HalfWidthMeters);
+        float amount = MathF.Max(0f, slidingEnergyJoules) * Settings.DebrisThrowPerJoule;
+        if (amount > 0f) _hasDebris = true;
+        Grid.Splat(station, edge, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
     }
     public void PublishIfDue(double simulatedSeconds)
     {
         if (simulatedSeconds - _lastPublished < Settings.PublishIntervalSeconds) return;
-        byte[] bytes = new byte[Grid.Rubber.Length * 2];
-        for (int i = 0; i < Grid.Rubber.Length; i++)
-        { bytes[2 * i] = (byte)MathF.Round(Math.Clamp(Grid.Rubber[i], 0, 1) * 255); bytes[2 * i + 1] = (byte)MathF.Round(Math.Clamp(Grid.Marbles[i], 0, 1) * 255); }
-        Volatile.Write(ref _latest, new RubberSnapshot(++_version, Grid.StationCells, Grid.LateralCells, Grid.HalfWidthMeters, bytes));
+        // Spans hoisted out of the loop: about 1.3 M cells at Imola, quantized on the physics thread.
+        ReadOnlySpan<float> rubber = Grid.Rubber, marbles = Grid.Marbles, debrisAmounts = Grid.Debris;
+        byte[] bytes = new byte[rubber.Length * 2];
+        byte[] debris = _hasDebris ? new byte[debrisAmounts.Length] : [];
+        for (int i = 0; i < rubber.Length; i++)
+        {
+            bytes[2 * i] = Quantize(rubber[i]);
+            bytes[2 * i + 1] = Quantize(marbles[i]);
+        }
+        for (int i = 0; i < debris.Length; i++) debris[i] = Quantize(debrisAmounts[i]);
+        Volatile.Write(ref _latest, new RubberSnapshot(++_version, Grid.StationCells, Grid.LateralCells, Grid.HalfWidthMeters, bytes) { Debris8 = debris });
         _lastPublished = simulatedSeconds;
     }
-    public void Reset(RubberGrid initial) { Grid = initial.Clone(); _lastPublished = double.NegativeInfinity; Volatile.Write(ref _latest, null); }
+    private static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
+    public void Reset(RubberGrid initial) { Grid = initial.Clone(); _hasDebris = Grid.Debris.ContainsAnyExcept(0f); _lastPublished = double.NegativeInfinity; Volatile.Write(ref _latest, null); }
 }

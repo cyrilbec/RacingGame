@@ -16,7 +16,7 @@ func verify() -> void:
 	var deadline := Time.get_ticks_msec() + 120000
 	while not fixture.OverlayVisible() and Time.get_ticks_msec() < deadline:
 		await process_frame
-	if not fixture.OverlayVisible() or fixture.ExpectedTriangles() <= 0 or fixture.OverlayTriangles() != fixture.ExpectedTriangles():
+	if not fixture.OverlayVisible() or not fixture.DebrisChannelPresent() or fixture.ExpectedTriangles() <= 0 or fixture.OverlayTriangles() != fixture.ExpectedTriangles():
 		fail("Triangles de gomme incorrects : %s / %s." % [fixture.OverlayTriangles(), fixture.ExpectedTriangles()])
 		return
 	var output := ProjectSettings.globalize_path("res://../../artifacts/gomme-piste")

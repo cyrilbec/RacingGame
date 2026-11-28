@@ -74,6 +74,7 @@ public sealed partial class VehicleSimulator
         if (unsprung.HasValue) hubOffset += up * compression;
         Vector3 hub = _position + hubOffset;
         float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);
+        deflection = MathF.Max(0f, deflection - _sinkageMeters[wheel]);
         Vector3 hubVelocity = VelocityAtOffset(hubOffset);
         if (unsprung is not { } settings)
         {

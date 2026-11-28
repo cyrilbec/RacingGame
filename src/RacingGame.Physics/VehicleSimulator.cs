@@ -134,6 +134,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_wheelAxialSpeeds);
         Array.Clear(_suspensionCompression);
         Array.Clear(_tireSlip);
+        Array.Clear(_sinkageMeters);
+        Array.Clear(_soilResistanceNewtons);
         Array.Clear(_effectiveSlipAngles);
         Array.Clear(_effectiveSlipRates);
         Array.Clear(_effectiveSlips);
@@ -143,6 +145,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_wheelTelemetry);
         Array.Fill(_tireTempC, 20f);
         _tireSpatial.Reset(20f, _specs.GetTireModel(true), _specs.GetTireModel(false));
+        _tireContamination.Reset();
         _tireFlatSpot.Reset();
         Array.Clear(_wheelSpinAngle);
         Array.Clear(_wheelSpinDelta);
@@ -150,6 +153,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _totalForce = _totalMoment = Vector3.Zero;
         _chassisContactCount = 0;
         _chassisImpulse = Vector3.Zero;
+        _chassisSoilContact = false;
         _inputs = new DriverInputs { RequestedGear = 1 };
         SeedSuspension();
         ResetSteering();
@@ -175,6 +179,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         int substeps = (int)MathF.Ceiling(dt / MaxIntegrationStepSeconds);
         _chassisContactCount = 0;
         _chassisImpulse = Vector3.Zero;
+        _chassisSoilContact = false;
         UpdateFuelMass();
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
@@ -273,6 +278,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 float phase = hubPosition.X * 5.3f + hubPosition.Y * 7.1f;
                 roughnessScale += MathF.Sin(phase) * roughness;
             }
+            roughnessScale += SoilTexture(wheel, patch, _position + contact.HubOffset,
+                VelocityAtOffset(contact.HubOffset).Length());
             float forceLimit = _specs.MassKg * Gravity * 4.5f;
             float suspensionForce = Math.Clamp(ComputeSuspensionForce(wheel, contact.CompressionSpeed, dt,
                 dynamicSuspension ? 1f : roughnessScale), dynamicSuspension ? -forceLimit : 0f, forceLimit);
@@ -310,7 +317,10 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                     AligningMoment = forces.AligningMoment * contact.TreadWeight,
                     StaticTwistMoment = forces.StaticTwistMoment * contact.TreadWeight
                 };
-                if (_rubber is not null && surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet)
+                Vector2 soilForce = StepSoil(wheel, patch, normalLoad, Vector3.Dot(pointVelocity, forward),
+                    Vector3.Dot(pointVelocity, left), forces.Slip, dt);
+                groundForce += forward * soilForce.X + left * soilForce.Y;
+                if (_rubber is not null)
                 {
                     Vector3 point = _position + contactOffset;
                     RoadProjection road = _rubber.Road.Project(new(point.X, point.Y));
@@ -320,12 +330,19 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                     float longitudinalSpeed = Vector3.Dot(pointVelocity, forward);
                     float slipSpeed = _wheelAngularSpeed[wheel] * radius - longitudinalSpeed;
                     float power = MathF.Abs(forces.Longitudinal * slipSpeed) + MathF.Abs(forces.Lateral * lateralSpeed);
-                    _rubber.DepositFromWheel(road.Station, road.Offset, lateralDirection, power, normalLoad,
-                        MathF.Abs(longitudinalSpeed) * dt, dt, _specs.GetTireModel(front).WidthMeters,
-                        surface == SurfaceType.TarmacWet);
+                    if (surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb)
+                    {
+                        _rubber.DepositFromWheel(road.Station, road.Offset, lateralDirection, power, normalLoad,
+                            MathF.Abs(longitudinalSpeed) * dt, dt, _specs.GetTireModel(front).WidthMeters,
+                            surface == SurfaceType.TarmacWet || patch[(int)surface].WaterDepth > 0f);
+                        float shed = TakeShedContamination(wheel, out _);
+                        if (shed > 0f) _rubber.DepositDebris(road.Station, road.Offset, shed);
+                    }
+                    else if (surface == SurfaceType.Gravel)
+                        _rubber.ThrowDebris(road.Station, road.Offset, power * dt);
                 }
-                longitudinalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, forward * forces.Longitudinal), geometry.PivotAxis);
-                lateralForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, left * forces.Lateral), geometry.PivotAxis);
+                longitudinalForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, forward * (forces.Longitudinal + soilForce.X)), geometry.PivotAxis);
+                lateralForcePivotMoment = Vector3.Dot(Vector3.Cross(pivotArm, left * (forces.Lateral + soilForce.Y)), geometry.PivotAxis);
                 groundForce += forward * forces.Longitudinal + left * forces.Lateral;
                 _tireDeformations[wheel] = BrushTireDeformation.Estimate(new(true, normalLoad, forces.Longitudinal, forces.Lateral,
                     forces.LongitudinalCarcassStiffness, forces.LateralCarcassStiffness, contact.TireDeflection,
@@ -333,6 +350,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             }
             else
             {
+                StepSoil(wheel, patch, 0f, 0f, 0f, 0f, dt);
                 _tireDeformations[wheel] = default;
                 _effectiveSlipAngles[wheel] = 0f;
                 _effectiveSlipRates[wheel] = 0f;
@@ -355,10 +373,13 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 _suspensionCompression[wheel], forces.GripUtilization, driveTorque, forces.EffectiveSlipAngle)
             {
                 DominantSurfaceWeight = normalLoad > 0f ? surfaceWeight : 0f,
+                SinkageMeters = _sinkageMeters[wheel],
+                SoilResistanceNewtons = _soilResistanceNewtons[wheel],
                 StaticGripWeight = forces.StaticWeight,
                 TireDeflectionMeters = contact.TireDeflection,
                 FlatSpotDepthMeters = _tireFlatSpot.DepthMeters(wheel),
                 FlatSpotDeficitMeters = _flatSpotDeficit[wheel],
+                TireContamination = _tireContamination.Amount(wheel),
                 SuspensionSpeedMps = contact.CompressionSpeed,
                 SuspensionForceNewtons = suspensionForce,
                 PneumaticTrailMeters = forces.PneumaticTrail,
@@ -426,43 +447,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _wheelSpinDelta[wheel] = spinDelta;
         _wheelSpinAngle[wheel] = MathF.IEEERemainder(_wheelSpinAngle[wheel] + spinDelta, MathF.Tau) is var a && a < 0f ? a + MathF.Tau : a;
     }
-
-    private float GetLeftWheelTorque(float axleTorque, float leftRightSpeed, in ActiveDiffConfig diff, float dt)
-    {
-        bool driving = axleTorque * _powertrain.Gearbox.EngagedGear > 0f;
-        float lockPercent = driving ? diff.AccelerationLockPercent : diff.DecelerationLockPercent;
-        float rampLock = Math.Clamp(lockPercent * 0.01f * diff.AxleSpeedDifferenceSensitivity, 0f, 1f);
-        float limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * 0.3f;
-        float transfer = LimitDifferentialTransfer(leftRightSpeed, limit, _wheelInertiaKgM2, dt);
-        return axleTorque * 0.5f - transfer;
-    }
-
-    private float GetCenterDifferentialFrontTorque(float totalTorque, float frontSpeed, float rearSpeed, float dt)
-    {
-        float speedDifference = frontSpeed - rearSpeed;
-        if (_specs.CenterViscousCouplingNmPerRadPerSec > 0f)
-        {
-            float viscousLimit = MathF.Min(MathF.Abs(speedDifference) * _specs.CenterViscousCouplingNmPerRadPerSec, MathF.Abs(totalTorque) * 0.4f);
-            return totalTorque * 0.5f - LimitDifferentialTransfer(speedDifference, viscousLimit, _wheelInertiaKgM2 * 2f, dt);
-        }
-
-        float limit = _specs.CenterDifferential.PreloadNm + MathF.Abs(totalTorque) * ComputeCenterLock(speedDifference) * 0.25f;
-        return totalTorque * 0.5f - LimitDifferentialTransfer(speedDifference, limit, _wheelInertiaKgM2 * 2f, dt);
-    }
-
-    private float ComputeCenterLock(float speedDifference)
-    {
-        ActiveDiffConfig diff = _specs.CenterDifferential;
-        float acceleration = diff.AccelerationLockPercent * 0.01f * _inputs.Throttle * diff.ThrottleSensitivity;
-        float deceleration = diff.DecelerationLockPercent * 0.01f * _inputs.Brake * diff.BrakeSensitivity;
-        float turnRelease = Math.Clamp(MathF.Abs(_inputs.SteeringWheelAngleRad) / MathF.Max(_specs.SteeringRatio * 0.5f, 0.1f), 0f, 1f) * diff.SteeringSensitivity;
-        float speedCorrection = Math.Clamp(MathF.Abs(speedDifference) * diff.AxleSpeedDifferenceSensitivity * 0.03f, 0f, 0.2f);
-        return Math.Clamp(acceleration + deceleration - turnRelease + speedCorrection, 0f, 1f);
-    }
-
-    // An isolated pair must not reverse its relative speed in one step solely due to locking.
-    private static float LimitDifferentialTransfer(float speedDifference, float torqueLimit, float sideInertia, float dt) =>
-        Math.Clamp(speedDifference * sideInertia / (2f * dt), -torqueLimit, torqueLimit);
 
     private static Vector3 TangentDirection(Vector3 vector, Vector3 normal)
     {

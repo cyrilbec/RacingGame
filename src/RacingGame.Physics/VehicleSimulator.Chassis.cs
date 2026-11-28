@@ -104,10 +104,11 @@ public sealed partial class VehicleSimulator
                 float depth = radius - (center.Z - ground.HeightMeters) * normal.Z;
                 if (depth > 0)
                 {
+                    _chassisSoilContact |= _surfaceCatalog.Get(ground.Surface).LayerDepthMeters > 0f;
                     Vector3 arm = offset - normal * radius;
                     bool impact = Vector3.Dot(VelocityAtOffset(arm), normal) < -RestitutionThreshold &&
                         WasClearOfTerrain(start + Vector3.Transform(localOffset, startOrientation), radius);
-                    AddChassisContact(contacts, ref count, arm, normal, depth, friction, impact ? restitution : 0);
+                    AddChassisContact(contacts, ref count, arm, normal, depth, ChassisSurfaceFriction(in ground, friction), impact ? restitution : 0);
                 }
             }
 
@@ -162,9 +163,10 @@ public sealed partial class VehicleSimulator
             Vector3 normal = ChassisTerrainNormal(in ground);
             float depth = (ground.HeightMeters - world.Z) * normal.Z;
             if (!(depth > 0)) continue;
+            _chassisSoilContact |= _surfaceCatalog.Get(ground.Surface).LayerDepthMeters > 0f;
             bool impact = Vector3.Dot(VelocityAtOffset(offset), normal) < -RestitutionThreshold &&
                 WasClearOfTerrain(start + Vector3.Transform(localOffset, startOrientation), 0);
-            AddChassisContact(contacts, ref count, offset, normal, depth, probes.Friction, impact ? probes.Restitution : 0);
+            AddChassisContact(contacts, ref count, offset, normal, depth, ChassisSurfaceFriction(in ground, probes.Friction), impact ? probes.Restitution : 0);
         }
     }
 

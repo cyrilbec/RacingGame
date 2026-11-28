@@ -18,6 +18,7 @@ public sealed partial class VehicleSimulator
         TotalForceNewtons = _totalForce,
         TotalMomentNm = _totalMoment,
         ChassisContactCount = _chassisContactCount,
+        ChassisSoilContact = _chassisSoilContact,
         ChassisImpulseNewtonSeconds = _chassisImpulse,
         ForceFeedback = _steeringOutput,
         Aero = _aerodynamics.Telemetry,

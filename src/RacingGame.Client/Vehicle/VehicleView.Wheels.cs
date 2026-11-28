@@ -124,9 +124,9 @@ public partial class VehicleView
             NVector3 wheelPosition = CoordinateConverter.ToIsoPosition(wheel.Hub.GlobalPosition);
             if (!_track.TryQuery(in wheelPosition, out TrackSurfaceSample surface))
                 dustWeight = 0f;
-            else if (surface.Surface == SurfaceType.TarmacDry)
+            else if (surface.Surface is SurfaceType.TarmacDry or SurfaceType.Curb)
                 dustWeight = surface.SecondarySurfaceWeight;
-            else if (surface.SecondarySurface == SurfaceType.TarmacDry)
+            else if (surface.SecondarySurface is SurfaceType.TarmacDry or SurfaceType.Curb)
                 dustWeight = 1f - surface.SecondarySurfaceWeight;
         }
         WheelDust.UpdateEmission(wheel.Dust, slipRatio, speed, dustWeight);

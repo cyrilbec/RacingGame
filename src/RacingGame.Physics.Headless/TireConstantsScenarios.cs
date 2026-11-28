@@ -20,8 +20,7 @@ internal static class TireConstantsScenarios
         Require(shipped is { WheelInertiaKgM2: null, TireStaticStiffness: null, TireStaticVelocityDamping: null,
             TireLongitudinalSlipStiffness: null }, "le vehicle.json livré ne doit pas renseigner les constantes physiques des pneus (défauts du solveur)");
 
-        // Explicit defaults must reproduce the unset behaviour bit for bit, on grip-limited asphalt and on gravel,
-        // whose profile has no stiffness of its own and so falls back to the tire-level value.
+        // Explicit defaults must reproduce the unset behaviour bit for bit on asphalt and gravel.
         VehicleSpecs explicitDefaults = shipped;
         explicitDefaults.WheelInertiaKgM2 = DefaultWheelInertia;
         explicitDefaults.TireStaticStiffness = DefaultStaticStiffness;
@@ -35,7 +34,10 @@ internal static class TireConstantsScenarios
         Overridden("wheelInertiaKgM2", s => { s.WheelInertiaKgM2 = 2.7f; return s; }, SurfaceType.TarmacDry);
         Overridden("staticStiffness", s => { s.TireStaticStiffness = 40f; return s; }, SurfaceType.TarmacDry);
         Overridden("staticVelocityDamping", s => { s.TireStaticVelocityDamping = 2.5f; return s; }, SurfaceType.TarmacDry);
-        Overridden("longitudinalSlipStiffness", s => { s.TireLongitudinalSlipStiffness = 20f; return s; }, SurfaceType.Gravel);
+        VehicleSpecs gravelOverride = shipped;
+        gravelOverride.TireLongitudinalSlipStiffness = 20f;
+        Require(Launch(shipped, SurfaceType.Gravel) == Launch(gravelOverride, SurfaceType.Gravel),
+            "le pic de glissement du catalogue reste prioritaire sur la raideur du véhicule");
 
         // The manifest fields reach the specs.
         VehicleSpecs loaded = Load(manifest, "wheelInertiaKgM2", 2.7);

@@ -12,6 +12,8 @@
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\RacingGame.Client\surfaces\surfaces.json"
+          Link="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\RacingGame.Client\stages\**\*.json;..\RacingGame.Client\stages\**\*.bin"
           Link="stages\%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

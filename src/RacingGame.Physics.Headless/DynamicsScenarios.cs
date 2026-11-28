@@ -162,9 +162,6 @@ internal static class DynamicsScenarios
     private static VehicleSpecs WithoutRoughness(VehicleSpecs specs)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
-        specs.GravelProfile = specs.GravelProfile with { RoughnessLoadAmplitude = 0f };
-        if (specs.DirtProfile is { } dirt) specs.DirtProfile = dirt with { RoughnessLoadAmplitude = 0f };
-        specs.MudProfile = specs.MudProfile with { RoughnessLoadAmplitude = 0f };
         return specs;
     }
 

@@ -2263,27 +2263,12 @@
         },
         "surfaces": {
           "type": "object",
-          "description": "Surface profiles; absent ones are zero-filled. dirt absent = gravel values.",
+          "description": "Tarmac profiles; off-track surfaces are defined in surfaces.json.",
           "properties": {
             "tarmacDry": {
               "$ref": "#/$defs/surfaceProfile"
             },
             "tarmacWet": {
-              "$ref": "#/$defs/surfaceProfile"
-            },
-            "gravel": {
-              "$ref": "#/$defs/surfaceProfile"
-            },
-            "dirt": {
-              "$ref": "#/$defs/surfaceProfile"
-            },
-            "mud": {
-              "$ref": "#/$defs/surfaceProfile"
-            },
-            "snow": {
-              "$ref": "#/$defs/surfaceProfile"
-            },
-            "ice": {
               "$ref": "#/$defs/surfaceProfile"
             }
           },
@@ -3689,6 +3674,18 @@
           "maximum": 1,
           "default": 0
         },
+        "offTrackGrip": {
+          "type": "object",
+          "description": "Tire-specific off-track friction multipliers; omitted entries default to 1.",
+          "additionalProperties": false,
+          "properties": {
+            "grass": { "type": "number", "minimum": 0.5, "maximum": 1.5, "default": 1 },
+            "gravel": { "type": "number", "minimum": 0.5, "maximum": 1.5, "default": 1 },
+            "sand": { "type": "number", "minimum": 0.5, "maximum": 1.5, "default": 1 },
+            "dirt": { "type": "number", "minimum": 0.5, "maximum": 1.5, "default": 1 },
+            "curb": { "type": "number", "minimum": 0.5, "maximum": 1.5, "default": 1 }
+          }
+        },
         "carcassLateralDampingRatio": {
           "type": "number",
           "description": "Damping ratio of the lateral carcass as a spring-damper (natural length = lateral relaxation length of the surface profile), in place of the first-order filter (0.2 to 3); 0 = first-order filter.",
@@ -3959,21 +3956,9 @@
           "maximum": 1,
           "description": "Exponent of the saturation slip angle growth with relative load, alpha* = alpha*0 (Fz/Fz0)^n. 0 keeps a constant angle."
         },
-        "diggingStartSlipRatio": {
-          "type": "number",
-          "description": "Slip ratio where digging starts."
-        },
-        "diggingPeakSlipRatio": {
-          "type": "number",
-          "description": "Slip ratio of the digging peak."
-        },
         "rollingResistance": {
           "type": "number",
           "description": "Rolling resistance coefficient."
-        },
-        "lateralPlowDrag": {
-          "type": "number",
-          "description": "Lateral plowing drag."
         },
         "waterDepthMeters": {
           "type": "number",

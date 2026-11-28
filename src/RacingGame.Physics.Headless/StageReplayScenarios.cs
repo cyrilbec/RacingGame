@@ -85,7 +85,7 @@ internal static class StageReplayScenarios
                         crossedMixedSurface = true;
                         peakMixedTorque = MathF.Max(peakMixedTorque, torque);
                     }
-                    if (wheel is { HasContact: true, Surface: SurfaceType.Dirt or SurfaceType.Mud, DominantSurfaceWeight: > 0.99f })
+                    if (wheel is { HasContact: true, Surface: SurfaceType.Dirt or SurfaceType.Grass, DominantSurfaceWeight: > 0.99f })
                     {
                         leftAsphalt = true;
                         peakShoulderTorque = MathF.Max(peakShoulderTorque, torque);

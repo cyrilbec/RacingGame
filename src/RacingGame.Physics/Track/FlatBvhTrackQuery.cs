@@ -178,14 +178,19 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
     }
     private float Center(int i, bool x) { TrackTriangle t = _triangles[i]; return x ? (t.A.X + t.B.X + t.C.X) / 3f : (t.A.Y + t.B.Y + t.C.Y) / 3f; }
     private static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
-    internal static float Roughness(SurfaceMaterialId id) => id switch { SurfaceMaterialId.Asphalt => .05f, SurfaceMaterialId.Gravel or SurfaceMaterialId.Dirt => .78f, SurfaceMaterialId.Grass => .82f, _ => .5f };
+    internal static float Roughness(SurfaceMaterialId id) => id switch
+    {
+        SurfaceMaterialId.Asphalt => .05f,
+        SurfaceMaterialId.Curb => .5f,
+        _ => RacingGame.Physics.Surfaces.SurfaceCatalog.Default.Get(ToSurfaceType(id)).Roughness
+    };
     internal static SurfaceType ToSurfaceType(SurfaceMaterialId m) => m switch
     {
-        SurfaceMaterialId.Ice => SurfaceType.Ice,
-        SurfaceMaterialId.Snow => SurfaceType.Snow,
-        SurfaceMaterialId.Gravel or SurfaceMaterialId.Sand => SurfaceType.Gravel,
-        SurfaceMaterialId.Dirt => SurfaceType.Dirt,
-        SurfaceMaterialId.Grass => SurfaceType.Mud,
+        SurfaceMaterialId.Curb => SurfaceType.Curb,
+        SurfaceMaterialId.Gravel => SurfaceType.Gravel,
+        SurfaceMaterialId.Sand => SurfaceType.Sand,
+        SurfaceMaterialId.Dirt or SurfaceMaterialId.Snow or SurfaceMaterialId.Ice => SurfaceType.Dirt,
+        SurfaceMaterialId.Grass => SurfaceType.Grass,
         _ => SurfaceType.TarmacDry
     };
 }
