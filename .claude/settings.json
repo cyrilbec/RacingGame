@@ -1,7 +1,6 @@
 {
   "permissions": {
     "deny": [
-      "Read(./artifacts/**)",
       "Read(./.vs/**)",
       "Read(./.dotnet-home/**)",
       "Read(./fmod/**)",
