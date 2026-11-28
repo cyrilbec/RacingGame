@@ -73,14 +73,14 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _rateDescription = new Label();
         wheel.AddChild(_rateDescription);
         _rateSelector = new OptionButton { Name = "SimulationFrequency" };
-        foreach (int hz in SimulationRate.SupportedFrequenciesHz) _rateSelector.AddItem($"{hz} Hz", hz);
+        foreach (int hz in SimulationRate.SelectableFrequenciesHz) _rateSelector.AddItem($"{hz} Hz", hz);
         _rateSelector.Select(Math.Max(0, _rateSelector.GetItemIndex(_host.SimulationRate.FrequencyHz)));
         _rateSelector.ItemSelected += index =>
         {
             int hz = (int)_rateSelector.GetItemId((int)index);
             Error result = _host.SetSimulationRate(hz);
             _rateDescription.Text = result == Error.Ok
-                ? $"Fréquence enregistrée : {hz} Hz. Redémarrez le jeu pour l’appliquer. 1 000 Hz est expérimental. 4 000 Hz : pas de 0,25 ms, 4 pas par échéance de 1 ms, FFB à 1 kHz."
+                ? $"Fréquence enregistrée : {hz} Hz. Redémarrez le jeu pour l’appliquer. 1 000 Hz est expérimental."
                 : $"Échec de sauvegarde : {result}";
         };
         wheel.AddChild(_rateSelector);

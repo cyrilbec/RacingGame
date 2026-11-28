@@ -11,10 +11,16 @@ internal static class SimulationConfiguration
         using ConfigFile config = new();
         if (config.Load(Path) != Error.Ok) return new(SimulationRate.DefaultFrequencyHz);
         Variant value = config.GetValue("simulation", "frequency_hz", SimulationRate.DefaultFrequencyHz);
-        try { return value.VariantType == Variant.Type.Int ? new((int)value.AsInt64()) : new(SimulationRate.DefaultFrequencyHz); }
+        try
+        {
+            if (value.VariantType != Variant.Type.Int) return new(SimulationRate.DefaultFrequencyHz);
+            int hz = (int)value.AsInt64();
+            if (!SimulationRate.SelectableFrequenciesHz.Contains(hz)) throw new ArgumentOutOfRangeException(nameof(hz));
+            return new(hz);
+        }
         catch (ArgumentOutOfRangeException)
         {
-            GD.PushWarning("Supported simulation rates are 400, 800, 1000 and 4000 Hz. Using 400 Hz.");
+            GD.PushWarning("Supported simulation rates are 400, 800 and 1000 Hz. Using 400 Hz.");
             return new(SimulationRate.DefaultFrequencyHz);
         }
     }

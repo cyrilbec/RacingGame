@@ -12,6 +12,8 @@ public readonly record struct SimulationRate
     /// <summary>Highest rate at which a deadline wakes the loop for each step.</summary>
     public const int MaxDeadlineHz = 1000;
     public static ReadOnlySpan<int> SupportedFrequenciesHz => [400, 800, 1000, 4000];
+    /// <summary>Rates the player can choose; 4 000 Hz stays supported by the engine (replays, headless scenarios) but is not offered.</summary>
+    public static ReadOnlySpan<int> SelectableFrequenciesHz => [400, 800, 1000];
     public int FrequencyHz { get; }
     public double StepSeconds => 1d / FrequencyHz;
     public float StepDeltaSeconds => (float)StepSeconds;
