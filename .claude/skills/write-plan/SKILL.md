@@ -21,9 +21,23 @@ L'exploration du dépôt est ce qui coûte le plus dans une session Opus.
 
 - Information de conception manquante (but, véhicule, circuit, ressenti visé) : question courte à l'utilisateur.
 - Recherche dans le code : sous-agent `Explore`, `model: haiku`, un par question indépendante (en parallèle), consigne « conclusion en 10 lignes : fichiers, symboles, lignes ~n, conventions de signe et d'unités ; pas d'extrait de code ». Lire soi-même seulement les quelques plages que la conception exige.
-- Mesure de référence nécessaire (valeurs actuelles, seuils) : ne pas la lancer ; en faire le prompt 01 (Haiku si le scénario existe, Sonnet sinon).
+- Mesure de référence nécessaire (valeurs actuelles, seuils) : ne pas la lancer ; en faire le prompt 01 (Haiku si le scénario existe, Sonnet sinon). Si le choix de solution en dépend, le plan s'arrête à ce prompt de mesure et reprend le choix (étape 3) avec ses résultats.
 
-## 3. Rendre les prompts exécutables par Haiku
+## 3. Choisir la solution et challenger la demande
+
+Avant tout découpage. Une demande décrit souvent une solution ; le plan doit servir le besoin.
+
+1. **Reformuler le besoin** en une phrase de résultat observable (ce que le joueur ressent ou voit, ce qu'un scénario mesure), sans la solution demandée. Si la reformulation diverge de la demande, le dire.
+2. **Remettre en cause** : le problème est-il réel et mesuré (chiffre, scénario, ressenti décrit) ? Existe-t-il déjà dans le code une partie de la réponse ? Le gain justifie-t-il le coût ? Une version plus petite suffirait-elle pour juger ?
+3. **Poser 2 ou 3 options**, dont toujours la plus simple qui pourrait suffire, et la demande telle quelle si elle diffère des autres.
+4. **Les comparer** sur ces critères, en une ligne chacun : fidélité physique (physique pure, pas d'effet synthétique) ; ressenti au volant (DD, FFB) ; coût d'exécution à 2 000 Hz physique et FFB temps réel ; coût du plan (nombre de prompts, part Sonnet) ; risque (inconnues, régression des scénarios existants) ; respect des « Règles » de `docs/ARCHITECTURE.md` ; réversibilité (bloc de manifeste facultatif, identique au bit sans lui).
+5. **Pré-mortem** : « le plan est fini et le résultat déçoit : pourquoi ? ». Chaque cause plausible devient un critère de sortie, un scénario ou une question.
+6. **Soumettre à l'utilisateur** avant de rédiger : besoin reformulé, objections, tableau des options, recommandation argumentée, ce qui est laissé de côté. Attendre sa décision ; ne pas rédiger le plan d'une option qu'il n'a pas choisie.
+7. Consigner dans `contexte.md` (« Décisions ») l'option retenue, les options écartées et pourquoi.
+
+Challenger ne veut pas dire refuser : une objection s'appuie sur un fait (mesure, code, coût) et propose une alternative. Si la demande tient, le dire en une ligne et avancer.
+
+## 4. Rendre les prompts exécutables par Haiku
 
 La difficulté se retire ici, une fois, plutôt qu'à chaque tentative d'exécution.
 
@@ -33,7 +47,7 @@ La difficulté se retire ici, une fois, plutôt qu'à chaque tentative d'exécut
 - **Un concept par prompt**, une à trois classes, fichiers de départ avec symboles et lignes : le sous-agent ne cherche rien d'autre.
 - **Pas de délégation dans un prompt** : un sous-agent ne lance pas de sous-agent. Ce qui dépasse le modèle du prompt passe par l'escalade de l'orchestrateur.
 
-## 4. Choisir le modèle de chaque prompt
+## 5. Choisir le modèle de chaque prompt
 
 | Travail | Modèle |
 |---|---|
@@ -45,7 +59,7 @@ Partir du cran le plus bas plausible : l'escalade de `/launch-plan` rattrape l'e
 
 Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue » (lit `git diff main...HEAD`, corrige les erreurs de signe et d'unité ou les signale, scénarios intouchables). Prompt qui change le ressenti : le noter `— essai en jeu` dans la liste.
 
-## 5. Rédiger, contrôler, rendre
+## 6. Rédiger, contrôler, rendre
 
 1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier (4 096 octets au plus, 3 Ko visés).
 2. `python -I tools/check_plans.py` depuis le worktree : zéro erreur, avertissements traités ou justifiés.
