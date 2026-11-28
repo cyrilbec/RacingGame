@@ -1,0 +1,227 @@
+using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Physics.Configuration;
+
+// Per-component sections of the physics manifest (engine, gearbox, suspension, tires, differentials, surfaces, aids).
+public sealed class EngineConfiguration
+{
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    public float IdleRpm { get; init; }
+    public float RedlineRpm { get; init; }
+    public List<float[]> TorqueCurve { get; init; } = [];
+    public TurboEngineSpecs Turbo { get; init; }
+    public EngineDynamicsSpecs? Dynamics { get; init; }
+    public IdleCombustionFluctuationSpecs? IdleCombustionFluctuation { get; init; }
+    public EngineLimiterSpecs? Limiter { get; init; }
+}
+public sealed class GearboxConfiguration
+{
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    public List<float> ForwardRatios { get; init; } = [];
+    public float ReverseRatio { get; init; }
+    public float FinalDriveRatio { get; init; }
+    public float TorqueConverterStallRpm { get; init; }
+    public ClutchDynamicsSpecs? Clutch { get; init; }
+    public TorqueConverterDynamicsSpecs? Converter { get; init; }
+    public float? InputInertiaKgM2 { get; init; }
+    public float? Efficiency { get; init; }
+    public List<AutomaticGearShift>? ShiftSchedule { get; init; }
+    public GearChangeSpecs? ShiftDynamics { get; init; }
+
+    public int SelectForwardGear(int gear, float engineRpm, float speedMps, float throttle)
+    {
+        if (gear < 1 || gear > ForwardRatios.Count) return gear;
+        if (ShiftSchedule is not { } schedule)
+        {
+            if (gear < ForwardRatios.Count && engineRpm >= 6350f) return gear + 1;
+            if (gear > 1 && engineRpm > 0f && engineRpm <= 2450f && speedMps > 4f) return gear - 1;
+            return gear;
+        }
+
+        float speedKph = speedMps * 3.6f;
+        if (gear <= schedule.Count && speedKph >= schedule[gear - 1].UpshiftKph(throttle)) return gear + 1;
+        if (gear > 1 && speedKph <= schedule[gear - 2].DownshiftKph(throttle)) return gear - 1;
+        return gear;
+    }
+}
+
+public readonly record struct AutomaticGearShift(float LightUpshiftKph, float FullUpshiftKph,
+    float CoastDownshiftKph, float FullDownshiftKph)
+{
+    internal bool IsValid => float.IsFinite(FullUpshiftKph) && CoastDownshiftKph > 0f &&
+        CoastDownshiftKph < LightUpshiftKph && LightUpshiftKph <= FullUpshiftKph &&
+        CoastDownshiftKph <= FullDownshiftKph && FullDownshiftKph < FullUpshiftKph;
+
+    internal float UpshiftKph(float throttle) => LightUpshiftKph + (FullUpshiftKph - LightUpshiftKph) * throttle;
+    internal float DownshiftKph(float throttle) => CoastDownshiftKph + (FullDownshiftKph - CoastDownshiftKph) * throttle;
+}
+public sealed class SuspensionConfiguration
+{
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    public float TravelMeters { get; init; }
+    public float SpringRateNPerMeter { get; init; }
+    public float DampingNsPerMeter { get; init; }
+    public HydraulicDamperSpecs HydraulicDampers { get; init; }
+    public UnsprungWheelSpecs? UnsprungWheel { get; init; }
+    public AxleSuspensionConfiguration? Front { get; init; }
+    public AxleSuspensionConfiguration? Rear { get; init; }
+}
+
+public sealed class AxleSuspensionConfiguration
+{
+    public float? TravelMeters { get; init; }
+    public float? SpringRateNPerMeter { get; init; }
+    public float? DampingNsPerMeter { get; init; }
+    public HydraulicDamperSpecs? HydraulicDampers { get; init; }
+    public UnsprungWheelSpecs? UnsprungWheel { get; init; }
+    public float AntiRollRateNPerMeter { get; init; }
+
+    internal AxleSuspensionSpecs ToSpec(SuspensionConfiguration shared) => new(
+        TravelMeters ?? shared.TravelMeters, SpringRateNPerMeter ?? shared.SpringRateNPerMeter,
+        DampingNsPerMeter ?? shared.DampingNsPerMeter, HydraulicDampers ?? shared.HydraulicDampers, AntiRollRateNPerMeter);
+}
+public sealed class TireConfiguration
+{
+    public float? WidthMeters { get; init; }
+    public TireModelSettings? FrontModel { get; init; }
+    public TireModelSettings? RearModel { get; init; }
+    /// <summary>Compound per axle; absent = surfaces carry absolute coefficients (legacy).</summary>
+    public TireCompoundSetConfiguration? Compound { get; init; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    public float RadiusMeters { get; init; }
+    public float LongitudinalGrip { get; init; }
+    public float LateralGrip { get; init; }
+    public float RollingResistance { get; init; }
+    public float ContactPatchHalfLengthMeters { get; init; }
+    public float ContactPatchHalfWidthMeters { get; init; }
+    public float? WheelInertiaKgM2 { get; init; }
+    public float? StaticStiffness { get; init; }
+    public float? StaticVelocityDamping { get; init; }
+    public float? LongitudinalSlipStiffness { get; init; }
+}
+public sealed class DifferentialSetConfiguration { public DifferentialConfiguration Front { get; init; } = new(); public DifferentialConfiguration Center { get; init; } = new(); public DifferentialConfiguration Rear { get; init; } = new(); }
+public sealed class DifferentialConfiguration
+{
+    public float PreloadNm { get; init; }
+    public float AccelerationLockPercent { get; init; }
+    public float DecelerationLockPercent { get; init; }
+    public float ThrottleSensitivity { get; init; }
+    public float BrakeSensitivity { get; init; }
+    public float SteeringSensitivity { get; init; }
+    public float AxleSpeedDifferenceSensitivity { get; init; }
+    public float HandbrakeDisengageThreshold { get; init; }
+    public float ViscousCouplingNmPerRadPerSec { get; init; }
+    public ActiveDiffConfig ToSpec() => new(PreloadNm, AccelerationLockPercent, DecelerationLockPercent,
+        ThrottleSensitivity, BrakeSensitivity, SteeringSensitivity, AxleSpeedDifferenceSensitivity);
+}
+public sealed class SurfaceSetConfiguration
+{
+    public SurfaceProfileConfiguration TarmacDry { get; init; } = new();
+    public SurfaceProfileConfiguration TarmacWet { get; init; } = new();
+    public SurfaceProfileConfiguration Gravel { get; init; } = new();
+    public SurfaceProfileConfiguration? Dirt { get; init; }
+    public SurfaceProfileConfiguration Mud { get; init; } = new();
+    public SurfaceProfileConfiguration Snow { get; init; } = new();
+    public SurfaceProfileConfiguration Ice { get; init; } = new();
+}
+/// <summary>
+/// <c>physics.tires.compound</c>: what the rubber does, per axle (<c>front</c>, and <c>rear</c> which defaults to
+/// the front one). Peak friction coefficients, slip response, drag and sliding behaviour; surfaces only scale it.
+/// </summary>
+public sealed class TireCompoundSetConfiguration
+{
+    public TireCompoundConfiguration Front { get; init; } = new();
+    public TireCompoundConfiguration? Rear { get; init; }
+}
+
+/// <summary>Compound of one axle. Units and meaning follow <see cref="SurfacePhysicsProfile"/>; 0 = unset.</summary>
+public sealed class TireCompoundConfiguration
+{
+    public float LongitudinalGrip { get; init; }
+    public float LateralGrip { get; init; }
+    public float PeakSlipAngleDegrees { get; init; }
+    public float PeakSlipAngleLoadExponent { get; init; }
+    public float LoadSensitivity { get; init; }
+    public float LateralRelaxationLengthMeters { get; init; }
+    public float LongitudinalSlipStiffness { get; init; }
+    public float StaticGripMultiplier { get; init; }
+    public float LateralSlidingGripFraction { get; init; }
+    public float SlidingVelocityScaleMps { get; init; }
+    public float RollingResistance { get; init; }
+    public BrakeSlipCurve? BrakeSlip { get; init; }
+    public TractionSlipCurve? TractionSlip { get; init; }
+    public PneumaticTrailSpec? PneumaticTrail { get; init; }
+    internal bool IsValid => LongitudinalGrip > 0f && LateralGrip > 0f && PeakSlipAngleDegrees > 0f &&
+        float.IsFinite(LongitudinalGrip + LateralGrip + PeakSlipAngleDegrees + RollingResistance);
+}
+
+public sealed class SurfaceProfileConfiguration
+{
+    /// <summary>Absolute peak coefficients (legacy, without a compound). With a compound, use the multipliers.</summary>
+    public float LongitudinalGrip { get; init; }
+    public float LateralGrip { get; init; }
+    /// <summary>Scale of the compound's longitudinal / lateral grip on this surface; setting either makes the
+    /// surface inherit the compound (grip, slip response, drag) for every field it does not set itself.</summary>
+    public float? LongitudinalGripMultiplier { get; init; }
+    public float? LateralGripMultiplier { get; init; }
+    /// <summary>Scale of the compound's rolling resistance on this surface (default 1).</summary>
+    public float? RollingResistanceMultiplier { get; init; }
+    public float DiggingStartSlipRatio { get; init; }
+    public float DiggingPeakSlipRatio { get; init; }
+    public float LateralPlowDrag { get; init; }
+    public float WaterDepthMeters { get; init; }
+    public float AquaplaningSpeedMps { get; init; }
+    public float SurfaceRoughness { get; init; }
+    public float RoughnessLoadAmplitude { get; init; }
+    // The fields below override the compound when set (an explicit 0 included); unset = compound value, or 0 without one.
+    public float? PeakSlipAngleDegrees { get; init; }
+    public float? RollingResistance { get; init; }
+    public float? LoadSensitivity { get; init; }
+    public float? LateralRelaxationLengthMeters { get; init; }
+    public BrakeSlipCurve? BrakeSlip { get; init; }
+    public TractionSlipCurve? TractionSlip { get; init; }
+    public PneumaticTrailSpec? PneumaticTrail { get; init; }
+    public float? StaticGripMultiplier { get; init; }
+    public float? LongitudinalSlipStiffness { get; init; }
+    public float? LateralSlidingGripFraction { get; init; }
+    public float? SlidingVelocityScaleMps { get; init; }
+    public float? PeakSlipAngleLoadExponent { get; init; }
+
+    internal bool UsesCompound => LongitudinalGrip <= 0f && LateralGrip <= 0f &&
+        (LongitudinalGripMultiplier is not null || LateralGripMultiplier is not null);
+
+    public SurfacePhysicsProfile ToSpec(TireCompoundConfiguration? compound = null)
+    {
+        TireCompoundConfiguration? source = UsesCompound ? compound : null;
+        TireCompoundConfiguration c = source ?? new();
+        bool inherit = source is not null;
+        float longitudinal = inherit ? c.LongitudinalGrip * (LongitudinalGripMultiplier ?? 1f) : LongitudinalGrip;
+        float lateral = inherit ? c.LateralGrip * (LateralGripMultiplier ?? 1f) : LateralGrip;
+        float rolling = RollingResistance ?? (inherit ? c.RollingResistance * (RollingResistanceMultiplier ?? 1f) : 0f);
+        return new(longitudinal, lateral,
+            (PeakSlipAngleDegrees ?? c.PeakSlipAngleDegrees) * (MathF.PI / 180f), DiggingStartSlipRatio, DiggingPeakSlipRatio,
+            rolling, LateralPlowDrag, WaterDepthMeters, AquaplaningSpeedMps,
+            SurfaceRoughness, RoughnessLoadAmplitude)
+        {
+            LoadSensitivity = LoadSensitivity ?? c.LoadSensitivity,
+            LateralRelaxationLengthMeters = LateralRelaxationLengthMeters ?? c.LateralRelaxationLengthMeters,
+            BrakeSlip = BrakeSlip ?? c.BrakeSlip,
+            TractionSlip = TractionSlip ?? c.TractionSlip,
+            PneumaticTrail = PneumaticTrail ?? c.PneumaticTrail,
+            StaticGripMultiplier = StaticGripMultiplier ?? c.StaticGripMultiplier,
+            LongitudinalSlipStiffness = LongitudinalSlipStiffness ?? c.LongitudinalSlipStiffness,
+            LateralSlidingGripFraction = LateralSlidingGripFraction ?? c.LateralSlidingGripFraction,
+            SlidingVelocityScaleMps = SlidingVelocityScaleMps ?? c.SlidingVelocityScaleMps,
+            PeakSlipAngleLoadExponent = PeakSlipAngleLoadExponent ?? c.PeakSlipAngleLoadExponent
+        };
+    }
+}
+
+public sealed class DriverAidsConfiguration
+{
+    public AbsSpecs? Abs { get; init; }
+    public TractionControlSpecs? TractionControl { get; init; }
+}

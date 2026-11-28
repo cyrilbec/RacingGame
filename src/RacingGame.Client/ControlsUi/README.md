@@ -7,6 +7,7 @@
 - `ControlsScreen.Devices.cs` affiche l’inventaire et propose de confirmer par un mouvement le périphérique de remplacement. L’association modifie le brouillon et peut être suivie d’une recalibration de chaque axe.
 - `ControlsScreen.Feedback.cs` édite la cible, le gain et les paramètres techniques du FFB. `ControlsHost` et le runtime FFB pilotent le matériel et bornent l’essai.
 - `ControlsScreen.Preview.cs` présente les entrées normalisées et la position de la boîte en H. Pendant une spéciale, le rapport engagé provient de la dernière publication de simulation.
+- `ControlsScreen.Widgets.cs` regroupe les fabriques de contrôles communes aux onglets (colonnes, lignes, textes, boutons, styles).
 
 Le scénario [verify_controls_ui.gd](../../../tools/verify_controls_ui.gd) ouvre le menu réel en mode headless et utilise des événements clavier Godot. Il vérifie l’annulation du brouillon et de la capture, l’affectation, l’aperçu séquentiel, l’application et l’accès depuis une spéciale. Les deux phases `write` et `read` utilisent le même dossier de données isolé sous `artifacts/controls-ui-test/`. La seconde relance le jeu et vérifie le profil sauvegardé.
 

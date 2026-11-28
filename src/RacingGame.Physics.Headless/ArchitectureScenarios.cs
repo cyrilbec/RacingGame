@@ -1,0 +1,228 @@
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using System.Xml.Linq;
+
+/// <summary>
+/// Architecture rules of docs/ARCHITECTURE.md (section « Règles ») checked on the sources and the built assemblies:
+/// project graph, SDK and packages, native calls, InternalsVisibleTo, solver ↔ presentation direction inside
+/// RacingGame.Physics, file size. Changing a rule means changing the table here and the document together.
+/// </summary>
+internal static class ArchitectureScenarios
+{
+    // Allowed project references (exact set) of every project under src/. A new project must be added here.
+    private static readonly Dictionary<string, string[]> Graph = new()
+    {
+        ["RacingGame.Physics"] = [],
+        ["RacingGame.Session"] = ["RacingGame.Physics"],
+        ["RacingGame.AI"] = ["RacingGame.Session"],
+        ["RacingGame.ForceFeedback"] = ["RacingGame.Session"],
+        ["RacingGame.Controls"] = ["RacingGame.ForceFeedback"],
+        ["RacingGame.Controls.DirectInput"] = ["RacingGame.Controls", "RacingGame.ForceFeedback", "RacingGame.Session"],
+        ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
+        ["RacingGame.Client"] = ["RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
+    };
+
+    // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.
+    private static readonly HashSet<string> NativeCallers = ["RacingGame.Session", "RacingGame.Audio.Fmod", "RacingGame.Controls.DirectInput"];
+
+    private const int MaxLines = 500;
+
+    // Production files allowed above MaxLines, with the reason. A file back under the limit must leave the list.
+    private static readonly Dictionary<string, string> LargeFiles = new();
+
+    private const string Headless = "RacingGame.Physics.Headless";
+
+    public static void Verify()
+    {
+        string src = SourceRoot();
+        VerifyProjects(src);
+        List<Assembly> assemblies = Graph.Keys.Where(name => name is not "RacingGame.Client" and not "RacingGame.Audio.Fmod")
+            .Select(name => Assembly.Load(new AssemblyName(name))).ToList();
+        VerifyNativeCalls(assemblies);
+        VerifyInternalsVisibleTo(assemblies);
+        VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
+        VerifyFileSizes(src);
+    }
+
+    private static void VerifyProjects(string src)
+    {
+        var found = Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !IsBuildOutput(path)).ToDictionary(path => Path.GetFileNameWithoutExtension(path));
+        Require(found.Keys.Order().SequenceEqual(Graph.Keys.Order()),
+            $"projets de src/ ({string.Join(", ", found.Keys.Order())}) différents de la table des dépendances autorisées");
+        foreach ((string name, string path) in found)
+        {
+            XDocument project = XDocument.Load(path);
+            string[] references = project.Descendants("ProjectReference")
+                .Select(r => Path.GetFileNameWithoutExtension((string)r.Attribute("Include")!.Value.Replace('\\', '/'))).Order().ToArray();
+            Require(references.SequenceEqual(Graph[name].Order()),
+                $"{name} référence [{string.Join(", ", references)}], attendu [{string.Join(", ", Graph[name])}]");
+            string sdk = (string?)project.Root!.Attribute("Sdk") ?? "";
+            Require(name == "RacingGame.Client" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
+                $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client, Microsoft.NET.Sdk ailleurs");
+            Require(!project.Descendants("PackageReference").Any() && !project.Descendants("Reference").Any(),
+                $"{name} déclare un paquet ou une référence binaire : aucune dépendance externe hors règle");
+            foreach (string friend in project.Descendants("InternalsVisibleTo").Select(i => (string)i.Attribute("Include")!))
+                Require(friend == Headless, $"{name} ouvre ses types internes à {friend} : seul {Headless} y a droit");
+        }
+    }
+
+    private static void VerifyNativeCalls(IEnumerable<Assembly> assemblies)
+    {
+        foreach (Assembly assembly in assemblies)
+        {
+            string name = assembly.GetName().Name!;
+            if (NativeCallers.Contains(name)) continue;
+            MethodBase? native = assembly.GetTypes().SelectMany(Bodies)
+                .FirstOrDefault(m => (m.Attributes & MethodAttributes.PinvokeImpl) != 0);
+            Require(native is null, $"{name} appelle du code natif ({native?.DeclaringType?.Name}.{native?.Name}) : réservé à {string.Join(", ", NativeCallers)}");
+        }
+    }
+
+    private static void VerifyInternalsVisibleTo(IEnumerable<Assembly> assemblies)
+    {
+        foreach (Assembly assembly in assemblies)
+        foreach (InternalsVisibleToAttribute friend in assembly.GetCustomAttributes<InternalsVisibleToAttribute>())
+            Require(friend.AssemblyName == Headless, $"{assembly.GetName().Name} ouvre ses types internes à {friend.AssemblyName}");
+    }
+
+    // The solver (root namespace, Contracts, Track, Threading) only uses presentation data (structs, enums), never a
+    // presentation engine (class); Presentation and Dashboard never reach the solver or its internal components.
+    // An internal solver component (*Model, Simulation/) never reaches its orchestrator VehicleSimulator.
+    private static void VerifyPhysicsDirection(Assembly physics)
+    {
+        static bool IsPresentation(string? ns) => ns is "RacingGame.Physics.Presentation" or "RacingGame.Physics.Dashboard";
+        static bool IsSolver(string? ns) => ns is "RacingGame.Physics" or "RacingGame.Physics.Contracts" or "RacingGame.Physics.Track" or "RacingGame.Physics.Threading";
+        Type simulator = physics.GetType("RacingGame.Physics.VehicleSimulator", throwOnError: true)!;
+        int components = 0;
+        foreach (Type type in physics.GetTypes())
+        {
+            Type outer = type;
+            while (outer.DeclaringType is { } parent) outer = parent;
+            bool component = outer.Namespace == "RacingGame.Physics" && !outer.IsVisible && outer.Name.EndsWith("Model");
+            if (component && outer == type) components++;
+            foreach (MethodBase method in Bodies(type))
+            foreach (Type used in ReferencedTypes(method))
+            {
+                if (component)
+                    Require(used != simulator, $"le composant {outer.Name} ({method.Name}) référence VehicleSimulator");
+                Check(type, method, used);
+            }
+        }
+        Require(components >= 5, $"{components} composants internes *Model trouvés, au moins 5 attendus (contrôle inopérant)");
+
+        void Check(Type type, MethodBase method, Type used)
+        {
+            if (IsSolver(type.Namespace) && IsPresentation(used.Namespace))
+                Require(used.IsValueType, $"le solveur ({type.Name}.{method.Name}) appelle le moteur de présentation {used.Name}");
+            if (IsPresentation(type.Namespace))
+                Require(used != simulator && !(used.Namespace == "RacingGame.Physics" && !used.IsVisible),
+                    $"la présentation ({type.Name}.{method.Name}) atteint le solveur ({used.Name})");
+        }
+    }
+
+    private static void VerifyFileSizes(string src)
+    {
+        List<string> errors = [];
+        foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/")) continue;
+            int lines = File.ReadLines(path).Count();
+            bool allowed = LargeFiles.ContainsKey(relative);
+            if (lines > MaxLines && !allowed) errors.Add($"{relative} : {lines} lignes (> {MaxLines})");
+            if (lines <= MaxLines && allowed) errors.Add($"{relative} : {lines} lignes, à retirer des exceptions");
+        }
+        foreach (string missing in LargeFiles.Keys.Where(file => !File.Exists(Path.Combine(src, file))))
+            errors.Add($"{missing} : exception sans fichier");
+        Require(errors.Count == 0, "taille des fichiers : " + string.Join(" ; ", errors));
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------
+
+    private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
+        BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+    private static IEnumerable<MethodBase> Bodies(Type type) =>
+        type.GetMethods(Declared).Cast<MethodBase>().Concat(type.GetConstructors(Declared));
+
+    private static readonly OpCode[] OneByte = new OpCode[0x100], TwoByte = new OpCode[0x100];
+
+    static ArchitectureScenarios()
+    {
+        foreach (FieldInfo field in typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            var code = (OpCode)field.GetValue(null)!;
+            ushort value = (ushort)code.Value;
+            if (value < 0x100) OneByte[value] = code;
+            else if ((value & 0xff00) == 0xfe00) TwoByte[value & 0xff] = code;
+        }
+    }
+
+    // Types whose members or tokens appear in the IL of a method (calls, field accesses, newobj, ldtoken, casts).
+    private static List<Type> ReferencedTypes(MethodBase method)
+    {
+        List<Type> types = [];
+        byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
+        if (il is null) return types;
+        Type[]? typeArguments = method.DeclaringType is { IsGenericType: true } owner ? owner.GetGenericArguments() : null;
+        Type[]? methodArguments = method.IsGenericMethod ? method.GetGenericArguments() : null;
+        for (int i = 0; i < il.Length;)
+        {
+            OpCode code = il[i] == 0xFE ? TwoByte[il[++i]] : OneByte[il[i]];
+            i++;
+            switch (code.OperandType)
+            {
+                case OperandType.InlineNone: break;
+                case OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar: i += 1; break;
+                case OperandType.InlineVar: i += 2; break;
+                case OperandType.InlineI8 or OperandType.InlineR: i += 8; break;
+                case OperandType.InlineSwitch: i += 4 + 4 * BitConverter.ToInt32(il, i); break;
+                case OperandType.InlineMethod or OperandType.InlineField or OperandType.InlineType or OperandType.InlineTok:
+                    if (Resolve(method.Module, BitConverter.ToInt32(il, i), typeArguments, methodArguments) is { } type) types.Add(type);
+                    i += 4;
+                    break;
+                default: i += 4; break;
+            }
+        }
+        return types;
+    }
+
+    private static Type? Resolve(Module module, int token, Type[]? typeArguments, Type[]? methodArguments)
+    {
+        try
+        {
+            MemberInfo? member = module.ResolveMember(token, typeArguments, methodArguments);
+            Type? type = member as Type ?? member?.DeclaringType;
+            while (type is { HasElementType: true }) type = type.GetElementType();
+            return type;
+        }
+        catch (ArgumentException) { return null; }
+    }
+
+    private static bool IsBuildOutput(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+        return normalized.Contains("/obj/") || normalized.Contains("/bin/") || normalized.Contains("/.godot/");
+    }
+
+    private static string SourceRoot([CallerFilePath] string source = "")
+    {
+        string beside = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source) ?? "", ".."));
+        if (File.Exists(Path.Combine(beside, "RacingGame.Physics", "RacingGame.Physics.csproj"))) return beside;
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "src", "RacingGame.Physics", "RacingGame.Physics.csproj")))
+                return Path.Combine(dir.FullName, "src");
+        throw new InvalidOperationException("sources introuvables : le contrôle d’architecture lit src/");
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}
