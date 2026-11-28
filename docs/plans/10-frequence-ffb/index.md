@@ -27,11 +27,13 @@ Objectif : physique à 2 000 Hz par défaut dans le jeu, et fréquence d'envoi d
 - Prompt 01 : `ReferenceFrequencyHz` = 400 (scénarios, IA, repli de `default(SimulationRate)`), `DefaultFrequencyHz` = 2 000 (jeu, repli de `ReplayLauncher`) ; fréquences supportées 400/800/1000/2000, 4 000 Hz retiré du moteur ; `SelectableFrequenciesHz` contient 2 000.
 - Prompt 01 : files audio via `CabinVibrationQueue.CapacityFor(hz)` et `WiperAudioQueue.CapacityFor(hz)` (10,24 s). Pour mesurer la boucle temps réel, fermer la fenêtre de démarrage (JIT) en appelant `Metrics` une fois avant de mesurer.
 - Prompt 01 : cohérence FFB 400/4 000 Hz ramenée à 400 Hz seul pour les efforts longitudinaux (à 2 000 Hz, 0,130 N·m pour un seuil de 0,2).
+- Prompt 02 : `ForceFeedbackRate` (360/500/1000, défaut 1000) ; `SteeringBatchQueue` de 64 lots avec écrasement du plus ancien (compteur `OverwrittenCount`) ; `TryReadSteeringTorqueMean` vide la file quand la lecture est refusée.
+- Prompt 02 : `SteeringTorqueSample.Batches` vaut 1 par défaut ; `Accept` compte `écart de ticks / SubStepsPerBatch − Batches` ; `PhysicsSession.AdvanceBatch` est public pour les scénarios de lecture décimée.
 
 ## Prompts
 
 - [Prompt 01 — Physique à 2 000 Hz par défaut](prompt-01.md) — Fait
-- [Prompt 02 — Fréquence FFB et lecture décimée du couple](prompt-02.md) — À faire
+- [Prompt 02 — Fréquence FFB et lecture décimée du couple](prompt-02.md) — Fait
 - [Prompt 03 — Cadence des travailleurs FFB](prompt-03.md) — À faire
 - [Prompt 04 — Options et interface](prompt-04.md) — À faire
 - [Prompt 05 — Documentation, validation complète et archivage](prompt-05.md) — À faire
