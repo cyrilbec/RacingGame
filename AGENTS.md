@@ -20,6 +20,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 
 - Ciblées : jamais de réécriture d'un fichier entier pour une retouche.
 - Avant de modifier le jeu : énoncer le résultat attendu et les comportements existants touchés.
+- Respecter la section « Règles » de `docs/ARCHITECTURE.md` ; le scénario headless « architecture » en vérifie une partie.
 - Échec après changement : vérifier s'il est préexistant (`git stash`) ; si oui, le signaler sans le corriger.
 - Correctif : reproduire le bug par un scénario `RacingGame.Physics.Headless` qui échoue avant et réussit après.
 

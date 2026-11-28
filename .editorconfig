@@ -1,0 +1,21 @@
+# Shared editor settings; line endings are left to .gitattributes (text=auto).
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,json,yml,yaml,tscn,tres,gd}]
+indent_size = 2
+
+[*.gd]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:suggestion
+dotnet_sort_system_directives_first = true
