@@ -77,6 +77,8 @@ Affectez **Limiteur de vitesse de stand · basculer** pour activer ou couper le 
 
 Affectez **Essuie-glace : changer de mode** : chaque appui passe au mode suivant sur `Off` → `Intermittent` → `Low` → `High` → `Off` (bouclage ; le HUD annonce le mode) et **Essuie-glace : un balayage** pour un seul cycle depuis le repos, même en `Off`. Aucune touche n’est affectée par défaut ; un profil enregistré sans ces actions se charge sans erreur. Le mode est conservé à la réinitialisation (**R**) : les balais reviennent seulement au repos. Une voiture sans `visual.wipers` ignore ces actions.
 
+La conversion des appuis en commande (limiteur, essuie-glace, boîte en H, reset) est testée sans Godot par le scénario « commandes hors client : commande de conduite » ; `ControlsHost` ne fait que lire les périphériques et exécuter les effets.
+
 ## Retour de force
 
 Dans l’onglet **Retour de force**, choisissez **Désactivé**, **Simulé** ou **DirectInput**. Sous Windows, sélectionnez la base comme sortie DirectInput et vérifiez l’actionneur indiqué. La direction peut provenir d’un autre appareil. Le gain d’un nouveau profil matériel est de 0 %. Les panneaux **F7/F8** et la page Commandes partagent le gain du profil actif.
