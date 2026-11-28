@@ -23,6 +23,9 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 
 ## Acquis
 
+- Prompt 09 : bilan dans `contexte.md`, empreintes identiques, `verify-quick.ps1` complet OK ; plan archivé.
+
+- Prompt 08 : `Client/Assembly/` (`VehicleAssembler`, `StudioBankLocator`, `WorldEnvironmentBuilder`) ; `VehicleView` en partiels `.Cockpit`, `.Dashboard`, `.Wheels` (blocs déplacés à l'identique) ; `RacingGameRoot` 515 → 382 lignes. `verify-quick.ps1` complet OK ; essais en jeu non faits.
 - Prompt 07 : `CockpitCameraSettings` (`Client/Controls/`, accès `ControlsHost.Cockpit`) et `CommandGates` (`RacingGame.Controls`, scénario `VerifyCommandGates`). `PublishDriving` reste au client (dépend de `Session`), en partial `ControlsHost.Driving.cs` ; `ControlsHost.cs` 459 lignes. `-HeadlessOnly` OK (un shard échoué une fois, réussi seul et à la relance) ; Godot et essais en jeu non faits.
 - Prompts 03 à 06 : `VehicleSystemsModel`, `PowertrainModel` + `GearboxModel`, `DriverAidsModel`, `AerodynamicsModel` (`Simulation/`) ; état possédé, lecture seule vers le cœur ; freins, différentiels et `ApplyFuelMass` restent dans le cœur. Empreinte identique, 0 octet/pas, headless OK, compilation Client non vérifiée.
 - Prompt 02 : `VehicleSpecs.Effective*BrakeTorqueNm` et valeurs par défaut uniques (freinage, limiteur, alarmes thermiques) ; `InternalsVisibleTo` dans le csproj ; `ARCHITECTURE.md` aligné.
@@ -37,5 +40,5 @@ Objectif : extraire les sous-systèmes de `VehicleSimulator` dans des classes qu
 - [Prompt 05 — Aides à la conduite : ABS et antipatinage](prompt-05.md) — Fait
 - [Prompt 06 — Aérodynamique](prompt-06.md) — Fait
 - [Prompt 07 — ControlsHost : réglages de cockpit et commande testable](prompt-07.md) — Fait
-- [Prompt 08 — RacingGameRoot et VehicleView : assemblage](prompt-08.md) — À faire
-- [Prompt 09 — Bilan, validation complète et archivage](prompt-09.md) — À faire
+- [Prompt 08 — RacingGameRoot et VehicleView : assemblage](prompt-08.md) — Fait
+- [Prompt 09 — Bilan, validation complète et archivage](prompt-09.md) — Fait

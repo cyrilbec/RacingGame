@@ -205,6 +205,20 @@ Sur un flanc de vibreur raide, le plan du triangle peut atteindre une sphère de
 | Modifier la détection continue | `StageCollisionQuery.SweepSolid` teste la géométrie et `ChassisSphereSweep` définit la trajectoire. `VerifyEdgeGeometry` contrôle les deux poses libres, le choc en translation, le choc en rotation et le passage proche libre. [Balayage](Track/StageCollisionQuery.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
 | Modifier la réponse ou la répartition des forces | `VehicleSimulator.Chassis.cs` contient le solveur. [Solveur](VehicleSimulator.Chassis.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
 
+## Organisation interne de VehicleSimulator
+
+`VehicleSimulator` reste la façade publique (`IVehicleSimulation`, `IPhysicsTelemetrySource`) et garde les étapes de pas dans ses partiels `VehicleSimulator.*.cs`. Les sous-systèmes qui possèdent leur état vivent dans `Simulation/`, en `internal sealed`, créés au constructeur ou au `Reset` :
+
+| Classe | Rôle | Fichier |
+|---|---|---|
+| `PowertrainModel` (`_powertrain`) | Moteur, boîte (`Gearbox`) et transmission | `Simulation/PowertrainModel*.cs` |
+| `GearboxModel` | Rapports et passages, calcul du rapport global | `Simulation/GearboxModel.cs` |
+| `DriverAidsModel` (`_aids`) | ABS et antipatinage | `Simulation/DriverAidsModel.cs` |
+| `AerodynamicsModel` (`_aerodynamics`) | Atmosphère, ouvertures, télémétrie aéro | `Simulation/AerodynamicsModel.cs` |
+| `VehicleSystemsModel` (`_systems`) | Carburant, thermique, trappe | `Simulation/VehicleSystemsModel.cs` |
+
+Les composants ne lisent que le cœur du solveur et ne le modifient pas. Les freins, les différentiels et `ApplyFuelMass` restent dans le cœur de `VehicleSimulator`. Aucune allocation par pas : les tableaux sont préalloués, sans interface, sans méthode virtuelle ni LINQ dans `Step`. Les empreintes du scénario `SolverFingerprintScenarios` (libellés « Empreinte ») fixent le comportement au bit près ; une empreinte qui change sans raison est une régression. Régénérer la référence (`--update-fingerprints`) est réservé aux changements de comportement voulus.
+
 ## Essais et télémétrie
 
 Le [catalogue des contrôles Headless](../RacingGame.Physics.Headless/README.md) indique, pour chaque scénario, les comportements vérifiés et la méthode qui contient les assertions.

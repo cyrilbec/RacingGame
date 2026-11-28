@@ -33,11 +33,7 @@ internal static class ArchitectureScenarios
     private const int MaxLines = 500;
 
     // Production files allowed above MaxLines, with the reason. A file back under the limit must leave the list.
-    private static readonly Dictionary<string, string> LargeFiles = new()
-    {
-        ["RacingGame.Client/Vehicle/VehicleView.cs"] = "découpage prévu au prompt 08 du plan 09-architecture",
-        ["RacingGame.Client/RacingGameRoot.cs"] = "découpage prévu au prompt 08 du plan 09-architecture",
-    };
+    private static readonly Dictionary<string, string> LargeFiles = new();
 
     private const string Headless = "RacingGame.Physics.Headless";
 

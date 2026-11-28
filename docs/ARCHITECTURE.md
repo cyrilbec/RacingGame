@@ -37,7 +37,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - Le solveur (`RacingGame.Physics`, `Contracts`, `Track`, `Threading`) n'utilise de `Presentation/` et `Dashboard/` que des données (structs, enums) ; la présentation ne lit ni `VehicleSimulator` ni ses types internes (vérifié). Rien n'est renvoyé au solveur.
 
 **Solveur**
-- `VehicleSimulator` orchestre ; chaque sous-système est un composant `internal sealed` de `Physics/Simulation/` (`*Model`) qui possède son état, expose `Reset` et des méthodes de pas à entrées explicites, des sorties en lecture seule, et ne référence pas `VehicleSimulator` (vérifié).
+- `VehicleSimulator` orchestre ; chaque sous-système est un composant `internal sealed` de `Physics/Simulation/` (`*Model`) qui possède son état, expose `Reset` et des méthodes de pas à entrées explicites, des sorties en lecture seule, et ne référence pas `VehicleSimulator` (vérifié). Les partiels de `VehicleSimulator` gardent la chaîne du pas. [Composants et règles de modification](../src/RacingGame.Physics/README.md#organisation-interne-de-vehiclesimulator)
 - Aucune allocation dans `Step` : objets créés au constructeur ou au `Reset`, tableaux préalloués ; ni interface, ni méthode virtuelle, ni LINQ, ni fermeture dans le pas (vérifié : 0 octet par pas, `SolverFingerprintScenarios`).
 - Déterminisme : à version, véhicule, circuit et fréquence identiques, un même flux de commandes donne le même résultat au bit près (vérifié : `fingerprints/solver.json`, rejeu). Une refactorisation conserve l'ordre des opérations flottantes et les types (`float`/`double`). Un changement de comportement voulu régénère l'empreinte (`--update-fingerprints`) dans un commit qui le justifie.
 
@@ -92,6 +92,6 @@ Le solveur publie dans `VehicleRenderSnapshot` → `VehicleFrame.Presentation` �
 
 - Les constantes `PhysicsSession.Default*` valent 400 Hz ; le pas effectif est `PhysicsSession.Rate`.
 - Le chargement de la spéciale et du véhicule dans `RacingGameRoot._Ready` quitte le jeu sur toute exception ; une scène à moitié construite est libérée avant la sortie.
-- `RacingGameRoot` reste le point d'assemblage des vues et du pipeline audio FMOD, et raccorde la caméra et l'écouteur.
+- `RacingGameRoot` ordonne l'assemblage ; `Client/Assembly/` porte le chargement du véhicule (`VehicleAssembler`), la recherche de la banque FMOD (`StudioBankLocator`) et l'environnement (`WorldEnvironmentBuilder`). La racine raccorde la caméra et l'écouteur.
 - `VehiclePackageLoader` charge des scènes `.tscn` ; visuel de la piste, écrans du tableau de bord, HUD et menus restent propres au client Godot.
 - Les shaders `TireDeformation`, `AcMultilayer` et `TerrainSurface` sont liés au rendu Godot.
