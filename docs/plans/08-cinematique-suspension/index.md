@@ -39,5 +39,5 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - [Prompt 03 — Intégration dans le solveur](prompt-03.md) — Fait
 - [Prompt 04 — Direction par la crémaillère](prompt-04.md) — Fait
 - [Prompt 05 — Porsche et Mercedes : points d'ancrage](prompt-05.md) — Fait
-- [Prompt 07 — Hub de suspension (masqué par défaut)](prompt-07.md) — À faire — dépend de 03, 04, 05
+- [Prompt 07 — Hub de suspension (masqué par défaut)](prompt-07.md) — Fait — dépend de 03, 04, 05
 - [Prompt 06 — Validation, documentation, archivage](prompt-06.md) — À faire
