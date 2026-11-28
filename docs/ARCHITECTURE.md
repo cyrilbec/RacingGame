@@ -132,6 +132,10 @@ La **caméra libre** d’inspection (orbite autour d’un pivot attaché à la v
 
 Les réglages du cockpit suivent le chemin du limiteur de stand : `ControlsHost` route les actions vers `CockpitCameraSettings`, qui détient le choix du pilote (stocké par véhicule dans `VehicleUserSettings`), `NormalizedDrivingControls.Cockpit` → `ConfiguredDriver` → `DriverInputs.Cockpit` → solveur, qui publie les valeurs appliquées dans `absLevel`, `tcLevel`, `brakeBiasFrontPercent` et `engineMap`. L’écran du tableau de bord lit ces signaux et ceux de la spéciale ; il est dessiné dans un `SubViewport` seulement en vue intérieure. `VehicleDashboardDisplay` applique l’image au nœud désigné par `dashboardDisplay.node` ; `DashboardScreen` porte la mécanique commune (données, horloge, encadré de valeur modifiée) et ses gabarits dérivés dessinent les pages : `GenericDashboardScreen` pour toute voiture, `Gt3DashboardScreen` pour la 911 GT3 R (992), `AmgDashboardScreen` pour la Mercedes-AMG GT3 Evo, choisis par `dashboardDisplay.layout`.
 
+## Organisation interne du solveur
+
+`VehicleSimulator` est la façade du solveur intégré. Il délègue l'état des sous-systèmes à des classes `internal` de `Simulation/` (groupe motopropulseur, aides à la conduite, aérodynamique, carburant et thermique) et garde la chaîne de pas dans ses partiels. Les API publiques ne changent pas. [Détail des composants et règles de modification](../src/RacingGame.Physics/README.md#organisation-interne-de-vehiclesimulator)
+
 ## Brancher un autre solveur
 
 `SessionComposer` accepte une fabrique via `SessionCompositionRequest.SimulationFactory` et utilise `VehicleSimulator` par défaut. [Composition](../src/RacingGame.Session/Hosting/SessionComposer.cs)
