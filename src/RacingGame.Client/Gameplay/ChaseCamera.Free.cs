@@ -43,7 +43,7 @@ public partial class ChaseCamera
     private float? GroundHeightAt(NVector3 position)
     {
         if (_track is null) return null;
-        System.Numerics.Vector3 iso = new(-position.Z, -position.X, position.Y);
+        System.Numerics.Vector3 iso = CoordinateConverter.ToIsoPosition(ToGodot(position));
         return _track.TryQuery(in iso, out TrackSurfaceSample sample) ? sample.HeightMeters : null;
     }
 

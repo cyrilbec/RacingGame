@@ -258,8 +258,8 @@ public partial class RacingGameRoot : Node3D
                 _lastListenerPosition = cameraPosition;
                 _hasListenerPosition = true;
                 Basis basis = camera.GlobalBasis.Orthonormalized();
-                listener = new AudioListener(ToIsoNumerics(cameraPosition), ToIsoNumerics(-basis.Z),
-                    ToIsoNumerics(basis.Y), ToIsoNumerics(velocity));
+                listener = new AudioListener(CoordinateConverter.ToIsoPosition(cameraPosition), CoordinateConverter.ToIsoPosition(-basis.Z),
+                    CoordinateConverter.ToIsoPosition(basis.Y), CoordinateConverter.ToIsoPosition(velocity));
             }
             try
             {
@@ -352,12 +352,6 @@ public partial class RacingGameRoot : Node3D
             (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
             (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),
             (settings.MirrorCenterCustom == true, settings.MirrorCenter.YawDegrees, settings.MirrorCenter.PitchDegrees));
-    }
-
-    private static NVector3 ToIsoNumerics(Vector3 value)
-    {
-        NVector3 iso = CoordinateConverter.ToIsoPosition(value);
-        return iso;
     }
 
     private (StageSetup Setup, Node3D Visual) LoadStage()

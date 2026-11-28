@@ -69,7 +69,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
         WiperSpecs specs = _configuration.ToSpecs();
         List<WiperBladeSpecs> resolved = [];
         // Columns are the images of the body axes X, Y, Z in the model axes.
-        Basis bodyToModel = new(new Vector3(0f, 0f, -1f), new Vector3(-1f, 0f, 0f), new Vector3(0f, 1f, 0f));
+        Basis bodyToModel = CoordinateConverter.IsoAxesInGodot;
         for (int i = 0; i < _blades.Length; i++)
         {
             Blade blade = _blades[i];
@@ -78,16 +78,14 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             resolved.Add(specs.Blades[i] with
             {
                 GlassFromBody = new NQuaternion(q.X, q.Y, q.Z, q.W),
-                PivotBodyMeters = ModelToBody(blade.Pivot.Origin - axleMidpointModel)
+                PivotBodyMeters = CoordinateConverter.ToIsoPosition(blade.Pivot.Origin - axleMidpointModel)
             });
         }
         NVector3 motor = _motorMarker is not null
-            ? ModelToBody(_model.GlobalTransform.AffineInverse() * _motorMarker.GlobalPosition - axleMidpointModel)
+            ? CoordinateConverter.ToIsoPosition(_model.GlobalTransform.AffineInverse() * _motorMarker.GlobalPosition - axleMidpointModel)
             : resolved[0].PivotBodyMeters;
         return specs with { Blades = resolved, MotorBodyMeters = motor };
     }
-
-    private static NVector3 ModelToBody(Vector3 model) => new(-model.Z, -model.X, model.Y);
 
     public void Reset() => Apply(default);
 

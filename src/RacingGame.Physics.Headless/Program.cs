@@ -175,7 +175,7 @@ if (options.AeroOnly)
     RunAero();
     return failures == 0 ? 0 : 1;
 }
-Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers", ArchitectureScenarios.Verify);
+Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>

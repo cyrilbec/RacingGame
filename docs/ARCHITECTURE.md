@@ -33,7 +33,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 **Cœur et client**
 - `Client` ne contient aucune règle de simulation (physique, chrono, aides) : il assemble, affiche et convertit. `RacingGameRoot` est la racine de composition.
-- Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière du moteur : `CoordinateConverter` applique `(x, y, z) → (-y, z, -x)` vers Godot.
+- Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière du moteur : `CoordinateConverter` applique `(x, y, z) → (-y, z, -x)` vers Godot (vérifié : `ArchitectureScenarios`).
 - Le solveur (`RacingGame.Physics`, `Contracts`, `Track`, `Threading`) n'utilise de `Presentation/` et `Dashboard/` que des données (structs, enums) ; la présentation ne lit ni `VehicleSimulator` ni ses types internes (vérifié). Rien n'est renvoyé au solveur.
 
 **Solveur**

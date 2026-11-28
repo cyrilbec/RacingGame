@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 /// <summary>
@@ -37,6 +38,10 @@ internal static class ArchitectureScenarios
 
     private const string Headless = "RacingGame.Physics.Headless";
 
+    // Axis swap ISO → Godot written by hand, e.g. (-a.Z, -a.X, a.Y) or (-a.Y, a.Z, -a.X), same identifier a.
+    private static readonly Regex HandSwap = new(
+        @"\(\s*-\s*(\w+)\s*\.\s*Z\s*,\s*-\s*\1\s*\.\s*X\s*,\s*\1\s*\.\s*Y\s*\)|\(\s*-\s*(\w+)\s*\.\s*Y\s*,\s*\2\s*\.\s*Z\s*,\s*-\s*\2\s*\.\s*X\s*\)");
+
     public static void Verify()
     {
         string src = SourceRoot();
@@ -47,6 +52,7 @@ internal static class ArchitectureScenarios
         VerifyInternalsVisibleTo(assemblies);
         VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
         VerifyFileSizes(src);
+        VerifyCoordinateConversions(src);
     }
 
     private static void VerifyProjects(string src)
@@ -141,6 +147,21 @@ internal static class ArchitectureScenarios
         foreach (string missing in LargeFiles.Keys.Where(file => !File.Exists(Path.Combine(src, file))))
             errors.Add($"{missing} : exception sans fichier");
         Require(errors.Count == 0, "taille des fichiers : " + string.Join(" ; ", errors));
+    }
+
+    // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter; other client files call it.
+    private static void VerifyCoordinateConversions(string src)
+    {
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(Path.Combine(src, "RacingGame.Client"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path) || Path.GetFileName(path) == "CoordinateConverter.cs") continue;
+            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+                if (HandSwap.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
+        }
+        Require(hits.Count == 0, "conversion de repère écrite à la main hors CoordinateConverter : " + string.Join(", ", hits));
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------
