@@ -25,17 +25,28 @@ L'exploration du dépôt est ce qui coûte le plus dans une session Opus.
 
 ## 3. Choisir la solution et challenger la demande
 
-Avant tout découpage. Une demande décrit souvent une solution ; le plan doit servir le besoin.
+Avant tout découpage. Une demande décrit souvent une solution ; le plan doit servir le besoin. Effort proportionné : petit chantier (≤ 3 prompts, sans choix de modèle physique) → étapes A et D en quelques lignes ; sinon, tout.
 
-1. **Reformuler le besoin** en une phrase de résultat observable (ce que le joueur ressent ou voit, ce qu'un scénario mesure), sans la solution demandée. Si la reformulation diverge de la demande, le dire.
-2. **Remettre en cause** : le problème est-il réel et mesuré (chiffre, scénario, ressenti décrit) ? Existe-t-il déjà dans le code une partie de la réponse ? Le gain justifie-t-il le coût ? Une version plus petite suffirait-elle pour juger ?
-3. **Poser 2 ou 3 options**, dont toujours la plus simple qui pourrait suffire, et la demande telle quelle si elle diffère des autres.
-4. **Les comparer** sur ces critères, en une ligne chacun : fidélité physique (physique pure, pas d'effet synthétique) ; ressenti au volant (DD, FFB) ; coût d'exécution à 2 000 Hz physique et FFB temps réel ; coût du plan (nombre de prompts, part Sonnet) ; risque (inconnues, régression des scénarios existants) ; respect des « Règles » de `docs/ARCHITECTURE.md` ; réversibilité (bloc de manifeste facultatif, identique au bit sans lui).
-5. **Pré-mortem** : « le plan est fini et le résultat déçoit : pourquoi ? ». Chaque cause plausible devient un critère de sortie, un scénario ou une question.
-6. **Soumettre à l'utilisateur** avant de rédiger : besoin reformulé, objections, tableau des options, recommandation argumentée, ce qui est laissé de côté. Attendre sa décision ; ne pas rédiger le plan d'une option qu'il n'a pas choisie.
-7. Consigner dans `contexte.md` (« Décisions ») l'option retenue, les options écartées et pourquoi.
+**A. Fiche de cadrage** (une question groupée à l'utilisateur, `AskUserQuestion`, options proposées à partir de ce que la session a compris ; ne demander que ce qui manque) :
+- **Symptôme** : ce qui ne va pas aujourd'hui, en jeu ou en chiffres (« le volant est mort en entrée de virage lent », pas « ajouter X »).
+- **Réussi si** : un critère mesurable (scénario, valeur, tolérance) **et** un essai en jeu (voiture, circuit, manœuvre, ce qui doit se sentir).
+- **Priorité** quand ils s'opposent : fidélité physique, ressenti, coût CPU, durée du chantier.
+- **Hors périmètre** : ce qu'on s'interdit de toucher ou de traiter maintenant.
 
-Challenger ne veut pas dire refuser : une objection s'appuie sur un fait (mesure, code, coût) et propose une alternative. Si la demande tient, le dire en une ligne et avancer.
+**B. Remonter au besoin.** Demander « pourquoi ? » jusqu'au symptôme (deux ou trois fois suffit). Vérifier par un Explore Haiku ce que le code fait déjà. Trois questions : le problème est-il mesuré ? que se passe-t-il si on ne fait rien ? quel est le plus petit changement qui permettrait de juger ?
+
+**C. Options.** Deux ou trois, toujours dont : la plus simple qui pourrait suffire ; la demande telle quelle ; la référence du domaine (modèle utilisé en simulation ou en dynamique du véhicule, source citée : publication, ouvrage, documentation ; recherche web `standard` si la connaissance ne suffit pas).
+- **Critères éliminatoires** d'abord : « Règles » de `docs/ARCHITECTURE.md`, physique pure (pas d'effet synthétique), tenue à 2 000 Hz et du FFB temps réel, identique au bit sans le nouveau bloc de manifeste. Une option qui en viole un est écartée, sans plus.
+- **Comparaison** des survivantes sur les seuls critères qui les départagent, avec la priorité de la fiche : gain attendu sur le critère « réussi si », coût du plan (prompts, part Sonnet), risque (inconnues, scénarios menacés), réversibilité.
+- **Inconnue décisive** (une mesure ou un essai changerait le choix) : ne pas trancher au jugé ; le plan commence par l'expérience la moins chère qui départage (mesure, prototype jetable derrière un drapeau), puis reprend ce choix.
+
+**D. Décider avec l'utilisateur**, avant de rédiger : besoin reformulé, objections, tableau des options (une ligne chacune), recommandation et ce qu'elle laisse de côté. Attendre sa décision ; ne pas rédiger le plan d'une option qu'il n'a pas choisie.
+
+**E. Pré-mortem** sur l'option retenue : « plan fini, résultat décevant : pourquoi ? ». Chaque cause plausible devient un critère de sortie, un scénario, un prompt de mesure ou un `— essai en jeu`. Préférer un découpage dont le premier incrément se teste en jeu tôt.
+
+Consigner dans `contexte.md` : la fiche, l'option retenue, les options écartées et pourquoi. Le critère « réussi si » devient le critère de sortie du plan et l'essai en jeu de la finalisation.
+
+Challenger ne veut pas dire refuser : une objection s'appuie sur un fait (mesure, code, coût, source) et propose une alternative. Si la demande tient, le dire en une ligne et avancer.
 
 ## 4. Rendre les prompts exécutables par Haiku
 
