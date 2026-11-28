@@ -1353,34 +1353,129 @@
       "rollingResistance": 0.015,
       "contactPatchHalfLengthMeters": 0.1,
       "contactPatchHalfWidthMeters": 0.12,
-      "compound": {
-        "front": {
-          "longitudinalGrip": 1.85,
-          "lateralGrip": 2.2,
-          "peakSlipAngleDegrees": 8,
-          "peakSlipAngleLoadExponent": 0,
-          "lateralSlidingGripFraction": 0.72,
-          "slidingVelocityScaleMps": 5,
-          "rollingResistance": 0.014,
-          "loadSensitivity": 0.15,
-          "lateralRelaxationLengthMeters": 0.27,
-          "staticGripMultiplier": 1.1,
-          "longitudinalSlipStiffness": 25,
-          "tractionSlip": {
-            "peakSlipRatio": 0.15,
-            "spinningGripFraction": 0.8
+      "compounds": {
+        "default": "slick",
+        "list": [
+          {
+            "name": "slick", "label": "Slicks", "treadDepthMm": 0, "evacuationMm": 0,
+            "compound": {
+              "front": {
+                "longitudinalGrip": 1.85,
+                "lateralGrip": 2.2,
+                "peakSlipAngleDegrees": 8,
+                "peakSlipAngleLoadExponent": 0,
+                "lateralSlidingGripFraction": 0.72,
+                "slidingVelocityScaleMps": 5,
+                "rollingResistance": 0.014,
+                "loadSensitivity": 0.15,
+                "lateralRelaxationLengthMeters": 0.27,
+                "staticGripMultiplier": 1.1,
+                "longitudinalSlipStiffness": 25,
+                "tractionSlip": {
+                  "peakSlipRatio": 0.15,
+                  "spinningGripFraction": 0.8
+                },
+                "brakeSlip": {
+                  "peakSlipRatio": 0.16,
+                  "lockedGripFraction": 0.73
+                },
+                "pneumaticTrail": {
+                  "nominalMeters": 0.034,
+                  "loadExponent": 0.2,
+                  "decayExponent": 2.0,
+                  "slidingTrailFraction": -0.12
+                }
+              }
+            },
+            "surfaces": {
+              "tarmacDry": {
+                "longitudinalGripMultiplier": 1,
+                "lateralGripMultiplier": 1
+              },
+              "tarmacWet": {
+                "longitudinalGripMultiplier": 0.378378,
+                "lateralGripMultiplier": 0.309091,
+                "rollingResistanceMultiplier": 1.428571,
+                "peakSlipAngleDegrees": 6,
+                "peakSlipAngleLoadExponent": 0,
+                "loadSensitivity": 0,
+                "staticGripMultiplier": 0,
+                "lateralSlidingGripFraction": 0.82,
+                "slidingVelocityScaleMps": 4,
+                "waterDepthMeters": 0.002,
+                "aquaplaningSpeedMps": 23,
+                "tractionSlip": {
+                  "peakSlipRatio": 0.15,
+                  "spinningGripFraction": 0.7
+                },
+                "brakeSlip": {
+                  "peakSlipRatio": 0.15,
+                  "lockedGripFraction": 0.65
+                }
+              }
+            }
           },
-          "brakeSlip": {
-            "peakSlipRatio": 0.16,
-            "lockedGripFraction": 0.73
-          },
-          "pneumaticTrail": {
-            "nominalMeters": 0.034,
-            "loadExponent": 0.2,
-            "decayExponent": 2.0,
-            "slidingTrailFraction": -0.12
+          {
+            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 1.5,
+            "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "hotGripLoss": 0.45, "wearRate": 0.006, "heatCapacityJPerC": 6500 },
+            "compound": {
+              "front": {
+                "longitudinalGrip": 1.48,
+                "lateralGrip": 1.76,
+                "peakSlipAngleDegrees": 9,
+                "peakSlipAngleLoadExponent": 0,
+                "lateralSlidingGripFraction": 0.8,
+                "slidingVelocityScaleMps": 5,
+                "rollingResistance": 0.016,
+                "loadSensitivity": 0.15,
+                "lateralRelaxationLengthMeters": 0.3,
+                "staticGripMultiplier": 1.1,
+                "longitudinalSlipStiffness": 22,
+                "tractionSlip": {
+                  "peakSlipRatio": 0.15,
+                  "spinningGripFraction": 0.8
+                },
+                "brakeSlip": {
+                  "peakSlipRatio": 0.16,
+                  "lockedGripFraction": 0.73
+                },
+                "pneumaticTrail": {
+                  "nominalMeters": 0.034,
+                  "loadExponent": 0.2,
+                  "decayExponent": 2.0,
+                  "slidingTrailFraction": -0.12
+                }
+              }
+            },
+            "surfaces": {
+              "tarmacDry": {
+                "longitudinalGripMultiplier": 1,
+                "lateralGripMultiplier": 1
+              },
+              "tarmacWet": {
+                "longitudinalGripMultiplier": 0.662162,
+                "lateralGripMultiplier": 0.540909,
+                "rollingResistanceMultiplier": 1.428571,
+                "peakSlipAngleDegrees": 6,
+                "peakSlipAngleLoadExponent": 0,
+                "loadSensitivity": 0,
+                "staticGripMultiplier": 0,
+                "lateralSlidingGripFraction": 0.82,
+                "slidingVelocityScaleMps": 4,
+                "waterDepthMeters": 0.002,
+                "aquaplaningSpeedMps": 38,
+                "tractionSlip": {
+                  "peakSlipRatio": 0.15,
+                  "spinningGripFraction": 0.7
+                },
+                "brakeSlip": {
+                  "peakSlipRatio": 0.15,
+                  "lockedGripFraction": 0.65
+                }
+              }
+            }
           }
-        }
+        ]
       },
       "frontModel": {
         "widthMeters": 0.325,
@@ -1419,33 +1514,6 @@
         "wearGripLoss": 0.3,
         "flatSpotDepthMmPerMJ": 4.5,
         "flatSpotMaxDepthMm": 3
-      }
-    },
-    "surfaces": {
-      "tarmacDry": {
-        "longitudinalGripMultiplier": 1,
-        "lateralGripMultiplier": 1
-      },
-      "tarmacWet": {
-        "longitudinalGripMultiplier": 0.378378,
-        "lateralGripMultiplier": 0.309091,
-        "rollingResistanceMultiplier": 1.428571,
-        "peakSlipAngleDegrees": 6,
-        "peakSlipAngleLoadExponent": 0,
-        "loadSensitivity": 0,
-        "staticGripMultiplier": 0,
-        "lateralSlidingGripFraction": 0.82,
-        "slidingVelocityScaleMps": 4,
-        "waterDepthMeters": 0.002,
-        "aquaplaningSpeedMps": 23,
-        "tractionSlip": {
-          "peakSlipRatio": 0.15,
-          "spinningGripFraction": 0.7
-        },
-        "brakeSlip": {
-          "peakSlipRatio": 0.15,
-          "lockedGripFraction": 0.65
-        }
       }
     }
   },

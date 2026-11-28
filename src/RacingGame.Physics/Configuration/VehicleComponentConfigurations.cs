@@ -90,6 +90,9 @@ public sealed class TireConfiguration
     public TireModelSettings? RearModel { get; init; }
     /// <summary>Compound per axle; absent = surfaces carry absolute coefficients (legacy).</summary>
     public TireCompoundSetConfiguration? Compound { get; init; }
+    /// <summary>Several compounds (slick, wet...) chosen when the simulation is created; replaces <c>compound</c> and
+    /// <c>physics.surfaces</c>, which then move into each entry.</summary>
+    public TireCompoundCatalogConfiguration? Compounds { get; init; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
     public float RadiusMeters { get; init; }
     public float LongitudinalGrip { get; init; }
@@ -130,6 +133,30 @@ public sealed class TireCompoundSetConfiguration
 {
     public TireCompoundConfiguration Front { get; init; } = new();
     public TireCompoundConfiguration? Rear { get; init; }
+}
+
+/// <summary><c>physics.tires.compounds</c>: the compounds a car can be fitted with and the one used by default.</summary>
+public sealed class TireCompoundCatalogConfiguration
+{
+    /// <summary>Name of the compound used when none is requested; null = the first of the list.</summary>
+    public string? Default { get; init; }
+    public List<TireCompoundVariantConfiguration>? List { get; init; }
+}
+
+/// <summary>One fitted compound: rubber, surface multipliers, tread, and the tire-model fields that differ from
+/// <c>frontModel</c>/<c>rearModel</c>.</summary>
+public sealed class TireCompoundVariantConfiguration
+{
+    public string? Name { get; init; }
+    public string? Label { get; init; }
+    public TireCompoundSetConfiguration? Compound { get; init; }
+    public SurfaceSetConfiguration? Surfaces { get; init; }
+    /// <summary>Tread depth of the new tire (mm); 0 for a slick.</summary>
+    public float TreadDepthMm { get; init; }
+    /// <summary>Water depth the grooves clear at full tread (mm, at most the tread depth); 0 for a slick.</summary>
+    public float EvacuationMm { get; init; }
+    /// <summary>Tire-model fields (names of <c>frontModel</c>) replaced for both axles; the other fields are kept.</summary>
+    public Dictionary<string, JsonElement>? ModelOverrides { get; init; }
 }
 
 /// <summary>Compound of one axle. Units and meaning follow <see cref="SurfacePhysicsProfile"/>; 0 = unset.</summary>

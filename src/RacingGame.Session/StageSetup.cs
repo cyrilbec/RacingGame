@@ -23,6 +23,9 @@ public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float?
         water.Reset(initial);
         return water;
     }
+    /// <summary>Tire compound of the session (name of a <c>physics.tires.compounds</c> entry); null = the car's default.
+    /// Passed to <c>VehicleConfiguration.ToVehicleSpecs(tireCompound:)</c> when the simulation is created.</summary>
+    public string? TireCompound { get; init; }
     public RubberGrid? RubberBaseline { get; } = rubberBaseline;
     public RubberSettings RubberSettings { get; } = rubberSettings ?? new();
     public float? PitLimitKph { get; } = pitLimitKph;

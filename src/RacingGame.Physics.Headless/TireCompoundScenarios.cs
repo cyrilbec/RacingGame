@@ -6,7 +6,7 @@ using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>physics.tires.compound: the compound carries the rubber (grip, slip response, drag) per axle and the surfaces
+/// <summary>physics.tires.compounds[slick].compound: the compound carries the rubber (grip, slip response, drag) per axle and the surfaces
 /// only scale it. The migrated Porsche must resolve to the profiles it had when the surfaces carried absolute values.</summary>
 internal static class TireCompoundScenarios
 {
@@ -44,7 +44,7 @@ internal static class TireCompoundScenarios
 
         // A rear compound of its own reaches the rear profiles only, with the surface multipliers applied to it.
         VehicleSpecs split = Load(manifest, root =>
-            root["physics"]!["tires"]!["compound"]!["rear"] = JsonNode.Parse(
+            SlickCompound(root)["rear"] = JsonNode.Parse(
                 """{ "longitudinalGrip": 2.0, "lateralGrip": 1.5, "peakSlipAngleDegrees": 9, "rollingResistance": 0.02 }"""));
         Require(split.RearSurfaces is not null, "un compound arrière explicite doit produire des profils arrière");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, false).LateralGrip, 1.5f), "grip latéral arrière sec");
@@ -58,7 +58,7 @@ internal static class TireCompoundScenarios
         {
             try
             {
-                Load(manifest, root => root["physics"]!["tires"]!["compound"]!["rear"] = JsonNode.Parse(bad));
+                Load(manifest, root => SlickCompound(root)["rear"] = JsonNode.Parse(bad));
                 throw new InvalidOperationException("un compound sans grip ou sans angle de glisse doit être refusé");
             }
             catch (InvalidDataException) { }
@@ -77,6 +77,9 @@ internal static class TireCompoundScenarios
                 actual.TractionSlip == expected.TractionSlip && actual.BrakeSlip == expected.BrakeSlip && actual.PneumaticTrail == expected.PneumaticTrail,
             $"le profil {label} migré diffère de celui d’avant le composé");
     }
+
+    /// <summary>The <c>compound</c> object of the slick entry of <c>physics.tires.compounds</c>.</summary>
+    private static JsonNode SlickCompound(JsonNode root) => root["physics"]!["tires"]!["compounds"]!["list"]![0]!["compound"]!;
 
     private static bool Near(float a, float b) => MathF.Abs(a - b) <= Tolerance * MathF.Max(1f, MathF.Abs(b));
 

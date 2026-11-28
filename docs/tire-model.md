@@ -68,6 +68,17 @@ Avec un `TrackWaterState` (météo non sèche), la hauteur d'eau `h` sous l'empr
 
 L'aquaplanage par roue remplace la formule linéaire du profil mouillé : `v_H = 1,76 √p` (p en kPa, pression instantanée), `h_eff = max(0, h − sculptures · bande restante)` (0 pour un slick), `v_on = v_H · clamp((3 mm / h_eff)^0,3 ; 1 ; 2,5)`, portance `λ = smoothstep(0,75 v_on ; 1,1 v_on ; v) · clamp(h_eff / 0,3 mm ; 0 ; 1)`. Effets : adhérence × `(1 − 0,85 λ)` ; chasse pneumatique du modèle à brosses × `(1 − 0,8 λ)`, ce qui allège le couple d'auto-alignement sans effet ajouté. Un slick à 1,95 bar décolle à 66 km/h sous 3 mm (λ 0,98 à 95 km/h) et à 114 km/h sous 0,5 mm. Sur la Porsche, `λ` publié par roue (`AquaplaningLift01`) à 82 km/h sous 3 mm : 0,66 ; le couple d'auto-alignement avant tombe de 91 % et la chasse de 80 % par rapport à un film de 0,05 mm à la même vitesse. Valeurs initiales à calibrer ; scénario `WetGripScenarios`.
 
+### Composés : slick et pneu pluie
+
+`physics.tires.compounds` déclare plusieurs composés par voiture (`default`, `list`) ; le composé est choisi à la création de la simulation (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) et ne change pas en cours de session. Chaque entrée porte son `compound` (caoutchouc par essieu), ses `surfaces` (`tarmacDry`, `tarmacWet`), `treadDepthMm`, `evacuationMm` (hauteur d'eau évacuée par les sculptures à bande pleine, au plus `treadDepthMm`) et `modelOverrides` : seuls les champs cités remplacent ceux de `frontModel` et `rearModel` (les deux essieux). Sans bloc `compounds`, `compound` et `surfaces` forment un composé unique `slick`, identique au bit près ; avec le bloc, ces deux clés de premier niveau sont refusées, comme un nom de composé inconnu. Les specs portent `TireCompoundName`, `EvacuationMeters` et `TreadDepthMeters` ; l'aquaplanage par roue lit `EvacuationMeters`.
+
+| Composé | Sec (× slick) | Mouillé (μ latéral) | Fenêtre | Surchauffe, usure | Sculptures |
+|---|---|---|---|---|---|
+| `slick` | 1 | 0,68 (Porsche, AMG) | 65–100 °C | `hotGripLoss` 0,28, `wearRate` 0,002 | 0 / 0 mm |
+| `wet` (pneu pluie) | 0,80 | 0,95 (× 1,4) | 40–75 °C | `hotGripLoss` 0,45, `wearRate` 0,006, `heatCapacityJPerC` 6 500 | 3 mm, évacue 1,5 mm |
+
+Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier), identiques sur la Porsche et l'AMG. L'évacuation de 1,5 mm (1,2 mm dans le contrat initial) garde le pneu pluie neuf à λ < 0,1 à 200 km/h sous 1,5 mm d'eau ; usé à 70 %, l'aquaplanage commence bien plus bas (97 km/h). La capacité thermique réduite (6 500 J/°C contre 9 500 à 10 300) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
+
 ## Carrossage
 
 Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positive = haut vers l’axe de la voiture) **par rapport au sol** : `γ = asin(côté · axe_roue · normale_sol)` (côté +1 à gauche, −1 à droite). Il réunit donc la géométrie de suspension (`steering.front.camberRadians` et son gain), le roulis de caisse et le dévers de la piste. Une roue sans carrossage de direction (arrière, ou avant sans bloc `steering`) y ajoute `staticCamberRadians` (positif = haut vers l’extérieur, comme `steering.camberRadians`). Les quatre paramètres suivants sont par essieu (`tires.frontModel`, `tires.rearModel`) ; **à 0 (défaut), le solveur est inchangé au bit près** et la Porsche 992 n’est pas calibrée.

@@ -28,11 +28,12 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 ## Acquis
 
 - Prompt 01 : `WeatherTimeline`, `RainIntensity`, `WeatherPresets` (`Physics/Weather/`).
-- Prompt 02 : `TrackDrainageMap` (RWB1, `Build`, `Uniform`), `StageSetup.Drainage`, `water.bin` d'Imola.
+- Prompt 02 : `TrackDrainageMap` (RWB1), `StageSetup.Drainage`, `water.bin` d'Imola.
 - Prompt 03 : `TrackWaterState`, `TrackWaterSettings`. `Step` 17,5 µs, 0 octet.
-- Prompt 04 : `SimulationSetup.Water`, `StageSetup.Weather`/`CreateWater`, `Aquaplaning.Lift`, `TrackWaterState.Fill`/`Road`, `AquaplaningLift01`.
-- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel, champs `wet*Coefficient`. 20 mm/h 60 s : 0,83 ; balais rapides < 0,3. Pas encore branché à `PhysicsSession`.
-- Ajouts du 03 : `Budget`, `StockCubicMeters`, `Depths`, `TextureRetentionMeters` 0,13 mm (séchage 10,4 min), `MinHydraulicSlope`, `EvaporationRainSuppressionMmPerHour`, `OffRoadInfiltrationMmPerHour`.
+- Prompt 04 : `SimulationSetup.Water`, `StageSetup.Weather`/`CreateWater`, `Aquaplaning.Lift`, `AquaplaningLift01`.
+- Prompt 08 : `WindscreenWater`, `WiperSystem.Step(..., wetnessUnderBlade)` optionnel, `wet*Coefficient`. Pas encore branché à `PhysicsSession`.
+- Prompt 05 : `tires.compounds`, `ToVehicleSpecs(tireCompound:)`, `EvacuationMeters`, `StageSetup.TireCompound`. Wet : évacuation 1,5 mm (contrat 1,2) ; test thermique Porsche seule.
+- Ajouts du 03 : `Budget`, `StockCubicMeters`, `Depths`, `TextureRetentionMeters` 0,13 mm, `MinHydraulicSlope`, `Evaporation*`, `OffRoadInfiltration*`.
 
 ## Prompts
 
@@ -41,7 +42,7 @@ Prérequis bloquant : plans 02 (gomme), 03 (hors piste) et 13 (fumée, gerbes d'
 - [Prompt 03 — Eau sur la piste : état et évolution](prompt-03.md) — Fait — après prompts 01, 02
 - [Prompt 04 — Adhérence progressive et aquaplanage](prompt-04.md) — Fait — après prompt 03
 - [Prompt 08 — Pare-brise : eau et frottement des balais](prompt-08.md) — Fait — après prompt 01
-- [Prompt 05 — Pneus pluie](prompt-05.md) — À faire — après prompt 04
+- [Prompt 05 — Pneus pluie](prompt-05.md) — Fait — après prompt 04
 - [Prompt 06 — Menu, session et rejeu](prompt-06.md) — À faire — après prompt 05
 - [Prompt 07 — Rendu de la piste mouillée et du ciel](prompt-07.md) — À faire — après prompt 06
 - [Prompt 09 — Rendu de la pluie et du pare-brise](prompt-09.md) — À faire — après prompts 07, 08

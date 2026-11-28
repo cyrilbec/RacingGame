@@ -42,7 +42,7 @@ public sealed partial class VehicleSimulator
             weight += patch[i].Weight;
         }
         if (weight <= 0f) return 0f;
-        return Aquaplaning.Lift(depth / weight, _tireSpatial.PressureBar(wheel) * 100f, speedMps, 0f, 1f - _tireSpatial.MeanWear(wheel));
+        return Aquaplaning.Lift(depth / weight, _tireSpatial.PressureBar(wheel) * 100f, speedMps, _specs.EvacuationMeters, 1f - _tireSpatial.MeanWear(wheel));
     }
 
     /// <summary>Grip scale of the aquaplaning for one patch entry: the old speed ramp without a water state, else the lift.</summary>

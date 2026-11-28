@@ -37,7 +37,7 @@ internal static class SurfaceCatalogScenarios
         finally { File.Delete(temporary); }
 
         JsonNode vehicle = JsonNode.Parse(File.ReadAllText(vehiclePath))!;
-        vehicle["physics"]!["surfaces"]!["gravel"] = new JsonObject();
+        vehicle["physics"]!["tires"]!["compounds"]!["list"]![0]!["surfaces"]!["gravel"] = new JsonObject();
         using MemoryStream bytes = new(Encoding.UTF8.GetBytes(vehicle.ToJsonString()));
         try { VehicleConfigLoader.LoadPackage(bytes); throw new Exception("ancien profil gravel accepté"); }
         catch (InvalidDataException ex) when (ex.Message.Contains("surfaces.json")) { }

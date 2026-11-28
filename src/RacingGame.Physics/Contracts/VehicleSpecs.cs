@@ -40,6 +40,12 @@ public struct VehicleSpecs
     public float? TireWidthMeters;
     public TireModelSettings? FrontTireModel;
     public TireModelSettings? RearTireModel;
+    /// <summary>Name of the tire compound these specs were resolved for (<c>slick</c> without a <c>compounds</c> block).</summary>
+    public string? TireCompoundName;
+    /// <summary>Water depth the tread grooves clear at full tread (m); 0 for a slick. Used by the aquaplaning lift.</summary>
+    public float EvacuationMeters;
+    /// <summary>Tread depth of the new tire (m); 0 for a slick.</summary>
+    public float TreadDepthMeters;
     internal readonly float TireHalfWidthMeters => TireWidthMeters is { } width ? width * 0.5f : WheelRadiusMeters * 0.32f;
     public float SteeringRatio;
     /// <summary>Maximum central road-wheel steering angle in radians.</summary>
@@ -221,6 +227,7 @@ public struct VehicleSpecs
                     ContactPatchHalfWidthMeters >= 0f && ContactPatchHalfWidthMeters < WheelRadiusMeters) ||
                 !TarmacDryProfile.HasValidTireResponse || !TarmacWetProfile.HasValidTireResponse ||
                 RearSurfaces is { IsValid: false } ||
+                !(EvacuationMeters >= 0f && TreadDepthMeters >= 0f && EvacuationMeters <= TreadDepthMeters && float.IsFinite(TreadDepthMeters)) ||
                 EngineTorqueCurveNm is not { Length: > 0 } || ForwardGearRatios is not { Length: > 0 } ||
                 !FrontDifferential.HasValidPreload || !CenterDifferential.HasValidPreload || !RearDifferential.HasValidPreload ||
                 (CenterDiffHandbrakeThreshold < 0f || CenterDiffHandbrakeThreshold > 1f) ||
