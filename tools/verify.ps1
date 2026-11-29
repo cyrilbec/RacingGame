@@ -29,6 +29,12 @@ function Invoke-GodotTest {
             '--path', $client, '--max-fps', '60', '--quit-after', '3600',
             '--log-file', $log, '--script', (Join-Path $PSScriptRoot $Script), '--', $mode, $userData
         ) + $ExtraArguments)
+        # Le journal peut etre cree et rempli apres la sortie du processus Godot : attente bornee (60 s) de la confirmation ou de l'echec.
+        $deadline = [DateTime]::UtcNow.AddSeconds(60)
+        while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^(PASS|FAIL)  ' -Quiet))) { Start-Sleep -Milliseconds 200 }
+        if (-not (Test-Path -LiteralPath $log)) {
+            throw "Journal Godot absent apres 60 s pour $Name ($mode) : $log"
+        }
         if (-not (Select-String -LiteralPath $log -Pattern '^PASS  ' -Quiet)) {
             throw "Aucune confirmation de reussite pour $Name ($mode). Journal : $log"
         }

@@ -41,13 +41,15 @@ func verify() -> void:
 		if simulation_frequency.get_selected_id() != 1000 or feedback_frequency.get_selected_id() != 360:
 			fail("Fréquences par défaut attendues : 1 000 et 360 Hz.")
 			return
-		var config := ConfigFile.new()
-		config.set_value("simulation", "frequency_hz", 800)
-		config.save("user://simulation.cfg")
+		# Réglages JSON (plan 19) : simulation-settings.json, propriétés frequencyHz (physique) et forceFeedbackHz.
+		var settings_file := FileAccess.open("user://simulation-settings.json", FileAccess.WRITE)
+		settings_file.store_string(JSON.stringify({"frequencyHz": 800}))
+		settings_file.close()
 		var index := feedback_frequency.get_item_index(500)
 		feedback_frequency.select(index)
 		feedback_frequency.item_selected.emit(index)
-		if config.load("user://simulation.cfg") != OK or config.get_value("simulation", "frequency_hz") != 800 or config.get_value("force_feedback", "frequency_hz") != 500:
+		var saved = JSON.parse_string(FileAccess.get_file_as_string("user://simulation-settings.json"))
+		if not saved is Dictionary or saved.get("frequencyHz") != 800 or saved.get("forceFeedbackHz") != 500:
 			fail("La sauvegarde FFB doit conserver la configuration physique.")
 			return
 	elif simulation_frequency.get_selected_id() != 800 or feedback_frequency.get_selected_id() != 500:

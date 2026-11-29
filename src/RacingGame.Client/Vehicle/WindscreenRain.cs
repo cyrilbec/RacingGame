@@ -2,55 +2,56 @@ using Godot;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
+using NVector2 = System.Numerics.Vector2;
 using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client.Vehicle;
 
 /// <summary>
 /// Water on the windscreen: advances a <see cref="WindscreenWater"/> at the presentation time (the wipers' angles come from
-/// <see cref="VehicleWiper"/>) and feeds <c>WindscreenRain.gdshader</c>, the material overlay of the glass mesh
+/// <see cref="VehicleWiper"/>) and feeds <c>WindscreenGlass.gdshader</c>, the material overlay of the glass mesh
 /// (<c>visual.nodes.windshield</c>). The overlay is removed while the glass is dry, so a dry session pays nothing.
 /// The exterior view has no drops on the lens.
 /// </summary>
 internal sealed class WindscreenRain : IVehicleVisualExtension
 {
-    private const string ShaderPath = "res://Vehicle/WindscreenRain.gdshader";
-    private const int MaxBlades = 4;
-    private const float DryEpsilon = 1e-4f;
-    private static readonly StringName UniformModelFromMesh = "model_from_mesh", UniformRows = "blade_rows", UniformRadius = "blade_radius",
-        UniformBlades = "blade_count", UniformSectors = "sectors", UniformCoverage = "coverage", UniformMin = "sweep_min", UniformMax = "sweep_max",
-        UniformUnswept = "unswept", UniformFlow = "flow", UniformTime = "time_s", UniformSlope = "slope_dir";
+    private const string ShaderPath = "res://Vehicle/WindscreenGlass.gdshader";
+    private const int MaxBlades = 4, TexW = 2048;
+    private const double DryVolumeM3 = 1e-9;
+    private static readonly StringName UniformModelFromMesh = "model_from_mesh", UniformDropTex = "drop_tex", UniformFilmTex = "film_tex",
+        UniformGlassOrigin = "glass_origin", UniformGlassX = "glass_x", UniformGlassY = "glass_y", UniformGlassSize = "glass_size",
+        UniformDropTexel = "drop_texel", UniformDropTexelMm = "drop_texel_mm";
     private static Shader? s_shader;
 
     private readonly List<(MeshInstance3D Glass, ShaderMaterial Material)> _panes;
     private readonly VehicleWiper? _wiper;
     private readonly WindscreenWater _water;
+    private readonly WindscreenDropRaster _raster;
     private readonly int _blades, _sectors;
-    private readonly float[] _coverage, _noAngles = [0f];
-    private readonly Vector4[] _rows = new Vector4[2 * MaxBlades];
-    private readonly float[] _radius = new float[MaxBlades];
-    private float _time;
-    private bool _wasDry = true;
+    private readonly float[] _bladeAngle = new float[MaxBlades], _noAngles = [0f];
+    private bool _overlayDisabled, _overlayOn;
 
     /// <summary>Rain rate received by the glass (mm/h), set by the owner of the weather before each presentation.</summary>
     internal float RainRateMmPerH { get; set; }
 
-    private WindscreenRain(List<(MeshInstance3D, ShaderMaterial)> panes, VehicleWiper? wiper, WindscreenWaterSpecs specs)
+    private WindscreenRain(List<(MeshInstance3D, ShaderMaterial)> panes, VehicleWiper? wiper, WindscreenWaterSpecs specs, WindscreenGlass glass,
+        WindscreenDropSpecs dropSpecs, Node3D model)
     {
         _panes = panes;
         _wiper = wiper;
         _blades = Math.Clamp(wiper?.BladeCount ?? 0, 0, MaxBlades);
         _sectors = specs.SectorsPerBlade;
-        _water = new WindscreenWater(specs, Math.Max(_blades, 1));
-        _coverage = new float[MaxBlades * _sectors];
+        _water = new WindscreenWater(specs, Math.Max(_blades, 1), glass, dropSpecs);
+        _raster = new WindscreenDropRaster(model, glass.WidthMeters, glass.HeightMeters, dropSpecs.Capacity, TexW, dropSpecs.FilmCellsX, dropSpecs.FilmCellsY);
     }
+
+    /// <summary>Wind in the world frame (ISO, m/s); zero until the weather provides one.</summary>
+    internal NVector3 WindWorldMps { get; set; }
 
     /// <summary>Null when the vehicle declares no <c>visual.nodes.windshield</c> or the node holds no mesh (the path may name a node with mesh children).</summary>
     internal static WindscreenRain? Create(Node3D model, string? windshieldPath, VehicleWiper? wiper)
     {
         if (windshieldPath is null || model.GetNodeOrNull<Node3D>(windshieldPath) is not { } root) return null;
-        WindscreenWaterSpecs specs = new();
-        if (specs.SectorsPerBlade * MaxBlades > 128) return null;
         List<MeshInstance3D> meshes = [.. root.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(root).OfType<MeshInstance3D>().Where(mesh => mesh.Mesh is not null)];
         if (meshes.Count == 0) return null;
         s_shader ??= GD.Load<Shader>(ShaderPath);
@@ -61,113 +62,108 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
             Aabb box = (worldToModel * meshes[i].GlobalTransform) * meshes[i].GetAabb();
             bounds = i == 0 ? box : bounds.Merge(box);
         }
-        // The glass climbs from its low front edge (-Z) to its high rear edge (+Z): the drops run along that slope.
+        // Glass frame (contrat-rendu): origin O, x along +X of the model, y up the slope from the low front edge (-Z) to the high rear edge (+Z).
         Vector3 slope = new(0f, bounds.Size.Y, bounds.Size.Z);
-        Vector3 slopeDirection = slope.LengthSquared() > 1e-8f ? slope.Normalized() : Vector3.Up;
+        float width = bounds.Size.X, height = slope.Length();
+        if (width < 1e-4f || height < 1e-4f) return null;
+        Vector3 origin = bounds.Position, ex = Vector3.Right, ey = slope / height;
+        WindscreenWaterSpecs specs = new() { InclinationRad = MathF.Atan2(bounds.Size.Y, bounds.Size.Z) };
+        if (specs.SectorsPerBlade * MaxBlades > 128) return null;
+        int blades = Math.Clamp(wiper?.BladeCount ?? 0, 0, MaxBlades);
+        WindscreenBladeGeometry[] geometry = new WindscreenBladeGeometry[blades];
+        for (int i = 0; i < blades; i++)
+        {
+            Transform3D pivot = wiper!.PivotInModel(i);
+            NVector2 p = ToGlass(pivot.Origin), q0 = ToGlass(pivot * new Vector3(0f, 0f, 1f)),
+                q1 = ToGlass(pivot * new Vector3(MathF.Sin(0.1f), 0f, MathF.Cos(0.1f)));
+            NVector2 zero = NVector2.Normalize(q0 - p), toQ1 = q1 - p;
+            float outer = wiper.RadiusMeters(i);
+            geometry[i] = new WindscreenBladeGeometry(p, zero, zero.X * toQ1.Y - zero.Y * toQ1.X >= 0f ? 1f : -1f, 0.25f * outer, outer);
+        }
+        WindscreenGlass glass = new() { WidthMeters = width, HeightMeters = height, InclinationRad = specs.InclinationRad, Blades = geometry };
         List<(MeshInstance3D, ShaderMaterial)> panes = [];
         foreach (MeshInstance3D mesh in meshes)
         {
             ShaderMaterial material = new() { Shader = s_shader };
             material.SetShaderParameter(UniformModelFromMesh, new Projection(worldToModel * mesh.GlobalTransform));
-            material.SetShaderParameter(UniformSlope, slopeDirection);
-            material.SetShaderParameter(UniformSectors, specs.SectorsPerBlade);
+            material.SetShaderParameter(UniformGlassOrigin, origin);
+            material.SetShaderParameter(UniformGlassX, ex);
+            material.SetShaderParameter(UniformGlassY, ey);
+            material.SetShaderParameter(UniformGlassSize, new Vector2(width, height));
             panes.Add((mesh, material));
         }
-        WindscreenRain rain = new(panes, wiper, specs);
-        rain.ConfigureBlades();
+        WindscreenRain rain = new(panes, wiper, specs, glass, new WindscreenDropSpecs(), model);
+        foreach ((_, ShaderMaterial material) in panes)
+        {
+            material.SetShaderParameter(UniformDropTex, rain._raster.DropTexture);
+            material.SetShaderParameter(UniformFilmTex, rain._raster.FilmTexture);
+            material.SetShaderParameter(UniformDropTexel, rain._raster.TexelSize);
+            material.SetShaderParameter(UniformDropTexelMm, rain._raster.TexelMillimeters);
+        }
         return rain;
-    }
 
-    private void ConfigureBlades()
-    {
-        for (int i = 0; i < _blades; i++)
+        NVector2 ToGlass(Vector3 point)
         {
-            // theta = atan2(x, z) in the blade frame: the arm yaws about the glass normal (+Y), so a parked arm along +Z is theta 0.
-            Transform3D toBlade = _wiper!.PivotInModel(i).AffineInverse();
-            _rows[2 * i] = new Vector4(toBlade.Basis.Row0.X, toBlade.Basis.Row0.Y, toBlade.Basis.Row0.Z, toBlade.Origin.X);
-            _rows[2 * i + 1] = new Vector4(toBlade.Basis.Row2.X, toBlade.Basis.Row2.Y, toBlade.Basis.Row2.Z, toBlade.Origin.Z);
-            _radius[i] = _wiper.RadiusMeters(i);
-        }
-        foreach ((_, ShaderMaterial material) in _panes)
-        {
-            material.SetShaderParameter(UniformRows, _rows);
-            material.SetShaderParameter(UniformRadius, _radius);
-            material.SetShaderParameter(UniformBlades, _blades);
+            Vector3 d = point - origin;
+            return new NVector2(d.Dot(ex), d.Dot(ey));
         }
     }
 
-    /// <summary>Coverage (0..1) of a sector as the shader reads it; for tools/verify_rain_render.gd.</summary>
-    internal float ShaderCoverage(int blade, int sector) =>
-        _panes[0].Material.GetShaderParameter(UniformCoverage).As<float[]>() is { } values ? values[blade * _sectors + sector] : 0f;
-
-    internal float ShaderUnswept => (float)_panes[0].Material.GetShaderParameter(UniformUnswept);
+    /// <summary>Coverage (0..1) of a sector as the analytic model computes it; for tools/verify_rain_render.gd.</summary>
     internal float ModelCoverage(int blade, int sector) => _water.Coverage(blade)[sector];
     internal float ModelUnswept => _water.UnsweptCoverage;
     internal int Sectors => _sectors;
     internal int BladeCount => _blades;
-    internal bool OverlayActive => _panes.All(pane => pane.Glass.MaterialOverlay == pane.Material);
+    internal bool OverlayActive => _overlayOn;
+    internal Rid HeightMapViewport => _raster.ViewportRid;
+    internal int DropCount => _water.Drops!.Count;
+    internal int RenderedDrops => _raster.InstanceCount;
+    internal double FilmVolume => _water.Drops!.Film.Volume();
+
+    /// <summary>Verification API: removes the glass overlay and stops the height map (false), or restores them as the wetness dictates (true).</summary>
+    internal void SetOverlayForVerification(bool enabled)
+    {
+        _overlayDisabled = !enabled;
+        Apply(IsWet());
+    }
 
     public void Reset()
     {
         _water.Reset();
-        _time = 0f;
-        Push();
+        Apply(false);
     }
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context)
     {
         VehicleState state = context.Frame.State;
-        // Air velocity relative to the vehicle, body frame (X forward): the opposite of the body velocity in its own frame.
-        NVector3 air = -NVector3.Transform(state.LinearVelocityMps, NQuaternion.Inverse(state.Orientation));
-        Step(context.DeltaSeconds, in air);
+        NQuaternion inverse = NQuaternion.Inverse(state.Orientation);
+        // Air velocity relative to the vehicle, body frame (X forward): the opposite of the motion plus the wind, in the body frame.
+        NVector3 air = -context.Motion.Velocity + NVector3.Transform(WindWorldMps, inverse);
+        NVector3 specificForce = context.Motion.IsValid ? context.Motion.SpecificForce : new NVector3(0f, 0f, 9.80665f);
+        Step(context.DeltaSeconds, in air, in specificForce);
     }
 
-    /// <summary>Advances the water by <paramref name="dt"/> with the current blade angles, then feeds the shader.</summary>
-    internal void Step(float dt, in NVector3 air)
+    /// <summary>Advances the water by <paramref name="dt"/> with the current blade angles and specific force, then feeds the height map and the film.</summary>
+    internal void Step(float dt, in NVector3 air, in NVector3 specificForce)
     {
         (float lo, float hi) = _wiper?.SweepRangeRad() ?? (0f, 1f);
         ReadOnlySpan<float> angles = _wiper is null ? new ReadOnlySpan<float>(_noAngles) : _wiper.DisplayAnglesRad;
-        _water.Step(dt, RainRateMmPerH, in air, angles, lo, hi, 0f);
-        _time += dt;
-        Push();
+        for (int i = 0; i < MaxBlades; i++) _bladeAngle[i] = i < _blades && i < angles.Length ? angles[i] : 0f;
+        _water.Step(dt, RainRateMmPerH, in air, in specificForce, angles, lo, hi, 0f);
+        bool wet = IsWet();
+        Apply(wet);
+        if (wet && !_overlayDisabled) _raster.Upload(_water.Drops!);
     }
 
-    private void Push()
+    private bool IsWet() => _water.Drops!.Count > 0 || _water.Drops.Film.Volume() >= DryVolumeM3;
+
+    /// <summary>The overlay is on and the height map renders only while the glass is wet (and not disabled for verification).</summary>
+    private void Apply(bool wet)
     {
-        float unswept = _water.UnsweptCoverage;
-        float peak = unswept;
-        for (int b = 0; b < _blades; b++)
-        {
-            ReadOnlySpan<float> sectors = _water.Coverage(b);
-            for (int s = 0; s < _sectors; s++)
-            {
-                _coverage[b * _sectors + s] = sectors[s];
-                peak = MathF.Max(peak, sectors[s]);
-            }
-        }
-        bool dry = peak < DryEpsilon;
-        if (dry)
-        {
-            // One last push when the glass has just dried, so the shader never keeps a stale value.
-            if (_wasDry) return;
-            Array.Clear(_coverage);
-            foreach ((MeshInstance3D glass, _) in _panes) glass.MaterialOverlay = null;
-        }
-        else if (!OverlayActive)
-        {
-            foreach ((MeshInstance3D glass, ShaderMaterial material) in _panes) glass.MaterialOverlay = material;
-        }
-        _wasDry = dry;
-        (float lo, float hi) = _wiper?.SweepRangeRad() ?? (0f, 1f);
-        float flow = _water.FlowDirectionGlass.Y;
-        foreach ((_, ShaderMaterial material) in _panes)
-        {
-            material.SetShaderParameter(UniformCoverage, _coverage);
-            material.SetShaderParameter(UniformUnswept, unswept);
-            material.SetShaderParameter(UniformMin, lo);
-            material.SetShaderParameter(UniformMax, hi);
-            material.SetShaderParameter(UniformFlow, flow);
-            material.SetShaderParameter(UniformTime, _time);
-        }
+        bool on = wet && !_overlayDisabled;
+        _raster.SetActive(on);
+        if (on == _overlayOn) return;
+        _overlayOn = on;
+        foreach ((MeshInstance3D glass, ShaderMaterial material) in _panes) glass.MaterialOverlay = on ? material : null;
     }
 }

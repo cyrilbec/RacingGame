@@ -114,26 +114,26 @@ Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, c
 | `uv1_scale` | vec3 | sans dimension | matériau d'origine (`:231`) | Échelle UV |
 | `uv1_offset` | vec3 | sans dimension | matériau d'origine (`:232`) | Décalage UV |
 
-### 2.6 `src/RacingGame.Client/Vehicle/WindscreenRain.gdshader` (14 uniformes)
+### 2.6 `src/RacingGame.Client/Vehicle/WindscreenGlass.gdshader` (13 uniformes) et `WindscreenDrops.gdshader` (2)
 
-L'exécution se trouve dans `WindscreenRain.cs` (`WindscreenWater`, présentation).
+L'exécution se trouve dans `WindscreenRain.cs` et `WindscreenDropRaster.cs` (`WindscreenWater.Drops`, présentation). Les gouttes sont rastérisées dans un `SubViewport` (`WindscreenDrops.gdshader`, un quad par goutte, R hauteur en mm, G masque) que `WindscreenGlass.gdshader` lit comme calque de la vitre.
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
 | `screen_tex` | sampler2D (`hint_screen_texture`) | — | image écran du moteur | Réfraction et flou de la vitre |
-| `model_from_mesh` | mat4 | m | repère du maillage de vitre (`WindscreenRain.cs:71`) | Passage au repère modèle |
-| `blade_rows[8]` | vec4 (2 par balai) | m, sans dimension | pivot du balai (`VehicleWiper.PivotInModel`, `WindscreenRain.cs:93`) | Repère de chaque balai |
-| `blade_radius[4]` | float | m | `VehicleWiper.RadiusMeters` (`WindscreenRain.cs:94`) | Rayon de balayage |
-| `blade_count` | int | — | `VehicleWiper.BladeCount`, borné à 4 (`WindscreenRain.cs:95`) | Nombre de balais |
-| `sectors` | int | — | `WindscreenWaterSpecs.SectorsPerBlade` (`WindscreenRain.cs:73`) | Secteurs par balai |
-| `coverage[128]` | float | 0 à 1 | `WindscreenWater.Coverage(b)` (`WindscreenRain.cs:144`, `:165`) | Eau par secteur et par balai |
-| `sweep_min` | float | rad | `VehicleWiper.SweepRangeRad` (`WindscreenRain.cs:161`, `:167`) | Début de balayage |
-| `sweep_max` | float | rad | `VehicleWiper.SweepRangeRad` (`WindscreenRain.cs:161`, `:168`) | Fin de balayage |
-| `unswept` | float | 0 à 1 | `WindscreenWater.UnsweptCoverage` (`WindscreenRain.cs:137`, `:166`) | Eau hors balayage |
-| `flow` | float | sans dimension | `WindscreenWater.FlowDirectionGlass.Y` (`WindscreenRain.cs:162`, `:169`) | Sens d'écoulement des gouttes |
-| `time_s` | float | s | temps de présentation cumulé (`WindscreenRain.cs:131`, `:170`) | Animation des gouttes |
-| `slope_dir` | vec3 | unitaire | pente de la vitre, calculée depuis les bornes du maillage (`WindscreenRain.cs:65-66`) | Direction de ruissellement |
+| `model_from_mesh` | mat4 | m | repère du maillage de vitre (`WindscreenRain.Create`) | Passage au repère modèle |
+| `glass_origin` | vec3 | m | coin bas-gauche des bornes de la vitre (repère modèle) | Origine de la vitre |
+| `glass_x`, `glass_y` | vec3 | unitaire | `(1, 0, 0)` et pente de la vitre (`normalize(0, Size.Y, Size.Z)`) | Axes de la vitre |
+| `glass_size` | vec2 | m | largeur et longueur de pente des bornes | Taille de la vitre |
+| `drop_tex` | sampler2D | mm (R), masque (G) | `SubViewport` des gouttes, `TexW` = 2048 | Carte de hauteur |
+| `film_tex` | sampler2D (R32F) | µm | `WindscreenFilm.Thickness`, lignes inversées | Épaisseur du film |
+| `drop_texel` | vec2 | — | 1/TexW, 1/TexH | Pas de la carte |
+| `drop_texel_mm` | vec2 | mm | 1000·W/TexW, 1000·H/TexH | Taille d'un texel, pour la pente |
+| `refraction` | float | sans dimension | constante du shader (0,015) | Intensité de la réfraction |
+| `film_full_um` | float | µm | constante du shader (40) | Épaisseur du film opaque |
 | `film_blur` | float | sans dimension | constante du shader (2,5) | Flou du film d'eau |
+
+`WindscreenDrops.gdshader` : `inv_sin_contact` (1/sin 60°) et `cot_contact` (cot 60°), constantes de l'angle de contact ; rayon de chaque goutte en mm par donnée personnalisée d'instance.
 
 ### 2.7 Shaders en ligne
 

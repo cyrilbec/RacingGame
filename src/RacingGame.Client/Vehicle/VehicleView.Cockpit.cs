@@ -66,6 +66,12 @@ public partial class VehicleView
         if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
     }
 
+    /// <summary>Wind in the world frame (ISO, m/s) seen by the windscreen; zero by default. Without a windshield node it is ignored.</summary>
+    internal void SetWind(System.Numerics.Vector3 windWorldMps)
+    {
+        if (_windscreen is not null) _windscreen.WindWorldMps = windWorldMps;
+    }
+
     /// <summary>
     /// Box of the car body in which no raindrop is drawn (the cabin and the bodywork): world-to-car transform, centre and half extents in the car frame.
     /// </summary>
@@ -80,8 +86,8 @@ public partial class VehicleView
 
     /// <summary>
     /// Verification API for tools/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
-    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed and the
-    /// one the shader reads (mean of the swept sectors and of the unswept glass) and whether the overlay is on. Empty without windscreen.
+    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed, the number of drops
+    /// and of height-map instances, the film volume and whether the overlay is on. Empty without windscreen.
     /// </summary>
     public Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
     {
@@ -96,24 +102,24 @@ public partial class VehicleView
                 system.Step(1f / 120f, (WiperMode)mode, false, NVector3.Zero, gravity);
                 _wiper!.Apply(system.Presentation());
             }
-            screen.Step(1f / 120f, NVector3.Zero);
+            screen.Step(1f / 120f, NVector3.Zero, gravity);
         }
-        double modelSwept = 0d, shaderSwept = 0d, worst = 0d;
+        double modelSwept = 0d;
         int count = screen.BladeCount * screen.Sectors;
         for (int b = 0; b < screen.BladeCount; b++)
-            for (int s = 0; s < screen.Sectors; s++)
-            {
-                modelSwept += screen.ModelCoverage(b, s);
-                shaderSwept += screen.ShaderCoverage(b, s);
-                worst = Math.Max(worst, Math.Abs(screen.ModelCoverage(b, s) - screen.ShaderCoverage(b, s)));
-            }
+            for (int s = 0; s < screen.Sectors; s++) modelSwept += screen.ModelCoverage(b, s);
         return new Godot.Collections.Dictionary
         {
-            ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["shader_swept"] = count > 0 ? shaderSwept / count : 0d,
-            ["model_unswept"] = screen.ModelUnswept, ["shader_unswept"] = screen.ShaderUnswept,
-            ["worst_sector_gap"] = worst, ["overlay"] = screen.OverlayActive
+            ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["model_unswept"] = screen.ModelUnswept,
+            ["drops"] = screen.DropCount, ["instances"] = screen.RenderedDrops, ["film_volume"] = screen.FilmVolume, ["overlay"] = screen.OverlayActive
         };
     }
+
+    /// <summary>Verification API for tools/verify_rain_render.gd: removes (false) or restores (true) the glass overlay to measure its GPU cost.</summary>
+    public void SetWindscreenOverlay(bool enabled) => _windscreen?.SetOverlayForVerification(enabled);
+
+    /// <summary>Verification API for tools/verify_rain_render.gd: viewport of the drops height map (its GPU time counts in the overlay cost).</summary>
+    public Rid WindscreenViewportRid() => _windscreen?.HeightMapViewport ?? default;
 
     /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no harness.</summary>
     public bool HasHarness() => _driverMotion.Harness is not null;
