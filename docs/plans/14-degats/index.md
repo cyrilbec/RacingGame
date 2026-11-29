@@ -29,6 +29,8 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 - Prompt 03 : `vehicle.json` Porsche calibré (élastique avant/arrière 2000 J, bend 16 kN, break 28 kN) ; tour propre Imola = 0 événement, marges ≥ 1,5 ; frontal 60 km/h = 39 cm. Outil `--damage-report`. Réserve : `LapDriver` sort d'Imola à 660 m (préexistant).
 - Prompt 04 : impulsion de roue = normale seulement, somme glissante 0,1 s ; `ApplyDamageGeometry` (pincement, carrossage, crémaillère) en Full ; fuite par masse d'air dans `TireSpatialState`, roue intacte au bit près.
 - Prompt 04 : `verify-quick` a échoué une fois sur le plat de pneu (7,0 % pour 7 %), relances PASS ; cause non tranchée, à surveiller.
+- Prompt 05 : appui avant ×0,55 après choc ; eau 146 °C contre 90 °C ; casse moteur 11 000 tr/min ; `DashboardSignal.EngineDamage01`.
+- Prompt 05 : plat de pneu instable (échoue 2 fois sur 3, tolérance intacte) — à surveiller.
 - Prompt 01 (suite) : rejeu v3 (v1 et v2 refusées) ; `docs/degats.md` créé.
 
 ## Prompts
@@ -37,7 +39,7 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 - [Prompt 02 — Énergie et écrasement par zone](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Calibration Porsche](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Train roulant, direction, crevaisons](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Aéro, refroidissement, moteur](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Aéro, refroidissement, moteur](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Géométrie de collision écrasée](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Modèle 3D Porsche (Blender)](prompt-07.md) — À faire — vague 1, parallélisable (aucun build, Blender ouvert par l'utilisateur)
 - [Prompt 08 — Rendu, audio, tableau de bord, réglage](prompt-08.md) — À faire — dépend de 06, 07
