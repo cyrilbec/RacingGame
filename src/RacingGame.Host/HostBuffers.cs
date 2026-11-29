@@ -33,9 +33,16 @@ public sealed class HostBuffers(int skidCapacity, int rubberCapacity, int waterC
 
     /// <summary>Copie l'instantané ; tronqué à la capacité.</summary>
     public void SetRubber(ReadOnlySpan<byte> bytes) => _rubberCount = Copy(bytes, _rubber);
+    /// <summary>Copie l'instantané de gomme : canaux RG puis débris, à la suite ; tronqué à la capacité.</summary>
+    public void SetRubber(ReadOnlySpan<byte> rg8, ReadOnlySpan<byte> debris8)
+    {
+        int first = Copy(rg8, _rubber);
+        _rubberCount = first + Copy(debris8, _rubber.AsSpan(first));
+    }
+
     public void SetWater(ReadOnlySpan<byte> bytes) => _waterCount = Copy(bytes, _water);
 
-    private static int Copy(ReadOnlySpan<byte> source, byte[] target)
+    private static int Copy(ReadOnlySpan<byte> source, Span<byte> target)
     {
         int count = Math.Min(source.Length, target.Length);
         source[..count].CopyTo(target);

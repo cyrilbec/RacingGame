@@ -117,3 +117,11 @@ public readonly record struct AudioBackendContext(AudioProfile Profile, StudioBa
 `HostAction` : `ResetAttempt = 0, NextCameraView = 1, ToggleFreeCamera = 2, ToggleTelemetryPanel = 3, ToggleFfbPanel = 4, ToggleSuspensionHub = 5, ToggleInputHud = 6, DashboardPageNext = 7, DashboardPagePrevious = 8, BeginEditing = 9, EndEditing = 10, ReplayTogglePause = 11, ReplaySpeedUp = 12, ReplaySpeedDown = 13`. Sortantes (`TryDequeueAction`) : 3, 4, 7, 8. Cockpit, siège, FOV : `Cockpit`.
 
 `GameHost` : `ControlsService Controls`, `void Compose()`, `bool TryDequeueAction(out HostAction)`, `void NotifyKeyPress(int physicalKeyCode, long timestamp)`, `void SetFocused(bool)`, `void SetViewerPose(in ViewerPose)` (caméra précédente : écouteur), `event Action<string>? Notice`, `long RequestedAttempt`, `bool IsRunning`, `string VehicleId`, `VehicleSpecs Specs`, `CockpitSpecs? CockpitSpecs`, `float DefaultFrontBrakePercent`, `float FuelDensityKgPerLiter`, `int ForwardGears`, `StageSetup Stage`, `VehicleSpawn Spawn`, `float StaticSagMeters`, `TrackWaterState? Water`, `TrackRubberState? Rubber`, `SkidMarkQueue? SkidMarks`, `ReplayStatus? Replay`.
+
+## Réalisé (prompt 10)
+
+- `HostOptions`, `HostAction`, `GameHost` (`Create`, `Compose`, `Start`, `Tick`, `Dispose`) et `ControlsService` (port de `ControlsHost`, sans Godot) dans `src/RacingGame.Host/`. Host référence `RacingGame.Controls.DirectInput` (retour de force) ; `StudioBankSource` est passé dans `RacingGame.Audio` (même forme) pour que Host ne dépende pas de FMOD.
+- Compléments d'options : `DefaultKeyboard`, `IsKeyDown`, `EscapeKeyCode` (défaut Godot 4194305), `ReplayStartsPaused`. `IFileBackedContentStore` (chemin disque d'une banque lourde) en option de `IContentStore`.
+- `ControlsService.Update(delta)` est appelé par l'appelant avant `Tick` (jamais par `Tick`, qui reste sans allocation). `InputHud`, `SuspensionHubVisible`, `LookDirection` se lisent sur `GameHost.Controls` : `FrameView` n'est pas modifiée.
+- `Anchors` (capot, habitacle, arrière en ISO) et `SetFreeCameraInput`/`SetViewerPose` viennent du moteur ; `Camera` expose le `CameraRig`. `RubberBytes` = canaux RG puis débris ; `SkidPointView.RibbonId = 4 × numéro de bande + roue`.
+- `Compose` pose `Cockpit.VehicleId` avant de lire `DamageMode` (l'ancien code le lisait avant de poser l'identifiant).

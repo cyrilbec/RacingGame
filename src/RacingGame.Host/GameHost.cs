@@ -1,0 +1,218 @@
+using RacingGame.Audio;
+using RacingGame.Frontend;
+using RacingGame.Frontend.Content;
+using RacingGame.Frontend.Weather;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Host;
+
+/// <summary>
+/// Composition et cycle de vie d'une session de conduite (une voiture, une spéciale), sans moteur. <see cref="Create"/> charge les
+/// données, <see cref="Compose"/> assemble la session, <see cref="Start"/> lance les threads, <see cref="Tick"/> remplit l'image,
+/// <see cref="Dispose"/> arrête tout. Tous les appels sauf ceux de la boucle viennent du thread du moteur ; aucun verrou ici.
+/// </summary>
+public sealed partial class GameHost : IDisposable
+{
+    private const int StopTimeoutSeconds = 2;
+
+    private readonly HostOptions _options;
+    private readonly VehiclePackageDefinition _definition;
+    private readonly VehicleSpecs _specs;
+    private readonly StageSetup _stage;
+    private readonly AudioProfile _audioProfile;
+    private readonly float _fuelDensityKgPerLiter;
+    private readonly ReplayFile? _replayFile;
+    private readonly ReplayConditions _conditions;
+    private readonly string _vehicleId;
+    private readonly string _stageId;
+    private readonly string _vehicleDirectory;
+    private readonly Queue<HostAction> _outgoing = new(16);
+    private readonly CameraRig _camera = new();
+    private readonly EngineCoordinates _coordinates;
+
+    private ControlsService? _controls;
+    private bool _ownsControls;
+    private ComposedSession? _composed;
+    private RealtimePhysicsLoop? _loop;
+    private AudioRuntime? _audio;
+    private VehiclePresentationInterpolator _interpolator = new();
+    private ReplayDirector? _replayDirector;
+    private HostBuffers _buffers = new(0, 0, 0);
+    private bool _started;
+    private bool _disposed;
+
+    private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,
+        AudioProfile audioProfile, float fuelDensityKgPerLiter, ReplayFile? replayFile, ReplayConditions conditions,
+        string vehicleId, string stageId, string vehicleDirectory)
+    {
+        _options = options;
+        _definition = definition;
+        _specs = specs;
+        _stage = stage;
+        _audioProfile = audioProfile;
+        _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
+        _replayFile = replayFile;
+        _conditions = conditions;
+        _vehicleId = vehicleId;
+        _stageId = stageId;
+        _vehicleDirectory = vehicleDirectory;
+        _coordinates = options.Coordinates;
+        Anchors = CameraAnchors.Default;
+        Terrain = stage.Terrain;
+        _camera.GroundHeightIso = GroundHeightIsoAt;
+    }
+
+    /// <summary>
+    /// Charge le véhicule et la spéciale par les catalogues Frontend sur <see cref="HostOptions.Content"/>, puis fabrique
+    /// <see cref="VehicleSpecs"/> et <see cref="StageSetup"/>. Ne démarre rien (aucun thread, aucun périphérique).
+    /// </summary>
+    public static GameHost Create(HostOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ReplayFile? replay = options.ReplayPath is { } path ? ReplayFile.Load(path) : null;
+        // Le rejeu fait foi : véhicule, spéciale et conditions viennent de son en-tête.
+        string vehicleId = replay?.Header.VehicleId ?? options.VehicleId;
+        string stageId = replay?.Header.StageId ?? options.StageId;
+        ReplayConditions conditions = replay is not null ? ReplayConditionsCodec.Read(replay.Header) : options.Conditions;
+        if (!StagePackage.IsId(vehicleId)) throw new InvalidDataException($"Invalid vehicle folder name '{vehicleId}'.");
+
+        string vehicleDirectory = $"{VehicleCatalog.Root}/{vehicleId}";
+        var (definition, _) = VehicleCatalog.ReadManifest(options.Content, vehicleDirectory + "/vehicle.json");
+        AudioProfile audio = AudioProfile.FromVehicle(definition.Audio) with
+        {
+            IdleRpm = definition.Physics.Engine.IdleRpm,
+            RedlineRpm = definition.Physics.Engine.RedlineRpm
+        };
+        VehicleSpecs specs = definition.Physics.ToVehicleSpecs(options.FuelLoadKg, options.DriverMassKg,
+            ReplayConditionsCodec.ResolveCompound(definition.Physics, conditions.TireCompound));
+        float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
+
+        if (string.IsNullOrEmpty(stageId))
+            stageId = StageCatalog.Discover(options.Content).FirstOrDefault().Id
+                ?? throw new InvalidDataException("No stage package is available.");
+        StagePackage package = StageCatalog.ReadPackage(options.Content, stageId);
+        StageSetup stage = package.Load(file => StageCatalog.Open(options.Content, stageId, file));
+        if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
+
+        return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory);
+    }
+
+    public HostBuffers Buffers => _buffers;
+    /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
+    public ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
+    /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
+    public CameraRig Camera => _camera;
+    /// <summary>Points d'ancrage des caméras sur la caisse (ISO) ; remplacés par le moteur une fois le modèle chargé.</summary>
+    public CameraAnchors Anchors { get; set; }
+    /// <summary>Piste, pour les requêtes de hauteur (caméra libre).</summary>
+    public ITrackQuery Terrain { get; }
+
+    public string VehicleId => _vehicleId;
+    public string StageId => _stageId;
+    public VehicleSpecs Specs => _specs;
+    public CockpitSpecs? CockpitSpecs => _specs.Cockpit;
+    public float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
+    public float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
+    public int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
+    public StageSetup Stage => _stage;
+    public ReplayConditions Conditions => _conditions;
+    public AudioProfile AudioProfile => _audioProfile;
+    public VehiclePackageDefinition Definition => _definition;
+
+    public VehicleSpawn Spawn => Composed.Spawn;
+    public float StaticSagMeters => Composed.StaticSagMeters;
+    public TrackWaterState? Water => Composed.Water;
+    public TrackRubberState? Rubber => Composed.Rubber;
+    public SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
+    public ReplayStatus? Replay => _replayDirector?.Status;
+
+    public long RequestedAttempt => _loop?.RequestedAttempt ?? 0;
+    public bool IsRunning => _loop?.IsRunning ?? false;
+    /// <summary>Dernière publication brute lue par <see cref="Tick"/> (défaut avant la première).</summary>
+    public PublishedStep LatestStep { get; private set; }
+    /// <summary>Vrai si <see cref="Dispose"/> a pu joindre le thread de la boucle dans le délai.</summary>
+    public bool StoppedCleanly { get; private set; } = true;
+
+    /// <summary>Message à afficher au conducteur (caméra libre, réglages, rejeu).</summary>
+    public event Action<string>? Notice;
+    /// <summary>Message du tableau de bord après un réglage du cockpit (ABS, antipatinage, répartition, cartographie).</summary>
+    public event Action<string>? CockpitMessage;
+
+    private ComposedSession Composed => _composed ?? throw new InvalidOperationException("Call Compose or Start first.");
+
+    /// <summary>Lecture par le moteur des actions sortantes (panneaux, pages du tableau de bord).</summary>
+    public bool TryDequeueAction(out HostAction action)
+    {
+        if (_outgoing.Count > 0)
+        {
+            action = _outgoing.Dequeue();
+            return true;
+        }
+        action = default;
+        return false;
+    }
+
+    public void SendAction(HostAction action)
+    {
+        switch (action)
+        {
+            case HostAction.ResetAttempt: _loop?.QueueReset(); break;
+            case HostAction.NextCameraView: _camera.ToggleView(); break;
+            case HostAction.ToggleFreeCamera: _camera.ToggleFreeCamera(); break;
+            case HostAction.ToggleSuspensionHub: _controls?.ToggleSuspensionHub(); break;
+            case HostAction.ToggleInputHud: _controls?.ToggleInputHud(); break;
+            case HostAction.BeginEditing: _controls?.BeginEditing(); break;
+            case HostAction.EndEditing: _controls?.EndEditing(); break;
+            case HostAction.ReplayTogglePause: _replayDirector?.TogglePause(); break;
+            case HostAction.ReplaySpeedUp: _replayDirector?.SpeedUp(); break;
+            case HostAction.ReplaySpeedDown: _replayDirector?.SpeedDown(); break;
+        }
+    }
+
+    public void NotifyKeyPress(int physicalKeyCode, long timestamp) => _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
+
+    public void SetFocused(bool focused) => _controls?.SetFocused(focused);
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        // Ordre d'arrêt de RacingGameRoot._ExitTree : boucle, audio, désabonnements, détachement des commandes, fin d'application.
+        if (_loop is { } loop)
+        {
+            StoppedCleanly = loop.Stop(TimeSpan.FromSeconds(StopTimeoutSeconds));
+            if (!StoppedCleanly) Report(HostLogLevel.Error, "The vehicle simulation did not stop within two seconds.");
+            ReportFailure();
+        }
+        _audio?.Dispose();
+        _audio = null;
+        if (_controls is { } controls)
+        {
+            controls.Cockpit.CameraSettingsChanged -= ApplyCameraSettings;
+            controls.Cockpit.CameraFeedback -= RaiseNotice;
+            controls.Cockpit.CockpitChanged -= RaiseCockpitMessage;
+            controls.SideActionRequested -= OnSideAction;
+            _camera.FreeCameraNotice -= RaiseNotice;
+            if (_loop is not null) controls.Detach(_loop);
+            if (_ownsControls) controls.Dispose();
+        }
+    }
+
+    private void Report(HostLogLevel level, string message) => _options.Log?.Invoke(level, message);
+
+    private void ReportFailure()
+    {
+        if (_loop?.TakeFailure() is { } failure) Report(HostLogLevel.Error, $"Vehicle simulation stopped: {failure}");
+    }
+
+    private void RaiseNotice(string message) => Notice?.Invoke(message);
+    private void RaiseCockpitMessage(string message) => CockpitMessage?.Invoke(message);
+
+    private float? GroundHeightIsoAt(System.Numerics.Vector3 iso) =>
+        Terrain.TryQuery(in iso, out TrackSurfaceSample sample) ? sample.HeightMeters : null;
+}

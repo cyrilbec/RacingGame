@@ -1,9 +1,15 @@
 namespace RacingGame.Frontend.Content;
 
 /// <summary>Contenu lu par System.IO depuis une racine absolue.</summary>
-public sealed class DirectoryContentStore(string root) : IContentStore
+public sealed class DirectoryContentStore(string root) : IFileBackedContentStore
 {
     private string Resolve(string path) => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+
+    public bool TryGetDiskPath(string path, out string diskPath)
+    {
+        diskPath = Resolve(path);
+        return File.Exists(diskPath);
+    }
 
     public bool FileExists(string path) => File.Exists(Resolve(path));
 

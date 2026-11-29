@@ -1,0 +1,219 @@
+using System.Numerics;
+using RacingGame.Audio;
+using RacingGame.Frontend;
+using RacingGame.Frontend.Weather;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+
+namespace RacingGame.Host;
+
+// Une image : lecture de la dernière publication, audio, rejeu, interpolation, caméra, météo, tampons, remplissage de FrameView.
+public sealed partial class GameHost
+{
+    private int? _engagedGear;
+    private long _displayedAttempt = -1;
+    private FreeCameraInput _freeInput;
+    private WeatherInputs _weather;
+    private bool _hasViewerPose;
+    private ViewerPose _viewerPose;
+    private Vector3 _lastListenerPosition;
+    private bool _hasListenerPosition;
+    private CameraPose _lastCameraPose;
+    private bool _hasCameraPose;
+    private int _rubberVersion = -1, _waterVersion = -1;
+    private readonly uint[] _ribbonCounters = new uint[4];
+    private long _skidAttempt = -1;
+
+    /// <summary>Entrées de la caméra libre pour la prochaine image (vol, axes, modificateurs), lues par le moteur.</summary>
+    public void SetFreeCameraInput(in FreeCameraInput input) => _freeInput = input;
+
+    /// <summary>Pose de la caméra affichée par le moteur ; sert d'écouteur audio à l'image suivante (sinon la pose de <see cref="Camera"/>).</summary>
+    public void SetViewerPose(in ViewerPose pose)
+    {
+        _viewerPose = pose;
+        _hasViewerPose = true;
+    }
+
+    /// <summary>
+    /// Remplit <paramref name="view"/> pour l'image courante. Appelé après <see cref="ControlsService.Update"/> ; sans nouvelle
+    /// publication de l'essai demandé, <paramref name="view"/> reste inchangée. Ne fait aucune allocation.
+    /// </summary>
+    public void Tick(double realDeltaSeconds, ref FrameView view)
+    {
+        if (!_started || _disposed) return;
+        RealtimePhysicsLoop loop = _loop!;
+        double delta = double.IsFinite(realDeltaSeconds) && realDeltaSeconds > 0d ? realDeltaSeconds : 0d;
+
+        int skidCount = DrainSkidMarks();
+        ReportFailure();
+        PublishedStep? newest = loop.TryReadLatest(out PublishedStep step) ? step : null;
+        UpdateAudio(newest, loop, delta);
+        if (newest is { } latest)
+        {
+            _engagedGear = latest.Vehicle.State.Gear;
+            _displayedAttempt = latest.Attempt;
+            LatestStep = latest;
+        }
+        _replayDirector?.Present(newest, loop.RequestedAttempt);
+        // The presentation clock follows the simulation clock, so slow motion and fast forward stay smooth.
+        double presentationDelta = delta * (_replayDirector?.TimeScale ?? 1d);
+        if (!_interpolator.TrySample(loop.RequestedAttempt, newest, presentationDelta, out InterpolatedPresentation presentation))
+            return;
+        if (presentation.AttemptChanged) _camera.ResetPresentation();
+
+        VehicleFrame frame = presentation.Vehicle;
+        VehicleState state = frame.State;
+        CameraPose pose = UpdateCamera(in state, delta);
+        UpdateWeather(delta);
+        uint rubberRevision = CopyRubber(), waterRevision = CopyWater();
+
+        PublishedStep published = presentation.Latest;
+        float brake = 0f, clutch = 0f;
+        ReadCommands(in published, ref brake, ref clutch);
+        FrameInputs inputs = new(published.Throttle01, brake, clutch, published.SteeringWheelAngleRad,
+            _weather.Rain, _weather.Ground, (uint)skidCount, rubberRevision, waterRevision);
+        StageStatus stageStatus = published.Stage;
+        FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
+            in pose, _coordinates, ref view, in inputs);
+    }
+
+    private CameraPose UpdateCamera(in VehicleState state, double delta)
+    {
+        _camera.LookDirection = _controls?.LookDirection ?? 0;
+        CameraAnchors anchors = Anchors;
+        CameraFrame cameraFrame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps, anchors.Hood, anchors.Interior, anchors.Rear);
+        CameraPose pose = _camera.Update(in cameraFrame, in _freeInput, delta);
+        _lastCameraPose = pose;
+        _hasCameraPose = true;
+        return pose;
+    }
+
+    /// <summary>Commandes affichées : celles du rejeu à l'instant présenté, sinon le dernier état du pilote.</summary>
+    private void ReadCommands(in PublishedStep published, ref float brake, ref float clutch)
+    {
+        if (_replayFile is { } replay)
+        {
+            if (published.Tick >= 1 && published.Tick <= replay.StepCount)
+            {
+                DriverInputs command = replay.Commands[(int)(published.Tick - 1)];
+                brake = command.Brake;
+                clutch = command.Clutch;
+            }
+            return;
+        }
+        if (_controls is { } controls)
+        {
+            InputHudState hud = controls.InputHud;
+            brake = hud.Brake;
+            clutch = hud.Clutch;
+        }
+    }
+
+    /// <summary>Météo lissée sur le temps réel : pluie du ciel et humidité du sol, nulles sans état d'eau.</summary>
+    private void UpdateWeather(double delta)
+    {
+        if (_composed?.Water is not { } water) return;
+        WaterSnapshot? snapshot = water.Latest;
+        WeatherInputs target = WeatherLookModel.Target(snapshot is not null, snapshot?.CloudCover01 ?? 0f, snapshot?.Intensity ?? 0f,
+            snapshot?.OffRoadDepthMeters ?? 0f);
+        _weather = WeatherLookModel.Smooth(_weather, target, delta);
+    }
+
+    private uint CopyRubber()
+    {
+        if (_composed?.Rubber?.Latest is not { } snapshot) return 0u;
+        if (snapshot.Version != _rubberVersion)
+        {
+            _buffers.SetRubber(snapshot.Rg8, snapshot.Debris8);
+            _rubberVersion = snapshot.Version;
+        }
+        return (uint)snapshot.Version;
+    }
+
+    private uint CopyWater()
+    {
+        if (_composed?.Water?.Latest is not { } snapshot) return 0u;
+        if (snapshot.Version != _waterVersion)
+        {
+            _buffers.SetWater(snapshot.R8);
+            _waterVersion = snapshot.Version;
+        }
+        return (uint)snapshot.Version;
+    }
+
+    /// <summary>Vide la file des traces dans <see cref="HostBuffers"/> (repère moteur) ; une trace commence au drapeau de départ de bande.</summary>
+    private int DrainSkidMarks()
+    {
+        if (_composed?.Session.SkidMarks is not { } queue) return 0;
+        Span<SkidPointView> area = _buffers.SkidWriteArea;
+        int count = 0;
+        while (count < area.Length && queue.TryDequeue(out SkidMarkSample sample))
+        {
+            if ((uint)sample.Wheel >= (uint)_ribbonCounters.Length) continue;
+            if (sample.StartsStrip || sample.Attempt != _skidAttempt) _ribbonCounters[sample.Wheel]++;
+            _skidAttempt = sample.Attempt;
+            Vector3 normal = sample.NormalUp.LengthSquared() > 1e-8f ? Vector3.Normalize(sample.NormalUp) : Vector3.UnitZ;
+            ref SkidPointView point = ref area[count++];
+            point.Position = _coordinates.Position(sample.PositionMeters);
+            point.Normal = _coordinates.Direction(normal);
+            point.Width = sample.WidthMeters * _coordinates.MetersToEngineUnits;
+            point.Intensity01 = sample.Intensity01;
+            point.RibbonId = _ribbonCounters[sample.Wheel] * 4u + (uint)sample.Wheel;
+        }
+        _buffers.CommitSkidPoints(count);
+        return count;
+    }
+
+    private void UpdateAudio(PublishedStep? newest, RealtimePhysicsLoop loop, double delta)
+    {
+        if (_audio is not { } audio) return;
+        float dt = float.IsFinite((float)delta) ? Math.Clamp((float)delta, 1f / 1000f, .25f) : 0f;
+        AudioListener listener = new(Vector3.Zero, Vector3.UnitX, Vector3.UnitZ, Vector3.Zero);
+        if (TryReadListenerPose(out Vector3 position, out Vector3 forward, out Vector3 up))
+        {
+            if (_camera.ConsumeListenerReset()) _hasListenerPosition = false;
+            Vector3 velocity = _hasListenerPosition && dt > 0f ? (position - _lastListenerPosition) / dt : Vector3.Zero;
+            _lastListenerPosition = position;
+            _hasListenerPosition = true;
+            listener = new AudioListener(position, forward, up, velocity);
+        }
+        bool interior = !_camera.FreeActive && _camera.View == CameraRig.CameraView.Interior;
+        try
+        {
+            audio.Update(newest, loop.RequestedAttempt, loop.AudioEvents, in listener, dt, loop.CabinVibration,
+                interior ? 1f : 0f, loop.WiperAudio, _weather.Rain);
+        }
+        catch (Exception exception)
+        {
+            Report(HostLogLevel.Warning, $"FMOD Core audio stopped; continuing silently: {exception.GetBaseException().Message}");
+            audio.Dispose();
+            _audio = new AudioRuntime(new NullAudioBackend(), _audioProfile);
+        }
+    }
+
+    /// <summary>Écouteur de l'image précédente, en ISO : pose fournie par le moteur, sinon pose de <see cref="Camera"/>.</summary>
+    private bool TryReadListenerPose(out Vector3 position, out Vector3 forward, out Vector3 up)
+    {
+        if (_hasViewerPose)
+        {
+            position = _coordinates.ToIsoPosition(_viewerPose.Position);
+            forward = Unit(_coordinates.ToIsoPosition(_viewerPose.Forward), Vector3.UnitX);
+            up = Unit(_coordinates.ToIsoPosition(_viewerPose.Up), Vector3.UnitZ);
+            return true;
+        }
+        if (_hasCameraPose)
+        {
+            Quaternion rotation = Quaternion.Normalize(_lastCameraPose.RotationIso);
+            position = _lastCameraPose.PositionIso;
+            forward = Vector3.Transform(Vector3.UnitX, rotation);
+            up = Vector3.Transform(Vector3.UnitZ, rotation);
+            return true;
+        }
+        position = forward = up = default;
+        return false;
+    }
+
+    private static Vector3 Unit(Vector3 value, Vector3 fallback) =>
+        value.LengthSquared() > 1e-12f ? Vector3.Normalize(value) : fallback;
+}
