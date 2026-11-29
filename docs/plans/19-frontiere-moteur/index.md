@@ -26,6 +26,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 06 : réglages JSON (Frontend.Settings) et LegacySettingsImporter ; ConfigFile limité à l'importeur ; scénario « frontend : réglages » écrit, non lancé.
 - Prompt 05 : IContentStore et catalogues (RacingGame.Frontend.Content) ; GodotContentStore côté client ; scénario « frontend : catalogues » passe ; build client non vérifié.
 - Prompt 03 : JSON par contextes générés (Physics, Session, Controls), membres par défaut en set, structs de direction non readonly ; scénario « json : configuration » passe avec empreintes inchangées ; build sans avertissement AOT vérifié sur ce scénario seul.
 - Prompt 09 : FrameView, HostBuffers et FrameViewBuilder (RacingGame.Host) avec scénario « host : frameview » ; 6 champs à 0 faute de source ; build et scénario non vérifiés.
@@ -42,7 +43,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 - [Prompt 03 — JSON par génération de code, AOT sans avertissement](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Préréglages de repère moteur](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Contenu et catalogues sans Godot](prompt-05.md) — Fait — dépend de 03
-- [Prompt 06 — Réglages en JSON et migration des .cfg](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Réglages en JSON et migration des .cfg](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — CameraRig sans moteur](prompt-07.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 08 — Météo et gomme : calculs sans moteur](prompt-08.md) — Fait — dépend de 04
 - [Prompt 09 — FrameView et son remplissage](prompt-09.md) — Fait — dépend de 07
