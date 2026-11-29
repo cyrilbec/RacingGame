@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Physics.Presentation;
 
-/// <summary>Forces on each drop and semi-implicit integration (contract forces). Vibrations are zero until prompt 07.</summary>
+/// <summary>Forces on each drop and semi-implicit integration (contract forces).</summary>
 public sealed partial class WindscreenDrops
 {
     /// <summary>Furmidge adhesion with hysteresis, apparent gravity, dynamic friction, viscous damping and pinning (prompt 04).</summary>

@@ -24,6 +24,8 @@ public sealed partial class WindscreenDrops
     private double _impactAccumulator;
     private Vector2 _apparentGravity;
     private float _vibration;
+    private Vector3 _forceLow;
+    private bool _forceLowReady;
 
     public WindscreenDrops(WindscreenGlass glass, WindscreenDropSpecs specs)
     {
@@ -61,6 +63,7 @@ public sealed partial class WindscreenDrops
         _impactAccumulator = 0;
         _apparentGravity = new Vector2(0f, -WindscreenDropPhysics.Gravity * _sinTheta);
         _vibration = 0f;
+        _forceLowReady = false;
         Array.Clear(_beadVolume);
         Array.Clear(_previousAngle);
         Array.Clear(_angle);
@@ -159,6 +162,21 @@ public sealed partial class WindscreenDrops
         float norm = load.Length();
         if (norm > MaxApparentGravityMps2) load *= MaxApparentGravityMps2 / norm;
         _apparentGravity = new Vector2(-load.Y, -load.X * _cosTheta + load.Z * _sinTheta);
+        StepVibration(h, specificForce);
+    }
+
+    /// <summary>Normal vibrations: high-passed specific force (0,05 s), envelope with a 0,2 s decay (contract forces).</summary>
+    private void StepVibration(float h, in Vector3 specificForce)
+    {
+        if (!_forceLowReady)
+        {
+            _forceLow = specificForce;
+            _forceLowReady = true;
+        }
+        _forceLow += (specificForce - _forceLow) * (1f - MathF.Exp(-h / 0.05f));
+        Vector3 residual = specificForce - _forceLow;
+        float e = MathF.Abs(residual.X * _sinTheta + residual.Z * _cosTheta);
+        _vibration = MathF.Max(e, _vibration * MathF.Exp(-h / 0.2f));
     }
 
     /// <summary>Blade bead, transport and deposit (prompt 11).</summary>
