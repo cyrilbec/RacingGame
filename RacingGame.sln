@@ -25,9 +25,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.AI", "src\Racing
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Controls.DirectInput", "src\RacingGame.Controls.DirectInput\RacingGame.Controls.DirectInput.csproj", "{F5C7B020-A743-4B43-B964-A8E1019F66A5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Frontend", "srcRacingGame.FrontendRacingGame.Frontend.csproj", "{DE2300A7-C4D5-4E75-87DA-CF37F4E8E4AE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Frontend", "src\RacingGame.Frontend\RacingGame.Frontend.csproj", "{DE2300A7-C4D5-4E75-87DA-CF37F4E8E4AE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Host", "srcRacingGame.HostRacingGame.Host.csproj", "{2147065D-E970-4CDA-8242-5BB966C0F5E6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Host", "src\RacingGame.Host\RacingGame.Host.csproj", "{2147065D-E970-4CDA-8242-5BB966C0F5E6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
