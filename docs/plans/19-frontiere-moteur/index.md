@@ -26,6 +26,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 07 : CameraRig (RacingGame.Frontend/Camera) porte cycle des vues, poursuite, regard, rétroviseurs, FOV et caméra libre ; ChaseCamera réduit à lecture, conversion et écriture ; scénario « frontend : caméra » ajouté ; build et scénario non vérifiés.
 - Prompt 04 : préréglages de repère moteur (EngineCoordinates dans RacingGame.Frontend, CoordinateConverter délégué) ; build et scénario non vérifiés.
 - Prompt 02 : projets RacingGame.Frontend et RacingGame.Host créés (références, IsAotCompatible sur les csproj, graphe ArchitectureScenarios à jour) ; build non vérifié.
 - Prompt 01 : inventaire de la composition rempli dans contrat-gamehost.md (3 écarts signalés : service Controls partagé, Compose/WiperSpecsProvider séparés de Start, AudioBackendContextFactory ; HostAction 0-13, séquences _Ready et _ExitTree numérotées).
@@ -38,7 +39,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 - [Prompt 04 — Préréglages de repère moteur](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Contenu et catalogues sans Godot](prompt-05.md) — À faire — dépend de 03
 - [Prompt 06 — Réglages en JSON et migration des .cfg](prompt-06.md) — À faire — dépend de 05
-- [Prompt 07 — CameraRig sans moteur](prompt-07.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 07 — CameraRig sans moteur](prompt-07.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 08 — Météo et gomme : calculs sans moteur](prompt-08.md) — À faire — dépend de 04
 - [Prompt 09 — FrameView et son remplissage](prompt-09.md) — À faire — dépend de 07
 - [Prompt 10 — GameHost : composition et cycle de vie](prompt-10.md) — À faire — dépend de 01, 06, 08, 09
