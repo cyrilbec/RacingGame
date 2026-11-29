@@ -252,15 +252,24 @@ internal static class TrackWaterScenarios
         for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
         long wheelAllocated = GC.GetAllocatedBytesForCurrentThread() - wheelBefore;
 
-        const int steps = 8000;
+        // Échauffement non compté (JIT, caches, fréquence CPU), puis médiane de plusieurs fenêtres de mesure.
+        const int warmup = 6000, steps = 4000, windows = 5;
+        long stepIndex = 0;
+        for (int k = 0; k < warmup; k++, stepIndex++) state.Step(t + stepIndex * Dt, Dt);
+        double[] samples = new double[windows];
         Stopwatch watch = new();
         long before = GC.GetAllocatedBytesForCurrentThread();
-        watch.Start();
-        for (int k = 0; k < steps; k++) state.Step(t + k * Dt, Dt);
-        watch.Stop();
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        double microseconds = watch.Elapsed.TotalMilliseconds * 1000d / steps;
-        Console.WriteLine($"  eau : grille {map.Layout.StationCells}x{map.Layout.LateralCells} : Step {microseconds:F1} µs en moyenne, Reset(FromWeather) {load.ElapsedMilliseconds} ms, {allocated} octets alloués par Step, {wheelAllocated} par ApplyWheelPass");
+        for (int w = 0; w < windows; w++)
+        {
+            watch.Restart();
+            for (int k = 0; k < steps; k++, stepIndex++) state.Step(t + stepIndex * Dt, Dt);
+            watch.Stop();
+            samples[w] = watch.Elapsed.TotalMilliseconds * 1000d / steps;
+        }
+        long allocated = (GC.GetAllocatedBytesForCurrentThread() - before);
+        Array.Sort(samples);
+        double microseconds = samples[windows / 2];
+        Console.WriteLine($"  eau : grille {map.Layout.StationCells}x{map.Layout.LateralCells} : Step {microseconds:F1} µs (médiane de {windows} fenêtres), Reset(FromWeather) {load.ElapsedMilliseconds} ms, {allocated} octets alloués par Step, {wheelAllocated} par ApplyWheelPass");
         Require(allocated == 0 && wheelAllocated == 0 && thrown > 0f, $"0 octet alloué : Step {allocated}, ApplyWheelPass {wheelAllocated}");
         Require(microseconds < 20d, $"coût de Step {microseconds:F1} µs (attendu < 20 µs sur une grille de la taille d'Imola)");
     }
