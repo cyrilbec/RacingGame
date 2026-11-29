@@ -60,4 +60,4 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 - [Prompt 13 — Règles d'architecture de la frontière](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Guide de portage et contrat des shaders](prompt-14.md) — Fait — dépend de 13
 - [Prompt 15 — Revue du diff](prompt-15.md) — Fait — dépend de 14
-- [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15 — essai en jeu
+- [Prompt 16 — Finalisation](prompt-16.md) — Fait — dépend de 15 — essai en jeu

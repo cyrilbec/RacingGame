@@ -72,7 +72,7 @@ public sealed record VehicleUserSettings
 
     /// <summary>Fields written by a newer game version, kept so that rewriting the file does not erase them.</summary>
     [JsonExtensionData]
-    public Dictionary<string, JsonElement>? Unknown { get; init; }
+    public Dictionary<string, JsonElement>? Unknown { get; set; }
 
     /// <summary>Every field back to its default and nothing to preserve: the entry need not be stored.</summary>
     [JsonIgnore]
