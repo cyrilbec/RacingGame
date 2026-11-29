@@ -6,7 +6,7 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Simulated drops on the windscreen (plan 21). The reference values come from the contracts of
-/// docs/plans/21-pluie-simulee; a scenario fails until the prompt that fills its concept is done.
+/// docs/plans/archives/21-pluie-simulee; a scenario fails until the prompt that fills its concept is done.
 /// </summary>
 internal static class WindscreenDropScenarios
 {

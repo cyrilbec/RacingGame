@@ -4,7 +4,7 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Client.Vehicle;
 
 /// <summary>
-/// Height map of the simulated drops and thickness texture of the film (contract: docs/plans/21-pluie-simulee/contrat-rendu.md). A
+/// Height map of the simulated drops and thickness texture of the film (contract: docs/plans/archives/21-pluie-simulee/contrat-rendu.md). A
 /// <see cref="SubViewport"/> draws one quad per drop (<c>WindscreenDrops.gdshader</c>, MultiMesh); the film is an <see cref="ImageTexture"/>.
 /// Everything is allocated once; <see cref="Upload"/> allocates nothing managed.
 /// </summary>
