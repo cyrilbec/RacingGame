@@ -52,6 +52,7 @@ public sealed partial class WindscreenDrops
         _angle = new float[blades];
         _film = new WindscreenFilm(glass, specs);
         _airflow = new WindscreenAirflow(glass);
+        InitializeFilmFlow();
         Reset();
     }
 
@@ -71,7 +72,7 @@ public sealed partial class WindscreenDrops
         Array.Clear(_angle);
         _film.Clear();
         ImpactCount = 0;
-        ImpactVolume = SplashLostVolume = EdgeLostVolume = 0;
+        ImpactVolume = SplashLostVolume = EdgeLostVolume = DryingLostVolume = 0;
     }
 
     public int Count => _count;
@@ -87,6 +88,8 @@ public sealed partial class WindscreenDrops
     public double ImpactVolume { get; private set; }
     public double SplashLostVolume { get; private set; }
     public double EdgeLostVolume { get; private set; }
+    /// <summary>Volume evaporated by drying (m³, cumulated since Reset; decision 2026-11-29).</summary>
+    public double DryingLostVolume { get; private set; }
     /// <summary>Normal vibration level of the glass (m/s²), filled with the inertia prompt.</summary>
     internal float VibrationMps2 => _vibration;
 
@@ -132,11 +135,13 @@ public sealed partial class WindscreenDrops
         float rain = float.IsFinite(rainRateMmPerH) ? MathF.Max(0f, rainRateMmPerH) : 0f;
         Vector3 air = Finite(airVelocityBodyMps) ? airVelocityBodyMps : Vector3.Zero;
         Vector3 force = Finite(specificForceBodyMps2) ? specificForceBodyMps2 : new Vector3(0f, 0f, WindscreenDropPhysics.Gravity);
+        float spray = float.IsFinite(sprayKgPerM2PerS) ? MathF.Max(0f, sprayKgPerM2PerS) : 0f;
 
         _accumulator += dt;
         int n = (int)MathF.Floor(_accumulator / _substep + 1e-3f);
         _accumulator = MathF.Max(0f, _accumulator - n * _substep);
         int blades = Math.Min(_angle.Length, bladeAnglesRad.Length);
+        MarkBeadCandidates();
         for (int k = 0; k < n; k++)
         {
             float t = (k + 1f) / n;
@@ -155,7 +160,7 @@ public sealed partial class WindscreenDrops
         }
         for (int b = 0; b < blades; b++) _previousAngle[b] = float.IsFinite(bladeAnglesRad[b]) ? bladeAnglesRad[b] : 0f;
         _hasPrevious = true;
-        _film.Step(dt);
+        StepFilm(dt, rain, air, spray);
     }
 
     private static bool Finite(in Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
@@ -187,12 +192,13 @@ public sealed partial class WindscreenDrops
     /// <summary>Blade bead, transport and deposit (prompt 11).</summary>
     private void StepBlades(float h) { _ = _angle; }
 
-    /// <summary>Drops out of the glass leave the pool; the last one takes the slot.</summary>
+    /// <summary>Drops out of the glass, or emptied into the film (zero volume), leave the pool; the last one takes the slot.</summary>
     private void RemoveOutside()
     {
         for (int i = _count - 1; i >= 0; i--)
         {
-            if (_x[i] >= 0f && _x[i] <= _width && _y[i] >= 0f && _y[i] <= _height) continue;
+            bool inside = _x[i] >= 0f && _x[i] <= _width && _y[i] >= 0f && _y[i] <= _height;
+            if (inside && _volume[i] > 0f) continue;
             EdgeLostVolume += _volume[i];
             int last = --_count;
             if (i != last)

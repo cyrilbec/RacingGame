@@ -5,6 +5,9 @@ namespace RacingGame.Physics.Presentation;
 /// <summary>Forces on each drop and semi-implicit integration (contract forces).</summary>
 public sealed partial class WindscreenDrops
 {
+    /// <summary>Volume of a drop of 0,3 mm diameter (m³): below it a sliding drop is emptied into the film.</summary>
+    private const float MinTrailDropVolume = 1.413717e-11f;
+
     /// <summary>Furmidge adhesion with hysteresis, apparent gravity, dynamic friction, viscous damping and pinning (prompt 04).</summary>
     private void StepForces(float h, in Vector3 air)
     {
@@ -59,6 +62,38 @@ public sealed partial class WindscreenDrops
                 vx = 0f; vy = 0f;
             }
             _vx[i] = vx; _vy[i] = vy;
+            if (!_pinned[i]) LeaveTrail(i, h, vx, vy);
         }
+    }
+
+    /// <summary>
+    /// Trail of a sliding drop (contract film): the strip is at least one cell wide across the motion, so a cell crossed
+    /// keeps TrailThicknessMeters whatever the resolution; below 0,3 mm the drop is emptied into the film.
+    /// </summary>
+    private void LeaveTrail(int i, float h, float vx, float vy)
+    {
+        if (!(_specs.TrailThicknessMeters > 0f)) return;
+        float speed = MathF.Sqrt(vx * vx + vy * vy);
+        float width = 2f * _radius[i];
+        if (speed > 0f)
+        {
+            float cellX = _width / _film.CellsX, cellY = _height / _film.CellsY;
+            float nx = -vy / speed, ny = vx / speed;
+            width = MathF.Max(width, cellX * MathF.Abs(nx) + cellY * MathF.Abs(ny));
+        }
+        float dV = MathF.Min(_volume[i], width * _specs.TrailThicknessMeters * speed * h);
+        if (dV > 0f)
+        {
+            _volume[i] -= dV;
+            _film.AddVolume(_x[i], _y[i], dV);
+        }
+        if (_volume[i] < MinTrailDropVolume)
+        {
+            _film.AddVolume(_x[i], _y[i], _volume[i]);
+            _volume[i] = 0f;
+            _radius[i] = 0f;
+            return;
+        }
+        _radius[i] = WindscreenDropPhysics.ContactRadiusMeters(_volume[i], _specs.ContactAngleRad);
     }
 }

@@ -245,7 +245,8 @@ internal static class WindscreenDropScenarios
         Require(cap.Count == 1, $"plafond : Count {cap.Count} (1 attendu)");
         Near("rayon plafonné", cap.ContactRadius[0], 8e-3, 0, 1e-7);
         Require(cap.Film.Volume() > 0, "plafond : l'excédent va au film");
-        Near("conservation du volume au plafond", cap.VolumeOnGlass(), before, 1e-6);
+        // Amendement 2026-11-29 (décision utilisateur) : la perte par séchage à pluie nulle est comptée (même modèle).
+        Near("conservation du volume au plafond", cap.VolumeOnGlass() + cap.DryingLostVolume, before, 1e-6);
     }
 
     /// <summary>4 096 drops under rain, wind, vibrations and a blade: no allocation, at most 1,5 ms per call.</summary>
@@ -290,6 +291,17 @@ internal static class WindscreenDropScenarios
         Require(milliseconds <= 1.5, $"budget : {milliseconds:F3} ms par appel (≤ 1,5 attendu)");
     }
 
+    /// <summary>Film cell holding the glass point (x ; y), from the film grid (no grid value hard-coded; contract film 2026-11-29).</summary>
+    private static int CellAt(WindscreenDrops d, float x, float y)
+    {
+        int nx = d.Film.CellsX, ny = d.Film.CellsY;
+        int i = Math.Clamp((int)(x / Glass.WidthMeters * nx), 0, nx - 1), j = Math.Clamp((int)(y / Glass.HeightMeters * ny), 0, ny - 1);
+        return j * nx + i;
+    }
+
+    private static float CentreX(WindscreenDrops d, int k) => (k % d.Film.CellsX + .5f) * Glass.WidthMeters / d.Film.CellsX;
+    private static float CentreY(WindscreenDrops d, int k) => (k / d.Film.CellsX + .5f) * Glass.HeightMeters / d.Film.CellsY;
+
     /// <summary>Spray, drying, beading, advection, trails, rivulets and volume balance (contract film).</summary>
     public static void FilmAndTrails()
     {
@@ -305,16 +317,17 @@ internal static class WindscreenDropScenarios
         WindscreenDrops dry = Make();
         dry.Film.Fill(1e-5f);
         for (int i = 0; i < 900; i++) dry.Step(.1f, 0f, Vector3.Zero, Rest, ReadOnlySpan<float>.Empty, 0f);
-        Near("séchage cellule (128 ; 64)", dry.Film.Thickness[64 * 256 + 128], 3.6788e-6, .01);
+        Near("séchage cellule au centre (0,705 ; 0,406)", dry.Film.Thickness[CellAt(dry, .705f, .406f)], 3.6788e-6, .01);
 
         WindscreenDrops bead = Make();
-        bead.Film.Set(128, 64, 6e-5f);
+        int kb = CellAt(bead, .705f, .406f);
+        bead.Film.Set(kb % bead.Film.CellsX, kb / bead.Film.CellsX, 6e-5f);
         bead.Step(1f / 60f, 0f, Vector3.Zero, Rest, ReadOnlySpan<float>.Empty, 0f);
-        Require(bead.Film.Thickness[64 * 256 + 128] == 4e-5f, $"perlage : cellule {bead.Film.Thickness[64 * 256 + 128]:G7} (4e-5 attendu)");
+        Require(bead.Film.Thickness[kb] == 4e-5f, $"perlage : cellule {bead.Film.Thickness[kb]:G7} (4e-5 attendu)");
         Require(bead.Count == 1, $"perlage : Count {bead.Count} (1 attendu)");
-        Near("perlage X", bead.X[0], .702734, 0, 1e-6);
-        Near("perlage Y", bead.Y[0], .403125, 0, 1e-6);
-        Between("perlage volume", bead.Volume[0], 6.0e-10, 6.836e-10);
+        Near("perlage X", bead.X[0], CentreX(bead, kb), 0, 1e-6);
+        Near("perlage Y", bead.Y[0], CentreY(bead, kb), 0, 1e-6);
+        Between("perlage volume", bead.Volume[0], .878 * 2e-5 * bead.Film.CellArea, 2e-5 * bead.Film.CellArea);  // V = 2e-5 × aire de cellule
 
         double Rise(Vector3 air)
         {
@@ -328,8 +341,12 @@ internal static class WindscreenDropScenarios
                 for (int i = 0; i < d.Film.CellsX; i++) { m += t[j * d.Film.CellsX + i]; my += t[j * d.Film.CellsX + i] * (j + .5) * dy; }
                 return my / m;
             }
-            for (int j = 56; j <= 72; j++)
-            for (int i = 120; i <= 136; i++) d.Film.Set(i, j, 2e-5f);
+            for (int j = 0; j < d.Film.CellsY; j++)
+            for (int i = 0; i < d.Film.CellsX; i++)
+            {
+                float x = (i + .5f) * Glass.WidthMeters / d.Film.CellsX, y = (j + .5f) * Glass.HeightMeters / d.Film.CellsY;
+                if (x >= .66f && x <= .75f && y >= .345f && y <= .455f) d.Film.Set(i, j, 2e-5f);  // tache 0,09 × 0,11 m centrée en (0,705 ; 0,40)
+            }
             double before = Centroid();
             for (int k = 0; k < 300; k++) d.Step(1f / 60f, 0f, air, Rest, ReadOnlySpan<float>.Empty, 0f);
             return Centroid() - before;
@@ -337,12 +354,13 @@ internal static class WindscreenDropScenarios
         Between("advection, air (−30 ; 0 ; 0) : montée du centre de gravité", Rise(new Vector3(-30f, 0f, 0f)), .010, .060);
         Require(Rise(Vector3.Zero) < 0, "advection, air nul : le film descend");
 
-        WindscreenDrops trail = new(Glass, new WindscreenDropSpecs { TrailThicknessMeters = 5e-6f });
+        WindscreenDrops trail = new(Glass, new WindscreenDropSpecs { TrailThicknessMeters = 8e-6f });
         trail.Add(new Vector2(.701f, .7f), V40);
         double total = trail.VolumeOnGlass();
         StepN(trail, 120, Vector3.Zero, Rest);
         Require(trail.Film.Volume() > 0, "sillage : le film reste vide");
-        Near("sillage : volume conservé", trail.VolumeOnGlass(), total, 1e-6);
+        // Amendement 2026-11-29 (décision utilisateur) : la perte par séchage à pluie nulle est comptée (même modèle).
+        Near("sillage : volume conservé", trail.VolumeOnGlass() + trail.DryingLostVolume, total, 1e-6);
         Require(trail.Film.ThicknessAt(.701f, .6f) > 1e-7f, $"sillage : cellule (0,701 ; 0,6) = {trail.Film.ThicknessAt(.701f, .6f):G4} (> 1e-7 attendu)");
         Require(trail.Film.ThicknessAt(.75f, .6f) == 0f, $"sillage : cellule (0,75 ; 0,6) = {trail.Film.ThicknessAt(.75f, .6f):G4} (0 attendu)");
 

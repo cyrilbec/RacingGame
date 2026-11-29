@@ -38,9 +38,11 @@ public sealed record WindscreenDropSpecs
     public float SplashWetA { get; init; } = 1320f;
     public float SplashDepositFraction { get; init; } = .5f;
     public float MaxContactRadiusMeters { get; init; } = .008f;
-    public float TrailThicknessMeters { get; init; } = 5e-6f;
-    public int FilmCellsX { get; init; } = 256;
-    public int FilmCellsY { get; init; } = 128;
+    /// <summary>Film thickness left by a sliding drop (m); 8e-6 since 2026-11-29 (filet, contract film).</summary>
+    public float TrailThicknessMeters { get; init; } = 8e-6f;
+    // Grille du film : 128 × 64 depuis la décision « grille du film plus grossière » (2026-11-29, contrat-film).
+    public int FilmCellsX { get; init; } = 128;
+    public int FilmCellsY { get; init; } = 64;
     public float BeadUpThicknessMeters { get; init; } = 40e-6f;
     public float DryingSeconds { get; init; } = 90f;
     public float WiperResidualMeters { get; init; } = 2e-6f;
