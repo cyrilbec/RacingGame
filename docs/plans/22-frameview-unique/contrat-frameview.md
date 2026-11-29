@@ -1,6 +1,6 @@
 # Contrat — FrameView v2
 
-Lu par les prompts 01, 03, 06 à 12, 18. Fichiers : `src/RacingGame.Host/FrameView.cs` (blocs dans `FrameView.*.cs`), `FrameViewBuilder*.cs`, `HostBuffers.cs`. Remplace le contrat v1 du plan 19 (archivé).
+Lu par les prompts 01, 03, 06 à 12, 15. Fichiers : `src/RacingGame.Host/FrameView.cs` (blocs dans `FrameView.*.cs`), `FrameViewBuilder*.cs`, `HostBuffers.cs`. Remplace le contrat v1 du plan 19 (archivé).
 
 ## Règles (inchangées)
 

@@ -11,4 +11,4 @@ Contrats à lire : [contrat-chargement.md](contrat-chargement.md).
 - Fichiers de départ : `src/RacingGame.Client/Assembly/VehicleAssembler.cs` (~23-27), `RacingGameRoot.cs` (~105, 178-184, 236, 267), `src/RacingGame.Host/GameHost.cs` (`Specs`, `Definition`, `Spawn`), `GameHost.Compose.cs`.
 - Cliquet : retirer les lignes des fichiers migrés ; passer `internal` les membres de `GameHost` sans lecteur restant.
 - Scénarios d'itération : `RG_ONLY=frontière|host` ; fin de prompt : headless complet, build client.
-- Critère de sortie : scénarios verts, empreinte inchangée, voiture par défaut identique à l'écran (essai au prompt 21).
+- Critère de sortie : scénarios verts, empreinte inchangée, voiture par défaut identique à l'écran (essai au prompt 06).

@@ -1,6 +1,6 @@
 # Contrat — entrées et événements
 
-Lu par les prompts 12 à 17. Fichiers : `src/RacingGame.Host/HostCommands.cs`, `HostEvents.cs`, `HostControls*.cs`, `GameHost.cs`.
+Lu par les prompts 12 à 14. Fichiers : `src/RacingGame.Host/HostCommands.cs`, `HostEvents.cs`, `HostSettings*.cs`, `GameHost.cs`.
 
 ## Règles
 
@@ -24,13 +24,12 @@ Lu par les prompts 12 à 17. Fichiers : `src/RacingGame.Host/HostCommands.cs`, `
 
 `bool TryDequeueEvent(out HostEvent e)` : `HostEvent` plat (`Kind` int, `Action` int, `Value` float, `Text` `Utf8Text32`). Remplace `TryDequeueAction`, `Notice`, `CockpitMessage` ; les durées d'affichage restent dans le client.
 
-## HostControls (réglages et écrans de commandes)
+## HostSettings (réglages et menus, prompt 14)
 
-Façade DTO sur `ControlsService`, pour `ControlsHost`, `ControlsScreen*`, `ForceFeedbackPanel`, `ForceFeedbackGraph`, `FreeCameraSettings`, `VehicleUserSettings` : périphériques, profils actifs et édités, liaisons, calibration, état lu chaque image (`InputsView`), télémétrie FFB, réglages par véhicule, catalogues d'actions. Le prompt 13 relève toutes les méthodes appelées par le client (liste inscrite dans les « Acquis » du prompt 13) et les répartit sur les prompts 14 à 16 :
-- 14 : périphériques, profils, liaisons, `ControlCatalog` ;
-- 15 : calibration, retour de force (panneau, graphe, essai du menu) ;
-- 16 : réglages utilisateur par véhicule, caméra libre, réglages météo et gomme, catalogues de véhicules et de spéciales, rejeu au démarrage (`ReplayConditions`).
+Façade DTO mince sur `ControlsService.Cockpit` et les magasins existants, pour `VehicleSelectionMenu`, `WeatherMenuSettings`, `RubberLevelSettings`, `FreeCameraSettings`, `VehicleUserSettings`, `LegacySettingsImporter` : réglages utilisateur par véhicule, caméra libre, réglages météo et gomme, catalogues de véhicules et de spéciales, rejeu au démarrage (`ReplayConditions` jumelle). Le prompt 13 relève les membres appelés par ces fichiers (« Acquis » du prompt 13).
+
+`HostControls` (périphériques, profils, liaisons, calibration, télémétrie FFB) et le projet `RacingGame.Host.Platform` relèvent du plan 23 ; d'ici là, `ControlsHost`, `ControlsScreen*`, `ForceFeedbackPanel`, `ForceFeedbackGraph` gardent leurs accès, listés au cliquet.
 
 ## Cas de référence
 
-Chaque prompt écrit un scénario « frontière : équivalence entrées <domaine> » : une séquence d'appels de la façade produit le même état de `ControlsService` (profil, liaison, calibration) que la séquence directe, comparé champ à champ.
+Chaque prompt écrit un scénario « frontière : équivalence entrées <domaine> » : une séquence d'appels de la façade produit le même état d'hôte et de magasins (caméra, rejeu, réglages) que la séquence directe, comparé champ à champ.

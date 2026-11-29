@@ -11,4 +11,6 @@ Contrats à lire : [contrat-frameview.md](contrat-frameview.md).
 - Fichiers de départ : `src/RacingGame.Client/Gameplay/ChaseCamera.cs`, `ChaseCamera.Free.cs`, `src/RacingGame.Client/Vehicle/VehicleMirrors.cs`, `src/RacingGame.Client/Gameplay/ReplayController.cs`, `src/RacingGame.Frontend/Camera/CameraRig.cs` (~21), `src/RacingGame.Host/GameHost.Tick.cs`.
 - Cliquet : retirer les lignes des fichiers migrés quand ils n'ont plus que des écritures par `HostCommands` (prompt 13 les termine).
 - Scénarios d'itération : `RG_ONLY=frontière|host|caméra` ; fin de prompt : headless complet, build client.
-- Critère de sortie : scénarios verts, 0 octet par `Tick`, empreinte inchangée ; plus aucune lecture de `Presented` dans le client (grep).
+- Critère de sortie : scénarios verts, 0 octet par `Tick`, empreinte inchangée ; plus aucune lecture de `Presented` dans le client (grep), essai en jeu conforme.
+- Essai en jeu intermédiaire : après le headless vert, terminer par `Bloqué (information manquante)` avec la question à l'utilisateur : « essai en jeu, voiture et circuit par défaut, comparé à `main` : HUD pneus et tableau de bord, chaque vue caméra et rétroviseurs, pluie (ciel, essuie-glaces, piste mouillée), gomme et traces, dégâts, rejeu depuis le menu — conforme ? ». Sur la réponse « conforme », marquer `Fait` ; sinon, corriger dans ce prompt.
+

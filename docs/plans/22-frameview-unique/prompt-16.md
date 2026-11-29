@@ -1,15 +1,16 @@
-# Prompt 16 — Réglages, menus, rejeu au démarrage
+# Prompt 16 — Règles et documentation
 
-Modèle : Sonnet, thinking medium
+Modèle : Haiku, thinking medium
 
-Contrats à lire : [contrat-entrees.md](contrat-entrees.md).
+Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md).
 
-- Objectif et périmètre : `HostControls` et `GameHost.Create` couvrent le reste : réglages utilisateur par véhicule (`VehicleUserSettings` : mouvement de vue, mode de dégâts, ABS, TC, répartition, cartographie), réglages de caméra libre (`FreeCameraSettings`), réglages météo et gomme (`WeatherMenuSettings`, `RubberLevelSettings`), catalogues de véhicules et de spéciales (`VehicleCatalog`, `StageCatalog`), conditions de rejeu (`ReplayConditions`), importation des anciens réglages.
-  - Tests d'abord : « frontière : équivalence réglages et menus » : lecture et écriture de chaque réglage par la façade égalent l'état du magasin JSON (`VehicleSettingsStore`, `ProfileStore`, réglages de `Frontend.Settings`) ; les catalogues exposés (identifiants, noms, composés de pneus) égalent ceux de `VehicleCatalog` et `StageCatalog` sur le contenu de `src/RacingGame.Client` ; `ReplayConditions` jumelle comparée par réflexion.
-  - Les DTO (`VehicleOption`, `StageOption`, `WeatherSettingsView`, `RubberSettingsView`, `UserSettingsView`) sont déclarés dans `RacingGame.Host` ; le client édite par `HostControls`, l'hôte persiste.
-  - `HostOptions` se construit côté client par des types de `Host` seulement (identifiants, `HostContent`, `HostEngine`, drapeaux) ; l'argument `--replay` et le menu passent par `ReplayConditions` jumelle.
-  - Migrer `VehicleSelectionMenu.cs` (~147), `WeatherMenuSettings.cs`, `RubberLevelSettings` (lecture et écriture), `WetTrackVerifier.cs`, `SkidMarkVerifier.cs`, `LegacySettingsImporter.cs` (reste du client si Godot-spécifique : il lit `ConfigFile` et appelle l'hôte), `ChaseCamera.Free.cs` (`FreeCameraSettings`), `RacingGameRoot.cs` (`VehicleUserSettings`, `Create`).
-- Fichiers de départ : `src/RacingGame.Client/Vehicle/VehicleSelectionMenu.cs`, `src/RacingGame.Client/Track/WeatherMenuSettings.cs`, `src/RacingGame.Client/Assembly/LegacySettingsImporter.cs`, `src/RacingGame.Client/RacingGameRoot.cs`, `src/RacingGame.Host/HostOptions.cs`, `HostControls*.cs`.
-- Cliquet : à la fin de ce prompt, ne restent que les lignes `…|Audio` et `…|Controls` liées à FMOD et DirectInput (prompt 17) ; vérifier la liste.
-- Scénarios d'itération : `RG_ONLY=frontière|host|réglages` ; fin de prompt : headless complet, build client.
-- Critère de sortie : scénarios verts, empreinte inchangée, premier lancement avec anciens `.cfg` toujours migré (scénario « frontend : réglages » vert).
+- Objectif et périmètre : documentation seulement ; mettre les documents en conformité avec le code final, sans en changer les décisions.
+  - `docs/ARCHITECTURE.md` : section « Règles » (bloc « Frontière client » ajouté à la création du plan : écrire « stricte pour `Physics`, `Session`, `Frontend` ; cliquet pour `Controls`, `ForceFeedback`, `Audio` jusqu'au plan 23 », donner les noms des scénarios « frontière : … » qui vérifient) ; tableau des modules (références du client à jour) ; « Flux d'une commande », « Threads », « Chemins de présentation » (chaque chemin passe maintenant par `FrameView`, `HostBuffers` ou `SessionInfo` ; supprimer les mentions de `VehiclePresentation` lue par le client) ; « Points d'extension » (autre client : `HostOptions` en types de `Host` sauf fabriques de backends, `HostCommands`, `HostEvents`, `HostSettings`, `SessionInfo` ; commandes et FFB : plan 23) ; « Couplages à surveiller ».
+  - `docs/portage-moteur.md` : sections 1, 3, 5 ; les tableaux de shaders citent les champs de `FrameView` ou `SessionInfo` à la place de `VehiclePresentation` et des calculs du client ; retirer les « points ouverts » résolus (formes de pneu).
+  - `src/RacingGame.Host/README.md` : les trois surfaces, règle de dépendance, comment ajouter un champ à `FrameView` (contrat, version, scénario « champs consommés »).
+  - `src/RacingGame.Client/README.md` ou `Track/README.md` (par grep des mentions de `Presented`, `VehiclePresentation`, `Weather` lue par le client) : corriger.
+  - `AGENTS.md` : la ligne « Client : aucune lecture hors de `RacingGame.Host` … » (ajoutée à la création) reste ; vérifier qu'elle renvoie aux bons scénarios. Ne rien ajouter d'autre.
+  - Un document dit une seule fois ; ne pas recopier le contrat dans plusieurs fichiers : renvoyer vers `ARCHITECTURE.md` et `src/RacingGame.Host/README.md`.
+- Fichiers de départ : `docs/ARCHITECTURE.md`, `docs/portage-moteur.md`, `src/RacingGame.Host/README.md`, `AGENTS.md`.
+- Scénarios d'itération : aucun ; `python -I tools/check_plans.py` sans erreur.
+- Critère de sortie : grep `VehiclePresentation` dans `docs/ARCHITECTURE.md` et `docs/portage-moteur.md` : seulement des mentions côté hôte ; chaque affirmation « vérifié » cite un scénario existant.
