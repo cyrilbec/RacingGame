@@ -45,6 +45,7 @@ public sealed partial class WindscreenDrops
         _vx = new float[capacity]; _vy = new float[capacity];
         _volume = new float[capacity]; _radius = new float[capacity];
         _pinned = new bool[capacity];
+        InitializeCoalescenceGrid(capacity);
         int blades = Math.Min(glass.Blades.Length, 4);
         _beadVolume = new float[blades];
         _previousAngle = new float[blades];
@@ -57,6 +58,7 @@ public sealed partial class WindscreenDrops
     public void Reset()
     {
         _count = 0;
+        ClearChecked();
         _rng = _specs.Seed == 0 ? 0x9E3779B9u : _specs.Seed;
         _accumulator = 0f;
         _hasPrevious = false;
@@ -181,9 +183,6 @@ public sealed partial class WindscreenDrops
 
     /// <summary>Blade bead, transport and deposit (prompt 11).</summary>
     private void StepBlades(float h) { _ = _angle; }
-
-    /// <summary>Merging of overlapping drops (prompt 08).</summary>
-    private void StepCoalescence() { }
 
     /// <summary>Drops out of the glass leave the pool; the last one takes the slot.</summary>
     private void RemoveOutside()
