@@ -31,6 +31,7 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 - Prompt 03 : impacts et éclatement ; graine à l'arrêt 0x2545F491 (décision utilisateur).
 - Prompt 04 : adhérence, pente, friction ; budget 0,499 ms.
 - Prompt 05 : rendu simulé branché, surcoût GPU 0,005 ms ; essai en jeu à faire.
+- Prompt 06 : traînée et carte d'écoulement ; budget 0,889 ms ; essai en jeu à faire.
 
 ## Prompts
 
@@ -39,7 +40,7 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 - [Prompt 03 — Impacts de pluie et éclatement](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Adhérence, gravité et glissement](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Branchement du rendu simulé](prompt-05.md) — Fait — dépend de 01, 04 — essai en jeu
-- [Prompt 06 — Traînée et carte d'écoulement](prompt-06.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Traînée et carte d'écoulement](prompt-06.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 07 — Inertie et vibrations](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Coalescence](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Tests du film et du balai](prompt-09.md) — À faire — dépend de 08
