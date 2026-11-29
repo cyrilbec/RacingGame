@@ -36,9 +36,23 @@ public static class WindscreenDropPhysics
     /// <summary>Hysteresis reduction on an already wet glass.</summary>
     public static float WetFactor(float filmMeters) => 1f - .5f * (filmMeters > 0f ? MathF.Min(1f, filmMeters / 10e-6f) : 0f);
     /// <summary>Frontal area factor k_f = (θ − sinθ cosθ) / sin²θ.</summary>
-    public static float FrontalAreaFactor(float contactAngleRad) => throw new NotImplementedException();
-    /// <summary>Air drag (N, glass vector) on a drop.</summary>
-    public static Vector2 DragForceN(float contactRadius, Vector2 relativeAirMps, float dragCoefficient, float frontalFactor) => throw new NotImplementedException();
-    /// <summary>Airflow map factors (m_x, m_y).</summary>
-    public static Vector2 AirflowFactors(float x, float y, float width, float height, float parkLine) => throw new NotImplementedException();
+    public static float FrontalAreaFactor(float contactAngleRad)
+    {
+        float s = MathF.Sin(contactAngleRad), c = MathF.Cos(contactAngleRad);
+        if (!(s * s > 1e-12f)) return 0f;
+        return (contactAngleRad - s * c) / (s * s);
+    }
+    /// <summary>Air drag (N, glass vector) on a drop: ½ ρ_air C_d k_f a² |U| U.</summary>
+    public static Vector2 DragForceN(float contactRadius, Vector2 relativeAirMps, float dragCoefficient, float frontalFactor) =>
+        (.5f * AirDensity * dragCoefficient * frontalFactor * contactRadius * contactRadius * relativeAirMps.Length()) * relativeAirMps;
+    /// <summary>Airflow map factors (m_x, m_y) of the glass (contract forces).</summary>
+    public static Vector2 AirflowFactors(float x, float y, float width, float height, float parkLine)
+    {
+        float xi = 2f * x / width - 1f, eta = y / height;
+        float mx = .4f * xi * eta;
+        float d = (y - parkLine) / .04f;
+        float my = (1f - MathF.Exp(-y / .15f)) * (1f + .15f * (1f - xi * xi)) * (1f + .3f * eta * eta)
+            * (1f - .5f * MathF.Exp(-d * d));
+        return new Vector2(mx, my);
+    }
 }
