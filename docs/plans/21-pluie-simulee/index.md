@@ -26,17 +26,18 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 
 ## Acquis
 
-- Prompt 01 : `TexW` = 2048, `Capacity` = 4096 ; GPU 3,476 ms (surcoût 0,023 ms).
-- Prompt 02 : squelette et scénarios ; budget vert (0,107 ms).
-- Prompt 03 : impacts et éclatement ; graine à l'arrêt 0x2545F491 (décision utilisateur).
-- Prompt 04 : adhérence, pente, friction ; budget 0,499 ms.
-- Prompt 05 : rendu simulé branché, surcoût GPU 0,005 ms ; essai en jeu à faire.
-- Prompt 06 : traînée et carte d'écoulement ; budget 0,889 ms ; essai en jeu à faire.
-- Prompt 07 : inertie et vibrations ; budget 0,848 ms ; essai en jeu à faire.
-- Prompt 08 : coalescence ; budget 1,07 ms ; écarts au contrat (grille adaptative) ; essai en jeu à faire.
-- Prompt 09 : scénarios film et balai écrits (échecs attendus pour 10 et 11).
-- Prompt 10 : film réécrit (contrat d'un bloc, trace 8 µm) ; budget 1,23 ms.
-- Prompt 11 : balai en classes radiales, 8/8 verts, budget 0,99 ms ; deux écarts au contrat balai.
+- Prompt 01 : TexW 2048, Capacity 4096.
+- Prompt 02 : squelette, budget vert.
+- Prompt 03 : impacts ; graine 0x2545F491.
+- Prompt 04 : adhérence, budget 0,499 ms.
+- Prompt 05 : rendu branché ; essai en jeu à faire.
+- Prompt 06 : traînée, budget 0,889 ms ; essai en jeu.
+- Prompt 07 : inertie, budget 0,848 ms ; essai en jeu.
+- Prompt 08 : coalescence ; essai en jeu à faire.
+- Prompt 09 : scénarios film et balai.
+- Prompt 10 : film réécrit, trace 8 µm.
+- Prompt 11 : balai, budget 0,99 ms ; deux écarts.
+- Prompt 12 : revue ; free-camera préexistant.
 
 ## Prompts
 
@@ -51,5 +52,5 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 - [Prompt 09 — Tests du film et du balai](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Film et sillages](prompt-10.md) — Fait — dépend de 09 — essai en jeu
 - [Prompt 11 — Balai : bourrelet, dépôt, film résiduel](prompt-11.md) — Fait — dépend de 10 — essai en jeu
-- [Prompt 12 — Revue](prompt-12.md) — À faire — dépend de 11
+- [Prompt 12 — Revue](prompt-12.md) — Fait — dépend de 11
 - [Prompt 13 — Finalisation](prompt-13.md) — À faire — dépend de 12
