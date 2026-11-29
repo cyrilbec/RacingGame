@@ -161,9 +161,6 @@ public sealed partial class WindscreenDrops
         _apparentGravity = new Vector2(-load.Y, -load.X * _cosTheta + load.Z * _sinTheta);
     }
 
-    /// <summary>Adhesion, gravity, drag, inertia and trails (prompts 04, 06, 07).</summary>
-    private void StepForces(float h, in Vector3 air) { _ = _airflow; _ = _apparentGravity; }
-
     /// <summary>Blade bead, transport and deposit (prompt 11).</summary>
     private void StepBlades(float h) { _ = _angle; }
 

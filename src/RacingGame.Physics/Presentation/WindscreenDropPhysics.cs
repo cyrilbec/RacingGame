@@ -31,9 +31,10 @@ public static class WindscreenDropPhysics
         return a * MathF.Pow(laplace, -0.18f);
     }
     /// <summary>Furmidge retention force (N).</summary>
-    public static float AdhesionForceN(float contactRadius, float advancingRad, float recedingRad, float wetFactor) => throw new NotImplementedException();
+    public static float AdhesionForceN(float contactRadius, float advancingRad, float recedingRad, float wetFactor) =>
+        SurfaceTension * 2f * contactRadius * (MathF.Cos(recedingRad) - MathF.Cos(advancingRad)) * wetFactor;
     /// <summary>Hysteresis reduction on an already wet glass.</summary>
-    public static float WetFactor(float filmMeters) => throw new NotImplementedException();
+    public static float WetFactor(float filmMeters) => 1f - .5f * (filmMeters > 0f ? MathF.Min(1f, filmMeters / 10e-6f) : 0f);
     /// <summary>Frontal area factor k_f = (θ − sinθ cosθ) / sin²θ.</summary>
     public static float FrontalAreaFactor(float contactAngleRad) => throw new NotImplementedException();
     /// <summary>Air drag (N, glass vector) on a drop.</summary>
