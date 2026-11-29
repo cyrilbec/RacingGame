@@ -101,22 +101,22 @@
     "damage": {
       "eventGapSeconds": 0.05,
       "zones": {
-        "front":      { "elasticEnergyJ": 1200, "plateauForceN": 250000, "maxCrushMeters": 0.60 },
-        "frontLeft":  { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
-        "frontRight": { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
-        "left":       { "elasticEnergyJ": 600,  "plateauForceN": 150000, "maxCrushMeters": 0.20 },
-        "right":      { "elasticEnergyJ": 600,  "plateauForceN": 150000, "maxCrushMeters": 0.20 },
-        "rearLeft":   { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
-        "rearRight":  { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
-        "rear":       { "elasticEnergyJ": 1200, "plateauForceN": 220000, "maxCrushMeters": 0.50 },
+        "front":      { "elasticEnergyJ": 2000, "plateauForceN": 450000, "maxCrushMeters": 0.60 },
+        "frontLeft":  { "elasticEnergyJ": 1500, "plateauForceN": 360000, "maxCrushMeters": 0.45 },
+        "frontRight": { "elasticEnergyJ": 1500, "plateauForceN": 360000, "maxCrushMeters": 0.45 },
+        "left":       { "elasticEnergyJ": 1000, "plateauForceN": 270000, "maxCrushMeters": 0.20 },
+        "right":      { "elasticEnergyJ": 1000, "plateauForceN": 270000, "maxCrushMeters": 0.20 },
+        "rearLeft":   { "elasticEnergyJ": 1500, "plateauForceN": 360000, "maxCrushMeters": 0.45 },
+        "rearRight":  { "elasticEnergyJ": 1500, "plateauForceN": 360000, "maxCrushMeters": 0.45 },
+        "rear":       { "elasticEnergyJ": 2000, "plateauForceN": 400000, "maxCrushMeters": 0.50 },
         "floor":      { "elasticEnergyJ": 6000, "plateauForceN": 400000, "maxCrushMeters": 0.05 },
         "roof":       { "elasticEnergyJ": 1500, "plateauForceN": 120000, "maxCrushMeters": 0.25 }
       },
       "wheels": {
-        "bendImpulseNs": 900, "breakImpulseNs": 2500, "bendLoadN": 30000, "breakLoadN": 45000,
+        "bendImpulseNs": 900, "breakImpulseNs": 2500, "bendLoadN": 16000, "breakLoadN": 28000,
         "toePerNsRad": 0.00002, "camberPerNsRad": 0.00001, "brokenToeRad": 0.12, "brokenCamberRad": -0.08,
         "rackOffsetPerNsRad": 0.00001, "maxRackOffsetRad": 0.05,
-        "slowLeakLoadN": 38000, "burstLoadN": 50000, "slowLeakBarPerSecond": 0.05, "burstBarPerSecond": 1.5
+        "slowLeakLoadN": 20000, "burstLoadN": 30000, "slowLeakBarPerSecond": 0.05, "burstBarPerSecond": 1.5
       },
       "aero": {
         "splitterCrushMeters": 0.10, "splitterDetachEnergyJ": 8000,

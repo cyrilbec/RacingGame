@@ -54,6 +54,10 @@ if (args.Contains("--offtrack-calibration", StringComparer.Ordinal))
     return 0;
 }
 
+// --damage-report : outil de calibration des dégâts (plan 14), retiré des arguments avant l'analyse des options.
+bool damageReport = args.Contains("--damage-report", StringComparer.Ordinal);
+if (damageReport) args = args.Where(argument => argument != "--damage-report").ToArray();
+
 // --update-fingerprints: rewrites fingerprints/solver.json instead of comparing (changes of behaviour wanted outside the architecture plan only).
 bool updateFingerprints = args.Contains("--update-fingerprints");
 if (updateFingerprints) args = args.Where(argument => argument != "--update-fingerprints").ToArray();
@@ -142,6 +146,12 @@ if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, Sta
     return options.AiMode == "optimal"
         ? ReplayScenarios.RecordOptimalLap(aiLapVehicle, LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath)
         : ReplayScenarios.RecordAiLap(aiLapVehicle, LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
+}
+
+if (damageReport)
+{
+    DamageScenarios.Report(importedStage, options.StageId ?? "imola_2024", ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle)));
+    return 0;
 }
 
 if (options is { LapVehicle: { } lapVehicle, StageId: not null })
@@ -316,6 +326,8 @@ Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solv
 Run("Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)", () => DamageScenarios.FrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : glissade le long d'un mur et choc de coin avant gauche", () => DamageScenarios.SlideAndCorner(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation", () => DamageScenarios.ModesAndAllocation(LoadSpecs(porscheConfigPath)));
+Run("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
+    DamageScenarios.PorscheCalibration(importedStage, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
 Console.WriteLine($"== véhicule de référence : {ReferenceVehicle} ==");
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>

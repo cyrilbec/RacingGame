@@ -194,9 +194,12 @@ Pour n'exécuter que ces contrôles : `RG_ONLY="IA :" dotnet <dll> --vehicles sr
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |
 | Dégâts : section Porsche, zone automatique, manifeste sans section, mode du rejeu | Chaîne de configuration (prompt 01) | `PorscheSpecs`, `AutomaticZone`, `NoSection`, `ReplayMode` |
-| Dégâts : choc frontal à 5, 30, 60 et 100 km/h | Écrasement négligeable (< 1 mm) à 5 km/h, croissant ensuite, borné par zone ; énergie dissipée inférieure à l'énergie cinétique initiale | `FrontalImpacts` |
+| Dégâts : choc frontal à 5, 30, 60 et 100 km/h | Aucun écrasement à 5 km/h, croissant ensuite, borné par zone ; énergie dissipée inférieure à l'énergie cinétique initiale | `FrontalImpacts` |
 | Dégâts : glissade le long d'un mur et choc de coin avant gauche | Glissade de 2 s à 60 km/h et 5° : écrasement inférieur au quart de celui du choc perpendiculaire ; choc de coin : zone `FrontLeft` majoritaire | `SlideAndCorner` |
 | Dégâts : modes Off, VisualOnly et Full | Pas d'état en `Off` ni sans section ; trajectoire de `VisualOnly` et `Full` identique à `Off` au bit près ; reset intact ; 0 octet alloué par pas en `Full` | `ModesAndAllocation` |
+| Dégâts : calibration Porsche | Tour propre d'Imola en `Full` (IA) sans événement, énergies et charges de pneu sous les seuils avec marge 1,5, atterrissage de 15 cm, écrasement frontal à 60 km/h entre 0,20 et 0,45 m | `PorscheCalibration` |
+
+L'option `--damage-report` (avec `--vehicles`) affiche ces mesures : tour propre, chocs de référence et atterrissages (`Report`).
 
 Les chocs partent d'une barrière droite infinie (`StraightBarrier`) et d'un sol plat ; la vitesse et les roues libres sont posées par réflexion (`SolverFingerprintScenarios.Launch`).
 

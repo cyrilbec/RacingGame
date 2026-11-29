@@ -2,6 +2,8 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
+using RacingGame.AI;
+using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -32,11 +34,11 @@ internal static class DamageScenarios
         Require(damage.Zones.Count == 10 && Enum.GetValues<DamageZone>().All(z => damage.Zones.ContainsKey(DamageSpecs.ZoneName(z))),
             "les dix zones doivent être décrites");
         DamageZoneSpec front = damage.Zone(DamageZone.Front), rear = damage.Zone(DamageZone.Rear), floor = damage.Zone(DamageZone.Floor);
-        Require(front is { ElasticEnergyJ: 1200, PlateauForceN: 250000, MaxCrushMeters: 0.60f }, "zone front");
-        Require(rear is { ElasticEnergyJ: 1200, PlateauForceN: 220000, MaxCrushMeters: 0.50f }, "zone rear");
+        Require(front is { ElasticEnergyJ: 2000, PlateauForceN: 450000, MaxCrushMeters: 0.60f }, "zone front");
+        Require(rear is { ElasticEnergyJ: 2000, PlateauForceN: 400000, MaxCrushMeters: 0.50f }, "zone rear");
         Require(floor is { ElasticEnergyJ: 6000, PlateauForceN: 400000, MaxCrushMeters: 0.05f }, "zone floor");
         Require(damage.Zone(DamageZone.Roof) is { ElasticEnergyJ: 1500, PlateauForceN: 120000, MaxCrushMeters: 0.25f }, "zone roof");
-        Require(damage.Wheels is { BendImpulseNs: 900, BreakImpulseNs: 2500, BendLoadN: 30000, BreakLoadN: 45000, BrokenToeRad: 0.12f,
+        Require(damage.Wheels is { BendImpulseNs: 900, BreakImpulseNs: 2500, BendLoadN: 16000, BreakLoadN: 28000, BrokenToeRad: 0.12f,
             BurstBarPerSecond: 1.5f, MaxRackOffsetRad: 0.05f }, "section wheels");
         Require(damage.Aero is { SplitterCrushMeters: 0.10f, SplitterDetachEnergyJ: 8000, WingDetachEnergyJ: 6000,
             RearDownforceLossDetached: 0.55f, DragChangeDetached: -0.08f }, "section aero");
@@ -211,15 +213,14 @@ internal static class DamageScenarios
             Require(state.TotalAbsorbedEnergyJ <= kinetic, $"{kph} km/h : énergie dissipée {state.TotalAbsorbedEnergyJ:F0} J au-delà de l'énergie cinétique {kinetic:F0} J");
             foreach (DamageZone zone in AllZones)
                 Require(state.CrushMeters[(int)zone] <= damage.Zone(zone).MaxCrushMeters, $"{kph} km/h : écrasement de {zone} au-delà de sa borne");
-            // L'énergie cinétique à 5 km/h (1,25 kJ) est au niveau du seuil élastique initial de l'avant (1,2 kJ) : quelques joules
-            // de plus donnent moins d'un millimètre. Le seuil est calibré au prompt 03.
+            // Seuil élastique de l'avant calibré au prompt 03 (2 kJ) : 5 km/h (1,25 kJ) ne laisse aucune trace.
             if (kph == 5f)
-                Require(crush < .001f, $"5 km/h : écrasement négligeable attendu ({Describe(state)})");
+                Require(crush == 0f, $"5 km/h : aucun écrasement attendu ({Describe(state)})");
             else
                 Require(crush > previousCrush, $"{kph} km/h : l'écrasement ({crush:F3} m) doit dépasser celui du choc précédent ({previousCrush:F3} m)");
             previousCrush = crush;
         }
-        Console.WriteLine("  Dégâts : choc frontal, écrasement négligeable (< 1 mm) à 5 km/h puis croissant, borné, énergie dissipée sous l'énergie cinétique");
+        Console.WriteLine("  Dégâts : choc frontal, aucun écrasement à 5 km/h puis croissant, borné, énergie dissipée sous l'énergie cinétique");
     }
 
     public static void SlideAndCorner(VehicleSpecs specs)
@@ -280,6 +281,140 @@ internal static class DamageScenarios
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(bytes == 0, $"{bytes} octets alloués en Full, 0 attendu");
         Console.WriteLine($"  Dégâts : Off sans état, VisualOnly et Full sur la trajectoire de Off au bit près, reset intact, {bytes} octet alloué sur {steps} pas en Full");
+    }
+
+    // ---- prompt 03 : calibration -----------------------------------------------------------------------------------
+
+    internal sealed record LapPeaks(float[] ZoneEventEnergyJ, float MaxTireLoadN, int EventCount, float AbsorbedEnergyJ, bool Finished, float Seconds);
+
+    /// <summary>
+    /// Tour propre en Full piloté par le module d'IA (le <c>LapDriver</c> ne termine pas le tour d'Imola dans l'état actuel du
+    /// solveur, échec préexistant) : maxima par zone de l'énergie d'événement et charge normale maximale d'un pneu.
+    /// </summary>
+    public static LapPeaks MeasureLap(StageSetup stage, VehicleSpecs specs, string vehicleId, string label)
+    {
+        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
+        DrivableCorridor corridor = new(stage);
+        AiDriver driver = new(in specs, RacingLine.Constant(corridor, 0f), capability, .85f);
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Damage: DamageMode.Full));
+        PhysicsSession session = new(simulator, driver, stage.Course, stage.Terrain);
+        session.Reset(stage.GetSpawn(in specs, out _));
+        float[] peak = new float[DamageZoneValues.Length];
+        float maxLoad = 0;
+        PublishedStep step = default;
+        int limit = (int)(600f * PhysicsSession.ReferenceFrequencyHz);
+        for (int i = 0; i < limit && !step.Stage.IsFinished; i++)
+        {
+            step = session.Advance();
+            PhysicsTelemetry t = simulator.ReadTelemetry();
+            maxLoad = MathF.Max(maxLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
+                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
+            DamageState d = simulator.ReadSnapshot().Damage;
+            for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], d.LastEventEnergyJ[z]);
+        }
+        DamageState end = simulator.ReadSnapshot().Damage;
+        LapPeaks result = new(peak, maxLoad, end.EventCount, end.TotalAbsorbedEnergyJ, step.Stage.IsFinished, (float)step.Stage.ElapsedSeconds);
+        string zones = string.Join(" ", AllZones.Select(z => $"{z}={peak[(int)z]:F0}"));
+        Console.WriteLine($"  Dégâts : {label} : tour propre {result.Seconds:F1} s (terminé : {result.Finished}), {result.EventCount} événement(s), énergie absorbée {result.AbsorbedEnergyJ:F0} J, " +
+            $"énergie max par zone (J) {zones}, charge normale max d'un pneu {maxLoad:F0} N");
+        return result;
+    }
+
+    /// <summary>Choc : énergie d'événement par zone, impulsion m·Δv (N·s) et charge normale maximale d'un pneu.</summary>
+    private static void ReportImpact(VehicleSpecs specs, string label, Impact impact)
+    {
+        VehicleSimulator solver = Launch(specs, DamageMode.Full, impact, out VehicleFrame frame);
+        Vector3 start = frame.State.LinearVelocityMps;
+        float maxLoad = 0, maxEnergy = 0, maxSpeedLoss = 0;
+        float[] peak = new float[DamageZoneValues.Length];
+        for (int i = 0; i < (int)(impact.Seconds * Hz); i++)
+        {
+            frame = solver.Step(1f / Hz, new DriverInputs());
+            PhysicsTelemetry t = solver.ReadTelemetry();
+            maxLoad = MathF.Max(maxLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
+                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
+            maxSpeedLoss = MathF.Max(maxSpeedLoss, (start - frame.State.LinearVelocityMps).Length());
+            for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], frame.Presentation.Damage!.Value.LastEventEnergyJ[z]);
+        }
+        maxEnergy = peak.Max();
+        string zones = string.Join(" ", AllZones.Where(z => peak[(int)z] > 0).Select(z => $"{z}={peak[(int)z]:F0}"));
+        Console.WriteLine($"  Dégâts : {label} : énergie max par zone (J) {zones}, impulsion {specs.MassKg * maxSpeedLoss:F0} N·s, charge normale max d'un pneu {maxLoad:F0} N, écrasement {Describe(frame.Presentation.Damage!.Value)}");
+    }
+
+    /// <summary>Atterrissage d'un saut de vibreur : chute libre de 0,15 m sur sol plat, sans mur.</summary>
+    private static void ReportLanding(VehicleSpecs specs, float dropMeters)
+    {
+        Impact none = new(0f, 0f, 0f, new Vector2(1000f, 0f), new Vector2(-1f, 0f), 1f);
+        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), new StraightBarrier(none.WallPoint, none.WallNormal), Damage: DamageMode.Full));
+        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+        VehicleFrame frame = solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag + dropMeters), Quaternion.Identity));
+        float maxLoad = 0;
+        float[] peak = new float[DamageZoneValues.Length];
+        for (int i = 0; i < (int)(1.5f * Hz); i++)
+        {
+            frame = solver.Step(1f / Hz, new DriverInputs());
+            PhysicsTelemetry t = solver.ReadTelemetry();
+            maxLoad = MathF.Max(maxLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
+                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
+            for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], frame.Presentation.Damage!.Value.LastEventEnergyJ[z]);
+        }
+        string zones = string.Join(" ", AllZones.Where(z => peak[(int)z] > 0).Select(z => $"{z}={peak[(int)z]:F0}"));
+        Console.WriteLine($"  Dégâts : atterrissage après {dropMeters * 100:F0} cm de chute : énergie max par zone (J) {(zones.Length == 0 ? "aucune" : zones)}, " +
+            $"charge normale max d'un pneu {maxLoad:F0} N, {Describe(frame.Presentation.Damage!.Value)}");
+    }
+
+    /// <summary>
+    /// Calibration de la Porsche. Marge de 1,5 sur le maximum d'un tour propre d'Imola (vibreurs compris) : énergie d'événement
+    /// de chaque zone sous son seuil élastique, charge normale des pneus sous <c>bendLoadN</c> ; atterrissage de 15 cm (borne haute
+    /// d'un saut de vibreur) sous les mêmes seuils ; écrasement frontal à 60 km/h entre 0,20 et 0,45 m.
+    /// </summary>
+    public static void PorscheCalibration(StageSetup stage, string vehicleId, VehicleSpecs specs)
+    {
+        const float margin = 1.5f;
+        DamageSpecs damage = specs.Damage!;
+        LapPeaks lap = MeasureLap(stage, specs, vehicleId, "imola_2024");
+        Require(lap.Finished, "le tour propre d'Imola doit être terminé");
+        Require(lap.EventCount == 0, $"tour propre en Full : {lap.EventCount} événement(s), 0 attendu");
+        foreach (DamageZone zone in AllZones)
+            Require(lap.ZoneEventEnergyJ[(int)zone] * margin <= damage.Zone(zone).ElasticEnergyJ,
+                $"tour propre : énergie de {zone} {lap.ZoneEventEnergyJ[(int)zone]:F0} J, seuil {damage.Zone(zone).ElasticEnergyJ:F0} J sous 1,5 fois le maximum");
+        Require(lap.MaxTireLoadN * margin <= damage.Wheels.BendLoadN, $"charge normale max {lap.MaxTireLoadN:F0} N, bendLoadN {damage.Wheels.BendLoadN:F0} N sous 1,5 fois le maximum");
+
+        Impact none = new(0f, 0f, 0f, new Vector2(1000f, 0f), new Vector2(-1f, 0f), 1f);
+        VehicleSimulator landing = new(new SimulationSetup(specs, new FlatGround(), new StraightBarrier(none.WallPoint, none.WallNormal), Damage: DamageMode.Full));
+        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+        landing.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag + .15f), Quaternion.Identity));
+        float floorEnergy = 0, landingLoad = 0;
+        for (int i = 0; i < (int)(1.5f * Hz); i++)
+        {
+            VehicleFrame frame = landing.Step(1f / Hz, new DriverInputs());
+            PhysicsTelemetry t = landing.ReadTelemetry();
+            landingLoad = MathF.Max(landingLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
+                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
+            floorEnergy = MathF.Max(floorEnergy, frame.Presentation.Damage!.Value.LastEventEnergyJ[(int)DamageZone.Floor]);
+        }
+        Console.WriteLine($"  Dégâts : atterrissage de 15 cm : plancher {floorEnergy:F0} J, charge normale max {landingLoad:F0} N");
+        Require(floorEnergy * margin <= damage.Zone(DamageZone.Floor).ElasticEnergyJ, "atterrissage de 15 cm : énergie du plancher au-dessus du seuil / 1,5");
+        Require(landingLoad * margin <= damage.Wheels.BendLoadN, "atterrissage de 15 cm : charge normale au-dessus de bendLoadN / 1,5");
+
+        float frontal = Sum(Crash(specs, DamageMode.Full, Frontal(60f)).State!.Value.CrushMeters);
+        Console.WriteLine($"  Dégâts : écrasement frontal à 60 km/h {frontal * 100:F1} cm");
+        Require(frontal is >= .20f and <= .45f, $"écrasement frontal à 60 km/h {frontal:F3} m hors de 0,20 à 0,45 m");
+    }
+
+    /// <summary>Outil <c>--damage-report</c> : tour propre par circuit livré et chocs de référence.</summary>
+    public static void Report(StageSetup stage, string stageName, string vehicleId, VehicleSpecs specs)
+    {
+        MeasureLap(stage, specs, vehicleId, stageName);
+        ReportImpact(specs, "choc frontal 30 km/h", Frontal(30f));
+        ReportImpact(specs, "choc frontal 60 km/h", Frontal(60f));
+        ReportImpact(specs, "choc frontal 100 km/h", Frontal(100f));
+        ReportImpact(specs, "choc latéral perpendiculaire 60 km/h", new(60f, 0f, MathF.PI / 2f, new Vector2(0f, 1.35f), new Vector2(0f, -1f), 2f));
+        ReportLanding(specs, .05f);
+        ReportLanding(specs, .10f);
+        ReportLanding(specs, .15f);
     }
 
     private static ReplayFile RoundTrip(ReplayFile file)

@@ -51,8 +51,35 @@ Les valeurs initiales de la Porsche 992 GT3 R sont dans `contrat-specs.md` du pl
 - **Événement de zone.** Les contacts d'une zone séparés de moins de `eventGapSeconds` forment un événement, dont l'énergie `E` s'accumule de pas en pas. Écrasement de l'événement : `max(0, E − elasticEnergyJ) / plateauForceN`. À chaque pas, seule la variation est ajoutée à l'écrasement cumulé de la zone, qui reste borné par `maxCrushMeters`. `EventCount` augmente quand l'énergie d'un événement dépasse pour la première fois le seuil élastique de sa zone ; `LastEventEnergyJ[zone]` est l'énergie de l'événement en cours ou du dernier ; `TotalAbsorbedEnergyJ` cumule l'énergie de tous les contacts écrasables, sous le seuil élastique comme au-delà.
 - **Publication.** `DamageState` (`contrat-etat.md` du plan) : `VehicleRenderSnapshot.Damage`/`HasDamage` puis `VehiclePresentation.Damage` (`null` en `Off` ou sans section). Les champs des prompts 04 et 05 valent leur valeur intacte (facteurs à 1) tant que leurs modèles n'existent pas. `Reset` revient à l'état intact. L'interpolateur de la session transmet l'état le plus récent.
 - **Ordre.** Les dégâts sont calculés en fin de pas `n` (`EndStep`, après les sous-pas) ; rien ne les lit encore dans le solveur.
-- **Ordre de grandeur (Porsche, valeurs initiales).** À 5 km/h l'énergie cinétique (1,25 kJ) est au niveau du seuil élastique de l'avant (1,2 kJ) : l'écrasement est de l'ordre du dixième de millimètre. Un choc frontal à 30 km/h écrase l'avant de 17 cm, à 60 km/h il atteint la borne de 60 cm. La calibration appartient au prompt 03.
+
+## Calibration Porsche
+
+Outil : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles --damage-report` (tour propre d'Imola, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %) : le `LapDriver` ne termine plus le tour d'Imola dans l'état actuel du solveur (échec préexistant, sortie à 660 m), il n'est donc pas utilisé. Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin).
+
+| Mesure (Porsche, 1293 kg) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
+|---|---|---|---|
+| Tour propre d'Imola (152,9 s) | plancher 289 J, autres zones 0 | 6434 N | aucun, 0 événement |
+| Atterrissage après 5 / 10 / 15 cm de chute | plancher 77 / 408 / 879 J | 6709 / 8303 / 9364 N | aucun |
+| Frontal 30 km/h | avant 44,6 kJ (impulsion 10,8 kN·s) | 4431 N | avant 9,5 cm |
+| Frontal 60 km/h | avant 178 kJ (21,5 kN·s) | 6540 N | avant 39,2 cm |
+| Frontal 100 km/h | avant 485 kJ, coin avant gauche 9,7 kJ (35,9 kN·s) | 8913 N | avant 60 cm (borne), coin 2,3 cm |
+| Latéral perpendiculaire 60 km/h | côté 174 kJ (21,5 kN·s) | 7087 N | côté 20 cm (borne) |
+
+Seuils retenus dans `vehicle.json` (marge d'au moins 1,5 sur le tour propre et sur l'atterrissage de 15 cm) :
+
+| Valeur | Initiale | Retenue | Justification |
+|---|---|---|---|
+| `elasticEnergyJ` avant, arrière | 1200 | 2000 | 5 km/h (1,25 kJ) ne laisse aucune trace |
+| `elasticEnergyJ` coins avant et arrière | 1000 | 1500 | idem, coin moins rigide que l'axe |
+| `elasticEnergyJ` côtés | 600 | 1000 | glissade le long d'un mur sans dégât notable |
+| `elasticEnergyJ` plancher | 6000 | 6000 | 289 J en tour, 879 J à l'atterrissage : marge 6,8 |
+| `plateauForceN` avant, coins, arrière, côtés | 250 / 200 / 220 / 150 kN | 450 / 360 / 400 / 270 kN (facteur 1,8) | écrasement de l'avant à 60 km/h de 39 cm, dans les 0,20 à 0,45 m des essais de choc publics (NCAP, IIHS : 0,4 à 0,6 m pour une voiture de série, caisse GT plus rigide) |
+| `bendLoadN`, `breakLoadN` | 30000, 45000 | 16000, 28000 | 1,7 fois le maximum d'un pneu à l'atterrissage de 15 cm (9364 N), 2,5 fois celui du tour |
+| `slowLeakLoadN`, `burstLoadN` | 38000, 50000 | 20000, 30000 | au-dessus de `bendLoadN`, ordre conservé |
+| `bend*Impulse`, `break*Impulse`, plancher, toit | inchangés | inchangés | impulsion nulle sur un tour propre, 10 à 36 kN·s en choc franc |
+
+Aucun écart à une valeur initiale n'atteint un facteur 2 (le plus grand est 1,8 sur `plateauForceN`). Après ce prompt, `vehicle.json` fait foi ; les valeurs du contrat ne sont pas mises à jour.
 
 ## Vérification
 
-Scénarios headless « Dégâts » (`DamageScenarios.cs`) : chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu ; choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.
+Scénarios headless « Dégâts » (`DamageScenarios.cs`) : calibration Porsche (tour propre sans événement, marge 1,5 sur les seuils, écrasement frontal à 60 km/h entre 0,20 et 0,45 m) ; chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu ; choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.
