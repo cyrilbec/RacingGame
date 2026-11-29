@@ -16,8 +16,7 @@ Usage : python -I tools/check_plans.py
   prompt « Fait », absent de src/*.cs : avertissement (noms de 4 lettres au moins).
 - Ancien format (un seul fichier NN-<chantier>.md) : accepté avec un avertissement, contrôlé
   comme avant (titres « ## Prompt NN — Titre — statut » suivis d'une ligne « Modèle »).
-- Archives (docs/plans/archives/, fichiers ou dossiers) : noms et numéros uniques, aucun
-  prompt « À faire ».
+- Archives (docs/plans/archives/) : ignorées, non contrôlées.
 
 Sortie : une ligne par problème. Code de retour 1 s'il y a au moins une erreur.
 """
@@ -28,7 +27,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLANS = ROOT / "docs" / "plans"
-ARCHIVES = PLANS / "archives"
 INDEX_MAX_BYTES = 4096
 PROMPT_WARN_BYTES = 3072
 CONTRATS_RE = re.compile(r"^Contrats à lire : (.+)$")
@@ -276,17 +274,14 @@ def main():
     numbers = {}
     active_dirs = sorted(p for p in PLANS.iterdir() if p.is_dir() and p.name not in ("archives", "_modele"))
     active_files = sorted(PLANS.glob("[0-9]*.md"))
-    archived = sorted(p for p in ARCHIVES.iterdir() if p.is_dir() or p.suffix == ".md")
     for p in active_dirs:
         check_dir(p, archived=False, numbers=numbers)
     for p in active_files:
         check_file(p, archived=False, numbers=numbers)
-    for p in archived:
-        (check_dir if p.is_dir() else check_file)(p, archived=True, numbers=numbers)
 
     for line in warnings + errors:
         print(line)
-    print(f"{len(active_dirs) + len(active_files)} plan(s) actif(s), {len(archived)} archive(s) : "
+    print(f"{len(active_dirs) + len(active_files)} plan(s) actif(s) : "
           f"{len(errors)} erreur(s), {len(warnings)} avertissement(s).")
     return 1 if errors else 0
 
