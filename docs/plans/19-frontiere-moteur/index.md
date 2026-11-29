@@ -26,6 +26,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 16 : READMEs Frontend et Host écrits, non relus contre le code ; validation et archivage non faits (consigne utilisateur) ; essais en jeu à faire.
 - Prompt 15 : revue du diff ; migration .cfg faite avant toute lecture, inverse de rotation dans EngineCoordinates (ToIsoRotation), ReplayDirector après loop.Start ; fingerprints inchangé ; aucun build ni scénario lancé.
 - Prompt 14 : guide docs/portage-moteur.md (contrat des 6 shaders et des shaders en ligne, dégâts visuels, cibles Unreal/Unity) ; check_plans et scénarios non lancés.
 - Prompt 13 : règles d'architecture de la frontière (composition client, ConfigFile, AOT) ; scénario architecture vert ; docs ARCHITECTURE.md à jour.
