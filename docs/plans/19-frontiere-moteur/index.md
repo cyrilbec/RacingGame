@@ -1,0 +1,48 @@
+# Chantier « frontière moteur » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` ; la composition et le cycle de vie passent dans la façade `RacingGame.Host` (`GameHost`, `FrameView` en structures simples, repères Godot/Unreal/Unity) ; cœur compatible AOT. Prépare un portage Unreal ou Unity sans l'écrire.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 19-frontiere-moteur
+
+## Règles communes
+
+- Démarrer après le merge du plan 14 (dégâts) dans `main`, puis `git rebase main` sur `feature/frontiere-moteur`.
+- Solveur `RacingGame.Physics` intouché, hors `.csproj` et JSON du prompt 03 ; `fingerprints/solver.json` jamais régénéré.
+- Déplacement = transcription fidèle (mêmes formules, même ordre) ; un écart voulu se signale, il ne se décide pas dans le prompt.
+- Scénarios du plan préfixés « frontend : », « host : » ou « json : ».
+- Validation : règle de `AGENTS.md` (`RG_ONLY` puis headless complet à chaque prompt, Godot au dernier).
+
+## Contrats figés
+
+- [contrat-projets.md](contrat-projets.md) : projets, références, propriétés AOT, contextes JSON.
+- [contrat-repere.md](contrat-repere.md) : `EngineCoordinates`, formules et cas de référence.
+- [contrat-contenu.md](contrat-contenu.md) : `IContentStore`, catalogues, réglages JSON et migration.
+- [contrat-frameview.md](contrat-frameview.md) : disposition de `FrameView`, `HostBuffers`.
+- [contrat-gamehost.md](contrat-gamehost.md) : `HostOptions`, `GameHost`, inventaire (prompt 01).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire de la composition du client](prompt-01.md) — À faire
+- [Prompt 02 — Projets Frontend et Host, analyseurs AOT](prompt-02.md) — À faire
+- [Prompt 03 — JSON par génération de code, AOT sans avertissement](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Préréglages de repère moteur](prompt-04.md) — À faire — dépend de 02
+- [Prompt 05 — Contenu et catalogues sans Godot](prompt-05.md) — À faire — dépend de 03
+- [Prompt 06 — Réglages en JSON et migration des .cfg](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — CameraRig sans moteur](prompt-07.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 08 — Météo et gomme : calculs sans moteur](prompt-08.md) — À faire — dépend de 04
+- [Prompt 09 — FrameView et son remplissage](prompt-09.md) — À faire — dépend de 07
+- [Prompt 10 — GameHost : composition et cycle de vie](prompt-10.md) — À faire — dépend de 01, 06, 08, 09
+- [Prompt 11 — Client Godot sur GameHost : composition et image](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 12 — Commandes : fenêtre et actions par l'hôte](prompt-12.md) — À faire — dépend de 11 — essai en jeu
+- [Prompt 13 — Règles d'architecture de la frontière](prompt-13.md) — À faire — dépend de 12
+- [Prompt 14 — Guide de portage et contrat des shaders](prompt-14.md) — À faire — dépend de 13
+- [Prompt 15 — Revue du diff](prompt-15.md) — À faire — dépend de 14
+- [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15 — essai en jeu
