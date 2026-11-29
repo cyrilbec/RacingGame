@@ -246,6 +246,7 @@ Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), 
 Run("json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)", () => JsonContextScenarios.Verify(packagesDirectory, stagesDirectory));
 Run("frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour", EngineCoordinatesScenarios.Verify);
 Run("frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)", CameraRigScenarios.Verify);
+Run("frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)", FrontendWeatherScenarios.Verify);
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
