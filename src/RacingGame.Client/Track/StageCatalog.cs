@@ -18,6 +18,15 @@ internal static class StageCatalog
     {
         StagePackage package = Content.StageCatalog.ReadPackage(GodotContentStore.Instance, id);
         StageSetup setup = package.Load(path => Content.StageCatalog.Open(GodotContentStore.Instance, id, path));
+        return (setup, LoadVisual(id, package));
+    }
+
+    /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte.</summary>
+    public static Node3D LoadVisual(string id) =>
+        LoadVisual(id, Content.StageCatalog.ReadPackage(GodotContentStore.Instance, id));
+
+    private static Node3D LoadVisual(string id, StagePackage package)
+    {
         string visualPath = VisualPath(id, package);
         if (ResourceLoader.Load<PackedScene>(visualPath) is not { } scene || !scene.CanInstantiate())
             throw new InvalidDataException($"Cannot instantiate stage scene '{visualPath}'.");
@@ -29,7 +38,7 @@ internal static class StageCatalog
                 StageMaterials.Apply(visual, GodotContentStore.ResPath(Content.StageCatalog.PackageDirectory(id)));
                 StageMaterials.LowerTyreMarkLayer(visual);
             }
-            return (setup, visual);
+            return visual;
         }
         instance?.Free();
         throw new InvalidDataException($"Stage scene '{visualPath}' requires a Node3D root.");

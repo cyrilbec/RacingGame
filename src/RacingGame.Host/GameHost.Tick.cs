@@ -25,6 +25,15 @@ public sealed partial class GameHost
     private readonly uint[] _ribbonCounters = new uint[4];
     private long _skidAttempt = -1;
 
+    /// <summary>
+    /// Dernière présentation interpolée (état, publication, changement d'essai) : pour ce que le moteur lit encore dans
+    /// <c>VehiclePresentation</c> (extensions visuelles, tableau de bord, pneus). Valable après un <see cref="Tick"/> qui a rempli la vue.
+    /// </summary>
+    public InterpolatedPresentation Presented { get; private set; }
+
+    /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
+    public WeatherInputs Weather => _weather;
+
     /// <summary>Entrées de la caméra libre pour la prochaine image (vol, axes, modificateurs), lues par le moteur.</summary>
     public void SetFreeCameraInput(in FreeCameraInput input) => _freeInput = input;
 
@@ -60,6 +69,7 @@ public sealed partial class GameHost
         double presentationDelta = delta * (_replayDirector?.TimeScale ?? 1d);
         if (!_interpolator.TrySample(loop.RequestedAttempt, newest, presentationDelta, out InterpolatedPresentation presentation))
             return;
+        Presented = presentation;
         if (presentation.AttemptChanged) _camera.ResetPresentation();
 
         VehicleFrame frame = presentation.Vehicle;

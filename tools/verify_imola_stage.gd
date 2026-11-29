@@ -85,7 +85,7 @@ func verify() -> void:
 		# Warm up the draw before resetting the realtime simulation at the grid.
 		await RenderingServer.frame_post_draw
 		key(KEY_DOWN, true)
-		game.get_node("PhysicsRunner").call("QueueReset")
+		game.call("QueueReset")
 	var spawn_deadline := Time.get_ticks_msec() + 2000
 	while not has_label(hud, "SPÉCIALE  Rejoindre le départ") and Time.get_ticks_msec() < spawn_deadline:
 		await process_frame

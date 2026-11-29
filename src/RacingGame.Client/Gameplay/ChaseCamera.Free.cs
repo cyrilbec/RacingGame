@@ -41,12 +41,6 @@ public partial class ChaseCamera
     /// <summary>Renvoie vrai quand un panneau d'interface a le focus : la caméra libre ignore alors les entrées.</summary>
     internal Func<bool>? InputBlocked { get; set; }
 
-    /// <summary>Texte à afficher dans le HUD (« Caméra libre · Orbite »).</summary>
-    internal event Action<string>? FreeCameraNotice;
-
-    /// <summary>Vrai pendant quelques images après une discontinuité de pose : l'écouteur audio doit remettre sa vitesse à zéro.</summary>
-    internal bool ConsumeListenerReset() => _rig.ConsumeListenerReset();
-
     public string FreeCameraDescription => _rig.FreeDescription;
 
     public float FreeCameraDistance => _rig.FreeDistanceMeters;
@@ -64,9 +58,14 @@ public partial class ChaseCamera
     }
 
     /// <summary>Lit les commandes de la caméra libre (souris, touches) ; sans effet hors caméra libre.</summary>
-    private FreeCameraInput ReadFreeInput()
+    internal FreeCameraInput ReadFreeInput()
     {
-        if (!_rig.FreeActive) return default;
+        if (!_rig.FreeActive)
+        {
+            // The host toggles views itself (control actions): release a drag left over from the free camera.
+            if (_lookDrag || _panDrag) EndDrag();
+            return default;
+        }
         bool blocked = InputBlocked?.Invoke() == true;
         if (blocked) EndDrag();
         if (!_lookDrag || blocked || !_rig.FreeFlying) return default;

@@ -1,5 +1,6 @@
 using Godot;
 using RacingGame.Frontend.Track;
+using RacingGame.Host;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
@@ -20,6 +21,9 @@ public partial class RubberOverlay : MeshInstance3D
 
     public int TriangleCount { get; private set; }
     public float Wetness { get; set; }
+
+    /// <summary>Vrai quand les cartes viennent de <see cref="HostBuffers"/> (<see cref="Present"/>) et non des états du solveur.</summary>
+    internal bool HostDriven { get; init; }
 
     public RubberOverlay()
     {
@@ -53,6 +57,12 @@ public partial class RubberOverlay : MeshInstance3D
             Install(_build.Result);
         }
         _material!.SetShaderParameter("wetness", Mathf.Clamp(Wetness, 0, 1));
+        if (HostDriven)
+        {
+            if (_water?.Latest is { } current) _material.SetShaderParameter("rain_density", Mathf.Clamp(current.Intensity / 100f, 0, 1));
+            Visible = _rubberShown || _waterShown;
+            return;
+        }
         _elapsed += delta;
         _waterElapsed += delta;
         RubberSnapshot? snapshot = _state?.Latest;
@@ -74,6 +84,40 @@ public partial class RubberOverlay : MeshInstance3D
         else if (_waterShown) { _material.SetShaderParameter("has_water", false); _waterShown = false; _waterVersion = -1; }
         if (snapshot == null && _rubberShown) { _material.SetShaderParameter("has_rubber", false); _rubberShown = false; _version = -1; }
         Visible = _rubberShown || _waterShown;
+    }
+
+    /// <summary>
+    /// Cartes de gomme et d'eau lues dans <paramref name="buffers"/> quand leur révision change (au plus tous les 0,25 s, comme avant) ;
+    /// à appeler à chaque image après <see cref="GameHost.Tick"/>. Sans effet avant la fin de la construction du maillage.
+    /// </summary>
+    internal void Present(in FrameView view, HostBuffers buffers, double delta)
+    {
+        _elapsed += delta;
+        _waterElapsed += delta;
+        if (_material == null) return;
+        if (_state is { Grid: var grid } && view.RubberRevision != 0)
+        {
+            if (_elapsed >= .25 && (int)view.RubberRevision != _version)
+            {
+                _elapsed = 0;
+                int cells = grid.StationCells * grid.LateralCells;
+                ReadOnlySpan<byte> bytes = buffers.RubberBytes;
+                if (bytes.Length >= cells * 2)
+                    UploadRubber(grid.StationCells, grid.LateralCells, grid.HalfWidthMeters, bytes[..(cells * 2)], bytes[(cells * 2)..],
+                        (int)view.RubberRevision);
+            }
+        }
+        else if (_rubberShown) { _material.SetShaderParameter("has_rubber", false); _rubberShown = false; _version = -1; }
+        if (_water is { Layout: var layout })
+        {
+            if (view.WaterRevision != 0 && _waterElapsed >= .25 && (int)view.WaterRevision != _waterVersion)
+            {
+                _waterElapsed = 0;
+                ReadOnlySpan<byte> bytes = buffers.WaterBytes;
+                if (bytes.Length >= layout.StationCells * layout.LateralCells) UploadWater(layout, bytes, (int)view.WaterRevision);
+            }
+        }
+        else if (_waterShown) { _material.SetShaderParameter("has_water", false); _waterShown = false; _waterVersion = -1; }
     }
 
     private void Install(RubberOverlayMesh data)
@@ -102,28 +146,33 @@ public partial class RubberOverlay : MeshInstance3D
         Visible = false;
     }
 
-    private void Upload(RubberSnapshot snapshot)
+    private void Upload(RubberSnapshot snapshot) =>
+        UploadRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, snapshot.Rg8, snapshot.Debris8, snapshot.Version);
+
+    private void UploadRubber(int stationCells, int lateralCells, float halfWidthMeters, ReadOnlySpan<byte> rg8, ReadOnlySpan<byte> debris8,
+        int version)
     {
-        byte[] pixels = RubberOverlayGeometry.FoldRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, out int width, out int height);
+        byte[] pixels = RubberOverlayGeometry.FoldRubber(stationCells, lateralCells, rg8, debris8, out int width, out int height);
         using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgb8, pixels);
         if (_texture == null || _texture.GetWidth() != width || _texture.GetHeight() != height)
             _texture = ImageTexture.CreateFromImage(image);
         else _texture.Update(image);
         _material!.SetShaderParameter("rubber_map", _texture);
-        _material.SetShaderParameter("station_cells", snapshot.StationCells);
-        _material.SetShaderParameter("lateral_cells", snapshot.LateralCells);
+        _material.SetShaderParameter("station_cells", stationCells);
+        _material.SetShaderParameter("lateral_cells", lateralCells);
         _material.SetShaderParameter("texture_width", width);
-        _material.SetShaderParameter("half_width", snapshot.HalfWidthMeters);
+        _material.SetShaderParameter("half_width", halfWidthMeters);
         _material.SetShaderParameter("has_rubber", true);
-        _version = snapshot.Version;
+        _version = version;
         _rubberShown = true;
     }
 
     /// <summary>R8 water map, folded in blocks of at most 16 384 stations like the rubber map.</summary>
-    private void UploadWater(WaterSnapshot snapshot)
+    private void UploadWater(WaterSnapshot snapshot) => UploadWater(snapshot.Layout, snapshot.R8, snapshot.Version);
+
+    private void UploadWater(RoadGridLayout layout, ReadOnlySpan<byte> r8, int version)
     {
-        RoadGridLayout layout = snapshot.Layout;
-        byte[] pixels = RubberOverlayGeometry.FoldWater(layout.StationCells, layout.LateralCells, snapshot.R8, out int width, out int height);
+        byte[] pixels = RubberOverlayGeometry.FoldWater(layout.StationCells, layout.LateralCells, r8, out int width, out int height);
         using Image image = Image.CreateFromData(width, height, false, Image.Format.R8, pixels);
         if (_waterTexture == null || _waterTexture.GetWidth() != width || _waterTexture.GetHeight() != height)
             _waterTexture = ImageTexture.CreateFromImage(image);
@@ -135,7 +184,7 @@ public partial class RubberOverlay : MeshInstance3D
         _material.SetShaderParameter("water_half_width", layout.HalfWidthMeters);
         _material.SetShaderParameter("wetness_reference", _water!.Settings.WetnessReferenceMeters);
         _material.SetShaderParameter("has_water", true);
-        _waterVersion = snapshot.Version;
+        _waterVersion = version;
         _waterShown = true;
     }
 }

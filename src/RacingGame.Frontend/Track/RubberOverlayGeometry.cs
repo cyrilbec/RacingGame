@@ -74,7 +74,7 @@ public static class RubberOverlayGeometry
     }
 
     /// <summary>RGB8 rubber map (rubber RG, debris B), folded in pixels.</summary>
-    public static byte[] FoldRubber(int stationCells, int lateralCells, byte[] rg8, byte[] debris8, out int width, out int height)
+    public static byte[] FoldRubber(int stationCells, int lateralCells, ReadOnlySpan<byte> rg8, ReadOnlySpan<byte> debris8, out int width, out int height)
     {
         (width, height) = FoldedSize(stationCells, lateralCells);
         byte[] pixels = new byte[checked(width * height * 3)];
@@ -92,7 +92,7 @@ public static class RubberOverlayGeometry
     }
 
     /// <summary>R8 water map, folded in blocks of at most 16 384 stations like the rubber map.</summary>
-    public static byte[] FoldWater(int stationCells, int lateralCells, byte[] r8, out int width, out int height)
+    public static byte[] FoldWater(int stationCells, int lateralCells, ReadOnlySpan<byte> r8, out int width, out int height)
     {
         (width, height) = FoldedSize(stationCells, lateralCells);
         byte[] pixels = new byte[checked(width * height)];

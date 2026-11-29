@@ -1,22 +1,21 @@
 using Godot;
 using RacingGame.Controls;
 using RacingGame.Frontend;
-using RacingGame.Physics.Contracts;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Gameplay;
 
-/// <summary>Nœud <see cref="Camera3D"/> de la caméra de vue : lit les nœuds du véhicule, convertit les repères et écrit la pose
-/// calculée par <see cref="CameraRig"/> (cycle des vues, poursuite, regard, FOV), sans calcul de pose ici.</summary>
+/// <summary>Nœud <see cref="Camera3D"/> de la caméra de vue : lit les nœuds du véhicule et les entrées de la caméra libre, et
+/// écrit la pose de <see cref="FrameView"/> calculée par <see cref="CameraRig"/> dans <c>GameHost</c> (cycle des vues, poursuite,
+/// regard, FOV), sans calcul de pose ici.</summary>
 public partial class ChaseCamera : Camera3D
 {
     public enum CameraView { Chase, Hood, Interior }
 
-    private readonly CameraRig _rig = new();
+    private readonly CameraRig _rig;
 
-    public ChaseCamera()
-    {
-        _rig.FreeCameraNotice += message => FreeCameraNotice?.Invoke(message);
-    }
+    /// <param name="rig">Caméra de l'hôte (<c>GameHost.Camera</c>) : le nœud en pilote le cycle des vues et la caméra libre.</param>
+    public ChaseCamera(CameraRig rig) => _rig = rig;
 
     /// <summary>Active view index: 0 chase, 1 hood, 2 interior.</summary>
     public int ViewIndex => _rig.ViewIndex;
@@ -35,13 +34,6 @@ public partial class ChaseCamera : Camera3D
 
     /// <summary>Seat offset applied to the interior view only.</summary>
     public SeatAdjustment Seat { get => _rig.Seat; set => _rig.Seat = value; }
-
-    /// <summary>Applique les réglages de cockpit qui concernent la caméra (FOV intérieur, siège).</summary>
-    public void ApplySettings(VehicleUserSettings settings)
-    {
-        InteriorFovDegrees = settings.InteriorFovDegrees;
-        Seat = settings.Seat;
-    }
 
     public override void _Ready()
     {
@@ -78,24 +70,28 @@ public partial class ChaseCamera : Camera3D
     internal Vector3 HeadOffset { get; set; }
     internal Vector3 HeadAngles { get; set; }
 
-    internal void Present(in VehicleState state, in Transform3D pose, Vector3 hoodPosition, Vector3? interiorPosition,
-        Vector3 rearPosition, double delta)
+    /// <summary>Règle les entrées de la caméra qui viennent du modèle (tête, rétroviseurs) avant le prochain <c>GameHost.Tick</c>.</summary>
+    internal void PrepareRig()
     {
-        _lastPose = pose;
         _rig.SideMirrorsIso = SideMirrors is { } mirrors
             ? (CoordinateConverter.ToIsoPosition(mirrors.Left), CoordinateConverter.ToIsoPosition(mirrors.Right))
             : null;
         _rig.HeadOffsetIso = CoordinateConverter.ToIsoPosition(HeadOffset);
         _rig.HeadPitchDownRadians = HeadAngles.X;
         _rig.HeadRollLeftRadians = HeadAngles.Z;
-        CameraFrame frame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps,
-            CoordinateConverter.ToIsoPosition(hoodPosition),
-            interiorPosition is { } seat ? CoordinateConverter.ToIsoPosition(seat) : null,
-            CoordinateConverter.ToIsoPosition(rearPosition));
-        Write(_rig.Update(in frame, ReadFreeInput(), delta));
     }
 
-    /// <summary>Écrit la pose ISO sur le nœud : conversion de repère et FOV.</summary>
+    /// <summary>Écrit sur le nœud la pose et le FOV de l'image, déjà en repère Godot ; <paramref name="car"/> sert la caméra libre (vérification).</summary>
+    internal void Apply(in FrameView view, in Transform3D car)
+    {
+        _lastPose = car;
+        System.Numerics.Quaternion q = view.Camera.Rotation;
+        System.Numerics.Vector3 p = view.Camera.Position;
+        GlobalTransform = new Transform3D(new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)), new Vector3(p.X, p.Y, p.Z));
+        Fov = view.CameraFovDegrees;
+    }
+
+    /// <summary>Écrit la pose ISO sur le nœud : conversion de repère et FOV (chemin de vérification de la caméra libre).</summary>
     private void Write(in CameraPose pose)
     {
         GlobalTransform = new Transform3D(new Basis(CoordinateConverter.ToGodotRotation(pose.RotationIso)),

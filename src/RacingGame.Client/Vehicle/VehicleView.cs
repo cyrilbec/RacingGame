@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
@@ -302,10 +303,17 @@ public partial class VehicleView : Node3D
         return new Vector3(_specs.CenterOfMassLateralOffsetMeters, top - 0.15f, rear + 0.05f);
     }
 
-    /// <param name="steeringWheelAngleRad">Steering-wheel angle, positive to the left (counter-clockwise for the driver).</param>
-    internal void Present(in VehicleFrame frame, in Transform3D pose, float steeringWheelAngleRad, double delta)
+    /// <summary>
+    /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver) and each wheel's compression and steering
+    /// come from <paramref name="view"/>; <paramref name="frame"/> still feeds what the view does not carry (camber, wheel speeds, extensions).
+    /// </summary>
+    internal void Present(in FrameView view, in VehicleFrame frame, double delta)
     {
-        GlobalTransform = pose;
+        float steeringWheelAngleRad = view.SteeringWheelRadians;
+        System.Numerics.Vector3 position = view.Body.Position;
+        NQuaternion rotation = view.Body.Rotation;
+        GlobalTransform = new Transform3D(new Basis(new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W)),
+            new Vector3(position.X, position.Y, position.Z));
         // The pivot's +Z points from the hub toward the driver, so a positive angle turns the rim to the left.
         if (_steeringWheel is not null)
             _steeringWheel.Basis = _steeringWheelRest * new Basis(Vector3.Back,
@@ -340,13 +348,10 @@ public partial class VehicleView : Node3D
             wheelSpeeds = new NVector4(forwardSpeed / _specs.WheelRadiusMeters);
         }
 
-        NVector4 compression = presentation.CompressionMeters.GetValueOrDefault();
         for (int i = 0; i < _wheels.Length; i++)
         {
-            float steering = presentation.WheelSteeringAnglesRad is { } angles ? angles[i]
-                : i < 2 ? presentation.RoadWheelAngleRad.GetValueOrDefault() : 0f;
             float camber = presentation.WheelCamberAnglesRad.GetValueOrDefault()[i] * (i % 2 == 0 ? -1f : 1f);
-            UpdateWheel(_wheels[i], compression[i], steering, camber, wheelSpeeds[i], dt);
+            UpdateWheel(_wheels[i], view.Wheels[i].SuspensionMeters, view.Wheels[i].SteerRadians, camber, wheelSpeeds[i], dt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
         VehiclePresentContext context = new(in frame, _bodyMotion, dt, ViewMotionScale);

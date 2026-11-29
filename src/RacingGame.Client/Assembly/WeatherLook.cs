@@ -37,6 +37,9 @@ internal sealed partial class WeatherLook : Node
         SetProcess(water is not null);
     }
 
+    /// <summary>Le lissage vient de l'hôte (<see cref="Present"/>) : le nœud ne lit plus l'état de l'eau lui-même.</summary>
+    internal void UseHostWeather() => SetProcess(false);
+
     /// <summary>Weather state (cloud excess 0..1, rain 0..1, ground wetness 0..1) turned into the scene look.</summary>
     internal void Apply(float clouds, float rain, float ground)
     {
@@ -62,9 +65,13 @@ internal sealed partial class WeatherLook : Node
         WaterSnapshot? snapshot = _water?.Latest;
         WeatherInputs target = WeatherLookModel.Target(snapshot is not null, snapshot?.CloudCover01 ?? 0f, snapshot?.Intensity ?? 0f,
             snapshot?.OffRoadDepthMeters ?? 0f);
-        WeatherInputs next = WeatherLookModel.Smooth(new(_clouds, _rain, _ground), target, delta);
-        float c = next.Clouds, r = next.Rain, g = next.Ground;
-        if (Mathf.IsEqualApprox(c, _clouds) && Mathf.IsEqualApprox(r, _rain) && Mathf.IsEqualApprox(g, _ground)) return;
-        Apply(c, r, g);
+        Present(WeatherLookModel.Smooth(new(_clouds, _rain, _ground), target, delta));
+    }
+
+    /// <summary>Applique la météo déjà lissée par l'hôte (<c>GameHost.Weather</c>) ; sans effet si elle n'a pas changé.</summary>
+    internal void Present(in WeatherInputs next)
+    {
+        if (Mathf.IsEqualApprox(next.Clouds, _clouds) && Mathf.IsEqualApprox(next.Rain, _rain) && Mathf.IsEqualApprox(next.Ground, _ground)) return;
+        Apply(next.Clouds, next.Rain, next.Ground);
     }
 }
