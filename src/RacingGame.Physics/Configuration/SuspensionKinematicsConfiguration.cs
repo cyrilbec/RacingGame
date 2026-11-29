@@ -7,7 +7,7 @@ namespace RacingGame.Physics.Configuration;
 /// (points are <c>[x, y, z]</c>; <c>upperInner</c> and <c>lowerInner</c> hold the two chassis pivots of the arm).</summary>
 public sealed class SuspensionKinematicsConfiguration
 {
-    public string Type { get; init; } = SuspensionKinematicsSpecs.DoubleWishbone;
+    public string Type { get; set; } = SuspensionKinematicsSpecs.DoubleWishbone;
     public float[][]? UpperInner { get; init; }
     public float[]? UpperOuter { get; init; }
     public float[][]? LowerInner { get; init; }

@@ -38,9 +38,9 @@ public sealed record VehicleUserSettings
     public const float MaxBrakeBiasOffsetPercent = 30f;
 
     /// <summary>Vertical field of view of the interior view, in degrees (same scale as Le Mans Ultimate).</summary>
-    public float InteriorFovDegrees { get; init; } = DefaultInteriorFovDegrees;
+    public float InteriorFovDegrees { get; set; } = DefaultInteriorFovDegrees;
     /// <summary>Intensity of the cockpit view and harness motion, in percent of the nominal motion (0 off, 200 doubled).</summary>
-    public float ViewMotionPercent { get; init; } = DefaultViewMotionPercent;
+    public float ViewMotionPercent { get; set; } = DefaultViewMotionPercent;
     /// <summary>Driver seat offset from the eye marker.</summary>
     public SeatAdjustment Seat { get; init; }
     /// <summary>ABS level chosen in the cockpit; null keeps the vehicle's default. 0 is off.</summary>
@@ -68,7 +68,7 @@ public sealed record VehicleUserSettings
     public bool? MirrorCenterCustom { get; init; }
 
     /// <summary>Damage computation level at launch (plan 14); a replay imposes the mode of its header.</summary>
-    public DamageMode DamageMode { get; init; } = DamageMode.Full;
+    public DamageMode DamageMode { get; set; } = DamageMode.Full;
 
     /// <summary>Fields written by a newer game version, kept so that rewriting the file does not erase them.</summary>
     [JsonExtensionData]

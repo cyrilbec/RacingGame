@@ -9,6 +9,8 @@ namespace RacingGame.Physics.Configuration;
 /// <summary>
 /// Métadonnées JSON générées (sans réflexion) des chargeurs de l'assemblage. Les options (casse, membres inconnus, énumérations en chaîne)
 /// sont celles de l'ancien JSON par réflexion ; elles sont portées par les deux instances ci-dessous, pas par l'attribut.
+/// Un membre <c>init</c> absent du JSON reçoit <c>default</c> du code généré, qui écrase son initialiseur : tout membre lu ici
+/// avec une valeur par défaut (<c>= …</c>) se déclare donc en <c>set</c>.
 /// </summary>
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(VehiclePackageDefinition))]

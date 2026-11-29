@@ -78,7 +78,7 @@ public static class VehicleConfigLoader
 public sealed class VehicleConfiguration
 {
     // Retain model-specific tuning blocks until the corresponding solver stages consume them.
-    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
     public float WheelbaseMeters { get; init; }
     public float FrontTrackMeters { get; init; }
     public float RearTrackMeters { get; init; }
@@ -88,11 +88,11 @@ public sealed class VehicleConfiguration
     public ChassisGroundProbesConfiguration? ChassisGroundProbes { get; init; }
     public float WheelRadiusMeters { get; init; }
     public float SteeringRatio { get; init; }
-    public float MaximumRoadWheelAngleRadians { get; init; } = 0.52f;
+    public float MaximumRoadWheelAngleRadians { get; set; } = 0.52f;
     public SteeringSpecs? Steering { get; init; }
-    public float SteeringRateRadPerSecond { get; init; } = 2.5f;
+    public float SteeringRateRadPerSecond { get; set; } = 2.5f;
     /// <summary>Lateral acceleration assumed by the digital-steering tarmac assist when limiting the road-wheel angle.</summary>
-    public float AssistLateralAccelerationMps2 { get; init; } = 8f;
+    public float AssistLateralAccelerationMps2 { get; set; } = 8f;
     public float? AerodynamicDragKgPerMeter { get; init; }
     public AerodynamicsSpec? Aerodynamics { get; init; }
     public float? FrontBrakeTorqueNm { get; init; }
@@ -110,15 +110,15 @@ public sealed class VehicleConfiguration
     public CockpitSpecs? Cockpit { get; init; }
     public Drivetrain Drivetrain { get; init; }
 
-    public EngineConfiguration Engine { get; init; } = new();
-    public GearboxConfiguration Gearbox { get; init; } = new();
-    public SuspensionConfiguration Suspension { get; init; } = new();
-    public TireConfiguration Tires { get; init; } = new();
-    public DifferentialSetConfiguration Differentials { get; init; } = new();
+    public EngineConfiguration Engine { get; set; } = new();
+    public GearboxConfiguration Gearbox { get; set; } = new();
+    public SuspensionConfiguration Suspension { get; set; } = new();
+    public TireConfiguration Tires { get; set; } = new();
+    public DifferentialSetConfiguration Differentials { get; set; } = new();
     private SurfaceSetConfiguration? _surfaces;
     private static readonly SurfaceSetConfiguration NoSurfaces = new();
     /// <summary>Asphalt multipliers of the single-compound layout; replaced by <c>tires.compounds[].surfaces</c> with a <c>compounds</c> block.</summary>
-    public SurfaceSetConfiguration Surfaces { get => _surfaces ?? NoSurfaces; init => _surfaces = value; }
+    public SurfaceSetConfiguration Surfaces { get => _surfaces ?? NoSurfaces; set => _surfaces = value; }
     internal bool HasSurfaces => _surfaces is not null;
 
     /// <summary>Reserved mass component name of the driver (exactly one).</summary>

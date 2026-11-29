@@ -21,7 +21,7 @@ public sealed class StagePackage
     public float? PitLimitKph { get; init; }
     public RubberDefinition? Rubber { get; init; }
     public WaterDefinition? Water { get; init; }
-    public SurfaceBlend[] SurfaceBlends { get; init; } = [];
+    public SurfaceBlend[] SurfaceBlends { get; set; } = [];
 
     public static bool IsId(string name) => name.Length > 0 &&
         name.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '_' or '-');
@@ -188,7 +188,7 @@ public sealed class StagePackage
     internal sealed class RouteDefinition
     {
         public required RoadFrame[] Frames { get; init; }
-        public RoadBend[] Bends { get; init; } = [];
+        public RoadBend[] Bends { get; set; } = [];
     }
 
     public sealed class TimingDefinition

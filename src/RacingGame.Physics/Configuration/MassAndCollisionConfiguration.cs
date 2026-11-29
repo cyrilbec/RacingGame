@@ -5,10 +5,10 @@ namespace RacingGame.Physics.Configuration;
 
 public sealed class MassComponentConfiguration
 {
-    public string Name { get; init; } = "";
+    public string Name { get; set; } = "";
     public float MassKg { get; init; }
-    public float[] PositionMeters { get; init; } = [];
-    public float[] InertiaKgM2 { get; init; } = [0f, 0f, 0f];
+    public float[] PositionMeters { get; set; } = [];
+    public float[] InertiaKgM2 { get; set; } = [0f, 0f, 0f];
 
     /// <summary>Copy with another mass, the inertia scaled in proportion and the position unchanged.</summary>
     internal MassComponentConfiguration WithMass(float massKg) => new()
@@ -65,10 +65,10 @@ public sealed class MassComponentConfiguration
 
 public sealed class ChassisCollisionSphereConfiguration
 {
-    public float[] CenterMeters { get; init; } = [];
+    public float[] CenterMeters { get; set; } = [];
     public float RadiusMeters { get; init; }
-    public float Friction { get; init; } = 0.45f;
-    public float Restitution { get; init; } = 0.04f;
+    public float Friction { get; set; } = 0.45f;
+    public float Restitution { get; set; } = 0.04f;
     /// <summary>Body zone for the damage model; absent = chosen from the centre (<see cref="DamageZoneRules"/>).</summary>
     public DamageZone? DamageZone { get; init; }
 
@@ -86,9 +86,9 @@ public sealed class ChassisCollisionSphereConfiguration
 
 public sealed class ChassisGroundProbesConfiguration
 {
-    public float[][] PointsMeters { get; init; } = [];
-    public float Friction { get; init; } = 0.45f;
-    public float Restitution { get; init; } = 0.04f;
+    public float[][] PointsMeters { get; set; } = [];
+    public float Friction { get; set; } = 0.45f;
+    public float Restitution { get; set; } = 0.04f;
 
     internal ChassisGroundProbes ToSpec()
     {

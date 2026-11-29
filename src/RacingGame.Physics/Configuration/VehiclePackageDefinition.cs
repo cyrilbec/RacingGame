@@ -159,7 +159,7 @@ public sealed class VehicleVisualConfiguration
 
     /// <summary>Kind of interior mirror <c>visual.nodes.centerMirror</c> is: <c>"mirror"</c> (default) is a real planar reflection computed from the
     /// driver's eye, <c>"camera"</c> is a screen showing a rear camera. Any other value is rejected on load.</summary>
-    public string CenterMirrorMode { get; init; } = CenterMirrorModeMirror;
+    public string CenterMirrorMode { get; set; } = CenterMirrorModeMirror;
 
     /// <summary>Turn of the interior mirror's glass from its default aim (straight back from the resting eye), in degrees: positive yaw = sees more to the right, positive pitch = sees higher. Default 0, bounded by ±15.</summary>
     public float CenterMirrorYawDegrees { get; init; }
@@ -238,7 +238,7 @@ public sealed class VehicleVisualNodes
 public sealed class VehicleKeychainConfiguration
 {
     /// <summary>False: no node, no model loaded, no dynamics. Default true.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; set; } = true;
     /// <summary>Plush GLB, relative to the package folder, origin at its loop (e.g. <c>props/capybara_plush.glb</c>). Without it there is no plush.</summary>
     public string? Model { get; init; }
     /// <summary>String length (m, &gt; 0). Default 0.09.</summary>
@@ -299,9 +299,9 @@ public sealed class VehicleRainLightConfiguration
 
     public string? Node { get; init; }
     /// <summary><c>steady</c> (default) or <c>blink</c>.</summary>
-    public string Mode { get; init; } = ModeSteady;
+    public string Mode { get; set; } = ModeSteady;
     /// <summary>Blink frequency in hertz (0.5 to 10), default 2. Ignored when steady.</summary>
-    public float FrequencyHz { get; init; } = 2f;
+    public float FrequencyHz { get; set; } = 2f;
 
     internal void Validate()
     {
@@ -322,17 +322,17 @@ public sealed class VehicleRainLightConfiguration
 public sealed class VehicleCabinLightingConfiguration
 {
     /// <summary>False: no probe. Default true (the section being present).</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; set; } = true;
     /// <summary>Centre of the box relative to the driver's eye (m; X right, Y up, Z back). Default [0, 0, -0.2].</summary>
     public float[]? CenterFromEyeMeters { get; init; }
     /// <summary>Full size of the box (m; X width, Y height, Z length), each 0.3 to 4. Default [1.4, 1.1, 1.8]. It must hold the cabin only, not the outer body.</summary>
     public float[]? SizeMeters { get; init; }
     /// <summary>Ambient colour inside the box, <c>#RRGGBB</c>. Default <c>#303236</c>.</summary>
-    public string AmbientColor { get; init; } = "#303236";
+    public string AmbientColor { get; set; } = "#303236";
     /// <summary>Energy of the ambient colour (0 to 4). Default 0.45.</summary>
-    public float AmbientEnergy { get; init; } = .45f;
+    public float AmbientEnergy { get; set; } = .45f;
     /// <summary>Intensity of the reflections of the probe (0 to 2). Default 0.35.</summary>
-    public float ReflectionIntensity { get; init; } = .35f;
+    public float ReflectionIntensity { get; set; } = .35f;
 
     public static readonly float[] DefaultCenterFromEyeMeters = [0f, 0f, -.2f];
     public static readonly float[] DefaultSizeMeters = [1.4f, 1.1f, 1.8f];
@@ -377,23 +377,23 @@ public sealed class VehicleCabinLightingConfiguration
 public sealed class VehicleTireDeformationConfiguration
 {
     /// <summary>False: tires are not deformed. Default true.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; set; } = true;
     /// <summary>Tire node of each wheel, relative to the imported wheel group. Required when <see cref="Enabled"/>.</summary>
     public VehicleTireMeshes? TireMeshes { get; init; }
     /// <summary>Multiplies the published radial compression (0 to 5). Default 1.</summary>
-    public float RadialGain { get; init; } = 1f;
+    public float RadialGain { get; set; } = 1f;
     /// <summary>Multiplies the published lateral offset (0 to 5). Default 1.</summary>
-    public float LateralGain { get; init; } = 1f;
+    public float LateralGain { get; set; } = 1f;
     /// <summary>Multiplies the published longitudinal offset (0 to 5). Default 1.</summary>
-    public float LongitudinalGain { get; init; } = 1f;
+    public float LongitudinalGain { get; set; } = 1f;
     /// <summary>Axial bulge of the sidewall per metre of compression (0 to 3). Default 0.6.</summary>
-    public float BulgeFactor { get; init; } = .6f;
+    public float BulgeFactor { get; set; } = .6f;
     /// <summary>Half-angle around the contact where the carcass deforms (degrees, 10 to 120). Default 70.</summary>
-    public float InfluenceAngleDegrees { get; init; } = 70f;
+    public float InfluenceAngleDegrees { get; set; } = 70f;
     /// <summary>Bound of each displacement as a fraction of the sidewall height (0 to 0.9). Default 0.45.</summary>
-    public float MaxDeflectionFraction { get; init; } = .45f;
+    public float MaxDeflectionFraction { get; set; } = .45f;
     /// <summary>Time constant of the exponential display smoothing (s, 0 to 0.2; 0 = none). Default 0.015.</summary>
-    public float SmoothingSeconds { get; init; } = .015f;
+    public float SmoothingSeconds { get; set; } = .015f;
 
     /// <summary>The settings of <see cref="TireDeformationVisualizer"/> (angle converted to radians).</summary>
     public TireDeformationVisualSettings ToSettings() => new(RadialGain, LateralGain, LongitudinalGain, BulgeFactor,

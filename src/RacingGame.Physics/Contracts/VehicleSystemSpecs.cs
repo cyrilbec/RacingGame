@@ -5,11 +5,11 @@ public sealed record PitLimiterSpecs
 {
     /// <summary>Speed limit in km/h; a stage may replace it.</summary>
     public const float DefaultSpeedLimitKph = 60f;
-    public float SpeedLimitKph { get; init; } = DefaultSpeedLimitKph;
+    public float SpeedLimitKph { get; set; } = DefaultSpeedLimitKph;
     /// <summary>The throttle cap falls linearly from 1 to 0 over this speed band under the limit, in m/s.</summary>
-    public float FadeBandMps { get; init; } = 2f;
+    public float FadeBandMps { get; set; } = 2f;
     /// <summary>Time to give the full throttle back once the limiter is released, in seconds.</summary>
-    public float ReleaseSeconds { get; init; } = 0.6f;
+    public float ReleaseSeconds { get; set; } = 0.6f;
 
     internal bool IsValid => SpeedLimitKph is > 5f and <= 400f && FadeBandMps is >= 0.2f and <= 20f &&
         ReleaseSeconds is >= 0.05f and <= 5f;
@@ -21,15 +21,15 @@ public sealed record FuelSpecs
     /// <summary>Tank capacity in kg (required, greater than 0).</summary>
     public float CapacityKg { get; init; }
     /// <summary>Brake-specific consumption in g/kWh.</summary>
-    public float SpecificConsumptionGPerKwh { get; init; } = 275f;
+    public float SpecificConsumptionGPerKwh { get; set; } = 275f;
     /// <summary>Minimum flow while the engine runs and the fuel is not cut, in g/s.</summary>
-    public float IdleFlowGramsPerSecond { get; init; } = 0.4f;
+    public float IdleFlowGramsPerSecond { get; set; } = 0.4f;
     /// <summary>The injectors are cut above 1.25 times the idle speed when the throttle is closed.</summary>
-    public bool OverrunCut { get; init; } = true;
-    public float LowFuelKg { get; init; } = 6f;
+    public bool OverrunCut { get; set; } = true;
+    public float LowFuelKg { get; set; } = 6f;
     /// <summary>When set, replaces <see cref="LowFuelKg"/> (threshold in litres).</summary>
     public float? LowFuelLiters { get; init; }
-    public float DensityKgPerLiter { get; init; } = 0.745f;
+    public float DensityKgPerLiter { get; set; } = 0.745f;
 
     internal float LowFuelThresholdKg => LowFuelLiters is { } liters ? liters * DensityKgPerLiter : LowFuelKg;
 
@@ -44,29 +44,29 @@ public sealed record EngineThermalSpecs
 {
     /// <summary>Ambient air in °C; the default of <see cref="EnvironmentConfig"/> when absent.</summary>
     public float? AmbientC { get; init; }
-    public float InitialWaterC { get; init; } = 85f;
-    public float InitialOilC { get; init; } = 85f;
-    public float ThermostatC { get; init; } = 88f;
+    public float InitialWaterC { get; set; } = 85f;
+    public float InitialOilC { get; set; } = 85f;
+    public float ThermostatC { get; set; } = 88f;
     /// <summary>The thermostat is fully open this far above its set point.</summary>
-    public float ThermostatRangeC { get; init; } = 6f;
+    public float ThermostatRangeC { get; set; } = 6f;
     /// <summary>Radiator share still flowing while the thermostat is closed.</summary>
-    public float ClosedThermostatFlow { get; init; } = 0.12f;
-    public float WaterCapacityJPerC { get; init; } = 60000f;
+    public float ClosedThermostatFlow { get; set; } = 0.12f;
+    public float WaterCapacityJPerC { get; set; } = 60000f;
     /// <summary>Share of the combustion power that heats the coolant.</summary>
-    public float WaterHeatFraction { get; init; } = 0.34f;
+    public float WaterHeatFraction { get; set; } = 0.34f;
     /// <summary>Heat at an idling engine and above, independent of the load, in W.</summary>
-    public float BaseHeatWatts { get; init; } = 5000f;
-    public float WaterCoolingBaseWPerC { get; init; } = 450f;
-    public float WaterCoolingAirWPerCPerMps { get; init; } = 42f;
-    public float OilCapacityJPerC { get; init; } = 18000f;
-    public float OilHeatFraction { get; init; } = 0.05f;
-    public float OilWaterCouplingWPerC { get; init; } = 250f;
-    public float OilCoolingBaseWPerC { get; init; } = 35f;
-    public float OilCoolingAirWPerCPerMps { get; init; } = 7f;
+    public float BaseHeatWatts { get; set; } = 5000f;
+    public float WaterCoolingBaseWPerC { get; set; } = 450f;
+    public float WaterCoolingAirWPerCPerMps { get; set; } = 42f;
+    public float OilCapacityJPerC { get; set; } = 18000f;
+    public float OilHeatFraction { get; set; } = 0.05f;
+    public float OilWaterCouplingWPerC { get; set; } = 250f;
+    public float OilCoolingBaseWPerC { get; set; } = 35f;
+    public float OilCoolingAirWPerCPerMps { get; set; } = 7f;
     public const float DefaultWaterAlarmC = 112f;
     public const float DefaultOilAlarmC = 145f;
-    public float WaterAlarmC { get; init; } = DefaultWaterAlarmC;
-    public float OilAlarmC { get; init; } = DefaultOilAlarmC;
+    public float WaterAlarmC { get; set; } = DefaultWaterAlarmC;
+    public float OilAlarmC { get; set; } = DefaultOilAlarmC;
 
     internal bool IsValid => (AmbientC is null || AmbientC is >= -50f and <= 60f) &&
         InitialWaterC is >= -50f and <= 200f && InitialOilC is >= -50f and <= 250f &&
@@ -81,7 +81,7 @@ public sealed record EngineThermalSpecs
 /// <summary>Upshift point published to the shift lights. Computed from the torque curve unless overridden.</summary>
 public sealed record UpshiftSpecs
 {
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; set; } = true;
     /// <summary>Subtracted from the computed point of every gear, in rpm.</summary>
     public float MarginRpm { get; init; }
     /// <summary>Per-gear replacement ("1".."n"), in rpm.</summary>

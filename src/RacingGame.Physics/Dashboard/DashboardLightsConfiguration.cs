@@ -4,12 +4,12 @@ namespace RacingGame.Physics.Dashboard;
 public sealed class DashboardLightsConfiguration
 {
     /// <summary>Everything is off while this signal is false or unavailable.</summary>
-    public string MasterSignal { get; init; } = DashboardSignal.EngineRunning;
+    public string MasterSignal { get; set; } = DashboardSignal.EngineRunning;
     /// <summary>Emission multiplier of a lit LED.</summary>
-    public float OnIntensity { get; init; } = 1.5f;
+    public float OnIntensity { get; set; } = 1.5f;
     /// <summary>Emission multiplier of an unlit LED (0 keeps the dark lens tint).</summary>
     public float OffIntensity { get; init; }
-    public List<DashboardElementConfiguration> Elements { get; init; } = [];
+    public List<DashboardElementConfiguration> Elements { get; set; } = [];
 
     public void Validate()
     {
@@ -41,7 +41,7 @@ public static class DashboardElementKind
 /// <summary>One typed element. Only the fields of its <see cref="Type"/> are read; the others must be left out.</summary>
 public sealed class DashboardElementConfiguration
 {
-    public string Type { get; init; } = "";
+    public string Type { get; set; } = "";
     /// <summary>Model node paths, relative to the model root, in fill order (segmentBar, indicator).</summary>
     public List<string>? Nodes { get; init; }
 
@@ -53,11 +53,11 @@ public sealed class DashboardElementConfiguration
     /// <summary>segmentBar: replaces <see cref="Thresholds"/> for a gear ("1".."n").</summary>
     public Dictionary<string, float[]>? GearThresholds { get; init; }
     /// <summary>segmentBar: a segment turns off this far below its threshold.</summary>
-    public float Hysteresis { get; init; } = 75f;
+    public float Hysteresis { get; set; } = 75f;
     /// <summary>segmentBar: one color per node (#RRGGBB); the last one is repeated. Default green, amber, red.</summary>
     public List<string>? Colors { get; init; }
     /// <summary>segmentBar: lit nodes are filled in the listed order, or in the reverse order.</summary>
-    public string FillOrder { get; init; } = "inOrder";
+    public string FillOrder { get; set; } = "inOrder";
     /// <summary>segmentBar: the whole bar blinks while this boolean signal is true.</summary>
     public string? BlinkSignal { get; init; }
     /// <summary>segmentBar: the whole bar blinks once the value reaches the reference plus this offset.</summary>
@@ -65,20 +65,20 @@ public sealed class DashboardElementConfiguration
 
     // indicator
     /// <summary>"true" (boolean signal, default), "above", "below" or "equal" (to <see cref="Threshold"/>).</summary>
-    public string Compare { get; init; } = "true";
+    public string Compare { get; set; } = "true";
     public float Threshold { get; init; }
     /// <summary>"steady" or "blink".</summary>
-    public string Mode { get; init; } = "steady";
+    public string Mode { get; set; } = "steady";
     public float MinHoldSeconds { get; init; }
     /// <summary>Highest priority wins when several elements drive the same node.</summary>
     public int Priority { get; init; }
     public string? Color { get; init; }
     /// <summary>indicator: blinks at <see cref="FastFrequencyHz"/> while this boolean signal is true.</summary>
     public string? FastSignal { get; init; }
-    public float FastFrequencyHz { get; init; } = 6f;
+    public float FastFrequencyHz { get; set; } = 6f;
 
     // segmentBar / indicator blinking
-    public float FrequencyHz { get; init; } = 8f;
+    public float FrequencyHz { get; set; } = 8f;
 
     // centerBar: gain and loss sides, listed from the centre outwards.
     public List<string>? GainNodes { get; init; }
@@ -86,12 +86,12 @@ public sealed class DashboardElementConfiguration
     public string? GainColor { get; init; }
     public string? LossColor { get; init; }
     /// <summary>centerBar: magnitude (signal unit) of the last segment.</summary>
-    public float Scale { get; init; } = 1f;
+    public float Scale { get; set; } = 1f;
     /// <summary>centerBar: magnitude under which nothing is lit.</summary>
-    public float Deadband { get; init; } = 0.02f;
+    public float Deadband { get; set; } = 0.02f;
 
     // startupTest
-    public float DurationSeconds { get; init; } = 0.8f;
+    public float DurationSeconds { get; set; } = 0.8f;
 
     internal void Validate(string where)
     {

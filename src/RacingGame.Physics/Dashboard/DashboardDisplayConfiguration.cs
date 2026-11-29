@@ -52,17 +52,17 @@ public sealed class DashboardDisplayConfiguration
 {
     /// <summary>Path of the screen node in the model; its meshes get the picture.</summary>
     public required string Node { get; init; }
-    public int WidthPixels { get; init; } = 1024;
-    public int HeightPixels { get; init; } = 512;
+    public int WidthPixels { get; set; } = 1024;
+    public int HeightPixels { get; set; } = 512;
     /// <summary>UV of the picture's top-left corner on the mesh.</summary>
-    public float[] UvOrigin { get; init; } = [0f, 0f];
+    public float[] UvOrigin { get; set; } = [0f, 0f];
     /// <summary>UV extent covered by the picture; negative values flip the axis.</summary>
-    public float[] UvSize { get; init; } = [1f, 1f];
+    public float[] UvSize { get; set; } = [1f, 1f];
     /// <summary>The picture's horizontal axis follows the mesh's V and its vertical axis the mesh's U (a quad whose UVs are turned a quarter turn);
     /// <see cref="UvOrigin"/> and <see cref="UvSize"/> are then given as (V, U).</summary>
     public bool UvTransposed { get; init; }
     /// <summary>Layout drawing the screen; see <see cref="DashboardLayout"/>.</summary>
-    public string Layout { get; init; } = DashboardLayout.Generic;
+    public string Layout { get; set; } = DashboardLayout.Generic;
     /// <summary>Pages offered, among those of the layout; all of them, in order, when absent.</summary>
     public List<string>? Pages { get; init; }
     /// <summary>The pages offered, with the layout's own pages when <see cref="Pages"/> is absent.</summary>

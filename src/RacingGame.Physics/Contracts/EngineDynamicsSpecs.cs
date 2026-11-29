@@ -2,12 +2,12 @@ namespace RacingGame.Physics.Contracts;
 
 public sealed record EngineDynamicsSpecs
 {
-    public float InertiaKgM2 { get; init; } = 0.42f;
-    public float IdleControlTorqueNm { get; init; } = 140f;
-    public float StallRpm { get; init; } = 450f;
-    public float EngineBrakeNmAtIdle { get; init; } = 20f;
-    public float EngineBrakeNmAtRedline { get; init; } = 44f;
-    public float ThrottleExponent { get; init; } = 1.12f;
+    public float InertiaKgM2 { get; set; } = 0.42f;
+    public float IdleControlTorqueNm { get; set; } = 140f;
+    public float StallRpm { get; set; } = 450f;
+    public float EngineBrakeNmAtIdle { get; set; } = 20f;
+    public float EngineBrakeNmAtRedline { get; set; } = 44f;
+    public float ThrottleExponent { get; set; } = 1.12f;
 
     internal bool IsValid(float idleRpm) =>
         InertiaKgM2 is >= 0.02f and <= 4f &&
@@ -21,9 +21,9 @@ public sealed record EngineDynamicsSpecs
 /// <summary>Optional combustion torque modulation near idle. Frequency is combustion events per crank revolution.</summary>
 public sealed record IdleCombustionFluctuationSpecs
 {
-    public float EventsPerRevolution { get; init; } = 1f;
-    public float PeriodicAmplitudeFraction { get; init; } = 0.025f;
-    public float CycleVariabilityFraction { get; init; } = 0.005f;
+    public float EventsPerRevolution { get; set; } = 1f;
+    public float PeriodicAmplitudeFraction { get; set; } = 0.025f;
+    public float CycleVariabilityFraction { get; set; } = 0.005f;
     internal bool IsValid => EventsPerRevolution is >= 0.25f and <= 8f &&
         PeriodicAmplitudeFraction is >= 0f and <= 0.15f && CycleVariabilityFraction is >= 0f and <= 0.05f;
 }

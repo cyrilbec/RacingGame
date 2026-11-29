@@ -4,19 +4,19 @@ namespace RacingGame.Physics.Contracts;
 
 public sealed record ClutchDynamicsSpecs
 {
-    public float BitePedalPosition { get; init; } = 0.62f;
-    public float EngagementExponent { get; init; } = 1.4f;
-    public float StaticCapacityNm { get; init; } = 580f;
-    public float DynamicCapacityRatio { get; init; } = 0.82f;
-    public float HeatCapacityJPerC { get; init; } = 800f;
-    public float CoolingTimeSeconds { get; init; } = 65f;
-    public float FadeStartC { get; init; } = 110f;
-    public float FadeFullC { get; init; } = 270f;
-    public float MinimumCapacityScale { get; init; } = 0.54f;
-    public float AssistEngageSeconds { get; init; } = 0.11f;
-    public float AssistReleaseSeconds { get; init; } = 0.045f;
-    public float AssistIdleMarginRpm { get; init; } = 150f;
-    public float AssistLaunchRpm { get; init; } = 2350f;
+    public float BitePedalPosition { get; set; } = 0.62f;
+    public float EngagementExponent { get; set; } = 1.4f;
+    public float StaticCapacityNm { get; set; } = 580f;
+    public float DynamicCapacityRatio { get; set; } = 0.82f;
+    public float HeatCapacityJPerC { get; set; } = 800f;
+    public float CoolingTimeSeconds { get; set; } = 65f;
+    public float FadeStartC { get; set; } = 110f;
+    public float FadeFullC { get; set; } = 270f;
+    public float MinimumCapacityScale { get; set; } = 0.54f;
+    public float AssistEngageSeconds { get; set; } = 0.11f;
+    public float AssistReleaseSeconds { get; set; } = 0.045f;
+    public float AssistIdleMarginRpm { get; set; } = 150f;
+    public float AssistLaunchRpm { get; set; } = 2350f;
 
     [JsonIgnore]
     public bool IsValid => BitePedalPosition is > 0f and <= 1f && EngagementExponent is >= 0.25f and <= 6f &&
@@ -30,17 +30,17 @@ public sealed record ClutchDynamicsSpecs
 
 public sealed record TorqueConverterDynamicsSpecs
 {
-    public float StallTorqueRatio { get; init; } = 1.9f;
-    public float CouplingSpeedRatio { get; init; } = 0.86f;
-    public float OverrunCouplingNmPerRadPerSec { get; init; } = 2.3f;
-    public int LockupGear { get; init; } = 4;
-    public float LockupEnterKph { get; init; } = 84f;
-    public float LockupExitKph { get; init; } = 80f;
-    public float LockupThrottle { get; init; } = 0.55f;
-    public float UnlockThrottle { get; init; } = 0.72f;
-    public float LockupSeconds { get; init; } = 0.42f;
-    public float UnlockSeconds { get; init; } = 0.12f;
-    public float LockupCapacityNm { get; init; } = 520f;
+    public float StallTorqueRatio { get; set; } = 1.9f;
+    public float CouplingSpeedRatio { get; set; } = 0.86f;
+    public float OverrunCouplingNmPerRadPerSec { get; set; } = 2.3f;
+    public int LockupGear { get; set; } = 4;
+    public float LockupEnterKph { get; set; } = 84f;
+    public float LockupExitKph { get; set; } = 80f;
+    public float LockupThrottle { get; set; } = 0.55f;
+    public float UnlockThrottle { get; set; } = 0.72f;
+    public float LockupSeconds { get; set; } = 0.42f;
+    public float UnlockSeconds { get; set; } = 0.12f;
+    public float LockupCapacityNm { get; set; } = 520f;
 
     [JsonIgnore]
     public bool IsValid => StallTorqueRatio is >= 1f and <= 4f && CouplingSpeedRatio is >= 0.5f and < 1f &&

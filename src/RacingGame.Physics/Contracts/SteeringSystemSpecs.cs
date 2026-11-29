@@ -6,7 +6,7 @@ namespace RacingGame.Physics.Contracts;
 /// The force feedback processor computes the resulting torque from the angle of the base (it has it at the send rate); the solver
 /// does not use these values.
 /// </summary>
-public readonly record struct SteeringSystemSpecs
+public record struct SteeringSystemSpecs
 {
     public SteeringSystemSpecs() { }
 
@@ -20,9 +20,9 @@ public readonly record struct SteeringSystemSpecs
     /// <summary>Viscous damping of the assistance and of the rack, at the steering wheel, in N·m per rad/s. Default 0.</summary>
     public float DampingNmsPerRad { get; init; }
     /// <summary>Rotation past the vehicle lock over which the rack stop rises to the output ceiling, in radians. 0 disables it. Default 0.06.</summary>
-    public float RackStopRampRadians { get; init; } = 0.06f;
+    public float RackStopRampRadians { get; set; } = 0.06f;
     /// <summary>Damping added past the vehicle lock, against rebound at the stop, in N·m per rad/s. Default 2.</summary>
-    public float RackStopDampingNmsPerRad { get; init; } = 2f;
+    public float RackStopDampingNmsPerRad { get; set; } = 2f;
 
     internal bool IsValid => InRange(InertiaKgM2, 0f, 1f) && InRange(FrictionNm, 0f, 5f) && InRange(DampingNmsPerRad, 0f, 20f) &&
         InRange(RackStopRampRadians, 0f, 1f) && InRange(RackStopDampingNmsPerRad, 0f, 20f);

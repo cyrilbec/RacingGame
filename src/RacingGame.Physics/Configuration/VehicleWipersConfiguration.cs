@@ -15,9 +15,9 @@ public sealed class VehicleWipersConfiguration
     /// <summary>1 to 4 blades.</summary>
     public required List<VehicleWiperBladeConfiguration> Blades { get; init; }
     /// <summary>Rubber on dry glass.</summary>
-    public VehicleWiperFrictionConfiguration Friction { get; init; } = new();
+    public VehicleWiperFrictionConfiguration Friction { get; set; } = new();
     /// <summary>Fraction of the passive yaw that remains while the motor drives the blades, 0 to 1. Default 0.2.</summary>
-    public float DrivenYawFactor { get; init; } = Defaults.DrivenYawFactor;
+    public float DrivenYawFactor { get; set; } = Defaults.DrivenYawFactor;
 
     /// <summary>The specs of <see cref="RacingGame.Physics.Presentation.WiperSystem"/>; the glass frames and positions are filled in from the model afterwards.</summary>
     public RacingGame.Physics.Presentation.WiperSpecs ToSpecs() => new()
@@ -70,19 +70,19 @@ public sealed class VehicleWiperMotorConfiguration
     /// <summary>Cycles per minute at the high speed (5 to 150, at least the low one). Required.</summary>
     public required float CyclesPerMinuteHigh { get; init; }
     /// <summary>Pause between two intermittent cycles (s, 0 to 30). Default 4.</summary>
-    public float IntermittentPauseSeconds { get; init; } = Defaults.IntermittentPauseSeconds;
+    public float IntermittentPauseSeconds { get; set; } = Defaults.IntermittentPauseSeconds;
     /// <summary>Rotor speed without load at the high speed (rpm, 500 to 12000); sets the gear ratio. Default 3000.</summary>
-    public float NoLoadRotorRpmHigh { get; init; } = Defaults.NoLoadRotorRpmHigh;
+    public float NoLoadRotorRpmHigh { get; set; } = Defaults.NoLoadRotorRpmHigh;
     /// <summary>Stall torque over the largest nominal load torque (1.2 to 10). Default 2.5.</summary>
-    public float StallTorqueRatio { get; init; } = Defaults.StallTorqueRatio;
+    public float StallTorqueRatio { get; set; } = Defaults.StallTorqueRatio;
     /// <summary>Current at the stall torque (A, 1 to 100). Default 18.</summary>
-    public float StallCurrentAmps { get; init; } = Defaults.StallCurrentAmps;
+    public float StallCurrentAmps { get; set; } = Defaults.StallCurrentAmps;
     /// <summary>Current without load (A, 0 to 10, below the stall current). Default 1.</summary>
-    public float NoLoadCurrentAmps { get; init; } = Defaults.NoLoadCurrentAmps;
+    public float NoLoadCurrentAmps { get; set; } = Defaults.NoLoadCurrentAmps;
     /// <summary>Braking time on the parking contact (s, 0.01 to 0.3). Default 0.05.</summary>
-    public float BrakeSeconds { get; init; } = Defaults.BrakeSeconds;
+    public float BrakeSeconds { get; set; } = Defaults.BrakeSeconds;
     /// <summary>Spin-up time to the no-load speed (s, 0.01 to 0.5). Default 0.08.</summary>
-    public float SpinUpSeconds { get; init; } = Defaults.SpinUpSeconds;
+    public float SpinUpSeconds { get; set; } = Defaults.SpinUpSeconds;
     /// <summary>Marker of the model that places the motor for the sound (a node of the model root); absent = the pivot of the first blade.</summary>
     public string? Marker { get; init; }
 
@@ -113,15 +113,15 @@ public sealed class VehicleWiperFrictionConfiguration
     private static readonly RacingGame.Physics.Presentation.WiperFrictionSpecs Defaults = new();
 
     /// <summary>Static coefficient (0.1 to 3, above the dynamic one). Default 1.0.</summary>
-    public float StaticCoefficient { get; init; } = Defaults.StaticCoefficient;
+    public float StaticCoefficient { get; set; } = Defaults.StaticCoefficient;
     /// <summary>Dynamic coefficient (0.1 to 3). Default 0.7.</summary>
-    public float DynamicCoefficient { get; init; } = Defaults.DynamicCoefficient;
+    public float DynamicCoefficient { get; set; } = Defaults.DynamicCoefficient;
     /// <summary>Sliding speed under which the blade sticks and slips (m/s, 0.01 to 1). Default 0.12.</summary>
-    public float StickSlipSpeedMps { get; init; } = Defaults.StickSlipSpeedMps;
+    public float StickSlipSpeedMps { get; set; } = Defaults.StickSlipSpeedMps;
     /// <summary>Static coefficient on wet glass (0.05 to 3, above the wet dynamic one). Optional, default 0.25.</summary>
-    public float WetStaticCoefficient { get; init; } = Defaults.WetStaticFriction;
+    public float WetStaticCoefficient { get; set; } = Defaults.WetStaticFriction;
     /// <summary>Dynamic coefficient on wet glass (0.05 to 3). Optional, default 0.15.</summary>
-    public float WetDynamicCoefficient { get; init; } = Defaults.WetDynamicFriction;
+    public float WetDynamicCoefficient { get; set; } = Defaults.WetDynamicFriction;
 
     internal void Validate()
     {
@@ -143,7 +143,7 @@ public sealed class VehicleWiperBladeConfiguration
     /// <summary>Node of the blade (arm and blade), path from the model root; shares its parent with the pivot marker. Required.</summary>
     public required string Node { get; init; }
     /// <summary>Name of the marker of the model that gives the glass frame and the pivot (+Y normal to the glass, +Z along the parked arm). Default <c>WiperPivot</c>.</summary>
-    public string PivotMarker { get; init; } = "WiperPivot";
+    public string PivotMarker { get; set; } = "WiperPivot";
     /// <summary>Signed sweep (degrees, 10 to 170 in magnitude): positive turns toward +X of the glass frame. Required.</summary>
     public required float SweepAngleDeg { get; init; }
     /// <summary>Angle of the parked blade relative to the modelled pose (degrees, -170 to 170; same sign as the sweep). The blade then spans

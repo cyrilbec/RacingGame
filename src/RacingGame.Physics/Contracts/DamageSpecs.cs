@@ -41,11 +41,11 @@ public static class DamageZoneRules
 public sealed record DamageZoneSpec
 {
     /// <summary>Energy an event absorbs elastically before any permanent crush, in joules.</summary>
-    public float ElasticEnergyJ { get; init; } = 1000f;
+    public float ElasticEnergyJ { get; set; } = 1000f;
     /// <summary>Crushing force once the elastic energy is exceeded, in newtons.</summary>
-    public float PlateauForceN { get; init; } = 200000f;
+    public float PlateauForceN { get; set; } = 200000f;
     /// <summary>Largest cumulated crush of the zone, in metres.</summary>
-    public float MaxCrushMeters { get; init; } = 0.4f;
+    public float MaxCrushMeters { get; set; } = 0.4f;
 
     internal bool IsValid => ElasticEnergyJ >= 0f && float.IsFinite(ElasticEnergyJ) && PlateauForceN > 0f &&
         float.IsFinite(PlateauForceN) && MaxCrushMeters > 0f && float.IsFinite(MaxCrushMeters);
@@ -53,20 +53,20 @@ public sealed record DamageZoneSpec
 
 public sealed record DamageWheelSpecs
 {
-    public float BendImpulseNs { get; init; } = 900f;
-    public float BreakImpulseNs { get; init; } = 2500f;
-    public float BendLoadN { get; init; } = 30000f;
-    public float BreakLoadN { get; init; } = 45000f;
-    public float ToePerNsRad { get; init; } = 0.00002f;
-    public float CamberPerNsRad { get; init; } = 0.00001f;
-    public float BrokenToeRad { get; init; } = 0.12f;
-    public float BrokenCamberRad { get; init; } = -0.08f;
-    public float RackOffsetPerNsRad { get; init; } = 0.00001f;
-    public float MaxRackOffsetRad { get; init; } = 0.05f;
-    public float SlowLeakLoadN { get; init; } = 38000f;
-    public float BurstLoadN { get; init; } = 50000f;
-    public float SlowLeakBarPerSecond { get; init; } = 0.05f;
-    public float BurstBarPerSecond { get; init; } = 1.5f;
+    public float BendImpulseNs { get; set; } = 900f;
+    public float BreakImpulseNs { get; set; } = 2500f;
+    public float BendLoadN { get; set; } = 30000f;
+    public float BreakLoadN { get; set; } = 45000f;
+    public float ToePerNsRad { get; set; } = 0.00002f;
+    public float CamberPerNsRad { get; set; } = 0.00001f;
+    public float BrokenToeRad { get; set; } = 0.12f;
+    public float BrokenCamberRad { get; set; } = -0.08f;
+    public float RackOffsetPerNsRad { get; set; } = 0.00001f;
+    public float MaxRackOffsetRad { get; set; } = 0.05f;
+    public float SlowLeakLoadN { get; set; } = 38000f;
+    public float BurstLoadN { get; set; } = 50000f;
+    public float SlowLeakBarPerSecond { get; set; } = 0.05f;
+    public float BurstBarPerSecond { get; set; } = 1.5f;
 
     internal bool IsValid => BendImpulseNs > 0f && BreakImpulseNs >= BendImpulseNs && BendLoadN > 0f &&
         BreakLoadN >= BendLoadN && ToePerNsRad >= 0f && CamberPerNsRad >= 0f && MaxRackOffsetRad >= 0f &&
@@ -76,14 +76,14 @@ public sealed record DamageWheelSpecs
 
 public sealed record DamageAeroSpecs
 {
-    public float SplitterCrushMeters { get; init; } = 0.10f;
-    public float SplitterDetachEnergyJ { get; init; } = 8000f;
-    public float FrontDownforceLossDetached { get; init; } = 0.45f;
-    public float FrontBalanceShiftDetached { get; init; } = -0.06f;
-    public float WingCrushMeters { get; init; } = 0.08f;
-    public float WingDetachEnergyJ { get; init; } = 6000f;
-    public float RearDownforceLossDetached { get; init; } = 0.55f;
-    public float DragChangeDetached { get; init; } = -0.08f;
+    public float SplitterCrushMeters { get; set; } = 0.10f;
+    public float SplitterDetachEnergyJ { get; set; } = 8000f;
+    public float FrontDownforceLossDetached { get; set; } = 0.45f;
+    public float FrontBalanceShiftDetached { get; set; } = -0.06f;
+    public float WingCrushMeters { get; set; } = 0.08f;
+    public float WingDetachEnergyJ { get; set; } = 6000f;
+    public float RearDownforceLossDetached { get; set; } = 0.55f;
+    public float DragChangeDetached { get; set; } = -0.08f;
 
     internal bool IsValid => SplitterCrushMeters > 0f && SplitterDetachEnergyJ > 0f && WingCrushMeters > 0f &&
         WingDetachEnergyJ > 0f && FrontDownforceLossDetached is >= 0f and <= 1f &&
@@ -93,10 +93,10 @@ public sealed record DamageAeroSpecs
 
 public sealed record DamageCoolingSpecs
 {
-    public DamageZone RadiatorZone { get; init; } = DamageZone.Front;
-    public float EfficiencyLossPerMeter { get; init; } = 3f;
-    public float LeakCrushMeters { get; init; } = 0.12f;
-    public float CoolantLossPerSecond { get; init; } = 0.01f;
+    public DamageZone RadiatorZone { get; set; } = DamageZone.Front;
+    public float EfficiencyLossPerMeter { get; set; } = 3f;
+    public float LeakCrushMeters { get; set; } = 0.12f;
+    public float CoolantLossPerSecond { get; set; } = 0.01f;
 
     internal bool IsValid => EfficiencyLossPerMeter >= 0f && LeakCrushMeters > 0f && CoolantLossPerSecond >= 0f &&
         Enum.IsDefined(RadiatorZone);
@@ -104,13 +104,13 @@ public sealed record DamageCoolingSpecs
 
 public sealed record DamageEngineSpecs
 {
-    public float OverheatWaterC { get; init; } = 125f;
-    public float OverheatOilC { get; init; } = 155f;
-    public float OverheatDamagePerCSecond { get; init; } = 0.0005f;
-    public float OverrevRpm { get; init; } = 9700f;
-    public float OverrevDamagePerRpm2Second { get; init; } = 4e-7f;
-    public float InstantFailureRpm { get; init; } = 11000f;
-    public float TorqueLossAtFullDamage { get; init; } = 0.6f;
+    public float OverheatWaterC { get; set; } = 125f;
+    public float OverheatOilC { get; set; } = 155f;
+    public float OverheatDamagePerCSecond { get; set; } = 0.0005f;
+    public float OverrevRpm { get; set; } = 9700f;
+    public float OverrevDamagePerRpm2Second { get; set; } = 4e-7f;
+    public float InstantFailureRpm { get; set; } = 11000f;
+    public float TorqueLossAtFullDamage { get; set; } = 0.6f;
 
     internal bool IsValid => OverheatWaterC > 0f && OverheatOilC > 0f && OverheatDamagePerCSecond >= 0f &&
         OverrevRpm > 0f && OverrevDamagePerRpm2Second >= 0f && InstantFailureRpm >= OverrevRpm &&
@@ -124,14 +124,14 @@ public sealed record DamageEngineSpecs
 public sealed record DamageSpecs
 {
     /// <summary>Contacts of a zone closer than this belong to the same event, in seconds.</summary>
-    public float EventGapSeconds { get; init; } = 0.05f;
+    public float EventGapSeconds { get; set; } = 0.05f;
 
     /// <summary>Crush laws by zone name (camelCase of <see cref="DamageZone"/>); a missing zone uses <see cref="DamageZoneSpec"/> defaults.</summary>
-    public Dictionary<string, DamageZoneSpec> Zones { get; init; } = DefaultZones();
-    public DamageWheelSpecs Wheels { get; init; } = new();
-    public DamageAeroSpecs Aero { get; init; } = new();
-    public DamageCoolingSpecs Cooling { get; init; } = new();
-    public DamageEngineSpecs Engine { get; init; } = new();
+    public Dictionary<string, DamageZoneSpec> Zones { get; set; } = DefaultZones();
+    public DamageWheelSpecs Wheels { get; set; } = new();
+    public DamageAeroSpecs Aero { get; set; } = new();
+    public DamageCoolingSpecs Cooling { get; set; } = new();
+    public DamageEngineSpecs Engine { get; set; } = new();
 
     /// <summary>Camel-case name of a zone, as written in the manifest.</summary>
     public static string ZoneName(DamageZone zone) => char.ToLowerInvariant(zone.ToString()[0]) + zone.ToString()[1..];
