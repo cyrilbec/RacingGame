@@ -21,6 +21,10 @@ internal static class JsonContextScenarios
     // Clé : « vehicle:<dossier> », « surfaces », « stage:<dossier> ». Une clé absente fait échouer le scénario en affichant l'empreinte observée.
     private static readonly Dictionary<string, string> Expected = new(StringComparer.Ordinal)
     {
+        ["vehicle:2024_porsche_992_gt3_r"] = "D12C3E6B758ABBE890F29EE2ABA4AB648D760A99976B206576CE8F416063317A",
+        ["vehicle:mercedes_amg_gt3"] = "20D54BAA47D0352A23996686C681F3F26BE718FF3EFDFF16C24AB9C75DC4B323",
+        ["surfaces"] = "7C6A8CACC2CA08E2AD46D98592D1844CB3BCED6465F29545F0FBABAB6B0EE015",
+        ["stage:imola_2024"] = "B9D9E2929412999507BC41797BFC7B051C8059750E1D398941400188D43EFFF3",
     };
 
     public static void Verify(string packagesDirectory, string stagesDirectory)
@@ -69,6 +73,12 @@ internal static class JsonContextScenarios
         if (failures.Count > 0) throw new Exception("json : empreintes différentes. " + string.Join(" | ", failures));
     }
 
+    private static IEnumerable<DictionaryEntry> Entries(IDictionary dictionary)
+    {
+        IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
+        while (enumerator.MoveNext()) yield return enumerator.Entry;
+    }
+
     private static string Fingerprint(object value)
     {
         StringBuilder text = new();
@@ -100,7 +110,7 @@ internal static class JsonContextScenarios
         if (value is IDictionary dictionary)
         {
             text.Append('{');
-            foreach (DictionaryEntry entry in dictionary.Cast<DictionaryEntry>()
+            foreach (DictionaryEntry entry in Entries(dictionary)
                          .OrderBy(entry => Convert.ToString(entry.Key, CultureInfo.InvariantCulture), StringComparer.Ordinal))
             {
                 text.Append(Convert.ToString(entry.Key, CultureInfo.InvariantCulture)).Append(':');
