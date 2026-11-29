@@ -45,7 +45,7 @@ Les anciens manifestes sans `unsprungWheel` utilisent la compression géométriq
 
 ## Cinématique de suspension
 
-Plan 08 (en cours). Cette section fixe la référence actuelle et la spécification du modèle qui la remplace ; le contrat est [contrat-cinematique.md](../../docs/plans/08-cinematique-suspension/contrat-cinematique.md).
+Plan 08 (terminé). Cette section fixe la référence d'avant le plan et la spécification du modèle livré ; le contrat est [contrat-cinematique.md](../../docs/plans/archives/08-cinematique-suspension/contrat-cinematique.md).
 
 ### Référence de la Porsche 992 GT3 R (modèle actuel, avant tout changement)
 

@@ -4,7 +4,7 @@ Orchestrateur : Haiku, thinking low
 
 Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la géométrie de direction en pentes par une **cinématique de suspension calculée à partir des points d'ancrage** (triangles, biellette de direction, crémaillère). Le braquage induit, les variations de carrossage, de pincement, de chasse et de déport, les centres de roulis, l'anti-plongée et l'anti-cabrage en découlent. Le couple au volant devient l'effort de crémaillère obtenu par les travaux virtuels, dans la continuité du plan 07 (aucun effet synthétique).
 
-**Prérequis** : [plan 07](../archives/07-ffb-physique-pure.md) terminé (FFB en physique pure), pour que chaque changement se ressente sans être masqué par des composantes ajoutées.
+**Prérequis** : [plan 07](../07-ffb-physique-pure.md) terminé (FFB en physique pure), pour que chaque changement se ressente sans être masqué par des composantes ajoutées.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -32,6 +32,7 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - Prompt 04 : direction par crémaillère, couple par travail virtuel, Ackermann émergent, butée ; pivot et Ackermann de `steering` refusés avec `kinematics`.
 - Prompt 05 : Porsche et Mercedes en double triangle estimé ; empreintes solveur à régénérer et Imola à vérifier en finalisation.
 - Prompt 07 : hub de suspension masqué par défaut (F10), 3 vues alimentées par la pose publiée ; choix mémorisé au profil.
+- Prompt 06 : `verify-quick.ps1` complet vert (273 contrôles, Godot compris) ; cadence FFB 358 à 360 envois/s (simulé et DirectInput) et physique à 1000 Hz, mesurées hors démarrage (le déficit de 348 venait de l'ouverture des périphériques, ~30 ms) ; docs physique, véhicules, FFB (essais Moza restants), headless et README racine (F10).
 
 ## Prompts
 
@@ -41,4 +42,4 @@ Objectif : remplacer la roue qui coulisse sur l'axe vertical du châssis et la g
 - [Prompt 04 — Direction par la crémaillère](prompt-04.md) — Fait
 - [Prompt 05 — Porsche et Mercedes : points d'ancrage](prompt-05.md) — Fait
 - [Prompt 07 — Hub de suspension (masqué par défaut)](prompt-07.md) — Fait — dépend de 03, 04, 05
-- [Prompt 06 — Validation, documentation, archivage](prompt-06.md) — À faire
+- [Prompt 06 — Validation, documentation, archivage](prompt-06.md) — Fait

@@ -32,6 +32,7 @@ Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le m
 | **R** | Replacer la voiture sous l’arche de départ et réinitialiser la tentative. Le meilleur temps de la session est conservé. |
 | **F7** | Afficher ou masquer la télémétrie du retour de force. |
 | **F8** | Afficher ou masquer les réglages du volant et le curseur de force globale. |
+| **F10** | Afficher ou masquer le hub de suspension (vues arrière, dessus et profil de la pose publiée par le solveur ; masqué par défaut, choix mémorisé au profil). [Commandes](src/RacingGame.Client/controls.md#hub-de-suspension) |
 
 La voiture du menu calcule un couple de direction. Par défaut, le hub affiche ce couple et la consigne simulée avec le clavier ou un volant. L’envoi à une base DirectInput demande une activation explicite. **F7** et **F8** partagent le réglage de force globale sauvegardé entre les démarrages. [Mise en service et essais FFB](docs/force-feedback.md)
 
