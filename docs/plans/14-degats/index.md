@@ -24,11 +24,12 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `DamageMode`/`DamageZone`/`DamageSpecs` dans `Physics/Contracts` ; `VehicleSpecs.Damage` (null sans section), `ChassisCollisionSphere.Zone` (champ `damageZone`, sinon `DamageZoneRules.FromCenter`) ; `SimulationSetup.Damage` stocké mais encore inutilisé par le solveur ; `SessionCompositionRequest.Damage` (le mode du rejeu prime).
+- Prompt 01 : rejeu `ReplayFile.CurrentFormatVersion = 3` (octet de mode après l'origine, `ReplayHeader.Damage`), v1 et v2 refusées avec « Régénérez » ; section Porsche et schéma en place ; scénarios « Dégâts » dans `DamageScenarios.cs` ; `docs/degats.md` créé.
 
 ## Prompts
 
-- [Prompt 01 — Specs, mode et rejeu](prompt-01.md) — À faire
+- [Prompt 01 — Specs, mode et rejeu](prompt-01.md) — Fait
 - [Prompt 02 — Énergie et écrasement par zone](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Calibration Porsche](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Train roulant, direction, crevaisons](prompt-04.md) — À faire — dépend de 03
