@@ -41,16 +41,18 @@ public static class DashboardSignal
     public const string LapDeltaSeconds = "lapDeltaSeconds";
     /// <summary>0 waiting for the start, 1 timing, 2 stage finished.</summary>
     public const string StageState = "stageState";
+    /// <summary>Engine damage in [0, 1] (plan 14). Present only when the damage model runs (<c>Damage</c> mode other than Off, section <c>physics.damage</c>).</summary>
+    public const string EngineDamage01 = "engineDamage01";
 
     private static readonly string[] Names =
     [
         EngineRunning, RevLimiter, AbsActive, TcActive, PitLimiter, PitSpeeding, LowFuel, EngineAlarm, RainLight,
         Rpm, Gear, SpeedKph, UpshiftRpm, FuelFraction, FuelKg, WaterTempC, OilTempC,
         TireTempMaxC, TirePressureMaxBar, BrakeTempMaxC, AbsLevel, TcLevel, BrakeBiasFrontPercent, ThrottleShape, EngineMap,
-        LapDeltaSeconds, StageState
+        LapDeltaSeconds, StageState, EngineDamage01
     ];
 
-    public const int Count = 27;
+    public const int Count = 28;
     public static IReadOnlyList<string> All => Names;
 
     public static bool TryGetIndex(string id, out int index)

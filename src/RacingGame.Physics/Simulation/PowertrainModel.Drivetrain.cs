@@ -168,7 +168,8 @@ internal sealed partial class PowertrainModel
         float launchCapacity = Math.Clamp((_engineRpm - targetRpm) / 850f + 0.12f, 0f, 1f);
         if (inputs.Throttle < 0.025f) launchCapacity = 0f;
         float coupledCapacity = Math.Clamp((shaftSpeed * RpmPerRadPerSecond - idle * 0.72f) / (idle * 0.38f), 0f, 1f);
-        float target = !_engineRunning ? 0f : MathF.Max(launchCapacity, coupledCapacity);
+        // A seized engine keeps the clutch engaged: it blocks the wheels instead of letting them free-wheel like a stalled engine.
+        float target = !_engineRunning && !_engineSeized ? 0f : MathF.Max(launchCapacity, coupledCapacity);
         float timeConstant = target > _assistedClutchEngagement ? clutch.AssistEngageSeconds : clutch.AssistReleaseSeconds;
         _assistedClutchEngagement += (target - _assistedClutchEngagement) * (1f - MathF.Exp(-dt / timeConstant));
         // Keep a light initial bite while the engine builds launch RPM; the filtered clamp force

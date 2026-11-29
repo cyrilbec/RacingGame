@@ -92,6 +92,26 @@ Actif en `Full` seulement ; en `VisualOnly` les décalages sont calculés et pub
 
 Mesure (Porsche, bande de frottement à gauche, 40 km/h, 8°) : pincement avant gauche 0,64°, crémaillère −0,32°, lacet moyen −0,033 rad/s (0,000 sans dégât), couple moyen au volant 2,0 N·m (0,15 sans dégât) ; à 100 km/h la roue casse. Fuite de 0,05 bar/s pendant 10 s : −0,500 bar. Essai matériel restant : sensation au Moza R12 après un choc.
 
+## Aéro et refroidissement
+
+Actif en `Full` seulement ; en `VisualOnly` les facteurs sont calculés et publiés sans effet. L'état du pas n s'applique au pas n + 1 (`VehicleSimulator.DamageBody.cs`, `DamageModel.UpdateAero`, `UpdateCooling`).
+
+- **Splitter** (zones `front*`) et **aileron** (zones `rear*` et `roof`) : l'écrasement le plus grand de l'ensemble fixe la perte, linéaire jusqu'à la moitié de la perte « détaché » à `splitterCrushMeters` / `wingCrushMeters`. Un événement dont l'énergie dépasse `*DetachEnergyJ`, au-delà de cet écrasement, détache la pièce pour de bon (`SplitterDetached`, `WingDetached`) : perte complète (`frontDownforceLossDetached`, `rearDownforceLossDetached`).
+- **Facteurs** : `FrontDownforceScale`, `RearDownforceScale`, `DragScale = 1 + dragChangeDetached · part de l'aileron perdue` ; avec le splitter détaché, la balance de la carte d'appui est décalée de `frontBalanceShiftDetached`. `AerodynamicsModel.Compute` les reçoit en entrée explicite (`AeroDamageFactors`) : appui avant et arrière par coin de la carte, traînée de la carte, du corps et des éléments ; sans carte, l'appui de chaque élément est pondéré par sa part avant. Intact : facteurs exactement 1, charges identiques au bit près.
+- **Radiateur** : `CoolingEfficiency01 = clamp(1 − efficiencyLossPerMeter · écrasement de radiatorZone)`. Il réduit `coolingDrag.ductOpening` (traînée et balance de refroidissement) et multiplie le terme de refroidissement de l'eau par l'air dans `VehicleSystemsModel`.
+- **Fuite** : au-delà de `leakCrushMeters`, `CoolantFraction01` perd `coolantLossPerSecond` par seconde ; il multiplie le refroidissement de l'eau et la capacité thermique de l'eau (plancher 5 %).
+
+Mesure (Porsche, choc frontal à 60 km/h puis 100 km/h tenus 60 s) : appui avant ×0,55 (192 N contre 411 N), efficacité du radiateur 0, eau 146 °C contre 90 °C intacte ; aileron détaché : traînée 452 N contre 490 N.
+
+## Moteur
+
+- **Endommagement** `EngineDamage01` dans [0, 1] (`DamageModel.UpdateEngine`, régime, eau et huile lus en fin de pas) : surchauffe `(eau − overheatWaterC)⁺ + (huile − overheatOilC)⁺` fois `overheatDamagePerCSecond · dt` ; surrégime imposé (rétrogradage, roues) `(rpm − overrevRpm)² · overrevDamagePerRpm2Second · dt`. Au-dessus de `instantFailureRpm`, ou à 1 : moteur serré (`EngineSeized`, irréversible jusqu'au `Reset`). Le limiteur coupe bien avant `overrevRpm` : la conduite normale n'endommage rien (tour propre d'Imola à 0).
+- **Couple** : `availableNetTorque` multiplié par `1 − torqueLossAtFullDamage · EngineDamage01` (`PowertrainModel.UpdateEngineCombustion`).
+- **Moteur serré** (choix) : arrêté, sans redémarrage ni relance par les roues jusqu'au reset ; il freine à 1 500 N·m au-dessus de 200 tr/min à travers l'embrayage, et l'embrayage assisté reste engagé : roues motrices bloquées quand un rapport est engagé, libres sinon.
+- **Tableau de bord** : `engineAlarm` reste piloté par la température ; `engineDamage01` (`DashboardSignal.EngineDamage01`) suit l'état, publié en `Full` et `VisualOnly`, indisponible en `Off`.
+
+Mesure : 9 800 tr/min pendant 1 s : 0,004 ; 11 000 tr/min : casse ; eau à 135 °C pendant 10 s : 0,05 ; moteur à moitié abîmé : couple ×0,70 ; moteur serré à 100 km/h, rapport engagé : 30 km/h après 3 s contre 86 km/h intact.
+
 ## Vérification
 
-Scénarios headless « Dégâts » (`DamageScenarios.cs`) : calibration Porsche (tour propre sans événement, marge 1,5 sur les seuils, écrasement frontal à 60 km/h entre 0,20 et 0,45 m) ; chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu ; choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, roues faussées après un frottement (lacet, couple au volant, rupture, fuite lente), trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.
+Scénarios headless « Dégâts » (`DamageScenarios.cs`) : calibration Porsche (tour propre sans événement, marge 1,5 sur les seuils, écrasement frontal à 60 km/h entre 0,20 et 0,45 m) ; chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu ; choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, roues faussées après un frottement (lacet, couple au volant, rupture, fuite lente), trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full` ; aéro, eau sur 60 s, surrégime, casse, moteur serré et signal `engineDamage01`. En `Full`, la trajectoire du choc frontal s'écarte de `Off` (aéro abîmée) : l'empreinte `choc-frontal-degats` a été régénérée au prompt 05 pour cette raison, les autres sont inchangées. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.

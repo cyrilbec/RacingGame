@@ -213,7 +213,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         UpdatePitLimiter(dt);
         float overallRatio = GearboxModel.GearRatio(in _specs, _powertrain.Gearbox.EngagedGear) * _specs.FinalDriveRatio;
         float engineThrottle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _aids.TractionTorqueFraction * _systems.PitCap;
-        float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale);
+        float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale,
+            EngineDamageTorqueScale(), EngineSeized);
         Span<float> wheelDriveTorques = stackalloc float[4];
         Span<float> resistanceTorques = stackalloc float[4];
         float steeringAngle = CentralSteeringAngle;
@@ -247,7 +248,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         {
             float frontSteering = (MathF.Abs(steering[0].Yaw) + MathF.Abs(steering[1].Yaw)) * .5f;
             AeroLoads loads = _aerodynamics.Compute(in _specs, _chassis.CenterOffset, aero, in _inputs, _track!, _position,
-                _orientation, _velocity, _angularVelocity, inverseOrientation, frontSteering, dt, wake);
+                _orientation, _velocity, _angularVelocity, inverseOrientation, frontSteering, dt, wake, AeroDamage());
             airForce = Vector3.Transform(loads.Force, _orientation);
             totalMoment = Vector3.Transform(loads.Moment, _orientation);
         }
@@ -427,7 +428,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             UpdateWheelRotation(wheel, torque, GetWheelBrakeTorque(wheel), resistanceTorques[wheel], dt);
             _wheelTelemetry[wheel] = _wheelTelemetry[wheel] with { DriveTorqueNm = torque };
         }
-        _powertrain.CompleteEngineStep(in _specs, HasFuel);
+        _powertrain.CompleteEngineStep(in _specs, HasFuel, EngineSeized);
         UpdateSystems(dt);
         UpdateSteeringTorque(in steering[0], in steering[1], dt);
         if (_damageFull && _specs.Steering.HasValue) PublishDamagedAngles(steering);

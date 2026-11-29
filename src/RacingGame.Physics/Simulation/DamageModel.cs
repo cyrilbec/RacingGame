@@ -105,7 +105,7 @@ internal sealed class DamageModel
     /// <see cref="DamageSpecs.EventGapSeconds"/> belong to one event, whose crush is
     /// <c>max(0, E − elastic) / plateau</c>, cumulated and bounded by the zone maximum.
     /// </summary>
-    public void EndStep(float dt, ReadOnlySpan<float> tireLoadsN = default)
+    public void EndStep(float dt, ReadOnlySpan<float> tireLoadsN = default, float engineRpm = 0f, float waterC = 0f, float oilC = 0f)
     {
         UpdateWheels(dt, tireLoadsN);
         for (int zone = 0; zone < Zones; zone++)
@@ -146,7 +146,66 @@ internal sealed class DamageModel
             _eventCrushMeters[zone] = target;
             _state.CrushMeters[zone] = MathF.Min(law.MaxCrushMeters, _state.CrushMeters[zone] + added);
         }
+        UpdateAero();
+        UpdateCooling(dt);
+        UpdateEngine(dt, engineRpm, waterC, oilC);
         BeginStep();
+    }
+
+    private float MaxCrush(DamageZone a, DamageZone b, DamageZone c) =>
+        MathF.Max(_state.CrushMeters[(int)a], MathF.Max(_state.CrushMeters[(int)b], _state.CrushMeters[(int)c]));
+
+    private float MaxEventEnergy(DamageZone a, DamageZone b, DamageZone c) =>
+        MathF.Max(_state.LastEventEnergyJ[(int)a], MathF.Max(_state.LastEventEnergyJ[(int)b], _state.LastEventEnergyJ[(int)c]));
+
+    /// <summary>
+    /// Splitter (zones front) and wing (zones rear and roof): the downforce loss grows linearly with the crush up to half of the
+    /// detached loss at the crush limit; an event above the detach energy past that crush detaches the part for good, and the loss is
+    /// then complete. The drag change follows the wing the same way.
+    /// </summary>
+    private void UpdateAero()
+    {
+        DamageAeroSpecs law = _specs.Aero;
+        float frontCrush = MaxCrush(DamageZone.Front, DamageZone.FrontLeft, DamageZone.FrontRight);
+        float rearCrush = MathF.Max(MaxCrush(DamageZone.RearLeft, DamageZone.Rear, DamageZone.RearRight), _state.CrushMeters[(int)DamageZone.Roof]);
+        float rearEnergy = MathF.Max(MaxEventEnergy(DamageZone.RearLeft, DamageZone.Rear, DamageZone.RearRight), _state.LastEventEnergyJ[(int)DamageZone.Roof]);
+        if (!_state.SplitterDetached && frontCrush >= law.SplitterCrushMeters &&
+            MaxEventEnergy(DamageZone.Front, DamageZone.FrontLeft, DamageZone.FrontRight) > law.SplitterDetachEnergyJ) _state.SplitterDetached = true;
+        if (!_state.WingDetached && rearCrush >= law.WingCrushMeters && rearEnergy > law.WingDetachEnergyJ) _state.WingDetached = true;
+        float front = _state.SplitterDetached ? 1f : .5f * MathF.Min(1f, frontCrush / law.SplitterCrushMeters);
+        float rear = _state.WingDetached ? 1f : .5f * MathF.Min(1f, rearCrush / law.WingCrushMeters);
+        _state.FrontDownforceScale = 1f - law.FrontDownforceLossDetached * front;
+        _state.RearDownforceScale = 1f - law.RearDownforceLossDetached * rear;
+        _state.DragScale = 1f + law.DragChangeDetached * rear;
+    }
+
+    /// <summary>Radiator crush closes the air path; past the leak crush the coolant runs out.</summary>
+    private void UpdateCooling(float dt)
+    {
+        DamageCoolingSpecs law = _specs.Cooling;
+        float crush = _state.CrushMeters[(int)law.RadiatorZone];
+        _state.CoolingEfficiency01 = Math.Clamp(1f - law.EfficiencyLossPerMeter * crush, 0f, 1f);
+        if (crush > law.LeakCrushMeters)
+            _state.CoolantFraction01 = MathF.Max(0f, _state.CoolantFraction01 - law.CoolantLossPerSecond * dt);
+    }
+
+    /// <summary>
+    /// Engine damage in [0, 1]: overheat above the water and oil thresholds, (rpm - overrevRpm)^2 * k * dt above the overrev regime.
+    /// Past instantFailureRpm or at 1 the engine seizes until the reset.
+    /// </summary>
+    private void UpdateEngine(float dt, float rpm, float waterC, float oilC)
+    {
+        if (_state.EngineSeized) return;
+        DamageEngineSpecs law = _specs.Engine;
+        float heat = MathF.Max(0f, waterC - law.OverheatWaterC) + MathF.Max(0f, oilC - law.OverheatOilC);
+        float added = heat * law.OverheatDamagePerCSecond * dt;
+        if (rpm > law.OverrevRpm) added += (rpm - law.OverrevRpm) * (rpm - law.OverrevRpm) * law.OverrevDamagePerRpm2Second * dt;
+        _state.EngineDamage01 = MathF.Min(1f, _state.EngineDamage01 + added);
+        if (rpm >= law.InstantFailureRpm || _state.EngineDamage01 >= 1f)
+        {
+            _state.EngineDamage01 = 1f;
+            _state.EngineSeized = true;
+        }
     }
 
     /// <summary>

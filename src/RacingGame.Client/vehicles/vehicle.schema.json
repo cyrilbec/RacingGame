@@ -2846,7 +2846,8 @@
             "throttleShape",
             "engineMap",
             "lapDeltaSeconds",
-            "stageState"
+            "stageState",
+            "engineDamage01"
           ],
           "description": "Everything is off while this signal is false.",
           "default": "engineRunning"
@@ -2912,7 +2913,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Driving signal."
                   },
@@ -2952,7 +2954,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Thresholds are added to this signal."
                   },
@@ -3022,7 +3025,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Whole bar blinks while this boolean signal is true."
                   },
@@ -3081,7 +3085,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Driving signal (signed)."
                   },
@@ -3178,7 +3183,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Driving signal."
                   },
@@ -3252,7 +3258,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Blinks fast while this boolean signal is true."
                   },

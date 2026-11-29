@@ -6,6 +6,8 @@ using RacingGame.AI;
 using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
@@ -255,7 +257,7 @@ internal static class DamageScenarios
         Require(offState is null, "Off ne publie aucun état de dégâts");
         Require(visual is not null && full is not null, "VisualOnly et Full publient l'état");
         Require(offTrajectory == visualTrajectory, "VisualOnly doit suivre la trajectoire de Off au bit près");
-        Require(fullTrajectory == offTrajectory, "choc frontal sans roue touchée : Full doit garder la trajectoire de Off");
+        Require(fullTrajectory != offTrajectory, "choc frontal : Full applique l'aéro et le refroidissement abîmés, la trajectoire doit s'écarter de Off");
         Require(Sum(visual!.Value.CrushMeters) == Sum(full!.Value.CrushMeters), "VisualOnly et Full calculent les mêmes dégâts");
         VehicleSpecs without = specs;
         without.Damage = null;
@@ -280,7 +282,7 @@ internal static class DamageScenarios
         for (int i = 0; i < steps; i++) solver.Step(1f / Hz, in inputs);
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(bytes == 0, $"{bytes} octets alloués en Full, 0 attendu");
-        Console.WriteLine($"  Dégâts : Off sans état, VisualOnly et Full (sans roue touchée) sur la trajectoire de Off au bit près, reset intact, {bytes} octet alloué sur {steps} pas en Full");
+        Console.WriteLine($"  Dégâts : Off sans état, VisualOnly sur la trajectoire de Off au bit près (Full s'en écarte par l'aéro abîmée), reset intact, {bytes} octet alloué sur {steps} pas en Full");
     }
 
     // ---- prompt 04 : train roulant, direction, crevaisons ---------------------------------------------------------------
@@ -411,7 +413,8 @@ internal static class DamageScenarios
         }
         DamageState end = simulator.ReadSnapshot().Damage;
         LapPeaks result = new(peak, maxLoad, end.EventCount, end.TotalAbsorbedEnergyJ, step.Stage.IsFinished, (float)step.Stage.ElapsedSeconds,
-            end.ToeOffsetRad == Vector4.Zero && end.CamberOffsetRad == Vector4.Zero && end.RackOffsetRad == 0f && end.BrokenWheelMask == 0 && end.TireLeakBarPerSecond == Vector4.Zero);
+            end.ToeOffsetRad == Vector4.Zero && end.CamberOffsetRad == Vector4.Zero && end.RackOffsetRad == 0f && end.BrokenWheelMask == 0 && end.TireLeakBarPerSecond == Vector4.Zero &&
+            end.EngineDamage01 == 0f && !end.EngineSeized && end.FrontDownforceScale == 1f && end.CoolantFraction01 == 1f);
         string zones = string.Join(" ", AllZones.Select(z => $"{z}={peak[(int)z]:F0}"));
         Console.WriteLine($"  Dégâts : {label} : tour propre {result.Seconds:F1} s (terminé : {result.Finished}), {result.EventCount} événement(s), énergie absorbée {result.AbsorbedEnergyJ:F0} J, " +
             $"énergie max par zone (J) {zones}, charge normale max d'un pneu {maxLoad:F0} N");
@@ -474,7 +477,7 @@ internal static class DamageScenarios
         LapPeaks lap = MeasureLap(stage, specs, vehicleId, "imola_2024");
         Require(lap.Finished, "le tour propre d'Imola doit être terminé");
         Require(lap.EventCount == 0, $"tour propre en Full : {lap.EventCount} événement(s), 0 attendu");
-        Require(lap.WheelsIntact, "tour propre en Full (vibreurs compris) : aucun décalage de roue, aucune fuite");
+        Require(lap.WheelsIntact, "tour propre en Full (vibreurs compris) : aucun décalage de roue, aucune fuite, moteur, aéro et liquide intacts");
         foreach (DamageZone zone in AllZones)
             Require(lap.ZoneEventEnergyJ[(int)zone] * margin <= damage.Zone(zone).ElasticEnergyJ,
                 $"tour propre : énergie de {zone} {lap.ZoneEventEnergyJ[(int)zone]:F0} J, seuil {damage.Zone(zone).ElasticEnergyJ:F0} J sous 1,5 fois le maximum");
@@ -533,6 +536,129 @@ internal static class DamageScenarios
             return VehicleConfigLoader.LoadPackage(path).Physics;
         }
         finally { File.Delete(path); }
+    }
+
+    // ---- prompt 05 : aérodynamique, refroidissement, moteur -----------------------------------------------------------------
+
+    private static void Inject(VehicleSimulator solver, DamageState state)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        object model = typeof(VehicleSimulator).GetField("_damage", flags)!.GetValue(solver)!;
+        model.GetType().GetField("_state", flags)!.SetValue(model, state);
+    }
+
+    private sealed record CruiseResult(float WaterC, float FrontDownforceN, float DragN, float AppliedTorqueNm, float EngineRpm, bool EngineRunning,
+        float SpeedMps, DamageState? State, DashboardSignals Dashboard);
+
+    /// <summary>Ligne droite sur sol plat à <paramref name="kph"/> : la vitesse est rétablie à chaque pas si <paramref name="hold"/>.</summary>
+    private static CruiseResult Cruise(VehicleSpecs specs, DamageMode mode, DamageState? injected, float kph, float seconds, bool hold,
+        DriverInputs inputs)
+    {
+        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), null, Damage: mode));
+        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+        solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity));
+        Vector3 velocity = new(kph / 3.6f, 0f, 0f);
+        SolverFingerprintScenarios.Launch(solver, specs, velocity, Vector3.UnitX);
+        if (injected is { } state && mode != DamageMode.Off) Inject(solver, state);
+        VehicleFrame frame = default;
+        for (int i = 0; i < (int)(seconds * Hz); i++)
+        {
+            frame = solver.Step(1f / Hz, in inputs);
+            if (hold) ChassisContactScenarios.LinearVelocity.SetValue(solver, velocity);
+        }
+        PhysicsTelemetry t = solver.ReadTelemetry();
+        return new CruiseResult(t.WaterTempC, t.Aero?.FrontDownforceNewtons ?? 0f, t.Aero?.DragNewtons ?? 0f,
+            t.Engine.AppliedCombustionTorqueNm, frame.State.EngineRpm, t.Engine.Running, frame.State.LinearVelocityMps.X,
+            frame.Presentation.Damage, frame.Presentation.Dashboard);
+    }
+
+    public static void AeroCoolingEngine(VehicleSpecs specs)
+    {
+        DamageSpecs law = specs.Damage!;
+        DamageState crashed = Crash(specs, DamageMode.Full, Frontal(60f)).State ?? throw Fail("l'état doit être publié en Full");
+        Console.WriteLine($"  Dégâts : après le choc frontal à 60 km/h : appui avant x{crashed.FrontDownforceScale:F2}, appui arrière x{crashed.RearDownforceScale:F2}, " +
+            $"traînée x{crashed.DragScale:F2}, efficacité du radiateur {crashed.CoolingEfficiency01:F2}, liquide {crashed.CoolantFraction01:F3}, splitter détaché : {crashed.SplitterDetached}");
+        Require(crashed.FrontDownforceScale < 1f && crashed.SplitterDetached && crashed.CoolingEfficiency01 < 1f && crashed.CoolantFraction01 < 1f && !crashed.EngineSeized,
+            "le choc frontal doit réduire l'appui avant, détacher le splitter et abîmer le refroidissement sans casser le moteur");
+
+        // Appui et température d'eau : même voiture intacte ou abîmée, 100 km/h tenus pendant 60 s.
+        DriverInputs cruise = new() { RequestedGear = 4, Throttle = .5f };
+        CruiseResult intact = Cruise(specs, DamageMode.Full, null, 100f, 60f, true, cruise);
+        CruiseResult damaged = Cruise(specs, DamageMode.Full, crashed, 100f, 60f, true, cruise);
+        Console.WriteLine($"  Dégâts : 100 km/h tenus 60 s : appui avant {damaged.FrontDownforceN:F0} N contre {intact.FrontDownforceN:F0} N intacte, " +
+            $"traînée {damaged.DragN:F0} N contre {intact.DragN:F0} N, eau {damaged.WaterC:F1} °C contre {intact.WaterC:F1} °C");
+        Require(damaged.FrontDownforceN < .85f * intact.FrontDownforceN, $"appui avant {damaged.FrontDownforceN:F0} N, réduction attendue devant {intact.FrontDownforceN:F0} N");
+        Require(damaged.WaterC > intact.WaterC + 3f, $"eau {damaged.WaterC:F1} °C, montée mesurable attendue devant {intact.WaterC:F1} °C");
+
+        // Aileron arraché : appui arrière réduit, traînée diminuée.
+        DamageState noWing = DamageState.Intact;
+        noWing.WingDetached = true;
+        noWing.CrushMeters[(int)DamageZone.Rear] = law.Aero.WingCrushMeters;
+        CruiseResult wing = Cruise(specs, DamageMode.Full, noWing, 100f, 3f, true, cruise);
+        CruiseResult wingIntact = Cruise(specs, DamageMode.Full, null, 100f, 3f, true, cruise);
+        Console.WriteLine($"  Dégâts : aileron détaché : traînée {wing.DragN:F0} N contre {wingIntact.DragN:F0} N (attendu x{wing.State!.Value.DragScale:F2})");
+        Require(wing.State!.Value.RearDownforceScale < 1f && wing.DragN < wingIntact.DragN, "l'aileron détaché doit réduire l'appui arrière et la traînée");
+
+        // VisualOnly : rien d'appliqué, trajectoire et températures de Off au bit près.
+        CruiseResult off = Cruise(specs, DamageMode.Off, crashed, 100f, 10f, true, cruise);
+        CruiseResult visual = Cruise(specs, DamageMode.VisualOnly, crashed, 100f, 10f, true, cruise);
+        Require(off.WaterC == visual.WaterC && off.FrontDownforceN == visual.FrontDownforceN && off.DragN == visual.DragN &&
+            off.AppliedTorqueNm == visual.AppliedTorqueNm && off.EngineRpm == visual.EngineRpm, "VisualOnly ne doit rien appliquer (eau, appui, traînée, couple, régime de Off)");
+
+        // Moteur : seuils du modèle, sans simulation (rétrogradage forcé = régime imposé par les roues).
+        DamageEngineSpecs engine = law.Engine;
+        DamageState Engine(float rpm, float waterC, float oilC, float seconds)
+        {
+            DamageModel model = new(law);
+            model.Reset();
+            for (int i = 0; i < (int)(seconds * Hz); i++) model.EndStep(1f / Hz, default, rpm, waterC, oilC);
+            return model.State;
+        }
+        DamageState calm = Engine(engine.OverrevRpm - 200f, engine.OverheatWaterC - 5f, engine.OverheatOilC - 5f, 5f);
+        DamageState overrev = Engine(9800f, 90f, 100f, 1f);
+        DamageState failure = Engine(engine.InstantFailureRpm, 90f, 100f, .01f);
+        DamageState hot = Engine(8000f, engine.OverheatWaterC + 10f, engine.OverheatOilC, 10f);
+        Console.WriteLine($"  Dégâts : moteur : sous les seuils {calm.EngineDamage01:F4}, 9 800 tr/min pendant 1 s {overrev.EngineDamage01:F4}, " +
+            $"{engine.InstantFailureRpm:F0} tr/min : endommagement {failure.EngineDamage01:F2} (serré : {failure.EngineSeized}), eau {engine.OverheatWaterC + 10f:F0} °C pendant 10 s {hot.EngineDamage01:F4}");
+        Require(calm.EngineDamage01 == 0f && !calm.EngineSeized, "aucun endommagement sous les seuils");
+        float expectedOverrev = 100f * 100f * engine.OverrevDamagePerRpm2Second;
+        Require(overrev.EngineDamage01 > 0f && !overrev.EngineSeized && MathF.Abs(overrev.EngineDamage01 - expectedOverrev) < .02f * expectedOverrev,
+            $"9 800 tr/min : endommagement {overrev.EngineDamage01:F5}, {expectedOverrev:F5} attendu");
+        Require(failure.EngineSeized && failure.EngineDamage01 == 1f, "au-delà de instantFailureRpm : casse immédiate");
+        Require(hot.EngineDamage01 > 0f && !hot.EngineSeized, "la surchauffe de l'eau endommage le moteur");
+
+        // Couple réduit par l'endommagement.
+        DriverInputs launch = new() { RequestedGear = 1, Throttle = 1f };
+        DamageState half = DamageState.Intact;
+        half.EngineDamage01 = .5f;
+        CruiseResult torqueIntact = Cruise(specs, DamageMode.Full, null, 0f, .05f, false, launch);
+        CruiseResult torqueHalf = Cruise(specs, DamageMode.Full, half, 0f, .05f, false, launch);
+        float torqueRatio = torqueHalf.AppliedTorqueNm / torqueIntact.AppliedTorqueNm;
+        Console.WriteLine($"  Dégâts : moteur à moitié abîmé : couple appliqué {torqueHalf.AppliedTorqueNm:F0} N·m contre {torqueIntact.AppliedTorqueNm:F0} N·m intact (x{torqueRatio:F2})");
+        Require(torqueRatio is > .55f and < .9f, $"couple x{torqueRatio:F2}, réduction attendue");
+
+        // Moteur serré : arrêté sans redémarrage, roues motrices bloquées embrayage engagé (choix : freinage de 1 500 N·m à travers l'embrayage).
+        DamageState seized = DamageState.Intact;
+        seized.EngineDamage01 = 1f;
+        seized.EngineSeized = true;
+        DriverInputs coast = new() { RequestedGear = 4, RestartEngine = true };
+        CruiseResult free = Cruise(specs, DamageMode.Full, null, 100f, 3f, false, coast);
+        CruiseResult locked = Cruise(specs, DamageMode.Full, seized, 100f, 3f, false, coast);
+        Console.WriteLine($"  Dégâts : moteur serré à 100 km/h, rapport engagé : régime {locked.EngineRpm:F0} tr/min (en marche : {locked.EngineRunning}), vitesse {locked.SpeedMps * 3.6f:F0} km/h après 3 s contre {free.SpeedMps * 3.6f:F0} km/h intact");
+        Require(!locked.EngineRunning && locked.EngineRpm < 500f, "le moteur serré doit être arrêté, sans redémarrage");
+        Require(locked.SpeedMps < free.SpeedMps - 3f, $"roues motrices bloquées attendues : {locked.SpeedMps:F1} m/s contre {free.SpeedMps:F1} m/s intact");
+
+        // Tableau de bord : engineDamage01 publié avec l'état, absent en Off ; engineAlarm toujours piloté par la température.
+        DamageState dash = DamageState.Intact;
+        dash.EngineDamage01 = .37f;
+        CruiseResult dashFull = Cruise(specs, DamageMode.Full, dash, 0f, .05f, false, launch);
+        CruiseResult dashVisual = Cruise(specs, DamageMode.VisualOnly, dash, 0f, .05f, false, launch);
+        CruiseResult dashOff = Cruise(specs, DamageMode.Off, null, 0f, .05f, false, launch);
+        Require(dashFull.Dashboard.TryGet(DashboardSignal.EngineDamage01, out float shown) && MathF.Abs(shown - .37f) < 1e-4f &&
+            dashVisual.Dashboard.TryGet(DashboardSignal.EngineDamage01, out _) && !dashOff.Dashboard.IsAvailable(DashboardSignal.EngineDamage01),
+            "engineDamage01 doit suivre l'état en Full et VisualOnly, et rester indisponible en Off");
+        Console.WriteLine("  Dégâts : aéro, refroidissement, moteur : appui avant et eau mesurés, VisualOnly inchangé, signal engineDamage01");
     }
 
     private static InvalidOperationException Fail(string message) => new($"Dégâts : {message}.");

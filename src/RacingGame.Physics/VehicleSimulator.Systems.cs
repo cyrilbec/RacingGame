@@ -68,7 +68,8 @@ public sealed partial class VehicleSimulator
 
         float powerWatts = MathF.Max(0f, _powertrain.Engine.AppliedCombustionTorqueNm) * (_powertrain.EngineRpm / PowertrainModel.RpmPerRadPerSecond);
         _systems.Step(dt, in _specs, _powertrain.EngineRunning, _inputs.Throttle, _powertrain.EngineRpm, powerWatts,
-            EngineMap?.FuelFlowScale ?? 1f, _velocity.Length());
+            EngineMap?.FuelFlowScale ?? 1f, _velocity.Length(),
+            _damageFull ? _damage!.State.CoolingEfficiency01 : 1f, _damageFull ? _damage!.State.CoolantFraction01 : 1f);
     }
 
     private DashboardSignals BuildDashboardSignals()
@@ -104,6 +105,8 @@ public sealed partial class VehicleSimulator
             signals.Set(DashboardSignal.OilTempC, _systems.OilC);
             signals.Set(DashboardSignal.EngineAlarm, _systems.WaterC >= thermal.WaterAlarmC || _systems.OilC >= thermal.OilAlarmC);
         }
+        // Published in VisualOnly too (the state is computed there), like the rest of the damage.
+        if (_damage is not null) signals.Set(DashboardSignal.EngineDamage01, _damage.State.EngineDamage01);
         signals.Set(DashboardSignal.TireTempMaxC, MathF.Max(MathF.Max(_tireTempC[0], _tireTempC[1]), MathF.Max(_tireTempC[2], _tireTempC[3])));
         if (AbsLevel is { } absLevel) signals.Set(DashboardSignal.AbsLevel, absLevel);
         if (TcLevel is { } tcLevel) signals.Set(DashboardSignal.TcLevel, tcLevel);

@@ -12,6 +12,9 @@ internal sealed class VehicleSystemsModel
 
     /// <summary>Fuel left in the tank, in kg.</summary>
     public float FuelKg => (float)Math.Max(0d, _fuelInitialKg - _fuelBurnedKg);
+    /// <summary>Smallest share of the coolant that still counts for the thermal capacity of the water.</summary>
+    private const float MinCoolantFraction = .05f;
+
     public float WaterC { get; private set; }
     public float OilC { get; private set; }
     /// <summary>Throttle cap of the pit limiter.</summary>
@@ -66,7 +69,7 @@ internal sealed class VehicleSystemsModel
 
     /// <summary>Burns fuel and advances the engine temperatures by one integration substep.</summary>
     public void Step(float dt, in VehicleSpecs specs, bool engineRunning, float throttle, float engineRpm,
-        float powerWatts, float fuelFlowScale, float airSpeedMps)
+        float powerWatts, float fuelFlowScale, float airSpeedMps, float coolingEfficiency = 1f, float coolantFraction = 1f)
     {
         if (specs.Fuel is { } fuel && engineRunning && FuelKg > 0f)
         {
@@ -85,11 +88,11 @@ internal sealed class VehicleSystemsModel
                 Math.Clamp((WaterC - thermal.ThermostatC) / thermal.ThermostatRangeC, 0f, 1f);
             float waterHeat = running * (thermal.BaseHeatWatts + thermal.WaterHeatFraction * powerWatts);
             float waterCooling = open * (thermal.WaterCoolingBaseWPerC + thermal.WaterCoolingAirWPerCPerMps * airSpeed) *
-                (WaterC - ambient);
+                (WaterC - ambient) * coolingEfficiency * coolantFraction;
             float oilExchange = thermal.OilWaterCouplingWPerC * (WaterC - OilC);
             float oilHeat = running * thermal.OilHeatFraction * powerWatts + oilExchange;
             float oilCooling = (thermal.OilCoolingBaseWPerC + thermal.OilCoolingAirWPerCPerMps * airSpeed) * (OilC - ambient);
-            WaterC += (waterHeat - waterCooling - oilExchange) / thermal.WaterCapacityJPerC * dt;
+            WaterC += (waterHeat - waterCooling - oilExchange) / (thermal.WaterCapacityJPerC * MathF.Max(MinCoolantFraction, coolantFraction)) * dt;
             OilC += (oilHeat - oilCooling) / thermal.OilCapacityJPerC * dt;
         }
     }

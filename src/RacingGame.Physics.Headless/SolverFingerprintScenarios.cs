@@ -312,6 +312,8 @@ internal static class SolverFingerprintScenarios
             for (int i = 0; i < DashboardSignal.Count; i++)
             {
                 bool available = dashboard.TryGet(i, out float value);
+                // Signals added after the first references (index 27 and above) are written only when available, so the historical hashes hold.
+                if (i >= 27 && !available) continue;
                 B(available); F(value);
             }
             V3(p.CenterOfMassFromAxleMidpointMeters);

@@ -198,6 +198,7 @@ Pour n'exécuter que ces contrôles : `RG_ONLY="IA :" dotnet <dll> --vehicles sr
 | Dégâts : glissade le long d'un mur et choc de coin avant gauche | Glissade de 2 s à 60 km/h et 5° : écrasement inférieur au quart de celui du choc perpendiculaire ; choc de coin : zone `FrontLeft` majoritaire | `SlideAndCorner` |
 | Dégâts : modes Off, VisualOnly et Full | Pas d'état en `Off` ni sans section ; trajectoire de `VisualOnly` et `Full` identique à `Off` au bit près ; reset intact ; 0 octet alloué par pas en `Full` | `ModesAndAllocation` |
 | Dégâts : calibration Porsche | Tour propre d'Imola en `Full` (IA) sans événement, énergies et charges de pneu sous les seuils avec marge 1,5, atterrissage de 15 cm, écrasement frontal à 60 km/h entre 0,20 et 0,45 m | `PorscheCalibration` |
+| Dégâts : aéro, refroidissement et moteur | Après le choc frontal à 60 km/h : appui avant réduit et eau plus chaude que l'intacte sur 60 s à 100 km/h tenus ; aileron détaché ; seuils moteur (surrégime, casse, surchauffe) ; couple réduit ; moteur serré arrêté et roues bloquées ; `VisualOnly` identique à `Off` ; signal `engineDamage01` | `AeroCoolingEngine` |
 
 L'option `--damage-report` (avec `--vehicles`) affiche ces mesures : tour propre, chocs de référence et atterrissages (`Report`).
 

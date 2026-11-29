@@ -394,6 +394,7 @@ Les clignotements suivent le temps réel (`Time.GetTicksUsec`), pas le nombre d�
 | `upshiftRpm` | `upshift` | courbe de couple et rapports présents (rapport avant engagé, sinon dernier rapport) |
 | `fuelFraction`, `fuelKg`, `lowFuel` | `fuel` | section présente |
 | `waterTempC`, `oilTempC`, `engineAlarm` | `engineThermal` | section présente |
+| `engineDamage01` | `physics.damage` | mode de dégâts autre que `Off` (0 intact, 1 moteur cassé) |
 | `lapDeltaSeconds` | spéciale | une meilleure course existe dans la session |
 | `stageState` | spéciale | toujours (0 attente, 1 chrono en cours, 2 terminée) |
 

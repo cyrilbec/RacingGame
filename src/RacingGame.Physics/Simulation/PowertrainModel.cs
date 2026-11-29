@@ -22,7 +22,7 @@ internal sealed partial class PowertrainModel
     private EngineDynamicsSpecs _engineDynamics = DefaultEngineDynamics;
     private EngineLimiterSpecs _engineLimiter;
     private float _engineRpm;
-    private bool _engineRunning;
+    private bool _engineRunning, _engineSeized;
     private bool _backfireTriggered;
     private float _turboBoostAbsoluteBar;
     private float _limiterCutTimeRemaining;
@@ -38,6 +38,10 @@ internal sealed partial class PowertrainModel
         _distributeWheelTorque = distributeWheelTorque;
         _predictWheelSpeeds = predictWheelSpeeds;
     }
+
+    /// <summary>Braking torque of a seized engine at <see cref="SeizedBrakingRpm"/> and above (N·m).</summary>
+    private const float SeizedBrakingNm = 1500f;
+    private const float SeizedBrakingRpm = 200f;
 
     public GearboxModel Gearbox { get; } = new();
     public float EngineRpm => _engineRpm;
@@ -60,6 +64,7 @@ internal sealed partial class PowertrainModel
     {
         _engineRpm = specs.EngineIdleRpm;
         _engineRunning = running;
+        _engineSeized = false;
         _turboBoostAbsoluteBar = 1f;
         _limiterCutTimeRemaining = _limiterRecoveryElapsed = _backfireCooldown = _starterTimeRemaining = 0f;
         _limiterState = EngineLimiterState.Ready;
@@ -71,8 +76,11 @@ internal sealed partial class PowertrainModel
     public void BeginSubstep() => _backfireTriggered = false;
 
     public float UpdateEngineCombustion(in VehicleSpecs specs, in DriverInputs inputs, float throttle, bool hasFuel,
-        EngineMapSpecs? map, float dt, float shiftScale)
+        EngineMapSpecs? map, float dt, float shiftScale, float damageTorqueScale = 1f, bool seized = false)
     {
+        // Seized engine (plan 14): it stops and stays stopped until the reset.
+        _engineSeized = seized;
+        if (seized) _engineRunning = false;
         bool antiLag = _engineRunning && specs.Turbo.AntiLagEnabled && inputs.AntiLagEnabled &&
             throttle <= 0.05f && inputs.Handbrake < 0.1f && _engineRpm > specs.EngineIdleRpm * 1.2f;
         UpdateTurbo(in specs, dt, throttle, antiLag);
@@ -108,6 +116,7 @@ internal sealed partial class PowertrainModel
         float speed = _engineRpm / RpmPerRadPerSecond;
         if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
             availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed);
+        availableNetTorque *= damageTorqueScale;
         float load = MathF.Pow(throttle, _engineDynamics.ThrottleExponent * (map?.ThrottleExponentScale ?? 1f));
         float dragCompensation = Unit(throttle * 4f);
         float idle = (1f - dragCompensation) * Math.Clamp(
@@ -135,7 +144,7 @@ internal sealed partial class PowertrainModel
         {
             _idleCombustionPhase += _engineRpm / 60d * phaseSpec.EventsPerRevolution * (2d * Math.PI) * dt;
         }
-        bool safeToStart = !_engineRunning && (Gearbox.EngagedGear == 0 || inputs.Clutch >= 0.90f);
+        bool safeToStart = !seized && !_engineRunning && (Gearbox.EngagedGear == 0 || inputs.Clutch >= 0.90f);
         if (!safeToStart) _starterTimeRemaining = 0f;
         else if (inputs.RestartEngine) _starterTimeRemaining = 0.65f;
         bool starterEngaged = _starterTimeRemaining > 0f;
@@ -144,6 +153,8 @@ internal sealed partial class PowertrainModel
             ? drag + _engineDynamics.InertiaKgM2 * (specs.EngineIdleRpm / RpmPerRadPerSecond) / 0.24f
             : 0f;
         float netTorque = appliedTorque - drag + starterTorque;
+        // The seized engine no longer turns: it brakes whatever the clutch transmits, which locks the driven wheels when it is engaged.
+        if (seized) netTorque -= SeizedBrakingNm * Unit(_engineRpm / SeizedBrakingRpm);
         _engineTelemetry = new(_engineRunning, _limiterState, cut, requestedTorque, appliedTorque,
             netTorque, _turboBoostAbsoluteBar, false);
         return netTorque;
@@ -208,16 +219,16 @@ internal sealed partial class PowertrainModel
         _turboBoostAbsoluteBar += (target - _turboBoostAbsoluteBar) * (1f - MathF.Exp(-dt / timeConstant));
     }
 
-    public void CompleteEngineStep(in VehicleSpecs specs, bool hasFuel)
+    public void CompleteEngineStep(in VehicleSpecs specs, bool hasFuel, bool seized = false)
     {
         // This numerical bound is independent of the combustion limiter and allows wheel-driven overrev.
         _engineRpm = Math.Clamp(_engineRpm, 0f, MathF.Max(30000f, _engineLimiter.CutRpm * 4f));
         float stallRpm = MathF.Min(_engineDynamics.StallRpm, specs.EngineIdleRpm * 0.7f);
         if (_engineRunning && _engineRpm < stallRpm)
             _engineRunning = false;
-        else if (!_engineRunning && _engineRpm >= specs.EngineIdleRpm * 0.73f && hasFuel)
+        else if (!_engineRunning && _engineRpm >= specs.EngineIdleRpm * 0.73f && hasFuel && !seized)
             _engineRunning = true;
-        if (_engineRunning && !hasFuel)
+        if (_engineRunning && (!hasFuel || seized))
             _engineRunning = false;
         _engineTelemetry = _engineTelemetry with
         {
