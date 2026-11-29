@@ -329,6 +329,7 @@ Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset,
 Run("Dégâts : roues faussées, direction, rupture et fuite de pneu", () => DamageScenarios.WheelsAndSteering(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
     DamageScenarios.PorscheCalibration(importedStage, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
+Run("Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)", () => DamageScenarios.SuccessiveFrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(LoadSpecs(porscheConfigPath)));
 Console.WriteLine($"== véhicule de référence : {ReferenceVehicle} ==");
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));

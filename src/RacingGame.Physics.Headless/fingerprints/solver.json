@@ -20,7 +20,7 @@
       "hz": 400,
       "maneuver": "choc-frontal-degats",
       "steps": 1600,
-      "sha256": "783d63fa22d1766a2a251b9ebca67b6a71cb5fbdf1a0d209c3a128a46a7514d5"
+      "sha256": "b5601175bfb7dc677a653edc7c3f223a0e22de475bf90ee30567617978ba838d"
     },
     {
       "vehicle": "2024_porsche_992_gt3_r",
@@ -90,7 +90,7 @@
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "bc5f361ee359a08ab378b3f014fbdf9eac10855690c176bd67630d57745065aa"
+      "sha256": "3cc347394b3345f2fcf45c7273d64dd40e0323e5b04180cf165cc76cb2562be3"
     },
     {
       "vehicle": "2024_porsche_992_gt3_r",

@@ -35,6 +35,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
         {
             _damage = new DamageModel(damage);
             _damageFull = setup.Damage == DamageMode.Full;
+            if (_damageFull && setup.Specs.ChassisCollisionSpheres is { } spheres) _crushedSpheres = (ChassisCollisionSphere[])spheres.Clone();
         }
     }
 

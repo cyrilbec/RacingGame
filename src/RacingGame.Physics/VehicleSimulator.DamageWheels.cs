@@ -23,6 +23,7 @@ public sealed partial class VehicleSimulator
         for (int wheel = 0; wheel < 4; wheel++) loads[wheel] = _wheelTelemetry[wheel].NormalLoadNewtons;
         _damage.EndStep(dt, loads, _powertrain.EngineRpm, _systems.WaterC, _systems.OilC);
         if (!_damageFull) return;
+        UpdateCrushedSpheres(false);
         for (int wheel = 0; wheel < 4; wheel++)
             _tireSpatial.SetLeak(wheel, Unsafe.Add(ref Unsafe.AsRef(in _damage.State.TireLeakBarPerSecond).X, wheel));
     }

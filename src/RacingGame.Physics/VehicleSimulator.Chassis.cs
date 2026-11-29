@@ -30,7 +30,8 @@ public sealed partial class VehicleSimulator
 
     private void AdvanceChassis(float dt, Vector3 linearKick, Vector3 angularKick)
     {
-        ReadOnlySpan<ChassisCollisionSphere> spheres = _specs.ChassisCollisionSpheres;
+        // Full mode: the spheres of the crushed zones, the nominal ones otherwise (same code path).
+        ReadOnlySpan<ChassisCollisionSphere> spheres = _crushedSpheres ?? _specs.ChassisCollisionSpheres;
         Vector3 localCenterOfMass = _specs.CenterOfMassFromAxleMidpointMeters + _chassis.CenterOffset;
         if (_barriers is not ITrackChassisCollisionQuery continuous)
         {

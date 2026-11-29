@@ -225,6 +225,59 @@ internal static class DamageScenarios
         Console.WriteLine("  Dégâts : choc frontal, aucun écrasement à 5 km/h puis croissant, borné, énergie dissipée sous l'énergie cinétique");
     }
 
+    private sealed class MovableWall(float x) : ITrackCollisionQuery
+    {
+        public float X = x;
+        public bool TryQueryCollision(in Vector3 p, float radius, out TrackCollisionSample sample)
+        {
+            sample = new TrackCollisionSample { Normal = -Vector3.UnitX, PenetrationMeters = radius - (X - p.X), Friction = .5f, Restitution = .07f };
+            return sample.PenetrationMeters > 0;
+        }
+    }
+
+    /// <summary>Deux chocs frontaux à 30 km/h contre le même mur, reculé de 1 m entre les deux : en Full la caisse écrasée est plus courte,
+    /// le second contact a lieu plus loin (position X de la voiture) d'autant que l'écrasement avant du premier.</summary>
+    public static void SuccessiveFrontalImpacts(VehicleSpecs specs)
+    {
+        const float speed = 30f / 3.6f;
+        float Contact(DamageMode mode, out float crush, out float corner, out float secondCrush)
+        {
+            MovableWall wall = new(2.32f + .4f + .05f * speed);
+            VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), wall, Damage: mode));
+            float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+                specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+            solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity));
+            SolverFingerprintScenarios.Launch(solver, specs, new Vector3(speed, 0f, 0f), Vector3.UnitX);
+            for (int i = 0; i < 2000; i++) solver.Step(1f / Hz);
+            DamageState first = solver.ReadSnapshot().Damage;
+            crush = first.CrushMeters[(int)DamageZone.Front];
+            corner = MathF.Max(first.CrushMeters[(int)DamageZone.FrontLeft], first.CrushMeters[(int)DamageZone.FrontRight]);
+            wall.X += 1f;
+            SolverFingerprintScenarios.Launch(solver, specs, new Vector3(speed, 0f, 0f), Vector3.UnitX);
+            float contact = float.NaN;
+            for (int i = 0; i < 1500; i++)
+            {
+                VehicleFrame frame = solver.Step(1f / Hz, new DriverInputs());
+                if (float.IsNaN(contact) && frame.State.LinearVelocityMps.X < speed - .5f) contact = frame.State.PositionMeters.X;
+            }
+            secondCrush = solver.ReadSnapshot().Damage.CrushMeters[(int)DamageZone.Front];
+            return contact;
+        }
+
+        float off = Contact(DamageMode.Off, out _, out _, out _);
+        float full = Contact(DamageMode.Full, out float firstCrush, out float cornerCrush, out float secondCrush);
+        float shift = full - off;
+        // Le nez le plus avancé change d'une sphère à l'autre : sphère avant reculée de son écrasement, coins reculés de 0,707 fois le leur.
+        float Lead(float front, float corner) => specs.ChassisCollisionSpheres!.Where(s => s.Zone is DamageZone.Front or DamageZone.FrontLeft or DamageZone.FrontRight)
+            .Max(s => s.CenterMeters.X + s.RadiusMeters - (s.Zone == DamageZone.Front ? front : corner * MathF.Sqrt(.5f)));
+        float expected = Lead(0f, 0f) - Lead(firstCrush, cornerCrush);
+        Console.WriteLine($"  Dégâts : deux chocs frontaux à 30 km/h : écrasement avant {firstCrush * 100:F1} cm (coins {cornerCrush * 100:F1} cm) puis {secondCrush * 100:F1} cm, " +
+            $"second contact reculé de {shift * 100:F1} cm contre Off (nez le plus avancé : {expected * 100:F1} cm)");
+        Require(firstCrush > .02f, $"le premier choc doit écraser l'avant ({firstCrush * 100:F1} cm)");
+        Require(expected > .005f && MathF.Abs(shift - expected) <= .3f * expected + .003f,
+            $"second contact décalé de {shift * 100:F1} cm pour {expected * 100:F1} cm attendus");
+    }
+
     public static void SlideAndCorner(VehicleSpecs specs)
     {
         // Glissade de 2 s à 60 km/h et 5° le long d'un mur à gauche, contre le choc perpendiculaire à la même vitesse.

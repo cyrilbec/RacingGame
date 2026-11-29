@@ -283,12 +283,16 @@ Sur un flanc de vibreur raide, le plan du triangle peut atteindre une sphère de
 
 `StageCollisionQuery` construit une hiérarchie de boîtes englobantes à la création de la piste. La visite et le départage des ex æquo sont stables. Le balayage élargit l’enveloppe par le rayon et une borne de déviation de la trajectoire par rapport à sa corde. Les candidats sont alors testés dans le repère de leur boîte orientée. La distance réelle à la boîte distingue les faces, les arêtes et les coins. La recherche subdivise la trajectoire en 64 intervalles au maximum, avec une cible de déviation de 20 µm par rapport à la corde de chaque intervalle. Elle filtre chaque corde et affine la fraction d’impact par dichotomie lorsqu’un point évalué sur la trajectoire courbe entre strictement dans le volume de contact. Le balayage reste une approximation ciblée des contacts de caisse contre les volumes statiques. Les requêtes de sol et de pneus continuent d’utiliser les triangles. [Index et balayage](Track/StageCollisionQuery.cs)
 
+### Sphères mobiles en `Full`
+
+En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie préallouée des sphères (`_crushedSpheres`) au lieu de `ChassisCollisionSpheres`. En fin de pas, chaque centre recule de l'écrasement de sa zone (`DamageState.CrushMeters`) selon la normale intérieure de la zone (avant : −X, gauche : −Y, plancher : +Z), rayon inchangé. `Reset` restaure les centres nominaux. Hors `Full` le chemin est le même sur les sphères nominales : empreintes inchangées au bit près. Les sondes de sol ne bougent pas. [Copie et directions](VehicleSimulator.DamageCrush.cs)
+
 ### Où intervenir
 
 | Changement | Code et scénario à vérifier |
 |---|---|
 | Déplacer une jonction ou libérer un passage | Le package contient les obstacles (`obstacles.json`). [Vérifications de piste](../RacingGame.Physics.Headless/StageSetupScenarios.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
-| Modifier la détection continue | `StageCollisionQuery.SweepSolid` teste la géométrie et `ChassisSphereSweep` définit la trajectoire. `VerifyEdgeGeometry` contrôle les deux poses libres, le choc en translation, le choc en rotation et le passage proche libre. [Balayage](Track/StageCollisionQuery.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
+| Modifier la détection continue | `StageCollisionQuery.SweepSolid` teste la géométrie et `ChassisSphereSweep` définit la trajectoire. Les essais `--chassis metrics` (frontal, angle à deux appuis, glissière, bord mince, frottement soutenu) contrôlent la pénétration, la translation, la rotation et le passage proche libre ; ils demandent une spéciale avec un mur et une glissière, absents d'Imola. [Balayage](Track/StageCollisionQuery.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
 | Modifier la réponse ou la répartition des forces | `VehicleSimulator.Chassis.cs` contient le solveur. [Solveur](VehicleSimulator.Chassis.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
 
 ## Organisation interne de VehicleSimulator
