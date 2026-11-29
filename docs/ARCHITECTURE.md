@@ -32,10 +32,13 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucun paquet NuGet ni référence binaire (vérifié).
 - Code natif (P/Invoke) seulement dans `Session` (minuteries, affinité), `Audio.Fmod` et `Controls.DirectInput` (vérifié).
 - `InternalsVisibleTo` seulement vers `RacingGame.Physics.Headless` (vérifié). L'API publique du solveur passe par `Physics/Contracts`.
+- Compatibilité AOT : chaque projet hors `Client` et `Physics.Headless` déclare `IsAotCompatible` et la liste d'avertissements IL traités comme erreurs (vérifié).
 
 **Cœur et client**
-- `Client` ne contient aucune règle de simulation (physique, chrono, aides) : il assemble, affiche et convertit. `RacingGameRoot` est la racine de composition.
-- Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière du moteur : `CoordinateConverter` applique `(x, y, z) → (-y, z, -x)` vers Godot (vérifié : `ArchitectureScenarios`).
+- `Client` ne contient aucune règle de simulation (physique, chrono, aides) ni composition : il affiche, applique `FrameView` et lit les ressources. `GameHost` (`RacingGame.Host`) compose ; `RacingGameRoot` le crée et assemble la scène Godot.
+- Le client ne compose rien : `SessionComposer`, `RealtimePhysicsLoop`, `StagePackage.Read`, `VehicleConfigLoader` et `new AudioRuntime` n'apparaissent dans aucun `.cs` de `Client`, commentaires compris (vérifié).
+- `ConfigFile` (.cfg) n'est lu que par `Client/Assembly/LegacySettingsImporter.cs` (vérifié).
+- Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière : `EngineCoordinates` porte les préréglages Godot, Unreal et Unity (Godot : `(x, y, z) → (-y, z, -x)`) et `CoordinateConverter` lui délègue. Aucune conversion écrite à la main ailleurs (vérifié : `ArchitectureScenarios`).
 - Le solveur (`RacingGame.Physics`, `Contracts`, `Track`, `Threading`) n'utilise de `Presentation/` et `Dashboard/` que des données (structs, enums) ; la présentation ne lit ni `VehicleSimulator` ni ses types internes (vérifié). Rien n'est renvoyé au solveur.
 
 **Solveur**
@@ -55,7 +58,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 ## Flux d'une commande
 
-`ControlsHost` (thread principal : clavier, instantanés DirectInput) → `DrivingCommandMapper` (`RacingGame.Controls`, relevés et appuis → commande, effets demandés) → valeurs normalisées → `IDriverCommandSource` → `IVehicleSimulation.Step` → `VehicleFrame` brut → `StageTiming` → `PublishedStep` → `TripleBuffer` → `PhysicsRunner` (adaptateur Godot) → `VehiclePresentationInterpolator` → voiture, caméra, HUD.
+`ControlsHost` (thread principal : clavier, instantanés DirectInput) → `DrivingCommandMapper` (`RacingGame.Controls`, relevés et appuis → commande, effets demandés) → valeurs normalisées → `IDriverCommandSource` → `IVehicleSimulation.Step` → `VehicleFrame` brut → `StageTiming` → `PublishedStep` → `TripleBuffer` → `GameHost.Tick` (`VehiclePresentationInterpolator`) → `FrameView` (et `HostBuffers`) → `RacingGameRoot` applique aux nœuds : voiture, caméra, HUD.
 
 1. `RealtimePhysicsLoop` cadence la session à pas fixes de 2,5 ms à 400 Hz, 1,25 ms à 800 Hz, 1 ms à 1 000 Hz (défaut) et 0,5 ms à 2 000 Hz (deux pas par échéance de 1 ms). Les échéances sont monotones. Après un retard, la boucle conserve jusqu’à quatre lots à rattraper par défaut et compte les lots excédentaires comme abandonnés. Le scénario « Rattrapage borné après un retard à 400 Hz » vérifie ce cas. La fréquence choisie prend effet au lancement suivant. Le pas effectif est `PhysicsSession.Rate`. [Fréquences](force-feedback.md#fréquence-de-simulation-et-de-traitement)
 2. À partir de l'état brut du pas `n`, la session fournit une `DriverObservation` et demande la commande du pas `n + 1`. Une source scriptée, l'IA ou un `ReplaySource` peut remplacer les périphériques.
@@ -93,7 +96,7 @@ Le solveur publie dans `VehicleRenderSnapshot` → `VehicleFrame.Presentation` �
 ## Points d'extension
 
 - **Autre solveur** : implémenter `IVehicleSimulation` avec un constructeur qui reçoit `SimulationSetup`, puis `SessionCompositionRequest.SimulationFactory` ou `RacingGameRoot.SimulationFactory` avant l'entrée dans l'arbre de scène. Déformation des pneus facultative (`HasTireDeformations` faux : pneus au repos). Pour ne changer que la loi d'effort : `ITireForceModel` via `SimulationSetup.TireForceModel`. [Contrat](../src/RacingGame.Physics/Contracts/IVehicleSimulation.cs) · [Pneus](tire-model.md#frontière-du-modèle-defforts-itireforcemodel)
-- **Autre client** : fournir une `IDriverCommandSource` ([contrat](../src/RacingGame.Session/IDriverCommandSource.cs)) et, s'il lit des périphériques, un `IControlBackend` et, pour réutiliser les règles de commande (boîte, limiteur, essuie-glace, reset), `DrivingCommandMapper.Map` de `RacingGame.Controls` : le client n'exécute que les effets de `DrivingFrame` ; composer avec `SessionComposer`, cadencer avec `RealtimePhysicsLoop`, consommer `PublishedStep`. Dans le client Godot, `RacingGameRoot.DriverCommandSource`, renseigné avant l'entrée dans l'arbre, remplace les périphériques. Retour de force via `IForceFeedbackOutput`, audio via les contrats de `RacingGame.Audio`.
+- **Autre client** : fournir `HostOptions` à `GameHost` (`IContentStore`, dossier utilisateur, `EngineCoordinates`, fenêtre, fabriques audio et commandes), puis appeler `GameHost.Start`, `Tick`, `SendAction` et `Dispose`, et appliquer `FrameView` et `HostBuffers`. Les backends natifs (FMOD, DirectInput) sont injectés par le client : `RacingGame.Host` ne les référence pas. Un périphérique s'expose par `IControlBackend`, un pilote virtuel par `IDriverCommandSource` ([contrat](../src/RacingGame.Session/IDriverCommandSource.cs)) ; les règles de commande (boîte, limiteur, essuie-glace, reset) restent dans `DrivingCommandMapper.Map` de `RacingGame.Controls`, et le client n'exécute que les effets de `DrivingFrame`. Retour de force via `IForceFeedbackOutput`, audio via les contrats de `RacingGame.Audio`.
 - **Commandes** : `DriverInputs` porte l'angle du volant en radians, les pédales et le frein à main de 0 à 1 ; rapport `-1` arrière, `0` neutre, positif en avant. [Commandes](../src/RacingGame.Physics/Contracts/DriverInputs.cs)
 - **Rejeu** : `SessionComposer` prend une source injectée (`DriverOverride`) ou un fichier `Replay`, prioritaire, qui fournit sa pose initiale ; sinon un `ConfiguredDriver`. En rejeu dans le client (`--replay` ou menu), aucun périphérique n'est lu, `RealtimePhysicsLoop.TimeScale` ralentit ou accélère sans toucher au pas fixe, et le retour de force n'est pas branché. Comparer deux cadences d'affichage : même état initial, piste et commandes indexées par pas, comparaison des publications brutes. [Replay](replay.md)
 
@@ -101,6 +104,6 @@ Le solveur publie dans `VehicleRenderSnapshot` → `VehicleFrame.Presentation` �
 
 - Les constantes `PhysicsSession.Default*` valent 400 Hz ; le pas effectif est `PhysicsSession.Rate`.
 - Le chargement de la spéciale et du véhicule dans `RacingGameRoot._Ready` quitte le jeu sur toute exception ; une scène à moitié construite est libérée avant la sortie.
-- `RacingGameRoot` ordonne l'assemblage ; `Client/Assembly/` porte le chargement du véhicule (`VehicleAssembler`), la recherche de la banque FMOD (`StudioBankLocator`) et l'environnement (`WorldEnvironmentBuilder`). La racine raccorde la caméra et l'écouteur.
+- `GameHost` (`RacingGame.Host`) ordonne la composition ; `RacingGameRoot` crée l'hôte puis ordonne l'assemblage Godot. `Client/Assembly/` porte le chargement du véhicule (`VehicleAssembler`), la recherche de la banque FMOD (`StudioBankLocator`), l'environnement (`WorldEnvironmentBuilder`) et la migration des réglages (`LegacySettingsImporter`). La racine raccorde la caméra et l'écouteur.
 - `VehiclePackageLoader` charge des scènes `.tscn` ; visuel de la piste, écrans du tableau de bord, HUD et menus restent propres au client Godot.
 - Les shaders `TireDeformation`, `AcMultilayer` et `TerrainSurface` sont liés au rendu Godot.
