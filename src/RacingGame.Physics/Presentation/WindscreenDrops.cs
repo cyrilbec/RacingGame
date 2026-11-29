@@ -92,6 +92,9 @@ public sealed partial class WindscreenDrops
 
     public float BladeBeadVolume(int blade) => (uint)blade < (uint)_beadVolume.Length ? _beadVolume[blade] : 0f;
 
+    /// <summary>Radial classes (m³) of the blade bead; empty until prompt 11.</summary>
+    internal ReadOnlySpan<float> BeadBins(int blade) => ReadOnlySpan<float>.Empty;
+
     public double VolumeOnGlass()
     {
         double sum = _film.Volume();

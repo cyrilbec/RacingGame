@@ -289,4 +289,185 @@ internal static class WindscreenDropScenarios
         Require(bytes == 0, $"budget : {bytes} octets alloués sur 600 appels (0 attendu)");
         Require(milliseconds <= 1.5, $"budget : {milliseconds:F3} ms par appel (≤ 1,5 attendu)");
     }
+
+    /// <summary>Spray, drying, beading, advection, trails, rivulets and volume balance (contract film).</summary>
+    public static void FilmAndTrails()
+    {
+        WindscreenDrops spray = Make();
+        for (int i = 0; i < 60; i++) spray.Step(1f / 60f, 0f, Vector3.Zero, Rest, ReadOnlySpan<float>.Empty, .01f);
+        Near("spray : volume total", spray.VolumeOnGlass() + spray.EdgeLostVolume, 1.12e-5, 1e-3);
+        ReadOnlySpan<float> th = spray.Film.Thickness;
+        int nx = spray.Film.CellsX, ny = spray.Film.CellsY;
+        double bottom = 0, top = 0;
+        for (int i = 0; i < nx; i++) { bottom += th[i]; top += th[(ny - 1) * nx + i]; }
+        Require(bottom > 10 * top, $"spray : ligne 0 {bottom / nx:G4} m, ligne {ny - 1} {top / nx:G4} m (rapport > 10 attendu)");
+
+        WindscreenDrops dry = Make();
+        dry.Film.Fill(1e-5f);
+        for (int i = 0; i < 900; i++) dry.Step(.1f, 0f, Vector3.Zero, Rest, ReadOnlySpan<float>.Empty, 0f);
+        Near("séchage cellule (128 ; 64)", dry.Film.Thickness[64 * 256 + 128], 3.6788e-6, .01);
+
+        WindscreenDrops bead = Make();
+        bead.Film.Set(128, 64, 6e-5f);
+        bead.Step(1f / 60f, 0f, Vector3.Zero, Rest, ReadOnlySpan<float>.Empty, 0f);
+        Require(bead.Film.Thickness[64 * 256 + 128] == 4e-5f, $"perlage : cellule {bead.Film.Thickness[64 * 256 + 128]:G7} (4e-5 attendu)");
+        Require(bead.Count == 1, $"perlage : Count {bead.Count} (1 attendu)");
+        Near("perlage X", bead.X[0], .702734, 0, 1e-6);
+        Near("perlage Y", bead.Y[0], .403125, 0, 1e-6);
+        Between("perlage volume", bead.Volume[0], 6.0e-10, 6.836e-10);
+
+        double Rise(Vector3 air)
+        {
+            WindscreenDrops d = Make();
+            float dy = .8f / d.Film.CellsY;
+            double Centroid()
+            {
+                double m = 0, my = 0;
+                ReadOnlySpan<float> t = d.Film.Thickness;
+                for (int j = 0; j < d.Film.CellsY; j++)
+                for (int i = 0; i < d.Film.CellsX; i++) { m += t[j * d.Film.CellsX + i]; my += t[j * d.Film.CellsX + i] * (j + .5) * dy; }
+                return my / m;
+            }
+            for (int j = 56; j <= 72; j++)
+            for (int i = 120; i <= 136; i++) d.Film.Set(i, j, 2e-5f);
+            double before = Centroid();
+            for (int k = 0; k < 300; k++) d.Step(1f / 60f, 0f, air, Rest, ReadOnlySpan<float>.Empty, 0f);
+            return Centroid() - before;
+        }
+        Between("advection, air (−30 ; 0 ; 0) : montée du centre de gravité", Rise(new Vector3(-30f, 0f, 0f)), .010, .060);
+        Require(Rise(Vector3.Zero) < 0, "advection, air nul : le film descend");
+
+        WindscreenDrops trail = new(Glass, new WindscreenDropSpecs { TrailThicknessMeters = 5e-6f });
+        trail.Add(new Vector2(.701f, .7f), V40);
+        double total = trail.VolumeOnGlass();
+        StepN(trail, 120, Vector3.Zero, Rest);
+        Require(trail.Film.Volume() > 0, "sillage : le film reste vide");
+        Near("sillage : volume conservé", trail.VolumeOnGlass(), total, 1e-6);
+        Require(trail.Film.ThicknessAt(.701f, .6f) > 1e-7f, $"sillage : cellule (0,701 ; 0,6) = {trail.Film.ThicknessAt(.701f, .6f):G4} (> 1e-7 attendu)");
+        Require(trail.Film.ThicknessAt(.75f, .6f) == 0f, $"sillage : cellule (0,75 ; 0,6) = {trail.Film.ThicknessAt(.75f, .6f):G4} (0 attendu)");
+
+        int onTrace = trail.Add(new Vector2(.701f, .62f), V30), offTrace = trail.Add(new Vector2(.75f, .62f), V30);
+        StepN(trail, 120, Vector3.Zero, Rest);
+        Require(onTrace >= 0 && onTrace < trail.Count && trail.Y[onTrace] < .62f, "filet : la goutte sur la trace ne descend pas");
+        Require(offTrace >= 0 && offTrace < trail.Count && trail.Y[offTrace] == .62f, "filet : la goutte hors trace bouge");
+
+        WindscreenDrops balance = Rain(20f, new Vector3(-20f, 0f, 0f), 600);
+        Near("bilan du volume", balance.VolumeOnGlass() + balance.SplashLostVolume + balance.EdgeLostVolume, balance.ImpactVolume, 1e-3);
+    }
+
+    private static readonly WindscreenGlass BladeGlass = new()
+    {
+        Blades = [new WindscreenBladeGeometry(new Vector2(.4f, .05f), new Vector2(1f, 0f), 1f, .15f, .6f)],
+    };
+    private static readonly Vector2 Pivot = new(.4f, .05f);
+
+    // Polar of the contract: r = |p - P|, phi = atan2(cross(d0, p - P), dot(d0, p - P)) with d0 = (1 ; 0), Sense +1.
+    private static Vector2 Polar(float x, float y)
+    {
+        Vector2 rel = new Vector2(x, y) - Pivot;
+        return new Vector2(rel.Length(), MathF.Atan2(rel.Y, rel.X));
+    }
+
+    private static float Triangle(double t) => (float)(t < .5 ? 3.0 * t : 3.0 * (1.0 - t));
+
+    private static void Sweep(WindscreenDrops d, int calls, Func<double, float> angle, Action<int>? each = null)
+    {
+        float[] a = new float[1];
+        for (int k = 0; k < calls; k++)
+        {
+            a[0] = angle((k + 1) * (double)H);
+            d.Step(H, 0f, Vector3.Zero, Rest, a, 0f);
+            each?.Invoke(k + 1);
+        }
+    }
+
+    private static double Barycenter(ReadOnlySpan<float> bins)
+    {
+        double sum = 0, weighted = 0;
+        for (int k = 0; k < bins.Length; k++) { sum += bins[k]; weighted += k * bins[k]; }
+        Require(sum > 0, "centrifuge : bourrelet vide");
+        return weighted / sum;
+    }
+
+    /// <summary>Blade bead, hand-over at a reversal or stop, film residue, streaks, centrifugal transport (contract blade).</summary>
+    public static void Blade()
+    {
+        WindscreenDrops d = new(BladeGlass, Dynamic);
+        Require(d.Add(new Vector2(.692676f, .322656f), V16) == 0, "Add de la goutte du balai");
+        double total = d.VolumeOnGlass();
+        Sweep(d, 72, Triangle);
+        Require(d.Count == 0, $"t = 0,30 s : Count {d.Count} (0 attendu)");
+        Near("t = 0,30 s : bourrelet", d.BladeBeadVolume(0), V16, 1e-6);
+
+        WindscreenDrops e = new(BladeGlass, Dynamic);
+        e.Add(new Vector2(.692676f, .322656f), V16);
+        float[] a = new float[1];
+        for (int k = 0; k < 240; k++)
+        {
+            a[0] = Triangle((k + 1) * (double)H);
+            e.Step(H, 0f, Vector3.Zero, Rest, a, 0f);
+            Near($"conservation à l'appel {k + 1}", e.VolumeOnGlass(), total, 1e-6);
+            if (k + 1 != 122) continue;
+            Require(e.BladeBeadVolume(0) == 0f, $"t = 0,51 s : bourrelet {e.BladeBeadVolume(0):G4} (0 attendu)");
+            bool found = false;
+            for (int i = 0; i < e.Count; i++)
+            {
+                float phi = Polar(e.X[i], e.Y[i]).Y;
+                found |= phi > 1.5f && phi < 1.6f;
+            }
+            Require(found, "t = 0,51 s : aucune goutte déposée à φ ∈ ]1,5 ; 1,6[");
+        }
+
+        WindscreenDrops outside = new(BladeGlass, Dynamic);
+        outside.Add(new Vector2(.473169f, .118164f), V16);
+        outside.Add(new Vector2(.875598f, .493065f), V16);
+        Sweep(outside, 240, Triangle);
+        Require(outside.Count == 2
+            && BitConverter.SingleToInt32Bits(outside.X[0]) == BitConverter.SingleToInt32Bits(.473169f)
+            && BitConverter.SingleToInt32Bits(outside.Y[0]) == BitConverter.SingleToInt32Bits(.118164f)
+            && BitConverter.SingleToInt32Bits(outside.X[1]) == BitConverter.SingleToInt32Bits(.875598f)
+            && BitConverter.SingleToInt32Bits(outside.Y[1]) == BitConverter.SingleToInt32Bits(.493065f),
+            "gouttes hors couronne : position modifiée");
+
+        WindscreenDrops film = new(BladeGlass, Dynamic);
+        film.Film.Fill(2e-5f);
+        Sweep(film, 120, Triangle);
+        int nx = film.Film.CellsX, ny = film.Film.CellsY;
+        float dx = 1.4f / nx, dy = .8f / ny;
+        float worst = 0f, far = 0f, farDistance = float.MaxValue;
+        for (int j = 0; j < ny; j++)
+        for (int i = 0; i < nx; i++)
+        {
+            float cx = (i + .5f) * dx, cy = (j + .5f) * dy;
+            Vector2 p = Polar(cx, cy);
+            if (p.X >= .17f && p.X <= .58f && p.Y >= .1f && p.Y <= 1.4f) worst = MathF.Max(worst, film.Film.Thickness[j * nx + i]);
+            float dist = (new Vector2(cx, cy) - new Vector2(1.3f, .7f)).LengthSquared();
+            if (dist < farDistance) { farDistance = dist; far = film.Film.Thickness[j * nx + i]; }
+        }
+        Require(worst <= 4e-6f, $"film essuyé : épaisseur max {worst:G4} m (≤ 4e-6 attendu)");
+        Require(far >= 1.9e-5f, $"film hors couronne : {far:G4} m (≥ 1,9e-5 attendu)");
+        float lo = float.MaxValue, hi = 0f;
+        for (float r = .2f; r <= .55f; r += .005f)
+        {
+            float h = film.Film.ThicknessAt(Pivot.X + r * MathF.Cos(.75f), Pivot.Y + r * MathF.Sin(.75f));
+            lo = MathF.Min(lo, h); hi = MathF.Max(hi, h);
+        }
+        Require(lo > 0f && hi / lo > 2f, $"stries : max/min des résidus {hi:G4}/{lo:G4} (> 2 attendu)");
+
+        WindscreenDrops stop = new(BladeGlass, Dynamic);
+        stop.Film.Fill(2e-5f);
+        Sweep(stop, 61, t => MathF.Min(3f * (float)t, .75f));
+        Require(stop.BladeBeadVolume(0) == 0f && stop.Count > 0,
+            $"arrêt : bourrelet {stop.BladeBeadVolume(0):G4}, Count {stop.Count} (0 et > 0 attendus)");
+
+        double Spin(float mobility)
+        {
+            WindscreenDrops r = new(BladeGlass, Dynamic with { BeadMobilitySeconds = mobility });
+            r.Film.Fill(2e-5f);
+            Sweep(r, 72, t => MathF.Min(3f * (float)t, .9f));
+            return Barycenter(r.BeadBins(0));
+        }
+        double withMobility = Spin(.01f), without = Spin(0f);
+        Require(withMobility - without >= .1, $"centrifuge : barycentre {withMobility:G4} contre {without:G4} (écart ≥ 0,1 attendu)");
+    }
 }

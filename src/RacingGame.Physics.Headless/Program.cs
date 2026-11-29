@@ -493,6 +493,8 @@ Run("pare-brise simulé : traînée et écoulement", WindscreenDropScenarios.Dra
 Run("pare-brise simulé : inertie et vibrations", WindscreenDropScenarios.InertiaAndVibrations);
 Run("pare-brise simulé : coalescence", WindscreenDropScenarios.Coalescence);
 Run("pare-brise simulé : budget", WindscreenDropScenarios.Budget);
+Run("pare-brise simulé : film et sillages", WindscreenDropScenarios.FilmAndTrails);
+Run("pare-brise simulé : balai", WindscreenDropScenarios.Blade);
 Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)", WiperSystemScenarios.Session);
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));
