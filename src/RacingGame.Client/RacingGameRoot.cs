@@ -82,7 +82,7 @@ public partial class RacingGameRoot : Node3D
         _host = GameHost.Create(new HostOptions
         {
             Content = GodotContentStore.Instance,
-            UserDataDirectory = ProjectSettings.GlobalizePath("user://"),
+            UserDataDirectory = LegacySettingsImporter.SettingsDirectory,
             Coordinates = new EngineCoordinates(EngineAxes.Godot),
             VehicleId = VehiclePackagePath.GetBaseDir().GetFile(),
             StageId = StagePackageId,
@@ -134,7 +134,6 @@ public partial class RacingGameRoot : Node3D
 
     public override void _Ready()
     {
-        LegacySettingsImporter.Run(); // migration des .cfg avant toute lecture de réglage
         try
         {
             if (_host is null) Prepare(ControlsHost.Get(this));

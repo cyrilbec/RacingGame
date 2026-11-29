@@ -36,9 +36,6 @@ public sealed class CameraRig
     private static readonly Quaternion InteriorTilt = Rotation(RightAxis, DegToRad(-4f));
 
     private static readonly EngineCoordinates Godot = new(EngineAxes.Godot);
-    // Rotation qui envoie les axes ISO X, Y, Z sur leurs images dans le repère Godot ; son inverse rend la rotation ISO.
-    private static readonly Quaternion IsoToGodotAxes = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(
-        new Matrix4x4(0, 0, -1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1)));
 
     private readonly FreeCameraRig _free = new();
     private readonly Func<Vector3, float?> _freeGroundHeight;
@@ -350,8 +347,7 @@ public sealed class CameraRig
         _groundHeightIso is null ? null : _groundHeightIso(Godot.ToIsoPosition(godotPosition));
 
     /// <summary>Rotation ISO équivalente à une rotation du repère Godot (inverse de <see cref="EngineCoordinates.Rotation"/>).</summary>
-    public static Quaternion IsoFromGodot(Quaternion godot) =>
-        Quaternion.Normalize(Quaternion.Inverse(IsoToGodotAxes) * godot * IsoToGodotAxes);
+    public static Quaternion IsoFromGodot(Quaternion godot) => Godot.ToIsoRotation(godot);
 
     // ---- outils --------------------------------------------------------------------------------------------------
 

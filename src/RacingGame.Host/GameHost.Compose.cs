@@ -104,11 +104,11 @@ public sealed partial class GameHost
         _camera.FreeCameraNotice += RaiseNotice;
         ApplyCameraSettings();
 
-        // 10. Boucle, puis rejeu.
-        if (_replayFile is { } replay)
-            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);
+        // 10. Boucle, puis rejeu (ordre de l'inventaire : le directeur lit RequestedAttempt après le démarrage).
         _started = true;
         loop.Start();
+        if (_replayFile is { } replay)
+            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);
     }
 
     private IAudioBackend CreateAudioBackend()

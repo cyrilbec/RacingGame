@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Godot;
+using RacingGame.Client.Assembly;
 using RacingGame.Controls;
 using RacingGame.Controls.DirectInput;
 using RacingGame.ForceFeedback;
@@ -59,7 +60,7 @@ public partial class ControlsHost : Node
             DisplayServer.HandleType.WindowHandle, window.GetWindowId());
         Service = new ControlsService(new ControlsServiceOptions
         {
-            UserDataDirectory = ProjectSettings.GlobalizePath("user://"),
+            UserDataDirectory = LegacySettingsImporter.SettingsDirectory,
             WindowHandle = handle,
             KeyboardElements = Keys,
             DefaultKeyboard = DefaultKeyboardKeys.Keys,

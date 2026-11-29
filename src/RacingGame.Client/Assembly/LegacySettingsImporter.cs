@@ -13,12 +13,24 @@ internal static class LegacySettingsImporter
     private const string WeatherCfg = "user://weather.cfg";
     private const string RubberCfg = "user://rubber-levels.cfg";
 
-    /// <summary>Dossier utilisateur absolu où vivent les JSON de réglages.</summary>
-    public static string SettingsDirectory => ProjectSettings.GlobalizePath("user://");
+    private static bool s_done;
 
+    /// <summary>Dossier utilisateur absolu où vivent les JSON de réglages ; la migration des .cfg a eu lieu avant la première lecture.</summary>
+    public static string SettingsDirectory
+    {
+        get
+        {
+            Run();
+            return ProjectSettings.GlobalizePath("user://");
+        }
+    }
+
+    /// <summary>Migre une seule fois ; appelée par <see cref="SettingsDirectory"/>, donc avant toute lecture d'un réglage.</summary>
     public static void Run()
     {
-        string directory = SettingsDirectory;
+        if (s_done) return;
+        s_done = true;
+        string directory = ProjectSettings.GlobalizePath("user://");
         if (!File.Exists(Path.Combine(directory, SimulationSettings.FileName))) ImportSimulation(directory);
         if (!File.Exists(Path.Combine(directory, WeatherSettings.FileName))) ImportWeather(directory);
         if (!File.Exists(Path.Combine(directory, RubberLevelSettingsStore.FileName))) ImportRubber(directory);
