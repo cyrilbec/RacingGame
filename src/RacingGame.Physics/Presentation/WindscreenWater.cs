@@ -93,8 +93,19 @@ public sealed class WindscreenWater
         _aeroGain = (GravityMps2 * _sinTheta + specs.PinningMps2) / (denominator * denominator);
     }
 
+    /// <summary>Water with simulated drops over the same glass (<see cref="Drops"/>); the analytic model is unchanged.</summary>
+    public WindscreenWater(WindscreenWaterSpecs specs, int bladeCount, WindscreenGlass glass, WindscreenDropSpecs dropSpecs)
+        : this(specs, bladeCount)
+    {
+        Drops = new WindscreenDrops(glass, dropSpecs);
+    }
+
+    /// <summary>Simulated drops, null with the constructor without glass.</summary>
+    public WindscreenDrops? Drops { get; }
+
     public void Reset()
     {
+        Drops?.Reset();
         Array.Clear(_coverage);
         Array.Clear(_film);
         _hasPrevious = false;
@@ -244,6 +255,8 @@ public sealed class WindscreenWater
         float fill = dropSpeed * _unswept * dt / FillSeconds;
         for (int k = 0; k < _coverage.Length; k++)
             _coverage[k] += MathF.Min(MathF.Max(0f, _unswept - _coverage[k]), fill);
+
+        Drops?.Step(dt, rainRateMmPerH, airVelocityBodyMps, specificForceBodyMps2, bladeAnglesRad, sprayKgPerM2PerS);
     }
 
     /// <summary>Terminal velocity of a drop: zero while the drive stays under the pinning, then linear in the excess, capped.</summary>
