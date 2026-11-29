@@ -26,6 +26,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 11 : RacingGameRoot passe par GameHost et applique FrameView aux nœuds ; PhysicsRunner et ControlsHost.Driving supprimés ; ControlsHost réduit à un relais temporaire ; build client passé, scénarios non lancés.
 - Prompt 10 : GameHost (Create/Compose/Start/Tick/Dispose), HostOptions, HostAction, ControlsService et ReplayDirector dans RacingGame.Host ; StudioBankSource passé dans RacingGame.Audio ; scénario « host : gamehost » ajouté ; builds Host et Headless passés, scénario non lancé.
 - Prompt 06 : réglages JSON (Frontend.Settings) et LegacySettingsImporter ; ConfigFile limité à l'importeur ; scénario « frontend : réglages » écrit, non lancé.
 - Prompt 05 : IContentStore et catalogues (RacingGame.Frontend.Content) ; GodotContentStore côté client ; scénario « frontend : catalogues » passe ; build client non vérifié.
@@ -49,7 +50,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 - [Prompt 08 — Météo et gomme : calculs sans moteur](prompt-08.md) — Fait — dépend de 04
 - [Prompt 09 — FrameView et son remplissage](prompt-09.md) — Fait — dépend de 07
 - [Prompt 10 — GameHost : composition et cycle de vie](prompt-10.md) — Fait — dépend de 01, 06, 08, 09
-- [Prompt 11 — Client Godot sur GameHost : composition et image](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 11 — Client Godot sur GameHost : composition et image](prompt-11.md) — Fait — dépend de 10 — essai en jeu
 - [Prompt 12 — Commandes : fenêtre et actions par l'hôte](prompt-12.md) — À faire — dépend de 11 — essai en jeu
 - [Prompt 13 — Règles d'architecture de la frontière](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — Guide de portage et contrat des shaders](prompt-14.md) — À faire — dépend de 13
