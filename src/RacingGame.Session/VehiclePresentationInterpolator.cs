@@ -79,6 +79,8 @@ public sealed class VehiclePresentationInterpolator
                 WheelSteeringAnglesRad = Lerp(older.WheelSteeringAnglesRad, newer.WheelSteeringAnglesRad, t),
                 WheelCamberAnglesRad = Lerp(older.WheelCamberAnglesRad, newer.WheelCamberAnglesRad, t),
                 ActiveAero = newer.ActiveAero,
+                SuspensionHub = older.SuspensionHub is { } hubBefore && newer.SuspensionHub is { } hubAfter
+                    ? SuspensionHubSnapshot.Lerp(in hubBefore, in hubAfter, t) : newer.SuspensionHub,
                 Dashboard = newer.Dashboard,
                 CenterOfMassFromAxleMidpointMeters = older.CenterOfMassFromAxleMidpointMeters != default && newer.CenterOfMassFromAxleMidpointMeters != default
                     ? Vector3.Lerp(older.CenterOfMassFromAxleMidpointMeters, newer.CenterOfMassFromAxleMidpointMeters, t)

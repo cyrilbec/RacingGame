@@ -88,6 +88,10 @@ public struct VehicleRenderSnapshot
     public float TireSlipRatioRearLeft;
     public float TireSlipRatioRearRight;
 
+    /// <summary>Pose of the four suspension corners for the suspension hub drawing; read-only, not used by the solver.</summary>
+    public SuspensionHubSnapshot SuspensionHub;
+    public bool HasSuspensionHub;
+
     public Vector4? WheelSteeringAnglesRad;
     public Vector4? WheelCamberAnglesRad;
     public ForceFeedbackOutput? ForceFeedback;

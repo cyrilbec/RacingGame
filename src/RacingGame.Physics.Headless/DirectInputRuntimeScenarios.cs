@@ -72,7 +72,11 @@ internal static class DirectInputRuntimeScenarios
     public static void DefaultRealtimeRates(in VehicleSpecs specs)
     {
         Measure(specs, SimulationRate.DefaultFrequencyHz, ForceFeedbackRate.DefaultFrequencyHz, tolerance: .03, useDefaults: true);
+        if (OperatingSystem.IsWindows())
+            Measure(specs, SimulationRate.DefaultFrequencyHz, ForceFeedbackRate.DefaultFrequencyHz, tolerance: .03, native: true, useDefaults: true);
     }
+
+    private static readonly TimeSpan Warmup = TimeSpan.FromMilliseconds(500);
 
     private static void Measure(in VehicleSpecs specs, int physicsHz, int ffbHz, double tolerance, bool native = false, bool useDefaults = false)
     {
@@ -102,6 +106,8 @@ internal static class DirectInputRuntimeScenarios
                 {
                     ForceFeedbackTelemetry point = history[i];
                     if (!point.SentNormalized.HasValue || point.Tick <= lastTick) continue;
+                    // Warm-up excluded: the DirectInput worker opens the devices found by its first scan (~30 ms stall).
+                    if (firstStamp == 0 && clock.Elapsed < Warmup) { lastTick = point.Tick; continue; }
                     if (firstStamp == 0) { firstStamp = point.Timestamp; firstTick = point.Tick; firstMissed = point.MissedSamples; }
                     else if (point.Timestamp - firstStamp > Stopwatch.Frequency) goto Done;
                     else { sends++; steps = point.Tick - firstTick; lastStamp = point.Timestamp; }
@@ -115,8 +121,7 @@ internal static class DirectInputRuntimeScenarios
             double perSecond = sends;
             double expected = ffb.EffectiveFrequencyHz(rate);
             string worker = native ? "DirectInput, sortie simulée" : "simulé";
-            Console.WriteLine($"  FFB {worker} à {physicsHz} Hz de physique : {perSecond:F0} envois/s (réglage {ffbHz}, cible effective {expected:F0} Hz)");
-            if (Math.Abs(perSecond - expected) > expected * tolerance)
+            Console.WriteLine($"  FFB {worker} à {physicsHz} Hz de physique : {perSecond:F0} envois/s (réglage {ffbHz}, cible effective {expected:F0} Hz)");            if (Math.Abs(perSecond - expected) > expected * tolerance)
                 throw new InvalidOperationException($"Cadence FFB {perSecond:F0} envois/s à {physicsHz}/{ffbHz} Hz, attendu {expected:F0} ± {tolerance:P0}.");
             if (useDefaults)
             {

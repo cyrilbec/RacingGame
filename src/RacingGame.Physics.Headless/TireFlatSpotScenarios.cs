@@ -436,20 +436,27 @@ internal static class TireFlatSpotScenarios
         // at the wheel). The signal is the physical one: the load removed by the deficit acts through the normal-force lever arm about the pivot (scrub
         // radius 12 mm on the Porsche, an estimation), about 0.003 N·m/mm at the column. The check binds that physical level (>= 0.0015 N·m/mm,
         // 20 times the signal without flat spot, 10 times since Prompt 06: the longitudinal share that was added to the road signal by cues.roadLongitudinalShare is now the separate LongitudinalNm, measured 15 times here); making it felt is the user's "Charge et route" slider (0 to 3), see docs/force-feedback.md.
-        float roadNone = Tone(np.Road, fn);
+        // Plan 08, Prompt 05: with the kinematic front axle the vertical moments of the two front wheels are antisymmetric (the caster and kingpin jacking
+        // lever changes sign with the side), so two flat spots of the same depth cancel in VerticalNm at the column unless they are out of phase; the
+        // signal is then carried by the longitudinal moment (the load deficit also changes the braking force of the wheel, through the scrub lever). The check
+        // binds the larger of the two shares: "felt" = max(vertical, longitudinal), 0.0041 N·m here for 0.0034 / 0.0038 N·m before the plan.
+        float roadNone = Tone(np.Road, fn), feltNone = MathF.Max(roadNone, Tone(np.Longitudinal, fn));
+        float felt = MathF.Max(road, longitudinalTone), roadRearFelt = MathF.Max(roadRear, Tone(rp.Longitudinal, fr));
         float depthMm = fc.Depths.Max() * 1e3f;
-        Require(road >= .0015f * depthMm && road >= 10f * roadNone && roadNone < .005f,
-            $"vibration au volant à f : {road:F4} N·m pour {depthMm:F2} mm ({road / depthMm:F4} N·m/mm, attendu au moins 0,0015) contre {roadNone:F5} sans plat (attendu 10 fois moins)");
-        Require(roadRear * 5f <= road, $"plat arrière : {roadRear:F5} N·m, au moins 5 fois moins que l’avant ({road:F4})");
+        Require(felt >= .0015f * depthMm && felt >= 10f * feltNone && feltNone < .005f,
+            $"vibration au volant à f : {felt:F4} N·m pour {depthMm:F2} mm ({felt / depthMm:F4} N·m/mm, attendu au moins 0,0015) contre {feltNone:F5} sans plat (attendu 10 fois moins)");
+        Require(roadRearFelt * 5f <= felt, $"plat arrière : {roadRearFelt:F5} N·m, au moins 5 fois moins que l’avant ({felt:F4})");
         float expected = input; // the published pure torque is the physical one (LateralNm + VerticalNm + LongitudinalNm = pure)
         // 1.5 times plus 2 mN·m: without the gain of 56 the tone is 0.0005 N·m at the input, i.e. below the motor's torque resolution, where a fixed ratio
         // only measures the steering mechanics (inertia, friction, damping at 19 Hz); the floor keeps the bound on real amplification.
         Require(amp <= 1.5f * MathF.Max(expected, 1e-6f) + .002f, $"consigne à f amplifiée de plus de 1,5 fois + 2 mN·m ({amp:F4} pour {expected:F4})");
-        float verticalShare = Math.Abs(road) / MathF.Max(1e-9f, Math.Abs(road) + Math.Abs(longitudinalTone) + Math.Abs(lateralTone));
-        Console.WriteLine($"  part de la composante verticale dans (verticale + longitudinale + latérale) à f : {verticalShare:P0}");
+        float verticalShare = (Math.Abs(road) + Math.Abs(longitudinalTone)) / MathF.Max(1e-9f, Math.Abs(road) + Math.Abs(longitudinalTone) + Math.Abs(lateralTone));
+        Console.WriteLine($"  part des composantes verticale et longitudinale dans (verticale + longitudinale + latérale) à f : {verticalShare:P0}");
         // 70 % -> 30 % (Prompt 06): the 70 % bound was on a high band (vertical + longitudinal share) against the low band; the physical partition splits the
         // wheel-frequency tone among the three components (measured 42 % vertical, the rest through the lateral and longitudinal forces of the same load variation).
-        Require(verticalShare >= .3f, $"la composante verticale doit porter au moins 30 % de la composante à f ({verticalShare:P0})");
+        // Prompt 05 of plan 08: vertical + longitudinal (the two forces of the load variation) carry at least half of it (76 % measured, 91 % before the plan; the
+        // rest is the lateral component, the tyre aligning moment of the load variation).
+        Require(verticalShare >= .5f, $"les composantes verticale et longitudinale doivent porter au moins 50 % de la composante à f ({verticalShare:P0})");
         Require(fp.Command.Max(MathF.Abs) <= fp.CeilingNm + 1e-3f && float.IsFinite(amp), "la consigne dépasse le plafond");
         Require(cabinFront * cabinFront >= 5f * cabinNone * cabinNone, $"habitacle : énergie à f {cabinFront:F1} N contre {cabinNone:F2} N sans plat (attendu 5 fois l’énergie)");
     }

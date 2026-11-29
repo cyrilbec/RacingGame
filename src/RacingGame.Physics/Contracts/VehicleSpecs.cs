@@ -210,6 +210,7 @@ public struct VehicleSpecs
                 !Enum.IsDefined(Drivetrain) ||
                 !(TorqueConverterStallRpm == 0f || TorqueConverterStallRpm > EngineIdleRpm && TorqueConverterStallRpm < EngineRedlineRpm) ||
                 !GetSuspension(true).IsValid || !GetSuspension(false).IsValid ||
+                !KinematicsValid(true) || !KinematicsValid(false) ||
                 Abs is { IsValid: false } || TractionControl is { IsValid: false } || Cockpit is { IsValid: false } ||
                 PitLimiter is { IsValid: false } || Fuel is { IsValid: false } || EngineThermal is { IsValid: false } ||
                 (Upshift is { } upshift && !upshift.IsValid(ForwardGearRatios?.Length ?? 0)) ||
@@ -246,6 +247,13 @@ public struct VehicleSpecs
             return true;
         }
     }
+
+    /// <summary>Kinematics need the dynamic unsprung wheel. On the steered axle the rack drives the wheels: it needs a rack travel per
+    /// steering wheel radian and a stop, and the pivot geometry and Ackermann fraction of <c>physics.steering</c> are refused.</summary>
+    private readonly bool KinematicsValid(bool front) => GetSuspension(front).Kinematics is not { } block ||
+        GetUnsprungWheel(front).HasValue && block.IsValid(WheelRadiusMeters, (front ? FrontTrackMeters : RearTrackMeters) * 0.5f) &&
+        (!front || Steering is not { } steering ||
+            block.RackTravelPerSteeringRadian > 0f && block.RackTravelLimitMeters > 0f && steering.HasNoPivotGeometry);
 
     private static bool IsPositiveOverride(float? value) =>
         !value.HasValue || (float.IsFinite(value.Value) && value.Value > 0f);

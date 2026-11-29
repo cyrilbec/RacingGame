@@ -94,14 +94,21 @@ Principe : voir « Principe : physique pure » dans [force-feedback.md](../../..
 
 | Réglage | Valeur | Source ou estimation |
 |---|---|---|
-| Chasse (`casterRadians`) | 0,165 rad | réglage du modèle (estimation) |
-| Inclinaison de pivot (`kingpinInclinationRadians`) | 0,14 rad | réglage du modèle (estimation) |
-| Déport au sol (`scrubRadiusMeters`) | 0,012 m | réglage du modèle (estimation) |
-| Fraction d'Ackermann (`ackermannFraction`) | 0,42 | réglage du modèle (estimation) |
+| Chasse, inclinaison de pivot, déport, Ackermann | issus de `physics.suspension.front.kinematics` | plus de réglage en pentes (refusés avec `kinematics`) : voir « Suspension et cinématique » |
 | Inertie ramenée au volant (`system.inertiaKgM2`) | 0,02 kg·m² | estimation : deux roues, pneus et fusées de 0,6 à 0,7 kg·m² chacune autour du pivot ÷ 13² (rapport `steeringRatio`) ≈ 0,008, plus crémaillère et colonne ≈ 0,012 ; la jante de la base n'est pas comptée |
 | Frottement de crémaillère (`system.frictionNm`) | 0,5 N·m au volant | estimation (crémaillère à assistance hydraulique de GT3, 0,3 à 0,8 N·m) |
 | Amortissement (`system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation (assistance et crémaillère) ; réglé pour que le volant lâché se stabilise à 150 et 243 km/h sans avance de phase |
 | Butée (`system.rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts (butée logicielle d'origine) |
+
+## Suspension et cinématique
+
+Plan 08 : la voiture roule sur la cinématique de double triangle (`physics.suspension.front|rear.kinematics`, côté gauche, droit par symétrie ; repère géométrique du véhicule, X vers l'avant, Y vers la gauche, Z vers le haut). **Tout ce qui suit est une estimation** : aucune cote d'ancrage n'est publiée.
+
+- **Type de train** : double triangle superposé aux deux essieux. Hypothèse non sourcée (aucune fiche publique du train de la GT3 R consultée) : la 992 de série a un train avant à double triangle et un arrière multibras ; ce dernier est approché par un double triangle équivalent (limite du modèle, voir le README physique). À confirmer.
+- **Cotes publiques utilisées** : empattement 2,507 m, voies 1,627 m (avant) et 1,600 m (arrière) ; rayon de roue 0,3475 m ; centre de roue à Y 0,8135 m (avant) et 0,8 m (arrière).
+- **Estimées** : triangle inférieur à 0,15 à 0,16 m du sol et triangle supérieur à 0,51 à 0,52 m (rotules de pivot) ; ancrages au châssis à Y 0,30 et 0,33 m ; biellette de direction à 0,17 à 0,19 m, course de crémaillère 8,7 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre en position à peu près verticale, rapport de levier du ressort environ 0,67 à l'avant. Les ancrages sont posés pour retrouver l'ancienne géométrie : chasse 0,165 rad, inclinaison de pivot 0,14 rad, déport 12 mm, carrossage statique -0,04 rad à l'avant et -0,035 rad à l'arrière, pincement statique nul, Ackermann d'environ 0,42 (maintenant émergent).
+- **Raideurs recalées** : raideur de ressort et de barre au combiné (rapport de levier appliqué), choisies pour garder à la roue les valeurs d'avant le plan : ressort avant 83 kN/m, arrière 103 kN/m, barres 24 / 8 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 184,9 / 222,8 kN/m, amortisseur 14,5 / 14,1 kN·s/m, barre 33,9 / 11,3 kN/m. Le scénario « cinématique des véhicules » affiche les écarts à la voiture à roue coulissante (période de caisse, roulis, plongée, couple au volant, angles de braquage) et les borne.
+- Essais restants sur le Moza R12 V2 : vibreurs, freinage en courbe, compressions, transitions.
 
 ## Masses non suspendues et pneus
 

@@ -124,6 +124,10 @@ Un profil enregistré avant cette refonte (filtre 35 Hz, référence 80 N·m) es
 
 **FFB en physique pure.** Mesures sur la Porsche (scénarios `FfbPhysicalScenarios`) : le couple d'alignement culmine à 4,1° de dérive avant, bien avant le pic d'effort latéral (7,0°), et le couple de colonne physique vaut 86 à 88 % de son maximum à ce pic ; décrochage arrière : 20,6 N·m de rappel physique 300 ms après +1° de dérive arrière. L'ancienne composante synthétique (qui portait ce rapport à 38 %) est supprimée.
 
+**Couple par la crémaillère (plan 08).** Avec une cinématique de suspension (`kinematics`) et `physics.steering`, chaque moment de pivot est l'effort de crémaillère obtenu par les travaux virtuels (transposée de la jacobienne de la pose appliquée aux efforts et au moment du contact), ramené au volant par le rapport de direction. La partition en composantes latérale, verticale et longitudinale est inchangée ; braquage induit, chasse, déport et Ackermann découlent des points d'ancrage, sans effet synthétique. [Cinématique de suspension](../src/RacingGame.Physics/README.md#cinématique-de-suspension)
+
+**Essais restants sur la Moza R12 V2 (plan 08)** : sens et niveau du couple au volant Porsche et Mercedes avec la crémaillère ; ressenti du braquage induit et de l'anti-plongée au freinage ; butée de crémaillère ; cadence de 360 Hz tenue en sortie DirectInput réelle (les scénarios ne mesurent que la sortie simulée).
+
 Le contrat des composantes est décrit dans la [documentation de la physique](../src/RacingGame.Physics/README.md#direction-et-retour-de-force). La voiture arrêtée, volant tenu, les composantes verticale et longitudinale restent immobiles.
 
 ### Réglages de Pit House pour une base Direct Drive

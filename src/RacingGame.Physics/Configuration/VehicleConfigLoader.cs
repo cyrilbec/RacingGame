@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Suspension;
 
 namespace RacingGame.Physics.Configuration;
 
@@ -377,6 +378,22 @@ public sealed class VehicleConfiguration
                 throw new InvalidDataException($"physics.tires.compounds '{variant.Name}' has invalid tire model, profile or tread settings.");
     }
 
+    /// <summary>Solves the tables of the <c>kinematics</c> blocks: a geometry the linkage cannot follow is a load error.</summary>
+    private void ValidateSuspensionKinematics()
+    {
+        if (Suspension.Front?.Kinematics is null && Suspension.Rear?.Kinematics is null) return;
+        VehicleSpecs specs = ToVehicleSpecs();
+        try
+        {
+            _ = Suspension.Front?.Kinematics is null ? null : AxleKinematics.Create(in specs, true);
+            _ = Suspension.Rear?.Kinematics is null ? null : AxleKinematics.Create(in specs, false);
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+        {
+            throw new InvalidDataException($"physics.suspension.*.kinematics: {error.Message}", error);
+        }
+    }
+
     public void Validate()
     {
         if (Engine?.TorqueCurve is null || Engine.TorqueCurve.Any(point => point is null) || Gearbox?.ForwardRatios is null ||
@@ -431,6 +448,7 @@ public sealed class VehicleConfiguration
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         if (!ToVehicleSpecs().IsValid)
             throw new InvalidDataException("Vehicle configuration has invalid dimensions, mass properties or solver settings.");
+        ValidateSuspensionKinematics();
         ValidateCompoundModels();
         if (Engine.TorqueCurve.Count == 0 || Gearbox.ForwardRatios.Count == 0 ||
             Tires.RadiusMeters <= 0 || Tires.LongitudinalGrip <= 0)

@@ -1,0 +1,135 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Physics.Suspension;
+
+/// <summary>
+/// Kinematic tables of one axle with what the solver derives from them at configuration (plan 08, prompt 03): the static ride
+/// height, which is the zero of the table travel, and the spring, damper and bar laws seen at the wheel by their lever ratios.
+/// The wheel compression of the solver (0 at full droop, <see cref="AxleSuspensionSpecs.TravelMeters"/> at the stop) equals the
+/// reference compression plus the table travel. Rates of the manifest are rates at the coil-over and at the bar link.
+/// </summary>
+internal sealed class AxleKinematics
+{
+    private const float TableStepMeters = 0.005f;
+
+    public SuspensionKinematics Tables { get; }
+    /// <summary>Static compression of the wheel (m, from full droop): the table travel is the compression minus this value.</summary>
+    public float ReferenceCompressionMeters { get; }
+    /// <summary>Spring, damper and stops at the coil-over: <c>TravelMeters</c> is the coil-over stroke from full droop to the stop.</summary>
+    public AxleSuspensionSpecs CoilOver { get; }
+    /// <summary>Coil-over length at full droop (m).</summary>
+    public float DroopLengthMeters { get; }
+    public float RackTravelPerSteeringRadian { get; }
+    /// <summary>+1 when the rack of the manifest (towards +Y) steers the left wheel to the left, -1 otherwise: it follows from the
+    /// side of the axle where the tie rod stands. The signed rack of <see cref="SampleWheel"/> is positive for a left turn.</summary>
+    public float RackSign { get; }
+    /// <summary>Rack stop (m, each side).</summary>
+    public float RackLimitMeters => Tables.RackLimitMeters;
+    private readonly Vector3 _restWheelCenter;
+
+    private AxleKinematics(SuspensionKinematics tables, float reference, AxleSuspensionSpecs coilOver, float droopLength, float rackPerRadian)
+    {
+        Tables = tables;
+        ReferenceCompressionMeters = reference;
+        CoilOver = coilOver;
+        DroopLengthMeters = droopLength;
+        RackTravelPerSteeringRadian = rackPerRadian;
+        tables.Sample(0f, 0f, out KinematicPose rest);
+        _restWheelCenter = rest.WheelCenter;
+        RackSign = rest.RotationPerRack.Z < 0f ? -1f : 1f;
+    }
+
+    /// <summary>Tables of the axle, or null without a <c>kinematics</c> block. Throws on a geometry the linkage cannot follow.</summary>
+    public static AxleKinematics? Create(in VehicleSpecs specs, bool front)
+    {
+        AxleSuspensionSpecs suspension = specs.GetSuspension(front);
+        if (suspension.Kinematics is not { } block) return null;
+        float travel = suspension.TravelMeters;
+        float margin = MathF.Min(0.5f, travel);
+        var tables = new SuspensionKinematics(block.ToGeometry(specs.WheelRadiusMeters),
+            new KinematicsGrid(margin, margin, TableStepMeters, block.RackTravelLimitMeters, TableStepMeters));
+        tables.Sample(0f, 0f, out KinematicPose rest);
+        if (!(rest.SpringRatio > 0.05f))
+            throw new InvalidOperationException("physics.suspension.*.kinematics : le combiné doit se raccourcir en compression (rapport de levier > 0,05).");
+
+        float axleShare = front ? specs.FrontWeightDistribution : 1f - specs.FrontWeightDistribution;
+        float unsprungWeight = (specs.GetUnsprungWheel(front)?.MassKg ?? 0f) * VehicleSpecs.Gravity;
+        float load = MathF.Max(0f, specs.MassKg * VehicleSpecs.Gravity * axleShare * 0.5f - unsprungWeight);
+        float low = 0f, high = travel;
+        for (int i = 0; i < 20; i++)
+        {
+            float middle = (low + high) * 0.5f;
+            AxleSuspensionSpecs coil = CoilSpec(tables, suspension, middle, out float droop);
+            float force = rest.SpringRatio * coil.GetSpringForce(droop - Length(tables, 0f));
+            if (force < load) low = middle;
+            else high = middle;
+        }
+        float reference = (low + high) * 0.5f;
+        AxleSuspensionSpecs coilOver = CoilSpec(tables, suspension, reference, out float droopLength);
+        return new AxleKinematics(tables, reference, coilOver, droopLength, block.RackTravelPerSteeringRadian);
+    }
+
+    private static float Length(SuspensionKinematics tables, float travel)
+    {
+        tables.Sample(travel, 0f, out KinematicPose pose);
+        return pose.SpringLengthMeters;
+    }
+
+    private static AxleSuspensionSpecs CoilSpec(SuspensionKinematics tables, AxleSuspensionSpecs suspension, float reference, out float droopLength)
+    {
+        droopLength = Length(tables, -reference);
+        float stroke = droopLength - Length(tables, suspension.TravelMeters - reference);
+        if (!(stroke > 1e-4f))
+            throw new InvalidOperationException("physics.suspension.*.kinematics : le combiné ne se raccourcit pas sur le débattement de la suspension.");
+        return suspension with { TravelMeters = stroke, Kinematics = null };
+    }
+
+    /// <summary>Pose of the wheel at a compression (m from full droop); the right side is the mirror of the left one.
+    /// <paramref name="displacement"/> is the move of the wheel centre from its static position, in the chassis frame.
+    /// <paramref name="rackMeters"/> is the rack travel, positive for a left turn (clamped to the stop); the per-rack rates of the pose
+    /// are per metre of that signed rack, on both sides.</summary>
+    public void SampleWheel(bool right, float compressionMeters, out KinematicPose pose, out Vector3 displacement, float rackMeters = 0f)
+    {
+        float rate = right ? -RackSign : RackSign;
+        Tables.Sample(compressionMeters - ReferenceCompressionMeters, rate * rackMeters, out pose);
+        displacement = pose.WheelCenter - _restWheelCenter;
+        if (right)
+        {
+            pose = pose.Mirrored();
+            displacement.Y = -displacement.Y;
+        }
+        pose.WheelCenterPerRack *= rate;
+        pose.RotationPerRack *= rate;
+        pose.ContactPerRack *= rate;
+    }
+
+    /// <summary>Force along the wheel travel (virtual work of the spring, the damper and the bar) at the pose, N. The damper is
+    /// integrated implicitly with the wheel mass; the bar couples the two wheels by the travel of their links.</summary>
+    public float TravelForce(in KinematicPose pose, float compressionMeters, in KinematicPose opposite, float oppositeCompressionMeters,
+        float travelSpeed, float dt, float wheelMassKg)
+    {
+        float ratio = pose.SpringRatio;
+        float spring = CoilOver.GetSpringForce(DroopLengthMeters - pose.SpringLengthMeters);
+        float damping = CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
+        damping /= 1f + damping * dt / wheelMassKg;
+        float bar = CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * (pose.AntiRollRatio * (compressionMeters - ReferenceCompressionMeters) -
+            opposite.AntiRollRatio * (oppositeCompressionMeters - ReferenceCompressionMeters));
+        return ratio * spring + damping * travelSpeed + bar;
+    }
+
+    /// <summary>Energy stored by the spring and its bump stop for a coil-over compression (J), by integration of the force law.</summary>
+    public double SpringEnergy(float coilCompressionMeters) => IntegrateSpring(CoilOver, coilCompressionMeters);
+
+    internal static double IntegrateSpring(in AxleSuspensionSpecs spring, float compressionMeters)
+    {
+        const int steps = 64;
+        double energy = 0, step = compressionMeters / steps;
+        for (int i = 0; i < steps; i++) energy += spring.GetSpringForce((float)((i + .5) * step)) * step;
+        return energy;
+    }
+
+    /// <summary>Spring force along the wheel travel at the pose, without damper or bar (static balance), N.</summary>
+    public float SpringTravelForce(in KinematicPose pose) =>
+        pose.SpringRatio * CoilOver.GetSpringForce(DroopLengthMeters - pose.SpringLengthMeters);
+}

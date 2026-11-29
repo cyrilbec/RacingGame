@@ -128,7 +128,7 @@ public readonly record struct HydraulicDamperSpecs(
 /// <summary>Spring, damper and anti-roll bar settings shared by the two wheels on one axle.</summary>
 public readonly record struct AxleSuspensionSpecs(
     float TravelMeters, float SpringRateNPerMeter, float DampingNsPerMeter,
-    HydraulicDamperSpecs HydraulicDampers, float AntiRollRateNPerMeter = 0f)
+    HydraulicDamperSpecs HydraulicDampers, float AntiRollRateNPerMeter = 0f, SuspensionKinematicsSpecs? Kinematics = null)
 {
     internal bool IsValid => float.IsFinite(TravelMeters) && TravelMeters > 0f &&
         float.IsFinite(SpringRateNPerMeter) && SpringRateNPerMeter > 0f &&

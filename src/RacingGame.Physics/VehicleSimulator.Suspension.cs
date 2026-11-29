@@ -36,6 +36,11 @@ public sealed partial class VehicleSimulator
         {
             bool front = wheel < 2;
             AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
+            if (KinematicsOf(wheel) is { } guided && _specs.GetUnsprungWheel(front) is { } guidedWheel)
+            {
+                _suspensionCompression[wheel] = SeedKinematicWheel(wheel, guided, guidedWheel, suspension.TravelMeters);
+                continue;
+            }
             Vector3 hub = _position + Vector3.Transform(_localWheelOffsets[wheel], _orientation);
             WheelSteering geometry = front && _specs.Steering.HasValue
                 ? GetFrontWheelSteering(wheel, 0f, 1f, _steeringReferenceCompression)
@@ -71,7 +76,9 @@ public sealed partial class VehicleSimulator
         Vector3 hubOffset = baseOffset;
         float compression = _suspensionCompression[wheel];
         UnsprungWheelSpecs? unsprung = _specs.GetUnsprungWheel(front);
-        if (unsprung.HasValue) hubOffset += up * compression;
+        bool guided = _hasKinematics && _kinematicWheels[wheel].Active;
+        if (guided) hubOffset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation);
+        else if (unsprung.HasValue) hubOffset += up * compression;
         Vector3 hub = _position + hubOffset;
         float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);
         deflection = MathF.Max(0f, deflection - _sinkageMeters[wheel]);
@@ -86,8 +93,18 @@ public sealed partial class VehicleSimulator
                 support.TreadWeight, (nextCompression - compression) / dt, 0f, 0f);
         }
 
-        float compressionSpeed = _wheelAxialSpeeds[wheel] - Vector3.Dot(hubVelocity, up);
-        hubVelocity += up * compressionSpeed;
+        float compressionSpeed;
+        if (guided)
+        {
+            Vector3 guide = _kinematicWheels[wheel].GuideWorld;
+            compressionSpeed = (_wheelAxialSpeeds[wheel] - Vector3.Dot(hubVelocity, guide)) / guide.LengthSquared();
+            hubVelocity += guide * compressionSpeed;
+        }
+        else
+        {
+            compressionSpeed = _wheelAxialSpeeds[wheel] - Vector3.Dot(hubVelocity, up);
+            hubVelocity += up * compressionSpeed;
+        }
         _flatSpotDeficit[wheel] = 0f;
         TireModelSettings tireSettings = _specs.GetTireModel(front);
         if (deflection > 0f && tireSettings.FlatSpotDepthMmPerMJ > 0f)
@@ -115,6 +132,7 @@ public sealed partial class VehicleSimulator
         float compression = _suspensionCompression[wheel];
         bool front = wheel < 2;
         UnsprungWheelSpecs? settings = _specs.GetUnsprungWheel(front);
+        if (_hasKinematics && KinematicsOf(wheel) is { } guided) return ComputeKinematicSuspensionForce(wheel, guided, compressionSpeed, dt);
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
         float damping = suspension.GetDamperCoefficient(compressionSpeed);
@@ -129,12 +147,17 @@ public sealed partial class VehicleSimulator
     }
 
     private void TransferWheelForces(int wheel, in WheelContact contact, Vector3 up, Vector3 groundForce,
-        Vector3 contactOffset, float suspensionForce, float dt, ref Vector3 totalForce, ref Vector3 totalMoment)
+        Vector3 contactOffset, float suspensionForce, float dt, ref Vector3 totalForce, ref Vector3 totalMoment, Vector3 tireMoment = default)
     {
         if (_specs.GetUnsprungWheel(wheel < 2) is not { } unsprung)
         {
             totalForce += groundForce;
             totalMoment += Vector3.Cross(contactOffset, groundForce);
+            return;
+        }
+        if (_hasKinematics && _kinematicWheels[wheel].Active)
+        {
+            TransferKinematicWheelForces(wheel, in contact, up, groundForce, tireMoment, suspensionForce, dt, ref totalForce, ref totalMoment);
             return;
         }
 
@@ -171,7 +194,8 @@ public sealed partial class VehicleSimulator
         for (int wheel = 0; wheel < 4; wheel++)
         {
             float mass = _specs.GetUnsprungWheel(wheel < 2)!.Value.MassKg;
-            Vector3 hub = _localWheelOffsets[wheel] + Vector3.UnitZ * _suspensionCompression[wheel];
+            Vector3 hub = _hasKinematics && _kinematicWheels[wheel].Active
+                ? _kinematicWheels[wheel].HubLocal : _localWheelOffsets[wheel] + Vector3.UnitZ * _suspensionCompression[wheel];
             firstMoment += mass * hub;
             AddTransverseInertia(ref diagonal, ref offDiagonal, hub, mass);
         }
@@ -195,6 +219,11 @@ public sealed partial class VehicleSimulator
         for (int wheel = 0; wheel < 4; wheel++)
         {
             if (_specs.GetUnsprungWheel(wheel < 2) is not { } settings) continue;
+            if (_hasKinematics && _kinematicWheels[wheel].Active)
+            {
+                LimitKinematicTravel(wheel, in wheels[wheel], inverseOrientation, dt);
+                continue;
+            }
             Vector3 offset = wheels[wheel].HubOffset;
             float compression = _suspensionCompression[wheel];
             float travel = _specs.GetSuspension(wheel < 2).TravelMeters;

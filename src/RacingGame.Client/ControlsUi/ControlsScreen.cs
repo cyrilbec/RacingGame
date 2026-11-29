@@ -30,6 +30,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private Label _status = null!;
     private Button _apply = null!;
     private CheckBox _inputHudEnabled = null!;
+    private CheckBox _suspensionHubEnabled = null!;
     private SpinBox _wheelRotationRange = null!;
     private SpinBox _interiorFov = null!;
     private SpinBox _viewMotion = null!;
@@ -227,6 +228,14 @@ internal sealed partial class ControlsScreen : CanvasLayer
             ShowValidation();
         };
         _content.AddChild(_inputHudEnabled);
+        _suspensionHubEnabled = new CheckBox { Name = "SuspensionHubEnabled", Text = "Afficher le hub de suspension" };
+        _suspensionHubEnabled.Toggled += enabled =>
+        {
+            if (_updating) return;
+            _draft.SuspensionHubEnabled = enabled;
+            ShowValidation();
+        };
+        _content.AddChild(_suspensionHubEnabled);
         HBoxContainer rotation = Row(_content, 10);
         Text(rotation, "Rotation totale de la base (butée à butée, degrés)", 15, Muted);
         _wheelRotationRange = new SpinBox { Name = "WheelRotationRange", MinValue = 180, MaxValue = 2880, Step = 10, Value = 900, CustomMinimumSize = new(130, 0) };
@@ -330,6 +339,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
         _profiles.Select(Array.IndexOf(_profileIds, _draft.Id));
         _profileName.Text = _draft.Name;
         _inputHudEnabled.ButtonPressed = _draft.InputHudEnabled;
+        _suspensionHubEnabled.ButtonPressed = _draft.SuspensionHubEnabled;
         _wheelRotationRange.Value = _draft.WheelRotationRangeDegrees;
         RefreshVehicleSettings();
     }
@@ -411,6 +421,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
         _draft.Clutch = defaults.Clutch;
         _draft.LegacyKeyboardReverse = defaults.LegacyKeyboardReverse;
         _draft.InputHudEnabled = defaults.InputHudEnabled;
+        _draft.SuspensionHubEnabled = defaults.SuspensionHubEnabled;
         _draft.WheelRotationRangeDegrees = defaults.WheelRotationRangeDegrees;
         _draft.Ffb = defaults.Ffb;
         _draft.Bindings.Clear();

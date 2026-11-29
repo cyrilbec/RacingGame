@@ -367,6 +367,7 @@ public partial class RacingGameRoot : Node3D
         float roadWheel = frame.Presentation.WheelSteeringAnglesRad is { } wheelAngles
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
+        _hud.PresentSuspensionHub(_controls?.SuspensionHubVisible ?? false, frame.Presentation, state.Orientation, delta);
     }
 
     /// <summary>HUD weather line: intensity, trend over 2 min, state of the track under the car and mounted compound; hidden without weather.</summary>

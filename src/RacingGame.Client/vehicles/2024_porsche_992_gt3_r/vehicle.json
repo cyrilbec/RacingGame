@@ -41,8 +41,6 @@
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 18,
     "steering": {
-      "ackermannFraction": 0.42,
-      "front": { "casterRadians": 0.165, "kingpinInclinationRadians": 0.14, "scrubRadiusMeters": 0.012, "camberRadians": -0.04, "camberGainRadiansPerMeter": -0.3 },
       "system": { "inertiaKgM2": 0.02, "frictionNm": 0.5, "dampingNmsPerRad": 0.7 },
       "staticTwistStiffnessNmPerRad": 210,
       "staticTwistFrictionRadiusMeters": 0.045
@@ -275,12 +273,30 @@
       "springRateNPerMeter": 93000,
       "dampingNsPerMeter": 6500,
       "front": {
-        "springRateNPerMeter": 83000, "antiRollRateNPerMeter": 24000,
-        "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 }
+        "springRateNPerMeter": 184900, "dampingNsPerMeter": 14500, "antiRollRateNPerMeter": 33900,
+        "unsprungWheel": { "massKg": 37, "tireRateNPerMeter": 275000, "tireDampingNsPerMeter": 1300 },
+        "kinematics": {
+          "type": "doubleWishbone",
+          "upperInner": [[1.3264, 0.33, 0.4789], [1.1265, 0.33, 0.4729]], "upperOuter": [1.2264, 0.7296, 0.51],
+          "lowerInner": [[1.4463, 0.3, 0.1725], [1.1265, 0.3, 0.1629]], "lowerOuter": [1.2864, 0.7804, 0.15],
+          "tieRodInner": [1.166, 0.3312, 0.1828], "tieRodOuter": [1.166, 0.751, 0.17],
+          "wheelCenter": [1.2535, 0.8135, 0.3475], "wheelAxis": [0, 0.9992, 0.04],
+          "springInner": [1.2864, 0.5363, 0.6053], "springOuter": [1.2864, 0.6363, 0.1553], "antiRollOuter": [1.2864, 0.7083, 0.1527],
+          "rackTravelPerSteeringRadian": 0.00870, "rackTravelLimitMeters": 0.049
+        }
       },
       "rear": {
-        "springRateNPerMeter": 103000, "antiRollRateNPerMeter": 8000,
-        "unsprungWheel": { "massKg": 40, "tireRateNPerMeter": 285000, "tireDampingNsPerMeter": 1400 }
+        "springRateNPerMeter": 222800, "dampingNsPerMeter": 14100, "antiRollRateNPerMeter": 11300,
+        "unsprungWheel": { "massKg": 40, "tireRateNPerMeter": 285000, "tireDampingNsPerMeter": 1400 },
+        "kinematics": {
+          "type": "doubleWishbone",
+          "upperInner": [[-1.157, 0.33, 0.4685], [-1.3569, 0.33, 0.4745]], "upperOuter": [-1.257, 0.7278, 0.52],
+          "lowerInner": [[-1.0898, 0.3, 0.1461], [-1.4097, 0.3, 0.1557]], "lowerOuter": [-1.2497, 0.7639, 0.16],
+          "tieRodInner": [-1.3503, 0.3811, 0.1793], "tieRodOuter": [-1.3503, 0.7609, 0.19],
+          "wheelCenter": [-1.2535, 0.8, 0.3475], "wheelAxis": [0, 0.9994, 0.035],
+          "springInner": [-1.2497, 0.5248, 0.6073], "springOuter": [-1.2497, 0.6248, 0.1573], "antiRollOuter": [-1.2497, 0.6944, 0.1586],
+          "rackTravelPerSteeringRadian": 0.00000, "rackTravelLimitMeters": 0
+        }
       }
     },
     "tires": {

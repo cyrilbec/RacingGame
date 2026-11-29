@@ -33,6 +33,8 @@ public readonly record struct VehiclePresentation(
     /// <summary>Positive tilts the top outward on either side.</summary>
     public Vector4? WheelCamberAnglesRad { get; init; }
     public ActiveAeroState ActiveAero { get; init; }
+    /// <summary>Pose of the four suspension corners (suspension hub drawing); null when the solver does not publish it.</summary>
+    public SuspensionHubSnapshot? SuspensionHub { get; init; }
     /// <summary>Dashboard signals of the solver; every signal it does not provide is unavailable.</summary>
     public RacingGame.Physics.Dashboard.DashboardSignals Dashboard { get; init; }
     /// <summary>Current centre of mass from the axle midpoint; zero when the solver does not publish it (the static specs apply).</summary>
@@ -75,6 +77,7 @@ public readonly record struct VehicleFrame(VehicleState State, VehiclePresentati
                 WheelSteeringAnglesRad = state.WheelSteeringAnglesRad,
                 WheelCamberAnglesRad = state.WheelCamberAnglesRad,
                 ActiveAero = state.ActiveAero,
+                SuspensionHub = state.HasSuspensionHub ? state.SuspensionHub : null,
                 Dashboard = state.Dashboard,
                 CenterOfMassFromAxleMidpointMeters = state.CenterOfMassFromAxleMidpointMeters,
                 TireDeformations = state.HasTireDeformations ? state.TireDeformations : null,

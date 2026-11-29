@@ -15,7 +15,8 @@ public enum ControlActionKind
     EngineMapNext, EngineMapPrevious, DashboardPageNext, DashboardPagePrevious,
     ThrottleShapeIncrease, ThrottleShapeDecrease,
     FreeCamera,
-    WiperModeCycle, WiperSweep, RainLightToggle
+    WiperModeCycle, WiperSweep, RainLightToggle,
+    SuspensionHub
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -66,6 +67,7 @@ public static class ControlCatalog
         new(ControlActionKind.Telemetry, "Panneau de télémétrie FFB", false, true, ControlModes.All),
         new(ControlActionKind.FfbSettings, "Panneau des réglages FFB", false, true, ControlModes.All),
         new(ControlActionKind.ToggleInputHud, "Afficher/masquer les commandes dans le HUD", false, true, ControlModes.All),
+        new(ControlActionKind.SuspensionHub, "Hub de suspension · afficher/masquer", false, true, ControlModes.All),
         new(ControlActionKind.FovIncrease, "Augmenter le champ de vision", false, true, ControlModes.All),
         new(ControlActionKind.FovDecrease, "Réduire le champ de vision", false, true, ControlModes.All),
         new(ControlActionKind.SeatForward, "Siège : avancer", false, true, ControlModes.All),

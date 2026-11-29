@@ -23,6 +23,11 @@ public readonly record struct SteeringSpecs
     public float StaticTwistStiffnessNmPerRad { get; init; }
     public float StaticTwistFrictionRadiusMeters { get; init; }
 
+    /// <summary>True when the pivot geometry and the Ackermann fraction keep their defaults: with a rack (<c>kinematics</c> on the
+    /// front axle) the tables replace them, so any other value would count twice.</summary>
+    internal bool HasNoPivotGeometry => Front == new SteeringWheelGeometry() && FrontLeft is null && FrontRight is null &&
+        AckermannFraction == 1f;
+
     internal SteeringWheelGeometry GetWheel(int wheel) => (wheel == 0 ? FrontLeft : FrontRight) ?? Front;
 
     internal bool IsValid(float travelMeters, float radiusMeters) => AckermannFraction is >= 0f and <= 1f && System.IsValid &&

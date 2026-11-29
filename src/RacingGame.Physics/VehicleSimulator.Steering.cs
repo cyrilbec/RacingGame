@@ -32,7 +32,8 @@ public sealed partial class VehicleSimulator
         float side = (wheel & 1) == 0 ? 1f : -1f;
         float inward = MathF.Asin(Math.Clamp(side * Vector3.Dot(axle, normal), -1f, 1f));
         // Front wheels with steering geometry already carry their static camber in the axle.
-        return wheel < 2 && _specs.Steering.HasValue ? inward : inward - tire.StaticCamberRadians;
+        return wheel < 2 && _specs.Steering.HasValue || _hasKinematics && _kinematicWheels[wheel].Active
+            ? inward : inward - tire.StaticCamberRadians;
     }
 
     private void ConfigureSteering()
@@ -64,9 +65,19 @@ public sealed partial class VehicleSimulator
         }
 
         _steeringOutput = default(ForceFeedbackOutput);
-        (float sin, float cos) = MathF.SinCos(CentralSteeringAngle);
-        WheelSteering left = GetFrontWheelSteering(0, sin, cos, _suspensionCompression[0]);
-        WheelSteering right = GetFrontWheelSteering(1, sin, cos, _suspensionCompression[1]);
+        WheelSteering left, right;
+        if (_rackSteering)
+        {
+            UpdateKinematicPoses();
+            left = RackWheelSteering(0);
+            right = RackWheelSteering(1);
+        }
+        else
+        {
+            (float sin, float cos) = MathF.SinCos(CentralSteeringAngle);
+            left = GetFrontWheelSteering(0, sin, cos, _suspensionCompression[0]);
+            right = GetFrontWheelSteering(1, sin, cos, _suspensionCompression[1]);
+        }
         StoreSteeringGeometry(in left, in right);
     }
 
