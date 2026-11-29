@@ -255,7 +255,7 @@ internal static class DamageScenarios
         Require(offState is null, "Off ne publie aucun état de dégâts");
         Require(visual is not null && full is not null, "VisualOnly et Full publient l'état");
         Require(offTrajectory == visualTrajectory, "VisualOnly doit suivre la trajectoire de Off au bit près");
-        Require(fullTrajectory == offTrajectory, "Full n'a encore aucun effet : trajectoire de Off attendue");
+        Require(fullTrajectory == offTrajectory, "choc frontal sans roue touchée : Full doit garder la trajectoire de Off");
         Require(Sum(visual!.Value.CrushMeters) == Sum(full!.Value.CrushMeters), "VisualOnly et Full calculent les mêmes dégâts");
         VehicleSpecs without = specs;
         without.Damage = null;
@@ -280,12 +280,109 @@ internal static class DamageScenarios
         for (int i = 0; i < steps; i++) solver.Step(1f / Hz, in inputs);
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(bytes == 0, $"{bytes} octets alloués en Full, 0 attendu");
-        Console.WriteLine($"  Dégâts : Off sans état, VisualOnly et Full sur la trajectoire de Off au bit près, reset intact, {bytes} octet alloué sur {steps} pas en Full");
+        Console.WriteLine($"  Dégâts : Off sans état, VisualOnly et Full (sans roue touchée) sur la trajectoire de Off au bit près, reset intact, {bytes} octet alloué sur {steps} pas en Full");
+    }
+
+    // ---- prompt 04 : train roulant, direction, crevaisons ---------------------------------------------------------------
+
+    /// <summary>Bande de frottement à gauche (+Y), entre deux abscisses : le véhicule la frotte puis la dépasse.</summary>
+    private sealed class RubStrip(float y, float fromX, float toX) : ITrackCollisionQuery
+    {
+        public bool TryQueryCollision(in Vector3 p, float radius, out TrackCollisionSample sample)
+        {
+            sample = new TrackCollisionSample
+            {
+                Normal = -Vector3.UnitY, PenetrationMeters = p.X >= fromX && p.X <= toX ? radius - (y - p.Y) : 0f,
+                Friction = .3f, Restitution = .07f
+            };
+            return sample.PenetrationMeters > 0;
+        }
+    }
+
+    private sealed record RubResult(DamageState State, float YawRate, float Torque, float Heading, float LateralMeters, Vector4 Yaw, Vector4 Camber);
+
+    /// <summary>Frottement de la bande à <paramref name="kph"/> puis ligne droite volant fixe : moyennes de lacet et de couple au volant sur 2 s.</summary>
+    private static RubResult Rub(VehicleSpecs specs, DamageMode mode, float kph, float yawDeg, float stripY = 1.35f)
+    {
+        float yaw = yawDeg * MathF.PI / 180f;
+        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), new RubStrip(stripY, 0f, 12f), Damage: mode));
+        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+        solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw)));
+        float speed = kph / 3.6f;
+        Vector3 forward = new(MathF.Cos(yaw), MathF.Sin(yaw), 0f);
+        SolverFingerprintScenarios.Launch(solver, specs, forward * speed, forward);
+        DriverInputs inputs = new() { RequestedGear = 3, Throttle = .25f };
+        VehicleFrame frame = default;
+        double rate = 0, torque = 0;
+        int count = 0;
+        for (int i = 0; i < (int)(4f * Hz); i++)
+        {
+            frame = solver.Step(1f / Hz, in inputs);
+            if (i < (int)(2f * Hz)) continue;
+            rate += frame.State.AngularVelocityRadPerSec.Z;
+            torque += frame.ForceFeedback.GetValueOrDefault().SteeringWheelTorqueNm;
+            count++;
+        }
+        Vector3 v = frame.State.LinearVelocityMps;
+        return new RubResult(frame.Presentation.Damage.GetValueOrDefault(), (float)(rate / count), (float)(torque / count),
+            MathF.Atan2(v.Y, v.X), frame.State.PositionMeters.Y,
+            frame.Presentation.WheelSteeringAnglesRad.GetValueOrDefault(), frame.Presentation.WheelCamberAnglesRad.GetValueOrDefault());
+    }
+
+    public static void WheelsAndSteering(VehicleSpecs specs)
+    {
+        DamageWheelSpecs law = specs.Damage!.Wheels;
+        // Coin avant gauche contre la bande à 40 km/h, puis ligne droite volant fixe.
+        RubResult full = Rub(specs, DamageMode.Full, 40f, 8f), visual = Rub(specs, DamageMode.VisualOnly, 40f, 8f);
+        float toe = full.State.ToeOffsetRad.X;
+        Console.WriteLine($"  Dégâts : frottement à 40 km/h : pincement avant gauche {toe * 180f / MathF.PI:F2}°, carrossage {full.State.CamberOffsetRad.X * 180f / MathF.PI:F2}°, " +
+            $"crémaillère {full.State.RackOffsetRad * 180f / MathF.PI:F2}°, lacet moyen {full.YawRate:F4} rad/s (VisualOnly {visual.YawRate:F4}), " +
+            $"couple moyen au volant {full.Torque:F2} N·m (VisualOnly {visual.Torque:F2})");
+        Require(toe > 0f && full.State.RackOffsetRad != 0f && full.State.BrokenWheelMask == 0, "le frottement doit fausser la roue avant gauche sans la casser");
+        Require(full.State.ToeOffsetRad.Y == 0f && full.State.ToeOffsetRad.Z == 0f && full.State.ToeOffsetRad.W == 0f, "seule la roue avant gauche est touchée");
+        // Pincement fermé à gauche et crémaillère déplacée : les roues avant regardent à droite (lacet négatif), la voiture tourne à droite.
+        Require(full.Yaw.X < 0f && full.Yaw.X < visual.Yaw.X - 1e-3f, $"angle publié de la roue avant gauche {full.Yaw.X:F4} rad, braquage à droite attendu");
+        Require(full.YawRate < -.01f && full.YawRate < visual.YawRate - .01f, $"lacet moyen {full.YawRate:F4} rad/s, non nul à droite attendu (VisualOnly {visual.YawRate:F4})");
+        Require(MathF.Abs(full.Torque - visual.Torque) > .5f, $"couple moyen au volant {full.Torque:F2} N·m, écart attendu avec VisualOnly {visual.Torque:F2}");
+
+        // Rupture : choc plus violent, la roue prend les valeurs de rupture.
+        RubResult broken = Rub(specs, DamageMode.Full, 100f, 12f);
+        Console.WriteLine($"  Dégâts : frottement violent à 100 km/h : masque de rupture {broken.State.BrokenWheelMask}, pincement {broken.State.ToeOffsetRad}, carrossage {broken.State.CamberOffsetRad}");
+        Require((broken.State.BrokenWheelMask & 1) != 0, "la roue avant gauche doit casser au-delà du seuil");
+        Require(broken.State.ToeOffsetRad.X == law.BrokenToeRad && broken.State.CamberOffsetRad.X == law.BrokenCamberRad, "une roue cassée prend brokenToeRad et brokenCamberRad");
+
+        // VisualOnly : aucun décalage dans les angles publiés, trajectoire de Off au bit près.
+        RubResult off = Rub(specs, DamageMode.Off, 40f, 8f);
+        Require(visual.YawRate == off.YawRate && visual.Torque == off.Torque && visual.LateralMeters == off.LateralMeters, "VisualOnly doit suivre la trajectoire de Off");
+        Require(visual.State.ToeOffsetRad.X != 0f, "VisualOnly calcule le décalage sans l'appliquer");
+
+        // Vibreurs : le tour propre d'Imola ne fausse aucune roue (voir la calibration).
+
+        // Fuite lente : charge de fuite abaissée sous la charge statique, pression comparée à la même voiture sans fuite.
+        VehicleSpecs leaky = specs;
+        leaky.Damage = specs.Damage with { Wheels = law with { SlowLeakLoadN = 1000f, BurstLoadN = 1e9f, BendLoadN = 1e8f, BreakLoadN = 1e9f, SlowLeakBarPerSecond = .05f } };
+        const float seconds = 10f;
+        Vector4 withLeak = ParkedPressure(leaky, DamageMode.Full, seconds), withoutLeak = ParkedPressure(leaky, DamageMode.VisualOnly, seconds);
+        float drop = withoutLeak.X - withLeak.X, expected = law.SlowLeakBarPerSecond * seconds;
+        Console.WriteLine($"  Dégâts : fuite lente de {law.SlowLeakBarPerSecond:F2} bar/s pendant {seconds:F0} s : pression {withLeak.X:F3} bar contre {withoutLeak.X:F3} bar sans fuite (baisse {drop:F3} bar, attendu {expected:F3})");
+        Require(MathF.Abs(drop - expected) < .1f * expected, $"baisse de pression {drop:F3} bar, {expected:F3} attendu à 10 % près");
+        Require(withLeak.X > TireSpatialState.AtmosphericPressureBar, "la pression tend vers l'atmosphère sans la dépasser par le bas");
+    }
+
+    private static Vector4 ParkedPressure(VehicleSpecs specs, DamageMode mode, float seconds)
+    {
+        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), new StraightBarrier(new Vector2(1000f, 0f), new Vector2(-1f, 0f)), Damage: mode));
+        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
+            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
+        solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity));
+        for (int i = 0; i < (int)(seconds * Hz); i++) solver.Step(1f / Hz);
+        return solver.ReadSnapshot().TirePressureBar;
     }
 
     // ---- prompt 03 : calibration -----------------------------------------------------------------------------------
 
-    internal sealed record LapPeaks(float[] ZoneEventEnergyJ, float MaxTireLoadN, int EventCount, float AbsorbedEnergyJ, bool Finished, float Seconds);
+    internal sealed record LapPeaks(float[] ZoneEventEnergyJ, float MaxTireLoadN, int EventCount, float AbsorbedEnergyJ, bool Finished, float Seconds, bool WheelsIntact = true);
 
     /// <summary>
     /// Tour propre en Full piloté par le module d'IA (le <c>LapDriver</c> ne termine pas le tour d'Imola dans l'état actuel du
@@ -313,7 +410,8 @@ internal static class DamageScenarios
             for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], d.LastEventEnergyJ[z]);
         }
         DamageState end = simulator.ReadSnapshot().Damage;
-        LapPeaks result = new(peak, maxLoad, end.EventCount, end.TotalAbsorbedEnergyJ, step.Stage.IsFinished, (float)step.Stage.ElapsedSeconds);
+        LapPeaks result = new(peak, maxLoad, end.EventCount, end.TotalAbsorbedEnergyJ, step.Stage.IsFinished, (float)step.Stage.ElapsedSeconds,
+            end.ToeOffsetRad == Vector4.Zero && end.CamberOffsetRad == Vector4.Zero && end.RackOffsetRad == 0f && end.BrokenWheelMask == 0 && end.TireLeakBarPerSecond == Vector4.Zero);
         string zones = string.Join(" ", AllZones.Select(z => $"{z}={peak[(int)z]:F0}"));
         Console.WriteLine($"  Dégâts : {label} : tour propre {result.Seconds:F1} s (terminé : {result.Finished}), {result.EventCount} événement(s), énergie absorbée {result.AbsorbedEnergyJ:F0} J, " +
             $"énergie max par zone (J) {zones}, charge normale max d'un pneu {maxLoad:F0} N");
@@ -376,6 +474,7 @@ internal static class DamageScenarios
         LapPeaks lap = MeasureLap(stage, specs, vehicleId, "imola_2024");
         Require(lap.Finished, "le tour propre d'Imola doit être terminé");
         Require(lap.EventCount == 0, $"tour propre en Full : {lap.EventCount} événement(s), 0 attendu");
+        Require(lap.WheelsIntact, "tour propre en Full (vibreurs compris) : aucun décalage de roue, aucune fuite");
         foreach (DamageZone zone in AllZones)
             Require(lap.ZoneEventEnergyJ[(int)zone] * margin <= damage.Zone(zone).ElasticEnergyJ,
                 $"tour propre : énergie de {zone} {lap.ZoneEventEnergyJ[(int)zone]:F0} J, seuil {damage.Zone(zone).ElasticEnergyJ:F0} J sous 1,5 fois le maximum");

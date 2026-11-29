@@ -326,6 +326,7 @@ Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solv
 Run("Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)", () => DamageScenarios.FrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : glissade le long d'un mur et choc de coin avant gauche", () => DamageScenarios.SlideAndCorner(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation", () => DamageScenarios.ModesAndAllocation(LoadSpecs(porscheConfigPath)));
+Run("Dégâts : roues faussées, direction, rupture et fuite de pneu", () => DamageScenarios.WheelsAndSteering(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
     DamageScenarios.PorscheCalibration(importedStage, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
 Console.WriteLine($"== véhicule de référence : {ReferenceVehicle} ==");

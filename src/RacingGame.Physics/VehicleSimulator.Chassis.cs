@@ -18,6 +18,8 @@ public sealed partial class VehicleSimulator
 
     // Null in DamageMode.Off and for a vehicle without a physics.damage section: nothing is then recorded.
     private DamageModel? _damage;
+    // Full mode only: the damage state of the previous step changes the wheel geometry and the tyre leaks (prompt 04).
+    private bool _damageFull;
 
     private void ClearChassisStep()
     {
@@ -279,14 +281,14 @@ public sealed partial class VehicleSimulator
             _angularVelocity = Vector3.Lerp(beforeSpin, _angularVelocity, scale);
         }
         _chassisImpulse += netImpulse * scale;
-        if (_damage is not null) RecordDamage(contacts, scale, normalLinearWork, normalQuadraticWork);
+        if (_damage is not null) RecordDamage(contacts, scale, normalLinearWork, normalQuadraticWork, inverse);
     }
 
     /// <summary>
     /// Energy dissipated by the normal impulses of the manifold, -(s·W1 + ½·s²·W2) and at least 0, shared between the contacts
     /// in proportion to their normal impulse. The tangential impulse is recorded but never counted as crush energy.
     /// </summary>
-    private void RecordDamage(ReadOnlySpan<ChassisContact> contacts, float scale, double linearWork, double quadraticWork)
+    private void RecordDamage(ReadOnlySpan<ChassisContact> contacts, float scale, double linearWork, double quadraticWork, Quaternion inverse)
     {
         double energy = Math.Max(0, -(scale * linearWork + .5 * scale * scale * quadraticWork));
         float totalNormal = 0;
@@ -294,8 +296,12 @@ public sealed partial class VehicleSimulator
         if (!(totalNormal > 0)) return;
         foreach (ref readonly ChassisContact contact in contacts)
             if (contact.NormalImpulse > 0)
+            {
+                // Normal impulse only: the friction of a long rub adds up without any shock.
+                Vector3 local = Vector3.Transform(contact.Normal * (contact.NormalImpulse * scale), inverse);
                 _damage!.Record(contact.Zone, contact.NormalImpulse * scale, contact.TangentImpulse.Length() * scale,
-                    energy * (contact.NormalImpulse / totalNormal));
+                    energy * (contact.NormalImpulse / totalNormal), local, FrontShare(Vector3.Transform(contact.Offset, inverse).X));
+            }
     }
 
     private void CorrectChassisPose(Span<ChassisContact> contacts, Quaternion inverse)

@@ -186,7 +186,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         UpdateFuelMass();
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
-        _damage?.EndStep(dt);
+        EndDamageStep(dt);
         if (_water is not null) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
         _tick++;
         _simulationTime += dt;
@@ -238,6 +238,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         }
         steering[2] = steering[3] = rear;
         if (_hasKinematics) ApplyKinematicOrientation(steering, steerSin, steerCos);
+        if (_damageFull) ApplyDamageGeometry(steering);
 
         Quaternion inverseOrientation = Quaternion.Inverse(_orientation);
         Vector3 totalMoment = Vector3.Zero;
@@ -429,6 +430,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _powertrain.CompleteEngineStep(in _specs, HasFuel);
         UpdateSystems(dt);
         UpdateSteeringTorque(in steering[0], in steering[1], dt);
+        if (_damageFull && _specs.Steering.HasValue) PublishDamagedAngles(steering);
 
         _totalForce = externalForce;
         _totalMoment = totalMoment;

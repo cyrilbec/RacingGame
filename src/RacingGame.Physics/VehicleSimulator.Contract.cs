@@ -31,7 +31,11 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
         _road = _rubber?.Road ?? _water?.Road;
         PitLimitKphOverride = setup.PitLimitKph;
         _tireForceModel = setup.TireForceModel ?? BrushTireForceModel.Instance;
-        if (setup.Damage != DamageMode.Off && setup.Specs.Damage is { } damage) _damage = new DamageModel(damage);
+        if (setup.Damage != DamageMode.Off && setup.Specs.Damage is { } damage)
+        {
+            _damage = new DamageModel(damage);
+            _damageFull = setup.Damage == DamageMode.Full;
+        }
     }
 
     public VehicleFrame Reset(in VehicleSpawn spawn)
