@@ -26,6 +26,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 15 : revue du diff ; migration .cfg faite avant toute lecture, inverse de rotation dans EngineCoordinates (ToIsoRotation), ReplayDirector après loop.Start ; fingerprints inchangé ; aucun build ni scénario lancé.
 - Prompt 14 : guide docs/portage-moteur.md (contrat des 6 shaders et des shaders en ligne, dégâts visuels, cibles Unreal/Unity) ; check_plans et scénarios non lancés.
 - Prompt 13 : règles d'architecture de la frontière (composition client, ConfigFile, AOT) ; scénario architecture vert ; docs ARCHITECTURE.md à jour.
 - Prompt 12 : édition des commandes par GameHost.SendAction ; HWND lu une fois ; ControlsHost garde le service partagé (raccord conservé pour l'écran des commandes et le panneau FFB) ; build client passé, scénarios non lancés.
@@ -57,5 +58,5 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 - [Prompt 12 — Commandes : fenêtre et actions par l'hôte](prompt-12.md) — Fait — dépend de 11 — essai en jeu
 - [Prompt 13 — Règles d'architecture de la frontière](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Guide de portage et contrat des shaders](prompt-14.md) — Fait — dépend de 13
-- [Prompt 15 — Revue du diff](prompt-15.md) — À faire — dépend de 14
+- [Prompt 15 — Revue du diff](prompt-15.md) — Fait — dépend de 14
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15 — essai en jeu
