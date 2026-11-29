@@ -251,7 +251,7 @@ Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, 
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
-    Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, neuf manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
+    Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
 Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
 Run("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
 {
@@ -313,6 +313,9 @@ Run("Dégâts : zone automatique d'une sphère sans champ", () => DamageScenario
 Run("Dégâts : manifeste sans section (Damage == null)", () => DamageScenarios.NoSection(porscheConfigPath, VehicleManifest(SecondVehicle)));
 Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur", () =>
     DamageScenarios.ReplayMode(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), stageSetup));
+Run("Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)", () => DamageScenarios.FrontalImpacts(LoadSpecs(porscheConfigPath)));
+Run("Dégâts : glissade le long d'un mur et choc de coin avant gauche", () => DamageScenarios.SlideAndCorner(LoadSpecs(porscheConfigPath)));
+Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation", () => DamageScenarios.ModesAndAllocation(LoadSpecs(porscheConfigPath)));
 Console.WriteLine($"== véhicule de référence : {ReferenceVehicle} ==");
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>

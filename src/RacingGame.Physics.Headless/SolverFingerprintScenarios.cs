@@ -26,7 +26,8 @@ internal static class SolverFingerprintScenarios
 
     private delegate DriverInputs Script(float t, float steeringRatio);
 
-    private sealed record Maneuver(string Name, float Seconds, Script Inputs, bool Barrier = false, bool PitLimit = false);
+    private sealed record Maneuver(string Name, float Seconds, Script Inputs, bool Barrier = false, bool PitLimit = false,
+        DamageMode Damage = DamageMode.Off, float LaunchKph = 0f, float WallDistance = WallX);
 
     private sealed record Result(string Maneuver, int Hz, int Steps, string Sha256);
 
@@ -73,7 +74,10 @@ internal static class SolverFingerprintScenarios
             {
                 RequestedGear = 1, Throttle = .4f, Clutch = MathF.Max(0f, 1f - (t - 5f) * .5f), ManualClutch = true, ManualGate = true
             }
-        })
+        }),
+        // Plan 14, prompt 02 ("Empreinte dégâts"): lancé à 60 km/h sur une barrière à 4 m, modèle de dégâts complet.
+        new("choc-frontal-degats", 4f, (_, _) => new DriverInputs(), Barrier: true,
+            Damage: DamageMode.Full, LaunchKph: 60f, WallDistance: 4f)
     ];
 
     private static int UpshiftGear(float t, float interval) => Math.Min(6, 1 + (int)(t / interval));
@@ -132,11 +136,22 @@ internal static class SolverFingerprintScenarios
     private static (VehicleSimulator Solver, VehicleFrame Frame) Create(VehicleSpecs specs, Maneuver maneuver)
     {
         VehicleSimulator solver = new(new SimulationSetup(specs, new FlatAsphalt(),
-            maneuver.Barrier ? new Wall() : null, PitLimitKph: maneuver.PitLimit ? PitLimitKph : null));
+            maneuver.Barrier ? new Wall(maneuver.WallDistance) : null, PitLimitKph: maneuver.PitLimit ? PitLimitKph : null,
+            Damage: maneuver.Damage));
         float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
             specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
         VehicleFrame frame = solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity));
+        if (maneuver.LaunchKph > 0f) Launch(solver, specs, new Vector3(maneuver.LaunchKph / 3.6f, 0f, 0f), Vector3.UnitX);
         return (solver, frame);
+    }
+
+    /// <summary>Gives the vehicle a body velocity and free-rolling wheels along <paramref name="forward"/> (reflection, as in ChassisContactScenarios).</summary>
+    internal static void Launch(VehicleSimulator solver, VehicleSpecs specs, Vector3 velocity, Vector3 forward)
+    {
+        ChassisContactScenarios.LinearVelocity.SetValue(solver, velocity);
+        float[] wheels = (float[])typeof(VehicleSimulator).GetField("_wheelAngularSpeed",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(solver)!;
+        Array.Fill(wheels, Vector3.Dot(velocity, forward) / specs.WheelRadiusMeters);
     }
 
     private static Result Fingerprint(VehicleSpecs specs, Maneuver maneuver, int hz)
@@ -235,11 +250,11 @@ internal static class SolverFingerprintScenarios
         }
     }
 
-    private sealed class Wall : ITrackCollisionQuery
+    private sealed class Wall(float x = WallX) : ITrackCollisionQuery
     {
         public bool TryQueryCollision(in Vector3 point, float radius, out TrackCollisionSample sample)
         {
-            sample = new TrackCollisionSample { Normal = -Vector3.UnitX, PenetrationMeters = point.X + radius - WallX, Friction = .5f, Restitution = .07f };
+            sample = new TrackCollisionSample { Normal = -Vector3.UnitX, PenetrationMeters = point.X + radius - x, Friction = .5f, Restitution = .07f };
             return sample.PenetrationMeters > 0;
         }
     }
@@ -306,6 +321,8 @@ internal static class SolverFingerprintScenarios
                 Deformation(set.FrontLeft); Deformation(set.FrontRight); Deformation(set.RearLeft); Deformation(set.RearRight);
             }
             NV4(p.TireFlatSpotDepthMm);
+            // Written only when published, so maneuvers without damage keep their historical hashes.
+            if (p.Damage is { } damage) Damage(in damage);
 
             B(frame.ForceFeedback.HasValue);
             if (frame.ForceFeedback is { } ffb) ForceFeedback(in ffb);
@@ -339,6 +356,15 @@ internal static class SolverFingerprintScenarios
             V4(t.AbsModulator.CycleDepth); V4(t.AbsModulator.RemovedBrakeTorqueNm);
             F(t.TractionTorqueFraction); F(t.FuelLevelKg); F(t.WaterTempC); F(t.OilTempC); F(t.PitLimiterThrottleCap);
             Flush();
+        }
+
+        private void Damage(in DamageState d)
+        {
+            B(true);
+            for (int i = 0; i < DamageZoneValues.Length; i++) { F(d.CrushMeters[i]); F(d.LastEventEnergyJ[i]); }
+            F(d.TotalAbsorbedEnergyJ); I(d.EventCount); V4(d.ToeOffsetRad); V4(d.CamberOffsetRad); I(d.BrokenWheelMask); F(d.RackOffsetRad);
+            V4(d.TireLeakBarPerSecond); B(d.SplitterDetached); B(d.WingDetached); F(d.FrontDownforceScale); F(d.RearDownforceScale);
+            F(d.DragScale); F(d.CoolingEfficiency01); F(d.CoolantFraction01); F(d.EngineDamage01); B(d.EngineSeized);
         }
 
         private void ActiveAero(ActiveAeroState a) { I(a.Count); V4(a.Openings); }

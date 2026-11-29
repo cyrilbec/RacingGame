@@ -177,15 +177,28 @@ Pour n'exécuter que ces contrôles : `RG_ONLY="IA :" dotnet <dll> --vehicles sr
 
 ## Empreinte du solveur au bit près
 
-[`SolverFingerprintScenarios`](SolverFingerprintScenarios.cs) protège les refactorisations du solveur. Pour chaque véhicule de `src/RacingGame.Client/vehicles` et chaque fréquence (400 et 1 000 Hz), neuf manœuvres scriptées en boucle ouverte (entrées fonction du seul temps) font tourner un `VehicleSimulator` neuf sur asphalte plat. À chaque pas, un SHA-256 incrémental absorbe les bits (`SingleToInt32Bits`) de tout `VehicleFrame` (état, présentation, sortie FFB, télémétrie de passage) et de `PhysicsTelemetry`, dans un ordre de champs écrit à la main. Un champ ajouté à ces types doit être ajouté au hachage, et la référence régénérée.
+[`SolverFingerprintScenarios`](SolverFingerprintScenarios.cs) protège les refactorisations du solveur. Pour chaque véhicule de `src/RacingGame.Client/vehicles` et chaque fréquence (400 et 1 000 Hz), dix manœuvres scriptées en boucle ouverte (entrées fonction du seul temps) font tourner un `VehicleSimulator` neuf sur asphalte plat. À chaque pas, un SHA-256 incrémental absorbe les bits (`SingleToInt32Bits`) de tout `VehicleFrame` (état, présentation, sortie FFB, télémétrie de passage) et de `PhysicsTelemetry`, dans un ordre de champs écrit à la main. Un champ ajouté à ces types doit être ajouté au hachage, et la référence régénérée.
 
 | Libellé du lanceur | Ce qui est vérifié | Méthode |
 | --- | --- | --- |
-| Empreinte du solveur au bit près : `<véhicule>`, 400 et 1 000 Hz, neuf manœuvres | Chaque empreinte et chaque nombre de pas égalent `fingerprints/solver.json`. Manœuvres : départ arrêté et passages montants (16 s), rétrogradage et freinage ABS (15 s), accélération en virage / antipatinage (12 s), virage à la limite (22 s), haute vitesse avec aéro active (28 s), limiteur de stand à 80 km/h (12 s), consommation de carburant (40 s), contact de barrière à 45 m (8 s), calage et redémarrage du moteur (9 s). Une seconde passe sans hachage mesure les octets alloués (`GC.GetAllocatedBytesForCurrentThread`, après 400 pas de mise en route) et le temps par pas ; le contrôle échoue si les octets dépassent la valeur de la référence (0 aujourd'hui). | [`SolverFingerprintScenarios.Verify`](SolverFingerprintScenarios.cs) |
+| Empreinte du solveur au bit près : `<véhicule>`, 400 et 1 000 Hz, dix manœuvres | Chaque empreinte et chaque nombre de pas égalent `fingerprints/solver.json`. Manœuvres : départ arrêté et passages montants (16 s), rétrogradage et freinage ABS (15 s), accélération en virage / antipatinage (12 s), virage à la limite (22 s), haute vitesse avec aéro active (28 s), limiteur de stand à 80 km/h (12 s), consommation de carburant (40 s), contact de barrière à 45 m (8 s), calage et redémarrage du moteur (9 s), `choc-frontal-degats` (« Empreinte dégâts » : lancé à 60 km/h sur une barrière à 4 m, dégâts en `Full`, 4 s ; son hachage ajoute l’état de dégâts publié, sans changer celui des autres manœuvres). Une seconde passe sans hachage mesure les octets alloués (`GC.GetAllocatedBytesForCurrentThread`, après 400 pas de mise en route) et le temps par pas ; le contrôle échoue si les octets dépassent la valeur de la référence (0 aujourd'hui). | [`SolverFingerprintScenarios.Verify`](SolverFingerprintScenarios.cs) |
 
 - Itération : `$env:RG_ONLY="Empreinte"`.
 - `--update-fingerprints` réécrit `fingerprints/solver.json` au lieu de comparer (ne pas combiner avec `RG_SHARD`). **Réservé aux changements de comportement voulus du solveur, hors refactorisation** ; ne jamais l'utiliser pour faire passer une refactorisation, une empreinte différente y est un bogue.
 - Limite : l'empreinte dépend du runtime .NET et du processeur. Si elle diffère sur une autre machine sans changement de code, comparer avant et après sur la même machine avec `git stash`.
+
+## Dégâts
+
+[`DamageScenarios`](DamageScenarios.cs) couvre le plan 14 (`docs/degats.md`). Itération : `$env:RG_ONLY="Dégâts"`.
+
+| Libellé du lanceur | Ce qui est vérifié | Méthode |
+| --- | --- | --- |
+| Dégâts : section Porsche, zone automatique, manifeste sans section, mode du rejeu | Chaîne de configuration (prompt 01) | `PorscheSpecs`, `AutomaticZone`, `NoSection`, `ReplayMode` |
+| Dégâts : choc frontal à 5, 30, 60 et 100 km/h | Écrasement négligeable (< 1 mm) à 5 km/h, croissant ensuite, borné par zone ; énergie dissipée inférieure à l'énergie cinétique initiale | `FrontalImpacts` |
+| Dégâts : glissade le long d'un mur et choc de coin avant gauche | Glissade de 2 s à 60 km/h et 5° : écrasement inférieur au quart de celui du choc perpendiculaire ; choc de coin : zone `FrontLeft` majoritaire | `SlideAndCorner` |
+| Dégâts : modes Off, VisualOnly et Full | Pas d'état en `Off` ni sans section ; trajectoire de `VisualOnly` et `Full` identique à `Off` au bit près ; reset intact ; 0 octet alloué par pas en `Full` | `ModesAndAllocation` |
+
+Les chocs partent d'une barrière droite infinie (`StraightBarrier`) et d'un sol plat ; la vitesse et les roues libres sont posées par réflexion (`SolverFingerprintScenarios.Launch`).
 
 ## Replay : enregistrer et rejouer des commandes
 

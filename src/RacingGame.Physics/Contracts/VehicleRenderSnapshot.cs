@@ -92,6 +92,10 @@ public struct VehicleRenderSnapshot
     public SuspensionHubSnapshot SuspensionHub;
     public bool HasSuspensionHub;
 
+    /// <summary>Damage state (plan 14); published only when <see cref="HasDamage"/>.</summary>
+    public DamageState Damage;
+    public bool HasDamage;
+
     public Vector4? WheelSteeringAnglesRad;
     public Vector4? WheelCamberAnglesRad;
     public ForceFeedbackOutput? ForceFeedback;

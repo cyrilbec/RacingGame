@@ -18,6 +18,13 @@
     {
       "vehicle": "2024_porsche_992_gt3_r",
       "hz": 400,
+      "maneuver": "choc-frontal-degats",
+      "steps": 1600,
+      "sha256": "14f2ff231979ed989bd79b16b0919bbdbacf7c8866b08e5fcd38cfb1f8d70441"
+    },
+    {
+      "vehicle": "2024_porsche_992_gt3_r",
+      "hz": 400,
       "maneuver": "consommation-de-carburant",
       "steps": 16000,
       "sha256": "a5ed1b9377734eec58bf24da7e9b398b77314daebd450f846bf12708dc73e45d"
@@ -77,6 +84,13 @@
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
       "sha256": "094a182e0f08fb42d45f58e5f6bab486d016f3842876fd2dda3dbc2221e94233"
+    },
+    {
+      "vehicle": "2024_porsche_992_gt3_r",
+      "hz": 1000,
+      "maneuver": "choc-frontal-degats",
+      "steps": 4000,
+      "sha256": "3ce131378bc09a2c3b63e0a27dd96440da4489862de2cd146bd8c468b828958e"
     },
     {
       "vehicle": "2024_porsche_992_gt3_r",
@@ -144,6 +158,13 @@
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
+      "maneuver": "choc-frontal-degats",
+      "steps": 1600,
+      "sha256": "c52de5b051e5be915d4866e0e18b07b7ac18979eb47b0f9c43411e30f848b815"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
       "maneuver": "consommation-de-carburant",
       "steps": 16000,
       "sha256": "94f26026d2bfe06610ebd9b276dcecf8e9f04204c720298ea7de4f7ba0e76caa"
@@ -207,6 +228,13 @@
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
+      "maneuver": "choc-frontal-degats",
+      "steps": 4000,
+      "sha256": "f372d9ab24fe96aa8af0da2eef0fbd30cfdf30f392dafb43bf45c547fbb9b883"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
       "sha256": "c7b9615d8603b3a91950e2d93c06078c1556eff171eaa816e4243486d0f52986"
@@ -259,25 +287,25 @@
       "vehicle": "2024_porsche_992_gt3_r",
       "hz": 400,
       "bytes": 0,
-      "steps": 61200
+      "steps": 62400
     },
     {
       "vehicle": "2024_porsche_992_gt3_r",
       "hz": 1000,
       "bytes": 0,
-      "steps": 158400
+      "steps": 162000
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "bytes": 0,
-      "steps": 61200
+      "steps": 62400
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "bytes": 0,
-      "steps": 158400
+      "steps": 162000
     }
   ]
 }

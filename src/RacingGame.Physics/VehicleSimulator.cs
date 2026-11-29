@@ -157,9 +157,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_wheelSpinDelta);
         Array.Clear(_flatSpotDeficit);
         _totalForce = _totalMoment = Vector3.Zero;
-        _chassisContactCount = 0;
-        _chassisImpulse = Vector3.Zero;
-        _chassisSoilContact = false;
+        ClearChassisStep();
+        _damage?.Reset();
         _inputs = new DriverInputs { RequestedGear = 1 };
         SeedSuspension();
         ResetSteering();
@@ -183,12 +182,11 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         if (!_configured || _track is null || !float.IsFinite(fixedDeltaSeconds)) return;
         float dt = Math.Clamp(fixedDeltaSeconds, 1f / 8000f, 1f / 100f);
         int substeps = (int)MathF.Ceiling(dt / MaxIntegrationStepSeconds);
-        _chassisContactCount = 0;
-        _chassisImpulse = Vector3.Zero;
-        _chassisSoilContact = false;
+        ClearChassisStep();
         UpdateFuelMass();
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
+        _damage?.EndStep(dt);
         if (_water is not null) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
         _tick++;
         _simulationTime += dt;
