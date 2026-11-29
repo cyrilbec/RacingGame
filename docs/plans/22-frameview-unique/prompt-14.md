@@ -1,15 +1,16 @@
-# Prompt 14 — Contrôles : profils, périphériques, liaisons
+# Prompt 14 — Réglages, menus, rejeu au démarrage
 
 Modèle : Sonnet, thinking medium
 
 Contrats à lire : [contrat-entrees.md](contrat-entrees.md).
 
-- Objectif et périmètre : `HostControls` (partie profils, périphériques, liaisons, catalogue d'actions) ; les écrans de commandes ne référencent plus `RacingGame.Controls`.
-  - Tests d'abord : « frontière : équivalence entrées profils » : pour le profil par défaut et un profil modifié (liaison clavier, liaison périphérique simulé, mode de boîte), la séquence d'appels de la façade produit le même état de `ControlsService` (`ProfileStore`, `ActiveProfile`, liaisons) que la séquence directe, comparé champ à champ ; les DTO jumeaux (`DeviceView`, `ProfileView`, `BindingView`, `ActionView`, `TransmissionMode`) égalent les originaux (réflexion sur les noms et valeurs d'énumérations).
-  - Écrire la façade comme une classe mince dans `RacingGame.Host` (`HostControls`, fichiers `HostControls.Profiles.cs`, `.Devices.cs`), obtenue par `GameHost.Controls` (type `HostControls`) ; aucune logique nouvelle, aucune copie de règle de `DrivingCommandMapper`.
-  - Migrer `ControlsHost.cs` (relais vers `ControlsService`, ~97-103), `ControlsScreen*.cs` (7 fichiers, parties profils et liaisons), `RacingGameRoot.cs` (`Controls`, `ActiveProfile.Transmission`, `GearDiagnostic`).
-  - Les membres exacts à couvrir sont ceux des « Acquis » du prompt 13 ; ne rien ajouter qui n'y soit pas.
-- Fichiers de départ : `src/RacingGame.Client/Controls/ControlsHost.cs` (~97-103), `src/RacingGame.Client/ControlsUi/ControlsScreen*.cs` (7 fichiers, dont `ControlsScreen.Bindings.cs`, `.Capture.cs`, `.Devices.cs`, `.Preview.cs`), `src/RacingGame.Host/ControlsService.cs` (~55 membres publics, 454 lignes) et `ControlsService.Driving.cs`, `src/RacingGame.Host/GameHost.cs`. `ControlsService` est déjà dans `RacingGame.Host` mais sa surface publique expose des types de `Controls`, `ForceFeedback`, `Session` : `HostControls` la remplace et `ControlsService` passe `internal`.
-- Cliquet : retirer les lignes `…|Controls` des fichiers migrés ; `ForceFeedbackPanel.cs` et la calibration restent pour le prompt 15.
-- Scénarios d'itération : `RG_ONLY=frontière|host|commandes` ; fin de prompt : headless complet, build client.
-- Critère de sortie : scénarios verts, empreinte inchangée, aucun verrou ajouté.
+- Objectif et périmètre : `HostSettings` (obtenu par `GameHost.Settings`) et `GameHost.Create` couvrent les réglages et menus : réglages utilisateur par véhicule (`VehicleUserSettings` : mouvement de vue, mode de dégâts, ABS, TC, répartition, cartographie), réglages de caméra libre (`FreeCameraSettings`), réglages météo et gomme (`WeatherMenuSettings`, `RubberLevelSettings`), catalogues de véhicules et de spéciales (`VehicleCatalog`, `StageCatalog`), conditions de rejeu (`ReplayConditions`), importation des anciens réglages. Le client ne cite plus `RacingGame.Session` ni `RacingGame.Frontend`.
+  - Tests d'abord : « frontière : équivalence réglages et menus » : lecture et écriture de chaque réglage par la façade égalent l'état du magasin JSON (`VehicleSettingsStore`, `ProfileStore`, `Frontend.Settings`) ; catalogues exposés (identifiants, noms, composés) égaux aux valeurs relevées puis figées (contrat de frontière) ; `ReplayConditions` jumelle comparée par réflexion.
+  - Les DTO (`VehicleOption`, `StageOption`, `WeatherSettingsView`, `RubberSettingsView`, `UserSettingsView`) sont déclarés dans `RacingGame.Host` ; le client édite par `HostSettings`, l'hôte persiste. Classe mince sur `ControlsService.Cockpit` et les magasins existants : aucune logique nouvelle.
+  - `HostOptions` se construit côté client par des types de `Host`, sauf les fabriques de backends FMOD et DirectInput (plan 23) ; l'argument `--replay` et le menu passent par `ReplayConditions` jumelle.
+  - Migrer `VehicleSelectionMenu.cs` (~147), `WeatherMenuSettings.cs`, `RubberLevelSettings` (lecture et écriture), `WetTrackVerifier.cs`, `SkidMarkVerifier.cs`, `LegacySettingsImporter.cs` (reste au client : il lit `ConfigFile` et appelle l'hôte), `ChaseCamera.Free.cs` (`FreeCameraSettings`), `RacingGameRoot.cs` (`VehicleUserSettings`, `Create`). Les membres à couvrir sont ceux des « Acquis » du prompt 13 ; ne rien ajouter qui n'y soit pas.
+- Fichiers de départ : `src/RacingGame.Client/Vehicle/VehicleSelectionMenu.cs`, `src/RacingGame.Client/Track/WeatherMenuSettings.cs`, `src/RacingGame.Client/Assembly/LegacySettingsImporter.cs`, `src/RacingGame.Client/RacingGameRoot.cs`, `src/RacingGame.Host/HostOptions.cs`, `ControlsService.cs` (`Cockpit` ~99, `ReloadVehicleSettings` ~350).
+- Ne pas toucher aux écrans de commandes, à `ControlsHost.cs`, `ForceFeedbackPanel.cs`, `ForceFeedbackGraph.cs`, `StudioBankLocator.cs` (plan 23).
+- Cliquet : à la fin de ce prompt, `frontiere-acces.txt` ne contient plus que des lignes `…|Controls`, `…|ForceFeedback`, `…|Audio` ; aucune ligne `…|Physics`, `…|Session`, `…|Frontend` ; vérifier la liste.
+- Scénarios d'itération : `RG_ONLY=frontière|host|réglages` ; fin de prompt : headless complet, build client.
+- Critère de sortie : scénarios verts, empreinte inchangée, premier lancement avec anciens `.cfg` toujours migré (scénario « frontend : réglages » vert).

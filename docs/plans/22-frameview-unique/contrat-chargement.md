@@ -1,6 +1,6 @@
 # Contrat — chargement (SessionInfo)
 
-Lu par les prompts 01, 04, 05, 09, 11, 18. Fichiers : `src/RacingGame.Host/SessionInfo*.cs`, `GameHost.Info.cs`.
+Lu par les prompts 01, 04, 05, 09, 11, 15. Fichiers : `src/RacingGame.Host/SessionInfo*.cs`, `GameHost.Info.cs`.
 
 ## Règles
 

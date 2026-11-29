@@ -11,4 +11,6 @@ Contrats à lire : [contrat-frameview.md](contrat-frameview.md).
 - Fichiers de départ : `src/RacingGame.Client/Vehicle/VehicleView.cs` (310-359), `IVehicleVisualExtension.cs`, `VehicleDriverMotion.cs` (~25), `VehicleKeychain.cs` (~118), `WindscreenRain.cs` (~136), `src/RacingGame.Client/Gameplay/SuspensionHubView.cs` (~59), `src/RacingGame.Host/FrameViewBuilder.cs`, `GameHost.Tick.cs`.
 - Cliquet : retirer les lignes des fichiers migrés.
 - Scénarios d'itération : `RG_ONLY=frontière|host|VehicleBodyMotion` ; fin de prompt : headless complet, build client.
-- Critère de sortie : scénarios verts, `Tick` à 0 octet, empreinte inchangée.
+- Critère de sortie : scénarios verts, `Tick` à 0 octet, empreinte inchangée, essai en jeu conforme.
+- Essai en jeu intermédiaire : après le headless vert, terminer par `Bloqué (information manquante)` avec la question à l'utilisateur : « essai en jeu, voiture et circuit par défaut, comparé à `main` : mouvement de caisse et de tête, roues (braquage, suspension, rotation, carrossage), volant à l'écran, porte-clés, sur un tour avec freinages et vibreurs — conforme ? ». Sur la réponse « conforme », marquer `Fait` ; sinon, corriger dans ce prompt.
+
