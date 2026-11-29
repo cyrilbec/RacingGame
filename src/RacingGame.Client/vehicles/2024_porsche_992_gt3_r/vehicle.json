@@ -98,6 +98,38 @@
     },
     "frontBrakeTorqueNm": 2900,
     "rearBrakeTorqueNm": 1550,
+    "damage": {
+      "eventGapSeconds": 0.05,
+      "zones": {
+        "front":      { "elasticEnergyJ": 1200, "plateauForceN": 250000, "maxCrushMeters": 0.60 },
+        "frontLeft":  { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
+        "frontRight": { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
+        "left":       { "elasticEnergyJ": 600,  "plateauForceN": 150000, "maxCrushMeters": 0.20 },
+        "right":      { "elasticEnergyJ": 600,  "plateauForceN": 150000, "maxCrushMeters": 0.20 },
+        "rearLeft":   { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
+        "rearRight":  { "elasticEnergyJ": 1000, "plateauForceN": 200000, "maxCrushMeters": 0.45 },
+        "rear":       { "elasticEnergyJ": 1200, "plateauForceN": 220000, "maxCrushMeters": 0.50 },
+        "floor":      { "elasticEnergyJ": 6000, "plateauForceN": 400000, "maxCrushMeters": 0.05 },
+        "roof":       { "elasticEnergyJ": 1500, "plateauForceN": 120000, "maxCrushMeters": 0.25 }
+      },
+      "wheels": {
+        "bendImpulseNs": 900, "breakImpulseNs": 2500, "bendLoadN": 30000, "breakLoadN": 45000,
+        "toePerNsRad": 0.00002, "camberPerNsRad": 0.00001, "brokenToeRad": 0.12, "brokenCamberRad": -0.08,
+        "rackOffsetPerNsRad": 0.00001, "maxRackOffsetRad": 0.05,
+        "slowLeakLoadN": 38000, "burstLoadN": 50000, "slowLeakBarPerSecond": 0.05, "burstBarPerSecond": 1.5
+      },
+      "aero": {
+        "splitterCrushMeters": 0.10, "splitterDetachEnergyJ": 8000,
+        "frontDownforceLossDetached": 0.45, "frontBalanceShiftDetached": -0.06,
+        "wingCrushMeters": 0.08, "wingDetachEnergyJ": 6000,
+        "rearDownforceLossDetached": 0.55, "dragChangeDetached": -0.08
+      },
+      "cooling": { "radiatorZone": "front", "efficiencyLossPerMeter": 3.0, "leakCrushMeters": 0.12, "coolantLossPerSecond": 0.01 },
+      "engine": {
+        "overheatWaterC": 125, "overheatOilC": 155, "overheatDamagePerCSecond": 0.0005,
+        "overrevRpm": 9700, "overrevDamagePerRpm2Second": 4e-7, "instantFailureRpm": 11000, "torqueLossAtFullDamage": 0.6
+      }
+    },
     "pitLimiter": { "speedLimitKph": 60, "fadeBandMps": 2, "releaseSeconds": 0.6 },
     "fuel": { "capacityKg": 86, "specificConsumptionGPerKwh": 270, "idleFlowGramsPerSecond": 0.4, "densityKgPerLiter": 0.735, "lowFuelLiters": 8 },
     "engineThermal": { "thermostatC": 88, "waterAlarmC": 112, "oilAlarmC": 145 },
@@ -207,18 +239,18 @@
       ]
     },
     "chassisCollisionSpheres": [
-      { "centerMeters": [2.10, 0, 0.30], "radiusMeters": 0.22 },
-      { "centerMeters": [2.05, -0.50, 0.33], "radiusMeters": 0.25 },
-      { "centerMeters": [2.05, 0.50, 0.33], "radiusMeters": 0.25 },
-      { "centerMeters": [-2.12, -0.55, 0.42], "radiusMeters": 0.28 },
-      { "centerMeters": [-2.12, 0.55, 0.42], "radiusMeters": 0.28 },
-      { "centerMeters": [0.45, -0.72, 0.45], "radiusMeters": 0.27 },
-      { "centerMeters": [0.45, 0.72, 0.45], "radiusMeters": 0.27 },
-      { "centerMeters": [-0.45, -0.72, 0.45], "radiusMeters": 0.27 },
-      { "centerMeters": [-0.45, 0.72, 0.45], "radiusMeters": 0.27 },
-      { "centerMeters": [0, 0, 0.31], "radiusMeters": 0.24 },
-      { "centerMeters": [0.05, 0, 0.98], "radiusMeters": 0.22 },
-      { "centerMeters": [-0.55, 0, 0.97], "radiusMeters": 0.22 }
+      { "centerMeters": [2.10, 0, 0.30], "radiusMeters": 0.22, "damageZone": "front" },
+      { "centerMeters": [2.05, -0.50, 0.33], "radiusMeters": 0.25, "damageZone": "frontRight" },
+      { "centerMeters": [2.05, 0.50, 0.33], "radiusMeters": 0.25, "damageZone": "frontLeft" },
+      { "centerMeters": [-2.12, -0.55, 0.42], "radiusMeters": 0.28, "damageZone": "rearRight" },
+      { "centerMeters": [-2.12, 0.55, 0.42], "radiusMeters": 0.28, "damageZone": "rearLeft" },
+      { "centerMeters": [0.45, -0.72, 0.45], "radiusMeters": 0.27, "damageZone": "right" },
+      { "centerMeters": [0.45, 0.72, 0.45], "radiusMeters": 0.27, "damageZone": "left" },
+      { "centerMeters": [-0.45, -0.72, 0.45], "radiusMeters": 0.27, "damageZone": "right" },
+      { "centerMeters": [-0.45, 0.72, 0.45], "radiusMeters": 0.27, "damageZone": "left" },
+      { "centerMeters": [0, 0, 0.31], "radiusMeters": 0.24, "damageZone": "floor" },
+      { "centerMeters": [0.05, 0, 0.98], "radiusMeters": 0.22, "damageZone": "roof" },
+      { "centerMeters": [-0.55, 0, 0.97], "radiusMeters": 0.22, "damageZone": "roof" }
     ],
     "engine": {
       "displacementLiters": 4.194,

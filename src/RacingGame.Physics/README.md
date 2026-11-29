@@ -243,6 +243,10 @@ La Porsche livrée et les quatre manifestes de test disposent d’un modèle de 
 
 La documentation Simscape décrit la chasse pneumatique comme le bras de levier de la résultante latérale et détaille le couplage entre l’inertie de roue et la raideur longitudinale. Ces références décrivent les mécanismes physiques. Les coefficients du manifeste proviennent des estimations du prototype. [Chasse pneumatique et moment de pneu](https://www.mathworks.com/help/sm/ref/magicformulatireforceandtorque.html) · [Interaction longitudinale pneu–roue](https://www.mathworks.com/help/sdl/ref/tiremagicformula.html)
 
+## Dégâts
+
+Dégâts permanents issus de l’énergie absorbée aux contacts de caisse : mode (`DamageMode`), zones de caisse et section `physics.damage` du manifeste. Le principe et le contrat sont dans [../../docs/degats.md](../../docs/degats.md).
+
 ## Contacts de caisse
 
 ### De la spéciale au solveur

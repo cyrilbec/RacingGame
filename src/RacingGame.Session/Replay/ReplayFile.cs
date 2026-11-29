@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
     public const int MaxSteps = 5_000_000;
 
@@ -129,8 +129,8 @@ public sealed class ReplayFile
         if (got < head.Length) throw Truncated("l'en-tête du conteneur");
 
         int version = BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(4));
-        if (version == 1)
-            throw new InvalidDataException("Replay de version 1 : ce format n'est plus lu (la version 2 ajoute un plan de drapeaux). Régénérez le replay avec cette version de RacingGame.");
+        if (version is 1 or 2)
+            throw new InvalidDataException($"Replay de version {version} : ce format n'est plus lu (la version 3 ajoute le mode de dégâts). Régénérez le replay avec cette version de RacingGame.");
         if (version != CurrentFormatVersion)
             throw new InvalidDataException($"Version de format {version} non prise en charge (cette version de RacingGame lit la version {CurrentFormatVersion}).");
         int compression = BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(6));
@@ -189,6 +189,7 @@ public sealed class ReplayFile
         w.Write(h.SolverVersion);
         w.Write(h.PhysicsHz);
         w.Write((byte)h.Origin);
+        w.Write((byte)h.Damage);
         w.Write(h.DriverParameters.Count);
         foreach ((string key, string value) in h.DriverParameters.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
@@ -266,6 +267,9 @@ public sealed class ReplayFile
         byte originByte = r.Byte();
         if (!Enum.IsDefined((ReplayOrigin)originByte))
             throw Inconsistent($"origine {originByte} inconnue");
+        byte damageByte = r.Byte();
+        if (!Enum.IsDefined((DamageMode)damageByte))
+            throw Inconsistent($"mode de dégâts {damageByte} inconnu");
         int parameterCount = r.Int32();
         if (parameterCount is < 0 or > MaxParameters)
             throw Inconsistent($"nombre de paramètres du pilote hors bornes ({parameterCount})");
@@ -296,7 +300,7 @@ public sealed class ReplayFile
         {
             FormatVersion = CurrentFormatVersion, VehicleId = vehicleId, StageId = stageId,
             VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver, PhysicsHz = hz,
-            Origin = (ReplayOrigin)originByte, DriverParameters = parameters, Integrity = integrity
+            Origin = (ReplayOrigin)originByte, Damage = (DamageMode)damageByte, DriverParameters = parameters, Integrity = integrity
         };
         ValidateHeader(header, message => new InvalidDataException("Replay incohérent : " + message + "."));
         DriverInputs[] commands = ReadCommands(ref r);
@@ -372,6 +376,7 @@ public sealed class ReplayFile
         if (h.StageConfigSha256.Length != 0 && !ReplayHash.IsHex64(h.StageConfigSha256))
             throw fail("empreinte du circuit invalide (64 caractères hexadécimaux minuscules attendus)");
         if (!Enum.IsDefined(h.Origin)) throw fail("origine inconnue");
+        if (!Enum.IsDefined(h.Damage)) throw fail("mode de dégâts inconnu");
         if (h.DriverParameters.Count > MaxParameters) throw fail($"plus de {MaxParameters} paramètres du pilote");
         foreach ((string key, string value) in h.DriverParameters)
             if (key is null || value is null || StrictUtf8.GetByteCount(key) > MaxStringBytes || StrictUtf8.GetByteCount(value) > MaxStringBytes)

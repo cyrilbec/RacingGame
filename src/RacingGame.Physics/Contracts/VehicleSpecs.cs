@@ -67,6 +67,8 @@ public struct VehicleSpecs
     public float FuelCapacityKg;
     /// <summary>Optional pit-lane speed limiter; absent means the action does nothing.</summary>
     public PitLimiterSpecs? PitLimiter;
+    /// <summary>Optional damage section; null means the vehicle takes no damage whatever the mode.</summary>
+    public DamageSpecs? Damage;
     /// <summary>Optional fuel burn; absent means the fuel signals are unavailable.</summary>
     public FuelSpecs? Fuel;
     /// <summary>Fuel load at the start, in kg; 0 without a <c>fuel</c> section. Never changes after the specs are installed.</summary>
@@ -212,7 +214,7 @@ public struct VehicleSpecs
                 !GetSuspension(true).IsValid || !GetSuspension(false).IsValid ||
                 !KinematicsValid(true) || !KinematicsValid(false) ||
                 Abs is { IsValid: false } || TractionControl is { IsValid: false } || Cockpit is { IsValid: false } ||
-                PitLimiter is { IsValid: false } || Fuel is { IsValid: false } || EngineThermal is { IsValid: false } ||
+                PitLimiter is { IsValid: false } || Damage is { IsValid: false } || Fuel is { IsValid: false } || EngineThermal is { IsValid: false } ||
                 (Upshift is { } upshift && !upshift.IsValid(ForwardGearRatios?.Length ?? 0)) ||
                 !float.IsFinite(SteeringRatio) || (Steering is { } steering &&
                     !steering.IsValid(GetSuspension(true).TravelMeters, WheelRadiusMeters)) ||
@@ -270,10 +272,11 @@ public readonly record struct EngineTorquePoint(float EngineRpm, float TorqueNm)
 
 /// <summary>Sphere centered in vehicle geometry coordinates (axle midpoint, nominal ground plane).</summary>
 public readonly record struct ChassisCollisionSphere(
-    Vector3 CenterMeters, float RadiusMeters, float Friction, float Restitution)
+    Vector3 CenterMeters, float RadiusMeters, float Friction, float Restitution, DamageZone Zone = DamageZone.Front)
 {
     internal bool IsValid => ChassisInertia.IsFinite(CenterMeters) && float.IsFinite(RadiusMeters) &&
-        RadiusMeters > 0f && float.IsFinite(Friction) && Friction >= 0f && Restitution is >= 0f and <= 1f;
+        RadiusMeters > 0f && float.IsFinite(Friction) && Friction >= 0f && Restitution is >= 0f and <= 1f &&
+        Enum.IsDefined(Zone);
 }
 
 /// <summary>

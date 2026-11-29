@@ -308,6 +308,11 @@ Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simul�
     ReplayScenarios.DeterministicLap(SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Replay : fichiers tronqués, de signature ou de version fausse, altérés ou aux comptes incohérents refusés", ReplayScenarios.InvalidFiles);
 Run("Replay : compatibilité (exact, avertissement, refus)", ReplayScenarios.Compatibility);
+Run("Dégâts : section Porsche (valeurs et zones des 12 sphères)", () => DamageScenarios.PorscheSpecs(porscheConfigPath));
+Run("Dégâts : zone automatique d'une sphère sans champ", () => DamageScenarios.AutomaticZone(porscheConfigPath));
+Run("Dégâts : manifeste sans section (Damage == null)", () => DamageScenarios.NoSection(porscheConfigPath, VehicleManifest(SecondVehicle)));
+Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur", () =>
+    DamageScenarios.ReplayMode(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), stageSetup));
 Console.WriteLine($"== véhicule de référence : {ReferenceVehicle} ==");
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>

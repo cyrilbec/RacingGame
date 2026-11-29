@@ -35,6 +35,8 @@ public sealed record ReplayHeader
     /// <summary>Fréquence de physique de la session, en Hz ; les commandes sont indexées par pas de cette fréquence.</summary>
     public required int PhysicsHz { get; init; }
     public ReplayOrigin Origin { get; init; } = ReplayOrigin.Other;
+    /// <summary>Mode de dégâts de la session ; le rejeu le réapplique au solveur.</summary>
+    public DamageMode Damage { get; init; } = DamageMode.Off;
     /// <summary>Paramètres libres du pilote (par exemple rythme de l'IA), texte contre texte.</summary>
     public IReadOnlyDictionary<string, string> DriverParameters { get; init; } = new Dictionary<string, string>();
     public ReplayIntegrity? Integrity { get; init; }

@@ -11,7 +11,7 @@ public sealed record SessionCompositionRequest(
     VehicleConfiguration Configuration, VehicleSpecs Specs, StageSetup Stage, SimulationRate Rate,
     ReplayFile? Replay = null, IDriverCommandSource? DriverOverride = null,
     Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
-    float RubberLevel = 0f);
+    float RubberLevel = 0f, DamageMode Damage = DamageMode.Off);
 
 public sealed record ComposedSession(
     PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
@@ -37,7 +37,8 @@ public static class SessionComposer
         if (initial is not null && request.Replay is null) initial.Scale(Math.Clamp(request.RubberLevel, 0f, 1f));
         TrackRubberState? rubber = initial is not null ? new(stage.Course.Road, initial, stage.RubberSettings) : null;
         TrackWaterState? water = stage.CreateWater();
-        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber, Water: water);
+        SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber, Water: water,
+            Damage: request.Replay?.Header.Damage ?? request.Damage);
         IVehicleSimulation solver = request.SimulationFactory is { } factory
             ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
             : new VehicleSimulator(setup);
