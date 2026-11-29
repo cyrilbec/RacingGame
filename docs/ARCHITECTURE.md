@@ -16,6 +16,8 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Controls.DirectInput` | Pile matérielle Windows : énumération, lecture, worker et runtime FFB. [README](../src/RacingGame.Controls.DirectInput/README.md) | Controls, ForceFeedback, Session |
 | `RacingGame.Audio` | Conditionne l'état publié et les événements de session ; backends Null et Recording. Ne commande jamais le solveur. [README](../src/RacingGame.Audio/README.md) | Session, Physics |
 | `RacingGame.Audio.Fmod` | FMOD Studio (banque du véhicule, seule source du son moteur) ; DSP Core pour vibrations des roues et essuie-glaces. Repli silencieux sans FMOD. | Audio |
+| `RacingGame.Frontend` | Logique de présentation sans moteur : repères (`EngineCoordinates`), contenu, catalogues, réglages JSON, caméra, météo et gomme. | Controls, Physics, Session |
+| `RacingGame.Host` | Façade `GameHost` : composition, cycle de vie, `FrameView`. Ne référence ni Audio.Fmod ni Controls.DirectInput (backends injectés). | Audio, Controls, ForceFeedback, Frontend, Physics, Session |
 | `RacingGame.Client` | Godot : assemblage (`RacingGameRoot`), chargement des ressources, caméra, HUD, rendu. | tous sauf AI et Headless |
 | `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client et Audio.Fmod |
 

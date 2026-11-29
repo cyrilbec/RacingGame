@@ -22,10 +22,12 @@ internal static class ArchitectureScenarios
         ["RacingGame.Controls.DirectInput"] = ["RacingGame.Controls", "RacingGame.ForceFeedback", "RacingGame.Session"],
         ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
+        ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Host"] = ["RacingGame.Audio", "RacingGame.Controls", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Client"] = ["RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host"],
     };
 
     // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.
