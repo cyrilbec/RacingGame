@@ -26,12 +26,13 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 02 : projets RacingGame.Frontend et RacingGame.Host créés (références, IsAotCompatible sur les csproj, graphe ArchitectureScenarios à jour) ; build non vérifié.
 - Prompt 01 : inventaire de la composition rempli dans contrat-gamehost.md (3 écarts signalés : service Controls partagé, Compose/WiperSpecsProvider séparés de Start, AudioBackendContextFactory ; HostAction 0-13, séquences _Ready et _ExitTree numérotées).
 
 ## Prompts
 
 - [Prompt 01 — Inventaire de la composition du client](prompt-01.md) — Fait
-- [Prompt 02 — Projets Frontend et Host, analyseurs AOT](prompt-02.md) — À faire
+- [Prompt 02 — Projets Frontend et Host, analyseurs AOT](prompt-02.md) — Fait
 - [Prompt 03 — JSON par génération de code, AOT sans avertissement](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Préréglages de repère moteur](prompt-04.md) — À faire — dépend de 02
 - [Prompt 05 — Contenu et catalogues sans Godot](prompt-05.md) — À faire — dépend de 03
