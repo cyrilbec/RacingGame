@@ -226,6 +226,10 @@ Plan 07, Prompt 09. Effet sur le couple physique (`PhysicsOnlyReferenceReport`, 
 
 Le carrossage (avant −2,3°, pente −0,17°/cm) et la relaxation longitudinale à 0,05 m ne changent presque pas le couple ; un carrossage avant plus fort (−0,06 rad, −0,6 rad/m) ou une poussée de 0,4 et plus fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) (valeurs gardées : voir les spécifications). La carcasse latérale ressort-amortisseur est la seule à retarder la montée de Mz (25 ms à ζ = 1, 172 ms à ζ = 1,5) ; elle reste désactivée : elle fait échouer la continuité du braquage de l'IA et le plafond FFB à Imola, et un retard de Mz n'est pas un défaut de retour de force mais de pilote IA à réétalonner. Les gardes de la fiche cible (g latéral, freinage, Imola) ne bougent pas (1,50 / 1,64 / 1,74 g, 118 m, quasi-statique 120,6 s). Essais Moza R12 V2 à faire par l'utilisateur : entrée en virage, transitions gauche-droite, freinage en appui.
 
+### Volant décentré après un choc
+
+En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillère (`docs/degats.md`, « Train roulant et pneus ») : les roues avant ne sont plus droites à volant droit. Le couple au volant vient toujours des moments de pivot ; il devient asymétrique sans code propre au retour de force (Porsche, frottement de 40 km/h : couple moyen volant fixe 2,0 N·m contre 0,15 N·m). Essai Moza R12 V2 à faire par l'utilisateur : sensation après un choc.
+
 ## Configurer et essayer sous Windows
 
 Dans les réglages du volant (F8), la simulation propose 400, 800, 1 000 Hz (défaut) et 2 000 Hz. La fréquence FFB propose 360 Hz (défaut), 500 et 1 000 Hz ; elle est limitée par la cadence des publications physiques. Ces choix sont enregistrés dans `user://simulation.cfg` et prennent effet au redémarrage.

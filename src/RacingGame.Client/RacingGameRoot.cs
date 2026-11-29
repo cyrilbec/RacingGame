@@ -138,7 +138,8 @@ public partial class RacingGameRoot : Node3D
         try
         {
             composed = SessionComposer.Compose(new(configuration, specs, stage, rate, Replay?.File,
-                DriverCommandSource, SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, RubberLevel));
+                DriverCommandSource, SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, RubberLevel,
+                _controls.Cockpit.Current.DamageMode));
             GD.Print($"Vehicle solver: {composed.Solver.GetType().FullName}");
         }
         catch (Exception exception)

@@ -1,5 +1,6 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
@@ -30,6 +31,12 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
         _road = _rubber?.Road ?? _water?.Road;
         PitLimitKphOverride = setup.PitLimitKph;
         _tireForceModel = setup.TireForceModel ?? BrushTireForceModel.Instance;
+        if (setup.Damage != DamageMode.Off && setup.Specs.Damage is { } damage)
+        {
+            _damage = new DamageModel(damage);
+            _damageFull = setup.Damage == DamageMode.Full;
+            if (_damageFull && setup.Specs.ChassisCollisionSpheres is { } spheres) _crushedSpheres = (ChassisCollisionSphere[])spheres.Clone();
+        }
     }
 
     public VehicleFrame Reset(in VehicleSpawn spawn)

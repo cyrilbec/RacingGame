@@ -7,7 +7,7 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 | Type | Rôle |
 | --- | --- |
 | `ReplayFile` | Conteneur : `ReplayHeader`, `VehicleSpawn` initial, tableau de `DriverInputs` (la commande du pas `n` est `Commands[n - 1]`). `Write`/`Read` sur un flux, `Save`/`Load` sur un chemin. Au plus `MaxSteps` = 5 000 000 pas (plus d'une heure à 1 000 Hz). |
-| `ReplayHeader` | Version du format, identifiants de véhicule et de circuit, empreintes SHA-256 de leur configuration, version du solveur, fréquence de physique, origine (`Player`, `VirtualDriver`, `Other`), paramètres libres du pilote (texte contre texte), résultat d'intégrité facultatif. |
+| `ReplayHeader` | Version du format, identifiants de véhicule et de circuit, empreintes SHA-256 de leur configuration, version du solveur, fréquence de physique, origine (`Player`, `VirtualDriver`, `Other`), mode de dégâts (`Off`, `VisualOnly`, `Full`, réappliqué au solveur au rejeu), paramètres libres du pilote (texte contre texte), résultat d'intégrité facultatif. |
 | `ReplayIntegrity` | Résultat de la course d'origine : chrono, portes franchies, pose finale. `FromStep` le lit sur une `PublishedStep`. |
 | `ReplayRecorder` | Décorateur d'`IDriverCommandSource` : relaie `GetCommand`, `Reset` (qui démarre un nouvel enregistrement), `UsesTarmacAssist` et `SteeringLockExcessRadians`, et mémorise la commande de chaque pas. `ToFile(header, spawn)` fige l'enregistrement. Une session qui n'en reçoit pas ne paie rien. |
 | `ReplaySource` | `IDriverCommandSource` qui sert les commandes pas à pas (`StepNumber` 1 à N). Après la dernière : commande neutre (`Brake` = `NeutralBrake` = 0,2, sans gaz ni braquage, rapport et type d'embrayage de la dernière commande) ; `IsFinished` vaut vrai dès que la dernière commande a été servie ; `Reset()` repart du pas 1. |
@@ -17,16 +17,16 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 2)
+## Format du fichier (version 3)
 
 Tous les entiers sont en petit-boutiste.
 
 ```
-conteneur (48 octets)  "RGRP" | version u16 (=2) | compression u16 (=1, Brotli)
+conteneur (48 octets)  "RGRP" | version u16 (=3) | compression u16 (=1, Brotli)
                        | longueur du contenu u32 | longueur compressée u32 | SHA-256 du contenu (32 octets)
 données                contenu compressé en Brotli (longueur compressée octets), rien ensuite
 contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur
-                       fréquence i32 | origine u8 | nombre de paramètres i32 | (clé, valeur)* triés par clé
+                       fréquence i32 | origine u8 | mode de dégâts u8 | nombre de paramètres i32 | (clé, valeur)* triés par clé
                        intégrité : présence u8, puis chrono f64, portes i32, position 3×f32, orientation 4×f32
                        état initial : position 3×f32, orientation 4×f32, rapport i32
                        commandes : pas i32 | plages i32 | longueurs (entiers 7 bits)
@@ -40,7 +40,7 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ### Lecture et fichiers invalides
 
-`ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
+`ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 
 ## Garanties de déterminisme
 

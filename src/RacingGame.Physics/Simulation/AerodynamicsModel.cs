@@ -22,6 +22,13 @@ internal readonly record struct AirFlow(Vector3 Direction, float Pressure, float
     }
 }
 
+/// <summary>Damage factors of the aerodynamics (plan 14): 1 and 0 are the intact vehicle, so the loads stay bit-identical.</summary>
+internal readonly record struct AeroDamageFactors(float FrontDownforceScale, float RearDownforceScale, float DragScale,
+    float BalanceShift, float DuctScale)
+{
+    public static AeroDamageFactors Intact => new(1f, 1f, 1f, 0f, 1f);
+}
+
 internal struct AeroLoads
 {
     public Vector3 Force, Moment;
@@ -145,8 +152,9 @@ internal sealed class AerodynamicsModel
 
     public AeroLoads Compute(in VehicleSpecs specs, Vector3 chassisCenterOffset, AerodynamicsSpec aero, in DriverInputs inputs,
         ITrackQuery track, Vector3 position, Quaternion orientation, Vector3 velocity, Vector3 angularVelocity,
-        Quaternion inverse, float steering, float dt, AeroWake wake)
+        Quaternion inverse, float steering, float dt, AeroWake wake, in AeroDamageFactors damage)
     {
+        float duct = aero.CoolingDrag.DuctOpening * damage.DuctScale;
         Vector3 localAirVelocity = Vector3.Transform(velocity - _atmosphere.WindVelocityMps, inverse);
         Vector3 rotation = Vector3.Transform(angularVelocity, inverse);
         float halfDensity = .5f * _atmosphere.AirDensityKgPerM3;
@@ -173,14 +181,14 @@ internal sealed class AerodynamicsModel
         float pressureArea = bodyFlow.Pressure * body.AreaM2;
         float drag = pressureArea * wake.DragScale *
             (body.DragCoefficient * float.Lerp(1f, yaw.DragFactor, bodyFlow.YawWeight) +
-                aero.CoolingDrag.DuctOpening * aero.CoolingDrag.DragCoefficient);
+                duct * aero.CoolingDrag.DragCoefficient) * damage.DragScale;
         Vector3 lift = bodyFlow.LiftDirection * (pressureArea * wake.DownforceScale * body.LiftCoefficient *
             float.Lerp(1f, yaw.LiftFactor, bodyFlow.YawWeight));
         Vector3 side = Vector3.UnitY * (pressureArea * yaw.SideCoefficient * bodyFlow.YawWeight);
         loads.Add(_aeroBodyArm, -drag * bodyFlow.Direction + side, drag, FrontShare(_aeroBodyArm, in specs, chassisCenterOffset));
         Vector3 liftArm = _aeroBodyArm;
         if (aero.AeroMap is null)
-            liftArm.X += aero.CoolingDrag.DuctOpening * aero.CoolingDrag.FrontBalanceOffset * specs.WheelbaseMeters;
+            liftArm.X += duct * aero.CoolingDrag.FrontBalanceOffset * specs.WheelbaseMeters;
         loads.Add(liftArm, lift, 0f, FrontShare(liftArm, in specs, chassisCenterOffset));
         loads.Moment += Vector3.UnitZ * (pressureArea * body.MomentReferenceLengthMeters *
             yaw.YawMomentCoefficient * bodyFlow.YawWeight) - rotation * _aeroDamping * (centerFlow.Pressure * body.AreaM2);
@@ -207,16 +215,17 @@ internal sealed class AerodynamicsModel
             float retained = UpdateFlow(spec, flow, rideStall, dt, ref _aeroElementStall[i], ref loads, out float flex);
             var (dragScale, liftScale) = ActiveScales(aero.ActiveAero, element.Group);
             pressureArea = flow.Pressure * spec.AreaM2 * spec.TrimScale * flex;
-            drag = pressureArea * spec.DragCoefficient * dragScale * wake.DragScale;
+            drag = pressureArea * spec.DragCoefficient * dragScale * wake.DragScale * damage.DragScale;
             float downforce = pressureArea * spec.DownforceCoefficient * liftScale * heightFactor *
-                retained * wake.DownforceScale;
+                retained * wake.DownforceScale *
+                ElementDamageScale(in damage, FrontShare(element.Arm, in specs, chassisCenterOffset));
             loads.Add(element.Arm, -drag * flow.Direction - downforce * flow.LiftDirection,
                 drag, FrontShare(element.Arm, in specs, chassisCenterOffset));
         }
 
         if (aero.AeroMap is { } map)
             AddMapLoads(in specs, chassisCenterOffset, aero, map, localAirVelocity, rotation, halfDensity, heights, groundMask,
-                frontHeight, rearHeight, steering, dt, wake, ref loads);
+                frontHeight, rearHeight, steering, dt, wake, in damage, ref loads);
 
         float totalDownforce = loads.FrontDownforce + loads.RearDownforce;
         _aeroTelemetry = new(_atmosphere.AirDensityKgPerM3, halfDensity * localAirVelocity.LengthSquared(), localAirVelocity,
@@ -229,7 +238,7 @@ internal sealed class AerodynamicsModel
 
     private void AddMapLoads(in VehicleSpecs specs, Vector3 chassisCenterOffset, AerodynamicsSpec aero, AeroMapSpec map, Vector3 velocity, Vector3 rotation,
         float halfDensity, Vector4 heights, byte groundMask, float frontHeight, float rearHeight,
-        float steering, float dt, AeroWake wake, ref AeroLoads loads)
+        float steering, float dt, AeroWake wake, in AeroDamageFactors damage, ref AeroLoads loads)
     {
         var (frontIndex, frontWeight) = MapInterval(map.FrontHeightsMeters, frontHeight);
         var (rearIndex, rearWeight) = MapInterval(map.RearHeightsMeters, rearHeight);
@@ -247,9 +256,9 @@ internal sealed class AerodynamicsModel
             dt, ref _aeroMapStall, ref loads, out float flex);
         AeroMapYawPoint yaw = MapPolar(map.YawPolar, MathF.Abs(flow.BetaDeg));
         float balance = Math.Clamp(cell.FrontBalance + yaw.FrontBalanceOffset * flow.YawWeight +
-            aero.CoolingDrag.DuctOpening * aero.CoolingDrag.FrontBalanceOffset, 0f, 1f);
+            aero.CoolingDrag.DuctOpening * damage.DuctScale * aero.CoolingDrag.FrontBalanceOffset + damage.BalanceShift, 0f, 1f);
         var (activeDrag, activeLift) = ActiveScales(aero.ActiveAero, _aeroMapGroup);
-        float drag = flow.Pressure * aero.Body!.AreaM2 * map.DragScale * flex * activeDrag * wake.DragScale *
+        float drag = flow.Pressure * aero.Body!.AreaM2 * map.DragScale * flex * activeDrag * wake.DragScale * damage.DragScale *
             float.Lerp(map.AirborneDragCoefficient ?? cell.DragCoefficient, cell.DragCoefficient, ground);
         loads.Add(_aeroMapDragArm, -drag * flow.Direction, drag, FrontShare(_aeroMapDragArm, in specs, chassisCenterOffset));
 
@@ -273,10 +282,15 @@ internal sealed class AerodynamicsModel
             AirFlow localFlow = AirFlow.At(velocity + Vector3.Cross(rotation, arm), halfDensity);
             float localFlex = FlexFactor(map, localFlow.Pressure);
             loads.Flex = MathF.Min(loads.Flex, localFlex);
-            float downforce = localFlow.Pressure * scale * share * localFlex;
+            float downforce = localFlow.Pressure * scale * share * localFlex * (front ? damage.FrontDownforceScale : damage.RearDownforceScale);
             loads.Add(arm, -downforce * localFlow.LiftDirection, 0f, front ? 1f : 0f);
         }
     }
+
+    /// <summary>Downforce scale of an element: the front scale at the front axle, the rear scale at the rear axle (exactly 1 when intact).</summary>
+    private static float ElementDamageScale(in AeroDamageFactors damage, float frontShare) =>
+        damage.FrontDownforceScale == damage.RearDownforceScale ? damage.FrontDownforceScale
+            : float.Lerp(damage.RearDownforceScale, damage.FrontDownforceScale, Math.Clamp(frontShare, 0f, 1f));
 
     private static float GroundClearance(Vector3 arm, ITrackQuery track, Vector3 position, Quaternion orientation, out bool hasSurface)
     {

@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
@@ -15,9 +16,22 @@ public sealed partial class VehicleSimulator
     // Bodywork points higher than this above the terrain plane under the center of mass skip the query.
     private const float ProbeCullMeters = .35f;
 
+    // Null in DamageMode.Off and for a vehicle without a physics.damage section: nothing is then recorded.
+    private DamageModel? _damage;
+    // Full mode only: the damage state of the previous step changes the wheel geometry and the tyre leaks (prompt 04).
+    private bool _damageFull;
+
+    private void ClearChassisStep()
+    {
+        _chassisContactCount = 0;
+        _chassisImpulse = Vector3.Zero;
+        _chassisSoilContact = false;
+    }
+
     private void AdvanceChassis(float dt, Vector3 linearKick, Vector3 angularKick)
     {
-        ReadOnlySpan<ChassisCollisionSphere> spheres = _specs.ChassisCollisionSpheres;
+        // Full mode: the spheres of the crushed zones, the nominal ones otherwise (same code path).
+        ReadOnlySpan<ChassisCollisionSphere> spheres = _crushedSpheres ?? _specs.ChassisCollisionSpheres;
         Vector3 localCenterOfMass = _specs.CenterOfMassFromAxleMidpointMeters + _chassis.CenterOffset;
         if (_barriers is not ITrackChassisCollisionQuery continuous)
         {
@@ -108,7 +122,7 @@ public sealed partial class VehicleSimulator
                     Vector3 arm = offset - normal * radius;
                     bool impact = Vector3.Dot(VelocityAtOffset(arm), normal) < -RestitutionThreshold &&
                         WasClearOfTerrain(start + Vector3.Transform(localOffset, startOrientation), radius);
-                    AddChassisContact(contacts, ref count, arm, normal, depth, ChassisSurfaceFriction(in ground, friction), impact ? restitution : 0);
+                    AddChassisContact(contacts, ref count, arm, normal, depth, ChassisSurfaceFriction(in ground, friction), impact ? restitution : 0, spheres[i].Zone);
                 }
             }
 
@@ -134,7 +148,7 @@ public sealed partial class VehicleSimulator
                     !_barriers.TryQueryCollision(start + Vector3.Transform(localOffset, startOrientation), priorRadius, out _);
                 AddChassisContact(contacts, ref count, arm, normal,
                     sample.PenetrationMeters - skin, MathF.Sqrt(friction * MathF.Max(0f, sample.Friction)),
-                    impact ? MathF.Min(restitution, Math.Clamp(sample.Restitution, 0f, 1f)) : 0f);
+                    impact ? MathF.Min(restitution, Math.Clamp(sample.Restitution, 0f, 1f)) : 0f, spheres[i].Zone);
             }
         }
 
@@ -166,7 +180,7 @@ public sealed partial class VehicleSimulator
             _chassisSoilContact |= _surfaceCatalog.Get(ground.Surface).LayerDepthMeters > 0f;
             bool impact = Vector3.Dot(VelocityAtOffset(offset), normal) < -RestitutionThreshold &&
                 WasClearOfTerrain(start + Vector3.Transform(localOffset, startOrientation), 0);
-            AddChassisContact(contacts, ref count, offset, normal, depth, ChassisSurfaceFriction(in ground, probes.Friction), impact ? probes.Restitution : 0);
+            AddChassisContact(contacts, ref count, offset, normal, depth, ChassisSurfaceFriction(in ground, probes.Friction), impact ? probes.Restitution : 0, DamageZone.Floor);
         }
     }
 
@@ -184,9 +198,9 @@ public sealed partial class VehicleSimulator
         surface.MaterialId == SurfaceMaterialId.Curb ? Vector3.UnitZ : NormalizedUp(surface.Normal);
 
     private static void AddChassisContact(Span<ChassisContact> contacts, ref int count, Vector3 offset,
-        Vector3 normal, float depth, float friction, float restitution)
+        Vector3 normal, float depth, float friction, float restitution, DamageZone zone)
     {
-        ChassisContact contact = new() { Offset = offset, Normal = normal, Depth = depth, Friction = friction, Restitution = restitution };
+        ChassisContact contact = new() { Offset = offset, Normal = normal, Depth = depth, Friction = friction, Restitution = restitution, Zone = zone };
         for (int i = 0; i < count; i++)
         {
             if (Vector3.DistanceSquared(offset, contacts[i].Offset) > .002f * .002f ||
@@ -245,7 +259,7 @@ public sealed partial class VehicleSimulator
         }
 
         Vector3 netImpulse = Vector3.Zero;
-        double linearWork = 0, quadraticWork = 0;
+        double linearWork = 0, quadraticWork = 0, normalLinearWork = 0, normalQuadraticWork = 0;
         foreach (ref readonly ChassisContact contact in contacts)
         {
             Vector3 impulse = contact.Normal * contact.NormalImpulse + contact.TangentImpulse;
@@ -253,6 +267,10 @@ public sealed partial class VehicleSimulator
             Vector3 initial = beforeVelocity + Vector3.Cross(beforeSpin, contact.Offset);
             linearWork += Vector3.Dot(impulse, initial);
             quadraticWork += Vector3.Dot(impulse, VelocityAtOffset(contact.Offset) - initial);
+            if (_damage is null) continue;
+            Vector3 normalImpulse = contact.Normal * contact.NormalImpulse;
+            normalLinearWork += Vector3.Dot(normalImpulse, initial);
+            normalQuadraticWork += Vector3.Dot(normalImpulse, VelocityAtOffset(contact.Offset) - initial);
         }
         // Independent restitution targets can conflict on a manifold. Cap total impulse work at
         // zero, using the same effective mass as the solve and leaving external work outside it.
@@ -264,6 +282,27 @@ public sealed partial class VehicleSimulator
             _angularVelocity = Vector3.Lerp(beforeSpin, _angularVelocity, scale);
         }
         _chassisImpulse += netImpulse * scale;
+        if (_damage is not null) RecordDamage(contacts, scale, normalLinearWork, normalQuadraticWork, inverse);
+    }
+
+    /// <summary>
+    /// Energy dissipated by the normal impulses of the manifold, -(s·W1 + ½·s²·W2) and at least 0, shared between the contacts
+    /// in proportion to their normal impulse. The tangential impulse is recorded but never counted as crush energy.
+    /// </summary>
+    private void RecordDamage(ReadOnlySpan<ChassisContact> contacts, float scale, double linearWork, double quadraticWork, Quaternion inverse)
+    {
+        double energy = Math.Max(0, -(scale * linearWork + .5 * scale * scale * quadraticWork));
+        float totalNormal = 0;
+        foreach (ref readonly ChassisContact contact in contacts) totalNormal += contact.NormalImpulse;
+        if (!(totalNormal > 0)) return;
+        foreach (ref readonly ChassisContact contact in contacts)
+            if (contact.NormalImpulse > 0)
+            {
+                // Normal impulse only: the friction of a long rub adds up without any shock.
+                Vector3 local = Vector3.Transform(contact.Normal * (contact.NormalImpulse * scale), inverse);
+                _damage!.Record(contact.Zone, contact.NormalImpulse * scale, contact.TangentImpulse.Length() * scale,
+                    energy * (contact.NormalImpulse / totalNormal), local, FrontShare(Vector3.Transform(contact.Offset, inverse).X));
+            }
     }
 
     private void CorrectChassisPose(Span<ChassisContact> contacts, Quaternion inverse)
@@ -305,6 +344,7 @@ public sealed partial class VehicleSimulator
     {
         public Vector3 Offset, Normal, TangentImpulse;
         public float Depth, Friction, Restitution, InverseNormalMass, TargetSpeed, NormalImpulse, PositionImpulse;
+        public DamageZone Zone;
     }
 
     private readonly record struct ChassisMotion(Vector3 Position, Vector3 Travel, Vector3 TravelCorrection,

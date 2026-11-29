@@ -13,6 +13,11 @@ public sealed class TireSpatialState
     private readonly float[] _wear = new float[4 * CellsPerWheel];
     private readonly float[] _pressureBar = new float[4];
     private readonly float[] _rotationPhase = new float[4];
+    // Plan 14: air mass left in each tyre (1 = sealed) and its leak rate. Pressure follows the carcass temperature (ideal gas)
+    // on the gauge excess over the atmosphere, scaled by the air mass; an intact tyre never leaves the original formula.
+    public const float AtmosphericPressureBar = 1.01325f;
+    private readonly float[] _airMass = new float[4];
+    private readonly float[] _leakBarPerSecond = new float[4];
 
     public TireSpatialState() => Reset(20f, 2.1f);
 
@@ -23,7 +28,12 @@ public sealed class TireSpatialState
         Array.Clear(_wear);
         Array.Fill(_pressureBar, pressureBar);
         Array.Clear(_rotationPhase);
+        Array.Fill(_airMass, 1f);
+        Array.Clear(_leakBarPerSecond);
     }
+
+    /// <summary>Leak rate of a tyre, in bar per second at constant temperature (0 = sealed).</summary>
+    public void SetLeak(int wheel, float barPerSecond) => _leakBarPerSecond[wheel] = MathF.Max(0f, barPerSecond);
 
     public void Reset(float ambientC, TireModelSettings front, TireModelSettings rear)
     {
@@ -126,7 +136,14 @@ public sealed class TireSpatialState
         }
         float mean = MeanTemperature(wheel);
         _carcassC[wheel] = Math.Clamp(_carcassC[wheel] + (mean - _carcassC[wheel]) * Math.Clamp(dt / settings.CarcassTimeSeconds, 0f, 1f), ambientC - 10f, 180f);
-        _pressureBar[wheel] = Math.Clamp(settings.NominalPressureBar * (273.15f + _carcassC[wheel]) / (273.15f + 20f), .5f, 5f);
+        float pressure = settings.NominalPressureBar * (273.15f + _carcassC[wheel]) / (273.15f + 20f);
+        if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
+        {
+            float excess = MathF.Max(.01f, pressure - AtmosphericPressureBar);
+            _airMass[wheel] = MathF.Max(0f, _airMass[wheel] - _leakBarPerSecond[wheel] * dt / excess);
+            pressure = AtmosphericPressureBar + excess * _airMass[wheel];
+        }
+        _pressureBar[wheel] = Math.Clamp(pressure, .5f, 5f);
     }
 
     private static int Index(int wheel, int lane, int sector)

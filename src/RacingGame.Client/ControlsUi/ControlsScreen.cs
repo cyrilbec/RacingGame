@@ -34,6 +34,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private SpinBox _wheelRotationRange = null!;
     private SpinBox _interiorFov = null!;
     private SpinBox _viewMotion = null!;
+    private OptionButton _damageMode = null!;
     private readonly SpinBox[] _mirrorBoxes = new SpinBox[6];
     private readonly CheckBox[] _mirrorCustom = new CheckBox[3];
     private readonly HBoxContainer[] _mirrorRows = new HBoxContainer[3];
@@ -270,6 +271,17 @@ internal sealed partial class ControlsScreen : CanvasLayer
         };
         _viewMotion.ValueChanged += value => { if (!_updating) _host.Cockpit.SetViewMotion((float)value); };
         motion.AddChild(_viewMotion);
+        HBoxContainer damage = Row(_content, 10);
+        Text(damage, "Dégâts (véhicule courant, au prochain lancement ; un rejeu garde le mode de son fichier)", 15, Muted);
+        _damageMode = new OptionButton { Name = "DamageMode", CustomMinimumSize = new(200, 0) };
+        _damageMode.AddItem("Complets (physique)", (int)RacingGame.Physics.Contracts.DamageMode.Full);
+        _damageMode.AddItem("Visuels seulement", (int)RacingGame.Physics.Contracts.DamageMode.VisualOnly);
+        _damageMode.AddItem("Désactivés", (int)RacingGame.Physics.Contracts.DamageMode.Off);
+        _damageMode.ItemSelected += index =>
+        {
+            if (!_updating) _host.Cockpit.SetDamageMode((RacingGame.Physics.Contracts.DamageMode)_damageMode.GetItemId((int)index));
+        };
+        damage.AddChild(_damageMode);
         HBoxContainer mirrors = Row(_content, 10);
         Text(mirrors, "Rétroviseurs (véhicule courant) : « Par défaut » vise vers l'arrière depuis la vue du pilote ; « Réglé » ajoute un décalage en ° de vitre (+ = vers la droite / vers le haut)", 15, Muted);
         Button resetMirrors = new() { Name = "ResetMirrors", Text = "Réinitialiser les rétroviseurs" };
@@ -351,6 +363,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
         _updating = true;
         _interiorFov.Value = _host.Cockpit.Current.InteriorFovDegrees;
         _viewMotion.Value = _host.Cockpit.Current.ViewMotionPercent;
+        _damageMode.Select(_damageMode.GetItemIndex((int)_host.Cockpit.Current.DamageMode));
         VehicleUserSettings settings = _host.Cockpit.Current;
         MirrorAdjustment[] turns = [settings.MirrorLeft, settings.MirrorRight, settings.MirrorCenter];
         bool[] custom = [settings.MirrorLeftCustom == true, settings.MirrorRightCustom == true, settings.MirrorCenterCustom == true];

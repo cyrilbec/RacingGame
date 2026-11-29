@@ -240,6 +240,7 @@ public partial class VehicleView : Node3D
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
+        Register(VehicleDamageVisualizer.Create(_model, _specs.Damage));
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;

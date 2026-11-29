@@ -85,6 +85,8 @@ public sealed partial class VehicleSimulator
         HasTireEmissions = true,
         TireDeformations = new(_tireDeformations[0], _tireDeformations[1], _tireDeformations[2], _tireDeformations[3]),
         HasTireDeformations = true,
+        Damage = _damage is null ? default : _damage.State,
+        HasDamage = _damage is not null,
         TirePressureBar = new(_tireSpatial.PressureBar(0), _tireSpatial.PressureBar(1),
             _tireSpatial.PressureBar(2), _tireSpatial.PressureBar(3)),
         TireOptimalTemperatureC = new(_specs.GetTireModel(true).OptimalMinC,

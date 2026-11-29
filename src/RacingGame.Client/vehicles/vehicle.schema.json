@@ -1094,6 +1094,92 @@
           "description": "Rear brake torque override (N.m, > 0).",
           "exclusiveMinimum": 0
         },
+        "damage": {
+          "type": "object",
+          "description": "Permanent crash damage (docs/degats.md); absent = the vehicle takes no damage whatever the mode.",
+          "properties": {
+            "eventGapSeconds": { "type": "number", "description": "Contacts of a zone closer than this form one event (s, 0 excluded to 1).", "exclusiveMinimum": 0, "maximum": 1, "default": 0.05 },
+            "zones": {
+              "type": "object",
+              "description": "Crush laws by zone; a missing zone keeps the defaults.",
+              "properties": {
+                "front": { "$ref": "#/$defs/damageZoneSpec" },
+                "frontLeft": { "$ref": "#/$defs/damageZoneSpec" },
+                "frontRight": { "$ref": "#/$defs/damageZoneSpec" },
+                "left": { "$ref": "#/$defs/damageZoneSpec" },
+                "right": { "$ref": "#/$defs/damageZoneSpec" },
+                "rearLeft": { "$ref": "#/$defs/damageZoneSpec" },
+                "rearRight": { "$ref": "#/$defs/damageZoneSpec" },
+                "rear": { "$ref": "#/$defs/damageZoneSpec" },
+                "floor": { "$ref": "#/$defs/damageZoneSpec" },
+                "roof": { "$ref": "#/$defs/damageZoneSpec" }
+              },
+              "additionalProperties": false
+            },
+            "wheels": {
+              "type": "object",
+              "description": "Wheel and tire damage thresholds and offsets.",
+              "properties": {
+                "bendImpulseNs": { "type": "number", "description": "Impulse above which a wheel bends (N.s)." },
+                "breakImpulseNs": { "type": "number", "description": "Impulse above which a wheel breaks (N.s)." },
+                "bendLoadN": { "type": "number", "description": "Tire load above which a wheel bends (N)." },
+                "breakLoadN": { "type": "number", "description": "Tire load above which a wheel breaks (N)." },
+                "toePerNsRad": { "type": "number", "description": "Toe per N.s of excess impulse (rad)." },
+                "camberPerNsRad": { "type": "number", "description": "Camber per N.s of excess impulse (rad)." },
+                "brokenToeRad": { "type": "number", "description": "Toe of a broken wheel (rad)." },
+                "brokenCamberRad": { "type": "number", "description": "Camber of a broken wheel (rad)." },
+                "rackOffsetPerNsRad": { "type": "number", "description": "Steering rack offset per N.s (rad)." },
+                "maxRackOffsetRad": { "type": "number", "description": "Largest rack offset (rad)." },
+                "slowLeakLoadN": { "type": "number", "description": "Tire load above which a slow leak starts (N)." },
+                "burstLoadN": { "type": "number", "description": "Tire load above which a tire bursts (N)." },
+                "slowLeakBarPerSecond": { "type": "number", "description": "Slow leak rate (bar/s)." },
+                "burstBarPerSecond": { "type": "number", "description": "Burst rate (bar/s)." }
+              },
+              "additionalProperties": false
+            },
+            "aero": {
+              "type": "object",
+              "description": "Splitter and wing damage.",
+              "properties": {
+                "splitterCrushMeters": { "type": "number", "description": "Front crush that removes all splitter downforce (m)." },
+                "splitterDetachEnergyJ": { "type": "number", "description": "Event energy that detaches the splitter (J)." },
+                "frontDownforceLossDetached": { "type": "number", "description": "Front downforce fraction lost once detached." },
+                "frontBalanceShiftDetached": { "type": "number", "description": "Aero balance shift once detached." },
+                "wingCrushMeters": { "type": "number", "description": "Rear crush that removes all wing downforce (m)." },
+                "wingDetachEnergyJ": { "type": "number", "description": "Event energy that detaches the wing (J)." },
+                "rearDownforceLossDetached": { "type": "number", "description": "Rear downforce fraction lost once detached." },
+                "dragChangeDetached": { "type": "number", "description": "Drag change once detached." }
+              },
+              "additionalProperties": false
+            },
+            "cooling": {
+              "type": "object",
+              "description": "Radiator damage.",
+              "properties": {
+                "radiatorZone": { "type": "string", "enum": ["front", "frontLeft", "frontRight", "left", "right", "rearLeft", "rearRight", "rear", "floor", "roof"] },
+                "efficiencyLossPerMeter": { "type": "number", "description": "Cooling efficiency lost per metre of crush." },
+                "leakCrushMeters": { "type": "number", "description": "Crush above which the radiator leaks (m)." },
+                "coolantLossPerSecond": { "type": "number", "description": "Coolant fraction lost per second once leaking." }
+              },
+              "additionalProperties": false
+            },
+            "engine": {
+              "type": "object",
+              "description": "Engine overheat and over-rev damage.",
+              "properties": {
+                "overheatWaterC": { "type": "number", "description": "Water temperature above which the engine suffers (C)." },
+                "overheatOilC": { "type": "number", "description": "Oil temperature above which the engine suffers (C)." },
+                "overheatDamagePerCSecond": { "type": "number", "description": "Damage per degree over and per second." },
+                "overrevRpm": { "type": "number", "description": "Speed above which over-revving damages (rpm)." },
+                "overrevDamagePerRpm2Second": { "type": "number", "description": "Over-rev damage per rpm squared and per second." },
+                "instantFailureRpm": { "type": "number", "description": "Speed that seizes the engine at once (rpm)." },
+                "torqueLossAtFullDamage": { "type": "number", "description": "Torque fraction lost at full damage (0 to 1)." }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
         "pitLimiter": {
           "type": "object",
           "description": "Pit lane speed limiter; absent = no limiter.",
@@ -1579,6 +1665,10 @@
                 "minimum": 0,
                 "maximum": 1,
                 "default": 0.04
+              },
+              "damageZone": {
+                "description": "Body zone for the damage model; absent = chosen from the centre (docs/degats.md).",
+                "$ref": "#/$defs/damageZone"
               }
             },
             "additionalProperties": false,
@@ -2756,7 +2846,8 @@
             "throttleShape",
             "engineMap",
             "lapDeltaSeconds",
-            "stageState"
+            "stageState",
+            "engineDamage01"
           ],
           "description": "Everything is off while this signal is false.",
           "default": "engineRunning"
@@ -2822,7 +2913,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Driving signal."
                   },
@@ -2862,7 +2954,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Thresholds are added to this signal."
                   },
@@ -2932,7 +3025,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Whole bar blinks while this boolean signal is true."
                   },
@@ -2991,7 +3085,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Driving signal (signed)."
                   },
@@ -3088,7 +3183,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Driving signal."
                   },
@@ -3162,7 +3258,8 @@
                       "throttleShape",
                       "engineMap",
                       "lapDeltaSeconds",
-                      "stageState"
+                      "stageState",
+                      "engineDamage01"
                     ],
                     "description": "Blinks fast while this boolean signal is true."
                   },
@@ -3442,6 +3539,8 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "damageZone": { "type": "string", "enum": ["front", "frontLeft", "frontRight", "left", "right", "rearLeft", "rearRight", "rear", "floor", "roof"] },
+    "damageZoneSpec": { "type": "object", "description": "Crush law of the zone.", "properties": { "elasticEnergyJ": { "type": "number", "minimum": 0, "description": "Elastic energy per event (J)." }, "plateauForceN": { "type": "number", "exclusiveMinimum": 0, "description": "Crushing force (N)." }, "maxCrushMeters": { "type": "number", "exclusiveMinimum": 0, "description": "Largest cumulated crush (m)." } }, "additionalProperties": false },
     "vec3": {
       "type": "array",
       "description": "[x, y, z] in meters.",

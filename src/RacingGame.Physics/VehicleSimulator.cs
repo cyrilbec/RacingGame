@@ -157,9 +157,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_wheelSpinDelta);
         Array.Clear(_flatSpotDeficit);
         _totalForce = _totalMoment = Vector3.Zero;
-        _chassisContactCount = 0;
-        _chassisImpulse = Vector3.Zero;
-        _chassisSoilContact = false;
+        ClearChassisStep();
+        ResetDamage();
         _inputs = new DriverInputs { RequestedGear = 1 };
         SeedSuspension();
         ResetSteering();
@@ -183,12 +182,11 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         if (!_configured || _track is null || !float.IsFinite(fixedDeltaSeconds)) return;
         float dt = Math.Clamp(fixedDeltaSeconds, 1f / 8000f, 1f / 100f);
         int substeps = (int)MathF.Ceiling(dt / MaxIntegrationStepSeconds);
-        _chassisContactCount = 0;
-        _chassisImpulse = Vector3.Zero;
-        _chassisSoilContact = false;
+        ClearChassisStep();
         UpdateFuelMass();
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
+        EndDamageStep(dt);
         if (_water is not null) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
         _tick++;
         _simulationTime += dt;
@@ -215,7 +213,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         UpdatePitLimiter(dt);
         float overallRatio = GearboxModel.GearRatio(in _specs, _powertrain.Gearbox.EngagedGear) * _specs.FinalDriveRatio;
         float engineThrottle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _aids.TractionTorqueFraction * _systems.PitCap;
-        float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale);
+        float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale,
+            EngineDamageTorqueScale(), EngineSeized);
         Span<float> wheelDriveTorques = stackalloc float[4];
         Span<float> resistanceTorques = stackalloc float[4];
         float steeringAngle = CentralSteeringAngle;
@@ -240,6 +239,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         }
         steering[2] = steering[3] = rear;
         if (_hasKinematics) ApplyKinematicOrientation(steering, steerSin, steerCos);
+        if (_damageFull) ApplyDamageGeometry(steering);
 
         Quaternion inverseOrientation = Quaternion.Inverse(_orientation);
         Vector3 totalMoment = Vector3.Zero;
@@ -248,7 +248,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         {
             float frontSteering = (MathF.Abs(steering[0].Yaw) + MathF.Abs(steering[1].Yaw)) * .5f;
             AeroLoads loads = _aerodynamics.Compute(in _specs, _chassis.CenterOffset, aero, in _inputs, _track!, _position,
-                _orientation, _velocity, _angularVelocity, inverseOrientation, frontSteering, dt, wake);
+                _orientation, _velocity, _angularVelocity, inverseOrientation, frontSteering, dt, wake, AeroDamage());
             airForce = Vector3.Transform(loads.Force, _orientation);
             totalMoment = Vector3.Transform(loads.Moment, _orientation);
         }
@@ -428,9 +428,10 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             UpdateWheelRotation(wheel, torque, GetWheelBrakeTorque(wheel), resistanceTorques[wheel], dt);
             _wheelTelemetry[wheel] = _wheelTelemetry[wheel] with { DriveTorqueNm = torque };
         }
-        _powertrain.CompleteEngineStep(in _specs, HasFuel);
+        _powertrain.CompleteEngineStep(in _specs, HasFuel, EngineSeized);
         UpdateSystems(dt);
         UpdateSteeringTorque(in steering[0], in steering[1], dt);
+        if (_damageFull && _specs.Steering.HasValue) PublishDamagedAngles(steering);
 
         _totalForce = externalForce;
         _totalMoment = totalMoment;

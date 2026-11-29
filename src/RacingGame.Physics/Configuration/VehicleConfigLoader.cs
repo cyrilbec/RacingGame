@@ -21,7 +21,8 @@ public static class VehicleConfigLoader
             new JsonStringEnumConverter<Drivetrain>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<GearboxKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<AeroElementKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter<AeroActivation>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
+            new JsonStringEnumConverter<AeroActivation>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
+            new JsonStringEnumConverter<DamageZone>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
         }
     };
 
@@ -113,6 +114,7 @@ public sealed class VehicleConfiguration
     /// <summary>Tank capacity from <c>physics.fuel.capacityKg</c>; 0 without a fuel block.</summary>
     public float FuelCapacityKg => Fuel?.CapacityKg ?? 0f;
     public PitLimiterSpecs? PitLimiter { get; init; }
+    public DamageSpecs? Damage { get; init; }
     public FuelSpecs? Fuel { get; init; }
     public EngineThermalSpecs? EngineThermal { get; init; }
     public UpshiftSpecs? Upshift { get; init; }
@@ -243,6 +245,7 @@ public sealed class VehicleConfiguration
         RearBrakeTorqueNm = RearBrakeTorqueNm,
         FuelCapacityKg = FuelCapacityKg,
         PitLimiter = PitLimiter,
+        Damage = Damage,
         Fuel = Fuel,
         EngineThermal = EngineThermal,
         Upshift = Upshift,

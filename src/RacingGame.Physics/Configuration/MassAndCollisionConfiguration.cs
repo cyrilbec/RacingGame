@@ -69,13 +69,16 @@ public sealed class ChassisCollisionSphereConfiguration
     public float RadiusMeters { get; init; }
     public float Friction { get; init; } = 0.45f;
     public float Restitution { get; init; } = 0.04f;
+    /// <summary>Body zone for the damage model; absent = chosen from the centre (<see cref="DamageZoneRules"/>).</summary>
+    public DamageZone? DamageZone { get; init; }
 
     internal static ChassisCollisionSphere ToSpec(ChassisCollisionSphereConfiguration? sphere)
     {
         if (sphere is null || !MassComponentConfiguration.IsFiniteVector(sphere.CenterMeters))
             throw new InvalidDataException("Each chassisCollisionSpheres entry needs a finite centerMeters [x,y,z].");
-        ChassisCollisionSphere spec = new(new(sphere.CenterMeters[0], sphere.CenterMeters[1], sphere.CenterMeters[2]),
-            sphere.RadiusMeters, sphere.Friction, sphere.Restitution);
+        Vector3 center = new(sphere.CenterMeters[0], sphere.CenterMeters[1], sphere.CenterMeters[2]);
+        ChassisCollisionSphere spec = new(center, sphere.RadiusMeters, sphere.Friction, sphere.Restitution,
+            sphere.DamageZone ?? DamageZoneRules.FromCenter(center));
         if (!spec.IsValid) throw new InvalidDataException("Invalid chassisCollisionSpheres radius, friction or restitution.");
         return spec;
     }

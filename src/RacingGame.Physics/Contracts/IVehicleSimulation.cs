@@ -7,7 +7,8 @@ namespace RacingGame.Physics.Contracts;
 public readonly record struct SimulationSetup(
     VehicleSpecs Specs, ITrackQuery Surface, ITrackCollisionQuery? Barriers = null,
     AtmosphereSpecs? Atmosphere = null, float? PitLimitKph = null,
-    ITireForceModel? TireForceModel = null, TrackRubberState? Rubber = null, TrackWaterState? Water = null);
+    ITireForceModel? TireForceModel = null, TrackRubberState? Rubber = null, TrackWaterState? Water = null,
+    DamageMode Damage = DamageMode.Off);
 
 public readonly record struct VehicleSpawn(
     Vector3 PositionMeters, Quaternion Orientation, int InitialGear = 1);
@@ -47,6 +48,8 @@ public readonly record struct VehiclePresentation(
     public TireEmissionSet? TireEmissions { get; init; }
     /// <summary>Windscreen wipers of the physics session; null when the vehicle has none. Filled by the session, not by the solver.</summary>
     public RacingGame.Physics.Presentation.WiperPresentation? Wipers { get; init; }
+    /// <summary>Damage state; null when the mode is Off or the vehicle has no <c>physics.damage</c> section.</summary>
+    public DamageState? Damage { get; init; }
 }
 
 public readonly record struct VehicleFrame(VehicleState State, VehiclePresentation Presentation = default)
@@ -82,7 +85,8 @@ public readonly record struct VehicleFrame(VehicleState State, VehiclePresentati
                 CenterOfMassFromAxleMidpointMeters = state.CenterOfMassFromAxleMidpointMeters,
                 TireDeformations = state.HasTireDeformations ? state.TireDeformations : null,
                 TireFlatSpotDepthMm = state.TireFlatSpotDepthMm,
-                TireEmissions = state.HasTireEmissions ? state.TireEmissions : null
+                TireEmissions = state.HasTireEmissions ? state.TireEmissions : null,
+                Damage = state.HasDamage ? state.Damage : null
             }){ ForceFeedback = state.ForceFeedback, GearChange = state.GearChange };
 }
 

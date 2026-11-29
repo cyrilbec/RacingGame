@@ -60,7 +60,7 @@ internal static class ReplayScenarios
                 !ReplayCommand.AreIdentical(commands[12], commands[13]),
             "AreIdentical doit distinguer un champ du cockpit à zéro d'un champ absent");
         ReplayHeader h = read.Header;
-        Require(h.FormatVersion == 2 && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
+        Require(h.FormatVersion == 3 && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
                 h.VehicleConfigSha256 == header.VehicleConfigSha256 && h.StageConfigSha256 == header.StageConfigSha256 &&
                 h.SolverVersion == header.SolverVersion && h.PhysicsHz == 400 && h.Origin == ReplayOrigin.VirtualDriver,
             "l'en-tête a changé à l'aller-retour");
@@ -219,7 +219,7 @@ internal static class ReplayScenarios
         byte[] wrongMagic = (byte[])bytes.Clone();
         wrongMagic[0] = (byte)'X';
         ExpectInvalid(wrongMagic, "signature fausse", "RGRP");
-        foreach (ushort version in new ushort[] { 0, 3, 999, ushort.MaxValue })
+        foreach (ushort version in new ushort[] { 0, 4, 999, ushort.MaxValue })
         {
             byte[] wrongVersion = (byte[])bytes.Clone();
             BitConverter.TryWriteBytes(wrongVersion.AsSpan(4), version);
@@ -230,6 +230,8 @@ internal static class ReplayScenarios
         BitConverter.TryWriteBytes(oldVersion.AsSpan(4), (ushort)1);
         ExpectInvalid(oldVersion, "ancien format version 1", "version 1");
         ExpectInvalid(oldVersion, "ancien format version 1 (consigne)", "Régénérez");
+        BitConverter.TryWriteBytes(oldVersion.AsSpan(4), (ushort)2);
+        ExpectInvalid(oldVersion, "ancien format version 2 (consigne)", "Régénérez");
         byte[] wrongCompression = (byte[])bytes.Clone();
         wrongCompression[6] = 9;
         ExpectInvalid(wrongCompression, "compression inconnue", "compression");
