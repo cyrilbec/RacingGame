@@ -30,6 +30,20 @@ PORSCHE = {
     "falloff": 0.3,
 }
 
+# Mercedes-AMG GT3 : aileron seul (la lèvre avant reste intégrée au pare-chocs, pas de dmg_splitter).
+# Îlots de l'aileron (plan principal, dérives, supports) répartis sur quatre maillages, fusionnés en dmg_wing.
+MERCEDES = {
+    "body_meshes": ["Object_127", "Object_130", "Object_133", "Object_136", "Object_139",
+                    "Object_34", "Object_67", "Object_70", "Object_73", "Object_76", "Object_79", "Object_82",
+                    "Object_85", "Object_115", "Object_118", "Object_121", "Object_124", "Object_169"],
+    "split_meshes": ["Object_139", "Object_136", "Object_82", "Object_79"],
+    "wing": lambda lo, hi: lo[2] > 0.84 and lo[1] < -1.65,
+    "parent": None,
+    "min_tris": 40,
+    "seed": 993,
+    "falloff": 0.3,
+}
+
 ZONES = ["front", "frontLeft", "frontRight", "left", "right", "rearLeft", "rearRight", "rear", "floor", "roof"]
 
 
@@ -94,24 +108,48 @@ def _unique_data(o):
 
 
 def separate_parts(cfg):
-    """Sépare dmg_splitter et dmg_wing de la carrosserie ; retourne {nom: objet}."""
-    obj = bpy.data.objects[cfg["split_mesh"]]
-    labels, n = islands.face_islands(obj.data)
-    stats = islands.island_stats(obj, (labels, n))
-    kinds = {}
-    for i, cnt, lo, hi in stats:
-        if cnt < cfg["min_tris"]:
-            continue
-        if cfg["splitter"](lo, hi):
-            kinds[i] = "dmg_splitter"
-        elif cfg["wing"](lo, hi):
-            kinds[i] = "dmg_wing"
-    groups = [kinds.get(lab) for lab in labels]
-    parts = islands.split_faces(obj, groups, lambda k: k)
-    parent = bpy.data.objects[cfg["parent"]]
+    """Sépare dmg_splitter et dmg_wing de la carrosserie ; retourne {nom: objet}.
+
+    `split_mesh` (un maillage) ou `split_meshes` (plusieurs : les îlots d'une même pièce sont fusionnés en
+    un seul nœud). `splitter` est facultatif. Sans `parent`, la pièce est rattachée au parent du maillage."""
+    names = cfg.get("split_meshes") or [cfg["split_mesh"]]
+    multi = len(names) > 1
+    found = {}
+    for mesh_name in names:
+        obj = bpy.data.objects[mesh_name]
+        labels, n = islands.face_islands(obj.data)
+        stats = islands.island_stats(obj, (labels, n))
+        kinds = {}
+        for i, cnt, lo, hi in stats:
+            if cnt < cfg["min_tris"]:
+                continue
+            if cfg.get("splitter") and cfg["splitter"](lo, hi):
+                kinds[i] = "dmg_splitter"
+            elif cfg["wing"](lo, hi):
+                kinds[i] = "dmg_wing"
+        groups = [kinds.get(lab) for lab in labels]
+        suffix = (lambda k, m=mesh_name: k + "." + m) if multi else (lambda k: k)
+        for kind, o in islands.split_faces(obj, groups, suffix).items():
+            found.setdefault(kind, []).append(o)
+    parts = {}
+    for kind, objs in found.items():
+        if len(objs) > 1:
+            for o in bpy.context.selected_objects:
+                o.select_set(False)
+            for o in objs:
+                o.select_set(True)
+            bpy.context.view_layer.objects.active = objs[0]
+            bpy.ops.object.join()
+            o = bpy.context.view_layer.objects.active
+            o.name = o.data.name = kind
+        else:
+            o = objs[0]
+        parts[kind] = o
     for name, o in parts.items():
+        parent = bpy.data.objects[cfg["parent"]] if cfg.get("parent") else o.parent
+        world = o.matrix_world.copy()
         o.parent = parent
-        o.matrix_world = obj.matrix_world.copy()
+        o.matrix_world = world
         print("separé", name, len(o.data.polygons), "triangles")
     return parts
 

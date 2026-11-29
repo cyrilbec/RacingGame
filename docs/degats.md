@@ -137,6 +137,8 @@ GLB de la Porsche retouché par `tools/blender/damage_morphs.py` (contrat : `doc
 
 Relance : importer l'original dans Blender puis `import damage_morphs; damage_morphs.run(entrée, vehicle.json, sortie, PORSCHE)`, ou `blender --background --python tools/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb>`. Autre véhicule (Mercedes) : nouvelle configuration (maillages, prédicats d'îlots). L'original est sauvegardé dans `artifacts/models/2024_porsche_992_gt3_r.orig.glb` (hors projet Godot, qui extrairait ses textures ; non suivi) jusqu'à la validation en jeu. Licence du modèle inconnue : ne pas publier le GLB.
 
+Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` (original dans `artifacts/models/mercedes_benz_amg_gt3_red_bull.orig.glb`) ; formes `dmg_<zone>` sur 18 maillages extérieurs et nœud `dmg_wing` (aileron, dérives et supports de 4 maillages fusionnés), sans `dmg_splitter` (lèvre avant intégrée au pare-chocs). Licence inconnue : ne pas publier le GLB.
+
 ## Rendu, audio, tableau de bord, réglage
 
 - **Rendu** : `VehicleDamageVisualizer` (`IVehicleVisualExtension`, fabrique `null` sans forme ni pièce `dmg_*`) pose le poids de chaque forme `dmg_<zone>` à `CrushMeters / maxCrushMeters` et masque `dmg_splitter` / `dmg_wing` ; `Reset` remet tout à zéro. Il ne lit que `VehiclePresentation.Damage`.
