@@ -14,7 +14,7 @@ public sealed partial class WindscreenDrops
     private readonly float _width, _height, _sinTheta, _cosTheta, _substep;
     private readonly float[] _x, _y, _vx, _vy, _volume, _radius;
     private readonly bool[] _pinned;
-    private readonly float[] _beadVolume, _previousAngle, _angle;
+    private readonly float[] _previousAngle, _angle;
     private readonly WindscreenFilm _film;
     private readonly WindscreenAirflow _airflow;
     private int _count;
@@ -47,10 +47,10 @@ public sealed partial class WindscreenDrops
         _pinned = new bool[capacity];
         InitializeCoalescenceGrid(capacity);
         int blades = Math.Min(glass.Blades.Length, 4);
-        _beadVolume = new float[blades];
         _previousAngle = new float[blades];
         _angle = new float[blades];
         _film = new WindscreenFilm(glass, specs);
+        InitializeBlades(glass, blades);
         _airflow = new WindscreenAirflow(glass);
         InitializeFilmFlow();
         Reset();
@@ -67,7 +67,7 @@ public sealed partial class WindscreenDrops
         _apparentGravity = new Vector2(0f, -WindscreenDropPhysics.Gravity * _sinTheta);
         _vibration = 0f;
         _forceLowReady = false;
-        Array.Clear(_beadVolume);
+        ResetBlades();
         Array.Clear(_previousAngle);
         Array.Clear(_angle);
         _film.Clear();
@@ -93,16 +93,11 @@ public sealed partial class WindscreenDrops
     /// <summary>Normal vibration level of the glass (m/s²), filled with the inertia prompt.</summary>
     internal float VibrationMps2 => _vibration;
 
-    public float BladeBeadVolume(int blade) => (uint)blade < (uint)_beadVolume.Length ? _beadVolume[blade] : 0f;
-
-    /// <summary>Radial classes (m³) of the blade bead; empty until prompt 11.</summary>
-    internal ReadOnlySpan<float> BeadBins(int blade) => ReadOnlySpan<float>.Empty;
-
     public double VolumeOnGlass()
     {
         double sum = _film.Volume();
         for (int i = 0; i < _count; i++) sum += _volume[i];
-        for (int b = 0; b < _beadVolume.Length; b++) sum += _beadVolume[b];
+        for (int b = 0; b < _dir.Length; b++) sum += BladeBeadVolume(b);
         return sum;
     }
 
@@ -188,9 +183,6 @@ public sealed partial class WindscreenDrops
         float e = MathF.Abs(residual.X * _sinTheta + residual.Z * _cosTheta);
         _vibration = MathF.Max(e, _vibration * MathF.Exp(-h / 0.2f));
     }
-
-    /// <summary>Blade bead, transport and deposit (prompt 11).</summary>
-    private void StepBlades(float h) { _ = _angle; }
 
     /// <summary>Drops out of the glass, or emptied into the film (zero volume), leave the pool; the last one takes the slot.</summary>
     private void RemoveOutside()
