@@ -29,8 +29,9 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 - Prompt 03 : `vehicle.json` Porsche calibré (élastique avant/arrière 2000 J, bend 16 kN, break 28 kN) ; tour propre Imola = 0 événement, marges ≥ 1,5 ; frontal 60 km/h = 39 cm. Outil `--damage-report`. Réserve : `LapDriver` sort d'Imola à 660 m (préexistant).
 - Prompt 04 : impulsion de roue = normale seulement, somme glissante 0,1 s ; `ApplyDamageGeometry` (pincement, carrossage, crémaillère) en Full ; fuite par masse d'air dans `TireSpatialState`, roue intacte au bit près.
 - Plat de pneu : instable (échoue parfois, tolérance intacte).
-- Prompt 05 : appui avant ×0,55 après choc ; eau 146 °C contre 90 °C ; casse moteur 11 000 tr/min ; `DashboardSignal.EngineDamage01`.
+- Prompt 05 : appui avant ×0,55 après choc ; eau 146 °C ; casse moteur 11 000 tr/min.
 - Prompt 08 : visualiseur et `damageWarning` ; en jeu à vérifier.
+- Prompt 10 : Mercedes calibrée (tour propre 0 événement).
 - Prompt 07 : GLB Porsche avec 10 formes `dmg_<zone>` ; licence inconnue ; apparence à vérifier en jeu.
 - Prompt 06 : sphères de caisse reculées en Full ; choc 30 km/h = 9 cm. `--chassis metrics` échoue sur Imola (préexistant).
 - Prompt 05 : plat de pneu instable, tolérance intacte.
@@ -46,5 +47,5 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 - [Prompt 06 — Géométrie de collision écrasée](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Modèle 3D Porsche (Blender)](prompt-07.md) — Fait
 - [Prompt 08 — Rendu, audio, tableau de bord, réglage](prompt-08.md) — Fait — dépend de 06, 07
-- [Prompt 10 — Calibration Mercedes-AMG GT3](prompt-10.md) — À faire — dépend de 08 (placé avant le 09, qui archive le plan)
+- [Prompt 10 — Calibration Mercedes-AMG GT3](prompt-10.md) — Fait — dépend de 08 (placé avant le 09, qui archive le plan)
 - [Prompt 09 — Bilan et archivage](prompt-09.md) — À faire — dépend de 08, 10
