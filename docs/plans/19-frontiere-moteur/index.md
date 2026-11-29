@@ -26,6 +26,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 
 ## Acquis
 
+- Prompt 09 : FrameView, HostBuffers et FrameViewBuilder (RacingGame.Host) avec scénario « host : frameview » ; 6 champs à 0 faute de source ; build et scénario non vérifiés.
 - Prompt 08 : WeatherLookModel et RubberOverlayGeometry (RacingGame.Frontend) portent les formules ; WeatherLook et RubberOverlay réduits à l'application Godot ; géométrie de gomme dédoublonnée avec indices ; build et scénario non vérifiés.
 - Prompt 07 : CameraRig (RacingGame.Frontend/Camera) porte cycle des vues, poursuite, regard, rétroviseurs, FOV et caméra libre ; ChaseCamera réduit à lecture, conversion et écriture ; scénario « frontend : caméra » ajouté ; build et scénario non vérifiés.
 - Prompt 04 : préréglages de repère moteur (EngineCoordinates dans RacingGame.Frontend, CoordinateConverter délégué) ; build et scénario non vérifiés.
@@ -42,7 +43,7 @@ Objectif : client Godot mince. La logique pure passe dans `RacingGame.Frontend` 
 - [Prompt 06 — Réglages en JSON et migration des .cfg](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — CameraRig sans moteur](prompt-07.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 08 — Météo et gomme : calculs sans moteur](prompt-08.md) — Fait — dépend de 04
-- [Prompt 09 — FrameView et son remplissage](prompt-09.md) — À faire — dépend de 07
+- [Prompt 09 — FrameView et son remplissage](prompt-09.md) — Fait — dépend de 07
 - [Prompt 10 — GameHost : composition et cycle de vie](prompt-10.md) — À faire — dépend de 01, 06, 08, 09
 - [Prompt 11 — Client Godot sur GameHost : composition et image](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — Commandes : fenêtre et actions par l'hôte](prompt-12.md) — À faire — dépend de 11 — essai en jeu
