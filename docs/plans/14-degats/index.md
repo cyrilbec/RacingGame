@@ -25,6 +25,8 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 ## Acquis
 
 - Prompt 01 : `DamageMode`/`DamageZone`/`DamageSpecs` dans `Physics/Contracts` ; `VehicleSpecs.Damage` (null sans section), `ChassisCollisionSphere.Zone` (champ `damageZone`, sinon `DamageZoneRules.FromCenter`) ; `SimulationSetup.Damage` stocké mais encore inutilisé par le solveur ; `SessionCompositionRequest.Damage` (le mode du rejeu prime).
+- Prompt 02 : `DamageModel` (Simulation/DamageModel.cs, interne) ; `Record(zone, Jn, Jt, E)`, `EndStep(dt)`, `Reset()` ; en `Off` ou sans section, `_damage` est null et rien n'est écrit. Écrasement frontal 17 cm à 30 km/h, 60 cm (borne) à 60 km/h ; glissade 0,5 cm contre 20 cm en choc perpendiculaire ; 0 octet par pas en `Full`.
+- Prompt 02 : `DamageState` complet dans Contracts (champs des prompts 04 et 05 à `DamageState.Intact`), publié via `VehicleRenderSnapshot` puis `VehiclePresentation.Damage` ; zone portée par `ChassisContact`. Écarts : énergie = impulsions normales seulement (glissade non écrasante) ; tampon cumulé par zone (10 entrées). À 5 km/h, énergie 1247 J au-dessus du seuil élastique avant 1200 J : le scénario exige < 1 mm (0,15 mm mesuré). **Prompt 03 : relever `elasticEnergyJ` de l'avant.**
 - Prompt 01 : rejeu `ReplayFile.CurrentFormatVersion = 3` (octet de mode après l'origine, `ReplayHeader.Damage`), v1 et v2 refusées avec « Régénérez » ; section Porsche et schéma en place ; scénarios « Dégâts » dans `DamageScenarios.cs` ; `docs/degats.md` créé.
 
 ## Prompts
