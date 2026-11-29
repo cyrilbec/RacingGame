@@ -7,16 +7,16 @@ namespace RacingGame.Physics.Contracts;
 /// </summary>
 public sealed record AidLevelSpecs
 {
-    public int Levels { get; init; } = 12;
-    public int DefaultLevel { get; init; } = 6;
+    public int Levels { get; set; } = 12;
+    public int DefaultLevel { get; set; } = 6;
     /// <summary>Multiplier of the target slip ratio at level 1 (more slip tolerated).</summary>
-    public float SlipScaleAtLowest { get; init; } = 1.8f;
+    public float SlipScaleAtLowest { get; set; } = 1.8f;
     /// <summary>Multiplier of the target slip ratio at the highest level (less slip tolerated).</summary>
-    public float SlipScaleAtHighest { get; init; } = 0.6f;
+    public float SlipScaleAtHighest { get; set; } = 0.6f;
     /// <summary>Multiplier of the release (ABS) or cut (TC) rate at level 1.</summary>
-    public float RateScaleAtLowest { get; init; } = 0.5f;
+    public float RateScaleAtLowest { get; set; } = 0.5f;
     /// <summary>Multiplier of the release (ABS) or cut (TC) rate at the highest level.</summary>
-    public float RateScaleAtHighest { get; init; } = 1.5f;
+    public float RateScaleAtHighest { get; set; } = 1.5f;
 
     internal bool IsValid => Levels is >= 1 and <= 32 && DefaultLevel >= 0 && DefaultLevel <= Levels &&
         SlipScaleAtLowest is > 0.1f and <= 5f && SlipScaleAtHighest is > 0.1f and <= 5f &&
@@ -43,9 +43,9 @@ public sealed record AidLevelSpecs
 public sealed record BrakeBiasSpecs
 {
     /// <summary>Lowest front-share offset from the default, in percentage points of the total brake torque.</summary>
-    public float MinimumOffsetPercent { get; init; } = -6f;
-    public float MaximumOffsetPercent { get; init; } = 6f;
-    public float StepPercent { get; init; } = 0.5f;
+    public float MinimumOffsetPercent { get; set; } = -6f;
+    public float MaximumOffsetPercent { get; set; } = 6f;
+    public float StepPercent { get; set; } = 0.5f;
 
     internal bool IsValid => MinimumOffsetPercent is >= -30f and <= 0f && MaximumOffsetPercent is >= 0f and <= 30f &&
         StepPercent is > 0.01f and <= 5f;
@@ -57,13 +57,13 @@ public sealed record BrakeBiasSpecs
 /// <summary>An engine map changes the delivered torque, the throttle response and the fuel flow.</summary>
 public sealed record EngineMapSpecs
 {
-    public string Name { get; init; } = "";
+    public string Name { get; set; } = "";
     /// <summary>Multiplier of the net engine torque.</summary>
-    public float TorqueScale { get; init; } = 1f;
+    public float TorqueScale { get; set; } = 1f;
     /// <summary>Multiplier of the throttle exponent of the engine dynamics; above 1 softens the pedal.</summary>
-    public float ThrottleExponentScale { get; init; } = 1f;
+    public float ThrottleExponentScale { get; set; } = 1f;
     /// <summary>Multiplier of the fuel flow.</summary>
-    public float FuelFlowScale { get; init; } = 1f;
+    public float FuelFlowScale { get; set; } = 1f;
 
     internal bool IsValid => Name.Length <= 12 && TorqueScale is > 0.2f and <= 1.5f &&
         ThrottleExponentScale is > 0.3f and <= 3f && FuelFlowScale is > 0.2f and <= 2f;
@@ -76,7 +76,7 @@ public sealed record EngineMapSpecs
 /// </summary>
 public sealed record ThrottleShapeSpecs
 {
-    public int Levels { get; init; } = 10;
+    public int Levels { get; set; } = 10;
     /// <summary>Level at the start; 0 keeps the linear pedal of vehicles without this section.</summary>
     public int DefaultLevel { get; init; }
 

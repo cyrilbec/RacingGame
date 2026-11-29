@@ -1,16 +1,16 @@
 namespace RacingGame.Physics.Contracts;
 
 /// <summary>Rigid front steering linkage and steering-column parameters.</summary>
-public readonly record struct SteeringSpecs
+public record struct SteeringSpecs
 {
     public SteeringSpecs() { }
 
-    public SteeringWheelGeometry Front { get; init; } = new();
+    public SteeringWheelGeometry Front { get; set; } = new();
     public SteeringWheelGeometry? FrontLeft { get; init; }
     public SteeringWheelGeometry? FrontRight { get; init; }
-    public float AckermannFraction { get; init; } = 1f;
+    public float AckermannFraction { get; set; } = 1f;
     /// <summary>Inertia, friction, damping and rack stop of the steering system, applied by the force feedback processor.</summary>
-    public SteeringSystemSpecs System { get; init; } = new();
+    public SteeringSystemSpecs System { get; set; } = new();
     // The synthetic cues (front saturation, rear breakaway, slip vibration, ABS pulses, road share) were removed in plan 07 (prompt 06).
     [global::System.Text.Json.Serialization.JsonPropertyName("cues")]
     public global::System.Text.Json.JsonElement? RemovedCues { get; init; }
@@ -41,7 +41,7 @@ public readonly record struct SteeringSpecs
 /// scrub is positive when the tire center is outboard of the pivot at nominal ground height,
 /// positive toe is inward and positive camber tilts the top outward. Slopes use compression
 /// relative to nominal static ride height.</summary>
-public readonly record struct SteeringWheelGeometry
+public record struct SteeringWheelGeometry
 {
     public SteeringWheelGeometry() { }
 
@@ -52,8 +52,8 @@ public readonly record struct SteeringWheelGeometry
     public float CamberGainRadiansPerMeter { get; init; }
     public float ToeRadians { get; init; }
     public float ToeGainRadiansPerMeter { get; init; }
-    public float MaxPivotAngleRadians { get; init; } = 0.85f;
-    public float Leverage { get; init; } = 1f;
+    public float MaxPivotAngleRadians { get; set; } = 0.85f;
+    public float Leverage { get; set; } = 1f;
     public float LeverageGainPerMeter { get; init; }
 
     internal bool IsValid(float travelMeters) => CasterRadians is >= -0.35f and <= 0.35f &&

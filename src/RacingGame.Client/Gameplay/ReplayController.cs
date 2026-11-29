@@ -1,6 +1,6 @@
 using System.Globalization;
 using Godot;
-using RacingGame.Client.Controls;
+using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
@@ -8,63 +8,47 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Client.Gameplay;
 
 /// <summary>
-/// Pilote du mode rejeu : pause et reprise, vitesse de lecture, redémarrage, détection de la fin et bandeau d'état. La
-/// simulation reste celle du jeu : seule la boucle temps réel est ralentie ou accélérée (<see cref="RealtimePhysicsLoop.TimeScale"/>),
-/// jamais le pas du solveur, donc le résultat ne dépend ni de la vitesse ni de la cadence d'affichage.
+/// Bandeau et touches du mode rejeu : pause et reprise, vitesse de lecture, redémarrage, fin de lecture. La logique (boucle
+/// temps réel ralentie ou accélérée, détection de la fin, pause voulue) est celle de <c>ReplayDirector</c> dans <see cref="GameHost"/> ;
+/// ce nœud ne fait que lire <see cref="GameHost.Replay"/>, envoyer les <see cref="HostAction"/> et afficher.
 /// Touches : Espace pause/reprise, Page haut / Page bas vitesse, Retour arrière (ou la touche « Recommencer » du profil) début.
 /// </summary>
 internal partial class ReplayController : CanvasLayer
 {
     /// <summary>Vitesses de lecture proposées, dans l'ordre des touches Page bas (plus lent) et Page haut (plus rapide).</summary>
     public static readonly double[] Speeds = [.25, .5, 1, 2, 4];
-    private const int NormalSpeed = 2;
 
-    private readonly RealtimePhysicsLoop _loop;
+    private readonly GameHost _host;
     private readonly ReplayPlayback _playback;
-    private readonly Action _queueReset;
-    private readonly Func<bool> _isEditing;
-    private readonly Action<string> _notice;
-    private int _speedIndex = NormalSpeed;
-    private bool _userPaused;
-    private bool _ended;
-    private bool _firstStepHandled;
-    private bool _awaitingStart;
-    private long _attempt;
-    private PublishedStep _latest;
-    private bool _hasLatest;
-    private Label _status = null!;
+    private ReplayStatus _status = new(false, false, 1d, 0d, 0d, 0, 0L, 0f, false);
+    private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
 
-    public ReplayController(RealtimePhysicsLoop loop, ReplayPlayback playback, Action queueReset, Func<bool> isEditing,
-        Action<string> notice)
+    public ReplayController(GameHost host, ReplayPlayback playback)
     {
-        _loop = loop;
+        _host = host;
         _playback = playback;
-        _queueReset = queueReset;
-        _isEditing = isEditing;
-        _notice = notice;
-        _attempt = loop.RequestedAttempt;
         Layer = 5;
         Name = "ReplayController";
     }
 
     /// <summary>Vitesse de lecture courante (1 = temps réel).</summary>
-    public double TimeScale => _loop.TimeScale;
+    public double TimeScale => _status.TimeScale;
     /// <summary>Vrai si l'utilisateur a mis en pause ou si le replay est terminé.</summary>
-    public bool IsPaused => _userPaused || _ended;
-    public bool UserPaused => _userPaused;
-    public bool HasEnded => _ended;
+    public bool IsPaused => _status.UserPaused || _status.Ended;
+    public bool UserPaused => _status.UserPaused;
+    public bool HasEnded => _status.Ended;
     public int StepCount => _playback.File.StepCount;
     public string Verdict => _playback.Verdict.Kind.ToString();
     public string VerdictMessage => _playback.Verdict.Message;
     public string VehicleId => _playback.File.Header.VehicleId;
     public string StageId => _playback.File.Header.StageId;
     /// <summary>Dernier pas simulé de l'essai courant (0 avant le premier).</summary>
-    public long LatestTick => _hasLatest ? _latest.Tick : 0;
-    public double SimulationSeconds => _hasLatest ? _latest.SimulationTimeSeconds : 0d;
+    public long LatestTick => _status.LatestTick;
+    public double SimulationSeconds => _status.SimulationSeconds;
     /// <summary>Progression sur l'axe du circuit, de 0 à 1, d'après le chrono de la spéciale.</summary>
-    public float StageProgress => _hasLatest ? _latest.Stage.Progress : 0f;
+    public float StageProgress => _status.StageProgress;
 
     public override void _Ready()
     {
@@ -90,7 +74,7 @@ internal partial class ReplayController : CanvasLayer
         root.AddChild(panel);
         VBoxContainer rows = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         panel.AddChild(rows);
-        _status = AddLabel(rows, "Status", 18, new Color(.78f, .93f, .72f));
+        _statusLabel = AddLabel(rows, "Status", 18, new Color(.78f, .93f, .72f));
         _warning = AddLabel(rows, "Warning", 13, new Color(1f, .76f, .61f));
         _warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _warning.CustomMinimumSize = new Vector2(560f, 0f);
@@ -123,45 +107,16 @@ internal partial class ReplayController : CanvasLayer
     }
 
     /// <summary>
-    /// Appelé à chaque image avec la dernière publication de la simulation (ou rien) : suit l'essai, détecte la fin du
-    /// replay, applique la pause voulue et rafraîchit le bandeau.
+    /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu, affiche les commandes enregistrées du pas
+    /// présenté sur le HUD des entrées et rafraîchit le bandeau.
     /// </summary>
-    public void Present(PublishedStep? newest, long requestedAttempt, bool inputHudVisible, MinimalHud hud)
+    public void Present(bool inputHudVisible, MinimalHud hud)
     {
-        if (requestedAttempt != _attempt)
+        if (_host.Replay is { } status) _status = status;
+        long tick = _status.LatestTick;
+        if (tick >= 1 && tick <= StepCount)
         {
-            // Un redémarrage (touche du profil ou Retour arrière) : on repart du pas 1, en lecture.
-            _attempt = requestedAttempt;
-            _ended = false;
-            _userPaused = false;
-            _hasLatest = false;
-            _awaitingStart = false;
-            _firstStepHandled = true;
-        }
-        if (newest is { } step)
-        {
-            _latest = step;
-            _hasLatest = true;
-            if (!_firstStepHandled)
-            {
-                // Premier pas publié : un replay à avertissement attend l'accord de l'utilisateur avant de rouler.
-                _firstStepHandled = true;
-                if (_playback.Verdict.Kind == ReplayVerdictKind.Avertissement) _userPaused = _awaitingStart = true;
-            }
-            if (!_ended && step.Tick >= StepCount)
-            {
-                _ended = true;
-                _notice("Replay terminé");
-            }
-        }
-
-        bool wanted = IsPaused;
-        // Pendant l'écran des commandes, c'est lui qui suspend et reprend la boucle ; la pause voulue est réappliquée ensuite.
-        if (!_isEditing() && _loop.IsPaused != wanted) _loop.SetPaused(wanted);
-
-        if (_hasLatest && _latest.Tick >= 1 && _latest.Tick <= StepCount)
-        {
-            DriverInputs command = _playback.File.Commands[(int)(_latest.Tick - 1)];
+            DriverInputs command = _playback.File.Commands[(int)(tick - 1)];
             hud.PresentInputs(0f, command.Throttle, command.Brake, command.Clutch, command.Handbrake, inputHudVisible);
         }
         Refresh();
@@ -169,49 +124,44 @@ internal partial class ReplayController : CanvasLayer
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (_isEditing() || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (_host.Controls.IsEditing || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.PhysicalKeycode)
         {
             case Key.Space: TogglePause(); break;
-            case Key.Pageup: SetSpeed(_speedIndex + 1); break;
-            case Key.Pagedown: SetSpeed(_speedIndex - 1); break;
+            case Key.Pageup: _host.SendAction(HostAction.ReplaySpeedUp); break;
+            case Key.Pagedown: _host.SendAction(HostAction.ReplaySpeedDown); break;
             case Key.Backspace: Restart(); break;
             default: return;
         }
         GetViewport().SetInputAsHandled();
     }
 
-    public void TogglePause()
-    {
-        if (_ended) { Restart(); return; }
-        _userPaused = !_userPaused;
-        _awaitingStart = false;
-        _notice(_userPaused ? "Pause" : "Lecture");
-    }
+    public void TogglePause() => _host.SendAction(HostAction.ReplayTogglePause);
 
+    /// <summary>Règle la vitesse sur <see cref="Speeds"/>[<paramref name="index"/>] par autant de pas de vitesse que nécessaire.</summary>
     public void SetSpeed(int index)
     {
         index = Math.Clamp(index, 0, Speeds.Length - 1);
-        _speedIndex = index;
-        _loop.TimeScale = Speeds[index];
-        _notice(string.Create(CultureInfo.InvariantCulture, $"Vitesse ×{Speeds[index]:0.##}"));
+        int current = Array.FindIndex(Speeds, speed => Math.Abs(speed - (_host.Replay?.TimeScale ?? 1d)) < 1e-9);
+        for (; current >= 0 && current < index; current++) _host.SendAction(HostAction.ReplaySpeedUp);
+        for (; current > index; current--) _host.SendAction(HostAction.ReplaySpeedDown);
     }
 
     /// <summary>Remet le replay au pas 1 (même essai que la touche « Recommencer » : le spawn enregistré, source remise à zéro).</summary>
-    public void Restart() => _queueReset();
+    public void Restart() => _host.SendAction(HostAction.ResetAttempt);
 
     private void Refresh()
     {
-        if (_status is null) return;
-        string state = _ended ? "TERMINÉ" : _userPaused ? "PAUSE" : "LECTURE";
-        _status.Text = string.Create(CultureInfo.InvariantCulture,
-            $"REJEU · {state} · ×{_loop.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.File.DurationSeconds)}");
+        if (_statusLabel is null) return;
+        string state = _status.Ended ? "TERMINÉ" : _status.UserPaused ? "PAUSE" : "LECTURE";
+        _statusLabel.Text = string.Create(CultureInfo.InvariantCulture,
+            $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.File.DurationSeconds)}");
         string warning = _playback.Verdict.Message;
-        if (_awaitingStart)
+        if (_status.AwaitingStart)
             warning += " Appuyez sur Espace pour lancer la lecture.";
         _warning.Text = warning;
-        _endLabel.Visible = _ended;
-        if (_ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
+        _endLabel.Visible = _status.Ended;
+        if (_status.Ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
     }
 
     private static string Clock(double seconds) =>

@@ -20,6 +20,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private const int PreviewTab = 3;
 
     private ControlsHost _host = null!;
+    private Action<RacingGame.Host.HostAction>? _sendAction; // actions Host par GameHost.SendAction quand une session tourne
     private ControlProfile _draft = null!;
     private int? _forwardGearCount;
     private Control _root = null!;
@@ -48,7 +49,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private Guid[] _profileIds = [];
     private string _deviceSignature = "";
 
-    internal static void Open(Node parent, ControlsHost host, int? forwardGearCount = null)
+    internal static void Open(Node parent, ControlsHost host, int? forwardGearCount = null, Action<RacingGame.Host.HostAction>? sendAction = null)
     {
         if (parent.GetNodeOrNull<ControlsScreen>("ControlsScreen") is { } open)
         {
@@ -59,6 +60,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
         {
             Name = "ControlsScreen",
             _host = host,
+            _sendAction = sendAction,
             _forwardGearCount = forwardGearCount,
             _draft = host.ActiveProfile.Clone(),
             _priorFocus = parent.GetViewport().GuiGetFocusOwner()
@@ -70,7 +72,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     {
         Layer = 40;
         ProcessMode = ProcessModeEnum.Always;
-        _host.BeginEditing();
+        if (_sendAction is { } begin) begin(RacingGame.Host.HostAction.BeginEditing); else _host.BeginEditing();
         _editing = true;
         _window = GetWindow();
         _window.FocusExited += OnFocusLost;
@@ -208,7 +210,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
         if (!_editing || !GodotObject.IsInstanceValid(_host)) return;
         _editing = false;
         _host.StopFeedbackTest();
-        _host.EndEditing();
+        if (_sendAction is { } end) end(RacingGame.Host.HostAction.EndEditing); else _host.EndEditing();
     }
 
     private void OnFocusLost()

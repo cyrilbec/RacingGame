@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace RacingGame.Controls;
 
@@ -10,12 +9,6 @@ public sealed record VehicleSettingsLoadResult(VehicleSettingsLibrary? Library, 
 public sealed class VehicleSettingsStore
 {
     public const string FileName = "vehicle-settings.json";
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        IgnoreReadOnlyProperties = true,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
-    };
     private readonly object _gate = new();
     private readonly string _directory;
     private readonly string _path;
@@ -52,7 +45,7 @@ public sealed class VehicleSettingsStore
             if (primary.Library is null && AtomicJsonFile.IsNewerVersion(_path, VehicleSettingsLibrary.CurrentVersion))
                 throw new InvalidDataException("Ce fichier a été créé avec une version plus récente de RacingGame.");
             AtomicJsonFile.Write(_path, primary.Library is not null ? _backup : null,
-                output => JsonSerializer.Serialize(output, library, Json));
+                output => JsonSerializer.Serialize(output, library, ControlsJsonContext.Stores.VehicleSettingsLibrary));
         }
     }
 
@@ -65,7 +58,7 @@ public sealed class VehicleSettingsStore
         try
         {
             using FileStream input = File.OpenRead(path);
-            var library = JsonSerializer.Deserialize<VehicleSettingsLibrary>(input, Json);
+            var library = JsonSerializer.Deserialize(input, ControlsJsonContext.Stores.VehicleSettingsLibrary);
             if (library is null) return new(null, "Le fichier des réglages des véhicules est vide.");
             if (Validate(library) is { } error) return new(null, error);
             library.Vehicles = library.Vehicles

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace RacingGame.Controls;
 
 /// <summary>Shared mechanics of the user JSON stores: atomic replacement and newer-version detection.</summary>
-internal static class AtomicJsonFile
+public static class AtomicJsonFile
 {
     /// <summary>
     /// Writes through a temporary file, then replaces <paramref name="path"/>. The previous file becomes

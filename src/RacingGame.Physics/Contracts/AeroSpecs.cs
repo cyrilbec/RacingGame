@@ -21,12 +21,12 @@ public readonly record struct AeroWake(float DragScale, float DownforceScale)
 public sealed record AerodynamicsSpec
 {
     public AeroBodySpec? Body { get; init; }
-    public AeroElementSpec[] Elements { get; init; } = [];
+    public AeroElementSpec[] Elements { get; set; } = [];
     public AeroMapSpec? AeroMap { get; init; }
-    public ActiveAeroGroupSpec[] ActiveAero { get; init; } = [];
+    public ActiveAeroGroupSpec[] ActiveAero { get; set; } = [];
     public AeroCoolingSpec CoolingDrag { get; init; }
-    public float FrontReferenceHeightMeters { get; init; } = .15f;
-    public float RearReferenceHeightMeters { get; init; } = .15f;
+    public float FrontReferenceHeightMeters { get; set; } = .15f;
+    public float RearReferenceHeightMeters { get; set; } = .15f;
 
     internal const int MaxActiveGroups = 4;
 
@@ -49,11 +49,11 @@ public sealed record AeroBodySpec
     public float DragCoefficient { get; init; }
     /// <summary>Positive is lift. Element and map downforce coefficients have the opposite sign.</summary>
     public float LiftCoefficient { get; init; }
-    public float[] PositionMeters { get; init; } = [];
-    public float MomentReferenceLengthMeters { get; init; } = 1f;
+    public float[] PositionMeters { get; set; } = [];
+    public float MomentReferenceLengthMeters { get; set; } = 1f;
     /// <summary>Roll, pitch and yaw damping. q × area × value × angular velocity gives N·m.</summary>
-    public float[] RotationDampingMeterSeconds { get; init; } = [0f, 0f, 0f];
-    public AeroBodyYawPoint[] YawPolar { get; init; } = [];
+    public float[] RotationDampingMeterSeconds { get; set; } = [0f, 0f, 0f];
+    public AeroBodyYawPoint[] YawPolar { get; set; } = [];
 
     internal bool IsValid => AeroValidation.Positive(AreaM2) && AeroValidation.Nonnegative(DragCoefficient) &&
         float.IsFinite(LiftCoefficient) && AeroValidation.Vector(PositionMeters) &&
@@ -94,19 +94,19 @@ public enum AeroElementKind { Wing, GroundEffectSurface, Splitter, Diffuser, Air
 public sealed record AeroElementSpec : AeroFlowSpec
 {
     public AeroElementKind Kind { get; init; }
-    public float[] PositionMeters { get; init; } = [];
+    public float[] PositionMeters { get; set; } = [];
     public float AreaM2 { get; init; }
     public float DragCoefficient { get; init; }
     public float DownforceCoefficient { get; init; }
-    public float OptimalRideHeightMeters { get; init; } = .12f;
+    public float OptimalRideHeightMeters { get; set; } = .12f;
     public float StallRideHeightMeters { get; init; }
-    public float StallTransitionMeters { get; init; } = .015f;
+    public float StallTransitionMeters { get; set; } = .015f;
     public float GroundEffectFadeMeters { get; init; }
     public float GroundEffectGain { get; init; }
-    public float AirborneDownforceFraction { get; init; } = 1f;
+    public float AirborneDownforceFraction { get; set; } = 1f;
     /// <summary>Opt in for an independent device whose loads are excluded from the map.</summary>
     public bool AddWithAeroMap { get; init; }
-    public float TrimScale { get; init; } = 1f;
+    public float TrimScale { get; set; } = 1f;
 
     internal bool IsValid => IsFlowValid && Enum.IsDefined(Kind) && AeroValidation.Vector(PositionMeters) &&
         AeroValidation.Positive(AreaM2) && AeroValidation.Nonnegative(DragCoefficient) &&
@@ -121,21 +121,21 @@ public sealed record AeroElementSpec : AeroFlowSpec
 /// <summary>Incremental aero package over the body. Grid rows are front heights, columns rear heights.</summary>
 public sealed record AeroMapSpec : AeroFlowSpec
 {
-    public float[] FrontHeightsMeters { get; init; } = [];
-    public float[] RearHeightsMeters { get; init; } = [];
-    public AeroMapCell[][] Cells { get; init; } = [];
+    public float[] FrontHeightsMeters { get; set; } = [];
+    public float[] RearHeightsMeters { get; set; } = [];
+    public AeroMapCell[][] Cells { get; set; } = [];
     public float StallRideHeightMeters { get; init; }
-    public float StallTransitionMeters { get; init; } = .015f;
-    public float GroundEffectFadeStartMeters { get; init; } = .2f;
-    public float GroundEffectFadeMeters { get; init; } = .65f;
+    public float StallTransitionMeters { get; set; } = .015f;
+    public float GroundEffectFadeStartMeters { get; set; } = .2f;
+    public float GroundEffectFadeMeters { get; set; } = .65f;
     public float AirborneDownforceCoefficient { get; init; }
     public float? AirborneDragCoefficient { get; init; }
     public float RollLossPerRadian { get; init; }
     public float RollSplitPerRadian { get; init; }
     public float SteeringLossPerRadian { get; init; }
-    public float RearDownforceScale { get; init; } = 1f;
-    public float DragScale { get; init; } = 1f;
-    public AeroMapYawPoint[] YawPolar { get; init; } = [];
+    public float RearDownforceScale { get; set; } = 1f;
+    public float DragScale { get; set; } = 1f;
+    public AeroMapYawPoint[] YawPolar { get; set; } = [];
 
     internal bool IsValid => IsFlowValid && IsHeightAxis(FrontHeightsMeters) && IsHeightAxis(RearHeightsMeters) &&
         Cells is not null && Cells.Length == FrontHeightsMeters.Length &&
@@ -181,14 +181,14 @@ public enum AeroActivation { Driver, Brake, Automatic }
 
 public sealed record ActiveAeroGroupSpec
 {
-    public string Id { get; init; } = "";
+    public string Id { get; set; } = "";
     public AeroActivation Activation { get; init; }
-    public float SlewTimeSeconds { get; init; } = .18f;
-    public float DragMultiplier { get; init; } = 1f;
-    public float DownforceMultiplier { get; init; } = 1f;
+    public float SlewTimeSeconds { get; set; } = .18f;
+    public float DragMultiplier { get; set; } = 1f;
+    public float DownforceMultiplier { get; set; } = 1f;
     public float MinSpeedMps { get; init; }
-    public float MaxLateralAccelerationMps2 { get; init; } = 999f;
-    public float BrakeThreshold { get; init; } = .04f;
+    public float MaxLateralAccelerationMps2 { get; set; } = 999f;
+    public float BrakeThreshold { get; set; } = .04f;
     public float MinThrottle { get; init; }
 
     internal bool IsValid => !string.IsNullOrWhiteSpace(Id) && Enum.IsDefined(Activation) &&

@@ -1,0 +1,40 @@
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Frontend.Settings;
+
+/// <summary>Choix météo du menu (<c>weather-settings.json</c>) : préréglage, intensité, graine, accélération, eau initiale, composé.</summary>
+public sealed record WeatherSettings
+{
+    public const string FileName = "weather-settings.json";
+    /// <summary>Accélérations proposées par le menu.</summary>
+    public static readonly double[] Scales = [1, 5, 20];
+    /// <summary>Eau initiale proposée par le menu, dans l'ordre du sélecteur.</summary>
+    public static readonly InitialTrackWater[] InitialWaters =
+        [InitialTrackWater.FromWeather, InitialTrackWater.Dry, InitialTrackWater.Damp, InitialTrackWater.Wet, InitialTrackWater.Soaked];
+
+    public static WeatherSettings Default { get; } = new();
+
+    public int Preset { get; init; } = 0;
+    public int Intensity { get; init; } = 40;
+    public int Seed { get; init; } = 1;
+    public int ScaleIndex { get; init; } = 0;
+    public int InitialIndex { get; init; } = 0;
+    public string Compound { get; init; } = "slick";
+
+    /// <summary>Valeurs ramenées dans les bornes du menu.</summary>
+    public WeatherSettings Normalized() => this with
+    {
+        Preset = Math.Clamp(Preset, 0, 5),
+        Intensity = Math.Clamp(Intensity, 1, 100),
+        Seed = Math.Clamp(Seed, 0, 999_999),
+        ScaleIndex = Math.Clamp(ScaleIndex, 0, Scales.Length - 1),
+        InitialIndex = Math.Clamp(InitialIndex, 0, InitialWaters.Length - 1),
+        Compound = Compound ?? "slick",
+    };
+
+    public static WeatherSettings Load(string directory) =>
+        SettingsFile.Read(directory, FileName, FrontendJsonContext.Default.WeatherSettings)?.Normalized() ?? Default;
+
+    public bool Save(string directory) =>
+        SettingsFile.Write(directory, FileName, Normalized(), FrontendJsonContext.Default.WeatherSettings);
+}

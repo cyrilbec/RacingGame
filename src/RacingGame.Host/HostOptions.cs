@@ -1,0 +1,89 @@
+using System.Numerics;
+using RacingGame.Audio;
+using RacingGame.Controls;
+using RacingGame.Frontend;
+using RacingGame.Frontend.Content;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
+using RacingGame.Session;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Host;
+
+public enum HostLogLevel : byte { Info = 0, Warning = 1, Error = 2 }
+
+/// <summary>Ce que le moteur fournit à une fabrique audio : profil de la voiture, banques Studio trouvées, canal d'avertissement.</summary>
+public readonly record struct AudioBackendContext(AudioProfile Profile, StudioBankSource? Banks, Action<string> Warn);
+
+/// <summary>Actions du moteur vers l'hôte (0 à 2, 5, 6, 9 à 13) ; 3, 4, 7 et 8 sortent par <see cref="GameHost.TryDequeueAction"/>.</summary>
+public enum HostAction : int
+{
+    ResetAttempt = 0,
+    NextCameraView = 1,
+    ToggleFreeCamera = 2,
+    ToggleTelemetryPanel = 3,
+    ToggleFfbPanel = 4,
+    ToggleSuspensionHub = 5,
+    ToggleInputHud = 6,
+    DashboardPageNext = 7,
+    DashboardPagePrevious = 8,
+    BeginEditing = 9,
+    EndEditing = 10,
+    ReplayTogglePause = 11,
+    ReplaySpeedUp = 12,
+    ReplaySpeedDown = 13,
+}
+
+/// <summary>Pose de la caméra réellement affichée par le moteur, en repère moteur : sert d'écouteur audio à l'image suivante.</summary>
+public readonly record struct ViewerPose(Vector3 Position, Vector3 Forward, Vector3 Up);
+
+/// <summary>Points d'ancrage des caméras dans le repère de la caisse (ISO, m) ; le moteur les lit sur le modèle visuel.</summary>
+public readonly record struct CameraAnchors(Vector3 Hood, Vector3? Interior, Vector3 Rear)
+{
+    /// <summary>Valeurs de repli tant que le moteur n'a pas fourni celles du modèle : capot, pas d'habitacle, arrière.</summary>
+    public static CameraAnchors Default { get; } = new(new Vector3(0.6f, 0f, 1.2f), null, new Vector3(-2.6f, 0f, 1.4f));
+}
+
+/// <summary>État du rejeu en cours (lecture, pause, fin, vitesse, avancement).</summary>
+public readonly record struct ReplayStatus(bool UserPaused, bool Ended, double TimeScale, double SimulationSeconds,
+    double DurationSeconds, int StepCount, long LatestTick, float StageProgress, bool AwaitingStart);
+
+/// <summary>Tout ce que <see cref="GameHost"/> reçoit du moteur ; aucun type du moteur, aucun chemin « res:// ».</summary>
+public sealed record HostOptions
+{
+    /// <summary>Code de la touche Échap du moteur Godot, réservée à la navigation (valeur par défaut de <see cref="EscapeKeyCode"/>).</summary>
+    public const int GodotEscapeKeyCode = 4194305;
+
+    public required IContentStore Content { get; init; }
+    public required string UserDataDirectory { get; init; }        // chemin absolu (Godot : GlobalizePath("user://"))
+    public required EngineCoordinates Coordinates { get; init; }
+    public required string VehicleId { get; init; }
+    public required string StageId { get; init; }
+    public nint WindowHandle { get; init; }                         // 0 = pas de périphérique exclusif
+    public Func<IAudioBackend>? AudioBackendFactory { get; init; }  // null → NullAudioBackend
+    public Func<nint, IReadOnlyList<IControlBackend>>? ControlBackendsFactory { get; init; } // reçoit WindowHandle
+    public IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
+    public string? ReplayPath { get; init; }
+    public float? FuelLoadKg { get; init; }
+    public float? DriverMassKg { get; init; }
+
+    // Compléments relevés par le prompt 01.
+    public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
+    public float RubberLevel { get; init; }
+    public ReplayConditions Conditions { get; init; } = ReplayConditions.Dry;
+    public Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
+    public RealtimeLoopOptions? LoopOptions { get; init; }
+    public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
+    public Func<WiperSpecs?>? WiperSpecsProvider { get; init; }
+    public Action<HostLogLevel, string>? Log { get; init; }
+    public ControlsService? Controls { get; init; }
+
+    // Compléments du prompt 10 (la fabrique ControlsService en a besoin hors moteur).
+    /// <summary>Touches du profil clavier créé au premier lancement (codes du moteur) ; sans valeur, touches non assignées.</summary>
+    public KeyboardBindings DefaultKeyboard { get; init; }
+    /// <summary>État d'une touche physique (code du moteur) ; null = le clavier ne remonte que des appuis (<see cref="GameHost.NotifyKeyPress"/>).</summary>
+    public Func<int, bool>? IsKeyDown { get; init; }
+    public int EscapeKeyCode { get; init; } = GodotEscapeKeyCode;
+    /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
+    public bool ReplayStartsPaused { get; init; }
+}

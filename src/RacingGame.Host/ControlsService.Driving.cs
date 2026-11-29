@@ -1,15 +1,12 @@
-using System.Diagnostics;
-using Godot;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Contracts;
-using RacingGame.Session;
 using RacingGame.Session.Driving;
 
-namespace RacingGame.Client.Controls;
+namespace RacingGame.Host;
 
 // Driving command: turns the resolved bindings and key presses into one captured command per frame.
-public partial class ControlsHost
+public sealed partial class ControlsService
 {
     public string? GearDiagnostic => _driver?.Transmission.Refusal switch
     {
@@ -61,12 +58,15 @@ public partial class ControlsHost
         }
         if (frame.ToggleInputHud) InputHudVisible = !InputHudVisible;
         var box = frame.Controls with { Cockpit = Cockpit.Selection };
-        InputHudUpdated?.Invoke(box.Steering, box.Throttle, box.Brake, box.Clutch, box.Handbrake, InputHudVisible);
+        InputHud = new(box.Steering, box.Throttle, box.Brake, box.Clutch, box.Handbrake, InputHudVisible);
         _driver?.Capture(_attempt, _generation, in settings, in box, frame.GearRequestSpan);
     }
 
+    /// <summary>Affiche ou masque le HUD des entrées (action « ToggleInputHud »).</summary>
+    public void ToggleInputHud() => InputHudVisible = !InputHudVisible;
+
     /// <summary>Shows or hides the suspension hub and remembers the choice in the active profile.</summary>
-    private void ToggleSuspensionHub()
+    public void ToggleSuspensionHub()
     {
         SuspensionHubVisible = !SuspensionHubVisible;
         ActiveProfile.SuspensionHubEnabled = SuspensionHubVisible;
@@ -78,10 +78,10 @@ public partial class ControlsHost
     {
         switch (action.Kind)
         {
-            case ControlActionKind.Camera: _camera?.Invoke(); break;
-            case ControlActionKind.FreeCamera: _freeCamera?.Invoke(); break;
-            case ControlActionKind.Telemetry: _telemetry?.Invoke(); break;
-            case ControlActionKind.FfbSettings: _ffbSettings?.Invoke(); break;
+            case ControlActionKind.Camera or ControlActionKind.FreeCamera or ControlActionKind.Telemetry
+                or ControlActionKind.FfbSettings or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious:
+                SideActionRequested?.Invoke(action.Kind);
+                break;
             case ControlActionKind.SuspensionHub: ToggleSuspensionHub(); break;
             case ControlActionKind.FovIncrease: Cockpit.AdjustFov(1f); break;
             case ControlActionKind.FovDecrease: Cockpit.AdjustFov(-1f); break;
@@ -99,15 +99,13 @@ public partial class ControlsHost
                 or ControlActionKind.ThrottleShapeIncrease or ControlActionKind.ThrottleShapeDecrease:
                 Cockpit.AdjustCockpit(action.Kind);
                 break;
-            case ControlActionKind.DashboardPageNext: DashboardPageRequested?.Invoke(1); break;
-            case ControlActionKind.DashboardPagePrevious: DashboardPageRequested?.Invoke(-1); break;
         }
     }
 
     private void PublishNeutral()
     {
         LookDirection = 0;
-        InputHudUpdated?.Invoke(0f, 0f, 0f, 0f, 0f, InputHudVisible);
+        InputHud = new(0f, 0f, 0f, 0f, 0f, InputHudVisible);
         if (_driver is null) return;
         var settings = DrivingCommandMapper.Settings(ActiveProfile);
         _driver.Capture(_attempt, _generation, in settings, new NormalizedDrivingControls { Cockpit = Cockpit.Selection });

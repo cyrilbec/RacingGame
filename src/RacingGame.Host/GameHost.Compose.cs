@@ -1,0 +1,156 @@
+using RacingGame.Audio;
+using RacingGame.Frontend.Settings;
+using RacingGame.Physics.Presentation;
+using RacingGame.Session;
+using RacingGame.Session.Driving;
+using RacingGame.Session.Hosting;
+
+namespace RacingGame.Host;
+
+// Composition (séquence _ready de l'inventaire du contrat) : Compose assemble la session, Start la branche et la lance.
+public sealed partial class GameHost
+{
+    /// <summary>
+    /// Assemble la session sans démarrer la boucle : commandes (créées si l'appelant n'en a pas fourni), solveur, audio, traces,
+    /// boucle temps réel. Après cet appel le moteur peut lire <see cref="Spawn"/>, <see cref="Water"/>, <see cref="Rubber"/>…
+    /// Idempotent ; <see cref="Start"/> l'appelle au besoin.
+    /// </summary>
+    public void Compose()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_composed is not null) return;
+        string userData = _options.UserDataDirectory;
+
+        _controls = _options.Controls;
+        if (_controls is null)
+        {
+            IReadOnlyList<RacingGame.Controls.IControlBackend> backends = _options.ControlBackendsFactory?.Invoke(_options.WindowHandle) ?? [];
+            _controls = new ControlsService(new ControlsServiceOptions
+            {
+                UserDataDirectory = userData,
+                WindowHandle = _options.WindowHandle,
+                KeyboardElements = _options.KeyboardElements,
+                DefaultKeyboard = _options.DefaultKeyboard,
+                IsKeyDown = _options.IsKeyDown,
+                EscapeKeyCode = _options.EscapeKeyCode,
+                Backends = backends,
+            });
+            _ownsControls = true;
+        }
+
+        // Le mode de dégâts est celui des réglages de cette voiture : l'identifiant est donc posé avant la lecture (contrat : Create lit
+        // VehicleUserSettings.DamageMode).
+        _controls.Cockpit.VehicleId = _vehicleId;
+
+        // 2. Fréquence : en-tête du rejeu, sinon réglage.
+        SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
+
+        // 3. Session et solveur.
+        ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
+            _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
+            _controls.Cockpit.Current.DamageMode));
+        Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
+
+        // 4. Audio : fabrique du moteur, sinon silence.
+        IAudioBackend backend;
+        try
+        {
+            backend = CreateAudioBackend();
+        }
+        catch (Exception exception)
+        {
+            Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
+            backend = new NullAudioBackend();
+        }
+        _audio = new AudioRuntime(backend, _audioProfile);
+        _interpolator = new(rate);
+
+        // 5. Traces de gomme et boucle temps réel.
+        composed.Session.ConfigureSkidMarks(new SkidMarkSettings());
+        RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
+        _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
+        _composed = composed;
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed));
+    }
+
+    /// <summary>
+    /// Raccorde et lance : balais d'essuie-glace, commandes, réglages de caméra, boucle, puis rejeu. Les nœuds du moteur sont
+    /// construits entre <see cref="Compose"/> et cet appel.
+    /// </summary>
+    public void Start()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_started) throw new InvalidOperationException("The host can only be started once.");
+        Compose();
+        ComposedSession composed = Composed;
+        RealtimePhysicsLoop loop = _loop!;
+        ControlsService controls = _controls!;
+
+        // 7. Essuie-glaces : les spécifications viennent du modèle visuel, résolues avant le démarrage de la boucle.
+        if (_options.WiperSpecsProvider?.Invoke() is { } wiperSpecs)
+        {
+            composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
+            _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
+        }
+
+        // 9. Commandes : le retour de force reste coupé pendant un rejeu (rien n'est conduit).
+        controls.Attach(loop, composed.Driver, loop.QueueReset,
+            () => _displayedAttempt == loop.RequestedAttempt ? _engagedGear : null, forceFeedback: _replayFile is null);
+        controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
+        controls.Cockpit.CockpitChanged += RaiseCockpitMessage;
+        controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
+        controls.Cockpit.CameraFeedback += RaiseNotice;
+        controls.SideActionRequested += OnSideAction;
+        _camera.FreeCameraNotice += RaiseNotice;
+        ApplyCameraSettings();
+
+        // 10. Boucle, puis rejeu (ordre de l'inventaire : le directeur lit RequestedAttempt après le démarrage).
+        _started = true;
+        loop.Start();
+        if (_replayFile is { } replay)
+            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);
+    }
+
+    private IAudioBackend CreateAudioBackend()
+    {
+        if (_options.AudioBackendContextFactory is { } contextFactory)
+        {
+            Action<string> warn = message => Report(HostLogLevel.Warning, message);
+            StudioBankSource? banks = StudioBankLocator.Load(_options.Content, _audioProfile, _vehicleDirectory, warn);
+            return contextFactory(new AudioBackendContext(_audioProfile, banks, warn));
+        }
+        return _options.AudioBackendFactory?.Invoke() ?? new NullAudioBackend();
+    }
+
+    private void ApplyCameraSettings()
+    {
+        if (_controls is null) return;
+        _camera.ApplySettings(_controls.Cockpit.Current);
+    }
+
+    private void OnSideAction(RacingGame.Controls.ControlActionKind kind)
+    {
+        switch (kind)
+        {
+            case RacingGame.Controls.ControlActionKind.Camera: _camera.ToggleView(); break;
+            case RacingGame.Controls.ControlActionKind.FreeCamera: _camera.ToggleFreeCamera(); break;
+            case RacingGame.Controls.ControlActionKind.Telemetry: _outgoing.Enqueue(HostAction.ToggleTelemetryPanel); break;
+            case RacingGame.Controls.ControlActionKind.FfbSettings: _outgoing.Enqueue(HostAction.ToggleFfbPanel); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _outgoing.Enqueue(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _outgoing.Enqueue(HostAction.DashboardPagePrevious); break;
+        }
+    }
+
+    private static RealtimeLoopOptions LoadLoopOptions(string userData)
+    {
+        SimulationSettings settings = SimulationSettings.Load(userData);
+        return new(settings.HighPriority, settings.AffinityCore, settings.MaxCatchUpBatches);
+    }
+
+    // Instantanés : gomme = canaux RG puis débris (3 octets par cellule), eau = 1 octet par cellule.
+    private static int RubberCapacity(ComposedSession composed) =>
+        composed.Rubber is { } rubber ? rubber.Grid.StationCells * rubber.Grid.LateralCells * 3 : 0;
+
+    private static int WaterCapacity(ComposedSession composed) =>
+        composed.Water is { } water ? water.Layout.StationCells * water.Layout.LateralCells : 0;
+}

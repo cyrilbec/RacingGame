@@ -8,10 +8,10 @@ namespace RacingGame.Physics.Configuration;
 // Per-component sections of the physics manifest (engine, gearbox, suspension, tires, differentials, surfaces, aids).
 public sealed class EngineConfiguration
 {
-    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
     public float IdleRpm { get; init; }
     public float RedlineRpm { get; init; }
-    public List<float[]> TorqueCurve { get; init; } = [];
+    public List<float[]> TorqueCurve { get; set; } = [];
     public TurboEngineSpecs Turbo { get; init; }
     public EngineDynamicsSpecs? Dynamics { get; init; }
     public IdleCombustionFluctuationSpecs? IdleCombustionFluctuation { get; init; }
@@ -19,8 +19,8 @@ public sealed class EngineConfiguration
 }
 public sealed class GearboxConfiguration
 {
-    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
-    public List<float> ForwardRatios { get; init; } = [];
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
+    public List<float> ForwardRatios { get; set; } = [];
     public float ReverseRatio { get; init; }
     public float FinalDriveRatio { get; init; }
     public float TorqueConverterStallRpm { get; init; }
@@ -60,7 +60,7 @@ public readonly record struct AutomaticGearShift(float LightUpshiftKph, float Fu
 }
 public sealed class SuspensionConfiguration
 {
-    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
     public float TravelMeters { get; init; }
     public float SpringRateNPerMeter { get; init; }
     public float DampingNsPerMeter { get; init; }
@@ -96,7 +96,7 @@ public sealed class TireConfiguration
     /// <summary>Several compounds (slick, wet...) chosen when the simulation is created; replaces <c>compound</c> and
     /// <c>physics.surfaces</c>, which then move into each entry.</summary>
     public TireCompoundCatalogConfiguration? Compounds { get; init; }
-    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; init; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
     public float RadiusMeters { get; init; }
     public float LongitudinalGrip { get; init; }
     public float LateralGrip { get; init; }
@@ -108,7 +108,7 @@ public sealed class TireConfiguration
     public float? StaticVelocityDamping { get; init; }
     public float? LongitudinalSlipStiffness { get; init; }
 }
-public sealed class DifferentialSetConfiguration { public DifferentialConfiguration Front { get; init; } = new(); public DifferentialConfiguration Center { get; init; } = new(); public DifferentialConfiguration Rear { get; init; } = new(); }
+public sealed class DifferentialSetConfiguration { public DifferentialConfiguration Front { get; set; } = new(); public DifferentialConfiguration Center { get; set; } = new(); public DifferentialConfiguration Rear { get; set; } = new(); }
 public sealed class DifferentialConfiguration
 {
     public float PreloadNm { get; init; }
@@ -125,8 +125,8 @@ public sealed class DifferentialConfiguration
 }
 public sealed class SurfaceSetConfiguration
 {
-    public SurfaceProfileConfiguration TarmacDry { get; init; } = new();
-    public SurfaceProfileConfiguration TarmacWet { get; init; } = new();
+    public SurfaceProfileConfiguration TarmacDry { get; set; } = new();
+    public SurfaceProfileConfiguration TarmacWet { get; set; } = new();
 }
 /// <summary>
 /// <c>physics.tires.compound</c>: what the rubber does, per axle (<c>front</c>, and <c>rear</c> which defaults to
@@ -134,7 +134,7 @@ public sealed class SurfaceSetConfiguration
 /// </summary>
 public sealed class TireCompoundSetConfiguration
 {
-    public TireCompoundConfiguration Front { get; init; } = new();
+    public TireCompoundConfiguration Front { get; set; } = new();
     public TireCompoundConfiguration? Rear { get; init; }
 }
 

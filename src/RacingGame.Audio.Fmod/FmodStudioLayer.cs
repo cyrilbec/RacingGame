@@ -5,9 +5,6 @@ using RacingGame.Audio;
 
 namespace RacingGame.Audio.Fmod;
 
-/// <summary>Studio bank bytes (PCK or res:// exports) or a real file path (streamed by FMOD, preferred for 100+ MB banks).</summary>
-public sealed record StudioBankSource(string? FilePath, byte[]? Bytes, IReadOnlyList<StudioBankSource>? Masters = null);
-
 /// <summary>
 /// Plays the vehicle FMOD Studio events on the existing Core system. The bank loads without blocking; until it is ready,
 /// or if it fails, <see cref="Ready"/> stays false and the vehicle has no engine sound (the wheel vibrations keep playing). Called only from the client frame,

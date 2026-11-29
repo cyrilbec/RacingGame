@@ -22,10 +22,12 @@ internal static class ArchitectureScenarios
         ["RacingGame.Controls.DirectInput"] = ["RacingGame.Controls", "RacingGame.ForceFeedback", "RacingGame.Session"],
         ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
+        ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Host"] = ["RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Client"] = ["RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host"],
     };
 
     // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.
@@ -53,6 +55,9 @@ internal static class ArchitectureScenarios
         VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
         VerifyFileSizes(src);
         VerifyCoordinateConversions(src);
+        VerifyClientComposition(src);
+        VerifyConfigFileOwner(src);
+        VerifyAot(src);
     }
 
     private static void VerifyProjects(string src)
@@ -149,19 +154,80 @@ internal static class ArchitectureScenarios
         Require(errors.Count == 0, "taille des fichiers : " + string.Join(" ; ", errors));
     }
 
-    // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter; other client files call it.
+    // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter (client) and EngineCoordinates (frontend
+    // presets); other client and frontend files call them.
+    private static readonly string[] ConversionOwners = ["RacingGame.Client/CoordinateConverter.cs", "RacingGame.Frontend/EngineCoordinates.cs"];
+
     private static void VerifyCoordinateConversions(string src)
     {
         List<string> hits = [];
-        foreach (string path in Directory.GetFiles(Path.Combine(src, "RacingGame.Client"), "*.cs", SearchOption.AllDirectories))
+        foreach (string root in new[] { "RacingGame.Client", "RacingGame.Frontend" })
+        foreach (string path in Directory.GetFiles(Path.Combine(src, root), "*.cs", SearchOption.AllDirectories))
         {
-            if (IsBuildOutput(path) || Path.GetFileName(path) == "CoordinateConverter.cs") continue;
             string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            if (IsBuildOutput(path) || ConversionOwners.Contains(relative)) continue;
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++)
                 if (HandSwap.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
         }
         Require(hits.Count == 0, "conversion de repère écrite à la main hors CoordinateConverter : " + string.Join(", ", hits));
+    }
+
+    // The client assembles nothing: session composition, the physics loop, stage and vehicle loading and the audio
+    // runtime live in RacingGame.Host. Text search, comments included (as VerifyCoordinateConversions).
+    private static readonly string[] CompositionTerms = ["SessionComposer", "RealtimePhysicsLoop", "StagePackage.Read", "VehicleConfigLoader", "new AudioRuntime"];
+
+    private static void VerifyClientComposition(string src)
+    {
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(Path.Combine(src, "RacingGame.Client"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path)) continue;
+            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            string[] lines = File.ReadAllLines(path);
+            foreach (string term in CompositionTerms)
+                if (lines.Any(line => line.Contains(term, StringComparison.Ordinal)))
+                    hits.Add($"{relative} : composition hors de RacingGame.Host ({term})");
+        }
+        Require(hits.Count == 0, string.Join(" ; ", hits.Distinct()));
+    }
+
+    // ConfigFile (Godot .cfg) is read only by the legacy settings importer; the rest of src/ (headless excluded,
+    // it names the type in its own messages) must not touch it.
+    private const string ConfigFileOwner = "RacingGame.Client/Assembly/LegacySettingsImporter.cs";
+    private static readonly Regex ConfigFileType = new(@"\bConfigFile\b");
+
+    private static void VerifyConfigFileOwner(string src)
+    {
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/") || relative == ConfigFileOwner) continue;
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+                if (ConfigFileType.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
+        }
+        Require(hits.Count == 0, "ConfigFile hors de LegacySettingsImporter.cs : " + string.Join(", ", hits));
+    }
+
+    // AOT: every production project except the client and the headless runner declares the analysis and the
+    // warnings-as-errors list of contrat-projets.md.
+    private const string AotWarnings = "$(WarningsAsErrors);IL2026;IL2046;IL2057;IL2067;IL2070;IL2072;IL2075;IL2087;IL2090;IL2091;IL3050;IL3051";
+
+    private static void VerifyAot(string src)
+    {
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories))
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            if (IsBuildOutput(path) || name is "RacingGame.Client" or Headless) continue;
+            XDocument project = XDocument.Load(path);
+            bool aot = project.Descendants("IsAotCompatible").Any(e => (string)e == "true");
+            bool warnings = project.Descendants("WarningsAsErrors").Any(e => (string)e == AotWarnings);
+            if (!aot || !warnings) hits.Add($"{name} : IsAotCompatible ou WarningsAsErrors AOT manquant");
+        }
+        Require(hits.Count == 0, string.Join(" ; ", hits));
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------
