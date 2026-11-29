@@ -66,6 +66,12 @@ public partial class VehicleView
         if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
     }
 
+    /// <summary>Wind in the world frame (ISO, m/s) seen by the windscreen; zero by default. Without a windshield node it is ignored.</summary>
+    internal void SetWind(System.Numerics.Vector3 windWorldMps)
+    {
+        if (_windscreen is not null) _windscreen.WindWorldMps = windWorldMps;
+    }
+
     /// <summary>
     /// Box of the car body in which no raindrop is drawn (the cabin and the bodywork): world-to-car transform, centre and half extents in the car frame.
     /// </summary>
@@ -96,7 +102,7 @@ public partial class VehicleView
                 system.Step(1f / 120f, (WiperMode)mode, false, NVector3.Zero, gravity);
                 _wiper!.Apply(system.Presentation());
             }
-            screen.Step(1f / 120f, NVector3.Zero);
+            screen.Step(1f / 120f, NVector3.Zero, gravity);
         }
         double modelSwept = 0d, shaderSwept = 0d, worst = 0d;
         int count = screen.BladeCount * screen.Sectors;

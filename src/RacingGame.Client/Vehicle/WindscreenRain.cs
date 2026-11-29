@@ -2,6 +2,7 @@ using Godot;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
+using NVector2 = System.Numerics.Vector2;
 using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client.Vehicle;
@@ -19,7 +20,9 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     private const float DryEpsilon = 1e-4f;
     private static readonly StringName UniformModelFromMesh = "model_from_mesh", UniformRows = "blade_rows", UniformRadius = "blade_radius",
         UniformBlades = "blade_count", UniformSectors = "sectors", UniformCoverage = "coverage", UniformMin = "sweep_min", UniformMax = "sweep_max",
-        UniformUnswept = "unswept", UniformFlow = "flow", UniformTime = "time_s", UniformSlope = "slope_dir";
+        UniformUnswept = "unswept", UniformSlope = "slope_dir", UniformBigOffset = "big_offset", UniformSmallOffset = "small_offset",
+        UniformBigVelocity = "big_velocity", UniformSmallVelocity = "small_velocity", UniformRenewPhase = "renew_phase", UniformBladeAngle = "blade_angle",
+        UniformBladeDir = "blade_dir", UniformBladeLoad = "blade_load", UniformEdgeWater = "edge_water", UniformSinceWipe = "since_wipe";
     private static Shader? s_shader;
 
     private readonly List<(MeshInstance3D Glass, ShaderMaterial Material)> _panes;
@@ -29,7 +32,9 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     private readonly float[] _coverage, _noAngles = [0f];
     private readonly Vector4[] _rows = new Vector4[2 * MaxBlades];
     private readonly float[] _radius = new float[MaxBlades];
-    private float _time;
+    private readonly float[] _bladeAngle = new float[MaxBlades], _bladeDir = new float[MaxBlades], _bladeLoad = new float[MaxBlades];
+    private readonly float[] _edgeWater = new float[2 * MaxBlades];
+    private readonly float[] _sinceWipe = new float[128];
     private bool _wasDry = true;
 
     /// <summary>Rain rate received by the glass (mm/h), set by the owner of the weather before each presentation.</summary>
@@ -45,12 +50,13 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         _coverage = new float[MaxBlades * _sectors];
     }
 
+    /// <summary>Wind in the world frame (ISO, m/s); zero until the weather provides one.</summary>
+    internal NVector3 WindWorldMps { get; set; }
+
     /// <summary>Null when the vehicle declares no <c>visual.nodes.windshield</c> or the node holds no mesh (the path may name a node with mesh children).</summary>
     internal static WindscreenRain? Create(Node3D model, string? windshieldPath, VehicleWiper? wiper)
     {
         if (windshieldPath is null || model.GetNodeOrNull<Node3D>(windshieldPath) is not { } root) return null;
-        WindscreenWaterSpecs specs = new();
-        if (specs.SectorsPerBlade * MaxBlades > 128) return null;
         List<MeshInstance3D> meshes = [.. root.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(root).OfType<MeshInstance3D>().Where(mesh => mesh.Mesh is not null)];
         if (meshes.Count == 0) return null;
         s_shader ??= GD.Load<Shader>(ShaderPath);
@@ -63,7 +69,10 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         }
         // The glass climbs from its low front edge (-Z) to its high rear edge (+Z): the drops run along that slope.
         Vector3 slope = new(0f, bounds.Size.Y, bounds.Size.Z);
-        Vector3 slopeDirection = slope.LengthSquared() > 1e-8f ? slope.Normalized() : Vector3.Up;
+        bool sloped = slope.LengthSquared() > 1e-8f;
+        Vector3 slopeDirection = sloped ? slope.Normalized() : Vector3.Up;
+        WindscreenWaterSpecs specs = sloped ? new() { InclinationRad = MathF.Atan2(bounds.Size.Y, bounds.Size.Z) } : new();
+        if (specs.SectorsPerBlade * MaxBlades > 128) return null;
         List<(MeshInstance3D, ShaderMaterial)> panes = [];
         foreach (MeshInstance3D mesh in meshes)
         {
@@ -110,25 +119,26 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     public void Reset()
     {
         _water.Reset();
-        _time = 0f;
         Push();
     }
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context)
     {
         VehicleState state = context.Frame.State;
-        // Air velocity relative to the vehicle, body frame (X forward): the opposite of the body velocity in its own frame.
-        NVector3 air = -NVector3.Transform(state.LinearVelocityMps, NQuaternion.Inverse(state.Orientation));
-        Step(context.DeltaSeconds, in air);
+        NQuaternion inverse = NQuaternion.Inverse(state.Orientation);
+        // Air velocity relative to the vehicle, body frame (X forward): the opposite of the motion plus the wind, in the body frame.
+        NVector3 air = -context.Motion.Velocity + NVector3.Transform(WindWorldMps, inverse);
+        NVector3 specificForce = context.Motion.IsValid ? context.Motion.SpecificForce : new NVector3(0f, 0f, 9.80665f);
+        Step(context.DeltaSeconds, in air, in specificForce);
     }
 
     /// <summary>Advances the water by <paramref name="dt"/> with the current blade angles, then feeds the shader.</summary>
-    internal void Step(float dt, in NVector3 air)
+    internal void Step(float dt, in NVector3 air, in NVector3 specificForce)
     {
         (float lo, float hi) = _wiper?.SweepRangeRad() ?? (0f, 1f);
         ReadOnlySpan<float> angles = _wiper is null ? new ReadOnlySpan<float>(_noAngles) : _wiper.DisplayAnglesRad;
+        for (int i = 0; i < MaxBlades; i++) _bladeAngle[i] = i < _blades && i < angles.Length ? angles[i] : 0f;
         _water.Step(dt, RainRateMmPerH, in air, angles, lo, hi, 0f);
-        _time += dt;
         Push();
     }
 
@@ -144,6 +154,12 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
                 _coverage[b * _sectors + s] = sectors[s];
                 peak = MathF.Max(peak, sectors[s]);
             }
+            ReadOnlySpan<float> wipes = _water.SinceWipe(b);
+            for (int s = 0; s < _sectors; s++) _sinceWipe[b * _sectors + s] = wipes[s];
+            _bladeDir[b] = _water.BladeDirection(b);
+            _bladeLoad[b] = _water.BladeLoad(b);
+            _edgeWater[2 * b] = _water.EdgeWater(b, false);
+            _edgeWater[2 * b + 1] = _water.EdgeWater(b, true);
         }
         bool dry = peak < DryEpsilon;
         if (dry)
@@ -159,15 +175,27 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         }
         _wasDry = dry;
         (float lo, float hi) = _wiper?.SweepRangeRad() ?? (0f, 1f);
-        float flow = _water.FlowDirectionGlass.Y;
+        Vector2 bigOffset = ToGodot(_water.DropOffsetGlass), smallOffset = ToGodot(_water.SmallDropOffsetGlass);
+        Vector2 bigVelocity = ToGodot(_water.DropVelocityGlass), smallVelocity = ToGodot(_water.SmallDropVelocityGlass);
+        float renewPhase = _water.RenewPhase;
         foreach ((_, ShaderMaterial material) in _panes)
         {
             material.SetShaderParameter(UniformCoverage, _coverage);
             material.SetShaderParameter(UniformUnswept, unswept);
             material.SetShaderParameter(UniformMin, lo);
             material.SetShaderParameter(UniformMax, hi);
-            material.SetShaderParameter(UniformFlow, flow);
-            material.SetShaderParameter(UniformTime, _time);
+            material.SetShaderParameter(UniformBigOffset, bigOffset);
+            material.SetShaderParameter(UniformSmallOffset, smallOffset);
+            material.SetShaderParameter(UniformBigVelocity, bigVelocity);
+            material.SetShaderParameter(UniformSmallVelocity, smallVelocity);
+            material.SetShaderParameter(UniformRenewPhase, renewPhase);
+            material.SetShaderParameter(UniformBladeAngle, _bladeAngle);
+            material.SetShaderParameter(UniformBladeDir, _bladeDir);
+            material.SetShaderParameter(UniformBladeLoad, _bladeLoad);
+            material.SetShaderParameter(UniformEdgeWater, _edgeWater);
+            material.SetShaderParameter(UniformSinceWipe, _sinceWipe);
         }
     }
+
+    private static Vector2 ToGodot(NVector2 v) => new(v.X, v.Y);
 }
