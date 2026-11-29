@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Controls;
 
@@ -66,6 +67,9 @@ public sealed record VehicleUserSettings
     public bool? MirrorRightCustom { get; init; }
     public bool? MirrorCenterCustom { get; init; }
 
+    /// <summary>Damage computation level at launch (plan 14); a replay imposes the mode of its header.</summary>
+    public DamageMode DamageMode { get; init; } = DamageMode.Full;
+
     /// <summary>Fields written by a newer game version, kept so that rewriting the file does not erase them.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Unknown { get; init; }
@@ -73,7 +77,7 @@ public sealed record VehicleUserSettings
     /// <summary>Every field back to its default and nothing to preserve: the entry need not be stored.</summary>
     [JsonIgnore]
     public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
-        AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && BrakeBiasOffsetPercent is null or 0f &&
+        DamageMode == DamageMode.Full && AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && BrakeBiasOffsetPercent is null or 0f &&
         MirrorLeft.IsZero && MirrorRight.IsZero && MirrorCenter.IsZero &&
         MirrorLeftCustom is null or false && MirrorRightCustom is null or false && MirrorCenterCustom is null or false;
 
@@ -86,6 +90,7 @@ public sealed record VehicleUserSettings
         ViewMotionPercent = float.IsFinite(ViewMotionPercent)
             ? Math.Clamp(ViewMotionPercent, 0f, MaxViewMotionPercent) : DefaultViewMotionPercent,
         Seat = Seat.Clamped(),
+        DamageMode = Enum.IsDefined(DamageMode) ? DamageMode : DamageMode.Full,
         AbsLevel = AbsLevel is { } abs ? Math.Clamp(abs, 0, MaxCockpitLevel) : null,
         TcLevel = TcLevel is { } tc ? Math.Clamp(tc, 0, MaxCockpitLevel) : null,
         BrakeBiasOffsetPercent = BrakeBiasOffsetPercent is { } bias && float.IsFinite(bias)

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using RacingGame.AI;
+using RacingGame.Controls;
 using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -712,6 +713,47 @@ internal static class DamageScenarios
             dashVisual.Dashboard.TryGet(DashboardSignal.EngineDamage01, out _) && !dashOff.Dashboard.IsAvailable(DashboardSignal.EngineDamage01),
             "engineDamage01 doit suivre l'état en Full et VisualOnly, et rester indisponible en Off");
         Console.WriteLine("  Dégâts : aéro, refroidissement, moteur : appui avant et eau mesurés, VisualOnly inchangé, signal engineDamage01");
+    }
+
+    /// <summary>Prompt 08 : signal damageWarning, force sonore issue de l'énergie, réglage du mode lu et écrit.</summary>
+    public static void WarningAudioSetting(VehicleSpecs specs)
+    {
+        DriverInputs idle = new() { RequestedGear = 1 };
+        CruiseResult Dash(DamageMode mode, Func<DamageState, DamageState> edit) =>
+            Cruise(specs, mode, edit(DamageState.Intact), 0f, .05f, false, idle);
+        CruiseResult intact = Dash(DamageMode.Full, d => d);
+        Require(intact.Dashboard.TryGet(DashboardSignal.DamageWarning, out float calm) && calm == 0f, "damageWarning doit valoir 0 sans dégât");
+        (string Name, Func<DamageState, DamageState> Edit)[] causes =
+        [
+            ("aileron détaché", d => { d.WingDetached = true; return d; }),
+            ("becquet détaché", d => { d.SplitterDetached = true; return d; }),
+            ("roue cassée", d => { d.BrokenWheelMask = 2; return d; }),
+            ("fuite", d => { d.TireLeakBarPerSecond = new(0, 0, .01f, 0); return d; }),
+            ("moteur 0,3", d => { d.EngineDamage01 = .3f; return d; })
+        ];
+        foreach ((string name, Func<DamageState, DamageState> edit) in causes)
+            Require(Dash(DamageMode.Full, edit).Dashboard.TryGet(DashboardSignal.DamageWarning, out float on) && on == 1f, $"damageWarning attendu pour : {name}");
+        Require(Dash(DamageMode.Full, d => { d.EngineDamage01 = .2f; return d; }).Dashboard.TryGet(DashboardSignal.DamageWarning, out float edge) && edge == 0f,
+            "moteur à 0,2 : seuil strict, pas d'alerte");
+        Require(!Cruise(specs, DamageMode.Off, null, 0f, .05f, false, idle).Dashboard.IsAvailable(DashboardSignal.DamageWarning), "damageWarning absent en Off");
+
+        DamageState hit = DamageState.Intact;
+        hit.LastEventEnergyJ[(int)DamageZone.Front] = PhysicsSession.ImpactReferenceEnergyJ / 2f;
+        float fromEnergy = PhysicsSession.ImpactForce(500f, hit);
+        float fromImpulse = PhysicsSession.ImpactForce(60f, null);
+        Require(MathF.Abs(fromEnergy - .5f) < 1e-5f && MathF.Abs(fromImpulse - .5f) < 1e-5f &&
+            PhysicsSession.ImpactForce(60f, DamageState.Intact) == fromImpulse && PhysicsSession.ImpactForce(1e6f, null) == 1f,
+            $"force audio : énergie {fromEnergy}, impulsion {fromImpulse}");
+
+        VehicleUserSettings stored = new() { DamageMode = DamageMode.VisualOnly };
+        VehicleSettingsLibrary library = new();
+        Require(new VehicleUserSettings().DamageMode == DamageMode.Full && new VehicleUserSettings().IsDefault, "mode par défaut Full");
+        library.Set("v", stored);
+        Require(!stored.IsDefault && library.Get("v").DamageMode == DamageMode.VisualOnly, "mode VisualOnly conservé");
+        string json = System.Text.Json.JsonSerializer.Serialize(library);
+        Require(System.Text.Json.JsonSerializer.Deserialize<VehicleSettingsLibrary>(json)!.Get("v").DamageMode == DamageMode.VisualOnly, "mode perdu à l'aller-retour JSON");
+        Require((new VehicleUserSettings { DamageMode = (DamageMode)99 }).Normalized().DamageMode == DamageMode.Full, "mode invalide ramené à Full");
+        Console.WriteLine("  Dégâts : tableau de bord damageWarning (5 causes, seuil, Off), force audio par énergie, réglage lu et écrit");
     }
 
     private static InvalidOperationException Fail(string message) => new($"Dégâts : {message}.");

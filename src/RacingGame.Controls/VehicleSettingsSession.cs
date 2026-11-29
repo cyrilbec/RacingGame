@@ -120,6 +120,12 @@ public sealed class VehicleSettingsSession
             $"FOV {VehicleUserSettings.DefaultInteriorFovDegrees:0}°");
     }
 
+    public void SetDamageMode(DamageMode mode)
+    {
+        if (_vehicleId.Length == 0) return;
+        Commit((Current with { DamageMode = mode }).Normalized(), $"Dégâts : {mode}");
+    }
+
     public void SetViewMotion(float percent)
     {
         if (_vehicleId.Length == 0) return;

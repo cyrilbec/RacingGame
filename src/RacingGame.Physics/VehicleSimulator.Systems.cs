@@ -106,7 +106,14 @@ public sealed partial class VehicleSimulator
             signals.Set(DashboardSignal.EngineAlarm, _systems.WaterC >= thermal.WaterAlarmC || _systems.OilC >= thermal.OilAlarmC);
         }
         // Published in VisualOnly too (the state is computed there), like the rest of the damage.
-        if (_damage is not null) signals.Set(DashboardSignal.EngineDamage01, _damage.State.EngineDamage01);
+        if (_damage is not null)
+        {
+            DamageState d = _damage.State;
+            signals.Set(DashboardSignal.EngineDamage01, d.EngineDamage01);
+            signals.Set(DashboardSignal.DamageWarning, d.SplitterDetached || d.WingDetached || d.BrokenWheelMask != 0 ||
+                d.TireLeakBarPerSecond.X > 0f || d.TireLeakBarPerSecond.Y > 0f || d.TireLeakBarPerSecond.Z > 0f || d.TireLeakBarPerSecond.W > 0f ||
+                d.EngineDamage01 > 0.2f);
+        }
         signals.Set(DashboardSignal.TireTempMaxC, MathF.Max(MathF.Max(_tireTempC[0], _tireTempC[1]), MathF.Max(_tireTempC[2], _tireTempC[3])));
         if (AbsLevel is { } absLevel) signals.Set(DashboardSignal.AbsLevel, absLevel);
         if (TcLevel is { } tcLevel) signals.Set(DashboardSignal.TcLevel, tcLevel);

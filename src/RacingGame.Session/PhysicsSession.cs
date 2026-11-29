@@ -222,7 +222,7 @@ public sealed class PhysicsSession(
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Backfire, 1f));
         if (telemetry is { } diagnostics && diagnostics.ChassisImpulseNewtonSeconds.Length() > 22f)
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Impact,
-                Math.Clamp(diagnostics.ChassisImpulseNewtonSeconds.Length() / 120f, 0f, 1f)));
+                ImpactForce(diagnostics.ChassisImpulseNewtonSeconds.Length(), _vehicle.Presentation.Damage)));
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = backfire;
         ForceFeedbackOutput torque = _vehicle.ForceFeedback.GetValueOrDefault();
@@ -248,6 +248,24 @@ public sealed class PhysicsSession(
     }
 
     private const float WiperForceCutoffHz = 25f;
+
+    /// <summary>Energy, in joules, of an impact event that gives a force of 1 (about a 60 km/h frontal crash of a 1 250 kg car).</summary>
+    public const float ImpactReferenceEnergyJ = 150_000f;
+
+    /// <summary>
+    /// Force [0, 1] of an impact sound: the event energy over <see cref="ImpactReferenceEnergyJ"/> when the damage is published
+    /// and an event just absorbed energy, else the impulse over 120 N·s (the historical rule).
+    /// </summary>
+    public static float ImpactForce(float impulseNewtonSeconds, DamageState? damage)
+    {
+        if (damage is { } state)
+        {
+            float energy = 0f;
+            for (int z = 0; z < DamageZoneValues.Length; z++) energy += state.LastEventEnergyJ[z];
+            if (energy > 0f) return Math.Clamp(energy / ImpactReferenceEnergyJ, 0f, 1f);
+        }
+        return Math.Clamp(impulseNewtonSeconds / 120f, 0f, 1f);
+    }
 
     private void AdvanceWipers(WiperSystem wipers, in DriverInputs command)
     {
