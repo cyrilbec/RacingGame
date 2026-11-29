@@ -84,6 +84,21 @@ Seuils retenus dans `vehicle.json` (marge d'au moins 1,5 sur le tour propre et s
 
 Aucun écart à une valeur initiale n'atteint un facteur 2 (le plus grand est 1,8 sur `plateauForceN`). Après ce prompt, `vehicle.json` fait foi ; les valeurs du contrat ne sont pas mises à jour.
 
+## Calibration Mercedes-AMG GT3
+
+Même outil (`--damage-report` mesure maintenant les deux véhicules), même méthode et mêmes marges que la Porsche. Les 12 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse 1329 kg (Porsche 1293 kg).
+
+| Mesure (Mercedes) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
+|---|---|---|---|
+| Tour propre d'Imola (147,2 s, IA 85 %) | plancher 143 J, autres zones 0 | 7284 N | aucun, 0 événement |
+| Atterrissage après 5 / 10 / 15 cm de chute | plancher 0 / 209 / 629 J | 6495 / 8672 / 10078 N | aucun |
+| Frontal 30 km/h | avant 45,9 kJ (11,1 kN·s) | 3999 N | avant 9,7 cm |
+| Frontal 60 km/h | avant 183 kJ (22,1 kN·s) | 5235 N | avant 40,3 cm |
+| Frontal 100 km/h | avant 509 kJ (36,9 kN·s) | 9202 N | avant 60 cm (borne) |
+| Latéral perpendiculaire 60 km/h | côté 179 kJ (22,1 kN·s) | 8636 N | côté 20 cm (borne) |
+
+Seuils retenus dans `vehicle.json` : ceux de la Porsche (élastique 2000 / 1500 / 1000 / 6000 J, plateaux 450 / 360 / 270 / 400 kN, `bendLoadN` 16000, `breakLoadN` 28000, fuite 20000 / 30000 N). Le tour propre donne une marge 10,9 kN / 7,3 kN soit 2,2 sur `bendLoadN` et l'atterrissage de 15 cm 1,6 (10078 N). Plancher : 143 J en tour, 629 J à l'atterrissage, marge 9,5. Écrasement à 60 km/h de 40 cm, dans 0,20 à 0,45 m. Masse et sphères voisines de celles de la Porsche : les seuils de caisse restent valables, aucun écart supérieur à un facteur 2. Seule différence : régimes moteur (zone de la redline 7600 contre 9250 tr/min) : `overrevRpm` 8000 et `instantFailureRpm` 9000 au lieu de 9700 et 11000 (mêmes rapports à la redline). Scénario « Dégâts : calibration Mercedes-AMG GT3 » : tour terminé, 0 événement, marges 1,5, frontal 60 km/h borné.
+
 ## Train roulant et pneus
 
 Actif en `Full` seulement ; en `VisualOnly` les décalages sont calculés et publiés (`DamageState`) sans effet. L'état du pas n s'applique au pas n + 1.

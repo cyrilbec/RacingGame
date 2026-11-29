@@ -160,7 +160,7 @@
       "hz": 400,
       "maneuver": "choc-frontal-degats",
       "steps": 1600,
-      "sha256": "c52de5b051e5be915d4866e0e18b07b7ac18979eb47b0f9c43411e30f848b815"
+      "sha256": "670283e6a0ce08f3ea810397023aff969d3aa5ce6ca1a70874fe6dbf3f9c36ee"
     },
     {
       "vehicle": "mercedes_amg_gt3",
@@ -230,7 +230,7 @@
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "f372d9ab24fe96aa8af0da2eef0fbd30cfdf30f392dafb43bf45c547fbb9b883"
+      "sha256": "0ad89864bdc239e1541788ff8c54814e0eebd0980a89b8737de04aaab9c49682"
     },
     {
       "vehicle": "mercedes_amg_gt3",

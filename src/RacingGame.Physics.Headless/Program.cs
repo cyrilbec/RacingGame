@@ -150,7 +150,11 @@ if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, Sta
 
 if (damageReport)
 {
-    DamageScenarios.Report(importedStage, options.StageId ?? "imola_2024", ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle)));
+    foreach (string damageVehicle in new[] { ReferenceVehicle, SecondVehicle })
+    {
+        Console.WriteLine($"  Dégâts : véhicule {damageVehicle}");
+        DamageScenarios.Report(importedStage, options.StageId ?? "imola_2024", damageVehicle, LoadSpecs(VehicleManifest(damageVehicle)));
+    }
     return 0;
 }
 
@@ -329,6 +333,8 @@ Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset,
 Run("Dégâts : roues faussées, direction, rupture et fuite de pneu", () => DamageScenarios.WheelsAndSteering(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
     DamageScenarios.PorscheCalibration(importedStage, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
+Run("Dégâts : calibration Mercedes-AMG GT3 (tour propre sans événement, marges 1,5, frontal 60 km/h entre 0,20 et 0,45 m)", () =>
+    DamageScenarios.PorscheCalibration(importedStage, SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)", () => DamageScenarios.SuccessiveFrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : tableau de bord damageWarning, force audio et réglage du mode", () => DamageScenarios.WarningAudioSetting(LoadSpecs(porscheConfigPath)));

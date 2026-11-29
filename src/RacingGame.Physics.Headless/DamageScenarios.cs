@@ -79,7 +79,6 @@ internal static class DamageScenarios
 
     public static void NoSection(string porscheManifest, string mercedesManifest)
     {
-        Require(VehicleConfigLoader.LoadPackage(mercedesManifest).Physics.ToVehicleSpecs().Damage is null, "la Mercedes ne doit pas avoir de section");
         JsonNode root = JsonNode.Parse(File.ReadAllText(porscheManifest))!;
         Require(root["physics"]!.AsObject().Remove("damage"), "la Porsche doit avoir une section à retirer");
         Require(LoadVariant(root).ToVehicleSpecs().Damage is null, "un manifeste sans section doit donner Damage == null");
