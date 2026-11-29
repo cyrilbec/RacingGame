@@ -151,14 +151,18 @@ internal static class ArchitectureScenarios
         Require(errors.Count == 0, "taille des fichiers : " + string.Join(" ; ", errors));
     }
 
-    // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter; other client files call it.
+    // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter (client) and EngineCoordinates (frontend
+    // presets); other client and frontend files call them.
+    private static readonly string[] ConversionOwners = ["RacingGame.Client/CoordinateConverter.cs", "RacingGame.Frontend/EngineCoordinates.cs"];
+
     private static void VerifyCoordinateConversions(string src)
     {
         List<string> hits = [];
-        foreach (string path in Directory.GetFiles(Path.Combine(src, "RacingGame.Client"), "*.cs", SearchOption.AllDirectories))
+        foreach (string root in new[] { "RacingGame.Client", "RacingGame.Frontend" })
+        foreach (string path in Directory.GetFiles(Path.Combine(src, root), "*.cs", SearchOption.AllDirectories))
         {
-            if (IsBuildOutput(path) || Path.GetFileName(path) == "CoordinateConverter.cs") continue;
             string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            if (IsBuildOutput(path) || ConversionOwners.Contains(relative)) continue;
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++)
                 if (HandSwap.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
