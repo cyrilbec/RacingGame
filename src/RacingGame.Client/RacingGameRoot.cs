@@ -106,6 +106,7 @@ public partial class RacingGameRoot : Node3D
 
     public override void _Ready()
     {
+        RacingGame.Client.Assembly.LegacySettingsImporter.Run(); // migration des .cfg avant toute lecture de réglage
         (VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleView Car) vehicle;
         (StageSetup Setup, Node3D Visual) preparedStage;
         try
