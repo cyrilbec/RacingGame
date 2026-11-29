@@ -26,17 +26,15 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 
 ## Acquis
 
-- Prompt 01 : `TexW` = 2048 (`TexH` = clamp(round(TexW·H/W), 64, 2048), 1203 sur la Porsche), `Capacity` = 4096 ; shaders `WindscreenDrops` et `WindscreenGlass` écrits et compilés ; outil `tools/measure_windscreen_gpu.gd`.
-- Prompt 01 : (a) 3,452 ms, (b) 3,439 ms, (c) retenu 3,476 ms (surcoût 0,023 ms, SubViewport 0,016 ms), très en dessous du budget de 0,8 ms.
-- Prompt 02 : squelette `WindscreenGlass`, `WindscreenDrops`, `WindscreenFilm`, `WindscreenAirflow`, `WindscreenDropPhysics` compilable (Capacity 4096) et branché dans `WindscreenWater.Drops` ; fonctions pures en `NotImplementedException`, étapes du pas vides.
-- Prompt 02 : 6 scénarios `pare-brise simulé` dans `WindscreenDropScenarios.cs` ; `budget` vert (0,107 ms par appel, 0 octet alloué). Les 5 autres échouent jusqu'aux prompts 03, 04, 06, 07 et 08.
-- Prompt 02 : `Add` fixe `ContactRadius = 0` ; le prompt 03 doit le brancher sur `ContactRadiusMeters`.
+- Prompt 01 : `TexW` = 2048, `Capacity` = 4096 ; shaders écrits ; GPU retenu 3,476 ms (surcoût 0,023 ms).
+- Prompt 02 : squelette compilable, scénarios `pare-brise simulé` ; budget vert (0,107 ms, 0 octet).
+- Prompt 03 : impacts et éclatement ; `Add` sur `ContactRadiusMeters` ; graine à l'arrêt 0x2545F491 (décision utilisateur).
 
 ## Prompts
 
 - [Prompt 01 — Mesure du budget GPU](prompt-01.md) — Fait
 - [Prompt 02 — Tests des gouttes (squelette et scénarios)](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Impacts de pluie et éclatement](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Impacts de pluie et éclatement](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Adhérence, gravité et glissement](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Branchement du rendu simulé](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
 - [Prompt 06 — Traînée et carte d'écoulement](prompt-06.md) — À faire — dépend de 04 — essai en jeu
