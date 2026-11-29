@@ -110,7 +110,7 @@ Pour une exécution autonome, fournir le dossier `vehicles` à côté de l’ex�
 | `src/RacingGame.Physics.Headless/` | Programme de validation de la physique sans Godot. |
 | `src/RacingGame.ForceFeedback/` | Traitement du couple de direction (filtre, gain, plafond). |
 | `tools/` | Scripts de validation (`verify.ps1`, `verify_*.gd`) et d’import ou d’analyse (Blender, GLB, aérodynamique). |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [physique](docs/PHYSICS.md), [contribution](docs/CONTRIBUTING.md), [retour de force](docs/force-feedback.md), [pneus](docs/tire-model.md), [aérodynamique](docs/aerodynamics.md), [calibrage d’un véhicule](docs/vehicle-calibration.md), [replay](docs/replay.md), [audit](docs/AUDIT.md). |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [physique](docs/PHYSICS.md), [contribution](docs/CONTRIBUTING.md), [retour de force](docs/force-feedback.md), [pneus](docs/tire-model.md), [aérodynamique](docs/aerodynamics.md), [calibrage d’un véhicule](docs/vehicle-calibration.md), [replay](docs/replay.md), [portage moteur](docs/portage-moteur.md), [audit](docs/AUDIT.md). |
 | `fmod/` | Bindings C# et DLL de FMOD Core. |
 | `artifacts/` | Sorties de diagnostic (traces, rendus), ignorées par Git. |
 | `AGENTS.md`, `CLAUDE.md` | Règles de validation et de travail pour les agents. |
