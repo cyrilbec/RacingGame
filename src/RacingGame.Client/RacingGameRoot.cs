@@ -234,7 +234,7 @@ public partial class RacingGameRoot : Node3D
     {
         if (_controls is not { IsEditing: false } controls || _host is null) return;
         _ffbPanel?.ClosePanels();
-        ControlsScreen.Open(this, controls, _host.ForwardGears);
+        ControlsScreen.Open(this, controls, _host.ForwardGears, _host.SendAction);
     }
 
     /// <summary>Verification API (tools/verify_imola_stage.gd): asks for a new attempt, as the reset command does.</summary>
