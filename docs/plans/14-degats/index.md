@@ -25,7 +25,8 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 ## Acquis
 
 - Prompt 01 : `DamageMode`/`DamageZone`/`DamageSpecs` dans `Physics/Contracts` ; `VehicleSpecs.Damage` (null sans section), `ChassisCollisionSphere.Zone` (champ `damageZone`, sinon `DamageZoneRules.FromCenter`) ; `SimulationSetup.Damage` stocké mais encore inutilisé par le solveur ; `SessionCompositionRequest.Damage` (le mode du rejeu prime).
-- Prompt 02 : `DamageModel` interne (`Record`, `EndStep`, `Reset`), `DamageState` publié (`VehiclePresentation.Damage`) ; `Off` n'écrit rien. Frontal 17 cm à 30 km/h ; glissade 0,5 cm contre 20 cm en choc perpendiculaire. Écart : énergie = normales seulement. - Prompt 03 : `vehicle.json` Porsche calibré (élastique avant/arrière 2000 J, bend 16 kN, break 28 kN) ; tour propre Imola = 0 événement, marges ≥ 1,5 ; frontal 60 km/h = 39 cm. Outil `--damage-report`. Réserve : `LapDriver` sort d'Imola à 660 m (préexistant), tour piloté par l'IA. Impulsion de coin non publiée dans `DamageState`, à lire dans `DamageModel`.
+- Prompt 02 : `DamageModel` interne (`Record`, `EndStep`, `Reset`), `DamageState` publié (`VehiclePresentation.Damage`) ; `Off` n'écrit rien. Frontal 17 cm à 30 km/h ; glissade 0,5 cm contre 20 cm en choc perpendiculaire. Écart : énergie = normales seulement.
+- Prompt 03 : `vehicle.json` Porsche calibré (élastique avant/arrière 2000 J, bend 16 kN, break 28 kN) ; tour propre Imola = 0 événement, marges ≥ 1,5 ; frontal 60 km/h = 39 cm. Outil `--damage-report`. Réserve : `LapDriver` sort d'Imola à 660 m (préexistant), tour piloté par l'IA. Impulsion de coin non publiée dans `DamageState`, à lire dans `DamageModel`.
 - Prompt 01 : rejeu `ReplayFile.CurrentFormatVersion = 3` (octet de mode après l'origine, `ReplayHeader.Damage`), v1 et v2 refusées avec « Régénérez » ; section Porsche et schéma en place ; scénarios « Dégâts » dans `DamageScenarios.cs` ; `docs/degats.md` créé.
 
 ## Prompts
