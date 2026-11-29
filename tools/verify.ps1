@@ -54,6 +54,12 @@ if (-not $HeadlessOnly) {
         throw 'Indiquer le chemin de Godot .NET avec -GodotPath ou RACINGGAME_GODOT.'
     }
     $godot = (Resolve-Path -LiteralPath $GodotPath).Path
+    if (Test-Path -LiteralPath $godot -PathType Container) {
+        # A folder: take the Godot .NET console executable it holds.
+        $console = Get-ChildItem -LiteralPath $godot -Filter 'Godot_v*_mono_win64_console.exe' | Sort-Object Name | Select-Object -Last 1
+        if (-not $console) { throw "Aucune console Godot .NET dans $godot." }
+        $godot = $console.FullName
+    }
 }
 
 $client = Join-Path $repository 'src/RacingGame.Client'
