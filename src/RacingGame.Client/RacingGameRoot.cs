@@ -423,8 +423,7 @@ public partial class RacingGameRoot : Node3D
     {
         if (_controls is null) return;
         RacingGame.Controls.VehicleUserSettings settings = _controls.Cockpit.Current;
-        _camera.InteriorFovDegrees = settings.InteriorFovDegrees;
-        _camera.Seat = settings.Seat;
+        _camera.ApplySettings(settings);
         _car.ViewMotionScale = settings.ViewMotionPercent / 100f;
         _controls.Cockpit.CenterMirrorAdjustable = _car.HasCenterReflectionMirror;
         _car.SetMirrorAdjustments(
