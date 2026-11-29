@@ -6,7 +6,7 @@ namespace RacingGame.Physics.Presentation;
 /// Persistent drops on the windscreen (Lagrangian) over an Eulerian film. Pure, no Godot, no allocation per step.
 /// Skeleton: pool, RNG, substeps, order of the stages, removal and compaction; the stages themselves are empty.
 /// </summary>
-public sealed class WindscreenDrops
+public sealed partial class WindscreenDrops
 {
     private const float MaxApparentGravityMps2 = 60f;
 
@@ -103,7 +103,7 @@ public sealed class WindscreenDrops
         _x[i] = positionGlass.X; _y[i] = positionGlass.Y;
         _vx[i] = 0f; _vy[i] = 0f;
         _volume[i] = volume;
-        _radius[i] = 0f; // prompt 03: ContactRadiusMeters(volume, ContactAngleRad)
+        _radius[i] = WindscreenDropPhysics.ContactRadiusMeters(volume, _specs.ContactAngleRad);
         _pinned[i] = true;
         return i;
     }
@@ -160,9 +160,6 @@ public sealed class WindscreenDrops
         if (norm > MaxApparentGravityMps2) load *= MaxApparentGravityMps2 / norm;
         _apparentGravity = new Vector2(-load.Y, -load.X * _cosTheta + load.Z * _sinTheta);
     }
-
-    /// <summary>Rain impacts and splash (prompt 03).</summary>
-    private void StepImpacts(float h, float rain, in Vector3 air) { _ = _impactAccumulator; }
 
     /// <summary>Adhesion, gravity, drag, inertia and trails (prompts 04, 06, 07).</summary>
     private void StepForces(float h, in Vector3 air) { _ = _airflow; _ = _apparentGravity; }

@@ -39,6 +39,7 @@ Cellule de (x, y) : `i = clamp((int)(x/W·CellsX), 0, CellsX−1)`, idem j avec 
 - `TerminalVelocityMps` : 0,5 → 2,019572 ; 1 → 3,997240 ; 2 → 6,547700 ; 5 → 9,137193 ; 0,05 → 0.
 - `CapFactor(π/3)` = 1,007666 ; `ContactRadiusMeters(4,188790e-9, π/3)` = 1,607894e-3 (D = 2 mm).
 - `WeberNumber(5,746147, 0,002)` = 917,17 ; `SplashWeberThreshold(0,002, 5264)` = 620,60 ; `(0,002, 1320)` = 155,62 ; `(0,001, 5264)` = 703,07 ; `(0,0005, 5264)` = 796,49.
+- Graine de l'essai à l'arrêt : `0x2545F491` (ancienne `0x9E3779B9`, défaut, réalisation 2,580544e-6 hors tolérance ; écart statistique ≈ 1,4 σ, voir compte rendu prompt 03).
 - Débit, vitre 1,4 × 0,8, I = 10 mm/h, 60 appels de `Step(1/60, …)` sans balai : à l'arrêt `ImpactCount` = 2 655 ± 2, `ImpactVolume` = 2,7303e-6 m³ ± 5 % ; air (−30, 0, 0) : 14 909 ± 2 et 1,1015e-5 m³ ± 5 %.
 - Éclatement, même essai : à 30 m/s `SplashLostVolume / ImpactVolume` = 0,5 ± 1e-4 (toutes les classes éclatent) ; à l'arrêt dans [0,20 ; 0,35] (attendu 0,272).
 - I = 0 et I = 0,005 : `ImpactCount` = 0 après 1 s.

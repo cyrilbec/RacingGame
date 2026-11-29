@@ -13,15 +13,23 @@ public static class WindscreenDropPhysics
     public const float Gravity = 9.80665f;
 
     /// <summary>Terminal velocity (m/s) of a drop of diameter D (mm), Atlas 1973.</summary>
-    public static float TerminalVelocityMps(float diameterMm) => throw new NotImplementedException();
+    public static float TerminalVelocityMps(float diameterMm) => MathF.Max(0f, 9.65f - 10.3f * MathF.Exp(-0.6f * diameterMm));
     /// <summary>Spherical cap factor k = π(2 − 3cosθ + cos³θ) / (3 sin³θ).</summary>
-    public static float CapFactor(float contactAngleRad) => throw new NotImplementedException();
+    public static float CapFactor(float contactAngleRad)
+    {
+        float c = MathF.Cos(contactAngleRad), s = MathF.Sin(contactAngleRad);
+        return MathF.PI * (2f - 3f * c + c * c * c) / (3f * s * s * s);
+    }
     /// <summary>Contact radius (m) of a spherical cap of the given volume (m³).</summary>
-    public static float ContactRadiusMeters(float volume, float contactAngleRad) => throw new NotImplementedException();
+    public static float ContactRadiusMeters(float volume, float contactAngleRad) => MathF.Cbrt(volume / CapFactor(contactAngleRad));
     /// <summary>We = ρ u² D / σ.</summary>
-    public static float WeberNumber(float normalSpeedMps, float diameterMeters) => throw new NotImplementedException();
+    public static float WeberNumber(float normalSpeedMps, float diameterMeters) => WaterDensity * normalSpeedMps * normalSpeedMps * diameterMeters / SurfaceTension;
     /// <summary>Bai-Gosman splash threshold We_c = a · La^−0,18.</summary>
-    public static float SplashWeberThreshold(float diameterMeters, float a) => throw new NotImplementedException();
+    public static float SplashWeberThreshold(float diameterMeters, float a)
+    {
+        float laplace = WaterDensity * SurfaceTension * diameterMeters / (WaterViscosity * WaterViscosity);
+        return a * MathF.Pow(laplace, -0.18f);
+    }
     /// <summary>Furmidge retention force (N).</summary>
     public static float AdhesionForceN(float contactRadius, float advancingRad, float recedingRad, float wetFactor) => throw new NotImplementedException();
     /// <summary>Hysteresis reduction on an already wet glass.</summary>

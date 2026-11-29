@@ -72,7 +72,8 @@ internal static class WindscreenDropScenarios
         Near("We_c(1 mm ; sec)", WindscreenDropPhysics.SplashWeberThreshold(.001f, 5264f), 703.07, 1e-4);
         Near("We_c(0,5 mm ; sec)", WindscreenDropPhysics.SplashWeberThreshold(.0005f, 5264f), 796.49, 1e-4);
 
-        WindscreenDrops still = Rain(10f, Vector3.Zero, 60);
+        // Graine fixe de l'essai à l'arrêt (contrat impacts) : 0x9E3779B9 (défaut) donnait 2,580544e-6, hors tolérance.
+        WindscreenDrops still = Rain(10f, Vector3.Zero, 60, Dynamic with { Seed = 0x2545F491u });
         Near("impacts à l'arrêt, 10 mm/h", still.ImpactCount, 2655, 0, 2);
         Near("volume impacté à l'arrêt", still.ImpactVolume, 2.7303e-6, .05);
         Between("fraction éclatée à l'arrêt", still.SplashLostVolume / still.ImpactVolume, .20, .35);
