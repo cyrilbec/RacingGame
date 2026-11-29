@@ -37,4 +37,5 @@ Objectif : dégâts permanents et déterministes, issus de l'énergie absorbée 
 - [Prompt 06 — Géométrie de collision écrasée](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Modèle 3D Porsche (Blender)](prompt-07.md) — À faire — vague 1, parallélisable (aucun build, Blender ouvert par l'utilisateur)
 - [Prompt 08 — Rendu, audio, tableau de bord, réglage](prompt-08.md) — À faire — dépend de 06, 07
-- [Prompt 09 — Bilan et archivage](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Calibration Mercedes-AMG GT3](prompt-10.md) — À faire — dépend de 08 (placé avant le 09, qui archive le plan)
+- [Prompt 09 — Bilan et archivage](prompt-09.md) — À faire — dépend de 08, 10

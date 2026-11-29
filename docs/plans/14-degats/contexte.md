@@ -28,4 +28,4 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Suite
 
-- Mercedes-AMG GT3 : section `damage` et préparation 3D après la clôture du plan.
+- Mercedes-AMG GT3 : calibration de la section `damage` ajoutée au plan (prompt 10, décidée par l'utilisateur). Préparation 3D (formes `dmg_<zone>`) toujours après la clôture du plan.
