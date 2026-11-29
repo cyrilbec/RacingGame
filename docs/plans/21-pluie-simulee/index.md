@@ -35,6 +35,7 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 - Prompt 07 : inertie et vibrations ; budget 0,848 ms ; essai en jeu à faire.
 - Prompt 08 : coalescence ; budget 1,07 ms ; écarts au contrat (grille adaptative) ; essai en jeu à faire.
 - Prompt 09 : scénarios film et balai écrits (échecs attendus pour 10 et 11).
+- Prompt 10 : film réécrit (contrat d'un bloc, trace 8 µm) ; budget 1,23 ms ; balai seul en échec.
 
 ## Prompts
 
@@ -47,7 +48,7 @@ Objectif : gouttes persistantes sur le pare-brise (lagrangien, 2 048 à 4 096 go
 - [Prompt 07 — Inertie et vibrations](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Coalescence](prompt-08.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 09 — Tests du film et du balai](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Film et sillages](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Film et sillages](prompt-10.md) — Fait — dépend de 09 — essai en jeu
 - [Prompt 11 — Balai : bourrelet, dépôt, film résiduel](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — Revue](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Finalisation](prompt-13.md) — À faire — dépend de 12
