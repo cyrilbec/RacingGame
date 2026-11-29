@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Session;
@@ -8,14 +8,6 @@ namespace RacingGame.Session;
 /// <summary>Reads a stage package independently of the host filesystem and renderer.</summary>
 public sealed class StagePackage
 {
-    private static readonly JsonSerializerOptions Json = new()
-    {
-        IncludeFields = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }
-    };
-
     public int SchemaVersion { get; init; }
     public required string DisplayName { get; init; }
     public required string Route { get; init; }
@@ -36,7 +28,7 @@ public sealed class StagePackage
 
     public static StagePackage Read(Func<string, Stream> open)
     {
-        StagePackage package = ReadJson<StagePackage>(open, "stage.json");
+        StagePackage package = ReadJson(open, "stage.json", SessionJsonContext.Stage.StagePackage);
         if (package.SchemaVersion != 1)
             throw new InvalidDataException($"Unsupported stage schema version {package.SchemaVersion}. Expected 1.");
         if (string.IsNullOrWhiteSpace(package.DisplayName) || package.Timing is null ||
@@ -62,13 +54,13 @@ public sealed class StagePackage
 
     public StageSetup Load(Func<string, Stream> open)
     {
-        RouteDefinition route = ReadJson<RouteDefinition>(open, Route);
+        RouteDefinition route = ReadJson(open, Route, SessionJsonContext.Stage.RouteDefinition);
         if (route.Frames is null || route.Bends is null)
             throw new InvalidDataException($"{Route}: route frames and bends must be arrays.");
         RoadAlignment road = new(route.Frames, route.Bends);
         StageCourse course = Timing.Build(road);
-        StageProp[] props = Scenery is { } scenery ? ReadJson<StageProp[]>(open, scenery) : [];
-        StageSolid[] obstacles = Obstacles is { } file ? ReadJson<StageSolid[]>(open, file) : [];
+        StageProp[] props = Scenery is { } scenery ? ReadJson(open, scenery, SessionJsonContext.Stage.StagePropArray) : [];
+        StageSolid[] obstacles = Obstacles is { } file ? ReadJson(open, file, SessionJsonContext.Stage.StageSolidArray) : [];
 
         foreach (StageProp prop in props)
         {
@@ -140,12 +132,12 @@ public sealed class StagePackage
             throw new InvalidDataException($"Stage file '{path}' must have extension '{extension}'.");
     }
 
-    private static T ReadJson<T>(Func<string, Stream> open, string path) where T : class
+    private static T ReadJson<T>(Func<string, Stream> open, string path, JsonTypeInfo<T> typeInfo) where T : class
     {
         using Stream stream = open(path);
         try
         {
-            return JsonSerializer.Deserialize<T>(stream, Json)
+            return JsonSerializer.Deserialize(stream, typeInfo)
                 ?? throw new InvalidDataException($"{path}: empty JSON.");
         }
         catch (JsonException ex)
@@ -193,7 +185,7 @@ public sealed class StagePackage
         public float HalfWidthMeters { get; init; }
     }
 
-    private sealed class RouteDefinition
+    internal sealed class RouteDefinition
     {
         public required RoadFrame[] Frames { get; init; }
         public RoadBend[] Bends { get; init; } = [];

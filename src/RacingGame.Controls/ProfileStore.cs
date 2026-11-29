@@ -1,7 +1,6 @@
 using RacingGame.ForceFeedback;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
 
 namespace RacingGame.Controls;
 
@@ -11,12 +10,6 @@ public sealed record ProfileLoadResult(ProfileLibrary? Library, string? Warning)
 public sealed class ProfileStore
 {
     public const string FileName = "controls-profiles.json";
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true,
-        IgnoreReadOnlyProperties = true,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
-    };
     private readonly object _gate = new();
     private readonly string _directory;
     private readonly string _path;
@@ -55,7 +48,7 @@ public sealed class ProfileStore
 
             // Keep any valid backup intact when repairing an invalid primary file.
             AtomicJsonFile.Write(_path, primary.Library is not null ? _backup : null,
-                output => JsonSerializer.Serialize(output, library, Json));
+                output => JsonSerializer.Serialize(output, library, ControlsJsonContext.Stores.ProfileLibrary));
         }
     }
 
@@ -88,7 +81,7 @@ public sealed class ProfileStore
             using FileStream input = File.OpenRead(path);
             JsonNode? root = JsonNode.Parse(input);
             MigrateForceFeedback(root);
-            ProfileLibrary? library = root.Deserialize<ProfileLibrary>(Json);
+            ProfileLibrary? library = root.Deserialize(ControlsJsonContext.Stores.ProfileLibrary);
             if (library is null) return new(null, "Le fichier des profils est vide.");
             return ProfileValidation.Validate(library) is { } error ? new(null, error) : new(library, null);
         }

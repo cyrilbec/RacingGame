@@ -1,5 +1,5 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Surfaces;
@@ -7,12 +7,6 @@ namespace RacingGame.Physics.Surfaces;
 /// <summary>Catalogue global des propriétés des sols. Les valeurs initiales sont des estimations.</summary>
 public sealed class SurfaceCatalog
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
-    };
     private readonly OffTrackSurfaceSpec[] _surfaces;
     private readonly CurbSurfaceSpec _curb;
     private readonly TireContaminationSpec _contamination;
@@ -51,7 +45,7 @@ public sealed class SurfaceCatalog
         try
         {
             using FileStream stream = File.OpenRead(path);
-            Data data = JsonSerializer.Deserialize<Data>(stream, Options) ?? throw new InvalidDataException("Catalogue de surfaces vide.");
+            Data data = JsonSerializer.Deserialize(stream, PhysicsJsonContext.Surfaces.SurfaceCatalogData) ?? throw new InvalidDataException("Catalogue de surfaces vide.");
             if (!Valid(data.Grass) || !Valid(data.Gravel) || !Valid(data.Sand) || !Valid(data.Dirt) ||
                 !Between(data.Curb.DryGripFactor, 0, 1.5f) || !Between(data.Curb.WetGripFactor, 0, 1.5f) ||
                 !Between(data.Curb.SlidingFrictionFraction, 0, 1) ||
@@ -77,7 +71,7 @@ public sealed class SurfaceCatalog
         Between(s.Roughness, 0, 1) && Between(s.RoughnessLoadAmplitude, 0, .25f) &&
         Between(s.RoughnessWavelengthMeters, .001f, 100) && Between(s.SoilInertiaCoefficient, 0, 5);
 
-    private sealed class Data
+    internal sealed class Data
     {
         public required OffTrackSurfaceSpec Grass { get; init; }
         public required OffTrackSurfaceSpec Gravel { get; init; }

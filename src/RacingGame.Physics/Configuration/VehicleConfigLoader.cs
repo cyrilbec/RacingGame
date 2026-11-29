@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
 using RacingGame.Physics.Suspension;
@@ -11,26 +12,11 @@ namespace RacingGame.Physics.Configuration;
 /// <summary>Loads the supplied vehicle data and maps the fields supported by this physics contract.</summary>
 public static class VehicleConfigLoader
 {
-    internal static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        ReadCommentHandling = JsonCommentHandling.Disallow,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters =
-        {
-            new JsonStringEnumConverter<Drivetrain>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter<GearboxKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter<AeroElementKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter<AeroActivation>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
-            new JsonStringEnumConverter<DamageZone>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
-        }
-    };
-
     public static VehicleConfiguration Load(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using FileStream stream = File.OpenRead(path);
-        VehicleConfiguration config = Deserialize<VehicleConfiguration>(stream)
+        VehicleConfiguration config = Deserialize(stream, PhysicsJsonContext.Vehicle.VehicleConfiguration)
             ?? throw new InvalidDataException("Vehicle configuration is empty.");
         config.Validate();
         return config;
@@ -40,7 +26,7 @@ public static class VehicleConfigLoader
     public static DashboardLightsConfiguration ParseDashboardLights(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        DashboardLightsConfiguration configuration = JsonSerializer.Deserialize<DashboardLightsConfiguration>(json, Options)
+        DashboardLightsConfiguration configuration = JsonSerializer.Deserialize(json, PhysicsJsonContext.Vehicle.DashboardLightsConfiguration)
             ?? throw new InvalidDataException("dashboardLights is empty.");
         configuration.Validate();
         return configuration;
@@ -56,7 +42,7 @@ public static class VehicleConfigLoader
     public static VehiclePackageDefinition LoadPackage(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        VehiclePackageDefinition package = Deserialize<VehiclePackageDefinition>(stream)
+        VehiclePackageDefinition package = Deserialize(stream, PhysicsJsonContext.Vehicle.VehiclePackageDefinition)
             ?? throw new InvalidDataException("Vehicle package is empty.");
         if (package.SchemaVersion != 1)
             throw new InvalidDataException($"Unsupported vehicle schema version {package.SchemaVersion}. Expected 1.");
@@ -73,9 +59,9 @@ public static class VehicleConfigLoader
         return package;
     }
 
-    private static T? Deserialize<T>(Stream stream)
+    private static T? Deserialize<T>(Stream stream, JsonTypeInfo<T> typeInfo)
     {
-        try { return JsonSerializer.Deserialize<T>(stream, Options); }
+        try { return JsonSerializer.Deserialize(stream, typeInfo); }
         catch (JsonException ex) when (ex.Path is { } path &&
             (path.Contains(".surfaces.", StringComparison.OrdinalIgnoreCase)) &&
             (path.EndsWith(".gravel", StringComparison.OrdinalIgnoreCase) ||
@@ -334,7 +320,7 @@ public sealed class VehicleConfiguration
         if (overrides is not { Count: > 0 }) return model;
         if (model is not { } baseModel)
             throw new InvalidDataException($"physics.tires.compounds modelOverrides require physics.tires.{block}.");
-        JsonObject node = JsonSerializer.SerializeToNode(baseModel, VehicleConfigLoader.Options)!.AsObject();
+        JsonObject node = JsonSerializer.SerializeToNode(baseModel, PhysicsJsonContext.Vehicle.TireModelSettings)!.AsObject();
         node.Remove(nameof(TireModelSettings.IsValid));
         foreach ((string key, JsonElement value) in overrides)
         {
@@ -343,7 +329,7 @@ public sealed class VehicleConfiguration
                 throw new InvalidDataException($"physics.tires.compounds modelOverrides.{key} is not a tire model field.");
             node[field] = JsonNode.Parse(value.GetRawText());
         }
-        return node.Deserialize<TireModelSettings>(VehicleConfigLoader.Options);
+        return node.Deserialize(PhysicsJsonContext.Vehicle.TireModelSettings);
     }
 
     private void ValidateCompounds()
