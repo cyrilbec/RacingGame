@@ -28,14 +28,16 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private TestResult? _testResult;
     private IForceFeedbackOutput? _lastOutput;
     private RealtimePhysicsLoop? _processorLoop;
-    private ForceFeedbackProcessor? _processor;
+    private IForceFeedbackProcessor? _processor;
+    private ForceFeedbackProcessorDescriptor? _processorDescriptor;
     private ForceFeedbackSettings? _processorSettings;
     private string _status = "En attente de la sortie.";
     private volatile bool _stopped;
 
     public ForceFeedbackRuntime(ProfileFfb settings, nint window, ForceFeedbackHardwareFactory? hardware, bool focused, SimulationRate rate,
-        ForceFeedbackRate ffbRate = default)
+        ForceFeedbackRate ffbRate = default, ForceFeedbackProcessorCatalog? processors = null)
     {
+        Processors = processors ?? ForceFeedbackProcessorCatalog.CreateDefault();
         _rate = rate;
         _followsBatches = ffbRate.FollowsBatches(rate);
         int ffbHz = _ffbHz = ffbRate.EffectiveFrequencyHz(rate);
@@ -54,6 +56,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         }
     }
 
+    public ForceFeedbackProcessorCatalog Processors { get; }
     public IForceFeedbackHardware? Hardware => _hardware;
     public ForceFeedbackHistory History { get; } = new();
     public int EffectiveFrequencyHz => _ffbHz;
@@ -181,10 +184,12 @@ public sealed class ForceFeedbackRuntime : IDisposable
             return;
         }
 
-        if (_processor is null || _processorSettings != settings || _lastOutput != output || _processorLoop != current.Loop)
+        ForceFeedbackProcessorDescriptor descriptor = Processors.Resolve(profile.Processor);
+        if (_processor is null || !ReferenceEquals(_processorDescriptor, descriptor) || _processorSettings != settings || _lastOutput != output || _processorLoop != current.Loop)
         {
             if (_lastOutput is not null) _processor?.Stop(now, _lastOutput);
-            _processor = new(settings, profile.Gain, _rate, current.Loop?.SteeringSystem);
+            _processor = descriptor.Create(settings, profile.Gain, _rate, current.Loop?.SteeringSystem);
+            _processorDescriptor = descriptor;
             _processorSettings = settings;
             _processorLoop = current.Loop;
             _lastOutput = output;

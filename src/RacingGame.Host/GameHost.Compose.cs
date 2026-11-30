@@ -35,6 +35,7 @@ public sealed partial class GameHost
                 IsKeyDown = _options.IsKeyDown,
                 EscapeKeyCode = _options.EscapeKeyCode,
                 Backends = backends,
+                Processors = _options.ForceFeedbackProcessors,
             });
             _ownsControls = true;
         }

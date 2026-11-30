@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
@@ -43,6 +44,56 @@ internal static class FfbProcessorCatalogScenarios
         ForceFeedbackTelemetry stopped = processor.Stop(4 * Step, output);
         Check(recorder.Updates == 3 && recorder.Stops == 1, $"appels par l’interface : {recorder.Updates} Update et {recorder.Stops} Stop (3 et 1 attendus)");
         Check(stopped.Status == ForceFeedbackStatus.Disabled && stopped.Timestamp == 4 * Step, "télémétrie du processeur enregistré renvoyée par l’interface");
+    }
+
+    public static void VerifyInjected()
+    {
+        RecordingProcessor recorder = null!;
+        ForceFeedbackProcessorCatalog catalog = ForceFeedbackProcessorCatalog.CreateDefault();
+        catalog.Register(new("enregistreur", "Enregistreur", false, (s, g, r, sys) => recorder = new RecordingProcessor()));
+        ProfileFfb profile = new(FfbMode.Simulated, new ForceFeedbackSettings(), LowForceTest: false, Gain: 100) { Processor = "enregistreur" };
+        using (ForceFeedbackRuntime runtime = new(profile, 0, null, true, new SimulationRate(400), new ForceFeedbackRate(1000), catalog))
+        {
+            Check(ReferenceEquals(runtime.Processors, catalog), "le runtime expose le catalogue injecté");
+            DateTime deadline = DateTime.UtcNow.AddMilliseconds(200);
+            while (DateTime.UtcNow < deadline && (recorder is null || recorder.Updates < 1)) Thread.Sleep(5);
+            Check(recorder is not null && recorder.Updates >= 1, "Update du processeur injecté appelé en 200 ms");
+            RecordingProcessor first = recorder!;
+            runtime.Configure(profile with { Processor = "physique" });
+            deadline = DateTime.UtcNow.AddMilliseconds(500);
+            while (DateTime.UtcNow < deadline && first.Stops < 1) Thread.Sleep(5);
+            Thread.Sleep(50);
+            Check(first.Stops == 1, $"Stop du processeur injecté appelé {first.Stops} fois (1 attendue) après Configure vers « physique »");
+        }
+
+        string dir = Path.Combine(AppContext.BaseDirectory, "ffb-processor-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            ProfileStore store = new(dir);
+            ControlProfile wheel = ControlDefaults.Hardware("Volant");
+            store.Save(new ProfileLibrary { ActiveProfileId = wheel.Id, Profiles = [wheel] });
+            string file = Path.Combine(dir, ProfileStore.FileName);
+            string saved = File.ReadAllText(file);
+            System.Text.Json.Nodes.JsonNode root = System.Text.Json.Nodes.JsonNode.Parse(saved)!;
+            System.Text.Json.Nodes.JsonObject ffb = root["profiles"]![0]!["ffb"]!.AsObject();
+            Check(ffb.Remove("processor"), "clé processor présente dans le JSON sauvegardé");
+            string without = root.ToJsonString();
+            File.WriteAllText(file, without);
+            ProfileFfb old = store.Load().Library?.ActiveProfile.Ffb ?? throw new InvalidOperationException("profil sans clé illisible");
+            Check(old.Processor == "physique", $"profil sans clé processor relu en « physique » (lu : {old.Processor ?? "null"})");
+            Check(old.Settings.DirectDriveRevision == ForceFeedbackSettings.CurrentRevision, "directDriveRevision inchangé");
+            wheel.Ffb = wheel.Ffb with { Processor = "inconnu" };
+            store.Save(new ProfileLibrary { ActiveProfileId = wheel.Id, Profiles = [wheel] });
+            ProfileFfb unknown = store.Load().Library?.ActiveProfile.Ffb ?? throw new InvalidOperationException("profil inconnu illisible");
+            Check(unknown.Processor == "inconnu", "identifiant inconnu conservé à la relecture");
+            Check(ReferenceEquals(ForceFeedbackProcessorCatalog.CreateDefault().Resolve(unknown.Processor), ForceFeedbackProcessorCatalog.Physical),
+                "identifiant inconnu résolu en Physical");
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
     }
 
     /// <summary>Same trace through the catalog entry and through the constructor: telemetry and output command equal bit for bit.</summary>

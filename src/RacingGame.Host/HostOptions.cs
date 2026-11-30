@@ -76,6 +76,8 @@ public sealed record HostOptions
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
     public ControlsService? Controls { get; init; }
+    /// <summary>Catalogue des traitements FFB, utilisé quand l'hôte crée lui-même le service ; null → catalogue par défaut.</summary>
+    public RacingGame.ForceFeedback.ForceFeedbackProcessorCatalog? ForceFeedbackProcessors { get; init; }
 
     // Compléments du prompt 10 (la fabrique ControlsService en a besoin hors moteur).
     /// <summary>Touches du profil clavier créé au premier lancement (codes du moteur) ; sans valeur, touches non assignées.</summary>

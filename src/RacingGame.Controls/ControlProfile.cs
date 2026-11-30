@@ -1,4 +1,4 @@
-using RacingGame.ForceFeedback;
+﻿using RacingGame.ForceFeedback;
 
 namespace RacingGame.Controls;
 
@@ -23,6 +23,15 @@ public sealed record ProfileFfb(
     DeviceIdentity? Device = null, int? ActuatorCode = null)
 {
     public const float LowForceLimit = 0.05f;
+
+    /// <summary>Identifier of the feedback processing in the catalog; an unknown one is kept and resolved to the default at run time.</summary>
+    public string Processor
+    {
+        get => _processor;
+        init => _processor = string.IsNullOrWhiteSpace(value) ? ForceFeedbackProcessorCatalog.DefaultId : value; // the JSON generator passes null for an absent key
+    }
+
+    private readonly string _processor = ForceFeedbackProcessorCatalog.DefaultId;
 
     public ForceFeedbackSettings EffectiveSettings => LowForceTest && Mode == FfbMode.DirectInput
         ? Settings with { OutputLimit = Math.Min(Settings.OutputLimit, LowForceLimit) }
