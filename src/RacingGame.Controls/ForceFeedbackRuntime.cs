@@ -1,9 +1,8 @@
 ﻿using System.Diagnostics;
-using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Session;
 
-namespace RacingGame.Controls.DirectInput;
+namespace RacingGame.Controls;
 
 /// <summary>Runs the feedback processor and deliberate preview on their output's owning worker.</summary>
 public sealed class ForceFeedbackRuntime : IDisposable
@@ -17,7 +16,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private sealed record TestResult(Test Test, string Message);
 
     private readonly SimulatedForceFeedbackOutput _simulation = new();
-    private readonly DirectInputWheelService? _directInput;
+    private readonly IForceFeedbackHardware? _hardware;
     private readonly Thread? _simulationWorker;
     private readonly Func<long, bool> _permitRaceSend;
     private readonly SimulationRate _rate;
@@ -29,24 +28,26 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private TestResult? _testResult;
     private IForceFeedbackOutput? _lastOutput;
     private RealtimePhysicsLoop? _processorLoop;
-    private ForceFeedbackProcessor? _processor;
+    private IForceFeedbackProcessor? _processor;
+    private ForceFeedbackProcessorDescriptor? _processorDescriptor;
     private ForceFeedbackSettings? _processorSettings;
     private string _status = "En attente de la sortie.";
     private volatile bool _stopped;
 
-    public ForceFeedbackRuntime(ProfileFfb settings, nint window, bool native, bool focused, SimulationRate rate,
-        ForceFeedbackRate ffbRate = default)
+    public ForceFeedbackRuntime(ProfileFfb settings, nint window, ForceFeedbackHardwareFactory? hardware, bool focused, SimulationRate rate,
+        ForceFeedbackRate ffbRate = default, ForceFeedbackProcessorCatalog? processors = null)
     {
+        Processors = processors ?? ForceFeedbackProcessorCatalog.CreateDefault();
         _rate = rate;
         _followsBatches = ffbRate.FollowsBatches(rate);
         int ffbHz = _ffbHz = ffbRate.EffectiveFrequencyHz(rate);
         _publicationTimeoutMs = (int)Math.Ceiling(2000d / rate.BatchFrequencyHz);
         _state = new(settings, settings.EffectiveSettings, Focused: focused);
         _permitRaceSend = CanSendRaceForce;
-        if (native)
+        if (hardware is not null)
         {
-            _directInput = new(window, () => !_stopped && Volatile.Read(ref _state).Focused, Tick, ffbHz, rate.BatchFrequencyHz);
-            if (_followsBatches) _directInput.WaitForPhysics = WaitForPhysics;
+            _hardware = hardware(new(window, () => !_stopped && Volatile.Read(ref _state).Focused, Tick, ffbHz, rate.BatchFrequencyHz,
+                _followsBatches ? WaitForPhysics : null));
         }
         else
         {
@@ -55,13 +56,14 @@ public sealed class ForceFeedbackRuntime : IDisposable
         }
     }
 
-    public DirectInputWheelService? DirectInput => _directInput;
+    public ForceFeedbackProcessorCatalog Processors { get; }
+    public IForceFeedbackHardware? Hardware => _hardware;
     public ForceFeedbackHistory History { get; } = new();
     public int EffectiveFrequencyHz => _ffbHz;
     public string Status => Volatile.Read(ref _status);
     public bool IsTestRunning => _state.Test is { } test && Volatile.Read(ref _testResult)?.Test != test;
     public bool DisplaysTestStatus(ProfileFfb settings) => _state.Test?.Settings == settings;
-    public bool HasDirectInput => _directInput is not null;
+    public bool HasHardware => _hardware is not null;
     public ProfileFfb Settings => _state.Settings;
 
     public static float GetLimit(ProfileFfb profile) => profile.EffectiveSettings.OutputLimit;
@@ -77,7 +79,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         State state = _state;
         if (!state.Editing || !state.Focused) return "Placez l’écran Commandes au premier plan.";
         if (settings.Mode == FfbMode.Disabled) return "Choisissez une sortie simulée ou DirectInput.";
-        if (settings.Mode == FfbMode.DirectInput && _directInput is null) return "DirectInput indisponible dans ce mode.";
+        if (settings.Mode == FfbMode.DirectInput && _hardware is null) return "DirectInput indisponible dans ce mode.";
         if (settings.Mode == FfbMode.DirectInput && settings.Device is null) return "Sélectionnez une sortie FFB.";
         try { settings.Settings.Validate(); }
         catch (ArgumentOutOfRangeException) { return "Un réglage FFB est hors de sa plage autorisée."; }
@@ -90,7 +92,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     public void Dispose()
     {
         _stopped = true;
-        _directInput?.Dispose();
+        _hardware?.Dispose();
         _simulationWorker?.Join(TimeSpan.FromSeconds(1));
     }
 
@@ -100,7 +102,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     {
         try
         {
-            using WindowsWheelPlatform.CadenceTimer timer = new();
+            using CadenceTimer timer = new();
             long interval = Math.Max(1, (long)Math.Round(Stopwatch.Frequency / (double)_ffbHz));
             long deadline = Stopwatch.GetTimestamp();
             while (!_stopped)
@@ -138,7 +140,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private long _seenBatches;
     private long _sentTick;
 
-    private void Tick(DirectInputWheelService? hardware, long now)
+    private void Tick(IForceFeedbackHardware? hardware, long now)
     {
         State current = Volatile.Read(ref _state);
         if (current.Editing && current.Test is { } test)
@@ -182,10 +184,12 @@ public sealed class ForceFeedbackRuntime : IDisposable
             return;
         }
 
-        if (_processor is null || _processorSettings != settings || _lastOutput != output || _processorLoop != current.Loop)
+        ForceFeedbackProcessorDescriptor descriptor = Processors.Resolve(profile.Processor);
+        if (_processor is null || !ReferenceEquals(_processorDescriptor, descriptor) || _processorSettings != settings || _lastOutput != output || _processorLoop != current.Loop)
         {
             if (_lastOutput is not null) _processor?.Stop(now, _lastOutput);
-            _processor = new(settings, profile.Gain, _rate, current.Loop?.SteeringSystem);
+            _processor = descriptor.Create(settings, profile.Gain, _rate, current.Loop?.SteeringSystem);
+            _processorDescriptor = descriptor;
             _processorSettings = settings;
             _processorLoop = current.Loop;
             _lastOutput = output;
@@ -209,7 +213,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         Report((profile.Mode == FfbMode.DirectInput ? hardware?.OutputIssue : null) ?? Describe(point.Status));
     }
 
-    private void Preview(DirectInputWheelService? hardware, State current, Test test, long now)
+    private void Preview(IForceFeedbackHardware? hardware, State current, Test test, long now)
     {
         if (_processing?.Test != test)
         {
@@ -241,7 +245,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         Report(output.IsSimulated ? "Essai simulé en cours." : "Essai DirectInput en cours.");
     }
 
-    private void FinishTest(DirectInputWheelService? hardware, Test test, string message)
+    private void FinishTest(IForceFeedbackHardware? hardware, Test test, string message)
     {
         _simulation.StopForce();
         hardware?.ReleaseOutput();
@@ -249,7 +253,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         Report(message);
     }
 
-    private IForceFeedbackOutput SelectOutput(DirectInputWheelService? hardware, ProfileFfb profile, long now, bool acquire)
+    private IForceFeedbackOutput SelectOutput(IForceFeedbackHardware? hardware, ProfileFfb profile, long now, bool acquire)
     {
         if (profile.Mode == FfbMode.DirectInput && hardware is not null)
         {

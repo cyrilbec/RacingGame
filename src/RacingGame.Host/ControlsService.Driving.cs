@@ -29,7 +29,7 @@ public sealed partial class ControlsService
         if (!_focused) return "Placez la fenêtre du jeu au premier plan.";
         if (ffb.Mode == FfbMode.Disabled) return "FFB désactivé.";
         if (ffb.Mode == FfbMode.Simulated) return "Sortie simulée. Prête pour un essai.";
-        if (!_feedback.HasDirectInput) return "DirectInput indisponible dans ce mode.";
+        if (!_feedback.HasHardware) return "DirectInput indisponible dans ce mode.";
         if (ffb.Device is null) return "Sélectionnez une sortie FFB.";
         var match = DeviceMatcher.Resolve(ffb.Device, Devices);
         if (match.Status == DeviceMatchStatus.NeedsConfirmation) return "Confirmez l’identité de la sortie FFB.";

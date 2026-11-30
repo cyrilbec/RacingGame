@@ -554,6 +554,8 @@ Run("assemblage partagé de la piste et de la pose de départ", () => StageSetup
 Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageReplayScenarios.Verify(stageSetup.Course));
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
+Run("FFB : processeur remplaçable (catalogue, repli, équivalence au bit)", FfbProcessorCatalogScenarios.Verify);
+Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCatalogScenarios.VerifyInjected);
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
 RunIsolated("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 RunIsolated("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));

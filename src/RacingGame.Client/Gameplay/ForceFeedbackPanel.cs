@@ -2,7 +2,6 @@ using System.Diagnostics;
 using Godot;
 using RacingGame.Client.Controls;
 using RacingGame.Controls;
-using RacingGame.Controls.DirectInput;
 using RacingGame.ForceFeedback;
 using RacingGame.Host;
 
@@ -31,6 +30,8 @@ internal partial class ForceFeedbackPanel : CanvasLayer
     private ForceFeedbackGraph _torqueGraph = null!;
     private ForceFeedbackGraph _outputGraph = null!;
     private double _refreshTimer;
+    private OptionButton _processorSelector = null!;
+    private IReadOnlyList<(string Id, string DisplayName, bool UsesMixSettings)> _processors = [];
     public void Bind(ControlsHost host) => _host = host;
 
     public override void _Ready()
@@ -58,6 +59,12 @@ internal partial class ForceFeedbackPanel : CanvasLayer
 
         (_wheel, VBoxContainer wheel) = BuildPanel("WheelSettings", "Réglages du volant");
         (_wheelSlider, _wheelGain) = AddGain(wheel);
+        wheel.AddChild(new Label { Text = "Traitement du retour de force (enregistré dans le profil)" });
+        _processors = _host.FeedbackProcessors;
+        _processorSelector = new OptionButton { Name = "FeedbackProcessor", Disabled = _processors.Count <= 1 };
+        foreach (var processor in _processors) _processorSelector.AddItem(processor.DisplayName);
+        _processorSelector.ItemSelected += index => _host.SetFeedbackProcessor(_processors[(int)index].Id);
+        wheel.AddChild(_processorSelector);
         wheel.AddChild(new Label { Text = "Mélange du retour de force (enregistré dans le profil)" });
         AddMix(wheel, "Poids de la direction (échelle de tout le couple)", 0f, 1f, 0.01f, "0.00", s => s.NominalGain, (s, v) => s with { NominalGain = v });
         AddMix(wheel, "Efforts latéraux (forces latérales et moment d’auto-alignement)", 0f, 2f, 0.05f, "0.00", s => s.LateralGain, (s, v) => s with { LateralGain = v });
@@ -171,6 +178,13 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _mix.Add((slider, label, title, format, read));
     }
 
+    private int IndexOfProcessor(string id)
+    {
+        for (int i = 0; i < _processors.Count; i++)
+            if (_processors[i].Id == id) return i;
+        return -1;
+    }
+
     private (HSlider Slider, Label Gain) AddGain(VBoxContainer container)
     {
         Label label = new() { Name = "GainAndLimit" };
@@ -191,12 +205,18 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _displayed = profile;
         _hubSlider.SetValueNoSignal(profile.Gain);
         _wheelSlider.SetValueNoSignal(profile.Gain);
+        // Identifiant inconnu : affiché comme le traitement par défaut, comme le runtime le résout.
+        int selected = IndexOfProcessor(profile.Processor);
+        if (selected < 0) selected = IndexOfProcessor(ForceFeedbackProcessorCatalog.DefaultId);
+        if (selected >= 0) _processorSelector.Select(selected);
+        bool usesMix = selected < 0 || _processors[selected].UsesMixSettings;
         ForceFeedbackSettings settings = profile.EffectiveSettings;
         foreach (var (slider, label, title, format, read) in _mix)
         {
             float value = read(profile.Settings);
             slider.SetValueNoSignal(value);
             label.Text = $"{title}  {value.ToString(format, System.Globalization.CultureInfo.CurrentCulture)}";
+            slider.Visible = label.Visible = usesMix;
         }
         _hubGain.Text = _wheelGain.Text =
             $"Force globale FFB  {profile.Gain} %   ·   Plafond  {settings.OutputLimit:P0} ({settings.CeilingNm:0.00} N·m calculés)";

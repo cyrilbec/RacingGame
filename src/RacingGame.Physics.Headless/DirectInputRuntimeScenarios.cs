@@ -17,7 +17,7 @@ internal static class DirectInputRuntimeScenarios
     {
         var runtime = new ForceFeedbackRuntime(
             new ProfileFfb(FfbMode.Simulated, new ForceFeedbackSettings(), LowForceTest: false, Gain: 100),
-            window: 0, native: false, focused: true, new SimulationRate(400), new ForceFeedbackRate(1000));
+            window: 0, hardware: null, focused: true, new SimulationRate(400), new ForceFeedbackRate(1000));
         FieldInfo workerField = typeof(ForceFeedbackRuntime).GetField("_simulationWorker", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Le travailleur simulé n’est pas accessible pour vérifier son arrêt.");
         Thread worker = (Thread?)workerField.GetValue(runtime)
@@ -50,7 +50,7 @@ internal static class DirectInputRuntimeScenarios
         // Exercise the same per-tick control path without concurrent work from the stopped worker.
         MethodInfo tickMethod = typeof(ForceFeedbackRuntime).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Le traitement FFB n’est pas accessible.");
-        var tick = tickMethod.CreateDelegate<Action<DirectInputWheelService?, long>>(runtime);
+        var tick = tickMethod.CreateDelegate<Action<IForceFeedbackHardware?, long>>(runtime);
         long now = Stopwatch.GetTimestamp();
         tick(null, now);
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -89,7 +89,7 @@ internal static class DirectInputRuntimeScenarios
         RealtimePhysicsLoop loop = new(session, new VehicleSpawn(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity));
         var runtime = new ForceFeedbackRuntime(
             new ProfileFfb(FfbMode.Simulated, new ForceFeedbackSettings(), LowForceTest: false, Gain: 100),
-            window: 0, native, focused: true, rate, useDefaults ? default : ffb);
+            window: 0, native ? DirectInputWheelService.Create : null, focused: true, rate, useDefaults ? default : ffb);
         try
         {
             _ = loop.Metrics;

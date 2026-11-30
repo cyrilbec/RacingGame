@@ -5,7 +5,7 @@ using RacingGame.Session;
 namespace RacingGame.ForceFeedback;
 
 /// <summary>Owns the filter and output lifecycle on one worker. The gain setter is thread-safe.</summary>
-public sealed class ForceFeedbackProcessor
+public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
 {
     /// <summary>Largest wheel speed taken into account by the steering mechanics of the vehicle, in rad/s.</summary>
     public const float MaxWheelSpeedRadPerSecond = 40f;

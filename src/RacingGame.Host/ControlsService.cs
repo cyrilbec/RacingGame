@@ -23,6 +23,7 @@ public sealed record ControlsServiceOptions
     public int EscapeKeyCode { get; init; } = HostOptions.GodotEscapeKeyCode;
     public IReadOnlyList<IControlBackend> Backends { get; init; } = [];
     public bool Focused { get; init; } = true;
+    public ForceFeedbackProcessorCatalog? Processors { get; init; }
 }
 
 /// <summary>
@@ -88,7 +89,7 @@ public sealed partial class ControlsService : IDisposable
         SimulationRate = new(settings.FrequencyHz);
         ForceFeedbackRate = new(settings.ForceFeedbackHz);
         bool native = options.WindowHandle != 0 && OperatingSystem.IsWindows();
-        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native, _focused, SimulationRate, ForceFeedbackRate);
+        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native ? DirectInputWheelService.Create : null, _focused, SimulationRate, ForceFeedbackRate, options.Processors);
         foreach (IControlBackend backend in options.Backends) AddBackend(backend);
         RefreshSamples();
     }
@@ -102,7 +103,7 @@ public sealed partial class ControlsService : IDisposable
     public IReadOnlyList<DeviceSample> Samples { get; private set; } = [];
     public IReadOnlyList<ControlDevice> Devices { get; private set; } = [];
     public string FeedbackStatus => _feedback.Status;
-    public string? InputStatus => _feedback.DirectInput?.InputIssue;
+    public string? InputStatus => (_feedback.Hardware as DirectInputWheelService)?.InputIssue;
     public bool IsFeedbackTestRunning => _feedback.IsTestRunning;
     public bool IsFocused => _focused;
     public bool IsEditing => _editing;
@@ -328,6 +329,21 @@ public sealed partial class ControlsService : IDisposable
         _gainSaveRemaining = 0.25;
     }
 
+    public IReadOnlyList<(string Id, string DisplayName, bool UsesMixSettings)> FeedbackProcessors =>
+        [.. _feedback.Processors.Entries.Select(e => (e.Id, e.DisplayName, e.UsesMixSettings))];
+
+    /// <summary>Chooses the feedback processing of the active profile and saves it shortly after.</summary>
+    public void SetFeedbackProcessor(string id)
+    {
+        if (_editing || ActiveProfile.Ffb.Processor == id) return;
+        var candidate = Library.Clone();
+        _gainBeforeChange ??= candidate.ActiveProfile.Ffb;
+        candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Processor = id };
+        Library = candidate;
+        _feedback.Configure(ActiveProfile.Ffb);
+        _gainSaveRemaining = 0.25;
+    }
+
     /// <summary>Edits the processing settings of the active profile from the in-game panel and saves them shortly after.
     /// An out-of-range result is ignored.</summary>
     public void SetFeedbackSettings(Func<ForceFeedbackSettings, ForceFeedbackSettings> edit)
@@ -393,7 +409,7 @@ public sealed partial class ControlsService : IDisposable
             foreach (InputElement key in _keyboard.Inputs)
                 values[key.Id] = isKeyDown(key.Code) ? 1f : 0f;
         List<DeviceSample> samples = [new(_keyboard with { IsAvailable = _focused }, values)];
-        if (_feedback.DirectInput is { } native)
+        if (_feedback.Hardware is DirectInputWheelService native)
         {
             samples.AddRange(native.ReadDevices());
             while (native.TryReadPress(out var press)) _presses.Add(press);
