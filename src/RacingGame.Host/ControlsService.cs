@@ -329,8 +329,6 @@ public sealed partial class ControlsService : IDisposable
         _gainSaveRemaining = 0.25;
     }
 
-    /// <summary>Edits the processing settings of the active profile from the in-game panel and saves them shortly after.
-    /// An out-of-range result is ignored.</summary>
     public IReadOnlyList<(string Id, string DisplayName, bool UsesMixSettings)> FeedbackProcessors =>
         [.. _feedback.Processors.Entries.Select(e => (e.Id, e.DisplayName, e.UsesMixSettings))];
 
@@ -346,6 +344,8 @@ public sealed partial class ControlsService : IDisposable
         _gainSaveRemaining = 0.25;
     }
 
+    /// <summary>Edits the processing settings of the active profile from the in-game panel and saves them shortly after.
+    /// An out-of-range result is ignored.</summary>
     public void SetFeedbackSettings(Func<ForceFeedbackSettings, ForceFeedbackSettings> edit)
     {
         if (_editing) return;

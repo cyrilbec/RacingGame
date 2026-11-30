@@ -1,4 +1,4 @@
-﻿using RacingGame.ForceFeedback;
+using RacingGame.ForceFeedback;
 
 namespace RacingGame.Controls;
 
