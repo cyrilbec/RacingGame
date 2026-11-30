@@ -25,7 +25,8 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
-- Prompt 16 : simulations dans Host ; cliquet 34.
+- Prompt 17 : configuration ; cliquet 25.
+- Prompt 16 : simulations ; cliquet 34.
 - Prompt 15 : rejeu, catalogues ; cliquet 47.
 - Prompt 14 : `HostSettings` ; cliquet 57.
 - Prompt 13 : commandes, événements.
@@ -60,7 +61,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 14 — Réglages et menus](prompt-14.md) — Fait — dépend de 13
 - [Prompt 15 — Rejeu et catalogues](prompt-15.md) — Fait — dépend de 14
 - [Prompt 16 — Simulations de présentation](prompt-16.md) — Fait — dépend de 15
-- [Prompt 17 — Types de configuration et tableau de bord](prompt-17.md) — À faire — dépend de 16
+- [Prompt 17 — Types de configuration et tableau de bord](prompt-17.md) — Fait — dépend de 16
 - [Prompt 18 — Client factice et verrou strict](prompt-18.md) — À faire — dépend de 17
 - [Prompt 19 — Règles et documentation](prompt-19.md) — À faire — dépend de 18
 - [Prompt 20 — Revue du diff](prompt-20.md) — À faire — dépend de 19
