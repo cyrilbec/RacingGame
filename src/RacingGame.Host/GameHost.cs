@@ -40,6 +40,7 @@ public sealed partial class GameHost : IDisposable
     private readonly IContentStore _store;
 
     private ControlsService? _controls;
+    private HostSettings? _settings;
     private bool _ownsControls;
     private ComposedSession? _composed;
     private RealtimePhysicsLoop? _loop;
@@ -87,7 +88,7 @@ public sealed partial class GameHost : IDisposable
         // Le rejeu fait foi : véhicule, spéciale et conditions viennent de son en-tête.
         string vehicleId = replay?.Header.VehicleId ?? options.VehicleId;
         string stageId = replay?.Header.StageId ?? options.StageId;
-        ReplayConditions conditions = replay is not null ? ReplayConditionsCodec.Read(replay.Header) : options.Conditions;
+        ReplayConditions conditions = replay is not null ? ReplayConditionsCodec.Read(replay.Header) : options.Conditions.ToReplay();
         if (!StagePackage.IsId(vehicleId)) throw new InvalidDataException($"Invalid vehicle folder name '{vehicleId}'.");
 
         string vehicleDirectory = $"{VehicleCatalog.Root}/{vehicleId}";
@@ -119,6 +120,8 @@ public sealed partial class GameHost : IDisposable
     public HostEvents Events => _events;
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
     public ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
+    /// <summary>Réglages et menus (véhicule chargé, météo, gomme) ; valable après <see cref="Compose"/>.</summary>
+    public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit);
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
     internal CameraRig Camera => _camera;
     /// <summary>Points d'ancrage des caméras sur la caisse (ISO) ; remplacés par le moteur une fois le modèle chargé.</summary>

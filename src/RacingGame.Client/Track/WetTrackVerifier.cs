@@ -1,9 +1,7 @@
 using Godot;
 using RacingGame.Host;
 using RacingGame.Physics.Track;
-using RacingGame.Physics.Weather;
 using RacingGame.Client.Assembly;
-using RacingGame.Session.Replay;
 
 namespace RacingGame.Client.Track;
 
@@ -19,7 +17,7 @@ public partial class WetTrackVerifier : Node3D
     private float _puddleStation, _puddleOffset, _puddleDepth;
 
     /// <summary>Fixture helper: composes (without starting) a host on the default vehicle and the given stage, dry unless weather is given.</summary>
-    internal static GameHost OpenHost(string stageId, WeatherTimeline? weather = null, InitialTrackWater initialWater = InitialTrackWater.FromWeather, float rubberLevel = 0f)
+    internal static GameHost OpenHost(string stageId, HostConditions? conditions = null, float rubberLevel = 0f)
     {
         GameHost host = GameHost.Create(new HostOptions
         {
@@ -27,7 +25,7 @@ public partial class WetTrackVerifier : Node3D
             VehicleId = "2024_porsche_992_gt3_r",
             StageId = stageId,
             RubberLevel = rubberLevel,
-            Conditions = weather is null ? ReplayConditions.Dry : new ReplayConditions(weather, initialWater, null),
+            Conditions = conditions ?? HostConditions.Dry,
         });
         try { host.Compose(); }
         catch { host.Dispose(); throw; }
@@ -51,15 +49,14 @@ public partial class WetTrackVerifier : Node3D
     {
         _overlay?.QueueFree();
         _overlay = null; _water = null;
-        WeatherTimeline weather = state switch
+        HostConditions conditions = state switch
         {
-            0 => WeatherTimeline.Dry,
-            1 => WeatherPresets.Create(WeatherPreset.Constant, 30f, 0, 1),
-            _ => WeatherPresets.Create(WeatherPreset.Constant, 100f, 0, 1),
+            0 => new HostConditions(HostWeatherPreset.Dry, 0f, 0, 1d, HostInitialWater.Dry, null),
+            1 => new HostConditions(HostWeatherPreset.Constant, 30f, 0, 1d, HostInitialWater.FromWeather, null),
+            _ => new HostConditions(HostWeatherPreset.Constant, 100f, 0, 1d, HostInitialWater.Soaked, null),
         };
-        InitialTrackWater initial = state switch { 0 => InitialTrackWater.Dry, 1 => InitialTrackWater.FromWeather, _ => InitialTrackWater.Soaked };
         _host?.Dispose();
-        _host = OpenHost(_stage.Id, weather, initial);
+        _host = OpenHost(_stage.Id, conditions);
         _stage = _host.Info.Stage;
         _water = _host.Water;
         if (_water == null) { _look.Apply(0, 0, 0); return; }

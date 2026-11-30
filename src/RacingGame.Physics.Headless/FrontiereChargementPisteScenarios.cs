@@ -101,8 +101,7 @@ internal static class FrontiereChargementPisteScenarios
         }
 
         // Pluie programmée, piste détrempée, composé nommé : météo, composé et grille d'eau suivent ReplayConditions.
-        WeatherTimeline rain = WeatherPresets.Create(WeatherPreset.Constant, 30f, 0, 2d);
-        ReplayConditions conditions = new(rain, InitialTrackWater.Soaked, "slick");
+        HostConditions conditions = new(HostWeatherPreset.Constant, 30f, 0, 2d, HostInitialWater.Soaked, "slick");
         using (GameHost host = GameHost.Create(new HostOptions { Content = content, VehicleId = VehicleId, StageId = StageId, Conditions = conditions }))
         {
             host.Compose();

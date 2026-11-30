@@ -61,14 +61,13 @@ internal static class FrontiereGommeScenarios
 
     private static void Run(string clientRoot, string userData)
     {
-        WeatherTimeline rain = WeatherPresets.Create(WeatherPreset.Constant, 40f, 0, 1d);
         HostOptions options = new()
         {
             Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
             VehicleId = VehicleId,
             StageId = StageId,
             RubberLevel = .5f,
-            Conditions = new ReplayConditions(rain, InitialTrackWater.Soaked, null),
+            Conditions = new HostConditions(HostWeatherPreset.Constant, 40f, 0, 1d, HostInitialWater.Soaked, null),
             DriverOverride = new ScriptedDriver(Enumerable.Repeat(new DriverInputs { RequestedGear = 1, Throttle = .6f }, 20_000)),
         };
         using GameHost host = GameHost.Create(options);

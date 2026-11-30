@@ -1,5 +1,5 @@
 using Godot;
-using RacingGame.Frontend.Settings;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Assembly;
 
@@ -14,6 +14,17 @@ internal static class LegacySettingsImporter
     private const string RubberCfg = "user://rubber-levels.cfg";
 
     private static bool s_done;
+    private static HostSettings? s_settings;
+
+    /// <summary>Magasins JSON du dossier utilisateur (météo, gomme) ; la migration des .cfg a eu lieu avant la première lecture.</summary>
+    public static HostSettings Settings
+    {
+        get
+        {
+            Run();
+            return s_settings!;
+        }
+    }
 
     /// <summary>Dossier utilisateur absolu où vivent les JSON de réglages ; la migration des .cfg a eu lieu avant la première lecture.</summary>
     public static string SettingsDirectory
@@ -31,54 +42,51 @@ internal static class LegacySettingsImporter
         if (s_done) return;
         s_done = true;
         string directory = ProjectSettings.GlobalizePath("user://");
-        if (!File.Exists(Path.Combine(directory, SimulationSettings.FileName))) ImportSimulation(directory);
-        if (!File.Exists(Path.Combine(directory, WeatherSettings.FileName))) ImportWeather(directory);
-        if (!File.Exists(Path.Combine(directory, RubberLevelSettingsStore.FileName))) ImportRubber(directory);
+        s_settings = HostSettings.Open(directory);
+        if (!s_settings.HasSimulationFile) ImportSimulation(s_settings);
+        if (!s_settings.HasWeatherFile) ImportWeather(s_settings);
+        if (!s_settings.HasRubberFile) ImportRubber(s_settings);
     }
 
-    private static void ImportSimulation(string directory)
+    private static void ImportSimulation(HostSettings settings)
     {
         using ConfigFile config = new();
         if (config.Load(SimulationCfg) != Error.Ok) return;
-        SimulationSettings defaults = SimulationSettings.Default;
+        SimulationSettingsView defaults = HostSettings.DefaultSimulation;
         Variant frequency = config.GetValue("simulation", "frequency_hz", defaults.FrequencyHz);
         Variant core = config.GetValue("simulation", "affinity_core", -1);
         Variant catchUp = config.GetValue("simulation", "max_catch_up_batches", defaults.MaxCatchUpBatches);
         Variant priority = config.GetValue("simulation", "high_priority", defaults.HighPriority);
         Variant forceFeedback = config.GetValue("force_feedback", "frequency_hz", defaults.ForceFeedbackHz);
-        new SimulationSettings
-        {
-            FrequencyHz = frequency.VariantType == Variant.Type.Int ? (int)frequency.AsInt64() : defaults.FrequencyHz,
-            ForceFeedbackHz = forceFeedback.VariantType == Variant.Type.Int ? (int)forceFeedback.AsInt64() : defaults.ForceFeedbackHz,
-            HighPriority = priority.VariantType == Variant.Type.Bool ? priority.AsBool() : defaults.HighPriority,
-            AffinityCore = core.VariantType == Variant.Type.Int && core.AsInt64() >= 0 ? (int)core.AsInt64() : null,
-            MaxCatchUpBatches = catchUp.VariantType == Variant.Type.Int ? (int)Math.Clamp(catchUp.AsInt64(), 0L, 50L) : defaults.MaxCatchUpBatches,
-        }.Normalized().Save(directory);
+        settings.ImportSimulation(new SimulationSettingsView(
+            frequency.VariantType == Variant.Type.Int ? (int)frequency.AsInt64() : defaults.FrequencyHz,
+            forceFeedback.VariantType == Variant.Type.Int ? (int)forceFeedback.AsInt64() : defaults.ForceFeedbackHz,
+            priority.VariantType == Variant.Type.Bool ? priority.AsBool() : defaults.HighPriority,
+            core.VariantType == Variant.Type.Int && core.AsInt64() >= 0 ? (int)core.AsInt64() : null,
+            catchUp.VariantType == Variant.Type.Int ? (int)Math.Clamp(catchUp.AsInt64(), 0L, 50L) : defaults.MaxCatchUpBatches));
     }
 
-    private static void ImportWeather(string directory)
+    private static void ImportWeather(HostSettings settings)
     {
         using ConfigFile config = new();
         if (config.Load(WeatherCfg) != Error.Ok) return;
-        WeatherSettings defaults = WeatherSettings.Default;
-        new WeatherSettings
-        {
-            Preset = config.GetValue("weather", "preset", defaults.Preset).AsInt32(),
-            Intensity = config.GetValue("weather", "intensity", defaults.Intensity).AsInt32(),
-            Seed = config.GetValue("weather", "seed", defaults.Seed).AsInt32(),
-            ScaleIndex = config.GetValue("weather", "scale", defaults.ScaleIndex).AsInt32(),
-            InitialIndex = config.GetValue("weather", "initial", defaults.InitialIndex).AsInt32(),
-            Compound = (string)config.GetValue("weather", "compound", defaults.Compound),
-        }.Normalized().Save(directory);
+        WeatherSettingsView defaults = HostSettings.DefaultWeather;
+        settings.ImportWeather(new WeatherSettingsView(
+            config.GetValue("weather", "preset", defaults.Preset).AsInt32(),
+            config.GetValue("weather", "intensity", defaults.Intensity).AsInt32(),
+            config.GetValue("weather", "seed", defaults.Seed).AsInt32(),
+            config.GetValue("weather", "scale", defaults.ScaleIndex).AsInt32(),
+            config.GetValue("weather", "initial", defaults.InitialIndex).AsInt32(),
+            (string)config.GetValue("weather", "compound", defaults.Compound)));
     }
 
-    private static void ImportRubber(string directory)
+    private static void ImportRubber(HostSettings settings)
     {
         using ConfigFile config = new();
         if (config.Load(RubberCfg) != Error.Ok) return;
         Dictionary<string, float> levels = new();
         foreach (string stageId in config.GetSectionKeys("stages"))
             levels[stageId] = (float)config.GetValue("stages", stageId, 0f);
-        new RubberLevelSettingsStore { Levels = levels }.Save(directory);
+        settings.ImportRubber(levels);
     }
 }

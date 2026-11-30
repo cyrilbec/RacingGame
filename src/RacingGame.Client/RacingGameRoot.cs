@@ -39,7 +39,7 @@ public partial class RacingGameRoot : Node3D
     public float? DriverMassKg { get; set; }
     public float RubberLevel { get; set; }
     /// <summary>Weather, initial track water and tire compound chosen at the menu; a replay brings its own.</summary>
-    internal ReplayConditions Conditions { get; set; } = ReplayConditions.Dry;
+    internal HostConditions Conditions { get; set; } = HostConditions.Dry;
 
     private GameHost? _host;
     private ControlsHost? _controls;
@@ -178,7 +178,7 @@ public partial class RacingGameRoot : Node3D
         _ffbPanel.Bind(controls);
         AddChild(_ffbPanel);
         _camera.InputBlocked = () => controls.IsEditing || _ffbPanel.HasOpenPanel;
-        host.Controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
+        host.Settings.VehicleChanged += ApplyCameraSettings;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
         host.Commands.SetAnchors(ReadAnchors());
@@ -197,7 +197,7 @@ public partial class RacingGameRoot : Node3D
     public override void _ExitTree()
     {
         if (_host is not { } host) return;
-        host.Controls.Cockpit.CameraSettingsChanged -= ApplyCameraSettings;
+        host.Settings.VehicleChanged -= ApplyCameraSettings;
         host.Dispose();
     }
 
@@ -313,10 +313,10 @@ public partial class RacingGameRoot : Node3D
 
     private void ApplyCameraSettings()
     {
-        if (_controls is null || _car is not { } car) return;
-        RacingGame.Controls.VehicleUserSettings settings = _controls.Cockpit.Current;
+        if (_host is not { } host || _car is not { } car) return;
+        UserSettingsView settings = host.Settings.Vehicle;
         car.ViewMotionScale = settings.ViewMotionPercent / 100f;
-        _controls.Cockpit.CenterMirrorAdjustable = car.HasCenterReflectionMirror;
+        host.Settings.CenterMirrorAdjustable = car.HasCenterReflectionMirror;
         car.SetMirrorAdjustments(
             (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
             (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),

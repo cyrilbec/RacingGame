@@ -69,7 +69,7 @@ public sealed record HostOptions
     // Compléments relevés par le prompt 01.
     public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
     public float RubberLevel { get; init; }
-    public ReplayConditions Conditions { get; init; } = ReplayConditions.Dry;
+    public HostConditions Conditions { get; init; } = HostConditions.Dry;
     public Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
     public RealtimeLoopOptions? LoopOptions { get; init; }
     public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
