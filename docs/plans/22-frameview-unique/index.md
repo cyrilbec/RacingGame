@@ -26,16 +26,17 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 ## Acquis
 
 - Prompt 05 : `Stage`, `Conditions`, `HostContent`.
-- Prompt 06 : roues, mouvement ; essai en jeu en fin de plan.
-- Prompt 07 : `Tyres` publié ; FrameView 3388 o.
-- Prompt 08 : `Dashboard`, `Stage`, `Inputs` publiés.
+- Prompt 06 : roues, mouvement ; essai en jeu en fin.
+- Prompt 07 : `Tyres` publié.
+- Prompt 08 : `Dashboard`, `Stage`, `Inputs`.
+- Prompt 13 : commandes et événements publiés ; 0 octet par appel.
 - Prompt 12 : caméra et rejeu publiés.
 - Prompt 11 : textures gomme et eau prêtes ; 0 octet par Tick.
 - Prompt 10 : `Weather` publié.
 - Prompt 09 : `Damage`, `Wipers` publiés ; FrameView 3428 o.
-- Prompt 04 : `SessionInfo.Vehicle` migré.
+- Prompt 04 : `SessionInfo.Vehicle`.
 - Prompt 03 : `FrameView` v2.
-- Prompt 02 : cliquet « frontière » ; 9 références à réduire au 15.
+- Prompt 02 : cliquet « frontière ».
 - Prompt 01 : contrats v2 figés.
 
 ## Prompts
@@ -52,7 +53,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 10 — Météo : aspect, pluie, état de piste](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Gomme, eau et traces : textures prêtes](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Caméra et rejeu : état publié](prompt-12.md) — Fait — dépend de 11 — essai en jeu
-- [Prompt 13 — Entrées : actions, événements, fenêtre](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Entrées : actions, événements, fenêtre](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Réglages, menus, rejeu au démarrage](prompt-14.md) — À faire — dépend de 13
 - [Prompt 15 — Client factice et verrou strict](prompt-15.md) — À faire — dépend de 14
 - [Prompt 16 — Règles et documentation](prompt-16.md) — À faire — dépend de 15
