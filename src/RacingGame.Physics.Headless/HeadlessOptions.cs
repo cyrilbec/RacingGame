@@ -1,7 +1,8 @@
 internal readonly record struct HeadlessOptions(string PackagesDirectory, string? ChassisMode,
     string? StagesDirectory, string? StageId, string? FfbTracePath, string? FfbBenchmarkMode, bool AeroOnly, string? LapVehicle = null, string? CalibrateVehicle = null, int TraceDecimation = 1, string? CheckVehicle = null,
     string? AiLapVehicle = null, string? RecordPath = null, string? ReplayInfoPath = null, string? AiMode = null,
-    bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false)
+    bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false,
+    string? CalibrateRealVehicle = null, string? CalibrateGroup = null)
 {
     public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
 
@@ -22,6 +23,8 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         string? lap = null;
         string? calibrate = null;
         string? check = null;
+        string? calibrateReal = null;
+        string? group = null;
         string? aiLap = null;
         string? record = null;
         string? replayInfo = null;
@@ -69,6 +72,12 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
                 case "--calibrate" when calibrate is null:
                     calibrate = args[i + 1];
                     break;
+                case "--calibrate-real" when calibrateReal is null:
+                    calibrateReal = args[i + 1];
+                    break;
+                case "--group" when group is null && args[i + 1] is "dry" or "wet" or "qss":
+                    group = args[i + 1];
+                    break;
                 case "--check-vehicle" when check is null:
                     check = args[i + 1];
                     break;
@@ -114,9 +123,10 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         if (buildDrainageMap && (buildRubberMap || stage is null || aiLap is not null || replayInfo is not null || lap is not null || calibrate is not null ||
             check is not null || chassisMode is not null || ffbTrace is not null || ffbBenchmark is not null || aeroOnly)) return false;
         if (!buildRubberMap && (carLaps != 600 || spread != .35f || seed != 1)) return false;
+        if (group is not null && calibrateReal is null) return false;
         options = new HeadlessOptions(directory ?? DefaultPackagesDirectory(), chassisMode, stages, stage,
             ffbTrace, ffbBenchmark, aeroOnly, lap, calibrate, decimation, check, aiLap, record, replayInfo, aiMode,
-            buildRubberMap, carLaps, spread, seed, buildDrainageMap);
+            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group);
         return true;
     }
 
