@@ -28,12 +28,14 @@ Objectif : le traitement FFB devient un point d'extension (`IForceFeedbackProces
 - Prompt 02 : `ForceFeedbackRuntime` dans `RacingGame.Controls` (fabrique de matériel `null` ou non, `Hardware`, `HasHardware`), comportement identique.
 - Prompt 03 : `ProfileFfb.Processor` (défaut « physique », identifiant inconnu conservé puis résolu en Physical) ; `ForceFeedbackRuntime` reçoit le catalogue et recrée le processeur quand le descripteur résolu change.
 - Prompt 03 : `ControlsServiceOptions.Processors`, `HostOptions.ForceFeedbackProcessors`, `ControlsService.SetFeedbackProcessor` et `FeedbackProcessors` ajoutés ; scénario « processeur injecté » vert.
+- Prompt 04 : liste « Traitement » dans F8 (`ForceFeedbackPanel`, alimentée par `ControlsHost.FeedbackProcessors`, `SetFeedbackProcessor`) ; curseurs de mélange masqués si le traitement ne les utilise pas ; identifiant inconnu affiché « Physique ».
+- Prompt 04 : build client OK ; scénarios « processeur injecté » et « architecture » verts.
 
 ## Prompts
 
 - [Prompt 01 — Interface et catalogue de processeurs](prompt-01.md) — Fait
 - [Prompt 02 — Runtime dans Controls, matériel injecté](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Catalogue dans le runtime et le profil](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Choix du traitement dans F8](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Choix du traitement dans F8](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Revue du diff](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
