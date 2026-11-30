@@ -22,11 +22,12 @@ Objectif : le traitement FFB devient un point d'extension (`IForceFeedbackProces
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `IForceFeedbackProcessor`, `ForceFeedbackProcessorDescriptor`/`Factory` et `ForceFeedbackProcessorCatalog` (Physical « physique », Register, Resolve avec repli) ajoutés ; `ForceFeedbackProcessor` implémente l'interface sans changement de comportement.
+- Prompt 01 : scénario « FFB : processeur remplaçable » vert ; 4 échecs headless préexistants (assets audio et empreintes véhicules absents du worktree), non corrigés.
 
 ## Prompts
 
-- [Prompt 01 — Interface et catalogue de processeurs](prompt-01.md) — À faire
+- [Prompt 01 — Interface et catalogue de processeurs](prompt-01.md) — Fait
 - [Prompt 02 — Runtime dans Controls, matériel injecté](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Catalogue dans le runtime et le profil](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Choix du traitement dans F8](prompt-04.md) — À faire — dépend de 03 — essai en jeu
