@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
@@ -117,9 +118,15 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     public void Reset() => Apply(default);
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context) =>
-        Apply(context.Frame.Presentation.Wipers ?? default);
+        ApplyView(in context.View.Wipers);
 
     internal void Apply(WiperPresentation wipers)
+    {
+        WipersView view = new() { BladeCount = wipers.BladeCount, YawRad = wipers.YawRad, DriveAnglesRad = wipers.DriveAnglesRad, LiftRad = wipers.LiftRad };
+        ApplyView(in view);
+    }
+
+    private void ApplyView(in WipersView wipers)
     {
         for (int i = 0; i < _blades.Length; i++)
         {

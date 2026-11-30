@@ -17,7 +17,7 @@ internal static class SessionInfoBuilder
         TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions) =>
         new(new VehicleInfo(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
                 new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
-                DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual)),
+                DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with { DamageZoneNames = DamageZoneNames() }),
             Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions));
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
@@ -71,11 +71,18 @@ internal static class SessionInfoBuilder
         ForwardGearCount = definition.Physics.Gearbox.ForwardRatios.Count,
     };
 
-    private static float[] DamageZones(DamageSpecs? damage)
+    internal static float[] DamageZones(DamageSpecs? damage)
     {
         float[] zones = new float[DamageZoneValues.Length];
         for (int z = 0; z < zones.Length; z++) zones[z] = damage?.Zone((DamageZone)z).MaxCrushMeters ?? 0.4f;
         return zones;
+    }
+
+    private static string[] DamageZoneNames()
+    {
+        string[] names = new string[DamageZoneValues.Length];
+        for (int z = 0; z < names.Length; z++) names[z] = DamageSpecs.ZoneName((DamageZone)z);
+        return names;
     }
 
     private static VehicleVisualInfo Visual(VehicleVisualConfiguration visual) => new()

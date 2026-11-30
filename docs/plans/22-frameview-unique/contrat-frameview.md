@@ -15,7 +15,7 @@ Lu par les prompts 01, 03, 06 à 12, 15. Fichiers : `src/RacingGame.Host/FrameVi
 Tailles en octets avec `Pack = 4` (un `byte` isolé occupe 4 octets avec les suivants), calculées par le prompt 01 et vérifiées par le scénario `host : frameview` (prompt 03). Quatre roues : ordre avant gauche, avant droit, arrière gauche, arrière droit. Les tableaux de structs sont des `[InlineArray(n)]` ; un tableau de 4 scalaires est un `Vector4`.
 
 ```csharp
-public struct FrameView                       // 3388
+public struct FrameView                       // 3428
 {
     public const uint CurrentVersion = 2;
     public uint Version, AttemptId; public long Tick; public double SimulatedSeconds;   // 24
@@ -25,7 +25,7 @@ public struct FrameView                       // 3388
     public TyresView Tyres;                   // 1864
     public DashboardView Dashboard;           // 124
     public StageView Stage;                   // 44
-    public DamageView Damage;                 // 60   inchangé (plan 19)
+    public DamageView Damage;                 // 100  plan 19 + ZoneWeight01 (10 float, prompt 09 : CrushMeters / borne de DamageSpecs, calculé par l'hôte)
     public WipersView Wipers;                 // 52
     public CameraView Camera;                 // 68
     public WeatherView Weather;               // 120
@@ -212,4 +212,4 @@ La géométrie fixe de la superposition (maillage, dépendant seulement de la pi
 ## Cas de référence
 
 - Chaque scénario d'équivalence (contrat-frontiere) fixe ses valeurs sur le code actuel avant la migration.
-- Tailles : celles de la disposition (`Unsafe.SizeOf<FrameView>()` = 3388 octets, calculées par le prompt 01), écrites par le prompt 03 dans le scénario `host : frameview` ; un écart de relevé corrige ce contrat.
+- Tailles : celles de la disposition (`Unsafe.SizeOf<FrameView>()` = 3428 octets, 3388 au prompt 01 puis +40 au prompt 09), écrites par le prompt 03 dans le scénario `host : frameview` ; un écart de relevé corrige ce contrat.

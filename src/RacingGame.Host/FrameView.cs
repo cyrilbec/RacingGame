@@ -56,6 +56,15 @@ public struct DamageView
     public byte EngineSeized;
     /// <summary>Signal de tableau de bord damageWarning (0/1) ; 0 s'il n'est pas publié.</summary>
     public byte DamageWarning;
+    /// <summary>Poids de chaque zone, 0 à 1 : CrushMeters[z] / borne d'écrasement de la zone (DamageSpecs), calculé par l'hôte ; ajouté au prompt 09.</summary>
+    public DamageWeights10 ZoneWeight01;
+}
+
+/// <summary>Un poids par zone de dégâts, dans l'ordre de l'énumération DamageZone.</summary>
+[InlineArray(10)]
+public struct DamageWeights10
+{
+    private float _element0;
 }
 
 /// <summary>Image présentée au moteur : structure plate sans référence managée (contrat-frameview.md).</summary>

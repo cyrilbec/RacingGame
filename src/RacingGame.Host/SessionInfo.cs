@@ -48,7 +48,7 @@ public readonly record struct WeatherKeyInfo(double TimeSeconds, float Intensity
 /// <param name="DisplayName">Nom affiché.</param>
 /// <param name="Dynamics">Nombres lus par le client.</param>
 /// <param name="Spawn">Pose de départ (repère du moteur).</param>
-/// <param name="DamageZones">Écrasement maximal de chaque zone de dégâts (m), dans l'ordre de l'énumération ; lu par Vehicle/VehicleDamageVisualizer.cs (~24).</param>
+/// <param name="DamageZones">Écrasement maximal de chaque zone de dégâts (m), dans l'ordre de l'énumération ; sert à l'hôte pour les poids de zone (Damage.ZoneWeight01), plus lu par le client.</param>
 /// <param name="HasDamageSpecs">Vrai si le véhicule déclare une section de dégâts ; sinon chaque zone vaut 0,4 m.</param>
 /// <param name="Visual">Section visuelle du manifeste.</param>
 public sealed record VehicleInfo(string Id, string DisplayName, VehicleDynamicsInfo Dynamics, SpawnInfo Spawn,
@@ -103,6 +103,8 @@ public sealed record VehicleVisualInfo
     public required string Model { get; init; }
     /// <summary>Lu par Assembly/VehicleAssembler.cs (~20).</summary>
     public required float ImportedWheelRadiusMeters { get; init; }
+    /// <summary>Nom de chaque zone de dégâts (« front », « frontLeft »...), dans l'ordre de l'énumération ; lu par Vehicle/VehicleDamageVisualizer.cs (blend shapes dmg_&lt;zone&gt;).</summary>
+    public IReadOnlyList<string> DamageZoneNames { get; init; } = [];
     /// <summary>Lu par Vehicle/VehicleView.cs (~233), VehicleHarness.cs, VehicleWindowNet.cs, VehicleMirrors.cs.</summary>
     public VisualNodesInfo? Nodes { get; init; }
     /// <summary>Lu par Vehicle/VehicleView.cs (~233), VehicleMirrors.cs.</summary>

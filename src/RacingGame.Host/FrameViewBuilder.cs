@@ -14,7 +14,7 @@ public readonly record struct FrameInputs(
     float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
     TyresPublisher? Tires = null, float DeltaSeconds = 0f,
     float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
-    bool SimulationRunning = false)
+    bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null)
 {
     /// <summary>Commandes affichées du HUD des entrées (braquage, gaz, frein, embrayage, frein à main).</summary>
     public FrameInputs WithCommands(in InputHudState hud) => this with
@@ -63,7 +63,8 @@ public static class FrameViewBuilder
 
         FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, ref view);
         FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);
-        FillDamage(in presentation, ref view.Damage);
+        FillDamage(in presentation, inputs.DamageMaxCrushMeters, ref view.Damage);
+        FillWipers(in presentation, ref view.Wipers);
         FillDashboard(in presentation, in status, ref view.Dashboard);
         FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
     }
@@ -223,7 +224,16 @@ public static class FrameViewBuilder
         target.Surface = (int)source.Surface;
     }
 
-    private static void FillDamage(in VehiclePresentation presentation, ref DamageView target)
+    private static void FillWipers(in VehiclePresentation presentation, ref WipersView target)
+    {
+        if (presentation.Wipers is not { } wipers) { target = default; return; }
+        target.BladeCount = wipers.BladeCount;
+        target.YawRad = wipers.YawRad;
+        target.DriveAnglesRad = wipers.DriveAnglesRad;
+        target.LiftRad = wipers.LiftRad;
+    }
+
+    private static void FillDamage(in VehiclePresentation presentation, IReadOnlyList<float>? maxCrushMeters, ref DamageView target)
     {
         DamageState damage = presentation.Damage ?? DamageState.Intact;
         target.CrushMeters = damage.CrushMeters;
@@ -234,6 +244,9 @@ public static class FrameViewBuilder
         target.SplitterDetached = damage.SplitterDetached ? (byte)1 : (byte)0;
         target.WingDetached = damage.WingDetached ? (byte)1 : (byte)0;
         target.EngineSeized = damage.EngineSeized ? (byte)1 : (byte)0;
+        for (int z = 0; z < DamageZoneValues.Length; z++)
+            target.ZoneWeight01[z] = maxCrushMeters is null ? 0f
+                : Math.Clamp(damage.CrushMeters[z] / MathF.Max(maxCrushMeters[z], 1e-4f), 0f, 1f);
         target.DamageWarning = presentation.Dashboard.TryGet(DashboardSignal.DamageWarning, out float warning) && warning >= 0.5f ? (byte)1 : (byte)0;
     }
 }

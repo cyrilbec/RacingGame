@@ -98,7 +98,7 @@ public sealed partial class GameHost
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters,
             BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
-            SimulationRunning: IsRunning).WithCommands(in commands);
+            SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);

@@ -56,7 +56,6 @@ Vehicle/Gt3DashboardScreen.cs|Physics
 Vehicle/IVehicleVisualExtension.cs|Physics
 Vehicle/VehicleCatalog.cs|Frontend
 Vehicle/VehicleCatalog.cs|Physics
-Vehicle/VehicleDamageVisualizer.cs|Physics
 Vehicle/VehicleDashboardDisplay.cs|Physics
 Vehicle/VehicleDashboardLights.cs|Physics
 Vehicle/VehicleDriverMotion.cs|Physics
