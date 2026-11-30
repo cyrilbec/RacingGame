@@ -12,7 +12,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 - Démarrer après le merge du plan 21 dans `main`, puis `git rebase main` sur `feature/frameview-unique`.
 - Solveur `RacingGame.Physics` (code, empreinte) intouché ; `fingerprints/solver.json` jamais régénéré. Déplacement = transcription fidèle ; un écart se signale.
-- Un domaine migre dans l'ordre : scénario « frontière : équivalence … » (valeurs de référence relevées puis figées en constantes), publication par l'hôte, client migré, ligne retirée de `frontiere-acces.txt`, accès de `GameHost` passé `internal`.
+- Par domaine : scénario « frontière : équivalence », publication hôte, client migré, ligne retirée de `frontiere-acces.txt`.
 - Scénarios préfixés « frontière : ». Le cliquet ne fait que décroître.
 - Validation : `RG_ONLY` puis headless complet à chaque prompt ; essais en jeu aux prompts 06 et 12 ; Godot complet au dernier.
 
@@ -25,6 +25,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
+- Prompt 18 : verrou strict, client factice ; cliquet 16.
 - Prompt 17 : configuration ; cliquet 25.
 - Prompt 16 : simulations ; cliquet 34.
 - Prompt 15 : rejeu, catalogues ; cliquet 47.
@@ -62,7 +63,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 15 — Rejeu et catalogues](prompt-15.md) — Fait — dépend de 14
 - [Prompt 16 — Simulations de présentation](prompt-16.md) — Fait — dépend de 15
 - [Prompt 17 — Types de configuration et tableau de bord](prompt-17.md) — Fait — dépend de 16
-- [Prompt 18 — Client factice et verrou strict](prompt-18.md) — À faire — dépend de 17
+- [Prompt 18 — Client factice et verrou strict](prompt-18.md) — Fait — dépend de 17
 - [Prompt 19 — Règles et documentation](prompt-19.md) — À faire — dépend de 18
 - [Prompt 20 — Revue du diff](prompt-20.md) — À faire — dépend de 19
 - [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20 — essai en jeu
