@@ -25,6 +25,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
+- Prompt 20 : revue du diff, aucune erreur.
 - Prompt 19 : règles et documentation.
 - Prompt 18 : verrou strict, client factice ; cliquet 16.
 - Prompt 17 : configuration ; cliquet 25.
@@ -66,5 +67,5 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 17 — Types de configuration et tableau de bord](prompt-17.md) — Fait — dépend de 16
 - [Prompt 18 — Client factice et verrou strict](prompt-18.md) — Fait — dépend de 17
 - [Prompt 19 — Règles et documentation](prompt-19.md) — Fait — dépend de 18
-- [Prompt 20 — Revue du diff](prompt-20.md) — À faire — dépend de 19
+- [Prompt 20 — Revue du diff](prompt-20.md) — Fait — dépend de 19
 - [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20 — essai en jeu
