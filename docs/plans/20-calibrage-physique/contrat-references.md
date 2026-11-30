@@ -1,45 +1,55 @@
 # Contrat — bandes de référence
 
-Lu par les prompts 01, 05, 06, 07, 08, 09. Le prompt 01 peut corriger une bande **seulement avec une source citée** (il remplace alors « est. » par la source) ; sans source, la bande provisoire reste. Il peut ajouter une ligne, pas renommer un identifiant.
+Lu par les prompts 01, 04, 05, 06, 07, 13, 08, 09. Le prompt 01 peut corriger une bande **seulement avec une source citée** (il remplace alors « est. » par la source) ; sans source, la bande provisoire reste. Il peut ajouter une ligne, pas renommer un identifiant.
+
+Véhicules (`<véhicule>` = nom du dossier, partout dans le plan) : `2024_porsche_992_gt3_r` et `mercedes_amg_gt3` (classe `gt3`), `porsche_992_gt3_cup` (classe `cup`, sans ABS ni antipatinage).
 
 ## Format codé
 
 `src/RacingGame.Physics.Headless/CalibrationTargets.cs`, `internal static class CalibrationTargets` :
 
-- `internal readonly record struct Band(string Id, string Label, float Min, float Max, string Unit, string Source)` ; `bool Contains(float v) => v >= Min && v <= Max`.
-- `internal static IReadOnlyList<Band> For(string vehicleFolder)` : bandes communes GT3 plus bandes propres au véhicule (`2024_porsche_992_gt3_r`, `mercedes_amg_gt3`).
-- Ligne affichée : `REF <Id> <Label> : <valeur> <Unit> [<Min> ; <Max>] OK|HORS (<Source>)`, culture invariante, 3 chiffres significatifs.
+- `internal readonly record struct Band(string Id, string Label, float Min, float Max, string Unit, string Source, string Group, bool Blocking)` ; `bool Contains(float v) => v >= Min && v <= Max`.
+  - `Group` : `dry`, `wet` ou `qss` (colonne « Groupe » ci-dessous).
+  - `Blocking` : vrai si la source ne commence pas par « est. », ou si la bande est un critère de la fiche de cadrage (W16). Seule une bande `Blocking` hors bloque le plan (prompt 09).
+- `internal static string ClassOf(string vehicleFolder)` : `gt3` ou `cup` ; autre dossier : `ArgumentException`.
+- `internal static IReadOnlyList<Band> For(string vehicleFolder)` : bandes D de la classe, bandes propres au véhicule, bandes W.
+- `internal static readonly HashSet<(string Vehicle, string Id)> Informative` : vide jusqu'au prompt 09 ; une bande listée est affichée mais plus exigée par le scénario.
+- Ligne affichée : `REF <Id> <Label> : <valeur> <Unit> [<Min> ; <Max>] <état> (<Source>)`, culture invariante, 3 chiffres significatifs. États : `OK`, `HORS` (bande `Blocking`), `HORS(est)` (les autres).
 
-Définitions des mesures : `contrat-banc.md`. « Ratio » = mesure mouillée / même mesure sur le sec avec le slick, même voiture, même vitesse.
+Définitions des mesures : `contrat-banc.md`. « Ratio » = mesure mouillée / même mesure sur le sec avec le slick, même voiture, même vitesse. « Freinage maximal » = pédale à fond avec ABS, freinage au seuil sans ABS.
 
-## Sec, slick, GT3 (les deux voitures)
+## Sec, slick (groupe `dry`)
 
-| Id | Mesure | Min | Max | Unité | Source |
-|---|---|---|---|---|---|
-| D1 | a_y max, rayon constant 40 m | 1,45 | 1,75 | g | est. classe GT3 |
-| D2 | a_y max, vitesse constante 150 km/h | 1,65 | 2,05 | g | est. |
-| D3 | décélération ABS à 220 km/h | 1,70 | 2,10 | g | est. (pics réels 1,7–2,0 g) |
-| D4 | décélération ABS à 80 km/h | 1,35 | 1,70 | g | est. |
-| D5 | distance 200-0 km/h | 82 | 95 | m | est. classe GT3 |
-| D6 | gradient de sous-virage K, R 40 m | 0,3 | 1,5 | °/g | Milliken RCVD chap. 5 (voiture de course légèrement sous-vireuse), est. |
-| D7 | K, vitesse constante 150 km/h | 0,2 | 1,5 | °/g | est. |
-| D8 | échelon 100 km/h, 0,4 g : T90 lacet | 0,10 | 0,25 | s | ISO 7401, est. voiture de course |
-| D9 | échelon : dépassement du lacet | 0 | 20 | % | est. |
-| D10 | échelon : T90 a_y − T90 lacet | 0 | 0,15 | s | ISO 7401 (a_y suit le lacet), est. |
+| Id | Mesure | GT3 min | GT3 max | Cup min | Cup max | Unité | Source |
+|---|---|---|---|---|---|---|---|
+| D1 | a_y max, rayon constant 40 m | 1,45 | 1,75 | 1,25 | 1,55 | g | est. classe |
+| D2 | a_y max, vitesse constante 150 km/h | 1,65 | 2,05 | 1,40 | 1,80 | g | est. |
+| D3 | décélération, freinage maximal à 220 km/h | 1,70 | 2,10 | 1,40 | 1,85 | g | est. (pics réels GT3 1,7–2,0 g) |
+| D4 | décélération, freinage maximal à 80 km/h | 1,35 | 1,70 | 1,15 | 1,50 | g | est. |
+| D5 | distance 200-0 km/h, freinage maximal | 82 | 95 | 95 | 115 | m | est. classe |
+| D6 | gradient de sous-virage K, R 40 m | 0,3 | 1,5 | 0,3 | 1,5 | °/g | Milliken RCVD chap. 5 (voiture de course légèrement sous-vireuse), est. |
+| D7 | K, vitesse constante 150 km/h | 0,2 | 1,5 | 0,2 | 1,5 | °/g | est. |
+| D8 | échelon 100 km/h, 0,4 g : T90 lacet | 0,10 | 0,25 | 0,10 | 0,25 | s | ISO 7401, est. voiture de course |
+| D9 | échelon : dépassement du lacet | 0 | 20 | 0 | 20 | % | est. |
+| D10 | échelon : T90 a_y − T90 lacet | 0 | 0,15 | 0 | 0,15 | s | ISO 7401 (a_y suit le lacet), est. |
+
+Bornes Cup provisoires : celles de la GT3 à l'échelle du grip (× 0,86) et de l'appui (× 0,83) du `SPECIFICATIONS.md` de la Cup.
 
 ## Propres au véhicule
 
-| Id | Véhicule | Mesure | Min | Max | Unité | Source |
-|---|---|---|---|---|---|---|
-| P1 | Porsche | QSS Imola, sec, slick | 99,0 | 103,0 | s | pole WEC 2024 102,365 s ; GTWC 2022 99,5–101 s |
-| P2 | Porsche | vitesse de pointe | 260 | 275 | km/h | est. (BoP 416 kW) |
-| M1 | Mercedes | QSS Imola, sec, slick | 99,0 | 103,5 | s | est. (BoP voisine de la Porsche) |
+| Id | Véhicule | Groupe | Mesure | Min | Max | Unité | Source |
+|---|---|---|---|---|---|---|---|
+| P1 | GT3 R | qss | QSS Imola, sec, slick | 99,0 | 103,0 | s | pole WEC 2024 102,365 s ; GTWC 2022 99,5–101 s |
+| P2 | GT3 R | dry | vitesse de pointe | 260 | 275 | km/h | est. (BoP 416 kW) |
+| M1 | Mercedes | qss | QSS Imola, sec, slick | 99,0 | 103,5 | s | est. (BoP voisine de la Porsche) |
+| C1 | Cup | qss | QSS Imola Cup ÷ QSS Imola GT3 R mesuré (sec, slick) | 1,02 | 1,05 | — | Carrera Cup Deutschland 2024, qualification 1'43"7 ÷ pole GTWC Europe 1'40"3 = 1,034 |
+| C2 | Cup | dry | vitesse de pointe | 270 | 295 | km/h | est. (375 kW, traînée réduite) |
 
-La Mercedes garde aussi ses `PerformanceBands` existantes (`Program.cs` ~l.362), inchangées.
+La Mercedes garde aussi ses `PerformanceBands` existantes (`Program.cs` ~l.391), inchangées.
 
-## Mouillé (les deux voitures)
+## Mouillé (les trois voitures, groupe `wet` sauf W12 et W13 : `qss`)
 
-Hauteurs : H1 = 0,1 mm (humide), H2 = 0,5 mm (mouillé), H3 = 1,0 mm (très mouillé), H4 = 2,5 mm (détrempé). Ratio sur a_y max à vitesse constante 80 km/h (« lat ») et décélération ABS à 80 km/h (« frein »), sauf mention.
+Hauteurs : H1 = 0,1 mm (humide), H2 = 0,5 mm (mouillé), H3 = 1,0 mm (très mouillé), H4 = 2,5 mm (détrempé). Ratio sur a_y max à vitesse constante 80 km/h (« lat ») et décélération au freinage maximal à 80 km/h (« frein »), sauf mention.
 
 | Id | Pneu | Hauteur | Mesure | Min | Max | Source |
 |---|---|---|---|---|---|---|
@@ -54,7 +64,10 @@ Hauteurs : H1 = 0,1 mm (humide), H2 = 0,5 mm (mouillé), H3 = 1,0 mm (très moui
 | W9 | pluie | H3 | idem | 0,70 | 0,90 | idem |
 | W10 | pluie | H4 | idem | 0,40 | 0,75 | Horne 1963 (aquaplanage partiel) |
 | W11 | slick | H3 | ratio frein 150 km/h ÷ ratio frein 80 km/h | 0 | 0,70 | Horne 1963 |
-| W12 | pluie | H3 | QSS Imola ÷ P1/M1 mesuré − 1 | 0,08 | 0,18 | est. (écarts publiés sec/pluie en GT3) |
+| W12 | pluie | H3 | QSS Imola mouillé ÷ QSS Imola sec slick de la même voiture − 1 | 0,08 | 0,18 | est. (écarts publiés sec/pluie en GT3) |
 | W13 | pluie | H4 | idem | 0,15 | 0,30 | est. |
 | W14 | pluie | H3 | K, R 40 m | 0 | 2,5 | est. (reste sous-vireuse) |
 | W15 | pluie | sec | ratio lat (pluie sur sec ÷ slick sur sec) | 0,75 | 0,90 | `docs/vehicle-calibration.md` (cible « − 10 % à − 25 % ») |
+| W16 | pluie | H4 ÷ H2 | ratio lat H4 ÷ ratio lat H2, 80 km/h | 0,70 | 0,92 | fiche de cadrage (perte progressive avec la hauteur d'eau) ; bornes est. |
+
+W16 existe parce que W4, W6 et W7 se recouvrent : sans elle, un modèle identique de 0,5 à 2,5 mm passerait toutes les bandes.
