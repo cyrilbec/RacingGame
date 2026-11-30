@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://vehicles/porsche_992_gt3_cup/porsche_992_gt3_cup.glb" id="1_asset"]
+[ext_resource type="Script" path="res://Vehicle/VehicleModelNormalizer.gd" id="2_normalizer"]
+
+[node name="Porsche992Gt3Cup" type="Node3D"]
+script = ExtResource("2_normalizer")
+target_dimensions_meters = Vector3(2.028, 1.417, 4.592)
+attach_imported_wheels = true
+steering_wheel_group_path = NodePath("Asset/COCKPIT_HR/STEER_HR")
+
+[node name="Asset" parent="." instance=ExtResource("1_asset")]
+
+[node name="Keychain" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 1.005, -0.217)
+
+[node name="WheelFrontLeft" type="Node3D" parent="."]
+position = Vector3(-0.7933, 0.3552, -1.2467)
+
+[node name="WheelFrontRight" type="Node3D" parent="."]
+position = Vector3(0.7933, 0.3552, -1.2467)
+
+[node name="WheelRearLeft" type="Node3D" parent="."]
+position = Vector3(-0.7752, 0.3536, 1.2124)
+
+[node name="WheelRearRight" type="Node3D" parent="."]
+position = Vector3(0.7752, 0.3536, 1.2124)
+
+[node name="BrakeLightLeft" type="Node3D" parent="."]
+position = Vector3(-0.5995, 0.7139, 1.974)
+
+[node name="BrakeLightRight" type="Node3D" parent="."]
+position = Vector3(0.5995, 0.7139, 1.974)
+
+[node name="DriverEye" type="Marker3D" parent="."]
+position = Vector3(-0.3229, 0.9578, 0.2295)
+
+[node name="SteeringWheel" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9699, 0.2436, 0, -0.2436, 0.9699, -0.341, 0.7517, -0.2516)

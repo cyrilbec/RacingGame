@@ -568,6 +568,7 @@ Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
     CockpitScenarios.PorscheConfiguration(porscheConfigPath);
     CockpitScenarios.Signals(LoadSpecs(porscheConfigPath));
 });
+Run("cockpit : 992 Cup sans ABS ni TC", () => CockpitScenarios.CupWithoutAids(VehicleManifest("porsche_992_gt3_cup")));
 Run("cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3", () => CockpitScenarios.AmgConfiguration(VehicleManifest(SecondVehicle)));
 Run("cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)", () => CockpitScenarios.Aids(LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(LoadSpecs(VehicleManifest(SecondVehicle)), VehicleManifest(SecondVehicle), strictDepthOrder: false, cycleRateTolerance: .25f));

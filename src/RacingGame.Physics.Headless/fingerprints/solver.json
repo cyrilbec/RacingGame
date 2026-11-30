@@ -280,6 +280,146 @@
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
       "sha256": "8e3ed46efb075ba9b2b466d7d178887d743a457dc9085c006a53c00a36bc13e5"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "acceleration-en-virage-antipatinage",
+      "steps": 4800,
+      "sha256": "9e5a8d86d2776974df8a03f7231a2c343caecc0650c42a01d1f7a3885ecd2784"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "arret-et-redemarrage-du-moteur",
+      "steps": 3600,
+      "sha256": "37ef3dc1340e885e21ebc7f9f375b337140feb0e3820e268416bc0409c40a383"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "choc-frontal-degats",
+      "steps": 1600,
+      "sha256": "032840a0213be1bd81e8b7f30175501648a1385edb86aec875064ac7f710454e"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "consommation-de-carburant",
+      "steps": 16000,
+      "sha256": "1bc4379b9c79d0dd349ea286f8a8b774672e61541b52465da956fa641904d88a"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "contact-de-barriere",
+      "steps": 3200,
+      "sha256": "ad23bd2d83e134c2a9474f4ac73333326b3f86bb061f5c5f3235952656328b98"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "depart-arrete-passages-montants",
+      "steps": 6400,
+      "sha256": "0cfe8ae020e1dcfe7b1986e4946dbce198aab54e6d86dcfc1f3ba41a31451021"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "haute-vitesse-aero",
+      "steps": 11200,
+      "sha256": "a2036ef77a3556253f8b7816ae878611373429c724ffa09b66f10220fbcff527"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "limiteur-de-stand",
+      "steps": 4800,
+      "sha256": "db4429cb83d4860ba37bc81afbf7e91dd12a039d80e97a56730d11b3414d5d0d"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "retrogradage-freinage-abs",
+      "steps": 6000,
+      "sha256": "0afca1806f61c68dc5b03d30f5b90be7c07109a47144f167924885734b16bbaf"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "maneuver": "virage-a-la-limite",
+      "steps": 8800,
+      "sha256": "6de160e1c28dd988041333a18c7b2541bd3b110acfb395940fa44d81343dcc9d"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "acceleration-en-virage-antipatinage",
+      "steps": 12000,
+      "sha256": "ff9e7a5ebc7de0490379938c45f04bc58734aa779c1ed5737ef1f16d444a51e2"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "arret-et-redemarrage-du-moteur",
+      "steps": 9000,
+      "sha256": "7733b13f29da5c94275a6f632a80afd734bfb341fdf423cefd80545c4d4dfd39"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "choc-frontal-degats",
+      "steps": 4000,
+      "sha256": "11458374b6ae12a8d9ebdef8fb789b6dd6b64a3476c6bfb2489fb31c14b9c9de"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "consommation-de-carburant",
+      "steps": 40000,
+      "sha256": "b38aab05f1f5b867b72520b34c5c81b83e4c4cf9602b0f6d1900e8bce2024325"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "contact-de-barriere",
+      "steps": 8000,
+      "sha256": "44bf2e2b56be6a94911e969cfbeef1bec57e96c0c1e1bda2fb2956abeb4a9315"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "depart-arrete-passages-montants",
+      "steps": 16000,
+      "sha256": "a9c690cf91049eecc4c254d3b7adfa65c727edec8b28765eb922731ced945c0f"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "haute-vitesse-aero",
+      "steps": 28000,
+      "sha256": "e77a338cd640706b26d9c28b041dbf688e4dde99725213beef87b1a030f9b922"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "limiteur-de-stand",
+      "steps": 12000,
+      "sha256": "e0a3e02b50b1655d3f150a1d9ffa648eddc26e8d3e93a6a302625ef9ab9c20f2"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "retrogradage-freinage-abs",
+      "steps": 15000,
+      "sha256": "61dee5efd7f29960c9c524ed0904a31e2f1229d1cd764f0f88513d456380de93"
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 1000,
+      "maneuver": "virage-a-la-limite",
+      "steps": 22000,
+      "sha256": "4aea39207f26972e8da4a5335dc6d7700ad339fc8290950cef50cab58ac43759"
     }
   ],
   "allocations": [
@@ -303,6 +443,18 @@
     },
     {
       "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "bytes": 0,
+      "steps": 162000
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
+      "hz": 400,
+      "bytes": 0,
+      "steps": 62400
+    },
+    {
+      "vehicle": "porsche_992_gt3_cup",
       "hz": 1000,
       "bytes": 0,
       "steps": 162000
