@@ -1,4 +1,3 @@
-Assembly/GodotContentStore.cs|Frontend
 Assembly/LegacySettingsImporter.cs|Frontend
 Assembly/VehicleAssembler.cs|Physics
 Assembly/WeatherLook.cs|Frontend
@@ -38,15 +37,11 @@ RacingGameRoot.Presentation.cs|Physics
 RacingGameRoot.Presentation.cs|Session
 RacingGameRoot.cs|Audio
 RacingGameRoot.cs|Controls
-RacingGameRoot.cs|Frontend
 RacingGameRoot.cs|Physics
 RacingGameRoot.cs|Session
 Track/RubberLevelSettings.cs|Frontend
 Track/RubberOverlay.cs|Frontend
-Track/RubberOverlay.cs|Physics
-Track/RubberOverlay.cs|Session
 Track/RubberOverlayVerifier.cs|Physics
-Track/RubberOverlayVerifier.cs|Session
 Track/SkidMarkRenderer.cs|Session
 Track/SkidMarkVerifier.cs|Physics
 Track/SkidMarkVerifier.cs|Session

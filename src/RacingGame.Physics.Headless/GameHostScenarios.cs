@@ -49,9 +49,7 @@ internal static class GameHostScenarios
         DirectoryContentStore store = new(clientRoot);
         HostOptions options = new()
         {
-            Content = store,
-            UserDataDirectory = userData,
-            Coordinates = new EngineCoordinates(EngineAxes.Unreal),
+            Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Unreal),
             VehicleId = VehicleId,
             StageId = StageId,
             WindowHandle = 0,
@@ -69,8 +67,8 @@ internal static class GameHostScenarios
             host.Start();
             Require(host.IsRunning, "Start lance la boucle de simulation");
             Vector3 spawnForward = Vector3.Transform(Vector3.UnitX, host.Spawn.Orientation);
-            Vector3 spawnStart = options.Coordinates.Position(host.Spawn.PositionMeters);
-            Vector3 forwardUnreal = Vector3.Normalize(options.Coordinates.Direction(spawnForward));
+            Vector3 spawnStart = new EngineCoordinates(EngineAxes.Unreal).Position(host.Spawn.PositionMeters);
+            Vector3 forwardUnreal = Vector3.Normalize(new EngineCoordinates(EngineAxes.Unreal).Direction(spawnForward));
 
             FrameView view = default;
             const double frame = 1d / 60d;

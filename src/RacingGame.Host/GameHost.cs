@@ -34,6 +34,7 @@ public sealed partial class GameHost : IDisposable
     private readonly Queue<HostAction> _outgoing = new(16);
     private readonly CameraRig _camera = new();
     private readonly EngineCoordinates _coordinates;
+    private readonly IContentStore _store;
 
     private ControlsService? _controls;
     private bool _ownsControls;
@@ -61,7 +62,8 @@ public sealed partial class GameHost : IDisposable
         _vehicleId = vehicleId;
         _stageId = stageId;
         _vehicleDirectory = vehicleDirectory;
-        _coordinates = options.Coordinates;
+        _coordinates = options.Content.Coordinates;
+        _store = options.Content.AsContentStore();
         Anchors = CameraAnchors.Default;
         Terrain = stage.Terrain;
         _camera.GroundHeightIso = GroundHeightIsoAt;
@@ -82,7 +84,8 @@ public sealed partial class GameHost : IDisposable
         if (!StagePackage.IsId(vehicleId)) throw new InvalidDataException($"Invalid vehicle folder name '{vehicleId}'.");
 
         string vehicleDirectory = $"{VehicleCatalog.Root}/{vehicleId}";
-        var (definition, _) = VehicleCatalog.ReadManifest(options.Content, vehicleDirectory + "/vehicle.json");
+        IContentStore store = options.Content.AsContentStore();
+        var (definition, _) = VehicleCatalog.ReadManifest(store, vehicleDirectory + "/vehicle.json");
         AudioProfile audio = AudioProfile.FromVehicle(definition.Audio) with
         {
             IdleRpm = definition.Physics.Engine.IdleRpm,
@@ -93,10 +96,10 @@ public sealed partial class GameHost : IDisposable
         float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
 
         if (string.IsNullOrEmpty(stageId))
-            stageId = StageCatalog.Discover(options.Content).FirstOrDefault().Id
+            stageId = StageCatalog.Discover(store).FirstOrDefault().Id
                 ?? throw new InvalidDataException("No stage package is available.");
-        StagePackage package = StageCatalog.ReadPackage(options.Content, stageId);
-        StageSetup stage = package.Load(file => StageCatalog.Open(options.Content, stageId, file));
+        StagePackage package = StageCatalog.ReadPackage(store, stageId);
+        StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file));
         if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
 
         return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory);
@@ -113,13 +116,13 @@ public sealed partial class GameHost : IDisposable
     public ITrackQuery Terrain { get; }
 
     public string VehicleId => _vehicleId;
-    public string StageId => _stageId;
+    internal string StageId => _stageId;
     public VehicleSpecs Specs => _specs;
     internal CockpitSpecs? CockpitSpecs => _specs.Cockpit;
     internal float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
     internal float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
     internal int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
-    public StageSetup Stage => _stage;
+    internal StageSetup Stage => _stage;
     public ReplayConditions Conditions => _conditions;
     public AudioProfile AudioProfile => _audioProfile;
     internal VehiclePackageDefinition Definition => _definition;
@@ -127,6 +130,7 @@ public sealed partial class GameHost : IDisposable
     public VehicleSpawn Spawn => Composed.Spawn;
     internal float StaticSagMeters => Composed.StaticSagMeters;
     public TrackWaterState? Water => Composed.Water;
+    /// <summary>État de la gomme ; lu par la fixture Track/RubberOverlayVerifier (le décor de conduite lit <see cref="SessionInfo.Stage"/>).</summary>
     public TrackRubberState? Rubber => Composed.Rubber;
     public SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
     public ReplayStatus? Replay => _replayDirector?.Status;

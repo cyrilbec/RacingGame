@@ -6,7 +6,6 @@ using RacingGame.Client.ControlsUi;
 using RacingGame.Client.Gameplay;
 using RacingGame.Client.Track;
 using RacingGame.Client.Vehicle;
-using RacingGame.Frontend;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
@@ -82,8 +81,6 @@ public partial class RacingGameRoot : Node3D
         _host = GameHost.Create(new HostOptions
         {
             Content = GodotContentStore.Instance,
-            UserDataDirectory = LegacySettingsImporter.SettingsDirectory,
-            Coordinates = new EngineCoordinates(EngineAxes.Godot),
             VehicleId = VehiclePackagePath.GetBaseDir().GetFile(),
             StageId = StagePackageId,
             Controls = controls.Service,
@@ -102,7 +99,7 @@ public partial class RacingGameRoot : Node3D
         try
         {
             _host.Compose();
-            _stageVisual = StageCatalog.LoadVisual(_host.StageId);
+            _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id);
             _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle);
         }
         catch
@@ -151,9 +148,10 @@ public partial class RacingGameRoot : Node3D
         ControlsHost controls = _controls!;
         WeatherLook look = WorldEnvironmentBuilder.Add(this);
         AddChild(_stageVisual!);
-        if (host.Rubber is not null || host.Water is not null)
+        StageInfo stageInfo = host.Info.Stage;
+        if (stageInfo.Rubber is not null || stageInfo.Water is not null)
         {
-            _overlay = new RubberOverlay(host.Stage, host.Rubber, host.Water) { HostDriven = true };
+            _overlay = new RubberOverlay(stageInfo);
             AddChild(_overlay);
         }
         look.UseHostWeather();
@@ -236,7 +234,11 @@ public partial class RacingGameRoot : Node3D
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
         _skidMarks?.Drain(host.Buffers.SkidPoints);
-        _overlay?.Present(in _view, host.Buffers, delta);
+        if (_overlay is { } overlay)
+        {
+            if (host.Water?.Latest is { } water) overlay.RainDensity01 = water.Intensity / 100f;
+            overlay.Present(in _view, host.Buffers, delta);
+        }
         _weatherLook?.Present(host.Weather);
         while (host.TryDequeueAction(out HostAction action)) RunAction(action, car);
         PresentInputs();

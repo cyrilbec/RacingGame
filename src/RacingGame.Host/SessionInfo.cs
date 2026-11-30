@@ -6,7 +6,42 @@ namespace RacingGame.Host;
 /// Données de chargement lues une fois par le client après <see cref="GameHost.Compose"/> (contrat-chargement.md). DTO immuables, SI,
 /// positions et directions déjà converties par le repère du moteur ; aucun type de Physics, Session, Frontend ou Controls.
 /// </summary>
-public sealed record SessionInfo(VehicleInfo Vehicle);
+public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, ConditionsInfo Conditions);
+
+/// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>
+/// <param name="Id">Identifiant du dossier de la spéciale ; lu par RacingGameRoot.cs (~105, décor).</param>
+/// <param name="RoadLengthMeters">Longueur du parcours ; lu par Track/RubberOverlay.cs (~39).</param>
+/// <param name="StartStation">Abscisse de départ (m).</param>
+/// <param name="FinishStation">Abscisse d'arrivée (m).</param>
+/// <param name="CheckpointStations">Abscisses des points de contrôle (m).</param>
+/// <param name="OverlayMesh">Maillage de la route (asphalte et vibreurs) pour la superposition de gomme et d'eau, positions en repère moteur ; calculé en tâche de fond, lu par Track/RubberOverlay.cs (~42, ~125-141).</param>
+/// <param name="Rubber">Grille de gomme ; absente sans état de gomme.</param>
+/// <param name="Water">Grille d'eau ; absente sans eau (temps sec, piste sèche).</param>
+/// <param name="RoadFrameAt">Position et direction du centre de la route à une abscisse, en repère moteur (cadrage des fixtures de vérification).</param>
+public sealed record StageInfo(string Id, float RoadLengthMeters, float StartStation, float FinishStation,
+    IReadOnlyList<float> CheckpointStations, Task<OverlayMeshInfo> OverlayMesh, RubberGridInfo? Rubber, WaterGridInfo? Water,
+    Func<float, RoadFrameInfo> RoadFrameAt);
+
+/// <summary>Centre et direction (repère moteur, horizontale conservée) de la route à une abscisse.</summary>
+public readonly record struct RoadFrameInfo(Vector3 Center, Vector3 Forward);
+
+/// <summary>Maillage dédupliqué de la superposition : positions et normales en repère moteur, UV (abscisse, décalage), indices.</summary>
+public sealed record OverlayMeshInfo(Vector3[] Positions, Vector3[] Normals, Vector2[] Uvs, int[] Indices);
+
+/// <summary>Grille de gomme en coordonnées de route ; lu par Track/RubberOverlay.cs (~98-110).</summary>
+public readonly record struct RubberGridInfo(int StationCells, int LateralCells, float HalfWidthMeters);
+
+/// <summary>Grille d'eau en coordonnées de route ; lu par Track/RubberOverlay.cs (~111-185).</summary>
+public readonly record struct WaterGridInfo(int StationCells, int LateralCells, float HalfWidthMeters, float WetnessReferenceMeters);
+
+/// <summary>Conditions de la session : météo programmée et composé de pneu (le client lit encore la météo par GameHost.Conditions jusqu'au prompt 10).</summary>
+/// <param name="Weather">Clés de la chronologie météo.</param>
+/// <param name="WeatherTimeScale">Temps météo = temps simulé × cette valeur.</param>
+/// <param name="TireCompound">Composé de pneu ; null = celui de la voiture.</param>
+public sealed record ConditionsInfo(IReadOnlyList<WeatherKeyInfo> Weather, double WeatherTimeScale, string? TireCompound);
+
+/// <summary>Clé de la chronologie météo : temps (s), intensité 0 à 100, nuages 0 à 1, température de l'air (°C).</summary>
+public readonly record struct WeatherKeyInfo(double TimeSeconds, float Intensity, float CloudCover01, float AirTemperatureC);
 
 /// <summary>Véhicule de la session : identité, dynamique, pose de départ, zones de dégâts et section visuelle.</summary>
 /// <param name="Id">Identifiant du dossier du véhicule.</param>

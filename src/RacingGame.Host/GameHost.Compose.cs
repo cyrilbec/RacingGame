@@ -19,7 +19,7 @@ public sealed partial class GameHost
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_composed is not null) return;
-        string userData = _options.UserDataDirectory;
+        string userData = _options.Content.UserDataDirectory;
 
         _controls = _options.Controls;
         if (_controls is null)
@@ -70,7 +70,8 @@ public sealed partial class GameHost
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
         _composed = composed;
-        _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates);
+        _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
+            composed.Rubber, composed.Water, _conditions);
         _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed));
     }
 
@@ -117,7 +118,7 @@ public sealed partial class GameHost
         if (_options.AudioBackendContextFactory is { } contextFactory)
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
-            StudioBankSource? banks = StudioBankLocator.Load(_options.Content, _audioProfile, _vehicleDirectory, warn);
+            StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
             return contextFactory(new AudioBackendContext(_audioProfile, banks, warn));
         }
         return _options.AudioBackendFactory?.Invoke() ?? new NullAudioBackend();

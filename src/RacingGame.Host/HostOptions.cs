@@ -54,9 +54,8 @@ public sealed record HostOptions
     /// <summary>Code de la touche Échap du moteur Godot, réservée à la navigation (valeur par défaut de <see cref="EscapeKeyCode"/>).</summary>
     public const int GodotEscapeKeyCode = 4194305;
 
-    public required IContentStore Content { get; init; }
-    public required string UserDataDirectory { get; init; }        // chemin absolu (Godot : GlobalizePath("user://"))
-    public required EngineCoordinates Coordinates { get; init; }
+    /// <summary>Contenu, dossier utilisateur et moteur (repère des positions publiées).</summary>
+    public required HostContent Content { get; init; }
     public required string VehicleId { get; init; }
     public required string StageId { get; init; }
     public nint WindowHandle { get; init; }                         // 0 = pas de périphérique exclusif

@@ -1,7 +1,11 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Frontend.Track;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+using RacingGame.Session.Replay;
 
 namespace RacingGame.Host;
 
@@ -9,10 +13,36 @@ namespace RacingGame.Host;
 internal static class SessionInfoBuilder
 {
     public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
-        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates) =>
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, string stageId, StageSetup stage,
+        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions) =>
         new(new VehicleInfo(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
-            new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
-            DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual)));
+                new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
+                DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual)),
+            Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions));
+
+    private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
+    {
+        StageCourse course = stage.Course;
+        RoadAlignment road = course.Road;
+        var triangles = stage.Terrain.Triangles;
+        Task<OverlayMeshInfo> mesh = Task.Run(() =>
+        {
+            RubberOverlayMesh data = RubberOverlayGeometry.Build(triangles, road);
+            return new OverlayMeshInfo([.. data.Positions.Select(coordinates.Position)], [.. data.Normals.Select(coordinates.Direction)], data.Uvs, data.Indices);
+        });
+        return new StageInfo(id, road.Length, course.StartStation, course.FinishStation, course.CheckpointStations.ToArray(), mesh,
+            rubber is { } r ? new RubberGridInfo(r.Grid.StationCells, r.Grid.LateralCells, r.Grid.HalfWidthMeters) : null,
+            water is { } w ? new WaterGridInfo(w.Layout.StationCells, w.Layout.LateralCells, w.Layout.HalfWidthMeters, w.Settings.WetnessReferenceMeters) : null,
+            station =>
+            {
+                RoadFrame frame = road.At(station);
+                return new RoadFrameInfo(coordinates.Position(frame.Center), coordinates.Direction(new Vector3(frame.Forward.X, frame.Forward.Y, 0f)));
+            });
+    }
+
+    private static ConditionsInfo Conditions(ReplayConditions conditions) =>
+        new([.. conditions.Weather.Keys.Select(k => new WeatherKeyInfo(k.TimeSeconds, k.Intensity, k.CloudCover01, k.AirTemperatureC))],
+            conditions.Weather.TimeScale, conditions.TireCompound);
 
     private static VehicleDynamicsInfo Dynamics(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensity, float sag) => new()
     {

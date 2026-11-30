@@ -10,20 +10,20 @@ internal static class StageCatalog
     internal readonly record struct Entry(string Id, string DisplayName, bool HasRubberMap);
 
     public static Entry[] Discover() =>
-        Content.StageCatalog.Discover(GodotContentStore.Instance,
+        Content.StageCatalog.Discover(GodotContentStore.Instance.AsContentStore(),
                 path => ResourceLoader.Exists(GodotContentStore.ResPath(path), nameof(PackedScene)), GD.PushWarning)
             .Select(entry => new Entry(entry.Id, entry.DisplayName, entry.HasRubberMap)).ToArray();
 
     public static (StageSetup Setup, Node3D Visual) Load(string id)
     {
-        StagePackage package = Content.StageCatalog.ReadPackage(GodotContentStore.Instance, id);
-        StageSetup setup = package.Load(path => Content.StageCatalog.Open(GodotContentStore.Instance, id, path));
+        StagePackage package = Content.StageCatalog.ReadPackage(GodotContentStore.Instance.AsContentStore(), id);
+        StageSetup setup = package.Load(path => Content.StageCatalog.Open(GodotContentStore.Instance.AsContentStore(), id, path));
         return (setup, LoadVisual(id, package));
     }
 
     /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte.</summary>
     public static Node3D LoadVisual(string id) =>
-        LoadVisual(id, Content.StageCatalog.ReadPackage(GodotContentStore.Instance, id));
+        LoadVisual(id, Content.StageCatalog.ReadPackage(GodotContentStore.Instance.AsContentStore(), id));
 
     private static Node3D LoadVisual(string id, StagePackage package)
     {

@@ -41,9 +41,7 @@ internal static class FrontiereChargementScenarios
         EngineCoordinates godot = new(EngineAxes.Godot);
         using GameHost host = GameHost.Create(new HostOptions
         {
-            Content = new DirectoryContentStore(clientRoot),
-            UserDataDirectory = userData,
-            Coordinates = godot,
+            Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
             VehicleId = VehicleId,
             StageId = StageId,
             WindowHandle = 0,

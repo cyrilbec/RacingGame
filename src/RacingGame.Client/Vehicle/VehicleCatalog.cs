@@ -12,7 +12,7 @@ internal static class VehicleCatalog
         RacingGame.Physics.Configuration.TireCompoundOption[] TireCompounds, string DefaultTireCompound);
 
     public static Entry[] Discover() =>
-        Content.VehicleCatalog.Discover(GodotContentStore.Instance,
+        Content.VehicleCatalog.Discover(GodotContentStore.Instance.AsContentStore(),
                 path => ResourceLoader.Exists(GodotContentStore.ResPath(path), nameof(PackedScene)), GD.PushWarning)
             .Select(entry => new Entry(entry.DisplayName, GodotContentStore.ResPath(entry.ManifestPath), entry.ForwardGearCount,
                 entry.FuelCapacityKg, entry.DefaultFuelKg, entry.FuelDensityKgPerLiter, entry.FuelSimulated, entry.DefaultDriverKg,

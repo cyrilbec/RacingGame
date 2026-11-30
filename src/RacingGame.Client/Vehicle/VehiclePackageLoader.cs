@@ -25,6 +25,6 @@ internal static class VehiclePackageLoader
             throw new InvalidDataException("Vehicle package must point to a JSON resource under res://.");
 
         return RacingGame.Frontend.Content.VehicleCatalog.ReadManifest(
-            Assembly.GodotContentStore.Instance, manifestPath["res://".Length..]).Definition;
+            Assembly.GodotContentStore.Instance.AsContentStore(), manifestPath["res://".Length..]).Definition;
     }
 }
