@@ -25,6 +25,7 @@ internal static class HandlingBenchScenarios
         foreach (UndersteerResult r in new[] { first, speed })
             Require(float.IsFinite(r.GradientDegPerG) && float.IsFinite(r.FitR2) && float.IsFinite(r.PeakLateralG) && r.Samples >= 20 && r.PeakLateralG > .3f, $"résultat de sous-virage non fini ou sans échantillons : {r}");
         Require(float.IsFinite(step.YawT90S) && float.IsFinite(step.LateralT90S) && float.IsFinite(step.YawOvershoot) && float.IsFinite(step.YawGainPerS) && step.SteadyLateralG > .1f, $"échelon non fini : {step}");
+        WetCalibrationBenchScenarios.Verify(configuration);
     }
 
     private static void Formula()
@@ -33,36 +34,46 @@ internal static class HandlingBenchScenarios
         Require(MathF.Abs(fit.GradientDegPerG - 1f) < 1e-5f && MathF.Abs(fit.FitR2 - 1f) < 1e-5f && fit.Samples == 3, $"cas de référence de K : {fit.GradientDegPerG:F6} °/g, R² {fit.FitR2:F6} (attendu 1 et 1)");
     }
 
-    /// <summary>Rapport <c>--calibrate-real</c> : sans groupe, les trois ; seul <c>dry</c> est mesuré pour l'instant.</summary>
-    public static int Report(string vehicle, VehicleConfiguration configuration, string? group)
+    /// <summary>Rapport <c>--calibrate-real</c> : sans groupe, les trois ; une ligne <c>DUREE</c> par groupe calculé.</summary>
+    public static int Report(string vehicle, VehicleConfiguration configuration, string? group, Func<string, VehicleConfiguration> load)
     {
         foreach (string name in group is null ? new[] { "dry", "wet", "qss" } : new[] { group })
         {
-            if (name != "dry") { Console.WriteLine($"{name} : à venir"); continue; }
-            long start = Stopwatch.GetTimestamp();
-            VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
-            IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
-            UndersteerResult radius = HandlingBench.UndersteerConstantRadius(specs, 40f, 0, null), speed = HandlingBench.UndersteerConstantSpeed(specs, 150f * Kph, 0, null);
-            StepSteerResult step = HandlingBench.StepSteer(specs, 100f * Kph, .4f, 0, null);
-            Line(bands, "D1", radius.PeakLateralG);
-            Line(bands, "D2", speed.PeakLateralG);
-            Line(bands, "D6", radius.GradientDegPerG);
-            Line(bands, "D7", speed.GradientDegPerG);
-            Line(bands, "D8", step.YawT90S);
-            Line(bands, "D9", step.YawOvershoot * 100f);
-            Line(bands, "D10", step.LatLagS);
-            Console.WriteLine(string.Create(C, $"DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+            switch (name)
+            {
+                case "dry": Dry(vehicle, configuration); break;
+                case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration); break;
+                default: WetCalibrationBenchScenarios.Qss(vehicle, configuration, load); break;
+            }
         }
         return 0;
     }
 
-    private static void Line(IReadOnlyList<CalibrationTargets.Band> bands, string id, float value)
+    private static void Dry(string vehicle, VehicleConfiguration configuration)
+    {
+        long start = Stopwatch.GetTimestamp();
+        VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
+        IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
+        UndersteerResult radius = HandlingBench.UndersteerConstantRadius(specs, 40f, 0, null), speed = HandlingBench.UndersteerConstantSpeed(specs, 150f * Kph, 0, null);
+        StepSteerResult step = HandlingBench.StepSteer(specs, 100f * Kph, .4f, 0, null);
+        Line(bands, "D1", radius.PeakLateralG);
+        Line(bands, "D2", speed.PeakLateralG);
+        Line(bands, "D6", radius.GradientDegPerG);
+        Line(bands, "D7", speed.GradientDegPerG);
+        Line(bands, "D8", step.YawT90S);
+        Line(bands, "D9", step.YawOvershoot * 100f);
+        Line(bands, "D10", step.LatLagS);
+        WetCalibrationBenchScenarios.DryRest(vehicle, specs);
+        Console.WriteLine(string.Create(C, $"DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+    }
+
+    internal static void Line(IReadOnlyList<CalibrationTargets.Band> bands, string id, float value, string suffix = "")
     {
         foreach (CalibrationTargets.Band b in bands)
         {
             if (b.Id != id) continue;
             string state = b.Contains(value) ? "OK" : b.Blocking ? "HORS" : "HORS(est)";
-            Console.WriteLine(string.Create(C, $"REF {b.Id} {b.Label} : {value.ToString("G3", C)} {b.Unit} [{b.Min:G3} ; {b.Max:G3}] {state} ({b.Source})"));
+            Console.WriteLine(string.Create(C, $"REF {b.Id}{suffix} {b.Label} : {value.ToString("G3", C)} {b.Unit} [{b.Min:G3} ; {b.Max:G3}] {state} ({b.Source})"));
             return;
         }
     }

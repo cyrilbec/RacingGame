@@ -109,8 +109,12 @@ if (options.CalibrateVehicle is { } calibrateVehicle)
     return 0;
 }
 
+CalibrationQss.LoadStage = () => LoadStage("imola_2024");
 if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
-    return HandlingBenchScenarios.Report(calibrateRealVehicle, LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup);
+{
+    if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
+    return HandlingBenchScenarios.Report(calibrateRealVehicle, LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => LoadConfiguration(VehicleManifest(id)));
+}
 
 StageSetup LoadStage(string id)
 {

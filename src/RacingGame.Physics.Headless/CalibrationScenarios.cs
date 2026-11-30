@@ -51,8 +51,9 @@ internal static class CalibrationScenarios
         Console.WriteLine(string.Create(c, $"CAL  cercles : R40 {b.Circle40G:F2} g à {b.Circle40Kph:F0} km/h, R160 {b.Circle160G:F2} g à {b.Circle160Kph:F0} km/h"));
     }
 
-    internal static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry)
+    internal static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry, TrackWaterState? water = null)
     {
+        if (water is not null) return CalibrationBenchSetup.NewSim(specs, water);
         VehicleSimulator sim = new();
         sim.SetVehicleSpecs(in specs);
         sim.SetTrackQuery(new FlatTrack(surface));
@@ -246,11 +247,13 @@ internal static class CalibrationScenarios
     }
 
     /// <summary>Slow speed ramp on a circle; returns the highest lateral acceleration held on the radius.</summary>
-    private static (float G, float Speed) Circle(VehicleSpecs specs, float radius, float startSpeed)
+    private static (float G, float Speed) Circle(VehicleSpecs specs, float radius, float startSpeed, TrackWaterState? water = null, float depth = 0f)
     {
-        VehicleSimulator sim = Create(specs);
+        water?.Fill(0f);
+        VehicleSimulator sim = Create(specs, water: water);
         StraightDriver straight = new(sim, specs);
         straight.ReachSpeed(startSpeed);
+        water?.Fill(depth);
         VehicleRenderSnapshot state = sim.ReadSnapshot();
         Vector2 centre = new(state.PositionMeters.X, state.PositionMeters.Y + radius);
         float peakG = 0, peakSpeed = 0, cooldown = 0, integral = 0;
@@ -380,14 +383,16 @@ internal static class CalibrationScenarios
         }
     }
 
-    public static Envelope MeasureEnvelope(VehicleSpecs specs)
+    /// <summary>Avec <paramref name="water"/> : route plate, hauteur <paramref name="depth"/> imposée après la mise en vitesse ; sans eau, résultat inchangé.</summary>
+    public static Envelope MeasureEnvelope(VehicleSpecs specs, TrackWaterState? water = null, float depth = 0f)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         const int bins = 50;
         float[] accel = new float[bins], decel = new float[bins];
         int[] accelCount = new int[bins], decelCount = new int[bins];
 
-        VehicleSimulator sim = Create(specs);
+        VehicleSimulator sim = Create(specs, water: water);
+        water?.Fill(depth);
         StraightDriver driver = new(sim, specs);
         float previous = 0, t = 0, stable = 0;
         while (t < 120f && stable < 2f)
@@ -404,9 +409,11 @@ internal static class CalibrationScenarios
         float maxSpeed = previous;
         for (int i = 0; i < 2 * Hz; i++) driver.Step(0f, 1f, neutral: true);
         // Restart from top speed with full pedal; the ABS keeps the wheels at the slip peak.
-        VehicleSimulator brakeSim = Create(specs);
+        water?.Fill(0f);
+        VehicleSimulator brakeSim = Create(specs, water: water);
         StraightDriver braking = new(brakeSim, specs);
         braking.ReachSpeed(maxSpeed - 1f, 120f);
+        water?.Fill(depth);
         previous = brakeSim.ReadSnapshot().LinearVelocityMps.Length();
         for (int i = 0; i < 20 * Hz && previous > 2f; i++)
         {
@@ -419,8 +426,8 @@ internal static class CalibrationScenarios
         }
         Fill(accel, accelCount);
         Fill(decel, decelCount);
-        (float g40, float v40) = Circle(specs, 40f, 17f);
-        (float g160, float v160) = Circle(specs, 160f, 38f);
+        (float g40, float v40) = Circle(specs, 40f, 17f, water, depth);
+        (float g160, float v160) = Circle(specs, 160f, 38f, water, depth);
         float perSpeedSq = (g160 - g40) / (v160 * v160 - v40 * v40);
         return new Envelope(accel, decel, g40 - perSpeedSq * v40 * v40, perSpeedSq, maxSpeed);
 
