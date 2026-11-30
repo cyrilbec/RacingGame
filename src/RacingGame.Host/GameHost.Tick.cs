@@ -82,7 +82,7 @@ public sealed partial class GameHost
         float brake = 0f, clutch = 0f;
         ReadCommands(in published, ref brake, ref clutch);
         FrameInputs inputs = new(published.Throttle01, brake, clutch, published.SteeringWheelAngleRad,
-            _weather.Rain, _weather.Ground, (uint)skidCount, rubberRevision, waterRevision);
+            (uint)skidCount, rubberRevision, waterRevision);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);

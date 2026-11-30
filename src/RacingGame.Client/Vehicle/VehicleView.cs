@@ -309,7 +309,7 @@ public partial class VehicleView : Node3D
     /// </summary>
     internal void Present(in FrameView view, in VehicleFrame frame, double delta)
     {
-        float steeringWheelAngleRad = view.SteeringWheelRadians;
+        float steeringWheelAngleRad = view.Inputs.SteeringWheelRadians;
         System.Numerics.Vector3 position = view.Body.Position;
         NQuaternion rotation = view.Body.Rotation;
         GlobalTransform = new Transform3D(new Basis(new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W)),

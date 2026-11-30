@@ -13,7 +13,26 @@ internal static class FrameViewScenarios
     public static void Verify()
     {
         Require(Unsafe.SizeOf<EngineTransform>() == 28, $"taille : EngineTransform = {Unsafe.SizeOf<EngineTransform>()} (attendu 28)");
-        Require(Unsafe.SizeOf<WheelView>() == 48, $"taille : WheelView = {Unsafe.SizeOf<WheelView>()} (attendu 48)");
+        RequireSize<WheelView>(44);
+        RequireSize<DynamicsView>(756);
+        RequireSize<BodyMotionView>(28);
+        RequireSize<SuspensionHubWheelView>(168);
+        RequireSize<SuspensionHubView>(700);
+        RequireSize<TireShapeView>(172);
+        RequireSize<TireEmissionView>(56);
+        RequireSize<TyresView>(1800);
+        RequireSize<DashboardView>(124);
+        RequireSize<StageView>(44);
+        RequireSize<DamageView>(60);
+        RequireSize<WipersView>(52);
+        RequireSize<CameraView>(68);
+        RequireSize<WeatherLookView>(64);
+        RequireSize<WeatherView>(120);
+        RequireSize<ReplayView>(32);
+        RequireSize<InputsView>(28);
+        RequireSize<GroundView>(12);
+        RequireSize<FrameView>(3324);
+        Require(Enum.GetValues<DashboardSignalId>().Length == 29 && (int)HostSurfaceKind.Curb == 6, "énumérations DashboardSignalId (29) et HostSurfaceKind (7)");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<FrameView>(), "FrameView ne doit contenir aucune référence managée");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<SkidPointView>(), "SkidPointView ne doit contenir aucune référence managée");
 
@@ -24,7 +43,7 @@ internal static class FrameViewScenarios
 
     private static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
     {
-        VehiclePresentation presentation = new(CompressionMeters: compression, SlipRatio: new Vector4(0.1f, 0.2f, 0.3f, 0.4f))
+        VehiclePresentation presentation = new(CompressionMeters: compression)
         {
             WheelSteeringAnglesRad = new Vector4(0.01f, 0.02f, 0f, 0f)
         };
@@ -40,10 +59,10 @@ internal static class FrameViewScenarios
         Require(Near(view.Body.Position, new Vector3(1000f, -200f, 50f)), $"cas Unreal : Body.Position = {view.Body.Position} (attendu (1000, -200, 50))");
         Require(Near(new Vector3(view.Body.Rotation.X, view.Body.Rotation.Y, view.Body.Rotation.Z), Vector3.Zero) && MathF.Abs(view.Body.Rotation.W - 1f) < 1e-6f,
             $"cas Unreal : Body.Rotation = {view.Body.Rotation} (attendu (0, 0, 0, 1))");
-        Require(Near(view.Camera.Position, new Vector3(100f, -200f, 300f)), "cas Unreal : position de la caméra");
-        Require(view.Tick == 7 && view.AttemptId == 2 && view.SimulatedSeconds == 1.5 && view.Gear == 3 && view.CameraFovDegrees == 70f,
+        Require(Near(view.Camera.Pose.Position, new Vector3(100f, -200f, 300f)), "cas Unreal : position de la caméra");
+        Require(view.Tick == 7 && view.AttemptId == 2 && view.SimulatedSeconds == 1.5 && view.Dynamics.Gear == 3 && view.Camera.FovDegrees == 70f,
             "champs d'identification et de caméra recopiés");
-        Require(MathF.Abs(view.SpeedKph - 36f) < 1e-4f, $"vitesse : {view.SpeedKph} kph (attendu 36)");
+        Require(MathF.Abs(view.Dynamics.SpeedMps - 10f) < 1e-4f, $"vitesse : {view.Dynamics.SpeedMps} m/s (attendu 10)");
     }
 
     private static void VerifyWheelOrderAndVersion()
@@ -57,7 +76,6 @@ internal static class FrameViewScenarios
         for (int i = 0; i < 4; i++)
         {
             Require(MathF.Abs(view.Wheels[i].SuspensionMeters - 0.001f * (i + 1)) < 1e-7f, $"ordre des roues : débattement de la roue {i} = {view.Wheels[i].SuspensionMeters}");
-            Require(MathF.Abs(view.Wheels[i].SlipRatio - 0.1f * (i + 1)) < 1e-6f, $"ordre des roues : glissement de la roue {i} = {view.Wheels[i].SlipRatio}");
         }
         Require(view.Wheels[0].SteerRadians == 0.01f && view.Wheels[1].SteerRadians == 0.02f, "braquage des roues avant");
     }
@@ -74,6 +92,12 @@ internal static class FrameViewScenarios
         for (int i = 0; i < 10000; i++) FrameViewBuilder.Fill(in frame, in status, i, 1, i * 0.001, in camera, coordinates, ref view);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(allocated == 0, $"allocation : Fill a alloué {allocated} octets (attendu 0)");
+    }
+
+    private static void RequireSize<T>(int expected) where T : struct
+    {
+        int size = Unsafe.SizeOf<T>();
+        Require(size == expected, $"taille : {typeof(T).Name} = {size} (attendu {expected})");
     }
 
     private static bool Near(Vector3 a, Vector3 b) => (a - b).Length() < 1e-4f;

@@ -40,7 +40,7 @@ public partial class RacingGameRoot
         PresentWeatherHud(host, in state, host.Presented.Latest.SimulationTimeSeconds);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, _car!.TryGetTireShape(wheel, out var tireShape, out var tireGeometry) ? tireShape : null, tireGeometry);
-        float appliedSteering = _view.SteeringWheelRadians;
+        float appliedSteering = _view.Inputs.SteeringWheelRadians;
         float roadWheel = presentation.WheelSteeringAnglesRad is { } wheelAngles
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);

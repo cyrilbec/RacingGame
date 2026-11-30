@@ -95,26 +95,26 @@ public partial class RubberOverlay : MeshInstance3D
         _elapsed += delta;
         _waterElapsed += delta;
         if (_material == null) return;
-        if (_state is { Grid: var grid } && view.RubberRevision != 0)
+        if (_state is { Grid: var grid } && view.Ground.RubberRevision != 0)
         {
-            if (_elapsed >= .25 && (int)view.RubberRevision != _version)
+            if (_elapsed >= .25 && (int)view.Ground.RubberRevision != _version)
             {
                 _elapsed = 0;
                 int cells = grid.StationCells * grid.LateralCells;
                 ReadOnlySpan<byte> bytes = buffers.RubberBytes;
                 if (bytes.Length >= cells * 2)
                     UploadRubber(grid.StationCells, grid.LateralCells, grid.HalfWidthMeters, bytes[..(cells * 2)], bytes[(cells * 2)..],
-                        (int)view.RubberRevision);
+                        (int)view.Ground.RubberRevision);
             }
         }
         else if (_rubberShown) { _material.SetShaderParameter("has_rubber", false); _rubberShown = false; _version = -1; }
         if (_water is { Layout: var layout })
         {
-            if (view.WaterRevision != 0 && _waterElapsed >= .25 && (int)view.WaterRevision != _waterVersion)
+            if (view.Ground.WaterRevision != 0 && _waterElapsed >= .25 && (int)view.Ground.WaterRevision != _waterVersion)
             {
                 _waterElapsed = 0;
                 ReadOnlySpan<byte> bytes = buffers.WaterBytes;
-                if (bytes.Length >= layout.StationCells * layout.LateralCells) UploadWater(layout, bytes, (int)view.WaterRevision);
+                if (bytes.Length >= layout.StationCells * layout.LateralCells) UploadWater(layout, bytes, (int)view.Ground.WaterRevision);
             }
         }
         else if (_waterShown) { _material.SetShaderParameter("has_water", false); _waterShown = false; _waterVersion = -1; }

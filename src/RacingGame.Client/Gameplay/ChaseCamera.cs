@@ -85,10 +85,10 @@ public partial class ChaseCamera : Camera3D
     internal void Apply(in FrameView view, in Transform3D car)
     {
         _lastPose = car;
-        System.Numerics.Quaternion q = view.Camera.Rotation;
-        System.Numerics.Vector3 p = view.Camera.Position;
+        System.Numerics.Quaternion q = view.Camera.Pose.Rotation;
+        System.Numerics.Vector3 p = view.Camera.Pose.Position;
         GlobalTransform = new Transform3D(new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)), new Vector3(p.X, p.Y, p.Z));
-        Fov = view.CameraFovDegrees;
+        Fov = view.Camera.FovDegrees;
     }
 
     /// <summary>Écrit la pose ISO sur le nœud : conversion de repère et FOV (chemin de vérification de la caméra libre).</summary>

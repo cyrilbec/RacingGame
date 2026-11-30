@@ -261,7 +261,7 @@ public partial class RacingGameRoot : Node3D
 
         DashboardSignals dashboard = frame.Presentation.Dashboard;
         StageStatus stage = presented.Latest.Stage;
-        dashboard.Set(DashboardSignal.StageState, _view.StageState);
+        dashboard.Set(DashboardSignal.StageState, _view.Stage.State);
         if (stage.DeltaSeconds is { } lapDelta) dashboard.Set(DashboardSignal.LapDeltaSeconds, (float)lapDelta);
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
         _hud.PresentFuel(in dashboard, host.FuelDensityKgPerLiter);
