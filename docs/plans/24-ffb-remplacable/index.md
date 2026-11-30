@@ -30,6 +30,8 @@ Objectif : le traitement FFB devient un point d'extension (`IForceFeedbackProces
 - Prompt 03 : `ControlsServiceOptions.Processors`, `HostOptions.ForceFeedbackProcessors`, `ControlsService.SetFeedbackProcessor` et `FeedbackProcessors` ajoutés ; scénario « processeur injecté » vert.
 - Prompt 04 : liste « Traitement » dans F8 (`ForceFeedbackPanel`, alimentée par `ControlsHost.FeedbackProcessors`, `SetFeedbackProcessor`) ; curseurs de mélange masqués si le traitement ne les utilise pas ; identifiant inconnu affiché « Physique ».
 - Prompt 04 : build client OK ; scénarios « processeur injecté » et « architecture » verts.
+- Prompt 05 : revue du diff conforme aux contrats (défaut identique, threads, zéro allocation par `Tick`, `CadenceTimer`, JSON) ; retouches : BOM de `ControlProfile.cs`, commentaire de `ControlsService.cs`.
+- Prompt 05 : scénarios processeur, runtime DirectInput, traitement, pureté et architecture verts ; mêmes 4 échecs headless préexistants.
 
 ## Prompts
 
@@ -37,5 +39,5 @@ Objectif : le traitement FFB devient un point d'extension (`IForceFeedbackProces
 - [Prompt 02 — Runtime dans Controls, matériel injecté](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Catalogue dans le runtime et le profil](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Choix du traitement dans F8](prompt-04.md) — Fait — dépend de 03 — essai en jeu
-- [Prompt 05 — Revue du diff](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Revue du diff](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
