@@ -47,6 +47,7 @@ public partial class RacingGameRoot : Node3D
     private VehicleView? _car;
     private Node3D? _stageVisual;
     private ChaseCamera _camera = null!;
+    private uint _presentedAttempt;
     private MinimalHud _hud = null!;
     private ForceFeedbackPanel? _ffbPanel;
     private ReplayController? _replayController;
@@ -56,7 +57,6 @@ public partial class RacingGameRoot : Node3D
     private RainParticles? _rain;
     private Vector3 _lastCameraPosition;
     private bool _hasCameraPosition;
-    private float _steeringRatio = 1f;
     private float _steeringLockRad;
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
@@ -162,7 +162,6 @@ public partial class RacingGameRoot : Node3D
         AddChild(_skidMarks);
 
         VehicleInfo vehicle = host.Info.Vehicle;
-        _steeringRatio = vehicle.Dynamics.SteeringRatio;
         _steeringLockRad = vehicle.Dynamics.SteeringRatio * vehicle.Dynamics.MaxRoadWheelAngleRad;
         car.Bind(vehicle);
         AddChild(car);
@@ -239,23 +238,22 @@ public partial class RacingGameRoot : Node3D
             overlay.Present(in _view, host.Buffers, delta);
         }
         while (host.TryDequeueAction(out HostAction action)) RunAction(action, car);
-        _replayController?.Present();
+        _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
         PresentInputs();
 
-        InterpolatedPresentation presented = host.Presented;
-        if (presented.AttemptChanged) car.ResetPresentation();
-        VehicleFrame frame = presented.Vehicle;
-        VehicleState state = frame.State;
-        car.TransitionalFrame = frame;
+        if (_view.AttemptId != _presentedAttempt)
+        {
+            _presentedAttempt = _view.AttemptId;
+            car.ResetPresentation();
+        }
         car.Present(in _view, delta);
         _camera.Apply(in _view, car.GlobalTransform);
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
         _hud.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
-        VehiclePresentation presentation = frame.Presentation;
         ref readonly TyresView tyres = ref _view.Tyres;
         car.PresentDisplay(new DashboardScreenData(dashboard, _view.Stage,
             (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,
@@ -265,8 +263,8 @@ public partial class RacingGameRoot : Node3D
         PresentRain(in _view.Weather, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
-                ? seatEye + new Vector3(0f, _camera.Seat.UpMeters, -_camera.Seat.ForwardMeters) : null);
-        PresentHud(host, in state, in presentation, delta);
+                ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);
+        PresentHud(delta);
     }
 
     /// <summary>Engine-side inputs of the host for the next frame: anchors and head motion of the vehicle model, free-camera input, listener.</summary>

@@ -31,7 +31,7 @@ public sealed partial class GameHost
     /// Dernière présentation interpolée (état, publication, changement d'essai) : pour ce que le moteur lit encore dans
     /// <c>VehiclePresentation</c> (extensions visuelles, tableau de bord, pneus). Valable après un <see cref="Tick"/> qui a rempli la vue.
     /// </summary>
-    public InterpolatedPresentation Presented { get; private set; }
+    internal InterpolatedPresentation Presented { get; private set; }
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
     internal WeatherInputs Weather => _weatherPublisher.Smoothed;
@@ -109,6 +109,8 @@ public sealed partial class GameHost
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
+        FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
+        FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         TrackWaterState? water = _composed?.Water;
         _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),

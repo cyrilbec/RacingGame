@@ -138,7 +138,7 @@ public sealed partial class GameHost : IDisposable
     /// <summary>État de la gomme ; lu par la fixture Track/RubberOverlayVerifier (le décor de conduite lit <see cref="SessionInfo.Stage"/>).</summary>
     public TrackRubberState? Rubber => Composed.Rubber;
     public SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
-    public ReplayStatus? Replay => _replayDirector?.Status;
+    internal ReplayStatus? Replay => _replayDirector?.Status;
 
     public long RequestedAttempt => _loop?.RequestedAttempt ?? 0;
     public bool IsRunning => _loop?.IsRunning ?? false;

@@ -34,13 +34,9 @@ internal readonly ref struct VehiclePresentContext
     public readonly float DeltaSeconds;
     /// <summary>User intensity of the driver's motion (0 off, 1 nominal).</summary>
     public readonly float ViewMotionScale;
-    /// <summary>Transitional (plan 22, prompts 07 and 09): what the view does not carry yet (tire shapes and emissions, wipers, damage).</summary>
-    public readonly ref readonly VehicleFrame Frame;
-
-    public VehiclePresentContext(in FrameView view, in VehicleFrame frame, float deltaSeconds, float viewMotionScale)
+    public VehiclePresentContext(in FrameView view, float deltaSeconds, float viewMotionScale)
     {
         View = ref view;
-        Frame = ref frame;
         ref readonly BodyMotionView motion = ref view.Dynamics.Motion;
         Motion = new VehicleMotion(motion.SpecificForce, motion.Velocity, motion.IsValid != 0);
         DeltaSeconds = deltaSeconds;

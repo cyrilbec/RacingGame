@@ -10,7 +10,7 @@ namespace RacingGame.Client.Gameplay;
 /// <summary>
 /// Bandeau et touches du mode rejeu : pause et reprise, vitesse de lecture, redémarrage, fin de lecture. La logique (boucle
 /// temps réel ralentie ou accélérée, détection de la fin, pause voulue) est celle de <c>ReplayDirector</c> dans <see cref="GameHost"/> ;
-/// ce nœud ne fait que lire <see cref="GameHost.Replay"/>, envoyer les <see cref="HostAction"/> et afficher.
+/// ce nœud ne fait que lire <see cref="FrameView.Replay"/>, envoyer les <see cref="HostAction"/> et afficher.
 /// Touches : Espace pause/reprise, Page haut / Page bas vitesse, Retour arrière (ou la touche « Recommencer » du profil) début.
 /// </summary>
 internal partial class ReplayController : CanvasLayer
@@ -20,7 +20,7 @@ internal partial class ReplayController : CanvasLayer
 
     private readonly GameHost _host;
     private readonly ReplayPlayback _playback;
-    private ReplayStatus _status = new(false, false, 1d, 0d, 0d, 0, 0L, 0f, false);
+    private ReplayView _status = new() { TimeScale = 1d };
     private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
@@ -36,9 +36,9 @@ internal partial class ReplayController : CanvasLayer
     /// <summary>Vitesse de lecture courante (1 = temps réel).</summary>
     public double TimeScale => _status.TimeScale;
     /// <summary>Vrai si l'utilisateur a mis en pause ou si le replay est terminé.</summary>
-    public bool IsPaused => _status.UserPaused || _status.Ended;
-    public bool UserPaused => _status.UserPaused;
-    public bool HasEnded => _status.Ended;
+    public bool IsPaused => _status.UserPaused != 0 || _status.Ended != 0;
+    public bool UserPaused => _status.UserPaused != 0;
+    public bool HasEnded => _status.Ended != 0;
     public int StepCount => _playback.File.StepCount;
     public string Verdict => _playback.Verdict.Kind.ToString();
     public string VerdictMessage => _playback.Verdict.Message;
@@ -109,9 +109,9 @@ internal partial class ReplayController : CanvasLayer
     /// <summary>
     /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu et rafraîchit le bandeau.
     /// </summary>
-    public void Present()
+    public void Present(in FrameView view)
     {
-        if (_host.Replay is { } status) _status = status;
+        if (view.Version != 0 && view.Replay.Active != 0) _status = view.Replay;
         Refresh();
     }
 
@@ -135,7 +135,7 @@ internal partial class ReplayController : CanvasLayer
     public void SetSpeed(int index)
     {
         index = Math.Clamp(index, 0, Speeds.Length - 1);
-        int current = Array.FindIndex(Speeds, speed => Math.Abs(speed - (_host.Replay?.TimeScale ?? 1d)) < 1e-9);
+        int current = Array.FindIndex(Speeds, speed => Math.Abs(speed - _status.TimeScale) < 1e-9);
         for (; current >= 0 && current < index; current++) _host.SendAction(HostAction.ReplaySpeedUp);
         for (; current > index; current--) _host.SendAction(HostAction.ReplaySpeedDown);
     }
@@ -146,15 +146,15 @@ internal partial class ReplayController : CanvasLayer
     private void Refresh()
     {
         if (_statusLabel is null) return;
-        string state = _status.Ended ? "TERMINÉ" : _status.UserPaused ? "PAUSE" : "LECTURE";
+        string state = _status.Ended != 0 ? "TERMINÉ" : _status.UserPaused != 0 ? "PAUSE" : "LECTURE";
         _statusLabel.Text = string.Create(CultureInfo.InvariantCulture,
             $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.File.DurationSeconds)}");
         string warning = _playback.Verdict.Message;
-        if (_status.AwaitingStart)
+        if (_status.AwaitingStart != 0)
             warning += " Appuyez sur Espace pour lancer la lecture.";
         _warning.Text = warning;
-        _endLabel.Visible = _status.Ended;
-        if (_status.Ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
+        _endLabel.Visible = _status.Ended != 0;
+        if (_status.Ended != 0) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
     }
 
     private static string Clock(double seconds) =>

@@ -313,12 +313,6 @@ public partial class VehicleView : Node3D
     }
 
     /// <summary>
-    /// Transitional (plan 22, prompts 07 to 09): what <see cref="FrameView"/> does not carry yet (tire shapes and emissions, wipers,
-    /// dashboard). Set by the root before <see cref="Present"/>; removed once those blocks are published.
-    /// </summary>
-    internal VehicleFrame TransitionalFrame { get; set; }
-
-    /// <summary>
     /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver), each wheel's compression, steering,
     /// camber and spin, the centre of mass, the lamps and the body motion all come from <paramref name="view"/>.
     /// </summary>
@@ -348,7 +342,6 @@ public partial class VehicleView : Node3D
         foreach (OmniLight3D lamp in _brakeLights)
             lamp.Visible = brakeLightOn;
 
-        VehicleFrame frame = TransitionalFrame;
         PresentRainLight(in view.Dashboard, dt);
 
         for (int i = 0; i < _wheels.Length; i++)
@@ -357,7 +350,7 @@ public partial class VehicleView : Node3D
             UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, dt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
-        VehiclePresentContext context = new(in view, in frame, dt, ViewMotionScale);
+        VehiclePresentContext context = new(in view, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }
 }

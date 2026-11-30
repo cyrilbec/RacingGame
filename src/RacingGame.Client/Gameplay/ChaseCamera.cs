@@ -1,5 +1,4 @@
 using Godot;
-using RacingGame.Controls;
 using RacingGame.Frontend;
 using RacingGame.Host;
 
@@ -13,27 +12,24 @@ public partial class ChaseCamera : Camera3D
     public enum CameraView { Chase, Hood, Interior }
 
     private readonly CameraRig _rig;
+    private RacingGame.Host.CameraView _published;
 
     /// <param name="rig">Caméra de l'hôte (<c>GameHost.Camera</c>) : le nœud en pilote le cycle des vues et la caméra libre.</param>
     public ChaseCamera(CameraRig rig) => _rig = rig;
 
-    /// <summary>Active view index: 0 chase, 1 hood, 2 interior.</summary>
-    public int ViewIndex => _rig.ViewIndex;
-    public CameraView View => (CameraView)_rig.ViewIndex;
+    /// <summary>Active view index of the last published frame: 0 chase, 1 hood, 2 interior.</summary>
+    public int ViewIndex => _published.ViewIndex;
+    public CameraView View => (CameraView)_published.ViewIndex;
 
-    /// <summary>Vertical FOV of the interior view, in degrees. Applied at once when that view is active.</summary>
+    /// <summary>Vertical FOV of the interior view, in degrees (write only; the host applies it at once when that view is active).</summary>
     public float InteriorFovDegrees
     {
-        get => _rig.InteriorFovDegrees;
-        set
-        {
-            _rig.InteriorFovDegrees = value;
-            if (_rig.View == CameraRig.CameraView.Interior) Fov = _rig.FovDegrees;
-        }
+        set => _rig.InteriorFovDegrees = value;
     }
 
-    /// <summary>Seat offset applied to the interior view only.</summary>
-    public SeatAdjustment Seat { get => _rig.Seat; set => _rig.Seat = value; }
+    /// <summary>Seat offset (m) of the interior view, from the last published frame.</summary>
+    public float SeatForwardMeters => _published.SeatForwardMeters;
+    public float SeatUpMeters => _published.SeatUpMeters;
 
     public override void _Ready()
     {
@@ -45,10 +41,9 @@ public partial class ChaseCamera : Camera3D
 
     public void ToggleView()
     {
-        bool wasFree = _rig.FreeActive;
+        bool wasFree = FreeCameraActive;
         _rig.ToggleView();
         if (wasFree) EndDrag();
-        Fov = _rig.FovDegrees;
     }
 
     internal void ResetPresentation() => _rig.ResetPresentation();
@@ -57,11 +52,8 @@ public partial class ChaseCamera : Camera3D
     /// interior and hood views; behind switches to a camera at the rear of the car in every view.</summary>
     public int LookDirection { get => _rig.LookDirection; set => _rig.LookDirection = value; }
 
-    /// <summary>Head yaw in radians, positive to the left; smoothed towards the held look command.</summary>
-    public float LookYawRadians => _rig.LookYawRadians;
-
     /// <summary>True while the rear-of-car camera is shown.</summary>
-    public bool IsLookingBack => _rig.IsLookingBack;
+    public bool IsLookingBack => _published.LookingBack != 0;
 
     /// <summary>Door mirror centres in the vehicle frame. When set, the side looks aim at the mirrors; otherwise they turn by 80°.</summary>
     internal (Vector3 Left, Vector3 Right)? SideMirrors { get; set; }
@@ -85,6 +77,7 @@ public partial class ChaseCamera : Camera3D
     internal void Apply(in FrameView view, in Transform3D car)
     {
         _lastPose = car;
+        _published = view.Camera;
         System.Numerics.Quaternion q = view.Camera.Pose.Rotation;
         System.Numerics.Vector3 p = view.Camera.Pose.Position;
         GlobalTransform = new Transform3D(new Basis(new Quaternion(q.X, q.Y, q.Z, q.W)), new Vector3(p.X, p.Y, p.Z));

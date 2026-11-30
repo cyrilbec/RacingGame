@@ -1,5 +1,6 @@
 using Godot;
 using RacingGame.Frontend;
+using RacingGame.Host;
 using RacingGame.Physics.Track;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -14,13 +15,13 @@ public partial class ChaseCamera
     private bool _lookDrag, _panDrag;
 
     /// <summary>Vrai tant que la caméra libre remplace la vue courante.</summary>
-    public bool FreeCameraActive => _rig.FreeActive;
+    public bool FreeCameraActive => _published.FreeActive != 0;
 
     /// <summary>Vrai pendant un glisser (clic droit ou milieu), souris capturée.</summary>
     public bool FreeCameraDragging => _lookDrag || _panDrag;
 
     /// <summary>Vue intérieure réellement affichée (jamais en caméra libre) : écouteur audio, écran du tableau de bord, rétroviseurs.</summary>
-    public bool ShowsInterior => !_rig.FreeActive && _rig.View == CameraRig.CameraView.Interior;
+    public bool ShowsInterior => _published.FreeActive == 0 && _published.ViewIndex == 2;
 
     private ITrackQuery? _track;
 
@@ -41,26 +42,23 @@ public partial class ChaseCamera
     /// <summary>Renvoie vrai quand un panneau d'interface a le focus : la caméra libre ignore alors les entrées.</summary>
     internal Func<bool>? InputBlocked { get; set; }
 
-    public string FreeCameraDescription => _rig.FreeDescription;
-
-    public float FreeCameraDistance => _rig.FreeDistanceMeters;
-    public float FreeCameraElevationDegrees => _rig.FreeElevationDegrees;
-    public bool FreeCameraFlying => _rig.FreeFlying;
-    public Vector3 FreeCameraPivot => CoordinateConverter.ToGodotPosition(_rig.FreePivotIso);
+    public float FreeCameraDistance => _published.FreeDistanceMeters;
+    public float FreeCameraElevationDegrees => _published.FreeElevationDegrees;
+    public bool FreeCameraFlying => _published.FreeFlying != 0;
+    public Vector3 FreeCameraPivot => new(_published.FreePivot.X, _published.FreePivot.Y, _published.FreePivot.Z);
 
     /// <summary>Bascule la caméra libre. Entrée : pose de la caméra courante, sans saut. Sortie : retour à la vue précédente.</summary>
     public void ToggleFreeCamera()
     {
-        bool wasFree = _rig.FreeActive;
+        bool wasFree = FreeCameraActive;
         _rig.ToggleFreeCamera();
         if (wasFree) EndDrag();
-        Fov = _rig.FovDegrees;
     }
 
     /// <summary>Lit les commandes de la caméra libre (souris, touches) ; sans effet hors caméra libre.</summary>
     internal FreeCameraInput ReadFreeInput()
     {
-        if (!_rig.FreeActive)
+        if (!FreeCameraActive)
         {
             // The host toggles views itself (control actions): release a drag left over from the free camera.
             if (_lookDrag || _panDrag) EndDrag();
@@ -68,7 +66,7 @@ public partial class ChaseCamera
         }
         bool blocked = InputBlocked?.Invoke() == true;
         if (blocked) EndDrag();
-        if (!_lookDrag || blocked || !_rig.FreeFlying) return default;
+        if (!_lookDrag || blocked || !FreeCameraFlying) return default;
         return new FreeCameraInput(true, ReadFlyAxes(), Input.IsKeyPressed(Key.Shift), Input.IsKeyPressed(Key.Alt));
     }
 
@@ -80,7 +78,7 @@ public partial class ChaseCamera
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!_rig.FreeActive) return;
+        if (!FreeCameraActive) return;
         if (InputBlocked?.Invoke() == true)
         {
             EndDrag();
@@ -93,14 +91,14 @@ public partial class ChaseCamera
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle:
-                SetDrag(ref _panDrag, middle.Pressed && !_rig.FreeFlying);
+                SetDrag(ref _panDrag, middle.Pressed && !FreeCameraFlying);
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
                 float notches = (wheel.ButtonIndex == MouseButton.WheelUp ? 1f : -1f) * Math.Max(1f, wheel.Factor);
                 if (wheel.CtrlPressed) _rig.FreeAdjustFov(-notches);
-                else if (_lookDrag && _rig.FreeFlying) _rig.FreeAdjustFlySpeed(notches);
-                else if (!_rig.FreeFlying) _rig.FreeZoom(notches);
+                else if (_lookDrag && FreeCameraFlying) _rig.FreeAdjustFlySpeed(notches);
+                else if (!FreeCameraFlying) _rig.FreeZoom(notches);
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseMotion motion when _lookDrag:
@@ -149,23 +147,45 @@ public partial class ChaseCamera
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
-    // Accès de vérification (tools/verify_free_camera.gd) : mêmes chemins que la souris, sans événement.
-    public void DebugFreeLook(float yawDegrees, float elevationDegrees) =>
+    // Accès de vérification (tools/verify_free_camera.gd) : mêmes chemins que la souris, sans événement. Sans Tick entre deux appels,
+    // l'état publié est rafraîchi par le même remplissage que l'hôte (SyncPublished).
+    private static readonly EngineCoordinates Coordinates = new(EngineAxes.Godot);
+
+    private void SyncPublished() => FrameViewBuilder.FillCamera(_rig, Coordinates, ref _published);
+
+    public void DebugFreeLook(float yawDegrees, float elevationDegrees)
+    {
         _rig.FreeAddAngles(Mathf.DegToRad(yawDegrees), -Mathf.DegToRad(elevationDegrees));
-    public void DebugFreeZoom(float notches) => _rig.FreeZoom(notches);
+        SyncPublished();
+    }
+    public void DebugFreeZoom(float notches)
+    {
+        _rig.FreeZoom(notches);
+        SyncPublished();
+    }
     public float DebugGroundHeight(Vector3 position) => GroundHeightIsoAt(CoordinateConverter.ToIsoPosition(position)) ?? float.NaN;
     public Transform3D FreeCameraCarPose => _lastPose;
     public void DebugFreeFly(Vector3 axes, float seconds, int steps)
     {
         for (int i = 0; i < steps; i++) _rig.FreeFly(new NVector3(axes.X, axes.Y, axes.Z), false, false, seconds / steps);
+        SyncPublished();
     }
-    public void DebugFreeSnap() => _rig.FreeSnap();
-    public void DebugFreeMode(bool fly) => _rig.FreeSetMode(fly);
+    public void DebugFreeSnap()
+    {
+        _rig.FreeSnap();
+        SyncPublished();
+    }
+    public void DebugFreeMode(bool fly)
+    {
+        _rig.FreeSetMode(fly);
+        SyncPublished();
+    }
     public void DebugFreePresent(Transform3D pose, double delta)
     {
         _lastPose = pose;
         Quaternion q = pose.Basis.Orthonormalized().GetRotationQuaternion();
         Write(_rig.PresentFree(CoordinateConverter.ToIsoPosition(pose.Origin),
             CameraRig.IsoFromGodot(new NQuaternion(q.X, q.Y, q.Z, q.W)), delta));
+        SyncPublished();
     }
 }

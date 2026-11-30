@@ -16,7 +16,7 @@ public partial class RacingGameRoot
         _hud.PresentInputs(inputs.Steering01, inputs.Throttle01, inputs.Brake01, inputs.Clutch01, inputs.Handbrake01, inputs.InputHudVisible != 0);
     }
 
-    private void PresentHud(GameHost host, in VehicleState state, in VehiclePresentation presentation, double delta)
+    private void PresentHud(double delta)
     {
         string transmission = _controls!.ActiveProfile.Transmission switch
         {
@@ -29,8 +29,7 @@ public partial class RacingGameRoot
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
         float appliedSteering = _view.Inputs.SteeringWheelRadians;
-        float roadWheel = presentation.WheelSteeringAnglesRad is { } wheelAngles
-            ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
+        float roadWheel = 0.5f * (_view.Wheels[0].SteerRadians + _view.Wheels[1].SteerRadians);
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
         _hud.PresentSuspensionHub(_view.Inputs.SuspensionHubVisible != 0, in _view, delta);
     }

@@ -97,6 +97,38 @@ public static class FrameViewBuilder
         target.AvailableMask = mask;
     }
 
+    /// <summary>État publié de la caméra de vue (cycle des vues, siège, regard arrière, caméra libre) ; la pose est remplie par <see cref="Fill"/>.</summary>
+    public static void FillCamera(CameraRig rig, EngineCoordinates coordinates, ref CameraView camera)
+    {
+        camera.ViewIndex = rig.ViewIndex;
+        camera.SeatForwardMeters = rig.Seat.ForwardMeters;
+        camera.SeatUpMeters = rig.Seat.UpMeters;
+        camera.FreeActive = rig.FreeActive ? (byte)1 : (byte)0;
+        camera.FreeFlying = rig.FreeFlying ? (byte)1 : (byte)0;
+        camera.LookingBack = rig.IsLookingBack ? (byte)1 : (byte)0;
+        camera.FreeDistanceMeters = rig.FreeDistanceMeters;
+        camera.FreeElevationDegrees = rig.FreeElevationDegrees;
+        camera.FreePivot = coordinates.Position(rig.FreePivotIso);
+    }
+
+    /// <summary>État publié du rejeu ; sans rejeu (<paramref name="status"/> nul), tout reste à 0.</summary>
+    public static void FillReplay(in ReplayStatus? status, ref ReplayView replay)
+    {
+        if (status is not { } s)
+        {
+            replay = default;
+            return;
+        }
+        replay.Active = 1;
+        replay.UserPaused = s.UserPaused ? (byte)1 : (byte)0;
+        replay.Ended = s.Ended ? (byte)1 : (byte)0;
+        replay.AwaitingStart = s.AwaitingStart ? (byte)1 : (byte)0;
+        replay.TimeScale = s.TimeScale;
+        replay.LatestTick = s.LatestTick;
+        replay.SimulationSeconds = s.SimulationSeconds;
+        replay.StageProgress = s.StageProgress;
+    }
+
     private static void FillWheels(in VehiclePresentation presentation, in VehicleState state, EngineCoordinates coordinates,
         float wheelRadiusMeters, ref FrameView view)
     {
