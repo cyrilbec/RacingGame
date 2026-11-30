@@ -71,6 +71,8 @@ public sealed record VehicleDynamicsInfo
 {
     /// <summary>Lu par Vehicle/VehicleView.cs, VehicleView.Wheels.cs.</summary>
     public required float WheelRadiusMeters { get; init; }
+    /// <summary>Rayon de roue avant (m), égal à <see cref="WheelRadiusMeters"/> sans clé ; lu par Vehicle/VehicleView.cs, VehicleView.Wheels.cs.</summary>
+    public required float FrontWheelRadiusMeters { get; init; }
     /// <summary>Lu par Vehicle/VehicleView.cs, VehicleView.Wheels.cs, VehicleView.Cockpit.cs.</summary>
     public required float WheelbaseMeters { get; init; }
     public required float FrontAxleOffsetMeters { get; init; }
@@ -115,6 +117,8 @@ public sealed record VehicleVisualInfo
     public required string Model { get; init; }
     /// <summary>Lu par Assembly/VehicleAssembler.cs (~20).</summary>
     public required float ImportedWheelRadiusMeters { get; init; }
+    /// <summary>Rayon des roues avant dans le modèle, égal à <see cref="ImportedWheelRadiusMeters"/> sans clé ; lu par Assembly/VehicleAssembler.cs.</summary>
+    public required float ImportedFrontWheelRadiusMeters { get; init; }
     /// <summary>Nom de chaque zone de dégâts (« front », « frontLeft »...), dans l'ordre de l'énumération ; lu par Vehicle/VehicleDamageVisualizer.cs (blend shapes dmg_&lt;zone&gt;).</summary>
     public IReadOnlyList<string> DamageZoneNames { get; init; } = [];
     /// <summary>Lu par Vehicle/VehicleView.cs (~233), VehicleHarness.cs, VehicleWindowNet.cs, VehicleMirrors.cs.</summary>

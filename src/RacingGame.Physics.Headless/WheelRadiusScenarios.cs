@@ -1,6 +1,8 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
+using RacingGame.Frontend;
+using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -55,6 +57,98 @@ internal static class WheelRadiusScenarios
                 $"roue libre : ω de la roue {wheel} = {omega[wheel]:F3} rad/s, attendu {expected:F3} (v = {speed:F2} m/s, δ = {deflection[wheel] * 1000:F1} mm, 1 %)");
         }
         Require(omega[0] / omega[2] > 1.05f, $"roue libre : ω avant/arrière = {omega[0] / omega[2]:F3}, le rayon avant plus petit doit tourner plus vite");
+    }
+
+    /// <summary>
+    /// Boundary case of plan 26, prompt 03: GT3 R with a front radius of 0.3175 m. <see cref="SessionInfo"/> carries the front radius
+    /// (and the imported front radius, defaulting to the imported one), and the angular speed published in <see cref="FrameView"/> after
+    /// 1 s of free rolling at 20 m/s is v / (R - tire deflection) per axle within 1 % (same loaded rolling radius as case 2).
+    /// </summary>
+    public static void VerifyFrontier(string manifestPath)
+    {
+        const float FrontRadius = 0.3175f;
+        VehicleSpecs specs = Load(manifestPath, FrontRadius);
+        float rearRadius = specs.WheelRadiusMeters;
+
+        string userData = Path.Combine(Path.GetTempPath(), "rg-rayon-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            using GameHost host = GameHost.Create(new HostOptions
+            {
+                Content = new FrontRadiusContent(new DirectoryHostContent(GameHostScenarios.FindClientRoot(), userData, HostEngine.Godot), FrontRadius),
+                VehicleId = "2024_porsche_992_gt3_r",
+                StageId = "imola_2024",
+                WindowHandle = 0,
+            });
+            host.Compose();
+            VehicleDynamicsInfo dynamics = host.Info.Vehicle.Dynamics;
+            Require(dynamics.FrontWheelRadiusMeters == FrontRadius && dynamics.WheelRadiusMeters == rearRadius,
+                $"SessionInfo : rayon avant {dynamics.FrontWheelRadiusMeters}, arrière {dynamics.WheelRadiusMeters} (attendu {FrontRadius} et {rearRadius})");
+            VehicleVisualInfo visual = host.Info.Vehicle.Visual;
+            Require(visual.ImportedFrontWheelRadiusMeters == visual.ImportedWheelRadiusMeters,
+                $"SessionInfo : rayon importé avant {visual.ImportedFrontWheelRadiusMeters} sans clé, attendu {visual.ImportedWheelRadiusMeters}");
+        }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        VehicleSimulator sim = Create(specs);
+        DriverInputs drive = new() { RequestedGear = 3, Throttle = 1f };
+        for (int i = 0; i < 60_000 && Forward(sim.ReadSnapshot()) < 20f; i++) sim.Step(Dt, in drive);
+        Require(Forward(sim.ReadSnapshot()) >= 20f, "frontière : 20 m/s non atteints");
+        DriverInputs coast = new() { RequestedGear = 3, Clutch = 1f, ManualClutch = true };
+        VehicleFrame frame = default;
+        for (int i = 0; i < 1000; i++) frame = sim.Step(Dt, in coast);
+        PhysicsTelemetry telemetry = sim.ReadTelemetry();
+        float speed = Forward(sim.ReadSnapshot());
+        float[] deflection = [telemetry.FrontLeft.TireDeflectionMeters, telemetry.FrontRight.TireDeflectionMeters,
+            telemetry.RearLeft.TireDeflectionMeters, telemetry.RearRight.TireDeflectionMeters];
+
+        CameraPose camera = new(Vector3.Zero, Quaternion.Identity, 60f);
+        EngineCoordinates coordinates = new(EngineAxes.Godot);
+        FrameView view = default;
+        FrameViewBuilder.Fill(in frame, default, 1, 1, 0, in camera, coordinates, ref view,
+            new FrameInputs(WheelRadiusMeters: rearRadius, FrontWheelRadiusMeters: specs.FrontWheelRadiusMeters));
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            float expected = speed / ((wheel < 2 ? FrontRadius : rearRadius) - deflection[wheel]);
+            float published = view.Wheels[wheel].AngularSpeedRadPerSec;
+            Require(MathF.Abs(published / expected - 1f) <= 0.01f,
+                $"frontière : ω publié de la roue {wheel} = {published:F3} rad/s, attendu v/(R−δ) = {expected:F3} (v = {speed:F2} m/s, δ = {deflection[wheel] * 1000:F1} mm, 1 %)");
+        }
+        Console.WriteLine($"  frontière : à {speed:F2} m/s, ω publié avant {view.Wheels[0].AngularSpeedRadPerSec:F2}, arrière {view.Wheels[2].AngularSpeedRadPerSec:F2} rad/s ; SessionInfo avant {FrontRadius} m");
+
+        // Fallback without measured speed: each axle uses its own radius.
+        VehicleState rolling = new(Vector3.Zero, Quaternion.Identity, new Vector3(20f, 0f, 0f), default, 3000f, 3);
+        VehicleFrame fallback = new(rolling, default);
+        FrameView fallbackView = default;
+        FrameViewBuilder.Fill(in fallback, default, 1, 1, 0, in camera, coordinates, ref fallbackView,
+            new FrameInputs(WheelRadiusMeters: 0.4f, FrontWheelRadiusMeters: 0.2f));
+        Require(MathF.Abs(fallbackView.Wheels[0].AngularSpeedRadPerSec - 100f) < 1e-3f && MathF.Abs(fallbackView.Wheels[3].AngularSpeedRadPerSec - 50f) < 1e-3f,
+            $"repli : avant {fallbackView.Wheels[0].AngularSpeedRadPerSec}, arrière {fallbackView.Wheels[3].AngularSpeedRadPerSec} rad/s (attendu 100 et 50)");
+    }
+
+    /// <summary>Content of the Porsche manifest with <c>physics.frontWheelRadiusMeters</c> set; every other file passes through.</summary>
+    private sealed class FrontRadiusContent(HostContent inner, float frontRadius) : HostContent
+    {
+        public override HostEngine Engine => inner.Engine;
+        public override string UserDataDirectory => inner.UserDataDirectory;
+        public override bool Exists(string path) => inner.Exists(path);
+        public override IReadOnlyList<string> ListDirectories(string path) => inner.ListDirectories(path);
+        public override bool TryGetDiskPath(string path, out string diskPath) => inner.TryGetDiskPath(path, out diskPath);
+
+        public override byte[] ReadBytes(string path)
+        {
+            byte[] bytes = inner.ReadBytes(path);
+            if (!path.Replace('\\', '/').EndsWith("2024_porsche_992_gt3_r/vehicle.json", StringComparison.Ordinal)) return bytes;
+            JsonNode root = JsonNode.Parse(bytes)!;
+            root["physics"]!["frontWheelRadiusMeters"] = frontRadius;
+            return Encoding.UTF8.GetBytes(root.ToJsonString());
+        }
     }
 
     private static VehicleSpecs Load(string manifestPath, float? frontRadius)

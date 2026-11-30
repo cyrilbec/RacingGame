@@ -99,7 +99,7 @@ public sealed partial class GameHost
         PublishedStep published = presentation.Latest;
         InputHudState commands = ReadCommands(in published);
         FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
-            SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters,
+            SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
             BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
             SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush).WithCommands(in commands);

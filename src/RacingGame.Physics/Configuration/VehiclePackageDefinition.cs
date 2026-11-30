@@ -139,6 +139,10 @@ public sealed class VehicleVisualConfiguration
 {
     public required string Scene { get; init; }
     public float ImportedWheelRadiusMeters { get; init; }
+    /// <summary>Optional radius of the front wheels in the GLB (m, > 0); absent = <see cref="ImportedWheelRadiusMeters"/>.</summary>
+    [System.Text.Json.Serialization.JsonInclude] internal float? ImportedFrontWheelRadiusMeters { get; init; }
+    /// <summary>Front radius of the imported model: the optional key, else <see cref="ImportedWheelRadiusMeters"/> (a method, so the JSON fingerprint of existing packages is unchanged).</summary>
+    public float ResolveImportedFrontWheelRadiusMeters() => ImportedFrontWheelRadiusMeters ?? ImportedWheelRadiusMeters;
     /// <summary>Optional plush hung from the interior mirror; absent = no plush.</summary>
     public VehicleKeychainConfiguration? Keychain { get; init; }
 
@@ -193,6 +197,8 @@ public sealed class VehicleVisualConfiguration
             throw new InvalidDataException("visual.scene must be a relative path inside the vehicle directory.");
         if (!(ImportedWheelRadiusMeters > 0f) || !float.IsFinite(ImportedWheelRadiusMeters))
             throw new InvalidDataException("visual.importedWheelRadiusMeters must be positive and finite.");
+        if (ImportedFrontWheelRadiusMeters is { } importedFront && (!(importedFront > 0f) || !float.IsFinite(importedFront)))
+            throw new InvalidDataException("visual.importedFrontWheelRadiusMeters must be positive and finite.");
     }
 
     internal static bool IsRelativePath(string? path) =>

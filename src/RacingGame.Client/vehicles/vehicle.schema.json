@@ -36,6 +36,11 @@
           "description": "Wheel radius of the imported model (m, > 0).",
           "exclusiveMinimum": 0
         },
+        "importedFrontWheelRadiusMeters": {
+          "type": "number",
+          "description": "Optional wheel radius of the front wheels in the imported model (m, > 0). Absent = importedWheelRadiusMeters.",
+          "exclusiveMinimum": 0
+        },
         "centerMirrorMode": {
           "type": "string",
           "description": "Kind of interior mirror (visual.nodes.centerMirror): a real planar reflection from the driver's eye, or a screen showing a rear camera.",

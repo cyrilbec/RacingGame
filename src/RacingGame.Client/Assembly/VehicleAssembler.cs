@@ -19,7 +19,7 @@ internal static class VehicleAssembler
             VehicleDynamicsInfo dynamics = vehicle.Dynamics;
             car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), definition.Visual.Wipers);
             car.ConfigureTireHost(new TireHostLink(host.SetTireGeometry, host.ForceTireShape));
-            car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
+            car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters, vehicle.Visual.ImportedFrontWheelRadiusMeters);
             car.ConfigureDashboard(definition.DashboardLights);
             car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
                 dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,

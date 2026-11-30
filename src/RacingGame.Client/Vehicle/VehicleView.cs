@@ -19,7 +19,7 @@ public partial class VehicleView : Node3D
     private VehicleInfo _info = null!;
     private Node3D _model = null!;
     private Node3D[] _wheelNodes = [];
-    private float _importedWheelRadiusMeters;
+    private float _importedWheelRadiusMeters, _importedFrontWheelRadiusMeters;
     private float _modelWheelbaseMeters;
     private float _modelTrackMeters;
     private Vector3 _modelAxleMidpoint;
@@ -87,7 +87,7 @@ public partial class VehicleView : Node3D
     private static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    internal void SetModel(PackedScene scene, float importedWheelRadiusMeters)
+    internal void SetModel(PackedScene scene, float importedWheelRadiusMeters, float importedFrontWheelRadiusMeters)
     {
         Node instance = scene.Instantiate();
         try
@@ -114,6 +114,7 @@ public partial class VehicleView : Node3D
             _modelWheelbaseMeters = wheelbase;
             _modelAxleMidpoint = new Vector3((front.X + rear.X) * 0.5f, 0f, (front.Z + rear.Z) * 0.5f);
             _importedWheelRadiusMeters = importedWheelRadiusMeters;
+            _importedFrontWheelRadiusMeters = importedFrontWheelRadiusMeters;
             AddChild(model);
         }
         catch
@@ -230,7 +231,7 @@ public partial class VehicleView : Node3D
         Register(_driverMotion);
         if (_tireDeformationConfiguration is { } tireConfiguration)
             _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.TireMeshes, _tireHost));
-        _tireEmissions = Register(VehicleTireEmissions.Create(_specs.WheelRadiusMeters));
+        _tireEmissions = Register(VehicleTireEmissions.Create(_specs.FrontWheelRadiusMeters, _specs.WheelRadiusMeters));
         _wheels =
         [
             BuildWheel(0, true, -1f),
