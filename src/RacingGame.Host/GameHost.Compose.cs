@@ -94,8 +94,9 @@ public sealed partial class GameHost
         ControlsService controls = _controls!;
 
         // 7. Essuie-glaces : les spécifications viennent du modèle visuel, résolues avant le démarrage de la boucle.
-        if (_options.WiperSpecsProvider?.Invoke() is { } wiperSpecs)
+        if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)
         {
+            WiperSpecs wiperSpecs = VehicleConfigurationInfo.ResolveSpecs(wipers, geometry);
             composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
             _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }

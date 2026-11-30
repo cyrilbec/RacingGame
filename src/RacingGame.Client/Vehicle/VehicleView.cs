@@ -1,7 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Configuration;
-using DashboardDisplayConfiguration = RacingGame.Physics.Dashboard.DashboardDisplayConfiguration;
 using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -34,7 +32,8 @@ public partial class VehicleView : Node3D
     private KeychainPendulumSettings? _keychainSettings;
     private string? _keychainModelPath;
     private VisualNodesInfo? _visualNodes;
-    private VehicleWipersConfiguration? _wipersConfiguration;
+    private WipersInfo? _wipersConfiguration;
+    private Func<WiperGeometry, WiperRehearsal?>? _wiperRehearsal;
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
@@ -55,10 +54,10 @@ public partial class VehicleView : Node3D
 
     private DashboardLightsConfiguration? _dashboardConfiguration;
     private VehicleDashboardLights? _dashboardLights;
-    private DashboardDisplayConfiguration? _displayConfiguration;
+    private DashboardDisplayInfo? _displayConfiguration;
     private DashboardScreenLimits? _displayLimits;
     private VehicleDashboardDisplay? _display;
-    private DashboardDisplayConfiguration? _timerConfiguration;
+    private DashboardDisplayInfo? _timerConfiguration;
     private VehicleDashboardDisplay? _timer;
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
@@ -128,10 +127,11 @@ public partial class VehicleView : Node3D
     /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
     internal void ConfigureTireHost(TireHostLink? host) => _tireHost = host;
 
-    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, VehicleWipersConfiguration? wipers)
+    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, WiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
-        _wipersConfiguration = wipers;
+        _wipersConfiguration = visual.Wipers;
+        _wiperRehearsal = wiperRehearsal;
         _rainLightConfiguration = visual.RainLight;
         _cabinLighting = visual.CabinLighting;
         _centerMirrorIsCamera = visual.CenterMirror.IsCamera;
@@ -244,7 +244,7 @@ public partial class VehicleView : Node3D
             ApplyMirrorAdjustments();
             AddChild(_mirrors);
         }
-        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
+        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration, _wiperRehearsal));
         _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));

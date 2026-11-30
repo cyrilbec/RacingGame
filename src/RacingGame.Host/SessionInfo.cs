@@ -129,6 +129,12 @@ public sealed record VehicleVisualInfo
     public RainLightInfo? RainLight { get; init; }
     /// <summary>Absent ou désactivé : pas de sonde ; lu par Vehicle/VehicleView.Cockpit.cs (~218-235).</summary>
     public CabinLightingInfo? CabinLighting { get; init; }
+    /// <summary>Absent : lames fixes et muettes ; lu par Vehicle/VehicleWiper.cs.</summary>
+    public WipersInfo? Wipers { get; init; }
+    /// <summary>Écran du tableau de bord ; absent : le modèle garde sa texture ; lu par Vehicle/VehicleView.Dashboard.cs.</summary>
+    public DashboardDisplayInfo? DashboardDisplay { get; init; }
+    /// <summary>Second écran (chrono de spéciale autonome) ; lu par Vehicle/VehicleView.Dashboard.cs.</summary>
+    public DashboardDisplayInfo? LapTimerDisplay { get; init; }
 }
 
 /// <summary>Rôles des nœuds du modèle (chemins relatifs à la racine du modèle).</summary>

@@ -17,7 +17,11 @@ internal static class SessionInfoBuilder
         TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions) =>
         new(new VehicleInfo(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
                 new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
-                DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with { DamageZoneNames = DamageZoneNames() }),
+                DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
+                {
+                    DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
+                    LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay)
+                }),
             Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions));
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
@@ -107,6 +111,7 @@ internal static class SessionInfoBuilder
         RainLight = visual.RainLight is { } rain
             ? new RainLightInfo(rain.Node, rain.Mode == VehicleRainLightConfiguration.ModeBlink, rain.FrequencyHz) : null,
         CabinLighting = visual.CabinLighting is { Enabled: true } cabin ? Cabin(cabin) : null,
+        Wipers = VehicleConfigurationInfo.Wipers(visual.Wipers),
     };
 
     private static KeychainInfo Keychain(VehicleKeychainConfiguration keychain)

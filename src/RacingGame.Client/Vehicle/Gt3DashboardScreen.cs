@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Dashboard;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -84,13 +83,13 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         Array.Fill(colors, White);
         switch (page)
         {
-            case DashboardPage.Race2:
+            case DashboardPageId.Race2:
                 (labels[4], labels[5], labels[6], labels[7]) = ("FUEL USED", "FUEL P. LAP", "FUEL PRESS", "FUEL LEVEL");
                 (values[4], values[5], values[6], values[7]) = (Liters(FuelUsedKg()), _lastRunFuelKg is { } lap ? Liters(lap) : "—", "—",
                     Signals(DashboardSignalId.FuelKg) is { } kg ? Liters(kg) : "—");
                 if (Active(DashboardSignalId.LowFuel)) colors[7] = Red;
                 break;
-            case DashboardPage.Qual:
+            case DashboardPageId.Qual:
                 break;
             default:
                 (labels[4], labels[5], labels[6], labels[7]) = ("OIL TEMP", "OIL PRESS", "WATER TEMP", "WATER PRESS");
@@ -101,10 +100,10 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         }
         for (int row = 0; row < labels.Length; row++)
         {
-            if (page == DashboardPage.Qual && row is >= 4 and <= 7) continue;
+            if (page == DashboardPageId.Qual && row is >= 4 and <= 7) continue;
             Row(labels[row], values[row], area.Position.X, area.Position.Y + row * (RowHeight + 0.2f), area.Size.X, RowHeight - 3f, colors[row]);
         }
-        if (page == DashboardPage.Qual)
+        if (page == DashboardPageId.Qual)
         {
             float y = area.Position.Y + 4 * (RowHeight + 0.2f);
             DrawRect(new Rect2(area.Position.X, y, area.Size.X, 4 * RowHeight - 3f), Slot);
@@ -134,7 +133,7 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
     private void DrawRight(string page, Rect2 area)
     {
         float x = area.Position.X, w = area.Size.X, y = area.Position.Y;
-        if (page == DashboardPage.Qual)
+        if (page == DashboardPageId.Qual)
         {
             DrawSplit(new Rect2(x, y, w, 160));
             Row("LAP", "1", x, y + 168, w, 50, White, 30);

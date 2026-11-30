@@ -23,12 +23,3 @@ RacingGameRoot.cs|Audio
 RacingGameRoot.cs|Physics
 RacingGameRoot.cs|Session
 Track/WetTrackVerifier.cs|Physics
-Vehicle/AmgDashboardScreen.cs|Physics
-Vehicle/DashboardScreen.cs|Physics
-Vehicle/GenericDashboardScreen.cs|Physics
-Vehicle/Gt3DashboardScreen.cs|Physics
-Vehicle/VehicleDashboardDisplay.cs|Physics
-Vehicle/VehicleView.Cockpit.cs|Physics
-Vehicle/VehicleView.Dashboard.cs|Physics
-Vehicle/VehicleView.cs|Physics
-Vehicle/VehicleWiper.cs|Physics

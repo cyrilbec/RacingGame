@@ -91,7 +91,7 @@ public partial class RacingGameRoot : Node3D
             DriverMassKg = DriverMassKg,
             RubberLevel = RubberLevel,
             Conditions = Conditions,
-            WiperSpecsProvider = () => _car?.ResolveWiperSpecs(),
+            WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
             Log = Log
         });
         try

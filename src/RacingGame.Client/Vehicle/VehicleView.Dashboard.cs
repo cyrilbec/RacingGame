@@ -1,7 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Configuration;
-using DashboardDisplayConfiguration = RacingGame.Physics.Dashboard.DashboardDisplayConfiguration;
 using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -18,8 +16,8 @@ public partial class VehicleView
     internal VehicleDashboardLights? DashboardLights => _dashboardLights;
 
     /// <summary>Dashboard screen from the vehicle package. Null leaves the model's screen texture. Resolved when the view enters the tree.</summary>
-    internal void ConfigureDisplay(DashboardDisplayConfiguration? configuration, DashboardScreenLimits limits,
-        DashboardDisplayConfiguration? timerConfiguration = null)
+    internal void ConfigureDisplay(DashboardDisplayInfo? configuration, DashboardScreenLimits limits,
+        DashboardDisplayInfo? timerConfiguration = null)
     {
         _timerConfiguration = timerConfiguration;
         _displayConfiguration = configuration;

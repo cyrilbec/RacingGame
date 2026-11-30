@@ -1,8 +1,6 @@
 using Godot;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
-using WiperMode = RacingGame.Physics.Presentation.WiperMode;
-using WiperSystem = RacingGame.Physics.Presentation.WiperSystem;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -91,15 +89,15 @@ public partial class VehicleView
     public Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
     {
         if (_windscreen is not { } screen) return [];
-        WiperSystem? system = _wiper is null ? null : new WiperSystem(_wiper.ResolveSpecs(Vector3.Zero));
+        WiperRehearsal? system = _wiper?.CreateRehearsal();
         NVector3 gravity = new(0f, 0f, 9.80665f);
         screen.RainRateMmPerH = rainMmPerH;
         for (int step = 0; step < (int)(seconds * 120d); step++)
         {
             if (system is not null)
             {
-                system.Step(1f / 120f, (WiperMode)mode, false, NVector3.Zero, gravity);
-                _wiper!.Apply(system.Presentation());
+                system.Step(1f / 120f, mode, false, NVector3.Zero, gravity);
+                _wiper!.Apply(system.View());
             }
             screen.Step(1f / 120f, NVector3.Zero, gravity);
         }
@@ -206,8 +204,8 @@ public partial class VehicleView
     public Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
         _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
 
-    /// <summary>The specs of the wipers resolved on the model (glass frames, pivots, motor); null when the vehicle declares none or the model lacks them.</summary>
-    internal RacingGame.Physics.Presentation.WiperSpecs? ResolveWiperSpecs() => _wiper?.ResolveSpecs(_modelAxleMidpoint);
+    /// <summary>The glass frames, pivots and motor of the wipers resolved on the model (glass frames, pivots, motor); null when the vehicle declares none or the model lacks them.</summary>
+    internal WiperGeometry? ResolveWiperGeometry() => _wiper?.ResolveGeometry(_modelAxleMidpoint);
 
     /// <summary>
     /// Interior reflection probe (<c>visual.cabinLighting</c>): inside its box the ambient light is a dark flat colour and the reflections

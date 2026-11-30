@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Dashboard;
 using NVector4 = System.Numerics.Vector4;
 
 namespace RacingGame.Client.Vehicle;
@@ -24,10 +23,10 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
         else
             switch (CurrentPage)
             {
-                case DashboardPage.Tyres: DrawTyres(area); break;
-                case DashboardPage.Engine: DrawEngine(area); break;
-                case DashboardPage.Timing: DrawTiming(area); break;
-                case DashboardPage.Setup: DrawSetup(area); break;
+                case DashboardPageId.Tyres: DrawTyres(area); break;
+                case DashboardPageId.Engine: DrawEngine(area); break;
+                case DashboardPageId.Timing: DrawTiming(area); break;
+                case DashboardPageId.Setup: DrawSetup(area); break;
                 default: DrawRace(area); break;
             }
         DrawFooter(size);
@@ -259,8 +258,8 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
         DrawRect(new Rect2(0, y, size.X, FooterHeight), Panel);
         string title = CurrentPage switch
         {
-            DashboardPage.Tyres => "PNEUS", DashboardPage.Engine => "MOTEUR", DashboardPage.Timing => "CHRONO",
-            DashboardPage.Setup => "RÉGLAGES", _ => "COURSE"
+            DashboardPageId.Tyres => "PNEUS", DashboardPageId.Engine => "MOTEUR", DashboardPageId.Timing => "CHRONO",
+            DashboardPageId.Setup => "RÉGLAGES", _ => "COURSE"
         };
         Text(title, 16, y + 22, 20, Dim);
         for (int i = 0; i < _pages.Count; i++)

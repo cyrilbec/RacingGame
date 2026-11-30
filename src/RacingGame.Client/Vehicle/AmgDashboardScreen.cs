@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Dashboard;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -36,8 +35,8 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
         Rect2 body = new(Margin, Margin * 2 + StripHeight, bounds.Size.X - 2 * Margin, bounds.Size.Y - StripHeight - 3 * Margin);
         switch (CurrentPage)
         {
-            case DashboardPage.Tyres: DrawTyres(body); break;
-            case DashboardPage.Timing: DrawTiming(body); break;
+            case DashboardPageId.Tyres: DrawTyres(body); break;
+            case DashboardPageId.Timing: DrawTiming(body); break;
             default: DrawDrive(body); break;
         }
         if (Active(DashboardSignalId.EngineAlarm) && Blink(3)) DrawBanner(bounds, "ENGINE", Red);

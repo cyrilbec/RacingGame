@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Dashboard;
 using NVector4 = System.Numerics.Vector4;
 
 namespace RacingGame.Client.Vehicle;
@@ -53,12 +52,12 @@ internal abstract partial class DashboardScreen : Control
         _page = firstPage is null ? 0 : Math.Max(0, pages.ToList().IndexOf(firstPage));
     }
 
-    /// <summary>Builds the screen of a layout (<see cref="DashboardLayout"/>); the generic one for an unknown name.</summary>
+    /// <summary>Builds the screen of a layout (<see cref="DashboardLayoutId"/>); the generic one for an unknown name.</summary>
     public static DashboardScreen Create(string layout, IReadOnlyList<string> pages, string? firstPage, DashboardScreenLimits limits) => layout switch
     {
-        DashboardLayout.Gt3 => new Gt3DashboardScreen(pages, firstPage, limits),
-        DashboardLayout.Amg => new AmgDashboardScreen(pages, firstPage, limits),
-        DashboardLayout.LapTimer => new LapTimerDashboardScreen(pages, firstPage, limits),
+        DashboardLayoutId.Gt3 => new Gt3DashboardScreen(pages, firstPage, limits),
+        DashboardLayoutId.Amg => new AmgDashboardScreen(pages, firstPage, limits),
+        DashboardLayoutId.LapTimer => new LapTimerDashboardScreen(pages, firstPage, limits),
         _ => new GenericDashboardScreen(pages, firstPage, limits)
     };
 

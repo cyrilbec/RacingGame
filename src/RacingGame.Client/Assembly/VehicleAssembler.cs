@@ -12,19 +12,18 @@ internal static class VehicleAssembler
     internal static VehicleView CreateView(string packagePath, VehicleInfo vehicle, GameHost host)
     {
         PackedScene model = VehiclePackageLoader.LoadScene(packagePath, vehicle.Visual.Model);
-        var definition = HostSettings.ReadVehiclePackage(GodotContentStore.Instance, packagePath["res://".Length..]);
-        VehicleView car = new() { Name = "Vehicle" };
+                VehicleView car = new() { Name = "Vehicle" };
         try
         {
             VehicleDynamicsInfo dynamics = vehicle.Dynamics;
-            car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), definition.Visual.Wipers);
+            car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), host.CreateWiperRehearsal);
             car.ConfigureTireHost(new TireHostLink(host.SetTireGeometry, host.ForceTireShape));
             car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
             car.ConfigureDashboard(HostSettings.ReadDashboardLights(GodotContentStore.Instance, packagePath["res://".Length..]));
-            car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
+            car.ConfigureDisplay(vehicle.Visual.DashboardDisplay, new DashboardScreenLimits(
                 dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,
                 dynamics.FuelCapacityKg, dynamics.FuelDensityKgPerLiter, dynamics.PitLimitKph, [.. dynamics.EngineMapNames]),
-                definition.LapTimerDisplay);
+                vehicle.Visual.LapTimerDisplay);
             return car;
         }
         catch

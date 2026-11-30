@@ -1,5 +1,5 @@
 using Godot;
-using RacingGame.Physics.Dashboard;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -47,7 +47,7 @@ internal sealed partial class VehicleDashboardDisplay : Node
     public string CurrentPage => _screen.CurrentPage;
     public ViewportTexture Texture => _viewport.GetTexture();
 
-    public static VehicleDashboardDisplay? Create(Node3D model, DashboardDisplayConfiguration? configuration, DashboardScreenLimits limits)
+    public static VehicleDashboardDisplay? Create(Node3D model, DashboardDisplayInfo? configuration, DashboardScreenLimits limits)
     {
         if (configuration is null) return null;
         Node3D? node = model.GetNodeOrNull<Node3D>(configuration.Node);
@@ -59,7 +59,7 @@ internal sealed partial class VehicleDashboardDisplay : Node
             Disable3D = true,
             TransparentBg = false
         };
-        DashboardScreen screen = DashboardScreen.Create(configuration.Layout, configuration.EffectivePages, configuration.FirstPage, limits);
+        DashboardScreen screen = DashboardScreen.Create(configuration.Layout, configuration.Pages, configuration.FirstPage, limits);
         screen.Position = Vector2.Zero;
         screen.Size = new Vector2(configuration.WidthPixels, configuration.HeightPixels);
         viewport.AddChild(screen);
@@ -80,7 +80,7 @@ internal sealed partial class VehicleDashboardDisplay : Node
                 surfaces++;
             }
         }
-        return new VehicleDashboardDisplay(viewport, screen, surfaces, configuration.EffectivePages);
+        return new VehicleDashboardDisplay(viewport, screen, surfaces, configuration.Pages);
     }
 
     /// <summary>The screen is only drawn while it can be seen (interior view); a hidden screen costs nothing.</summary>

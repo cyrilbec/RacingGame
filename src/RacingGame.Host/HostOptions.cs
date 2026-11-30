@@ -73,7 +73,7 @@ public sealed record HostOptions
     public Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
     public RealtimeLoopOptions? LoopOptions { get; init; }
     public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
-    public Func<WiperSpecs?>? WiperSpecsProvider { get; init; }
+    public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
     public ControlsService? Controls { get; init; }
 
