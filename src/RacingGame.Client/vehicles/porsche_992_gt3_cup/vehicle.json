@@ -1823,5 +1823,48 @@
       }
     },
     "frontWheelRadiusMeters": 0.325
+  },
+  "audio": {
+    "bank": "audio/bny_porsche_992_gt3_cup.bank",
+    "studioMasterBanks": ["audio/Master.strings.bank", "audio/Master.bank"],
+    "studioCabinVibrationGain": 6.0,
+    "wipers": {
+      "enabled": true,
+      "friction": { "gain": 0.12, "bandHz": 2000, "bandQ": 1.5, "squeakGain": 0.08, "referenceNewtons": 10, "referenceSpeedMps": 0.4 },
+      "motor": { "gain": 0.12, "teeth": 9, "humGainPerAmp": 0.004, "lowPassHz": 800, "clackLevel": 0.3 },
+      "exteriorGain": 0,
+      "limiterCeiling": 0.3,
+      "latencyMs": 6,
+      "fadeSeconds": 0.15
+    },
+    "cabinVibration": {
+      "enabled": true,
+      "gainPerNewton": 6.5e-4,
+      "highPassHz": 70.0,
+      "resonances": [
+        { "hz": 85.0, "q": 2.0, "level": 1.0 },
+        { "hz": 150.0, "q": 2.5, "level": 1.0 },
+        { "hz": 230.0, "q": 3.0, "level": 0.9 }
+      ],
+      "lowPassHz": 380.0,
+      "stereoWidth": 0.6,
+      "latencyMs": 6.0,
+      "fadeSeconds": 0.15,
+      "exteriorGain": 3.0,
+      "limiterCeiling": 0.9
+    },
+    "studioEvents": {
+      "engineExt": "{5eb91b08-6594-48d9-acd8-7985307a2b3a}",
+      "engineInt": "{743ebaa9-78b3-4d5d-8132-a2d2a1d1d018}",
+      "limiter": "{a24047da-206c-4d81-9700-3b16ba1421ca}",
+      "gearExt": "{63708de6-1aa4-48f8-8c75-78a08e70b9b2}",
+      "gearInt": "{e37ce2f1-7693-46c2-b140-129532f1226a}",
+      "backfireExt": "{49597a9e-91cd-4561-b0fb-b68871a19c06}",
+      "backfireInt": "{9a06233e-c61d-4196-82cf-d786da4510b9}",
+      "transmission": "{4ff37dc4-734e-4d74-98f3-f1f9e0617aa8}",
+      "skidExt": "{f47f0ad6-c768-438d-a79f-177821d48044}",
+      "skidInt": "{8f1845d9-228d-4a20-8c30-fa8e8b9e1f23}",
+      "wind": "{ce84cefc-b39e-46d6-9a24-e9869cd66ec5}"
+    }
   }
 }
