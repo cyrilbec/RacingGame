@@ -108,7 +108,8 @@ class Kn5:
             r.skip(size)
         self.materials = [self._material(r) for _ in range(r.i32())]
         self.root = self._node(r)
-        if r.pos != len(r.data):
+        # Marqueur de fin des kn5 de mods récents (v6) ; le reste doit être vide.
+        if r.pos != len(r.data) and bytes(r.data[r.pos:]) != b"AC_CENTRALE_DECRYPT":
             raise ValueError(f"{path}: {len(r.data) - r.pos} octets non lus (version {self.version})")
 
     def _material(self, r):
