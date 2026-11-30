@@ -557,6 +557,7 @@ Run("commandes hors client : commande de conduite", CommandMappingScenarios.Driv
 Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
 Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Packages(porscheConfigPath));
 Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(VehicleManifest("mercedes_amg_gt3")));
+Run("tableau de bord : écran gt3 de la 992 Cup", () => DashboardScenarios.CupPackage(VehicleManifest("porsche_992_gt3_cup")));
 Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(LoadSpecs(porscheConfigPath)));
 Run("point de passage optimal selon la courbe de couple", () => DashboardScenarios.UpshiftPoint(LoadSpecs(porscheConfigPath)));
 Run("tableau de bord : seuils de l'état de piste et tendance de pluie", () => DashboardScenarios.RainHudThresholds());

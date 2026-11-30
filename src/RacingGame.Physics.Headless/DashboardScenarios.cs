@@ -195,6 +195,36 @@ internal static class DashboardScenarios
         Console.WriteLine($"  AMG : écran amg 3 pages, chrono, 10 LED (point de passage {upshift:F0} tr/min en 1re)");
     }
 
+    /// <summary>Porsche 992 GT3 Cup: the GT3 R screen layout on the mod's Display mesh, and the eight rev LEDs of digital_instruments.ini.</summary>
+    public static void CupPackage(string cupPath)
+    {
+        VehiclePackageDefinition cup = VehicleConfigLoader.LoadPackage(cupPath);
+        DashboardDisplayConfiguration display = cup.DashboardDisplay ?? throw new InvalidOperationException("La Cup doit déclarer dashboardDisplay.");
+        Require(display.Node == "Asset/COCKPIT_HR/DISPLAY_DATA/Display" && display.Layout == DashboardLayout.Gt3 && !display.UvTransposed,
+            "L'écran de la Cup est Asset/COCKPIT_HR/DISPLAY_DATA/Display, gabarit gt3.");
+        Require(display.UvOrigin[0] >= 0f && display.UvOrigin[0] + display.UvSize[0] <= 1f &&
+                display.UvOrigin[1] + MathF.Min(0f, display.UvSize[1]) >= -1f && display.UvOrigin[1] + MathF.Max(0f, display.UvSize[1]) <= 1f &&
+                MathF.Abs(display.WidthPixels / (float)display.HeightPixels - 0.2458f / 0.0935f) < 0.05f,
+            "Les UV de l'écran de la Cup couvrent la boîte du maillage et gardent son rapport d'aspect (0,246 x 0,0935 m).");
+        Require(cup.DashboardLights is not null, "La Cup doit déclarer dashboardLights.");
+        DashboardLightsEngine engine = new(cup.DashboardLights!);
+        Require(engine.Nodes.SequenceEqual(Enumerable.Range(0, 8).Select(i => $"Asset/COCKPIT_HR/RPM_LED_{i}")),
+            "La Cup pilote ses 8 LED RPM_LED_0 à RPM_LED_7.");
+        DashboardSignals first = Running(3000f, 8100f);
+        engine.Update(in first, 0d);
+        for (double t = 0.01d; t < 1.5d; t += 0.01d) engine.Update(in first, t);
+        Require(Lit(engine, Running(3000f, 8100f), 1.6d) == 0, "Au ralenti, aucune LED de la Cup n'est allumée après le test de démarrage.");
+        int previous = 0;
+        for (float rpm = 6500f; rpm <= 8100f; rpm += 10f)
+        {
+            int lit = Lit(engine, Running(rpm, 8100f), 2d + (rpm - 6500f) * 0.001d);
+            Require(lit >= previous, $"La barre de la Cup ne se vide pas en montant en régime ({rpm:F0} tr/min : {lit} LED).");
+            previous = lit;
+        }
+        Require(Lit(engine, Running(6500f, 8100f), 20d) == 0 && previous == 8, "La barre de la Cup est éteinte sous 7 000 tr/min et allume ses 8 LED à 8 100.");
+        Console.WriteLine("  Cup : écran gt3, 8 LED de 7 000 à 8 100 tr/min");
+    }
+
     public static void SignalPath(VehicleSpecs specs)
     {
         VehicleSimulator sim = Create(specs, new FlatTrack(SurfaceType.TarmacDry), 1);

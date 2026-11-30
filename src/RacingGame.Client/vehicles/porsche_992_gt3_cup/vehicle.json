@@ -34,6 +34,20 @@
         "rearLeft": "tyre_dry_315_680_18_L",
         "rearRight": "tyre_dry_315_680_18_R"
       }
+    },
+    "wipers": {
+      "motor": { "cyclesPerMinuteLow": 45, "cyclesPerMinuteHigh": 65, "intermittentPauseSeconds": 4, "noLoadRotorRpmHigh": 3000, "marker": "WiperMotor" },
+      "friction": { "staticCoefficient": 1.0, "dynamicCoefficient": 0.7 },
+      "blades": [
+        { "node": "Asset/Wiper", "pivotMarker": "WiperPivot", "restAngleDeg": 80, "sweepAngleDeg": -160, "phaseDeg": 90, "radiusMeters": 0.57, "preloadNewtons": 10 }
+      ]
+    },
+    "nodes": {
+      "harness": "Asset/COCKPIT_HR/CINTURE_ON/porsche_992_gt3_cup_belt_on",
+      "windowNet": "Asset/COCKPIT_HR/CINTURE_ON/CUP_NET",
+      "centerMirror": "Asset/COCKPIT_HR/CenterMirror",
+      "windshield": "Asset/COCKPIT_HR/INT_Windshield001",
+      "sideMirrors": ["Asset/DOOR_L/MirrorLeft", "Asset/DOOR_R/MirrorRight"]
     }
   },
   "physics": {
@@ -1866,5 +1880,28 @@
       "skidInt": "{8f1845d9-228d-4a20-8c30-fa8e8b9e1f23}",
       "wind": "{ce84cefc-b39e-46d6-9a24-e9869cd66ec5}"
     }
+  },
+  "dashboardDisplay": { "node": "Asset/COCKPIT_HR/DISPLAY_DATA/Display", "widthPixels": 1024, "heightPixels": 390, "uvOrigin": [0, -1], "uvSize": [1, 1], "layout": "gt3", "pages": ["race1", "race2", "qual"], "firstPage": "race1" },
+  "dashboardLights": {
+    "onIntensity": 2.0,
+    "offIntensity": 0,
+    "elements": [
+      { "type": "startupTest", "durationSeconds": 0.9 },
+      {
+        "type": "segmentBar", "signal": "rpm",
+        "nodes": [
+          "Asset/COCKPIT_HR/RPM_LED_0",
+          "Asset/COCKPIT_HR/RPM_LED_1",
+          "Asset/COCKPIT_HR/RPM_LED_2",
+          "Asset/COCKPIT_HR/RPM_LED_3",
+          "Asset/COCKPIT_HR/RPM_LED_4",
+          "Asset/COCKPIT_HR/RPM_LED_5",
+          "Asset/COCKPIT_HR/RPM_LED_6",
+          "Asset/COCKPIT_HR/RPM_LED_7"
+        ],
+        "thresholds": [7000, 7200, 7400, 7600, 7800, 7900, 8000, 8100],
+        "hysteresis": 75, "blinkOffset": 8300, "frequencyHz": 5
+      }
+    ]
   }
 }
