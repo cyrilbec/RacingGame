@@ -104,6 +104,8 @@ public partial class ControlsHost : Node
     public string? Apply(ControlProfile draft) => Service.Apply(draft);
     internal void SetGain(int gain) => Service.SetGain(gain);
     internal void SetFeedbackSettings(Func<ForceFeedbackSettings, ForceFeedbackSettings> edit) => Service.SetFeedbackSettings(edit);
+    internal void SetFeedbackProcessor(string id) => Service.SetFeedbackProcessor(id);
+    internal IReadOnlyList<(string Id, string DisplayName, bool UsesMixSettings)> FeedbackProcessors => Service.FeedbackProcessors;
     public string? StartFeedbackTest(ControlProfile draft) => Service.StartFeedbackTest(draft);
     public void StopFeedbackTest() => Service.StopFeedbackTest();
     public void ConfirmGearPosition() => Service.ConfirmGearPosition();
