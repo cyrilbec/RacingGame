@@ -2,6 +2,8 @@
 
 Lu par les prompts 01, 04, 05, 06, 07, 13, 08, 09. Le prompt 01 peut corriger une bande **seulement avec une source citée** (il remplace alors « est. » par la source) ; sans source, la bande provisoire reste. Il peut ajouter une ligne, pas renommer un identifiant.
 
+Prompt 01 : aucune bande modifiée (pas de source nouvelle) ; sources détaillées dans `docs/calibration-references.md`, codées dans `CalibrationTargets.cs`.
+
 Véhicules (`<véhicule>` = nom du dossier, partout dans le plan) : `2024_porsche_992_gt3_r` et `mercedes_amg_gt3` (classe `gt3`), `porsche_992_gt3_cup` (classe `cup`, sans ABS ni antipatinage).
 
 ## Format codé
