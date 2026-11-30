@@ -11,7 +11,8 @@ namespace RacingGame.Host;
 public readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
     uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
-    float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null);
+    float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
+    TyresPublisher? Tires = null, float DeltaSeconds = 0f);
 
 /// <summary>Remplit une <see cref="FrameView"/> depuis la publication interpolée, sans allocation.</summary>
 public static class FrameViewBuilder
@@ -52,6 +53,7 @@ public static class FrameViewBuilder
         FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, ref view);
         FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);
         FillDamage(in presentation, ref view.Damage);
+        FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
     }
 
     private static void FillWheels(in VehiclePresentation presentation, in VehicleState state, EngineCoordinates coordinates,
@@ -121,6 +123,64 @@ public static class FrameViewBuilder
             wheel.RollCenterHeightMeters = source.RollCenterHeightMeters;
             wheel.Compression01 = source.Compression01;
         }
+    }
+
+    private static void FillTyres(in VehiclePresentation presentation, EngineCoordinates coordinates, TyresPublisher? tires, float dt, ref TyresView target)
+    {
+        byte presence = 0;
+        target.TemperatureC = presentation.TireTemperatureC ?? default;
+        target.PressureBar = presentation.TirePressureBar ?? default;
+        target.Wear01 = presentation.TireWear01 ?? default;
+        target.BrakeDiscTemperatureC = presentation.BrakeDiscTemperatureC ?? default;
+        target.FlatSpotDepthMm = presentation.TireFlatSpotDepthMm ?? default;
+        if (presentation.TireTemperatureC.HasValue) presence |= 1 << 0;
+        if (presentation.TirePressureBar.HasValue) presence |= 1 << 1;
+        if (presentation.TireWear01.HasValue) presence |= 1 << 2;
+        if (presentation.BrakeDiscTemperatureC.HasValue) presence |= 1 << 3;
+        if (presentation.TireFlatSpotDepthMm.HasValue) presence |= 1 << 5;
+
+        Span<Vector2> cells = target.Cells;
+        if (presentation.HasTireSpatialCells)
+        {
+            presence |= 1 << 4;
+            for (int i = 0; i < cells.Length; i++) cells[i] = presentation.TireCells[i];
+            // Fenêtre absente : NaN, que le HUD traite comme une fenêtre invalide.
+            target.OptimalTemperatureC = presentation.TireOptimalTemperatureC ?? new Vector4(float.NaN);
+        }
+        else
+        {
+            cells.Clear();
+            target.OptimalTemperatureC = default;
+        }
+
+        if (tires is not null)
+        {
+            presence |= 1 << 6;
+            tires.Fill(in presentation, dt, ref target.Shapes);
+        }
+
+        if (presentation.TireEmissions is { } emissions)
+        {
+            presence |= 1 << 7;
+            WriteEmission(emissions.FrontLeft, coordinates, ref target.Emissions[0]);
+            WriteEmission(emissions.FrontRight, coordinates, ref target.Emissions[1]);
+            WriteEmission(emissions.RearLeft, coordinates, ref target.Emissions[2]);
+            WriteEmission(emissions.RearRight, coordinates, ref target.Emissions[3]);
+        }
+        target.Presence = presence;
+        target.AeroCount = presentation.ActiveAero.Count;
+        target.AeroOpenings = presentation.ActiveAero.Openings;
+    }
+
+    private static void WriteEmission(TireEmission source, EngineCoordinates coordinates, ref TireEmissionView target)
+    {
+        target.RubberSmokeKg = source.RubberSmokeKg;
+        target.SteamKg = source.SteamKg;
+        target.WaterSprayKg = source.WaterSprayKg;
+        target.SoilDustKg = source.SoilDustKg;
+        target.SoilDebrisKg = source.SoilDebrisKg;
+        target.EjectionVelocity = coordinates.Direction(source.EjectionVelocityMps);
+        target.Surface = (int)source.Surface;
     }
 
     private static void FillDamage(in VehiclePresentation presentation, ref DamageView target)

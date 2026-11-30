@@ -72,6 +72,10 @@ public sealed partial class GameHost
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions);
+        _tires = _info.Vehicle.Visual.TireDeformation is { } tireVisual
+            ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
+                tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
+            : null;
         _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed));
     }
 

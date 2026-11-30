@@ -30,16 +30,10 @@ public partial class RacingGameRoot
             RacingGame.Controls.TransmissionMode.HPattern => "Boîte en H",
             _ => "Automatique"
         };
-        _hud.Present(in state, stage, host.IsRunning, transmission, _controls.GearDiagnostic,
-            presentation.TireTemperatureC is { } tireTemps ? new Godot.Vector4(tireTemps.X, tireTemps.Y, tireTemps.Z, tireTemps.W) : null,
-            presentation.TireWear01 is { } tireWear ? new Godot.Vector4(tireWear.X, tireWear.Y, tireWear.Z, tireWear.W) : null,
-            presentation.HasTireSpatialCells ? presentation.TireCells : null,
-            presentation.TireOptimalTemperatureC is { } window ? new Godot.Vector4(window.X, window.Y, window.Z, window.W) : null,
-            presentation.ActiveAero,
-            presentation.TireFlatSpotDepthMm is { } flatSpotMm ? new Godot.Vector4(flatSpotMm.X, flatSpotMm.Y, flatSpotMm.Z, flatSpotMm.W) : null);
+        _hud.Present(in state, stage, host.IsRunning, transmission, _controls.GearDiagnostic, in _view.Tyres);
         PresentWeatherHud(host, in state, host.Presented.Latest.SimulationTimeSeconds);
         for (int wheel = 0; wheel < 4; wheel++)
-            _hud.PresentTireShape(wheel, _car!.TryGetTireShape(wheel, out var tireShape, out var tireGeometry) ? tireShape : null, tireGeometry);
+            _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
         float appliedSteering = _view.Inputs.SteeringWheelRadians;
         float roadWheel = presentation.WheelSteeringAnglesRad is { } wheelAngles
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;

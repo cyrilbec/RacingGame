@@ -18,9 +18,9 @@ internal static class FrameViewScenarios
         RequireSize<BodyMotionView>(28);
         RequireSize<SuspensionHubWheelView>(168);
         RequireSize<SuspensionHubView>(700);
-        RequireSize<TireShapeView>(172);
+        RequireSize<TireShapeView>(188);
         RequireSize<TireEmissionView>(56);
-        RequireSize<TyresView>(1800);
+        RequireSize<TyresView>(1864);
         RequireSize<DashboardView>(124);
         RequireSize<StageView>(44);
         RequireSize<DamageView>(60);
@@ -31,7 +31,7 @@ internal static class FrameViewScenarios
         RequireSize<ReplayView>(32);
         RequireSize<InputsView>(28);
         RequireSize<GroundView>(12);
-        RequireSize<FrameView>(3324);
+        RequireSize<FrameView>(3388);
         Require(Enum.GetValues<DashboardSignalId>().Length == 29 && (int)HostSurfaceKind.Curb == 6, "énumérations DashboardSignalId (29) et HostSurfaceKind (7)");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<FrameView>(), "FrameView ne doit contenir aucune référence managée");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<SkidPointView>(), "SkidPointView ne doit contenir aucune référence managée");

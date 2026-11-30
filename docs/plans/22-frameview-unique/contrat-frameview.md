@@ -15,14 +15,14 @@ Lu par les prompts 01, 03, 06 à 12, 15. Fichiers : `src/RacingGame.Host/FrameVi
 Tailles en octets avec `Pack = 4` (un `byte` isolé occupe 4 octets avec les suivants), calculées par le prompt 01 et vérifiées par le scénario `host : frameview` (prompt 03). Quatre roues : ordre avant gauche, avant droit, arrière gauche, arrière droit. Les tableaux de structs sont des `[InlineArray(n)]` ; un tableau de 4 scalaires est un `Vector4`.
 
 ```csharp
-public struct FrameView                       // 3324
+public struct FrameView                       // 3388
 {
     public const uint CurrentVersion = 2;
     public uint Version, AttemptId; public long Tick; public double SimulatedSeconds;   // 24
     public EngineTransform Body;              // 28   Position, Rotation : EngineCoordinates
     public Wheels4 Wheels;                    // 176  4 x WheelView
     public DynamicsView Dynamics;             // 756
-    public TyresView Tyres;                   // 1800
+    public TyresView Tyres;                   // 1864
     public DashboardView Dashboard;           // 124
     public StageView Stage;                   // 44
     public DamageView Damage;                 // 60   inchangé (plan 19)
@@ -78,12 +78,14 @@ public struct SuspensionHubView               // 700
     public Quaternion OrientationIso;         // VehicleState.Orientation non convertie : le HUD en extrait roulis et tangage (SuspensionHubView.cs ~70)
 }
 
-public struct TireShapeView                   // 172  TireDeformationVisualizer (gains, bornes, lissage) puis TireHudProfile : calculés par l'hôte
+public struct TireShapeView                   // 188  TireDeformationVisualizer (gains, bornes, lissage) puis TireHudProfile : calculés par l'hôte
 {
     public byte Enabled;                      // 0 : pneu au repos, profil du HUD de géométrie TireHudProfile.DefaultGeometry
     public float Radial, Lateral, Longitudinal, GroundInclinationRad, BulgeFactor, CosInfluence;   // TireShapeParameters
     public ProfilePoints9 Side;               // 9 x Vector2 : TireHudProfile.Side (SidePointCount = 9)
     public ProfilePoints9 Section;            // 9 x Vector2 : TireHudProfile.Section (SectionPointCount = 9)
+    public float OuterRadiusMeters, HalfWidthMeters;   // géométrie portée par Side et Section (mesurée, sinon TireHudProfile.DefaultGeometry) ; ajoutés au prompt 07
+    public float GroundDepthNegativeMeters, GroundDepthPositiveMeters;   // TireHudProfile.GroundDepth à -/+ 1,1 x HalfWidthMeters : ligne de sol du HUD ; ajoutés au prompt 07
 }
 
 public struct TireEmissionView                // 56  masses cumulées en kg, jamais interpolées
@@ -93,12 +95,12 @@ public struct TireEmissionView                // 56  masses cumulées en kg, jam
     public int Surface;                       // HostSurfaceKind
 }
 
-public struct TyresView                       // 1800
+public struct TyresView                       // 1864
 {
     public Vector4 TemperatureC, PressureBar, Wear01, BrakeDiscTemperatureC, OptimalTemperatureC, FlatSpotDepthMm;   // 96
     public byte Presence;                     // bit 0 TemperatureC, 1 PressureBar, 2 Wear01, 3 BrakeDiscTemperatureC, 4 Cells et OptimalTemperatureC (HasTireSpatialCells), 5 FlatSpotDepthMm, 6 Shapes, 7 Emissions ; bit à 0 = « null » de VehiclePresentation
     public TireCells96 Cells;                 // 768  3 voies x 8 secteurs par roue (TireSpatialCells)
-    public TireShapes4 Shapes;                // 688
+    public TireShapes4 Shapes;                // 752
     public TireEmissions4 Emissions;          // 224
     public int AeroCount; public Vector4 AeroOpenings;   // ActiveAeroState (MinimalHud.cs ~309-314)
 }
@@ -210,4 +212,4 @@ La géométrie fixe de la superposition (maillage, dépendant seulement de la pi
 ## Cas de référence
 
 - Chaque scénario d'équivalence (contrat-frontiere) fixe ses valeurs sur le code actuel avant la migration.
-- Tailles : celles de la disposition (`Unsafe.SizeOf<FrameView>()` = 3324 octets, calculées par le prompt 01), écrites par le prompt 03 dans le scénario `host : frameview` ; un écart de relevé corrige ce contrat.
+- Tailles : celles de la disposition (`Unsafe.SizeOf<FrameView>()` = 3388 octets, calculées par le prompt 01), écrites par le prompt 03 dans le scénario `host : frameview` ; un écart de relevé corrige ce contrat.

@@ -1,15 +1,21 @@
 using Godot;
 using System.Runtime.InteropServices;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Presentation;
+using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client.Vehicle;
 
+/// <summary>Tire geometry measured on the mesh (m), in the wheel frame.</summary>
+internal readonly record struct TireMeters(float OuterRadius, float RimRadius, float HalfWidth);
+
+/// <summary>What the tire deformation asks of the host: the measured geometry of a tire, and (verification) a shape imposed at once.</summary>
+internal sealed record TireHostLink(Action<int, float, float, float> SetGeometry, Func<int, float, float, float, float, TireShapeView> Force);
+
 /// <summary>
-/// Draws the visual deformation of the four tires. Knows only <see cref="TireDeformationSet"/>, <see cref="TireDeformationVisualizer"/>
-/// and the visual configuration: it swaps the tire materials for <c>TireDeformation.gdshader</c> and feeds its instance uniforms, in the
+/// Draws the visual deformation of the four tires. Knows only the <see cref="TireShapeView"/> published by the host and the visual
+/// configuration: it swaps the tire materials for <c>TireDeformation.gdshader</c> and feeds its instance uniforms, in the
 /// local space of each tire mesh, from the wheel frame (<c>Steering</c> node: follows steering and camber, not the spin of the wheel).
+/// It measures each tire on its mesh and reports the geometry to the host, which computes the shape.
 /// </summary>
 internal sealed class VehicleTireDeformation : IVehicleVisualExtension
 {
@@ -19,37 +25,29 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
         UniformDown = "tire_down", UniformShape = "tire_shape", UniformGeometry = "tire_geometry", UniformControl = "tire_control";
     private static Shader? s_shader;
 
-    private readonly TireDeformationVisualizer _visualizer;
     private readonly string?[] _paths;
+    private readonly TireHostLink? _host;
     private readonly Tire?[] _tires = new Tire?[Wheels];
-    private readonly TireShapeParameters[] _shapes = new TireShapeParameters[Wheels];
+    private readonly TireShapeView[] _shapes = new TireShapeView[Wheels];
     private readonly Dictionary<Material, ShaderMaterial> _converted = [];
     private bool _enabled = true;
 
-    /// <param name="settings">Gains, bounds and smoothing of <c>visual.tireDeformation</c>.</param>
     /// <param name="tirePaths">Tire node of each wheel (front-left, front-right, rear-left, rear-right), relative to the imported wheel group.</param>
-    internal VehicleTireDeformation(TireDeformationVisualSettings settings, IReadOnlyList<string?> tirePaths)
+    /// <param name="host">Link to the host, which owns the gains, bounds and smoothing of <c>visual.tireDeformation</c>.</param>
+    internal VehicleTireDeformation(IReadOnlyList<string?> tirePaths, TireHostLink? host)
     {
-        _visualizer = new TireDeformationVisualizer(settings);
         _paths = [.. tirePaths];
+        _host = host;
     }
 
     /// <summary>Number of tire meshes currently drawn with the deformation shader.</summary>
     internal int ShadedMeshCount => _tires.Sum(tire => tire is { Active: true } ? tire.Meshes.Count : 0);
 
     /// <summary>Tire geometry measured on the mesh (m), or null when the wheel is not deformed.</summary>
-    internal TireVisualGeometry? GeometryOf(int wheel) => _tires[wheel] is { Active: true } tire ? tire.Meters : null;
+    internal TireMeters? GeometryOf(int wheel) => _tires[wheel] is { Active: true } tire ? tire.Meters : null;
 
-    /// <summary>
-    /// Shape the tire of this wheel is drawn with (metres, radians), and its geometry measured on the mesh: what the HUD draws.
-    /// False when the wheel is not deformed (deformation off, mesh missing or not measurable).
-    /// </summary>
-    internal bool TryGetShape(int wheel, out TireShapeParameters shape, out TireVisualGeometry geometry)
-    {
-        shape = _shapes[wheel];
-        geometry = _tires[wheel]?.Meters ?? default;
-        return _tires[wheel] is { Active: true };
-    }
+    /// <summary>Shape the tire of this wheel is drawn with; at rest when the wheel is not deformed (deformation off, mesh missing or not measurable).</summary>
+    internal TireShapeView ShapeOf(int wheel) => _tires[wheel] is { Active: true } ? _shapes[wheel] : default;
 
     /// <summary>
     /// Registers a wheel once its nodes are in place (rest pose, no spin) and prepares its tire meshes when the deformation is on.
@@ -66,20 +64,18 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     internal void SetEnabled(bool enabled)
     {
         _enabled = enabled;
-        _visualizer.Reset();
         Array.Clear(_shapes);
         _converted.Clear();
         for (int wheel = 0; wheel < Wheels; wheel++)
         {
             if (_tires[wheel] is not { } tire) continue;
-            Restore(tire);
+            Restore(wheel, tire);
             if (enabled) Build(wheel, tire);
         }
     }
 
     internal void Reset()
     {
-        _visualizer.Reset();
         Array.Clear(_shapes);
         foreach (Tire? tire in _tires)
             if (tire is { Active: true })
@@ -88,32 +84,31 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     }
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context) =>
-        Present(context.Frame.Presentation.TireDeformations, context.DeltaSeconds);
+        Present(in context.View.Tyres);
 
     void IVehicleVisualExtension.Reset() => Reset();
 
     void IVehicleVisualExtension.AttachWheel(int index, Node3D group, Node3D steering, string wheelName) =>
         Attach(index, group, steering, wheelName);
 
-    /// <summary>Updates the uniforms of the four tires; <paramref name="published"/> null gives tires at rest.</summary>
-    internal void Present(in TireDeformationSet? published, float dt)
+    /// <summary>Updates the uniforms of the four tires from the shapes the host published; tires at rest when it publishes none.</summary>
+    internal void Present(in TyresView tyres)
     {
+        bool published = (tyres.Presence & (1 << 6)) != 0;
         for (int wheel = 0; wheel < Wheels; wheel++)
         {
             if (_tires[wheel] is not { Active: true } tire) continue;
-            TireDeformation? tireState = published is { } set ? set[wheel] : null;
-            _shapes[wheel] = _visualizer.Update(wheel, tireState, tire.Meters, dt);
-            Apply(tire, _shapes[wheel]);
+            _shapes[wheel] = published ? tyres.Shapes[wheel] : default;
+            Apply(tire, in _shapes[wheel]);
         }
     }
 
     /// <summary>Applies a deformation at once (no smoothing) and returns the uniforms of the first tire mesh; empty when the wheel is not deformed.</summary>
     internal Godot.Collections.Dictionary Force(int wheel, float radial, float lateral, float longitudinal, float inclinationRad)
     {
-        if ((uint)wheel >= Wheels || _tires[wheel] is not { Active: true } tire) return [];
-        TireDeformation? forced = new TireDeformation(true, radial, lateral, longitudinal, inclinationRad);
-        _shapes[wheel] = _visualizer.Update(wheel, forced, tire.Meters, 0f);
-        Apply(tire, _shapes[wheel]);
+        if ((uint)wheel >= Wheels || _tires[wheel] is not { Active: true } tire || _host is null) return [];
+        _shapes[wheel] = _host.Force(wheel, radial, lateral, longitudinal, inclinationRad);
+        Apply(tire, in _shapes[wheel]);
         if (!tire.Active) return [];
         MeshInstance3D mesh = tire.Meshes[0];
         return new Godot.Collections.Dictionary
@@ -176,14 +171,15 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
 
         List<NVector3> points = [];
         foreach (MeshInstance3D mesh in tire.Meshes) CollectPoints(mesh, tire.Steering, points);
-        if (!TireVisualGeometry.TryMeasure(CollectionsMarshal.AsSpan(points), out TireVisualGeometry geometry))
+        if (!HostTireGeometry.TryMeasure(CollectionsMarshal.AsSpan(points), out float outer, out float rim, out float half))
         {
             GD.PushWarning($"Tire '{tire.Path}' of {tire.Name}: its geometry cannot be measured, so it is not deformed.");
-            Restore(tire);
+            Restore(wheel, tire);
             return;
         }
-        tire.Meters = geometry;
+        tire.Meters = new TireMeters(outer, rim, half);
         tire.Active = true;
+        _host?.SetGeometry(wheel, outer, rim, half);
     }
 
     private static Node3D? Resolve(Tire tire) =>
@@ -234,8 +230,9 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     }
 
     /// <summary>Gives the tire its original materials back.</summary>
-    private void Restore(Tire tire)
+    private void Restore(int wheel, Tire tire)
     {
+        _host?.SetGeometry(wheel, 0f, 0f, 0f);
         foreach (var (mesh, surface, original) in tire.Surfaces)
             if (GodotObject.IsInstanceValid(mesh)) mesh.SetSurfaceOverrideMaterial(surface, original);
         foreach (MeshInstance3D mesh in tire.Meshes)
@@ -246,9 +243,9 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     }
 
     /// <summary>Converts the shape (metres) into the local space of each mesh and writes the instance uniforms. No allocation.</summary>
-    private static void Apply(Tire tire, in TireShapeParameters shape)
+    private static void Apply(Tire tire, in TireShapeView shape)
     {
-        if (!shape.Enabled)
+        if (shape.Enabled == 0)
         {
             foreach (MeshInstance3D mesh in tire.Meshes)
             {
@@ -261,7 +258,7 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
         // Wheel frame in the world (Godot: +X right, +Y up, -Z forward): the spin is not part of it.
         Transform3D wheel = tire.Steering.GlobalTransform;
         Vector3 left = -wheel.Basis.X, forward = -wheel.Basis.Z, down = -wheel.Basis.Y;
-        TireVisualGeometry meters = tire.Meters;
+        TireMeters meters = tire.Meters;
         foreach (MeshInstance3D mesh in tire.Meshes)
         {
             Transform3D inverse = mesh.GlobalTransform.AffineInverse();
@@ -298,7 +295,7 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
         public string Name { get; } = name;
         public List<MeshInstance3D> Meshes { get; } = [];
         public List<(MeshInstance3D Mesh, int Surface, Material? Original)> Surfaces { get; } = [];
-        public TireVisualGeometry Meters { get; set; }
+        public TireMeters Meters { get; set; }
         public bool Active { get; set; }
         public bool ScaleWarned { get; set; }
     }

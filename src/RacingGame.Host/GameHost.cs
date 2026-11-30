@@ -47,6 +47,7 @@ public sealed partial class GameHost : IDisposable
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
     private readonly VehicleBodyMotion _bodyMotion = new();
+    private TyresPublisher? _tires;
     private bool _disposed;
 
     private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,

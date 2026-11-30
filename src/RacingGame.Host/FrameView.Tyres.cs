@@ -11,6 +11,10 @@ public struct TireShapeView
     public float Radial, Lateral, Longitudinal, GroundInclinationRad, BulgeFactor, CosInfluence;
     public ProfilePoints9 Side;
     public ProfilePoints9 Section;
+    /// <summary>Géométrie du pneu portée par Side et Section (m) : mesurée sur le maillage, sinon générique (TireHudProfile.DefaultGeometry).</summary>
+    public float OuterRadiusMeters, HalfWidthMeters;
+    /// <summary>TireHudProfile.GroundDepth à l'abscisse -1,1 x HalfWidthMeters puis +1,1 x HalfWidthMeters : la ligne de sol du HUD.</summary>
+    public float GroundDepthNegativeMeters, GroundDepthPositiveMeters;
 }
 
 /// <summary>Masses cumulées en kg, jamais interpolées.</summary>

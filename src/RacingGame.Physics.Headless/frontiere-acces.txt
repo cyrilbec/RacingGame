@@ -69,8 +69,6 @@ Vehicle/VehiclePackageLoader.cs|Frontend
 Vehicle/VehiclePackageLoader.cs|Physics
 Vehicle/VehicleSelectionMenu.cs|Physics
 Vehicle/VehicleSelectionMenu.cs|Session
-Vehicle/VehicleTireDeformation.cs|Physics
-Vehicle/VehicleTireEmissions.cs|Physics
 Vehicle/VehicleView.Cockpit.cs|Physics
 Vehicle/VehicleView.Dashboard.cs|Physics
 Vehicle/VehicleView.Dashboard.cs|Session

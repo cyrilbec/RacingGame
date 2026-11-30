@@ -9,7 +9,7 @@ namespace RacingGame.Client;
 internal static class VehicleAssembler
 {
     /// <summary>Reads the package model and configures a <see cref="VehicleView"/> not yet in the tree. Frees the view on failure.</summary>
-    internal static VehicleView CreateView(string packagePath, VehicleInfo vehicle)
+    internal static VehicleView CreateView(string packagePath, VehicleInfo vehicle, GameHost host)
     {
         PackedScene model = VehiclePackageLoader.LoadScene(packagePath, vehicle.Visual.Model);
         var definition = VehiclePackageLoader.ReadManifest(packagePath);
@@ -18,6 +18,7 @@ internal static class VehicleAssembler
         {
             VehicleDynamicsInfo dynamics = vehicle.Dynamics;
             car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), definition.Visual.Wipers);
+            car.ConfigureTireHost(new TireHostLink(host.SetTireGeometry, host.ForceTireShape));
             car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
             car.ConfigureDashboard(definition.DashboardLights);
             car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(

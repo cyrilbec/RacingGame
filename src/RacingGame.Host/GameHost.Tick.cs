@@ -3,6 +3,7 @@ using RacingGame.Audio;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
@@ -33,6 +34,13 @@ public sealed partial class GameHost
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
     public WeatherInputs Weather => _weather;
+
+    /// <summary>Géométrie du pneu d'une roue mesurée par le client sur son maillage (m) ; rayon nul : roue non déformée. Sans effet si le véhicule ne déclare pas de déformation.</summary>
+    public void SetTireGeometry(int wheel, float outer, float rim, float half) => _tires?.SetGeometry(wheel, outer, rim, half);
+
+    /// <summary>Vérification : déformation imposée d'un coup à une roue (sans lissage) ; forme au repos si la roue n'est pas déformée.</summary>
+    public TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
+        _tires?.Force(wheel, radial, lateral, longitudinal, inclinationRad) ?? default;
 
     /// <summary>Entrées de la caméra libre pour la prochaine image (vol, axes, modificateurs), lues par le moteur.</summary>
     public void SetFreeCameraInput(in FreeCameraInput input) => _freeInput = input;
@@ -74,6 +82,7 @@ public sealed partial class GameHost
         {
             _camera.ResetPresentation();
             _bodyMotion.Reset();
+            _tires?.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -87,7 +96,8 @@ public sealed partial class GameHost
         float brake = 0f, clutch = 0f;
         ReadCommands(in published, ref brake, ref clutch);
         FrameInputs inputs = new(published.Throttle01, brake, clutch, published.SteeringWheelAngleRad,
-            (uint)skidCount, rubberRevision, waterRevision, _specs.WheelRadiusMeters, _bodyMotion);
+            (uint)skidCount, rubberRevision, waterRevision, _specs.WheelRadiusMeters, _bodyMotion,
+            _tires, (float)Math.Clamp(delta, 0.0, 0.1));
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);

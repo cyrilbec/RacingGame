@@ -100,7 +100,7 @@ public partial class RacingGameRoot : Node3D
         {
             _host.Compose();
             _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id);
-            _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle);
+            _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
         }
         catch
         {
@@ -259,8 +259,11 @@ public partial class RacingGameRoot : Node3D
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
         _hud.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
         VehiclePresentation presentation = frame.Presentation;
-        car.PresentDisplay(new DashboardScreenData(dashboard, stage, presentation.TireTemperatureC, presentation.TirePressureBar,
-            presentation.TireWear01, presentation.BrakeDiscTemperatureC, presentation.TireOptimalTemperatureC, presentation.TireFlatSpotDepthMm),
+        ref readonly TyresView tyres = ref _view.Tyres;
+        car.PresentDisplay(new DashboardScreenData(dashboard, stage,
+            (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,
+            (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
+            (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
             Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
         PresentRain(host.Weather.Rain, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,

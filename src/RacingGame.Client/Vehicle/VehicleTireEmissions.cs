@@ -1,7 +1,5 @@
 using Godot;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Presentation;
-using RacingGame.Physics.Track;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -88,19 +86,16 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
         }
     }
 
-    public void Present(in VehiclePresentContext context) => Advance(context.Frame.Presentation.TireEmissions);
+    public void Present(in VehiclePresentContext context) => Advance(in context.View.Tyres);
 
-    /// <summary>One presented frame: emits the difference of the counters since the previous one.</summary>
-    internal void Advance(TireEmissionSet? emissions)
+    /// <summary>One presented frame: emits the difference of the counters since the previous one. Nothing when the host publishes no emissions.</summary>
+    internal void Advance(in TyresView tyres)
     {
-        if (emissions is not { } set) return;
-        Emit(_wheels[0], set.FrontLeft);
-        Emit(_wheels[1], set.FrontRight);
-        Emit(_wheels[2], set.RearLeft);
-        Emit(_wheels[3], set.RearRight);
+        if ((tyres.Presence & (1 << 7)) == 0) return;
+        for (int wheel = 0; wheel < _wheels.Length; wheel++) Emit(_wheels[wheel], in tyres.Emissions[wheel]);
     }
 
-    private void Emit(Wheel wheel, in TireEmission emission)
+    private void Emit(Wheel wheel, in TireEmissionView emission)
     {
         if (wheel.Hub is null) return;
         // Budgets are always read, contact or not, so a counter never accumulates a hidden difference.
@@ -112,7 +107,7 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
         if (smoke + steam + spray + dust + debris == 0) return;
 
         Vector3 origin = wheel.Hub.GlobalPosition + Vector3.Down * _wheelRadius;
-        Vector3 velocity = CoordinateConverter.ToGodotPosition(emission.EjectionVelocityMps);
+        Vector3 velocity = new(emission.EjectionVelocity.X, emission.EjectionVelocity.Y, emission.EjectionVelocity.Z);
         if (!velocity.IsFinite()) velocity = Vector3.Up;
         Color soil = SoilColor(emission.Surface);
         Spawn(wheel, wheel.Smoke, smoke, origin, velocity, new Color(0.78f, 0.78f, 0.80f, 0.9f), 0.35f);
@@ -137,13 +132,13 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
     private float Jitter() => (float)(_random.NextDouble() * 2.0 - 1.0);
 
     /// <summary>The only per-surface data of the client: the colour of the dust and debris thrown by each surface.</summary>
-    private static Color SoilColor(SurfaceType surface) => surface switch
+    private static Color SoilColor(int surface) => (HostSurfaceKind)surface switch
     {
-        SurfaceType.Dirt => new Color(0.69f, 0.58f, 0.45f, 0.8f),
-        SurfaceType.Gravel => new Color(0.62f, 0.58f, 0.52f, 0.8f),
-        SurfaceType.Sand => new Color(0.80f, 0.72f, 0.52f, 0.8f),
-        SurfaceType.Grass => new Color(0.46f, 0.43f, 0.30f, 0.7f),
-        SurfaceType.TarmacWet => new Color(0.45f, 0.45f, 0.47f, 0.6f),
+        HostSurfaceKind.Dirt => new Color(0.69f, 0.58f, 0.45f, 0.8f),
+        HostSurfaceKind.Gravel => new Color(0.62f, 0.58f, 0.52f, 0.8f),
+        HostSurfaceKind.Sand => new Color(0.80f, 0.72f, 0.52f, 0.8f),
+        HostSurfaceKind.Grass => new Color(0.46f, 0.43f, 0.30f, 0.7f),
+        HostSurfaceKind.TarmacWet => new Color(0.45f, 0.45f, 0.47f, 0.6f),
         _ => new Color(0.60f, 0.60f, 0.60f, 0.6f)
     };
 

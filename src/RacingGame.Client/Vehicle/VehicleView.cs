@@ -41,6 +41,7 @@ public partial class VehicleView : Node3D
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
     private VehicleTireDeformation? _tireDeformation;
+    private TireHostLink? _tireHost;
     private VehicleTireEmissions? _tireEmissions;
     private readonly VehicleDriverMotion _driverMotion = new();
     // Visual effects driven by the presented frame; see IVehicleVisualExtension. The typed fields above keep a handle
@@ -126,6 +127,9 @@ public partial class VehicleView : Node3D
     /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of vehicle.json (the plush is off unless the section names a model);
     /// <paramref name="packageDirectory"/> is the res:// folder of the package. Call before <see cref="SetModel"/>.
     /// </summary>
+    /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
+    internal void ConfigureTireHost(TireHostLink? host) => _tireHost = host;
+
     internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, VehicleWipersConfiguration? wipers)
     {
         _visualNodes = visual.Nodes;
@@ -225,10 +229,7 @@ public partial class VehicleView : Node3D
         // Effects that need the wheels (AttachWheel) are registered before BuildWheel.
         Register(_driverMotion);
         if (_tireDeformationConfiguration is { } tireConfiguration)
-            _tireDeformation = Register(new VehicleTireDeformation(new TireDeformationVisualSettings(tireConfiguration.RadialGain,
-                tireConfiguration.LateralGain, tireConfiguration.LongitudinalGain, tireConfiguration.BulgeFactor,
-                tireConfiguration.InfluenceAngleDegrees * MathF.PI / 180f, tireConfiguration.MaxDeflectionFraction,
-                tireConfiguration.SmoothingSeconds), tireConfiguration.TireMeshes));
+            _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.TireMeshes, _tireHost));
         _tireEmissions = Register(VehicleTireEmissions.Create(_specs.WheelRadiusMeters));
         _wheels =
         [
