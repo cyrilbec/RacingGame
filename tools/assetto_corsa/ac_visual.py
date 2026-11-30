@@ -61,7 +61,7 @@ class _Builder:
         return len(self.accessors) - 1
 
 
-def _encode(image, max_size):
+def _encode(image, max_size, quality=100):
     if max_size and max(image.size) > max_size:
         scale = max_size / max(image.size)
         image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))),
@@ -70,7 +70,7 @@ def _encode(image, max_size):
     opaque = image.getchannel("A").getextrema()[0] == 255
     out = io.BytesIO()
     if opaque:
-        image.convert("RGB").save(out, "JPEG", quality=100, subsampling=0)
+        image.convert("RGB").save(out, "JPEG", quality=quality, subsampling=0)
         return out.getvalue(), "image/jpeg", True
     image.save(out, "PNG", optimize=False)
     return out.getvalue(), "image/png", False

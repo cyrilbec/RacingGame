@@ -17,6 +17,7 @@ class Kn5Material:
     shader: str
     properties: dict = field(default_factory=dict)
     textures: dict = field(default_factory=dict)
+    vectors: dict = field(default_factory=dict)  # propriété -> (x, y, z) : le vec3 qui suit la valeur scalaire
     alpha_blend: int = 0
     alpha_tested: bool = False
 
@@ -121,7 +122,9 @@ class Kn5:
         for _ in range(r.i32()):
             name = r.string()
             material.properties[name] = struct.unpack("<f", r.take(4))[0]
-            r.skip(36)
+            r.skip(8)  # vec2
+            material.vectors[name] = struct.unpack("<3f", r.take(12))
+            r.skip(16)  # vec4
         for _ in range(r.i32()):
             sampler, _slot = r.string(), r.i32()
             material.textures[sampler] = r.string()
