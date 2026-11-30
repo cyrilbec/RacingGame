@@ -1,5 +1,6 @@
 using RacingGame.Audio;
 using RacingGame.Frontend.Settings;
+using RacingGame.Frontend.Track;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
@@ -155,8 +156,14 @@ public sealed partial class GameHost
 
     // Instantanés : gomme = canaux RG puis débris (3 octets par cellule), eau = 1 octet par cellule.
     private static int RubberCapacity(ComposedSession composed) =>
-        composed.Rubber is { } rubber ? rubber.Grid.StationCells * rubber.Grid.LateralCells * 3 : 0;
+        composed.Rubber is { } rubber ? FoldedBytes(rubber.Grid.StationCells, rubber.Grid.LateralCells, 3) : 0;
 
     private static int WaterCapacity(ComposedSession composed) =>
-        composed.Water is { } water ? water.Layout.StationCells * water.Layout.LateralCells : 0;
+        composed.Water is { } water ? FoldedBytes(water.Layout.StationCells, water.Layout.LateralCells, 1) : 0;
+
+    private static int FoldedBytes(int stationCells, int lateralCells, int bytesPerPixel)
+    {
+        (int width, int height) = RubberOverlayGeometry.FoldedSize(stationCells, lateralCells);
+        return checked(width * height * bytesPerPixel);
+    }
 }

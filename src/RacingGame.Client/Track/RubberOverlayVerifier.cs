@@ -35,7 +35,10 @@ public partial class RubberOverlayVerifier : Node3D
         _expected = stage.OverlayMesh.GetAwaiter().GetResult().Indices.Length / 3;
         _overlay = new(stage);
         if (state.Latest is { } snapshot)
-            _overlay.ShowRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, snapshot.Rg8, snapshot.Debris8, snapshot.Version);
+        {
+            byte[] pixels = HostTextureFolding.FoldRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, out int w, out int h);
+            _overlay.ShowRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, w, h, pixels, snapshot.Version);
+        }
         AddChild(_overlay);
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });
         _camera = new Camera3D { Current = true, Far = 1500 };

@@ -35,7 +35,6 @@ RacingGameRoot.cs|Controls
 RacingGameRoot.cs|Physics
 RacingGameRoot.cs|Session
 Track/RubberLevelSettings.cs|Frontend
-Track/RubberOverlay.cs|Frontend
 Track/RubberOverlayVerifier.cs|Physics
 Track/SkidMarkRenderer.cs|Session
 Track/SkidMarkVerifier.cs|Physics

@@ -14,16 +14,18 @@ public struct SkidPointView
 }
 
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberCapacity, int waterCapacity)
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes)
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
-    private readonly byte[] _rubber = new byte[rubberCapacity];
-    private readonly byte[] _water = new byte[waterCapacity];
-    private int _skidCount, _rubberCount, _waterCount;
+    private readonly byte[] _rubber = new byte[rubberTextureBytes];
+    private readonly byte[] _water = new byte[waterTextureBytes];
+    private int _skidCount;
 
     public ReadOnlySpan<SkidPointView> SkidPoints => _skid.AsSpan(0, _skidCount);
-    public ReadOnlySpan<byte> RubberBytes => _rubber.AsSpan(0, _rubberCount);
-    public ReadOnlySpan<byte> WaterBytes => _water.AsSpan(0, _waterCount);
+    /// <summary>Texture de gomme prête (RGB8 : gomme RG, débris B), format dans <see cref="StageInfo.RubberTexture"/> ; vide sans état de gomme.</summary>
+    public ReadOnlySpan<byte> RubberTexture => _rubber;
+    /// <summary>Texture d'eau prête (R8), format dans <see cref="StageInfo.WaterTexture"/> ; vide sans eau.</summary>
+    public ReadOnlySpan<byte> WaterTexture => _water;
 
     public int SkidCapacity => _skid.Length;
 
@@ -31,21 +33,16 @@ public sealed class HostBuffers(int skidCapacity, int rubberCapacity, int waterC
     public Span<SkidPointView> SkidWriteArea => _skid;
     public void CommitSkidPoints(int count) => _skidCount = Math.Clamp(count, 0, _skid.Length);
 
-    /// <summary>Copie l'instantané ; tronqué à la capacité.</summary>
-    public void SetRubber(ReadOnlySpan<byte> bytes) => _rubberCount = Copy(bytes, _rubber);
-    /// <summary>Copie l'instantané de gomme : canaux RG puis débris, à la suite ; tronqué à la capacité.</summary>
-    public void SetRubber(ReadOnlySpan<byte> rg8, ReadOnlySpan<byte> debris8)
-    {
-        int first = Copy(rg8, _rubber);
-        _rubberCount = first + Copy(debris8, _rubber.AsSpan(first));
-    }
+    internal Span<byte> RubberWriteArea => _rubber;
+    internal Span<byte> WaterWriteArea => _water;
+}
 
-    public void SetWater(ReadOnlySpan<byte> bytes) => _waterCount = Copy(bytes, _water);
+/// <summary>Repliement des cartes de gomme et d'eau en textures, pour les fixtures de vérification du client (le jeu les reçoit prêtes par <see cref="HostBuffers"/>).</summary>
+public static class HostTextureFolding
+{
+    public static byte[] FoldRubber(int stationCells, int lateralCells, ReadOnlySpan<byte> rg8, ReadOnlySpan<byte> debris8, out int width, out int height) =>
+        Frontend.Track.RubberOverlayGeometry.FoldRubber(stationCells, lateralCells, rg8, debris8, out width, out height);
 
-    private static int Copy(ReadOnlySpan<byte> source, Span<byte> target)
-    {
-        int count = Math.Min(source.Length, target.Length);
-        source[..count].CopyTo(target);
-        return count;
-    }
+    public static byte[] FoldWater(int stationCells, int lateralCells, ReadOnlySpan<byte> r8, out int width, out int height) =>
+        Frontend.Track.RubberOverlayGeometry.FoldWater(stationCells, lateralCells, r8, out width, out height);
 }

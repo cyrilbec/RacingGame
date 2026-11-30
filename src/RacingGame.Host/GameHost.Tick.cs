@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Audio;
 using RacingGame.Frontend;
+using RacingGame.Frontend.Track;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -149,7 +150,7 @@ public sealed partial class GameHost
         if (_composed?.Rubber?.Latest is not { } snapshot) return 0u;
         if (snapshot.Version != _rubberVersion)
         {
-            _buffers.SetRubber(snapshot.Rg8, snapshot.Debris8);
+            RubberOverlayGeometry.FoldRubberInto(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, _buffers.RubberWriteArea);
             _rubberVersion = snapshot.Version;
         }
         return (uint)snapshot.Version;
@@ -160,7 +161,7 @@ public sealed partial class GameHost
         if (_composed?.Water?.Latest is not { } snapshot) return 0u;
         if (snapshot.Version != _waterVersion)
         {
-            _buffers.SetWater(snapshot.R8);
+            RubberOverlayGeometry.FoldWaterInto(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, _buffers.WaterWriteArea);
             _waterVersion = snapshot.Version;
         }
         return (uint)snapshot.Version;

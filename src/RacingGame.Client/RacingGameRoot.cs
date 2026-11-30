@@ -235,7 +235,7 @@ public partial class RacingGameRoot : Node3D
         _skidMarks?.Drain(host.Buffers.SkidPoints);
         if (_overlay is { } overlay)
         {
-            if (host.Water?.Latest is { } water) overlay.RainDensity01 = water.Intensity / 100f;
+            if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) overlay.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
             overlay.Present(in _view, host.Buffers, delta);
         }
         while (host.TryDequeueAction(out HostAction action)) RunAction(action, car);

@@ -68,7 +68,8 @@ public partial class WetTrackVerifier : Node3D
         _look.Apply(Mathf.Clamp((snapshot.CloudCover01 - .2f) / .8f, 0, 1), snapshot.Intensity / 100f, Mathf.Clamp(snapshot.OffRoadDepthMeters / .001f, 0, 1));
         FindDeepest(snapshot);
         _overlay = new RubberOverlay(_stage) { RainDensity01 = snapshot.Intensity / 100f };
-        _overlay.ShowWater(_stage.Water!.Value, snapshot.R8, snapshot.Version);
+        byte[] pixels = HostTextureFolding.FoldWater(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, out int w, out int h);
+        _overlay.ShowWater(_stage.Water!.Value, w, h, pixels, snapshot.Version);
         AddChild(_overlay);
     }
 

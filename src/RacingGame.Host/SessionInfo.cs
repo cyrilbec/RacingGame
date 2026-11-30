@@ -15,12 +15,24 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 /// <param name="FinishStation">Abscisse d'arrivée (m).</param>
 /// <param name="CheckpointStations">Abscisses des points de contrôle (m).</param>
 /// <param name="OverlayMesh">Maillage de la route (asphalte et vibreurs) pour la superposition de gomme et d'eau, positions en repère moteur ; calculé en tâche de fond, lu par Track/RubberOverlay.cs (~42, ~125-141).</param>
+/// <param name="RubberTexture">Taille et format de <see cref="HostBuffers.RubberTexture"/> ; absent sans état de gomme ; lu par Track/RubberOverlay.cs.</param>
+/// <param name="WaterTexture">Taille et format de <see cref="HostBuffers.WaterTexture"/> ; absent sans eau.</param>
 /// <param name="Rubber">Grille de gomme ; absente sans état de gomme.</param>
 /// <param name="Water">Grille d'eau ; absente sans eau (temps sec, piste sèche).</param>
 /// <param name="RoadFrameAt">Position et direction du centre de la route à une abscisse, en repère moteur (cadrage des fixtures de vérification).</param>
 public sealed record StageInfo(string Id, float RoadLengthMeters, float StartStation, float FinishStation,
     IReadOnlyList<float> CheckpointStations, Task<OverlayMeshInfo> OverlayMesh, RubberGridInfo? Rubber, WaterGridInfo? Water,
-    Func<float, RoadFrameInfo> RoadFrameAt);
+    Func<float, RoadFrameInfo> RoadFrameAt, RubberTextureInfo? RubberTexture = null, RubberTextureInfo? WaterTexture = null)
+{
+    /// <summary>Vrai quand le maillage de la superposition est construit (hors du thread du moteur, au <c>Compose</c>) et sans erreur ; le client l'installe alors sans attendre.</summary>
+    public bool OverlayReady => OverlayMesh.IsCompletedSuccessfully;
+}
+
+/// <summary>Format d'une texture publiée par <see cref="HostBuffers"/>.</summary>
+public enum HostTextureFormat { R8 = 0, Rgb8 = 1 }
+
+/// <summary>Taille (pixels) et format d'une texture de <see cref="HostBuffers"/> : stations repliées par blocs d'au plus 16 384.</summary>
+public readonly record struct RubberTextureInfo(int Width, int Height, HostTextureFormat Format);
 
 /// <summary>Centre et direction (repère moteur, horizontale conservée) de la route à une abscisse.</summary>
 public readonly record struct RoadFrameInfo(Vector3 Center, Vector3 Forward);

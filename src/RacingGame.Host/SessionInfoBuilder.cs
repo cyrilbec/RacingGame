@@ -37,7 +37,15 @@ internal static class SessionInfoBuilder
             {
                 RoadFrame frame = road.At(station);
                 return new RoadFrameInfo(coordinates.Position(frame.Center), coordinates.Direction(new Vector3(frame.Forward.X, frame.Forward.Y, 0f)));
-            });
+            },
+            rubber is { } rg ? TextureInfo(rg.Grid.StationCells, rg.Grid.LateralCells, HostTextureFormat.Rgb8) : null,
+            water is { } wl ? TextureInfo(wl.Layout.StationCells, wl.Layout.LateralCells, HostTextureFormat.R8) : null);
+    }
+
+    private static RubberTextureInfo TextureInfo(int stationCells, int lateralCells, HostTextureFormat format)
+    {
+        (int width, int height) = RubberOverlayGeometry.FoldedSize(stationCells, lateralCells);
+        return new RubberTextureInfo(width, height, format);
     }
 
     private static ConditionsInfo Conditions(ReplayConditions conditions) =>
