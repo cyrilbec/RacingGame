@@ -25,11 +25,11 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : contrats v2 figés : `FrameView` 3324 octets (dispositions C# des blocs, `DashboardSignalId` 29 valeurs, `HostSurfaceKind`), `SessionInfo` (origine et fichier client par champ), `HostCommands` avec 4 entrées ajoutées (`SetWipers`, `SetTireGeometry`, `SetWeatherBase`, `SetRainOverride`) ; `HeadOffset` et `SideMirrors` sortis de `FrameView` vers `AnchorsCommand`.
 
 ## Prompts
 
-- [Prompt 01 — Contrat v2 : relever et figer](prompt-01.md) — À faire
+- [Prompt 01 — Contrat v2 : relever et figer](prompt-01.md) — Fait
 - [Prompt 02 — Verrou à cliquet « frontière »](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — FrameView v2 : disposition](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Chargement : véhicule](prompt-04.md) — À faire — dépend de 03
