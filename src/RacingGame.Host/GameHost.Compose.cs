@@ -135,16 +135,16 @@ public sealed partial class GameHost
         _camera.ApplySettings(_controls.Cockpit.Current);
     }
 
-    private void OnSideAction(RacingGame.Controls.ControlActionKind kind)
+    internal void OnSideAction(RacingGame.Controls.ControlActionKind kind)
     {
         switch (kind)
         {
             case RacingGame.Controls.ControlActionKind.Camera: _camera.ToggleView(); break;
             case RacingGame.Controls.ControlActionKind.FreeCamera: _camera.ToggleFreeCamera(); break;
-            case RacingGame.Controls.ControlActionKind.Telemetry: _outgoing.Enqueue(HostAction.ToggleTelemetryPanel); break;
-            case RacingGame.Controls.ControlActionKind.FfbSettings: _outgoing.Enqueue(HostAction.ToggleFfbPanel); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _outgoing.Enqueue(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _outgoing.Enqueue(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.Telemetry: _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
+            case RacingGame.Controls.ControlActionKind.FfbSettings: _events.EnqueueAction(HostAction.ToggleFfbPanel); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 

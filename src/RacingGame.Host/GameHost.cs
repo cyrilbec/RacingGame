@@ -33,7 +33,8 @@ public sealed partial class GameHost : IDisposable
     private readonly string _vehicleId;
     private readonly string _stageId;
     private readonly string _vehicleDirectory;
-    private readonly Queue<HostAction> _outgoing = new(16);
+    private readonly HostEvents _events = new();
+    private readonly HostCommands _commands;
     private readonly CameraRig _camera = new();
     private readonly EngineCoordinates _coordinates;
     private readonly IContentStore _store;
@@ -56,6 +57,7 @@ public sealed partial class GameHost : IDisposable
         string vehicleId, string stageId, string vehicleDirectory)
     {
         _options = options;
+        _commands = new HostCommands(this);
         _definition = definition;
         _specs = specs;
         _damageMaxCrush = SessionInfoBuilder.DamageZones(specs.Damage);
@@ -111,12 +113,16 @@ public sealed partial class GameHost : IDisposable
     }
 
     public HostBuffers Buffers => _buffers;
+    /// <summary>Entrées ponctuelles du client (actions, caméra, rejeu, fenêtre).</summary>
+    public HostCommands Commands => _commands;
+    /// <summary>File des événements vers le client (actions sortantes, avis, messages de cockpit).</summary>
+    public HostEvents Events => _events;
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
     public ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
-    public CameraRig Camera => _camera;
+    internal CameraRig Camera => _camera;
     /// <summary>Points d'ancrage des caméras sur la caisse (ISO) ; remplacés par le moteur une fois le modèle chargé.</summary>
-    public CameraAnchors Anchors { get; set; }
+    internal CameraAnchors Anchors { get; set; }
     /// <summary>Piste, pour les requêtes de hauteur (caméra libre).</summary>
     public ITrackQuery Terrain { get; }
 
@@ -147,26 +153,9 @@ public sealed partial class GameHost : IDisposable
     /// <summary>Vrai si <see cref="Dispose"/> a pu joindre le thread de la boucle dans le délai.</summary>
     public bool StoppedCleanly { get; private set; } = true;
 
-    /// <summary>Message à afficher au conducteur (caméra libre, réglages, rejeu).</summary>
-    public event Action<string>? Notice;
-    /// <summary>Message du tableau de bord après un réglage du cockpit (ABS, antipatinage, répartition, cartographie).</summary>
-    public event Action<string>? CockpitMessage;
-
     private ComposedSession Composed => _composed ?? throw new InvalidOperationException("Call Compose or Start first.");
 
-    /// <summary>Lecture par le moteur des actions sortantes (panneaux, pages du tableau de bord).</summary>
-    public bool TryDequeueAction(out HostAction action)
-    {
-        if (_outgoing.Count > 0)
-        {
-            action = _outgoing.Dequeue();
-            return true;
-        }
-        action = default;
-        return false;
-    }
-
-    public void SendAction(HostAction action)
+    internal void SendAction(HostAction action)
     {
         switch (action)
         {
@@ -219,8 +208,8 @@ public sealed partial class GameHost : IDisposable
         if (_loop?.TakeFailure() is { } failure) Report(HostLogLevel.Error, $"Vehicle simulation stopped: {failure}");
     }
 
-    private void RaiseNotice(string message) => Notice?.Invoke(message);
-    private void RaiseCockpitMessage(string message) => CockpitMessage?.Invoke(message);
+    internal void RaiseNotice(string message) => _events.EnqueueNotice(message);
+    internal void RaiseCockpitMessage(string message) => _events.EnqueueCockpit(message);
 
     private float? GroundHeightIsoAt(System.Numerics.Vector3 iso) =>
         Terrain.TryQuery(in iso, out TrackSurfaceSample sample) ? sample.HeightMeters : null;

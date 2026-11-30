@@ -15,7 +15,7 @@ public enum HostLogLevel : byte { Info = 0, Warning = 1, Error = 2 }
 /// <summary>Ce que le moteur fournit à une fabrique audio : profil de la voiture, banques Studio trouvées, canal d'avertissement.</summary>
 public readonly record struct AudioBackendContext(AudioProfile Profile, StudioBankSource? Banks, Action<string> Warn);
 
-/// <summary>Actions du moteur vers l'hôte (0 à 2, 5, 6, 9 à 13) ; 3, 4, 7 et 8 sortent par <see cref="GameHost.TryDequeueAction"/>.</summary>
+/// <summary>Actions du moteur vers l'hôte (0 à 2, 5, 6, 9 à 13) ; 3, 4, 7 et 8 sortent par <see cref="HostEvents.TryDequeueEvent"/>.</summary>
 public enum HostAction : int
 {
     ResetAttempt = 0,

@@ -15,10 +15,6 @@ ControlsUi/ControlsScreen.Preview.cs|Controls
 ControlsUi/ControlsScreen.cs|Controls
 ControlsUi/ControlsScreen.cs|Physics
 CoordinateConverter.cs|Frontend
-Gameplay/ChaseCamera.Free.cs|Controls
-Gameplay/ChaseCamera.Free.cs|Frontend
-Gameplay/ChaseCamera.Free.cs|Physics
-Gameplay/ChaseCamera.cs|Frontend
 Gameplay/ForceFeedbackGraph.cs|ForceFeedback
 Gameplay/ForceFeedbackPanel.cs|Controls
 Gameplay/ForceFeedbackPanel.cs|ForceFeedback

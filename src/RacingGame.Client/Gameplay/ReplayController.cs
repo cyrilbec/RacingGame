@@ -4,6 +4,7 @@ using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
+using HostReplayCommand = RacingGame.Host.ReplayCommand;
 
 namespace RacingGame.Client.Gameplay;
 
@@ -121,27 +122,27 @@ internal partial class ReplayController : CanvasLayer
         switch (key.PhysicalKeycode)
         {
             case Key.Space: TogglePause(); break;
-            case Key.Pageup: _host.SendAction(HostAction.ReplaySpeedUp); break;
-            case Key.Pagedown: _host.SendAction(HostAction.ReplaySpeedDown); break;
+            case Key.Pageup: _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedUp)); break;
+            case Key.Pagedown: _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedDown)); break;
             case Key.Backspace: Restart(); break;
             default: return;
         }
         GetViewport().SetInputAsHandled();
     }
 
-    public void TogglePause() => _host.SendAction(HostAction.ReplayTogglePause);
+    public void TogglePause() => _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.TogglePause));
 
     /// <summary>Règle la vitesse sur <see cref="Speeds"/>[<paramref name="index"/>] par autant de pas de vitesse que nécessaire.</summary>
     public void SetSpeed(int index)
     {
         index = Math.Clamp(index, 0, Speeds.Length - 1);
         int current = Array.FindIndex(Speeds, speed => Math.Abs(speed - _status.TimeScale) < 1e-9);
-        for (; current >= 0 && current < index; current++) _host.SendAction(HostAction.ReplaySpeedUp);
-        for (; current > index; current--) _host.SendAction(HostAction.ReplaySpeedDown);
+        for (; current >= 0 && current < index; current++) _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedUp));
+        for (; current > index; current--) _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedDown));
     }
 
     /// <summary>Remet le replay au pas 1 (même essai que la touche « Recommencer » : le spawn enregistré, source remise à zéro).</summary>
-    public void Restart() => _host.SendAction(HostAction.ResetAttempt);
+    public void Restart() => _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.Restart));
 
     private void Refresh()
     {

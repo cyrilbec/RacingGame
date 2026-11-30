@@ -169,7 +169,7 @@ public partial class RacingGameRoot : Node3D
             new Basis(new Quaternion(vehicle.Spawn.Rotation.X, vehicle.Spawn.Rotation.Y, vehicle.Spawn.Rotation.Z, vehicle.Spawn.Rotation.W)),
             new Vector3(vehicle.Spawn.Position.X, vehicle.Spawn.Position.Y, vehicle.Spawn.Position.Z));
 
-        _camera = new ChaseCamera(host.Camera) { Name = "ChaseCamera" };
+        _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
         _hud = new MinimalHud { Name = "MinimalHud" };
         _hud.OptionsRequested += OpenControls;
@@ -178,12 +178,10 @@ public partial class RacingGameRoot : Node3D
         _ffbPanel.Bind(controls);
         AddChild(_ffbPanel);
         _camera.InputBlocked = () => controls.IsEditing || _ffbPanel.HasOpenPanel;
-        host.Notice += _hud.ShowNotice;
-        host.CockpitMessage += OnCockpitMessage;
         host.Controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
-        host.Anchors = ReadAnchors();
+        host.Commands.SetAnchors(ReadAnchors());
         host.Start();
         ApplyCameraSettings();
         _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, controls.Service.InputHudVisible);
@@ -199,8 +197,6 @@ public partial class RacingGameRoot : Node3D
     public override void _ExitTree()
     {
         if (_host is not { } host) return;
-        if (_hud is not null) host.Notice -= _hud.ShowNotice;
-        host.CockpitMessage -= OnCockpitMessage;
         host.Controls.Cockpit.CameraSettingsChanged -= ApplyCameraSettings;
         host.Dispose();
     }
@@ -219,11 +215,11 @@ public partial class RacingGameRoot : Node3D
     {
         if (_controls is not { IsEditing: false } controls || _host is null) return;
         _ffbPanel?.ClosePanels();
-        ControlsScreen.Open(this, controls, _host.Info.Vehicle.Dynamics.ForwardGearCount, _host.SendAction);
+        ControlsScreen.Open(this, controls, _host.Info.Vehicle.Dynamics.ForwardGearCount, _host.Commands.Send);
     }
 
     /// <summary>Verification API (tools/verify_imola_stage.gd): asks for a new attempt, as the reset command does.</summary>
-    public void QueueReset() => _host?.SendAction(HostAction.ResetAttempt);
+    public void QueueReset() => _host?.Commands.Send(HostAction.ResetAttempt);
 
     public override void _Process(double delta)
     {
@@ -237,7 +233,7 @@ public partial class RacingGameRoot : Node3D
             if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) overlay.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
             overlay.Present(in _view, host.Buffers, delta);
         }
-        while (host.TryDequeueAction(out HostAction action)) RunAction(action, car);
+        while (host.Events.TryDequeueEvent(out HostEvent hostEvent)) RunEvent(in hostEvent, car);
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
@@ -270,33 +266,46 @@ public partial class RacingGameRoot : Node3D
     /// <summary>Engine-side inputs of the host for the next frame: anchors and head motion of the vehicle model, free-camera input, listener.</summary>
     private void PrepareFrame(GameHost host, VehicleView car)
     {
-        _camera.HeadOffset = car.HeadOffset;
-        _camera.HeadAngles = car.HeadAngles;
-        _camera.SideMirrors = car.SideMirrorCenters;
-        _camera.PrepareRig();
-        host.Anchors = ReadAnchors();
-        host.SetFreeCameraInput(_camera.ReadFreeInput());
+        HostCommands commands = host.Commands;
+        commands.SetAnchors(ReadAnchors());
+        _camera.SendFreeInput();
         if (GetViewport().GetCamera3D() is { } active)
         {
             Basis basis = active.GlobalBasis.Orthonormalized();
-            host.SetViewerPose(new ViewerPose(ToNumerics(active.GlobalPosition), ToNumerics(-basis.Z), ToNumerics(basis.Y)));
+            commands.SetViewer(new ViewerCommand(ToNumerics(active.GlobalPosition), ToNumerics(-basis.Z), ToNumerics(basis.Y)));
         }
     }
 
-    private CameraAnchors ReadAnchors() => new(CoordinateConverter.ToIsoPosition(_car!.HoodCameraPosition),
-        _car.InteriorCameraPosition is { } seat ? CoordinateConverter.ToIsoPosition(seat) : null,
-        CoordinateConverter.ToIsoPosition(_car.RearCameraPosition));
+    private AnchorsCommand ReadAnchors()
+    {
+        VehicleView car = _car!;
+        (Vector3 Left, Vector3 Right)? mirrors = car.SideMirrorCenters;
+        Vector3 angles = car.HeadAngles;
+        return new AnchorsCommand(CoordinateConverter.ToIsoPosition(car.HoodCameraPosition),
+            car.InteriorCameraPosition is { } seat ? CoordinateConverter.ToIsoPosition(seat) : null,
+            CoordinateConverter.ToIsoPosition(car.RearCameraPosition),
+            mirrors is { } m ? CoordinateConverter.ToIsoPosition(m.Left) : null,
+            mirrors is { } n ? CoordinateConverter.ToIsoPosition(n.Right) : null,
+            CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z);
+    }
 
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    private void RunAction(HostAction action, VehicleView car)
+    private void RunEvent(in HostEvent e, VehicleView car)
     {
-        switch (action)
+        switch ((HostEventKind)e.Kind)
         {
-            case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-            case HostAction.ToggleFfbPanel: _ffbPanel?.ToggleWheel(); break;
-            case HostAction.DashboardPageNext: car.StepDisplayPage(1); break;
-            case HostAction.DashboardPagePrevious: car.StepDisplayPage(-1); break;
+            case HostEventKind.Notice: _hud?.ShowNotice(e.Text.Text()); break;
+            case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
+            case HostEventKind.Action:
+                switch ((HostAction)e.Action)
+                {
+                    case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
+                    case HostAction.ToggleFfbPanel: _ffbPanel?.ToggleWheel(); break;
+                    case HostAction.DashboardPageNext: car.StepDisplayPage(1); break;
+                    case HostAction.DashboardPagePrevious: car.StepDisplayPage(-1); break;
+                }
+                break;
         }
     }
 

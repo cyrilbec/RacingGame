@@ -49,11 +49,8 @@ public sealed partial class GameHost
     public TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
         _tires?.Force(wheel, radial, lateral, longitudinal, inclinationRad) ?? default;
 
-    /// <summary>Entrées de la caméra libre pour la prochaine image (vol, axes, modificateurs), lues par le moteur.</summary>
-    public void SetFreeCameraInput(in FreeCameraInput input) => _freeInput = input;
-
     /// <summary>Pose de la caméra affichée par le moteur ; sert d'écouteur audio à l'image suivante (sinon la pose de <see cref="Camera"/>).</summary>
-    public void SetViewerPose(in ViewerPose pose)
+    internal void SetViewerPose(in ViewerPose pose)
     {
         _viewerPose = pose;
         _hasViewerPose = true;
