@@ -38,15 +38,19 @@ internal static class HandlingBenchScenarios
     public static int Report(string vehicle, VehicleConfiguration configuration, string? group, Func<string, VehicleConfiguration> load)
     {
         foreach (string name in group is null ? new[] { "dry", "wet", "qss" } : new[] { group })
-        {
-            switch (name)
-            {
-                case "dry": Dry(vehicle, configuration); break;
-                case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration); break;
-                default: WetCalibrationBenchScenarios.Qss(vehicle, configuration, load); break;
-            }
-        }
+            RunGroup(name, vehicle, configuration, load);
         return 0;
+    }
+
+    /// <summary>Calcul d'un groupe, partagé par le rapport et par le scénario des bandes.</summary>
+    internal static void RunGroup(string group, string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load)
+    {
+        switch (group)
+        {
+            case "dry": Dry(vehicle, configuration); break;
+            case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration); break;
+            default: WetCalibrationBenchScenarios.Qss(vehicle, configuration, load); break;
+        }
     }
 
     private static void Dry(string vehicle, VehicleConfiguration configuration)
@@ -67,11 +71,15 @@ internal static class HandlingBenchScenarios
         Console.WriteLine(string.Create(C, $"DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
     }
 
+    /// <summary>Valeurs mesurées recueillies par <see cref="Line"/> quand un scénario les demande (même calcul que le rapport).</summary>
+    [ThreadStatic] internal static List<(string Id, float Value)>? Sink;
+
     internal static void Line(IReadOnlyList<CalibrationTargets.Band> bands, string id, float value, string suffix = "")
     {
         foreach (CalibrationTargets.Band b in bands)
         {
             if (b.Id != id) continue;
+            Sink?.Add((b.Id + suffix, value));
             string state = b.Contains(value) ? "OK" : b.Blocking ? "HORS" : "HORS(est)";
             Console.WriteLine(string.Create(C, $"REF {b.Id}{suffix} {b.Label} : {value.ToString("G3", C)} {b.Unit} [{b.Min:G3} ; {b.Max:G3}] {state} ({b.Source})"));
             return;
