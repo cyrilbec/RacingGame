@@ -349,7 +349,7 @@ public partial class VehicleView : Node3D
             lamp.Visible = brakeLightOn;
 
         VehicleFrame frame = TransitionalFrame;
-        PresentRainLight(frame.Presentation, dt);
+        PresentRainLight(in view.Dashboard, dt);
 
         for (int i = 0; i < _wheels.Length; i++)
         {

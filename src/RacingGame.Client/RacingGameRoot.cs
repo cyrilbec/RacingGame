@@ -241,8 +241,9 @@ public partial class RacingGameRoot : Node3D
         }
         _weatherLook?.Present(host.Weather);
         while (host.TryDequeueAction(out HostAction action)) RunAction(action, car);
-        PresentInputs();
+        _replayController?.Present();
         if (_view.Version == 0) return;
+        PresentInputs();
 
         InterpolatedPresentation presented = host.Presented;
         if (presented.AttemptChanged) car.ResetPresentation();
@@ -252,15 +253,12 @@ public partial class RacingGameRoot : Node3D
         car.Present(in _view, delta);
         _camera.Apply(in _view, car.GlobalTransform);
 
-        DashboardSignals dashboard = frame.Presentation.Dashboard;
-        StageStatus stage = presented.Latest.Stage;
-        dashboard.Set(DashboardSignal.StageState, _view.Stage.State);
-        if (stage.DeltaSeconds is { } lapDelta) dashboard.Set(DashboardSignal.LapDeltaSeconds, (float)lapDelta);
+        ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
         _hud.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
         VehiclePresentation presentation = frame.Presentation;
         ref readonly TyresView tyres = ref _view.Tyres;
-        car.PresentDisplay(new DashboardScreenData(dashboard, stage,
+        car.PresentDisplay(new DashboardScreenData(dashboard, _view.Stage,
             (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,
             (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
             (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
@@ -269,7 +267,7 @@ public partial class RacingGameRoot : Node3D
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.Seat.UpMeters, -_camera.Seat.ForwardMeters) : null);
-        PresentHud(host, in state, in stage, in presentation, delta);
+        PresentHud(host, in state, in presentation, delta);
     }
 
     /// <summary>Engine-side inputs of the host for the next frame: anchors and head motion of the vehicle model, free-camera input, listener.</summary>

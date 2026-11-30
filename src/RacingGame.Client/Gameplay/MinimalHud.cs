@@ -1,9 +1,7 @@
 using Godot;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
 using RacingGame.Host;
-using RacingGame.Session;
 
 namespace RacingGame.Client.Gameplay;
 
@@ -278,20 +276,21 @@ public partial class MinimalHud : CanvasLayer
     }
 
     /// <summary>Fuel line, in litres; hidden without a <c>fuelKg</c> signal, orange while the low-fuel signal is active.</summary>
-    internal void PresentFuel(in DashboardSignals signals, float densityKgPerLiter)
+    internal void PresentFuel(in DashboardView signals, float densityKgPerLiter)
     {
         if (_fuel is null) return;
-        bool available = signals.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.FuelKg, out float kg);
+        bool available = signals.TryGet(DashboardSignalId.FuelKg, out float kg);
         _fuel.Visible = available;
         if (!available) return;
         _fuel.Text = $"ESSENCE  {MathF.Max(0f, kg) / MathF.Max(densityKgPerLiter, 0.1f):0} L";
-        bool low = signals.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.LowFuel, out float lowFlag) && lowFlag > 0.5f;
+        bool low = signals.TryGet(DashboardSignalId.LowFuel, out float lowFlag) && lowFlag > 0.5f;
         _fuel.AddThemeColorOverride("font_color", low ? new Color(1f, 0.55f, 0.15f) : new Color(0.80f, 0.83f, 0.82f));
     }
 
-    internal void Present(in VehicleState state, in StageStatus stage, bool simulationRunning,
-        string transmission, string? diagnostic, in TyresView tyres)
+    internal void Present(in FrameView view, string transmission, string? diagnostic)
     {
+        ref readonly TyresView tyres = ref view.Tyres;
+        ref readonly StageView stage = ref view.Stage;
         // Absent data (presence bit at 0) reads as unavailable, like the null of the solver publication.
         bool hasMeans = (tyres.Presence & 1) != 0, hasWear = (tyres.Presence & (1 << 2)) != 0;
         bool hasCells = (tyres.Presence & (1 << 4)) != 0, hasFlatSpot = (tyres.Presence & (1 << 5)) != 0;
@@ -299,13 +298,13 @@ public partial class MinimalHud : CanvasLayer
             tireFlatSpotDepthMm = tyres.FlatSpotDepthMm;
 
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
-        _speed.Text = $"{MathF.Round(state.LinearVelocityMps.Length() * 3.6f):000} km/h";
-        _rpm.Text = $"RPM  {MathF.Round(state.EngineRpm):0000}";
-        _gear.Text = $"GEAR  {FormatGear(state.Gear)}";
-        _stageLine.Text = stage.IsFinished ? $"ARRIVÉE  {FormatTime(stage.ElapsedSeconds)}  •  meilleur {FormatTime(stage.BestSeconds ?? stage.ElapsedSeconds)}"
-            : stage.IsRunning ? $"CHRONO  {FormatTime(stage.ElapsedSeconds)}  •  {stage.Progress * 100f:0}%  •  {stage.CheckpointsPassed}/{stage.CheckpointCount} CP"
+        _speed.Text = $"{MathF.Round(view.Dynamics.SpeedMps * 3.6f):000} km/h";
+        _rpm.Text = $"RPM  {MathF.Round(view.Dynamics.EngineRpm):0000}";
+        _gear.Text = $"GEAR  {FormatGear(view.Dynamics.Gear)}";
+        _stageLine.Text = stage.IsFinished ? $"ARRIVÉE  {FormatTime(stage.ElapsedSeconds)}  •  meilleur {FormatTime(stage.Best ?? stage.ElapsedSeconds)}"
+            : stage.IsRunning ? $"CHRONO  {FormatTime(stage.ElapsedSeconds)}  •  {stage.Progress01 * 100f:0}%  •  {stage.CheckpointsPassed}/{stage.CheckpointCount} CP"
             : "SPÉCIALE  Rejoindre le départ";
-        _status.Text = !simulationRunning ? "Physique inactive" : diagnostic ?? transmission;
+        _status.Text = !stage.SimulationActive ? "Physique inactive" : diagnostic ?? transmission;
         if (_activeAero is not null)
         {
             _activeAero.Visible = tyres.AeroCount > 0;

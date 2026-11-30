@@ -93,11 +93,12 @@ public sealed partial class GameHost
         uint rubberRevision = CopyRubber(), waterRevision = CopyWater();
 
         PublishedStep published = presentation.Latest;
-        float brake = 0f, clutch = 0f;
-        ReadCommands(in published, ref brake, ref clutch);
-        FrameInputs inputs = new(published.Throttle01, brake, clutch, published.SteeringWheelAngleRad,
-            (uint)skidCount, rubberRevision, waterRevision, _specs.WheelRadiusMeters, _bodyMotion,
-            _tires, (float)Math.Clamp(delta, 0.0, 0.1));
+        InputHudState commands = ReadCommands(in published);
+        FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
+            SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters,
+            BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
+            InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
+            SimulationRunning: IsRunning).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
@@ -114,25 +115,16 @@ public sealed partial class GameHost
         return pose;
     }
 
-    /// <summary>Commandes affichées : celles du rejeu à l'instant présenté, sinon le dernier état du pilote.</summary>
-    private void ReadCommands(in PublishedStep published, ref float brake, ref float clutch)
+    /// <summary>Commandes affichées : celles du rejeu à l'instant présenté (braquage 0), sinon le dernier état du pilote.</summary>
+    private InputHudState ReadCommands(in PublishedStep published)
     {
         if (_replayFile is { } replay)
         {
-            if (published.Tick >= 1 && published.Tick <= replay.StepCount)
-            {
-                DriverInputs command = replay.Commands[(int)(published.Tick - 1)];
-                brake = command.Brake;
-                clutch = command.Clutch;
-            }
-            return;
+            if (published.Tick < 1 || published.Tick > replay.StepCount) return default;
+            DriverInputs command = replay.Commands[(int)(published.Tick - 1)];
+            return new InputHudState(0f, command.Throttle, command.Brake, command.Clutch, command.Handbrake, false);
         }
-        if (_controls is { } controls)
-        {
-            InputHudState hud = controls.InputHud;
-            brake = hud.Brake;
-            clutch = hud.Clutch;
-        }
+        return _controls?.InputHud ?? default;
     }
 
     /// <summary>Météo lissée sur le temps réel : pluie du ciel et humidité du sol, nulles sans état d'eau.</summary>

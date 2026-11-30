@@ -86,7 +86,16 @@ public sealed class DashboardLightsEngine
         Array.Clear(_states);
     }
 
-    public ReadOnlySpan<LedState> Update(in DashboardSignals signals, double timeSeconds)
+    /// <summary>Signals as a value per index and an availability mask (bit i = signal i), as published to a client.</summary>
+    public ReadOnlySpan<LedState> Update(ReadOnlySpan<float> values, ulong availableMask, double timeSeconds)
+    {
+        DashboardSignals signals = default;
+        for (int i = 0; i < DashboardSignal.Count && i < values.Length; i++)
+            if ((availableMask & (1UL << i)) != 0) signals.Set(i, values[i]);
+        return Update(in signals, timeSeconds);
+    }
+
+    public ReadOnlySpan<LedState> Update(scoped in DashboardSignals signals, double timeSeconds)
     {
         bool masterOn = signals.TryGet(_master, out float master) && master > 0.5f;
         for (int i = 0; i < _states.Length; i++)

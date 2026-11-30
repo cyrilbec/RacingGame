@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 using RacingGame.Physics.Dashboard;
 
 namespace RacingGame.Client.Vehicle;
@@ -38,13 +39,13 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
 
     protected override void OnPresented()
     {
-        if (Signals(DashboardSignal.BrakeBiasFrontPercent) is { } bias)
+        if (Signals(DashboardSignalId.BrakeBiasFrontPercent) is { } bias)
         {
             if (!float.IsNaN(_lastBias) && MathF.Abs(bias - _lastBias) > 0.001f) _biasBarUntil = _clock + BiasBarSeconds;
             _lastBias = bias;
         }
         // Fuel used since leaving the pits: the highest level seen, which a refuel or a reset raises again.
-        if (Signals(DashboardSignal.FuelKg) is { } fuel && (float.IsNaN(_fuelReferenceKg) || fuel > _fuelReferenceKg + 0.05f))
+        if (Signals(DashboardSignalId.FuelKg) is { } fuel && (float.IsNaN(_fuelReferenceKg) || fuel > _fuelReferenceKg + 0.05f))
             _fuelReferenceKg = fuel;
         if (_data.Stage.IsFinished && !_wasFinished)
         {
@@ -56,7 +57,7 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
 
     protected override void DrawLayout(Rect2 bounds)
     {
-        if (Active(DashboardSignal.PitLimiter))
+        if (Active(DashboardSignalId.PitLimiter))
         {
             DrawPitOverlay(bounds);
             return;
@@ -66,7 +67,7 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         DrawCenter(new Rect2(Margin * 2 + LeftWidth, Margin, bounds.Size.X - LeftWidth - RightWidth - Margin * 4, bounds.Size.Y - 2 * Margin));
         Rect2 right = new(bounds.Size.X - RightWidth - Margin, Margin, RightWidth, bounds.Size.Y - 2 * Margin);
         DrawRight(page, right);
-        if (Active(DashboardSignal.LowFuel)) DrawLowFuel(right);
+        if (Active(DashboardSignalId.LowFuel)) DrawLowFuel(right);
     }
 
     // ---------------------------------------------------------------- columns
@@ -76,8 +77,8 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         string[] labels = ["MAP", "AC", "THR", "FC1", "", "", "", "", "TC-LA", "TC-LO", "ABS"];
         string[] values =
         [
-            Whole(DashboardSignal.EngineMap), "0", Whole(DashboardSignal.ThrottleShape), "0", "", "", "", "",
-            Whole(DashboardSignal.TcLevel), Whole(DashboardSignal.TcLevel), Whole(DashboardSignal.AbsLevel)
+            Whole(DashboardSignalId.EngineMap), "0", Whole(DashboardSignalId.ThrottleShape), "0", "", "", "", "",
+            Whole(DashboardSignalId.TcLevel), Whole(DashboardSignalId.TcLevel), Whole(DashboardSignalId.AbsLevel)
         ];
         Color[] colors = new Color[11];
         Array.Fill(colors, White);
@@ -86,15 +87,15 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
             case DashboardPage.Race2:
                 (labels[4], labels[5], labels[6], labels[7]) = ("FUEL USED", "FUEL P. LAP", "FUEL PRESS", "FUEL LEVEL");
                 (values[4], values[5], values[6], values[7]) = (Liters(FuelUsedKg()), _lastRunFuelKg is { } lap ? Liters(lap) : "—", "—",
-                    Signals(DashboardSignal.FuelKg) is { } kg ? Liters(kg) : "—");
-                if (Active(DashboardSignal.LowFuel)) colors[7] = Red;
+                    Signals(DashboardSignalId.FuelKg) is { } kg ? Liters(kg) : "—");
+                if (Active(DashboardSignalId.LowFuel)) colors[7] = Red;
                 break;
             case DashboardPage.Qual:
                 break;
             default:
                 (labels[4], labels[5], labels[6], labels[7]) = ("OIL TEMP", "OIL PRESS", "WATER TEMP", "WATER PRESS");
-                (values[4], values[5], values[6], values[7]) = (Temperature(DashboardSignal.OilTempC), "—", Temperature(DashboardSignal.WaterTempC), "—");
-                bool alarm = Active(DashboardSignal.EngineAlarm);
+                (values[4], values[5], values[6], values[7]) = (Temperature(DashboardSignalId.OilTempC), "—", Temperature(DashboardSignalId.WaterTempC), "—");
+                bool alarm = Active(DashboardSignalId.EngineAlarm);
                 if (alarm && Blink(3)) colors[4] = colors[6] = Red;
                 break;
         }
@@ -121,11 +122,11 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
     private void DrawCenter(Rect2 area)
     {
         float cx = area.Position.X + area.Size.X / 2f;
-        Text(Mathf.RoundToInt(Signal(DashboardSignal.SpeedKph)).ToString(), cx - 20, 100, 96, White, HorizontalAlignment.Center, area.Size.X);
+        Text(Mathf.RoundToInt(Signal(DashboardSignalId.SpeedKph)).ToString(), cx - 20, 100, 96, White, HorizontalAlignment.Center, area.Size.X);
         Text("km/h", cx + 92, 100, 22, Label);
-        int gear = (int)Signal(DashboardSignal.Gear);
+        int gear = (int)Signal(DashboardSignalId.Gear);
         string gearText = gear switch { < 0 => "R", 0 => "N", _ => gear.ToString() };
-        Color gearColor = Active(DashboardSignal.RevLimiter) && Blink(8) ? Red : White;
+        Color gearColor = Active(DashboardSignalId.RevLimiter) && Blink(8) ? Red : White;
         Text(gearText, cx, 268, 205, gearColor, HorizontalAlignment.Center, area.Size.X);
         DrawTyreBox(new Rect2(area.Position.X + 40, area.End.Y - 100, area.Size.X - 80, 100));
     }
@@ -142,9 +143,9 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         {
             Row("LAP", "1", x, y, w, 50, White, 30);
             Row("LAPTIME", LapTimeText(), x, y + 54, w, 50, White, 30);
-            Row("TIME DIFF", _data.Stage.DeltaSeconds is { } diff ? $"{diff:+0.00;-0.00;0.00}" : "—", x, y + 108, w, 50,
-                _data.Stage.DeltaSeconds is { } d ? (d <= 0 ? Green : Red) : White, 30);
-            string predicted = _data.Stage.BestSeconds is { } best && _data.Stage.DeltaSeconds is { } delta && _data.Stage.IsRunning
+            Row("TIME DIFF", _data.Stage.Delta is { } diff ? $"{diff:+0.00;-0.00;0.00}" : "—", x, y + 108, w, 50,
+                _data.Stage.Delta is { } d ? (d <= 0 ? Green : Red) : White, 30);
+            string predicted = _data.Stage.Best is { } best && _data.Stage.Delta is { } delta && _data.Stage.IsRunning
                 ? FormatTime(best + delta) : "—";
             Row("PRED. TIME", predicted, x, y + 162, w, 50, White, 30);
         }
@@ -155,7 +156,7 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
     {
         DrawRect(rect, Slot);
         Text("TIME DIFF", rect.Position.X + 10, rect.Position.Y + 26, 18, Label);
-        float? diff = _data.Stage.DeltaSeconds is { } d ? (float)d : null;
+        float? diff = _data.Stage.Delta is { } d ? (float)d : null;
         Text(diff is { } value ? $"{value:+0.00;-0.00;0.00}" : "—", rect.GetCenter().X, rect.Position.Y + 92, 54,
             diff is { } v ? (v <= 0 ? Green : Red) : White, HorizontalAlignment.Center, rect.Size.X);
         // Split bar: centre is the best lap, faster to the left (green), slower to the right (red); one second at the edge.
@@ -176,9 +177,9 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         DrawRect(rect, Slot);
         Text("BRAKE BIAS", rect.Position.X + 10, rect.Position.Y + 26, 18, Label);
         // The manual gives the bias as an offset from 50 %.
-        string text = Signals(DashboardSignal.BrakeBiasFrontPercent) is { } bias ? $"{bias - 50f:0.00}" : "—";
+        string text = Signals(DashboardSignalId.BrakeBiasFrontPercent) is { } bias ? $"{bias - 50f:0.00}" : "—";
         Text(text, rect.GetCenter().X, rect.Position.Y + 76, 48, White, HorizontalAlignment.Center, rect.Size.X);
-        if (_clock < _biasBarUntil && Signals(DashboardSignal.BrakeBiasFrontPercent) is { } shown)
+        if (_clock < _biasBarUntil && Signals(DashboardSignalId.BrakeBiasFrontPercent) is { } shown)
         {
             // Bar from rearward to forward, over the offsets of 0 to 25 points.
             Bar(new Rect2(rect.Position.X + 12, rect.End.Y - 38, rect.Size.X - 24, 16), Mathf.Clamp((shown - 50f) / 25f, 0f, 1f), Cyan);
@@ -210,14 +211,14 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
 
     private void DrawPitOverlay(Rect2 bounds)
     {
-        bool speeding = Active(DashboardSignal.PitSpeeding);
+        bool speeding = Active(DashboardSignalId.PitSpeeding);
         DrawRect(bounds, speeding ? PitRed : PitGreen);
         float cx = bounds.Size.X / 2f;
         // While the limiter is on, the top indicator shows the engine speed instead of the road speed.
-        Text($"{Mathf.RoundToInt(Signal(DashboardSignal.Rpm))} tr/min", cx, 56, 40, White, HorizontalAlignment.Center, bounds.Size.X);
-        int gear = (int)Signal(DashboardSignal.Gear);
+        Text($"{Mathf.RoundToInt(Signal(DashboardSignalId.Rpm))} tr/min", cx, 56, 40, White, HorizontalAlignment.Center, bounds.Size.X);
+        int gear = (int)Signal(DashboardSignalId.Gear);
         Text(gear switch { < 0 => "R", 0 => "N", _ => gear.ToString() }, cx, 290, 250, White, HorizontalAlignment.Center, 320);
-        Text(Mathf.RoundToInt(Signal(DashboardSignal.SpeedKph)).ToString(), 190, 200, 120, White, HorizontalAlignment.Center, 330);
+        Text(Mathf.RoundToInt(Signal(DashboardSignalId.SpeedKph)).ToString(), 190, 200, 120, White, HorizontalAlignment.Center, 330);
         Text("km/h", 190, 240, 26, White, HorizontalAlignment.Center, 330);
         Text($"{_limits.PitLimitKph:0}", bounds.Size.X - 190, 200, 120, White, HorizontalAlignment.Center, 330);
         Text("PIT LIMIT", bounds.Size.X - 190, 240, 26, White, HorizontalAlignment.Center, 330);
@@ -228,7 +229,7 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         Rect2 box = new(right.Position.X, right.End.Y - 140, right.Size.X, 140);
         DrawRect(box, Red);
         Text("LOW FUEL", box.GetCenter().X, box.Position.Y + 58, 38, White, HorizontalAlignment.Center, box.Size.X);
-        if (Signals(DashboardSignal.FuelKg) is { } kg)
+        if (Signals(DashboardSignalId.FuelKg) is { } kg)
             Text(Liters(kg), box.GetCenter().X, box.Position.Y + 112, 44, White, HorizontalAlignment.Center, box.Size.X);
     }
 
@@ -260,12 +261,12 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         }
     }
 
-    private string Whole(string signal) => Signals(signal) is { } value ? ((int)value).ToString() : "—";
+    private string Whole(DashboardSignalId signal) => Signals(signal) is { } value ? ((int)value).ToString() : "—";
 
-    private string Temperature(string signal) => Signals(signal) is { } value ? $"{value:0}°" : "—";
+    private string Temperature(DashboardSignalId signal) => Signals(signal) is { } value ? $"{value:0}°" : "—";
 
     private string Liters(float kg) => _limits.FuelDensityKgPerLiter > 0f ? $"{kg / _limits.FuelDensityKgPerLiter:0.0} L" : "—";
 
-    private float FuelUsedKg() => Signals(DashboardSignal.FuelKg) is { } fuel && !float.IsNaN(_fuelReferenceKg)
+    private float FuelUsedKg() => Signals(DashboardSignalId.FuelKg) is { } fuel && !float.IsNaN(_fuelReferenceKg)
         ? MathF.Max(0f, _fuelReferenceKg - fuel) : 0f;
 }

@@ -2,7 +2,6 @@ using Godot;
 using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using NQuaternion = System.Numerics.Quaternion;
@@ -193,9 +192,9 @@ public partial class VehicleView
     /// <summary>Current emission energy of the rain light (0 when off or absent).</summary>
     public float RainLightEnergy() => _rainLamps.Count > 0 ? _rainLamps[0].EmissionEnergyMultiplier : 0f;
 
-    private void PresentRainLight(in VehiclePresentation presentation, float dt)
+    private void PresentRainLight(in DashboardView dashboard, float dt)
     {
-        ApplyRainLight(presentation.Dashboard.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.RainLight, out float value) && value > 0.5f, dt);
+        ApplyRainLight(dashboard.TryGet(DashboardSignalId.RainLight, out float value) && value > 0.5f, dt);
     }
 
     /// <summary>Verification only: applies the rain light signal as the solver would, for <paramref name="seconds"/> of presentation time.</summary>

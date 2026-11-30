@@ -107,18 +107,11 @@ internal partial class ReplayController : CanvasLayer
     }
 
     /// <summary>
-    /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu, affiche les commandes enregistrées du pas
-    /// présenté sur le HUD des entrées et rafraîchit le bandeau.
+    /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu et rafraîchit le bandeau.
     /// </summary>
-    public void Present(bool inputHudVisible, MinimalHud hud)
+    public void Present()
     {
         if (_host.Replay is { } status) _status = status;
-        long tick = _status.LatestTick;
-        if (tick >= 1 && tick <= StepCount)
-        {
-            DriverInputs command = _playback.File.Commands[(int)(tick - 1)];
-            hud.PresentInputs(0f, command.Throttle, command.Brake, command.Clutch, command.Handbrake, inputHudVisible);
-        }
         Refresh();
     }
 

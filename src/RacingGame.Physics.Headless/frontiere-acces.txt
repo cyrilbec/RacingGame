@@ -27,13 +27,11 @@ Gameplay/ForceFeedbackPanel.cs|Controls
 Gameplay/ForceFeedbackPanel.cs|ForceFeedback
 Gameplay/ForceFeedbackPanel.cs|Session
 Gameplay/MinimalHud.cs|Physics
-Gameplay/MinimalHud.cs|Session
 Gameplay/ReplayController.cs|Physics
 Gameplay/ReplayController.cs|Session
 Gameplay/ReplayLauncher.cs|Session
 RacingGameRoot.Presentation.cs|Controls
 RacingGameRoot.Presentation.cs|Physics
-RacingGameRoot.Presentation.cs|Session
 RacingGameRoot.cs|Audio
 RacingGameRoot.cs|Controls
 RacingGameRoot.cs|Physics
@@ -53,9 +51,7 @@ Track/WetTrackVerifier.cs|Physics
 Track/WetTrackVerifier.cs|Session
 Vehicle/AmgDashboardScreen.cs|Physics
 Vehicle/DashboardScreen.cs|Physics
-Vehicle/DashboardScreen.cs|Session
 Vehicle/GenericDashboardScreen.cs|Physics
-Vehicle/GenericDashboardScreen.cs|Session
 Vehicle/Gt3DashboardScreen.cs|Physics
 Vehicle/IVehicleVisualExtension.cs|Physics
 Vehicle/VehicleCatalog.cs|Frontend
@@ -71,7 +67,6 @@ Vehicle/VehicleSelectionMenu.cs|Physics
 Vehicle/VehicleSelectionMenu.cs|Session
 Vehicle/VehicleView.Cockpit.cs|Physics
 Vehicle/VehicleView.Dashboard.cs|Physics
-Vehicle/VehicleView.Dashboard.cs|Session
 Vehicle/VehicleView.Wheels.cs|Physics
 Vehicle/VehicleView.cs|Physics
 Vehicle/VehicleWindowNet.cs|Physics

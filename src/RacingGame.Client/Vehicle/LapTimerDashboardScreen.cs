@@ -24,7 +24,7 @@ internal sealed partial class LapTimerDashboardScreen(IReadOnlyList<string> page
         double shown = stage.IsRunning || stage.IsFinished ? stage.ElapsedSeconds : 0d;
         float width = bounds.Size.X, height = bounds.Size.Y;
         SegmentText(FormatTime(shown), width / 2f, height * 0.07f, height * 0.56f, width * 0.94f, White);
-        if (stage.DeltaSeconds is { } delta)
+        if (stage.Delta is { } delta)
             SegmentText($"{delta:+0.00;-0.00;0.00}", width / 2f, height * 0.71f, height * 0.22f, width * 0.94f, White);
         else if (!stage.IsRunning)
             SegmentText(stage.IsFinished ? "FIn" : "PrEt", width / 2f, height * 0.71f, height * 0.22f, width * 0.94f, White);

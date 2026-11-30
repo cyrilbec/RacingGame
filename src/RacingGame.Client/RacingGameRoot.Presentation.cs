@@ -3,26 +3,20 @@ using RacingGame.Client.Gameplay;
 using RacingGame.Client.Vehicle;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
-using RacingGame.Session;
 
 namespace RacingGame.Client;
 
 // HUD, weather line, rain and verification API: what the scene shows of the frame, apart from the nodes driven by the host.
 public partial class RacingGameRoot
 {
-    /// <summary>Driver commands on the input HUD: the recorded ones during a replay, otherwise those just published.</summary>
+    /// <summary>Driver commands on the input HUD, as the host published them (the recorded ones during a replay).</summary>
     private void PresentInputs()
     {
-        bool visible = _controls!.Service.InputHudVisible;
-        if (_replayController is { } replay) replay.Present(visible, _hud);
-        else
-        {
-            InputHudState inputs = _controls.Service.InputHud;
-            _hud.PresentInputs(inputs.Steering, inputs.Throttle, inputs.Brake, inputs.Clutch, inputs.Handbrake, visible);
-        }
+        ref readonly InputsView inputs = ref _view.Inputs;
+        _hud.PresentInputs(inputs.Steering01, inputs.Throttle01, inputs.Brake01, inputs.Clutch01, inputs.Handbrake01, inputs.InputHudVisible != 0);
     }
 
-    private void PresentHud(GameHost host, in VehicleState state, in StageStatus stage, in VehiclePresentation presentation, double delta)
+    private void PresentHud(GameHost host, in VehicleState state, in VehiclePresentation presentation, double delta)
     {
         string transmission = _controls!.ActiveProfile.Transmission switch
         {
@@ -30,7 +24,7 @@ public partial class RacingGameRoot
             RacingGame.Controls.TransmissionMode.HPattern => "Boîte en H",
             _ => "Automatique"
         };
-        _hud.Present(in state, stage, host.IsRunning, transmission, _controls.GearDiagnostic, in _view.Tyres);
+        _hud.Present(in _view, transmission, _controls.GearDiagnostic);
         PresentWeatherHud(host, in state, host.Presented.Latest.SimulationTimeSeconds);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
@@ -38,7 +32,7 @@ public partial class RacingGameRoot
         float roadWheel = presentation.WheelSteeringAnglesRad is { } wheelAngles
             ? 0.5f * (wheelAngles.X + wheelAngles.Y) : appliedSteering / _steeringRatio;
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
-        _hud.PresentSuspensionHub(_controls.Service.SuspensionHubVisible, in _view, delta);
+        _hud.PresentSuspensionHub(_view.Inputs.SuspensionHubVisible != 0, in _view, delta);
     }
 
     /// <summary>HUD weather line: intensity, trend over 2 min, state of the track under the car and mounted compound; hidden without weather.</summary>

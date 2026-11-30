@@ -12,7 +12,16 @@ public readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
     uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
     float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
-    TyresPublisher? Tires = null, float DeltaSeconds = 0f);
+    TyresPublisher? Tires = null, float DeltaSeconds = 0f,
+    float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
+    bool SimulationRunning = false)
+{
+    /// <summary>Commandes affichées du HUD des entrées (braquage, gaz, frein, embrayage, frein à main).</summary>
+    public FrameInputs WithCommands(in InputHudState hud) => this with
+    {
+        Throttle01 = hud.Throttle, Brake01 = hud.Brake, Clutch01 = hud.Clutch, Steering01 = hud.Steering, Handbrake01 = hud.Handbrake
+    };
+}
 
 /// <summary>Remplit une <see cref="FrameView"/> depuis la publication interpolée, sans allocation.</summary>
 public static class FrameViewBuilder
@@ -42,10 +51,12 @@ public static class FrameViewBuilder
         view.Inputs.Throttle01 = inputs.Throttle01;
         view.Inputs.Brake01 = inputs.Brake01;
         view.Inputs.Clutch01 = inputs.Clutch01;
+        view.Inputs.Steering01 = inputs.Steering01;
+        view.Inputs.Handbrake01 = inputs.Handbrake01;
+        view.Inputs.InputHudVisible = inputs.InputHudVisible ? (byte)1 : (byte)0;
+        view.Inputs.SuspensionHubVisible = inputs.SuspensionHubVisible ? (byte)1 : (byte)0;
 
-        view.Stage.ElapsedSeconds = status.ElapsedSeconds;
-        view.Stage.DeltaSeconds = status.DeltaSeconds ?? 0.0;
-        view.Stage.State = status.IsFinished ? 2 : status.IsRunning ? 1 : 0;
+        FillStage(in status, inputs.SimulationRunning, ref view.Stage);
         view.Ground.SkidPointCount = inputs.SkidPointCount;
         view.Ground.RubberRevision = inputs.RubberRevision;
         view.Ground.WaterRevision = inputs.WaterRevision;
@@ -53,7 +64,36 @@ public static class FrameViewBuilder
         FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, ref view);
         FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);
         FillDamage(in presentation, ref view.Damage);
+        FillDashboard(in presentation, in status, ref view.Dashboard);
         FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
+    }
+
+    private static void FillStage(in StageStatus status, bool simulationRunning, ref StageView stage)
+    {
+        stage.ElapsedSeconds = status.ElapsedSeconds;
+        stage.DeltaSeconds = status.DeltaSeconds ?? 0.0;
+        stage.BestSeconds = status.BestSeconds ?? 0.0;
+        stage.Progress01 = status.Progress;
+        stage.CheckpointsPassed = status.CheckpointsPassed;
+        stage.CheckpointCount = status.CheckpointCount;
+        stage.State = status.IsFinished ? 2 : status.IsRunning ? 1 : 0;
+        stage.Flags = (byte)((status.DeltaSeconds.HasValue ? 1 : 0) | (status.BestSeconds.HasValue ? 2 : 0) | (simulationRunning ? 4 : 0));
+    }
+
+    /// <summary>29 signaux du solveur ; l'hôte ajoute l'état de la spéciale et l'écart au meilleur tour, que le client écrivait avant la publication.</summary>
+    private static void FillDashboard(in VehiclePresentation presentation, in StageStatus status, ref DashboardView target)
+    {
+        DashboardSignals signals = presentation.Dashboard;
+        signals.Set((int)DashboardSignalId.StageState, status.IsFinished ? 2f : status.IsRunning ? 1f : 0f);
+        if (status.DeltaSeconds is { } lapDelta) signals.Set((int)DashboardSignalId.LapDeltaSeconds, (float)lapDelta);
+        ulong mask = 0;
+        for (int i = 0; i < DashboardSignal.Count; i++)
+        {
+            bool available = signals.TryGet(i, out float value);
+            target.Values[i] = value;
+            if (available) mask |= 1UL << i;
+        }
+        target.AvailableMask = mask;
     }
 
     private static void FillWheels(in VehiclePresentation presentation, in VehicleState state, EngineCoordinates coordinates,

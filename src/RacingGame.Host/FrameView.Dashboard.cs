@@ -17,6 +17,23 @@ public struct DashboardView
     public DashboardValues29 Values;
     /// <summary>Bit i = signal i disponible.</summary>
     public ulong AvailableMask;
+
+    public readonly bool IsAvailable(DashboardSignalId id) => (AvailableMask & (1UL << (int)id)) != 0;
+
+    /// <summary>Valeur du signal et sa disponibilité ; 0 quand le signal n'est pas disponible.</summary>
+    public readonly bool TryGet(DashboardSignalId id, out float value)
+    {
+        ReadOnlySpan<float> values = Values;
+        bool available = IsAvailable(id);
+        value = available ? values[(int)id] : 0f;
+        return available;
+    }
+}
+
+/// <summary>Traduit les identifiants de chaîne du manifeste (<c>dashboardLights</c>) en <see cref="DashboardSignalId"/>.</summary>
+public static class DashboardSignalIds
+{
+    public static bool TryGetIndex(string name, out int index) => RacingGame.Physics.Dashboard.DashboardSignal.TryGetIndex(name, out index);
 }
 
 /// <summary>Jumelle de DashboardSignal (Physics/Dashboard/DashboardSignals.cs), mêmes valeurs ; Count = 29.</summary>
@@ -38,6 +55,14 @@ public struct StageView
     public int State;
     /// <summary>Bit 0 a un delta, bit 1 a un meilleur temps, bit 2 simulation active.</summary>
     public byte Flags;
+
+    public readonly bool IsRunning => State == 1;
+    public readonly bool IsFinished => State == 2;
+    public readonly bool SimulationActive => (Flags & 4) != 0;
+    /// <summary>Écart au meilleur tour ; null sans référence.</summary>
+    public readonly double? Delta => (Flags & 1) != 0 ? DeltaSeconds : null;
+    /// <summary>Meilleur temps ; null sans temps.</summary>
+    public readonly double? Best => (Flags & 2) != 0 ? BestSeconds : null;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
