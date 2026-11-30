@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Dashboard;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Resolved state of one LED. <see cref="Intensity"/> already holds the configured lit or unlit level.</summary>
 public struct LedState

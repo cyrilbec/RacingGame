@@ -144,9 +144,30 @@ public sealed partial class GameHost : IDisposable
     public VehicleSpawn Spawn => Composed.Spawn;
     internal float StaticSagMeters => Composed.StaticSagMeters;
     public TrackWaterState? Water => Composed.Water;
-    /// <summary>État de la gomme ; lu par la fixture Track/RubberOverlayVerifier (le décor de conduite lit <see cref="SessionInfo.Stage"/>).</summary>
-    public TrackRubberState? Rubber => Composed.Rubber;
-    public SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
+    internal TrackRubberState? Rubber => Composed.Rubber;
+    internal SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
+
+    /// <summary>
+    /// Fixture de la scène tools/verify_rubber_overlay.gd : peint la grille de gomme (gomme, billes, débris par décalage latéral en m),
+    /// publie l'instantané et rend la texture repliée telle que la reçoit le client. Null sans état de gomme.
+    /// </summary>
+    public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset)
+    {
+        if (Composed.Rubber is not { } state) return null;
+        RubberGrid grid = state.Grid;
+        for (int s = 0; s < grid.StationCells; s++)
+            for (int l = 0; l < grid.LateralCells; l++)
+            {
+                float offset = -grid.HalfWidthMeters + 2 * grid.HalfWidthMeters * l / (grid.LateralCells - 1);
+                int i = s * grid.LateralCells + l;
+                (grid.Rubber[i], grid.Marbles[i], grid.Debris[i]) = byLateralOffset(offset);
+            }
+        state.PublishIfDue(0);
+        if (state.Latest is not { } snapshot) return null;
+        byte[] pixels = HostTextureFolding.FoldRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, out int width, out int height);
+        return new RubberFixture(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, width, height, pixels, snapshot.Version,
+            snapshot.Debris8.Any(value => value > 0));
+    }
     internal ReplayStatus? Replay => _replayDirector?.Status;
 
     public long RequestedAttempt => _loop?.RequestedAttempt ?? 0;
@@ -217,3 +238,7 @@ public sealed partial class GameHost : IDisposable
     private float? GroundHeightIsoAt(System.Numerics.Vector3 iso) =>
         Terrain.TryQuery(in iso, out TrackSurfaceSample sample) ? sample.HeightMeters : null;
 }
+
+/// <summary>Gomme peinte par <see cref="GameHost.PaintRubberFixture"/> : grille, taille et pixels de la texture repliée, version.</summary>
+public sealed record RubberFixture(int StationCells, int LateralCells, float HalfWidthMeters, int Width, int Height, byte[] Pixels, int Version,
+    bool HasDebris);

@@ -103,9 +103,7 @@ internal static class FrontiereRejeuScenarios
         Require(definition.DisplayName == reference.Definition.DisplayName && definition.Visual.Scene == reference.Definition.Visual.Scene,
             "manifeste du véhicule");
 
-        StageSetup setup = HostSettings.LoadStageSetup(content, StageId);
-        StageSetup direct2 = package.Load(path => HostStageCatalog.Open(store, StageId, path));
-        Require(setup.Course.Road.Length == direct2.Course.Road.Length, "données de la spéciale");
+
         Console.WriteLine($"  Catalogues : {options.Length} véhicules, {stages.Length} spéciale, scène « {visual.ScenePath} »");
     }
 

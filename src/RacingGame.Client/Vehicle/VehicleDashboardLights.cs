@@ -1,6 +1,6 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Dashboard;
+using RacingGame.Host.Presentation;
 
 namespace RacingGame.Client.Vehicle;
 

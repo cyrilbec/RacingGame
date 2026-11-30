@@ -43,7 +43,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
 
     public int BladeCount => _blades.Length;
 
-    /// <summary>Displayed angle of each blade about the glass normal (rad), as last applied: what <see cref="RacingGame.Physics.Presentation.WindscreenWater"/> reads.</summary>
+    /// <summary>Displayed angle of each blade about the glass normal (rad), as last applied: what <see cref="RacingGame.Host.Presentation.WindscreenWater"/> reads.</summary>
     internal ReadOnlySpan<float> DisplayAnglesRad => _displayAngles;
 
     /// <summary>Range swept by all the blades (rad): from the parked angle to the end of the sweep, widened over the blades.</summary>

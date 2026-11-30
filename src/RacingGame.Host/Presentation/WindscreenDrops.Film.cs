@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Eulerian film step, once per <c>Step</c> call: spray, drying, advection by shear and gravity, beading (contract film).</summary>
 public sealed partial class WindscreenDrops

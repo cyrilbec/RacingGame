@@ -2,7 +2,6 @@ using Godot;
 using RacingGame.Client.Assembly;
 using RacingGame.Client.Vehicle;
 using RacingGame.Host;
-using RacingGame.Physics.Dashboard;
 
 namespace RacingGame.Client;
 
@@ -21,7 +20,7 @@ internal static class VehicleAssembler
             car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), definition.Visual.Wipers);
             car.ConfigureTireHost(new TireHostLink(host.SetTireGeometry, host.ForceTireShape));
             car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
-            car.ConfigureDashboard(definition.DashboardLights);
+            car.ConfigureDashboard(HostSettings.ReadDashboardLights(GodotContentStore.Instance, packagePath["res://".Length..]));
             car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
                 dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,
                 dynamics.FuelCapacityKg, dynamics.FuelDensityKgPerLiter, dynamics.PitLimitKph, [.. dynamics.EngineMapNames]),

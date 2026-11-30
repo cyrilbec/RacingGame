@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>
 /// One blade in the glass frame (contract api): direction at angle φ is <c>Rot(Sense·φ)·ZeroDirectionGlass</c>.

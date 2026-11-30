@@ -54,12 +54,12 @@ public sealed partial class HostSettings
     public static VehiclePackageDefinition ReadVehiclePackage(HostContent content, string manifestPath) =>
         FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition;
 
-    /// <summary>Transitoire (prompt 16) : données de la spéciale, pour les scènes de vérification qui dessinent sur le circuit.</summary>
-    public static StageSetup LoadStageSetup(HostContent content, string id)
-    {
-        IContentStore store = content.AsContentStore();
-        return FrontendStageCatalog.ReadPackage(store, id).Load(path => FrontendStageCatalog.Open(store, id, path));
-    }
+    /// <summary>
+    /// Voyants du tableau de bord déclarés par le manifeste (<c>dashboardLights</c>), en jumeau de l'hôte ; null sans voyants.
+    /// <paramref name="manifestPath"/> est relatif au contenu.
+    /// </summary>
+    public static Presentation.DashboardLightsConfiguration? ReadDashboardLights(HostContent content, string manifestPath) =>
+        Presentation.DashboardLightsConversion.From(FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition.DashboardLights);
 }
 
 /// <summary>Conversion ISO 8855 vers le repère de Godot (positions et rotations) : façade de <c>EngineCoordinates</c>.</summary>

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Tuning of <see cref="WindowNetDynamics"/>: a window net stretched across the door opening.</summary>
 public sealed record WindowNetSettings

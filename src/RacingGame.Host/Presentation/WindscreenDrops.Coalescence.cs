@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 public sealed partial class WindscreenDrops
 {

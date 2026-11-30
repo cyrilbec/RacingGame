@@ -1,10 +1,8 @@
 using Godot;
 using RacingGame.Host;
 using RacingGame.Physics.Configuration;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Physics.Presentation;
-using RacingGame.Physics.Track;
+using DashboardDisplayConfiguration = RacingGame.Physics.Dashboard.DashboardDisplayConfiguration;
+using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;

@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Track;
 
 namespace RacingGame.Client.Track;
 
@@ -8,7 +7,7 @@ namespace RacingGame.Client.Track;
 public partial class RubberOverlayVerifier : Node3D
 {
     private RubberOverlay _overlay = null!;
-    private TrackRubberState _state = null!;
+    private bool _debrisPresent;
     private GameHost? _host;
     private StageInfo _stage = null!;
     private Camera3D _camera = null!;
@@ -19,26 +18,14 @@ public partial class RubberOverlayVerifier : Node3D
         _host = WetTrackVerifier.OpenHost("imola_2024", rubberLevel: 1f);
         StageInfo stage = _stage = _host.Info.Stage;
         AddChild(StageCatalog.LoadVisual(stage.Id));
-        TrackRubberState state = _host.Rubber ?? throw new InvalidOperationException("No rubber state.");
-        RubberGrid grid = state.Grid;
-        for (int s = 0; s < grid.StationCells; s++)
-            for (int l = 0; l < grid.LateralCells; l++)
-            {
-                float offset = -grid.HalfWidthMeters + 2 * grid.HalfWidthMeters * l / (grid.LateralCells - 1);
-                int i = s * grid.LateralCells + l;
-                grid.Rubber[i] = MathF.Abs(offset) < 2 ? .9f : 0;
-                grid.Marbles[i] = offset > 4 && offset < 7 ? .9f : 0;
-                grid.Debris[i] = offset < -4 && offset > -7 ? .9f : 0;
-            }
-        _state = state;
-        state.PublishIfDue(0);
+        RubberFixture fixture = _host.PaintRubberFixture(offset => (
+            MathF.Abs(offset) < 2 ? .9f : 0,
+            offset > 4 && offset < 7 ? .9f : 0,
+            offset < -4 && offset > -7 ? .9f : 0)) ?? throw new InvalidOperationException("No rubber state.");
+        _debrisPresent = fixture.HasDebris;
         _expected = stage.OverlayMesh.GetAwaiter().GetResult().Indices.Length / 3;
         _overlay = new(stage);
-        if (state.Latest is { } snapshot)
-        {
-            byte[] pixels = HostTextureFolding.FoldRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, out int w, out int h);
-            _overlay.ShowRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, w, h, pixels, snapshot.Version);
-        }
+        _overlay.ShowRubber(fixture.StationCells, fixture.LateralCells, fixture.HalfWidthMeters, fixture.Width, fixture.Height, fixture.Pixels, fixture.Version);
         AddChild(_overlay);
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });
         _camera = new Camera3D { Current = true, Far = 1500 };
@@ -51,7 +38,7 @@ public partial class RubberOverlayVerifier : Node3D
     public int ExpectedTriangles() => _expected;
     public int OverlayTriangles() => _overlay.TriangleCount;
     public bool OverlayVisible() => _overlay.Visible;
-    public bool DebrisChannelPresent() => _state.Latest is { Debris8.Length: > 0 } snapshot && snapshot.Debris8.Any(value => value > 0);
+    public bool DebrisChannelPresent() => _debrisPresent;
 
     public void SetView(int view)
     {

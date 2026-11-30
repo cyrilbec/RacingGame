@@ -1,6 +1,5 @@
 using Godot;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Presentation;
+using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector2 = System.Numerics.Vector2;
 using NVector3 = System.Numerics.Vector3;
