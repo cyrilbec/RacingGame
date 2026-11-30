@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : données par `FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`. Cliquet, strict au prompt 18, puis client factice. Commandes, FFB : plan 23.
+Objectif : le client ne lit plus `Physics`, `Session`, `Frontend` ; il passe par `Host`. Commandes, FFB : plan 23.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -25,6 +25,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
+- Prompt 21 : finalisation ; gomme en échec (Godot).
 - Prompt 20 : revue du diff, aucune erreur.
 - Prompt 19 : règles et documentation.
 - Prompt 18 : verrou strict, client factice ; cliquet 16.
@@ -68,4 +69,4 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 18 — Client factice et verrou strict](prompt-18.md) — Fait — dépend de 17
 - [Prompt 19 — Règles et documentation](prompt-19.md) — Fait — dépend de 18
 - [Prompt 20 — Revue du diff](prompt-20.md) — Fait — dépend de 19
-- [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20 — essai en jeu
+- [Prompt 21 — Finalisation](prompt-21.md) — Fait — dépend de 20 — essai en jeu
