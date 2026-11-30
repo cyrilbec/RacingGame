@@ -1,6 +1,6 @@
 # Contrat — conversion des données physiques AC
 
-Lu par les prompts 04, 06, 09. Source : `ac_cars/bny_porsche_992_gt3_cup/data/`. Repères et grandeurs dérivées : `contrat-repere.md`. Noms de clés : ceux du `vehicle.json` de la GT3 R ; une grandeur AC sans clé équivalente va dans le rapport, elle n'est pas inventée.
+Lu par les prompts 04, 06, 09. Source : `ac_cars/bny_porsche_992_gt3_cup/data/`, corrigée par les données Porsche de la 992 GT3 Cup (992.1, 2021-2025) quand elles diffèrent : ces valeurs, marquées **réel** ci-dessous, priment sur le mod et sont codées en dur dans un dictionnaire `REAL_OVERRIDES` du convertisseur, séparé de la lecture AC. Données réelles : 3 996 cm³, 375 kW à 8 400 tr/min, 470 N·m à 6 150 tr/min, rupteur 8 750 tr/min, boîte séquentielle 6 rapports à crabots, palettes, rapports 3,154 / 2,353 / 1,850 / 1,500 / 1,250 / 1,071, réduction 1,533 × 2,438, différentiel autobloquant mécanique, environ 1 260 kg, réservoir 110 L, empattement 2,459 m, pneus 30/65-18 et 31/71-18, disques de 380 mm avec étriers à 6 pistons à l'avant et 4 à l'arrière, direction assistée électrique, aileron réglable sur 11 positions, écran couleur Porsche de 10,3 pouces ; ABS et antipatinage en option, **non montés ici**. Repères et grandeurs dérivées : `contrat-repere.md`. Noms de clés : ceux du `vehicle.json` de la GT3 R ; une grandeur AC sans clé équivalente va dans le rapport, elle n'est pas inventée.
 
 ## Lecture
 
@@ -12,26 +12,26 @@ Lu par les prompts 04, 06, 09. Source : `ac_cars/bny_porsche_992_gt3_cup/data/`.
 | Manifeste | Source AC → formule |
 |---|---|
 | `drivetrain` | `drivetrain.ini [TRACTION] TYPE` RWD → `"rwd"` |
-| `massComponents` | châssis 1 270 kg, CG et inertie selon `contrat-repere.md` ; pilote : composante de la GT3 R, `y` = +0,323 ; carburant : `FUELTANK POSITION`, masse = `[FUEL] FUEL` × 0,735 |
+| `massComponents` | châssis 1 260 kg (**réel**), CG et inertie selon `contrat-repere.md` ; pilote : composante de la GT3 R, `y` = +0,323 ; carburant : `FUELTANK POSITION`, masse = `[FUEL] FUEL` × 0,735 |
 | `fuel.capacityKg` | `MAX_FUEL` × 0,735 (80,85) ; densité 0,735 (`KG_PER_LITER=0.79` ignoré) ; autres clés de la GT3 R |
-| `wheelbaseMeters`, voies | `WHEELBASE` (2,453), `[FRONT] TRACK` (1,671), `[REAR] TRACK` (1,599) |
+| `wheelbaseMeters`, voies | 2,459 (**réel** ; mod : `WHEELBASE` 2,453), `[FRONT] TRACK` (1,671), `[REAR] TRACK` (1,599) |
 | `wheelRadiusMeters`, `tires.radiusMeters` | `tyres.ini [REAR] RADIUS` (0,355) |
 | `frontWheelRadiusMeters` | `[FRONT] RADIUS` (0,325) |
 | `steeringRatio` | `STEER_RATIO` (13,5) |
 | `maximumRoadWheelAngleRadians` | `STEER_LOCK` / `STEER_RATIO` en degrés → rad (0,2844) |
 | `engine.torqueCurve` | `power.lut` × 1,146 (pic 470 N·m à 6 250), points de `MINIMUM` à `LIMITER` ; si le schéma limite le nombre de points, un point sur deux |
-| `engine.idleRpm`, `redlineRpm` | `MINIMUM` (1 900), `LIMITER` (8 750) |
+| `engine.idleRpm`, `redlineRpm` | `MINIMUM` (1 900), `LIMITER` (8 750, égal au **réel**) |
+| `engine.displacementLiters` | 3,996 (**réel**) |
 | `engine.limiter` | `cutRpm` = `LIMITER`, `softRpm` = cut − 200, `resumeRpm` = cut − 275, durées de la GT3 R |
 | `engine.dynamics.inertiaKgM2` | `[ENGINE_DATA] INERTIA` (0,112) ; autres clés de la GT3 R |
-| `gearbox.forwardRatios` | `GEAR_1..GEAR_6` ; `reverseRatio` = \|`GEAR_R`\| (3,55) ; `finalDriveRatio` = `FINAL` (3,788) |
+| `gearbox.forwardRatios` | `GEAR_1..GEAR_6` ; `reverseRatio` = \|`GEAR_R`\| (3,55) ; `finalDriveRatio` = 1,533 × 2,438 = 3,7375 (**réel** ; mod : `FINAL` 3,788) ; `shiftDynamics.kind` `"dog"` |
 | `gearbox.clutch.staticCapacityNm` | `[CLUTCH] MAX_TORQUE` (700) ; reste de la GT3 R |
 | `differentials.rear` | `preloadNm` = `PRELOAD` (98), `accelerationLockPercent` = `POWER` × 100 (52), `decelerationLockPercent` = `COAST` × 100 (35) ; sensibilités de la GT3 R |
 | `frontBrakeTorqueNm`, `rearBrakeTorqueNm` | `MAX_TORQUE` × `FRONT_SHARE` (2 432) et × (1 − `FRONT_SHARE`) (1 368) |
 | `suspension.*.antiRollRateNPerMeter` | `[ARB] FRONT` (35 000), `REAR` (12 500) |
 | `unsprungWheel` | `massKg` = `HUB_MASS` (45 / 56), `tireRateNPerMeter` = `tyres.ini RATE` (246 000 / 255 000), `tireDampingNsPerMeter` = `DAMP` (600) |
 | `tires.frontModel` / `rearModel` | `widthMeters` = `WIDTH` (0,300 / 0,310), `inertiaKgM2` = `ANGULAR_INERTIA` (1,71 / 1,86), `nominalLoadNewtons` = `FZ0` (3 300) ; reste de la GT3 R (prompt 09 pour l'adhérence) |
-| `driverAids.abs.targetSlipRatio` | `electronics.ini [ABS] SLIP_RATIO_LIMIT` (0,12) |
-| `driverAids.tractionControl`, `cockpit.tractionControl` | absents (`[TRACTION_CONTROL] PRESENT=0`) ; si le schéma les exige : `Bloqué (échec : TC obligatoire)` |
+| `driverAids`, `cockpit.abs`, `cockpit.tractionControl` | absents : configuration de course sans ABS ni antipatinage (décision de l'utilisateur ; le mod active l'ABS, ignoré). Facultatifs dans le schéma ; le prompt 06 vérifie que leur absence ne crée aucune aide par défaut |
 | `upshift`, `damage`, `pitLimiter`, `engineThermal`, `cockpit` (hors TC), `steering.system` | copiés de la GT3 R |
 
 ## Cinématique (double triangle)
@@ -49,7 +49,7 @@ Lu par les prompts 04, 06, 09. Source : `ac_cars/bny_porsche_992_gt3_cup/data/`.
 ## Aéro (cibles ; mise à l'échelle au prompt 06)
 
 - Pour chaque `[WING_i]` : A = `CHORD` × `SPAN` ; CL·A = LUT_AOA_CL(`ANGLE`) × `CL_GAIN` × LUT_GH_CL(h) × A, de même pour CD·A avec `CD_GAIN`. h = 0,07 m pour les ailes en avant du CG, 0,10 m sinon. Signe : CL > 0 = appui (contrôle : `wing_rear_AOA_CL.lut` positif à 9°).
-- Part avant de l'aile i = (z_i + 0,991) / 2,453, bornée à [0 ; 1].
+- Part avant de l'aile i = (z_i + 0,9934) / 2,459, bornée à [0 ; 1].
 - Sortie : `aeroTargets` = `{ claFront, claRear, cdaBody, cdaWings }` (m²).
 - Prompt 06 : copier l'`aeroMap` de la GT3 R. Coefficients de référence = interpolation bilinéaire des `cells` aux hauteurs `frontReferenceHeightMeters`/`rearReferenceHeightMeters`. Puis : `downforceCoefficient` × k_df avec k_df = (claFront + claRear) / (A · df_réf) ; `dragCoefficient` × k_d avec k_d = cdaWings / (A · cd_réf) ; `frontBalance` + (claFront / (claFront + claRear) − fb_réf), borné à [0,2 ; 0,8]. A = `body.areaM2` (surface frontale de la GLB Cup). `body.dragCoefficient` = cdaBody / A.
 
