@@ -29,7 +29,8 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - Prompt 06 : roues, mouvement ; essai en jeu en fin de plan.
 - Prompt 07 : `Tyres` publié ; FrameView 3388 o.
 - Prompt 08 : `Dashboard`, `Stage`, `Inputs` publiés.
-- Prompt 10 : `Weather` publié ; WeatherLook migré ; budget pare-brise préexistant (1,0-1,6 ms).
+- Prompt 11 : textures gomme et eau prêtes ; 0 octet par Tick.
+- Prompt 10 : `Weather` publié ; budget pare-brise préexistant (1,0-1,6 ms).
 - Prompt 09 : `Damage`, `Wipers` publiés ; FrameView 3428 o.
 - Prompt 04 : `SessionInfo.Vehicle` migré.
 - Prompt 03 : `FrameView` v2.
@@ -48,7 +49,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 08 — Tableau de bord, chrono, HUD de conduite](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Dégâts, essuie-glaces, feux](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Météo : aspect, pluie, état de piste](prompt-10.md) — Fait — dépend de 09
-- [Prompt 11 — Gomme, eau et traces : textures prêtes](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Gomme, eau et traces : textures prêtes](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Caméra et rejeu : état publié](prompt-12.md) — À faire — dépend de 11 — essai en jeu
 - [Prompt 13 — Entrées : actions, événements, fenêtre](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — Réglages, menus, rejeu au démarrage](prompt-14.md) — À faire — dépend de 13
