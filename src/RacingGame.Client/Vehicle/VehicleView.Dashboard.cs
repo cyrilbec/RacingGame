@@ -1,9 +1,6 @@
 using Godot;
-using RacingGame.Physics.Configuration;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Physics.Presentation;
-using RacingGame.Physics.Track;
+using RacingGame.Host;
+using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -19,8 +16,8 @@ public partial class VehicleView
     internal VehicleDashboardLights? DashboardLights => _dashboardLights;
 
     /// <summary>Dashboard screen from the vehicle package. Null leaves the model's screen texture. Resolved when the view enters the tree.</summary>
-    internal void ConfigureDisplay(DashboardDisplayConfiguration? configuration, DashboardScreenLimits limits,
-        DashboardDisplayConfiguration? timerConfiguration = null)
+    internal void ConfigureDisplay(DashboardDisplayInfo? configuration, DashboardScreenLimits limits,
+        DashboardDisplayInfo? timerConfiguration = null)
     {
         _timerConfiguration = timerConfiguration;
         _displayConfiguration = configuration;
@@ -49,9 +46,9 @@ public partial class VehicleView
     public int LapTimerDisplaySurfaceCount() => _timer?.SurfaceCount ?? 0;
 
     /// <summary>Drives the dashboard LEDs. Does nothing for a vehicle without <c>dashboardLights</c>.</summary>
-    internal void PresentDashboard(in DashboardSignals signals, double timeSeconds)
+    internal void PresentDashboard(in DashboardView dashboard, double timeSeconds)
     {
-        if (!_dashboardForced) _dashboardLights?.Present(in signals, timeSeconds);
+        if (!_dashboardForced) _dashboardLights?.Present(in dashboard, timeSeconds);
     }
 
     private bool _dashboardForced;
@@ -66,7 +63,7 @@ public partial class VehicleView
     {
         _dashboardForced = values.Count > 0;
         if (!_dashboardForced) return;
-        DashboardSignals signals = default;
+        DashboardView signals = default;
         bool running = false, finished = false;
         double elapsed = 0d;
         double? best = null, delta = null;
@@ -85,11 +82,21 @@ public partial class VehicleView
                 case "tirePressureBar": tirePressure = ToNumerics(pair.Value.AsVector4()); break;
                 case "tireOptimalC": tireOptimal = ToNumerics(pair.Value.AsVector4()); break;
                 case "brakeTempC": brakeTemp = ToNumerics(pair.Value.AsVector4()); break;
-                default: signals.Set(pair.Key.AsString(), pair.Value.AsSingle()); break;
+                default:
+                    if (DashboardSignalIds.TryGetIndex(pair.Key.AsString(), out int index))
+                    {
+                        signals.Values[index] = pair.Value.AsSingle();
+                        signals.AvailableMask |= 1UL << index;
+                    }
+                    break;
             }
         }
         _dashboardLights?.Present(in signals, timeSeconds);
-        RacingGame.Session.StageStatus stage = new(running, finished, 0, 0, elapsed, best, 0f) { DeltaSeconds = delta };
+        StageView stage = new()
+        {
+            State = finished ? 2 : running ? 1 : 0, ElapsedSeconds = elapsed, BestSeconds = best ?? 0d, DeltaSeconds = delta ?? 0d,
+            Flags = (byte)((delta.HasValue ? 1 : 0) | (best.HasValue ? 2 : 0))
+        };
         DashboardScreenData forced = new(signals, stage, tireTemp, tirePressure, null, brakeTemp, tireOptimal);
         _display?.Present(in forced, timeSeconds, true);
         _timer?.Present(in forced, timeSeconds, true);

@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Eulerian water film on the glass (contract api). Skeleton: the film step is empty.</summary>
 public sealed class WindscreenFilm

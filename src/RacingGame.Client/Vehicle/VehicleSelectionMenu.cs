@@ -5,6 +5,7 @@ using RacingGame.Client.Controls;
 using RacingGame.Client.ControlsUi;
 using RacingGame.Client.Gameplay;
 using RacingGame.Client.Track;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -144,8 +145,8 @@ public partial class VehicleSelectionMenu : Control
     /// <summary>The intensity only matters for the constant rain and the seed for the random weather.</summary>
     private void RefreshWeatherRows()
     {
-        bool constant = WeatherMenuSettings.Preset == (int)RacingGame.Physics.Weather.WeatherPreset.Constant;
-        bool random = WeatherMenuSettings.Preset == (int)RacingGame.Physics.Weather.WeatherPreset.Random;
+        bool constant = WeatherMenuSettings.Preset == (int)HostWeatherPreset.Constant;
+        bool random = WeatherMenuSettings.Preset == (int)HostWeatherPreset.Random;
         _weatherIntensityLabel.Visible = constant;
         _weatherIntensityRow.Visible = constant;
         _weatherSeedLabel.Visible = random;
@@ -162,7 +163,7 @@ public partial class VehicleSelectionMenu : Control
         string wanted = entry.TireCompounds.Any(c => string.Equals(c.Name, WeatherMenuSettings.Compound, StringComparison.OrdinalIgnoreCase))
             ? WeatherMenuSettings.Compound : entry.DefaultTireCompound;
         int selected = 0;
-        for (int i = 0; i < entry.TireCompounds.Length; i++)
+        for (int i = 0; i < entry.TireCompounds.Count; i++)
         {
             _tireCompound.AddItem(entry.TireCompounds[i].Label);
             _tireCompound.SetItemMetadata(i, entry.TireCompounds[i].Name);
@@ -172,7 +173,7 @@ public partial class VehicleSelectionMenu : Control
     }
 
     /// <summary>Weather, initial water and compound of the next session.</summary>
-    public RacingGame.Session.Replay.ReplayConditions SelectedConditions =>
+    public HostConditions SelectedConditions =>
         WeatherMenuSettings.Conditions(_tireCompound.ItemCount > 0 ? _tireCompound.GetItemMetadata(_tireCompound.Selected).AsString() : null);
 
     /// <summary>Selected level to forward to SessionCompositionRequest for the active stage.</summary>

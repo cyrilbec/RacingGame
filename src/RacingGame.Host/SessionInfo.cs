@@ -1,0 +1,160 @@
+using System.Numerics;
+
+namespace RacingGame.Host;
+
+/// <summary>
+/// Données de chargement lues une fois par le client après <see cref="GameHost.Compose"/> (contrat-chargement.md). DTO immuables, SI,
+/// positions et directions déjà converties par le repère du moteur ; aucun type de Physics, Session, Frontend ou Controls.
+/// </summary>
+public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, ConditionsInfo Conditions);
+
+/// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>
+/// <param name="Id">Identifiant du dossier de la spéciale ; lu par RacingGameRoot.cs (~105, décor).</param>
+/// <param name="RoadLengthMeters">Longueur du parcours ; lu par Track/RubberOverlay.cs (~39).</param>
+/// <param name="StartStation">Abscisse de départ (m).</param>
+/// <param name="FinishStation">Abscisse d'arrivée (m).</param>
+/// <param name="CheckpointStations">Abscisses des points de contrôle (m).</param>
+/// <param name="OverlayMesh">Maillage de la route (asphalte et vibreurs) pour la superposition de gomme et d'eau, positions en repère moteur ; calculé en tâche de fond, lu par Track/RubberOverlay.cs (~42, ~125-141).</param>
+/// <param name="RubberTexture">Taille et format de <see cref="HostBuffers.RubberTexture"/> ; absent sans état de gomme ; lu par Track/RubberOverlay.cs.</param>
+/// <param name="WaterTexture">Taille et format de <see cref="HostBuffers.WaterTexture"/> ; absent sans eau.</param>
+/// <param name="Rubber">Grille de gomme ; absente sans état de gomme.</param>
+/// <param name="Water">Grille d'eau ; absente sans eau (temps sec, piste sèche).</param>
+/// <param name="RoadFrameAt">Position et direction du centre de la route à une abscisse, en repère moteur (cadrage des fixtures de vérification).</param>
+public sealed record StageInfo(string Id, float RoadLengthMeters, float StartStation, float FinishStation,
+    IReadOnlyList<float> CheckpointStations, Task<OverlayMeshInfo> OverlayMesh, RubberGridInfo? Rubber, WaterGridInfo? Water,
+    Func<float, RoadFrameInfo> RoadFrameAt, RubberTextureInfo? RubberTexture = null, RubberTextureInfo? WaterTexture = null)
+{
+    /// <summary>Vrai quand le maillage de la superposition est construit (hors du thread du moteur, au <c>Compose</c>) et sans erreur ; le client l'installe alors sans attendre.</summary>
+    public bool OverlayReady => OverlayMesh.IsCompletedSuccessfully;
+}
+
+/// <summary>Format d'une texture publiée par <see cref="HostBuffers"/>.</summary>
+public enum HostTextureFormat { R8 = 0, Rgb8 = 1 }
+
+/// <summary>Taille (pixels) et format d'une texture de <see cref="HostBuffers"/> : stations repliées par blocs d'au plus 16 384.</summary>
+public readonly record struct RubberTextureInfo(int Width, int Height, HostTextureFormat Format);
+
+/// <summary>Centre et direction (repère moteur, horizontale conservée) de la route à une abscisse.</summary>
+public readonly record struct RoadFrameInfo(Vector3 Center, Vector3 Forward);
+
+/// <summary>Maillage dédupliqué de la superposition : positions et normales en repère moteur, UV (abscisse, décalage), indices.</summary>
+public sealed record OverlayMeshInfo(Vector3[] Positions, Vector3[] Normals, Vector2[] Uvs, int[] Indices);
+
+/// <summary>Grille de gomme en coordonnées de route ; lu par Track/RubberOverlay.cs (~98-110).</summary>
+public readonly record struct RubberGridInfo(int StationCells, int LateralCells, float HalfWidthMeters);
+
+/// <summary>Grille d'eau en coordonnées de route ; lu par Track/RubberOverlay.cs (~111-185).</summary>
+public readonly record struct WaterGridInfo(int StationCells, int LateralCells, float HalfWidthMeters, float WetnessReferenceMeters);
+
+/// <summary>Conditions de la session : météo programmée et composé de pneu (le client lit encore la météo par GameHost.Conditions jusqu'au prompt 10).</summary>
+/// <param name="Weather">Clés de la chronologie météo.</param>
+/// <param name="WeatherTimeScale">Temps météo = temps simulé × cette valeur.</param>
+/// <param name="TireCompound">Composé de pneu ; null = celui de la voiture.</param>
+public sealed record ConditionsInfo(IReadOnlyList<WeatherKeyInfo> Weather, double WeatherTimeScale, string? TireCompound);
+
+/// <summary>Clé de la chronologie météo : temps (s), intensité 0 à 100, nuages 0 à 1, température de l'air (°C).</summary>
+public readonly record struct WeatherKeyInfo(double TimeSeconds, float Intensity, float CloudCover01, float AirTemperatureC);
+
+/// <summary>Véhicule de la session : identité, dynamique, pose de départ, zones de dégâts et section visuelle.</summary>
+/// <param name="Id">Identifiant du dossier du véhicule.</param>
+/// <param name="DisplayName">Nom affiché.</param>
+/// <param name="Dynamics">Nombres lus par le client.</param>
+/// <param name="Spawn">Pose de départ (repère du moteur).</param>
+/// <param name="DamageZones">Écrasement maximal de chaque zone de dégâts (m), dans l'ordre de l'énumération ; sert à l'hôte pour les poids de zone (Damage.ZoneWeight01), plus lu par le client.</param>
+/// <param name="HasDamageSpecs">Vrai si le véhicule déclare une section de dégâts ; sinon chaque zone vaut 0,4 m.</param>
+/// <param name="Visual">Section visuelle du manifeste.</param>
+public sealed record VehicleInfo(string Id, string DisplayName, VehicleDynamicsInfo Dynamics, SpawnInfo Spawn,
+    IReadOnlyList<float> DamageZones, bool HasDamageSpecs, VehicleVisualInfo Visual);
+
+/// <summary>Nombres du véhicule lus par le client (VehicleSpecs, StaticSagMeters, FuelDensityKgPerLiter, ForwardGears).</summary>
+public sealed record VehicleDynamicsInfo
+{
+    /// <summary>Lu par Vehicle/VehicleView.cs, VehicleView.Wheels.cs.</summary>
+    public required float WheelRadiusMeters { get; init; }
+    /// <summary>Lu par Vehicle/VehicleView.cs, VehicleView.Wheels.cs, VehicleView.Cockpit.cs.</summary>
+    public required float WheelbaseMeters { get; init; }
+    public required float FrontAxleOffsetMeters { get; init; }
+    public required float RearAxleOffsetMeters { get; init; }
+    public required float FrontTrackMeters { get; init; }
+    public required float RearTrackMeters { get; init; }
+    public required float CenterOfMassHeightMeters { get; init; }
+    public required float CenterOfMassLateralOffsetMeters { get; init; }
+    public required Vector3 CenterOfMassFromAxleMidpointMeters { get; init; }
+    /// <summary>Lu par Vehicle/VehicleView.Wheels.cs (~121).</summary>
+    public required float SuspensionTravelFrontMeters { get; init; }
+    public required float SuspensionTravelRearMeters { get; init; }
+    /// <summary>Lu par RacingGameRoot.cs (~181, <c>car.Bind</c>).</summary>
+    public required float StaticSagMeters { get; init; }
+    /// <summary>Lu par RacingGameRoot.cs (~179-180).</summary>
+    public required float SteeringRatio { get; init; }
+    public required float MaxRoadWheelAngleRad { get; init; }
+    /// <summary>Lu par Assembly/VehicleAssembler.cs (~23), Vehicle/VehicleView.cs (~327).</summary>
+    public required float EngineIdleRpm { get; init; }
+    public required float EngineRedlineRpm { get; init; }
+    /// <summary>Alarmes résolues (valeur par défaut appliquée) ; lu par Assembly/VehicleAssembler.cs (~24-25).</summary>
+    public required float WaterAlarmC { get; init; }
+    public required float OilAlarmC { get; init; }
+    /// <summary>Lu par Assembly/VehicleAssembler.cs (~26), RacingGameRoot.cs (~267).</summary>
+    public required float FuelCapacityKg { get; init; }
+    public required float FuelDensityKgPerLiter { get; init; }
+    /// <summary>Limite de la voie des stands résolue ; lu par Assembly/VehicleAssembler.cs (~26).</summary>
+    public required float PitLimitKph { get; init; }
+    /// <summary>Lu par Assembly/VehicleAssembler.cs (~27).</summary>
+    public required IReadOnlyList<string> EngineMapNames { get; init; }
+    /// <summary>Lu par RacingGameRoot.cs (~236).</summary>
+    public required int ForwardGearCount { get; init; }
+}
+
+/// <summary>Pose de départ, déjà convertie dans le repère du moteur ; lu par RacingGameRoot.cs (~183-184).</summary>
+public readonly record struct SpawnInfo(Vector3 Position, Quaternion Rotation);
+
+/// <summary>Section visuelle du manifeste du véhicule (<c>visual</c>), valeurs résolues.</summary>
+public sealed record VehicleVisualInfo
+{
+    /// <summary>Scène du modèle, relative au dossier du véhicule ; lu par Vehicle/VehiclePackageLoader.cs.</summary>
+    public required string Model { get; init; }
+    /// <summary>Lu par Assembly/VehicleAssembler.cs (~20).</summary>
+    public required float ImportedWheelRadiusMeters { get; init; }
+    /// <summary>Nom de chaque zone de dégâts (« front », « frontLeft »...), dans l'ordre de l'énumération ; lu par Vehicle/VehicleDamageVisualizer.cs (blend shapes dmg_&lt;zone&gt;).</summary>
+    public IReadOnlyList<string> DamageZoneNames { get; init; } = [];
+    /// <summary>Lu par Vehicle/VehicleView.cs (~233), VehicleHarness.cs, VehicleWindowNet.cs, VehicleMirrors.cs.</summary>
+    public VisualNodesInfo? Nodes { get; init; }
+    /// <summary>Lu par Vehicle/VehicleView.cs (~233), VehicleMirrors.cs.</summary>
+    public required CenterMirrorInfo CenterMirror { get; init; }
+    /// <summary>Absent ou désactivé : aucune peluche ; lu par Vehicle/VehicleKeychain.cs.</summary>
+    public KeychainInfo? Keychain { get; init; }
+    /// <summary>Absent ou désactivé : pneus non déformés ; lu par Vehicle/VehicleTireDeformation.cs.</summary>
+    public TireDeformationInfo? TireDeformation { get; init; }
+    /// <summary>Lu par Vehicle/VehicleView.Wheels.cs (~195-210).</summary>
+    public RainLightInfo? RainLight { get; init; }
+    /// <summary>Absent ou désactivé : pas de sonde ; lu par Vehicle/VehicleView.Cockpit.cs (~218-235).</summary>
+    public CabinLightingInfo? CabinLighting { get; init; }
+    /// <summary>Absent : lames fixes et muettes ; lu par Vehicle/VehicleWiper.cs.</summary>
+    public WipersInfo? Wipers { get; init; }
+    /// <summary>Écran du tableau de bord ; absent : le modèle garde sa texture ; lu par Vehicle/VehicleView.Dashboard.cs.</summary>
+    public DashboardDisplayInfo? DashboardDisplay { get; init; }
+    /// <summary>Second écran (chrono de spéciale autonome) ; lu par Vehicle/VehicleView.Dashboard.cs.</summary>
+    public DashboardDisplayInfo? LapTimerDisplay { get; init; }
+}
+
+/// <summary>Rôles des nœuds du modèle (chemins relatifs à la racine du modèle).</summary>
+public sealed record VisualNodesInfo(string? Harness, string? WindowNet, string? CenterMirror, string? Windshield,
+    IReadOnlyList<string>? SideMirrors, string? RearCameraScreen);
+
+/// <summary>Rétroviseur central : réflexion ou écran de caméra arrière, et visée en degrés.</summary>
+public readonly record struct CenterMirrorInfo(bool IsCamera, float YawDegrees, float PitchDegrees);
+
+/// <summary>Peluche du rétroviseur : modèle relatif au dossier du véhicule et réglages résolus.</summary>
+public sealed record KeychainInfo(string Model, float LengthMeters, float MassKg, float DampingNsPerM, float StringRestitution,
+    float TwistPeriodSeconds, float TwistDampingRatio, float ContactStiffnessNPerM, float ContactDampingNsPerM);
+
+/// <summary>Déformation visuelle des pneus : nœud de chaque pneu (avant gauche, avant droit, arrière gauche, arrière droit) et réglages.</summary>
+public sealed record TireDeformationInfo(IReadOnlyList<string?> TireMeshes, float RadialGain, float LateralGain, float LongitudinalGain,
+    float BulgeFactor, float InfluenceAngleDegrees, float MaxDeflectionFraction, float SmoothingSeconds);
+
+/// <summary>Feu de pluie arrière : nœud, clignotant ou fixe, fréquence.</summary>
+public sealed record RainLightInfo(string? Node, bool Blink, float FrequencyHz);
+
+/// <summary>Sonde d'ambiance de l'habitacle : centre et taille relatifs à l'œil (m), couleur ambiante 0 à 1.</summary>
+public sealed record CabinLightingInfo(IReadOnlyList<float> Center, IReadOnlyList<float> Size, float AmbientR, float AmbientG, float AmbientB,
+    float AmbientEnergy, float ReflectionIntensity);

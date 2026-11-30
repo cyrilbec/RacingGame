@@ -1,16 +1,14 @@
 using System.Globalization;
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Contracts;
-using RacingGame.Session;
-using RacingGame.Session.Replay;
+using HostReplayCommand = RacingGame.Host.ReplayCommand;
 
 namespace RacingGame.Client.Gameplay;
 
 /// <summary>
 /// Bandeau et touches du mode rejeu : pause et reprise, vitesse de lecture, redémarrage, fin de lecture. La logique (boucle
 /// temps réel ralentie ou accélérée, détection de la fin, pause voulue) est celle de <c>ReplayDirector</c> dans <see cref="GameHost"/> ;
-/// ce nœud ne fait que lire <see cref="GameHost.Replay"/>, envoyer les <see cref="HostAction"/> et afficher.
+/// ce nœud ne fait que lire <see cref="FrameView.Replay"/>, envoyer les <see cref="HostAction"/> et afficher.
 /// Touches : Espace pause/reprise, Page haut / Page bas vitesse, Retour arrière (ou la touche « Recommencer » du profil) début.
 /// </summary>
 internal partial class ReplayController : CanvasLayer
@@ -20,7 +18,7 @@ internal partial class ReplayController : CanvasLayer
 
     private readonly GameHost _host;
     private readonly ReplayPlayback _playback;
-    private ReplayStatus _status = new(false, false, 1d, 0d, 0d, 0, 0L, 0f, false);
+    private ReplayView _status = new() { TimeScale = 1d };
     private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
@@ -36,14 +34,14 @@ internal partial class ReplayController : CanvasLayer
     /// <summary>Vitesse de lecture courante (1 = temps réel).</summary>
     public double TimeScale => _status.TimeScale;
     /// <summary>Vrai si l'utilisateur a mis en pause ou si le replay est terminé.</summary>
-    public bool IsPaused => _status.UserPaused || _status.Ended;
-    public bool UserPaused => _status.UserPaused;
-    public bool HasEnded => _status.Ended;
-    public int StepCount => _playback.File.StepCount;
-    public string Verdict => _playback.Verdict.Kind.ToString();
-    public string VerdictMessage => _playback.Verdict.Message;
-    public string VehicleId => _playback.File.Header.VehicleId;
-    public string StageId => _playback.File.Header.StageId;
+    public bool IsPaused => _status.UserPaused != 0 || _status.Ended != 0;
+    public bool UserPaused => _status.UserPaused != 0;
+    public bool HasEnded => _status.Ended != 0;
+    public int StepCount => _playback.Info.StepCount;
+    public string Verdict => _playback.Info.Verdict.ToString();
+    public string VerdictMessage => _playback.Info.VerdictMessage;
+    public string VehicleId => _playback.Info.VehicleId;
+    public string StageId => _playback.Info.StageId;
     /// <summary>Dernier pas simulé de l'essai courant (0 avant le premier).</summary>
     public long LatestTick => _status.LatestTick;
     public double SimulationSeconds => _status.SimulationSeconds;
@@ -78,7 +76,7 @@ internal partial class ReplayController : CanvasLayer
         _warning = AddLabel(rows, "Warning", 13, new Color(1f, .76f, .61f));
         _warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _warning.CustomMinimumSize = new Vector2(560f, 0f);
-        _warning.Visible = _playback.Verdict.Kind == ReplayVerdictKind.Avertissement;
+        _warning.Visible = _playback.Info.Verdict == HostReplayVerdict.Avertissement;
         AddLabel(rows, "Help", 12, new Color(.80f, .83f, .82f)).Text =
             "Espace pause · Page haut / bas vitesse · Retour arrière ou R : début · Échap : options";
 
@@ -107,18 +105,11 @@ internal partial class ReplayController : CanvasLayer
     }
 
     /// <summary>
-    /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu, affiche les commandes enregistrées du pas
-    /// présenté sur le HUD des entrées et rafraîchit le bandeau.
+    /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu et rafraîchit le bandeau.
     /// </summary>
-    public void Present(bool inputHudVisible, MinimalHud hud)
+    public void Present(in FrameView view)
     {
-        if (_host.Replay is { } status) _status = status;
-        long tick = _status.LatestTick;
-        if (tick >= 1 && tick <= StepCount)
-        {
-            DriverInputs command = _playback.File.Commands[(int)(tick - 1)];
-            hud.PresentInputs(0f, command.Throttle, command.Brake, command.Clutch, command.Handbrake, inputHudVisible);
-        }
+        if (view.Version != 0 && view.Replay.Active != 0) _status = view.Replay;
         Refresh();
     }
 
@@ -128,40 +119,40 @@ internal partial class ReplayController : CanvasLayer
         switch (key.PhysicalKeycode)
         {
             case Key.Space: TogglePause(); break;
-            case Key.Pageup: _host.SendAction(HostAction.ReplaySpeedUp); break;
-            case Key.Pagedown: _host.SendAction(HostAction.ReplaySpeedDown); break;
+            case Key.Pageup: _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedUp)); break;
+            case Key.Pagedown: _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedDown)); break;
             case Key.Backspace: Restart(); break;
             default: return;
         }
         GetViewport().SetInputAsHandled();
     }
 
-    public void TogglePause() => _host.SendAction(HostAction.ReplayTogglePause);
+    public void TogglePause() => _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.TogglePause));
 
     /// <summary>Règle la vitesse sur <see cref="Speeds"/>[<paramref name="index"/>] par autant de pas de vitesse que nécessaire.</summary>
     public void SetSpeed(int index)
     {
         index = Math.Clamp(index, 0, Speeds.Length - 1);
-        int current = Array.FindIndex(Speeds, speed => Math.Abs(speed - (_host.Replay?.TimeScale ?? 1d)) < 1e-9);
-        for (; current >= 0 && current < index; current++) _host.SendAction(HostAction.ReplaySpeedUp);
-        for (; current > index; current--) _host.SendAction(HostAction.ReplaySpeedDown);
+        int current = Array.FindIndex(Speeds, speed => Math.Abs(speed - _status.TimeScale) < 1e-9);
+        for (; current >= 0 && current < index; current++) _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedUp));
+        for (; current > index; current--) _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedDown));
     }
 
     /// <summary>Remet le replay au pas 1 (même essai que la touche « Recommencer » : le spawn enregistré, source remise à zéro).</summary>
-    public void Restart() => _host.SendAction(HostAction.ResetAttempt);
+    public void Restart() => _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.Restart));
 
     private void Refresh()
     {
         if (_statusLabel is null) return;
-        string state = _status.Ended ? "TERMINÉ" : _status.UserPaused ? "PAUSE" : "LECTURE";
+        string state = _status.Ended != 0 ? "TERMINÉ" : _status.UserPaused != 0 ? "PAUSE" : "LECTURE";
         _statusLabel.Text = string.Create(CultureInfo.InvariantCulture,
-            $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.File.DurationSeconds)}");
-        string warning = _playback.Verdict.Message;
-        if (_status.AwaitingStart)
+            $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.Info.DurationSeconds)}");
+        string warning = _playback.Info.VerdictMessage;
+        if (_status.AwaitingStart != 0)
             warning += " Appuyez sur Espace pour lancer la lecture.";
         _warning.Text = warning;
-        _endLabel.Visible = _status.Ended;
-        if (_status.Ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
+        _endLabel.Visible = _status.Ended != 0;
+        if (_status.Ended != 0) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
     }
 
     private static string Clock(double seconds) =>

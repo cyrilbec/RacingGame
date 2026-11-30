@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Tuning of <see cref="DriverBodyDynamics"/>: the driver's head and torso held by a racing harness.</summary>
 public sealed record DriverBodySettings

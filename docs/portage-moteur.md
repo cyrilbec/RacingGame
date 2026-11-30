@@ -8,7 +8,7 @@ Sources : `docs/ARCHITECTURE.md` (points d'extension, autre client), `src/Racing
 
 - **Cœur** : simulation, solveur, session, contrôles et audio hors Godot (projets `RacingGame.*`, à l'exception du client Godot `src/RacingGame.Client`).
 - **`RacingGame.Frontend`** : calculs purs (repères `EngineCoordinates`, caméras `CameraRig`, météo `WeatherLookModel`, géométrie de gomme `RubberOverlayGeometry`, réglages JSON, catalogues).
-- **`RacingGame.Host`** : `GameHost` (création, composition, `Start`, `Tick`, `SendAction`, `Dispose`), `HostOptions`, `FrameView`, `HostBuffers`.
+- **`RacingGame.Host`** : `GameHost` (création, composition, `Start`, `Tick`, `SendAction`, `Dispose`), `HostOptions`, `FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings` (surfaces décrites dans [src/RacingGame.Host/README.md](../src/RacingGame.Host/README.md)).
 - **Données** : `vehicle.json`, `stage.json`, `terrain.bin`, `rubber.bin`, `water.bin`, rejeux (`.rgreplay`), profils et réglages JSON.
 
 Le moteur fournit seulement : fenêtre, rendu, entrée native (périphériques, retour de force), audio (backend FMOD ou équivalent) et l'affichage de `FrameView`.
@@ -43,21 +43,21 @@ Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffer
 | `fresnel_exp` | float | 0,5 à 16 | donnée de package (`fresnelExp`, défaut 6) | Exposant du reflet de bord |
 | `specular_level` | float | 0 à 1 | constante du shader (0,3) | Niveau spéculaire |
 | `anti_tiling` | float | 0 à 1 | constante du shader (1,0) | Brouillage de la répétition |
-| `rg_offroad_wetness` (global) | float | 0 à 1 | météo : `WeatherLook.cs:57` (`WeatherLookModel.OffRoadWetness`) | Humidité hors piste |
+| `rg_offroad_wetness` (global) | float | 0 à 1 | `FrameView.Weather.Look.OffRoadWetness` (calculé par `HostWeatherLook`) | Humidité hors piste |
 
 ### 2.2 `src/RacingGame.Client/Track/RubberOverlay.gdshader` (16 uniformes)
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `rubber_map` | sampler2D | quantités par cellule (R gomme, G marbles, B débris) | état de gomme (`TrackRubberState`, `RubberOverlay.cs:160`), révision `FrameView.RubberRevision` | Dépôts de gomme par station et latérale |
-| `water_map` | sampler2D | octet = 255 × √(h / 5 mm) | état d'eau (`WaterSnapshot`, `RubberOverlay.cs:180`), révision `FrameView.WaterRevision` | Profondeur d'eau |
-| `has_rubber` | bool | — | calcul client (`RubberOverlay.cs:165`, faux sans état) | Active la gomme |
-| `has_water` | bool | — | calcul client (`RubberOverlay.cs:186`, faux sans état) | Active l'eau |
-| `station_cells` | int | cellules par longueur de route | disposition de la texture de gomme (`RubberOverlay.cs:161`) | Cellules en station |
-| `lateral_cells` | int | cellules latérales | disposition (`RubberOverlay.cs:162`) | Cellules en latérale |
-| `texture_width` | int | texels | disposition (`RubberOverlay.cs:163`) | Largeur de la texture |
-| `road_length` | float | m | `stage.Course.Road.Length` (`RubberOverlay.cs:144`) | Longueur de route (bouclage des stations) |
-| `half_width` | float | m | disposition de gomme (`RubberOverlay.cs:164`) | Demi-largeur de la surcouche |
+| `rubber_map` | sampler2D | quantités par cellule (R gomme, G marbles, B débris) | `HostBuffers` (état de gomme, `TrackRubberState` côté hôte), révision `FrameView.Ground.RubberRevision` | Dépôts de gomme par station et latérale |
+| `water_map` | sampler2D | octet = 255 × √(h / 5 mm) | `HostBuffers` (état d'eau, `WaterSnapshot`), révision `FrameView.Ground.WaterRevision` | Profondeur d'eau |
+| `has_rubber` | bool | — | présence de la grille de gomme, `SessionInfo.Stage.Rubber` (faux sans grille) | Active la gomme |
+| `has_water` | bool | — | présence de la grille d'eau, `SessionInfo.Stage.Water` (faux sans grille) | Active l'eau |
+| `station_cells` | int | cellules par longueur de route | `SessionInfo` (`RubberGridInfo.StationCells`) | Cellules en station |
+| `lateral_cells` | int | cellules latérales | `SessionInfo` (`RubberGridInfo.LateralCells`) | Cellules en latérale |
+| `texture_width` | int | texels | `SessionInfo` (`RubberTextureInfo.Width`) | Largeur de la texture |
+| `road_length` | float | m | `SessionInfo.Stage.RoadLengthMeters` | Longueur de route (bouclage des stations) |
+| `half_width` | float | m | `SessionInfo` (`RubberGridInfo.HalfWidthMeters`) | Demi-largeur de la surcouche |
 | `water_station_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs:181`) | Cellules en station (eau) |
 | `water_lateral_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs:182`) | Cellules latérales (eau) |
 | `water_texture_width` | int | texels | disposition de l'eau (`RubberOverlay.cs:183`) | Largeur de la texture d'eau |
@@ -87,11 +87,11 @@ Le shader n'est chargé par aucun script du client (`GD.Load` absent, seule ment
 | `alpine_color` | vec3 (sRGB) | — | constante du shader | Couleur de la végétation |
 | `rock_color` | vec3 (sRGB) | — | constante du shader | Couleur de la roche |
 | `curb_red` | vec3 (sRGB) | — | constante du shader | Couleur des bordures |
-| `rg_offroad_wetness` (global) | float | 0 à 1 | météo : `WeatherLook.cs:57` | Humidité hors piste |
+| `rg_offroad_wetness` (global) | float | 0 à 1 | `FrameView.Weather.Look.OffRoadWetness` | Humidité hors piste |
 
 ### 2.5 `src/RacingGame.Client/Vehicle/TireDeformation.gdshader` (18 uniformes)
 
-Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, ceux de matériau une fois par pneu. La forme vient de `VehiclePresentation.TireDeformations` (calculée par `TireDeformationVisualizer`, `src/RacingGame.Physics/Presentation`), pas de `FrameView` : un moteur sans ce visualiseur doit reproduire ce calcul ou porter la forme dans `FrameView`.
+Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, ceux de matériau une fois par pneu. La forme vient de `FrameView.Tyres.Shapes` (calculée par l'hôte avec `TireDeformationVisualizer`, `src/RacingGame.Physics/Presentation`) : le moteur la reçoit publiée, sans reproduire ce calcul.
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
@@ -99,7 +99,7 @@ Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, c
 | `tire_axle` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs:282`) | Axe de roue, vers la gauche du véhicule |
 | `tire_forward` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs:283`) | Avant de la roue |
 | `tire_down` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs:284`) | Vers le sol |
-| `tire_shape` (instance) | vec4 | m, m, m, rad | `TireDeformationVisualizer.Update` sur `VehiclePresentation.TireDeformations` (`VehicleTireDeformation.cs:105`, `:285`) | Écrasement radial, décalage latéral, longitudinal, inclinaison |
+| `tire_shape` (instance) | vec4 | m, m, m, rad | `FrameView.Tyres.Shapes` (calculé par l'hôte, `TireDeformationVisualizer`) ; pose dans `VehicleTireDeformation.cs` | Écrasement radial, décalage latéral, longitudinal, inclinaison |
 | `tire_geometry` (instance) | vec4 | m, m, m, sans dimension | géométrie mesurée sur le maillage (`VehicleTireDeformation.cs:287`) | R, Rb, W, kb |
 | `tire_control` (instance) | vec4 | 0 / 1, sans dimension | activation et `cosInfluence` (`VehicleTireDeformation.cs:289`) | Active la déformation, cInf |
 | `albedo_color` | vec4 | — | matériau d'origine du GLB (`VehicleTireDeformation.cs:211`) | Couleur de base |
@@ -206,5 +206,4 @@ Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`.
 - Publication NativeAOT et règle « aucun paquet NuGet » : le compilateur ILCompiler est un pack du SDK.
 - DirectInput hébergé dans une DLL : à essayer.
 - Processus séparé avec mémoire partagée, `FrameView` comme format.
-- Formes de pneu : `TireDeformation` n'a pas de champ dans `FrameView` (source `VehiclePresentation.TireDeformations`) ; à porter dans `FrameView` ou à reproduire côté moteur.
 - Sources à identifier : `TerrainSurface.gdshader` (shader non chargé par le client) et `RubberOverlay.wetness` (aucune affectation trouvée).

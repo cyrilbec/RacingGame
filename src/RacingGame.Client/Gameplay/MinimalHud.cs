@@ -1,10 +1,5 @@
 using Godot;
-using RacingGame.Physics;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Physics.Presentation;
-using RacingGame.Session;
-using NVector2 = System.Numerics.Vector2;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Gameplay;
 
@@ -36,12 +31,11 @@ public partial class MinimalHud : CanvasLayer
     private SuspensionHubView? _suspensionHub;
 
     /// <summary>Suspension hub drawing: shown only on request, and then fed with the pose published by the solver. Hidden, nothing is read.</summary>
-    internal void PresentSuspensionHub(bool visible, in VehiclePresentation presentation, in System.Numerics.Quaternion orientation, double delta)
+    internal void PresentSuspensionHub(bool visible, in RacingGame.Host.FrameView view, double delta)
     {
         if (_suspensionHub is null) return;
         _suspensionHub.SetShown(visible);
-        if (visible && presentation.SuspensionHub is { } hub)
-            _suspensionHub.Present(in hub, in orientation, presentation.WheelSpeedsRadPerSec, delta);
+        if (visible && view.Dynamics.Hub.Present != 0) _suspensionHub.Present(in view, delta);
     }
 
     /// <summary>Shows a short message, for example a camera adjustment, for about 1.5 s.</summary>
@@ -226,10 +220,15 @@ public partial class MinimalHud : CanvasLayer
     }
 
     /// <summary>Text of the weather line, e.g. <c>PLUIE 45% ↗ · Mouillé · pneus pluie</c>.</summary>
-    internal static string WeatherText(float intensity, RacingGame.Physics.Weather.RainTrend trend,
-        RacingGame.Physics.Weather.TrackWaterLevel level, string? compound)
-        => $"PLUIE {Math.Clamp(intensity, 0f, 100f):0}% {RacingGame.Physics.Weather.RainHudStatus.Arrow(trend)} · " +
-           $"{RacingGame.Physics.Weather.RainHudStatus.Label(level)} · {(string.IsNullOrEmpty(compound) ? "pneus par défaut" : compound)}";
+    internal static string WeatherText(float intensity, HostRainTrend trend, HostWaterLevel level, string? compound)
+        => $"PLUIE {Math.Clamp(intensity, 0f, 100f):0}% {Arrow(trend)} · {Label(level)} · {(string.IsNullOrEmpty(compound) ? "pneus par défaut" : compound)}";
+
+    private static string Arrow(HostRainTrend trend) => trend switch { HostRainTrend.Rising => "↗", HostRainTrend.Falling => "↘", _ => "→" };
+
+    private static string Label(HostWaterLevel level) => level switch
+    {
+        HostWaterLevel.Dry => "Sec", HostWaterLevel.Damp => "Humide", HostWaterLevel.Wet => "Mouillé", _ => "Détrempé"
+    };
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
     {
@@ -280,62 +279,66 @@ public partial class MinimalHud : CanvasLayer
     }
 
     /// <summary>Fuel line, in litres; hidden without a <c>fuelKg</c> signal, orange while the low-fuel signal is active.</summary>
-    internal void PresentFuel(in DashboardSignals signals, float densityKgPerLiter)
+    internal void PresentFuel(in DashboardView signals, float densityKgPerLiter)
     {
         if (_fuel is null) return;
-        bool available = signals.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.FuelKg, out float kg);
+        bool available = signals.TryGet(DashboardSignalId.FuelKg, out float kg);
         _fuel.Visible = available;
         if (!available) return;
         _fuel.Text = $"ESSENCE  {MathF.Max(0f, kg) / MathF.Max(densityKgPerLiter, 0.1f):0} L";
-        bool low = signals.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.LowFuel, out float lowFlag) && lowFlag > 0.5f;
+        bool low = signals.TryGet(DashboardSignalId.LowFuel, out float lowFlag) && lowFlag > 0.5f;
         _fuel.AddThemeColorOverride("font_color", low ? new Color(1f, 0.55f, 0.15f) : new Color(0.80f, 0.83f, 0.82f));
     }
 
-    internal void Present(in VehicleState state, in StageStatus stage, bool simulationRunning,
-        string transmission, string? diagnostic, Vector4? tireTemperaturesC = null, Vector4? tireWear01 = null,
-        TireSpatialCells? tireCells = null, Vector4? optimalTemperatureC = null, ActiveAeroState activeAero = default,
-        Vector4? tireFlatSpotDepthMm = null)
+    internal void Present(in FrameView view, string transmission, string? diagnostic)
     {
+        ref readonly TyresView tyres = ref view.Tyres;
+        ref readonly StageView stage = ref view.Stage;
+        // Absent data (presence bit at 0) reads as unavailable, like the null of the solver publication.
+        bool hasMeans = (tyres.Presence & 1) != 0, hasWear = (tyres.Presence & (1 << 2)) != 0;
+        bool hasCells = (tyres.Presence & (1 << 4)) != 0, hasFlatSpot = (tyres.Presence & (1 << 5)) != 0;
+        System.Numerics.Vector4 tireTemperaturesC = tyres.TemperatureC, tireWear01 = tyres.Wear01, optimalTemperatureC = tyres.OptimalTemperatureC,
+            tireFlatSpotDepthMm = tyres.FlatSpotDepthMm;
+
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
-        _speed.Text = $"{MathF.Round(state.LinearVelocityMps.Length() * 3.6f):000} km/h";
-        _rpm.Text = $"RPM  {MathF.Round(state.EngineRpm):0000}";
-        _gear.Text = $"GEAR  {FormatGear(state.Gear)}";
-        _stageLine.Text = stage.IsFinished ? $"ARRIVÉE  {FormatTime(stage.ElapsedSeconds)}  •  meilleur {FormatTime(stage.BestSeconds ?? stage.ElapsedSeconds)}"
-            : stage.IsRunning ? $"CHRONO  {FormatTime(stage.ElapsedSeconds)}  •  {stage.Progress * 100f:0}%  •  {stage.CheckpointsPassed}/{stage.CheckpointCount} CP"
+        _speed.Text = $"{MathF.Round(view.Dynamics.SpeedMps * 3.6f):000} km/h";
+        _rpm.Text = $"RPM  {MathF.Round(view.Dynamics.EngineRpm):0000}";
+        _gear.Text = $"GEAR  {FormatGear(view.Dynamics.Gear)}";
+        _stageLine.Text = stage.IsFinished ? $"ARRIVÉE  {FormatTime(stage.ElapsedSeconds)}  •  meilleur {FormatTime(stage.Best ?? stage.ElapsedSeconds)}"
+            : stage.IsRunning ? $"CHRONO  {FormatTime(stage.ElapsedSeconds)}  •  {stage.Progress01 * 100f:0}%  •  {stage.CheckpointsPassed}/{stage.CheckpointCount} CP"
             : "SPÉCIALE  Rejoindre le départ";
-        _status.Text = !simulationRunning ? "Physique inactive" : diagnostic ?? transmission;
+        _status.Text = !stage.SimulationActive ? "Physique inactive" : diagnostic ?? transmission;
         if (_activeAero is not null)
         {
-            _activeAero.Visible = activeAero.Count > 0;
-            if (activeAero.Count > 0)
+            _activeAero.Visible = tyres.AeroCount > 0;
+            if (tyres.AeroCount > 0)
             {
-                string text = $"AÉRO  {activeAero.Openings.X:P0}";
-                for (int index = 1; index < activeAero.Count; index++)
-                    text += $"  ·  {activeAero.Openings[index]:P0}";
+                string text = $"AÉRO  {tyres.AeroOpenings.X:P0}";
+                for (int index = 1; index < tyres.AeroCount; index++)
+                    text += $"  ·  {tyres.AeroOpenings[index]:P0}";
                 _activeAero.Text = text;
             }
         }
-        Vector4 windowValues = optimalTemperatureC.GetValueOrDefault();
-        bool frontWindowValid = optimalTemperatureC.HasValue && float.IsFinite(windowValues.X) &&
+        System.Numerics.Vector4 windowValues = optimalTemperatureC;
+        bool frontWindowValid = hasCells && float.IsFinite(windowValues.X) &&
             float.IsFinite(windowValues.Y) && windowValues.X < windowValues.Y;
-        bool rearWindowValid = optimalTemperatureC.HasValue && float.IsFinite(windowValues.Z) &&
+        bool rearWindowValid = hasCells && float.IsFinite(windowValues.Z) &&
             float.IsFinite(windowValues.W) && windowValues.Z < windowValues.W;
-        bool hasMeans = tireTemperaturesC.HasValue;
         for (int i = 0; i < _tireDrawings.Length; i++)
         {
             bool front = i < 2;
             bool validWindow = front ? frontWindowValid : rearWindowValid;
             float min = validWindow ? (front ? windowValues.X : windowValues.Z) : float.NaN;
             float max = validWindow ? (front ? windowValues.Y : windowValues.W) : float.NaN;
-            _tireDrawings[i].SetTireData(tireCells, i, min, max);
-            float mean = hasMeans ? tireTemperaturesC!.Value[i] : float.NaN;
+            _tireDrawings[i].SetTireData(in tyres.Cells, hasCells, i, min, max);
+            float mean = hasMeans ? tireTemperaturesC[i] : float.NaN;
             bool validMean = float.IsFinite(mean);
             Color meanColor = validWindow && validMean ? TireTemperatureColor(mean, min, max) : new Color(0.67f, 0.69f, 0.70f);
             _tireTempLabels[i].Text = validMean ? $"{mean:0}°" : "—°";
             _tireTempLabels[i].AddThemeColorOverride("font_color", meanColor);
-            float normalizedWear = tireWear01 is { } wear && float.IsFinite(wear[i]) ? Math.Clamp(wear[i], 0f, 1f) : float.NaN;
+            float normalizedWear = hasWear && float.IsFinite(tireWear01[i]) ? Math.Clamp(tireWear01[i], 0f, 1f) : float.NaN;
             // Plat au-delà de 0,1 mm : suffixe orange sur la ligne d'usure, rien sans donnée.
-            float flatMm = tireFlatSpotDepthMm is { } flat && float.IsFinite(flat[i]) ? flat[i] : float.NaN;
+            float flatMm = hasFlatSpot && float.IsFinite(tireFlatSpotDepthMm[i]) ? tireFlatSpotDepthMm[i] : float.NaN;
             bool showFlat = flatMm > 0.1f;
             string wearText = float.IsFinite(normalizedWear) ? $"{MathF.Round(normalizedWear * 100f):0}%" : "—%";
             if (showFlat) wearText += string.Create(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), $" · plat {flatMm:0.0}");
@@ -348,12 +351,12 @@ public partial class MinimalHud : CanvasLayer
     }
 
     /// <summary>
-    /// Gives the drawing of a tire the shape its 3D tire is drawn with (same <see cref="TireShapeParameters"/>, so the HUD and the car
-    /// agree); <paramref name="shape"/> null draws the tire at rest with a generic geometry (deformation off or not available).
+    /// Gives the drawing of a tire the outlines the host computed from the very shape its 3D tire is drawn with (so the HUD and the car
+    /// agree); a tire at rest comes with a generic geometry (deformation off or not available).
     /// </summary>
-    internal void PresentTireShape(int wheel, TireShapeParameters? shape, in TireVisualGeometry geometry)
+    internal void PresentTireShape(int wheel, in TireShapeView shape)
     {
-        if ((uint)wheel < _tireDrawings.Length) _tireDrawings[wheel]?.SetShape(shape, geometry);
+        if ((uint)wheel < _tireDrawings.Length) _tireDrawings[wheel]?.SetShape(in shape);
     }
 
     private static Label AddLine(Container parent, string text, int fontSize, Color color)
@@ -377,58 +380,77 @@ public partial class MinimalHud : CanvasLayer
 
 /// <summary>
 /// Tire of the HUD: the side outline (lower arc, with the tread map projected onto it) and, on the right, the rear section with the
-/// ground line. Both come from <see cref="TireHudProfile"/>, i.e. from the shape the 3D tire is drawn with, magnified for legibility.
+/// ground line. Both come from the host (<see cref="TireShapeView"/>), i.e. from the shape the 3D tire is drawn with, magnified for legibility.
 /// </summary>
 internal partial class TireUDisplay : Control
 {
     private const float SideShare = .68f, SectionStart = .72f;
-    private readonly Color[] _cellColors = new Color[TireSpatialState.CellsPerWheel];
-    private readonly NVector2[] _side = new NVector2[TireHudProfile.SidePointCount];
-    private readonly NVector2[] _section = new NVector2[TireHudProfile.SectionPointCount];
-    private readonly Vector2[] _sidePixels = new Vector2[TireHudProfile.SidePointCount];
-    private readonly Vector2[] _sectionPixels = new Vector2[TireHudProfile.SectionPointCount];
-    private TireShapeParameters _shape;
-    private TireVisualGeometry _geometry = TireHudProfile.DefaultGeometry;
+    // Layout of the tread map published by the host: 3 lateral lanes x 8 circumferential sectors per wheel.
+    private const int Lanes = 3, Sectors = 8, CellsPerWheel = Lanes * Sectors, SidePointCount = 9, SectionPointCount = 9;
+    private const float SideHalfAngleRad = 80f * MathF.PI / 180f;
+    private readonly Color[] _cellColors = new Color[CellsPerWheel];
+    private readonly Vector2[] _side = new Vector2[SidePointCount];
+    private readonly Vector2[] _section = new Vector2[SectionPointCount];
+    private readonly Vector2[] _sidePixels = new Vector2[SidePointCount];
+    private readonly Vector2[] _sectionPixels = new Vector2[SectionPointCount];
+    private float _outerRadius, _halfWidth, _groundDepthNegative, _groundDepthPositive;
+    private bool _hasShape;
 
-    public override void _Ready() => SetShape(null, TireHudProfile.DefaultGeometry);
-
-    internal void SetTireData(TireSpatialCells? allCells, int wheel, float minimum, float maximum)
+    internal void SetTireData(in TireCells96 allCells, bool published, int wheel, float minimum, float maximum)
     {
         bool validWindow = float.IsFinite(minimum) && float.IsFinite(maximum) && minimum < maximum;
-        bool hasCells = allCells.HasValue && (uint)wheel < 4;
-        for (int lane = 0; lane < TireSpatialState.Lanes; lane++)
+        bool hasCells = published && (uint)wheel < 4;
+        for (int lane = 0; lane < Lanes; lane++)
         {
             float maximumTemperature = hasCells
-                ? TireSpatialState.MaximumBandTemperatureC(allCells!.Value, wheel, lane)
+                ? MaximumBandTemperatureC(in allCells, wheel, lane)
                 : float.NaN;
             Color bandColor = validWindow && float.IsFinite(maximumTemperature)
                 ? MinimalHud.TireTemperatureColor(maximumTemperature, minimum, maximum)
                 : new Color(0.30f, 0.32f, 0.34f);
-            for (int sector = 0; sector < TireSpatialState.Sectors; sector++)
-                _cellColors[lane * TireSpatialState.Sectors + sector] = bandColor;
+            for (int sector = 0; sector < Sectors; sector++)
+                _cellColors[lane * Sectors + sector] = bandColor;
         }
         QueueRedraw();
     }
 
-    /// <summary>Real shape and measured geometry of the tire; null shape draws the tire at rest.</summary>
-    internal void SetShape(TireShapeParameters? shape, in TireVisualGeometry geometry)
+    /// <summary>Maximum tread temperature of one lateral band, independent of the circumferential rotation; NaN when a cell is not finite.</summary>
+    private static float MaximumBandTemperatureC(in TireCells96 cells, int wheel, int lane)
     {
-        _geometry = shape.HasValue ? geometry : TireHudProfile.DefaultGeometry;
-        _shape = shape ?? default;
-        TireHudProfile.Side(_shape, _geometry, _side);
-        TireHudProfile.Section(_shape, _geometry, _section);
+        int start = wheel * CellsPerWheel + lane * Sectors;
+        float maximum = float.NegativeInfinity;
+        for (int sector = 0; sector < Sectors; sector++)
+        {
+            float temperature = cells[start + sector].X;
+            if (!float.IsFinite(temperature)) return float.NaN;
+            maximum = MathF.Max(maximum, temperature);
+        }
+        return maximum;
+    }
+
+    /// <summary>Outlines, geometry and ground line of the tire, as computed by the host.</summary>
+    internal void SetShape(in TireShapeView shape)
+    {
+        for (int i = 0; i < SidePointCount; i++) _side[i] = new Vector2(shape.Side[i].X, shape.Side[i].Y);
+        for (int i = 0; i < SectionPointCount; i++) _section[i] = new Vector2(shape.Section[i].X, shape.Section[i].Y);
+        _outerRadius = shape.OuterRadiusMeters;
+        _halfWidth = shape.HalfWidthMeters;
+        _groundDepthNegative = shape.GroundDepthNegativeMeters;
+        _groundDepthPositive = shape.GroundDepthPositiveMeters;
+        _hasShape = _outerRadius > 0f && _halfWidth > 0f;
         QueueRedraw();
     }
 
     public override void _Draw()
     {
-        const int segments = TireSpatialState.Sectors;
-        float R = _geometry.OuterRadius, W = _geometry.HalfWidth;
+        if (!_hasShape) return;
+        const int segments = Sectors;
+        float R = _outerRadius, W = _halfWidth;
         float halfWidth = MathF.Max(2.4f, Size.Y * .20f);
         float baseline = Size.Y - halfWidth - 1f;
         // One scale for both views (px per metre): the arc fits the height, the arc and the section their share of the width.
-        float sideWidth = 2f * R * MathF.Sin(TireHudProfile.SideHalfAngleRad);
-        float scale = MathF.Min(MathF.Min((Size.Y - 2f * halfWidth - 2f) / (R * (1f - MathF.Cos(TireHudProfile.SideHalfAngleRad))),
+        float sideWidth = 2f * R * MathF.Sin(SideHalfAngleRad);
+        float scale = MathF.Min(MathF.Min((Size.Y - 2f * halfWidth - 2f) / (R * (1f - MathF.Cos(SideHalfAngleRad))),
             SideShare * Size.X / sideWidth), (1f - SectionStart) * Size.X / (2.2f * W));
         float sideCenter = SideShare * Size.X * .5f, sectionCenter = (SectionStart + 1f) * Size.X * .5f;
 
@@ -438,10 +460,10 @@ internal partial class TireUDisplay : Control
         {
             Vector2 direction = (_sidePixels[sector + 1] - _sidePixels[sector]).Normalized();
             Vector2 normal = new(direction.Y, -direction.X);
-            for (int lane = 0; lane < TireSpatialState.Lanes; lane++)
+            for (int lane = 0; lane < Lanes; lane++)
             {
-                float outer = halfWidth - lane * (2f * halfWidth / TireSpatialState.Lanes);
-                float inner = halfWidth - (lane + 1) * (2f * halfWidth / TireSpatialState.Lanes);
+                float outer = halfWidth - lane * (2f * halfWidth / Lanes);
+                float inner = halfWidth - (lane + 1) * (2f * halfWidth / Lanes);
                 Vector2[] polygon =
                 [_sidePixels[sector] + normal * outer, _sidePixels[sector + 1] + normal * outer,
                  _sidePixels[sector + 1] + normal * inner, _sidePixels[sector] + normal * inner];
@@ -456,8 +478,8 @@ internal partial class TireUDisplay : Control
             _sectionPixels[i] = new Vector2(sectionCenter - _section[i].X * scale, baseline + (_section[i].Y - R) * scale);
         DrawPolyline(_sectionPixels, new Color(.88f, .91f, .92f, .95f), 1.25f, true);
         float reach = 1.1f * W;
-        DrawLine(new Vector2(sectionCenter + reach * scale, baseline + (TireHudProfile.GroundDepth(_shape, _geometry, -reach) - R) * scale),
-            new Vector2(sectionCenter - reach * scale, baseline + (TireHudProfile.GroundDepth(_shape, _geometry, reach) - R) * scale),
+        DrawLine(new Vector2(sectionCenter + reach * scale, baseline + (_groundDepthNegative - R) * scale),
+            new Vector2(sectionCenter - reach * scale, baseline + (_groundDepthPositive - R) * scale),
             new Color(.55f, .62f, .66f, .95f), 1f);
     }
 }

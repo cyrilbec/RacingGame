@@ -4,6 +4,7 @@ using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
@@ -23,6 +24,7 @@ public sealed partial class GameHost : IDisposable
     private readonly HostOptions _options;
     private readonly VehiclePackageDefinition _definition;
     private readonly VehicleSpecs _specs;
+    private readonly float[] _damageMaxCrush;
     private readonly StageSetup _stage;
     private readonly AudioProfile _audioProfile;
     private readonly float _fuelDensityKgPerLiter;
@@ -31,11 +33,14 @@ public sealed partial class GameHost : IDisposable
     private readonly string _vehicleId;
     private readonly string _stageId;
     private readonly string _vehicleDirectory;
-    private readonly Queue<HostAction> _outgoing = new(16);
+    private readonly HostEvents _events = new();
+    private readonly HostCommands _commands;
     private readonly CameraRig _camera = new();
     private readonly EngineCoordinates _coordinates;
+    private readonly IContentStore _store;
 
     private ControlsService? _controls;
+    private HostSettings? _settings;
     private bool _ownsControls;
     private ComposedSession? _composed;
     private RealtimePhysicsLoop? _loop;
@@ -44,6 +49,8 @@ public sealed partial class GameHost : IDisposable
     private ReplayDirector? _replayDirector;
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
+    private readonly VehicleBodyMotion _bodyMotion = new();
+    private TyresPublisher? _tires;
     private bool _disposed;
 
     private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,
@@ -51,8 +58,10 @@ public sealed partial class GameHost : IDisposable
         string vehicleId, string stageId, string vehicleDirectory)
     {
         _options = options;
+        _commands = new HostCommands(this);
         _definition = definition;
         _specs = specs;
+        _damageMaxCrush = SessionInfoBuilder.DamageZones(specs.Damage);
         _stage = stage;
         _audioProfile = audioProfile;
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
@@ -61,7 +70,8 @@ public sealed partial class GameHost : IDisposable
         _vehicleId = vehicleId;
         _stageId = stageId;
         _vehicleDirectory = vehicleDirectory;
-        _coordinates = options.Coordinates;
+        _coordinates = options.Content.Coordinates;
+        _store = options.Content.AsContentStore();
         Anchors = CameraAnchors.Default;
         Terrain = stage.Terrain;
         _camera.GroundHeightIso = GroundHeightIsoAt;
@@ -78,11 +88,12 @@ public sealed partial class GameHost : IDisposable
         // Le rejeu fait foi : véhicule, spéciale et conditions viennent de son en-tête.
         string vehicleId = replay?.Header.VehicleId ?? options.VehicleId;
         string stageId = replay?.Header.StageId ?? options.StageId;
-        ReplayConditions conditions = replay is not null ? ReplayConditionsCodec.Read(replay.Header) : options.Conditions;
+        ReplayConditions conditions = replay is not null ? ReplayConditionsCodec.Read(replay.Header) : options.Conditions.ToReplay();
         if (!StagePackage.IsId(vehicleId)) throw new InvalidDataException($"Invalid vehicle folder name '{vehicleId}'.");
 
         string vehicleDirectory = $"{VehicleCatalog.Root}/{vehicleId}";
-        var (definition, _) = VehicleCatalog.ReadManifest(options.Content, vehicleDirectory + "/vehicle.json");
+        IContentStore store = options.Content.AsContentStore();
+        var (definition, _) = VehicleCatalog.ReadManifest(store, vehicleDirectory + "/vehicle.json");
         AudioProfile audio = AudioProfile.FromVehicle(definition.Audio) with
         {
             IdleRpm = definition.Physics.Engine.IdleRpm,
@@ -93,71 +104,101 @@ public sealed partial class GameHost : IDisposable
         float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
 
         if (string.IsNullOrEmpty(stageId))
-            stageId = StageCatalog.Discover(options.Content).FirstOrDefault().Id
+            stageId = StageCatalog.Discover(store).FirstOrDefault().Id
                 ?? throw new InvalidDataException("No stage package is available.");
-        StagePackage package = StageCatalog.ReadPackage(options.Content, stageId);
-        StageSetup stage = package.Load(file => StageCatalog.Open(options.Content, stageId, file));
+        StagePackage package = StageCatalog.ReadPackage(store, stageId);
+        StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file));
         if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
 
         return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory);
     }
 
     public HostBuffers Buffers => _buffers;
+    /// <summary>Entrées ponctuelles du client (actions, caméra, rejeu, fenêtre).</summary>
+    public HostCommands Commands => _commands;
+    /// <summary>File des événements vers le client (actions sortantes, avis, messages de cockpit).</summary>
+    public HostEvents Events => _events;
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
     public ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
+    /// <summary>Réglages et menus (véhicule chargé, météo, gomme) ; valable après <see cref="Compose"/>.</summary>
+    public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit);
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
-    public CameraRig Camera => _camera;
+    internal CameraRig Camera => _camera;
     /// <summary>Points d'ancrage des caméras sur la caisse (ISO) ; remplacés par le moteur une fois le modèle chargé.</summary>
-    public CameraAnchors Anchors { get; set; }
+    internal CameraAnchors Anchors { get; set; }
     /// <summary>Piste, pour les requêtes de hauteur (caméra libre).</summary>
-    public ITrackQuery Terrain { get; }
+    internal ITrackQuery Terrain { get; }
 
     public string VehicleId => _vehicleId;
-    public string StageId => _stageId;
-    public VehicleSpecs Specs => _specs;
-    public CockpitSpecs? CockpitSpecs => _specs.Cockpit;
-    public float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
-    public float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
-    public int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
-    public StageSetup Stage => _stage;
-    public ReplayConditions Conditions => _conditions;
+    internal string StageId => _stageId;
+    internal VehicleSpecs Specs => _specs;
+    internal CockpitSpecs? CockpitSpecs => _specs.Cockpit;
+    internal float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
+    internal float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
+    internal int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
+    internal StageSetup Stage => _stage;
+    internal ReplayConditions Conditions => _conditions;
     public AudioProfile AudioProfile => _audioProfile;
-    public VehiclePackageDefinition Definition => _definition;
+    internal VehiclePackageDefinition Definition => _definition;
 
-    public VehicleSpawn Spawn => Composed.Spawn;
-    public float StaticSagMeters => Composed.StaticSagMeters;
-    public TrackWaterState? Water => Composed.Water;
-    public TrackRubberState? Rubber => Composed.Rubber;
-    public SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
-    public ReplayStatus? Replay => _replayDirector?.Status;
+    internal VehicleSpawn Spawn => Composed.Spawn;
+    internal float StaticSagMeters => Composed.StaticSagMeters;
+    internal TrackWaterState? Water => Composed.Water;
+    internal TrackRubberState? Rubber => Composed.Rubber;
+    internal SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
+
+    /// <summary>
+    /// Fixture de la scène tools/verify_rubber_overlay.gd : peint la grille de gomme (gomme, billes, débris par décalage latéral en m),
+    /// publie l'instantané et rend la texture repliée telle que la reçoit le client. Null sans état de gomme.
+    /// </summary>
+    public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset)
+    {
+        if (Composed.Rubber is not { } state) return null;
+        RubberGrid grid = state.Grid;
+        for (int s = 0; s < grid.StationCells; s++)
+            for (int l = 0; l < grid.LateralCells; l++)
+            {
+                float offset = -grid.HalfWidthMeters + 2 * grid.HalfWidthMeters * l / (grid.LateralCells - 1);
+                int i = s * grid.LateralCells + l;
+                (grid.Rubber[i], grid.Marbles[i], grid.Debris[i]) = byLateralOffset(offset);
+            }
+        state.PublishIfDue(0);
+        if (state.Latest is not { } snapshot) return null;
+        byte[] pixels = HostTextureFolding.FoldRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, out int width, out int height);
+        return new RubberFixture(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, width, height, pixels, snapshot.Version,
+            snapshot.Debris8.Any(value => value > 0));
+    }
+    /// <summary>
+    /// Fixture de la scène tools/verify_wet_track.gd : publie l'instantané d'eau à t = 0 et rend ses mesures et la texture repliée telle que la
+    /// reçoit le client. Null sans état d'eau (piste sèche).
+    /// </summary>
+    public WaterFixture? PublishWaterFixture()
+    {
+        if (Composed.Water is not { } state) return null;
+        state.PublishIfDue(0);
+        if (state.Latest is not { } snapshot) return null;
+        byte[] pixels = HostTextureFolding.FoldWater(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, out int width, out int height);
+        int deepest = 0;
+        for (int i = 1; i < snapshot.R8.Length; i++) if (snapshot.R8[i] > snapshot.R8[deepest]) deepest = i;
+        RoadGridLayout layout = snapshot.Layout;
+        int station = deepest / layout.LateralCells, lateral = deepest % layout.LateralCells;
+        return new WaterFixture(snapshot.CloudCover01, snapshot.Intensity, snapshot.OffRoadDepthMeters, width, height, pixels, snapshot.Version,
+            station * layout.LengthMeters / layout.StationCells,
+            -layout.HalfWidthMeters + 2 * layout.HalfWidthMeters * lateral / (layout.LateralCells - 1), snapshot.R8[deepest]);
+    }
+
+    internal ReplayStatus? Replay => _replayDirector?.Status;
 
     public long RequestedAttempt => _loop?.RequestedAttempt ?? 0;
     public bool IsRunning => _loop?.IsRunning ?? false;
     /// <summary>Dernière publication brute lue par <see cref="Tick"/> (défaut avant la première).</summary>
-    public PublishedStep LatestStep { get; private set; }
+    internal PublishedStep LatestStep { get; private set; }
     /// <summary>Vrai si <see cref="Dispose"/> a pu joindre le thread de la boucle dans le délai.</summary>
     public bool StoppedCleanly { get; private set; } = true;
 
-    /// <summary>Message à afficher au conducteur (caméra libre, réglages, rejeu).</summary>
-    public event Action<string>? Notice;
-    /// <summary>Message du tableau de bord après un réglage du cockpit (ABS, antipatinage, répartition, cartographie).</summary>
-    public event Action<string>? CockpitMessage;
-
     private ComposedSession Composed => _composed ?? throw new InvalidOperationException("Call Compose or Start first.");
 
-    /// <summary>Lecture par le moteur des actions sortantes (panneaux, pages du tableau de bord).</summary>
-    public bool TryDequeueAction(out HostAction action)
-    {
-        if (_outgoing.Count > 0)
-        {
-            action = _outgoing.Dequeue();
-            return true;
-        }
-        action = default;
-        return false;
-    }
-
-    public void SendAction(HostAction action)
+    internal void SendAction(HostAction action)
     {
         switch (action)
         {
@@ -210,9 +251,17 @@ public sealed partial class GameHost : IDisposable
         if (_loop?.TakeFailure() is { } failure) Report(HostLogLevel.Error, $"Vehicle simulation stopped: {failure}");
     }
 
-    private void RaiseNotice(string message) => Notice?.Invoke(message);
-    private void RaiseCockpitMessage(string message) => CockpitMessage?.Invoke(message);
+    internal void RaiseNotice(string message) => _events.EnqueueNotice(message);
+    internal void RaiseCockpitMessage(string message) => _events.EnqueueCockpit(message);
 
     private float? GroundHeightIsoAt(System.Numerics.Vector3 iso) =>
         Terrain.TryQuery(in iso, out TrackSurfaceSample sample) ? sample.HeightMeters : null;
 }
+
+/// <summary>Gomme peinte par <see cref="GameHost.PaintRubberFixture"/> : grille, taille et pixels de la texture repliée, version.</summary>
+public sealed record RubberFixture(int StationCells, int LateralCells, float HalfWidthMeters, int Width, int Height, byte[] Pixels, int Version,
+    bool HasDebris);
+
+/// <summary>Eau publiée par <see cref="GameHost.PublishWaterFixture"/> : ciel, intensité, profondeur hors piste, texture repliée, version, point le plus creux (station, décalage en m, octet R8).</summary>
+public sealed record WaterFixture(float CloudCover01, float Intensity, float OffRoadDepthMeters, int Width, int Height, byte[] Pixels, int Version,
+    float DeepestStationMeters, float DeepestOffsetMeters, byte DeepestR8);

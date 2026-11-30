@@ -1,6 +1,7 @@
 using Godot;
 using RacingGame.Client.Controls;
 using RacingGame.Controls;
+using RacingGame.Host;
 
 namespace RacingGame.Client.ControlsUi;
 
@@ -276,12 +277,12 @@ internal sealed partial class ControlsScreen : CanvasLayer
         HBoxContainer damage = Row(_content, 10);
         Text(damage, "Dégâts (véhicule courant, au prochain lancement ; un rejeu garde le mode de son fichier)", 15, Muted);
         _damageMode = new OptionButton { Name = "DamageMode", CustomMinimumSize = new(200, 0) };
-        _damageMode.AddItem("Complets (physique)", (int)RacingGame.Physics.Contracts.DamageMode.Full);
-        _damageMode.AddItem("Visuels seulement", (int)RacingGame.Physics.Contracts.DamageMode.VisualOnly);
-        _damageMode.AddItem("Désactivés", (int)RacingGame.Physics.Contracts.DamageMode.Off);
+        _damageMode.AddItem("Complets (physique)", (int)HostDamageMode.Full);
+        _damageMode.AddItem("Visuels seulement", (int)HostDamageMode.VisualOnly);
+        _damageMode.AddItem("Désactivés", (int)HostDamageMode.Off);
         _damageMode.ItemSelected += index =>
         {
-            if (!_updating) _host.Cockpit.SetDamageMode((RacingGame.Physics.Contracts.DamageMode)_damageMode.GetItemId((int)index));
+            if (!_updating) _host.Service.SetDamageMode((HostDamageMode)_damageMode.GetItemId((int)index));
         };
         damage.AddChild(_damageMode);
         HBoxContainer mirrors = Row(_content, 10);

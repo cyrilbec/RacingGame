@@ -252,6 +252,25 @@ Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ra
 Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);
 Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)", GameHostScenarios.Verify);
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
+Run("frontière : accès directs du client (jetons interdits contre frontiere-acces.txt, comparaison pure)", FrontiereScenarios.VerifyAccess);
+Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
+Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique ; exception « plan 23 » : ControlsService)", FrontiereSurfaceScenarios.Verify);
+Run("frontière : champs consommés (chaque champ feuille de FrameView écrit par l'hôte et lu par le client, chemin depuis le bloc ; session de 10 s)", FrontiereClientScenarios.VerifyFields);
+Run("frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)", FrontiereClientScenarios.VerifyDummy);
+Run("frontière : équivalence chargement véhicule (VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)", FrontiereChargementScenarios.Verify);
+Run("frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)", FrontiereChargementPisteScenarios.Verify);
+Run("frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)", () => FrontiereCaisseScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("frontière : équivalence tableau de bord (29 signaux et masque, identifiants jumeaux par réflexion, chrono, entrées ; 600 images)", () => FrontiereTableauScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet et aileron, quatre lames ; 200 images)", FrontiereDegatsScenarios.Verify);
+Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)", () => FrontiereConfigurationScenarios.Verify(porscheConfigPath, VehicleManifest(SecondVehicle)));
+Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
+Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
+Run("frontière : équivalence caméra et rejeu (vues, siège, regard arrière, caméra libre en orbite et en vol, statut du rejeu)", FrontiereCameraScenarios.Verify);
+Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)", () => FrontiereEntreesScenarios.Verify());
+Run("frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)", FrontiereReglagesScenarios.Verify);
+Run("frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)", FrontiereSimulationsScenarios.Verify);
+Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 3 avertissements, refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Forces on each drop and semi-implicit integration (contract forces).</summary>
 public sealed partial class WindscreenDrops

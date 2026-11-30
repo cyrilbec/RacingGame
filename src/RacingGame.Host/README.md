@@ -2,7 +2,26 @@
 
 ## Rôle
 
-Façade du moteur pour un client : composition et cycle de vie (`GameHost` : Create, Compose, Start, Tick, Dispose) et image de sortie (`FrameView`) sous forme de structures simples, sans type Godot. Le client Godot ne fait que lire `FrameView` et appliquer les actions via `GameHost.SendAction`.
+Façade du moteur pour un client : composition et cycle de vie (`GameHost` : Create, Compose, Start, Tick, Dispose) et données de sortie sous forme de structures simples, sans type Godot. Le client Godot ne fait que lire ces données et envoyer ses entrées (`HostCommands`, `GameHost.SendAction`).
+
+## Surfaces client
+
+Trois surfaces, toutes dans `RacingGame.Host` ; la règle complète est dans [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#règles) (« Frontière client »).
+
+| Surface | Sens | Quand | Types |
+|---|---|---|---|
+| Image | hôte → client | chaque image | `FrameView`, `HostBuffers` |
+| Chargement | hôte → client | une fois, après `Start` | `SessionInfo` |
+| Entrées | client → hôte ; hôte → client | à la demande | `HostCommands`, `HostEvents`, `HostSettings` (`HostControls` : plan 23) |
+
+Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sauf `ControlsService` et `GameHost.Controls` jusqu'au plan 23 (scénario « frontière : surface de l'hôte »).
+
+## Ajouter un champ à FrameView
+
+1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
+2. Incrémenter `FrameView.CurrentVersion` si la disposition change, et mettre à jour le contrat du plan ([contrat-frameview](../../docs/plans/22-frameview-unique/contrat-frameview.md)).
+3. Lire le champ dans un fichier du client, par `FrameView` seulement.
+4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont listées dans le contrat.
 
 ## Types publics principaux
 
@@ -12,10 +31,11 @@ Façade du moteur pour un client : composition et cycle de vie (`GameHost` : Cre
 - `ControlsService` : service de commandes partagé (écran des commandes, panneau FFB).
 - `ReplayDirector` : rejeu depuis le menu et par ligne de commande.
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
+- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
 
 ## Règle de dépendance
 
-- Dépend de `RacingGame.Frontend` et du cœur physique ; ne référence ni Godot ni le client.
+- Les références de projet sont celles de la table « Modules » de [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#modules), vérifiées par le scénario « architecture ». Ne référence ni Godot ni le client.
 - Compatible AOT (`IsAotCompatible`), comme `RacingGame.Frontend`.
 - Le client (`RacingGame.Client`) dépend de cette façade, jamais l'inverse.
 

@@ -8,14 +8,11 @@
     <None Update="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
-    <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
     <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
     <ProjectReference Include="..\RacingGame.Controls.DirectInput\RacingGame.Controls.DirectInput.csproj" />
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
     <ProjectReference Include="..\RacingGame.Audio.Fmod\RacingGame.Audio.Fmod.csproj" />
-    <ProjectReference Include="..\RacingGame.Frontend\RacingGame.Frontend.csproj" />
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
   </ItemGroup>
 </Project>

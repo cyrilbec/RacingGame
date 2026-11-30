@@ -1,5 +1,5 @@
 using Godot;
-using RacingGame.Physics.Dashboard;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -26,7 +26,7 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
 
     protected override void DrawLayout(Rect2 bounds)
     {
-        if (Active(DashboardSignal.PitLimiter))
+        if (Active(DashboardSignalId.PitLimiter))
         {
             DrawPitOverlay(bounds);
             return;
@@ -35,12 +35,12 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
         Rect2 body = new(Margin, Margin * 2 + StripHeight, bounds.Size.X - 2 * Margin, bounds.Size.Y - StripHeight - 3 * Margin);
         switch (CurrentPage)
         {
-            case DashboardPage.Tyres: DrawTyres(body); break;
-            case DashboardPage.Timing: DrawTiming(body); break;
+            case DashboardPageId.Tyres: DrawTyres(body); break;
+            case DashboardPageId.Timing: DrawTiming(body); break;
             default: DrawDrive(body); break;
         }
-        if (Active(DashboardSignal.EngineAlarm) && Blink(3)) DrawBanner(bounds, "ENGINE", Red);
-        else if (Active(DashboardSignal.LowFuel)) DrawBanner(bounds, $"LOW FUEL  {FuelText()}", Amber);
+        if (Active(DashboardSignalId.EngineAlarm) && Blink(3)) DrawBanner(bounds, "ENGINE", Red);
+        else if (Active(DashboardSignalId.LowFuel)) DrawBanner(bounds, $"LOW FUEL  {FuelText()}", Amber);
     }
 
     // ---------------------------------------------------------------- pieces
@@ -48,9 +48,9 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
     private void DrawStrip(Rect2 area)
     {
         float cell = (area.Size.X - 3 * 8f) / 4f;
-        bool abs = Active(DashboardSignal.AbsActive), tc = Active(DashboardSignal.TcActive);
-        Cell(area.Position.X, area.Position.Y, cell, area.Size.Y, "ABS", AidText(DashboardSignal.AbsLevel), abs ? Amber : White, abs);
-        Cell(area.Position.X + (cell + 8f), area.Position.Y, cell, area.Size.Y, "TC", AidText(DashboardSignal.TcLevel), tc ? Amber : White, tc);
+        bool abs = Active(DashboardSignalId.AbsActive), tc = Active(DashboardSignalId.TcActive);
+        Cell(area.Position.X, area.Position.Y, cell, area.Size.Y, "ABS", AidText(DashboardSignalId.AbsLevel), abs ? Amber : White, abs);
+        Cell(area.Position.X + (cell + 8f), area.Position.Y, cell, area.Size.Y, "TC", AidText(DashboardSignalId.TcLevel), tc ? Amber : White, tc);
         Cell(area.Position.X + 2 * (cell + 8f), area.Position.Y, cell, area.Size.Y, "MAP", EngineMapText(false), White, false);
         Cell(area.Position.X + 3 * (cell + 8f), area.Position.Y, cell, area.Size.Y, "BB", BrakeBiasText(), White, false);
     }
@@ -65,10 +65,10 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
     private void DrawDrive(Rect2 area)
     {
         float cx = area.Position.X + area.Size.X / 2f;
-        int gear = (int)Signal(DashboardSignal.Gear);
-        Color gearColor = Active(DashboardSignal.RevLimiter) && Blink(8) ? Red : White;
+        int gear = (int)Signal(DashboardSignalId.Gear);
+        Color gearColor = Active(DashboardSignalId.RevLimiter) && Blink(8) ? Red : White;
         Text(GearText(gear), cx, area.Position.Y + 300, 340, gearColor, HorizontalAlignment.Center, 420);
-        Text(Mathf.RoundToInt(Signal(DashboardSignal.SpeedKph)).ToString(), cx, area.End.Y - 70, 120, White, HorizontalAlignment.Center, 420);
+        Text(Mathf.RoundToInt(Signal(DashboardSignalId.SpeedKph)).ToString(), cx, area.End.Y - 70, 120, White, HorizontalAlignment.Center, 420);
         Text("km/h", cx + 150, area.End.Y - 70, 24, Label);
         Rect2 left = new(area.Position.X, area.Position.Y + 20, 250, 150);
         DrawRect(left, Slot);
@@ -77,18 +77,18 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
         Rect2 right = new(area.End.X - 250, area.Position.Y + 20, 250, 150);
         DrawRect(right, Slot);
         Text("DELTA", right.Position.X + 10, right.Position.Y + 26, 18, Label);
-        double? delta = _data.Stage.DeltaSeconds;
+        double? delta = _data.Stage.Delta;
         Text(delta is { } d ? $"{d:+0.00;-0.00;0.00}" : "—", right.End.X - 10, right.Position.Y + 100, 52,
             delta is { } v ? (v <= 0 ? Green : Red) : White, HorizontalAlignment.Right, 230);
         Rect2 fuel = new(area.End.X - 250, area.End.Y - 110, 250, 100);
         DrawRect(fuel, Slot);
         Text("FUEL", fuel.Position.X + 10, fuel.Position.Y + 26, 18, Label);
-        Text(FuelText(), fuel.End.X - 10, fuel.End.Y - 16, 40, Active(DashboardSignal.LowFuel) ? Amber : White, HorizontalAlignment.Right, 230);
+        Text(FuelText(), fuel.End.X - 10, fuel.End.Y - 16, 40, Active(DashboardSignalId.LowFuel) ? Amber : White, HorizontalAlignment.Right, 230);
         Rect2 water = new(area.Position.X, area.End.Y - 110, 250, 100);
         DrawRect(water, Slot);
         Text("WATER / OIL", water.Position.X + 10, water.Position.Y + 26, 18, Label);
-        Text($"{Temp(DashboardSignal.WaterTempC)} / {Temp(DashboardSignal.OilTempC)}", water.Position.X + 10, water.End.Y - 16, 34,
-            Active(DashboardSignal.EngineAlarm) ? Red : White);
+        Text($"{Temp(DashboardSignalId.WaterTempC)} / {Temp(DashboardSignalId.OilTempC)}", water.Position.X + 10, water.End.Y - 16, 34,
+            Active(DashboardSignalId.EngineAlarm) ? Red : White);
     }
 
     private void DrawTyres(Rect2 area)
@@ -116,21 +116,21 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
         Text("LAP TIME", area.Position.X + 16, area.Position.Y + 34, 22, Label);
         Text(LapTimeText(), area.Position.X + 16, area.Position.Y + 130, 96, White);
         Text("BEST", area.Position.X + 16, area.Position.Y + 220, 22, Label);
-        Text(_data.Stage.BestSeconds is { } best ? FormatTime(best) : "—", area.Position.X + 16, area.Position.Y + 290, 64, White);
+        Text(_data.Stage.Best is { } best ? FormatTime(best) : "—", area.Position.X + 16, area.Position.Y + 290, 64, White);
         Text("DELTA", area.Position.X + 16, area.Position.Y + 380, 22, Label);
-        double? delta = _data.Stage.DeltaSeconds;
+        double? delta = _data.Stage.Delta;
         Text(delta is { } d ? $"{d:+0.00;-0.00;0.00}" : "—", area.Position.X + 16, area.Position.Y + 460, 80,
             delta is { } v ? (v <= 0 ? Green : Red) : White);
     }
 
     private void DrawPitOverlay(Rect2 bounds)
     {
-        bool speeding = Active(DashboardSignal.PitSpeeding);
+        bool speeding = Active(DashboardSignalId.PitSpeeding);
         DrawRect(bounds, speeding ? PitRed : PitGreen);
         float cx = bounds.Size.X / 2f;
         Text("PIT LIMITER", cx, 90, 52, White, HorizontalAlignment.Center, bounds.Size.X);
-        Text(GearText((int)Signal(DashboardSignal.Gear)), cx, 420, 300, White, HorizontalAlignment.Center, bounds.Size.X);
-        Text($"{Mathf.RoundToInt(Signal(DashboardSignal.SpeedKph))} / {_limits.PitLimitKph:0} km/h", cx, bounds.Size.Y - 50, 56, White,
+        Text(GearText((int)Signal(DashboardSignalId.Gear)), cx, 420, 300, White, HorizontalAlignment.Center, bounds.Size.X);
+        Text($"{Mathf.RoundToInt(Signal(DashboardSignalId.SpeedKph))} / {_limits.PitLimitKph:0} km/h", cx, bounds.Size.Y - 50, 56, White,
             HorizontalAlignment.Center, bounds.Size.X);
     }
 
@@ -154,11 +154,11 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
 
     private static string GearText(int gear) => gear switch { < 0 => "R", 0 => "N", _ => gear.ToString() };
 
-    private string AidText(string levelSignal) => Signals(levelSignal) is { } level ? (level < 0.5f ? "OFF" : ((int)level).ToString()) : "—";
+    private string AidText(DashboardSignalId levelSignal) => Signals(levelSignal) is { } level ? (level < 0.5f ? "OFF" : ((int)level).ToString()) : "—";
 
-    private string Temp(string signal) => Signals(signal) is { } value ? $"{value:0}°" : "—";
+    private string Temp(DashboardSignalId signal) => Signals(signal) is { } value ? $"{value:0}°" : "—";
 
-    private string FuelText() => Signals(DashboardSignal.FuelKg) is { } kg && _limits.FuelDensityKgPerLiter > 0f
+    private string FuelText() => Signals(DashboardSignalId.FuelKg) is { } kg && _limits.FuelDensityKgPerLiter > 0f
         ? $"{kg / _limits.FuelDensityKgPerLiter:0.0} L" : "—";
 
     private string LapTimeText() => _data.Stage.IsRunning || _data.Stage.IsFinished ? FormatTime(_data.Stage.ElapsedSeconds) : "—";

@@ -1,18 +1,18 @@
-# Prompt 18 — Finalisation
+# Prompt 18 — Client factice et verrou strict
 
-Modèle : Haiku, thinking low
+Modèle : Sonnet, thinking medium
 
-- Objectif et périmètre : finalisation seulement, aucune fonctionnalité.
-  - Lancer `./tools/verify-quick.ps1` complet depuis la racine (`-ImportAssets` si des ressources restent à importer). En cas d'échec, appliquer l'escalade de `.claude/skills/launch-plan/SKILL.md`. Une correction délicate est confiée à un sous-agent `sonnet` demandé explicitement.
-  - Vérifier que les cinq scénarios « frontière : … » sont dans la suite headless et que `src/RacingGame.Host/README.md` et `docs/ARCHITECTURE.md` décrivent les trois surfaces.
-  - Archiver le plan selon `docs/plans/README.md`.
-- Essais en jeu à lister pour l'utilisateur (comparaison avec `main`, voiture et circuit par défaut) :
-  - Premier lancement : réglages météo, gomme, fréquence, profils conservés.
-  - Un tour complet : conduite, chrono, delta, HUD pneus (températures, usure, cellules, méplats), tableau de bord, voyants.
-  - Chaque vue caméra (poursuite, capot, intérieure, libre), rétroviseurs, mouvements de tête.
-  - Pluie : ciel, essuie-glaces, pare-brise, piste mouillée, ligne météo du HUD.
-  - Gomme et traces visibles ; dégâts (déformation, pièces détachées, voyant) ; fumée de pneus.
-  - Volant (non-régression, code non migré) : détecté, FFB sur piste, palettes, reset (essai matériel).
-  - Rejeu depuis le menu et par `--replay` ; son FMOD ; sélection de véhicule et réglages par véhicule.
-- Scénarios d'itération : aucun ; validation complète comme ci-dessus.
-- Critère de sortie : `verify-quick.ps1` complet vert, plan archivé, liste d'essais remise.
+Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md), [contrat-frameview.md](contrat-frameview.md).
+
+- Objectif et périmètre : rendre la règle stricte pour `Physics`, `Session`, `Frontend` et prouver qu'un client qui n'utilise que `RacingGame.Host` suffit à afficher une session. `Controls`, `ForceFeedback`, `Audio` restent sous cliquet jusqu'au plan 23.
+  - « frontière : accès directs » : tout jeton `RacingGame.Physics`, `RacingGame.Session`, `RacingGame.Frontend` dans le client échoue, même listé ; `frontiere-acces.txt` ne garde que ses lignes `Controls`, `ForceFeedback`, `Audio`.
+  - Retirer de `RacingGame.Client.csproj` les `ProjectReference` à `Physics`, `Session`, `Frontend` ; « frontière : références du client » attend exactement `Host`, `Controls`, `Controls.DirectInput`, `ForceFeedback`, `Audio`, `Audio.Fmod`.
+  - « frontière : surface de l'hôte » (réflexion, signatures publiques : champ, propriété, paramètre, retour, base, interface) : exception unique `ControlsService` et `GameHost.Controls`, raison « plan 23 » ; corriger le reste (`internal` ou DTO jumeau).
+  - `ProbeClient` (`src/RacingGame.Physics.Headless/ProbeClient.cs`, une vingtaine de lignes par domaine, espace de noms `RacingGame.Host` seul, source contrôlée avec tous les jetons du contrat) : véhicule depuis `SessionInfo`, 10 s en pluie avec dégâts, lit `FrameView`, `HostBuffers`, événements, `HostSettings`.
+  - « frontière : champs consommés » : selon le contrat ; recherche du chemin depuis le bloc (`Body.Position`, `Wheels.Hub`), jamais du nom seul. Champ jamais écrit ou jamais lu : le retirer ou compléter l'hôte ; pas d'exception sans raison écrite au contrat.
+  - « frontière : client factice » : session de 10 s (pluie progressive, collision, reset), `ProbeClient` appliqué chaque image, 0 octet par `Tick` et par lecture.
+- Fichiers de départ : `src/RacingGame.Physics.Headless/FrontiereScenarios.cs`, `GameHostScenarios.cs` (modèle de session pilotée, `DirectoryContentStore`, `NullAudioBackend`), `src/RacingGame.Host/FrameView*.cs`, `src/RacingGame.Client/RacingGame.Client.csproj`.
+- Le retrait des références modifie, dans le même changement, le graphe attendu du client (`ArchitectureScenarios`, méthode `Graph`) et le tableau des modules de `docs/ARCHITECTURE.md` ; rien d'autre dans `ArchitectureScenarios`.
+- Scénarios intouchables : ne pas modifier `FrameViewScenarios`, `SolverFingerprintScenarios` ni leurs seuils ; un échec = `Bloqué (échec : …)`.
+- Scénarios d'itération : `RG_ONLY=frontière|architecture` ; fin de prompt : headless complet, build client.
+- Critère de sortie : les cinq scénarios « frontière : … » passent, client sans référence à `Physics`, `Session`, `Frontend`, empreinte inchangée.

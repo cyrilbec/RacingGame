@@ -1,10 +1,6 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Configuration;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Physics.Presentation;
-using RacingGame.Physics.Track;
+using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -15,7 +11,8 @@ namespace RacingGame.Client.Vehicle;
 public partial class VehicleView : Node3D
 {
     private static readonly string[] WheelNames = ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"];
-    private VehicleSpecs _specs;
+    private VehicleDynamicsInfo _specs = null!;
+    private VehicleInfo _info = null!;
     private Node3D _model = null!;
     private Node3D[] _wheelNodes = [];
     private float _importedWheelRadiusMeters;
@@ -34,14 +31,15 @@ public partial class VehicleView : Node3D
     private VehicleKeychain? _keychain;
     private KeychainPendulumSettings? _keychainSettings;
     private string? _keychainModelPath;
-    private VehicleVisualNodes? _visualNodes;
-    private VehicleWipersConfiguration? _wipersConfiguration;
+    private VisualNodesInfo? _visualNodes;
+    private WipersInfo? _wipersConfiguration;
+    private Func<WiperGeometry, WiperRehearsal?>? _wiperRehearsal;
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
-    private VehicleTireDeformationConfiguration? _tireDeformationConfiguration;
+    private TireDeformationInfo? _tireDeformationConfiguration;
     private VehicleTireDeformation? _tireDeformation;
+    private TireHostLink? _tireHost;
     private VehicleTireEmissions? _tireEmissions;
-    private readonly VehicleBodyMotion _bodyMotion = new();
     private readonly VehicleDriverMotion _driverMotion = new();
     // Visual effects driven by the presented frame; see IVehicleVisualExtension. The typed fields above keep a handle
     // on each one for the verification API and the report of disabled features.
@@ -56,15 +54,15 @@ public partial class VehicleView : Node3D
 
     private DashboardLightsConfiguration? _dashboardConfiguration;
     private VehicleDashboardLights? _dashboardLights;
-    private DashboardDisplayConfiguration? _displayConfiguration;
+    private DashboardDisplayInfo? _displayConfiguration;
     private DashboardScreenLimits? _displayLimits;
     private VehicleDashboardDisplay? _display;
-    private DashboardDisplayConfiguration? _timerConfiguration;
+    private DashboardDisplayInfo? _timerConfiguration;
     private VehicleDashboardDisplay? _timer;
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
-    private VehicleCabinLightingConfiguration? _cabinLighting;
-    private VehicleRainLightConfiguration? _rainLightConfiguration;
+    private CabinLightingInfo? _cabinLighting;
+    private RainLightInfo? _rainLightConfiguration;
     private readonly List<StandardMaterial3D> _rainLamps = [];
     private double _rainLightClock;
     private ReflectionProbe? _cabinProbe;
@@ -126,18 +124,28 @@ public partial class VehicleView : Node3D
     /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of vehicle.json (the plush is off unless the section names a model);
     /// <paramref name="packageDirectory"/> is the res:// folder of the package. Call before <see cref="SetModel"/>.
     /// </summary>
-    internal void ConfigureVisual(VehicleVisualConfiguration visual, string packageDirectory)
+    /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
+    internal void ConfigureTireHost(TireHostLink? host) => _tireHost = host;
+
+    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, WiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
         _wipersConfiguration = visual.Wipers;
+        _wiperRehearsal = wiperRehearsal;
         _rainLightConfiguration = visual.RainLight;
-        _cabinLighting = visual.CabinLighting is { Enabled: true } cabin ? cabin : null;
-        _centerMirrorIsCamera = visual.CenterMirrorIsCamera;
-        _centerMirrorAim = (visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees);
-        _tireDeformationConfiguration = visual.TireDeformation is { Enabled: true, TireMeshes: not null } tires ? tires : null;
-        VehicleKeychainConfiguration? keychain = visual.Keychain;
-        _keychainSettings = visual.KeychainEnabled ? keychain!.ToSettings() : null;
-        _keychainModelPath = visual.KeychainEnabled ? packageDirectory.PathJoin(keychain!.Model!) : null;
+        _cabinLighting = visual.CabinLighting;
+        _centerMirrorIsCamera = visual.CenterMirror.IsCamera;
+        _centerMirrorAim = (visual.CenterMirror.YawDegrees, visual.CenterMirror.PitchDegrees);
+        _tireDeformationConfiguration = visual.TireDeformation;
+        KeychainInfo? keychain = visual.Keychain;
+        _keychainSettings = keychain is null ? null : new KeychainPendulumSettings
+        {
+            LengthMeters = keychain.LengthMeters, MassKg = keychain.MassKg, DampingNsPerM = keychain.DampingNsPerM,
+            StringRestitution = keychain.StringRestitution, TwistPeriodSeconds = keychain.TwistPeriodSeconds,
+            TwistDampingRatio = keychain.TwistDampingRatio, ContactStiffnessNPerM = keychain.ContactStiffnessNPerM,
+            ContactDampingNsPerM = keychain.ContactDampingNsPerM
+        };
+        _keychainModelPath = keychain is null ? null : packageDirectory.PathJoin(keychain.Model);
     }
 
     /// <summary>One line listing the functions the model or vehicle.json does not provide (markers of the scene, nodes of <c>visual.nodes</c>).</summary>
@@ -162,10 +170,11 @@ public partial class VehicleView : Node3D
         if (disabled.Count > 0) GD.Print($"Fonctions désactivées (données absentes) : {string.Join(", ", disabled)}");
     }
 
-    public void Bind(in VehicleSpecs specs, float staticSagMeters)
+    public void Bind(VehicleInfo vehicle)
     {
-        _specs = specs;
-        _staticSagMeters = staticSagMeters;
+        _info = vehicle;
+        _specs = vehicle.Dynamics;
+        _staticSagMeters = vehicle.Dynamics.StaticSagMeters;
     }
 
     public override void _Ready()
@@ -218,8 +227,7 @@ public partial class VehicleView : Node3D
         // Effects that need the wheels (AttachWheel) are registered before BuildWheel.
         Register(_driverMotion);
         if (_tireDeformationConfiguration is { } tireConfiguration)
-            _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.ToSettings(),
-                [.. Enumerable.Range(0, WheelNames.Length).Select(wheel => tireConfiguration.TireMeshes![wheel])]));
+            _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.TireMeshes, _tireHost));
         _tireEmissions = Register(VehicleTireEmissions.Create(_specs.WheelRadiusMeters));
         _wheels =
         [
@@ -236,12 +244,12 @@ public partial class VehicleView : Node3D
             ApplyMirrorAdjustments();
             AddChild(_mirrors);
         }
-        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
+        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration, _wiperRehearsal));
         _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
-        Register(VehicleDamageVisualizer.Create(_model, _specs.Damage));
+        Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;
@@ -256,7 +264,6 @@ public partial class VehicleView : Node3D
     internal void ResetPresentation()
     {
         _backfireRemaining = 0f;
-        _bodyMotion.Reset();
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Reset();
         _dashboardLights?.Reset();
         if (_steeringWheel is not null) _steeringWheel.Basis = _steeringWheelRest;
@@ -304,12 +311,12 @@ public partial class VehicleView : Node3D
     }
 
     /// <summary>
-    /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver) and each wheel's compression and steering
-    /// come from <paramref name="view"/>; <paramref name="frame"/> still feeds what the view does not carry (camber, wheel speeds, extensions).
+    /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver), each wheel's compression, steering,
+    /// camber and spin, the centre of mass, the lamps and the body motion all come from <paramref name="view"/>.
     /// </summary>
-    internal void Present(in FrameView view, in VehicleFrame frame, double delta)
+    internal void Present(in FrameView view, double delta)
     {
-        float steeringWheelAngleRad = view.SteeringWheelRadians;
+        float steeringWheelAngleRad = view.Inputs.SteeringWheelRadians;
         System.Numerics.Vector3 position = view.Body.Position;
         NQuaternion rotation = view.Body.Rotation;
         GlobalTransform = new Transform3D(new Basis(new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W)),
@@ -318,43 +325,30 @@ public partial class VehicleView : Node3D
         if (_steeringWheel is not null)
             _steeringWheel.Basis = _steeringWheelRest * new Basis(Vector3.Back,
                 float.IsFinite(steeringWheelAngleRad) ? steeringWheelAngleRad : 0f);
-        VehicleState state = frame.State;
-        VehiclePresentation presentation = frame.Presentation;
-        ApplyCenterOfMass(presentation.CenterOfMassFromAxleMidpointMeters);
+        ref readonly DynamicsView dynamics = ref view.Dynamics;
+        ApplyCenterOfMass(dynamics.CenterOfMassFromAxleMidpoint);
 
         float dt = (float)Math.Clamp(delta, 0.0, 0.1);
-        _bodyMotion.Update(state, dt);
-        if (presentation.BackfireActive is true && state.EngineRpm > _specs.EngineIdleRpm + 500f)
+        if (dynamics.BackfireActive != 0 && dynamics.EngineRpm > _specs.EngineIdleRpm + 500f)
             _backfireRemaining = 0.12f;
         _backfireRemaining = MathF.Max(0f, _backfireRemaining - dt);
         if (_backfireFlame is not null && _backfireLight is not null)
             _backfireFlame.Visible = _backfireLight.Visible = _backfireRemaining > 0f;
-        bool brakeLightOn = presentation.BrakeLightOn is true;
+        bool brakeLightOn = dynamics.BrakeLightOn != 0;
         foreach (StandardMaterial3D lamp in _brakeLamps)
             lamp.EmissionEnergyMultiplier = brakeLightOn ? 2.8f : 0.12f;
         foreach (OmniLight3D lamp in _brakeLights)
             lamp.Visible = brakeLightOn;
 
-        PresentRainLight(presentation, dt);
-
-        NVector4 wheelSpeeds;
-        if (presentation.WheelSpeedsRadPerSec is { } measuredSpeeds)
-        {
-            wheelSpeeds = measuredSpeeds;
-        }
-        else
-        {
-            float forwardSpeed = NVector3.Transform(state.LinearVelocityMps, NQuaternion.Inverse(state.Orientation)).X;
-            wheelSpeeds = new NVector4(forwardSpeed / _specs.WheelRadiusMeters);
-        }
+        PresentRainLight(in view.Dashboard, dt);
 
         for (int i = 0; i < _wheels.Length; i++)
         {
-            float camber = presentation.WheelCamberAnglesRad.GetValueOrDefault()[i] * (i % 2 == 0 ? -1f : 1f);
-            UpdateWheel(_wheels[i], view.Wheels[i].SuspensionMeters, view.Wheels[i].SteerRadians, camber, wheelSpeeds[i], dt);
+            ref readonly RacingGame.Host.WheelView published = ref view.Wheels[i];
+            UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, dt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
-        VehiclePresentContext context = new(in frame, _bodyMotion, dt, ViewMotionScale);
+        VehiclePresentContext context = new(in view, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }
 }

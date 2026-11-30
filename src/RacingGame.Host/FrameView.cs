@@ -18,16 +18,14 @@ public struct WheelView
 {
     /// <summary>Moyeu : centre de roue de SuspensionHub (repère caisse) porté dans le monde, lacet = braquage ; centre de la caisse sans SuspensionHub.</summary>
     public EngineTransform Hub;
-    /// <summary>Sans source dans la publication (seule la vitesse angulaire est publiée) : 0, à intégrer par le moteur.</summary>
-    public float SpinRadians;
     /// <summary>VehiclePresentation.WheelSteeringAnglesRad[i], sinon RoadWheelAngleRad pour les roues avant, sinon 0.</summary>
     public float SteerRadians;
     /// <summary>VehiclePresentation.CompressionMeters[i].</summary>
     public float SuspensionMeters;
-    /// <summary>VehiclePresentation.SlipRatio[i].</summary>
-    public float SlipRatio;
-    /// <summary>Sans source dans la publication (télémétrie seulement) : 0.</summary>
-    public float SlipAngleRadians;
+    /// <summary>Vitesse angulaire de la roue (prompt 06 ; 0 d'ici là).</summary>
+    public float AngularSpeedRadPerSec;
+    /// <summary>Carrossage signé (prompt 06 ; 0 d'ici là).</summary>
+    public float CamberRad;
 }
 
 /// <summary>Quatre roues, ordre avant gauche, avant droit, arrière gauche, arrière droit.</summary>
@@ -41,7 +39,7 @@ public struct Wheels4
 public struct DamageView
 {
     /// <summary>DamageState.CrushMeters (index (int)DamageZone).</summary>
-    public DamageZoneValues CrushMeters;
+    public DamageWeights10 CrushMeters;
     /// <summary>DamageState.EngineDamage01.</summary>
     public float EngineDamage01;
     /// <summary>DamageState.CoolantFraction01.</summary>
@@ -58,6 +56,15 @@ public struct DamageView
     public byte EngineSeized;
     /// <summary>Signal de tableau de bord damageWarning (0/1) ; 0 s'il n'est pas publié.</summary>
     public byte DamageWarning;
+    /// <summary>Poids de chaque zone, 0 à 1 : CrushMeters[z] / borne d'écrasement de la zone (DamageSpecs), calculé par l'hôte ; ajouté au prompt 09.</summary>
+    public DamageWeights10 ZoneWeight01;
+}
+
+/// <summary>Un poids par zone de dégâts, dans l'ordre de l'énumération DamageZone.</summary>
+[InlineArray(10)]
+public struct DamageWeights10
+{
+    private float _element0;
 }
 
 /// <summary>Image présentée au moteur : structure plate sans référence managée (contrat-frameview.md).</summary>
@@ -65,7 +72,7 @@ public struct DamageView
 public struct FrameView
 {
     /// <summary>Version de la disposition. Le contrat nomme la constante « Version » ; le champ du même nom l'interdit en C#.</summary>
-    public const uint CurrentVersion = 1;
+    public const uint CurrentVersion = 2;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -78,40 +85,16 @@ public struct FrameView
     /// <summary>VehicleFrame.State.PositionMeters et Orientation interpolés, convertis.</summary>
     public EngineTransform Body;
     public Wheels4 Wheels;
-    /// <summary>CameraPose.PositionIso et RotationIso convertis.</summary>
-    public EngineTransform Camera;
-    /// <summary>CameraPose.FovDegrees.</summary>
-    public float CameraFovDegrees;
-    /// <summary>Signal speedKph de VehiclePresentation.Dashboard, sinon norme de State.LinearVelocityMps * 3,6.</summary>
-    public float SpeedKph;
-    /// <summary>VehicleFrame.State.EngineRpm.</summary>
-    public float EngineRpm;
-    /// <summary>FrameInputs.SteeringWheelRadians (PublishedStep.SteeringWheelAngleRad).</summary>
-    public float SteeringWheelRadians;
-    /// <summary>FrameInputs.Throttle01 (PublishedStep.Throttle01).</summary>
-    public float Throttle01;
-    /// <summary>FrameInputs.Brake01 (commandes ; absent de la publication).</summary>
-    public float Brake01;
-    /// <summary>FrameInputs.Clutch01 (commandes ; absent de la publication).</summary>
-    public float Clutch01;
-    /// <summary>VehicleFrame.State.Gear.</summary>
-    public int Gear;
-    /// <summary>StageStatus.ElapsedSeconds.</summary>
-    public float StageSeconds;
-    /// <summary>StageStatus.DeltaSeconds, 0 sans référence.</summary>
-    public float LapDeltaSeconds;
-    /// <summary>0 = non démarrée, 1 = en cours (IsRunning), 2 = terminée (IsFinished).</summary>
-    public int StageState;
-    /// <summary>FrameInputs.Rain01 (météo ; absent de la publication).</summary>
-    public float Rain01;
-    /// <summary>FrameInputs.Wetness01 (météo ; absent de la publication).</summary>
-    public float Wetness01;
-    /// <summary>FrameInputs.SkidPointCount (HostBuffers).</summary>
-    public uint SkidPointCount;
-    /// <summary>FrameInputs.RubberRevision (HostBuffers).</summary>
-    public uint RubberRevision;
-    /// <summary>FrameInputs.WaterRevision (HostBuffers).</summary>
-    public uint WaterRevision;
+    public DynamicsView Dynamics;
+    public TyresView Tyres;
+    public DashboardView Dashboard;
+    public StageView Stage;
     /// <summary>VehiclePresentation.Damage, DamageState.Intact sans dégâts.</summary>
     public DamageView Damage;
+    public WipersView Wipers;
+    public CameraView Camera;
+    public WeatherView Weather;
+    public ReplayView Replay;
+    public InputsView Inputs;
+    public GroundView Ground;
 }

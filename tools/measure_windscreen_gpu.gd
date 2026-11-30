@@ -58,6 +58,8 @@ func verify() -> void:
 	var guard := 0
 	while int(cam.get("ViewIndex")) != 2 and guard < 4:
 		cam.call("ToggleView")
+		await process_frame
+		await process_frame
 		guard += 1
 	if int(cam.get("ViewIndex")) != 2:
 		fail("La vue intérieure est indisponible.")

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Rain impacts on the glass: Marshall-Palmer classes, deterministic count, splash and deposit (contract impacts).</summary>
 public sealed partial class WindscreenDrops

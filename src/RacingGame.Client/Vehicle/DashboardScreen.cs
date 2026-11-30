@@ -1,13 +1,12 @@
 using Godot;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Session;
+using RacingGame.Host;
 using NVector4 = System.Numerics.Vector4;
 
 namespace RacingGame.Client.Vehicle;
 
 /// <summary>Per-frame data the dashboard screen draws. Wheel values are ordered front left, front right, rear left, rear right.</summary>
 internal readonly record struct DashboardScreenData(
-    DashboardSignals Signals, StageStatus Stage, NVector4? TireTempC, NVector4? TirePressureBar,
+    DashboardView Signals, StageView Stage, NVector4? TireTempC, NVector4? TirePressureBar,
     NVector4? TireWear01, NVector4? BrakeTempC, NVector4? TireOptimalC, NVector4? TireFlatSpotMm = null);
 
 /// <summary>Static facts of the vehicle the screen needs for its scales and alarms.</summary>
@@ -53,12 +52,12 @@ internal abstract partial class DashboardScreen : Control
         _page = firstPage is null ? 0 : Math.Max(0, pages.ToList().IndexOf(firstPage));
     }
 
-    /// <summary>Builds the screen of a layout (<see cref="DashboardLayout"/>); the generic one for an unknown name.</summary>
+    /// <summary>Builds the screen of a layout (<see cref="DashboardLayoutId"/>); the generic one for an unknown name.</summary>
     public static DashboardScreen Create(string layout, IReadOnlyList<string> pages, string? firstPage, DashboardScreenLimits limits) => layout switch
     {
-        DashboardLayout.Gt3 => new Gt3DashboardScreen(pages, firstPage, limits),
-        DashboardLayout.Amg => new AmgDashboardScreen(pages, firstPage, limits),
-        DashboardLayout.LapTimer => new LapTimerDashboardScreen(pages, firstPage, limits),
+        DashboardLayoutId.Gt3 => new Gt3DashboardScreen(pages, firstPage, limits),
+        DashboardLayoutId.Amg => new AmgDashboardScreen(pages, firstPage, limits),
+        DashboardLayoutId.LapTimer => new LapTimerDashboardScreen(pages, firstPage, limits),
         _ => new GenericDashboardScreen(pages, firstPage, limits)
     };
 
@@ -96,7 +95,7 @@ internal abstract partial class DashboardScreen : Control
     {
         _data = data;
         _clock = clock;
-        if (data.Signals.TryGet(DashboardSignal.FuelKg, out float fuel))
+        if (data.Signals.TryGet(DashboardSignalId.FuelKg, out float fuel))
         {
             if (!float.IsNaN(_lastFuelKg) && clock > _lastFuelClock + 0.5)
             {
@@ -133,38 +132,38 @@ internal abstract partial class DashboardScreen : Control
 
     // ---------------------------------------------------------------- values
 
-    protected float Signal(string id) => _data.Signals.TryGet(id, out float value) ? value : 0f;
-    protected float? Signals(string id) => _data.Signals.TryGet(id, out float value) ? value : null;
-    protected bool Active(string id) => _data.Signals.TryGet(id, out float value) && value > 0.5f;
+    protected float Signal(DashboardSignalId id) => _data.Signals.TryGet(id, out float value) ? value : 0f;
+    protected float? Signals(DashboardSignalId id) => _data.Signals.TryGet(id, out float value) ? value : null;
+    protected bool Active(DashboardSignalId id) => _data.Signals.TryGet(id, out float value) && value > 0.5f;
     protected bool Blink(float hertz) => (int)(_clock * hertz * 2d) % 2 == 0;
 
     protected static float Element(NVector4? vector, int index, float fallback) => vector is { } v
         ? index switch { 0 => v.X, 1 => v.Y, 2 => v.Z, _ => v.W } : fallback;
 
     /// <summary>Level of an adjustable aid, "ON" or "—" for a fixed one, and "OFF" when switched off.</summary>
-    protected string AidValue(string levelSignal, string activeSignal)
+    protected string AidValue(DashboardSignalId levelSignal, DashboardSignalId activeSignal)
     {
         if (_data.Signals.TryGet(levelSignal, out float level)) return level < 0.5f ? "OFF" : ((int)level).ToString();
         return _data.Signals.IsAvailable(activeSignal) ? "ON" : "—";
     }
 
-    protected string AidSetupText(string levelSignal) => _data.Signals.TryGet(levelSignal, out float level)
+    protected string AidSetupText(DashboardSignalId levelSignal) => _data.Signals.TryGet(levelSignal, out float level)
         ? (level < 0.5f ? "coupé" : $"niveau {(int)level}") : "fixe";
 
-    protected float LevelFraction(string levelSignal) => _data.Signals.TryGet(levelSignal, out float level)
+    protected float LevelFraction(DashboardSignalId levelSignal) => _data.Signals.TryGet(levelSignal, out float level)
         ? Mathf.Clamp(level / 12f, 0f, 1f) : -1f;
 
-    protected string BrakeBiasText() => Signals(DashboardSignal.BrakeBiasFrontPercent) is { } bias ? $"{bias:0.0}" : "—";
+    protected string BrakeBiasText() => Signals(DashboardSignalId.BrakeBiasFrontPercent) is { } bias ? $"{bias:0.0}" : "—";
 
     protected string EngineMapText(bool short_)
     {
-        if (!_data.Signals.TryGet(DashboardSignal.EngineMap, out float map)) return short_ ? "—" : "fixe";
+        if (!_data.Signals.TryGet(DashboardSignalId.EngineMap, out float map)) return short_ ? "—" : "fixe";
         int index = (int)map;
         string name = index >= 1 && index <= _limits.EngineMapNames.Count ? _limits.EngineMapNames[index - 1] : "";
         return short_ || name.Length == 0 ? index.ToString() : $"{index} · {name}";
     }
 
-    protected float EngineMapFraction() => _data.Signals.TryGet(DashboardSignal.EngineMap, out float map) && _limits.EngineMapNames.Count > 1
+    protected float EngineMapFraction() => _data.Signals.TryGet(DashboardSignalId.EngineMap, out float map) && _limits.EngineMapNames.Count > 1
         ? (map - 1f) / (_limits.EngineMapNames.Count - 1) : -1f;
 
     protected static string FormatTime(double seconds)

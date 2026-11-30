@@ -15,7 +15,7 @@ public enum HostLogLevel : byte { Info = 0, Warning = 1, Error = 2 }
 /// <summary>Ce que le moteur fournit à une fabrique audio : profil de la voiture, banques Studio trouvées, canal d'avertissement.</summary>
 public readonly record struct AudioBackendContext(AudioProfile Profile, StudioBankSource? Banks, Action<string> Warn);
 
-/// <summary>Actions du moteur vers l'hôte (0 à 2, 5, 6, 9 à 13) ; 3, 4, 7 et 8 sortent par <see cref="GameHost.TryDequeueAction"/>.</summary>
+/// <summary>Actions du moteur vers l'hôte (0 à 2, 5, 6, 9 à 13) ; 3, 4, 7 et 8 sortent par <see cref="HostEvents.TryDequeueEvent"/>.</summary>
 public enum HostAction : int
 {
     ResetAttempt = 0,
@@ -54,15 +54,14 @@ public sealed record HostOptions
     /// <summary>Code de la touche Échap du moteur Godot, réservée à la navigation (valeur par défaut de <see cref="EscapeKeyCode"/>).</summary>
     public const int GodotEscapeKeyCode = 4194305;
 
-    public required IContentStore Content { get; init; }
-    public required string UserDataDirectory { get; init; }        // chemin absolu (Godot : GlobalizePath("user://"))
-    public required EngineCoordinates Coordinates { get; init; }
+    /// <summary>Contenu, dossier utilisateur et moteur (repère des positions publiées).</summary>
+    public required HostContent Content { get; init; }
     public required string VehicleId { get; init; }
     public required string StageId { get; init; }
     public nint WindowHandle { get; init; }                         // 0 = pas de périphérique exclusif
     public Func<IAudioBackend>? AudioBackendFactory { get; init; }  // null → NullAudioBackend
     public Func<nint, IReadOnlyList<IControlBackend>>? ControlBackendsFactory { get; init; } // reçoit WindowHandle
-    public IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
+    internal IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
     public string? ReplayPath { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
@@ -70,11 +69,11 @@ public sealed record HostOptions
     // Compléments relevés par le prompt 01.
     public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
     public float RubberLevel { get; init; }
-    public ReplayConditions Conditions { get; init; } = ReplayConditions.Dry;
-    public Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
-    public RealtimeLoopOptions? LoopOptions { get; init; }
+    public HostConditions Conditions { get; init; } = HostConditions.Dry;
+    internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
+    internal RealtimeLoopOptions? LoopOptions { get; init; }
     public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
-    public Func<WiperSpecs?>? WiperSpecsProvider { get; init; }
+    public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
     public ControlsService? Controls { get; init; }
 

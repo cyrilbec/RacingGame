@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>
 /// Persistent drops on the windscreen (Lagrangian) over an Eulerian film. Pure, no Godot, no allocation per step.

@@ -46,6 +46,8 @@ func verify() -> void:
 	var guard := 0
 	while int(cam.get("ViewIndex")) != 2 and guard < 4:
 		cam.call("ToggleView")
+		await process_frame
+		await process_frame
 		guard += 1
 	if int(cam.get("ViewIndex")) != 2:
 		fail("La vue intérieure est indisponible.")
@@ -123,6 +125,8 @@ func verify() -> void:
 	# Vue extérieure : particules visibles, aucune goutte sur l'objectif.
 	while int(cam.get("ViewIndex")) != 0 and guard < 8:
 		cam.call("ToggleView")
+		await process_frame
+		await process_frame
 		guard += 1
 	for i in 5:
 		await process_frame

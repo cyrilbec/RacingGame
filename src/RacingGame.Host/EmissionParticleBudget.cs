@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host;
 
 /// <summary>
 /// Converts one cumulative emitted-mass counter (kg, since the last reset) into a whole number of particles per presented

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Pure functions and constants of the drop model (contracts impacts and forces). Skeleton: the functions are filled by the later prompts.</summary>
 public static class WindscreenDropPhysics

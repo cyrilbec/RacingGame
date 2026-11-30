@@ -1,25 +1,44 @@
 using Godot;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Presentation;
+using RacingGame.Host;
+using RacingGame.Host.Presentation;
+using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client.Vehicle;
 
-/// <summary>What a visual extension reads at each presentation step. A ref struct: the frame is not copied, nothing is allocated.</summary>
+/// <summary>Velocity and specific force of the body, in the body frame (ISO: X forward, Y left, Z up), as published by the host.</summary>
+internal readonly struct VehicleMotion(NVector3 specificForce, NVector3 velocity, bool isValid)
+{
+    public NVector3 SpecificForce { get; } = specificForce;
+    public NVector3 Velocity { get; } = velocity;
+    /// <summary>True once two states have been seen: the acceleration is then meaningful.</summary>
+    public bool IsValid { get; } = isValid;
+    /// <summary>The specific force in the model axes (X right, Y up, Z back), the input of the visual dynamics.</summary>
+    public NVector3 SpecificForceInModel
+    {
+        get
+        {
+            Vector3 model = CoordinateConverter.ToGodotPosition(SpecificForce);
+            return new NVector3(model.X, model.Y, model.Z);
+        }
+    }
+}
+
+/// <summary>What a visual extension reads at each presentation step. A ref struct: nothing is copied, nothing is allocated.</summary>
 internal readonly ref struct VehiclePresentContext
 {
-    /// <summary>The interpolated frame being presented.</summary>
-    public readonly ref readonly VehicleFrame Frame;
-    /// <summary>Velocity and specific force of the body, already updated for this frame.</summary>
-    public readonly VehicleBodyMotion Motion;
+    /// <summary>The frame of the host being presented.</summary>
+    public readonly ref readonly FrameView View;
+    /// <summary>Velocity and specific force of the body for this frame.</summary>
+    public readonly VehicleMotion Motion;
     /// <summary>Presentation step in seconds, clamped to [0, 0.1].</summary>
     public readonly float DeltaSeconds;
     /// <summary>User intensity of the driver's motion (0 off, 1 nominal).</summary>
     public readonly float ViewMotionScale;
-
-    public VehiclePresentContext(in VehicleFrame frame, VehicleBodyMotion motion, float deltaSeconds, float viewMotionScale)
+    public VehiclePresentContext(in FrameView view, float deltaSeconds, float viewMotionScale)
     {
-        Frame = ref frame;
-        Motion = motion;
+        View = ref view;
+        ref readonly BodyMotionView motion = ref view.Dynamics.Motion;
+        Motion = new VehicleMotion(motion.SpecificForce, motion.Velocity, motion.IsValid != 0);
         DeltaSeconds = deltaSeconds;
         ViewMotionScale = viewMotionScale;
     }

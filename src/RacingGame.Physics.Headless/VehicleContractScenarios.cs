@@ -115,7 +115,7 @@ internal static partial class VehicleContractScenarios
     private static void VerifyOptionalSections(string folder, VehiclePackageDefinition package)
     {
         // LoadPackage already validated displays, cockpit (inside Physics) and audio; build the LED engine to check the node map.
-        if (package.DashboardLights is { } lights) _ = new DashboardLightsEngine(lights);
+        if (package.DashboardLights is { } lights) _ = new RacingGame.Host.Presentation.DashboardLightsEngine(RacingGame.Host.Presentation.DashboardLightsConversion.From(lights)!);
         if (package.Audio is { } audio)
         {
             AudioProfile profile = AudioProfile.FromVehicle(audio);

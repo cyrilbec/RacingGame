@@ -1,6 +1,5 @@
 using Godot;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Session;
+using RacingGame.Host;
 using NVector4 = System.Numerics.Vector4;
 
 namespace RacingGame.Client.Vehicle;
@@ -18,16 +17,16 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
     {
         Vector2 size = bounds.Size;
         Rect2 area = new(0, 0, size.X, size.Y - FooterHeight);
-        if (_data.Signals.TryGet(DashboardSignal.EngineRunning, out float running) && running < 0.5f && _data.Signals.IsAvailable(DashboardSignal.Rpm)
-            && Signal(DashboardSignal.Rpm) < 50f)
+        if (_data.Signals.TryGet(DashboardSignalId.EngineRunning, out float running) && running < 0.5f && _data.Signals.IsAvailable(DashboardSignalId.Rpm)
+            && Signal(DashboardSignalId.Rpm) < 50f)
             DrawEngineOff(area);
         else
             switch (CurrentPage)
             {
-                case DashboardPage.Tyres: DrawTyres(area); break;
-                case DashboardPage.Engine: DrawEngine(area); break;
-                case DashboardPage.Timing: DrawTiming(area); break;
-                case DashboardPage.Setup: DrawSetup(area); break;
+                case DashboardPageId.Tyres: DrawTyres(area); break;
+                case DashboardPageId.Engine: DrawEngine(area); break;
+                case DashboardPageId.Timing: DrawTiming(area); break;
+                case DashboardPageId.Setup: DrawSetup(area); break;
                 default: DrawRace(area); break;
             }
         DrawFooter(size);
@@ -47,35 +46,35 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
         float width = area.Size.X;
         DrawRevBar(new Rect2(16, 10, width - 32, 34));
 
-        int gear = (int)Signal(DashboardSignal.Gear);
+        int gear = (int)Signal(DashboardSignalId.Gear);
         string gearText = gear switch { < 0 => "R", 0 => "N", _ => gear.ToString() };
-        Color gearColor = _data.Signals.TryGet(DashboardSignal.RevLimiter, out float lim) && lim > 0.5f ? Red : White;
+        Color gearColor = _data.Signals.TryGet(DashboardSignalId.RevLimiter, out float lim) && lim > 0.5f ? Red : White;
         Text(gearText, 150, 250, 230, gearColor, HorizontalAlignment.Center, 220);
         Text("RAPPORT", 150, 292, 20, Dim, HorizontalAlignment.Center, 220);
 
-        float speed = Signal(DashboardSignal.SpeedKph);
+        float speed = Signal(DashboardSignalId.SpeedKph);
         Text(Mathf.RoundToInt(speed).ToString(), 520, 200, 140, White, HorizontalAlignment.Center, 330);
         Text("km/h", 520, 235, 26, Dim, HorizontalAlignment.Center, 330);
-        Text($"{Mathf.RoundToInt(Signal(DashboardSignal.Rpm))} tr/min", 520, 285, 32, Cyan, HorizontalAlignment.Center, 330);
+        Text($"{Mathf.RoundToInt(Signal(DashboardSignalId.Rpm))} tr/min", 520, 285, 32, Cyan, HorizontalAlignment.Center, 330);
 
         // Aids and settings column.
         float x = width - 290, y = 60;
-        Chip("ABS", AidValue(DashboardSignal.AbsLevel, DashboardSignal.AbsActive), x, y, 134, 70, Active(DashboardSignal.AbsActive));
-        Chip("TC", AidValue(DashboardSignal.TcLevel, DashboardSignal.TcActive), x + 146, y, 134, 70, Active(DashboardSignal.TcActive));
+        Chip("ABS", AidValue(DashboardSignalId.AbsLevel, DashboardSignalId.AbsActive), x, y, 134, 70, Active(DashboardSignalId.AbsActive));
+        Chip("TC", AidValue(DashboardSignalId.TcLevel, DashboardSignalId.TcActive), x + 146, y, 134, 70, Active(DashboardSignalId.TcActive));
         Chip("BB", BrakeBiasText(), x, y + 82, 134, 70, false);
         Chip("MAP", EngineMapText(short_: true), x + 146, y + 82, 134, 70, false);
-        if (Active(DashboardSignal.PitLimiter))
-            Chip("STAND", Active(DashboardSignal.PitSpeeding) ? "VITESSE !" : $"{_limits.PitLimitKph:0}", x, y + 164, 280, 62,
-                true, Active(DashboardSignal.PitSpeeding) && Blink(6));
+        if (Active(DashboardSignalId.PitLimiter))
+            Chip("STAND", Active(DashboardSignalId.PitSpeeding) ? "VITESSE !" : $"{_limits.PitLimitKph:0}", x, y + 164, 280, 62,
+                true, Active(DashboardSignalId.PitSpeeding) && Blink(6));
         else
             DrawStageLine(x, y + 164, 280);
 
         // Bottom row: fuel, temperatures.
         float baseY = area.Size.Y - 18;
         DrawFuelMini(new Rect2(16, baseY - 36, 340, 36));
-        string water = Signals(DashboardSignal.WaterTempC) is { } w ? $"EAU {w:0}°" : "EAU —";
-        string oil = Signals(DashboardSignal.OilTempC) is { } o ? $"HUILE {o:0}°" : "HUILE —";
-        bool alarm = Active(DashboardSignal.EngineAlarm);
+        string water = Signals(DashboardSignalId.WaterTempC) is { } w ? $"EAU {w:0}°" : "EAU —";
+        string oil = Signals(DashboardSignalId.OilTempC) is { } o ? $"HUILE {o:0}°" : "HUILE —";
+        bool alarm = Active(DashboardSignalId.EngineAlarm);
         Text(water, 380, baseY - 6, 28, alarm && Blink(3) ? Red : White);
         Text(oil, 560, baseY - 6, 28, alarm && Blink(3) ? Red : White);
     }
@@ -88,7 +87,7 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
         else if (_data.Stage.IsRunning)
         {
             Text(FormatTime(_data.Stage.ElapsedSeconds), x + 12, y + 44, 38, White);
-            if (_data.Stage.DeltaSeconds is { } delta)
+            if (_data.Stage.Delta is { } delta)
                 Text($"{delta:+0.00;-0.00}", x + w - 10, y + 44, 30, delta <= 0 ? Green : Red, HorizontalAlignment.Right, 110);
         }
         else
@@ -131,16 +130,16 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
     {
         Text("MOTEUR · CARBURANT", 16, 36, 28, Cyan);
         float half = (area.Size.X - 48) / 2f;
-        Gauge("EAU", Signals(DashboardSignal.WaterTempC), 40f, _limits.WaterAlarmC * 1.1f, _limits.WaterAlarmC, new Rect2(16, 56, half, 110), "°C");
-        Gauge("HUILE", Signals(DashboardSignal.OilTempC), 40f, _limits.OilAlarmC * 1.1f, _limits.OilAlarmC, new Rect2(32 + half, 56, half, 110), "°C");
+        Gauge("EAU", Signals(DashboardSignalId.WaterTempC), 40f, _limits.WaterAlarmC * 1.1f, _limits.WaterAlarmC, new Rect2(16, 56, half, 110), "°C");
+        Gauge("HUILE", Signals(DashboardSignalId.OilTempC), 40f, _limits.OilAlarmC * 1.1f, _limits.OilAlarmC, new Rect2(32 + half, 56, half, 110), "°C");
 
-        float fuelKg = Signal(DashboardSignal.FuelKg);
+        float fuelKg = Signal(DashboardSignalId.FuelKg);
         float liters = _limits.FuelDensityKgPerLiter > 0f ? fuelKg / _limits.FuelDensityKgPerLiter : 0f;
         DrawRect(new Rect2(16, 180, area.Size.X - 32, area.Size.Y - 190), Panel);
         Text("CARBURANT", 32, 214, 24, Dim);
-        Text(Signals(DashboardSignal.FuelKg) is null ? "—" : $"{liters:0.0} L", 32, 292, 84, Active(DashboardSignal.LowFuel) && Blink(2) ? Red : White);
-        float fraction = Signal(DashboardSignal.FuelFraction);
-        Bar(new Rect2(32, area.Size.Y - 50, 420, 22), fraction, Active(DashboardSignal.LowFuel) ? Red : Green);
+        Text(Signals(DashboardSignalId.FuelKg) is null ? "—" : $"{liters:0.0} L", 32, 292, 84, Active(DashboardSignalId.LowFuel) && Blink(2) ? Red : White);
+        float fraction = Signal(DashboardSignalId.FuelFraction);
+        Bar(new Rect2(32, area.Size.Y - 50, 420, 22), fraction, Active(DashboardSignalId.LowFuel) ? Red : Green);
         float x = 520;
         Text("MASSE", x, 206, 24, Dim);
         Text($"{fuelKg:0.0} kg", x, 244, 36, White);
@@ -157,20 +156,20 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
     private void DrawTiming(Rect2 area)
     {
         Text("CHRONO", 16, 36, 28, Cyan);
-        StageStatus stage = _data.Stage;
+        StageView stage = _data.Stage;
         string state = stage.IsFinished ? "TERMINÉ" : stage.IsRunning ? "EN COURS" : "EN ATTENTE DU DÉPART";
         Color stateColor = stage.IsFinished ? Green : stage.IsRunning ? White : Amber;
         Text(state, area.Size.X - 16, 36, 26, stateColor, HorizontalAlignment.Right, 480);
         Text(FormatTime(stage.ElapsedSeconds), area.Size.X / 2f, 150, 110, stateColor, HorizontalAlignment.Center, area.Size.X);
         Text("MEILLEUR", 40, 220, 24, Dim);
-        Text(stage.BestSeconds is { } best ? FormatTime(best) : "—", 40, 262, 46, White);
+        Text(stage.Best is { } best ? FormatTime(best) : "—", 40, 262, 46, White);
         Text("ÉCART", area.Size.X - 40, 220, 24, Dim, HorizontalAlignment.Right, 300);
-        if (stage.DeltaSeconds is { } delta)
+        if (stage.Delta is { } delta)
             Text($"{delta:+0.00;-0.00} s", area.Size.X - 40, 262, 46, delta <= 0 ? Green : Red, HorizontalAlignment.Right, 300);
         else
             Text("—", area.Size.X - 40, 262, 46, Dim, HorizontalAlignment.Right, 300);
         Text("PROGRESSION", 40, 312, 22, Dim);
-        Bar(new Rect2(40, 322, area.Size.X - 80, 16), stage.Progress, Cyan);
+        Bar(new Rect2(40, 322, area.Size.X - 80, 16), stage.Progress01, Cyan);
         Text($"Points de passage {stage.CheckpointsPassed}/{stage.CheckpointCount}", area.Size.X - 40, 312, 22, Dim,
             HorizontalAlignment.Right, 420);
     }
@@ -181,16 +180,16 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
         string[] labels = ["ABS", "ANTIPATINAGE (TC)", "RÉPARTITION DE FREINAGE", "CARTOGRAPHIE MOTEUR", "LIMITEUR DE STAND"];
         string[] values =
         [
-            AidSetupText(DashboardSignal.AbsLevel),
-            AidSetupText(DashboardSignal.TcLevel),
-            Signals(DashboardSignal.BrakeBiasFrontPercent) is { } bias ? $"{bias:0.0} % avant" : "fixe",
+            AidSetupText(DashboardSignalId.AbsLevel),
+            AidSetupText(DashboardSignalId.TcLevel),
+            Signals(DashboardSignalId.BrakeBiasFrontPercent) is { } bias ? $"{bias:0.0} % avant" : "fixe",
             EngineMapText(short_: false),
-            _data.Signals.IsAvailable(DashboardSignal.PitLimiter) ? (Active(DashboardSignal.PitLimiter) ? $"ACTIF · {_limits.PitLimitKph:0} km/h" : $"prêt · {_limits.PitLimitKph:0} km/h") : "absent"
+            _data.Signals.IsAvailable(DashboardSignalId.PitLimiter) ? (Active(DashboardSignalId.PitLimiter) ? $"ACTIF · {_limits.PitLimitKph:0} km/h" : $"prêt · {_limits.PitLimitKph:0} km/h") : "absent"
         ];
         float[] fractions =
         [
-            LevelFraction(DashboardSignal.AbsLevel), LevelFraction(DashboardSignal.TcLevel),
-            Signals(DashboardSignal.BrakeBiasFrontPercent) is { } b ? Mathf.Clamp((b - 50f) / 20f, 0f, 1f) : -1f,
+            LevelFraction(DashboardSignalId.AbsLevel), LevelFraction(DashboardSignalId.TcLevel),
+            Signals(DashboardSignalId.BrakeBiasFrontPercent) is { } b ? Mathf.Clamp((b - 50f) / 20f, 0f, 1f) : -1f,
             EngineMapFraction(), -1f
         ];
         float rowH = (area.Size.Y - 56) / labels.Length;
@@ -209,11 +208,11 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
     private void DrawRevBar(Rect2 rect)
     {
         const int segments = 30;
-        float rpm = Signal(DashboardSignal.Rpm);
+        float rpm = Signal(DashboardSignalId.Rpm);
         float top = Math.Max(_limits.RedlineRpm, 1f), bottom = Math.Min(_limits.IdleRpm, top - 1f);
         float fraction = Mathf.Clamp((rpm - bottom) / (top - bottom), 0f, 1f);
-        float upshift = Signals(DashboardSignal.UpshiftRpm) is { } up ? Mathf.Clamp((up - bottom) / (top - bottom), 0f, 1f) : 0.9f;
-        bool limiter = Active(DashboardSignal.RevLimiter);
+        float upshift = Signals(DashboardSignalId.UpshiftRpm) is { } up ? Mathf.Clamp((up - bottom) / (top - bottom), 0f, 1f) : 0.9f;
+        bool limiter = Active(DashboardSignalId.RevLimiter);
         float gap = 3f, w = (rect.Size.X - gap * (segments - 1)) / segments;
         for (int i = 0; i < segments; i++)
         {
@@ -226,10 +225,10 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
 
     private void DrawFuelMini(Rect2 rect)
     {
-        bool low = Active(DashboardSignal.LowFuel);
+        bool low = Active(DashboardSignalId.LowFuel);
         Text("CARB", rect.Position.X, rect.Position.Y + 26, 24, Dim);
-        Bar(new Rect2(rect.Position.X + 80, rect.Position.Y + 8, 150, 18), Signal(DashboardSignal.FuelFraction), low ? Red : Green);
-        string text = Signals(DashboardSignal.FuelKg) is { } kg && _limits.FuelDensityKgPerLiter > 0f
+        Bar(new Rect2(rect.Position.X + 80, rect.Position.Y + 8, 150, 18), Signal(DashboardSignalId.FuelFraction), low ? Red : Green);
+        string text = Signals(DashboardSignalId.FuelKg) is { } kg && _limits.FuelDensityKgPerLiter > 0f
             ? $"{kg / _limits.FuelDensityKgPerLiter:0.0} L" : "—";
         Text(text, rect.Position.X + 240, rect.Position.Y + 28, 28, low && Blink(2) ? Red : White);
     }
@@ -259,8 +258,8 @@ internal sealed partial class GenericDashboardScreen(IReadOnlyList<string> pages
         DrawRect(new Rect2(0, y, size.X, FooterHeight), Panel);
         string title = CurrentPage switch
         {
-            DashboardPage.Tyres => "PNEUS", DashboardPage.Engine => "MOTEUR", DashboardPage.Timing => "CHRONO",
-            DashboardPage.Setup => "RÉGLAGES", _ => "COURSE"
+            DashboardPageId.Tyres => "PNEUS", DashboardPageId.Engine => "MOTEUR", DashboardPageId.Timing => "CHRONO",
+            DashboardPageId.Setup => "RÉGLAGES", _ => "COURSE"
         };
         Text(title, 16, y + 22, 20, Dim);
         for (int i = 0; i < _pages.Count; i++)

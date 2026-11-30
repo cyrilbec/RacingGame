@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Blade: bead by radial classes, centrifugal transport, deposit at the end of the stroke, striated residual film (contract blade).</summary>
 public sealed partial class WindscreenDrops

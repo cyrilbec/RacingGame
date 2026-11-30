@@ -1,9 +1,6 @@
 using Godot;
-using RacingGame.Physics.Configuration;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Physics.Presentation;
-using RacingGame.Physics.Track;
+using RacingGame.Host;
+using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -20,17 +17,13 @@ public partial class VehicleView
     public Vector3 TireDeformationGeometry(int wheel) =>
         _tireDeformation?.GeometryOf(wheel) is { } geometry ? new Vector3(geometry.OuterRadius, geometry.RimRadius, geometry.HalfWidth) : Vector3.Zero;
 
-    /// <summary>Shape and measured geometry the tire of this wheel is drawn with (what the HUD draws); false when the wheel is not deformed.</summary>
-    public bool TryGetTireShape(int wheel, out TireShapeParameters shape, out TireVisualGeometry geometry)
-    {
-        shape = default;
-        geometry = default;
-        return (uint)wheel < WheelNames.Length && _tireDeformation is not null && _tireDeformation.TryGetShape(wheel, out shape, out geometry);
-    }
-
     /// <summary>Verification API: shape the HUD draws for this wheel (x radial, y lateral, z longitudinal in metres, w inclination in rad); zero when the wheel is not deformed.</summary>
-    public Vector4 TireHudShape(int wheel) =>
-        TryGetTireShape(wheel, out TireShapeParameters shape, out _) ? new Vector4(shape.Radial, shape.Lateral, shape.Longitudinal, shape.GroundInclinationRad) : Vector4.Zero;
+    public Vector4 TireHudShape(int wheel)
+    {
+        if ((uint)wheel >= WheelNames.Length || _tireDeformation is null) return Vector4.Zero;
+        TireShapeView shape = _tireDeformation.ShapeOf(wheel);
+        return new Vector4(shape.Radial, shape.Lateral, shape.Longitudinal, shape.GroundInclinationRad);
+    }
 
     /// <summary>Verification API: rebuilds the tire deformation as if <c>visual.tireDeformation.enabled</c> had this value (off restores the original materials); false without a <c>tireDeformation</c> block.</summary>
     public bool RebuildTireDeformation(bool enabled)
@@ -85,10 +78,14 @@ public partial class VehicleView
     /// <summary>Verification API: presents cumulative counters as one frame would (rubber smoke and dust per wheel, kg; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
     public void PresentTireEmissions(Vector4 rubberSmokeKg, Vector4 soilDustKg, int surface)
     {
-        static TireEmission One(float smoke, float dust, int surface) =>
-            new(smoke, 0.0, 0.0, dust, 0.0, new NVector3(0f, 0f, 2f), (SurfaceType)surface, true);
-        _tireEmissions?.Advance(new TireEmissionSet(One(rubberSmokeKg.X, soilDustKg.X, surface), One(rubberSmokeKg.Y, soilDustKg.Y, surface),
-            One(rubberSmokeKg.Z, soilDustKg.Z, surface), One(rubberSmokeKg.W, soilDustKg.W, surface)));
+        TyresView tyres = default;
+        tyres.Presence = 1 << 7;
+        for (int wheel = 0; wheel < 4; wheel++)
+            tyres.Emissions[wheel] = new TireEmissionView
+            {
+                RubberSmokeKg = rubberSmokeKg[wheel], SoilDustKg = soilDustKg[wheel], EjectionVelocity = new NVector3(0f, 2f, 0f), Surface = surface
+            };
+        _tireEmissions?.Advance(in tyres);
     }
 
     /// <summary>Verification API: the reset of a new attempt.</summary>
@@ -118,7 +115,7 @@ public partial class VehicleView
         // Rest pose (no spin, no steering): the tire geometry is measured in the wheel frame here.
         foreach (IVehicleVisualExtension extension in _extensions) extension.AttachWheel(index, wheel, steering, wheelName);
         return new WheelView(hub, steering, spin, restPosition,
-            _specs.GetSuspension(front).TravelMeters);
+            front ? _specs.SuspensionTravelFrontMeters : _specs.SuspensionTravelRearMeters);
     }
 
     private void UpdateWheel(WheelView wheel, float compressionMeters,
@@ -192,9 +189,9 @@ public partial class VehicleView
     /// <summary>Current emission energy of the rain light (0 when off or absent).</summary>
     public float RainLightEnergy() => _rainLamps.Count > 0 ? _rainLamps[0].EmissionEnergyMultiplier : 0f;
 
-    private void PresentRainLight(in VehiclePresentation presentation, float dt)
+    private void PresentRainLight(in DashboardView dashboard, float dt)
     {
-        ApplyRainLight(presentation.Dashboard.TryGet(RacingGame.Physics.Dashboard.DashboardSignal.RainLight, out float value) && value > 0.5f, dt);
+        ApplyRainLight(dashboard.TryGet(DashboardSignalId.RainLight, out float value) && value > 0.5f, dt);
     }
 
     /// <summary>Verification only: applies the rain light signal as the solver would, for <paramref name="seconds"/> of presentation time.</summary>
@@ -208,7 +205,7 @@ public partial class VehicleView
         float energy = 0f;
         if (_rainLightOn)
         {
-            bool blink = _rainLightConfiguration is { Mode: VehicleRainLightConfiguration.ModeBlink };
+            bool blink = _rainLightConfiguration is { Blink: true };
             float hz = _rainLightConfiguration?.FrequencyHz ?? 2f;
             energy = !blink || Math.Floor(_rainLightClock * hz * 2.0) % 2.0 == 0.0 ? 3f : 0f;
         }

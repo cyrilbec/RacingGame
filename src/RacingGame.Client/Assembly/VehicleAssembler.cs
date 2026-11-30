@@ -1,8 +1,7 @@
 using Godot;
+using RacingGame.Client.Assembly;
 using RacingGame.Client.Vehicle;
-using RacingGame.Physics.Configuration;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
+using RacingGame.Host;
 
 namespace RacingGame.Client;
 
@@ -10,21 +9,21 @@ namespace RacingGame.Client;
 internal static class VehicleAssembler
 {
     /// <summary>Reads the package model and configures a <see cref="VehicleView"/> not yet in the tree. Frees the view on failure.</summary>
-    internal static VehicleView CreateView(string packagePath, VehicleSpecs specs, float fuelDensityKgPerLiter)
+    internal static VehicleView CreateView(string packagePath, VehicleInfo vehicle, GameHost host)
     {
-        var (definition, model) = VehiclePackageLoader.Load(packagePath);
-        VehicleView car = new() { Name = "Vehicle" };
+        PackedScene model = VehiclePackageLoader.LoadScene(packagePath, vehicle.Visual.Model);
+                VehicleView car = new() { Name = "Vehicle" };
         try
         {
-            car.ConfigureVisual(definition.Visual, packagePath.GetBaseDir());
-            car.SetModel(model, definition.Visual.ImportedWheelRadiusMeters);
-            car.ConfigureDashboard(definition.DashboardLights);
-            car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
-                specs.EngineIdleRpm, specs.EngineRedlineRpm,
-                specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
-                specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC,
-                specs.FuelCapacityKg, fuelDensityKgPerLiter, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
-                [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]), definition.LapTimerDisplay);
+            VehicleDynamicsInfo dynamics = vehicle.Dynamics;
+            car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), host.CreateWiperRehearsal);
+            car.ConfigureTireHost(new TireHostLink(host.SetTireGeometry, host.ForceTireShape));
+            car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
+            car.ConfigureDashboard(HostSettings.ReadDashboardLights(GodotContentStore.Instance, packagePath["res://".Length..]));
+            car.ConfigureDisplay(vehicle.Visual.DashboardDisplay, new DashboardScreenLimits(
+                dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,
+                dynamics.FuelCapacityKg, dynamics.FuelDensityKgPerLiter, dynamics.PitLimitKph, [.. dynamics.EngineMapNames]),
+                vehicle.Visual.LapTimerDisplay);
             return car;
         }
         catch

@@ -5,6 +5,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using LedState = RacingGame.Host.Presentation.LedState;
 
 namespace RacingGame.Physics.Headless;
 
@@ -16,7 +17,7 @@ internal static class DashboardScenarios
     public static void Logic()
     {
         DashboardLightsConfiguration config = SegmentBarConfig();
-        DashboardLightsEngine engine = new(config);
+        LightsHarness engine = new(config);
 
         // Thresholds are relative to upshiftRpm, with hysteresis and no flicker around a threshold.
         DashboardSignals s = Running(rpm: 5000f, upshift: 8000f);
@@ -38,7 +39,7 @@ internal static class DashboardScenarios
         // Blinking follows real time, not the number of updates.
         foreach (double step in new[] { 1d / 400, 1d / 144, 1d / 60, 1d / 30 })
         {
-            DashboardLightsEngine blinker = new(config);
+            LightsHarness blinker = new(config);
             DashboardSignals limiter = Running(rpm: 9000f, upshift: 9000f);
             limiter.Set(DashboardSignal.RevLimiter, true);
             blinker.Update(in limiter, 0d);
@@ -55,7 +56,7 @@ internal static class DashboardScenarios
 
         // ABS and TC hold, startup test, engine off, unavailable signals.
         DashboardLightsConfiguration indicators = IndicatorConfig();
-        DashboardLightsEngine lamps = new(indicators);
+        LightsHarness lamps = new(indicators);
         DashboardSignals quiet = Running(rpm: 3000f, upshift: 8000f);
         quiet.Set(DashboardSignal.AbsActive, false);
         for (double t = 0; t < 1.2; t += 0.01) lamps.Update(in quiet, t);
@@ -67,7 +68,7 @@ internal static class DashboardScenarios
             "Une intervention ABS brève doit rester visible pendant le maintien de 0,2 s.");
         Require(!lamps.Update(in quiet, 1.45)[absLed].Lit, "Le voyant ABS doit s'éteindre une fois le maintien écoulé.");
 
-        DashboardLightsEngine testEngine = new(StartupConfig());
+        LightsHarness testEngine = new(StartupConfig());
         DashboardSignals on = Running(rpm: 1500f, upshift: 8000f);
         ReadOnlySpan<LedState> started = testEngine.Update(in on, 10d);
         Require(started[0].Lit && started[1].Lit && started[2].Lit, "Au démarrage, le test des voyants allume tout.");
@@ -107,7 +108,7 @@ internal static class DashboardScenarios
           ]
         }
         """);
-        DashboardLightsEngine other = new(fictional);
+        LightsHarness other = new(fictional);
         Require(other.Nodes.Count == 12, $"La config fictive doit exposer 12 LED, pas {other.Nodes.Count}.");
         DashboardSignals bar = default;
         bar.Set(DashboardSignal.EngineRunning, true);
@@ -127,7 +128,7 @@ internal static class DashboardScenarios
     {
         VehiclePackageDefinition porsche = VehicleConfigLoader.LoadPackage(porschePath);
         Require(porsche.DashboardLights is { } lights, "La Porsche doit déclarer dashboardLights.");
-        DashboardLightsEngine engine = new(porsche.DashboardLights!);
+        LightsHarness engine = new(porsche.DashboardLights!);
         string[] expected = [.. Enumerable.Range(0, 8).Select(i => $"Asset/COCKPIT_HR_185/LEDRPM_{i}_{261 + 2 * i}"),
             "Asset/COCKPIT_HR_185/LED_1_285", "Asset/COCKPIT_HR_185/LED_6_287", "Asset/COCKPIT_HR_185/LED_PIT_289",
             "Asset/COCKPIT_HR_185/LED_3_277", "Asset/COCKPIT_HR_185/LED_0_281", "Asset/COCKPIT_HR_185/LED_5_283",
@@ -159,7 +160,7 @@ internal static class DashboardScenarios
             "Le chrono de l'AMG est le quad Asset/Cockpit/LapTimer, gabarit lapTimer.");
 
         DashboardLightsConfiguration lightsConfig = amg.DashboardLights ?? throw new InvalidOperationException("L'AMG doit déclarer dashboardLights.");
-        DashboardLightsEngine engine = new(lightsConfig);
+        LightsHarness engine = new(lightsConfig);
         Require(engine.Nodes.SequenceEqual(Enumerable.Range(0, 10).Select(i => $"Asset/Cockpit/Led_{i:00}")),
             "L'AMG pilote ses 10 LED Led_00 à Led_09, de gauche à droite.");
 
@@ -577,7 +578,7 @@ internal static class DashboardScenarios
         return signals;
     }
 
-    private static int Lit(DashboardLightsEngine engine, DashboardSignals signals, double time)
+    private static int Lit(LightsHarness engine, DashboardSignals signals, double time)
     {
         ReadOnlySpan<LedState> states = engine.Update(in signals, time);
         int count = 0;
@@ -592,7 +593,7 @@ internal static class DashboardScenarios
         return false;
     }
 
-    private static int IndexOf(DashboardLightsEngine engine, string node)
+    private static int IndexOf(LightsHarness engine, string node)
     {
         for (int i = 0; i < engine.Nodes.Count; i++)
             if (engine.Nodes[i] == node) return i;
@@ -624,5 +625,25 @@ internal static class DashboardScenarios
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    /// <summary>Moteur des voyants de l'hôte (plan 22, prompt 16) alimenté par les signaux de <c>Physics</c> et la configuration lue du manifeste.</summary>
+    private sealed class LightsHarness
+    {
+        private readonly RacingGame.Host.Presentation.DashboardLightsEngine _engine;
+        private readonly float[] _values = new float[DashboardSignal.Count];
+
+        public LightsHarness(DashboardLightsConfiguration configuration) =>
+            _engine = new(RacingGame.Host.Presentation.DashboardLightsConversion.From(configuration)!);
+
+        public IReadOnlyList<string> Nodes => _engine.Nodes;
+
+        public ReadOnlySpan<LedState> Update(scoped in DashboardSignals signals, double timeSeconds)
+        {
+            ulong mask = 0;
+            for (int i = 0; i < DashboardSignal.Count; i++)
+                if (signals.TryGet(i, out float value)) { _values[i] = value; mask |= 1UL << i; }
+            return _engine.Update(_values, mask, timeSeconds);
+        }
     }
 }

@@ -2,18 +2,29 @@ using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Presentation;
 using RacingGame.Session;
 
 namespace RacingGame.Host;
 
 /// <summary>Valeurs que la publication du solveur ne porte pas (commandes, météo, tampons). Défaut = 0.</summary>
-public readonly record struct FrameInputs(
+internal readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
-    float Rain01 = 0f, float Wetness01 = 0f,
-    uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0);
+    uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
+    float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
+    TyresPublisher? Tires = null, float DeltaSeconds = 0f,
+    float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
+    bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null)
+{
+    /// <summary>Commandes affichées du HUD des entrées (braquage, gaz, frein, embrayage, frein à main).</summary>
+    public FrameInputs WithCommands(in InputHudState hud) => this with
+    {
+        Throttle01 = hud.Throttle, Brake01 = hud.Brake, Clutch01 = hud.Clutch, Steering01 = hud.Steering, Handbrake01 = hud.Handbrake
+    };
+}
 
 /// <summary>Remplit une <see cref="FrameView"/> depuis la publication interpolée, sans allocation.</summary>
-public static class FrameViewBuilder
+internal static class FrameViewBuilder
 {
     // Le contrat cite VehiclePresentation seul ; la caisse (State) est dans VehicleFrame, qui porte aussi VehiclePresentation.
     public static void Fill(in VehicleFrame interpolated, in StageStatus status, long tick, uint attemptId,
@@ -29,39 +40,111 @@ public static class FrameViewBuilder
         view.SimulatedSeconds = simulatedSeconds;
         view.Body.Position = coordinates.Position(state.PositionMeters);
         view.Body.Rotation = coordinates.Rotation(state.Orientation);
-        view.Camera.Position = coordinates.Position(camera.PositionIso);
-        view.Camera.Rotation = coordinates.Rotation(camera.RotationIso);
-        view.CameraFovDegrees = camera.FovDegrees;
+        view.Camera.Pose.Position = coordinates.Position(camera.PositionIso);
+        view.Camera.Pose.Rotation = coordinates.Rotation(camera.RotationIso);
+        view.Camera.FovDegrees = camera.FovDegrees;
 
-        view.SpeedKph = presentation.Dashboard.TryGet(DashboardSignal.SpeedKph, out float kph)
-            ? kph : state.LinearVelocityMps.Length() * 3.6f;
-        view.EngineRpm = state.EngineRpm;
-        view.Gear = state.Gear;
-        view.SteeringWheelRadians = inputs.SteeringWheelRadians;
-        view.Throttle01 = inputs.Throttle01;
-        view.Brake01 = inputs.Brake01;
-        view.Clutch01 = inputs.Clutch01;
+        view.Dynamics.SpeedMps = state.LinearVelocityMps.Length();
+        view.Dynamics.EngineRpm = state.EngineRpm;
+        view.Dynamics.Gear = state.Gear;
+        view.Inputs.SteeringWheelRadians = inputs.SteeringWheelRadians;
+        view.Inputs.Throttle01 = inputs.Throttle01;
+        view.Inputs.Brake01 = inputs.Brake01;
+        view.Inputs.Clutch01 = inputs.Clutch01;
+        view.Inputs.Steering01 = inputs.Steering01;
+        view.Inputs.Handbrake01 = inputs.Handbrake01;
+        view.Inputs.InputHudVisible = inputs.InputHudVisible ? (byte)1 : (byte)0;
+        view.Inputs.SuspensionHubVisible = inputs.SuspensionHubVisible ? (byte)1 : (byte)0;
 
-        view.StageSeconds = (float)status.ElapsedSeconds;
-        view.LapDeltaSeconds = status.DeltaSeconds is { } delta ? (float)delta : 0f;
-        view.StageState = status.IsFinished ? 2 : status.IsRunning ? 1 : 0;
-        view.Rain01 = inputs.Rain01;
-        view.Wetness01 = inputs.Wetness01;
-        view.SkidPointCount = inputs.SkidPointCount;
-        view.RubberRevision = inputs.RubberRevision;
-        view.WaterRevision = inputs.WaterRevision;
+        FillStage(in status, inputs.SimulationRunning, ref view.Stage);
+        view.Ground.SkidPointCount = inputs.SkidPointCount;
+        view.Ground.RubberRevision = inputs.RubberRevision;
+        view.Ground.WaterRevision = inputs.WaterRevision;
 
-        FillWheels(in presentation, in state, coordinates, ref view);
-        FillDamage(in presentation, ref view.Damage);
+        FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, ref view);
+        FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);
+        FillDamage(in presentation, inputs.DamageMaxCrushMeters, ref view.Damage);
+        FillWipers(in presentation, ref view.Wipers);
+        FillDashboard(in presentation, in status, ref view.Dashboard);
+        FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
     }
 
-    private static void FillWheels(in VehiclePresentation presentation, in VehicleState state, EngineCoordinates coordinates, ref FrameView view)
+    private static void FillStage(in StageStatus status, bool simulationRunning, ref StageView stage)
     {
+        stage.ElapsedSeconds = status.ElapsedSeconds;
+        stage.DeltaSeconds = status.DeltaSeconds ?? 0.0;
+        stage.BestSeconds = status.BestSeconds ?? 0.0;
+        stage.Progress01 = status.Progress;
+        stage.CheckpointsPassed = status.CheckpointsPassed;
+        stage.CheckpointCount = status.CheckpointCount;
+        stage.State = status.IsFinished ? 2 : status.IsRunning ? 1 : 0;
+        stage.Flags = (byte)((status.DeltaSeconds.HasValue ? 1 : 0) | (status.BestSeconds.HasValue ? 2 : 0) | (simulationRunning ? 4 : 0));
+    }
+
+    /// <summary>29 signaux du solveur ; l'hôte ajoute l'état de la spéciale et l'écart au meilleur tour, que le client écrivait avant la publication.</summary>
+    private static void FillDashboard(in VehiclePresentation presentation, in StageStatus status, ref DashboardView target)
+    {
+        DashboardSignals signals = presentation.Dashboard;
+        signals.Set((int)DashboardSignalId.StageState, status.IsFinished ? 2f : status.IsRunning ? 1f : 0f);
+        if (status.DeltaSeconds is { } lapDelta) signals.Set((int)DashboardSignalId.LapDeltaSeconds, (float)lapDelta);
+        ulong mask = 0;
+        for (int i = 0; i < DashboardSignal.Count; i++)
+        {
+            bool available = signals.TryGet(i, out float value);
+            target.Values[i] = value;
+            if (available) mask |= 1UL << i;
+        }
+        target.AvailableMask = mask;
+    }
+
+    /// <summary>État publié de la caméra de vue (cycle des vues, siège, regard arrière, caméra libre) ; la pose est remplie par <see cref="Fill"/>.</summary>
+    public static void FillCamera(CameraRig rig, EngineCoordinates coordinates, ref CameraView camera)
+    {
+        camera.ViewIndex = rig.ViewIndex;
+        camera.SeatForwardMeters = rig.Seat.ForwardMeters;
+        camera.SeatUpMeters = rig.Seat.UpMeters;
+        camera.FreeActive = rig.FreeActive ? (byte)1 : (byte)0;
+        camera.FreeFlying = rig.FreeFlying ? (byte)1 : (byte)0;
+        camera.LookingBack = rig.IsLookingBack ? (byte)1 : (byte)0;
+        camera.FreeDistanceMeters = rig.FreeDistanceMeters;
+        camera.FreeElevationDegrees = rig.FreeElevationDegrees;
+        camera.FreePivot = coordinates.Position(rig.FreePivotIso);
+    }
+
+    /// <summary>État publié du rejeu ; sans rejeu (<paramref name="status"/> nul), tout reste à 0.</summary>
+    public static void FillReplay(in ReplayStatus? status, ref ReplayView replay)
+    {
+        if (status is not { } s)
+        {
+            replay = default;
+            return;
+        }
+        replay.Active = 1;
+        replay.UserPaused = s.UserPaused ? (byte)1 : (byte)0;
+        replay.Ended = s.Ended ? (byte)1 : (byte)0;
+        replay.AwaitingStart = s.AwaitingStart ? (byte)1 : (byte)0;
+        replay.TimeScale = s.TimeScale;
+        replay.LatestTick = s.LatestTick;
+        replay.SimulationSeconds = s.SimulationSeconds;
+        replay.StageProgress = s.StageProgress;
+    }
+
+    private static void FillWheels(in VehiclePresentation presentation, in VehicleState state, EngineCoordinates coordinates,
+        float wheelRadiusMeters, ref FrameView view)
+    {
+        // Vitesse de rotation mesurée ; sinon vitesse avant de la caisse sur le rayon de roue.
+        Vector4 wheelSpeeds;
+        if (presentation.WheelSpeedsRadPerSec is { } measured) wheelSpeeds = measured;
+        else
+        {
+            float forwardSpeed = Vector3.Transform(state.LinearVelocityMps, Quaternion.Inverse(state.Orientation)).X;
+            wheelSpeeds = new Vector4(wheelRadiusMeters > 0f ? forwardSpeed / wheelRadiusMeters : 0f);
+        }
+        Vector4 camber = presentation.WheelCamberAnglesRad ?? default;
         Vector4 steering = presentation.WheelSteeringAnglesRad ?? default;
         bool hasSteering = presentation.WheelSteeringAnglesRad.HasValue;
         float road = presentation.RoadWheelAngleRad ?? 0f;
         Vector4 compression = presentation.CompressionMeters ?? default;
-        Vector4 slip = presentation.SlipRatio ?? default;
         bool hasHub = presentation.SuspensionHub.HasValue;
         SuspensionHubSnapshot hub = presentation.SuspensionHub ?? default;
 
@@ -74,18 +157,118 @@ public static class FrameViewBuilder
             Quaternion rotationIso = Quaternion.Concatenate(Quaternion.CreateFromAxisAngle(Vector3.UnitZ, steer), state.Orientation);
             wheel.Hub.Position = coordinates.Position(hubIso);
             wheel.Hub.Rotation = coordinates.Rotation(rotationIso);
-            wheel.SpinRadians = 0f;
             wheel.SteerRadians = steer;
             wheel.SuspensionMeters = compression[i];
-            wheel.SlipRatio = slip[i];
-            wheel.SlipAngleRadians = 0f;
+            wheel.AngularSpeedRadPerSec = wheelSpeeds[i];
+            wheel.CamberRad = camber[i] * (i % 2 == 0 ? -1f : 1f);
         }
     }
 
-    private static void FillDamage(in VehiclePresentation presentation, ref DamageView target)
+    private static void FillDynamics(in VehiclePresentation presentation, in VehicleState state, VehicleBodyMotion? motion, ref DynamicsView dynamics)
+    {
+        dynamics.CenterOfMassFromAxleMidpoint = presentation.CenterOfMassFromAxleMidpointMeters;
+        dynamics.BackfireActive = presentation.BackfireActive is true ? (byte)1 : (byte)0;
+        dynamics.BrakeLightOn = presentation.BrakeLightOn is true ? (byte)1 : (byte)0;
+        dynamics.HasWheelSpeeds = presentation.WheelSpeedsRadPerSec.HasValue ? (byte)1 : (byte)0;
+        if (motion is not null)
+        {
+            dynamics.Motion.SpecificForce = motion.SpecificForce;
+            dynamics.Motion.Velocity = motion.Velocity;
+            dynamics.Motion.IsValid = motion.IsValid ? (byte)1 : (byte)0;
+        }
+
+        ref SuspensionHubView target = ref dynamics.Hub;
+        target.OrientationIso = state.Orientation;
+        if (presentation.SuspensionHub is not { } hub) { target.Present = 0; return; }
+        target.Present = 1;
+        target.WheelRadiusMeters = hub.WheelRadiusMeters;
+        target.TireHalfWidthMeters = hub.TireHalfWidthMeters;
+        for (int i = 0; i < 4; i++)
+        {
+            ref readonly SuspensionHubWheel source = ref hub.Wheels[i];
+            ref SuspensionHubWheelView wheel = ref target.Wheels[i];
+            wheel.Guided = source.Guided ? (byte)1 : (byte)0;
+            wheel.WheelCenter = source.WheelCenter; wheel.Contact = source.Contact; wheel.WheelAxis = source.WheelAxis;
+            wheel.UpperInner0 = source.UpperInner0; wheel.UpperInner1 = source.UpperInner1; wheel.UpperOuter = source.UpperOuter;
+            wheel.LowerInner0 = source.LowerInner0; wheel.LowerInner1 = source.LowerInner1; wheel.LowerOuter = source.LowerOuter;
+            wheel.TieRodInner = source.TieRodInner; wheel.TieRodOuter = source.TieRodOuter;
+            wheel.SpringInner = source.SpringInner; wheel.SpringOuter = source.SpringOuter;
+            wheel.RollCenterHeightMeters = source.RollCenterHeightMeters;
+            wheel.Compression01 = source.Compression01;
+        }
+    }
+
+    private static void FillTyres(in VehiclePresentation presentation, EngineCoordinates coordinates, TyresPublisher? tires, float dt, ref TyresView target)
+    {
+        byte presence = 0;
+        target.TemperatureC = presentation.TireTemperatureC ?? default;
+        target.PressureBar = presentation.TirePressureBar ?? default;
+        target.Wear01 = presentation.TireWear01 ?? default;
+        target.BrakeDiscTemperatureC = presentation.BrakeDiscTemperatureC ?? default;
+        target.FlatSpotDepthMm = presentation.TireFlatSpotDepthMm ?? default;
+        if (presentation.TireTemperatureC.HasValue) presence |= 1 << 0;
+        if (presentation.TirePressureBar.HasValue) presence |= 1 << 1;
+        if (presentation.TireWear01.HasValue) presence |= 1 << 2;
+        if (presentation.BrakeDiscTemperatureC.HasValue) presence |= 1 << 3;
+        if (presentation.TireFlatSpotDepthMm.HasValue) presence |= 1 << 5;
+
+        Span<Vector2> cells = target.Cells;
+        if (presentation.HasTireSpatialCells)
+        {
+            presence |= 1 << 4;
+            for (int i = 0; i < cells.Length; i++) cells[i] = presentation.TireCells[i];
+            // Fenêtre absente : NaN, que le HUD traite comme une fenêtre invalide.
+            target.OptimalTemperatureC = presentation.TireOptimalTemperatureC ?? new Vector4(float.NaN);
+        }
+        else
+        {
+            cells.Clear();
+            target.OptimalTemperatureC = default;
+        }
+
+        if (tires is not null)
+        {
+            presence |= 1 << 6;
+            tires.Fill(in presentation, dt, ref target.Shapes);
+        }
+
+        if (presentation.TireEmissions is { } emissions)
+        {
+            presence |= 1 << 7;
+            WriteEmission(emissions.FrontLeft, coordinates, ref target.Emissions[0]);
+            WriteEmission(emissions.FrontRight, coordinates, ref target.Emissions[1]);
+            WriteEmission(emissions.RearLeft, coordinates, ref target.Emissions[2]);
+            WriteEmission(emissions.RearRight, coordinates, ref target.Emissions[3]);
+        }
+        target.Presence = presence;
+        target.AeroCount = presentation.ActiveAero.Count;
+        target.AeroOpenings = presentation.ActiveAero.Openings;
+    }
+
+    private static void WriteEmission(TireEmission source, EngineCoordinates coordinates, ref TireEmissionView target)
+    {
+        target.RubberSmokeKg = source.RubberSmokeKg;
+        target.SteamKg = source.SteamKg;
+        target.WaterSprayKg = source.WaterSprayKg;
+        target.SoilDustKg = source.SoilDustKg;
+        target.SoilDebrisKg = source.SoilDebrisKg;
+        target.EjectionVelocity = coordinates.Direction(source.EjectionVelocityMps);
+        target.Surface = (int)source.Surface;
+    }
+
+    private static void FillWipers(in VehiclePresentation presentation, ref WipersView target)
+    {
+        if (presentation.Wipers is not { } wipers) { target = default; return; }
+        target.BladeCount = wipers.BladeCount;
+        target.YawRad = wipers.YawRad;
+        target.DriveAnglesRad = wipers.DriveAnglesRad;
+        target.LiftRad = wipers.LiftRad;
+    }
+
+    private static void FillDamage(in VehiclePresentation presentation, IReadOnlyList<float>? maxCrushMeters, ref DamageView target)
     {
         DamageState damage = presentation.Damage ?? DamageState.Intact;
-        target.CrushMeters = damage.CrushMeters;
+        for (int z = 0; z < DamageZoneValues.Length; z++) target.CrushMeters[z] = damage.CrushMeters[z];
         target.EngineDamage01 = damage.EngineDamage01;
         target.CoolantFraction01 = damage.CoolantFraction01;
         target.RackOffsetRad = damage.RackOffsetRad;
@@ -93,6 +276,9 @@ public static class FrameViewBuilder
         target.SplitterDetached = damage.SplitterDetached ? (byte)1 : (byte)0;
         target.WingDetached = damage.WingDetached ? (byte)1 : (byte)0;
         target.EngineSeized = damage.EngineSeized ? (byte)1 : (byte)0;
+        for (int z = 0; z < DamageZoneValues.Length; z++)
+            target.ZoneWeight01[z] = maxCrushMeters is null ? 0f
+                : Math.Clamp(damage.CrushMeters[z] / MathF.Max(maxCrushMeters[z], 1e-4f), 0f, 1f);
         target.DamageWarning = presentation.Dashboard.TryGet(DashboardSignal.DamageWarning, out float warning) && warning >= 0.5f ? (byte)1 : (byte)0;
     }
 }

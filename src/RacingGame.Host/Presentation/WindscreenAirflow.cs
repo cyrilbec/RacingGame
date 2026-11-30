@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>Airflow map (65 x 33 nodes) of the glass, precomputed at construction (contract forces).</summary>
 internal sealed class WindscreenAirflow

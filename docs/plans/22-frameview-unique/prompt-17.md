@@ -1,14 +1,15 @@
-# Prompt 17 — Revue du diff
+# Prompt 17 — Types de configuration et tableau de bord
 
-Modèle : Sonnet, thinking high
+Modèle : Sonnet, thinking medium (jumeaux de types et écrans ; scénarios nommés)
 
-- Objectif et périmètre : relire `git diff main...HEAD` (hors `docs/plans/`), corriger ou signaler ; aucune fonctionnalité nouvelle.
-  - Déplacements de calcul : transcription fidèle de `TireDeformationVisualizer`, `RainHudStatus`, `WeatherLookModel`, `RubberOverlayGeometry`, `VehicleBodyMotion` (mêmes formules, même ordre, mêmes unités ; signes de carrossage et des roues gauche et droite ; conversions de repère `EngineCoordinates` appliquées une fois).
-  - Fils d'exécution : un seul écrivain par état partagé ; aucun verrou ajouté (grep `lock (` dans `src/RacingGame.Host`) ; calcul de la superposition de gomme hors du thread du moteur ; pas de lecture de tampon pendant son écriture.
-  - Allocations : `Tick`, `TryDequeueEvent` et lectures de `HostSettings` à 0 octet ; aucun LINQ ni fermeture dans les chemins par image.
-  - Fréquences par défaut des moteurs temps réel inchangées ; empreinte du solveur inchangée (`fingerprints/solver.json` non modifié).
-  - Fuites de surface : types publics de `RacingGame.Host` exposant encore un type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio` malgré le scénario (hors exception « plan 23 ») ; `internal` oubliés.
-  - Comportement : rejeu, menus, caméra, essuie-glaces, pluie, gomme, dégâts : chaque comportement du client avant le plan est encore atteint (comparer aux usages supprimés du diff).
-- Scénarios intouchables : ne pas modifier les scénarios « frontière : … », `FrameViewScenarios`, `SolverFingerprintScenarios` ni leurs seuils ; un seuil faux = `Bloqué (échec : …)`.
-- Scénarios d'itération : `RG_ONLY=frontière|host` ; fin de prompt : headless complet.
-- Critère de sortie : compte rendu des erreurs corrigées et des points signalés ; scénarios verts.
+Contrats à lire : [contrat-chargement.md](contrat-chargement.md), [contrat-frameview.md](contrat-frameview.md).
+
+- Objectif et périmètre : retirer du client les derniers types de configuration et l'accès au tableau de bord.
+  - Jumeaux dans `Host` : `WiperSpecs`, `VehicleWipersConfiguration`, `DashboardDisplayConfiguration`.
+  - Client : écrans de tableau de bord, `VehicleWiper`, `VehicleView.Cockpit`, `VehicleView.Dashboard`, `VehicleView.Wheels` lisent ces jumeaux, `SessionInfo` et `FrameView`.
+  - Tests d'abord : « frontière : équivalence configuration et tableau de bord » : valeurs des jumeaux égales aux valeurs relevées puis figées ; état du tableau de bord et des essuie-glaces identique avant et après.
+- Fichiers de départ : `src/RacingGame.Client/Vehicle/VehicleWiper.cs`, `Vehicle/VehicleView*.cs` ; trouver les écrans de tableau de bord par grep des types ci-dessus dans `src/RacingGame.Client`.
+- Ne pas toucher à `ControlsHost.cs`, aux écrans de commandes, `ForceFeedbackPanel.cs` (plan 23).
+- Cliquet : après ce prompt, aucune ligne `…|Session`, `…|Frontend`, `…|Physics` ne reste ; vérifier la liste. Il ne doit jamais augmenter.
+- Scénarios d'itération : `RG_ONLY=frontière|configuration` ; fin de prompt : headless complet, build client.
+- Critère de sortie : ces lignes disparaissent du cliquet, scénarios verts, empreinte inchangée, 0 octet par `Tick`.

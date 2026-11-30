@@ -1,8 +1,10 @@
 using System.Numerics;
 using RacingGame.Audio;
 using RacingGame.Frontend;
+using RacingGame.Frontend.Track;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
@@ -14,7 +16,7 @@ public sealed partial class GameHost
     private int? _engagedGear;
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
-    private WeatherInputs _weather;
+    private readonly WeatherPublisher _weatherPublisher = new();
     private bool _hasViewerPose;
     private ViewerPose _viewerPose;
     private Vector3 _lastListenerPosition;
@@ -29,16 +31,26 @@ public sealed partial class GameHost
     /// Dernière présentation interpolée (état, publication, changement d'essai) : pour ce que le moteur lit encore dans
     /// <c>VehiclePresentation</c> (extensions visuelles, tableau de bord, pneus). Valable après un <see cref="Tick"/> qui a rempli la vue.
     /// </summary>
-    public InterpolatedPresentation Presented { get; private set; }
+    internal InterpolatedPresentation Presented { get; private set; }
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
-    public WeatherInputs Weather => _weather;
+    internal WeatherInputs Weather => _weatherPublisher.Smoothed;
 
-    /// <summary>Entrées de la caméra libre pour la prochaine image (vol, axes, modificateurs), lues par le moteur.</summary>
-    public void SetFreeCameraInput(in FreeCameraInput input) => _freeInput = input;
+    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
+    public void SetWeatherBase(in WeatherBaseCommand dry) => _weatherPublisher.SetBase(in dry);
+
+    /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
+    public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
+
+    /// <summary>Géométrie du pneu d'une roue mesurée par le client sur son maillage (m) ; rayon nul : roue non déformée. Sans effet si le véhicule ne déclare pas de déformation.</summary>
+    public void SetTireGeometry(int wheel, float outer, float rim, float half) => _tires?.SetGeometry(wheel, outer, rim, half);
+
+    /// <summary>Vérification : déformation imposée d'un coup à une roue (sans lissage) ; forme au repos si la roue n'est pas déformée.</summary>
+    public TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
+        _tires?.Force(wheel, radial, lateral, longitudinal, inclinationRad) ?? default;
 
     /// <summary>Pose de la caméra affichée par le moteur ; sert d'écouteur audio à l'image suivante (sinon la pose de <see cref="Camera"/>).</summary>
-    public void SetViewerPose(in ViewerPose pose)
+    internal void SetViewerPose(in ViewerPose pose)
     {
         _viewerPose = pose;
         _hasViewerPose = true;
@@ -70,22 +82,36 @@ public sealed partial class GameHost
         if (!_interpolator.TrySample(loop.RequestedAttempt, newest, presentationDelta, out InterpolatedPresentation presentation))
             return;
         Presented = presentation;
-        if (presentation.AttemptChanged) _camera.ResetPresentation();
+        if (presentation.AttemptChanged)
+        {
+            _camera.ResetPresentation();
+            _bodyMotion.Reset();
+            _tires?.Reset();
+        }
 
         VehicleFrame frame = presentation.Vehicle;
         VehicleState state = frame.State;
+        _bodyMotion.Update(in state, (float)Math.Clamp(delta, 0.0, 0.1));
         CameraPose pose = UpdateCamera(in state, delta);
         UpdateWeather(delta);
         uint rubberRevision = CopyRubber(), waterRevision = CopyWater();
 
         PublishedStep published = presentation.Latest;
-        float brake = 0f, clutch = 0f;
-        ReadCommands(in published, ref brake, ref clutch);
-        FrameInputs inputs = new(published.Throttle01, brake, clutch, published.SteeringWheelAngleRad,
-            _weather.Rain, _weather.Ground, (uint)skidCount, rubberRevision, waterRevision);
+        InputHudState commands = ReadCommands(in published);
+        FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
+            SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters,
+            BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
+            InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
+            SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
+        FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
+        FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
+        TrackWaterState? water = _composed?.Water;
+        _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
+            water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
+            published.SimulationTimeSeconds, _conditions.TireCompound);
     }
 
     private CameraPose UpdateCamera(in VehicleState state, double delta)
@@ -99,35 +125,23 @@ public sealed partial class GameHost
         return pose;
     }
 
-    /// <summary>Commandes affichées : celles du rejeu à l'instant présenté, sinon le dernier état du pilote.</summary>
-    private void ReadCommands(in PublishedStep published, ref float brake, ref float clutch)
+    /// <summary>Commandes affichées : celles du rejeu à l'instant présenté (braquage 0), sinon le dernier état du pilote.</summary>
+    private InputHudState ReadCommands(in PublishedStep published)
     {
         if (_replayFile is { } replay)
         {
-            if (published.Tick >= 1 && published.Tick <= replay.StepCount)
-            {
-                DriverInputs command = replay.Commands[(int)(published.Tick - 1)];
-                brake = command.Brake;
-                clutch = command.Clutch;
-            }
-            return;
+            if (published.Tick < 1 || published.Tick > replay.StepCount) return default;
+            DriverInputs command = replay.Commands[(int)(published.Tick - 1)];
+            return new InputHudState(0f, command.Throttle, command.Brake, command.Clutch, command.Handbrake, false);
         }
-        if (_controls is { } controls)
-        {
-            InputHudState hud = controls.InputHud;
-            brake = hud.Brake;
-            clutch = hud.Clutch;
-        }
+        return _controls?.InputHud ?? default;
     }
 
     /// <summary>Météo lissée sur le temps réel : pluie du ciel et humidité du sol, nulles sans état d'eau.</summary>
     private void UpdateWeather(double delta)
     {
-        if (_composed?.Water is not { } water) return;
-        WaterSnapshot? snapshot = water.Latest;
-        WeatherInputs target = WeatherLookModel.Target(snapshot is not null, snapshot?.CloudCover01 ?? 0f, snapshot?.Intensity ?? 0f,
-            snapshot?.OffRoadDepthMeters ?? 0f);
-        _weather = WeatherLookModel.Smooth(_weather, target, delta);
+        TrackWaterState? water = _composed?.Water;
+        _weatherPublisher.Update(water is not null, water?.Latest, delta);
     }
 
     private uint CopyRubber()
@@ -135,7 +149,7 @@ public sealed partial class GameHost
         if (_composed?.Rubber?.Latest is not { } snapshot) return 0u;
         if (snapshot.Version != _rubberVersion)
         {
-            _buffers.SetRubber(snapshot.Rg8, snapshot.Debris8);
+            RubberOverlayGeometry.FoldRubberInto(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, _buffers.RubberWriteArea);
             _rubberVersion = snapshot.Version;
         }
         return (uint)snapshot.Version;
@@ -146,7 +160,7 @@ public sealed partial class GameHost
         if (_composed?.Water?.Latest is not { } snapshot) return 0u;
         if (snapshot.Version != _waterVersion)
         {
-            _buffers.SetWater(snapshot.R8);
+            RubberOverlayGeometry.FoldWaterInto(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, _buffers.WaterWriteArea);
             _waterVersion = snapshot.Version;
         }
         return (uint)snapshot.Version;
@@ -192,7 +206,7 @@ public sealed partial class GameHost
         try
         {
             audio.Update(newest, loop.RequestedAttempt, loop.AudioEvents, in listener, dt, loop.CabinVibration,
-                interior ? 1f : 0f, loop.WiperAudio, _weather.Rain);
+                interior ? 1f : 0f, loop.WiperAudio, _weatherPublisher.Smoothed.Rain);
         }
         catch (Exception exception)
         {

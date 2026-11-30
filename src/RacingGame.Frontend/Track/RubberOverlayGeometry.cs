@@ -78,6 +78,16 @@ public static class RubberOverlayGeometry
     {
         (width, height) = FoldedSize(stationCells, lateralCells);
         byte[] pixels = new byte[checked(width * height * 3)];
+        FoldRubberInto(stationCells, lateralCells, rg8, debris8, pixels);
+        return pixels;
+    }
+
+    /// <summary>Same as <see cref="FoldRubber"/> into a preallocated, zeroed-or-not buffer of at least width x height x 3 bytes (no allocation).</summary>
+    public static void FoldRubberInto(int stationCells, int lateralCells, ReadOnlySpan<byte> rg8, ReadOnlySpan<byte> debris8, Span<byte> pixels)
+    {
+        (int width, int height) = FoldedSize(stationCells, lateralCells);
+        pixels[..(width * height * 3)].Clear();
+        bool hasDebris = debris8.Length == stationCells * lateralCells;
         for (int s = 0; s < stationCells; s++)
             for (int l = 0; l < lateralCells; l++)
             {
@@ -86,9 +96,8 @@ public static class RubberOverlayGeometry
                 int target = ((s / width * lateralCells + l) * width + s % width) * 3;
                 pixels[target] = rg8[source];
                 pixels[target + 1] = rg8[source + 1];
-                pixels[target + 2] = debris8.Length == stationCells * lateralCells ? debris8[cell] : (byte)0;
+                pixels[target + 2] = hasDebris ? debris8[cell] : (byte)0;
             }
-        return pixels;
     }
 
     /// <summary>R8 water map, folded in blocks of at most 16 384 stations like the rubber map.</summary>
@@ -96,9 +105,17 @@ public static class RubberOverlayGeometry
     {
         (width, height) = FoldedSize(stationCells, lateralCells);
         byte[] pixels = new byte[checked(width * height)];
+        FoldWaterInto(stationCells, lateralCells, r8, pixels);
+        return pixels;
+    }
+
+    /// <summary>Same as <see cref="FoldWater"/> into a preallocated buffer of at least width x height bytes (no allocation).</summary>
+    public static void FoldWaterInto(int stationCells, int lateralCells, ReadOnlySpan<byte> r8, Span<byte> pixels)
+    {
+        (int width, int height) = FoldedSize(stationCells, lateralCells);
+        pixels[..(width * height)].Clear();
         for (int s = 0; s < stationCells; s++)
             for (int l = 0; l < lateralCells; l++)
                 pixels[((s / width * lateralCells) + l) * width + s % width] = r8[s * lateralCells + l];
-        return pixels;
     }
 }

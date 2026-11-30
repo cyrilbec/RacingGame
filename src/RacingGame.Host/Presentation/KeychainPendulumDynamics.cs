@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics.Presentation;
+namespace RacingGame.Host.Presentation;
 
 /// <summary>
 /// Tuning of <see cref="KeychainPendulumDynamics"/>: a small plush hung by a string from the interior mirror (purely visual).

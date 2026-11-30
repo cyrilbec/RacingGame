@@ -1,5 +1,6 @@
 using RacingGame.Audio;
 using RacingGame.Frontend.Settings;
+using RacingGame.Frontend.Track;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
@@ -19,7 +20,7 @@ public sealed partial class GameHost
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_composed is not null) return;
-        string userData = _options.UserDataDirectory;
+        string userData = _options.Content.UserDataDirectory;
 
         _controls = _options.Controls;
         if (_controls is null)
@@ -70,6 +71,12 @@ public sealed partial class GameHost
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
         _composed = composed;
+        _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
+            composed.Rubber, composed.Water, _conditions);
+        _tires = _info.Vehicle.Visual.TireDeformation is { } tireVisual
+            ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
+                tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
+            : null;
         _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed));
     }
 
@@ -87,8 +94,9 @@ public sealed partial class GameHost
         ControlsService controls = _controls!;
 
         // 7. Essuie-glaces : les spécifications viennent du modèle visuel, résolues avant le démarrage de la boucle.
-        if (_options.WiperSpecsProvider?.Invoke() is { } wiperSpecs)
+        if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)
         {
+            WiperSpecs wiperSpecs = VehicleConfigurationInfo.ResolveSpecs(wipers, geometry);
             composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
             _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }
@@ -116,7 +124,7 @@ public sealed partial class GameHost
         if (_options.AudioBackendContextFactory is { } contextFactory)
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
-            StudioBankSource? banks = StudioBankLocator.Load(_options.Content, _audioProfile, _vehicleDirectory, warn);
+            StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
             return contextFactory(new AudioBackendContext(_audioProfile, banks, warn));
         }
         return _options.AudioBackendFactory?.Invoke() ?? new NullAudioBackend();
@@ -128,16 +136,16 @@ public sealed partial class GameHost
         _camera.ApplySettings(_controls.Cockpit.Current);
     }
 
-    private void OnSideAction(RacingGame.Controls.ControlActionKind kind)
+    internal void OnSideAction(RacingGame.Controls.ControlActionKind kind)
     {
         switch (kind)
         {
             case RacingGame.Controls.ControlActionKind.Camera: _camera.ToggleView(); break;
             case RacingGame.Controls.ControlActionKind.FreeCamera: _camera.ToggleFreeCamera(); break;
-            case RacingGame.Controls.ControlActionKind.Telemetry: _outgoing.Enqueue(HostAction.ToggleTelemetryPanel); break;
-            case RacingGame.Controls.ControlActionKind.FfbSettings: _outgoing.Enqueue(HostAction.ToggleFfbPanel); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _outgoing.Enqueue(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _outgoing.Enqueue(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.Telemetry: _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
+            case RacingGame.Controls.ControlActionKind.FfbSettings: _events.EnqueueAction(HostAction.ToggleFfbPanel); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 
@@ -149,8 +157,14 @@ public sealed partial class GameHost
 
     // Instantanés : gomme = canaux RG puis débris (3 octets par cellule), eau = 1 octet par cellule.
     private static int RubberCapacity(ComposedSession composed) =>
-        composed.Rubber is { } rubber ? rubber.Grid.StationCells * rubber.Grid.LateralCells * 3 : 0;
+        composed.Rubber is { } rubber ? FoldedBytes(rubber.Grid.StationCells, rubber.Grid.LateralCells, 3) : 0;
 
     private static int WaterCapacity(ComposedSession composed) =>
-        composed.Water is { } water ? water.Layout.StationCells * water.Layout.LateralCells : 0;
+        composed.Water is { } water ? FoldedBytes(water.Layout.StationCells, water.Layout.LateralCells, 1) : 0;
+
+    private static int FoldedBytes(int stationCells, int lateralCells, int bytesPerPixel)
+    {
+        (int width, int height) = RubberOverlayGeometry.FoldedSize(stationCells, lateralCells);
+        return checked(width * height * bytesPerPixel);
+    }
 }

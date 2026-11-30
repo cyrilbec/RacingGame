@@ -1,18 +1,19 @@
 using Godot;
-using RacingGame.Session;
-using RacingGame.Session.Replay;
-using FileAccess = Godot.FileAccess;
+using RacingGame.Client.Assembly;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Gameplay;
 
-/// <summary>Replay lu et accepté : le fichier, le verdict de compatibilité et les packages qu'il désigne.</summary>
-internal sealed record ReplayPlayback(ReplayFile File, ReplayVerdict Verdict, string ManifestPath, string StageId, string FilePath);
+/// <summary>Replay lu et accepté : l'en-tête et le verdict de l'hôte, et le manifeste du véhicule qu'il désigne.</summary>
+internal sealed record ReplayPlayback(HostReplayPlayback Info, string ManifestPath)
+{
+    public string StageId => Info.StageId;
+    public string FilePath => Info.FilePath;
+}
 
 /// <summary>
-/// Prépare le mode rejeu : lit le fichier, retrouve le véhicule et le circuit de l'en-tête dans les packages du client,
-/// recalcule leurs empreintes (SHA-256 des octets de <c>vehicle.json</c> et de <c>stage.json</c>, comme le headless) et
-/// interroge <see cref="ReplayCompatibility"/>. Ne lève jamais pour un fichier ou un package invalide : le message d'erreur
-/// est rendu à l'appelant, qui reste au menu.
+/// Prépare le mode rejeu par <see cref="HostReplays"/> (lecture, empreintes, compatibilité). Ne lève jamais pour un fichier ou
+/// un package invalide : le message d'erreur est rendu à l'appelant, qui reste au menu.
 /// </summary>
 internal static class ReplayLauncher
 {
@@ -30,72 +31,15 @@ internal static class ReplayLauncher
 
     public static bool TryPrepare(string path, out ReplayPlayback? playback, out string error)
     {
-        playback = null;
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            error = "Aucun fichier de replay indiqué (--replay <fichier.rgreplay>).";
-            return false;
-        }
-
         string disk = path.StartsWith("res://", StringComparison.Ordinal) || path.StartsWith("user://", StringComparison.Ordinal)
             ? ProjectSettings.GlobalizePath(path) : path;
-        ReplayFile file;
-        try
+        if (!HostReplays.TryPrepare(GodotContentStore.Instance, path, disk, out HostReplayPlayback? info, out error) || info is null)
         {
-            if (!System.IO.File.Exists(disk))
-            {
-                error = $"Replay introuvable : {path}.";
-                return false;
-            }
-            file = ReplayFile.Load(disk);
-        }
-        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException
-            or NotSupportedException or ArgumentException)
-        {
-            error = $"Replay illisible « {Path.GetFileName(disk)} » : {exception.Message}";
+            playback = null;
             return false;
         }
 
-        ReplayHeader header = file.Header;
-        // Les identifiants viennent d'un fichier externe : ils ne doivent jamais sortir du dossier des packages.
-        if (!StagePackage.IsId(header.VehicleId) || !StagePackage.IsId(header.StageId))
-        {
-            error = "Replay invalide : identifiant de véhicule ou de circuit illisible.";
-            return false;
-        }
-        string manifestPath = $"res://vehicles/{header.VehicleId}/vehicle.json";
-        string stageJson = $"res://stages/{header.StageId}/stage.json";
-        if (!FileAccess.FileExists(manifestPath))
-        {
-            error = $"Rejeu impossible : le véhicule « {header.VehicleId} » du replay n'est pas installé dans le jeu.";
-            return false;
-        }
-        if (!FileAccess.FileExists(stageJson))
-        {
-            error = $"Rejeu impossible : le circuit « {header.StageId} » du replay n'est pas installé dans le jeu.";
-            return false;
-        }
-
-        // Le rejeu tourne à la fréquence du replay (les commandes sont indexées par pas), quel que soit le réglage du jeu.
-        // Une fréquence que le client ne sait pas simuler est comparée à la fréquence par défaut : le refus la nomme.
-        int hz = SimulationRate.SupportedFrequenciesHz.Contains(header.PhysicsHz) ? header.PhysicsHz : SimulationRate.DefaultFrequencyHz;
-        ReplayVerdict verdict = ReplayCompatibility.Check(header,
-            ReplayEnvironment.Current(header.VehicleId, header.StageId, Fingerprint(manifestPath), Fingerprint(stageJson), hz));
-        if (!verdict.CanReplay)
-        {
-            error = verdict.Message;
-            return false;
-        }
-
-        playback = new ReplayPlayback(file, verdict, manifestPath, header.StageId, disk);
-        error = "";
+        playback = new ReplayPlayback(info, $"res://vehicles/{info.VehicleId}/vehicle.json");
         return true;
-    }
-
-    /// <summary>SHA-256 des octets du fichier ; vide s'il est illisible (l'empreinte est alors « non vérifiable »).</summary>
-    private static string Fingerprint(string resource)
-    {
-        byte[] bytes = FileAccess.GetFileAsBytes(resource);
-        return bytes.Length == 0 ? "" : ReplayHash.Sha256Hex(bytes);
     }
 }

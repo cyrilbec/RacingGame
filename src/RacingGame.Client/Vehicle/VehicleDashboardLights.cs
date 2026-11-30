@@ -1,5 +1,6 @@
 using Godot;
-using RacingGame.Physics.Dashboard;
+using RacingGame.Host;
+using RacingGame.Host.Presentation;
 
 namespace RacingGame.Client.Vehicle;
 
@@ -73,9 +74,9 @@ internal sealed class VehicleDashboardLights
     public void Reset() => _engine.Reset();
 
     /// <param name="timeSeconds">Real time, so that blinking does not depend on the frame rate.</param>
-    public void Present(in DashboardSignals signals, double timeSeconds)
+    public void Present(in DashboardView dashboard, double timeSeconds)
     {
-        ReadOnlySpan<LedState> states = _engine.Update(in signals, timeSeconds);
+        ReadOnlySpan<LedState> states = _engine.Update(dashboard.Values, dashboard.AvailableMask, timeSeconds);
         for (int i = 0; i < _leds.Length; i++)
         {
             Led led = _leds[i];
