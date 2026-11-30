@@ -30,6 +30,8 @@ Objectif : Porsche 911 GT3 Cup (992) jouable, tirée du mod AC `ac_cars/bny_pors
 - Prompt 02 : `VehicleSpecs.FrontWheelRadiusMeters` et `WheelRadius(front)` alimentent contact, géométrie et pivot ; sans clé, empreintes inchangées.
 - Prompt 02 : vitesse angulaire en roue libre = v/(R−δ) (δ = `TireDeflectionMeters`, ≈ 11 mm avant, 14 mm arrière à 30 m/s) ; un cas en v/R brut est faux de 3,6 à 4,3 %.
 - Prompt 03 : `SessionInfo.Vehicle.Dynamics.FrontWheelRadiusMeters` et `Visual.ImportedFrontWheelRadiusMeters` (= arrière sans clé) ; client : échelle, repos et émissions par essieu.
+- Prompt 04 : `ac_car_data.py` lit le mod et écrit `physics-fragment.json` ; valeurs réelles via `--overrides` (`overrides/porsche_992_gt3_cup.json`). Ressorts et amortisseurs bruts du mod hors plage : repli sur GT3 R × masse suspendue.
+- Prompt 04 : `cdaBody` regroupe BODY et FIN (CL_GAIN = 0), `cdaWings` les autres : choix à confirmer au prompt 06.
 - Prompt 03 : une propriété publique ajoutée à `VehicleVisualConfiguration` change l'empreinte json de la GT3 R ; la clé est `internal` + `[JsonInclude]`, lue par une méthode publique.
 
 ## Prompts
@@ -37,7 +39,7 @@ Objectif : Porsche 911 GT3 Cup (992) jouable, tirée du mod AC `ac_cars/bny_pors
 - [Prompt 01 — Inventaire du mod](prompt-01.md) — Fait — vague 1, parallélisable avec 02
 - [Prompt 02 — Rayon de roue par essieu : physique](prompt-02.md) — Fait — vague 1
 - [Prompt 03 — Rayon de roue par essieu : frontière et client](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Convertisseur des données physiques AC](prompt-04.md) — À faire — dépend de 01 — vague 2, parallélisable avec 03 et 05
+- [Prompt 04 — Convertisseur des données physiques AC](prompt-04.md) — Fait — dépend de 01 — vague 2, parallélisable avec 03 et 05
 - [Prompt 05 — Import kn5 → GLB](prompt-05.md) — À faire — dépend de 01 — vague 2
 - [Prompt 06 — Package du véhicule](prompt-06.md) — À faire — dépend de 03, 04, 05
 - [Prompt 07 — Son](prompt-07.md) — À faire — dépend de 06
