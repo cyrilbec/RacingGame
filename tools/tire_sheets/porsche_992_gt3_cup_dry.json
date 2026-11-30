@@ -1,0 +1,39 @@
+{
+  "name": "porsche_992_gt3_cup_dry",
+  "radiusMeters": 0.355,
+  "contactPatchHalfLengthMeters": 0.1,
+  "nominalLoadNewtons": 3300,
+  "mu": {
+    "lateral": 1.8964,
+    "longitudinal": 1.5947,
+    "loadSensitivity": 0.15
+  },
+  "lateral": {
+    "peakSlipAngleDegrees": 8,
+    "peakSlipAngleLoadExponent": 0.3,
+    "slidingGripFraction": 0.72,
+    "relaxationLengthMeters": 0.27
+  },
+  "longitudinal": {
+    "brakePeakSlipRatio": 0.16,
+    "lockedGripFraction": 0.73,
+    "tractionPeakSlipRatio": 0.15,
+    "spinningGripFraction": 0.8,
+    "slipStiffness": 25
+  },
+  "slidingVelocityScaleMps": 5,
+  "staticGripMultiplier": 1.1,
+  "rollingResistance": 0.014,
+  "trail": {
+    "nominalMeters": 0.034,
+    "loadExponent": 0.2,
+    "decayExponent": 3.0,
+    "slidingTrailFraction": -0.12
+  },
+  "sources": {
+    "mu": "tyres.ini du mod et calage au temps au tour (prompt 09) : mu de la GT3 R x s, s=0.862",
+    "radiusMeters": "tyres.ini [REAR] RADIUS",
+    "nominalLoadNewtons": "tyres.ini FZ0",
+    "peakSlipAngleLoadExponent": "0,3 et decayExponent 3 : valeurs du manifeste GT3 R (la fiche GT3 R n'a pas suivi)"
+  }
+}

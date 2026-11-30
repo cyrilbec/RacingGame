@@ -37,6 +37,10 @@ Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m 
 - Marqueurs de `model.tscn` : `DriverEye` (−0,323 ; 0,958 ; 0,230 après normalisation), `SteeringWheel` (`Asset/COCKPIT_HR/STEER_HR`, inclinaison 14,1°), `BrakeLightLeft` / `BrakeLightRight`, `Keychain` (sous le rétroviseur central). Essuie-glace, rétroviseurs, écran et LED : prompt 08.
 - Importé par Godot avec `gltf/embedded_image_handling=3` (textures intégrées, comme la GT3 R).
 
+## Pneus et calage
+
+Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 ; GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345 (plage [1,02 ; 1,05]). Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+
 ## Aérodynamique
 
 Mesures GLB (`tools/analyze_vehicle_aero.py --length 4.592 --wheelbase 2.459 --axle-midpoint 0.0172`, roues exclues par `Rim|Tire|tyre|Wheel(Front|Rear)`) : surface frontale 2,163 m², garde au sol de la caisse 85 mm, porte-à-faux avant 1,049 m, arrière 1,084 m, emprise X de −2,313 à +2,279 m.
@@ -59,7 +63,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 
 ## Limites connues
 
-- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence non issue d'AC (prompt 09).
+- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur le temps au tour (s = 0,862, voir « Pneus et calage »), non issue d'AC.
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : prompts 07 et 08.

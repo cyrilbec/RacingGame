@@ -1646,8 +1646,8 @@
             "evacuationMm": 0,
             "compound": {
               "front": {
-                "longitudinalGrip": 1.85,
-                "lateralGrip": 2.2,
+                "longitudinalGrip": 1.5947,
+                "lateralGrip": 1.8964,
                 "peakSlipAngleDegrees": 8,
                 "peakSlipAngleLoadExponent": 0.3,
                 "lateralSlidingGripFraction": 0.72,
@@ -1715,8 +1715,8 @@
             },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.48,
-                "lateralGrip": 1.76,
+                "longitudinalGrip": 1.2758,
+                "lateralGrip": 1.5171,
                 "peakSlipAngleDegrees": 9,
                 "peakSlipAngleLoadExponent": 0.3,
                 "lateralSlidingGripFraction": 0.8,
