@@ -48,4 +48,4 @@ Objectif : Porsche 911 GT3 Cup (992) jouable, tirée du mod AC `ac_cars/bny_pors
 - [Prompt 08 — Habitacle : écran, LED, essuie-glace, rétroviseurs](prompt-08.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 09 — Pneus et calage au temps au tour](prompt-09.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 10 — Revue](prompt-10.md) — Fait — dépend de 07, 08, 09
-- [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Finalisation](prompt-11.md) — Fait — dépend de 10
