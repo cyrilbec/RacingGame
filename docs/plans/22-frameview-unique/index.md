@@ -25,14 +25,15 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
-- Prompt 05 : `SessionInfo.Stage`/`Conditions`, `HostContent` ; client sans `IContentStore` ; cliquet 83.
-- Prompt 08 : `Dashboard`, `Stage`, `Inputs` publiés ; cliquet 74 ; 27 signaux égaux au bit.
-- Prompt 07 : `Tyres` publié par l'hôte ; FrameView 3388 o ; cliquet 80.
-- Prompt 06 : roues, mouvement, hub publiés ; cliquet 82 ; essai en jeu reporté à la fin.
+- Prompt 05 : `Stage`, `Conditions`, `HostContent`.
+- Prompt 06 : roues, mouvement ; essai en jeu en fin de plan.
+- Prompt 07 : `Tyres` publié ; FrameView 3388 o.
+- Prompt 08 : `Dashboard`, `Stage`, `Inputs` publiés.
+- Prompt 09 : `Damage`, `Wipers` publiés ; FrameView 3428 o.
 - Prompt 04 : `SessionInfo.Vehicle` migré.
 - Prompt 03 : `FrameView` v2.
-- Prompt 02 : cliquet « frontière » (88 lignes) ; 9 références client à réduire au 15.
-- Prompt 01 : contrats v2 figés ; `HostCommands` +4 entrées.
+- Prompt 02 : cliquet « frontière » ; 9 références à réduire au 15.
+- Prompt 01 : contrats v2 figés.
 
 ## Prompts
 
@@ -44,7 +45,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 06 — Caisse, roues et mouvement](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Pneus : HUD, déformation, émissions](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Tableau de bord, chrono, HUD de conduite](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Dégâts, essuie-glaces, feux](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Dégâts, essuie-glaces, feux](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Météo : aspect, pluie, état de piste](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Gomme, eau et traces : textures prêtes](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Caméra et rejeu : état publié](prompt-12.md) — À faire — dépend de 11 — essai en jeu
