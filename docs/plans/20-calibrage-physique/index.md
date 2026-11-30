@@ -23,11 +23,11 @@ Objectif : protocole de calibrage reproductible confrontant la Porsche 992 GT3 R
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `CalibrationTargets.cs` (`Band`, `ClassOf`, `For`, `Informative` vide) et `docs/calibration-references.md` créés ; 31 identifiants (11 Blocking : D6, D8, D10, P1, C1, W8-W11, W15, W16) ; aucune bande modifiée (recherche web non menée, aucune source ajoutée).
 
 ## Prompts
 
-- [Prompt 01 — Fiche de références sourcées](prompt-01.md) — À faire
+- [Prompt 01 — Fiche de références sourcées](prompt-01.md) — Fait
 - [Prompt 02 — Banc de tenue de route (ISO 4138, ISO 7401)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Banc mouillé hauteur × vitesse et QSS mouillé](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Mesure de départ et faisabilité mouillée](prompt-04.md) — À faire — dépend de 03
