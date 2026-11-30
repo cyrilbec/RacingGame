@@ -1,0 +1,35 @@
+# Chantier « différentiel » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : autobloquant à rampes physique (bloc `rampLsd`), sans facteur empirique, appliqué aux trois voitures ; comportement de boîte choisi une fois par `GearboxBehavior`, `GearboxKind` absent du pas.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 28-differentiel
+
+## Règles communes
+
+- **Sans bloc `rampLsd`** : comportement identique au bit. Les empreintes ne changent qu'au prompt 05, dans un commit qui le justifie.
+- **Hors périmètre** : différentiel central et transmission intégrale, double embrayage, différentiel électronique.
+- **Code** : les différentiels restent dans `VehicleSimulator.WheelDrive.cs` (README de Physics) ; `RampLimitedSlip` est un calcul pur sans état.
+- **Validation** : règle d'`AGENTS.md`. Les scénarios du prompt 01 échouent tant que les prompts 02 et 03 ne sont pas faits.
+
+## Contrats figés
+
+- [contrat-rampes.md](contrat-rampes.md) : manifeste, specs, formule, valeurs de référence, scénarios.
+- [contrat-boite.md](contrat-boite.md) : `GearboxBehavior`, sites remplacés, contrôle d'architecture.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Scénarios de l'autobloquant](prompt-01.md) — À faire
+- [Prompt 02 — Bloc de manifeste et specs](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Autobloquant dans le pas](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Comportement de boîte](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Autobloquant des trois voitures](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
