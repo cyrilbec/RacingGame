@@ -4,6 +4,7 @@ using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
@@ -45,6 +46,7 @@ public sealed partial class GameHost : IDisposable
     private ReplayDirector? _replayDirector;
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
+    private readonly VehicleBodyMotion _bodyMotion = new();
     private bool _disposed;
 
     private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,

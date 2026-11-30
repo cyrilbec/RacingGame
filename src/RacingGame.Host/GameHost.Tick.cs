@@ -70,10 +70,15 @@ public sealed partial class GameHost
         if (!_interpolator.TrySample(loop.RequestedAttempt, newest, presentationDelta, out InterpolatedPresentation presentation))
             return;
         Presented = presentation;
-        if (presentation.AttemptChanged) _camera.ResetPresentation();
+        if (presentation.AttemptChanged)
+        {
+            _camera.ResetPresentation();
+            _bodyMotion.Reset();
+        }
 
         VehicleFrame frame = presentation.Vehicle;
         VehicleState state = frame.State;
+        _bodyMotion.Update(in state, (float)Math.Clamp(delta, 0.0, 0.1));
         CameraPose pose = UpdateCamera(in state, delta);
         UpdateWeather(delta);
         uint rubberRevision = CopyRubber(), waterRevision = CopyWater();
@@ -82,7 +87,7 @@ public sealed partial class GameHost
         float brake = 0f, clutch = 0f;
         ReadCommands(in published, ref brake, ref clutch);
         FrameInputs inputs = new(published.Throttle01, brake, clutch, published.SteeringWheelAngleRad,
-            (uint)skidCount, rubberRevision, waterRevision);
+            (uint)skidCount, rubberRevision, waterRevision, _specs.WheelRadiusMeters, _bodyMotion);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);

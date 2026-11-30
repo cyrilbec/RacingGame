@@ -1,5 +1,5 @@
 using Godot;
-using RacingGame.Physics.Contracts;
+using RacingGame.Host;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -27,7 +27,7 @@ internal partial class SuspensionHubView : Control
 
     private enum View { Rear, Top, Side }
 
-    private SuspensionHubSnapshot _hub;
+    private RacingGame.Host.SuspensionHubView _hub;
     private NQuaternion _attitude = NQuaternion.Identity;
     private bool _hasData;
     private readonly float[] _spin = new float[4];
@@ -56,15 +56,15 @@ internal partial class SuspensionHubView : Control
         if (shown) QueueRedraw();
     }
 
-    internal void Present(in SuspensionHubSnapshot hub, in NQuaternion orientation, NVector4? wheelSpeeds, double delta)
+    internal void Present(in FrameView view, double delta)
     {
         if (!Visible) return;
-        _hub = hub;
+        _hub = view.Dynamics.Hub;
         _hasData = true;
-        _attitude = AmplifiedAttitude(in orientation);
-        if (wheelSpeeds is { } speeds)
+        _attitude = AmplifiedAttitude(in view.Dynamics.Hub.OrientationIso);
+        if (view.Dynamics.HasWheelSpeeds != 0)
             for (int wheel = 0; wheel < 4; wheel++)
-                _spin[wheel] = (_spin[wheel] + speeds[wheel] * (float)delta) % MathF.Tau;
+                _spin[wheel] = (_spin[wheel] + view.Wheels[wheel].AngularSpeedRadPerSec * (float)delta) % MathF.Tau;
         QueueRedraw();
     }
 
@@ -213,8 +213,8 @@ internal partial class SuspensionHubView : Control
 
     private void DrawRear()
     {
-        ref readonly SuspensionHubWheel left = ref _hub.Wheels[0];
-        ref readonly SuspensionHubWheel right = ref _hub.Wheels[1];
+        ref readonly SuspensionHubWheelView left = ref _hub.Wheels[0];
+        ref readonly SuspensionHubWheelView right = ref _hub.Wheels[1];
         BodyExtent(out float frontX, out float rearX, out float halfWidth, out float bottom, out float top);
         // Ground through the two contacts: it rises under a wheel that rides a bump.
         _ground[0] = new Vector2(_originX - PanelWidth * 0.5f, P(left.Contact).Y);
@@ -226,13 +226,13 @@ internal partial class SuspensionHubView : Control
         DrawBody(frontX, rearX, halfWidth, bottom, top, top + 0.75f * _hub.WheelRadiusMeters);
         for (int i = 0; i < 2; i++)
         {
-            ref readonly SuspensionHubWheel wheel = ref _hub.Wheels[i];
+            ref readonly SuspensionHubWheelView wheel = ref _hub.Wheels[i];
             NVector3 axis = NVector3.Normalize(wheel.WheelAxis);
             NVector3 up = NVector3.UnitZ - axis * axis.Z;
             up = up.LengthSquared() > 1e-6f ? NVector3.Normalize(up) : NVector3.UnitZ;
             Color load = LoadColor(wheel.Compression01);
             DrawTire(wheel.WheelCenter, axis, up, Outline, 1.5f);
-            if (wheel.Guided)
+            if (wheel.Guided != 0)
             {
                 DrawLink(wheel.LowerOuter, wheel.UpperOuter, Steel, 4f);
                 NVector3 upperInner = (wheel.UpperInner0 + wheel.UpperInner1) * 0.5f, lowerInner = (wheel.LowerInner0 + wheel.LowerInner1) * 0.5f;
@@ -268,17 +268,17 @@ internal partial class SuspensionHubView : Control
         BodyExtent(out float frontX, out float rearX, out float halfWidth, out float bottom, out float top);
         DrawBody(frontX, rearX, halfWidth, bottom, top, top);
         // Rack, tie rods and lower wishbones.
-        ref readonly SuspensionHubWheel frontLeft = ref _hub.Wheels[0];
-        ref readonly SuspensionHubWheel frontRight = ref _hub.Wheels[1];
-        if (frontLeft.Guided && frontRight.Guided)
+        ref readonly SuspensionHubWheelView frontLeft = ref _hub.Wheels[0];
+        ref readonly SuspensionHubWheelView frontRight = ref _hub.Wheels[1];
+        if (frontLeft.Guided != 0 && frontRight.Guided != 0)
         {
             DrawLink(frontLeft.TieRodInner, frontRight.TieRodInner, new Color(0.10f, 0.14f, 0.17f), 9f);
             DrawLink(frontLeft.TieRodInner, frontRight.TieRodInner, Steel, 4f);
         }
         for (int i = 0; i < 4; i++)
         {
-            ref readonly SuspensionHubWheel wheel = ref _hub.Wheels[i];
-            if (!wheel.Guided) continue;
+            ref readonly SuspensionHubWheelView wheel = ref _hub.Wheels[i];
+            if (wheel.Guided == 0) continue;
             DrawLink(wheel.TieRodInner, wheel.TieRodOuter, Steel, 2.5f);
             DrawJoint(wheel.TieRodInner);
             DrawJoint(wheel.TieRodOuter);
@@ -286,7 +286,7 @@ internal partial class SuspensionHubView : Control
         }
         for (int i = 0; i < 4; i++)
         {
-            ref readonly SuspensionHubWheel wheel = ref _hub.Wheels[i];
+            ref readonly SuspensionHubWheelView wheel = ref _hub.Wheels[i];
             NVector3 axis = NVector3.Normalize(new NVector3(wheel.WheelAxis.X, wheel.WheelAxis.Y, 0f));
             float side = axis.Y >= 0f ? 1f : -1f;
             NVector3 forward = new(side * axis.Y, -side * axis.X, 0f);
@@ -314,8 +314,8 @@ internal partial class SuspensionHubView : Control
         BodyExtent(out float frontX, out float rearX, out float halfWidth, out float bottom, out float top);
         float length = frontX - rearX, cabinTop = top + 0.85f * _hub.WheelRadiusMeters;
         // Ground through the contacts of the left wheels.
-        ref readonly SuspensionHubWheel front = ref _hub.Wheels[0];
-        ref readonly SuspensionHubWheel rear = ref _hub.Wheels[2];
+        ref readonly SuspensionHubWheelView front = ref _hub.Wheels[0];
+        ref readonly SuspensionHubWheelView rear = ref _hub.Wheels[2];
         _ground[0] = new Vector2(_originX - PanelWidth * 0.5f, P(rear.Contact).Y);
         _ground[1] = P(rear.Contact);
         _ground[2] = P(front.Contact);
@@ -339,7 +339,7 @@ internal partial class SuspensionHubView : Control
         for (int slot = 0; slot < 2; slot++)
         {
             int index = slot * 2;
-            ref readonly SuspensionHubWheel wheel = ref _hub.Wheels[index];
+            ref readonly SuspensionHubWheelView wheel = ref _hub.Wheels[index];
             Vector2 center = P(wheel.WheelCenter);
             float radius = _hub.WheelRadiusMeters * _scale;
             // Tyre as a ring, so that the spring stays visible.
@@ -353,7 +353,7 @@ internal partial class SuspensionHubView : Control
             DrawSpring(P(wheel.SpringInner), P(wheel.SpringOuter), LoadColor(wheel.Compression01));
             DrawCircle(center, 4f, Steel);
             DrawCircle(P(wheel.SpringInner), 3f, Joint);
-            if (!wheel.Guided) continue;
+            if (wheel.Guided == 0) continue;
             DrawArm(wheel.LowerInner0, wheel.LowerInner1, wheel.LowerOuter, new Color(0.42f, 0.50f, 0.55f), 1.5f);
             DrawArm(wheel.UpperInner0, wheel.UpperInner1, wheel.UpperOuter, new Color(0.42f, 0.50f, 0.55f), 1.5f);
             if (slot != 0) continue;

@@ -31,7 +31,6 @@ Gameplay/MinimalHud.cs|Session
 Gameplay/ReplayController.cs|Physics
 Gameplay/ReplayController.cs|Session
 Gameplay/ReplayLauncher.cs|Session
-Gameplay/SuspensionHubView.cs|Physics
 RacingGameRoot.Presentation.cs|Controls
 RacingGameRoot.Presentation.cs|Physics
 RacingGameRoot.Presentation.cs|Session

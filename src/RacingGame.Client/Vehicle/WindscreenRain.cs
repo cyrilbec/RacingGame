@@ -135,8 +135,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context)
     {
-        VehicleState state = context.Frame.State;
-        NQuaternion inverse = NQuaternion.Inverse(state.Orientation);
+        NQuaternion inverse = NQuaternion.Inverse(context.View.Dynamics.Hub.OrientationIso);
         // Air velocity relative to the vehicle, body frame (X forward): the opposite of the motion plus the wind, in the body frame.
         NVector3 air = -context.Motion.Velocity + NVector3.Transform(WindWorldMps, inverse);
         NVector3 specificForce = context.Motion.IsValid ? context.Motion.SpecificForce : new NVector3(0f, 0f, 9.80665f);

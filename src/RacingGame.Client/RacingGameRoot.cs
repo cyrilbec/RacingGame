@@ -248,7 +248,8 @@ public partial class RacingGameRoot : Node3D
         if (presented.AttemptChanged) car.ResetPresentation();
         VehicleFrame frame = presented.Vehicle;
         VehicleState state = frame.State;
-        car.Present(in _view, in frame, delta);
+        car.TransitionalFrame = frame;
+        car.Present(in _view, delta);
         _camera.Apply(in _view, car.GlobalTransform);
 
         DashboardSignals dashboard = frame.Presentation.Dashboard;

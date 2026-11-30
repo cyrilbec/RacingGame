@@ -42,7 +42,6 @@ public partial class VehicleView : Node3D
     private TireDeformationInfo? _tireDeformationConfiguration;
     private VehicleTireDeformation? _tireDeformation;
     private VehicleTireEmissions? _tireEmissions;
-    private readonly VehicleBodyMotion _bodyMotion = new();
     private readonly VehicleDriverMotion _driverMotion = new();
     // Visual effects driven by the presented frame; see IVehicleVisualExtension. The typed fields above keep a handle
     // on each one for the verification API and the report of disabled features.
@@ -266,7 +265,6 @@ public partial class VehicleView : Node3D
     internal void ResetPresentation()
     {
         _backfireRemaining = 0f;
-        _bodyMotion.Reset();
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Reset();
         _dashboardLights?.Reset();
         if (_steeringWheel is not null) _steeringWheel.Basis = _steeringWheelRest;
@@ -314,10 +312,16 @@ public partial class VehicleView : Node3D
     }
 
     /// <summary>
-    /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver) and each wheel's compression and steering
-    /// come from <paramref name="view"/>; <paramref name="frame"/> still feeds what the view does not carry (camber, wheel speeds, extensions).
+    /// Transitional (plan 22, prompts 07 to 09): what <see cref="FrameView"/> does not carry yet (tire shapes and emissions, wipers,
+    /// dashboard). Set by the root before <see cref="Present"/>; removed once those blocks are published.
     /// </summary>
-    internal void Present(in FrameView view, in VehicleFrame frame, double delta)
+    internal VehicleFrame TransitionalFrame { get; set; }
+
+    /// <summary>
+    /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver), each wheel's compression, steering,
+    /// camber and spin, the centre of mass, the lamps and the body motion all come from <paramref name="view"/>.
+    /// </summary>
+    internal void Present(in FrameView view, double delta)
     {
         float steeringWheelAngleRad = view.Inputs.SteeringWheelRadians;
         System.Numerics.Vector3 position = view.Body.Position;
@@ -328,43 +332,31 @@ public partial class VehicleView : Node3D
         if (_steeringWheel is not null)
             _steeringWheel.Basis = _steeringWheelRest * new Basis(Vector3.Back,
                 float.IsFinite(steeringWheelAngleRad) ? steeringWheelAngleRad : 0f);
-        VehicleState state = frame.State;
-        VehiclePresentation presentation = frame.Presentation;
-        ApplyCenterOfMass(presentation.CenterOfMassFromAxleMidpointMeters);
+        ref readonly DynamicsView dynamics = ref view.Dynamics;
+        ApplyCenterOfMass(dynamics.CenterOfMassFromAxleMidpoint);
 
         float dt = (float)Math.Clamp(delta, 0.0, 0.1);
-        _bodyMotion.Update(state, dt);
-        if (presentation.BackfireActive is true && state.EngineRpm > _specs.EngineIdleRpm + 500f)
+        if (dynamics.BackfireActive != 0 && dynamics.EngineRpm > _specs.EngineIdleRpm + 500f)
             _backfireRemaining = 0.12f;
         _backfireRemaining = MathF.Max(0f, _backfireRemaining - dt);
         if (_backfireFlame is not null && _backfireLight is not null)
             _backfireFlame.Visible = _backfireLight.Visible = _backfireRemaining > 0f;
-        bool brakeLightOn = presentation.BrakeLightOn is true;
+        bool brakeLightOn = dynamics.BrakeLightOn != 0;
         foreach (StandardMaterial3D lamp in _brakeLamps)
             lamp.EmissionEnergyMultiplier = brakeLightOn ? 2.8f : 0.12f;
         foreach (OmniLight3D lamp in _brakeLights)
             lamp.Visible = brakeLightOn;
 
-        PresentRainLight(presentation, dt);
-
-        NVector4 wheelSpeeds;
-        if (presentation.WheelSpeedsRadPerSec is { } measuredSpeeds)
-        {
-            wheelSpeeds = measuredSpeeds;
-        }
-        else
-        {
-            float forwardSpeed = NVector3.Transform(state.LinearVelocityMps, NQuaternion.Inverse(state.Orientation)).X;
-            wheelSpeeds = new NVector4(forwardSpeed / _specs.WheelRadiusMeters);
-        }
+        VehicleFrame frame = TransitionalFrame;
+        PresentRainLight(frame.Presentation, dt);
 
         for (int i = 0; i < _wheels.Length; i++)
         {
-            float camber = presentation.WheelCamberAnglesRad.GetValueOrDefault()[i] * (i % 2 == 0 ? -1f : 1f);
-            UpdateWheel(_wheels[i], view.Wheels[i].SuspensionMeters, view.Wheels[i].SteerRadians, camber, wheelSpeeds[i], dt);
+            ref readonly RacingGame.Host.WheelView published = ref view.Wheels[i];
+            UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, dt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
-        VehiclePresentContext context = new(in frame, _bodyMotion, dt, ViewMotionScale);
+        VehiclePresentContext context = new(in view, in frame, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }
 }

@@ -36,12 +36,11 @@ public partial class MinimalHud : CanvasLayer
     private SuspensionHubView? _suspensionHub;
 
     /// <summary>Suspension hub drawing: shown only on request, and then fed with the pose published by the solver. Hidden, nothing is read.</summary>
-    internal void PresentSuspensionHub(bool visible, in VehiclePresentation presentation, in System.Numerics.Quaternion orientation, double delta)
+    internal void PresentSuspensionHub(bool visible, in RacingGame.Host.FrameView view, double delta)
     {
         if (_suspensionHub is null) return;
         _suspensionHub.SetShown(visible);
-        if (visible && presentation.SuspensionHub is { } hub)
-            _suspensionHub.Present(in hub, in orientation, presentation.WheelSpeedsRadPerSec, delta);
+        if (visible && view.Dynamics.Hub.Present != 0) _suspensionHub.Present(in view, delta);
     }
 
     /// <summary>Shows a short message, for example a camera adjustment, for about 1.5 s.</summary>
