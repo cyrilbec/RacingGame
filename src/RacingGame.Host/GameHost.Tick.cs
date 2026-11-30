@@ -15,7 +15,7 @@ public sealed partial class GameHost
     private int? _engagedGear;
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
-    private WeatherInputs _weather;
+    private readonly WeatherPublisher _weatherPublisher = new();
     private bool _hasViewerPose;
     private ViewerPose _viewerPose;
     private Vector3 _lastListenerPosition;
@@ -33,7 +33,13 @@ public sealed partial class GameHost
     public InterpolatedPresentation Presented { get; private set; }
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
-    public WeatherInputs Weather => _weather;
+    internal WeatherInputs Weather => _weatherPublisher.Smoothed;
+
+    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
+    public void SetWeatherBase(in WeatherBaseCommand dry) => _weatherPublisher.SetBase(in dry);
+
+    /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
+    public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
 
     /// <summary>Géométrie du pneu d'une roue mesurée par le client sur son maillage (m) ; rayon nul : roue non déformée. Sans effet si le véhicule ne déclare pas de déformation.</summary>
     public void SetTireGeometry(int wheel, float outer, float rim, float half) => _tires?.SetGeometry(wheel, outer, rim, half);
@@ -102,6 +108,10 @@ public sealed partial class GameHost
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
+        TrackWaterState? water = _composed?.Water;
+        _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
+            water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
+            published.SimulationTimeSeconds, _conditions.TireCompound);
     }
 
     private CameraPose UpdateCamera(in VehicleState state, double delta)
@@ -130,11 +140,8 @@ public sealed partial class GameHost
     /// <summary>Météo lissée sur le temps réel : pluie du ciel et humidité du sol, nulles sans état d'eau.</summary>
     private void UpdateWeather(double delta)
     {
-        if (_composed?.Water is not { } water) return;
-        WaterSnapshot? snapshot = water.Latest;
-        WeatherInputs target = WeatherLookModel.Target(snapshot is not null, snapshot?.CloudCover01 ?? 0f, snapshot?.Intensity ?? 0f,
-            snapshot?.OffRoadDepthMeters ?? 0f);
-        _weather = WeatherLookModel.Smooth(_weather, target, delta);
+        TrackWaterState? water = _composed?.Water;
+        _weatherPublisher.Update(water is not null, water?.Latest, delta);
     }
 
     private uint CopyRubber()
@@ -199,7 +206,7 @@ public sealed partial class GameHost
         try
         {
             audio.Update(newest, loop.RequestedAttempt, loop.AudioEvents, in listener, dt, loop.CabinVibration,
-                interior ? 1f : 0f, loop.WiperAudio, _weather.Rain);
+                interior ? 1f : 0f, loop.WiperAudio, _weatherPublisher.Smoothed.Rain);
         }
         catch (Exception exception)
         {

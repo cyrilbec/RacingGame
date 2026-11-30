@@ -54,7 +54,6 @@ public partial class RacingGameRoot : Node3D
     private RubberOverlay? _overlay;
     private WeatherLook? _weatherLook;
     private RainParticles? _rain;
-    private float? _forcedRain01;
     private Vector3 _lastCameraPosition;
     private bool _hasCameraPosition;
     private float _steeringRatio = 1f;
@@ -154,7 +153,7 @@ public partial class RacingGameRoot : Node3D
             _overlay = new RubberOverlay(stageInfo);
             AddChild(_overlay);
         }
-        look.UseHostWeather();
+        host.SetWeatherBase(look.Dry);
         AddChild(look);
         _weatherLook = look;
         _rain = new RainParticles();
@@ -239,10 +238,10 @@ public partial class RacingGameRoot : Node3D
             if (host.Water?.Latest is { } water) overlay.RainDensity01 = water.Intensity / 100f;
             overlay.Present(in _view, host.Buffers, delta);
         }
-        _weatherLook?.Present(host.Weather);
         while (host.TryDequeueAction(out HostAction action)) RunAction(action, car);
         _replayController?.Present();
         if (_view.Version == 0) return;
+        _weatherLook?.Present(in _view.Weather.Look);
         PresentInputs();
 
         InterpolatedPresentation presented = host.Presented;
@@ -263,7 +262,7 @@ public partial class RacingGameRoot : Node3D
             (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
             (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
             Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
-        PresentRain(host.Weather.Rain, car, delta);
+        PresentRain(in _view.Weather, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.Seat.UpMeters, -_camera.Seat.ForwardMeters) : null);

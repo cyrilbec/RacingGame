@@ -25,6 +25,23 @@ public struct Utf8Text32
     private byte _element0;
 }
 
+/// <summary>Lecture du texte d'un <see cref="Utf8Text32"/> (jusqu'au premier 0).</summary>
+public static class Utf8Text32Extensions
+{
+    public static string Text(this in Utf8Text32 value)
+    {
+        ReadOnlySpan<byte> bytes = value;
+        int end = bytes.IndexOf((byte)0);
+        return System.Text.Encoding.UTF8.GetString(end < 0 ? bytes : bytes[..end]);
+    }
+}
+
+/// <summary>Jumelle de <c>RainTrend</c> (comparée par scénario) : <see cref="WeatherView.HudTrend"/>.</summary>
+public enum HostRainTrend { Rising = 0, Steady = 1, Falling = 2 }
+
+/// <summary>Jumelle de <c>TrackWaterLevel</c> (comparée par scénario) : <see cref="WeatherView.HudWaterLevel"/>.</summary>
+public enum HostWaterLevel { Dry = 0, Damp = 1, Wet = 2, Soaked = 3 }
+
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct WeatherLookView
 {

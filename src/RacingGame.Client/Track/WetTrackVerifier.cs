@@ -62,7 +62,6 @@ public partial class WetTrackVerifier : Node3D
         _host = OpenHost(_stage.Id, weather, initial);
         _stage = _host.Info.Stage;
         _water = _host.Water;
-        _look.Bind(null);
         if (_water == null) { _look.Apply(0, 0, 0); return; }
         _water.PublishIfDue(0);
         WaterSnapshot snapshot = _water.Latest!;

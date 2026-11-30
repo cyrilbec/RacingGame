@@ -1,7 +1,5 @@
 Assembly/LegacySettingsImporter.cs|Frontend
 Assembly/VehicleAssembler.cs|Physics
-Assembly/WeatherLook.cs|Frontend
-Assembly/WeatherLook.cs|Physics
 Controls/ControlsHost.cs|Controls
 Controls/ControlsHost.cs|ForceFeedback
 Controls/ControlsHost.cs|Physics

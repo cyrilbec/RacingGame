@@ -222,10 +222,15 @@ public partial class MinimalHud : CanvasLayer
     }
 
     /// <summary>Text of the weather line, e.g. <c>PLUIE 45% ↗ · Mouillé · pneus pluie</c>.</summary>
-    internal static string WeatherText(float intensity, RacingGame.Physics.Weather.RainTrend trend,
-        RacingGame.Physics.Weather.TrackWaterLevel level, string? compound)
-        => $"PLUIE {Math.Clamp(intensity, 0f, 100f):0}% {RacingGame.Physics.Weather.RainHudStatus.Arrow(trend)} · " +
-           $"{RacingGame.Physics.Weather.RainHudStatus.Label(level)} · {(string.IsNullOrEmpty(compound) ? "pneus par défaut" : compound)}";
+    internal static string WeatherText(float intensity, HostRainTrend trend, HostWaterLevel level, string? compound)
+        => $"PLUIE {Math.Clamp(intensity, 0f, 100f):0}% {Arrow(trend)} · {Label(level)} · {(string.IsNullOrEmpty(compound) ? "pneus par défaut" : compound)}";
+
+    private static string Arrow(HostRainTrend trend) => trend switch { HostRainTrend.Rising => "↗", HostRainTrend.Falling => "↘", _ => "→" };
+
+    private static string Label(HostWaterLevel level) => level switch
+    {
+        HostWaterLevel.Dry => "Sec", HostWaterLevel.Damp => "Humide", HostWaterLevel.Wet => "Mouillé", _ => "Détrempé"
+    };
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
     {

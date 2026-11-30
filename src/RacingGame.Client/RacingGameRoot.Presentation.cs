@@ -25,7 +25,7 @@ public partial class RacingGameRoot
             _ => "Automatique"
         };
         _hud.Present(in _view, transmission, _controls.GearDiagnostic);
-        PresentWeatherHud(host, in state, host.Presented.Latest.SimulationTimeSeconds);
+        PresentWeatherHud(in _view.Weather);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
         float appliedSteering = _view.Inputs.SteeringWheelRadians;
@@ -36,32 +36,19 @@ public partial class RacingGameRoot
     }
 
     /// <summary>HUD weather line: intensity, trend over 2 min, state of the track under the car and mounted compound; hidden without weather.</summary>
-    private void PresentWeatherHud(GameHost host, in VehicleState state, double simulatedSeconds)
+    private void PresentWeatherHud(in WeatherView weather)
     {
-        var timeline = host.Conditions.Weather;
-        var water = host.Water;
-        if (timeline is null || (timeline.IsDry && water is null)) { _hud.PresentWeather(null); return; }
-        float intensity = timeline.Evaluate(simulatedSeconds).Intensity;
-        var level = RacingGame.Physics.Weather.TrackWaterLevel.Dry;
-        if (water is { Latest: { } snapshot })
-        {
-            var projection = water.Road.Project(new System.Numerics.Vector2(state.PositionMeters.X, state.PositionMeters.Y));
-            if (snapshot.Layout.TryLocate(projection.Station, projection.Offset, out int s, out int l, out _, out _))
-                level = RacingGame.Physics.Weather.RainHudStatus.Classify(
-                    RacingGame.Physics.Weather.RainHudStatus.DepthFromR8(snapshot.R8[s * snapshot.Layout.LateralCells + l]),
-                    water.Settings.WetnessReferenceMeters);
-            else
-                level = RacingGame.Physics.Weather.RainHudStatus.Classify(snapshot.OffRoadDepthMeters, water.Settings.WetnessReferenceMeters);
-        }
-        _hud.PresentWeather(MinimalHud.WeatherText(intensity, RacingGame.Physics.Weather.RainHudStatus.Trend(timeline, simulatedSeconds),
-            level, host.Conditions.TireCompound));
+        if (weather.HudVisible == 0) { _hud.PresentWeather(null); return; }
+        string compound = weather.TireCompound.Text();
+        _hud.PresentWeather(MinimalHud.WeatherText(weather.HudIntensityPercent, (HostRainTrend)weather.HudTrend,
+            (HostWaterLevel)weather.HudWaterLevel, compound.Length == 0 ? null : compound));
     }
 
     /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
-    private void PresentRain(float weatherRain01, VehicleView car, double delta)
+    private void PresentRain(in WeatherView weather, VehicleView car, double delta)
     {
-        float intensity = _forcedRain01 ?? weatherRain01;
-        car.SetRainRate(RacingGame.Physics.Weather.RainIntensity.ToMillimetersPerHour(intensity * 100f));
+        float intensity = weather.Rain01;
+        car.SetRainRate(weather.RainRateMmPerHour);
         if (_rain is null) return;
         Vector3 position = _camera.GlobalPosition;
         Vector3 velocity = _hasCameraPosition && delta > 1e-4 ? (position - _lastCameraPosition) / (float)delta : Vector3.Zero;
@@ -73,7 +60,7 @@ public partial class RacingGameRoot
     }
 
     /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
-    public void SetRainForVerification(float intensity01) => _forcedRain01 = intensity01 < 0f ? null : intensity01;
+    public void SetRainForVerification(float intensity01) => _host?.SetRainOverride(intensity01);
 
     /// <summary>Verification API: state of the rain particles (visible, count, streak direction).</summary>
     public Godot.Collections.Dictionary RainState() => new()
