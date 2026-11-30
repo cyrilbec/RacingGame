@@ -25,10 +25,11 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
-- Prompt 04 : `SessionInfo.Vehicle` migré ; wipers, LEDs, écrans lus du manifeste jusqu'aux prompts 08-09.
-- Prompt 03 : `FrameView` v2 (3324 o, Version 2) ; client migré ; blocs à zéro jusqu'aux prompts 06-12.
-- Prompt 02 : scénarios « frontière » et cliquet `frontiere-acces.txt` (88 lignes) ; 9 références client en constante, à réduire au prompt 15.
-- Prompt 01 : contrats v2 figés ; `FrameView` 3324 octets ; `HostCommands` +4 entrées ; `HeadOffset`/`SideMirrors` vers `AnchorsCommand`.
+- Prompt 05 : `SessionInfo.Stage`/`Conditions`, `HostContent` ; client sans `IContentStore` ; cliquet 83.
+- Prompt 04 : `SessionInfo.Vehicle` migré ; wipers, LEDs, écrans lus du manifeste jusqu'aux 08-09.
+- Prompt 03 : `FrameView` v2 (3324 o) ; client migré.
+- Prompt 02 : cliquet « frontière » (88 lignes) ; 9 références client à réduire au 15.
+- Prompt 01 : contrats v2 figés ; `HostCommands` +4 entrées.
 
 ## Prompts
 
@@ -36,7 +37,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 02 — Verrou à cliquet « frontière »](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — FrameView v2 : disposition](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Chargement : véhicule](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Chargement : piste, contenu, assemblage](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Chargement : piste, contenu, assemblage](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Caisse, roues et mouvement](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Pneus : HUD, déformation, émissions](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Tableau de bord, chrono, HUD de conduite](prompt-08.md) — À faire — dépend de 07
