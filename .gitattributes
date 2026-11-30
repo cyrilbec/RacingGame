@@ -61,7 +61,3 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
-
-# Git LFS : paquet Mercedes-AMG GT3 (fichiers volumineux)
-src/RacingGame.Client/vehicles/mercedes_amg_gt3/**/*.bank filter=lfs diff=lfs merge=lfs -text
-src/RacingGame.Client/vehicles/mercedes_amg_gt3/**/*.glb filter=lfs diff=lfs merge=lfs -text

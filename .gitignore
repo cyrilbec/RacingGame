@@ -401,8 +401,19 @@ godot-run.*
 # Gotdot executables
 **/Godot_exe
 
-#stages
-**/stages
+# Ressources lourdes : rangées dans ressources/ et reliées à leur place par tools/sync-assets.ps1.
+# Les données physiques des circuits et des véhicules (.json, .bin) restent suivies.
+/ressources/
+*.glb
+*.bank
+*.hdr
+*.blend
+/fmod/*.dll
+/sound/
+
+# Agents : worktrees et réglages locaux
+.claude/worktrees/
+.claude/settings.local.json
 
 # Mod AC local (non suivi, jamais commité)
 ac_cars/

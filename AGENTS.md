@@ -5,7 +5,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 ## Lecture
 
 - Code utile : `src/` (projets `RacingGame.*`) et `tools/`.
-- Dossiers et fichiers volumineux ou binaires (`artifacts/`, `.vs/`, `fmod/`, `Godot_exe/`, `bin/`, `obj/`, `docs/plans/archives/`, `.csv`, `.log`, `.glb`, `.blend`, `.exe`, `.dll`) : bloqués par `.claude/settings.json`. Autres agents : ne pas les parcourir et les exclure des recherches. Trace CSV : script qui n'affiche que les résultats.
+- Dossiers et fichiers volumineux ou binaires (`artifacts/`, `.vs/`, `fmod/`, `Godot_exe/`, `ressources/`, `bin/`, `obj/`, `docs/plans/archives/`, `.csv`, `.log`, `.glb`, `.blend`, `.exe`, `.dll`) : bloqués par `.claude/settings.json`. Autres agents : ne pas les parcourir et les exclure des recherches. Trace CSV : script qui n'affiche que les résultats.
 - grep/rg d'abord, puis lecture par plages (`offset`, `limit`). `README.md` et `docs/*.md` : titres par grep, puis section utile.
 - Ne pas résumer le dépôt : `docs/ARCHITECTURE.md` et les README font foi.
 - Information manquante (chemin Godot, véhicule, circuit) : question courte plutôt qu'exploration.

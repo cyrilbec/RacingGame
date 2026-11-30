@@ -5,6 +5,7 @@
       "Read(./.dotnet-home/**)",
       "Read(./fmod/**)",
       "Read(./Godot_exe/**)",
+      "Read(./ressources/**)",
       "Read(**/bin/**)",
       "Read(**/obj/**)",
       "Read(**/__pycache__/**)",

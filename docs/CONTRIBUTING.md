@@ -4,7 +4,7 @@
 
 - Documentation et messages utilisateur en français. Identifiants et commentaires de code existants en anglais : suivre le fichier modifié.
 - Modifications ciblées ; ne pas réécrire un fichier entier. Conserver les fins de ligne du fichier.
-- Le dépôt n’est pas hébergé sur GitHub : pas de recommandation Git LFS. Les sorties de diagnostic vont dans `artifacts/<nom-de-tâche>/` (ignoré par Git).
+- Git ne suit ni modèles (`.glb`), ni banques FMOD (`.bank`), ni ciel (`.hdr`), ni DLL FMOD : ils sont rangés dans `ressources/` (ignoré, à sauvegarder à part) et reliés à leur place par `./tools/sync-assets.ps1` ; après un export ou une banque reconstruite, `-Collect`. Pas de Git LFS. Les sorties de diagnostic vont dans `artifacts/<nom-de-tâche>/` (ignoré par Git).
 - Architecture : [ARCHITECTURE.md](ARCHITECTURE.md). Physique : [PHYSICS.md](PHYSICS.md).
 
 ## Valider un changement
