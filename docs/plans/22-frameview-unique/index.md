@@ -26,6 +26,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 ## Acquis
 
 - Prompt 05 : `SessionInfo.Stage`/`Conditions`, `HostContent` ; client sans `IContentStore` ; cliquet 83.
+- Prompt 07 : `Tyres` publié par l'hôte ; FrameView 3388 o ; cliquet 80.
 - Prompt 06 : roues, mouvement, hub publiés ; cliquet 82 ; essai en jeu reporté à la fin.
 - Prompt 04 : `SessionInfo.Vehicle` migré ; wipers, LEDs, écrans lus du manifeste jusqu'aux 08-09.
 - Prompt 03 : `FrameView` v2 (3324 o) ; client migré.
@@ -40,7 +41,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 04 — Chargement : véhicule](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Chargement : piste, contenu, assemblage](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Caisse, roues et mouvement](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Pneus : HUD, déformation, émissions](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Pneus : HUD, déformation, émissions](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Tableau de bord, chrono, HUD de conduite](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Dégâts, essuie-glaces, feux](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Météo : aspect, pluie, état de piste](prompt-10.md) — À faire — dépend de 09
