@@ -163,7 +163,7 @@ public partial class VehicleSelectionMenu : Control
         string wanted = entry.TireCompounds.Any(c => string.Equals(c.Name, WeatherMenuSettings.Compound, StringComparison.OrdinalIgnoreCase))
             ? WeatherMenuSettings.Compound : entry.DefaultTireCompound;
         int selected = 0;
-        for (int i = 0; i < entry.TireCompounds.Length; i++)
+        for (int i = 0; i < entry.TireCompounds.Count; i++)
         {
             _tireCompound.AddItem(entry.TireCompounds[i].Label);
             _tireCompound.SetItemMetadata(i, entry.TireCompounds[i].Name);

@@ -78,7 +78,7 @@ public sealed record UserSettingsView
 /// <see cref="Open"/> donne l'accès aux seuls magasins JSON (menu, avant toute session) ; <see cref="GameHost.Settings"/> y ajoute les
 /// réglages du véhicule chargé.
 /// </summary>
-public sealed class HostSettings
+public sealed partial class HostSettings
 {
     private readonly string _directory;
     private readonly VehicleSettingsSession? _cockpit;

@@ -11,7 +11,6 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
-using RacingGame.Session.Replay;
 using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client;
@@ -87,7 +86,7 @@ public partial class RacingGameRoot : Node3D
             DriverOverride = DriverCommandSource,
             SimulationFactory = SimulationFactory,
             ReplayPath = Replay?.FilePath,
-            ReplayStartsPaused = Replay?.Verdict.Kind == ReplayVerdictKind.Avertissement,
+            ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
             FuelLoadKg = FuelLoadKg,
             DriverMassKg = DriverMassKg,
             RubberLevel = RubberLevel,
@@ -187,8 +186,8 @@ public partial class RacingGameRoot : Node3D
         _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, controls.Service.InputHudVisible);
         if (Replay is { } playback)
         {
-            GD.Print($"Replay playback: {playback.File.Header.VehicleId} on {playback.File.Header.StageId} " +
-                $"({playback.File.StepCount} steps at {playback.File.Header.PhysicsHz} Hz, {playback.Verdict.Kind})");
+            GD.Print($"Replay playback: {playback.Info.VehicleId} on {playback.Info.StageId} " +
+                $"({playback.Info.StepCount} steps at {playback.Info.PhysicsHz} Hz, {playback.Info.Verdict})");
             _replayController = new ReplayController(host, playback);
             AddChild(_replayController);
         }

@@ -1,9 +1,6 @@
 using System.Globalization;
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Contracts;
-using RacingGame.Session;
-using RacingGame.Session.Replay;
 using HostReplayCommand = RacingGame.Host.ReplayCommand;
 
 namespace RacingGame.Client.Gameplay;
@@ -40,11 +37,11 @@ internal partial class ReplayController : CanvasLayer
     public bool IsPaused => _status.UserPaused != 0 || _status.Ended != 0;
     public bool UserPaused => _status.UserPaused != 0;
     public bool HasEnded => _status.Ended != 0;
-    public int StepCount => _playback.File.StepCount;
-    public string Verdict => _playback.Verdict.Kind.ToString();
-    public string VerdictMessage => _playback.Verdict.Message;
-    public string VehicleId => _playback.File.Header.VehicleId;
-    public string StageId => _playback.File.Header.StageId;
+    public int StepCount => _playback.Info.StepCount;
+    public string Verdict => _playback.Info.Verdict.ToString();
+    public string VerdictMessage => _playback.Info.VerdictMessage;
+    public string VehicleId => _playback.Info.VehicleId;
+    public string StageId => _playback.Info.StageId;
     /// <summary>Dernier pas simulé de l'essai courant (0 avant le premier).</summary>
     public long LatestTick => _status.LatestTick;
     public double SimulationSeconds => _status.SimulationSeconds;
@@ -79,7 +76,7 @@ internal partial class ReplayController : CanvasLayer
         _warning = AddLabel(rows, "Warning", 13, new Color(1f, .76f, .61f));
         _warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _warning.CustomMinimumSize = new Vector2(560f, 0f);
-        _warning.Visible = _playback.Verdict.Kind == ReplayVerdictKind.Avertissement;
+        _warning.Visible = _playback.Info.Verdict == HostReplayVerdict.Avertissement;
         AddLabel(rows, "Help", 12, new Color(.80f, .83f, .82f)).Text =
             "Espace pause · Page haut / bas vitesse · Retour arrière ou R : début · Échap : options";
 
@@ -149,8 +146,8 @@ internal partial class ReplayController : CanvasLayer
         if (_statusLabel is null) return;
         string state = _status.Ended != 0 ? "TERMINÉ" : _status.UserPaused != 0 ? "PAUSE" : "LECTURE";
         _statusLabel.Text = string.Create(CultureInfo.InvariantCulture,
-            $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.File.DurationSeconds)}");
-        string warning = _playback.Verdict.Message;
+            $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.Info.DurationSeconds)}");
+        string warning = _playback.Info.VerdictMessage;
         if (_status.AwaitingStart != 0)
             warning += " Appuyez sur Espace pour lancer la lecture.";
         _warning.Text = warning;

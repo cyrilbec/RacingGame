@@ -28,10 +28,9 @@ public abstract class HostContent
     }
 
     /// <summary>
-    /// Vue de ce contenu pour les catalogues de Frontend. Transitoire : le client l'utilise tant que les catalogues du menu ne passent
-    /// pas par l'hôte (prompt 14 du plan 22).
+    /// Vue de ce contenu pour les catalogues de Frontend ; le client passe par <see cref="HostSettings"/> (catalogues).
     /// </summary>
-    public IContentStore AsContentStore() => new Store(this);
+    internal IContentStore AsContentStore() => new Store(this);
 
     internal EngineCoordinates Coordinates => new(Engine switch
     {

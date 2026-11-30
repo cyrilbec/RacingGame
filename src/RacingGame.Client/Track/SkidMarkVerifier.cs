@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 using NVector2 = System.Numerics.Vector2;
@@ -13,8 +14,8 @@ public partial class SkidMarkVerifier : Node3D
 
     public override void _Ready()
     {
-        var (stage, visual) = StageCatalog.Load("imola_2024");
-        AddChild(visual);
+        var stage = HostSettings.LoadStageSetup(Assembly.GodotContentStore.Instance, "imola_2024");
+        AddChild(StageCatalog.LoadVisual("imola_2024"));
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });
         RoadFrame frame = stage.Course.Road.At(stage.Course.Road.Length * .25f);
         NVector3 forward = new(frame.Forward.X, frame.Forward.Y, 0);

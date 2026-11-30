@@ -9,11 +9,11 @@ using System.Xml.Linq;
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references allowed at this point of the plan (prompt 15 reduces it).
+    // Client project references allowed at this point of the plan (prompt 18 reduces it).
     private static readonly string[] ExpectedReferences =
     [
         "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-        "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Host", "RacingGame.Physics", "RacingGame.Session",
+        "RacingGame.ForceFeedback", "RacingGame.Host", "RacingGame.Physics", "RacingGame.Session",
     ];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.

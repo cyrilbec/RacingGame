@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Client.Assembly;
 using RacingGame.Client.Vehicle;
 using RacingGame.Host;
 using RacingGame.Physics.Dashboard;
@@ -12,7 +13,7 @@ internal static class VehicleAssembler
     internal static VehicleView CreateView(string packagePath, VehicleInfo vehicle, GameHost host)
     {
         PackedScene model = VehiclePackageLoader.LoadScene(packagePath, vehicle.Visual.Model);
-        var definition = VehiclePackageLoader.ReadManifest(packagePath);
+        var definition = HostSettings.ReadVehiclePackage(GodotContentStore.Instance, packagePath["res://".Length..]);
         VehicleView car = new() { Name = "Vehicle" };
         try
         {
