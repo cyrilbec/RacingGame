@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : données par image par `FrameView` et `HostBuffers`, chargement par `SessionInfo`, entrées par `HostCommands`, `HostEvents`, `HostSettings`. Verrou à cliquet, strict pour ces trois projets au prompt 16, puis client factice. Commandes, FFB et plateforme : plan 23.
+Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : données par `FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`. Cliquet, strict au prompt 18, puis client factice. Commandes, FFB : plan 23.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -10,7 +10,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Règles communes
 
-- Démarrer après le merge du plan 21 (pluie simulée) dans `main`, puis `git rebase main` sur `feature/frameview-unique`.
+- Démarrer après le merge du plan 21 dans `main`, puis `git rebase main` sur `feature/frameview-unique`.
 - Solveur `RacingGame.Physics` (code, empreinte) intouché ; `fingerprints/solver.json` jamais régénéré. Déplacement = transcription fidèle ; un écart se signale.
 - Un domaine migre dans l'ordre : scénario « frontière : équivalence … » (valeurs de référence relevées puis figées en constantes), publication par l'hôte, client migré, ligne retirée de `frontiere-acces.txt`, accès de `GameHost` passé `internal`.
 - Scénarios préfixés « frontière : ». Le cliquet ne fait que décroître.
@@ -56,8 +56,10 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 12 — Caméra et rejeu : état publié](prompt-12.md) — Fait — dépend de 11 — essai en jeu
 - [Prompt 13 — Entrées : actions, événements, fenêtre](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Réglages et menus](prompt-14.md) — Fait — dépend de 13
-- [Prompt 15 — Rejeu, catalogues et simulations de présentation](prompt-15.md) — À faire — dépend de 14
-- [Prompt 16 — Client factice et verrou strict](prompt-16.md) — À faire — dépend de 15
-- [Prompt 17 — Règles et documentation](prompt-17.md) — À faire — dépend de 16
-- [Prompt 18 — Revue du diff](prompt-18.md) — À faire — dépend de 17
-- [Prompt 19 — Finalisation](prompt-19.md) — À faire — dépend de 18 — essai en jeu
+- [Prompt 15 — Rejeu et catalogues](prompt-15.md) — À faire — dépend de 14
+- [Prompt 16 — Simulations de présentation](prompt-16.md) — À faire — dépend de 15
+- [Prompt 17 — Types de configuration et tableau de bord](prompt-17.md) — À faire — dépend de 16
+- [Prompt 18 — Client factice et verrou strict](prompt-18.md) — À faire — dépend de 17
+- [Prompt 19 — Règles et documentation](prompt-19.md) — À faire — dépend de 18
+- [Prompt 20 — Revue du diff](prompt-20.md) — À faire — dépend de 19
+- [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20 — essai en jeu

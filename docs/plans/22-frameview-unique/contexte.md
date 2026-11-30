@@ -47,10 +47,10 @@ Décisions de la fiche : blocs variables par `HostBuffers` (pointeur et longueur
 
 ## Décisions
 
-- 2026-11-29 : le verrou est un cliquet (liste `frontiere-acces.txt`) : la liste ne fait que décroître ; elle part de l'état réel et chaque prompt de migration retire ses lignes. Le prompt 16 ajoute la vérification stricte (`Physics`, `Session`, `Frontend`), la réflexion sur la surface publique de l'hôte et le client factice.
+- 2026-11-29 : le verrou est un cliquet (liste `frontiere-acces.txt`) : la liste ne fait que décroître ; elle part de l'état réel et chaque prompt de migration retire ses lignes. Le prompt 18 ajoute la vérification stricte (`Physics`, `Session`, `Frontend`), la réflexion sur la surface publique de l'hôte et le client factice.
 - 2026-11-29 : `IContentStore`, `EngineCoordinates`, fabriques de backends sont des types d'autres projets : la façade de l'hôte en offre des équivalents dans `RacingGame.Host` (adaptateurs) pour que le client ne les importe pas.
 - 2026-11-29 : FMOD et DirectInput sortiront du client dans un projet de plateforme `RacingGame.Host.Platform` (plan 23), seul autre projet que le client pourra référencer.
-- 2026-11-29 : les règles d'architecture et `AGENTS.md` reçoivent la règle de frontière dès la création du plan (commit séparé) ; le prompt 17 les met en conformité avec le code final.
+- 2026-11-29 : les règles d'architecture et `AGENTS.md` reçoivent la règle de frontière dès la création du plan (commit séparé) ; le prompt 19 les met en conformité avec le code final.
 - 2026-11-29 (mise à jour, revue du plan) : (1) prompts « contrôles : profils », « contrôles : calibration et FFB » et « backends de plateforme » sortis vers un plan 23 : coût élevé (façade d'environ 55 membres, DTO jumeaux) pour un gain nul tant qu'aucun autre client n'existe, et un client Unreal referait ses écrans de réglage ; le plan passe de 21 à 18 prompts. (2) Les scénarios d'équivalence figent des valeurs de référence relevées au lieu de recopier l'ancien calcul, qui resterait dupliqué après la migration. (3) « champs consommés » cherche le chemin depuis le bloc (`Body.Position`), le nom seul (`Tick`) donnant de faux positifs. (4) Les réglages et menus passent par `HostSettings` (prompt 14), distinct du futur `HostControls`.
 
 ## Reporté au plan 23 (commandes, FFB, plateforme)

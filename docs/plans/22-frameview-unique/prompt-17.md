@@ -1,16 +1,15 @@
-# Prompt 17 — Règles et documentation
+# Prompt 17 — Types de configuration et tableau de bord
 
-Modèle : Haiku, thinking medium
+Modèle : Sonnet, thinking medium (jumeaux de types et écrans ; scénarios nommés)
 
-Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md).
+Contrats à lire : [contrat-chargement.md](contrat-chargement.md), [contrat-frameview.md](contrat-frameview.md).
 
-- Objectif et périmètre : documentation seulement ; mettre les documents en conformité avec le code final, sans en changer les décisions.
-  - `docs/ARCHITECTURE.md` : section « Règles » (bloc « Frontière client » ajouté à la création du plan : écrire « stricte pour `Physics`, `Session`, `Frontend` ; cliquet pour `Controls`, `ForceFeedback`, `Audio` jusqu'au plan 23 », donner les noms des scénarios « frontière : … » qui vérifient) ; tableau des modules (références du client à jour) ; « Flux d'une commande », « Threads », « Chemins de présentation » (chaque chemin passe maintenant par `FrameView`, `HostBuffers` ou `SessionInfo` ; supprimer les mentions de `VehiclePresentation` lue par le client) ; « Points d'extension » (autre client : `HostOptions` en types de `Host` sauf fabriques de backends, `HostCommands`, `HostEvents`, `HostSettings`, `SessionInfo` ; commandes et FFB : plan 23) ; « Couplages à surveiller ».
-  - `docs/portage-moteur.md` : sections 1, 3, 5 ; les tableaux de shaders citent les champs de `FrameView` ou `SessionInfo` à la place de `VehiclePresentation` et des calculs du client ; retirer les « points ouverts » résolus (formes de pneu).
-  - `src/RacingGame.Host/README.md` : les trois surfaces, règle de dépendance, comment ajouter un champ à `FrameView` (contrat, version, scénario « champs consommés »).
-  - `src/RacingGame.Client/README.md` ou `Track/README.md` (par grep des mentions de `Presented`, `VehiclePresentation`, `Weather` lue par le client) : corriger.
-  - `AGENTS.md` : la ligne « Client : aucune lecture hors de `RacingGame.Host` … » (ajoutée à la création) reste ; vérifier qu'elle renvoie aux bons scénarios. Ne rien ajouter d'autre.
-  - Un document dit une seule fois ; ne pas recopier le contrat dans plusieurs fichiers : renvoyer vers `ARCHITECTURE.md` et `src/RacingGame.Host/README.md`.
-- Fichiers de départ : `docs/ARCHITECTURE.md`, `docs/portage-moteur.md`, `src/RacingGame.Host/README.md`, `AGENTS.md`.
-- Scénarios d'itération : aucun ; `python -I tools/check_plans.py` sans erreur.
-- Critère de sortie : grep `VehiclePresentation` dans `docs/ARCHITECTURE.md` et `docs/portage-moteur.md` : seulement des mentions côté hôte ; chaque affirmation « vérifié » cite un scénario existant.
+- Objectif et périmètre : retirer du client les derniers types de configuration et l'accès au tableau de bord.
+  - Jumeaux dans `Host` : `WiperSpecs`, `VehicleWipersConfiguration`, `DashboardDisplayConfiguration`.
+  - Client : écrans de tableau de bord, `VehicleWiper`, `VehicleView.Cockpit`, `VehicleView.Dashboard`, `VehicleView.Wheels` lisent ces jumeaux, `SessionInfo` et `FrameView`.
+  - Tests d'abord : « frontière : équivalence configuration et tableau de bord » : valeurs des jumeaux égales aux valeurs relevées puis figées ; état du tableau de bord et des essuie-glaces identique avant et après.
+- Fichiers de départ : `src/RacingGame.Client/Vehicle/VehicleWiper.cs`, `Vehicle/VehicleView*.cs` ; trouver les écrans de tableau de bord par grep des types ci-dessus dans `src/RacingGame.Client`.
+- Ne pas toucher à `ControlsHost.cs`, aux écrans de commandes, `ForceFeedbackPanel.cs` (plan 23).
+- Cliquet : après ce prompt, aucune ligne `…|Session`, `…|Frontend`, `…|Physics` ne reste ; vérifier la liste. Il ne doit jamais augmenter.
+- Scénarios d'itération : `RG_ONLY=frontière|configuration` ; fin de prompt : headless complet, build client.
+- Critère de sortie : ces lignes disparaissent du cliquet, scénarios verts, empreinte inchangée, 0 octet par `Tick`.

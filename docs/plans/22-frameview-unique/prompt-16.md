@@ -1,18 +1,15 @@
-# Prompt 16 — Client factice et verrou strict
+# Prompt 16 — Simulations de présentation
 
-Modèle : Sonnet, thinking medium
+Modèle : Sonnet, thinking medium (transcriptions fidèles de formules existantes ; équivalence au bit près vérifiée par scénario)
 
-Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md), [contrat-frameview.md](contrat-frameview.md).
+Contrats à lire : [contrat-frameview.md](contrat-frameview.md).
 
-- Objectif et périmètre : rendre la règle stricte pour `Physics`, `Session`, `Frontend` et prouver qu'un client qui n'utilise que `RacingGame.Host` suffit à afficher une session. `Controls`, `ForceFeedback`, `Audio` restent sous cliquet jusqu'au plan 23.
-  - « frontière : accès directs » : tout jeton `RacingGame.Physics`, `RacingGame.Session`, `RacingGame.Frontend` dans le client échoue, même listé ; `frontiere-acces.txt` ne garde que ses lignes `Controls`, `ForceFeedback`, `Audio`.
-  - Retirer de `RacingGame.Client.csproj` les `ProjectReference` à `Physics`, `Session`, `Frontend` ; « frontière : références du client » attend exactement `Host`, `Controls`, `Controls.DirectInput`, `ForceFeedback`, `Audio`, `Audio.Fmod`.
-  - « frontière : surface de l'hôte » (réflexion, signatures publiques : champ, propriété, paramètre, retour, base, interface) : exception unique `ControlsService` et `GameHost.Controls`, raison « plan 23 » ; corriger le reste (`internal` ou DTO jumeau).
-  - `ProbeClient` (`src/RacingGame.Physics.Headless/ProbeClient.cs`, une vingtaine de lignes par domaine, espace de noms `RacingGame.Host` seul, source contrôlée avec tous les jetons du contrat) : véhicule depuis `SessionInfo`, 10 s en pluie avec dégâts, lit `FrameView`, `HostBuffers`, événements, `HostSettings`.
-  - « frontière : champs consommés » : selon le contrat ; recherche du chemin depuis le bloc (`Body.Position`, `Wheels.Hub`), jamais du nom seul. Champ jamais écrit ou jamais lu : le retirer ou compléter l'hôte ; pas d'exception sans raison écrite au contrat.
-  - « frontière : client factice » : session de 10 s (pluie progressive, collision, reset), `ProbeClient` appliqué chaque image, 0 octet par `Tick` et par lecture.
-- Fichiers de départ : `src/RacingGame.Physics.Headless/FrontiereScenarios.cs`, `GameHostScenarios.cs` (modèle de session pilotée, `DirectoryContentStore`, `NullAudioBackend`), `src/RacingGame.Host/FrameView*.cs`, `src/RacingGame.Client/RacingGame.Client.csproj`.
-- Le retrait des références modifie, dans le même changement, le graphe attendu du client (`ArchitectureScenarios`, méthode `Graph`) et le tableau des modules de `docs/ARCHITECTURE.md` ; rien d'autre dans `ArchitectureScenarios`.
-- Scénarios intouchables : ne pas modifier `FrameViewScenarios`, `SolverFingerprintScenarios` ni leurs seuils ; un échec = `Bloqué (échec : …)`.
-- Scénarios d'itération : `RG_ONLY=frontière|architecture` ; fin de prompt : headless complet, build client.
-- Critère de sortie : les cinq scénarios « frontière : … » passent, client sans référence à `Physics`, `Session`, `Frontend`, empreinte inchangée.
+- Objectif et périmètre : transcrire côté hôte les simulations de `Physics/Presentation`, `Dashboard` et `Track` que le client utilise encore.
+  - Types : `DriverBodyDynamics`, `KeychainPendulumDynamics`, `WindowNetDynamics`, `WindscreenWater`, `WindscreenDrops`, `DashboardLightsEngine`, `SkidMarkQueue`, `TrackRubberState` et leurs dépendances.
+  - Transcription fidèle : mêmes formules, même ordre, mêmes unités. Le résultat est publié par l'hôte (`FrameView`, `HostBuffers`) ou, si le type ne dépend que de types de `Host`, calculé dans le client.
+  - Tests d'abord : « frontière : équivalence simulations » : une trajectoire par simulation, égale au bit près aux valeurs relevées avant déplacement puis figées en constantes.
+- Fichiers de départ : `src/RacingGame.Client/Vehicle/VehicleDriverMotion.cs`, `Vehicle/VehicleKeychain.cs`, `Track/RubberOverlay.cs` ; trouver les autres par grep des types ci-dessus dans `src/RacingGame.Client`.
+- Ne pas toucher au solveur `RacingGame.Physics` ni à `fingerprints/solver.json`.
+- Cliquet : retirer les lignes de ces types ; il ne doit jamais augmenter.
+- Scénarios d'itération : `RG_ONLY=frontière|simulations` ; fin de prompt : headless complet, build client.
+- Critère de sortie : ces lignes disparaissent du cliquet, scénarios verts, empreinte inchangée, 0 octet par `Tick`.
