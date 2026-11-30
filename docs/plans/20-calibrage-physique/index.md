@@ -25,8 +25,8 @@ Objectif : protocole de calibrage reproductible confrontant la Porsche 992 GT3 R
 
 - Prompt 01 : `CalibrationTargets.cs` (`Band`, `ClassOf`, `For`, `Informative` vide) et `docs/calibration-references.md` créés ; 31 identifiants (11 Blocking : D6, D8, D10, P1, C1, W8-W11, W15, W16) ; aucune bande modifiée (recherche web non menée, aucune source ajoutée).
 - Prompt 02 : `HandlingBench` (K, StepSteer) et `CalibrationBenchSetup` créés, option `--calibrate-real` ; K sec R 40 m : Porsche GT3 R 0,194 °/g, Mercedes 0,254, Cup 0,217 ; a_y max R 40 m : 1,72 / 1,85 / 1,58 g ; `compound` sans effet dans la signature (composé porté par les specs).
-- Prompt 03 : `WetCalibrationBench`, `CalibrationQss` et groupes `dry`/`wet`/`qss` créés. QSS sec slick : GT3 R 100,99 s, Mercedes 97,29 s, Cup 104,47 s. QSS GT3 R mouillé : +25,2 % (H3), +50,2 % (H4). QSS mouillé de la Cup dégénéré (~230,7 s en H3 et H4) : à traiter au prompt 04. Saturation : pluie entre H2 et H4 ne varie que de 2,5 à 3,3 % (W16 = 0,967 à 0,975, hors bande 0,70–0,92) ; slick à 80 km/h entre H2 et H4 : −12 à −21 %.
-- Prompt 04 : mesures de départ dans `mesures-depart.md`. Faisabilité W16 oui (x = 0,5 retenu ; W16 = 0,975 à 0,15 mm, 0,824 à 0,5, 0,792 à 1, 0,829 à 2). Hors bande bloquantes : GT3 R D6, D8, W8, W9, W10, W16 ; Mercedes D6, D8, W8, W9, W10, W16 ; Cup D6, W8, W9, W10 (NaN), W11 (NaN), W16. QSS mouillé Cup confirmé dégénéré (~231 s).
+- Prompt 03 : banc mouillé et QSS créés. QSS sec slick : GT3 R 100,99 s, Mercedes 97,29 s, Cup 104,47 s. Pluie H2 à H4 : variation de 2,5 à 3,3 % seulement (saturation possible).
+- Prompt 04 : mesures dans `mesures-depart.md`. Faisabilité W16 oui (x = 0,5). Bloquantes hors bande : D6, D8, W8 à W10, W16 (GT3 R, Mercedes) ; Cup : D6, W8, W9, W16, W10/W11 NaN. QSS mouillé Cup dégénéré (~231 s).
 
 ## Prompts
 
