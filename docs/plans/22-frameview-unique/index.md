@@ -25,9 +25,10 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 
 ## Acquis
 
+- Prompt 15 : rejeu, catalogues ; cliquet 47.
 - Prompt 14 : `HostSettings` ; cliquet 57.
-- Prompt 13 : commandes et événements publiés.
-- Prompt 12 : caméra et rejeu publiés.
+- Prompt 13 : commandes, événements.
+- Prompt 12 : caméra, rejeu.
 - Prompt 11 : gomme et eau prêtes.
 - Prompt 10 : `Weather` publié.
 - Prompt 09 : `Damage`, `Wipers` publiés.
@@ -37,7 +38,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - Prompt 05 : `Stage`, `Conditions`.
 - Prompt 04 : `SessionInfo.Vehicle`.
 - Prompt 03 : `FrameView` v2.
-- Prompt 02 : cliquet « frontière ».
+- Prompt 02 : cliquet.
 - Prompt 01 : contrats v2 figés.
 
 ## Prompts
@@ -56,7 +57,7 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 12 — Caméra et rejeu : état publié](prompt-12.md) — Fait — dépend de 11 — essai en jeu
 - [Prompt 13 — Entrées : actions, événements, fenêtre](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Réglages et menus](prompt-14.md) — Fait — dépend de 13
-- [Prompt 15 — Rejeu et catalogues](prompt-15.md) — À faire — dépend de 14
+- [Prompt 15 — Rejeu et catalogues](prompt-15.md) — Fait — dépend de 14
 - [Prompt 16 — Simulations de présentation](prompt-16.md) — À faire — dépend de 15
 - [Prompt 17 — Types de configuration et tableau de bord](prompt-17.md) — À faire — dépend de 16
 - [Prompt 18 — Client factice et verrou strict](prompt-18.md) — À faire — dépend de 17
