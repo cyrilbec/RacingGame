@@ -98,6 +98,17 @@ internal static class CockpitScenarios
         Console.WriteLine("  configuration : section cockpit de l’AMG");
     }
 
+    /// <summary>Porsche 911 GT3 Cup (992) races without ABS or traction control: neither the fixed aids nor the cockpit settings may be created by default.</summary>
+    public static void CupWithoutAids(string packagePath)
+    {
+        VehicleSpecs specs = VehicleConfigLoader.LoadPackage(packagePath).Physics.ToVehicleSpecs();
+        Require(specs.Abs is null && specs.TractionControl is null, "la 992 Cup n’a ni ABS ni antipatinage fixes (aucune aide par défaut)");
+        CockpitSpecs cockpit = specs.Cockpit ?? throw new InvalidOperationException("la 992 Cup doit déclarer une section cockpit (répartition, pédale, cartographie)");
+        Require(cockpit.Abs is null && cockpit.TractionControl is null, "la 992 Cup n’offre aucun réglage d’ABS ni d’antipatinage au cockpit");
+        Require(cockpit.BrakeBias is not null && cockpit.EngineMaps is { Length: 1 }, "la 992 Cup garde la répartition de freinage et une cartographie fixe");
+        Console.WriteLine("  992 Cup sans ABS ni TC : specs et réglages cockpit absents");
+    }
+
     /// <summary>The Porsche has a single fixed engine map; the tests of the selection mechanism give it three.</summary>
     private static VehicleSpecs WithThreeMaps(VehicleSpecs specs)
     {

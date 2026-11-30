@@ -403,3 +403,6 @@ godot-run.*
 
 #stages
 **/stages
+
+# Mod AC local (non suivi, jamais commité)
+ac_cars/

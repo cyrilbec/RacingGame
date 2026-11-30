@@ -50,8 +50,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private bool _configured;
     private Vector3 _totalForce;
     private Vector3 _totalMoment;
-    private float _longitudinalTreadRise;
-    private float _lateralTreadRise;
     private int _chassisContactCount;
     private Vector3 _chassisImpulse;
 
@@ -70,8 +68,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _staticStiffness = specs.TireStaticStiffness ?? DefaultStaticStiffness;
         _staticVelocityDamping = specs.TireStaticVelocityDamping ?? DefaultStaticVelocityDamping;
         ConfigureSurfaceProfiles(in specs);
-        _longitudinalTreadRise = TreadRise(specs.WheelRadiusMeters, specs.ContactPatchHalfLengthMeters);
-        _lateralTreadRise = TreadRise(specs.WheelRadiusMeters, specs.ContactPatchHalfWidthMeters);
+        ConfigureTreadRise(in specs);
         Vector3 up = Vector3.Transform(Vector3.UnitZ, _orientation);
         for (int wheel = 0; wheel < _localWheelOffsets.Length; wheel++)
         {
@@ -293,7 +290,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             float suspensionForce = Math.Clamp(ComputeSuspensionForce(wheel, contact.CompressionSpeed, dt,
                 dynamicSuspension ? 1f : roughnessScale), dynamicSuspension ? -forceLimit : 0f, forceLimit);
             float normalLoad = dynamicSuspension ? MathF.Min(forceLimit, contact.NormalLoad * roughnessScale) : suspensionForce;
-            float radius = MathF.Max(_specs.WheelRadiusMeters * 0.5f, _specs.WheelRadiusMeters - contact.TireDeflection);
+            float wheelRadius = _specs.WheelRadius(front);
+            float radius = MathF.Max(wheelRadius * 0.5f, wheelRadius - contact.TireDeflection);
             Vector3 contactArm = contact.ContactArm;
             Vector3 contactOffset = contact.HubOffset + contactArm;
             Vector3 groundForce = contact.Normal * normalLoad;
@@ -314,7 +312,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 Vector3 forward = Vector3.Normalize(Vector3.Cross(axis, contact.Normal));
                 Vector3 left = Vector3.Cross(contact.Normal, forward);
                 if (dynamicSuspension)
-                    radius = MathF.Max(_specs.WheelRadiusMeters * 0.5f, Vector3.Dot(contactArm, Vector3.Cross(axis, forward)));
+                    radius = MathF.Max(wheelRadius * 0.5f, Vector3.Dot(contactArm, Vector3.Cross(axis, forward)));
                 forces = ComputeTireForces(wheel, patch, normalLoad, forward, left,
                     Vector3.Dot(pointVelocity, forward), Vector3.Dot(pointVelocity, left), radius,
                     geometry.TreadTwistDelta * Vector3.Dot(geometry.PivotAxis, contact.Normal), driveTorque, brakeTorque, dt,

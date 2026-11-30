@@ -8,6 +8,7 @@ public struct VehicleSpecs
 {
     internal const float Gravity = 9.80665f;
     private float? _frontWeightDistribution;
+    private float? _frontWheelRadiusMeters;
 
     /// <summary>Total mass (kg): empty vehicle, driver, fuel and ballast.</summary>
     public float MassKg;
@@ -35,7 +36,16 @@ public struct VehicleSpecs
     public ChassisCollisionSphere[]? ChassisCollisionSpheres;
     /// <summary>Bodywork points that replace the sphere terrain contacts when present.</summary>
     public ChassisGroundProbes? ChassisGroundProbes;
+    /// <summary>Rear wheel radius (m), the reference of the drive axle (gearbox, speed, driver models).</summary>
     public float WheelRadiusMeters;
+    /// <summary>Front wheel radius (m); 0 or unset = <see cref="WheelRadiusMeters"/>. Follows the rear radius while it is not set.</summary>
+    public float FrontWheelRadiusMeters
+    {
+        readonly get => _frontWheelRadiusMeters ?? WheelRadiusMeters;
+        set => _frontWheelRadiusMeters = value == 0f ? null : value;
+    }
+    /// <summary>Wheel radius of an axle (m): per-wheel contact, height and geometry sites use it, the drive-axle sites use <see cref="WheelRadiusMeters"/>.</summary>
+    public readonly float WheelRadius(bool front) => front ? FrontWheelRadiusMeters : WheelRadiusMeters;
     /// <summary>Full tire section width. A missing width scales with the wheel radius.</summary>
     public float? TireWidthMeters;
     public TireModelSettings? FrontTireModel;
@@ -147,7 +157,7 @@ public struct VehicleSpecs
         TireModelSettings? axleSettings = front ? FrontTireModel : RearTireModel;
         return axleSettings ?? (TireModelSettings.Generic with
         {
-            WidthMeters = TireWidthMeters ?? WheelRadiusMeters * 0.64f
+            WidthMeters = TireWidthMeters ?? WheelRadius(front) * 0.64f
         });
     }
 
@@ -167,7 +177,7 @@ public struct VehicleSpecs
         float halfTrack = (front ? FrontTrackMeters : RearTrackMeters) * 0.5f;
         return new(front ? FrontAxleOffsetMeters : RearAxleOffsetMeters,
             ((wheel & 1) == 0 ? halfTrack : -halfTrack) - CenterOfMassLateralOffsetMeters,
-            WheelRadiusMeters - CenterOfMassHeightMeters);
+            WheelRadius(front) - CenterOfMassHeightMeters);
     }
 
     public readonly SurfacePhysicsProfile GetSurfaceProfile(SurfaceType surface) => surface switch
@@ -185,6 +195,7 @@ public struct VehicleSpecs
             if (!float.IsFinite(MassKg) || !(MassKg > 0f) ||
                 !(WheelbaseMeters > 0f && FrontWeightDistribution > 0f && FrontWeightDistribution < 1f &&
                   FrontTrackMeters > 0f && RearTrackMeters > 0f && WheelRadiusMeters > 0f &&
+                  (_frontWheelRadiusMeters is not { } frontRadius || frontRadius > 0f && float.IsFinite(frontRadius)) &&
                   CenterOfMassHeightMeters > 0f && SteeringRatio > 0f &&
                   (MaximumRoadWheelAngleRadians == 0f || MaximumRoadWheelAngleRadians is > 0f and <= 0.75f)) ||
                 !ChassisInertia.IsFinite(CenterOfMassFromAxleMidpointMeters) ||
@@ -217,7 +228,7 @@ public struct VehicleSpecs
                 PitLimiter is { IsValid: false } || Damage is { IsValid: false } || Fuel is { IsValid: false } || EngineThermal is { IsValid: false } ||
                 (Upshift is { } upshift && !upshift.IsValid(ForwardGearRatios?.Length ?? 0)) ||
                 !float.IsFinite(SteeringRatio) || (Steering is { } steering &&
-                    !steering.IsValid(GetSuspension(true).TravelMeters, WheelRadiusMeters)) ||
+                    !steering.IsValid(GetSuspension(true).TravelMeters, FrontWheelRadiusMeters)) ||
                 FrontUnsprungWheel.HasValue != RearUnsprungWheel.HasValue ||
                 FrontUnsprungWheel is { IsValid: false } || RearUnsprungWheel is { IsValid: false } ||
                 !SprungChassis.TryCreate(in this, out _) ||
@@ -226,8 +237,8 @@ public struct VehicleSpecs
                 !IsPositiveFinite(WheelInertiaKgM2) || !IsPositiveFinite(TireStaticStiffness) ||
                 !IsPositiveFinite(TireStaticVelocityDamping) || !IsPositiveFinite(TireLongitudinalSlipStiffness) ||
                 FrontTireModel is { IsValid: false } || RearTireModel is { IsValid: false } ||
-                !(ContactPatchHalfLengthMeters >= 0f && ContactPatchHalfLengthMeters < WheelRadiusMeters &&
-                    ContactPatchHalfWidthMeters >= 0f && ContactPatchHalfWidthMeters < WheelRadiusMeters) ||
+                !(ContactPatchHalfLengthMeters >= 0f && ContactPatchHalfLengthMeters < MathF.Min(WheelRadiusMeters, FrontWheelRadiusMeters) &&
+                    ContactPatchHalfWidthMeters >= 0f && ContactPatchHalfWidthMeters < MathF.Min(WheelRadiusMeters, FrontWheelRadiusMeters)) ||
                 !TarmacDryProfile.HasValidTireResponse || !TarmacWetProfile.HasValidTireResponse ||
                 RearSurfaces is { IsValid: false } ||
                 !(EvacuationMeters >= 0f && TreadDepthMeters >= 0f && EvacuationMeters <= TreadDepthMeters && float.IsFinite(TreadDepthMeters)) ||
@@ -253,7 +264,7 @@ public struct VehicleSpecs
     /// <summary>Kinematics need the dynamic unsprung wheel. On the steered axle the rack drives the wheels: it needs a rack travel per
     /// steering wheel radian and a stop, and the pivot geometry and Ackermann fraction of <c>physics.steering</c> are refused.</summary>
     private readonly bool KinematicsValid(bool front) => GetSuspension(front).Kinematics is not { } block ||
-        GetUnsprungWheel(front).HasValue && block.IsValid(WheelRadiusMeters, (front ? FrontTrackMeters : RearTrackMeters) * 0.5f) &&
+        GetUnsprungWheel(front).HasValue && block.IsValid(WheelRadius(front), (front ? FrontTrackMeters : RearTrackMeters) * 0.5f) &&
         (!front || Steering is not { } steering ||
             block.RackTravelPerSteeringRadian > 0f && block.RackTravelLimitMeters > 0f && steering.HasNoPivotGeometry);
 

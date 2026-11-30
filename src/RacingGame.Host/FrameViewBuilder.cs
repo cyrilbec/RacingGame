@@ -11,7 +11,7 @@ namespace RacingGame.Host;
 internal readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
     uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
-    float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
+    float WheelRadiusMeters = 0f, float FrontWheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
     TyresPublisher? Tires = null, float DeltaSeconds = 0f,
     float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
     bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null)
@@ -61,7 +61,7 @@ internal static class FrameViewBuilder
         view.Ground.RubberRevision = inputs.RubberRevision;
         view.Ground.WaterRevision = inputs.WaterRevision;
 
-        FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, ref view);
+        FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, inputs.FrontWheelRadiusMeters, ref view);
         FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);
         FillDamage(in presentation, inputs.DamageMaxCrushMeters, ref view.Damage);
         FillWipers(in presentation, ref view.Wipers);
@@ -130,15 +130,17 @@ internal static class FrameViewBuilder
     }
 
     private static void FillWheels(in VehiclePresentation presentation, in VehicleState state, EngineCoordinates coordinates,
-        float wheelRadiusMeters, ref FrameView view)
+        float wheelRadiusMeters, float frontWheelRadiusMeters, ref FrameView view)
     {
-        // Vitesse de rotation mesurée ; sinon vitesse avant de la caisse sur le rayon de roue.
+        // Vitesse de rotation mesurée ; sinon vitesse avant de la caisse sur le rayon de roue de chaque essieu (avant 0 = même rayon).
         Vector4 wheelSpeeds;
         if (presentation.WheelSpeedsRadPerSec is { } measured) wheelSpeeds = measured;
         else
         {
             float forwardSpeed = Vector3.Transform(state.LinearVelocityMps, Quaternion.Inverse(state.Orientation)).X;
-            wheelSpeeds = new Vector4(wheelRadiusMeters > 0f ? forwardSpeed / wheelRadiusMeters : 0f);
+            float rear = wheelRadiusMeters > 0f ? forwardSpeed / wheelRadiusMeters : 0f;
+            float front = frontWheelRadiusMeters > 0f ? forwardSpeed / frontWheelRadiusMeters : rear;
+            wheelSpeeds = new Vector4(front, front, rear, rear);
         }
         Vector4 camber = presentation.WheelCamberAnglesRad ?? default;
         Vector4 steering = presentation.WheelSteeringAnglesRad ?? default;

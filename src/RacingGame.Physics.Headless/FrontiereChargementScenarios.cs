@@ -56,6 +56,7 @@ internal static class FrontiereChargementScenarios
         VehicleDynamicsInfo d = v.Dynamics;
         Require(v.Id == host.Definition.Id && v.DisplayName == host.Definition.DisplayName, "identité du véhicule");
         Same(d.WheelRadiusMeters, s.WheelRadiusMeters, "WheelRadiusMeters");
+        Same(d.FrontWheelRadiusMeters, s.FrontWheelRadiusMeters, "FrontWheelRadiusMeters");
         Same(d.WheelbaseMeters, s.WheelbaseMeters, "WheelbaseMeters");
         Same(d.FrontAxleOffsetMeters, s.FrontAxleOffsetMeters, "FrontAxleOffsetMeters");
         Same(d.RearAxleOffsetMeters, s.RearAxleOffsetMeters, "RearAxleOffsetMeters");
@@ -95,6 +96,7 @@ internal static class FrontiereChargementScenarios
         VehicleVisualConfiguration visual = host.Definition.Visual;
         Require(v.Visual.Model == visual.Scene, "Visual.Model");
         Same(v.Visual.ImportedWheelRadiusMeters, visual.ImportedWheelRadiusMeters, "ImportedWheelRadiusMeters");
+        Same(v.Visual.ImportedFrontWheelRadiusMeters, visual.ResolveImportedFrontWheelRadiusMeters(), "ImportedFrontWheelRadiusMeters");
         Require(v.Visual.CenterMirror.IsCamera == visual.CenterMirrorIsCamera && v.Visual.CenterMirror.YawDegrees == visual.CenterMirrorYawDegrees
             && v.Visual.CenterMirror.PitchDegrees == visual.CenterMirrorPitchDegrees, "CenterMirror");
         Require((v.Visual.Nodes is null) == (visual.Nodes is null) && v.Visual.Nodes?.CenterMirror == visual.Nodes?.CenterMirror

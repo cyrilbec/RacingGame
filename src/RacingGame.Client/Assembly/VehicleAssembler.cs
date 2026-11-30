@@ -18,7 +18,7 @@ internal static class VehicleAssembler
             VehicleDynamicsInfo dynamics = vehicle.Dynamics;
             car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), host.CreateWiperRehearsal);
             car.ConfigureTireHost(new TireHostLink(host.SetTireGeometry, host.ForceTireShape));
-            car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
+            car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters, vehicle.Visual.ImportedFrontWheelRadiusMeters);
             car.ConfigureDashboard(HostSettings.ReadDashboardLights(GodotContentStore.Instance, packagePath["res://".Length..]));
             car.ConfigureDisplay(vehicle.Visual.DashboardDisplay, new DashboardScreenLimits(
                 dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,

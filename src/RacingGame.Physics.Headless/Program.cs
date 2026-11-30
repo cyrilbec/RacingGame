@@ -283,6 +283,8 @@ Run("cinématique intégrée : centre de roulis, transfert de charge géométriq
 Run("cinématique intégrée : conservation de l'énergie, cohérence 400/2 000 Hz, zéro allocation (Porsche 992)", () => SuspensionIntegrationScenarios.EnergyAndRate(LegacyPorsche()));
 Run("cinématique intégrée : direction par la crémaillère (pivot équivalent, Ackermann émergent, butée, partition du couple, zéro allocation) (Porsche 992)", () => SteeringRackScenarios.Verify(LegacyPorsche()));
 Run("hub de suspension : instantané identique aux grandeurs du solveur (roue coulissante et double triangle), lecture sans effet (Porsche 992)", () => SuspensionHubScenarios.Verify(LegacyPorsche(), LoadSpecs(porscheConfigPath)));
+Run("rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)", () => WheelRadiusScenarios.Verify(porscheConfigPath));
+Run("rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ) à 20 m/s, repli par essieu)", () => WheelRadiusScenarios.VerifyFrontier(porscheConfigPath));
 Run("cinématique des véhicules : points d'ancrage de la Porsche 992 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>
     VehicleKinematicsScenarios.Verify("Porsche 992", LoadSpecs(porscheConfigPath), LegacyPorsche(), -.04f, -.035f));
 Run("cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>
@@ -562,6 +564,7 @@ Run("commandes hors client : commande de conduite", CommandMappingScenarios.Driv
 Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
 Run("tableau de bord : LED du package Porsche", () => DashboardScenarios.Packages(porscheConfigPath));
 Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(VehicleManifest("mercedes_amg_gt3")));
+Run("tableau de bord : écran gt3 de la 992 Cup", () => DashboardScenarios.CupPackage(VehicleManifest("porsche_992_gt3_cup")));
 Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(LoadSpecs(porscheConfigPath)));
 Run("point de passage optimal selon la courbe de couple", () => DashboardScenarios.UpshiftPoint(LoadSpecs(porscheConfigPath)));
 Run("tableau de bord : seuils de l'état de piste et tendance de pluie", () => DashboardScenarios.RainHudThresholds());
@@ -573,6 +576,7 @@ Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
     CockpitScenarios.PorscheConfiguration(porscheConfigPath);
     CockpitScenarios.Signals(LoadSpecs(porscheConfigPath));
 });
+Run("cockpit : 992 Cup sans ABS ni TC", () => CockpitScenarios.CupWithoutAids(VehicleManifest("porsche_992_gt3_cup")));
 Run("cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3", () => CockpitScenarios.AmgConfiguration(VehicleManifest(SecondVehicle)));
 Run("cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)", () => CockpitScenarios.Aids(LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(LoadSpecs(VehicleManifest(SecondVehicle)), VehicleManifest(SecondVehicle), strictDepthOrder: false, cycleRateTolerance: .25f));

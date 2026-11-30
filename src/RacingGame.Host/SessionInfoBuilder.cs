@@ -59,6 +59,7 @@ internal static class SessionInfoBuilder
     private static VehicleDynamicsInfo Dynamics(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensity, float sag) => new()
     {
         WheelRadiusMeters = specs.WheelRadiusMeters,
+        FrontWheelRadiusMeters = specs.FrontWheelRadiusMeters,
         WheelbaseMeters = specs.WheelbaseMeters,
         FrontAxleOffsetMeters = specs.FrontAxleOffsetMeters,
         RearAxleOffsetMeters = specs.RearAxleOffsetMeters,
@@ -101,6 +102,7 @@ internal static class SessionInfoBuilder
     {
         Model = visual.Scene,
         ImportedWheelRadiusMeters = visual.ImportedWheelRadiusMeters,
+        ImportedFrontWheelRadiusMeters = visual.ResolveImportedFrontWheelRadiusMeters(),
         Nodes = visual.Nodes is { } n ? new VisualNodesInfo(n.Harness, n.WindowNet, n.CenterMirror, n.Windshield, n.SideMirrors, n.RearCameraScreen) : null,
         CenterMirror = new CenterMirrorInfo(visual.CenterMirrorIsCamera, visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees),
         Keychain = visual.KeychainEnabled ? Keychain(visual.Keychain!) : null,

@@ -1,0 +1,28 @@
+{
+  "_skip": ["COCKPIT_LR", "CINTURE_OFF"],
+  "_groups": {
+    "WheelFrontLeftCaliper": {"parent": "WHEEL_LF", "members": ["Caliper_LF", "Caliperdecal_LF"]},
+    "WheelFrontRightCaliper": {"parent": "WHEEL_RF", "members": ["Caliper_RF", "Caliperdecal_RF"]},
+    "WheelRearLeftCaliper": {"parent": "WHEEL_LR", "members": ["Caliper_LR", "Caliperdecal_LR"]},
+    "WheelRearRightCaliper": {"parent": "WHEEL_RR", "members": ["Caliper_RR", "Caliperdecal_RR"]}
+  },
+  "_reparent": {
+    "DISC_LF": "WHEEL_LF",
+    "DISC_RF": "WHEEL_RF",
+    "DISC_LR": "WHEEL_LR",
+    "DISC_RR": "WHEEL_RR"
+  },
+  "WHEEL_LF": "WheelFrontLeft",
+  "WHEEL_RF": "WheelFrontRight",
+  "WHEEL_LR": "WheelRearLeft",
+  "WHEEL_RR": "WheelRearRight",
+  "TYRE_LF": "TireFrontLeft",
+  "TYRE_RF": "TireFrontRight",
+  "TYRE_LR": "TireRearLeft",
+  "TYRE_RR": "TireRearRight",
+  "REARMIRROR": "CenterMirror",
+  "MIRROR_L": "MirrorLeft",
+  "MIRROR_R": "MirrorRight",
+  "INT_LCD": "Display",
+  "EXT_Wiper": "Wiper"
+}

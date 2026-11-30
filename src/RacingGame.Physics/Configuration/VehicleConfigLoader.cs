@@ -87,6 +87,8 @@ public sealed class VehicleConfiguration
     public List<ChassisCollisionSphereConfiguration>? ChassisCollisionSpheres { get; init; }
     public ChassisGroundProbesConfiguration? ChassisGroundProbes { get; init; }
     public float WheelRadiusMeters { get; init; }
+    /// <summary>Front wheel radius (m, 0.1 to 1.5) when it differs from <see cref="WheelRadiusMeters"/>, the rear radius; null = same radius on both axles. Internal: the reflection fingerprint of the manifests (JsonContextScenarios) lists public members only and must not move.</summary>
+    [JsonInclude] internal float? FrontWheelRadiusMeters { get; init; }
     public float SteeringRatio { get; init; }
     public float MaximumRoadWheelAngleRadians { get; set; } = 0.52f;
     public SteeringSpecs? Steering { get; init; }
@@ -216,6 +218,7 @@ public sealed class VehicleConfiguration
         ChassisCollisionSpheres = ChassisCollisionSpheres?.Select(ChassisCollisionSphereConfiguration.ToSpec).ToArray(),
         ChassisGroundProbes = ChassisGroundProbes?.ToSpec(),
         WheelRadiusMeters = WheelRadiusMeters,
+        FrontWheelRadiusMeters = FrontWheelRadiusMeters ?? 0f,
         TireWidthMeters = Tires.WidthMeters,
         FrontTireModel = compound.FrontModel,
         RearTireModel = compound.RearModel,
@@ -423,6 +426,8 @@ public sealed class VehicleConfiguration
         }
         if (Engine.TorqueCurve.Any(point => point.Length < 2))
             throw new InvalidDataException("engine.torqueCurve requires an RPM and torque for each sample.");
+        if (FrontWheelRadiusMeters is { } frontRadius && !(frontRadius is >= 0.1f and <= 1.5f))
+            throw new InvalidDataException("physics.frontWheelRadiusMeters must be between 0.1 and 1.5 m.");
         if (Aerodynamics is { IsValid: false })
             throw new InvalidDataException("Invalid physics.aerodynamics body, element, map, cooling or actuator settings.");
         foreach ((string name, float? value) in new (string, float?)[] { ("wheelInertiaKgM2", Tires.WheelInertiaKgM2),

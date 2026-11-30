@@ -24,14 +24,15 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
     }
 
     private readonly Wheel[] _wheels = [new(), new(), new(), new()];
-    private readonly float _wheelRadius;
+    private readonly float _frontWheelRadius, _rearWheelRadius;
     private readonly Random _random = new(1847);
     private readonly QuadMesh _puffMesh;
     private readonly BoxMesh _debrisMesh;
 
-    private VehicleTireEmissions(float wheelRadiusMeters)
+    private VehicleTireEmissions(float frontWheelRadiusMeters, float wheelRadiusMeters)
     {
-        _wheelRadius = wheelRadiusMeters;
+        _frontWheelRadius = frontWheelRadiusMeters;
+        _rearWheelRadius = wheelRadiusMeters;
         _puffMesh = new QuadMesh
         {
             Size = new Vector2(1.0f, 1.0f),
@@ -55,7 +56,7 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
         };
     }
 
-    public static VehicleTireEmissions Create(float wheelRadiusMeters) => new(wheelRadiusMeters);
+    public static VehicleTireEmissions Create(float frontWheelRadiusMeters, float wheelRadiusMeters) => new(frontWheelRadiusMeters, wheelRadiusMeters);
 
     /// <summary>Verification API: number of wheels with their four emitters.</summary>
     public int EquippedWheels => _wheels.Count(wheel => wheel.Smoke is not null && wheel.Spray is not null && wheel.Dust is not null && wheel.Debris is not null);
@@ -92,10 +93,10 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
     internal void Advance(in TyresView tyres)
     {
         if ((tyres.Presence & (1 << 7)) == 0) return;
-        for (int wheel = 0; wheel < _wheels.Length; wheel++) Emit(_wheels[wheel], in tyres.Emissions[wheel]);
+        for (int wheel = 0; wheel < _wheels.Length; wheel++) Emit(_wheels[wheel], wheel < 2 ? _frontWheelRadius : _rearWheelRadius, in tyres.Emissions[wheel]);
     }
 
-    private void Emit(Wheel wheel, in TireEmissionView emission)
+    private void Emit(Wheel wheel, float wheelRadius, in TireEmissionView emission)
     {
         if (wheel.Hub is null) return;
         // Budgets are always read, contact or not, so a counter never accumulates a hidden difference.
@@ -106,7 +107,7 @@ internal sealed class VehicleTireEmissions : IVehicleVisualExtension
         int debris = wheel.DebrisBudget.Take(emission.SoilDebrisKg, SoilDebrisParticleKg);
         if (smoke + steam + spray + dust + debris == 0) return;
 
-        Vector3 origin = wheel.Hub.GlobalPosition + Vector3.Down * _wheelRadius;
+        Vector3 origin = wheel.Hub.GlobalPosition + Vector3.Down * wheelRadius;
         Vector3 velocity = new(emission.EjectionVelocity.X, emission.EjectionVelocity.Y, emission.EjectionVelocity.Z);
         if (!velocity.IsFinite()) velocity = Vector3.Up;
         Color soil = SoilColor(emission.Surface);

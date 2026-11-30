@@ -36,6 +36,11 @@
           "description": "Wheel radius of the imported model (m, > 0).",
           "exclusiveMinimum": 0
         },
+        "importedFrontWheelRadiusMeters": {
+          "type": "number",
+          "description": "Optional wheel radius of the front wheels in the imported model (m, > 0). Absent = importedWheelRadiusMeters.",
+          "exclusiveMinimum": 0
+        },
         "centerMirrorMode": {
           "type": "string",
           "description": "Kind of interior mirror (visual.nodes.centerMirror): a real planar reflection from the driver's eye, or a screen showing a rear camera.",
@@ -418,6 +423,12 @@
           "type": "number",
           "description": "Loaded wheel radius (m, > 0).",
           "exclusiveMinimum": 0
+        },
+        "frontWheelRadiusMeters": {
+          "type": "number",
+          "description": "Front wheel radius (m, 0.1 to 1.5); absent = wheelRadiusMeters. wheelRadiusMeters stays the rear radius, the reference of the drive axle.",
+          "minimum": 0.1,
+          "maximum": 1.5
         },
         "steeringRatio": {
           "type": "number",

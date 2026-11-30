@@ -196,22 +196,36 @@ internal static class TireFlatSpotScenarios
         return System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000.0 / steps;
     }
 
-    /// <summary>Cost of the flat-spot model: about 5 % of the step time measured (best of three, interleaved); fails above 7 % to leave room for timing noise.</summary>
+    /// <summary>Cost of the flat-spot model: about 5 % of the step time measured (median of five interleaved windows after an uncounted warm-up); fails above 7 % to leave room for timing noise.</summary>
     public static void Cost(VehicleSpecs shipped)
     {
         VehicleSpecs without = shipped;
         without.FrontTireModel = shipped.GetTireModel(true) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
         without.RearTireModel = shipped.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
-        double bestWith = double.MaxValue, bestWithout = double.MaxValue;
+        // Échauffement non compté des deux variantes (JIT, caches, fréquence CPU), puis médiane de fenêtres entrelacées (ordre alterné).
+        const int windows = 5;
         MicrosecondsPerStep(without, 4000);
-        for (int i = 0; i < 6; i++)
+        MicrosecondsPerStep(shipped, 4000);
+        double[] withSamples = new double[windows], withoutSamples = new double[windows];
+        for (int i = 0; i < windows; i++)
         {
-            bestWithout = Math.Min(bestWithout, MicrosecondsPerStep(without, 4000));
-            bestWith = Math.Min(bestWith, MicrosecondsPerStep(shipped, 4000));
+            if (i % 2 == 0)
+            {
+                withoutSamples[i] = MicrosecondsPerStep(without, 4000);
+                withSamples[i] = MicrosecondsPerStep(shipped, 4000);
+            }
+            else
+            {
+                withSamples[i] = MicrosecondsPerStep(shipped, 4000);
+                withoutSamples[i] = MicrosecondsPerStep(without, 4000);
+            }
         }
+        Array.Sort(withSamples);
+        Array.Sort(withoutSamples);
+        double bestWith = withSamples[windows / 2], bestWithout = withoutSamples[windows / 2];
         double excess = bestWith / bestWithout - 1.0;
         Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"  coût du plat à 4 000 Hz sur 20 s : sans {bestWithout:F2} µs/pas, avec {bestWith:F2} µs/pas ({excess * 100.0:F1} %)"));
+            $"  coût du plat à 4 000 Hz sur 20 s : sans {bestWithout:F2} µs/pas, avec {bestWith:F2} µs/pas, médiane de {windows} fenêtres ({excess * 100.0:F1} %)"));
         Require(excess < .07, $"le plat de pneu doit coûter environ 5 % du temps de pas (limite 7 % : bruit de mesure) ({excess * 100.0:F1} %)");
     }
 

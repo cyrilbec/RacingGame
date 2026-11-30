@@ -16,6 +16,7 @@ Chemins relatifs à `src/RacingGame.Client`. `VehicleSpecs`, `StageSetup`, `Vehi
 |---|---|---|
 | `Vehicle.Id`, `Vehicle.DisplayName` | `VehiclePackageDefinition.Id`, `DisplayName` | `Vehicle/VehicleSelectionMenu.cs` (catalogue : prompt 15) |
 | `Vehicle.Dynamics.WheelRadiusMeters` | `VehicleSpecs.WheelRadiusMeters` | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs` |
+| `Vehicle.Dynamics.FrontWheelRadiusMeters` | `VehicleSpecs.FrontWheelRadiusMeters` (= arrière sans clé) | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs`, `VehicleTireEmissions.cs` |
 | `.WheelbaseMeters`, `.FrontAxleOffsetMeters`, `.RearAxleOffsetMeters`, `.FrontTrackMeters`, `.RearTrackMeters` | `VehicleSpecs` (mêmes noms) | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs`, `VehicleView.Cockpit.cs` |
 | `.CenterOfMassHeightMeters`, `.CenterOfMassLateralOffsetMeters`, `.CenterOfMassFromAxleMidpointMeters` | `VehicleSpecs` (mêmes noms) | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs`, `VehicleView.Cockpit.cs` |
 | `.SuspensionTravelFrontMeters`, `.SuspensionTravelRearMeters` | `VehicleSpecs.GetSuspension(front).TravelMeters` | `Vehicle/VehicleView.Wheels.cs` ~121 |
@@ -31,6 +32,7 @@ Chemins relatifs à `src/RacingGame.Client`. `VehicleSpecs`, `StageSetup`, `Vehi
 | `.DamageZones[10]` (`MaxCrushMeters`), `.HasDamageSpecs` | `VehicleSpecs.Damage?.Zone(z).MaxCrushMeters` (0,4 sans section : valeur par défaut du client) | `Vehicle/VehicleDamageVisualizer.cs` ~24 |
 | `Vehicle.Visual.Model` | `VehicleVisualConfiguration.Scene` (chemin relatif au package) | `Vehicle/VehiclePackageLoader.cs` ~10-17 |
 | `.ImportedWheelRadiusMeters` | `VehicleVisualConfiguration.ImportedWheelRadiusMeters` | `Assembly/VehicleAssembler.cs` ~20 |
+| `.ImportedFrontWheelRadiusMeters` | `VehicleVisualConfiguration.ResolveImportedFrontWheelRadiusMeters()` (clé facultative, sinon rayon importé) | `Assembly/VehicleAssembler.cs` ~22 |
 | `.Nodes` (`Harness`, `WindowNet`, `CenterMirror`, `Windshield`, `SideMirrors[]`, `RearCameraScreen`) | `VehicleVisualConfiguration.Nodes` | `Vehicle/VehicleView.cs` ~233, `VehicleHarness.cs`, `VehicleWindowNet.cs`, `VehicleMirrors.cs` |
 | `.CenterMirror` (`IsCamera`, `YawDegrees`, `PitchDegrees`) | `CenterMirrorMode`, `CenterMirrorYawDegrees`, `CenterMirrorPitchDegrees` | `Vehicle/VehicleView.cs` ~233, `VehicleMirrors.cs` |
 | `.Keychain` (activé, modèle, longueur, masse, amortissement, ressort, torsion, contact) | `VehicleKeychainConfiguration` copié, `ToSettings()` appliqué par l'hôte | `Vehicle/VehicleKeychain.cs` |

@@ -59,7 +59,7 @@ public partial class VehicleView
             float track = front ? _specs.FrontTrackMeters : _specs.RearTrackMeters;
             float axleOffset = (front ? 0.5f : -0.5f) * _specs.WheelbaseMeters - centerOfMass.X;
             _wheels[i].RestPosition = new Vector3(side * track * 0.5f + centerOfMass.Y,
-                _specs.WheelRadiusMeters - centerOfMass.Z, -axleOffset);
+                (front ? _specs.FrontWheelRadiusMeters : _specs.WheelRadiusMeters) - centerOfMass.Z, -axleOffset);
         }
         Vector3 shift = _model.Position - _startModelPosition;
         HoodCameraPosition = _startHoodCamera + shift;
@@ -99,7 +99,7 @@ public partial class VehicleView
         float axleOffset = front ? _specs.FrontAxleOffsetMeters : _specs.RearAxleOffsetMeters;
         Vector3 restPosition = new(
             side * track * 0.5f + _specs.CenterOfMassLateralOffsetMeters,
-            _specs.WheelRadiusMeters - _specs.CenterOfMassHeightMeters,
+            (front ? _specs.FrontWheelRadiusMeters : _specs.WheelRadiusMeters) - _specs.CenterOfMassHeightMeters,
             -axleOffset);
         Node3D hub = new() { Name = wheelName, Position = restPosition };
         Node3D steering = new() { Name = "Steering" };
@@ -109,7 +109,7 @@ public partial class VehicleView
         steering.AddChild(spin);
         wheel.Reparent(spin, keepGlobalTransform: false);
         wheel.Position = Vector3.Zero;
-        spin.Scale = Vector3.One * (_specs.WheelRadiusMeters / _importedWheelRadiusMeters);
+        spin.Scale = Vector3.One * (front ? _specs.FrontWheelRadiusMeters / _importedFrontWheelRadiusMeters : _specs.WheelRadiusMeters / _importedWheelRadiusMeters);
         // An imported caliper follows the steering and suspension without spinning with the rim.
         wheel.GetNodeOrNull<Node3D>($"{wheelName}/{wheelName}Caliper")?.Reparent(steering);
         // Rest pose (no spin, no steering): the tire geometry is measured in the wheel frame here.

@@ -1,0 +1,75 @@
+# Porsche 911 GT3 Cup (992) — fiche de spécifications
+
+Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquentielle à crabots 6 rapports, sans ABS ni antipatinage.
+
+## Sources
+
+- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/assetto_corsa/import_ac_car.py` (skin `default`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/assetto_corsa/ac_car_data.py` (plan 26, prompt 04). Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
+- Données Porsche de la 992 GT3 Cup (992.1) : priment sur le mod (colonne « réel »). Elles sont codées dans `REAL_OVERRIDES` du convertisseur.
+- Fragment et rapport de conversion : `artifacts/porsche-992-cup/` (non versionné).
+
+## Valeurs : réel contre mod
+
+| Mesure | Réel (retenu) | Mod AC | Remarque |
+|---|---|---|---|
+| Cylindrée | 3,996 L | — | réel |
+| Puissance, couple | 375 kW à 8 400 tr/min, 470 N·m à 6 150 tr/min | courbe `power.lut` × 1,146 (pic 470 N·m à 6 250) | courbe du mod mise à l'échelle du couple réel |
+| Rupteur | 8 750 tr/min | `LIMITER` 8 750 | identique |
+| Rapports | 3,154 / 2,353 / 1,850 / 1,500 / 1,250 / 1,071 | `GEAR_1..6` | identiques |
+| Rapport final | 1,533 × 2,438 = 3,7375 | `FINAL` 3,788 | réel |
+| Masse à vide | 1 260 kg | — | réel (environ) |
+| Empattement | 2,459 m | `WHEELBASE` 2,453 | réel ; GLB : 2,459 |
+| Voies avant / arrière | 1,671 / 1,599 m | `TRACK` 1,671 / 1,599 | mod conservé (voir limites) |
+| Pneus | 30/65-18 avant, 31/71-18 arrière | `RADIUS` 0,325 / 0,355 | rayons physiques du mod |
+| Freins | 380 mm, étriers 6 et 4 pistons | `MAX_TORQUE` × `FRONT_SHARE` : 2 432 / 1 368 N·m | couples du mod |
+| Carburant | 110 L | `MAX_FUEL` 110 L, densité 0,735 : 80,85 kg | densité du jeu (`KG_PER_LITER` ignoré) |
+| Direction | assistée électrique | `STEER_RATIO` 13,5, braquage 0,2844 rad | mod |
+| Aileron | 11 positions | `[WING_i]` en position du mod | fixe ici |
+
+## Rayons de roue
+
+Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière, référence de l'essieu moteur), `frontWheelRadiusMeters` = 0,325 m. Dans la GLB, mesurés sur les maillages de pneu : 0,3251 m à l'avant, 0,3536 m à l'arrière ; `visual.importedFrontWheelRadiusMeters` = 0,325 et `visual.importedWheelRadiusMeters` = 0,354.
+
+## Modèle 3D
+
+- GLB : 4,592 m × 2,028 m (rétroviseurs compris) × 1,417 m ; `model.tscn` donne ces dimensions à `VehicleModelNormalizer.gd` (échelle 1). Les roues avant et arrière sont des groupes `WheelFrontLeft`… de la GLB, rattachés aux pivots par le normaliseur ; pneus déformables `tyre_dry_305_680_18_L/R` (avant) et `tyre_dry_315_680_18_L/R` (arrière).
+- Centres de roue mesurés (GLB) : avant à X = ±0,7933 m, Z = −1,2295 m ; arrière à X = ±0,7752 m, Z = +1,2296 m.
+- Marqueurs de `model.tscn` : `DriverEye` (−0,323 ; 0,958 ; 0,230 après normalisation), `SteeringWheel` (`Asset/COCKPIT_HR/STEER_HR`, inclinaison 14,1°), `BrakeLightLeft` / `BrakeLightRight`, `Keychain` (sous le rétroviseur central). Essuie-glace, rétroviseurs, écran et LED : prompt 08.
+- Importé par Godot avec `gltf/embedded_image_handling=3` (textures intégrées, comme la GT3 R).
+
+## Pneus et calage
+
+Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 ; GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345 (plage [1,02 ; 1,05]). Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+
+## Aérodynamique
+
+Mesures GLB (`tools/analyze_vehicle_aero.py --length 4.592 --wheelbase 2.459 --axle-midpoint 0.0172`, roues exclues par `Rim|Tire|tyre|Wheel(Front|Rear)`) : surface frontale 2,163 m², garde au sol de la caisse 85 mm, porte-à-faux avant 1,049 m, arrière 1,084 m, emprise X de −2,313 à +2,279 m.
+
+Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0,6752, `cdaWings` 0,205. `aeroMap` de la GT3 R mise à l'échelle : coefficients de référence (hauteurs 0,07 / 0,103 m) 0,9953 d'appui, 0,1765 de traînée, équilibre avant 0,4270 ; k_appui = 0,8264, k_traînée = 0,5368, équilibre avant décalé de −0,0623 (borné [0,2 ; 0,8]). `body.areaM2` = 2,163 m², `body.dragCoefficient` = 0,3122 (cdaBody / A) ; les coefficients de vol libre de la carte suivent les mêmes facteurs.
+
+## Contact de caisse
+
+115 sondes `chassisGroundProbes` (`tools/generate_chassis_probes.py --length 4.592 --axle-midpoint 0.0172 --max-points 128`, pas 0,35 m dessous, 0,66 m dessus, point le plus bas 101 mm). Les 12 sphères `chassisCollisionSpheres` de la GT3 R sont remises à l'échelle de l'emprise des sondes (X avant ×0,986, arrière ×0,961, |Y| ×0,960, Z ×1,070, rayons ×0,977).
+
+## Configuration sans ABS ni antipatinage
+
+`driverAids`, `cockpit.abs` et `cockpit.tractionControl` sont absents du manifeste (décision : configuration de course ; le mod active l'ABS, ignoré). Le chargeur ne crée aucune aide par défaut (`Abs = DriverAids?.Abs`) ; le contrôle « cockpit : 992 Cup sans ABS ni TC » (`CockpitScenarios.CupWithoutAids`) vérifie que les specs et les réglages du cockpit sont sans ABS ni TC. La répartition de freinage, la pédale et la cartographie fixe restent offertes.
+
+## Valeurs de repli
+
+- Suspension : raideurs et amortissements du mod hors plage (`SPRING_RATE` 1 336 N/m) : valeurs de la GT3 R × (masse suspendue par roue Cup / GT3 R) ; course 0,095 m de la GT3 R.
+- Copiés de la GT3 R : `upshift`, `damage`, `pitLimiter`, `engineThermal`, `steering.system`, cockpit hors ABS et TC, durées de passage, frein moteur, niveau de carburant bas (8 L).
+- Pincement (`TOE_OUT`) : pas de clé dans le manifeste, non reporté.
+
+## Limites connues
+
+- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur le temps au tour (s = 0,862, voir « Pneus et calage »), non issue d'AC.
+- `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
+- Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
+- Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : prompts 07 et 08.
+
+## Contrôles
+
+- Import Godot (`--headless --import`) : GLB importée, sans extraction de textures.
+- `python tools/validate_vehicle_schema.py` : aucune erreur propre à la Cup (les seules erreurs, `tarmacDry`/`tarmacWet`, existent déjà sur la GT3 R et l'AMG).
+- Scénarios headless ciblés : empreinte du solveur de la Cup (400 et 1 000 Hz) enregistrée, cas « cockpit : 992 Cup sans ABS ni TC ».
