@@ -44,7 +44,7 @@ public sealed class StudioAudioMapper
     private readonly float[] _skid = new float[4];
     private readonly bool[] _skidOn = new bool[4];
 
-    private readonly float _engineExtMaxRpm, _engineIntMaxRpm, _transmissionMaxKmh, _windMaxKmh;
+    private readonly float _engineExtMaxRpm, _engineIntMaxRpm, _engineRpmScale, _transmissionMaxKmh, _windMaxKmh;
 
     /// <summary>Resolves the parameter bounds once; <see cref="Update"/> then allocates nothing.</summary>
     public StudioAudioMapper(AudioProfile profile)
@@ -53,6 +53,7 @@ public sealed class StudioAudioMapper
         StudioParameterSet p = profile.StudioParameters;
         _engineExtMaxRpm = p.EngineExtMaxRpm;
         _engineIntMaxRpm = p.EngineIntMaxRpm;
+        _engineRpmScale = p.EngineRpmScale;
         _transmissionMaxKmh = p.TransmissionMaxKmh;
         _windMaxKmh = p.WindMaxKmh;
     }
@@ -79,7 +80,7 @@ public sealed class StudioAudioMapper
         f.VolumeExt = MathF.Cos(_interior * MathF.PI * 0.5f);
 
         bool running = v.EngineRunningAvailable ? v.EngineRunning : v.Rpm > 1f;
-        float rpm = Finite(v.Rpm);
+        float rpm = Finite(v.Rpm) * _engineRpmScale;
         f.EngineActive = running;
         f.EngineRpmExt = Math.Clamp(rpm, 0f, _engineExtMaxRpm);
         f.EngineRpmInt = Math.Clamp(rpm, 0f, _engineIntMaxRpm);

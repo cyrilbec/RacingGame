@@ -46,6 +46,8 @@ public sealed record StudioParameterSet
     public float EngineIntMaxRpm { get; init; } = 15000f;
     public float TransmissionMaxKmh { get; init; } = 350f;
     public float WindMaxKmh { get; init; } = 500f;
+    /// <summary>Factor applied to the simulated rpm before the engine bounds (1 = rpm sent as is).</summary>
+    public float EngineRpmScale { get; init; } = 1f;
 
     public static StudioParameterSet FromVehicle(VehicleStudioParametersConfiguration? v)
     {
@@ -58,7 +60,8 @@ public sealed record StudioParameterSet
             AirPressure = v.AirPressure ?? d.AirPressure, Decay = v.Decay ?? d.Decay,
             RainIntensity = v.RainIntensity ?? d.RainIntensity, TireSpray = v.TireSpray ?? d.TireSpray,
             EngineExtMaxRpm = v.EngineExtMaxRpm ?? d.EngineExtMaxRpm, EngineIntMaxRpm = v.EngineIntMaxRpm ?? d.EngineIntMaxRpm,
-            TransmissionMaxKmh = v.TransmissionMaxKmh ?? d.TransmissionMaxKmh, WindMaxKmh = v.WindMaxKmh ?? d.WindMaxKmh
+            TransmissionMaxKmh = v.TransmissionMaxKmh ?? d.TransmissionMaxKmh, WindMaxKmh = v.WindMaxKmh ?? d.WindMaxKmh,
+            EngineRpmScale = v.EngineRpmScale ?? d.EngineRpmScale
         };
     }
 }

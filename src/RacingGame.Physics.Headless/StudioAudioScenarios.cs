@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using RacingGame.Audio;
 using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
@@ -20,6 +21,7 @@ internal static class StudioAudioScenarios
         CameraSwitchChangesVariant(profile);
         Manifest(profile, expectedBank);
         if (!shared) return;
+        PorscheLimiterWithinBankSamples(porscheManifestPath);
         ParametersFromManifest();
         VerifyPackages(Path.GetDirectoryName(Path.GetDirectoryName(porscheManifestPath)!)!);
     }
@@ -158,6 +160,23 @@ internal static class StudioAudioScenarios
         Require(other.BankPath is null && other.StudioEvents is null, "Vehicles without an audio block have no Studio bank (no engine sound).");
     }
 
+    /// <summary>The Porsche bank's engine loops are silent above 9000 rpm (fmod_bank_inspect, engine_ext and engine_int at full throttle):
+    /// the rpm sent at the simulated cut must stay inside the recorded range, and the limiter bounce down to the resume rpm must remain audible.</summary>
+    private static void PorscheLimiterWithinBankSamples(string porscheManifestPath)
+    {
+        const float LastRecordedRpm = 9000f;
+        VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(porscheManifestPath);
+        EngineLimiterSpecs limiter = package.Physics.Engine.Limiter ?? throw new InvalidOperationException("The Porsche declares an engine limiter.");
+        AudioProfile profile = AudioProfile.FromVehicle(package.Audio);
+        StudioFrame cut = Frame(new StudioAudioMapper(profile), Vehicle(rpm: limiter.CutRpm));
+        StudioFrame resume = Frame(new StudioAudioMapper(profile), Vehicle(rpm: limiter.ResumeRpm));
+        Require(cut.EngineRpmExt <= LastRecordedRpm && cut.EngineRpmInt <= LastRecordedRpm,
+            $"Porsche : the rpm sent at the cut ({limiter.CutRpm}) must stay within the bank's recorded range (<= {LastRecordedRpm}), got {cut.EngineRpmExt:F0}.");
+        Require(cut.EngineRpmInt - resume.EngineRpmInt >= 0.9f * (limiter.CutRpm - limiter.ResumeRpm) && cut.EngineRpmExt == cut.EngineRpmInt,
+            "Porsche : the limiter bounce must keep its amplitude in the rpm sent to the bank (scaled, not clamped).");
+        Console.WriteLine($"  Porsche : rupteur {limiter.CutRpm:F0} -> {cut.EngineRpmInt:F0} tr/min envoyés, reprise {limiter.ResumeRpm:F0} -> {resume.EngineRpmInt:F0}");
+    }
+
     private static void ParametersFromManifest()
     {
         StudioParameterSet d = AudioProfile.FromVehicle(null).StudioParameters;
@@ -172,6 +191,19 @@ internal static class StudioAudioScenarios
         StudioFrame f = Frame(new StudioAudioMapper(custom), Vehicle(rpm: 99999f, speedMps: 900f));
         Require(f.EngineRpmExt == 9000f && f.EngineRpmInt == 15000f && f.WindKmh == 300f && f.TransmissionKmh == 350f,
             "An overridden bound is applied, the others keep their default.");
+        Require(d.EngineRpmScale == 1f && Frame(new StudioAudioMapper(AudioProfile.FromVehicle(null)), Vehicle(rpm: 8000f)).EngineRpmInt == 8000f,
+            "Without engineRpmScale the rpm is sent as is.");
+        AudioProfile scaled = AudioProfile.FromVehicle(JsonSerializer.Deserialize<VehicleAudioConfiguration>(
+            "{\"studioParameters\":{\"engineRpmScale\":0.5,\"engineIntMaxRpm\":3000}}", new JsonSerializerOptions(JsonSerializerDefaults.Web))!);
+        f = Frame(new StudioAudioMapper(scaled), Vehicle(rpm: 8000f));
+        Require(f.EngineRpmExt == 4000f && f.EngineRpmInt == 3000f, "engineRpmScale is applied before the engine bounds.");
+        foreach (string bad in new[] { "0", "-1", "2.5" })
+        {
+            string? message = null;
+            try { JsonSerializer.Deserialize<VehicleStudioParametersConfiguration>($"{{\"engineRpmScale\":{bad}}}", new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Validate(); }
+            catch (InvalidDataException ex) { message = ex.Message; }
+            Require(message?.Contains("engineRpmScale", StringComparison.Ordinal) == true, $"engineRpmScale {bad} must be refused.");
+        }
     }
 
     private static void Require(bool condition, string message)

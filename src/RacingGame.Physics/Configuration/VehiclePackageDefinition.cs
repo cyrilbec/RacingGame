@@ -123,6 +123,8 @@ public sealed class VehicleStudioParametersConfiguration
     public float? TransmissionMaxKmh { get; init; }
     /// <summary>Upper bound of the wind speed parameter in km/h, default 500.</summary>
     public float? WindMaxKmh { get; init; }
+    /// <summary>Factor applied to the simulated rpm before the engine bounds, in (0, 2], default 1: maps the vehicle's rpm range onto the range the bank was recorded over.</summary>
+    public float? EngineRpmScale { get; init; }
 
     internal void Validate()
     {
@@ -132,6 +134,8 @@ public sealed class VehicleStudioParametersConfiguration
         foreach (float? max in new[] { EngineExtMaxRpm, EngineIntMaxRpm, TransmissionMaxKmh, WindMaxKmh })
             if (max is { } v && (!float.IsFinite(v) || v <= 0f))
                 throw new InvalidDataException("audio.studioParameters bounds must be positive and finite.");
+        if (EngineRpmScale is { } scale && !(scale > 0f && scale <= 2f))
+            throw new InvalidDataException("audio.studioParameters.engineRpmScale must lie in (0, 2].");
     }
 }
 

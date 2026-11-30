@@ -457,6 +457,7 @@
   "audio": {
     "bank": "audio/lm_911_992_gt3r.bank",
     "studioMasterBanks": ["audio/Master.strings.bank", "audio/Master.bank"],
+    "studioParameters": { "engineRpmScale": 0.97297 },
     "studioCabinVibrationGain": 6.0,
     "wipers": {
       "enabled": true,
