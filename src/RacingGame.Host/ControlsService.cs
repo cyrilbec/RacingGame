@@ -88,7 +88,7 @@ public sealed partial class ControlsService : IDisposable
         SimulationRate = new(settings.FrequencyHz);
         ForceFeedbackRate = new(settings.ForceFeedbackHz);
         bool native = options.WindowHandle != 0 && OperatingSystem.IsWindows();
-        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native, _focused, SimulationRate, ForceFeedbackRate);
+        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native ? DirectInputWheelService.Create : null, _focused, SimulationRate, ForceFeedbackRate);
         foreach (IControlBackend backend in options.Backends) AddBackend(backend);
         RefreshSamples();
     }
@@ -102,7 +102,7 @@ public sealed partial class ControlsService : IDisposable
     public IReadOnlyList<DeviceSample> Samples { get; private set; } = [];
     public IReadOnlyList<ControlDevice> Devices { get; private set; } = [];
     public string FeedbackStatus => _feedback.Status;
-    public string? InputStatus => _feedback.DirectInput?.InputIssue;
+    public string? InputStatus => (_feedback.Hardware as DirectInputWheelService)?.InputIssue;
     public bool IsFeedbackTestRunning => _feedback.IsTestRunning;
     public bool IsFocused => _focused;
     public bool IsEditing => _editing;
@@ -393,7 +393,7 @@ public sealed partial class ControlsService : IDisposable
             foreach (InputElement key in _keyboard.Inputs)
                 values[key.Id] = isKeyDown(key.Code) ? 1f : 0f;
         List<DeviceSample> samples = [new(_keyboard with { IsAvailable = _focused }, values)];
-        if (_feedback.DirectInput is { } native)
+        if (_feedback.Hardware is DirectInputWheelService native)
         {
             samples.AddRange(native.ReadDevices());
             while (native.TryReadPress(out var press)) _presses.Add(press);

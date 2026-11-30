@@ -4,13 +4,14 @@ using System.Runtime.InteropServices;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Threading;
+using RacingGame.Session;
 using Device = RacingGame.Controls.DirectInput.DirectInputDevices.Device;
 using DeviceInfo = RacingGame.Controls.DirectInput.DirectInputDevices.DeviceInfo;
 
 namespace RacingGame.Controls.DirectInput;
 
 /// <summary>Owns all native controller handles and the selected effect on a single worker.</summary>
-public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOutput
+public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHardware
 {
     private sealed class Controller(ControlDevice description, Device? handle)
     {
@@ -53,6 +54,9 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
     /// timeout. The worker then polls, processes and sends right after the physics instead of on its own timer.
     /// </summary>
     public Func<bool>? WaitForPhysics { get; set; }
+
+    public static IForceFeedbackHardware Create(ForceFeedbackHardwareContext c) =>
+        new DirectInputWheelService(c.Window, c.HasFocus, (s, now) => c.Tick(s, now), c.FrequencyHz, c.BatchFrequencyHz) { WaitForPhysics = c.WaitForPhysics };
 
     public DirectInputWheelService(nint window, Func<bool> hasFocus, Action<DirectInputWheelService, long> tickFeedback, int frequencyHz,
         int? batchFrequencyHz = null)
@@ -231,7 +235,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackOut
     {
         try
         {
-            using WindowsWheelPlatform.CadenceTimer timer = new();
+            using CadenceTimer timer = new();
             long deadline = Stopwatch.GetTimestamp();
             while (!_stop)
             {
