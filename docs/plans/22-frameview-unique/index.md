@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : données par image par `FrameView` et `HostBuffers`, chargement par `SessionInfo`, entrées par `HostCommands`, `HostEvents`, `HostSettings`. Verrou à cliquet, strict pour ces trois projets au prompt 15, puis client factice headless. Commandes, FFB et plateforme : plan 23.
+Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : données par image par `FrameView` et `HostBuffers`, chargement par `SessionInfo`, entrées par `HostCommands`, `HostEvents`, `HostSettings`. Verrou à cliquet, strict pour ces trois projets au prompt 16, puis client factice. Commandes, FFB et plateforme : plan 23.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -54,8 +54,9 @@ Objectif : le client ne dépend plus de `Physics`, `Session`, `Frontend` : donn�
 - [Prompt 11 — Gomme, eau et traces : textures prêtes](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Caméra et rejeu : état publié](prompt-12.md) — Fait — dépend de 11 — essai en jeu
 - [Prompt 13 — Entrées : actions, événements, fenêtre](prompt-13.md) — Fait — dépend de 12
-- [Prompt 14 — Réglages, menus, rejeu au démarrage](prompt-14.md) — À faire — dépend de 13
-- [Prompt 15 — Client factice et verrou strict](prompt-15.md) — À faire — dépend de 14
-- [Prompt 16 — Règles et documentation](prompt-16.md) — À faire — dépend de 15
-- [Prompt 17 — Revue du diff](prompt-17.md) — À faire — dépend de 16
-- [Prompt 18 — Finalisation](prompt-18.md) — À faire — dépend de 17 — essai en jeu
+- [Prompt 14 — Réglages et menus](prompt-14.md) — À faire — dépend de 13
+- [Prompt 15 — Rejeu, catalogues et simulations de présentation](prompt-15.md) — À faire — dépend de 14
+- [Prompt 16 — Client factice et verrou strict](prompt-16.md) — À faire — dépend de 15
+- [Prompt 17 — Règles et documentation](prompt-17.md) — À faire — dépend de 16
+- [Prompt 18 — Revue du diff](prompt-18.md) — À faire — dépend de 17
+- [Prompt 19 — Finalisation](prompt-19.md) — À faire — dépend de 18 — essai en jeu

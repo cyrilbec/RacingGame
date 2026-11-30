@@ -1,6 +1,6 @@
 # Contrat — chargement (SessionInfo)
 
-Lu par les prompts 01, 04, 05, 09, 11, 15. Fichiers : `src/RacingGame.Host/SessionInfo*.cs`, `GameHost.Info.cs`.
+Lu par les prompts 01, 04, 05, 09, 11, 16. Fichiers : `src/RacingGame.Host/SessionInfo*.cs`, `GameHost.Info.cs`.
 
 ## Règles
 
@@ -14,7 +14,7 @@ Chemins relatifs à `src/RacingGame.Client`. `VehicleSpecs`, `StageSetup`, `Vehi
 
 | Champ de `SessionInfo` | Origine | Lu par |
 |---|---|---|
-| `Vehicle.Id`, `Vehicle.DisplayName` | `VehiclePackageDefinition.Id`, `DisplayName` | `Vehicle/VehicleSelectionMenu.cs` (catalogue : prompt 14) |
+| `Vehicle.Id`, `Vehicle.DisplayName` | `VehiclePackageDefinition.Id`, `DisplayName` | `Vehicle/VehicleSelectionMenu.cs` (catalogue : prompt 15) |
 | `Vehicle.Dynamics.WheelRadiusMeters` | `VehicleSpecs.WheelRadiusMeters` | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs` |
 | `.WheelbaseMeters`, `.FrontAxleOffsetMeters`, `.RearAxleOffsetMeters`, `.FrontTrackMeters`, `.RearTrackMeters` | `VehicleSpecs` (mêmes noms) | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs`, `VehicleView.Cockpit.cs` |
 | `.CenterOfMassHeightMeters`, `.CenterOfMassLateralOffsetMeters`, `.CenterOfMassFromAxleMidpointMeters` | `VehicleSpecs` (mêmes noms) | `Vehicle/VehicleView.cs`, `VehicleView.Wheels.cs`, `VehicleView.Cockpit.cs` |
@@ -49,7 +49,7 @@ Retirés de la disposition v1 du plan : `Vehicle.Wheels[4]` (largeur de pneu, g�
 
 Entrées du client que l'hôte attend après la construction de la scène (contrat-entrees, `HostCommands`) : `SetWipers` (`WiperSpecs` résolus sur le modèle, remplace `HostOptions.WiperSpecsProvider`, prompt 09), `SetTireGeometry` (prompt 07), `SetWeatherBase` (prompt 10).
 
-Reste hors `SessionInfo` : le rejeu à ouvrir (`ReplayFile`, `ReplayVerdict`, prompt 14), les catalogues de véhicules et de spéciales de `VehicleSelectionMenu` (prompt 14), le décor de la spéciale (scène Godot `StageCatalog.LoadVisual`, lue par le client via `HostContent`).
+Reste hors `SessionInfo` : le rejeu à ouvrir (`ReplayFile`, `ReplayVerdict`, prompt 15), les catalogues de véhicules et de spéciales de `VehicleSelectionMenu` (prompt 15), le décor de la spéciale (scène Godot `StageCatalog.LoadVisual`, lue par le client via `HostContent`).
 
 Tout champ ajouté à `SessionInfo` cite sa lecture actuelle dans un commentaire `///` d'une ligne (fichier client, ligne).
 

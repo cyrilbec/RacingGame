@@ -1,6 +1,6 @@
 # Contrat — FrameView v2
 
-Lu par les prompts 01, 03, 06 à 12, 15. Fichiers : `src/RacingGame.Host/FrameView.cs` (blocs dans `FrameView.*.cs`), `FrameViewBuilder*.cs`, `HostBuffers.cs`. Remplace le contrat v1 du plan 19 (archivé).
+Lu par les prompts 01, 03, 06 à 12, 16. Fichiers : `src/RacingGame.Host/FrameView.cs` (blocs dans `FrameView.*.cs`), `FrameViewBuilder*.cs`, `HostBuffers.cs`. Remplace le contrat v1 du plan 19 (archivé).
 
 ## Règles (inchangées)
 
@@ -195,7 +195,7 @@ Exceptions « champ non lu par le client » (consommés par le rejeu, le pont na
 - `Wheels[i].Hub` : Godot place les roues par les nœuds de son modèle, la pose du moyeu sert un client Unreal (scénario `VerifyUnrealReference`) ;
 - `Dashboard.Values` et `AvailableMask`, 29 signaux : le manifeste `dashboardLights` désigne un signal par son nom, n'importe lequel peut être lu ;
 - `Camera.FreeDistanceMeters`, `FreeElevationDegrees`, `FreePivot`, `FreeFlying` : lus par `tools/verify_free_camera.gd` via `ChaseCamera` ;
-- `Replay.Active` : le client sait déjà s'il rejoue, le client factice (prompt 15) le lit.
+- `Replay.Active` : le client sait déjà s'il rejoue, le client factice (prompt 16) le lit.
 
 ## HostBuffers (variables)
 

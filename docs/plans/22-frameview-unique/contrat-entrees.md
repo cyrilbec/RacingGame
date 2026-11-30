@@ -72,7 +72,7 @@ Chemins relatifs à `src/RacingGame.Client`. « Reste » : accès conservé au c
 |---|---|---|
 | `TogglePause`, `SpeedUp`, `SpeedDown`, `Restart` | `HostAction.ReplayTogglePause`, `ReplaySpeedUp`, `ReplaySpeedDown`, `ResetAttempt` (`Gameplay/ReplayController.cs` ~131-151) | 13 |
 | `Status` (`UserPaused`, `Ended`, `TimeScale`, `SimulationSeconds`, `LatestTick`, `StageProgress`, `AwaitingStart`) | `FrameView.Replay` | 12 |
-| `Speeds`, `StepCount`, `SetSpeed` | `ReplayController` lit `StepCount` et les vitesses dans son propre `ReplayFile` ; `DurationSeconds` n'est lu nulle part | 14 |
+| `Speeds`, `StepCount`, `SetSpeed` | `ReplayController` lit `StepCount` et les vitesses dans son propre `ReplayFile` ; `DurationSeconds` n'est lu nulle part | 15 |
 
 ### `CameraRig` appelé par `ChaseCamera` (le client ne le tient plus après le prompt 12)
 

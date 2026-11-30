@@ -1,16 +1,18 @@
-# Prompt 16 — Règles et documentation
+# Prompt 16 — Client factice et verrou strict
 
-Modèle : Haiku, thinking medium
+Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md).
+Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md), [contrat-frameview.md](contrat-frameview.md).
 
-- Objectif et périmètre : documentation seulement ; mettre les documents en conformité avec le code final, sans en changer les décisions.
-  - `docs/ARCHITECTURE.md` : section « Règles » (bloc « Frontière client » ajouté à la création du plan : écrire « stricte pour `Physics`, `Session`, `Frontend` ; cliquet pour `Controls`, `ForceFeedback`, `Audio` jusqu'au plan 23 », donner les noms des scénarios « frontière : … » qui vérifient) ; tableau des modules (références du client à jour) ; « Flux d'une commande », « Threads », « Chemins de présentation » (chaque chemin passe maintenant par `FrameView`, `HostBuffers` ou `SessionInfo` ; supprimer les mentions de `VehiclePresentation` lue par le client) ; « Points d'extension » (autre client : `HostOptions` en types de `Host` sauf fabriques de backends, `HostCommands`, `HostEvents`, `HostSettings`, `SessionInfo` ; commandes et FFB : plan 23) ; « Couplages à surveiller ».
-  - `docs/portage-moteur.md` : sections 1, 3, 5 ; les tableaux de shaders citent les champs de `FrameView` ou `SessionInfo` à la place de `VehiclePresentation` et des calculs du client ; retirer les « points ouverts » résolus (formes de pneu).
-  - `src/RacingGame.Host/README.md` : les trois surfaces, règle de dépendance, comment ajouter un champ à `FrameView` (contrat, version, scénario « champs consommés »).
-  - `src/RacingGame.Client/README.md` ou `Track/README.md` (par grep des mentions de `Presented`, `VehiclePresentation`, `Weather` lue par le client) : corriger.
-  - `AGENTS.md` : la ligne « Client : aucune lecture hors de `RacingGame.Host` … » (ajoutée à la création) reste ; vérifier qu'elle renvoie aux bons scénarios. Ne rien ajouter d'autre.
-  - Un document dit une seule fois ; ne pas recopier le contrat dans plusieurs fichiers : renvoyer vers `ARCHITECTURE.md` et `src/RacingGame.Host/README.md`.
-- Fichiers de départ : `docs/ARCHITECTURE.md`, `docs/portage-moteur.md`, `src/RacingGame.Host/README.md`, `AGENTS.md`.
-- Scénarios d'itération : aucun ; `python -I tools/check_plans.py` sans erreur.
-- Critère de sortie : grep `VehiclePresentation` dans `docs/ARCHITECTURE.md` et `docs/portage-moteur.md` : seulement des mentions côté hôte ; chaque affirmation « vérifié » cite un scénario existant.
+- Objectif et périmètre : rendre la règle stricte pour `Physics`, `Session`, `Frontend` et prouver qu'un client qui n'utilise que `RacingGame.Host` suffit à afficher une session. `Controls`, `ForceFeedback`, `Audio` restent sous cliquet jusqu'au plan 23.
+  - « frontière : accès directs » : tout jeton `RacingGame.Physics`, `RacingGame.Session`, `RacingGame.Frontend` dans le client échoue, même listé ; `frontiere-acces.txt` ne garde que ses lignes `Controls`, `ForceFeedback`, `Audio`.
+  - Retirer de `RacingGame.Client.csproj` les `ProjectReference` à `Physics`, `Session`, `Frontend` ; « frontière : références du client » attend exactement `Host`, `Controls`, `Controls.DirectInput`, `ForceFeedback`, `Audio`, `Audio.Fmod`.
+  - « frontière : surface de l'hôte » (réflexion, signatures publiques : champ, propriété, paramètre, retour, base, interface) : exception unique `ControlsService` et `GameHost.Controls`, raison « plan 23 » ; corriger le reste (`internal` ou DTO jumeau).
+  - `ProbeClient` (`src/RacingGame.Physics.Headless/ProbeClient.cs`, une vingtaine de lignes par domaine, espace de noms `RacingGame.Host` seul, source contrôlée avec tous les jetons du contrat) : véhicule depuis `SessionInfo`, 10 s en pluie avec dégâts, lit `FrameView`, `HostBuffers`, événements, `HostSettings`.
+  - « frontière : champs consommés » : selon le contrat ; recherche du chemin depuis le bloc (`Body.Position`, `Wheels.Hub`), jamais du nom seul. Champ jamais écrit ou jamais lu : le retirer ou compléter l'hôte ; pas d'exception sans raison écrite au contrat.
+  - « frontière : client factice » : session de 10 s (pluie progressive, collision, reset), `ProbeClient` appliqué chaque image, 0 octet par `Tick` et par lecture.
+- Fichiers de départ : `src/RacingGame.Physics.Headless/FrontiereScenarios.cs`, `GameHostScenarios.cs` (modèle de session pilotée, `DirectoryContentStore`, `NullAudioBackend`), `src/RacingGame.Host/FrameView*.cs`, `src/RacingGame.Client/RacingGame.Client.csproj`.
+- Le retrait des références modifie, dans le même changement, le graphe attendu du client (`ArchitectureScenarios`, méthode `Graph`) et le tableau des modules de `docs/ARCHITECTURE.md` ; rien d'autre dans `ArchitectureScenarios`.
+- Scénarios intouchables : ne pas modifier `FrameViewScenarios`, `SolverFingerprintScenarios` ni leurs seuils ; un échec = `Bloqué (échec : …)`.
+- Scénarios d'itération : `RG_ONLY=frontière|architecture` ; fin de prompt : headless complet, build client.
+- Critère de sortie : les cinq scénarios « frontière : … » passent, client sans référence à `Physics`, `Session`, `Frontend`, empreinte inchangée.

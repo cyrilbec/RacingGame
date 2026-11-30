@@ -1,14 +1,16 @@
-# Prompt 17 — Revue du diff
+# Prompt 17 — Règles et documentation
 
-Modèle : Sonnet, thinking high
+Modèle : Haiku, thinking medium
 
-- Objectif et périmètre : relire `git diff main...HEAD` (hors `docs/plans/`), corriger ou signaler ; aucune fonctionnalité nouvelle.
-  - Déplacements de calcul : transcription fidèle de `TireDeformationVisualizer`, `RainHudStatus`, `WeatherLookModel`, `RubberOverlayGeometry`, `VehicleBodyMotion` (mêmes formules, même ordre, mêmes unités ; signes de carrossage et des roues gauche et droite ; conversions de repère `EngineCoordinates` appliquées une fois).
-  - Fils d'exécution : un seul écrivain par état partagé ; aucun verrou ajouté (grep `lock (` dans `src/RacingGame.Host`) ; calcul de la superposition de gomme hors du thread du moteur ; pas de lecture de tampon pendant son écriture.
-  - Allocations : `Tick`, `TryDequeueEvent` et lectures de `HostSettings` à 0 octet ; aucun LINQ ni fermeture dans les chemins par image.
-  - Fréquences par défaut des moteurs temps réel inchangées ; empreinte du solveur inchangée (`fingerprints/solver.json` non modifié).
-  - Fuites de surface : types publics de `RacingGame.Host` exposant encore un type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio` malgré le scénario (hors exception « plan 23 ») ; `internal` oubliés.
-  - Comportement : rejeu, menus, caméra, essuie-glaces, pluie, gomme, dégâts : chaque comportement du client avant le plan est encore atteint (comparer aux usages supprimés du diff).
-- Scénarios intouchables : ne pas modifier les scénarios « frontière : … », `FrameViewScenarios`, `SolverFingerprintScenarios` ni leurs seuils ; un seuil faux = `Bloqué (échec : …)`.
-- Scénarios d'itération : `RG_ONLY=frontière|host` ; fin de prompt : headless complet.
-- Critère de sortie : compte rendu des erreurs corrigées et des points signalés ; scénarios verts.
+Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md).
+
+- Objectif et périmètre : documentation seulement ; mettre les documents en conformité avec le code final, sans en changer les décisions.
+  - `docs/ARCHITECTURE.md` : section « Règles » (bloc « Frontière client » ajouté à la création du plan : écrire « stricte pour `Physics`, `Session`, `Frontend` ; cliquet pour `Controls`, `ForceFeedback`, `Audio` jusqu'au plan 23 », donner les noms des scénarios « frontière : … » qui vérifient) ; tableau des modules (références du client à jour) ; « Flux d'une commande », « Threads », « Chemins de présentation » (chaque chemin passe maintenant par `FrameView`, `HostBuffers` ou `SessionInfo` ; supprimer les mentions de `VehiclePresentation` lue par le client) ; « Points d'extension » (autre client : `HostOptions` en types de `Host` sauf fabriques de backends, `HostCommands`, `HostEvents`, `HostSettings`, `SessionInfo` ; commandes et FFB : plan 23) ; « Couplages à surveiller ».
+  - `docs/portage-moteur.md` : sections 1, 3, 5 ; les tableaux de shaders citent les champs de `FrameView` ou `SessionInfo` à la place de `VehiclePresentation` et des calculs du client ; retirer les « points ouverts » résolus (formes de pneu).
+  - `src/RacingGame.Host/README.md` : les trois surfaces, règle de dépendance, comment ajouter un champ à `FrameView` (contrat, version, scénario « champs consommés »).
+  - `src/RacingGame.Client/README.md` ou `Track/README.md` (par grep des mentions de `Presented`, `VehiclePresentation`, `Weather` lue par le client) : corriger.
+  - `AGENTS.md` : la ligne « Client : aucune lecture hors de `RacingGame.Host` … » (ajoutée à la création) reste ; vérifier qu'elle renvoie aux bons scénarios. Ne rien ajouter d'autre.
+  - Un document dit une seule fois ; ne pas recopier le contrat dans plusieurs fichiers : renvoyer vers `ARCHITECTURE.md` et `src/RacingGame.Host/README.md`.
+- Fichiers de départ : `docs/ARCHITECTURE.md`, `docs/portage-moteur.md`, `src/RacingGame.Host/README.md`, `AGENTS.md`.
+- Scénarios d'itération : aucun ; `python -I tools/check_plans.py` sans erreur.
+- Critère de sortie : grep `VehiclePresentation` dans `docs/ARCHITECTURE.md` et `docs/portage-moteur.md` : seulement des mentions côté hôte ; chaque affirmation « vérifié » cite un scénario existant.
