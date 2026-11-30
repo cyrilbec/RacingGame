@@ -30,6 +30,7 @@ Objectif : Porsche 911 GT3 Cup (992) jouable, tirée du mod AC `ac_cars/bny_pors
 - Prompt 03 : clé `internal` + `[JsonInclude]` (publique = empreinte GT3 R changée).
 - Prompt 04 : suspension du mod hors plage, repli GT3 R ; `cdaBody`/`cdaWings` à confirmer au 06.
 - Prompt 05 : GLB 22,9 Mo ; voies 1,587/1,551 m contre 1,671/1,599 attendus.
+- Prompt 08 : habitacle (écran, 8 LED 7000-8100 tr/min, essuie-glace). Scénario Cup passe ; essai en jeu à faire.
 - Prompt 07 : son en banque GT3 R ; transmission = `transmission` (4ff37dc4), pas de studioParameters moteur. Validé sans headless.
 - Prompt 06 : valeurs de voie du mod gardées (écart visuel 2 à 4 cm). Import Godot : `embedded_image_handling=3` requis. Wipers, miroirs, écran, LED, audio : prompts 07-08.
 
@@ -42,7 +43,7 @@ Objectif : Porsche 911 GT3 Cup (992) jouable, tirée du mod AC `ac_cars/bny_pors
 - [Prompt 05 — Import kn5 → GLB](prompt-05.md) — Fait — dépend de 01 — vague 2
 - [Prompt 06 — Package du véhicule](prompt-06.md) — Fait — dépend de 03, 04, 05
 - [Prompt 07 — Son](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Habitacle : écran, LED, essuie-glace, rétroviseurs](prompt-08.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Habitacle : écran, LED, essuie-glace, rétroviseurs](prompt-08.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 09 — Pneus et calage au temps au tour](prompt-09.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 10 — Revue](prompt-10.md) — À faire — dépend de 07, 08, 09
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
