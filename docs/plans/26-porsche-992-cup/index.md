@@ -25,12 +25,15 @@ Objectif : Porsche 911 GT3 Cup (992) jouable, tirée du mod AC `ac_cars/bny_pors
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : inventaire du mod fait (`tools/assetto_corsa/ac_car_inventory.py`, `contrat-inventaire.md` rempli) ; `ac_cars/` ignoré par git.
+- Prompt 01 : WIPER, SHIFT_UP et SHIFT_DW absents de l'arbre kn5 ; kn5 v6 se termine par le marqueur AC_CENTRALE_DECRYPT, toléré par `kn5.py`.
+- Prompt 02 : `VehicleSpecs.FrontWheelRadiusMeters` et `WheelRadius(front)` alimentent contact, géométrie et pivot ; sans clé, empreintes inchangées.
+- Prompt 02 : vitesse angulaire en roue libre = v/(R−δ) (δ = `TireDeflectionMeters`, ≈ 11 mm avant, 14 mm arrière à 30 m/s) ; un cas en v/R brut est faux de 3,6 à 4,3 %.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire du mod](prompt-01.md) — À faire — vague 1, parallélisable avec 02
-- [Prompt 02 — Rayon de roue par essieu : physique](prompt-02.md) — À faire — vague 1
+- [Prompt 01 — Inventaire du mod](prompt-01.md) — Fait — vague 1, parallélisable avec 02
+- [Prompt 02 — Rayon de roue par essieu : physique](prompt-02.md) — Fait — vague 1
 - [Prompt 03 — Rayon de roue par essieu : frontière et client](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Convertisseur des données physiques AC](prompt-04.md) — À faire — dépend de 01 — vague 2, parallélisable avec 03 et 05
 - [Prompt 05 — Import kn5 → GLB](prompt-05.md) — À faire — dépend de 01 — vague 2
