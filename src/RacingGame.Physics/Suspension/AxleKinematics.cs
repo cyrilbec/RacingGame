@@ -47,7 +47,7 @@ internal sealed class AxleKinematics
         if (suspension.Kinematics is not { } block) return null;
         float travel = suspension.TravelMeters;
         float margin = MathF.Min(0.5f, travel);
-        var tables = new SuspensionKinematics(block.ToGeometry(specs.WheelRadiusMeters),
+        var tables = new SuspensionKinematics(block.ToGeometry(specs.WheelRadius(front)),
             new KinematicsGrid(margin, margin, TableStepMeters, block.RackTravelLimitMeters, TableStepMeters));
         tables.Sample(0f, 0f, out KinematicPose rest);
         if (!(rest.SpringRatio > 0.05f))

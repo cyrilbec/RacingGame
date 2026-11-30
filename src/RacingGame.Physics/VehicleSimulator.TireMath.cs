@@ -5,6 +5,17 @@ namespace RacingGame.Physics;
 /// <summary>Tire helpers: temperature grip, cooling, implicit static slip and grip-ellipse limits.</summary>
 public sealed partial class VehicleSimulator
 {
+    private float _longitudinalTreadRise, _longitudinalTreadRiseFront, _lateralTreadRise, _lateralTreadRiseFront;
+
+    /// <summary>Height the tread rises at the edge of the contact patch, per axle (the radius differs when <c>frontWheelRadiusMeters</c> is set).</summary>
+    private void ConfigureTreadRise(in VehicleSpecs specs)
+    {
+        _longitudinalTreadRise = TreadRise(specs.WheelRadiusMeters, specs.ContactPatchHalfLengthMeters);
+        _lateralTreadRise = TreadRise(specs.WheelRadiusMeters, specs.ContactPatchHalfWidthMeters);
+        _longitudinalTreadRiseFront = TreadRise(specs.FrontWheelRadiusMeters, specs.ContactPatchHalfLengthMeters);
+        _lateralTreadRiseFront = TreadRise(specs.FrontWheelRadiusMeters, specs.ContactPatchHalfWidthMeters);
+    }
+
     private static float TireTemperatureGrip(float temperatureC, TireModelSettings settings)
     {
         if (temperatureC < settings.OptimalMinC)

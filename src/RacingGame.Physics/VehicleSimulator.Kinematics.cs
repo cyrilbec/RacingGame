@@ -171,8 +171,8 @@ public sealed partial class VehicleSimulator
             {
                 Vector3 center = _localWheelOffsets[wheel] + Vector3.UnitZ * _suspensionCompression[wheel];
                 item.WheelCenter = center;
-                item.Contact = center - Vector3.UnitZ * _specs.WheelRadiusMeters;
-                item.SpringInner = _localWheelOffsets[wheel] + Vector3.UnitZ * (travel + 0.6f * _specs.WheelRadiusMeters);
+                item.Contact = center - Vector3.UnitZ * _specs.WheelRadius(front);
+                item.SpringInner = _localWheelOffsets[wheel] + Vector3.UnitZ * (travel + 0.6f * _specs.WheelRadius(front));
                 item.SpringOuter = center;
                 float yaw = front ? FrontYaw(right) : 0f;
                 item.SteeringRad = yaw;
@@ -312,7 +312,7 @@ public sealed partial class VehicleSimulator
             float rate = (_wheelAxialSpeeds[wheel] - Vector3.Dot(rigid, guide)) / guide.LengthSquared();
             Vector3 velocity = rigid + guide * rate;
             // Flat ground at z = 0: the tyre is compressed by what the hub lacks of the wheel radius.
-            float deflection = MathF.Max(0f, _specs.WheelRadiusMeters - (_position.Z + offset.Z));
+            float deflection = MathF.Max(0f, _specs.WheelRadius(front) - (_position.Z + offset.Z));
             energy += .5 * unsprung.MassKg * velocity.LengthSquared() + unsprung.MassKg * Gravity * (_position.Z + offset.Z) +
                 spring + bar + .5 * unsprung.TireRateNPerMeter * deflection * deflection;
         }

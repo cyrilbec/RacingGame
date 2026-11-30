@@ -79,7 +79,7 @@ public sealed partial class VehicleSimulator
         float axial = Vector3.Dot(axis, normal);
         Vector3 radial = normal - axis * axial;
         float radialLength = radial.Length();
-        float radius = _specs.WheelRadiusMeters;
+        float radius = _specs.WheelRadius(wheel < 2);
         float halfWidth = _specs.GetTireModel(wheel < 2).WidthMeters * 0.5f;
         float crown = MathF.Min(radius * .18f, halfWidth * .6f);
 
@@ -102,7 +102,7 @@ public sealed partial class VehicleSimulator
         normal = _track!.TryQuery(in hub, out TrackSurfaceSample nearHub) ? NormalizedUp(nearHub.Normal) : Vector3.UnitZ;
         support = GetTireSupport(axis, normal, wheel);
         Vector3 probe = hub + support.Arm;
-        if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, out TrackSurfaceSample surface))
+        if (!TrySampleTireContact(probe, wheelForward, patch, support.TreadWeight > 0f, wheel < 2, out TrackSurfaceSample surface))
             return 0f;
         if (!patch.IsEmpty) _wheelRoad[wheel] = _sampledRoad;
 
@@ -164,7 +164,7 @@ public sealed partial class VehicleSimulator
     }
 
     private bool TrySampleTireContact(Vector3 center, Vector3 wheelForward, Span<TireSurface> patch, bool sampleTread,
-        out TrackSurfaceSample surface)
+        bool frontAxle, out TrackSurfaceSample surface)
     {
         float halfLength = _specs.ContactPatchHalfLengthMeters;
         float halfWidth = _specs.ContactPatchHalfWidthMeters;
@@ -191,7 +191,8 @@ public sealed partial class VehicleSimulator
         for (int i = 0; i < offsets.Length; i++)
         {
             Vector3 point = center + offsets[i];
-            float rise = i < 3 ? _longitudinalTreadRise : _lateralTreadRise;
+            float rise = i < 3 ? (frontAxle ? _longitudinalTreadRiseFront : _longitudinalTreadRise)
+                : (frontAxle ? _lateralTreadRiseFront : _lateralTreadRise);
             heights[i] = float.NegativeInfinity;
             if ((i == 0 || offsets[i] != Vector3.Zero) && _track!.TryQuery(in point, out samples[i]))
             {
@@ -482,7 +483,7 @@ public sealed partial class VehicleSimulator
             // Only the slip power wears the tread; the interval is the angle swept by the previous step (material angle = -wheel angle).
             float spinFrom = -_wheelSpinAngle[wheel] + _wheelSpinDelta[wheel], spinTo = -_wheelSpinAngle[wheel];
             float referenceArea = 2f * _specs.ContactPatchHalfLengthMeters * tireSettings.WidthMeters;
-            _tireFlatSpot.Deposit(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadiusMeters,
+            _tireFlatSpot.Deposit(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(wheel < 2),
                 tireSlipHeating * dt, in tireSettings, referenceArea);
         }
         float twistMoment = UpdateTreadTwist(wheel, twistDelta, relativeLoad, twistFrictionForce,

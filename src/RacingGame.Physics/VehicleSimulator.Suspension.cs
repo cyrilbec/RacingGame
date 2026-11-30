@@ -112,7 +112,7 @@ public sealed partial class VehicleSimulator
             // The flat spot under the patch (interval swept by the previous step) lowers the tyre deflection.
             // Dynamic unsprung wheel only: the legacy branch above keeps its spring-only contact unchanged.
             float spinTo = -_wheelSpinAngle[wheel], spinFrom = spinTo + _wheelSpinDelta[wheel];
-            float deficit = _tireFlatSpot.MeanDeficitMeters(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadiusMeters);
+            float deficit = _tireFlatSpot.MeanDeficitMeters(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(front));
             _flatSpotDeficit[wheel] = deficit;
             deflection = MathF.Max(0f, deflection - deficit);
         }

@@ -49,7 +49,7 @@ public sealed partial class VehicleSimulator
             Vector3 axis = Vector3.Normalize(new(-MathF.Tan(geometry.CasterRadians), -side * inclination, 1f));
             // At nominal ground height the axis intersects ahead of the tire center and
             // is inboard by the specified scrub radius. The whole line follows the hub guide.
-            Vector3 hubToPivot = new(0f, -side * (geometry.ScrubRadiusMeters + _specs.WheelRadiusMeters * inclination), 0f);
+            Vector3 hubToPivot = new(0f, -side * (geometry.ScrubRadiusMeters + _specs.FrontWheelRadiusMeters * inclination), 0f);
             _frontPivots[wheel] = new(geometry, axis, hubToPivot);
         }
     }
