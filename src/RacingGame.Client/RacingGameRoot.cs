@@ -101,8 +101,9 @@ public partial class RacingGameRoot : Node3D
         });
         try
         {
+            _host.Compose();
             _stageVisual = StageCatalog.LoadVisual(_host.StageId);
-            _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Specs, _host.FuelDensityKgPerLiter);
+            _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle);
         }
         catch
         {
@@ -148,18 +149,6 @@ public partial class RacingGameRoot : Node3D
         GameHost host = _host!;
         VehicleView car = _car!;
         ControlsHost controls = _controls!;
-        try
-        {
-            host.Compose();
-        }
-        catch (Exception exception)
-        {
-            GD.PushError($"Cannot create the vehicle solver: {exception.GetBaseException().Message}");
-            Release();
-            GetTree().Quit(1);
-            return;
-        }
-
         WeatherLook look = WorldEnvironmentBuilder.Add(this);
         AddChild(_stageVisual!);
         if (host.Rubber is not null || host.Water is not null)
@@ -175,13 +164,14 @@ public partial class RacingGameRoot : Node3D
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
 
-        VehicleSpecs specs = host.Specs;
-        _steeringRatio = specs.SteeringRatio;
-        _steeringLockRad = specs.SteeringRatio * specs.EffectiveMaximumRoadWheelAngleRadians;
-        car.Bind(in specs, host.StaticSagMeters);
+        VehicleInfo vehicle = host.Info.Vehicle;
+        _steeringRatio = vehicle.Dynamics.SteeringRatio;
+        _steeringLockRad = vehicle.Dynamics.SteeringRatio * vehicle.Dynamics.MaxRoadWheelAngleRad;
+        car.Bind(vehicle);
         AddChild(car);
-        car.GlobalTransform = new Transform3D(new Basis(CoordinateConverter.ToGodotRotation(host.Spawn.Orientation)),
-            CoordinateConverter.ToGodotPosition(host.Spawn.PositionMeters));
+        car.GlobalTransform = new Transform3D(
+            new Basis(new Quaternion(vehicle.Spawn.Rotation.X, vehicle.Spawn.Rotation.Y, vehicle.Spawn.Rotation.Z, vehicle.Spawn.Rotation.W)),
+            new Vector3(vehicle.Spawn.Position.X, vehicle.Spawn.Position.Y, vehicle.Spawn.Position.Z));
 
         _camera = new ChaseCamera(host.Camera) { Name = "ChaseCamera" };
         AddChild(_camera);
@@ -233,7 +223,7 @@ public partial class RacingGameRoot : Node3D
     {
         if (_controls is not { IsEditing: false } controls || _host is null) return;
         _ffbPanel?.ClosePanels();
-        ControlsScreen.Open(this, controls, _host.ForwardGears, _host.SendAction);
+        ControlsScreen.Open(this, controls, _host.Info.Vehicle.Dynamics.ForwardGearCount, _host.SendAction);
     }
 
     /// <summary>Verification API (tools/verify_imola_stage.gd): asks for a new attempt, as the reset command does.</summary>
@@ -264,7 +254,7 @@ public partial class RacingGameRoot : Node3D
         dashboard.Set(DashboardSignal.StageState, _view.Stage.State);
         if (stage.DeltaSeconds is { } lapDelta) dashboard.Set(DashboardSignal.LapDeltaSeconds, (float)lapDelta);
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
-        _hud.PresentFuel(in dashboard, host.FuelDensityKgPerLiter);
+        _hud.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
         VehiclePresentation presentation = frame.Presentation;
         car.PresentDisplay(new DashboardScreenData(dashboard, stage, presentation.TireTemperatureC, presentation.TirePressureBar,
             presentation.TireWear01, presentation.BrakeDiscTemperatureC, presentation.TireOptimalTemperatureC, presentation.TireFlatSpotDepthMm),

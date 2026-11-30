@@ -177,7 +177,7 @@ internal static class GameHostScenarios
         }
     }
 
-    private static string FindClientRoot()
+    internal static string FindClientRoot()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

@@ -115,17 +115,17 @@ public sealed partial class GameHost : IDisposable
     public string VehicleId => _vehicleId;
     public string StageId => _stageId;
     public VehicleSpecs Specs => _specs;
-    public CockpitSpecs? CockpitSpecs => _specs.Cockpit;
-    public float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
-    public float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
-    public int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
+    internal CockpitSpecs? CockpitSpecs => _specs.Cockpit;
+    internal float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
+    internal float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
+    internal int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
     public StageSetup Stage => _stage;
     public ReplayConditions Conditions => _conditions;
     public AudioProfile AudioProfile => _audioProfile;
-    public VehiclePackageDefinition Definition => _definition;
+    internal VehiclePackageDefinition Definition => _definition;
 
     public VehicleSpawn Spawn => Composed.Spawn;
-    public float StaticSagMeters => Composed.StaticSagMeters;
+    internal float StaticSagMeters => Composed.StaticSagMeters;
     public TrackWaterState? Water => Composed.Water;
     public TrackRubberState? Rubber => Composed.Rubber;
     public SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;

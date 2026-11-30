@@ -15,17 +15,17 @@ internal sealed class VehicleDamageVisualizer : IVehicleVisualExtension
     private readonly float[] _maxCrush = new float[DamageZoneValues.Length];
     private readonly Node3D? _splitter, _wing;
 
-    private VehicleDamageVisualizer(Shape[] shapes, DamageSpecs? specs, Node3D? splitter, Node3D? wing)
+    private VehicleDamageVisualizer(Shape[] shapes, IReadOnlyList<float> maxCrushMeters, Node3D? splitter, Node3D? wing)
     {
         _shapes = shapes;
         _splitter = splitter;
         _wing = wing;
         for (int z = 0; z < _maxCrush.Length; z++)
-            _maxCrush[z] = MathF.Max(specs?.Zone((DamageZone)z).MaxCrushMeters ?? 0.4f, 1e-4f);
+            _maxCrush[z] = MathF.Max(maxCrushMeters[z], 1e-4f);
     }
 
     /// <summary>Null when the model has neither a <c>dmg_*</c> blend shape nor a <c>dmg_*</c> part.</summary>
-    public static VehicleDamageVisualizer? Create(Node3D model, DamageSpecs? specs)
+    public static VehicleDamageVisualizer? Create(Node3D model, IReadOnlyList<float> maxCrushMeters)
     {
         List<Shape> shapes = [];
         foreach (Node node in model.FindChildren("*", nameof(MeshInstance3D), owned: false))
@@ -40,7 +40,7 @@ internal sealed class VehicleDamageVisualizer : IVehicleVisualExtension
         Node3D? splitter = model.FindChild("dmg_splitter", true, false) as Node3D;
         Node3D? wing = model.FindChild("dmg_wing", true, false) as Node3D;
         if (shapes.Count == 0 && splitter is null && wing is null) return null;
-        return new VehicleDamageVisualizer([.. shapes], specs, splitter, wing);
+        return new VehicleDamageVisualizer([.. shapes], maxCrushMeters, splitter, wing);
     }
 
     public void Present(in VehiclePresentContext context)

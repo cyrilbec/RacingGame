@@ -254,6 +254,7 @@ Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans th
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("frontière : accès directs du client (jetons interdits contre frontiere-acces.txt, comparaison pure)", FrontiereScenarios.VerifyAccess);
 Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
+Run("frontière : équivalence chargement véhicule (VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)", FrontiereChargementScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>

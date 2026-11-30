@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
@@ -220,8 +221,8 @@ public partial class VehicleView
         _cabinProbe?.QueueFree();
         _cabinProbe = null;
         if (_cabinLighting is not { } cabin || InteriorCameraPosition is not { } eye) return;
-        float[] center = cabin.Center, size = cabin.Size;
-        (float r, float g, float b) = cabin.AmbientRgb();
+        IReadOnlyList<float> center = cabin.Center, size = cabin.Size;
+        (float r, float g, float b) = (cabin.AmbientR, cabin.AmbientG, cabin.AmbientB);
         _cabinProbe = new ReflectionProbe
         {
             Name = "CabinProbe",

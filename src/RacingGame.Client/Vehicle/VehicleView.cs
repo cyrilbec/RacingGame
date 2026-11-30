@@ -15,7 +15,8 @@ namespace RacingGame.Client.Vehicle;
 public partial class VehicleView : Node3D
 {
     private static readonly string[] WheelNames = ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"];
-    private VehicleSpecs _specs;
+    private VehicleDynamicsInfo _specs = null!;
+    private VehicleInfo _info = null!;
     private Node3D _model = null!;
     private Node3D[] _wheelNodes = [];
     private float _importedWheelRadiusMeters;
@@ -34,11 +35,11 @@ public partial class VehicleView : Node3D
     private VehicleKeychain? _keychain;
     private KeychainPendulumSettings? _keychainSettings;
     private string? _keychainModelPath;
-    private VehicleVisualNodes? _visualNodes;
+    private VisualNodesInfo? _visualNodes;
     private VehicleWipersConfiguration? _wipersConfiguration;
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
-    private VehicleTireDeformationConfiguration? _tireDeformationConfiguration;
+    private TireDeformationInfo? _tireDeformationConfiguration;
     private VehicleTireDeformation? _tireDeformation;
     private VehicleTireEmissions? _tireEmissions;
     private readonly VehicleBodyMotion _bodyMotion = new();
@@ -63,8 +64,8 @@ public partial class VehicleView : Node3D
     private VehicleDashboardDisplay? _timer;
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
-    private VehicleCabinLightingConfiguration? _cabinLighting;
-    private VehicleRainLightConfiguration? _rainLightConfiguration;
+    private CabinLightingInfo? _cabinLighting;
+    private RainLightInfo? _rainLightConfiguration;
     private readonly List<StandardMaterial3D> _rainLamps = [];
     private double _rainLightClock;
     private ReflectionProbe? _cabinProbe;
@@ -126,18 +127,24 @@ public partial class VehicleView : Node3D
     /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of vehicle.json (the plush is off unless the section names a model);
     /// <paramref name="packageDirectory"/> is the res:// folder of the package. Call before <see cref="SetModel"/>.
     /// </summary>
-    internal void ConfigureVisual(VehicleVisualConfiguration visual, string packageDirectory)
+    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, VehicleWipersConfiguration? wipers)
     {
         _visualNodes = visual.Nodes;
-        _wipersConfiguration = visual.Wipers;
+        _wipersConfiguration = wipers;
         _rainLightConfiguration = visual.RainLight;
-        _cabinLighting = visual.CabinLighting is { Enabled: true } cabin ? cabin : null;
-        _centerMirrorIsCamera = visual.CenterMirrorIsCamera;
-        _centerMirrorAim = (visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees);
-        _tireDeformationConfiguration = visual.TireDeformation is { Enabled: true, TireMeshes: not null } tires ? tires : null;
-        VehicleKeychainConfiguration? keychain = visual.Keychain;
-        _keychainSettings = visual.KeychainEnabled ? keychain!.ToSettings() : null;
-        _keychainModelPath = visual.KeychainEnabled ? packageDirectory.PathJoin(keychain!.Model!) : null;
+        _cabinLighting = visual.CabinLighting;
+        _centerMirrorIsCamera = visual.CenterMirror.IsCamera;
+        _centerMirrorAim = (visual.CenterMirror.YawDegrees, visual.CenterMirror.PitchDegrees);
+        _tireDeformationConfiguration = visual.TireDeformation;
+        KeychainInfo? keychain = visual.Keychain;
+        _keychainSettings = keychain is null ? null : new KeychainPendulumSettings
+        {
+            LengthMeters = keychain.LengthMeters, MassKg = keychain.MassKg, DampingNsPerM = keychain.DampingNsPerM,
+            StringRestitution = keychain.StringRestitution, TwistPeriodSeconds = keychain.TwistPeriodSeconds,
+            TwistDampingRatio = keychain.TwistDampingRatio, ContactStiffnessNPerM = keychain.ContactStiffnessNPerM,
+            ContactDampingNsPerM = keychain.ContactDampingNsPerM
+        };
+        _keychainModelPath = keychain is null ? null : packageDirectory.PathJoin(keychain.Model);
     }
 
     /// <summary>One line listing the functions the model or vehicle.json does not provide (markers of the scene, nodes of <c>visual.nodes</c>).</summary>
@@ -162,10 +169,11 @@ public partial class VehicleView : Node3D
         if (disabled.Count > 0) GD.Print($"Fonctions désactivées (données absentes) : {string.Join(", ", disabled)}");
     }
 
-    public void Bind(in VehicleSpecs specs, float staticSagMeters)
+    public void Bind(VehicleInfo vehicle)
     {
-        _specs = specs;
-        _staticSagMeters = staticSagMeters;
+        _info = vehicle;
+        _specs = vehicle.Dynamics;
+        _staticSagMeters = vehicle.Dynamics.StaticSagMeters;
     }
 
     public override void _Ready()
@@ -218,8 +226,10 @@ public partial class VehicleView : Node3D
         // Effects that need the wheels (AttachWheel) are registered before BuildWheel.
         Register(_driverMotion);
         if (_tireDeformationConfiguration is { } tireConfiguration)
-            _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.ToSettings(),
-                [.. Enumerable.Range(0, WheelNames.Length).Select(wheel => tireConfiguration.TireMeshes![wheel])]));
+            _tireDeformation = Register(new VehicleTireDeformation(new TireDeformationVisualSettings(tireConfiguration.RadialGain,
+                tireConfiguration.LateralGain, tireConfiguration.LongitudinalGain, tireConfiguration.BulgeFactor,
+                tireConfiguration.InfluenceAngleDegrees * MathF.PI / 180f, tireConfiguration.MaxDeflectionFraction,
+                tireConfiguration.SmoothingSeconds), tireConfiguration.TireMeshes));
         _tireEmissions = Register(VehicleTireEmissions.Create(_specs.WheelRadiusMeters));
         _wheels =
         [
@@ -241,7 +251,7 @@ public partial class VehicleView : Node3D
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
-        Register(VehicleDamageVisualizer.Create(_model, _specs.Damage));
+        Register(VehicleDamageVisualizer.Create(_model, _info.DamageZones));
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;

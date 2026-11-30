@@ -1,7 +1,6 @@
 using Godot;
 using RacingGame.Client.Vehicle;
-using RacingGame.Physics.Configuration;
-using RacingGame.Physics.Contracts;
+using RacingGame.Host;
 using RacingGame.Physics.Dashboard;
 
 namespace RacingGame.Client;
@@ -10,21 +9,21 @@ namespace RacingGame.Client;
 internal static class VehicleAssembler
 {
     /// <summary>Reads the package model and configures a <see cref="VehicleView"/> not yet in the tree. Frees the view on failure.</summary>
-    internal static VehicleView CreateView(string packagePath, VehicleSpecs specs, float fuelDensityKgPerLiter)
+    internal static VehicleView CreateView(string packagePath, VehicleInfo vehicle)
     {
-        var (definition, model) = VehiclePackageLoader.Load(packagePath);
+        PackedScene model = VehiclePackageLoader.LoadScene(packagePath, vehicle.Visual.Model);
+        var definition = VehiclePackageLoader.ReadManifest(packagePath);
         VehicleView car = new() { Name = "Vehicle" };
         try
         {
-            car.ConfigureVisual(definition.Visual, packagePath.GetBaseDir());
-            car.SetModel(model, definition.Visual.ImportedWheelRadiusMeters);
+            VehicleDynamicsInfo dynamics = vehicle.Dynamics;
+            car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir(), definition.Visual.Wipers);
+            car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters);
             car.ConfigureDashboard(definition.DashboardLights);
             car.ConfigureDisplay(definition.DashboardDisplay, new DashboardScreenLimits(
-                specs.EngineIdleRpm, specs.EngineRedlineRpm,
-                specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
-                specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC,
-                specs.FuelCapacityKg, fuelDensityKgPerLiter, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
-                [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]), definition.LapTimerDisplay);
+                dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,
+                dynamics.FuelCapacityKg, dynamics.FuelDensityKgPerLiter, dynamics.PitLimitKph, [.. dynamics.EngineMapNames]),
+                definition.LapTimerDisplay);
             return car;
         }
         catch

@@ -6,21 +6,25 @@ namespace RacingGame.Client.Vehicle;
 
 internal static class VehiclePackageLoader
 {
-    public static (VehiclePackageDefinition Definition, PackedScene Model) Load(string manifestPath)
+    /// <summary>Loads the model scene named by <c>SessionInfo.Vehicle.Visual.Model</c> (relative to the package folder of <paramref name="manifestPath"/>).</summary>
+    public static PackedScene LoadScene(string manifestPath, string visualModel)
     {
-        var (definition, modelPath) = ReadManifest(manifestPath);
+        string modelPath = manifestPath.GetBaseDir().PathJoin(visualModel);
         if (ResourceLoader.Load(modelPath, nameof(PackedScene)) is not PackedScene model || !model.CanInstantiate())
             throw new InvalidDataException($"Cannot instantiate the vehicle model '{modelPath}'.");
-        return (definition, model);
+        return model;
     }
 
-    internal static (VehiclePackageDefinition Definition, string ModelPath) ReadManifest(string manifestPath)
+    /// <summary>
+    /// Transitional: dashboard LEDs, dashboard screens and wipers are still read from the manifest here until prompts 08 and 09 publish them
+    /// through the host.
+    /// </summary>
+    internal static VehiclePackageDefinition ReadManifest(string manifestPath)
     {
         if (string.IsNullOrWhiteSpace(manifestPath) || !manifestPath.StartsWith("res://", StringComparison.Ordinal))
             throw new InvalidDataException("Vehicle package must point to a JSON resource under res://.");
 
-        var (definition, relativeModel) = RacingGame.Frontend.Content.VehicleCatalog.ReadManifest(
-            Assembly.GodotContentStore.Instance, manifestPath["res://".Length..]);
-        return (definition, Assembly.GodotContentStore.ResPath(relativeModel));
+        return RacingGame.Frontend.Content.VehicleCatalog.ReadManifest(
+            Assembly.GodotContentStore.Instance, manifestPath["res://".Length..]).Definition;
     }
 }

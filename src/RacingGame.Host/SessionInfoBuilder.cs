@@ -1,0 +1,79 @@
+using System.Numerics;
+using RacingGame.Frontend;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Host;
+
+/// <summary>Fabrique <see cref="SessionInfo"/> à partir du manifeste, des spécifications résolues et de la session composée.</summary>
+internal static class SessionInfoBuilder
+{
+    public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates) =>
+        new(new VehicleInfo(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
+            new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
+            DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual)));
+
+    private static VehicleDynamicsInfo Dynamics(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensity, float sag) => new()
+    {
+        WheelRadiusMeters = specs.WheelRadiusMeters,
+        WheelbaseMeters = specs.WheelbaseMeters,
+        FrontAxleOffsetMeters = specs.FrontAxleOffsetMeters,
+        RearAxleOffsetMeters = specs.RearAxleOffsetMeters,
+        FrontTrackMeters = specs.FrontTrackMeters,
+        RearTrackMeters = specs.RearTrackMeters,
+        CenterOfMassHeightMeters = specs.CenterOfMassHeightMeters,
+        CenterOfMassLateralOffsetMeters = specs.CenterOfMassLateralOffsetMeters,
+        CenterOfMassFromAxleMidpointMeters = specs.CenterOfMassFromAxleMidpointMeters,
+        SuspensionTravelFrontMeters = specs.GetSuspension(true).TravelMeters,
+        SuspensionTravelRearMeters = specs.GetSuspension(false).TravelMeters,
+        StaticSagMeters = sag,
+        SteeringRatio = specs.SteeringRatio,
+        MaxRoadWheelAngleRad = specs.EffectiveMaximumRoadWheelAngleRadians,
+        EngineIdleRpm = specs.EngineIdleRpm,
+        EngineRedlineRpm = specs.EngineRedlineRpm,
+        WaterAlarmC = specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
+        OilAlarmC = specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC,
+        FuelCapacityKg = specs.FuelCapacityKg,
+        FuelDensityKgPerLiter = fuelDensity,
+        PitLimitKph = specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
+        EngineMapNames = [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []],
+        ForwardGearCount = definition.Physics.Gearbox.ForwardRatios.Count,
+    };
+
+    private static float[] DamageZones(DamageSpecs? damage)
+    {
+        float[] zones = new float[DamageZoneValues.Length];
+        for (int z = 0; z < zones.Length; z++) zones[z] = damage?.Zone((DamageZone)z).MaxCrushMeters ?? 0.4f;
+        return zones;
+    }
+
+    private static VehicleVisualInfo Visual(VehicleVisualConfiguration visual) => new()
+    {
+        Model = visual.Scene,
+        ImportedWheelRadiusMeters = visual.ImportedWheelRadiusMeters,
+        Nodes = visual.Nodes is { } n ? new VisualNodesInfo(n.Harness, n.WindowNet, n.CenterMirror, n.Windshield, n.SideMirrors, n.RearCameraScreen) : null,
+        CenterMirror = new CenterMirrorInfo(visual.CenterMirrorIsCamera, visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees),
+        Keychain = visual.KeychainEnabled ? Keychain(visual.Keychain!) : null,
+        TireDeformation = visual.TireDeformation is { Enabled: true, TireMeshes: { } meshes } tires
+            ? new TireDeformationInfo([meshes[0], meshes[1], meshes[2], meshes[3]], tires.RadialGain, tires.LateralGain, tires.LongitudinalGain,
+                tires.BulgeFactor, tires.InfluenceAngleDegrees, tires.MaxDeflectionFraction, tires.SmoothingSeconds)
+            : null,
+        RainLight = visual.RainLight is { } rain
+            ? new RainLightInfo(rain.Node, rain.Mode == VehicleRainLightConfiguration.ModeBlink, rain.FrequencyHz) : null,
+        CabinLighting = visual.CabinLighting is { Enabled: true } cabin ? Cabin(cabin) : null,
+    };
+
+    private static KeychainInfo Keychain(VehicleKeychainConfiguration keychain)
+    {
+        var s = keychain.ToSettings();
+        return new KeychainInfo(keychain.Model!, s.LengthMeters, s.MassKg, s.DampingNsPerM, s.StringRestitution, s.TwistPeriodSeconds,
+            s.TwistDampingRatio, s.ContactStiffnessNPerM, s.ContactDampingNsPerM);
+    }
+
+    private static CabinLightingInfo Cabin(VehicleCabinLightingConfiguration cabin)
+    {
+        (float r, float g, float b) = cabin.AmbientRgb();
+        return new CabinLightingInfo([.. cabin.Center], [.. cabin.Size], r, g, b, cabin.AmbientEnergy, cabin.ReflectionIntensity);
+    }
+}

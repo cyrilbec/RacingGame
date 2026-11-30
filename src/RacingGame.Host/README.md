@@ -12,6 +12,7 @@ Façade du moteur pour un client : composition et cycle de vie (`GameHost` : Cre
 - `ControlsService` : service de commandes partagé (écran des commandes, panneau FFB).
 - `ReplayDirector` : rejeu depuis le menu et par ligne de commande.
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
+- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
 
 ## Règle de dépendance
 

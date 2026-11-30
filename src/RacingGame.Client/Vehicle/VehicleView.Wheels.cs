@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
@@ -118,7 +119,7 @@ public partial class VehicleView
         // Rest pose (no spin, no steering): the tire geometry is measured in the wheel frame here.
         foreach (IVehicleVisualExtension extension in _extensions) extension.AttachWheel(index, wheel, steering, wheelName);
         return new WheelView(hub, steering, spin, restPosition,
-            _specs.GetSuspension(front).TravelMeters);
+            front ? _specs.SuspensionTravelFrontMeters : _specs.SuspensionTravelRearMeters);
     }
 
     private void UpdateWheel(WheelView wheel, float compressionMeters,
@@ -208,7 +209,7 @@ public partial class VehicleView
         float energy = 0f;
         if (_rainLightOn)
         {
-            bool blink = _rainLightConfiguration is { Mode: VehicleRainLightConfiguration.ModeBlink };
+            bool blink = _rainLightConfiguration is { Blink: true };
             float hz = _rainLightConfiguration?.FrequencyHz ?? 2f;
             energy = !blink || Math.Floor(_rainLightClock * hz * 2.0) % 2.0 == 0.0 ? 3f : 0f;
         }
