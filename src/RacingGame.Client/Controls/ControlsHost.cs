@@ -5,8 +5,6 @@ using RacingGame.Controls;
 using RacingGame.Controls.DirectInput;
 using RacingGame.ForceFeedback;
 using RacingGame.Host;
-using RacingGame.Physics.Contracts;
-using RacingGame.Session;
 
 namespace RacingGame.Client.Controls;
 
@@ -33,8 +31,9 @@ public partial class ControlsHost : Node
     public ControlProfile ActiveProfile => Service.ActiveProfile;
     public IReadOnlyList<DeviceSample> Samples => Service.Samples;
     public IReadOnlyList<ControlDevice> Devices => Service.Devices;
-    public SimulationRate SimulationRate => Service.SimulationRate;
-    public ForceFeedbackRate ForceFeedbackRate => Service.ForceFeedbackRate;
+    public int SimulationHz => Service.SimulationRate.FrequencyHz;
+    public int FeedbackHz => Service.ForceFeedbackRate.FrequencyHz;
+    public int EffectiveFeedbackHz => Service.ForceFeedbackRate.EffectiveFrequencyHz(Service.SimulationRate);
     public string FeedbackStatus => Service.FeedbackStatus;
     public string? InputStatus => Service.InputStatus;
     public bool IsFeedbackTestRunning => Service.IsFeedbackTestRunning;
@@ -44,7 +43,6 @@ public partial class ControlsHost : Node
     public int? RequestedGear => Service.RequestedGear;
     public string? ProfileNotice => Service.ProfileNotice;
     public string? GearDiagnostic => Service.GearDiagnostic;
-    internal RealtimeLoopMetrics? LoopMetrics => Service.LoopMetrics;
     internal ForceFeedbackRuntime Feedback => Service.Feedback;
     internal bool IsEditing => Service.IsEditing;
 
@@ -121,7 +119,7 @@ public partial class ControlsHost : Node
     /// <summary>Selection sent to the solver, for GDScript checks: -1 (or NaN for the bias) means the vehicle's default.</summary>
     public Godot.Collections.Dictionary DescribeCockpit()
     {
-        CockpitSelection selection = Cockpit.Selection;
+        var selection = Cockpit.Selection;
         return new()
         {
             ["abs"] = selection.AbsLevel ?? -1, ["tc"] = selection.TcLevel ?? -1,

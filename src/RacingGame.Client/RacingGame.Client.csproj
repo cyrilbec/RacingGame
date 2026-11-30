@@ -8,8 +8,6 @@
     <None Update="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
-    <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
     <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
     <ProjectReference Include="..\RacingGame.Controls.DirectInput\RacingGame.Controls.DirectInput.csproj" />

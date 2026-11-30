@@ -8,7 +8,7 @@ using RacingGame.Session;
 namespace RacingGame.Host;
 
 /// <summary>Valeurs que la publication du solveur ne porte pas (commandes, météo, tampons). Défaut = 0.</summary>
-public readonly record struct FrameInputs(
+internal readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
     uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
     float WheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
@@ -24,7 +24,7 @@ public readonly record struct FrameInputs(
 }
 
 /// <summary>Remplit une <see cref="FrameView"/> depuis la publication interpolée, sans allocation.</summary>
-public static class FrameViewBuilder
+internal static class FrameViewBuilder
 {
     // Le contrat cite VehiclePresentation seul ; la caisse (State) est dans VehicleFrame, qui porte aussi VehiclePresentation.
     public static void Fill(in VehicleFrame interpolated, in StageStatus status, long tick, uint attemptId,
@@ -268,7 +268,7 @@ public static class FrameViewBuilder
     private static void FillDamage(in VehiclePresentation presentation, IReadOnlyList<float>? maxCrushMeters, ref DamageView target)
     {
         DamageState damage = presentation.Damage ?? DamageState.Intact;
-        target.CrushMeters = damage.CrushMeters;
+        for (int z = 0; z < DamageZoneValues.Length; z++) target.CrushMeters[z] = damage.CrushMeters[z];
         target.EngineDamage01 = damage.EngineDamage01;
         target.CoolantFraction01 = damage.CoolantFraction01;
         target.RackOffsetRad = damage.RackOffsetRad;

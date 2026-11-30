@@ -4,7 +4,7 @@ using RacingGame.Client.Controls;
 using RacingGame.Controls;
 using RacingGame.Controls.DirectInput;
 using RacingGame.ForceFeedback;
-using RacingGame.Session;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Gameplay;
 
@@ -73,8 +73,8 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _rateDescription = new Label();
         wheel.AddChild(_rateDescription);
         _rateSelector = new OptionButton { Name = "SimulationFrequency" };
-        foreach (int hz in SimulationRate.SelectableFrequenciesHz) _rateSelector.AddItem(hz == SimulationRate.DefaultFrequencyHz ? "1 000 Hz (défaut)" : hz == 2000 ? "2 000 Hz" : $"{hz} Hz", hz);
-        _rateSelector.Select(Math.Max(0, _rateSelector.GetItemIndex(_host.SimulationRate.FrequencyHz)));
+        foreach (int hz in HostRates.SelectableSimulationHz) _rateSelector.AddItem(hz == HostRates.DefaultSimulationHz ? "1 000 Hz (défaut)" : hz == 2000 ? "2 000 Hz" : $"{hz} Hz", hz);
+        _rateSelector.Select(Math.Max(0, _rateSelector.GetItemIndex(_host.SimulationHz)));
         _rateSelector.ItemSelected += index =>
         {
             int hz = (int)_rateSelector.GetItemId((int)index);
@@ -84,13 +84,13 @@ internal partial class ForceFeedbackPanel : CanvasLayer
                 : $"Échec de sauvegarde : {result}";
         };
         wheel.AddChild(_rateSelector);
-        _rateDescription.Text = $"Simulation : {_host.SimulationRate.FrequencyHz} Hz. À 2 000 Hz : pas de 0,5 ms, 2 pas par échéance de 1 ms. Redémarrage nécessaire après modification.";
+        _rateDescription.Text = $"Simulation : {_host.SimulationHz} Hz. À 2 000 Hz : pas de 0,5 ms, 2 pas par échéance de 1 ms. Redémarrage nécessaire après modification.";
         Label ffbDescription = new();
         OptionButton ffbSelector = new() { Name = "ForceFeedbackFrequency" };
-        foreach (int hz in ForceFeedbackRate.SupportedFrequenciesHz)
-            ffbSelector.AddItem(hz == ForceFeedbackRate.DefaultFrequencyHz ? $"{hz} Hz (défaut)" : hz == 1000 ? "1 000 Hz" : $"{hz} Hz", hz);
-        ffbSelector.Select(ffbSelector.GetItemIndex(_host.ForceFeedbackRate.FrequencyHz));
-        void DescribeFfb() => ffbDescription.Text = $"FFB : {_host.ForceFeedbackRate.FrequencyHz} Hz demandés, {_host.ForceFeedbackRate.EffectiveFrequencyHz(_host.SimulationRate)} Hz effectifs avec la physique à {_host.SimulationRate.FrequencyHz} Hz. Redémarrage nécessaire après modification.";
+        foreach (int hz in HostRates.SupportedFeedbackHz)
+            ffbSelector.AddItem(hz == HostRates.DefaultFeedbackHz ? $"{hz} Hz (défaut)" : hz == 1000 ? "1 000 Hz" : $"{hz} Hz", hz);
+        ffbSelector.Select(ffbSelector.GetItemIndex(_host.FeedbackHz));
+        void DescribeFfb() => ffbDescription.Text = $"FFB : {_host.FeedbackHz} Hz demandés, {_host.EffectiveFeedbackHz} Hz effectifs avec la physique à {_host.SimulationHz} Hz. Redémarrage nécessaire après modification.";
         ffbSelector.ItemSelected += index =>
         {
             Error result = _host.SetForceFeedbackRate((int)ffbSelector.GetItemId((int)index));
@@ -257,7 +257,7 @@ internal partial class ForceFeedbackPanel : CanvasLayer
 
         float hz = !outdated && last.SentNormalized.HasValue && lastSend > firstSend
             ? (float)((sends - 1) * (double)Stopwatch.Frequency / (lastSend - firstSend)) : 0f;
-        RealtimeLoopMetrics? metrics = _host.LoopMetrics;
+        var metrics = _host.Service.LoopMetrics;
         string cadence = metrics switch
         {
             { WindowComplete: true } m => $"Physique {m.AchievedHz:0}/{m.RequestedHz} Hz · lots {m.AchievedBatchHz:0} Hz · calcul {m.AverageCalculationMs:0.00} ms (max {m.MaxCalculationMs:0.00}, hors budget {m.OverBudgetBatches}) · retard de réveil moy. {m.AverageLatenessMs:0.000} / max {m.MaxLatenessMs:0.00} ms · rattrapages {m.CatchUpBatches} · lots abandonnés {m.DroppedBatches} · publication→envoi {m.PublishToSendAverageMs:0.000} / max {m.PublishToSendMaxMs:0.00} ms",

@@ -61,7 +61,7 @@ public sealed record HostOptions
     public nint WindowHandle { get; init; }                         // 0 = pas de périphérique exclusif
     public Func<IAudioBackend>? AudioBackendFactory { get; init; }  // null → NullAudioBackend
     public Func<nint, IReadOnlyList<IControlBackend>>? ControlBackendsFactory { get; init; } // reçoit WindowHandle
-    public IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
+    internal IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
     public string? ReplayPath { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
@@ -70,8 +70,8 @@ public sealed record HostOptions
     public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
     public float RubberLevel { get; init; }
     public HostConditions Conditions { get; init; } = HostConditions.Dry;
-    public Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
-    public RealtimeLoopOptions? LoopOptions { get; init; }
+    internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
+    internal RealtimeLoopOptions? LoopOptions { get; init; }
     public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }

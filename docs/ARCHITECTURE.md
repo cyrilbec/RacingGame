@@ -18,7 +18,7 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Audio.Fmod` | FMOD Studio (banque du véhicule, seule source du son moteur) ; DSP Core pour vibrations des roues et essuie-glaces. Repli silencieux sans FMOD. | Audio |
 | `RacingGame.Frontend` | Logique de présentation sans moteur : repères (`EngineCoordinates`), contenu, catalogues, réglages JSON, caméra, météo et gomme. | Controls, Physics, Session |
 | `RacingGame.Host` | Façade `GameHost` : composition, cycle de vie, `FrameView`. Ne référence ni Audio.Fmod ni Controls.DirectInput (backends injectés). | Audio, Controls, ForceFeedback, Frontend, Physics, Session |
-| `RacingGame.Client` | Godot : assemblage (`RacingGameRoot`), chargement des ressources, caméra, HUD, rendu. | tous sauf AI et Headless |
+| `RacingGame.Client` | Godot : assemblage (`RacingGameRoot`), chargement des ressources, caméra, HUD, rendu. | Audio, Audio.Fmod, Controls, Controls.DirectInput, ForceFeedback, Host |
 | `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client et Audio.Fmod |
 
 Le manifeste commun (`vehicle.json`) décrit la physique et référence le modèle visuel par un chemin relatif au package ; chaque client choisit les formats qu'il sait charger. Le headless lit les manifestes de `Client/vehicles` comme données d'exécution. `StagePackage` lit le parcours et la géométrie physique importés, `StageSetup` fournit parcours et pose de départ au solveur.

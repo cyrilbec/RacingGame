@@ -122,6 +122,8 @@ public sealed partial class ControlsService : IDisposable
     /// <summary>Action de côté que le service ne traite pas lui-même (caméra, panneaux, pages du tableau de bord).</summary>
     public event Action<ControlActionKind>? SideActionRequested;
 
+    public void SetDamageMode(HostDamageMode mode) => Cockpit.SetDamageMode((RacingGame.Physics.Contracts.DamageMode)mode);
+
     public bool SetSimulationRate(int frequencyHz)
     {
         SimulationRate rate = new(frequencyHz);

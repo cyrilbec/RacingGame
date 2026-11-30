@@ -51,7 +51,7 @@ public sealed partial class HostSettings
     /// Transitoire (prompt 17) : manifeste complet d'un véhicule, pour les écrans de tableau de bord et les essuie-glaces que le
     /// client lit encore dans <c>VehiclePackageDefinition</c>. <paramref name="manifestPath"/> est relatif au contenu.
     /// </summary>
-    public static VehiclePackageDefinition ReadVehiclePackage(HostContent content, string manifestPath) =>
+    internal static VehiclePackageDefinition ReadVehiclePackage(HostContent content, string manifestPath) =>
         FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition;
 
     /// <summary>

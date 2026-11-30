@@ -127,23 +127,23 @@ public sealed partial class GameHost : IDisposable
     /// <summary>Points d'ancrage des caméras sur la caisse (ISO) ; remplacés par le moteur une fois le modèle chargé.</summary>
     internal CameraAnchors Anchors { get; set; }
     /// <summary>Piste, pour les requêtes de hauteur (caméra libre).</summary>
-    public ITrackQuery Terrain { get; }
+    internal ITrackQuery Terrain { get; }
 
     public string VehicleId => _vehicleId;
     internal string StageId => _stageId;
-    public VehicleSpecs Specs => _specs;
+    internal VehicleSpecs Specs => _specs;
     internal CockpitSpecs? CockpitSpecs => _specs.Cockpit;
     internal float DefaultFrontBrakePercent => _specs.DefaultFrontBrakeSharePercent;
     internal float FuelDensityKgPerLiter => _fuelDensityKgPerLiter;
     internal int ForwardGears => _definition.Physics.Gearbox.ForwardRatios.Count;
     internal StageSetup Stage => _stage;
-    public ReplayConditions Conditions => _conditions;
+    internal ReplayConditions Conditions => _conditions;
     public AudioProfile AudioProfile => _audioProfile;
     internal VehiclePackageDefinition Definition => _definition;
 
-    public VehicleSpawn Spawn => Composed.Spawn;
+    internal VehicleSpawn Spawn => Composed.Spawn;
     internal float StaticSagMeters => Composed.StaticSagMeters;
-    public TrackWaterState? Water => Composed.Water;
+    internal TrackWaterState? Water => Composed.Water;
     internal TrackRubberState? Rubber => Composed.Rubber;
     internal SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
 
@@ -168,12 +168,31 @@ public sealed partial class GameHost : IDisposable
         return new RubberFixture(snapshot.StationCells, snapshot.LateralCells, snapshot.HalfWidthMeters, width, height, pixels, snapshot.Version,
             snapshot.Debris8.Any(value => value > 0));
     }
+    /// <summary>
+    /// Fixture de la scène tools/verify_wet_track.gd : publie l'instantané d'eau à t = 0 et rend ses mesures et la texture repliée telle que la
+    /// reçoit le client. Null sans état d'eau (piste sèche).
+    /// </summary>
+    public WaterFixture? PublishWaterFixture()
+    {
+        if (Composed.Water is not { } state) return null;
+        state.PublishIfDue(0);
+        if (state.Latest is not { } snapshot) return null;
+        byte[] pixels = HostTextureFolding.FoldWater(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, out int width, out int height);
+        int deepest = 0;
+        for (int i = 1; i < snapshot.R8.Length; i++) if (snapshot.R8[i] > snapshot.R8[deepest]) deepest = i;
+        RoadGridLayout layout = snapshot.Layout;
+        int station = deepest / layout.LateralCells, lateral = deepest % layout.LateralCells;
+        return new WaterFixture(snapshot.CloudCover01, snapshot.Intensity, snapshot.OffRoadDepthMeters, width, height, pixels, snapshot.Version,
+            station * layout.LengthMeters / layout.StationCells,
+            -layout.HalfWidthMeters + 2 * layout.HalfWidthMeters * lateral / (layout.LateralCells - 1), snapshot.R8[deepest]);
+    }
+
     internal ReplayStatus? Replay => _replayDirector?.Status;
 
     public long RequestedAttempt => _loop?.RequestedAttempt ?? 0;
     public bool IsRunning => _loop?.IsRunning ?? false;
     /// <summary>Dernière publication brute lue par <see cref="Tick"/> (défaut avant la première).</summary>
-    public PublishedStep LatestStep { get; private set; }
+    internal PublishedStep LatestStep { get; private set; }
     /// <summary>Vrai si <see cref="Dispose"/> a pu joindre le thread de la boucle dans le délai.</summary>
     public bool StoppedCleanly { get; private set; } = true;
 
@@ -242,3 +261,7 @@ public sealed partial class GameHost : IDisposable
 /// <summary>Gomme peinte par <see cref="GameHost.PaintRubberFixture"/> : grille, taille et pixels de la texture repliée, version.</summary>
 public sealed record RubberFixture(int StationCells, int LateralCells, float HalfWidthMeters, int Width, int Height, byte[] Pixels, int Version,
     bool HasDebris);
+
+/// <summary>Eau publiée par <see cref="GameHost.PublishWaterFixture"/> : ciel, intensité, profondeur hors piste, texture repliée, version, point le plus creux (station, décalage en m, octet R8).</summary>
+public sealed record WaterFixture(float CloudCover01, float Intensity, float OffRoadDepthMeters, int Width, int Height, byte[] Pixels, int Version,
+    float DeepestStationMeters, float DeepestOffsetMeters, byte DeepestR8);

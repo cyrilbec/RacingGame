@@ -7,10 +7,6 @@ using RacingGame.Client.Gameplay;
 using RacingGame.Client.Track;
 using RacingGame.Client.Vehicle;
 using RacingGame.Host;
-using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Dashboard;
-using RacingGame.Session;
-using RacingGame.Session.Driving;
 using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client;
@@ -24,8 +20,6 @@ public partial class RacingGameRoot : Node3D
     [Export(PropertyHint.File, "*.json")] public string VehiclePackagePath { get; set; } = "";
     [Export] public string StagePackageId { get; set; } = "";
 
-    public Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; set; }
-    public IDriverCommandSource? DriverCommandSource { get; set; }
     /// <summary>
     /// Replay to play back instead of driving: the vehicle, stage, frequency and initial state come from the file and its
     /// commands replace the devices (see <see cref="ReplayController"/>). Set before <see cref="EnterWithPackages"/>.
@@ -83,8 +77,6 @@ public partial class RacingGameRoot : Node3D
             StageId = StagePackageId,
             Controls = controls.Service,
             AudioBackendContextFactory = context => new FmodCoreAudioBackend(context.Profile, context.Banks, context.Warn),
-            DriverOverride = DriverCommandSource,
-            SimulationFactory = SimulationFactory,
             ReplayPath = Replay?.FilePath,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
             FuelLoadKg = FuelLoadKg,

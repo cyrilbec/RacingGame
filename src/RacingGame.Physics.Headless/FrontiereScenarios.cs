@@ -9,15 +9,18 @@ using System.Xml.Linq;
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references allowed at this point of the plan (prompt 18 reduces it).
+    // Client project references (prompt 18): Physics, Session and Frontend are gone; Controls, ForceFeedback and Audio stay until plan 23.
     private static readonly string[] ExpectedReferences =
     [
         "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-        "RacingGame.ForceFeedback", "RacingGame.Host", "RacingGame.Physics", "RacingGame.Session",
+        "RacingGame.ForceFeedback", "RacingGame.Host",
     ];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
     private static readonly Regex Token = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");
+
+    // Tokens refused even when listed (prompt 18): the strict projects.
+    private static readonly string[] Strict = ["Physics", "Session", "Frontend"];
 
     private const string AccessFile = "frontiere-acces.txt";
 
@@ -64,6 +67,8 @@ internal static class FrontiereScenarios
         string listPath = Path.Combine(src, "RacingGame.Physics.Headless", AccessFile);
         Require(File.Exists(listPath), $"{AccessFile} absent ({listPath})");
         HashSet<string> allowed = File.ReadAllLines(listPath).Select(line => line.Trim()).Where(line => line.Length > 0).ToHashSet(StringComparer.Ordinal);
+        string[] strict = actual.Concat(allowed).Where(line => Strict.Contains(line[(line.LastIndexOf('|') + 1)..])).Distinct().Order(StringComparer.Ordinal).ToArray();
+        Require(strict.Length == 0, $"accès directs du client à Physics, Session ou Frontend (refusés même listés) : {string.Join(", ", strict)}");
         string? failure = Compare(actual, allowed);
         Require(failure is null, $"accès directs du client : {failure}");
     }

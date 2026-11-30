@@ -1,6 +1,4 @@
 using Godot;
-using RacingGame.Physics;
-using RacingGame.Physics.Contracts;
 using RacingGame.Host;
 
 namespace RacingGame.Client.Gameplay;

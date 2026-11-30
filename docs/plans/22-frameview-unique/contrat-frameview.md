@@ -196,6 +196,9 @@ Exceptions « champ non lu par le client » (consommés par le rejeu, le pont na
 - `Dashboard.Values` et `AvailableMask`, 29 signaux : le manifeste `dashboardLights` désigne un signal par son nom, n'importe lequel peut être lu ;
 - `Camera.FreeDistanceMeters`, `FreeElevationDegrees`, `FreePivot`, `FreeFlying` : lus par `tools/verify_free_camera.gd` via `ChaseCamera` ;
 - `Replay.Active` : le client sait déjà s'il rejoue, le client factice (prompt 18) le lit.
+- `Damage.CrushMeters`, `EngineDamage01`, `CoolantFraction01`, `RackOffsetRad`, `BrokenWheelMask`, `EngineSeized`, `DamageWarning` et `Ground.SkidPointCount` : le client Godot ne lit que `ZoneWeight01`, `SplitterDetached`, `WingDetached` et la longueur de `HostBuffers.SkidPoints` ; les autres décrivent l'état à un client natif, et les tailles de `DamageView` (100) et de `FrameView` (3428) sont figées par `host : frameview`.
+
+Champs que la session factice (10 s, pluie, collision, reset, pilote scripté) laisse à 0, avec la raison (liste du scénario « frontière : champs consommés ») : postcombustion, fumée de gomme (glissement sec prolongé), aérodynamique active (aucune voiture du dépôt), écart, meilleur temps et points de contrôle (tour ou point au-delà de 10 s), dégâts de moteur, de crémaillère, d'aileron et de moteur serré (choc sans rupture), siège et regard arrière (profil, périphérique), les huit champs de `Replay` (aucun rejeu joué), `Inputs.Steering01` à `Handbrake01` (le pilote scripté court-circuite les périphériques).
 
 ## HostBuffers (variables)
 

@@ -2,7 +2,6 @@ using Godot;
 using RacingGame.Client.Gameplay;
 using RacingGame.Client.Vehicle;
 using RacingGame.Host;
-using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Client;
 

@@ -1,0 +1,289 @@
+using System.Diagnostics;
+using System.Numerics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using RacingGame.Host;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
+using RacingGame.Session;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>
+/// Client factice et champs consommés (plan 22, prompt 18). Une session de 10 s pilotée par un script (pluie progressive, essuie-glaces,
+/// sortie de piste contre un obstacle, reset) est jouée par <see cref="ProbeClient"/>, qui ne connaît que <c>RacingGame.Host</c> ; chaque image
+/// est conservée pour que « champs consommés » établisse quels champs de <see cref="FrameView"/> l'hôte écrit.
+/// </summary>
+internal static class FrontiereClientScenarios
+{
+    private const string VehicleId = "2024_porsche_992_gt3_r";
+    private const string StageId = "imola_2024";
+    private const double Frame = 1d / 60d;
+    private const int Frames = 600, ResetFrame = 480;
+
+    private sealed record Played(ProbeClient Client, List<FrameView> Views, long TickAllocation, long ReadAllocation, float Settings);
+
+    private static Played? _played;
+
+    private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "ProbeClient.cs");
+
+    private static string SourcePath([CallerFilePath] string source = "") => source;
+
+    public static void VerifyDummy()
+    {
+        Played played = Play();
+        ProbeClient client = played.Client;
+        Require(client.Frames == Frames, $"images appliquées : {client.Frames} sur {Frames}");
+        Require(client.Resets >= 1, $"le reset doit changer l'essai vu par le client : {client.Resets}");
+        Require(client.MaxSpeedMps > 10f, $"vitesse maximale lue {client.MaxSpeedMps:F1} m/s (attendu > 10)");
+        Require(client.MaxRain01 > 0f, "la pluie progressive doit être lue dans Weather.Rain01");
+        Require(client.MaxCrush > 0f && client.MaxWeight > 0f, $"la collision doit écraser une zone : {client.MaxCrush}, poids {client.MaxWeight}");
+        Require(client.LastTick > 0 && !double.IsNaN(client.Checksum), "le client doit lire des images valides");
+        Require(played.TickAllocation == 0, $"Tick : {played.TickAllocation} octets alloués sur 570 images (attendu 0)");
+        Require(played.ReadAllocation == 0, $"lecture : {played.ReadAllocation} octets alloués par ProbeClient.Apply sur 570 images (attendu 0)");
+        Require(played.Settings >= 0f, "HostSettings lisible");
+
+        // Aucun jeton interdit dans la source du client factice : uniquement RacingGame.Host.
+        string source = File.ReadAllText(ProbeSource);
+        MatchCollection tokens = Regex.Matches(source, @"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");
+        Require(tokens.Count == 0, $"ProbeClient.cs contient un jeton interdit : {string.Join(", ", tokens.Select(t => t.Value).Distinct())}");
+        foreach (string line in source.Split('\n').Where(l => l.StartsWith("using ", StringComparison.Ordinal)))
+            Require(line.Trim() is "using System.Numerics;" or "using RacingGame.Host;", $"ProbeClient.cs : using hors RacingGame.Host : {line.Trim()}");
+        Console.WriteLine($"    client factice : {client.Frames} images, {client.Resets} reset, vitesse max {client.MaxSpeedMps * 3.6f:F0} km/h, pluie {client.MaxRain01:F2}, écrasement {client.MaxCrush:F2}, 0 octet par Tick et par lecture");
+    }
+
+    private static Played Play()
+    {
+        if (_played is not null) return _played;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), "rg-probe-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        try { return _played = Run(clientRoot, userData); }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static DriverInputs[] Script()
+    {
+        // Gaz et rapports montants, puis braquage contre le bord de la piste ; essuie-glaces et feu de pluie dès le départ.
+        DriverInputs[] commands = new DriverInputs[60_000];
+        for (int i = 0; i < commands.Length; i++)
+        {
+            double seconds = i / 1000d;
+            commands[i] = new DriverInputs
+            {
+                RequestedGear = seconds < 1.5 ? 1 : seconds < 3 ? 2 : 3,
+                Throttle = seconds < .2 || seconds is > 2.5 and < 2.8 ? 0f : 1f,
+                AntiLagEnabled = true,
+                SteeringWheelAngleRad = seconds < 5.5 ? 0f : seconds < 7 ? 1.2f : 0f,
+                Brake = seconds is > 4 and < 4.5 ? .5f : 0f,
+                Wipers = WiperMode.High,
+                RainLight = true,
+            };
+        }
+        return commands;
+    }
+
+    private static Played Run(string clientRoot, string userData)
+    {
+        HostOptions options = new()
+        {
+            Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
+            VehicleId = VehicleId,
+            StageId = StageId,
+            WindowHandle = 0,
+            DriverOverride = new ScriptedDriver(Script()),
+            // Pluie progressive : l'horloge météo est accélérée, 10 s de jeu parcourent 20 minutes de la chronologie.
+            Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet"),
+            WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
+            RubberLevel = .5f,
+            Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
+        };
+        using GameHost host = GameHost.Create(options);
+        host.Compose();
+        ProbeClient client = new(host.Info);
+        float settings = ProbeClient.ReadSettings(host.Settings);
+        // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
+        host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
+        for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
+        host.Start();
+        List<FrameView> views = new(Frames);
+        FrameView view = default;
+        long tickBytes = 0, readBytes = 0;
+        Stopwatch clock = Stopwatch.StartNew();
+        for (int i = 0; i < Frames; i++)
+        {
+            if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
+            if (i == 20) { host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
+            if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
+            if (i == 300) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.SetMode, A: 1f));
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            host.Tick(Frame, ref view);
+            long middle = GC.GetAllocatedBytesForCurrentThread();
+            client.Apply(in view, host.Buffers, host.Events);
+            long after = GC.GetAllocatedBytesForCurrentThread();
+            if (i >= 30) { tickBytes += middle - before; readBytes += after - middle; }
+            views.Add(view);
+            double wait = (i + 1) * Frame - clock.Elapsed.TotalSeconds;
+            if (wait > 0) Thread.Sleep(TimeSpan.FromSeconds(wait));
+        }
+        return new Played(client, views, tickBytes, readBytes, settings);
+    }
+
+    /// <summary>Champs consommés : chaque champ feuille de FrameView est écrit par l'hôte et lu par un fichier du client.</summary>
+    public static void VerifyFields()
+    {
+        Played played = Play();
+        string clientDirectory = GameHostScenarios.FindClientRoot();
+        string[] files = Directory.GetFiles(clientDirectory, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/")).ToArray();
+        string text = string.Join('\n', files.Select(File.ReadAllText));
+        List<string> neverWritten = [], neverRead = [], staleExceptions = [];
+        HashSet<string> seen = [];
+        foreach (Leaf leaf in Leaves(typeof(FrameView)))
+        {
+            if (!seen.Add(leaf.Path)) continue;
+            bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
+            if (!written && !ZeroAllowed.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
+            if (written && ZeroAllowed.ContainsKey(leaf.Path)) staleExceptions.Add(leaf.Path + " (écrit : retirer l'exception d'écriture)");
+            bool read = leaf.Segments.Length == 1 || IsRead(text, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsRead(text, leaf with { Segments = a.Split('.') })));
+            if (!read && !ReadElsewhere.ContainsKey(leaf.Path)) neverRead.Add(leaf.Path);
+        }
+        Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
+        Require(neverRead.Count == 0, $"{neverRead.Count} champ(s) jamais lu(s) par le client : {string.Join(", ", neverRead)}");
+        Require(staleExceptions.Count == 0, $"exceptions périmées : {string.Join(", ", staleExceptions)}");
+        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
+    }
+
+    // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
+    private static readonly Dictionary<string, string[]> Accessors = new()
+    {
+        ["Stage.State"] = ["Stage.IsRunning", "Stage.IsFinished"], ["Stage.Flags"] = ["Stage.Delta", "Stage.Best"],
+        ["Stage.DeltaSeconds"] = ["Stage.Delta"], ["Stage.BestSeconds"] = ["Stage.Best"],
+    };
+
+    private const string DamageReason = "bloc Damage du plan 19 pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
+
+    // Champs lus hors du client (contrat-frameview.md, « Exceptions ») : chemin depuis le bloc, raison.
+    private static readonly Dictionary<string, string> ReadElsewhere = new()
+    {
+        ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
+        ["SimulatedSeconds"] = "contrat : rejeu et client factice",
+        ["Wheels.Hub"] = "client Unreal (VerifyUnrealReference) : Godot place les roues par les nœuds de son modèle",
+        ["Dashboard.Values"] = "manifeste dashboardLights : n'importe lequel des 29 signaux peut être lu",
+        ["Dashboard.AvailableMask"] = "manifeste dashboardLights",
+        ["Camera.FreeDistanceMeters"] = "tools/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/verify_free_camera.gd par ChaseCamera",
+        ["Camera.FreePivot"] = "tools/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/verify_free_camera.gd par ChaseCamera",
+        ["Replay.Active"] = "le client sait déjà s'il rejoue ; le client factice le lit",
+        ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
+        ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
+        ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
+        ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
+    };
+
+    // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
+    private static readonly Dictionary<string, string> ZeroAllowed = new()
+    {
+        ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
+        ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
+        ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
+        ["Stage.DeltaSeconds"] = "écart et meilleur temps demandent un tour : plus de 10 s", ["Stage.BestSeconds"] = "demande un tour : plus de 10 s",
+        ["Stage.CheckpointsPassed"] = "premier point de contrôle au-delà de la sortie de piste du script",
+        ["Damage.EngineDamage01"] = "le choc du script écrase la caisse sans casser le moteur", ["Damage.RackOffsetRad"] = "choc de roue : non provoqué",
+        ["Damage.WingDetached"] = "arrachement : énergie du choc insuffisante", ["Damage.EngineSeized"] = "moteur serré : non provoqué",
+        ["Camera.SeatForwardMeters"] = "réglage de siège du profil : 0 par défaut", ["Camera.SeatUpMeters"] = "réglage de siège du profil : 0 par défaut",
+        ["Camera.LookingBack"] = "regard arrière : commande d'un périphérique",
+        ["Replay.Active"] = "rejeu : la session factice n'en joue pas", ["Replay.UserPaused"] = "rejeu : la session factice n'en joue pas",
+        ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
+        ["Replay.TimeScale"] = "rejeu : la session factice n'en joue pas", ["Replay.LatestTick"] = "rejeu : la session factice n'en joue pas",
+        ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
+        ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",
+        ["Inputs.Brake01"] = "idem", ["Inputs.Clutch01"] = "idem", ["Inputs.Handbrake01"] = "idem",
+    };
+
+    private readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
+
+    private static IEnumerable<Leaf> Leaves(Type root)
+    {
+        foreach (FieldInfo block in root.GetFields(BindingFlags.Public | BindingFlags.Instance))
+            foreach (Leaf leaf in Expand(block.FieldType, [block.Name], [Element(block.FieldType)], Offset(root, block.Name), top: true))
+                yield return leaf;
+    }
+
+    private static IEnumerable<Leaf> Expand(Type type, string[] segments, Type[] types, int offset, bool top)
+    {
+        if (IsLeaf(type, top))
+        {
+            yield return new Leaf(string.Join('.', segments), segments, types[..^1], offset, SizeOf(type));
+            yield break;
+        }
+        if (type.GetCustomAttribute<InlineArrayAttribute>() is { } array)
+        {
+            Type element = type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance)[0].FieldType;
+            int size = SizeOf(element);
+            for (int i = 0; i < array.Length; i++)
+                foreach (Leaf leaf in Expand(element, segments, types, offset + i * size, top: false))
+                    yield return leaf;
+            yield break;
+        }
+        foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Instance))
+            foreach (Leaf leaf in Expand(field.FieldType, [.. segments, field.Name], [.. types, Element(field.FieldType)], offset + Offset(type, field.Name), top: false))
+                yield return leaf;
+    }
+
+    // Type d'un niveau du chemin : l'élément pour un tableau en ligne.
+    private static Type Element(Type type) =>
+        type.GetCustomAttribute<InlineArrayAttribute>() is not null ? type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance)[0].FieldType : type;
+
+    /// <summary>
+    /// Lecture d'un champ par le code du client (variables et champs d'une classe partielle comptés sur l'ensemble des fichiers) : le chemin entier depuis le bloc (<c>view.Wheels[i].Hub</c>), ou, depuis un niveau du chemin,
+    /// une variable de ce niveau (déclarée avec le type du niveau, ou initialisée par le chemin du niveau) suivie du reste du chemin. Jamais le nom seul.
+    /// </summary>
+    private static bool IsRead(string text, Leaf leaf)
+    {
+        if (Regex.IsMatch(text, Pattern(leaf.Segments))) return true;
+        for (int level = 0; level < leaf.Types.Length; level++)
+        {
+            string[] prefix = leaf.Segments[..(level + 1)], rest = leaf.Segments[(level + 1)..];
+            HashSet<string> aliases = [];
+            foreach (Match m in Regex.Matches(text, $@"\b{Regex.Escape(leaf.Types[level].Name)}\s+(\w+)")) aliases.Add(m.Groups[1].Value);
+            foreach (Match m in Regex.Matches(text, $@"\b(\w+)\s*=\s*(?:ref\s+)?(?:readonly\s+)?(?:in\s+)?[\w.\s\[\]]*?{Pattern(prefix)}(?:\s*\[[^\]]*\])?\s*[;,)]"))
+                aliases.Add(m.Groups[1].Value);
+            if (aliases.Count == 0) continue;
+            string pattern = $@"\b(?:{string.Join('|', aliases.Select(Regex.Escape))})(?:\s*\[[^\]]*\])?\s*\.\s*" + Pattern(rest);
+            if (Regex.IsMatch(text, pattern)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsLeaf(Type type, bool top) =>
+        type.IsPrimitive || type.IsEnum || type.Namespace == "System.Numerics" || type.Name == "Utf8Text32" ||
+        (!top && type.Name == "EngineTransform") ||
+        (type.GetCustomAttribute<InlineArrayAttribute>() is not null && type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance)[0].FieldType.IsPrimitive);
+
+    private static int Offset(Type type, string field) => (int)Marshal.OffsetOf(type, field);
+
+    private static int SizeOf(Type type) => (int)typeof(Unsafe).GetMethod(nameof(Unsafe.SizeOf))!.MakeGenericMethod(type).Invoke(null, null)!;
+
+    private static bool NonZero(in FrameView view, Leaf leaf)
+    {
+        ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in view, 1));
+        foreach (byte b in bytes.Slice(leaf.Offset, leaf.Size)) if (b != 0) return true;
+        return false;
+    }
+
+    /// <summary>Chemin depuis le bloc : Bloc, puis champs à la suite, un indice éventuel entre deux noms (jamais le nom du champ seul).</summary>
+    private static string Pattern(string[] segments) =>
+        @"\b" + string.Join(@"(?:\s*\[[^\]]*\])?\s*\.\s*", segments.Select(Regex.Escape)) + @"\b";
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

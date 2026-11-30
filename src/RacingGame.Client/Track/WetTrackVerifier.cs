@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Physics.Track;
 using RacingGame.Client.Assembly;
 
 namespace RacingGame.Client.Track;
@@ -13,7 +12,7 @@ public partial class WetTrackVerifier : Node3D
     private WeatherLook _look = null!;
     private RubberOverlay? _overlay;
     private Camera3D _camera = null!;
-    private TrackWaterState? _water;
+    private bool _hasWater;
     private float _puddleStation, _puddleOffset, _puddleDepth;
 
     /// <summary>Fixture helper: composes (without starting) a host on the default vehicle and the given stage, dry unless weather is given.</summary>
@@ -48,7 +47,7 @@ public partial class WetTrackVerifier : Node3D
     public void SetState(int state)
     {
         _overlay?.QueueFree();
-        _overlay = null; _water = null;
+        _overlay = null; _hasWater = false;
         HostConditions conditions = state switch
         {
             0 => new HostConditions(HostWeatherPreset.Dry, 0f, 0, 1d, HostInitialWater.Dry, null),
@@ -58,34 +57,23 @@ public partial class WetTrackVerifier : Node3D
         _host?.Dispose();
         _host = OpenHost(_stage.Id, conditions);
         _stage = _host.Info.Stage;
-        _water = _host.Water;
-        if (_water == null) { _look.Apply(0, 0, 0); return; }
-        _water.PublishIfDue(0);
-        WaterSnapshot snapshot = _water.Latest!;
-        _look.Apply(Mathf.Clamp((snapshot.CloudCover01 - .2f) / .8f, 0, 1), snapshot.Intensity / 100f, Mathf.Clamp(snapshot.OffRoadDepthMeters / .001f, 0, 1));
-        FindDeepest(snapshot);
-        _overlay = new RubberOverlay(_stage) { RainDensity01 = snapshot.Intensity / 100f };
-        byte[] pixels = HostTextureFolding.FoldWater(snapshot.Layout.StationCells, snapshot.Layout.LateralCells, snapshot.R8, out int w, out int h);
-        _overlay.ShowWater(_stage.Water!.Value, w, h, pixels, snapshot.Version);
-        AddChild(_overlay);
-    }
-
-    private void FindDeepest(WaterSnapshot snapshot)
-    {
-        RoadGridLayout layout = snapshot.Layout;
-        int best = 0;
-        for (int i = 1; i < snapshot.R8.Length; i++) if (snapshot.R8[i] > snapshot.R8[best]) best = i;
-        int s = best / layout.LateralCells, l = best % layout.LateralCells;
-        _puddleStation = s * layout.LengthMeters / layout.StationCells;
-        _puddleOffset = -layout.HalfWidthMeters + 2 * layout.HalfWidthMeters * l / (layout.LateralCells - 1);
-        float v = snapshot.R8[best] / 255f;
+        WaterFixture? water = _host.PublishWaterFixture();
+        _hasWater = water != null;
+        if (water == null) { _look.Apply(0, 0, 0); return; }
+        _look.Apply(Mathf.Clamp((water.CloudCover01 - .2f) / .8f, 0, 1), water.Intensity / 100f, Mathf.Clamp(water.OffRoadDepthMeters / .001f, 0, 1));
+        float v = water.DeepestR8 / 255f;
+        _puddleStation = water.DeepestStationMeters;
+        _puddleOffset = water.DeepestOffsetMeters;
         _puddleDepth = .005f * v * v;
+        _overlay = new RubberOverlay(_stage) { RainDensity01 = water.Intensity / 100f };
+        _overlay.ShowWater(_stage.Water!.Value, water.Width, water.Height, water.Pixels, water.Version);
+        AddChild(_overlay);
     }
 
     public override void _ExitTree() => _host?.Dispose();
 
-    public bool OverlayReady() => _water == null || _overlay is { Visible: true };
-    public bool HasWater() => _water != null;
+    public bool OverlayReady() => !_hasWater || _overlay is { Visible: true };
+    public bool HasWater() => _hasWater;
     public int OverlayTriangles() => _overlay?.TriangleCount ?? 0;
     public float DeepestMillimeters() => _puddleDepth * 1000f;
     public float DeepestStation() => _puddleStation;

@@ -9,7 +9,7 @@ namespace RacingGame.Host;
 /// La géométrie de chaque pneu est mesurée par le client sur son maillage (<see cref="SetGeometry"/>) ; une roue sans géométrie
 /// reste au repos avec la géométrie générique du HUD.
 /// </summary>
-public sealed class TyresPublisher(TireDeformationVisualSettings settings)
+internal sealed class TyresPublisher(TireDeformationVisualSettings settings)
 {
     private const int Wheels = 4;
     private readonly TireDeformationVisualizer _visualizer = new(settings);

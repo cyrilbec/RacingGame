@@ -1,7 +1,5 @@
 Controls/ControlsHost.cs|Controls
 Controls/ControlsHost.cs|ForceFeedback
-Controls/ControlsHost.cs|Physics
-Controls/ControlsHost.cs|Session
 Controls/ControlsSimulation.cs|Controls
 Controls/DefaultKeyboardKeys.cs|Controls
 ControlsUi/ControlsScreen.Bindings.cs|Controls
@@ -11,15 +9,8 @@ ControlsUi/ControlsScreen.Feedback.cs|Controls
 ControlsUi/ControlsScreen.Feedback.cs|ForceFeedback
 ControlsUi/ControlsScreen.Preview.cs|Controls
 ControlsUi/ControlsScreen.cs|Controls
-ControlsUi/ControlsScreen.cs|Physics
 Gameplay/ForceFeedbackGraph.cs|ForceFeedback
 Gameplay/ForceFeedbackPanel.cs|Controls
 Gameplay/ForceFeedbackPanel.cs|ForceFeedback
-Gameplay/ForceFeedbackPanel.cs|Session
-Gameplay/MinimalHud.cs|Physics
 RacingGameRoot.Presentation.cs|Controls
-RacingGameRoot.Presentation.cs|Physics
 RacingGameRoot.cs|Audio
-RacingGameRoot.cs|Physics
-RacingGameRoot.cs|Session
-Track/WetTrackVerifier.cs|Physics

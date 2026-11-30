@@ -39,7 +39,7 @@ public struct Wheels4
 public struct DamageView
 {
     /// <summary>DamageState.CrushMeters (index (int)DamageZone).</summary>
-    public DamageZoneValues CrushMeters;
+    public DamageWeights10 CrushMeters;
     /// <summary>DamageState.EngineDamage01.</summary>
     public float EngineDamage01;
     /// <summary>DamageState.CoolantFraction01.</summary>

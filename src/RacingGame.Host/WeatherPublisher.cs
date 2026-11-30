@@ -14,7 +14,7 @@ public readonly record struct WeatherBaseCommand(float SunEnergy, float AmbientE
 /// Météo publiée par l'hôte : lissage de la pluie, des nuages et de l'humidité du sol (<see cref="WeatherLookModel"/>), aspect de la
 /// scène (<see cref="WeatherLookView"/>), débit de pluie, ligne de HUD (tendance, état de la piste sous la voiture).
 /// </summary>
-public sealed class WeatherPublisher
+internal sealed class WeatherPublisher
 {
     private WeatherLookBase _dry;
     private WeatherInputs _weather;
@@ -92,4 +92,11 @@ public sealed class WeatherPublisher
             length += size;
         }
     }
+}
+
+/// <summary>Aspect de la scène pour des nuages, une pluie et une humidité du sol imposés (bancs de vérification du client).</summary>
+public static class HostWeatherLook
+{
+    public static WeatherLookView Compute(in WeatherBaseCommand dry, float clouds, float rain, float ground) =>
+        WeatherPublisher.Look(in dry, clouds, rain, ground);
 }
