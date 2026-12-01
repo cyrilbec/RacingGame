@@ -124,7 +124,7 @@ try {
     if ($failedShards) { throw "Echec des scenarios : $($failedShards -join ', '). Journaux : $shardDirectory" }
 
     # Controles de duree (RunIsolated) : sautes par les lots ci-dessus, mesurees ici seules, sans autre processus de validation.
-    $expectedIsolated = 5 # eau (Step), plats de pneu, retard des axes (boucle pilote) et deux cadences FFB temps reel ; a mettre a jour a chaque RunIsolated ajoute dans Program.cs
+    $expectedIsolated = 6 # eau (Step), plats de pneu, retard des axes (boucle pilote : image, puis canal rapide) et deux cadences FFB temps reel ; a mettre a jour a chaque RunIsolated ajoute dans Program.cs
     $previousOnly = $env:RG_ONLY
     $env:RG_ONLY = 'hors lot parallel'
     try {

@@ -36,12 +36,29 @@ internal static class PilotLoopScenarios
         Require(stalled.Max >= StallSeconds * 1000d, $"un blocage de l'image de 100 ms doit se voir : max {stalled.Max:F2} ms");
     }
 
+    /// <summary>
+    /// Même montage que le prompt 01, plus un producteur à 1 kHz qui publie l'axe par <see cref="FastAxisChannel"/> :
+    /// le retard ne dépend plus de la cadence de l'image, même image bloquée (contrat-axes.md, « Lecture »).
+    /// </summary>
+    public static void AxisDelayThroughFastChannel()
+    {
+        Delay free = Measure(stall: false, fastAxes: true);
+        Delay stalled = Measure(stall: true, fastAxes: true);
+        Console.WriteLine($"  retard de l'axe par le canal rapide, sans blocage : p50 {free.P50:F2} ms, p99 {free.P99:F2} ms, max {free.Max:F2} ms ({free.Count} pas)");
+        Console.WriteLine($"  retard de l'axe par le canal rapide, image bloquée {StallSeconds * 1000:F0} ms à {StallAtSeconds:F0} s : p50 {stalled.P50:F2} ms, p99 {stalled.P99:F2} ms, max {stalled.Max:F2} ms ({stalled.Count} pas)");
+        Require(free.Count > 2000 && stalled.Count > 2000, $"trop peu de pas mesurés ({free.Count}, {stalled.Count})");
+        Require(free.P99 <= 3d && stalled.P99 <= 3d, $"p99 du retard > 3 ms : {free.P99:F2} ms (libre), {stalled.P99:F2} ms (image bloquée)");
+        Require(free.Max <= 5d && stalled.Max <= 5d, $"retard maximum > 5 ms : {free.Max:F2} ms (libre), {stalled.Max:F2} ms (image bloquée)");
+    }
+
     private readonly record struct Delay(double P50, double P99, double Max, int Count);
 
-    private static Delay Measure(bool stall)
+    private static Delay Measure(bool stall, bool fastAxes = false)
     {
         RecordingSolver solver = new();
         ConfiguredDriver driver = new(SteeringRatio, MaxRoadWheelAngle, 20f, 2.5f, new GearboxConfiguration(), false);
+        FastAxisChannel channel = new();
+        if (fastAxes) driver.AttachFastAxes(channel);
         DriverControlSettings settings = new(TransmissionMode.Sequential, WheelRotationRangeDegrees: RangeDegrees);
         driver.Capture(1, 1, in settings, new NormalizedDrivingControls { Enabled = true });
         RealtimePhysicsLoop loop = new(new PhysicsSession(solver, driver, rate: new SimulationRate(1000)),
@@ -51,8 +68,12 @@ internal static class PilotLoopScenarios
         solver.Origin = origin;
         using CancellationTokenSource cancel = new();
         Thread image = new(() => ImageThread(driver, settings, origin, stall, cancel.Token)) { IsBackground = true, Name = "image factice" };
+        Thread? producer = fastAxes
+            ? new Thread(() => FastAxisProducer(channel, origin, cancel.Token)) { IsBackground = true, Name = "worker axes factice" }
+            : null;
         loop.Start();
         image.Start();
+        producer?.Start();
         try
         {
             Thread.Sleep(TimeSpan.FromSeconds(WarmupSeconds + MeasureSeconds + .1));
@@ -61,6 +82,7 @@ internal static class PilotLoopScenarios
         {
             cancel.Cancel();
             image.Join(Timeout);
+            producer?.Join(Timeout);
             Require(loop.Stop(Timeout), "le thread de simulation ne s'est pas arrêté");
         }
 
@@ -101,6 +123,23 @@ internal static class PilotLoopScenarios
             }
             next += period;
             long now = Stopwatch.GetTimestamp();
+            if (next < now - 2 * period) next = now;
+        }
+    }
+
+    private static void FastAxisProducer(FastAxisChannel channel, long origin, CancellationToken token)
+    {
+        long period = Stopwatch.Frequency / 1000;
+        long next = origin;
+        while (!token.IsCancellationRequested)
+        {
+            while (Stopwatch.GetTimestamp() < next && !token.IsCancellationRequested) Thread.Yield();
+            long now = Stopwatch.GetTimestamp();
+            double t = (now - origin) / (double)Stopwatch.Frequency;
+            float steering = AxisSlope * (float)(t - Math.Floor(t));
+            FastAxes axes = new(now, 1, FastAxisMask.Steering, steering, 0f, 0f, 0f);
+            channel.Publish(in axes);
+            next += period;
             if (next < now - 2 * period) next = now;
         }
     }
@@ -200,6 +239,117 @@ internal static class PilotLoopScenarios
             right is float value && BitConverter.SingleToInt32Bits(left) == BitConverter.SingleToInt32Bits(value);
         static IReadOnlyList<ControlDevice> DeviceList(SimulatedControlBackend source) =>
             source.ReadDevices().Select(sample => sample.Device).ToArray();
+    }
+
+    /// <summary>Priorités de la lecture des axes rapides par le pilote (contrat-axes.md, « Lecture »).</summary>
+    public static void FastAxisPriorities()
+    {
+        const float DeltaSeconds = PhysicsSession.ReferenceStepDeltaSeconds;
+        DriverControlSettings settings = new(TransmissionMode.Sequential, ManualClutch: true, WheelRotationRangeDegrees: RangeDegrees);
+        NormalizedDrivingControls captured = new() { Enabled = true, Steering = .1f, Throttle = .2f, Brake = .3f, Clutch = .4f };
+        float lock_ = DriverControlRamps.VehicleLock(SteeringRatio, MaxRoadWheelAngle);
+        float Angle(float axis) => Math.Clamp(DriverControlRamps.PhysicalWheelAngle(axis, RangeDegrees), -lock_, lock_);
+        long Now() => Stopwatch.GetTimestamp();
+        ConfiguredDriver NewDriver(FastAxisChannel? channel, in NormalizedDrivingControls controls)
+        {
+            ConfiguredDriver driver = new(SteeringRatio, MaxRoadWheelAngle, 20f, 2.5f, new GearboxConfiguration(), false);
+            driver.AttachFastAxes(channel);
+            driver.Capture(1, 1, in settings, in controls);
+            return driver;
+        }
+        DriverInputs First(ConfiguredDriver driver) => driver.GetCommand(new DriverStep(1, DeltaSeconds, 1), default);
+        FastAxes All(long timestamp, long generation) => new(timestamp, generation, FastAxisMask.Steering | FastAxisMask.Throttle | FastAxisMask.Brake | FastAxisMask.Clutch,
+            .5f, .6f, .7f, .8f);
+
+        // Valeur rapide fraîche, même génération : elle remplace les quatre axes analogiques.
+        FastAxisChannel channel = new();
+        ConfiguredDriver fast = NewDriver(channel, in captured);
+        FastAxes fresh = All(Now(), 1);
+        channel.Publish(in fresh);
+        DriverInputs command = First(fast);
+        Require(Bits(command.SteeringWheelAngleRad, Angle(.5f)) && Bits(command.Throttle, .6f) && Bits(command.Brake, .7f) && Bits(command.Clutch, .8f),
+            $"une valeur fraîche doit remplacer les axes capturés : angle {command.SteeringWheelAngleRad}, gaz {command.Throttle}, frein {command.Brake}, embrayage {command.Clutch}");
+
+        // Direction numérique : la valeur capturée l'emporte (comme sans canal), les autres axes restent rapides.
+        NormalizedDrivingControls digital = captured with { DigitalSteering = true };
+        channel = new();
+        ConfiguredDriver digitalFast = NewDriver(channel, in digital);
+        ConfiguredDriver digitalReference = NewDriver(null, in digital);
+        fresh = All(Now(), 1);
+        channel.Publish(in fresh);
+        command = First(digitalFast);
+        DriverInputs reference = First(digitalReference);
+        Require(Bits(command.SteeringWheelAngleRad, reference.SteeringWheelAngleRad) && !Bits(command.SteeringWheelAngleRad, Angle(.5f)),
+            "DigitalSteering vrai : la direction capturée doit l'emporter");
+        Require(Bits(command.Throttle, .6f) && Bits(command.Brake, .7f), "DigitalSteering ne doit pas empêcher les pédales rapides");
+
+        // Génération différente ou valeur trop vieille : commande identique à celle sans canal.
+        long staleTicks = (long)(Stopwatch.Frequency * (ConfiguredDriver.FastAxisMaxAgeSeconds + .01));
+        foreach ((string name, FastAxes value) in new[]
+        {
+            ("génération différente", All(Now(), 2)),
+            ("âge > 20 ms", All(Now() - staleTicks, 1))
+        })
+        {
+            channel = new();
+            ConfiguredDriver driver = NewDriver(channel, in captured);
+            ConfiguredDriver noChannel = NewDriver(null, in captured);
+            FastAxes published = value;
+            channel.Publish(in published);
+            Require(SameCommand(First(driver), First(noChannel)), $"{name} : la valeur capturée doit l'emporter");
+        }
+
+        // Valid sans Brake : le frein capturé reste.
+        channel = new();
+        ConfiguredDriver partial = NewDriver(channel, in captured);
+        FastAxes withoutBrake = All(Now(), 1) with { Valid = FastAxisMask.Steering | FastAxisMask.Throttle };
+        channel.Publish(in withoutBrake);
+        command = First(partial);
+        Require(Bits(command.Brake, .3f) && Bits(command.Clutch, .4f) && Bits(command.Throttle, .6f) && Bits(command.SteeringWheelAngleRad, Angle(.5f)),
+            "Valid sans Brake : le frein et l'embrayage capturés doivent rester, la direction et les gaz passer en rapide");
+
+        // Aucun canal attaché (ou canal détaché) : sortie identique au bit à celle d'avant le prompt, sur 2 000 commandes.
+        ConfiguredDriver plain = NewDriver(null, in captured);
+        ConfiguredDriver detached = NewDriver(new FastAxisChannel(), in captured);
+        detached.AttachFastAxes(null);
+        int differences = 0;
+        for (int i = 1; i <= 2000; i++)
+        {
+            float phase = i * .001f;
+            NormalizedDrivingControls controls = captured with
+            {
+                Steering = MathF.Sin(phase * 9f), Throttle = .5f + .5f * MathF.Sin(phase * 5f),
+                Brake = .5f + .5f * MathF.Cos(phase * 7f), Clutch = .5f + .5f * MathF.Sin(phase * 3f)
+            };
+            plain.Capture(1, 1, in settings, in controls);
+            detached.Capture(1, 1, in settings, in controls);
+            DriverStep step = new(i, DeltaSeconds, 1);
+            DriverInputs left = plain.GetCommand(step, default), right = detached.GetCommand(step, default);
+            bool expected = Bits(left.SteeringWheelAngleRad, Angle(controls.Steering)) && Bits(left.Throttle, controls.Throttle) &&
+                Bits(left.Brake, controls.Brake) && Bits(left.Clutch, controls.Clutch);
+            if (!SameCommand(left, right) || !expected) differences++;
+        }
+        Require(differences == 0, $"sans canal, {differences} commande(s) sur 2 000 diffèrent de la résolution de l'image");
+
+        // 0 octet par GetCommand, avec et sans valeur rapide neuve à chaque pas.
+        channel = new();
+        ConfiguredDriver measured = NewDriver(channel, in captured);
+        for (int i = 1; i <= 200; i++) { fresh = All(Now(), 1); channel.Publish(in fresh); measured.GetCommand(new DriverStep(i, DeltaSeconds, 1), default); }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 201; i <= 10_200; i++)
+        {
+            if ((i & 1) == 0) { fresh = All(Now(), 1); channel.Publish(in fresh); }
+            measured.GetCommand(new DriverStep(i, DeltaSeconds, 1), default);
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Require(allocated == 0, $"GetCommand alloue {allocated} octet(s) sur 10 000 appels avec canal rapide");
+        Console.WriteLine("  axes rapides : priorités respectées, 2 000 commandes identiques sans canal, GetCommand 0 octet sur 10 000 appels");
+
+        static bool Bits(float left, float right) => BitConverter.SingleToInt32Bits(left) == BitConverter.SingleToInt32Bits(right);
+        static bool SameCommand(in DriverInputs a, in DriverInputs b) =>
+            Bits(a.SteeringWheelAngleRad, b.SteeringWheelAngleRad) && Bits(a.Throttle, b.Throttle) && Bits(a.Brake, b.Brake) &&
+            Bits(a.Handbrake, b.Handbrake) && Bits(a.Clutch, b.Clutch) && a.RequestedGear == b.RequestedGear &&
+            a.ManualClutch == b.ManualClutch && a.DigitalClutch == b.DigitalClutch && a.ManualGate == b.ManualGate;
     }
 
     private static void Require(bool condition, string message)

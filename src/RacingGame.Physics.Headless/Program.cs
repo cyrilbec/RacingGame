@@ -559,6 +559,8 @@ Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCa
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
 RunIsolated("boucle pilote : retard des axes par l'image (mesuré seul, hors lot parallel)", PilotLoopScenarios.AxisDelayThroughImage);
 Run("axes rapides : équivalence avec la résolution de l'image, canal sans allocation", PilotLoopScenarios.FastAxesMatchImage);
+RunIsolated("boucle pilote : retard des axes rapides (mesuré seul, hors lot parallel)", PilotLoopScenarios.AxisDelayThroughFastChannel);
+Run("axes rapides : priorités", PilotLoopScenarios.FastAxisPriorities);
 RunIsolated("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 RunIsolated("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
