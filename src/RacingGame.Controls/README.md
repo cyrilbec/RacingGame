@@ -2,7 +2,7 @@
 
 `RacingGame.Controls` définit le catalogue, les profils, la calibration et les affectations. Il se compile avec .NET sans lancer Godot. Le client fournit ses relevés matériels au module. La session applique ensuite les rampes numériques et les règles de transmission.
 
-L’adaptateur natif Windows DirectInput et le runtime de retour de force se trouvent dans [`RacingGame.Controls.DirectInput`](../RacingGame.Controls.DirectInput/README.md), séparés de Godot. Le module présent conserve les contrats de profils, d’identités, de calibration et de backend simulé.
+Le runtime de retour de force (`ForceFeedbackRuntime`) reste ici et reçoit son matériel injecté par `IForceFeedbackHardware` ; l’adaptateur natif Windows DirectInput qui l’implémente se trouve dans [`RacingGame.Controls.DirectInput`](../RacingGame.Controls.DirectInput/README.md), séparé de Godot. Le module présent conserve les contrats de profils, d’identités, de calibration et de backend simulé.
 
 ## Profils
 
