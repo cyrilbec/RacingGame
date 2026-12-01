@@ -50,6 +50,10 @@ Une ligne par levier modifié.
 | 08 | GT3R | 2 | `gearbox.efficiency` | 0,94 → 0,96 | E1 4,01 → 3,96 s | estimation (boîte à crabots) |
 | 08 | GT3R | 2 | `gearbox.finalDriveRatio` | 3,85 → 4,00 | E1 3,96 → 3,89 s ; pointe 269 → 260 km/h | estimation (pont non publié) |
 | 08 | GT3R | 2 | `gearbox.forwardRatios[5]` | 1,080 → 1,030 | pointe 260 → 272 km/h | estimation (6e non publiée) |
+| 09 | GT3R | 3 | `compound.front.lateralSlidingGripFraction` (arrière : hérite) | 0,72 → 0,80 | L2 0,845 → 0,889 ; L10 140 → 134° | estimation (slick GT : 85-95 % du pic à 2·α_pic, Pacejka chap. 3) |
+| 09 | GT3R | 3 | `compound.front.tractionSlip.peakSlipRatio` (arrière : hérite) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 ; E1 3,89 → 3,82 s | estimation (pic longitudinal d'un slick de course : 8-13 %) |
+| 09 | GT3R | 3 | `SolverRevision.Current` (empreintes régénérées, aucun code de solveur modifié) | 3 → 4 | exigé par le contrôle des empreintes | manifeste modifié |
+| 09 | GT3R | 3 | fiche `porsche_992_gt3r_dry.json` | exposant de charge 0 → 0,3, chasse 2,0 → 3,0 | aucun (alignée sur le manifeste ; `tire_sheet.py --check` 1 → 0) | valeurs déjà au manifeste |
 
 ## Changements du solveur
 
@@ -67,6 +71,10 @@ Une ligne par levier modifié.
 
 | Prompt | Voiture | Cible ou contrôle | Mesure | Renvoi |
 |---|---|---|---|---|
+| 09 | GT3R | L10 angle de volant à 2·α_pic | 134° [10-60] : 2·α_pic − α(0,95·a_y max) vaut environ 11° de dérive d'essieu, soit plus de 100° de volant au rapport de direction du manifeste, même à α_pic = 5° (environ 7° de dérive) ; non atteignable par la forme du pneu seule | 10 (étape 5, direction) ; bande à revoir au 11 |
+| 09 | GT3R | « composé de pneu par essieu : profils migrés à l'identique » (Mixte, littéral) | ECART : profil sec attendu `slide 0,72`, `trac 0,15` ; observé 0,80 et 0,13 (retouche voulue) | 19 (mettre le littéral à jour avec la valeur finale) |
+| 09 | GT3R | « écrêtage du couple FFB en virage rapide à 400 Hz » (Réglage, pic ≤ 90 % de 12 N·m) | ECART : 11,14 N·m (PASS avant la retouche de `lateralSlidingGripFraction`) | 18 (retour de force) |
+| 09 | GT3R | L9 couple à a_y max / couple maximal | 0,932 [0,40-0,90] (0,708 avant le changement de κ* de traction ; 0,944 à κ* 0,12) : indicateur d'argmax sur un couple de colonne quasi plat près du maximum | 10 (étape 5, L8-L12) |
 
 ## Essais en jeu
 

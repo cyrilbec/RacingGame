@@ -215,6 +215,17 @@ Mesures `--calibrate 2024_porsche_992_gt3_r`, bandes E1 à E6 de `targets/2024_p
 
 Résultat : 0-100 3,89 s, 0-200 9,86 s, 100-200 5,97 s, pointe 271,6 km/h, SCx de roue libre 1,04 m² (environ 0,15 g à 200 km/h), masse 1283 kg. Moteur, traînée et pneu non modifiés (moteur : 416 kW à 8 750 tr/min conforme à la BoP). Quatre mesures de la ligne droite ; budget de 12 respecté.
 
+## Calibrage réel (pneu sec, plan 31 prompt 09)
+
+Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le réglage par exception) puis `--calibrate`. Départ : L2 0,845 (bande 0,88-0,98) et L6 0,150 (0,07-0,14), les autres mesures du pneu dans leur bande ; D1 1,68 g et D2 1,80 g dans leur bande, aucun réglage de grip ni d'appui nécessaire. La fiche `tools/tire_sheets/porsche_992_gt3r_dry.json` est alignée sur le manifeste (exposant de charge de la dérive au pic 0,3, exposant de chasse 3,0 : aucun changement de comportement) et le fragment du composé est contrôlé par `tire_sheet.py --check`.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `compound.front.lateralSlidingGripFraction` (étape 3) | 0,72 → 0,80 | L2 0,845 → 0,889 (av et ar) ; L10 140 → 134° | estimation : un slick GT garde 85 à 95 % de son effort latéral au double de la dérive du pic (Pacejka, Tire and Vehicle Dynamics, chap. 3) |
+| `compound.front.tractionSlip.peakSlipRatio` (étape 3) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 ; E1 3,89 → 3,82 s | estimation : le pic longitudinal d'un slick de course se situe à 8-13 % de glissement ; 0,12 portait L9 à 0,944 comme 0,13 à 0,932 (voir journal) |
+
+Résultat : L1-L7 dans leur bande aux deux essieux (L2 0,889 en bord de bande), D1 1,67 g, D2 1,79 g, E1-E5 tenues (0-100 3,82 s, pointe 272 km/h), P1 100,7 s. Cinq mesures `--limit` ; budget de 12 respecté. Validation headless : 0 `FAIL`, 4 `ECARTS` (deux nouveaux : littéral du profil sec et écrêtage FFB 11,14 N·m, notés au journal). `SolverRevision` 3 → 4 (empreintes régénérées, solveur inchangé). Le freinage (`brakeSlip` 0,16), le grip et la sensibilité à la charge ne sont pas modifiés.
+
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.
