@@ -203,6 +203,8 @@ public sealed class PhysicsSession(
         float lockExcess = commands.SteeringLockExcessRadians;
         _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
         _tick = nextTick;
+        if (SimulationHealth.FirstNonFinite(in _vehicle) is { } nonFinite)
+            throw new SimulationFaultException(nextTick, nonFinite);
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         PhysicsTelemetry? telemetry = ReadTelemetry();
         if (_skidEmitter is { } skidEmitter)

@@ -14,7 +14,8 @@ internal readonly record struct FrameInputs(
     float WheelRadiusMeters = 0f, float FrontWheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
     TyresPublisher? Tires = null, float DeltaSeconds = 0f,
     float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
-    bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null)
+    bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null,
+    bool Faulted = false, long FaultTick = 0)
 {
     /// <summary>Commandes affichées du HUD des entrées (braquage, gaz, frein, embrayage, frein à main).</summary>
     public FrameInputs WithCommands(in InputHudState hud) => this with
@@ -60,6 +61,8 @@ internal static class FrameViewBuilder
         view.Ground.SkidPointCount = inputs.SkidPointCount;
         view.Ground.RubberRevision = inputs.RubberRevision;
         view.Ground.WaterRevision = inputs.WaterRevision;
+        view.Health.Faulted = inputs.Faulted ? (byte)1 : (byte)0;
+        view.Health.FaultTick = inputs.Faulted ? inputs.FaultTick : 0;
 
         FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, inputs.FrontWheelRadiusMeters, ref view);
         FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);

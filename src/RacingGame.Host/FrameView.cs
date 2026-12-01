@@ -67,12 +67,22 @@ public struct DamageWeights10
     private float _element0;
 }
 
+/// <summary>Santé de la simulation (contrat-defaut.md) : arrêtée sur une exception de la boucle temps réel.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct HealthView
+{
+    /// <summary>1 dès que la boucle de simulation s'est arrêtée sur une exception.</summary>
+    public byte Faulted;
+    /// <summary>Pas fautif (SimulationFaultException.Tick) ; −1 pour une autre exception, 0 tant que Faulted vaut 0.</summary>
+    public long FaultTick;
+}
+
 /// <summary>Image présentée au moteur : structure plate sans référence managée (contrat-frameview.md).</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct FrameView
 {
     /// <summary>Version de la disposition. Le contrat nomme la constante « Version » ; le champ du même nom l'interdit en C#.</summary>
-    public const uint CurrentVersion = 2;
+    public const uint CurrentVersion = 3;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -97,4 +107,6 @@ public struct FrameView
     public ReplayView Replay;
     public InputsView Inputs;
     public GroundView Ground;
+    /// <summary>Défaut de simulation, écrit par <c>FrameViewBuilder.Fill</c>.</summary>
+    public HealthView Health;
 }

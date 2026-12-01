@@ -248,8 +248,16 @@ public sealed partial class GameHost : IDisposable
 
     private void ReportFailure()
     {
-        if (_loop?.TakeFailure() is { } failure) Report(HostLogLevel.Error, $"Vehicle simulation stopped: {failure}");
+        if (_loop?.TakeFailure() is not { } failure) return;
+        Report(HostLogLevel.Error, $"Vehicle simulation stopped: {failure}");
+        if (_faulted) return;
+        _faulted = true;
+        _faultTick = failure is SimulationFaultException fault ? fault.Tick : -1;
+        _events.EnqueueSimulationFault(failure.Message);
     }
+
+    private bool _faulted;
+    private long _faultTick = -1;
 
     internal void RaiseNotice(string message) => _events.EnqueueNotice(message);
     internal void RaiseCockpitMessage(string message) => _events.EnqueueCockpit(message);

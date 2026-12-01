@@ -146,6 +146,10 @@ public sealed class RealtimePhysicsLoop
 
     public Exception? TakeFailure() => Interlocked.Exchange(ref _failure, null);
 
+    /// <summary>Vrai dès que la boucle s'est arrêtée sur une exception ; <see cref="TakeFailure"/> ne le remet pas à faux.</summary>
+    public bool HasFailed => Volatile.Read(ref _hasFailed);
+    private bool _hasFailed;
+
     /// <summary>Independent of rendering. A queued reset immediately fences the old attempt.</summary>
     public bool TryReadSteeringTorque(out SteeringTorqueSample sample)
     {
@@ -250,6 +254,7 @@ public sealed class RealtimePhysicsLoop
         catch (Exception exception)
         {
             Interlocked.Exchange(ref _failure, exception);
+            Volatile.Write(ref _hasFailed, true);
             _running = false;
         }
     }
