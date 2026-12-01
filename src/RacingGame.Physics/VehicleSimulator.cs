@@ -87,6 +87,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         if (_powertrain.Gearbox.EngagedGear > maximumGear || _powertrain.Gearbox.ShiftTargetGear > maximumGear)
             _powertrain.Gearbox.Reset(0);
         _configured = true;
+        _stateSizeBytes = -1;
         _powertrain.ConfigureEngine(in specs);
         _powertrain.ResetEngine(in _specs, _configured);
         ConfigureSystems();

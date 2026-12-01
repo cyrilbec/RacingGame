@@ -42,6 +42,22 @@ internal ref struct StateWriter
     public void Write(Quaternion value) => WriteStruct(value);
     public void Write(ReadOnlySpan<float> values) => WriteBytes(MemoryMarshal.AsBytes(values));
 
+    /// <summary>Writes the elements of a fixed-length array (its length is not stored: the reader owns an array of the same size).</summary>
+    public void WriteArray<T>(T[] values) where T : unmanaged => WriteBytes(MemoryMarshal.AsBytes(values.AsSpan()));
+
+    /// <summary>Writes a rectangular <c>float[,]</c> in row-major order (lengths not stored).</summary>
+    public void WriteMatrix(float[,] values) => WriteBytes(MemoryMarshal.AsBytes(FlatView(values)));
+
+    internal static Span<float> FlatView(float[,] values) =>
+        MemoryMarshal.CreateSpan(ref System.Runtime.CompilerServices.Unsafe.As<byte, float>(ref MemoryMarshal.GetArrayDataReference(values)), values.Length);
+
+    /// <summary>Writes a presence flag then the value (the default value when absent, so the size does not depend on the content).</summary>
+    public void WriteNullable<T>(T? value) where T : unmanaged
+    {
+        Write(value.HasValue);
+        WriteStruct(value.GetValueOrDefault());
+    }
+
     public void WriteStruct<T>(T value) where T : unmanaged =>
         WriteBytes(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
 
@@ -80,6 +96,24 @@ internal ref struct StateReader
         ReadOnlySpan<byte> bytes = _source.Slice(_position, values.Length * sizeof(float));
         bytes.CopyTo(MemoryMarshal.AsBytes(values));
         _position += bytes.Length;
+    }
+
+    /// <summary>Fills a fixed-length array written by <see cref="StateWriter.WriteArray{T}"/>.</summary>
+    public void ReadArray<T>(T[] values) where T : unmanaged
+    {
+        ReadOnlySpan<byte> bytes = _source.Slice(_position, values.Length * System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+        bytes.CopyTo(MemoryMarshal.AsBytes(values.AsSpan()));
+        _position += bytes.Length;
+    }
+
+    /// <summary>Fills a <c>float[,]</c> written by <see cref="StateWriter.WriteMatrix"/>.</summary>
+    public void ReadMatrix(float[,] values) => Read(StateWriter.FlatView(values));
+
+    public T? ReadNullable<T>() where T : unmanaged
+    {
+        bool present = ReadBoolean();
+        T value = ReadStruct<T>();
+        return present ? value : null;
     }
 
     public T ReadStruct<T>() where T : unmanaged

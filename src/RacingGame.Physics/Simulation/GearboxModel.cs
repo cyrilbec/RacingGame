@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics;
 
@@ -53,6 +54,21 @@ internal sealed class GearboxModel
         _shiftElapsed = _shiftDrivenWheelSpeed = _shiftTargetInputRpm = 0f;
         _shiftPhase = GearShiftPhase.Idle;
         _gearRefusal = GearEngagementRefusal.None;
+    }
+
+    // _behavior is fixed by Configure (configuration): not saved.
+    internal void Save(ref StateWriter w)
+    {
+        w.Write(_engagedGear); w.Write(_shiftOriginGear); w.Write(_shiftTargetGear);
+        w.Write(_shiftElapsed); w.Write(_shiftDrivenWheelSpeed); w.Write(_shiftTargetInputRpm);
+        w.WriteStruct(_shiftPhase); w.WriteStruct(_gearRefusal);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        _engagedGear = r.ReadInt32(); _shiftOriginGear = r.ReadInt32(); _shiftTargetGear = r.ReadInt32();
+        _shiftElapsed = r.ReadSingle(); _shiftDrivenWheelSpeed = r.ReadSingle(); _shiftTargetInputRpm = r.ReadSingle();
+        _shiftPhase = r.ReadStruct<GearShiftPhase>(); _gearRefusal = r.ReadStruct<GearEngagementRefusal>();
     }
 
     public (float CombustionScale, float Blip, float Clutch) Update(in VehicleSpecs specs, in GearboxInputs inputs,

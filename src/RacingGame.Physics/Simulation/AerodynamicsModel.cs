@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
@@ -141,6 +142,22 @@ internal sealed class AerodynamicsModel
         Array.Clear(_aeroOpenings);
         _aeroMapStall = _aeroPreviousLateralAcceleration = 0f;
         _aeroTelemetry = null;
+    }
+
+    // Not saved: _atmosphere, the element and body arms, the damping and the corner arms are configuration (the arms follow the fuel mass
+    // through UpdateArms, called when the mass is rebuilt by the load), and _aeroMapGroup is fixed by Configure.
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteArray(_aeroElementStall); w.WriteArray(_aeroOpenings);
+        w.Write(_aeroMapStall); w.Write(_aeroPreviousLateralAcceleration);
+        w.WriteNullable(_aeroTelemetry);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        r.ReadArray(_aeroElementStall); r.ReadArray(_aeroOpenings);
+        _aeroMapStall = r.ReadSingle(); _aeroPreviousLateralAcceleration = r.ReadSingle();
+        _aeroTelemetry = r.ReadNullable<AeroTelemetry>();
     }
 
     private ActiveAeroState ReadActiveAero()

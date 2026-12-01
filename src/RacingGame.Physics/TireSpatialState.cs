@@ -1,6 +1,7 @@
 namespace RacingGame.Physics;
 
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 /// <summary>Preallocated deterministic tread/carcass model: 3 lateral lanes × 8 circumferential sectors per wheel.</summary>
 public sealed class TireSpatialState
@@ -30,6 +31,18 @@ public sealed class TireSpatialState
         Array.Clear(_rotationPhase);
         Array.Fill(_airMass, 1f);
         Array.Clear(_leakBarPerSecond);
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteArray(_treadC); w.WriteArray(_carcassC); w.WriteArray(_wear); w.WriteArray(_pressureBar);
+        w.WriteArray(_rotationPhase); w.WriteArray(_airMass); w.WriteArray(_leakBarPerSecond);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        r.ReadArray(_treadC); r.ReadArray(_carcassC); r.ReadArray(_wear); r.ReadArray(_pressureBar);
+        r.ReadArray(_rotationPhase); r.ReadArray(_airMass); r.ReadArray(_leakBarPerSecond);
     }
 
     /// <summary>Leak rate of a tyre, in bar per second at constant temperature (0 = sealed).</summary>

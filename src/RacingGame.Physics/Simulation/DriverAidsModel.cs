@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics;
 
@@ -40,6 +41,20 @@ internal sealed class DriverAidsModel
         Array.Fill(_absLastDumpStart, -1f);
         _absClock = 0f;
         TractionTorqueFraction = 1f;
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteArray(_absPressure); w.WriteArray(_absPhase); w.WriteArray(_absPhaseTimer); w.WriteArray(_absStepTimer);
+        w.WriteArray(_absCycleDepth); w.WriteArray(_absLastDumpStart); w.WriteArray(_absCycleCount); w.WriteArray(_absPreviousSlip);
+        w.Write(_absClock); w.WriteArray(_absSlipRate); w.Write(TractionTorqueFraction);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        r.ReadArray(_absPressure); r.ReadArray(_absPhase); r.ReadArray(_absPhaseTimer); r.ReadArray(_absStepTimer);
+        r.ReadArray(_absCycleDepth); r.ReadArray(_absLastDumpStart); r.ReadArray(_absCycleCount); r.ReadArray(_absPreviousSlip);
+        _absClock = r.ReadSingle(); r.ReadArray(_absSlipRate); TractionTorqueFraction = r.ReadSingle();
     }
 
     /// <summary>Updates the aids from the slip of the previous step, before brake and engine torques are applied.</summary>

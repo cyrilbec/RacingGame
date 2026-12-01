@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics;
 
@@ -70,6 +71,28 @@ internal sealed partial class PowertrainModel
         _limiterState = EngineLimiterState.Ready;
         _idleCombustionPhase = 0d;
         _engineTelemetry = new(_engineRunning, _limiterState, CombustionCutCause.None, 0f, 0f, 0f, 1f, false);
+    }
+
+    // The engine dynamics and the limiter specs are configuration (ConfigureEngine): not saved. The drivetrain follows (Drivetrain.cs).
+    internal void Save(ref StateWriter w)
+    {
+        w.Write(_engineRpm); w.Write(_engineRunning); w.Write(_engineSeized); w.Write(_backfireTriggered);
+        w.Write(_turboBoostAbsoluteBar); w.Write(_limiterCutTimeRemaining); w.Write(_limiterRecoveryElapsed);
+        w.WriteStruct(_limiterState); w.Write(_backfireCooldown); w.Write(_starterTimeRemaining); w.Write(_idleCombustionPhase);
+        w.WriteStruct(_engineTelemetry);
+        Gearbox.Save(ref w);
+        SaveDrivetrain(ref w);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        _engineRpm = r.ReadSingle(); _engineRunning = r.ReadBoolean(); _engineSeized = r.ReadBoolean(); _backfireTriggered = r.ReadBoolean();
+        _turboBoostAbsoluteBar = r.ReadSingle(); _limiterCutTimeRemaining = r.ReadSingle(); _limiterRecoveryElapsed = r.ReadSingle();
+        _limiterState = r.ReadStruct<EngineLimiterState>(); _backfireCooldown = r.ReadSingle(); _starterTimeRemaining = r.ReadSingle();
+        _idleCombustionPhase = r.ReadDouble();
+        _engineTelemetry = r.ReadStruct<EngineTelemetry>();
+        Gearbox.Load(ref r);
+        LoadDrivetrain(ref r);
     }
 
     /// <summary>Clears the per-substep backfire flag. Call once at the start of each integration substep.</summary>
