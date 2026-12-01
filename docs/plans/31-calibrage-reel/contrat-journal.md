@@ -10,6 +10,35 @@ Dix plus grands écarts par voiture ; tableau complet dans `mesures-depart.md`.
 
 | Voiture | Cible | Mesure | Bande | Confiance |
 |---|---|---|---|---|
+| GT3R | E6 masse en ordre de course | 1293 kg (sortie « masse roulante ») : +0,4 % | 1212–1288 kg | sourced |
+| GT3R | P1 QSS Imola sec | 101,09 s (OK) | 99–103 s | sourced |
+| GT3R | W8 pluie H2, ratio frein 220/80 | 1,06 (OK) | 0,80–1,10 | sourced |
+| GT3R | W9 pluie H3, ratio frein 220/80 | 0,954 (OK) | 0,70–0,96 | sourced |
+| GT3R | W10 pluie H4, ratio frein 220/80 | 0,693 (OK) | 0,40–1,20 | sourced |
+| GT3R | W11 slick H3, ratio frein 150/80 | 0,818 (OK) | 0–0,82 | sourced |
+| GT3R | W15 pluie / slick sur sec, lat | 0,853 (OK) | 0,75–0,90 | sourced |
+| GT3R | L2 chute latérale | 0,845 : −4,0 % | 0,88–0,98 | estimate |
+| GT3R | L6 glissement au pic traction | 0,150 : +7,1 % | 0,07–0,14 | estimate |
+| GT3R | L10 angle de volant à 2α_pic | 140° : +133 % | 10–60 ° | estimate |
+| AMG | E6 masse en ordre de course | 1329 kg (sortie « masse roulante ») : +0,5 % | 1246–1323 kg | sourced |
+| AMG | W8 pluie H2, ratio frein 220/80 | 1,06 (OK) | 0,80–1,10 | sourced |
+| AMG | W9 pluie H3, ratio frein 220/80 | 0,899 (OK) | 0,70–0,96 | sourced |
+| AMG | W10 pluie H4, ratio frein 220/80 | 0,70 (OK) | 0,40–1,20 | sourced |
+| AMG | W11 slick H3, ratio frein 150/80 | 0,809 (OK) | 0–0,82 | sourced |
+| AMG | W15 pluie / slick sur sec, lat | 0,840 (OK) | 0,75–0,90 | sourced |
+| AMG | L2 chute latérale | 0,844 : −4,1 % | 0,88–0,98 | estimate |
+| AMG | L3 pic de Mz / dérive au pic | 0,344 : −1,7 % | 0,35–0,65 | estimate |
+| AMG | L6 glissement au pic traction | 0,150 : +7,1 % | 0,07–0,14 | estimate |
+| AMG | L10 angle de volant à 2α_pic | 149° : +148 % | 10–60 ° | estimate |
+| Cup | E6 masse en ordre de course | 1377 kg (sortie « masse roulante ») : +6,1 % | 1222–1298 kg | sourced |
+| Cup | W8 pluie H2, ratio frein 220/80 | 1,06 (OK) | 0,80–1,10 | sourced |
+| Cup | W9 pluie H3, ratio frein 220/80 | 0,863 (OK) | 0,70–0,96 | sourced |
+| Cup | W10 pluie H4, ratio frein 220/80 | 1,15 (OK) | 0,40–1,20 | sourced |
+| Cup | W11 slick H3, ratio frein 150/80 | 0,721 (OK) | 0–0,82 | sourced |
+| Cup | W15 pluie / slick sur sec, lat | 0,832 (OK) | 0,75–0,90 | sourced |
+| Cup | L2 chute latérale | 0,846 : −3,9 % | 0,88–0,98 | estimate |
+| Cup | L6 glissement au pic traction | 0,150 : +7,1 % | 0,07–0,14 | estimate |
+| Cup | L10 angle de volant à 2α_pic | 157° : +162 % | 10–60 ° | estimate |
 
 ## Retouches
 
