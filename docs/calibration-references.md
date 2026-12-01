@@ -1,6 +1,6 @@
 # Références de calibrage (plan 20)
 
-Bandes codées dans `src/RacingGame.Physics.Headless/CalibrationTargets.cs` ; contrat : `docs/plans/20-calibrage-physique/contrat-references.md`. Une source « est. » est une estimation non sourcée. Aucune bande n'a été modifiée au prompt 01 : la recherche web n'a pas pu être menée (outil indisponible), donc aucun écart à la bande provisoire. Aucune URL n'est inventée : les sources sont citées par titre et organisme.
+Bandes codées dans `src/RacingGame.Physics.Headless/CalibrationTargets.cs` ; contrat : `docs/plans/archives/20-calibrage-physique/contrat-references.md`. Une source « est. » est une estimation non sourcée. Aucune bande n'a été modifiée au prompt 01 : la recherche web n'a pas pu être menée (outil indisponible), donc aucun écart à la bande provisoire. Aucune URL n'est inventée : les sources sont citées par titre et organisme.
 
 ## Sec, slick, classes GT3 et Cup (groupe `dry`)
 
