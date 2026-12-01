@@ -26,11 +26,12 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : scénario `boucle pilote : retard des axes par l'image` (`PilotLoopScenarios.AxisDelayThroughImage`, `RunIsolated`) ; référence image p50 8,61 / p99 16,61 / max 16,62 ms.
+- Prompt 01 : `RacingGame.Session` ouvre ses types internes à `RacingGame.Physics.Headless` ; `$expectedIsolated` = 5.
 
 ## Prompts
 
-- [Prompt 01 — Mesure du retard des axes](prompt-01.md) — À faire
+- [Prompt 01 — Mesure du retard des axes](prompt-01.md) — Fait
 - [Prompt 02 — Canaux d'axe compilés](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Lecture des axes rapides par le pilote](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Publication par le worker DirectInput](prompt-04.md) — À faire — dépend de 03 — essai en jeu
