@@ -24,11 +24,11 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : empreintes solo identiques (3 véhicules) ; AVX2=0 et HwIntrinsic=0 divergent (mesuré, 20/20 entrées).
 
 ## Prompts
 
-- [Prompt 01 — Mesure du déterminisme entre jeux d'instructions](prompt-01.md) — À faire
+- [Prompt 01 — Mesure du déterminisme entre jeux d'instructions](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios de l'instantané](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Instantané du solveur](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Instantané de la piste, du chrono et de la session](prompt-04.md) — À faire — dépend de 03
