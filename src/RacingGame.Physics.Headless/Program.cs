@@ -249,8 +249,9 @@ Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.S
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
-    foreach (string benchGroup in new[] { "dry", "wet", "qss" })
+    foreach (string benchGroup in new[] { "dry", "wet", "qss" }.Intersect(CalibrationTargets.GroupsOf(benchVehicle)))
         RunTuned($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
+Run("cibles : fichiers valides, uniques, sourcés", CalibrationTargetScenarios.Invariants);
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
 Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
@@ -415,12 +416,10 @@ Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
     DynamicsScenarios.DownforceCornering("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
 RunTuned("calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides", () =>
     CalibrationScenarios.VerifyDriverAids("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle))));
-// Bandes tirées de SPECIFICATIONS.md (Mercedes-AMG GT3 Evo, ~550 ch, 1 285 kg avec pilote ; ordre de grandeur presse 0-100 km/h ≈ 3,2 s ;
-// la vitesse est limitée par le rupteur de 6e, ≈ 288 km/h théoriques moins la traînée ; freinage de GT3 avec appui : 1,5 à 2,2 g de moyenne).
+// Bandes E1, E2, E4 : targets/mercedes_amg_gt3.json (groupe straight).
 RunTuned("calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports", () =>
     CalibrationScenarios.VerifyPerformance("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle)),
-        new CalibrationScenarios.PerformanceBands(To100Min: 3.0f, To100Max: 3.8f, To200Min: 8.0f, To200Max: 10.5f, VmaxMinKph: 255f, VmaxMaxKph: 295f,
-            Brake200MinMeters: 70f, Brake200MaxMeters: 105f, FirstShiftMinKph: 70f, FirstShiftMaxKph: 110f)));
+        CalibrationScenarios.PerformanceBands.From(SecondVehicle)));
 Run("virage à grand rayon avec appui aéro (Mercedes-AMG GT3)", () =>
     DynamicsScenarios.DownforceCornering("Mercedes-AMG GT3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
 Run("sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)", () =>

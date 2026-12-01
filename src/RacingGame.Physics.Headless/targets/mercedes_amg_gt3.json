@@ -1,0 +1,305 @@
+{
+ "vehicle": "mercedes_amg_gt3",
+ "targets": [
+  {
+   "id": "E1",
+   "label": "0-100 km/h",
+   "group": "straight",
+   "min": 3.0,
+   "max": 3.8,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. (SPECIFICATIONS.md, presse ~3,2 s)"
+  },
+  {
+   "id": "E2",
+   "label": "0-200 km/h",
+   "group": "straight",
+   "min": 8.0,
+   "max": 10.5,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. (SPECIFICATIONS.md)"
+  },
+  {
+   "id": "E4",
+   "label": "vitesse de pointe",
+   "group": "straight",
+   "min": 255,
+   "max": 295,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (rupteur de 6e, ~288 km/h théoriques moins la traînée)"
+  },
+  {
+   "id": "D1",
+   "label": "a_y max, R 40 m",
+   "group": "dry",
+   "min": 1.45,
+   "max": 1.75,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. classe"
+  },
+  {
+   "id": "D2",
+   "label": "a_y max, 150 km/h",
+   "group": "dry",
+   "min": 1.65,
+   "max": 2.05,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D3",
+   "label": "décélération 220 km/h",
+   "group": "dry",
+   "min": 1.7,
+   "max": 2.1,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. (pics réels GT3 1,7-2,0 g)"
+  },
+  {
+   "id": "D4",
+   "label": "décélération 80 km/h",
+   "group": "dry",
+   "min": 1.35,
+   "max": 1.7,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D5",
+   "label": "distance 200-0 km/h",
+   "group": "dry",
+   "min": 82,
+   "max": 95,
+   "unit": "m",
+   "confidence": "estimate",
+   "source": "est. classe"
+  },
+  {
+   "id": "D6",
+   "label": "gradient de sous-virage K, R 40 m",
+   "group": "dry",
+   "min": 0.2,
+   "max": 1.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "Milliken RCVD ch. 5, est."
+  },
+  {
+   "id": "D7",
+   "label": "K, 150 km/h",
+   "group": "dry",
+   "min": 0.2,
+   "max": 1.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D8",
+   "label": "échelon 0,4 g : T90 lacet",
+   "group": "dry",
+   "min": 0.1,
+   "max": 0.25,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "ISO 7401, est."
+  },
+  {
+   "id": "D9",
+   "label": "échelon : dépassement du lacet",
+   "group": "dry",
+   "min": 0,
+   "max": 20,
+   "unit": "%",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D10",
+   "label": "échelon : T90 a_y - T90 lacet",
+   "group": "dry",
+   "min": 0,
+   "max": 0.15,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "ISO 7401, est."
+  },
+  {
+   "id": "M1",
+   "label": "QSS Imola, sec, slick",
+   "group": "qss",
+   "min": 99.0,
+   "max": 103.5,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. (BoP voisine de la Porsche)"
+  },
+  {
+   "id": "W1",
+   "label": "slick H1 ratio lat et frein",
+   "group": "wet",
+   "min": 0.7,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. ; Moore 1975"
+  },
+  {
+   "id": "W2",
+   "label": "pluie H1 ratio lat et frein",
+   "group": "wet",
+   "min": 0.65,
+   "max": 0.82,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W3",
+   "label": "slick H2 ratio lat et frein",
+   "group": "wet",
+   "min": 0.4,
+   "max": 0.6,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W4",
+   "label": "pluie H2 ratio lat et frein",
+   "group": "wet",
+   "min": 0.55,
+   "max": 0.78,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W5",
+   "label": "slick H3 ratio lat et frein",
+   "group": "wet",
+   "min": 0.3,
+   "max": 0.5,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W6",
+   "label": "pluie H3 ratio lat et frein",
+   "group": "wet",
+   "min": 0.5,
+   "max": 0.72,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W7",
+   "label": "pluie H4 ratio lat et frein",
+   "group": "wet",
+   "min": 0.25,
+   "max": 0.65,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W8",
+   "label": "pluie H2 ratio frein 220/80 km/h",
+   "group": "wet",
+   "min": 0.8,
+   "max": 1.1,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Persson 2005, Moore 1975"
+  },
+  {
+   "id": "W9",
+   "label": "pluie H3 ratio frein 220/80 km/h",
+   "group": "wet",
+   "min": 0.7,
+   "max": 0.96,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Persson 2005, Moore 1975"
+  },
+  {
+   "id": "W10",
+   "label": "pluie H4 ratio frein 220/80 km/h",
+   "group": "wet",
+   "min": 0.4,
+   "max": 1.2,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Horne 1963"
+  },
+  {
+   "id": "W11",
+   "label": "slick H3 ratio frein 150/80 km/h",
+   "group": "wet",
+   "min": 0,
+   "max": 0.82,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Horne 1963"
+  },
+  {
+   "id": "W12",
+   "label": "pluie H3 QSS mouillé / sec - 1",
+   "group": "qss",
+   "min": 0.08,
+   "max": 0.3,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (écarts sec/pluie GT3)"
+  },
+  {
+   "id": "W13",
+   "label": "pluie H4 QSS mouillé / sec - 1",
+   "group": "qss",
+   "min": 0.15,
+   "max": 0.65,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W14",
+   "label": "pluie H3 K, R 40 m",
+   "group": "wet",
+   "min": 0,
+   "max": 2.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "est. (reste sous-vireuse)"
+  },
+  {
+   "id": "W15",
+   "label": "pluie sur sec / slick sur sec, lat",
+   "group": "wet",
+   "min": 0.75,
+   "max": 0.9,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "vehicle-calibration.md (-10 à -25 %)"
+  },
+  {
+   "id": "W16",
+   "label": "pluie ratio lat H4 / H2, 80 km/h",
+   "group": "wet",
+   "min": 0.7,
+   "max": 0.92,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "fiche de cadrage ; bornes est."
+  }
+ ]
+}

@@ -557,11 +557,18 @@ internal static class CalibrationScenarios
             }
     }
 
-    /// <summary>ABS and traction control compared with the same car without aids.</summary>
-    /// <summary>Straight-line performance bands of a vehicle (real figures or documented estimates, see its SPECIFICATIONS.md).</summary>
+    /// <summary>Straight-line performance bands of a vehicle: E1, E2, E4 of its targets file (group straight) ; braking and first shift stay local.</summary>
     public readonly record struct PerformanceBands(
         float To100Min, float To100Max, float To200Min, float To200Max, float VmaxMinKph, float VmaxMaxKph,
-        float Brake200MinMeters, float Brake200MaxMeters, float FirstShiftMinKph, float FirstShiftMaxKph);
+        float Brake200MinMeters, float Brake200MaxMeters, float FirstShiftMinKph, float FirstShiftMaxKph)
+    {
+        public static PerformanceBands From(string vehicleFolder)
+        {
+            var straight = CalibrationTargets.For(vehicleFolder).Where(t => t.Group == "straight").ToDictionary(t => t.Id);
+            return new PerformanceBands(straight["E1"].Min, straight["E1"].Max, straight["E2"].Min, straight["E2"].Max, straight["E4"].Min, straight["E4"].Max,
+                Brake200MinMeters: 70f, Brake200MaxMeters: 105f, FirstShiftMinKph: 70f, FirstShiftMaxKph: 110f);
+        }
+    }
 
     /// <summary>0-100 and 0-200 km/h, top speed, 200-0 km/h braking and the sequence of automatic upshifts against the vehicle's bands.</summary>
     public static void VerifyPerformance(string name, VehicleSpecs specs, in PerformanceBands bands)
