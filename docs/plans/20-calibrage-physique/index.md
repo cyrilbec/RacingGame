@@ -23,8 +23,8 @@ Objectif : protocole de calibrage reproductible confrontant la Porsche 992 GT3 R
 
 ## Acquis
 
-- Prompt 01 : `CalibrationTargets.cs` (`Band`, `ClassOf`, `For`, `Informative` vide) et `docs/calibration-references.md` créés ; 31 identifiants (11 Blocking : D6, D8, D10, P1, C1, W8-W11, W15, W16) ; aucune bande modifiée (recherche web non menée, aucune source ajoutée).
-- Prompt 02 : `HandlingBench` (K, StepSteer) et `CalibrationBenchSetup` créés, option `--calibrate-real` ; K sec R 40 m : Porsche GT3 R 0,194 °/g, Mercedes 0,254, Cup 0,217 ; a_y max R 40 m : 1,72 / 1,85 / 1,58 g ; `compound` sans effet dans la signature (composé porté par les specs).
+- Prompt 01 : `CalibrationTargets.cs` et `docs/calibration-references.md` créés ; 31 identifiants, aucune bande modifiée.
+- Prompt 02 : banc de tenue de route créé ; K sec R 40 m : GT3 R 0,194 °/g, Mercedes 0,254, Cup 0,217.
 - Prompt 03 : banc mouillé et QSS créés. QSS sec slick : GT3 R 100,99 s, Mercedes 97,29 s, Cup 104,47 s. Pluie H2 à H4 : variation de 2,5 à 3,3 % seulement (saturation possible).
 - Prompt 06 : GT3 R sèche, D8 OK, D6 0,219 hors bande (bloquante, prompt 09). Essai en jeu à faire.
 - Prompt 05 : 9 scénarios « calibrage réel » (échecs attendus = bandes hors de mesures-depart.md). Durée ~141 s pour 3 voitures.
