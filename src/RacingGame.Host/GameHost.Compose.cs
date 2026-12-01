@@ -1,3 +1,4 @@
+using RacingGame.AI;
 using RacingGame.Audio;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Track;
@@ -53,7 +54,7 @@ public sealed partial class GameHost
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
             _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: OpponentRequests(),
-            OpponentDriverFactory: _options.OpponentDriverFactory ?? (_ => new ParkedDriver())));
+            OpponentDriverFactory: _options.OpponentDriverFactory ?? AiOpponentFactory()));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
         // 4. Audio : fabrique du moteur, sinon silence.
@@ -152,6 +153,26 @@ public sealed partial class GameHost
             requests[i] = new OpponentRequest(_opponentVehicles[i].Definition.Physics, _opponentVehicles[i].Specs, grid[i], null);
         return requests;
     }
+
+    /// <summary>
+    /// Pilotes des adversaires : un <see cref="AiDriver"/> par adversaire (ligne à l'axe du couloir, allure .8, comme le scénario « adversaires : grille IA »),
+    /// créé une fois à la composition. Sans capacité de conduite fournie (<see cref="HostOptions.OpponentCapability"/>), l'adversaire reste immobile.
+    /// </summary>
+    private Func<int, IDriverCommandSource> AiOpponentFactory()
+    {
+        if (_options.OpponentCapability is not { } capabilityOf || _opponentVehicles.Count == 0) return _ => new ParkedDriver();
+        RacingLine line = RacingLine.Constant(new DrivableCorridor(_stage), 0f);
+        Dictionary<string, DriverCapability> capabilities = [];
+        return index =>
+        {
+            string id = _options.Opponents[index];
+            VehicleSpecs specs = _opponentVehicles[index].Specs;
+            if (!capabilities.TryGetValue(id, out DriverCapability? capability)) capabilities[id] = capability = capabilityOf(id, specs);
+            return new AiDriver(in specs, line, capability, OpponentPace);
+        };
+    }
+
+    private const float OpponentPace = .8f;
 
     private IAudioBackend CreateAudioBackend()
     {

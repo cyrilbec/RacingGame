@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.AI;
 using RacingGame.Audio;
 using RacingGame.Controls;
 using RacingGame.Frontend;
@@ -66,6 +67,11 @@ public sealed record HostOptions
     public IReadOnlyList<string> Opponents { get; init; } = [];
     /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>
     internal Func<int, IDriverCommandSource>? OpponentDriverFactory { get; init; }
+    /// <summary>
+    /// Capacité de conduite (mesurée sur le solveur, voir <see cref="DriverCapability"/>) d'un véhicule adverse, par identifiant : l'hôte en fait
+    /// un <see cref="AiDriver"/> par adversaire. Sans elle (et sans <see cref="OpponentDriverFactory"/>), les adversaires restent immobiles.
+    /// </summary>
+    internal Func<string, VehicleSpecs, DriverCapability>? OpponentCapability { get; init; }
     public string? ReplayPath { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }

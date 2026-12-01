@@ -54,6 +54,63 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    client factice : {client.Frames} images, {client.Resets} reset, vitesse max {client.MaxSpeedMps * 3.6f:F0} km/h, pluie {client.MaxRain01:F2}, écrasement {client.MaxCrush:F2}, 0 octet par Tick et par lecture");
     }
 
+    /// <summary>Hôte avec 2 adversaires sans fabrique explicite : l'hôte câble l'<c>AiDriver</c> (capacité fournie par <c>OpponentCapability</c>) ; plus de 30 m depuis la grille en 5 s, 0 octet par <c>Tick</c>.</summary>
+    public static void VerifyAiOpponents()
+    {
+        const int frames = 300, firstFrame = 10;
+        const float minimumTravelMeters = 30f;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), "rg-opponents-ai-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            HostOptions options = new()
+            {
+                Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
+                VehicleId = VehicleId,
+                StageId = StageId,
+                WindowHandle = 0,
+                DriverOverride = new ScriptedDriver(Script()),
+                Opponents = [VehicleId, VehicleId],
+                OpponentCapability = (id, specs) => AiDriverScenarios.CapabilityOf(id, in specs),
+                Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
+            };
+            using GameHost host = GameHost.Create(options);
+            host.Compose();
+            host.Start();
+
+            FrameView view = default;
+            Vector3[] start = new Vector3[2];
+            long tickBytes = 0;
+            for (int i = 0; i < frames; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                host.Tick(Frame, ref view);
+                long after = GC.GetAllocatedBytesForCurrentThread();
+                if (i >= 30) tickBytes += after - before;
+                if (i == firstFrame)
+                    for (int k = 0; k < 2; k++) start[k] = view.Opponents[k].Body.Position;
+                Thread.Sleep(TimeSpan.FromSeconds(Frame));
+            }
+            Require(view.OpponentCount == 2, $"OpponentCount = {view.OpponentCount} (attendu 2)");
+            for (int k = 0; k < 2; k++)
+            {
+                Vector3 end = view.Opponents[k].Body.Position;
+                Require(IsFinite(end), $"pose de l'adversaire {k} non finie");
+                float travelled = Vector3.Distance(start[k], end);
+                Console.WriteLine($"    adversaire {k} : {travelled:F0} m depuis la grille");
+                Require(travelled > minimumTravelMeters, $"adversaire {k} : {travelled:F1} m parcourus en {(frames - firstFrame) / 60d:F1} s (plus de {minimumTravelMeters} m attendus : l'IA doit rouler)");
+            }
+            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur {frames - 30} images avec adversaires IA (attendu 0)");
+        }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
     /// <summary>
     /// Adversaires à la frontière : GameHost headless avec 3 adversaires (deux Porsche, une Mercedes) qui accélèrent ; <c>OpponentCount</c> = 3,
     /// <c>SessionInfo.Opponents</c> dans l'ordre, poses finies et distinctes, roues en rotation, 0 octet par <c>Tick</c> et par lecture de <see cref="ProbeClient"/>.
