@@ -32,6 +32,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 04 : E6 masse et P1 pole sourcés ; reste estimé.
 - Prompt 05 : E6 AMG et Cup sourcées ; reste estimé.
 - Prompt 06 : L1-L12, --limit, GT3 R L1 8° L10 140°.
+- Prompt 07 : journal.
 
 ## Prompts
 
@@ -41,7 +42,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 04 — Références GT3 R](prompt-04.md) — Fait
 - [Prompt 05 — Références AMG et Cup](prompt-05.md) — Fait
 - [Prompt 06 — Banc de limite](prompt-06.md) — Fait
-- [Prompt 07 — Audit de départ](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Audit de départ](prompt-07.md) — Fait — FAIL eau (timing) ignoré par décision
 - [Prompt 08 — GT3 R : ligne droite](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — GT3 R : pneu sec](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — GT3 R : châssis](prompt-10.md) — À faire — dépend de 09
