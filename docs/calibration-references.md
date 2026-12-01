@@ -54,7 +54,7 @@ Références citées sans URL vérifiée : Moore, The Friction of Pneumatic Tyre
 
 ## Constante d'eau `WetnessReferenceMeters` (H0)
 
-Valeur finale : 0,5 mm (0,15 mm avant le plan 20, [0,15 ; 2] mm autorisé). Raison : le balayage de `mesures-depart.md` (GT3 R, `--wetness-ref-mm`) donne W16 = 0,975 à 0,15 mm (perte H4 / H2 nulle, w saturé dès 0,5 mm) et 0,824 à 0,5 mm, dans [0,70 ; 0,92] ; à 0,5 mm W2, W4, W6 et W7 sont aussi dans leurs bandes, ce qui n'est plus vrai à 1 mm (W2 lat 0,84) ou 2 mm. Ordre de grandeur : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici) ; w = 1 - exp(-h / H0) atteint 63 % à 0,5 mm, 86 % à 1 mm, 99 % à 2,5 mm. H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`).
+Valeur finale : 0,3 mm (0,15 mm avant le plan 20, [0,15 ; 2] mm autorisé). Raison : le balayage de `mesures-depart.md` (GT3 R, `--wetness-ref-mm`) donne W16 = 0,975 à 0,15 mm (w saturé dès 0,5 mm, perte H4 / H2 nulle) et 0,824 à 0,5 mm ; entre les deux, 0,3 mm garde W16 dans [0,70 ; 0,92] (0,90 après calage) et donne w(H1) = 0,28, nécessaire pour W1 (slick à 0,1 mm, ratio 0,867 ≤ 0,88 ; 0,92 à 0,5 mm). Ordre de grandeur : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici) ; w = 1 - exp(-h / H0) atteint 63 % à 0,3 mm, 96 % à 1 mm, 100 % à 2,5 mm. H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`).
 
 ## Écarts à la bande provisoire
 
