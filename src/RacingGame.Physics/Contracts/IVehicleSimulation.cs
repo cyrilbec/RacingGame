@@ -3,12 +3,13 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Contracts;
 
-/// <summary>Terrain and vehicle parameters installed before the simulation starts.</summary>
+/// <summary>Terrain and vehicle parameters installed before the simulation starts. <c>AdvancesTrackState</c> false: the solver
+/// leaves the step of the shared water and its publication to another solver (opponent cars share the track of the player).</summary>
 public readonly record struct SimulationSetup(
     VehicleSpecs Specs, ITrackQuery Surface, ITrackCollisionQuery? Barriers = null,
     AtmosphereSpecs? Atmosphere = null, float? PitLimitKph = null,
     ITireForceModel? TireForceModel = null, TrackRubberState? Rubber = null, TrackWaterState? Water = null,
-    DamageMode Damage = DamageMode.Off);
+    DamageMode Damage = DamageMode.Off, bool AdvancesTrackState = true);
 
 public readonly record struct VehicleSpawn(
     Vector3 PositionMeters, Quaternion Orientation, int InitialGear = 1);

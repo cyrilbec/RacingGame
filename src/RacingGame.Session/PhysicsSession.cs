@@ -11,6 +11,9 @@ public readonly record struct PublishedStep(
     long Attempt, long Tick, double SimulationTimeSeconds, VehicleFrame Vehicle, StageStatus Stage)
 {
     public PhysicsTelemetry? Telemetry { get; init; }
+    /// <summary>Opponent cars at this step, indices below <see cref="OpponentCount"/> (plan 29); the others are zero.</summary>
+    public OpponentStates Opponents { get; init; }
+    public byte OpponentCount { get; init; }
     public float Throttle01 { get; init; }
     /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
     public float SteeringWheelAngleRad { get; init; }
@@ -61,16 +64,57 @@ public sealed class PhysicsSession(
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
     public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
 
-    // Snapshot (plan 29, contrat-instantane.md). Order: player solver, water, rubber, timing (opponents: prompt 05). A part that is
-    // absent or does not implement the contract writes nothing. Not saved: the session counters (_tick, _lastGear...) and the
-    // published queues, which belong to the run, not to the simulated world.
+    /// <summary>Maximum number of opponent cars (plan 29).</summary>
+    public const int MaxOpponents = 31;
+
+    // Opponents (plan 29, contrat-adversaires.md): arrays allocated by the first AddOpponent (composition), never per step.
+    private IVehicleSimulation[] _opponentSolvers = [];
+    private IDriverCommandSource[] _opponentSources = [];
+    private VehicleSpawn[] _opponentSpawns = [];
+    private VehicleFrame[] _opponentFrames = [];
+    private int _opponentCount;
+
+    public int OpponentCount => _opponentCount;
+
+    /// <summary>
+    /// Adds an opponent car stepped after the player at every physics step, in the order of addition. Its solver must share the track
+    /// of the player with <c>AdvancesTrackState = false</c>. Call before the loop runs; <see cref="Reset"/> puts it at <paramref name="spawn"/>.
+    /// </summary>
+    public void AddOpponent(IVehicleSimulation opponentSolver, IDriverCommandSource source, in VehicleSpawn spawn)
+    {
+        ArgumentNullException.ThrowIfNull(opponentSolver);
+        ArgumentNullException.ThrowIfNull(source);
+        if (_opponentCount >= MaxOpponents) throw new InvalidOperationException($"At most {MaxOpponents} opponents.");
+        if (_opponentSolvers.Length == 0)
+        {
+            _opponentSolvers = new IVehicleSimulation[MaxOpponents];
+            _opponentSources = new IDriverCommandSource[MaxOpponents];
+            _opponentSpawns = new VehicleSpawn[MaxOpponents];
+            _opponentFrames = new VehicleFrame[MaxOpponents];
+        }
+        _opponentSolvers[_opponentCount] = opponentSolver;
+        _opponentSources[_opponentCount] = source;
+        _opponentSpawns[_opponentCount] = spawn;
+        _opponentCount++;
+    }
+
+    // Snapshot (plan 29, contrat-instantane.md). Order: player solver, opponent solvers by index, water, rubber, timing. A part that is
+    // absent or does not implement the contract writes nothing. Not saved: the session counters (_tick, _lastGear...), the
+    // published queues, which belong to the run, not to the simulated world, and the state of the opponents' command sources.
     private TrackWaterState? _trackWater;
 
     /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
     public void ConfigureTrackWater(TrackWaterState water) => _trackWater = water;
 
-    private const int StoreCount = 4;
-    private ISimulationStateStore? StoreAt(int index) => index switch { 0 => solver as ISimulationStateStore, 1 => _trackWater, 2 => _trackRubber, _ => _stage };
+    private int StoreCount => 4 + _opponentCount;
+
+    private ISimulationStateStore? StoreAt(int index)
+    {
+        if (index == 0) return solver as ISimulationStateStore;
+        index--;
+        if (index < _opponentCount) return _opponentSolvers[index] as ISimulationStateStore;
+        return (index - _opponentCount) switch { 0 => _trackWater, 1 => _trackRubber, _ => _stage };
+    }
 
     public int StateSizeBytes
     {
@@ -188,6 +232,11 @@ public sealed class PhysicsSession(
         }
         commands.Reset();
         _vehicle = solver.Reset(in spawn);
+        for (int i = 0; i < _opponentCount; i++)
+        {
+            _opponentSources[i].Reset();
+            _opponentFrames[i] = _opponentSolvers[i].Reset(in _opponentSpawns[i]);
+        }
         Attempt = nextAttempt;
         _tick = 0;
         _lastGear = _vehicle.State.Gear;
@@ -205,7 +254,33 @@ public sealed class PhysicsSession(
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
-        return new PublishedStep(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
+        PublishedStep initial = new(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
+        return _opponentCount == 0 ? initial : initial with { Opponents = CollectOpponents(), OpponentCount = (byte)_opponentCount };
+    }
+
+    private OpponentStates CollectOpponents()
+    {
+        OpponentStates states = default;
+        for (int i = 0; i < _opponentCount; i++) states[i] = OpponentState.From(in _opponentFrames[i]);
+        return states;
+    }
+
+    /// <summary>Steps the opponents by increasing index, each with the same observation as the player (same step, same assist track).</summary>
+    private void AdvanceOpponents(long tick)
+    {
+        DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
+        for (int i = 0; i < _opponentCount; i++)
+        {
+            IDriverCommandSource source = _opponentSources[i];
+            VehicleState state = _opponentFrames[i].State;
+            DriverObservation observation = DriverObservation.FromState(
+                state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
+                source.UsesTarmacAssist ? assistTrack : null, _opponentFrames[i].GearChange, state.AngularVelocityRadPerSec.Z);
+            DriverInputs command = source.GetCommand(in step, in observation);
+            _opponentFrames[i] = _opponentSolvers[i].Step(Rate.StepDeltaSeconds, in command);
+            if (SimulationHealth.FirstNonFinite(in _opponentFrames[i]) is { } nonFinite)
+                throw new SimulationFaultException(tick, $"opponent {i} {nonFinite}");
+        }
     }
 
     public PublishedStep Advance() => Advance(out _);
@@ -248,6 +323,7 @@ public sealed class PhysicsSession(
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _vehicle) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
+        if (_opponentCount > 0) AdvanceOpponents(nextTick);
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         PhysicsTelemetry? telemetry = ReadTelemetry();
         if (_skidEmitter is { } skidEmitter)
@@ -285,11 +361,12 @@ public sealed class PhysicsSession(
         double time = _tick / (double)Rate.FrequencyHz;
         _trackRubber?.PublishIfDue(time);
         StageStatus stage = _stage?.Advance(new StageSample(_vehicle.State.PositionMeters, time)) ?? default;
-        return new PublishedStep(Attempt, _tick, time, _vehicle, stage)
+        PublishedStep result = new(Attempt, _tick, time, _vehicle, stage)
         {
             Telemetry = telemetry, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f
         };
+        return _opponentCount == 0 ? result : result with { Opponents = CollectOpponents(), OpponentCount = (byte)_opponentCount };
     }
 
     private const float WiperForceCutoffHz = 25f;

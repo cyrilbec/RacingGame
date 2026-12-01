@@ -13,7 +13,7 @@ namespace RacingGame.Physics;
 /// <c>_specs</c>, <c>_startSpecs</c>, <c>_startChassis</c>, <c>_startWheelOffsets</c>, <c>_chassis</c>, <c>_localWheelOffsets</c> (the starting values
 /// are configuration, the current ones follow the fuel level through <see cref="ApplyFuelMass"/>); <c>_steeringReferenceCompression</c> and the
 /// aerodynamic arms (rebuilt by <see cref="RefreshMassDependentCaches"/>); <c>_track</c>, <c>_barriers</c>, <c>_rubber</c>, <c>_water</c>, <c>_road</c>,
-/// <c>_surfaceCatalog</c>, <c>_tireForceModel</c> (references to the world, saved by their own owners); <c>_configured</c>, <c>_wheelInertiaKgM2</c>,
+/// <c>_surfaceCatalog</c>, <c>_tireForceModel</c> (references to the world, saved by their own owners); <c>_advancesTrackState</c> (configuration); <c>_configured</c>, <c>_wheelInertiaKgM2</c>,
 /// <c>_staticStiffness</c>, <c>_staticVelocityDamping</c>, <c>_surfaceProfiles</c>, <c>_longitudinalTreadRise*</c>, <c>_lateralTreadRise*</c>,
 /// <c>_frontPivots</c>, <c>_ackermannSpread</c>, <c>_axleKinematics</c>, <c>_hasKinematics</c>, <c>_rackSteering</c>, <c>_upshiftRpm</c> (set by
 /// Configure*); the damage specs; the delegates of the powertrain; the gearbox behavior.</para>

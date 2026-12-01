@@ -186,7 +186,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
         EndDamageStep(dt);
-        if (_water is not null) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
+        if (_water is not null && _advancesTrackState) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
         _tick++;
         _simulationTime += dt;
     }

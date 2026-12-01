@@ -11,7 +11,11 @@ public sealed record SessionCompositionRequest(
     VehicleConfiguration Configuration, VehicleSpecs Specs, StageSetup Stage, SimulationRate Rate,
     ReplayFile? Replay = null, IDriverCommandSource? DriverOverride = null,
     Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
-    float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false);
+    float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
+    IReadOnlyList<OpponentRequest>? Opponents = null);
+
+/// <summary>An opponent car of the session (plan 29). A null <c>Driver</c> asks for the virtual driver (prompt 07).</summary>
+public sealed record OpponentRequest(VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleSpawn Spawn, IDriverCommandSource? Driver);
 
 public sealed record ComposedSession(
     PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
@@ -54,6 +58,19 @@ public static class SessionComposer
         if (water is not null) session.ConfigureTrackWater(water);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
+        foreach (OpponentRequest opponent in request.Opponents ?? [])
+        {
+            // Même piste, même eau, même gomme que le joueur ; seul le solveur du joueur fait avancer l'eau.
+            SimulationSetup opponentSetup = new(opponent.Specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph,
+                Rubber: rubber, Water: water, AdvancesTrackState: false);
+            IVehicleSimulation opponentSolver = request.SimulationFactory is { } opponentFactory
+                ? opponentFactory(opponentSetup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
+                : new VehicleSimulator(opponentSetup);
+            IDriverCommandSource opponentDriver = opponent.Driver
+                ?? throw new NotSupportedException("Opponent without driver: the virtual driver arrives with plan 29, prompt 07.");
+            VehicleSpawn opponentSpawn = opponent.Spawn;
+            session.AddOpponent(opponentSolver, opponentDriver, in opponentSpawn);
+        }
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
     }
 }
