@@ -29,6 +29,7 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 - Prompt 03 : `VehicleSimulator` implémente `ISimulationStateStore` (992 GT3 R : 7347 octets) ; aller-retour au bit vert.
 - Prompt 03 : `StateWriter` gagne WriteArray/WriteMatrix/WriteNullable ; masse reconstruite au Load.
 - Prompt 04 : eau, gomme, chrono, `PhysicsSession` en `ISimulationStateStore` ; `StateWriter`/`StateReader` publics. Compteurs `_tick` non sauvés (écart).
+- Prompt 05 : `AddOpponent`, `OpponentStates` (max 31) ; solo identique au bit ; `Driver` nul non géré avant prompt 07.
 
 ## Prompts
 
@@ -36,7 +37,7 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 - [Prompt 02 — Scénarios de l'instantané](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Instantané du solveur](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Instantané de la piste, du chrono et de la session](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Adversaires dans la session](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Adversaires dans la session](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Collisions entre voitures](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Grille d'adversaires IA](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Adversaires dans FrameView et SessionInfo](prompt-08.md) — À faire — dépend de 07
