@@ -39,7 +39,19 @@ Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m 
 
 ## Pneus et calage
 
-Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 ; GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345 (plage [1,02 ; 1,05]). Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 avant le plan 20 ; recalculé au prompt 13 à s = 0,84 (D1 1,58 → 1,55 g) : C1 mesuré 1,04 (QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05]), la GT3 R inchangée. Avant : GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345. Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+
+## Calibrage réel (sec, plan 20 prompt 13)
+
+Bandes D1 à D10, C1, C2 de `docs/calibration-references.md`, mesurées par `--calibrate-real porsche_992_gt3_cup --group dry` (C1 : `--group qss`). Pneu de la GT3 R × s (s = 0,84), sans ABS ni antipatinage. Départ : D1 1,58 g, D6 0,217 °/g et C2 268 km/h hors bande.
+
+| Levier | Avant → après | Bandes touchées | Mesure avant → après |
+|---|---|---|---|
+| échelle s du grip (slick et pluie, fiche `porsche_992_gt3_cup_dry.json`) | 0,862 → 0,84 | D1, D5, C1 | D1 1,58 → 1,55 g ; D5 113 → 117 m (hors) ; C1 1,03 → 1,04 |
+| répartition de freinage `frontBrakeTorqueNm` / `rearBrakeTorqueNm` | 2432 / 1368 → 2318 / 1482 N·m (64 → 61 % avant) | D3, D4, D5 | D5 117 → 110 m ; D3 1,56 g ; D4 1,35 g |
+| `rearModel.nominalLoadNewtons` (équilibre) | 3900 → 4400 N | D6, D7, D8 | D6 0,22 → 0,353 ; D7 0,56 → 0,69 ; D8 0,138 → 0,131 s |
+
+Bande encore hors : C2 268 km/h (min 270, estimée, sans levier autorisé). Essai refusé : répartition 2204 / 1596 N·m (D5 105 m, D4 1,45 g, proche de la borne). D2, D8 à D10 restent dans leur bande ; W non traitées ici (prompt 08).
 
 ## Aérodynamique
 
