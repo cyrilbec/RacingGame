@@ -40,4 +40,4 @@ Objectif : le traitement FFB devient un point d'extension (`IForceFeedbackProces
 - [Prompt 03 — Catalogue dans le runtime et le profil](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Choix du traitement dans F8](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Revue du diff](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Finalisation](prompt-06.md) — Fait — dépend de 05 — essai en jeu non réalisé (demande de l’utilisateur)
