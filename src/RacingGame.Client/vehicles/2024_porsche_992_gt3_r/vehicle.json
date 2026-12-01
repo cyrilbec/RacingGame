@@ -28,7 +28,7 @@
   "physics": {
     "drivetrain": "rwd",
     "massComponents": [
-      { "name": "chassis", "massKg": 1170, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1294.5] },
+      { "name": "chassis", "massKg": 1170, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1500] },
       { "name": "fuel", "massKg": 43, "positionMeters": [0.85, 0, 0.38], "inertiaKgM2": [4, 3, 5] },
       { "name": "driver", "massKg": 80, "positionMeters": [-0.522, 0.287, 0.43], "inertiaKgM2": [6, 6, 3] }
     ],
@@ -359,7 +359,7 @@
             "surfaces": {
               "tarmacDry": { "longitudinalGripMultiplier": 1, "lateralGripMultiplier": 1 },
               "tarmacWet": {
-                "longitudinalGripMultiplier": 0.378378, "lateralGripMultiplier": 0.309091, "rollingResistanceMultiplier": 1.428571,
+                "longitudinalGripMultiplier": 0.30, "lateralGripMultiplier": 0.31, "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6, "peakSlipAngleLoadExponent": 0, "loadSensitivity": 0, "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82, "slidingVelocityScaleMps": 4,
                 "waterDepthMeters": 0.002, "aquaplaningSpeedMps": 23,
@@ -369,7 +369,7 @@
             }
           },
           {
-            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 1.5,
+            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 0.4,
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "hotGripLoss": 0.45, "wearRate": 0.006, "heatCapacityJPerC": 6500 },
             "compound": {
               "front": {
@@ -406,8 +406,8 @@
                 "lateralGripMultiplier": 1
               },
               "tarmacWet": {
-                "longitudinalGripMultiplier": 0.662162,
-                "lateralGripMultiplier": 0.540909,
+                "longitudinalGripMultiplier": 0.662,
+                "lateralGripMultiplier": 0.56,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
                 "peakSlipAngleLoadExponent": 0,
@@ -442,7 +442,7 @@
         "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
       },
       "rearModel": {
-        "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 3770,
+        "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 4000,
         "carcassStiffnessNPerM": 265000, "heatCapacityJPerC": 10300, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,

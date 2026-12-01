@@ -108,7 +108,7 @@ L'adhérence est multipliée par `clamp(1 + gainSec × gomme × (1 − humidité
 - **États.** `Reset` : Dry 0 ; Damp 0,05 mm ; Wet 0,5 mm et cuvettes à moitié ; Soaked 1,5 mm et cuvettes pleines ; FromWeather = 30 min de la première clé sans roue (au chargement, environ 1,4 s sur Imola ; piste sèche si la première clé est sèche).
 - **Lecture.** `DepthMeters` (bilinéaire), `Wetness(h, H0) = 1 − exp(−h/H0)`, `PublishIfDue` : instantané R8 (255 · √(h / 5 mm)) toutes les 0,25 s par échange de référence `volatile`, `ContentHash`.
 
-Valeurs initiales à calibrer : `ManningN` 0,015, `EvaporationMmPerHourAt20C` 0,6, `WheelClearFraction` 0,6, `WheelLateralShare` 0,3, `OffRoadHoldMeters` 2 mm, `OffRoadInfiltrationMmPerHour` 3, `TextureRetentionMeters` 0,13 mm (macrotexture : l'eau en dessous ne ruisselle pas, elle s'évapore ; sans elle le film sèche en 3 min au lieu de 10 à 40), `MinHydraulicSlope` 0,003 (une cuvette pleine déborde par son seuil), `WetnessReferenceMeters` (H0) 0,15 mm.
+Valeurs initiales à calibrer : `ManningN` 0,015, `EvaporationMmPerHourAt20C` 0,6, `WheelClearFraction` 0,6, `WheelLateralShare` 0,3, `OffRoadHoldMeters` 2 mm, `OffRoadInfiltrationMmPerHour` 3, `TextureRetentionMeters` 0,13 mm (macrotexture : l'eau en dessous ne ruisselle pas, elle s'évapore ; sans elle le film sèche en 3 min au lieu de 10 à 40), `MinHydraulicSlope` 0,003 (une cuvette pleine déborde par son seuil), `WetnessReferenceMeters` (H0) 0,28 mm (plan 20).
 
 ### Adhérence mouillée et aquaplanage
 

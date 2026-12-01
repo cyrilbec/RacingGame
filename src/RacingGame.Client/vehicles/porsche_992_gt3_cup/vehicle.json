@@ -434,8 +434,8 @@
         ]
       }
     },
-    "frontBrakeTorqueNm": 2432.0,
-    "rearBrakeTorqueNm": 1368.0,
+    "frontBrakeTorqueNm": 2318.0,
+    "rearBrakeTorqueNm": 1482.0,
     "damage": {
       "eventGapSeconds": 0.05,
       "zones": {
@@ -1646,8 +1646,8 @@
             "evacuationMm": 0,
             "compound": {
               "front": {
-                "longitudinalGrip": 1.5947,
-                "lateralGrip": 1.8964,
+                "longitudinalGrip": 1.5540,
+                "lateralGrip": 1.8480,
                 "peakSlipAngleDegrees": 8,
                 "peakSlipAngleLoadExponent": 0.3,
                 "lateralSlidingGripFraction": 0.72,
@@ -1679,8 +1679,8 @@
                 "lateralGripMultiplier": 1
               },
               "tarmacWet": {
-                "longitudinalGripMultiplier": 0.378378,
-                "lateralGripMultiplier": 0.309091,
+                "longitudinalGripMultiplier": 0.44,
+                "lateralGripMultiplier": 0.29,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
                 "peakSlipAngleLoadExponent": 0,
@@ -1705,7 +1705,7 @@
             "name": "wet",
             "label": "Pluie",
             "treadDepthMm": 3,
-            "evacuationMm": 1.5,
+            "evacuationMm": 0.4,
             "modelOverrides": {
               "optimalMinC": 40,
               "optimalMaxC": 75,
@@ -1715,8 +1715,8 @@
             },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.2758,
-                "lateralGrip": 1.5171,
+                "longitudinalGrip": 1.2432,
+                "lateralGrip": 1.4784,
                 "peakSlipAngleDegrees": 9,
                 "peakSlipAngleLoadExponent": 0.3,
                 "lateralSlidingGripFraction": 0.8,
@@ -1748,8 +1748,8 @@
                 "lateralGripMultiplier": 1
               },
               "tarmacWet": {
-                "longitudinalGripMultiplier": 0.662162,
-                "lateralGripMultiplier": 0.540909,
+                "longitudinalGripMultiplier": 0.80,
+                "lateralGripMultiplier": 0.645,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
                 "peakSlipAngleLoadExponent": 0,
@@ -1807,7 +1807,7 @@
         "widthMeters": 0.31,
         "massKg": 14,
         "inertiaKgM2": 1.86,
-        "nominalLoadNewtons": 3900.0,
+        "nominalLoadNewtons": 4400.0,
         "carcassStiffnessNPerM": 265000,
         "heatCapacityJPerC": 10300,
         "carcassTimeSeconds": 20,

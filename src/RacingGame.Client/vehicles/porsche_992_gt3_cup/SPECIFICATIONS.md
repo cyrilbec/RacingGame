@@ -39,7 +39,31 @@ Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m 
 
 ## Pneus et calage
 
-Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 ; GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345 (plage [1,02 ; 1,05]). Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 avant le plan 20 ; recalculé au prompt 13 à s = 0,84 (D1 1,58 → 1,55 g) : C1 mesuré 1,04 (QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05]), la GT3 R inchangée. Avant : GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345. Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+
+## Calibrage réel (sec, plan 20 prompt 13)
+
+Bandes D1 à D10, C1, C2 de `docs/calibration-references.md`, mesurées par `--calibrate-real porsche_992_gt3_cup --group dry` (C1 : `--group qss`). Pneu de la GT3 R × s (s = 0,84), sans ABS ni antipatinage. Départ : D1 1,58 g, D6 0,217 °/g et C2 268 km/h hors bande.
+
+| Levier | Avant → après | Bandes touchées | Mesure avant → après |
+|---|---|---|---|
+| échelle s du grip (slick et pluie, fiche `porsche_992_gt3_cup_dry.json`) | 0,862 → 0,84 | D1, D5, C1 | D1 1,58 → 1,55 g ; D5 113 → 117 m (hors) ; C1 1,03 → 1,04 |
+| répartition de freinage `frontBrakeTorqueNm` / `rearBrakeTorqueNm` | 2432 / 1368 → 2318 / 1482 N·m (64 → 61 % avant) | D3, D4, D5 | D5 117 → 110 m ; D3 1,56 g ; D4 1,35 g |
+| `rearModel.nominalLoadNewtons` (équilibre) | 3900 → 4400 N | D6, D7, D8 | D6 0,22 → 0,353 ; D7 0,56 → 0,69 ; D8 0,138 → 0,131 s |
+
+Bande encore hors : C2 268 km/h (min 270, estimée, sans levier autorisé). Essai refusé : répartition 2204 / 1596 N·m (D5 105 m, D4 1,45 g, proche de la borne). D2, D8 à D10 restent dans leur bande ; W non traitées ici (prompt 08).
+
+## Calibrage réel (mouillé, plan 20 prompt 08)
+
+Sans ABS : freinage au seuil (pédale de 0,2 à 1, `NaN` si 0,2 bloque déjà). `WetnessReferenceMeters` 0,28 mm, `evacuationMm` du pluie 0,4 comme la GT3 R. Mesure : `--calibrate-real porsche_992_gt3_cup --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : 15 lignes W hors, dont W1, W3, W4, W6, W7 frein, W8, W9, W16, W10 et W11 (NaN).
+
+| Levier | Avant -> après | Bandes touchées | Mesure avant -> après |
+|---|---|---|---|
+| slick `tarmacWet` multiplicateurs long / lat | 0,378 / 0,309 -> 0,44 / 0,29 | W3, W5 | W3 lat 0,36 -> 0,45, frein 0,35 -> 0,48 ; W5 lat 0,33 -> 0,33, frein 0,30 -> 0,36 |
+| pluie `tarmacWet` multiplicateurs long / lat | 0,662 / 0,541 -> 0,80 / 0,645 | W2, W4, W6, W7 lat | W4 0,48 / 0,49 -> 0,61 / 0,62 ; W6 0,47 / 0,48 -> 0,56 / 0,60 |
+| pluie `evacuationMm` | 1,5 -> 0,4 | W8, W16 | W8 1,15 -> 0,84 ; W16 0,967 -> 0,915 |
+
+Rapports propres à la Cup (écart aux rapports de la GT3 R, raison : ses bandes W restaient hors avec les mêmes rapports, grip Cup plus bas au freinage). Restent hors : W1 lat 0,942 (estimée ; insensible au multiplicateur latéral du slick, de 0,05 à 0,31, et à H0 : le pic latéral à 80 km/h ne dépend pas du profil mouillé à 0,1 mm), W7 frein, W9, W10 et W11 `NaN` (bloquantes pour W9 à W11 : la pédale de recherche à 0,2 bloque déjà quand l'aquaplanage décroche à 105 km/h en H4, 175 km/h en H3, 220 km/h : sans ABS, le banc ne peut pas les mesurer ; la répartition de freinage sèche de la Cup, calée aux bandes D3 à D5, n'est pas touchée), W12 0,348 et W13 0,702 (estimées, validation). D1 à D10, C1 1,04 inchangés ; C2 268 km/h (estimée, hors, voir « Calibrage réel (sec) »).
 
 ## Aérodynamique
 
