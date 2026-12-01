@@ -25,6 +25,7 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 ## Acquis
 
 - Prompt 01 : empreintes solo identiques ; AVX2=0 et HwIntrinsic=0 divergent (mesuré).
+- Prompt 02 : `StateWriter`/`StateReader`, `DeepStateComparer`.
 - Prompt 03 : `VehicleSimulator` implémente `ISimulationStateStore` (7347 octets).
 - Prompt 04 : `StateWriter`/`StateReader` publics ; compteurs `_tick` non sauvés (écart).
 - Prompt 05 : `AddOpponent`, `OpponentStates` (max 31) ; solo identique au bit.
