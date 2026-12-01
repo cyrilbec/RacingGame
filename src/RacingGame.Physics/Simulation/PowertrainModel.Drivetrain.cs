@@ -128,7 +128,7 @@ internal sealed partial class PowertrainModel
     {
         ratio = 0f;
         GearChangeSpecs settings = GearboxModel.Settings(in specs);
-        if (settings.Kind != GearboxKind.Synchronized ||
+        if (!Gearbox.Behavior.UsesSynchronizerTorque ||
             Gearbox.ShiftPhase is not (GearShiftPhase.Synchronization or GearShiftPhase.Engagement))
             return 0f;
 

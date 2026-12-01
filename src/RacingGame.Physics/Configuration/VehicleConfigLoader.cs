@@ -335,6 +335,43 @@ public sealed class VehicleConfiguration
         return node.Deserialize(PhysicsJsonContext.Vehicle.TireModelSettings);
     }
 
+    /// <summary>Bloc <c>rampLsd</c> (plan 28, contrat-rampes.md) : refusé au centre, exclusif des champs du modèle précédent, bornes de <see cref="RampLimitedSlipSpecs"/>.</summary>
+    private void ValidateRampLsd()
+    {
+        if (Differentials.Center.RampLsd is not null)
+            throw new InvalidDataException("physics.differentials.center.rampLsd is not allowed: the centre differential has no ramp model.");
+        foreach ((string axle, DifferentialConfiguration diff) in new[] { ("front", Differentials.Front), ("rear", Differentials.Rear) })
+        {
+            if (diff.RampLsd is not { } ramp) continue;
+            if (diff.PreloadNm != 0f || diff.AccelerationLockPercent != 0f || diff.DecelerationLockPercent != 0f ||
+                diff.AxleSpeedDifferenceSensitivity != 0f)
+                throw new InvalidDataException($"physics.differentials.{axle}.rampLsd excludes preloadNm, accelerationLockPercent, " +
+                    "decelerationLockPercent and axleSpeedDifferenceSensitivity on the same axle.");
+            RequireRampRange(ramp.PreloadNm, RampLimitedSlipSpecs.MinPreloadNm, float.MaxValue, "preloadNm", axle);
+            RequireRampRange(ramp.PowerRampDeg, RampLimitedSlipSpecs.MinRampDeg, RampLimitedSlipSpecs.MaxRampDeg, "powerRampDeg", axle);
+            RequireRampRange(ramp.CoastRampDeg, RampLimitedSlipSpecs.MinRampDeg, RampLimitedSlipSpecs.MaxRampDeg, "coastRampDeg", axle);
+            RequireRampRange(ramp.FrictionFaces, RampLimitedSlipSpecs.MinFrictionFaces, RampLimitedSlipSpecs.MaxFrictionFaces, "frictionFaces", axle);
+            RequireRampRange(ramp.FrictionCoefficient, RampLimitedSlipSpecs.MinFrictionCoefficient, RampLimitedSlipSpecs.MaxFrictionCoefficient,
+                "frictionCoefficient", axle);
+            RequireRampRange(ramp.FrictionRadiusMeters, RampLimitedSlipSpecs.MinRadiusMeters, RampLimitedSlipSpecs.MaxRadiusMeters,
+                "frictionRadiusMeters", axle);
+            RequireRampRange(ramp.RampRadiusMeters, RampLimitedSlipSpecs.MinRadiusMeters, RampLimitedSlipSpecs.MaxRadiusMeters,
+                "rampRadiusMeters", axle);
+        }
+    }
+
+    private static void RequireRampRange(float value, float min, float max, string field, string axle)
+    {
+        if (!(value >= min && value <= max))
+            throw new InvalidDataException($"physics.differentials.{axle}.rampLsd.{field} must be between {min} and {max}.");
+    }
+
+    private static void RequireRampRange(int value, int min, int max, string field, string axle)
+    {
+        if (value < min || value > max)
+            throw new InvalidDataException($"physics.differentials.{axle}.rampLsd.{field} must be between {min} and {max}.");
+    }
+
     private void ValidateCompounds()
     {
         if (Tires.Compounds is not { } catalog) return;
@@ -438,6 +475,7 @@ public sealed class VehicleConfiguration
         if (Tires.Compound is { } compound && (!compound.Front.IsValid || compound.Rear is { IsValid: false }))
             throw new InvalidDataException("physics.tires.compound requires positive longitudinalGrip, lateralGrip and peakSlipAngleDegrees for each axle.");
         ValidateCompounds();
+        ValidateRampLsd();
         if (DriverAids?.Abs?.Cycle is { IsValid: false })
             throw new InvalidDataException("Invalid driverAids.abs.cycle: holdSeconds 0..0.1, reapplyStepFraction 0.01..1, reapplyStepSeconds 0.002..0.1, recoverySlipFraction 0.1..1, minimumPressure 0..0.9.");
         if (!ToVehicleSpecs().IsValid)

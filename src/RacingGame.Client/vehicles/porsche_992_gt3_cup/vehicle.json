@@ -1446,13 +1446,10 @@
     },
     "differentials": {
       "rear": {
-        "preloadNm": 98.0,
-        "accelerationLockPercent": 52.0,
-        "decelerationLockPercent": 35.0,
+        "rampLsd": { "preloadNm": 196, "powerRampDeg": 78.5, "coastRampDeg": 82, "frictionFaces": 8, "frictionCoefficient": 0.1, "frictionRadiusMeters": 0.05, "rampRadiusMeters": 0.04 },
         "throttleSensitivity": 0.65,
         "brakeSensitivity": 0.3,
-        "steeringSensitivity": 0.15,
-        "axleSpeedDifferenceSensitivity": 0.65
+        "steeringSensitivity": 0.15
       }
     },
     "suspension": {

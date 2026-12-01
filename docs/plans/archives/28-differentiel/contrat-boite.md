@@ -11,7 +11,7 @@ internal readonly record struct GearboxBehavior(/* drapeaux et valeurs tirés de
 ```
 
 - **Sites actuels à remplacer** : `GearboxModel.cs` l.58, 87, 92, 145-147, 152 et 174 ; `PowertrainModel.Drivetrain.cs` l.131.
-  - Chaque test `Kind == …` devient la lecture d'un champ nommé d'après son effet (par exemple `CutsTorqueDuringShift`, `NeedsSynchronization`).
+  - Chaque test `Kind == …` devient la lecture d'un champ nommé d'après son effet (par exemple `CutsTorqueAtOnce`, `UsesSynchronizerTorque`).
   - Les noms exacts sont choisis par le prompt et inscrits dans « Acquis ».
 - `GearboxModel` calcule `GearboxBehavior` dans son constructeur et à chaque `Reset`, jamais dans le pas.
 - **Comportement identique au bit** : même ordre des opérations flottantes, mêmes types.
