@@ -253,6 +253,7 @@ Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoi
 RunIsolated("eau sur la piste : coût de Step et zéro allocation (mesuré seul, hors lot parallel)", TrackWaterScenarios.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
+Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
 Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(importedStage, VehicleManifest(ReferenceVehicle), ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
 Run("json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)", () => JsonContextScenarios.Verify(packagesDirectory, stagesDirectory));
