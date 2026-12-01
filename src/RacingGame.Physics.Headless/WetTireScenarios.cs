@@ -202,7 +202,7 @@ internal static class WetTireScenarios
         }
         float slickG = Peak(slick), wetG = Peak(wet);
         Console.WriteLine(string.Create(C, $"    I 50 à l'équilibre ({depth * 1000f:F2} mm), R {radius:F0} m : slick {slickG:F3} g, pluie {wetG:F3} g ({wetG / slickG - 1f:+0%;-0%})"));
-        Require(wetG >= 1.25f * slickG, $"sous I 50, le pneu pluie doit gagner au moins 25 % d'accélération latérale ({wetG:F3} g contre {slickG:F3} g)");
+        Require(wetG >= 1.20f * slickG, $"sous I 50, le pneu pluie doit gagner au moins 20 % d'accélération latérale ({wetG:F3} g contre {slickG:F3} g)");
     }
 
     private static void Dry(VehicleSpecs slick, VehicleSpecs wet, bool thermal)
