@@ -10,14 +10,14 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 |---|---|---|
 | `RacingGame.Physics` | Solveur, contrats, chargement JSON, terrain ; `Presentation/` et `Dashboard/` : calculs de présentation purs. [README](../src/RacingGame.Physics/README.md) | — |
 | `RacingGame.Session` | Session à pas fixe, boucle temps réel, interpolation, aides, parcours, chrono, rejeu ([replay](replay.md)), composition (`SessionComposer`), adversaires dans la session (`PhysicsSession.AddOpponent`, jusqu'à 31) et collisions entre voitures (`CarContactSolver`). | Physics |
-| `RacingGame.AI` | Pilote virtuel (`IDriverCommandSource`) : lit la `DriverObservation` et le couloir du `StageSetup`, ni circuit ni voiture dans le code. [README](../src/RacingGame.AI/README.md) | Session |
+| `RacingGame.AI` | Pilote virtuel (`IDriverCommandSource`) : lit la `DriverObservation` et le couloir du `StageSetup`, ni circuit ni voiture dans le code. Référencé par `Host`, qui en fait le pilote des adversaires ; `Session` ne le référence pas. [README](../src/RacingGame.AI/README.md) | Session |
 | `RacingGame.ForceFeedback` | Filtrage du couple de direction, gain, plafond ; même traitement en simulé et sur matériel. [FFB](force-feedback.md#du-contact-à-la-base) | Session |
 | `RacingGame.Controls` | Actions, profils (avec leurs réglages FFB), calibration, résolution, backend simulé, réglages par véhicule, runtime FFB (`ForceFeedbackRuntime`) qui reçoit son matériel injecté par `IForceFeedbackHardware`. [README](../src/RacingGame.Controls/README.md) | ForceFeedback, Physics, Session |
 | `RacingGame.Controls.DirectInput` | Pile matérielle Windows : énumération, lecture, worker ; implémentation d'`IForceFeedbackHardware`. [README](../src/RacingGame.Controls.DirectInput/README.md) | Controls, ForceFeedback, Session |
 | `RacingGame.Audio` | Conditionne l'état publié et les événements de session ; backends Null et Recording. Ne commande jamais le solveur. [README](../src/RacingGame.Audio/README.md) | Session, Physics |
 | `RacingGame.Audio.Fmod` | FMOD Studio (banque du véhicule, seule source du son moteur) ; DSP Core pour vibrations des roues et essuie-glaces. Repli silencieux sans FMOD. | Audio |
 | `RacingGame.Frontend` | Logique de présentation sans moteur : repères (`EngineCoordinates`), contenu, catalogues, réglages JSON, caméra, météo et gomme. | Controls, Physics, Session |
-| `RacingGame.Host` | Façade `GameHost` : composition, cycle de vie, surfaces client (`FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`). Ne référence pas Audio.Fmod (backend FMOD injecté par le client) ; `Controls.DirectInput` reste référencé jusqu'au plan 23. | Audio, Controls, Controls.DirectInput, ForceFeedback, Frontend, Physics, Session |
+| `RacingGame.Host` | Façade `GameHost` : composition, cycle de vie, surfaces client (`FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`). Câble l'IA : fournit à la composition la fabrique d'`AiDriver` des adversaires (`OpponentDriverFactory`), créés une fois à la composition. Ne référence pas Audio.Fmod (backend FMOD injecté par le client) ; `Controls.DirectInput` reste référencé jusqu'au plan 23. | AI, Audio, Controls, Controls.DirectInput, ForceFeedback, Frontend, Physics, Session |
 | `RacingGame.Client` | Godot : assemblage (`RacingGameRoot`), chargement des ressources, caméra, HUD, rendu. | Audio, Audio.Fmod, Controls, Controls.DirectInput, ForceFeedback, Host |
 | `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client et Audio.Fmod |
 
@@ -29,6 +29,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 **Dépendances**
 - Les références de projet sont exactement celles du tableau (vérifié : `ArchitectureScenarios.Graph`). Ajouter un projet ou une référence modifie la table et ce document dans le même changement.
+- `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `Graph`).
 - Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucun paquet NuGet ni référence binaire (vérifié).
 - Code natif (P/Invoke) seulement dans `Session` (minuteries, affinité), `Audio.Fmod` et `Controls.DirectInput` (vérifié).
 - `InternalsVisibleTo` seulement vers `RacingGame.Physics.Headless` (vérifié). L'API publique du solveur passe par `Physics/Contracts`.

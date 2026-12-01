@@ -1,6 +1,6 @@
 # RacingGame.AI
 
-Module de pilotage virtuel, indépendant de Godot, de toute voiture et de tout circuit. Il dépend de `RacingGame.Session` (donc de `Physics`) et rien ne dépend de lui hors des essais headless. Un pilote est une `IDriverCommandSource` : la session le traite comme un volant ou un rejeu.
+Module de pilotage virtuel, indépendant de Godot, de toute voiture et de tout circuit. Il dépend de `RacingGame.Session` (donc de `Physics`) et rien ne dépend de lui hors de `RacingGame.Host` (qui câble les pilotes des adversaires) et des essais headless. Un pilote est une `IDriverCommandSource` : la session le traite comme un volant ou un rejeu.
 
 ## Pièces
 
