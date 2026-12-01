@@ -1,0 +1,53 @@
+# Chantier « calibrage-reel » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des données réelles sourcées, sans blocage sur les contrôles chiffrés.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 31-calibrage-reel
+
+## Règles communes
+
+- Chantier ouvert de 01 à 19 : `RunTuned` rapporte `ECART` sans échouer ; réussite = 0 `FAIL` ; contrôles `Run` intouchables.
+- Manifeste, surface, circuit ou solveur modifié : empreintes régénérées (solveur : `SolverRevision` aussi).
+- Une cible ne change qu'avec sa source ; aucun ajustement sur le chrono.
+- Acquis : 01-06, 80 octets au plus ; 07-21, `- Prompt NN : journal.` (détail dans `contrat-journal.md`).
+- Validation : `RG_ONLY` puis headless complet à chaque prompt, Godot au 21.
+
+## Contrats figés
+
+- [contrat-tests.md](contrat-tests.md) : classes de contrôles, marqueur.
+- [contrat-cibles.md](contrat-cibles.md) : `targets/<id>.json`.
+- [contrat-limite.md](contrat-limite.md) : mesures L1-L12.
+- [contrat-procedure.md](contrat-procedure.md) : étapes, droits.
+- [contrat-journal.md](contrat-journal.md) : journal des prompts.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mode chantier](prompt-01.md) — À faire
+- [Prompt 02 — Tri des contrôles](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Cibles en données](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Références GT3 R](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Références AMG et Cup](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Banc de limite](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Audit de départ](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — GT3 R : ligne droite](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — GT3 R : pneu sec](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — GT3 R : châssis](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — GT3 R : essai et retouches](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 12 — AMG : ligne droite, pneu](prompt-12.md) — À faire — dépend de 11
+- [Prompt 13 — AMG : châssis](prompt-13.md) — À faire — dépend de 12
+- [Prompt 14 — Cup : ligne droite, pneu](prompt-14.md) — À faire — dépend de 13
+- [Prompt 15 — Cup : châssis](prompt-15.md) — À faire — dépend de 14
+- [Prompt 16 — Circuit Imola](prompt-16.md) — À faire — dépend de 15
+- [Prompt 17 — Mouillé](prompt-17.md) — À faire — dépend de 16
+- [Prompt 18 — Retour de force](prompt-18.md) — À faire — dépend de 17 — essai en jeu
+- [Prompt 19 — Fermeture du chantier](prompt-19.md) — À faire — dépend de 18
+- [Prompt 20 — Revue](prompt-20.md) — À faire — dépend de 19
+- [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20
