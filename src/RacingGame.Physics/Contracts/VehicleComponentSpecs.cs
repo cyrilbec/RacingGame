@@ -96,9 +96,29 @@ public readonly record struct ActiveDiffConfig(
 /// <summary>Ramp-type limited-slip differential (plan 28, contrat-rampes.md). Fractions of axle torque locked in power and coast.</summary>
 public readonly record struct RampLimitedSlipSpecs(float PreloadNm, float PowerLockFraction, float CoastLockFraction)
 {
+    /// <summary>Bornes du bloc <c>rampLsd</c> du manifeste ; le chargeur les reprend, elles ne s'écrivent qu'ici.</summary>
+    public const float MinPreloadNm = 0f;
+    public const float MinRampDeg = 10f;
+    public const float MaxRampDeg = 89f;
+    public const int MinFrictionFaces = 1;
+    public const int MaxFrictionFaces = 20;
+    public const float MinFrictionCoefficient = 0.01f;
+    public const float MaxFrictionCoefficient = 0.3f;
+    public const float MinRadiusMeters = 0.01f;
+    public const float MaxRadiusMeters = 0.2f;
+
+    /// <summary>Fractions de blocage L(θ) = min(1, μ·n·r_f / (r_r·tan θ)) en traction (powerRampDeg) et en frein (coastRampDeg).</summary>
     public static RampLimitedSlipSpecs Create(float preloadNm, float powerRampDeg, float coastRampDeg,
-        int frictionFaces, float frictionCoefficient, float frictionRadiusMeters, float rampRadiusMeters) =>
-        throw new NotImplementedException("plan 28, prompt 02");
+        int frictionFaces, float frictionCoefficient, float frictionRadiusMeters, float rampRadiusMeters)
+    {
+        double numerator = (double)frictionCoefficient * frictionFaces * frictionRadiusMeters;
+        double denominator = rampRadiusMeters;
+        return new RampLimitedSlipSpecs(preloadNm,
+            LockFraction(numerator, denominator, powerRampDeg), LockFraction(numerator, denominator, coastRampDeg));
+    }
+
+    private static float LockFraction(double numerator, double rampRadiusMeters, float rampDeg) =>
+        (float)Math.Min(1.0, numerator / (rampRadiusMeters * Math.Tan(rampDeg * Math.PI / 180.0)));
 }
 
 /// <summary>Turbocharged engine and anti-lag calibration.</summary>

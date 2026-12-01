@@ -4160,6 +4160,21 @@
           "type": "number",
           "description": "Peak lateral friction coefficient."
         },
+        "longitudinalGripMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Scale of the compound's longitudinal grip on this surface. Setting it (or lateralGripMultiplier) makes the surface inherit the compound for every field it does not set."
+        },
+        "lateralGripMultiplier": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Scale of the compound's lateral grip on this surface."
+        },
+        "rollingResistanceMultiplier": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Scale of the compound's rolling resistance on this surface (default 1)."
+        },
         "peakSlipAngleDegrees": {
           "type": "number",
           "description": "Slip angle where the whole contact patch slides (deg)."
@@ -4347,6 +4362,55 @@
           "description": "Center viscous coupling (N.m per rad/s, >= 0).",
           "minimum": 0,
           "default": 0
+        },
+        "rampLsd": {
+          "type": "object",
+          "description": "Ramp-type limited-slip differential on this axle (plan 28). Excludes preloadNm, accelerationLockPercent, decelerationLockPercent and axleSpeedDifferenceSensitivity on the same axle; refused on differentials.center.",
+          "properties": {
+            "preloadNm": {
+              "type": "number",
+              "description": "Preload torque difference (N.m, >= 0).",
+              "minimum": 0
+            },
+            "powerRampDeg": {
+              "type": "number",
+              "description": "Power ramp angle (degrees, 10 to 89).",
+              "minimum": 10,
+              "maximum": 89
+            },
+            "coastRampDeg": {
+              "type": "number",
+              "description": "Coast ramp angle (degrees, 10 to 89).",
+              "minimum": 10,
+              "maximum": 89
+            },
+            "frictionFaces": {
+              "type": "integer",
+              "description": "Number of friction faces (1 to 20).",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "frictionCoefficient": {
+              "type": "number",
+              "description": "Friction coefficient of the faces (0.01 to 0.3).",
+              "minimum": 0.01,
+              "maximum": 0.3
+            },
+            "frictionRadiusMeters": {
+              "type": "number",
+              "description": "Mean friction radius (m, 0.01 to 0.2).",
+              "minimum": 0.01,
+              "maximum": 0.2
+            },
+            "rampRadiusMeters": {
+              "type": "number",
+              "description": "Mean ramp radius (m, 0.01 to 0.2).",
+              "minimum": 0.01,
+              "maximum": 0.2
+            }
+          },
+          "required": ["preloadNm", "powerRampDeg", "coastRampDeg", "frictionFaces", "frictionCoefficient", "frictionRadiusMeters", "rampRadiusMeters"],
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
