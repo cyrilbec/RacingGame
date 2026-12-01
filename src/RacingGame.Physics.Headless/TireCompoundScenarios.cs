@@ -26,7 +26,8 @@ internal static class TireCompoundScenarios
             // Plan 07, Prompt 04: the shipped values follow the racing-slick Mz(alpha) curve (peak angle growing with the load, trail decay exponent 3).
             PeakSlipAngleLoadExponent = 0.3f, PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
         };
-        SurfacePhysicsProfile legacyWet = new(0.70f, 0.68f, 6f * (MathF.PI / 180f), 0.02f, 0.002f, 23f, 0f, 0f)
+        // Plan 20 (calage mouillé) : grips longitudinal et latéral mouillés recalés ; la migration doit reproduire ces valeurs.
+        SurfacePhysicsProfile legacyWet = new(0.555f, 0.682f, 6f * (MathF.PI / 180f), 0.02f, 0.002f, 23f, 0f, 0f)
         {
             LateralRelaxationLengthMeters = 0.27f, LongitudinalSlipStiffness = 25f,
             LateralSlidingGripFraction = 0.82f, SlidingVelocityScaleMps = 4f,
@@ -48,7 +49,7 @@ internal static class TireCompoundScenarios
                 """{ "longitudinalGrip": 2.0, "lateralGrip": 1.5, "peakSlipAngleDegrees": 9, "rollingResistance": 0.02 }"""));
         Require(split.RearSurfaces is not null, "un compound arrière explicite doit produire des profils arrière");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, false).LateralGrip, 1.5f), "grip latéral arrière sec");
-        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).LateralGrip, 1.5f * 0.309091f), "grip latéral arrière mouillé = composé × multiplicateur");
+        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).LateralGrip, 1.5f * 0.31f), "grip latéral arrière mouillé = composé × multiplicateur");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).RollingResistance, 0.02f * 1.428571f), "traînée arrière mouillée = composé × multiplicateur");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, true).LateralGrip, 2.20f), "le compound arrière ne doit pas toucher l’avant");
         Require(TireConstantsScenarios.Launch(shipped, SurfaceType.TarmacDry) != TireConstantsScenarios.Launch(split, SurfaceType.TarmacDry),
@@ -75,8 +76,11 @@ internal static class TireCompoundScenarios
                 Near(actual.LateralSlidingGripFraction, expected.LateralSlidingGripFraction) && Near(actual.SlidingVelocityScaleMps, expected.SlidingVelocityScaleMps) &&
                 Near(actual.PeakSlipAngleLoadExponent, expected.PeakSlipAngleLoadExponent) &&
                 actual.TractionSlip == expected.TractionSlip && actual.BrakeSlip == expected.BrakeSlip && actual.PneumaticTrail == expected.PneumaticTrail,
-            $"le profil {label} migré diffère de celui d’avant le composé");
+            $"le profil {label} migré diffère de celui d’avant le composé : attendu {Dump(expected)}, observé {Dump(actual)}");
     }
+
+    private static string Dump(in SurfacePhysicsProfile p) =>
+        $"[long {p.LongitudinalGrip:G9}, lat {p.LateralGrip:G9}, pk {p.PeakSlipAngleRadians:G5}, rr {p.RollingResistance:G5}, eau {p.WaterDepthMeters:G5}, aqua {p.AquaplaningSpeedMps:G5}, load {p.LoadSensitivity:G5}, relax {p.LateralRelaxationLengthMeters:G5}, static {p.StaticGripMultiplier:G5}, lslip {p.LongitudinalSlipStiffness:G5}, slide {p.LateralSlidingGripFraction:G5}, vslide {p.SlidingVelocityScaleMps:G5}, pkexp {p.PeakSlipAngleLoadExponent:G5}, trac {p.TractionSlip}, brake {p.BrakeSlip}, trail {p.PneumaticTrail}]";
 
     /// <summary>The <c>compound</c> object of the slick entry of <c>physics.tires.compounds</c>.</summary>
     private static JsonNode SlickCompound(JsonNode root) => root["physics"]!["tires"]!["compounds"]!["list"]![0]!["compound"]!;

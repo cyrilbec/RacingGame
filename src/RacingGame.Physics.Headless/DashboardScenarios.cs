@@ -209,8 +209,10 @@ internal static class DashboardScenarios
             "Les UV de l'écran de la Cup couvrent la boîte du maillage et gardent son rapport d'aspect (0,246 x 0,0935 m).");
         Require(cup.DashboardLights is not null, "La Cup doit déclarer dashboardLights.");
         LightsHarness engine = new(cup.DashboardLights!);
-        Require(engine.Nodes.SequenceEqual(Enumerable.Range(0, 8).Select(i => $"Asset/COCKPIT_HR/RPM_LED_{i}")),
-            "La Cup pilote ses 8 LED RPM_LED_0 à RPM_LED_7.");
+        // vehicle.json déclare 16 LED (RPM_LED_0 à RPM_LED_16, sans RPM_LED_6) et 16 seuils de 7 000 à 8 100 tr/min.
+        string[] cupLeds = [.. Enumerable.Range(0, 17).Where(i => i != 6).Select(i => $"Asset/COCKPIT_HR/RPM_LED_{i}")];
+        Require(engine.Nodes.SequenceEqual(cupLeds),
+            "La Cup pilote ses 16 LED RPM_LED_0 à RPM_LED_16 (sans RPM_LED_6) déclarées dans vehicle.json.");
         DashboardSignals first = Running(3000f, 8100f);
         engine.Update(in first, 0d);
         for (double t = 0.01d; t < 1.5d; t += 0.01d) engine.Update(in first, t);
@@ -222,8 +224,8 @@ internal static class DashboardScenarios
             Require(lit >= previous, $"La barre de la Cup ne se vide pas en montant en régime ({rpm:F0} tr/min : {lit} LED).");
             previous = lit;
         }
-        Require(Lit(engine, Running(6500f, 8100f), 20d) == 0 && previous == 8, "La barre de la Cup est éteinte sous 7 000 tr/min et allume ses 8 LED à 8 100.");
-        Console.WriteLine("  Cup : écran gt3, 8 LED de 7 000 à 8 100 tr/min");
+        Require(Lit(engine, Running(6500f, 8100f), 20d) == 0 && previous == 16, "La barre de la Cup est éteinte sous 7 000 tr/min et allume ses 16 LED à 8 100.");
+        Console.WriteLine("  Cup : écran gt3, 16 LED de 7 000 à 8 100 tr/min");
     }
 
     public static void SignalPath(VehicleSpecs specs)
