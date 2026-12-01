@@ -31,7 +31,15 @@ Contrôle mixte (un invariant et un nombre de réglage dans la même méthode) :
 
 ## Commandes de régénération
 
-Section complétée par le prompt 01 : une ligne par référence régénérable (fichier, commande exacte).
+Trois références régénérables dans le projet Headless (commandes depuis la racine ; `H` = `dotnet run --project src/RacingGame.Physics.Headless -c Release --`).
+
+| Référence | Commande exacte | Contrôle sans changement |
+|---|---|---|
+| `src/RacingGame.Physics.Headless/fingerprints/solver.json` (empreintes et allocations de chaque véhicule) | `$env:RG_ONLY="Empreinte"; H --vehicles src/RacingGame.Client/vehicles --update-fingerprints` | Diff vide (hors fins de ligne CRLF/LF). |
+| `src/RacingGame.Client/stages/imola_2024/rubber.bin` et `rubber` de `stage.json` (carte de gomme, lue par `gomme Imola : carte de référence et distribution`) | `H --vehicles src/RacingGame.Client/vehicles --stages src/RacingGame.Client/stages --build-rubber-map --stage imola_2024` | **Diff non vide** : la carte commitée date d'avant le solveur actuel (`depositPerJoule` 2.0917398E-06 devient 2.0540626E-06, `marblesPerJoule` 2.4608707E-06 devient 2.6118687E-06, `rubber.bin` +4 Ko). Non régénérée au prompt 01 ; à régénérer seulement par un prompt qui change le comportement de la gomme ou du solveur. |
+| `src/RacingGame.Client/stages/imola_2024/water.bin` et `water` de `stage.json` (carte de drainage) | `H --vehicles src/RacingGame.Client/vehicles --stages src/RacingGame.Client/stages --build-drainage-map --stage imola_2024` | Diff vide. |
+
+Les hashes littéraux du projet Headless (`ReplayHash.Sha256Hex("")`, `"abc"`) sont des constantes SHA-256 standard, pas des références régénérables. Aucune empreinte JSON de véhicule hors `solver.json`.
 
 ## Fermeture (prompt 19)
 

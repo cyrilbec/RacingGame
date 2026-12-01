@@ -79,6 +79,9 @@ int runIndex = 0;
 // RG_ONLY="a|b" : itération sur les contrôles dont le libellé contient un des fragments ; aucun contrôle retenu = échec (ExitCode).
 string[] onlyFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("RG_ONLY"));
 int executed = 0;
+int gaps = 0;
+// Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
+bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
 
 string packagesDirectory = options.PackagesDirectory;
 string siblingStages = Path.GetFullPath(Path.Combine(packagesDirectory, "..", "stages"));
@@ -249,6 +252,7 @@ foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsch
     foreach (string benchGroup in new[] { "dry", "wet", "qss" })
         Run($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
+Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(importedStage));
@@ -669,6 +673,7 @@ int ExitCode()
         Console.WriteLine($"FAIL  {noMatch}");
         return 1;
     }
+    if (tunedMode) Console.WriteLine($"ECARTS : {gaps}");
     return failures == 0 ? 0 : 1;
 }
 
@@ -741,6 +746,21 @@ void Run(string name, Action test)
     catch (Exception exception) { failures++; Console.WriteLine($"FAIL  {Elapsed()} {name}: {exception.Message}"); }
 }
 
+// Contrôle de réglage (plan 31) : même filtre et même répartition que Run ; marqueur présent, l'exception est un ECART, pas un échec.
+void RunTuned(string name, Action test)
+{
+    if (!CheckFilter.Matches(name, onlyFragments)) return;
+    if (runIndex++ % shard.Count != shard.Index) return;
+    executed++;
+    long start = System.Diagnostics.Stopwatch.GetTimestamp();
+    string Elapsed() => $"[{System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F1} s]";
+    switch (TunedCheck.Decide(test, tunedMode, out string? message))
+    {
+        case TunedCheck.Outcome.Pass: Console.WriteLine($"PASS  {Elapsed()} {name}"); break;
+        case TunedCheck.Outcome.Gap: gaps++; Console.WriteLine($"ECART {Elapsed()} {name}: {message}"); break;
+        default: failures++; Console.WriteLine($"FAIL  {Elapsed()} {name}: {message}"); break;
+    }
+}
 
 void RunAero()
 {

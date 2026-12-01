@@ -324,6 +324,15 @@ La trace du solveur écrit un échantillon par pas (400 Hz, avec des contrôles 
 | profils, affectations, calibration et reconnexion simulée | Vérifie la capture malgré le bruit, les courses inversées et asymétriques, le frein à main proportionnel, les conflits par mode, les identités ambiguës et la récupération du dernier profil valide. Couvre aussi la caméra libre (`FreeCameraRig` : action au catalogue sans affectation par défaut, entrée sans saut, bornes de tangage ±89°, de distance 0,5–30 m et de FOV 20–100°, pose invariante en repère voiture, repère monde fixe, Maj ×4). | [`Verify`](ControlsScenarios.cs) |
 | réglages utilisateur par véhicule : FOV, siège et magasin | Vérifie l’aller-retour disque de deux voitures, les bornes (FOV 10–100°, siège ±0,20 m / ±0,10 m / ±10°), rétroviseurs ±15°, le retrait des entrées par défaut, fichier absent, corrompu (retour au `.bak`) ou de version plus récente, la conservation des champs inconnus et l’indépendance vis-à-vis du profil actif. | [`Verify`](VehicleSettingsScenarios.cs) |
 
+## Mode chantier (plan 31)
+
+- Marqueur `fingerprints/chantier-calibrage.marker` (une ligne, commité) : présent, le chantier de calibrage est ouvert.
+- `Run` : invariants (déterminisme, contrats, architecture, formules synthétiques), échec comme d'habitude. `RunTuned` : réglages (nombre littéral comparé à une mesure d'un manifeste livré, de `surfaces.json` ou d'Imola).
+- Marqueur présent, un contrôle `RunTuned` en exception s'affiche `ECART [x s] nom: message`, compte dans `ECARTS : n` (fin de sortie) et ne change pas le code de retour ; marqueur absent, il se comporte comme `Run`.
+- La décision est dans `TunedCheck` ; le contrôle `mode chantier : RunTuned rapporte sans échouer, Run échoue` l'exerce sur des actions factices.
+- `tools/verify-quick.ps1` totalise `ECARTS : n` et écrit les libellés triés dans `artifacts/verification/ecarts.txt` ; `tools/verify.ps1` sans `-HeadlessOnly` refuse de démarrer tant que le marqueur existe.
+- Classes, fermeture et commandes de régénération : `docs/plans/31-calibrage-reel/contrat-tests.md`.
+
 ## Calibration sur circuit : variables utiles
 
 `--stage <circuit> --lap <véhicule>` accepte `LAP_QSS_ONLY=1` (s’arrête après le temps quasi-statique et affiche l’enveloppe d’accélération et de décélération tous les 20 km/h, sans lancer le pilote) et `LAP_DEBUG=<fichier.csv>`. Pour recaler sur une télémétrie MoTeC, voir le [guide de calibration](../../docs/vehicle-calibration.md#recalage-sur-télémétrie-motec-2026-11-24-et-2026-11-25).

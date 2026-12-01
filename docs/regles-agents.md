@@ -7,6 +7,7 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 - Ajouter ou compléter un scénario quand un comportement nouveau ou corrigé échappe aux assertions existantes.
 - `RacingGame.Physics.Headless` couvre règles de conduite, physique, chrono, profils, traitement du retour de force. Physique : pas fixe, entrées reproductibles, tolérances liées au comportement attendu.
 - Interactions Godot : scripts `tools/verify_*.gd`.
+- Mode chantier (`RunTuned`, `ECART`, marqueur) : voir `src/RacingGame.Physics.Headless/README.md`, section « Mode chantier ».
 - Conserver assertions et seuils existants. Changement volontaire d'un comportement vérifié : expliquer et ajuster le scénario.
 - Diagnostiquer tout nouvel échec avant de déclarer la validation réussie.
 

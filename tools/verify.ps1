@@ -69,6 +69,12 @@ if (-not $HeadlessOnly) {
 }
 
 $client = Join-Path $repository 'src/RacingGame.Client'
+# Mode chantier (plan 31) : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
+$chantierMarker = Join-Path $repository 'src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker'
+if (-not $HeadlessOnly -and (Test-Path -LiteralPath $chantierMarker -PathType Leaf)) {
+    throw 'Mode chantier ouvert : validation complete refusee (supprimer fingerprints/chantier-calibrage.marker au prompt 19), -HeadlessOnly seulement.'
+}
+
 $referenceVehicle = '2024_porsche_992_gt3_r'
 $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $client 'vehicles') |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
