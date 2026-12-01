@@ -13,19 +13,24 @@ namespace RacingGame.Session;
 /// <param name="CatchUpBatches">Batches run back to back to absorb a missed deadline (bounded policy).</param>
 /// <param name="DroppedBatches">Batches given up because the loop was further behind than the catch-up bound.</param>
 /// <param name="OverBudgetBatches">Batches whose compute time exceeded the batch period (1 ms at 1 000 and 2 000 Hz).</param>
+/// <param name="AllocatedBytes">Managed bytes allocated by the simulation thread over the window (0 expected).</param>
+/// <param name="P99LatenessMs">99th percentile of the wake-up lateness over the window (0.1 ms classes, upper edge).</param>
 /// <param name="PublishToSendAverageMs">Mean delay from publication to the force feedback send, when reported.</param>
 public readonly record struct RealtimeLoopMetrics(int RequestedHz, double AchievedHz,
     double AverageCalculationMs, double MaxCalculationMs, double AverageLatenessMs,
     double MaxLatenessMs, long LateDeadlines, long Samples,
     double AchievedBatchHz = 0, long CatchUpBatches = 0, long DroppedBatches = 0, long OverBudgetBatches = 0,
-    double PublishToSendAverageMs = 0, double PublishToSendMaxMs = 0, long SendSamples = 0, bool WindowComplete = false);
+    double PublishToSendAverageMs = 0, double PublishToSendMaxMs = 0, long SendSamples = 0, bool WindowComplete = false,
+    long AllocatedBytes = 0, float P99LatenessMs = 0);
 
 internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
 {
     private readonly object _gate = new();
     private long _batches, _steps, _calculation, _maxCalculation, _lateness, _maxLateness, _late;
     private long _catchUp, _dropped, _overBudget, _send, _maxSend, _sendCount;
-    private long _windowStart;
+    private long _windowStart, _allocated;
+    private readonly long[] _latenessClasses = new long[ClassCount];
+    private const int ClassCount = 101;
     private RealtimeLoopMetrics _lastWindow;
 
     public void Restart(long timestamp)
@@ -37,7 +42,7 @@ internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
         }
     }
 
-    public void Record(long timestamp, long calculationTicks, long latenessTicks, int steps, long budgetTicks, bool catchUp, long dropped)
+    public void Record(long timestamp, long calculationTicks, long latenessTicks, int steps, long budgetTicks, bool catchUp, long dropped, long allocatedBytes = 0)
     {
         lock (_gate)
         {
@@ -51,6 +56,8 @@ internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
             if (calculationTicks > budgetTicks) _overBudget++;
             if (catchUp) _catchUp++;
             _dropped += dropped;
+            _allocated += allocatedBytes;
+            _latenessClasses[(int)Math.Min(ClassCount - 1, latenessTicks * 10000 / Stopwatch.Frequency)]++;
             if (timestamp - _windowStart >= Stopwatch.Frequency)
             {
                 _lastWindow = ReadWindow(timestamp, complete: true);
@@ -81,14 +88,27 @@ internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
         return new(requestedHz, _steps * (double)Stopwatch.Frequency / elapsed,
             Ms(_calculation, _batches), Ms(_maxCalculation, 1), Ms(_lateness, _batches), Ms(_maxLateness, 1),
             _late, _steps, _batches * (double)Stopwatch.Frequency / elapsed, _catchUp, _dropped, _overBudget,
-            Ms(_send, _sendCount), Ms(_maxSend, 1), _sendCount, complete);
+            Ms(_send, _sendCount), Ms(_maxSend, 1), _sendCount, complete, _allocated, P99());
+    }
+
+    private float P99()
+    {
+        long threshold = (_batches * 99 + 99) / 100;
+        long cumulative = 0;
+        for (int i = 0; i < ClassCount; i++)
+        {
+            cumulative += _latenessClasses[i];
+            if (cumulative >= threshold && cumulative > 0) return (i + 1) / 10f;
+        }
+        return 0;
     }
 
     private void ClearWindow(long timestamp)
     {
         _windowStart = timestamp;
         _batches = _steps = _calculation = _maxCalculation = _lateness = _maxLateness = _late = 0;
-        _catchUp = _dropped = _overBudget = _send = _maxSend = _sendCount = 0;
+        _catchUp = _dropped = _overBudget = _send = _maxSend = _sendCount = _allocated = 0;
+        Array.Clear(_latenessClasses);
     }
 
     private static double Ms(long ticks, long count) => count == 0 ? 0 : ticks * 1000d / Stopwatch.Frequency / count;

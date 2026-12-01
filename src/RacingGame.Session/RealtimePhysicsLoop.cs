@@ -201,6 +201,7 @@ public sealed class RealtimePhysicsLoop
             long deadline = Stopwatch.GetTimestamp();
             _metrics.Restart(deadline);
             long previousRevision = 0;
+            long carriedAllocation = 0;
             while (_running)
             {
                 long attempt;
@@ -228,6 +229,7 @@ public sealed class RealtimePhysicsLoop
                     if (IsPaused) continue;
                 }
 
+                long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
                 long calculationStart = Stopwatch.GetTimestamp();
                 PublishedStep snapshot = _session.AdvanceBatch(out bool steeringPublished);
                 long completed = Stopwatch.GetTimestamp();
@@ -248,7 +250,11 @@ public sealed class RealtimePhysicsLoop
                 long dropped = Math.Max(0, behind - catchUpLimit);
                 deadline += dropped * batchTicks;
                 bool catchUp = behind > dropped;
-                _metrics.Record(wake, completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped);
+                long allocatedBeforeRecord = GC.GetAllocatedBytesForCurrentThread();
+                _metrics.Record(wake, completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped,
+                    allocatedBeforeRecord - allocatedBefore + carriedAllocation);
+                // What Record itself allocates is charged to the next batch.
+                carriedAllocation = GC.GetAllocatedBytesForCurrentThread() - allocatedBeforeRecord;
             }
         }
         catch (Exception exception)
