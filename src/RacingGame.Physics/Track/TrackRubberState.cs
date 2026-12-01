@@ -19,7 +19,7 @@ public sealed class RubberSnapshot(int version, int stationCells, int lateralCel
     internal byte[] DebrisBuffer = [];
 }
 
-public sealed class TrackRubberState
+public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationStateStore
 {
     /// <summary>Optional calibration tap, called with each wheel's unsaturated deposit inputs.</summary>
     public Action<float, float, float, float, float>? DepositObserved { get; set; }
@@ -168,5 +168,10 @@ public sealed class TrackRubberState
     }
 
     private static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
+    // Snapshot (plan 29, prompt 04 fills it in).
+    public int StateSizeBytes => throw new NotImplementedException();
+    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
+    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
+
     public void Reset(RubberGrid initial) { Grid = initial.Clone(); _hasDebris = Grid.Debris.ContainsAnyExcept(0f); _lastPublished = double.NegativeInfinity; Volatile.Write(ref _latest, null); }
 }

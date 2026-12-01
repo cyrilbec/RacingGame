@@ -14,7 +14,7 @@ public readonly record struct StageStatus(
 }
 
 /// <summary>Evaluates ordered stage crossings on consecutive states from one simulation attempt.</summary>
-public sealed class StageTiming(StageCourse course)
+public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contracts.ISimulationStateStore
 {
     private StageSample _previous;
     private int _checkpointsPassed;
@@ -27,6 +27,11 @@ public sealed class StageTiming(StageCourse course)
     private readonly float[] _recording = new float[ReferenceBins + 1];
     private int _recordedBin;
     private bool _commitReference;
+
+    // Snapshot (plan 29, prompt 04 fills it in).
+    public int StateSizeBytes => throw new NotImplementedException();
+    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
+    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
 
     public StageStatus Reset(in StageSample spawn)
     {

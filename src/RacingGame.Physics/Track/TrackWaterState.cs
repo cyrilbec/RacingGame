@@ -25,7 +25,7 @@ public sealed class WaterSnapshot(int version, RoadGridLayout layout, byte[] r8,
 /// slope of the filled surface, puddles held by the basin capacity, evaporation and wheel passes. The solver step is the only
 /// writer; the wheels write through <see cref="ApplyWheelPass"/> only.
 /// </summary>
-public sealed class TrackWaterState
+public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationStateStore
 {
     private const int ChunkStations = 256, MaxSubSteps = 32, FromWeatherSteps = 180;
     private const float MaxCourant = .5f, FromWeatherStepSeconds = 10f, FromWeatherCourant = .9f, MinFlowDepth = 5.9604645e-8f /* 2^-24 */, SnapshotFullDepthMeters = .005f;
@@ -97,6 +97,11 @@ public sealed class TrackWaterState
 
     public static float Wetness(float depthMeters, float referenceMeters)
         => depthMeters <= 0f ? 0f : 1f - MathF.Exp(-depthMeters / referenceMeters);
+
+    // Snapshot (plan 29, prompt 04 fills it in).
+    public int StateSizeBytes => throw new NotImplementedException();
+    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
+    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
 
     public void Reset(InitialTrackWater initial)
     {

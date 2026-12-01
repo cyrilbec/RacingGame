@@ -24,14 +24,14 @@ internal static class SolverFingerprintScenarios
     private const float WallX = 45f;
     private const int WarmUpSteps = 400;
 
-    private delegate DriverInputs Script(float t, float steeringRatio);
+    internal delegate DriverInputs Script(float t, float steeringRatio);
 
-    private sealed record Maneuver(string Name, float Seconds, Script Inputs, bool Barrier = false, bool PitLimit = false,
+    internal sealed record Maneuver(string Name, float Seconds, Script Inputs, bool Barrier = false, bool PitLimit = false,
         DamageMode Damage = DamageMode.Off, float LaunchKph = 0f, float WallDistance = WallX);
 
     private sealed record Result(string Maneuver, int Hz, int Steps, string Sha256);
 
-    private static readonly Maneuver[] Maneuvers =
+    internal static readonly Maneuver[] Maneuvers =
     [
         new("depart-arrete-passages-montants", 16f, (t, _) => new DriverInputs { RequestedGear = UpshiftGear(t, 2.5f), Throttle = 1f }),
         new("retrogradage-freinage-abs", 15f, (t, _) => t < 10f
@@ -142,7 +142,7 @@ internal static class SolverFingerprintScenarios
             throw new InvalidOperationException($"{id} : {string.Join(" ; ", failures)}");
     }
 
-    private static (VehicleSimulator Solver, VehicleFrame Frame) Create(VehicleSpecs specs, Maneuver maneuver)
+    internal static (VehicleSimulator Solver, VehicleFrame Frame) Create(VehicleSpecs specs, Maneuver maneuver)
     {
         VehicleSimulator solver = new(new SimulationSetup(specs, new FlatAsphalt(),
             maneuver.Barrier ? new Wall(maneuver.WallDistance) : null, PitLimitKph: maneuver.PitLimit ? PitLimitKph : null,
@@ -329,7 +329,7 @@ internal static class SolverFingerprintScenarios
 
     // ---- hashing, field order written by hand ---------------------------------------------------------------------
 
-    private sealed class BitHasher : IDisposable
+    internal sealed class BitHasher : IDisposable
     {
         private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         private readonly byte[] _buffer = new byte[16384];

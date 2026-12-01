@@ -51,7 +51,7 @@ public sealed class SimulationAudioEventQueue
 /// <summary>Advances a configured solver on the caller's simulation thread.</summary>
 public sealed class PhysicsSession(
     IVehicleSimulation solver, IDriverCommandSource commands, StageCourse? course = null,
-    ITrackQuery? assistTrack = null, SimulationRate rate = default)
+    ITrackQuery? assistTrack = null, SimulationRate rate = default) : ISimulationStateStore
 {
     /// <summary>Fréquence par défaut (400 Hz). La fréquence effective est <see cref="Rate"/>.</summary>
     public const int ReferenceFrequencyHz = SimulationRate.ReferenceFrequencyHz;
@@ -60,6 +60,11 @@ public sealed class PhysicsSession(
     /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
     public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
+
+    // Snapshot (plan 29, prompt 04 fills it in).
+    public int StateSizeBytes => throw new NotImplementedException();
+    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
+    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
     private readonly TripleBuffer<SteeringTorqueSample> _steering = new(default);
