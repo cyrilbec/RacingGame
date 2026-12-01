@@ -1,0 +1,141 @@
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Host;
+
+// Enregistrement des tours du joueur (plan 27, contrat-enregistrement.md) : le thread principal réapprovisionne l'enregistreur,
+// reprend les essais finis et écrit les tours utiles en tâche de fond ; la simulation ne fait aucune allocation.
+public sealed partial class GameHost
+{
+    private const int MaxTimestampedReplays = 50;
+    private const int PrefilledBlocks = 16;
+    private const string LastReplayName = "last.rgrp";
+
+    private long _finishedAttempt = -1;
+    private string? _vehicleSha, _stageSha;
+    private DamageMode _recordedDamage;
+    private Task? _lastWrite;
+    private string? _recordingError;
+
+    /// <summary>Un essai qui n'a pas franchi l'arrivée n'est écrit qu'à partir de cette durée simulée, en secondes (réglable par les contrôles).</summary>
+    internal double MinimumRecordedSeconds { get; set; } = 30d;
+
+    /// <summary>Dernière écriture d'un tour lancée en tâche de fond (null s'il n'y en a pas eu) ; pour les contrôles et l'arrêt.</summary>
+    internal Task? PendingReplayWrite => _lastWrite;
+
+    /// <summary>Dossier des tours du joueur : <c>&lt;données utilisateur&gt;/replays</c>.</summary>
+    internal string ReplayDirectory => Path.Combine(_options.Content.UserDataDirectory, "replays");
+
+    private void PrefillRecorder() => _composed?.Recorder?.Replenish(PrefilledBlocks);
+
+    /// <summary>Appelé par <see cref="Tick"/> : réserve, essais finis, écriture des tours utiles. Sans allocation tant qu'aucun tour n'est écrit.</summary>
+    private void ServiceRecorder(PublishedStep? newest)
+    {
+        if (_composed is not { Recorder: { } recorder } composed) return;
+        if (newest is { } latest && latest.Stage.IsFinished) _finishedAttempt = latest.Attempt;
+        recorder.Replenish();
+        while (recorder.TryTakeCompleted(out RecordedAttempt attempt))
+        {
+            if (attempt.Attempt == _finishedAttempt || attempt.Count >= MinimumRecordedSeconds * composed.Session.Rate.FrequencyHz)
+                StartWrite(recorder, attempt);
+            else
+                recorder.Return(in attempt);
+        }
+        if (_recordingError is not null && Interlocked.Exchange(ref _recordingError, null) is { } error)
+            Report(HostLogLevel.Warning, error);
+    }
+
+    private void StartWrite(ReplayRecorder recorder, RecordedAttempt attempt)
+    {
+        ComposedSession composed = Composed;
+        _vehicleSha ??= Fingerprint($"{_vehicleDirectory}/vehicle.json");
+        _stageSha ??= Fingerprint($"stages/{_stageId}/stage.json");
+        ReplayHeader header = new ReplayHeader
+        {
+            VehicleId = _vehicleId, StageId = _stageId, VehicleConfigSha256 = _vehicleSha, StageConfigSha256 = _stageSha,
+            PhysicsHz = composed.Session.Rate.FrequencyHz, Origin = ReplayOrigin.Player, Damage = _recordedDamage,
+        }.With(in _conditions);
+        VehicleSpawn spawn = composed.Spawn;
+        string directory = ReplayDirectory;
+        string vehicleId = _vehicleId, stageId = _stageId;
+        Task previous = _lastWrite ?? Task.CompletedTask;
+        _lastWrite = previous.ContinueWith(_ =>
+        {
+            try
+            {
+                ReplayFile file = recorder.ToFile(in attempt, header, in spawn, attempt.RubberStart, 1f);
+                WriteReplayFiles(directory, vehicleId, stageId, file);
+            }
+            catch (Exception exception)
+            {
+                Volatile.Write(ref _recordingError, $"Player lap not recorded: {exception.GetBaseException().Message}");
+            }
+            finally
+            {
+                recorder.Return(in attempt);
+            }
+        }, TaskScheduler.Default);
+    }
+
+    private static void WriteReplayFiles(string directory, string vehicleId, string stageId, ReplayFile file)
+    {
+        Directory.CreateDirectory(directory);
+        string stem = $"{DateTime.Now:yyyyMMdd-HHmmss}_{vehicleId}_{stageId}";
+        string path = Path.Combine(directory, stem + ".rgrp");
+        for (int suffix = 2; File.Exists(path); suffix++) path = Path.Combine(directory, $"{stem}-{suffix}.rgrp");
+        file.Save(path);
+        string last = Path.Combine(directory, LastReplayName);
+        File.Copy(path, last, overwrite: true);
+        if (File.Exists(path + ".rubber.bin")) File.Copy(path + ".rubber.bin", last + ".rubber.bin", overwrite: true);
+        else if (File.Exists(last + ".rubber.bin")) File.Delete(last + ".rubber.bin");
+        PruneOldReplays(directory);
+    }
+
+    private static void PruneOldReplays(string directory)
+    {
+        string[] files = Directory.GetFiles(directory, "*.rgrp");
+        Array.Sort(files, StringComparer.Ordinal);
+        int stale = 0;
+        foreach (string file in files)
+            if (!string.Equals(Path.GetFileName(file), LastReplayName, StringComparison.Ordinal)) stale++;
+        foreach (string file in files)
+        {
+            if (stale <= MaxTimestampedReplays) break;
+            if (string.Equals(Path.GetFileName(file), LastReplayName, StringComparison.Ordinal)) continue;
+            File.Delete(file);
+            if (File.Exists(file + ".rubber.bin")) File.Delete(file + ".rubber.bin");
+            stale--;
+        }
+    }
+
+    /// <summary>SHA-256 des octets d'un fichier du contenu ; vide s'il est illisible (empreinte « non vérifiable »).</summary>
+    private string Fingerprint(string path)
+    {
+        try
+        {
+            byte[] bytes = _options.Content.ReadBytes(path);
+            return bytes.Length == 0 ? "" : ReplayHash.Sha256Hex(bytes);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
+
+    /// <summary>À l'arrêt, boucle jointe : l'essai en cours (arrivée franchie, ou 30 s) part comme s'il était terminé par un reset.</summary>
+    private void FlushRecorder()
+    {
+        if (_composed?.Recorder is not { } recorder) return;
+        recorder.Reset();
+        ServiceRecorder(null);
+    }
+
+    private void WaitForPendingWrite()
+    {
+        try { _lastWrite?.Wait(TimeSpan.FromSeconds(StopTimeoutSeconds)); }
+        catch (AggregateException) { }
+    }
+}

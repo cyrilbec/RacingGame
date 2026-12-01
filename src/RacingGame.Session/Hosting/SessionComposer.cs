@@ -11,11 +11,12 @@ public sealed record SessionCompositionRequest(
     VehicleConfiguration Configuration, VehicleSpecs Specs, StageSetup Stage, SimulationRate Rate,
     ReplayFile? Replay = null, IDriverCommandSource? DriverOverride = null,
     Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
-    float RubberLevel = 0f, DamageMode Damage = DamageMode.Off);
+    float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false);
 
 public sealed record ComposedSession(
     PhysicsSession Session, IVehicleSimulation Solver, VehicleSpawn Spawn, float StaticSagMeters,
-    ConfiguredDriver? Driver, ReplaySource? ReplaySource, TrackRubberState? Rubber, TrackWaterState? Water = null);
+    ConfiguredDriver? Driver, ReplaySource? ReplaySource, TrackRubberState? Rubber, TrackWaterState? Water = null,
+    ReplayRecorder? Recorder = null);
 
 public static class SessionComposer
 {
@@ -44,10 +45,14 @@ public static class SessionComposer
             : new VehicleSimulator(setup);
         ReplaySource? replaySource = request.Replay is { } file ? new(file) : null;
         ConfiguredDriver? driver = request.DriverOverride is null && replaySource is null ? new(request.Configuration) : null;
-        PhysicsSession session = new(solver, replaySource ?? request.DriverOverride ?? driver!, stage.Course, stage.Terrain, request.Rate);
+        // Le joueur seul est enregistré : un pilote injecté ou un rejeu ne produit pas de tour du joueur.
+        ReplayRecorder? recorder = request.RecordPlayer && driver is not null ? new(driver, growOnDemand: false) : null;
+        IDriverCommandSource source = replaySource ?? request.DriverOverride ?? (IDriverCommandSource?)recorder ?? driver!;
+        PhysicsSession session = new(solver, source, stage.Course, stage.Terrain, request.Rate);
+        if (recorder is not null) recorder.RubberStartProvider = () => session.AttemptRubber;
         if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
-        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water);
+        return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
     }
 }

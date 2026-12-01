@@ -48,9 +48,10 @@ public sealed partial class GameHost
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
 
         // 3. Session et solveur.
+        _recordedDamage = _replayFile?.Header.Damage ?? _controls.Cockpit.Current.DamageMode;
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
-            _controls.Cockpit.Current.DamageMode));
+            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
         // 4. Audio : fabrique du moteur, sinon silence.
@@ -115,6 +116,7 @@ public sealed partial class GameHost
 
         // 10. Boucle, puis rejeu (ordre de l'inventaire : le directeur lit RequestedAttempt après le démarrage).
         _started = true;
+        PrefillRecorder();
         loop.Start();
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);

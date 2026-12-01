@@ -354,6 +354,10 @@ Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simul�
     ReplayScenarios.DeterministicLap(SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Replay : fichiers tronqués, de signature ou de version fausse, altérés ou aux comptes incohérents refusés", ReplayScenarios.InvalidFiles);
 Run("Replay : compatibilité (exact, avertissement, refus)", ReplayScenarios.Compatibility);
+Run("enregistrement : tour du joueur rejoué à l'identique", () => RecordingScenarios.ReplayedIdentically(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath)));
+Run("enregistrement : zéro allocation par pas", RecordingScenarios.ZeroAllocationPerStep);
+Run("enregistrement : réserve vide", RecordingScenarios.EmptyReserve);
+Run("enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)", RecordingScenarios.HostWritesLap);
 Run("Dégâts : section Porsche (valeurs et zones des 12 sphères)", () => DamageScenarios.PorscheSpecs(porscheConfigPath));
 Run("Dégâts : zone automatique d'une sphère sans champ", () => DamageScenarios.AutomaticZone(porscheConfigPath));
 Run("Dégâts : manifeste sans section (Damage == null)", () => DamageScenarios.NoSection(porscheConfigPath, VehicleManifest(SecondVehicle)));

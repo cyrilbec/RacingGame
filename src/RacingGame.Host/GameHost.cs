@@ -230,6 +230,8 @@ public sealed partial class GameHost : IDisposable
             if (!StoppedCleanly) Report(HostLogLevel.Error, "The vehicle simulation did not stop within two seconds.");
             ReportFailure();
         }
+        if (StoppedCleanly) FlushRecorder();
+        WaitForPendingWrite();
         _audio?.Dispose();
         _audio = null;
         if (_controls is { } controls)

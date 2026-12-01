@@ -69,6 +69,7 @@ public sealed partial class GameHost
         int skidCount = DrainSkidMarks();
         ReportFailure();
         PublishedStep? newest = loop.TryReadLatest(out PublishedStep step) ? step : null;
+        ServiceRecorder(newest);
         UpdateAudio(newest, loop, delta);
         if (newest is { } latest)
         {
