@@ -151,6 +151,19 @@ Banque : la voiture utilise `audio/lm_911_992_gt3r.bank` (149 Mo). Sans `bank`, 
 
 Valeurs de la Porsche 992 GT3 R, réglées pour le son d'un vibreur de circuit (claquement, martèlement et bourdonnement rapides et rythmés d'un pneu et d'une suspension raide qui frappent des arêtes surélevées) et à affiner à l'oreille. Mesure sur le vibreur rapide d'Imola (force de la roue avant gauche) : à 22 m/s, 88 % de l'énergie se trouve sous 40 Hz (mouvement de caisse, la « pulsation » lente) ; à 45 m/s la cadence des arêtes monte vers 40–80 Hz et les chocs ajoutent 10–20 % au-dessus de 80 Hz. `highPassHz` 70 retire donc ce mouvement de caisse, qui rendait le son ronflant et écrasé (facteur de crête 1,7), et ne garde que les chocs ; trois résonances le colorent : 85 Hz (le « thud » du plancher), 150 Hz (le claquement des panneaux) et 230 Hz (le bourdonnement de la cage), puis passe-bas à 380 Hz. Avec ce réglage, la part de 120–250 Hz passe de 3 % à 45 % et le facteur de crête de 1,7 à 3,0 au premier vibreur d'Imola (22 m/s) : les chocs ressortent au lieu de se fondre. Au-dessus de 200 Hz (physique à 400 Hz), la source ne contient rien : le bourdonnement demande une fréquence de simulation de 800 Hz ou plus. `exteriorGain` 3 compense l'atténuation de distance de la caméra poursuite (~1/3 à 6 m). `gainPerNewton` 4,5e-4 et `limiterCeiling` 0,9 (le plafond doit rester sous 1 : la sortie est bornée à ±1, au-delà elle écrête) ; avec `studioCabinVibrationGain` 6, le vibreur d'Imola atteint le plafond du limiteur dès 22 m/s et le sature sur les chocs à 45 m/s.
 
+## Calibrage réel (sec, plan 20 prompt 06)
+
+Bandes D1 à D10, P1, P2 de `docs/calibration-references.md`, mesurées par `--calibrate-real 2024_porsche_992_gt3_r --group dry` (P1 : `--group qss`). Départ : D6 0,194 °/g et D8 0,097 s hors bande ; les autres sont dans leur bande.
+
+| Levier | Avant → après | Bandes touchées | Mesure avant → après |
+|---|---|---|---|
+| `rearModel.nominalLoadNewtons` (équilibre) | 3770 → 4000 N : le pneu arrière sature plus tard, un peu plus de sous-virage | D6, D7, D5 | D6 0,194 → 0,219 ; D7 0,283 → 0,332 ; D5 89,4 → 89,1 m |
+| `massComponents[chassis].inertiaKgM2` z (transitoire) | 1294,5 → 1500 kg·m², masse totale inchangée | D8, D9, D10 | D8 0,097 → 0,106 s ; D9 1,41 → 1,32 % ; D10 0,074 → 0,072 s |
+
+Bande bloquante : D6 reste à 0,219 °/g (min 0,3). Essais annulés ou refusés : `antiRollRateNPerMeter` avant 33900 → 50000 (D6 0,193) et 90000 avant / 2000 arrière (D6 0,254) ; `peakSlipAngleDegrees` slick avant 10 ou 11° (D6 0,253 / 0,272) et 9° (D6 0,341 avec arrière 4500 N) : casse le scénario « composé de pneu par essieu » (profil sec codé à 8°) ; `lateralRelaxationLengthMeters` slick avant 0,27 → 0,33 (D8 0,095, mauvais sens) ; `frontModel.nominalLoadNewtons` 2500 à 2900 N (D6 0,27 à 0,35) : « pneus pluie » échoue (sortie du cercle à 92–103 s) ; `rearModel.nominalLoadNewtons` 4300 à 5000 N (D6 0,33 à 0,37) : « gomme : adhérence en virage établi » sort de sa borne (gomme sèche 101,5 à 101,8 % pour 102 % minimum) et la référence de « frontière : équivalence pneus » change ; à 5000 N D8 0,098 s et « pneus pluie » échoue (bande à 44 °C). D6 ≥ 0,3 n'est atteint qu'en sortant d'un autre scénario : non forcé, à trancher au prompt 09.
+
+QSS Imola sec, slick : 101 s (P1 [99 ; 103] OK). P2 269 km/h. Bandes mouillées (W) non traitées ici (prompt 08).
+
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.
