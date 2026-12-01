@@ -27,5 +27,5 @@ Objectif : rendre l'aquaplanage (λ) gradué entre 0,1 et 2,5 mm d'eau, pour que
 
 - [Prompt 01 — Scénario de saturation de λ](prompt-01.md) — Fait
 - [Prompt 02 — Loi λ(h, v) graduée](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Recalage mouillé des trois voitures](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Revue et finalisation](prompt-04.md) — À faire — dépend de 03
+- [Prompt 03 — Recalage mouillé des trois voitures](prompt-03.md) — Fait — dépend de 02
+- [Prompt 04 — Revue et finalisation](prompt-04.md) — Fait — dépend de 03
