@@ -1440,8 +1440,8 @@
                 "lateralGripMultiplier": 1
               },
               "tarmacWet": {
-                "longitudinalGripMultiplier": 0.378378,
-                "lateralGripMultiplier": 0.309091,
+                "longitudinalGripMultiplier": 0.30,
+                "lateralGripMultiplier": 0.31,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
                 "peakSlipAngleLoadExponent": 0,
@@ -1463,7 +1463,7 @@
             }
           },
           {
-            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 1.5,
+            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 0.4,
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "hotGripLoss": 0.45, "wearRate": 0.006, "heatCapacityJPerC": 6500 },
             "compound": {
               "front": {
@@ -1501,7 +1501,7 @@
               },
               "tarmacWet": {
                 "longitudinalGripMultiplier": 0.662162,
-                "lateralGripMultiplier": 0.540909,
+                "lateralGripMultiplier": 0.56,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
                 "peakSlipAngleLoadExponent": 0,

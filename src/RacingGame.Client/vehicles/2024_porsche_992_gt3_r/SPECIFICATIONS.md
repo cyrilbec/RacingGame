@@ -162,7 +162,22 @@ Bandes D1 à D10, P1, P2 de `docs/calibration-references.md`, mesurées par `--c
 
 Bande bloquante : D6 reste à 0,219 °/g (min 0,3). Essais annulés ou refusés : `antiRollRateNPerMeter` avant 33900 → 50000 (D6 0,193) et 90000 avant / 2000 arrière (D6 0,254) ; `peakSlipAngleDegrees` slick avant 10 ou 11° (D6 0,253 / 0,272) et 9° (D6 0,341 avec arrière 4500 N) : casse le scénario « composé de pneu par essieu » (profil sec codé à 8°) ; `lateralRelaxationLengthMeters` slick avant 0,27 → 0,33 (D8 0,095, mauvais sens) ; `frontModel.nominalLoadNewtons` 2500 à 2900 N (D6 0,27 à 0,35) : « pneus pluie » échoue (sortie du cercle à 92–103 s) ; `rearModel.nominalLoadNewtons` 4300 à 5000 N (D6 0,33 à 0,37) : « gomme : adhérence en virage établi » sort de sa borne (gomme sèche 101,5 à 101,8 % pour 102 % minimum) et la référence de « frontière : équivalence pneus » change ; à 5000 N D8 0,098 s et « pneus pluie » échoue (bande à 44 °C). D6 ≥ 0,3 n'est atteint qu'en sortant d'un autre scénario : non forcé, à trancher au prompt 09.
 
-QSS Imola sec, slick : 101 s (P1 [99 ; 103] OK). P2 269 km/h. Bandes mouillées (W) non traitées ici (prompt 08).
+QSS Imola sec, slick : 101 s (P1 [99 ; 103] OK). P2 269 km/h. Bandes mouillées (W) : voir ci-dessous.
+
+## Calibrage réel (mouillé, plan 20 prompt 08)
+
+Bandes W1 à W16, mesurées par `--calibrate-real 2024_porsche_992_gt3_r --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : W4, W6 lat hors (est.), W8 à W10 et W16 hors bande, W12, W13 hors (est.).
+
+| Levier | Avant → après | Bandes touchées | Mesure avant → après |
+|---|---|---|---|
+| `WetnessReferenceMeters` (code, commits séparés) | 0,15 → 0,28 mm | W16, W1, W3 à W7 | W16 0,975 → 0,91 ; W1 lat slick 0,78 → 0,87 avec les multiplicateurs ci-dessous |
+| slick `tarmacWet` multiplicateurs long / lat | 0,378 / 0,309 → 0,30 / 0,31 | W1, W3, W5, W11 | W1 0,78 / 0,73 → 0,87 / 0,80 ; W3 0,42 / 0,43 → 0,54 / 0,44 ; W5 0,38 / 0,40 → 0,41 / 0,33 |
+| pluie `tarmacWet` multiplicateur lat | 0,541 → 0,56 (long 0,662 inchangé) | W2, W4, W6, W7, W16 | W4 lat 0,55 → 0,61 ; W6 lat 0,54 → 0,56 ; W7 lat 0,54 → 0,55 ; rapport pluie / slick mouillé latéral 1,445 (« pneus pluie » : 1,4 ± 0,05, d'où le 0,31) |
+| pluie `evacuationMm` | 1,5 → 0,4 | W8, W9, W10, W7 frein | W8 1,15 → 0,91 ; W9 1,16 → 0,32 ; W10 0,33 → 0,38 ; W7 frein 0,55 → 0,49 |
+
+Bandes bloquantes encore hors : W9 0,326 (bande [0,7 ; 0,9]) et W10 0,378 (bande [0,4 ; 0,75]). Le décrochage d'aquaplanage (`Aquaplaning.cs`, constantes de code) ne dépend que de la hauteur utile h − `evacuationMm` : il est nul ou saturé en moins de 0,3 mm d'écart, donc W8 (0,5 mm), W9 (1 mm) et W10 (2,5 mm) ne peuvent pas être gradués ensemble par ce seul levier. Essais : `evacuationMm` 0,1 / 0,2 / 0,3 / 0,6 / 0,9 / 1,2 / 1,5 (W8 0,31 / 0,31 / 0,59 / 1,09 / 1,09 / 1,09 / 1,09 ; W9 0,32 / 0,32 / 0,33 / 0,32 / 0,96 / 1,15 / 1,15 ; W10 0,41 / 0,40 / 0,38 / 0,35 / 0,34 / 0,33 / 0,33) : W10 n'est dans sa bande qu'à 0,1 mm, où W8 s'effondre ; 0,4 mm garde W8 et laisse W9 et W10 à décider au prompt 09. `slidingVelocityScaleMps` 1 et 12 : W10 0,383 et 0,39 (sans effet). `loadSensitivity` pluie 0 → 0,15 : W8 inchangé, annulé.
+
+Effet de bord : W12 0,252 → 0,374 et W13 0,502 → 0,732 (hors bande, estimées, validation sans réglage). QSS Imola sec 101 s, P1 OK.
 
 ## Attribution du modèle
 

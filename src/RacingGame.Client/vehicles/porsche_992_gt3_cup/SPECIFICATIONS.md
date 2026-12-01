@@ -53,6 +53,18 @@ Bandes D1 à D10, C1, C2 de `docs/calibration-references.md`, mesurées par `--c
 
 Bande encore hors : C2 268 km/h (min 270, estimée, sans levier autorisé). Essai refusé : répartition 2204 / 1596 N·m (D5 105 m, D4 1,45 g, proche de la borne). D2, D8 à D10 restent dans leur bande ; W non traitées ici (prompt 08).
 
+## Calibrage réel (mouillé, plan 20 prompt 08)
+
+Sans ABS : freinage au seuil (pédale de 0,2 à 1, `NaN` si 0,2 bloque déjà). `WetnessReferenceMeters` 0,28 mm, `evacuationMm` du pluie 0,4 comme la GT3 R. Mesure : `--calibrate-real porsche_992_gt3_cup --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : 15 lignes W hors, dont W1, W3, W4, W6, W7 frein, W8, W9, W16, W10 et W11 (NaN).
+
+| Levier | Avant -> après | Bandes touchées | Mesure avant -> après |
+|---|---|---|---|
+| slick `tarmacWet` multiplicateurs long / lat | 0,378 / 0,309 -> 0,44 / 0,29 | W3, W5 | W3 lat 0,36 -> 0,45, frein 0,35 -> 0,48 ; W5 lat 0,33 -> 0,33, frein 0,30 -> 0,36 |
+| pluie `tarmacWet` multiplicateurs long / lat | 0,662 / 0,541 -> 0,80 / 0,645 | W2, W4, W6, W7 lat | W4 0,48 / 0,49 -> 0,61 / 0,62 ; W6 0,47 / 0,48 -> 0,56 / 0,60 |
+| pluie `evacuationMm` | 1,5 -> 0,4 | W8, W16 | W8 1,15 -> 0,84 ; W16 0,967 -> 0,915 |
+
+Rapports propres à la Cup (écart aux rapports de la GT3 R, raison : ses bandes W restaient hors avec les mêmes rapports, grip Cup plus bas au freinage). Restent hors : W1 lat 0,942 (estimée ; insensible au multiplicateur latéral du slick, de 0,05 à 0,31, et à H0 : le pic latéral à 80 km/h ne dépend pas du profil mouillé à 0,1 mm), W7 frein, W9, W10 et W11 `NaN` (bloquantes pour W9 à W11 : la pédale de recherche à 0,2 bloque déjà quand l'aquaplanage décroche à 105 km/h en H4, 175 km/h en H3, 220 km/h : sans ABS, le banc ne peut pas les mesurer ; la répartition de freinage sèche de la Cup, calée aux bandes D3 à D5, n'est pas touchée), W12 0,348 et W13 0,702 (estimées, validation). D1 à D10, C1 1,04 inchangés ; C2 268 km/h (estimée, hors, voir « Calibrage réel (sec) »).
+
 ## Aérodynamique
 
 Mesures GLB (`tools/analyze_vehicle_aero.py --length 4.592 --wheelbase 2.459 --axle-midpoint 0.0172`, roues exclues par `Rim|Tire|tyre|Wheel(Front|Rear)`) : surface frontale 2,163 m², garde au sol de la caisse 85 mm, porte-à-faux avant 1,049 m, arrière 1,084 m, emprise X de −2,313 à +2,279 m.

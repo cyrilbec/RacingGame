@@ -161,6 +161,18 @@ Bandes D1 à D10, M1 de `docs/calibration-references.md`, mesurées par `--calib
 
 Résultat : D1 à D10 et M1 dans leurs bandes (D4 1,70 g et D6 0,318 près de la borne). Le grip latéral du pneu pluie suit celui du slick, car « pneus pluie » exige un rapport de 0,80 (sec) et 1,4 (mouillé). Effet de bord : W3 lat 0,377 -> 0,372 (reste hors bande, à reprendre au prompt 08, bandes W non traitées ici).
 
+## Calibrage réel (mouillé, plan 20 prompt 08)
+
+Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `WetnessReferenceMeters` 0,28 mm. Mesure : `--calibrate-real mercedes_amg_gt3 --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : W3 lat, W4, W6 lat, W8 à W10, W16 hors bande.
+
+| Levier | Avant -> après | Bandes touchées | Mesure avant -> après |
+|---|---|---|---|
+| slick `tarmacWet` multiplicateurs long / lat | 0,378 / 0,309 -> 0,30 / 0,31 | W1, W3, W5 | W1 0,77 / 0,73 -> 0,87 / 0,81 ; W3 lat 0,377 -> 0,49 ; W5 0,35 / 0,39 -> 0,39 / 0,34 |
+| pluie `tarmacWet` multiplicateur lat | 0,541 -> 0,56 | W2, W4, W6, W7 | W4 lat 0,50 -> 0,56 ; W6 lat 0,49 -> 0,51 |
+| pluie `evacuationMm` | 1,5 -> 0,4 | W8, W10 | W8 1,13 -> 0,87 ; W10 0,33 -> 0,39 ; W9 0,33 |
+
+Restent hors : W9 0,325 et W10 0,388 (bloquantes, même cause que la GT3 R : le décrochage d'aquaplanage est tout ou rien en moins de 0,3 mm de hauteur utile) ; W4 lat 0,559 et W6 lat 0,508 (estimées, le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source) ; W12 0,425 et W13 0,797 (estimées, validation). W16 0,89, M1 99,3 s et D1 à D10 inchangés.
+
 ## Attribution du modèle
 
 « Mercedes AMG GT3 Evo 2020 | www.vecarz.com » par **vecarz** (https://sketchfab.com/heynic), licence **CC BY 4.0** (http://creativecommons.org/licenses/by/4.0/), source : https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-2020-wwwvecarzcom-39e77243109f4e5cb7134b6f31c8f619. Modifications : réorientation, séparation et renommage des pièces, matériaux `BrakeLamps` et `MirrorGlass`, par `tools/blender/prepare_amg_gt3.py`. L'attribution est aussi dans `asset.extras` du GLB.
