@@ -6,7 +6,7 @@ public enum InitialTrackWater : byte { Dry, Damp, Wet, Soaked, FromWeather }
 public sealed record TrackWaterSettings
 {
     /// <summary>Depth at which the surface counts as 63 % wet (H0 of <see cref="TrackWaterState.Wetness"/>).</summary>
-    public float WetnessReferenceMeters { get; init; } = 0.00015f;
+    public float WetnessReferenceMeters { get; init; } = 0.0005f;
     /// <summary>Manning roughness of the asphalt.</summary>
     public float ManningN { get; init; } = 0.015f;
     /// <summary>Depth held by the macrotexture of the surface: below it the water does not run off, it only evaporates.</summary>

@@ -15,7 +15,7 @@ uniform int water_lateral_cells = 1;
 uniform int water_texture_width = 1;
 uniform float water_half_width = 1.0;
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
-uniform float wetness_reference = 0.00015;   // H0 du contrat : w = 1 - exp(-h / H0)
+uniform float wetness_reference = 0.0005;   // H0 du contrat : w = 1 - exp(-h / H0)
 uniform float rain_density : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_position;

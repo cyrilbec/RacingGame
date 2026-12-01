@@ -52,6 +52,10 @@ Bornes Cup : celles de la GT3 à l'échelle du grip (x 0,86) et de l'appui (x 0,
 
 Références citées sans URL vérifiée : Moore, The Friction of Pneumatic Tyres (1975) ; Persson et al., 2005 (frottement du caoutchouc sur surface mouillée) ; Horne et Dreher, NASA, 1963 (aquaplanage) ; Milliken, Race Car Vehicle Dynamics ; ISO 4138, ISO 7401.
 
+## Constante d'eau `WetnessReferenceMeters` (H0)
+
+Valeur finale : 0,5 mm (0,15 mm avant le plan 20, [0,15 ; 2] mm autorisé). Raison : le balayage de `mesures-depart.md` (GT3 R, `--wetness-ref-mm`) donne W16 = 0,975 à 0,15 mm (perte H4 / H2 nulle, w saturé dès 0,5 mm) et 0,824 à 0,5 mm, dans [0,70 ; 0,92] ; à 0,5 mm W2, W4, W6 et W7 sont aussi dans leurs bandes, ce qui n'est plus vrai à 1 mm (W2 lat 0,84) ou 2 mm. Ordre de grandeur : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici) ; w = 1 - exp(-h / H0) atteint 63 % à 0,5 mm, 86 % à 1 mm, 99 % à 2,5 mm. H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`).
+
 ## Écarts à la bande provisoire
 
 Aucun.
