@@ -85,7 +85,7 @@
         "inertiaKgM2": [
           330,
           1000,
-          1150
+          1350
         ]
       },
       {
@@ -1408,7 +1408,7 @@
             "compound": {
               "front": {
                 "longitudinalGrip": 1.85,
-                "lateralGrip": 2.2,
+                "lateralGrip": 2.0,
                 "peakSlipAngleDegrees": 8,
                 "peakSlipAngleLoadExponent": 0,
                 "lateralSlidingGripFraction": 0.72,
@@ -1468,7 +1468,7 @@
             "compound": {
               "front": {
                 "longitudinalGrip": 1.48,
-                "lateralGrip": 1.76,
+                "lateralGrip": 1.6,
                 "peakSlipAngleDegrees": 9,
                 "peakSlipAngleLoadExponent": 0,
                 "lateralSlidingGripFraction": 0.8,
@@ -1547,7 +1547,7 @@
         "widthMeters": 0.325,
         "massKg": 14.5,
         "inertiaKgM2": 1.75,
-        "nominalLoadNewtons": 3600,
+        "nominalLoadNewtons": 4150,
         "carcassStiffnessNPerM": 265000,
         "heatCapacityJPerC": 10300,
         "carcassTimeSeconds": 20,
