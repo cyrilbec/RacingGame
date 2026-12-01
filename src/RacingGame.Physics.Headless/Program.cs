@@ -233,6 +233,9 @@ Run("surfaces : contamination et bilan de dépôt", OffTrackGripScenarios.Contam
 Run("surfaces : freinage, virage, vibreurs et pneus sales (Porsche 992 à roue coulissante)", () => OffTrackGripScenarios.VehicleGrip(LegacyPorsche()));
 Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
+Run("autobloquant à rampes : formule", RampLsdScenarios.Formula);
+Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(porscheConfigPath));
+Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(porscheConfigPath));
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);

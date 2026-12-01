@@ -88,9 +88,17 @@ public readonly record struct UnsprungWheelSpecs(float MassKg, float TireRateNPe
 public readonly record struct ActiveDiffConfig(
     float PreloadNm, float AccelerationLockPercent, float DecelerationLockPercent,
     float ThrottleSensitivity, float BrakeSensitivity, float SteeringSensitivity,
-    float AxleSpeedDifferenceSensitivity)
+    float AxleSpeedDifferenceSensitivity, RampLimitedSlipSpecs? RampLsd = null)
 {
     internal bool HasValidPreload => float.IsFinite(PreloadNm) && PreloadNm >= 0f;
+}
+
+/// <summary>Ramp-type limited-slip differential (plan 28, contrat-rampes.md). Fractions of axle torque locked in power and coast.</summary>
+public readonly record struct RampLimitedSlipSpecs(float PreloadNm, float PowerLockFraction, float CoastLockFraction)
+{
+    public static RampLimitedSlipSpecs Create(float preloadNm, float powerRampDeg, float coastRampDeg,
+        int frictionFaces, float frictionCoefficient, float frictionRadiusMeters, float rampRadiusMeters) =>
+        throw new NotImplementedException("plan 28, prompt 02");
 }
 
 /// <summary>Turbocharged engine and anti-lag calibration.</summary>
