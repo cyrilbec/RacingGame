@@ -48,7 +48,7 @@ internal static class TireCompoundScenarios
                 """{ "longitudinalGrip": 2.0, "lateralGrip": 1.5, "peakSlipAngleDegrees": 9, "rollingResistance": 0.02 }"""));
         Require(split.RearSurfaces is not null, "un compound arrière explicite doit produire des profils arrière");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, false).LateralGrip, 1.5f), "grip latéral arrière sec");
-        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).LateralGrip, 1.5f * 0.31f), "grip latéral arrière mouillé = composé × multiplicateur");
+        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).LateralGrip, 1.5f * 0.309091f), "grip latéral arrière mouillé = composé × multiplicateur");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).RollingResistance, 0.02f * 1.428571f), "traînée arrière mouillée = composé × multiplicateur");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, true).LateralGrip, 2.20f), "le compound arrière ne doit pas toucher l’avant");
         Require(TireConstantsScenarios.Launch(shipped, SurfaceType.TarmacDry) != TireConstantsScenarios.Launch(split, SurfaceType.TarmacDry),
