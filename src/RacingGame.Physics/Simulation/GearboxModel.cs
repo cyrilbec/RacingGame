@@ -20,6 +20,14 @@ internal sealed class GearboxModel
     private GearShiftPhase _shiftPhase;
     private GearEngagementRefusal _gearRefusal;
 
+    private GearboxBehavior _behavior = GearboxBehavior.Default;
+
+    /// <summary>Behavior of the configured gearbox kind, fixed by <see cref="Configure"/>.</summary>
+    public GearboxBehavior Behavior => _behavior;
+
+    /// <summary>Chooses the behavior once per vehicle specs; never called from the solver step.</summary>
+    public void Configure(in VehicleSpecs specs) => _behavior = GearboxBehavior.From(Settings(in specs).Kind);
+
     public int EngagedGear => _engagedGear;
     public int ShiftTargetGear => _shiftTargetGear;
     public GearShiftPhase ShiftPhase => _shiftPhase;
@@ -55,7 +63,7 @@ internal sealed class GearboxModel
         _shiftDrivenWheelSpeed = drivenWheelSpeed;
         _shiftTargetInputRpm = MathF.Abs(drivenWheelSpeed * GearRatio(in specs, request) * specs.FinalDriveRatio) *
             PowertrainModel.RpmPerRadPerSecond;
-        bool manualGate = settings.Kind == GearboxKind.Synchronized && inputs.ManualGate;
+        bool manualGate = _behavior.AllowsManualGate && inputs.ManualGate;
 
         if (request == 0)
         {
@@ -84,12 +92,12 @@ internal sealed class GearboxModel
 
         if (_shiftPhase == GearShiftPhase.TorqueReduction && _shiftElapsed >= settings.TorqueReductionSeconds)
         {
-            if (settings.Kind != GearboxKind.Planetary) _engagedGear = 0;
+            if (!_behavior.KeepsGearEngagedDuringShift) _engagedGear = 0;
             SetShiftPhase(GearShiftPhase.Synchronization);
         }
         if (_shiftPhase == GearShiftPhase.Synchronization && _shiftElapsed >= settings.SynchronizationSeconds)
         {
-            bool dogStillMatching = settings.Kind == GearboxKind.Dog && _shiftOriginGear > _shiftTargetGear &&
+            bool dogStillMatching = _behavior.MatchesDogDownshift && _shiftOriginGear > _shiftTargetGear &&
                 _shiftTargetGear > 0 && settings.BlipThrottle > 0f &&
                 MathF.Abs(inputs.EngineRpm - _shiftTargetInputRpm) > settings.ManualMatchToleranceRpm &&
                 _shiftElapsed < settings.SynchronizationSeconds + .10f;
@@ -142,14 +150,14 @@ internal sealed class GearboxModel
         if (_shiftPhase == GearShiftPhase.Idle || manualGate) return (1f, -1f, 0f);
 
         bool forwardShift = _shiftOriginGear > 0 && _shiftTargetGear > 0;
-        bool dogDownshift = forwardShift && settings.Kind == GearboxKind.Dog && _shiftTargetGear < _shiftOriginGear;
-        float torqueScale = !forwardShift ? 1f : settings.Kind == GearboxKind.Planetary ? .55f : 0f;
-        float clutch = settings.Kind == GearboxKind.Planetary ? .55f : inputs.ManualClutch ? 0f : 1f;
+        bool dogDownshift = forwardShift && _behavior.MatchesDogDownshift && _shiftTargetGear < _shiftOriginGear;
+        float torqueScale = !forwardShift ? 1f : _behavior.ForwardShiftTorqueScale;
+        float clutch = _behavior.UsesFixedShiftClutch ? _behavior.FixedShiftClutch : inputs.ManualClutch ? 0f : 1f;
 
         if (_shiftPhase == GearShiftPhase.TorqueReduction)
         {
             float blend = Math.Clamp(_shiftElapsed / settings.TorqueReductionSeconds, 0f, 1f);
-            return (settings.Kind == GearboxKind.Dog ? torqueScale : float.Lerp(1f, torqueScale, blend), -1f, clutch * blend);
+            return (_behavior.CutsTorqueAtOnce ? torqueScale : float.Lerp(1f, torqueScale, blend), -1f, clutch * blend);
         }
         if (_shiftPhase == GearShiftPhase.TorqueRecovery)
         {
@@ -171,7 +179,7 @@ internal sealed class GearboxModel
     }
 
     private float RecoverySpeedExcess(in GearboxInputs inputs, in GearChangeSpecs settings) =>
-        !inputs.ManualClutch && settings.Kind != GearboxKind.Planetary &&
+        !inputs.ManualClutch && _behavior.LimitsRecoverySpeedExcess &&
         _shiftOriginGear > 0 && _shiftTargetGear > _shiftOriginGear
             ? inputs.EngineRpm - _shiftTargetInputRpm
             : 0f;

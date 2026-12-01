@@ -63,6 +63,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         bool enableUnsprung = specs.FrontUnsprungWheel.HasValue && !_specs.FrontUnsprungWheel.HasValue;
         _chassis = chassis;
         _specs = specs;
+        _powertrain.Gearbox.Configure(in specs);
         _aerodynamics.Configure(in _specs, _chassis.CenterOffset);
         _wheelInertiaKgM2 = specs.WheelInertiaKgM2 ?? DefaultWheelInertiaKgM2;
         _staticStiffness = specs.TireStaticStiffness ?? DefaultStaticStiffness;
