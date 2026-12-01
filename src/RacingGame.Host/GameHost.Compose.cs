@@ -1,6 +1,7 @@
 using RacingGame.Audio;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Track;
+using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
@@ -51,7 +52,8 @@ public sealed partial class GameHost
         _recordedDamage = _replayFile?.Header.Damage ?? _controls.Cockpit.Current.DamageMode;
         ComposedSession composed = SessionComposer.Compose(new(_definition.Physics, _specs, _stage, rate, _replayFile,
             _options.DriverOverride, _options.SimulationFactory, _audioProfile.CabinVibration?.HighPassHz, _options.RubberLevel,
-            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null));
+            _controls.Cockpit.Current.DamageMode, RecordPlayer: _replayFile is null, Opponents: OpponentRequests(),
+            OpponentDriverFactory: _options.OpponentDriverFactory ?? (_ => new ParkedDriver())));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
         // 4. Audio : fabrique du moteur, sinon silence.
@@ -75,6 +77,19 @@ public sealed partial class GameHost
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions);
+        if (_opponentVehicles.Count > 0)
+        {
+            VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);
+            VehicleInfo[] infos = new VehicleInfo[grid.Length];
+            for (int i = 0; i < infos.Length; i++)
+            {
+                VehicleSpecs opponentSpecs = _opponentVehicles[i].Specs;
+                _stage.GetSpawn(in opponentSpecs, out float sag);
+                infos[i] = SessionInfoBuilder.Vehicle(_opponentVehicles[i].Definition, in opponentSpecs,
+                    _opponentVehicles[i].Definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates);
+            }
+            _info = _info with { Opponents = infos };
+        }
         _tires = _info.Vehicle.Visual.TireDeformation is { } tireVisual
             ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
                 tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
@@ -124,6 +139,18 @@ public sealed partial class GameHost
         loop.Start();
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);
+    }
+
+    /// <summary>Adversaires de la session : grille derrière la pose de départ du joueur, pilote fourni par la fabrique de la composition.</summary>
+    private IReadOnlyList<OpponentRequest>? OpponentRequests()
+    {
+        if (_opponentVehicles.Count == 0) return null;
+        VehicleSpawn player = _stage.GetSpawn(in _specs, out _);
+        VehicleSpawn[] grid = GridSpawns.Behind(_stage, player, _opponentVehicles.Count);
+        OpponentRequest[] requests = new OpponentRequest[grid.Length];
+        for (int i = 0; i < requests.Length; i++)
+            requests[i] = new OpponentRequest(_opponentVehicles[i].Definition.Physics, _opponentVehicles[i].Specs, grid[i], null);
+        return requests;
     }
 
     private IAudioBackend CreateAudioBackend()

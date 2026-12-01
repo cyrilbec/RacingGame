@@ -26,7 +26,8 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 ## Types publics principaux
 
 - `GameHost` : point d'entrée de la composition et de la boucle.
-- `HostOptions` : options de lancement (dont `--replay`).
+- `HostOptions` : options de lancement (dont `--replay` et `Opponents`, 31 véhicules adverses au plus, sans effet pendant un rejeu ; immobiles sans fabrique de pilote).
+- `FrameView.Opponents` / `OpponentCount` (version 4) et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
 - `HostAction` : actions envoyées par le client (identifiants stables).
 - `ControlsService` : service de commandes partagé (écran des commandes, panneau FFB).
 - `ReplayDirector` : rejeu depuis le menu et par ligne de commande.

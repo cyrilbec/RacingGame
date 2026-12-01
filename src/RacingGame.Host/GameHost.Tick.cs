@@ -88,6 +88,7 @@ public sealed partial class GameHost
             _camera.ResetPresentation();
             _bodyMotion.Reset();
             _tires?.Reset();
+            _opponentPublisher.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -108,6 +109,7 @@ public sealed partial class GameHost
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
+        _opponentPublisher.Fill(in _interpolator.Previous, in published, _interpolator.Blend, (float)Math.Clamp(presentationDelta, 0.0, 0.1), _coordinates, ref view);
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         TrackWaterState? water = _composed?.Water;

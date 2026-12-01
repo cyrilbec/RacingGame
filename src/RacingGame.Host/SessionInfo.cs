@@ -6,7 +6,11 @@ namespace RacingGame.Host;
 /// Données de chargement lues une fois par le client après <see cref="GameHost.Compose"/> (contrat-chargement.md). DTO immuables, SI,
 /// positions et directions déjà converties par le repère du moteur ; aucun type de Physics, Session, Frontend ou Controls.
 /// </summary>
-public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, ConditionsInfo Conditions);
+public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, ConditionsInfo Conditions)
+{
+    /// <summary>Véhicules adverses (visuel, dimensions), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide en solo.</summary>
+    public IReadOnlyList<VehicleInfo> Opponents { get; init; } = [];
+}
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>
 /// <param name="Id">Identifiant du dossier de la spéciale ; lu par RacingGameRoot.cs (~105, décor).</param>

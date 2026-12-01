@@ -1,0 +1,43 @@
+using System.Numerics;
+using RacingGame.Frontend;
+using RacingGame.Session;
+
+namespace RacingGame.Host;
+
+/// <summary>
+/// Écrit <see cref="FrameView.Opponents"/> : interpole chaque adversaire entre les deux dernières publications au même poids que
+/// le joueur (<see cref="VehiclePresentationInterpolator.Blend"/>) et intègre la rotation des roues. Tableaux préalloués, aucune allocation par image.
+/// </summary>
+internal sealed class OpponentPublisher
+{
+    private readonly float[] _spin = new float[OpponentViews.MaxOpponents * 4];
+
+    /// <summary>Remet la rotation des roues à 0 (changement d'essai).</summary>
+    public void Reset() => Array.Clear(_spin);
+
+    public void Fill(in PublishedStep previous, in PublishedStep latest, float blend, float deltaSeconds, EngineCoordinates coordinates, ref FrameView view)
+    {
+        int count = Math.Min((int)latest.OpponentCount, OpponentViews.MaxOpponents);
+        view.OpponentCount = (byte)count;
+        for (int i = 0; i < count; i++)
+        {
+            OpponentState to = latest.Opponents[i];
+            OpponentState from = previous.OpponentCount > i ? previous.Opponents[i] : to;
+            ref OpponentView target = ref view.Opponents[i];
+            target.Body.Position = coordinates.Position(Vector3.Lerp(from.PositionMeters, to.PositionMeters, blend));
+            target.Body.Rotation = coordinates.Rotation(Quaternion.Slerp(from.Orientation, to.Orientation, blend));
+            Vector4 speeds = Vector4.Lerp(from.WheelSpeedsRadPerSec, to.WheelSpeedsRadPerSec, blend);
+            Vector4 steer = Vector4.Lerp(from.WheelSteerRad, to.WheelSteerRad, blend);
+            Vector4 suspension = Vector4.Lerp(from.SuspensionMeters, to.SuspensionMeters, blend);
+            for (int w = 0; w < 4; w++)
+            {
+                ref float spin = ref _spin[i * 4 + w];
+                spin = (spin + speeds[w] * deltaSeconds) % MathF.Tau;
+                ref OpponentWheel wheel = ref target.Wheels[w];
+                wheel.SpinRad = spin;
+                wheel.SteerRad = steer[w];
+                wheel.SuspensionMeters = suspension[w];
+            }
+        }
+    }
+}

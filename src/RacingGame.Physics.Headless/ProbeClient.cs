@@ -18,11 +18,16 @@ internal sealed class ProbeClient
     public long LastTick;
     public uint LastAttempt;
     public double Checksum;
+    // Adversaires : véhicules de SessionInfo, nombre et mouvement lus dans FrameView.Opponents.
+    public int OpponentInfoCount, OpponentCount;
+    public float MaxOpponentSpinRad, MaxOpponentSteerRad, MaxOpponentSuspensionMeters;
+    public Vector3 LastOpponentPosition;
 
     // Véhicule : dimensions, zones de dégâts et pose de départ lues dans SessionInfo, jamais dans le solveur.
     public ProbeClient(SessionInfo info)
     {
         _wheelRadius = info.Vehicle.Dynamics.WheelRadiusMeters;
+        OpponentInfoCount = info.Opponents.Count;
         _zoneBounds = info.Vehicle.DamageZones.ToArray();
         float half = info.Vehicle.Dynamics.FrontTrackMeters * .5f;
         float front = info.Vehicle.Dynamics.FrontAxleOffsetMeters, rear = info.Vehicle.Dynamics.RearAxleOffsetMeters;
@@ -58,6 +63,23 @@ internal sealed class ProbeClient
         MaxRain01 = MathF.Max(MaxRain01, view.Weather.Rain01);
         Checksum += view.Weather.Look.SunEnergy + view.Weather.RainRateMmPerHour + view.Weather.HudIntensityPercent + view.Weather.HudTrend + view.Weather.HudWaterLevel;
         Checksum += view.Replay.Active + view.Replay.TimeScale + view.Inputs.Throttle01 + view.Inputs.SteeringWheelRadians + view.Ground.SkidPointCount;
+
+        // Adversaires : pose de la caisse et des roues.
+        OpponentCount = view.OpponentCount;
+        for (int i = 0; i < view.OpponentCount; i++)
+        {
+            OpponentView opponent = view.Opponents[i];
+            LastOpponentPosition = opponent.Body.Position;
+            Checksum += opponent.Body.Position.X + opponent.Body.Rotation.W;
+            for (int w = 0; w < 4; w++)
+            {
+                OpponentWheel wheel = opponent.Wheels[w];
+                MaxOpponentSpinRad = MathF.Max(MaxOpponentSpinRad, MathF.Abs(wheel.SpinRad));
+                MaxOpponentSteerRad = MathF.Max(MaxOpponentSteerRad, MathF.Abs(wheel.SteerRad));
+                MaxOpponentSuspensionMeters = MathF.Max(MaxOpponentSuspensionMeters, MathF.Abs(wheel.SuspensionMeters));
+                Checksum += wheel.SpinRad + wheel.SteerRad + wheel.SuspensionMeters;
+            }
+        }
 
         // Tampons variables, valables jusqu'au Tick suivant.
         SkidPointsSeen += buffers.SkidPoints.Length;

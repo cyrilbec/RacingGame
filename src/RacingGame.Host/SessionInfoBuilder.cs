@@ -15,14 +15,19 @@ internal static class SessionInfoBuilder
     public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
         float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, string stageId, StageSetup stage,
         TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions) =>
-        new(new VehicleInfo(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
-                new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
-                DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
-                {
-                    DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
-                    LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay)
-                }),
+        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates),
             Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions));
+
+    /// <summary>Véhicule du joueur ou d'un adversaire : identité, dynamique, pose de départ, zones de dégâts, section visuelle.</summary>
+    public static VehicleInfo Vehicle(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates) =>
+        new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
+            new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
+            DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
+            {
+                DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
+                LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay)
+            });
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
     {

@@ -46,6 +46,8 @@ public sealed partial class GameHost : IDisposable
     private RealtimePhysicsLoop? _loop;
     private AudioRuntime? _audio;
     private VehiclePresentationInterpolator _interpolator = new();
+    private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
+    private readonly OpponentPublisher _opponentPublisher = new();
     private ReplayDirector? _replayDirector;
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
@@ -55,8 +57,9 @@ public sealed partial class GameHost : IDisposable
 
     private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,
         AudioProfile audioProfile, float fuelDensityKgPerLiter, ReplayFile? replayFile, ReplayConditions conditions,
-        string vehicleId, string stageId, string vehicleDirectory)
+        string vehicleId, string stageId, string vehicleDirectory, IReadOnlyList<OpponentVehicle> opponents)
     {
+        _opponentVehicles = opponents;
         _options = options;
         _commands = new HostCommands(this);
         _definition = definition;
@@ -110,7 +113,30 @@ public sealed partial class GameHost : IDisposable
         StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file));
         if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
 
-        return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory);
+        // Adversaires : manifestes chargés comme celui du joueur, composé par défaut ; aucun pendant un rejeu (le rejeu ne les connaît pas).
+        IReadOnlyList<string> opponentIds = replay is null ? options.Opponents ?? [] : [];
+        if (opponentIds.Count > OpponentViews.MaxOpponents)
+            throw new ArgumentException($"At most {OpponentViews.MaxOpponents} opponents ({opponentIds.Count} requested).", nameof(options));
+        OpponentVehicle[] opponents = new OpponentVehicle[opponentIds.Count];
+        for (int i = 0; i < opponents.Length; i++)
+        {
+            if (!StagePackage.IsId(opponentIds[i])) throw new InvalidDataException($"Invalid opponent vehicle folder name '{opponentIds[i]}'.");
+            var (opponentDefinition, _) = VehicleCatalog.ReadManifest(store, $"{VehicleCatalog.Root}/{opponentIds[i]}/vehicle.json");
+            VehicleSpecs opponentSpecs = opponentDefinition.Physics.ToVehicleSpecs(options.FuelLoadKg, options.DriverMassKg,
+                ReplayConditionsCodec.ResolveCompound(opponentDefinition.Physics, null));
+            opponents[i] = new OpponentVehicle(opponentDefinition, opponentSpecs);
+        }
+
+        return new GameHost(options, definition, specs, stage, audio, fuelDensity, replay, conditions, definition.Id, stageId, vehicleDirectory, opponents);
+    }
+
+    /// <summary>Véhicule d'un adversaire : manifeste et spécifications résolues.</summary>
+    private sealed record OpponentVehicle(VehiclePackageDefinition Definition, VehicleSpecs Specs);
+
+    /// <summary>Pilote d'un adversaire sans fabrique : voiture immobile, frein serré.</summary>
+    private sealed class ParkedDriver : IDriverCommandSource
+    {
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => new() { Brake = 1f };
     }
 
     public HostBuffers Buffers => _buffers;

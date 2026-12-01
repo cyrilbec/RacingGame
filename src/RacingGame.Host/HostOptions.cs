@@ -62,6 +62,10 @@ public sealed record HostOptions
     public Func<IAudioBackend>? AudioBackendFactory { get; init; }  // null → NullAudioBackend
     public Func<nint, IReadOnlyList<IControlBackend>>? ControlBackendsFactory { get; init; } // reçoit WindowHandle
     internal IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
+    /// <summary>Identifiants des véhicules adverses (31 au plus), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide = solo. Ignorés pendant un rejeu.</summary>
+    public IReadOnlyList<string> Opponents { get; init; } = [];
+    /// <summary>Pilote de l'adversaire d'indice donné ; null → adversaire immobile (frein serré).</summary>
+    internal Func<int, IDriverCommandSource>? OpponentDriverFactory { get; init; }
     public string? ReplayPath { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
