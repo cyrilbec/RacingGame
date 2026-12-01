@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Physics;
+using RacingGame.Controls;
 using RacingGame.Physics.Configuration;
+using TransmissionMode = RacingGame.Session.Driving.TransmissionMode;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
@@ -129,6 +131,75 @@ internal static class PilotLoopScenarios
             }
             return _frame;
         }
+    }
+
+    /// <summary>Carte compilée des axes rapides : mêmes valeurs que la résolution de l'image, canal sans allocation (contrat-axes.md, « Canaux compilés »).</summary>
+    public static void FastAxesMatchImage()
+    {
+        DeviceIdentity wheel = new(SimulatedControlBackend.BackendId, "fast-wheel", "wheel", "Volant rapide");
+        DeviceIdentity pedals = new(SimulatedControlBackend.BackendId, "fast-pedals", "pedals", "Pédales rapides");
+        using var backend = new SimulatedControlBackend();
+        backend.Connect(new ControlDevice(wheel, [Input(0), Input(2)], []));
+        backend.Connect(new ControlDevice(pedals, [Input(1), Input(3)], []));
+
+        ControlProfile profile = ControlDefaults.Hardware("Volant rapide");
+        profile.Bindings =
+        [
+            new ActionBindings(ControlActionKind.Steering, Axis: new AxisBinding(wheel, 0, AxisCalibration.Steering(0, 500, 1000, 20f, 10f))),
+            new ActionBindings(ControlActionKind.Throttle, Axis: new AxisBinding(pedals, 1, AxisCalibration.Pedal(1000, 100, 20f, 10f))),
+            new ActionBindings(ControlActionKind.Brake, Axis: new AxisBinding(pedals, 3, AxisCalibration.Pedal(0, 800))),
+            new ActionBindings(ControlActionKind.Clutch, Axis: new AxisBinding(wheel, 2, AxisCalibration.Pedal(0, 1000)))
+        ];
+        IReadOnlyList<ControlDevice> devices = DeviceList(backend);
+        FastAxisMap map = FastAxisMap.Compile(profile, devices, generation: 7);
+        Require(map.Generation == 7 && map.Steering?.InstanceId == wheel.InstanceId && map.Steering.AxisCode == 0 &&
+            map.Throttle?.AxisCode == 1 && map.Brake?.InstanceId == pedals.InstanceId && map.Clutch?.AxisCode == 2,
+            "la carte compilée doit reprendre les appareils et les codes d'axe du profil");
+
+        int mismatches = 0;
+        for (int i = 0; i < 50; i++)
+        {
+            float steeringRaw = i * 20.5f, throttleRaw = 1000f - i * 19.25f, brakeRaw = i * 16.125f, clutchRaw = i * 7.75f;
+            backend.SetInput(wheel.InstanceId, InputKind.Axis, 0, steeringRaw);
+            backend.SetInput(wheel.InstanceId, InputKind.Axis, 2, clutchRaw);
+            backend.SetInput(pedals.InstanceId, InputKind.Axis, 1, throttleRaw);
+            backend.SetInput(pedals.InstanceId, InputKind.Axis, 3, brakeRaw);
+            ResolvedControls resolved = BindingResolver.Resolve(profile, backend.ReadDevices());
+            mismatches += Same(map.Steering!.Calibration.Normalize(steeringRaw), resolved.Axis(ControlActionKind.Steering)) ? 0 : 1;
+            mismatches += Same(map.Throttle!.Calibration.Normalize(throttleRaw), resolved.Axis(ControlActionKind.Throttle)) ? 0 : 1;
+            mismatches += Same(map.Brake!.Calibration.Normalize(brakeRaw), resolved.Axis(ControlActionKind.Brake)) ? 0 : 1;
+            mismatches += Same(map.Clutch!.Calibration.Normalize(clutchRaw), resolved.Axis(ControlActionKind.Clutch)) ? 0 : 1;
+        }
+        Require(mismatches == 0, $"la carte compilée diverge de la résolution de l'image : {mismatches} écart(s) sur 200");
+
+        ControlProfile withoutClutch = profile.Clone();
+        withoutClutch.Bindings.RemoveAll(binding => binding.Action == new ControlAction(ControlActionKind.Clutch));
+        Require(FastAxisMap.Compile(withoutClutch, devices, 1).Clutch is null, "une action sans axe doit donner null");
+        Require(FastAxisMap.Compile(profile, [], 1).Steering is null, "un périphérique introuvable doit donner null");
+
+        var channel = new FastAxisChannel();
+        var value = new FastAxes(123, 7, FastAxisMask.Steering, .25f, 0f, 0f, 0f);
+        Require(channel.Publish(in value) && channel.TryRead(out FastAxes read) && read == value,
+            "publier puis lire doit rendre la valeur");
+        Require(!channel.TryRead(out _), "une seconde lecture sans publication doit rendre false");
+
+        int failures = 0;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 10_000; i++)
+        {
+            var sample = new FastAxes(i, 7, FastAxisMask.Throttle, 0f, i / 10_000f, 0f, 0f);
+            if (!channel.Publish(in sample) || !channel.TryRead(out FastAxes got) || got != sample) failures++;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Require(failures == 0, $"{failures} couple(s) publier/lire en échec sur 10 000");
+        Require(allocated == 0, $"le canal alloue {allocated} octet(s) sur 10 000 couples publier/lire");
+        Console.WriteLine("  axes rapides : 50 valeurs par axe identiques à l'image ; canal : 0 octet sur 10 000 couples");
+
+        static InputElement Input(int code) => new(InputKind.Axis, code, $"Axe {code}", 0, 1000);
+        static bool Same(float left, float? right) =>
+            right is float value && BitConverter.SingleToInt32Bits(left) == BitConverter.SingleToInt32Bits(value);
+        static IReadOnlyList<ControlDevice> DeviceList(SimulatedControlBackend source) =>
+            source.ReadDevices().Select(sample => sample.Device).ToArray();
     }
 
     private static void Require(bool condition, string message)
