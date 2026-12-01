@@ -202,6 +202,19 @@ Sources consultées :
 - WEC : Fuoco claims Imola pole, FIA, 2024, https://www.fia.com/news/wec-fuoco-claims-imola-pole-leading-ferrari-1-2-3-home-soil (cité par la recherche, non rouvert).
 - Autodromo Enzo e Dino Ferrari, https://visitareimola.it/eng/autodromo-enzo-e-dino-ferrari (cité par la recherche).
 
+## Calibrage réel (ligne droite, plan 31 prompt 08)
+
+Mesures `--calibrate 2024_porsche_992_gt3_r`, bandes E1 à E6 de `targets/2024_porsche_992_gt3_r.json` (toutes `estimate` sauf E6). Départ : masse 1293 kg (E6 max 1288), 0-100 4,04 s (E1 max 3,9) ; E2, E3, E4, E5 dans leur bande.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `massComponents[chassis].massKg` | 1170 → 1160 kg (total roulant 1293 → 1283 kg) | E6 1293 → 1283 kg ; E1 4,04 → 4,01 s | Fiche Porsche et stuttcars.com : environ 1250 kg BoP, pilote compris, soit 1170 kg à vide ; la fiche dit « environ », bande ±3 % : 1240 kg pilote compris (-0,8 %) reste dans l'incertitude, demi-plein de 43 kg conservé par convention |
+| `gearbox.efficiency` | 0,94 → 0,96 | E1 4,01 → 3,96 s ; E3 6,11 → 5,98 s | estimation : boîte à crabots séquentielle et pont, 0,95 à 0,97 usuel en course |
+| `gearbox.finalDriveRatio` | 3,85 → 4,00 | E1 3,96 → 3,89 s ; pointe 269 → 260 km/h (au rupteur en 6e) | rapport de pont non publié : estimation, plage de choix d'un pont de course (±5 %) |
+| `gearbox.forwardRatios[5]` (6e) | 1,080 → 1,030 | pointe 260 → 272 km/h (limitée par la puissance, plus par le rupteur) | rapport non publié : estimation ; étagement 1,41 / 1,27 / 1,23 / 1,18 / 1,19 |
+
+Résultat : 0-100 3,89 s, 0-200 9,86 s, 100-200 5,97 s, pointe 271,6 km/h, SCx de roue libre 1,04 m² (environ 0,15 g à 200 km/h), masse 1283 kg. Moteur, traînée et pneu non modifiés (moteur : 416 kW à 8 750 tr/min conforme à la BoP). Quatre mesures de la ligne droite ; budget de 12 respecté.
+
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.

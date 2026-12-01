@@ -46,6 +46,10 @@ Une ligne par levier modifié.
 
 | Prompt | Voiture | Étape | Levier | Avant → après | Cible : mesure avant → après | Source de la valeur |
 |---|---|---|---|---|---|---|
+| 08 | GT3R | 1 | `massComponents[chassis].massKg` | 1170 → 1160 | E6 1293 → 1283 kg | fiche Porsche, stuttcars.com (1250 kg BoP, pilote compris) |
+| 08 | GT3R | 2 | `gearbox.efficiency` | 0,94 → 0,96 | E1 4,01 → 3,96 s | estimation (boîte à crabots) |
+| 08 | GT3R | 2 | `gearbox.finalDriveRatio` | 3,85 → 4,00 | E1 3,96 → 3,89 s ; pointe 269 → 260 km/h | estimation (pont non publié) |
+| 08 | GT3R | 2 | `gearbox.forwardRatios[5]` | 1,080 → 1,030 | pointe 260 → 272 km/h | estimation (6e non publiée) |
 
 ## Changements du solveur
 
