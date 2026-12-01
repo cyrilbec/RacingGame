@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
 
@@ -47,6 +48,10 @@ public sealed partial class VehicleSimulator
         float brakedTread = MathF.CopySign(MathF.Max(0f, MathF.Abs(residualTread) - treadPerTorque * brakeTorque), residualTread);
         return brakedTread / (1f + treadPerForce * forcePerSlipSpeed) - roadSpeed;
     }
+
+    /// <summary>Profile the solver reads for an axle and a surface, after <see cref="ConfigureSurfaceProfiles"/> (read-only, for the limit bench).</summary>
+    internal SurfacePhysicsProfile ReadSurfaceProfile(bool front, SurfaceType surface) =>
+        _surfaceProfiles[(front ? 0 : SurfaceCount) + (int)surface];
 
     internal static float SmoothUnit(float value)
     {

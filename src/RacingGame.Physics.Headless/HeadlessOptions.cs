@@ -2,9 +2,9 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
     string? StagesDirectory, string? StageId, string? FfbTracePath, string? FfbBenchmarkMode, bool AeroOnly, string? LapVehicle = null, string? CalibrateVehicle = null, int TraceDecimation = 1, string? CheckVehicle = null,
     string? AiLapVehicle = null, string? RecordPath = null, string? ReplayInfoPath = null, string? AiMode = null,
     bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false,
-    string? CalibrateRealVehicle = null, string? CalibrateGroup = null, float? WetnessRefMm = null)
+    string? CalibrateRealVehicle = null, string? CalibrateGroup = null, float? WetnessRefMm = null, string? LimitVehicle = null)
 {
-    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
+    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay | --limit vehicule]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
 
     public static bool TryParse(string[] args, out HeadlessOptions options)
     {
@@ -24,6 +24,7 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         string? calibrate = null;
         string? check = null;
         string? calibrateReal = null;
+        string? limit = null;
         string? group = null;
         float? wetnessRefMm = null;
         string? aiLap = null;
@@ -75,6 +76,9 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
                     break;
                 case "--calibrate-real" when calibrateReal is null:
                     calibrateReal = args[i + 1];
+                    break;
+                case "--limit" when limit is null:
+                    limit = args[i + 1];
                     break;
                 case "--group" when group is null && args[i + 1] is "dry" or "wet" or "qss":
                     group = args[i + 1];
@@ -130,7 +134,7 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         if ((group is not null || wetnessRefMm is not null) && calibrateReal is null) return false;
         options = new HeadlessOptions(directory ?? DefaultPackagesDirectory(), chassisMode, stages, stage,
             ffbTrace, ffbBenchmark, aeroOnly, lap, calibrate, decimation, check, aiLap, record, replayInfo, aiMode,
-            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group, wetnessRefMm);
+            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group, wetnessRefMm, limit);
         return true;
     }
 

@@ -119,6 +119,9 @@ if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
     return HandlingBenchScenarios.Report(calibrateRealVehicle, LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => LoadConfiguration(VehicleManifest(id)));
 }
 
+if (options.LimitVehicle is { } limitVehicle)
+    return LimitBenchScenarios.Report(limitVehicle, LoadConfiguration(VehicleManifest(limitVehicle)));
+
 StageSetup LoadStage(string id)
 {
     string directory = Path.Combine(stagesDirectory, id);
@@ -248,6 +251,9 @@ Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(porsch
 Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(porscheConfigPath));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
+foreach (string limitId in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
+    RunTuned($"banc de limite : {limitId}", () => LimitBenchScenarios.Verify(limitId, LoadConfiguration(VehicleManifest(limitId))));
+Run("banc de limite : déterminisme, pneu synthétique, signes et mesures finies", () => LimitBenchScenarios.Invariants(LoadConfiguration(VehicleManifest(ReferenceVehicle))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     foreach (string benchGroup in new[] { "dry", "wet", "qss" }.Intersect(CalibrationTargets.GroupsOf(benchVehicle)))
         RunTuned($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));

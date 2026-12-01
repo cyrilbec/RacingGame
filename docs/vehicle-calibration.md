@@ -21,6 +21,7 @@ Toutes les commandes se lancent depuis la racine du dépôt. Les sorties sont é
 | idem avec `CAL_BALANCE=1` | Virage stabilisé à vitesse tenue (R80, R160, R300) : indique si le virage est tenu, le g latéral, les dérives avant et arrière et le pic de dérive arrière. L’avant doit dériver plus que l’arrière (sous-virage de limite) ; un pic arrière de plusieurs dizaines de degrés est un tête-à-queue. `CAL_BALANCE_DEBUG=160/185` (rayon / vitesse, séparateur décimal local) trace chaque 0,05 s les charges, les taux d’utilisation du grip, l’appui et la dérive. | ~60 s |
 | idem avec `LAP_QSS_ONLY=1` | S’arrête après le temps QSS : écrit le profil, affiche l’enveloppe (accélération / décélération en g tous les 20 km/h) et ne lance pas le pilote. Utile pour itérer. | ~30 s |
 | idem avec `LAP_DEBUG=<fichier.csv>` | Écrit la trace détaillée de chaque essai, sortie de piste comprise : vitesse, cible, gaz, frein, rapport, dérive avant/arrière, glissements arrière, couple de transmission. | |
+| `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --limit <véhicule>` | Banc de limite (contrat-limite.md) : mesures L1-L12 affichées avec leur bande (pneu isolé par essieu à 100 km/h : dérive au pic, chute après le pic, pic et résidu de Mz, charge, glissement longitudinal ; voiture : couple de colonne en R 80 m, plage de volant, freinage en appui, gaz en virage). Écrit Fy(α), Mz(α), Fx(κ) et couple(a_y) dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (ne lire qu'avec un script qui résume). | ~10 s |
 
 Fichiers produits par `--lap` :
 
