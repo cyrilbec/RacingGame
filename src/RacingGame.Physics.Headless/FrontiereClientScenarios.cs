@@ -181,7 +181,6 @@ internal static class FrontiereClientScenarios
         ["Camera.FreeDistanceMeters"] = "tools/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/verify_free_camera.gd par ChaseCamera",
         ["Camera.FreePivot"] = "tools/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/verify_free_camera.gd par ChaseCamera",
         ["Replay.Active"] = "le client sait déjà s'il rejoue ; le client factice le lit",
-        ["Health.Faulted"] = "plan 27 : lu par le client au prompt 07", ["Health.FaultTick"] = "plan 27 : lu par le client au prompt 07",
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",

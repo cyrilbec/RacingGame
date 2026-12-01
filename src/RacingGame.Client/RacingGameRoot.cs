@@ -225,6 +225,7 @@ public partial class RacingGameRoot : Node3D
             overlay.Present(in _view, host.Buffers, delta);
         }
         while (host.Events.TryDequeueEvent(out HostEvent hostEvent)) RunEvent(in hostEvent, car);
+        if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
@@ -288,6 +289,7 @@ public partial class RacingGameRoot : Node3D
         {
             case HostEventKind.Notice: _hud?.ShowNotice(e.Text.Text()); break;
             case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
+            case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;
             case HostEventKind.Action:
                 switch ((HostAction)e.Action)
                 {
