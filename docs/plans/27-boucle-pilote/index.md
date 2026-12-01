@@ -34,6 +34,7 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - Prompt 06 : `SimulationFaultException`, `HasFailed` ; `HostEventKind.SimulationFault` ; `FrameView.Health` (`CurrentVersion` 3).
 - Prompt 07 : `MinimalHud.ShowFault` (bandeau de défaut, texte affiché une fois) ; catch du menu élargis.
 - Prompt 08 : `ReplayRecorder` par blocs + réserve (`Replenish`, `TryTakeCompleted`, `Return`) ; `GameHost` écrit `replays/*.rgrp`.
+- Prompt 09 : `RealtimeLoopMetrics.AllocatedBytes`, `P99LatenessMs` ; 3 scénarios `temps réel :` (`$expectedIsolated` = 9) ; simulation 19 Ko/lot (prompt 10).
 
 ## Prompts
 
@@ -45,7 +46,7 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - [Prompt 06 — Garde de finitude et défaut publié](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Défaut visible et échecs du menu](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Enregistrement des tours du joueur](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Mesure des allocations et du pire cas](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Mesure des allocations et du pire cas](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Zéro allocation sur les threads réels](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Revue du diff](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11 — essai en jeu
