@@ -26,7 +26,7 @@ internal static class TireCompoundScenarios
             // Plan 07, Prompt 04: the shipped values follow the racing-slick Mz(alpha) curve (peak angle growing with the load, trail decay exponent 3).
             PeakSlipAngleLoadExponent = 0.3f, PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
         };
-        SurfacePhysicsProfile legacyWet = new(1.85f * 0.30f, 2.20f * 0.31f, 6f * (MathF.PI / 180f), 0.02f, 0.002f, 23f, 0f, 0f)
+        SurfacePhysicsProfile legacyWet = new(0.70f, 0.68f, 6f * (MathF.PI / 180f), 0.02f, 0.002f, 23f, 0f, 0f)
         {
             LateralRelaxationLengthMeters = 0.27f, LongitudinalSlipStiffness = 25f,
             LateralSlidingGripFraction = 0.82f, SlidingVelocityScaleMps = 4f,
