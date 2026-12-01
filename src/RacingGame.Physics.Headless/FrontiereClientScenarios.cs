@@ -236,7 +236,6 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
-    private const string OpponentReadReason = "adversaires (plan 29) : lus par ProbeClient ; le client Godot les lit au prompt 09";
     private const string OpponentZeroReason = "adversaires (plan 29) : la session factice est solo ; couverts par « frontière : adversaires »";
 
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
@@ -262,8 +261,6 @@ internal static class FrontiereClientScenarios
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
-        ["OpponentCount"] = OpponentReadReason, ["Opponents.Body"] = OpponentReadReason, ["Opponents.Wheels.SpinRad"] = OpponentReadReason,
-        ["Opponents.Wheels.SteerRad"] = OpponentReadReason, ["Opponents.Wheels.SuspensionMeters"] = OpponentReadReason,
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
     };
 
