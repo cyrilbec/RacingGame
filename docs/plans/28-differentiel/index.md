@@ -27,6 +27,7 @@ Objectif : autobloquant à rampes physique (bloc `rampLsd`), sans facteur empiri
 - Prompt 03 : `GetLeftWheelTorque` utilise `RampLimitedSlip.Limit` si `RampLsd` existe ; pilote du virage lent corrigé (cap visé, vitesse plafonnée 14 m/s).
 - Prompt 04 : `GearboxBehavior` (`From(kind)`, `Default`) ; `GearboxModel.Configure(in specs)` ; contrôle `VerifyGearboxKind`.
 - Prompt 05 : `rampLsd` sur les 3 voitures ; L = blocage effectif de l'ancien modèle (écart : la règle du plan surbloquait ×2,5) ; `solver.json` régénéré. À arbitrer.
+- Prompt 06 : revue sans écart de code ; contrat de boîte aligné sur `GearboxBehavior`.
 
 ## Prompts
 
