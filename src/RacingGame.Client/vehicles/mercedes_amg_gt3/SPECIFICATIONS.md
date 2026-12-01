@@ -171,7 +171,7 @@ Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `
 | pluie `tarmacWet` multiplicateur lat | 0,541 -> 0,56 | W2, W4, W6, W7 | W4 lat 0,50 -> 0,56 ; W6 lat 0,49 -> 0,51 |
 | pluie `evacuationMm` | 1,5 -> 0,4 | W8, W10 | W8 1,13 -> 0,87 ; W10 0,33 -> 0,39 ; W9 0,33 |
 
-Restent hors : W9 0,325 et W10 0,388 (bloquantes, même cause que la GT3 R : le décrochage d'aquaplanage est tout ou rien en moins de 0,3 mm de hauteur utile) ; W4 lat 0,559 et W6 lat 0,508 (estimées, le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source) ; W12 0,425 et W13 0,797 (estimées, validation). W16 0,89, M1 99,3 s et D1 à D10 inchangés.
+Restent hors : W9 0,325 et W10 0,388 (bloquantes, même cause que la GT3 R : la loi d'aquaplanage était saturée dès 0,3 mm ; depuis le plan 30, elle est graduée par l'épaisseur avec `FullLiftDepthMeters` = 1,9 mm, valeur estimée à la main et non recalée sur les bandes W8 à W10, à mesurer sur main) ; W4 lat 0,559 et W6 lat 0,508 (estimées, le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source) ; W12 0,425 et W13 0,797 (estimées, validation). W16 0,89, M1 99,3 s et D1 à D10 inchangés.
 
 ## Attribution du modèle
 
