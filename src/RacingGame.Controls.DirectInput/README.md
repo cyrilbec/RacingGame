@@ -1,6 +1,6 @@
 # RacingGame.Controls.DirectInput
 
-Ce projet regroupe l’adaptateur matériel DirectInput et le runtime FFB, sans dépendance à Godot. Un thread dédié recherche les périphériques environ une fois par seconde. Il transmet la liste au worker propriétaire de `DirectInputWheelService`, qui ouvre les périphériques, lit les commandes et envoie le retour de force. `ForceFeedbackRuntime` traite les publications FFB et fournit aussi un worker simulé utilisable sans fenêtre ni périphérique.
+Ce projet regroupe l’adaptateur matériel DirectInput et le runtime FFB, sans dépendance à Godot. Un thread dédié recherche les périphériques environ une fois par seconde. Il transmet la liste au worker propriétaire de `DirectInputWheelService`, qui ouvre les périphériques, lit les commandes et envoie le retour de force. Il implémente `IForceFeedbackHardware` pour le runtime FFB `ForceFeedbackRuntime`, qui est dans `RacingGame.Controls` ; un worker simulé sans fenêtre ni périphérique est aussi fourni.
 
 Le projet cible .NET 10 et dépend de `RacingGame.Controls`, `RacingGame.ForceFeedback` et `RacingGame.Session`. Le service matériel, les appels natifs DirectInput 8, la fenêtre et la cadence réelle sont spécifiques à Windows; le mode `native: false` fonctionne en headless sur les plateformes .NET prises en charge.
 
