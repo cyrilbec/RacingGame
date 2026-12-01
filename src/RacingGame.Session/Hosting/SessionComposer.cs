@@ -12,9 +12,11 @@ public sealed record SessionCompositionRequest(
     ReplayFile? Replay = null, IDriverCommandSource? DriverOverride = null,
     Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
     float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
-    IReadOnlyList<OpponentRequest>? Opponents = null);
+    IReadOnlyList<OpponentRequest>? Opponents = null,
+    Func<int, IDriverCommandSource>? OpponentDriverFactory = null);
 
-/// <summary>An opponent car of the session (plan 29). A null <c>Driver</c> asks for the virtual driver (prompt 07).</summary>
+/// <summary>An opponent car of the session (plan 29). A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
+/// (given by the caller, which references the AI module) for the virtual driver.</summary>
 public sealed record OpponentRequest(VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleSpawn Spawn, IDriverCommandSource? Driver);
 
 public sealed record ComposedSession(
@@ -58,6 +60,7 @@ public static class SessionComposer
         if (water is not null) session.ConfigureTrackWater(water);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
+        int opponentIndex = 0;
         foreach (OpponentRequest opponent in request.Opponents ?? [])
         {
             // Même piste, même eau, même gomme que le joueur ; seul le solveur du joueur fait avancer l'eau.
@@ -67,7 +70,9 @@ public static class SessionComposer
                 ? opponentFactory(opponentSetup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
                 : new VehicleSimulator(opponentSetup);
             IDriverCommandSource opponentDriver = opponent.Driver
-                ?? throw new NotSupportedException("Opponent without driver: the virtual driver arrives with plan 29, prompt 07.");
+                ?? request.OpponentDriverFactory?.Invoke(opponentIndex)
+                ?? throw new NotSupportedException("Opponent without driver: give an OpponentDriverFactory (the caller references RacingGame.AI).");
+            opponentIndex++;
             VehicleSpawn opponentSpawn = opponent.Spawn;
             session.AddOpponent(opponentSolver, opponentDriver, in opponentSpawn);
         }

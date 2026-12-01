@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using RacingGame.AI;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -190,6 +191,71 @@ internal static class AdversairesScenarios
             Require(bytes <= baselineBytes, $"{count} adversaire(s) : {bytes} octets alloués sur {measured} pas, {baselineBytes} sans adversaire");
         }
     }
+
+    // ---- grille IA -------------------------------------------------------------------------------------------------
+
+    /// <summary>5 adversaires à <see cref="AiDriver"/> derrière le joueur (aussi à l'IA) sur le circuit, 60 s : états finis, au moins 4 à plus de 500 m de leur départ.</summary>
+    public static void AiGrid(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage)
+    {
+        const int count = 5, seconds = 60;
+        const float minimumTravelMeters = 500f;
+        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
+        RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
+        IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, .8f);
+        VehicleSpawn player = stage.GetSpawn(in specs, out _);
+        VehicleSpawn[] grid = GridSpawns.Behind(stage, player, count);
+        OpponentRequest[] opponents = new OpponentRequest[count];
+        for (int i = 0; i < count; i++) opponents[i] = new OpponentRequest(configuration, specs, grid[i], null);
+
+        Require(SessionComposerRefusesWithoutFactory(configuration, specs, stage, opponents), "sans fabrique de pilote, un adversaire sans pilote doit être refusé (NotSupportedException)");
+        int factoryCalls = 0;
+        ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, Rate,
+            DriverOverride: NewDriver(), Opponents: opponents, OpponentDriverFactory: index => { Require(index == factoryCalls, "ordre des appels de la fabrique"); factoryCalls++; return NewDriver(); }));
+        Require(factoryCalls == count, $"la fabrique a été appelée {factoryCalls} fois pour {count} adversaires");
+        PhysicsSession session = composed.Session;
+        session.Reset(composed.Spawn);
+        Require(session.OpponentCount == count, $"{session.OpponentCount} adversaire(s) dans la session au lieu de {count}");
+
+        Vector3[] start = new Vector3[count];
+        Vector3[] last = new Vector3[count];
+        int steps = seconds * Hz;
+        for (int i = 0; i < steps; i++)
+        {
+            PublishedStep step = session.Advance();
+            VehicleState state = step.Vehicle.State;
+            Require(IsFinite(state.PositionMeters) && IsFinite(state.LinearVelocityMps), $"état du joueur non fini au pas {i + 1}");
+            for (int k = 0; k < count; k++)
+            {
+                OpponentState opponent = step.Opponents[k];
+                Require(IsFinite(opponent.PositionMeters) && IsFinite(opponent.LinearVelocityMps) && IsFinite(opponent.Orientation)
+                    && IsFinite(opponent.WheelSpeedsRadPerSec) && IsFinite(opponent.SuspensionMeters), $"état de l'adversaire {k} non fini au pas {i + 1}");
+                if (i == 0) start[k] = opponent.PositionMeters;
+                last[k] = opponent.PositionMeters;
+            }
+        }
+        int far = 0;
+        for (int k = 0; k < count; k++)
+        {
+            float travelled = Vector3.Distance(start[k], last[k]);
+            if (travelled > minimumTravelMeters) far++;
+            Console.WriteLine($"    adversaire {k} : {travelled:F0} m du départ");
+        }
+        Require(far >= count - 1, $"seulement {far} adversaire(s) à plus de {minimumTravelMeters} m de leur départ après {seconds} s (4 attendus)");
+    }
+
+    private static bool SessionComposerRefusesWithoutFactory(VehicleConfiguration configuration, VehicleSpecs specs, StageSetup stage, OpponentRequest[] opponents)
+    {
+        try
+        {
+            SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, Rate, DriverOverride: new ConstantDriver(default), Opponents: opponents));
+            return false;
+        }
+        catch (NotSupportedException) { return true; }
+    }
+
+    private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+    private static bool IsFinite(Vector4 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) && float.IsFinite(v.W);
+    private static bool IsFinite(Quaternion q) => float.IsFinite(q.X) && float.IsFinite(q.Y) && float.IsFinite(q.Z) && float.IsFinite(q.W);
 
     // ---- instantané de la session ----------------------------------------------------------------------------------
 
