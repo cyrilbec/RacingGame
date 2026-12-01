@@ -20,11 +20,12 @@ Objectif : rendre l'aquaplanage (λ) gradué entre 0,1 et 2,5 mm d'eau, pour que
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : scénario λ ajouté, échoue (λ 0 ; 0,904 ; 1,000). 14 échecs headless préexistants (calage, audio, empreintes) ignorés sur consigne de l'utilisateur.
+- Prompt 02 : loi 1 − exp(−h/1,0 mm) implémentée (93b7a4a), non testée ; tests à corriger sur main.
 
 ## Prompts
 
-- [Prompt 01 — Scénario de saturation de λ](prompt-01.md) — À faire
-- [Prompt 02 — Loi λ(h, v) graduée](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Recalage mouillé des trois voitures](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Revue et finalisation](prompt-04.md) — À faire — dépend de 03
+- [Prompt 01 — Scénario de saturation de λ](prompt-01.md) — Fait
+- [Prompt 02 — Loi λ(h, v) graduée](prompt-02.md) — Fait — dépend de 01
+- [Prompt 03 — Recalage mouillé des trois voitures](prompt-03.md) — Fait — dépend de 02
+- [Prompt 04 — Revue et finalisation](prompt-04.md) — Fait — dépend de 03

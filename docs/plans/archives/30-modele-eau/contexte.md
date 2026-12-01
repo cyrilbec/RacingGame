@@ -20,3 +20,19 @@ Option retenue : une loi λ(h, v) graduée sur 0,1 à 2,5 mm, en gardant la stru
 
 - Le recalage peut sortir les bandes sèches (sec inchangé au bit, mais la Cup mouillée peut bouger). Contrôle : toutes les bandes D et P restent dans leur plage.
 - Essai en jeu impossible pour l'utilisateur : la validation reste headless, la sensation de glisse en pluie reste non vérifiée et doit être notée comme telle.
+
+## Essai en jeu non vérifié
+
+- Aucun essai en jeu, aucun test lancé (consigne de l'utilisateur : tests corrigés sur main à la fin). La sensation de glisse en pluie n'est pas vérifiée.
+- Constante finale : `FullLiftDepthMeters` = 1,9 mm (valeur initiale du contrat : 1,0 mm), estimée à la main, sans mesure des bandes W8 à W10. Les prompts 02 et 03 n'ont pas été testés ; le scénario « aquaplanage gradué » n'a pas été relancé après l'ajustement.
+- Estimation à la main (neuf, 200 kPa, 150 km/h, sculptures 0,4 mm) : λ(0,5 mm) 0 ; λ(1,0 mm) ≈ 0,25 ; λ(2,5 mm) ≈ 0,67. Écart ≥ 0,03, tous inférieurs à 1.
+- Revue du diff : aucune erreur d'unité ni de signe dans `Aquaplaning.cs` ; documentation alignée sur 1,9 mm (`src/RacingGame.Physics/README.md`, `docs/tire-model.md`).
+
+## Échecs préexistants connus (à corriger sur main)
+
+- Calage (bandes W8 à W10 et autres bandes mouillées du plan 20, calage non validé).
+- Audio FMOD et contrat audio (ressources LFS absentes).
+- Empreintes (véhicules, surfaces, spéciales).
+- LED Cup.
+- Pneus pluie.
+- Composé par essieu.
