@@ -30,7 +30,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 
 ## Prompts
 
-- [Prompt 01 — Mode chantier](prompt-01.md) — Fait (échecs temps réel « budget » et « boucle pilote » ignorés par décision : rendu Blender concurrent, non re-mesurés à calme)
+- [Prompt 01 — Mode chantier](prompt-01.md) — Fait — échecs temps réel ignorés par décision (rendu Blender concurrent)
 - [Prompt 02 — Tri des contrôles](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Cibles en données](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Références GT3 R](prompt-04.md) — À faire — dépend de 03
