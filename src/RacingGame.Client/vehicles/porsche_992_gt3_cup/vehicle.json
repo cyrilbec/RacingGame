@@ -29,10 +29,10 @@
     },
     "tireDeformation": {
       "tireMeshes": {
-        "frontLeft": "tyre_dry_305_680_18_L",
-        "frontRight": "tyre_dry_305_680_18_R",
-        "rearLeft": "tyre_dry_315_680_18_L",
-        "rearRight": "tyre_dry_315_680_18_R"
+        "frontLeft": "TireFrontLeft/tyre_dry_305_680_18_L",
+        "frontRight": "TireFrontRight/tyre_dry_305_680_18_R",
+        "rearLeft": "TireRearLeft/tyre_dry_315_680_18_L",
+        "rearRight": "TireRearRight/tyre_dry_315_680_18_R"
       }
     },
     "wipers": {
@@ -1896,10 +1896,18 @@
           "Asset/COCKPIT_HR/RPM_LED_3",
           "Asset/COCKPIT_HR/RPM_LED_4",
           "Asset/COCKPIT_HR/RPM_LED_5",
-          "Asset/COCKPIT_HR/RPM_LED_6",
-          "Asset/COCKPIT_HR/RPM_LED_7"
+          "Asset/COCKPIT_HR/RPM_LED_7",
+          "Asset/COCKPIT_HR/RPM_LED_8",
+          "Asset/COCKPIT_HR/RPM_LED_9",
+          "Asset/COCKPIT_HR/RPM_LED_10",
+          "Asset/COCKPIT_HR/RPM_LED_11",
+          "Asset/COCKPIT_HR/RPM_LED_12",
+          "Asset/COCKPIT_HR/RPM_LED_13",
+          "Asset/COCKPIT_HR/RPM_LED_14",
+          "Asset/COCKPIT_HR/RPM_LED_15",
+          "Asset/COCKPIT_HR/RPM_LED_16"
         ],
-        "thresholds": [7000, 7200, 7400, 7600, 7800, 7900, 8000, 8100],
+        "thresholds": [7000, 7075, 7145, 7220, 7295, 7365, 7440, 7515, 7585, 7660, 7735, 7805, 7880, 7955, 8025, 8100],
         "hysteresis": 75, "blinkOffset": 8300, "frequencyHz": 5
       }
     ]

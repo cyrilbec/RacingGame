@@ -4,7 +4,7 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 
 ## Sources
 
-- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/assetto_corsa/import_ac_car.py` (skin `default`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/assetto_corsa/ac_car_data.py` (plan 26, prompt 04). Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
+- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/assetto_corsa/import_ac_car.py` (skin `MDK_267`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/assetto_corsa/ac_car_data.py` (plan 26, prompt 04). Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
 - Données Porsche de la 992 GT3 Cup (992.1) : priment sur le mod (colonne « réel »). Elles sont codées dans `REAL_OVERRIDES` du convertisseur.
 - Fragment et rapport de conversion : `artifacts/porsche-992-cup/` (non versionné).
 

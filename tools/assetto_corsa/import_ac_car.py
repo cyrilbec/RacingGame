@@ -256,6 +256,39 @@ class Textures:
         return result
 
 
+
+def _bake(self, builder, diffuse, detail, multiplier, level=1.0):
+    """Habitacle (shaders MultiMap) : txDiffuse n'est qu'une occlusion grise et la matière vient de txDetail.
+    Détail à l'échelle de l'objet (multiplicateur <= 1,5) : couleur du détail modulée par l'occlusion normalisée ;
+    détail tuilé (cuir, carbone, plastique) : couleur moyenne du détail modulée par l'occlusion normalisée."""
+    key = ("bake", diffuse.lower(), detail.lower(), float(multiplier) <= 1.5, level)
+    if key in self.cache:
+        return self.cache[key]
+    occlusion, tile = self.image(diffuse), self.image(detail)
+    result = None
+    if occlusion is not None and tile is not None:
+        ao = np.asarray(occlusion.convert("L"), dtype=np.float32) / 255.0
+        ao = np.clip(ao / max(float(ao.mean()), 1e-3), 0.0, 1.5)[..., None]
+        colour = tile.convert("RGB")
+        if float(multiplier) <= 1.5:
+            colour = colour.resize((ao.shape[1], ao.shape[0]), Image.BILINEAR)
+            base = np.asarray(colour, dtype=np.float32) / 255.0
+        else:
+            base = (np.asarray(colour, dtype=np.float32) / 255.0).reshape(-1, 3).mean(axis=0)
+            if "scratches" in detail.lower():
+                base = base * 0.3  # simple texture de rayures (claire) : le plastique de la planche est noir mat
+        image = Image.fromarray((np.clip(base * ao * level, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8), "RGB")
+        data, mime, _ = _encode(image, self.limit(diffuse), 100)
+        builder.images.append({"bufferView": builder.view(data), "mimeType": mime, "name": f"{diffuse}+{detail}"})
+        builder.textures.append({"source": len(builder.images) - 1})
+        result = len(builder.textures) - 1
+    self.cache[key] = result
+    return result
+
+
+Textures.bake = _bake
+
+
 def roughness_from_exponent(exponent):
     """Exposant de Blinn-Phong d'AC (ksSpecularEXP) -> rugosité glTF (alpha = r^2 = sqrt(2 / (n + 2)))."""
     return float(min(1.0, max(0.05, (2.0 / (max(exponent, 0.0) + 2.0)) ** 0.25)))
@@ -269,7 +302,18 @@ def make_material(builder, textures, source):
            "roughnessFactor": roughness_from_exponent(source.properties.get("ksSpecularEXP", 80.0))}
     definition = {"name": source.name, "pbrMetallicRoughness": pbr}
     diffuse = source.textures.get("txDiffuse")
-    if diffuse and not BLANK_RE.match(diffuse):
+    detail = source.textures.get("txDetail")
+    baked = None
+    if (source.name.startswith("INT_") and diffuse and detail and not BLANK_RE.match(diffuse) and not BLANK_RE.match(detail)
+            and "MultiMap" in shader and (source.properties.get("useDetail") or "occlusion" in diffuse.lower())
+            and not (blend or masked)):
+        # Sans useDetail (arceau métallique), AC n'applique pas le détail : la pièce est sombre, on atténue la couleur du détail.
+        baked = textures.bake(builder, diffuse, detail, source.properties.get("detailUVMultiplier", 1.0),
+                              1.0 if source.properties.get("useDetail") else 0.35)
+    if baked is not None:
+        pbr["baseColorTexture"] = {"index": baked}
+        pbr["baseColorFactor"] = [1, 1, 1, 1]
+    elif diffuse and not BLANK_RE.match(diffuse):
         found = textures.add(builder, diffuse, "color", not (blend or masked))
         if found is not None:
             pbr["baseColorTexture"] = {"index": found[0]}
@@ -433,6 +477,17 @@ def pick_skin(mod, skin):
     return None if skin is None else (skin, os.path.join(skins, skin))
 
 
+def flatten_root(root):
+    """Remonte les enfants d'un unique dummy racine (ex. « FBX: x.fbx ») au premier niveau, pose conservée."""
+    while len(root.children) == 1 and root.children[0].mesh is None:
+        top = root.children[0]
+        for child in list(top.children):
+            child.matrix = top.matrix @ child.matrix
+            child.detach()
+            root.add(child)
+        top.detach()
+
+
 def import_car(mod, out, skin=None, max_texture=2048, max_other=None, table=None):
     """Convertit le mod ; retourne (rapport, marqueurs). Lève SystemExit si la table cite un nœud absent."""
     table = table or {}
@@ -447,6 +502,7 @@ def import_car(mod, out, skin=None, max_texture=2048, max_other=None, table=None
         if missing:
             raise SystemExit("Nœuds de la table absents du kn5 : " + ", ".join(sorted(set(missing))))
         prune(root, keep)
+        flatten_root(root)
         textures = Textures(kn5, mod, chosen[1] if chosen else None, max_texture, max_other)
         report = {"skin": chosen[0] if chosen else None, "notes": notes}
         write_glb(root, kn5, textures, out, report)

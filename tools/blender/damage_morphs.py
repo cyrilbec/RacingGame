@@ -1,7 +1,7 @@
 """Modèle endommageable (plan 14, contrat-modele-3d.md) : pièces dmg_splitter / dmg_wing et formes dmg_<zone>.
 
 Exécuté dans Blender 5.3 sur le GLB importé (scène vide + import) :
-    blender --background --python tools/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb>
+    blender --background --python tools/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb> [porsche|mercedes|cup]
 ou, via MCP, `import damage_morphs; damage_morphs.run(entrée, manifeste, sortie, PORSCHE)`.
 Pour un autre véhicule : nouvelle configuration (mêmes clés que PORSCHE). Déterministe (graine fixe).
 """
@@ -43,6 +43,25 @@ MERCEDES = {
     "seed": 993,
     "falloff": 0.3,
 }
+
+# Porsche 911 GT3 Cup (992) issue d'Assetto Corsa (import_ac_car.py) : l'aileron est réparti sur trois maillages
+# (carbone, supports métal, décors) et la lèvre avant est un îlot du maillage caoutchouc. Arrière = -Y.
+CUP = {
+    "body_meshes": ["EXT_Carpaint_Inst001", "EXT_Carpaint_Rubber", "EXT_Details001", "EXT_Grid001", "EXT_Mechanics001",
+                    "EXT_Mechanics_Plastic", "EXT_Carpaint_Plastic_Matte", "EXT_Carpaint_Plastic_Shiny", "EXT_Windows001",
+                    "EXT_Carpaintdoor_L", "EXT_Carpaintdoor_R", "EXT_Carpaintplastic_Door_L", "EXT_Carpaintplastic_Door_R",
+                    "EXT_Carpaintdoor_Plastic_L", "EXT_Carpaintdoor_Plastic_R", "EXT_Intercooler", "EXT_Frontgrille",
+                    "EXT_Exhaust", "EXT_Headlightlense", "EXT_Lights_Chrome", "EXT_Lights_Chrome_Dark", "EXT_Lights_Black_Metal",
+                    "EXT_Emissive_Light_Front001", "EXT_Emissive_Light_Rear001", "EXT_Rearlight", "EXT_Taillightglass_Red"],
+    "split_meshes": ["EXT_Carpaint_Wing_Carbon", "EXT_Wingmetal", "EXT_Details001", "EXT_Carpaint_Rubber"],
+    "splitter": lambda lo, hi: hi[2] < 0.55 and lo[1] > 1.5 and (hi[1] - lo[1] > 0.1),
+    "wing": lambda lo, hi: lo[1] < -1.6 and lo[2] > 0.7,
+    "parent": None,
+    "min_tris": 8,
+    "seed": 994,
+    "falloff": 0.3,
+}
+CONFIGS = {"porsche": PORSCHE, "mercedes": MERCEDES, "cup": CUP}
 
 ZONES = ["front", "frontLeft", "frontRight", "left", "right", "rearLeft", "rearRight", "rear", "floor", "roof"]
 
@@ -144,6 +163,7 @@ def separate_parts(cfg):
             o.name = o.data.name = kind
         else:
             o = objs[0]
+            o.name = o.data.name = kind
         parts[kind] = o
     for name, o in parts.items():
         parent = bpy.data.objects[cfg["parent"]] if cfg.get("parent") else o.parent
@@ -211,4 +231,4 @@ if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=a[0])
-    run(a[0], a[1], a[2])
+    run(a[0], a[1], a[2], CONFIGS[a[3]] if len(a) > 3 else PORSCHE)
