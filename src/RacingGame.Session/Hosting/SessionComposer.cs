@@ -51,6 +51,7 @@ public static class SessionComposer
         PhysicsSession session = new(solver, source, stage.Course, stage.Terrain, request.Rate);
         if (recorder is not null) recorder.RubberStartProvider = () => session.AttemptRubber;
         if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
+        if (water is not null) session.ConfigureTrackWater(water);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);

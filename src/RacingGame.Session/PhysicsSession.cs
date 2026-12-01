@@ -61,10 +61,48 @@ public sealed class PhysicsSession(
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
     public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
 
-    // Snapshot (plan 29, prompt 04 fills it in).
-    public int StateSizeBytes => throw new NotImplementedException();
-    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
-    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
+    // Snapshot (plan 29, contrat-instantane.md). Order: player solver, water, rubber, timing (opponents: prompt 05). A part that is
+    // absent or does not implement the contract writes nothing. Not saved: the session counters (_tick, _lastGear...) and the
+    // published queues, which belong to the run, not to the simulated world.
+    private TrackWaterState? _trackWater;
+
+    /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
+    public void ConfigureTrackWater(TrackWaterState water) => _trackWater = water;
+
+    private const int StoreCount = 4;
+    private ISimulationStateStore? StoreAt(int index) => index switch { 0 => solver as ISimulationStateStore, 1 => _trackWater, 2 => _trackRubber, _ => _stage };
+
+    public int StateSizeBytes
+    {
+        get
+        {
+            int size = 0;
+            for (int i = 0; i < StoreCount; i++) if (StoreAt(i) is { } store) size += store.StateSizeBytes;
+            return size;
+        }
+    }
+
+    public void SaveState(Span<byte> destination)
+    {
+        int offset = 0;
+        for (int i = 0; i < StoreCount; i++)
+        {
+            if (StoreAt(i) is not { } store) continue;
+            store.SaveState(destination[offset..]);
+            offset += store.StateSizeBytes;
+        }
+    }
+
+    public void LoadState(ReadOnlySpan<byte> source)
+    {
+        int offset = 0;
+        for (int i = 0; i < StoreCount; i++)
+        {
+            if (StoreAt(i) is not { } store) continue;
+            store.LoadState(source[offset..]);
+            offset += store.StateSizeBytes;
+        }
+    }
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
     private readonly TripleBuffer<SteeringTorqueSample> _steering = new(default);

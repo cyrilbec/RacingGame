@@ -7,7 +7,7 @@ namespace RacingGame.Physics.Threading;
 /// Sequential little-endian writer of simulation state into a caller-owned span. In measuring mode
 /// (<see cref="Measuring"/>) it only counts the bytes, which fixes <c>StateSizeBytes</c> at construction.
 /// </summary>
-internal ref struct StateWriter
+public ref struct StateWriter
 {
     private readonly Span<byte> _destination;
     private readonly bool _measuring;
@@ -69,7 +69,7 @@ internal ref struct StateWriter
 }
 
 /// <summary>Reads back what <see cref="StateWriter"/> wrote, in the same order.</summary>
-internal ref struct StateReader
+public ref struct StateReader
 {
     private readonly ReadOnlySpan<byte> _source;
     private int _position;
@@ -81,6 +81,9 @@ internal ref struct StateReader
     }
 
     public readonly int Position => _position;
+
+    /// <summary>Skips <paramref name="count"/> floats written by <see cref="StateWriter"/>.</summary>
+    public void SkipSingles(int count) => _position += count * sizeof(float);
 
     public int ReadInt32() => ReadStruct<int>();
     public long ReadInt64() => ReadStruct<long>();

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Numerics;
+using RacingGame.Physics.Threading;
 using RacingGame.Physics.Weather;
 
 namespace RacingGame.Physics.Track;
@@ -98,10 +99,40 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     public static float Wetness(float depthMeters, float referenceMeters)
         => depthMeters <= 0f ? 0f : 1f - MathF.Exp(-depthMeters / referenceMeters);
 
-    // Snapshot (plan 29, prompt 04 fills it in).
-    public int StateSizeBytes => throw new NotImplementedException();
-    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
-    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
+    // Snapshot (plan 29, contrat-instantane.md). Saved: depths, cumulated volumes, off-road depth and the publication counters.
+    // Not saved: _layout, _capacity, _velocity*, _stations... (configuration built by the constructor), _fluxStation/_fluxLateral
+    // (rewritten by ComputeFlux before ApplyFlux reads them), _latest/_ring (published images: _latest is dropped by the load and
+    // the next PublishIfDue rewrites a ring slot from the restored depths).
+    public int StateSizeBytes { get { StateWriter measure = StateWriter.Measuring(); Save(ref measure); return measure.Position; } }
+
+    public void SaveState(Span<byte> destination)
+    {
+        if (destination.Length < StateSizeBytes) throw new ArgumentException("The destination is smaller than StateSizeBytes.", nameof(destination));
+        StateWriter writer = new(destination);
+        Save(ref writer);
+    }
+
+    public void LoadState(ReadOnlySpan<byte> source)
+    {
+        if (source.Length < StateSizeBytes) throw new ArgumentException("The source is smaller than StateSizeBytes.", nameof(source));
+        StateReader reader = new(source);
+        Load(ref reader);
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteArray(_depth);
+        w.Write(_rain); w.Write(_edge); w.Write(_evaporated); w.Write(_wheel); w.Write(_lastPublished);
+        w.Write(OffRoadDepthMeters); w.Write(_version); w.Write(_ringNext);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        r.ReadArray(_depth);
+        _rain = r.ReadDouble(); _edge = r.ReadDouble(); _evaporated = r.ReadDouble(); _wheel = r.ReadDouble(); _lastPublished = r.ReadDouble();
+        OffRoadDepthMeters = r.ReadSingle(); _version = r.ReadInt32(); _ringNext = r.ReadInt32();
+        Volatile.Write(ref _latest, null);
+    }
 
     public void Reset(InitialTrackWater initial)
     {

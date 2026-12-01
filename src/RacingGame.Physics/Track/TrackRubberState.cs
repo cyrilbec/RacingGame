@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using System.Runtime.InteropServices;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics.Track;
 
@@ -168,10 +169,38 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     }
 
     private static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
-    // Snapshot (plan 29, prompt 04 fills it in).
-    public int StateSizeBytes => throw new NotImplementedException();
-    public void SaveState(Span<byte> destination) => throw new NotImplementedException();
-    public void LoadState(ReadOnlySpan<byte> source) => throw new NotImplementedException();
+    // Snapshot (plan 29, contrat-instantane.md). Saved: the three grids, the debris flag and the publication counters.
+    // Not saved: Road, Settings (configuration), DepositObserved (calibration tap), _latest/_ring (published images: _latest is dropped
+    // by the load and the next PublishIfDue rewrites a ring slot from the restored grids).
+    public int StateSizeBytes { get { StateWriter measure = StateWriter.Measuring(); Save(ref measure); return measure.Position; } }
+
+    public void SaveState(Span<byte> destination)
+    {
+        if (destination.Length < StateSizeBytes) throw new ArgumentException("The destination is smaller than StateSizeBytes.", nameof(destination));
+        StateWriter writer = new(destination);
+        Save(ref writer);
+    }
+
+    public void LoadState(ReadOnlySpan<byte> source)
+    {
+        if (source.Length < StateSizeBytes) throw new ArgumentException("The source is smaller than StateSizeBytes.", nameof(source));
+        StateReader reader = new(source);
+        Load(ref reader);
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        Grid.Save(ref w);
+        w.Write(_hasDebris); w.Write(_lastPublished); w.Write(_version); w.Write(_ringNext);
+    }
+
+    /// <summary>Copies into the existing grid (no allocation, unlike <see cref="Reset"/>).</summary>
+    internal void Load(ref StateReader r)
+    {
+        Grid.Load(ref r);
+        _hasDebris = r.ReadBoolean(); _lastPublished = r.ReadDouble(); _version = r.ReadInt32(); _ringNext = r.ReadInt32();
+        Volatile.Write(ref _latest, null);
+    }
 
     public void Reset(RubberGrid initial) { Grid = initial.Clone(); _hasDebris = Grid.Debris.ContainsAnyExcept(0f); _lastPublished = double.NegativeInfinity; Volatile.Write(ref _latest, null); }
 }
