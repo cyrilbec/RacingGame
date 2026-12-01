@@ -47,4 +47,4 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 - [Prompt 08 — Adversaires dans FrameView et SessionInfo](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Adversaires affichés dans Godot](prompt-09.md) — Fait — dépend de 08 — essai en jeu
 - [Prompt 10 — Revue du diff](prompt-10.md) — Fait — dépend de 09
-- [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 11 — Finalisation](prompt-11.md) — Fait — dépend de 10 — essai en jeu

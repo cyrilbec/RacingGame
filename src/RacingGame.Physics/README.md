@@ -341,7 +341,13 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 | `DamageModel` (`_damage`) | Énergie absorbée et écrasement par zone, publiés sans effet sur le solveur | `Simulation/DamageModel.cs` |
 | `RampLimitedSlip` (statique, sans état) | Limite de couple de l'autobloquant à rampes, appelée par `WheelDrive` (`VehicleSimulator.WheelDrive.cs`) si le différentiel porte `RampLsd` | `Simulation/RampLimitedSlip.cs` |
 
-Les composants ne lisent que le cœur du solveur et ne le modifient pas. Les freins, les différentiels et `ApplyFuelMass` restent dans le cœur de `VehicleSimulator`. Aucune allocation par pas : les tableaux sont préalloués, sans interface, sans méthode virtuelle ni LINQ dans `Step`. Les empreintes du scénario `SolverFingerprintScenarios` (libellés « Empreinte ») fixent le comportement au bit près ; une empreinte qui change sans raison est une régression. Régénérer la référence (`--update-fingerprints`) est réservé aux changements de comportement voulus.
+Les composants ne lisent que le cœur du solveur et ne le modifient pas. Les freins, les différentiels et `ApplyFuelMass` restent dans le cœur de `VehicleSimulator`. Aucune allocation par pas : les tableaux sont préalloués, sans interface, sans méthode virtuelle ni LINQ dans `Step`.
+
+### Instantané et collisions entre voitures
+
+`ISimulationStateStore` (optionnel) écrit dans un tampon de taille fixe (`StateSizeBytes`) tout ce qui influence un pas futur, et le restaure au bit près. `VehicleSimulator` l'implémente via `StateWriter` et `StateReader`. **Ajouter un champ à un composant = l'ajouter à `Save` et à `Load`** ; les scénarios `DeepStateComparer` échouent sinon. Écarts connus : les compteurs `_tick` ne sont pas sauvés, ni les sources de commande des adversaires.
+
+Les voitures entrent en collision par sphères (`CarContactSolver`, dans la session). La session calcule l'impulsion en Δv et la transmet à chaque solveur par `IExternalContactTarget`, hors de son pas. Un adversaire n'avance pas l'état partagé de la piste (`AdvancesTrackState` faux). Essai en jeu demandé : Imola, 5 adversaires IA avec la 992 GT3 R. Les empreintes du scénario `SolverFingerprintScenarios` (libellés « Empreinte ») fixent le comportement au bit près ; une empreinte qui change sans raison est une régression. Régénérer la référence (`--update-fingerprints`) est réservé aux changements de comportement voulus.
 
 ## Essais et télémétrie
 
