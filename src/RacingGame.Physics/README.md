@@ -335,6 +335,7 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 | `AerodynamicsModel` (`_aerodynamics`) | Atmosphère, ouvertures, télémétrie aéro | `Simulation/AerodynamicsModel.cs` |
 | `VehicleSystemsModel` (`_systems`) | Carburant, thermique, trappe | `Simulation/VehicleSystemsModel.cs` |
 | `DamageModel` (`_damage`) | Énergie absorbée et écrasement par zone, publiés sans effet sur le solveur | `Simulation/DamageModel.cs` |
+| `RampLimitedSlip` (statique, sans état) | Limite de couple de l'autobloquant à rampes, appelée par `GetLeftWheelTorque` si le différentiel porte `RampLsd` | `Simulation/RampLimitedSlip.cs` |
 
 Les composants ne lisent que le cœur du solveur et ne le modifient pas. Les freins, les différentiels et `ApplyFuelMass` restent dans le cœur de `VehicleSimulator`. Aucune allocation par pas : les tableaux sont préalloués, sans interface, sans méthode virtuelle ni LINQ dans `Step`. Les empreintes du scénario `SolverFingerprintScenarios` (libellés « Empreinte ») fixent le comportement au bit près ; une empreinte qui change sans raison est une régression. Régénérer la référence (`--update-fingerprints`) est réservé aux changements de comportement voulus.
 

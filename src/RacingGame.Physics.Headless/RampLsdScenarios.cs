@@ -18,6 +18,8 @@ internal static class RampLsdScenarios
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_wheelAngularSpeed")]
     private static extern ref float[] Wheels(VehicleSimulator simulator);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_orientation")]
+    private static extern ref Quaternion Orientation(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_position")]
     private static extern ref Vector3 Position(VehicleSimulator simulator);
 
@@ -142,10 +144,16 @@ internal static class RampLsdScenarios
             {
                 Vector3 offset = Position(car) - centre;
                 float drift = MathF.Sqrt(offset.X * offset.X + offset.Y * offset.Y) - radius;
+                // Pilote : accélérateur 0,6 imposé, vitesse plafonnée à 14 m/s par le frein (sinon la voiture accélère au-delà de la limite latérale du cercle de 30 m et en sort) ; cap visé = tangente au cercle (virage à gauche, centre en +Y) corrigée de l'écart radial, comme le cercle des scénarios FFB.
+                Vector3 heading = Vector3.Transform(Vector3.UnitX, Orientation(car));
+                float yaw = MathF.Atan2(heading.Y, heading.X);
+                float desired = MathF.Atan2(offset.Y, offset.X) + MathF.PI * .5f + MathF.Atan(drift / 8f);
+                float headingError = MathF.IEEERemainder(desired - yaw, MathF.Tau);
                 DriverInputs inputs = new()
                 {
-                    SteeringWheelAngleRad = feedForward + .03f * drift * specs.SteeringRatio,
+                    SteeringWheelAngleRad = (feedForward / specs.SteeringRatio + .65f * headingError) * specs.SteeringRatio,
                     Throttle = .6f, RequestedGear = 2,
+                    Brake = Math.Clamp((Velocity(car).Length() - 14f) * .3f, 0f, 1f),
                 };
                 car.Step(Dt, inputs);
                 if (i >= 5 * 400)
