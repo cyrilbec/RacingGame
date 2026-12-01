@@ -20,8 +20,9 @@ public sealed record ReplayEnvironment(
 
 /// <summary>
 /// Compare l'en-tête d'un replay à l'état courant. Un autre véhicule, un autre circuit ou une autre fréquence de physique
-/// refusent le rejeu (les commandes n'auraient plus de sens) ; une empreinte ou une version du solveur différente, ou
-/// une empreinte non vérifiable, l'autorise avec un avertissement (le résultat peut dériver).
+/// refusent le rejeu (les commandes n'auraient plus de sens), de même qu'une révision du solveur différente (le résultat
+/// ne serait plus reproductible) ; une empreinte de véhicule ou de circuit différente, ou non vérifiable, l'autorise avec un
+/// avertissement (le résultat peut dériver).
 /// </summary>
 public static class ReplayCompatibility
 {
@@ -37,14 +38,14 @@ public static class ReplayCompatibility
             refusals.Add($"le replay a été enregistré sur le circuit « {header.StageId} », pas « {current.StageId} »");
         if (header.PhysicsHz != current.PhysicsHz)
             refusals.Add($"le replay est indexé à {header.PhysicsHz} Hz, la session tourne à {current.PhysicsHz} Hz");
+        if (!string.Equals(header.SolverVersion, current.SolverVersion, StringComparison.Ordinal))
+            refusals.Add($"le replay a été enregistré avec la révision {header.SolverVersion} du solveur, le jeu utilise la révision {current.SolverVersion}");
         if (refusals.Count > 0)
             return new ReplayVerdict(ReplayVerdictKind.Refus, "Rejeu refusé : " + string.Join(" ; ", refusals) + ".");
 
         List<string> warnings = [];
         Fingerprint(warnings, "du véhicule", header.VehicleConfigSha256, current.VehicleConfigSha256);
         Fingerprint(warnings, "du circuit", header.StageConfigSha256, current.StageConfigSha256);
-        if (!string.Equals(header.SolverVersion, current.SolverVersion, StringComparison.Ordinal))
-            warnings.Add($"version du solveur différente (replay {header.SolverVersion}, courante {current.SolverVersion})");
         return warnings.Count == 0
             ? new ReplayVerdict(ReplayVerdictKind.Exact, "")
             : new ReplayVerdict(ReplayVerdictKind.Avertissement,

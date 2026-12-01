@@ -115,14 +115,23 @@ internal static class SolverFingerprintScenarios
 
         JsonNode reference = JsonNode.Parse(File.ReadAllText(path))!;
         List<string> failures = [];
+        int referenceRevision = (int?)reference["solverRevision"] ?? 0;
+        if (referenceRevision != SolverRevision.Current)
+            failures.Add($"révision du solveur : référence {referenceRevision}, code {SolverRevision.Current} ; régénérer avec --update-fingerprints");
+        bool changed = false;
         foreach (Result result in results)
         {
             JsonNode? entry = reference["fingerprints"]?.AsArray().FirstOrDefault(e =>
                 (string?)e?["vehicle"] == id && (int?)e?["hz"] == result.Hz && (string?)e?["maneuver"] == result.Maneuver);
             if (entry is null) failures.Add($"{result.Hz} Hz {result.Maneuver} : absente de la référence");
             else if ((string?)entry["sha256"] != result.Sha256 || (int?)entry["steps"] != result.Steps)
+            {
+                changed = true;
                 failures.Add($"{result.Hz} Hz {result.Maneuver} : empreinte {result.Sha256[..12]}… sur {result.Steps} pas, référence {((string?)entry["sha256"])?[..12]}… sur {(int?)entry["steps"]} pas");
+            }
         }
+        if (changed && referenceRevision == SolverRevision.Current)
+            failures.Add("incrémenter SolverRevision.Current si le changement est voulu");
         foreach ((int hz, long bytes, long steps, _) in allocations)
         {
             JsonNode? entry = reference["allocations"]?.AsArray().FirstOrDefault(e => (string?)e?["vehicle"] == id && (int?)e?["hz"] == hz);
@@ -216,6 +225,8 @@ internal static class SolverFingerprintScenarios
         JsonArray fingerprints = [], allocationEntries = [];
         if (File.Exists(path) && JsonNode.Parse(File.ReadAllText(path)) is { } existing)
         {
+            if ((int?)existing["solverRevision"] == SolverRevision.Current && FingerprintsChanged(existing, vehicle, results))
+                throw new InvalidOperationException($"{vehicle} : les empreintes changent : incrémenter SolverRevision.Current");
             foreach (JsonNode? entry in existing["fingerprints"]?.AsArray() ?? [])
                 if ((string?)entry?["vehicle"] != vehicle) fingerprints.Add(entry!.DeepClone());
             foreach (JsonNode? entry in existing["allocations"]?.AsArray() ?? [])
@@ -226,8 +237,65 @@ internal static class SolverFingerprintScenarios
         foreach ((int hz, long bytes, long steps, _) in allocations)
             allocationEntries.Add(new JsonObject { ["vehicle"] = vehicle, ["hz"] = hz, ["bytes"] = bytes, ["steps"] = steps });
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        JsonObject root = new() { ["schema"] = 1, ["fingerprints"] = Sorted(fingerprints, "maneuver"), ["allocations"] = Sorted(allocationEntries, null) };
+        JsonObject root = new()
+        {
+            ["schema"] = 2, ["solverRevision"] = SolverRevision.Current,
+            ["fingerprints"] = Sorted(fingerprints, "maneuver"), ["allocations"] = Sorted(allocationEntries, null)
+        };
         File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
+    }
+
+    /// <summary>True when a maneuver of <paramref name="vehicle"/> already in the reference has another hash or step count.</summary>
+    private static bool FingerprintsChanged(JsonNode reference, string vehicle, List<Result> results) => results.Any(r =>
+    {
+        JsonNode? entry = reference["fingerprints"]?.AsArray().FirstOrDefault(e =>
+            (string?)e?["vehicle"] == vehicle && (int?)e?["hz"] == r.Hz && (string?)e?["maneuver"] == r.Maneuver);
+        return entry is not null && ((string?)entry["sha256"] != r.Sha256 || (int?)entry["steps"] != r.Steps);
+    });
+
+    /// <summary>
+    /// Révision du solveur : sur une copie de la référence, une écriture sans changement réussit et une empreinte modifiée à
+    /// révision égale fait échouer <c>Write</c> sans rien écrire.
+    /// </summary>
+    public static void VerifyRevisionWrites()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "rg-revision-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(root);
+            string copy = Path.Combine(root, "solver.json");
+            File.Copy(ReferencePath(), copy);
+            JsonNode json = JsonNode.Parse(File.ReadAllText(copy))!;
+            string vehicle = (string)json["fingerprints"]!.AsArray()[0]!["vehicle"]!;
+            List<Result> results = json["fingerprints"]!.AsArray().Where(e => (string?)e?["vehicle"] == vehicle)
+                .Select(e => new Result((string)e!["maneuver"]!, (int)e["hz"]!, (int)e["steps"]!, (string)e["sha256"]!)).ToList();
+            List<(int Hz, long Bytes, long Steps, double Microseconds)> allocations = json["allocations"]!.AsArray()
+                .Where(e => (string?)e?["vehicle"] == vehicle)
+                .Select(e => ((int)e!["hz"]!, (long)e["bytes"]!, (long)e["steps"]!, 0d)).ToList();
+
+            Write(copy, vehicle, results, allocations);
+            int revision = (int?)JsonNode.Parse(File.ReadAllText(copy))!["solverRevision"] ?? 0;
+            if (revision != SolverRevision.Current) throw new InvalidOperationException($"écriture sans changement : révision {revision}, attendue {SolverRevision.Current}");
+
+            File.Copy(ReferencePath(), copy, overwrite: true);
+            List<Result> altered = results.Select((r, i) => i == 0 ? r with { Sha256 = new string('0', 64) } : r).ToList();
+            try
+            {
+                Write(copy, vehicle, altered, allocations);
+            }
+            catch (InvalidOperationException e) when (e.Message.Contains("incrémenter SolverRevision.Current", StringComparison.Ordinal))
+            {
+                if (File.ReadAllText(copy) != File.ReadAllText(ReferencePath()))
+                    throw new InvalidOperationException("écriture refusée mais le fichier a été modifié");
+                Console.WriteLine($"  révision {SolverRevision.Current} : écriture sans changement réussie, empreinte modifiée refusée ({e.Message})");
+                return;
+            }
+            throw new InvalidOperationException("empreinte modifiée à révision égale : écriture acceptée sans incrément");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     private static JsonArray Sorted(JsonArray entries, string? maneuverKey)

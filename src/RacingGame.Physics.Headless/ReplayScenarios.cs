@@ -355,17 +355,19 @@ internal static class ReplayScenarios
         ReplayVerdict stageChanged = ReplayCompatibility.Check(header, same with { StageConfigSha256 = ReplayHash.Sha256Hex("autre") });
         ReplayVerdict solver = ReplayCompatibility.Check(header, same with { SolverVersion = "99.0.0.0" });
         ReplayVerdict unknown = ReplayCompatibility.Check(header with { VehicleConfigSha256 = "" }, same);
+        Require(solver.Kind == ReplayVerdictKind.Refus && !solver.CanReplay && solver.Message.Contains("99.0.0.0") && solver.Message.Contains("révision"),
+            $"une autre révision du solveur doit être refusée en la nommant ({solver.Kind} : {solver.Message})");
         foreach ((string what, ReplayVerdict verdict, string expected) in new[]
         {
             ("empreinte du véhicule", vehicleChanged, "véhicule"), ("empreinte du circuit", stageChanged, "circuit"),
-            ("version du solveur", solver, "solveur"), ("empreinte absente", unknown, "non vérifiable")
+            ("empreinte absente", unknown, "non vérifiable")
         })
             Require(verdict.Kind == ReplayVerdictKind.Avertissement && verdict.CanReplay && verdict.Message.Contains(expected),
                 $"{what} : avertissement attendu mentionnant « {expected} » ({verdict.Kind} : {verdict.Message})");
         Require(ReplayHash.Sha256Hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" &&
                 ReplayHash.Sha256Hex(new MemoryStream("abc"u8.ToArray())) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             "empreintes SHA-256 de référence incorrectes");
-        Console.WriteLine($"  Compatibilité : Exact, 3 refus (véhicule, circuit, fréquence), 4 avertissements (empreintes véhicule et circuit, solveur, empreinte absente) ; exemple : {solver.Message}");
+        Console.WriteLine($"  Compatibilité : Exact, 4 refus (véhicule, circuit, fréquence, solveur), 3 avertissements (empreintes véhicule et circuit, empreinte absente) ; exemple : {solver.Message}");
     }
 
     // ---- Options de ligne de commande ----

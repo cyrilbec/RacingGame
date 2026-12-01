@@ -1,5 +1,6 @@
 {
-  "schema": 1,
+  "schema": 2,
+  "solverRevision": 1,
   "fingerprints": [
     {
       "vehicle": "2024_porsche_992_gt3_r",
