@@ -26,6 +26,7 @@ Objectif : autobloquant à rampes physique (bloc `rampLsd`), sans facteur empiri
 - Prompt 02 : bloc `rampLsd` (manifeste, `Create`, bornes) ; empreintes JSON changées par `RampLsd=null` (à arbitrer).
 - Prompt 03 : `GetLeftWheelTorque` utilise `RampLimitedSlip.Limit` si `RampLsd` existe ; pilote du virage lent corrigé (cap visé, vitesse plafonnée 14 m/s).
 - Prompt 04 : `GearboxBehavior` (`From(kind)`, `Default`) ; `GearboxModel.Configure(in specs)` ; contrôle `VerifyGearboxKind`.
+- Prompt 05 : `rampLsd` sur les 3 voitures ; L = blocage effectif de l'ancien modèle (écart : la règle du plan surbloquait ×2,5) ; `solver.json` régénéré. À arbitrer.
 
 ## Prompts
 
@@ -33,6 +34,6 @@ Objectif : autobloquant à rampes physique (bloc `rampLsd`), sans facteur empiri
 - [Prompt 02 — Bloc de manifeste et specs](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Autobloquant dans le pas](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Comportement de boîte](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Autobloquant des trois voitures](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Autobloquant des trois voitures](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
