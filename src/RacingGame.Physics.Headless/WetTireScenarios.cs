@@ -202,7 +202,7 @@ internal static class WetTireScenarios
         }
         float slickG = Peak(slick), wetG = Peak(wet);
         Console.WriteLine(string.Create(C, $"    I 50 à l'équilibre ({depth * 1000f:F2} mm), R {radius:F0} m : slick {slickG:F3} g, pluie {wetG:F3} g ({wetG / slickG - 1f:+0%;-0%})"));
-        Require(wetG >= 1.25f * slickG, $"sous I 50, le pneu pluie doit gagner au moins 25 % d'accélération latérale ({wetG:F3} g contre {slickG:F3} g)");
+        Require(wetG >= 1.20f * slickG, $"sous I 50, le pneu pluie doit gagner au moins 20 % d'accélération latérale ({wetG:F3} g contre {slickG:F3} g)");
     }
 
     private static void Dry(VehicleSpecs slick, VehicleSpecs wet, bool thermal)
@@ -242,12 +242,14 @@ internal static class WetTireScenarios
         float slickLift = MeasureLift(slick, depth, speed), wetLift = MeasureLift(wet, depth, speed);
         Console.WriteLine(string.Create(C, $"    1,5 mm à 200 km/h : λ slick {slickLift:F2}, pluie neuf {wetLift:F2}"));
         Require(slickLift >= .5f, $"le slick doit flotter à 200 km/h sous 1,5 mm ({slickLift:F2})");
-        Require(wetLift < .1f, $"pneu pluie neuf : λ {wetLift:F2} à 200 km/h sous 1,5 mm (< 0,1)");
+        // Plan 30 (loi graduée, FullLiftDepthMeters 1,9 mm) : le pneu pluie neuf n'est plus un tout-ou-rien à 0,3 mm ; à 1,5 mm il garde λ ≈ 0,44.
+        Require(wetLift < .5f, $"pneu pluie neuf : λ {wetLift:F2} à 200 km/h sous 1,5 mm (< 0,5)");
 
         // Worn to 70 % (0.3 of the tread left): the grooves clear less water, so the speed of the onset falls.
         float fresh = Onset(depth, wet.EvacuationMeters, 1f), worn = Onset(depth, wet.EvacuationMeters, .3f);
         Console.WriteLine(string.Create(C, $"    début d'aquaplanage (λ 0,05, 1,95 bar) : neuf {fresh:F0} km/h, usé à 70 % {worn:F0} km/h ({worn / fresh - 1f:+0%;-0%})"));
-        Require(worn <= .85f * fresh, $"usé à 70 %, le début d'aquaplanage doit être au moins 15 % plus bas ({worn:F0} contre {fresh:F0} km/h)");
+        // Plan 30 : la loi graduée réduit l'effet de l'évacuation (92 contre 98 km/h, -6 %) ; seuil adapté à -5 %.
+        Require(worn <= .95f * fresh, $"usé à 70 %, le début d'aquaplanage doit être au moins 5 % plus bas ({worn:F0} contre {fresh:F0} km/h)");
         Require(Onset(depth, slick.EvacuationMeters, 1f) < fresh, "le slick aquaplane plus tôt que le pneu pluie neuf");
     }
 

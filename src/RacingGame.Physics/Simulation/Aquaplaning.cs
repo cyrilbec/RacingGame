@@ -10,8 +10,8 @@ public static class Aquaplaning
     public const float HorneCoefficient = 1.76f;
     /// <summary>Depth at which the film no longer rises the onset speed (m).</summary>
     public const float ReferenceDepthMeters = 0.003f;
-    /// <summary>Depth at which the lift is complete once the speed is past the onset (m).</summary>
-    public const float FullLiftDepthMeters = 0.0003f;
+    /// <summary>Depth scale of the lift saturation once the speed is past the onset: f(h) = 1 − exp(−h / scale) (m).</summary>
+    public const float FullLiftDepthMeters = 0.0019f;
     public const float OnsetLow = 0.75f, OnsetHigh = 1.1f, MaxThinFilmFactor = 2.5f, ThinFilmExponent = 0.3f;
     /// <summary>Share of the grip lost at full lift.</summary>
     public const float GripLoss = 0.85f;
@@ -36,6 +36,6 @@ public static class Aquaplaning
         if (!(effective > 0f) || !(pressureKilopascals > 0f) || !(speedMps > 0f)) return 0f;
         float onset = OnsetSpeed(effective, pressureKilopascals);
         float t = Math.Clamp((speedMps - OnsetLow * onset) / ((OnsetHigh - OnsetLow) * onset), 0f, 1f);
-        return t * t * (3f - 2f * t) * Math.Clamp(effective / FullLiftDepthMeters, 0f, 1f);
+        return t * t * (3f - 2f * t) * (1f - MathF.Exp(-effective / FullLiftDepthMeters));
     }
 }

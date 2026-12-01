@@ -109,6 +109,13 @@ if (options.CalibrateVehicle is { } calibrateVehicle)
     return 0;
 }
 
+CalibrationQss.LoadStage = () => LoadStage("imola_2024");
+if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
+{
+    if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
+    return HandlingBenchScenarios.Report(calibrateRealVehicle, LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => LoadConfiguration(VehicleManifest(id)));
+}
+
 StageSetup LoadStage(string id)
 {
     string directory = Path.Combine(stagesDirectory, id);
@@ -236,6 +243,11 @@ Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSp
 Run("autobloquant à rampes : formule", RampLsdScenarios.Formula);
 Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(porscheConfigPath));
 Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(porscheConfigPath));
+foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
+    Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
+foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
+    foreach (string benchGroup in new[] { "dry", "wet", "qss" })
+        Run($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
@@ -244,6 +256,7 @@ Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoi
 RunIsolated("eau sur la piste : coût de Step et zéro allocation (mesuré seul, hors lot parallel)", TrackWaterScenarios.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
+Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
 Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(importedStage, VehicleManifest(ReferenceVehicle), ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
 Run("json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)", () => JsonContextScenarios.Verify(packagesDirectory, stagesDirectory));

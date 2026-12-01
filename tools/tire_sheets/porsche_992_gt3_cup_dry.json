@@ -4,8 +4,8 @@
   "contactPatchHalfLengthMeters": 0.1,
   "nominalLoadNewtons": 3300,
   "mu": {
-    "lateral": 1.8964,
-    "longitudinal": 1.5947,
+    "lateral": 1.8480,
+    "longitudinal": 1.5540,
     "loadSensitivity": 0.15
   },
   "lateral": {
