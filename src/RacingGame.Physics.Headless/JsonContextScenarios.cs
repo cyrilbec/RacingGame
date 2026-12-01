@@ -21,7 +21,7 @@ internal static class JsonContextScenarios
     // Clé : « vehicle:<dossier> », « surfaces », « stage:<dossier> ». Une clé absente fait échouer le scénario en affichant l'empreinte observée.
     private static readonly Dictionary<string, string> Expected = new(StringComparer.Ordinal)
     {
-        ["vehicle:2024_porsche_992_gt3_r"] = "D12C3E6B758ABBE890F29EE2ABA4AB648D760A99976B206576CE8F416063317A",
+        ["vehicle:2024_porsche_992_gt3_r"] = "F0CE41838F17EE67FB3E68A280E93034900EEE95B3AE42F4439056250000BB7C",
         ["vehicle:mercedes_amg_gt3"] = "A9F49349879114930390C69540D0D9261C8C8177BF851CD7998093F4F3E8F8DA",
         ["surfaces"] = "7C6A8CACC2CA08E2AD46D98592D1844CB3BCED6465F29545F0FBABAB6B0EE015",
         ["stage:imola_2024"] = "B9D9E2929412999507BC41797BFC7B051C8059750E1D398941400188D43EFFF3",
