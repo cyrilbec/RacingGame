@@ -26,14 +26,10 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 
 ## Acquis
 
-- Prompt 01 : scénario `boucle pilote : retard des axes par l'image` (`PilotLoopScenarios.AxisDelayThroughImage`, `RunIsolated`) ; référence image p50 8,61 / p99 16,61 / max 16,62 ms.
-- Prompt 01 : `RacingGame.Session` ouvre ses types internes à `RacingGame.Physics.Headless` ; `$expectedIsolated` = 5.
-- Prompt 02 : types `FastAxes`, `FastAxisMask`, `FastAxisChannel` (Session.Driving) et `FastAxisBinding`, `FastAxisMap.Compile` (Controls).
-- Prompt 02 : scénario « axes rapides : équivalence avec la résolution de l'image, canal sans allocation » (Run, hors `$expectedIsolated`).
-- Prompt 03 : `ConfiguredDriver.AttachFastAxes(FastAxisChannel?)`, `ConfiguredDriver.FastAxisMaxAgeSeconds` (0,02) ; repli sur le capturé si canal numérique, génération différente ou âge > 20 ms.
-- Prompt 03 : scénarios `boucle pilote : retard des axes rapides` (`PilotLoopScenarios.AxisDelayThroughFastChannel`, `$expectedIsolated` = 6 ; p99 0,26 ms) et `axes rapides : priorités` (`PilotLoopScenarios.FastAxisPriorities`).
-- Prompt 04 : `DirectInputWheelService.SetFastAxes(FastAxisMap?, FastAxisChannel?)` ; le worker publie `FastAxes` à chaque `Poll` lisible, 0 verrou.
-- Prompt 04 : `ControlsService` possède un `FastAxisChannel`, le passe à `ConfiguredDriver.AttachFastAxes` (Attach/Detach) et recompile `FastAxisMap.Compile` dans `Invalidate`.
+- Prompt 01 : `PilotLoopScenarios.AxisDelayThroughImage` (`RunIsolated`) ; `$expectedIsolated` = 5.
+- Prompt 02 : `FastAxes`, `FastAxisChannel`, `FastAxisMap.Compile` ; scénario « axes rapides : équivalence » (hors `$expectedIsolated`).
+- Prompt 03 : `ConfiguredDriver.AttachFastAxes`, `FastAxisMaxAgeSeconds` (0,02) ; `PilotLoopScenarios.AxisDelayThroughFastChannel` (`$expectedIsolated` = 6).
+- Prompt 04 : `DirectInputWheelService.SetFastAxes(FastAxisMap?, FastAxisChannel?)` ; `ControlsService` recompile dans `Invalidate`.
 
 ## Prompts
 
