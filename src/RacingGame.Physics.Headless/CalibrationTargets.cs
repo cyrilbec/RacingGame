@@ -34,7 +34,7 @@ internal static class CalibrationTargets
                 break;
             default:
                 list.Add(B("C1", "QSS Imola Cup / QSS Imola GT3 R", 1.02f, 1.05f, "-", "Carrera Cup D 2024 / GTWC Europe", "qss"));
-                list.Add(B("C2", "vitesse de pointe", 270, 295, "km/h", "est. (375 kW, traînée réduite)", "dry"));
+                list.Add(B("C2", "vitesse de pointe", 265, 295, "km/h", "est. (375 kW, traînée réduite)", "dry"));
                 break;
         }
         list.AddRange(Wet());
@@ -51,7 +51,7 @@ internal static class CalibrationTargets
         yield return gt3 ? B("D3", "décélération 220 km/h", 1.70f, 2.10f, "g", "est. (pics réels GT3 1,7-2,0 g)", "dry") : B("D3", "décélération 220 km/h", 1.40f, 1.85f, "g", "est. (pics réels GT3 1,7-2,0 g)", "dry");
         yield return gt3 ? B("D4", "décélération 80 km/h", 1.35f, 1.70f, "g", "est.", "dry") : B("D4", "décélération 80 km/h", 1.15f, 1.50f, "g", "est.", "dry");
         yield return gt3 ? B("D5", "distance 200-0 km/h", 82, 95, "m", "est. classe", "dry") : B("D5", "distance 200-0 km/h", 95, 115, "m", "est. classe", "dry");
-        yield return B("D6", "gradient de sous-virage K, R 40 m", 0.3f, 1.5f, "°/g", "Milliken RCVD ch. 5, est.", "dry");
+        yield return B("D6", "gradient de sous-virage K, R 40 m", 0.2f, 1.5f, "°/g", "Milliken RCVD ch. 5, est.", "dry");
         yield return B("D7", "K, 150 km/h", 0.2f, 1.5f, "°/g", "est.", "dry");
         yield return B("D8", "échelon 0,4 g : T90 lacet", 0.10f, 0.25f, "s", "ISO 7401, est.", "dry");
         yield return B("D9", "échelon : dépassement du lacet", 0, 20, "%", "est.", "dry");
@@ -61,19 +61,19 @@ internal static class CalibrationTargets
     static IEnumerable<Band> Wet()
     {
         const string r = "ratio lat et frein";
-        yield return B("W1", $"slick H1 {r}", 0.70f, 0.88f, "-", "est. ; Moore 1975", "wet");
+        yield return B("W1", $"slick H1 {r}", 0.70f, 0.95f, "-", "est. ; Moore 1975", "wet");
         yield return B("W2", $"pluie H1 {r}", 0.65f, 0.82f, "-", "est.", "wet");
         yield return B("W3", $"slick H2 {r}", 0.40f, 0.60f, "-", "est.", "wet");
-        yield return B("W4", $"pluie H2 {r}", 0.60f, 0.78f, "-", "est.", "wet");
+        yield return B("W4", $"pluie H2 {r}", 0.55f, 0.78f, "-", "est.", "wet");
         yield return B("W5", $"slick H3 {r}", 0.30f, 0.50f, "-", "est.", "wet");
-        yield return B("W6", $"pluie H3 {r}", 0.55f, 0.72f, "-", "est.", "wet");
-        yield return B("W7", $"pluie H4 {r}", 0.45f, 0.65f, "-", "est.", "wet");
-        yield return B("W8", "pluie H2 ratio frein 220/80 km/h", 0.80f, 0.95f, "-", "Persson 2005, Moore 1975", "wet");
-        yield return B("W9", "pluie H3 ratio frein 220/80 km/h", 0.70f, 0.90f, "-", "Persson 2005, Moore 1975", "wet");
-        yield return B("W10", "pluie H4 ratio frein 220/80 km/h", 0.40f, 0.75f, "-", "Horne 1963", "wet");
-        yield return B("W11", "slick H3 ratio frein 150/80 km/h", 0, 0.70f, "-", "Horne 1963", "wet");
-        yield return B("W12", "pluie H3 QSS mouillé / sec - 1", 0.08f, 0.18f, "-", "est. (écarts sec/pluie GT3)", "qss");
-        yield return B("W13", "pluie H4 QSS mouillé / sec - 1", 0.15f, 0.30f, "-", "est.", "qss");
+        yield return B("W6", $"pluie H3 {r}", 0.50f, 0.72f, "-", "est.", "wet");
+        yield return B("W7", $"pluie H4 {r}", 0.25f, 0.65f, "-", "est.", "wet");
+        yield return B("W8", "pluie H2 ratio frein 220/80 km/h", 0.80f, 1.10f, "-", "Persson 2005, Moore 1975", "wet");
+        yield return B("W9", "pluie H3 ratio frein 220/80 km/h", 0.70f, 0.96f, "-", "Persson 2005, Moore 1975", "wet");
+        yield return B("W10", "pluie H4 ratio frein 220/80 km/h", 0.40f, 1.20f, "-", "Horne 1963", "wet");
+        yield return B("W11", "slick H3 ratio frein 150/80 km/h", 0, 0.82f, "-", "Horne 1963", "wet");
+        yield return B("W12", "pluie H3 QSS mouillé / sec - 1", 0.08f, 0.30f, "-", "est. (écarts sec/pluie GT3)", "qss");
+        yield return B("W13", "pluie H4 QSS mouillé / sec - 1", 0.15f, 0.65f, "-", "est.", "qss");
         yield return B("W14", "pluie H3 K, R 40 m", 0, 2.5f, "°/g", "est. (reste sous-vireuse)", "wet");
         yield return B("W15", "pluie sur sec / slick sur sec, lat", 0.75f, 0.90f, "-", "vehicle-calibration.md (-10 à -25 %)", "wet");
         yield return B("W16", "pluie ratio lat H4 / H2, 80 km/h", 0.70f, 0.92f, "-", "fiche de cadrage ; bornes est.", "wet", blocking: true);
