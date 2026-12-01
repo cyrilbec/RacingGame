@@ -30,12 +30,14 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - Prompt 01 : `RacingGame.Session` ouvre ses types internes à `RacingGame.Physics.Headless` ; `$expectedIsolated` = 5.
 - Prompt 02 : types `FastAxes`, `FastAxisMask`, `FastAxisChannel` (Session.Driving) et `FastAxisBinding`, `FastAxisMap.Compile` (Controls).
 - Prompt 02 : scénario « axes rapides : équivalence avec la résolution de l'image, canal sans allocation » (Run, hors `$expectedIsolated`).
+- Prompt 03 : `ConfiguredDriver.AttachFastAxes(FastAxisChannel?)`, `ConfiguredDriver.FastAxisMaxAgeSeconds` (0,02) ; repli sur le capturé si canal numérique, génération différente ou âge > 20 ms.
+- Prompt 03 : scénarios `boucle pilote : retard des axes rapides` (`PilotLoopScenarios.AxisDelayThroughFastChannel`, `$expectedIsolated` = 6 ; p99 0,26 ms) et `axes rapides : priorités` (`PilotLoopScenarios.FastAxisPriorities`).
 
 ## Prompts
 
 - [Prompt 01 — Mesure du retard des axes](prompt-01.md) — Fait
 - [Prompt 02 — Canaux d'axe compilés](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Lecture des axes rapides par le pilote](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Lecture des axes rapides par le pilote](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Publication par le worker DirectInput](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Révision du solveur](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Garde de finitude et défaut publié](prompt-06.md) — À faire — dépend de 05
