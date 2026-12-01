@@ -108,8 +108,9 @@
    "min": 1.02,
    "max": 1.05,
    "unit": "-",
-   "confidence": "sourced",
-   "source": "Carrera Cup D 2024 / GTWC Europe"
+   "confidence": "estimate",
+   "source": "Carrera Cup D 2024 / GTWC Europe",
+   "note": "Rétrogradée en plan 31 prompt 05 : source citée (Carrera Cup D 2024 / GTWC Europe) non reconsultée ; Carrera Cup Italia 1:43.313 (2024) et GT3 R WEC 1:42.365 viennent de meetings différents, aucun rapport dérivé valide."
   },
   {
    "id": "C2",
@@ -280,6 +281,328 @@
    "unit": "-",
    "confidence": "estimate",
    "source": "fiche de cadrage ; bornes est."
+  },
+  {
+   "id": "E1",
+   "label": "0-100 km/h",
+   "group": "straight",
+   "min": 3.5,
+   "max": 4.3,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. (aucune valeur publiée trouvée ; Porsche ne publie ni 0-100 ni pointe)"
+  },
+  {
+   "id": "E2",
+   "label": "0-200 km/h",
+   "group": "straight",
+   "min": 9.5,
+   "max": 12.5,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. (aucune valeur publiée trouvée)"
+  },
+  {
+   "id": "E3",
+   "label": "100-200 km/h",
+   "group": "straight",
+   "min": 6.0,
+   "max": 8.5,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. (aucune valeur publiée trouvée)"
+  },
+  {
+   "id": "E4",
+   "label": "vitesse de pointe",
+   "group": "straight",
+   "min": 265,
+   "max": 295,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (375 kW, traînée réduite ; aucune valeur publiée trouvée)"
+  },
+  {
+   "id": "E5",
+   "label": "décélération en roue libre à 200 km/h",
+   "group": "straight",
+   "min": 0.12,
+   "max": 0.25,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. (CdA ~1 m2, calcul d ordre de grandeur)"
+  },
+  {
+   "id": "E6",
+   "label": "masse en ordre de course (pilote compris)",
+   "group": "straight",
+   "min": 1222,
+   "max": 1298,
+   "unit": "kg",
+   "confidence": "sourced",
+   "source": "Porsche Motorsport, 911 GT3 Cup : approx. 1 260 kg (https://racing.porsche.com/en-GB/cars/911-gt3-cup-2021) ; stuttcars.com, 911 GT3 Cup (992.1) : approx. 1260 kg (https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/)",
+   "note": "1260 kg +/- 3 % ; masse réglementaire Carrera Cup par série non trouvée ; les deux sources reprennent la même valeur constructeur"
+  },
+  {
+   "id": "P1",
+   "label": "QSS Imola, sec, Cup",
+   "group": "qss",
+   "min": 101.0,
+   "max": 106.5,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est. ; pole Porsche Carrera Cup Italia, Imola, 7 sept. 2024, 1:43.313 (https://monacoincrease.com/zendeli-powers-to-pole-in-pcci-qualifying-at-imola/ ; source unique, page non officielle)",
+   "note": "Bande non issue d'un calcul sourcé : séries et meetings différents de la GT3 R (WEC avril 2024), pas de rapport dérivé."
+  },
+  {
+   "id": "L1",
+   "label": "dérive au pic",
+   "group": "limit",
+   "min": 5,
+   "max": 9,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L2",
+   "label": "chute latérale Fy(2 pic)/Fy(pic)",
+   "group": "limit",
+   "min": 0.88,
+   "max": 0.98,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L3",
+   "label": "position du pic de Mz / dérive au pic",
+   "group": "limit",
+   "min": 0.35,
+   "max": 0.65,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L4",
+   "label": "Mz résiduel au pic",
+   "group": "limit",
+   "min": 0.05,
+   "max": 0.45,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L5",
+   "label": "sensibilité à la charge mu(1,5 Fz0)/mu(Fz0)",
+   "group": "limit",
+   "min": 0.9,
+   "max": 0.97,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L6",
+   "label": "glissement au pic en traction",
+   "group": "limit",
+   "min": 0.07,
+   "max": 0.14,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L7",
+   "label": "chute longitudinale Fx(2 pic)/Fx(pic)",
+   "group": "limit",
+   "min": 0.85,
+   "max": 0.97,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L8",
+   "label": "a_y au max du couple / a_y max",
+   "group": "limit",
+   "min": 0.75,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L9",
+   "label": "couple à a_y max / couple max",
+   "group": "limit",
+   "min": 0.4,
+   "max": 0.9,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L10",
+   "label": "angle volant 0,95 a_y max à 2 alpha_pic",
+   "group": "limit",
+   "min": 10,
+   "max": 60,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L11",
+   "label": "dérive arrière max, freinage en virage",
+   "group": "limit",
+   "min": 0,
+   "max": 8,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L12",
+   "label": "dérive arrière max, gaz en virage",
+   "group": "limit",
+   "min": 0,
+   "max": 15,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "T1",
+   "label": "vitesse de pointe avant Tamburello",
+   "group": "track",
+   "min": 255,
+   "max": 285,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T2",
+   "label": "vitesse mini Tamburello",
+   "group": "track",
+   "min": 110,
+   "max": 170,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T3",
+   "label": "vitesse mini Villeneuve",
+   "group": "track",
+   "min": 100,
+   "max": 150,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T4",
+   "label": "vitesse mini Tosa",
+   "group": "track",
+   "min": 65,
+   "max": 100,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T5",
+   "label": "vitesse mini Piratella",
+   "group": "track",
+   "min": 130,
+   "max": 190,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T6",
+   "label": "vitesse mini Acque Minerali",
+   "group": "track",
+   "min": 80,
+   "max": 125,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T7",
+   "label": "vitesse mini Variante Alta",
+   "group": "track",
+   "min": 80,
+   "max": 125,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T8",
+   "label": "vitesse mini Rivazza 1",
+   "group": "track",
+   "min": 75,
+   "max": 115,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T9",
+   "label": "vitesse mini Rivazza 2",
+   "group": "track",
+   "min": 95,
+   "max": 145,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T10",
+   "label": "vitesse mini Variante Bassa",
+   "group": "track",
+   "min": 70,
+   "max": 110,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "F1",
+   "label": "couple à la colonne à 1 g",
+   "group": "ffb",
+   "min": 5,
+   "max": 25,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "est. (aucun effort de GT3 publié trouvé)"
+  },
+  {
+   "id": "F2",
+   "label": "couple à la colonne au pic",
+   "group": "ffb",
+   "min": 25,
+   "max": 55,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "F3",
+   "label": "couple à la colonne, maximum sur un tour",
+   "group": "ffb",
+   "min": 25,
+   "max": 60,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "est."
   }
  ]
 }

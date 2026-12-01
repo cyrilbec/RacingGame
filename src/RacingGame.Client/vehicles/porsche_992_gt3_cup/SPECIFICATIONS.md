@@ -26,6 +26,17 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 | Direction | assistée électrique | `STEER_RATIO` 13,5, braquage 0,2844 rad | mod |
 | Aileron | 11 positions | `[WING_i]` en position du mod | fixe ici |
 
+## Sources du calibrage réel (plan 31, prompt 05)
+
+Recherche web du 2026-12-01. Cibles dans `targets/porsche_992_gt3_cup.json` ; seule E6 est `sourced`. C1 est rétrogradée en `estimate` (source d'origine non reconsultée, pas de rapport dérivé valide entre meetings différents).
+
+- Confirmés par Porsche et stuttcars.com : masse environ 1 260 kg, 375 kW à 8 400 tr/min, 470 N·m à 6 150 tr/min, rupteur 8 750, rapports 3,154 à 1,071, pont 1,533 × 2,438, empattement 2 459 mm, réservoir environ 110 L, pneus 30/65-18 et 31/71-18, freins ventilés 380 × 32 mm. Colonne « réel » ci-dessus inchangée.
+- Aides : ABS (Bosch Racing ABS Gen 5) et antipatinage (Porsche Motorsport Traction Control) sont des options d'après-vente, non montées de série. Autorisation en course (Carrera Cup, Supercup) non trouvée : la voiture reste sans ABS ni antipatinage, comme dans le manifeste.
+- Imola : pole Carrera Cup Italia, 7 sept. 2024, 1:43.313 (Zendeli, source unique non officielle). Rapport avec la GT3 R non dérivé : meetings et séries différents.
+- Introuvables : 0-100, 0-200, pointe, décélération et accélération latérale, 200-0, voies (largeurs hors tout 1 920 / 1 902 mm seulement), appui et traînée, vitesses de virage à Imola.
+
+Sources consultées : [Porsche Motorsport, 911 GT3 Cup](https://racing.porsche.com/en-GB/cars/911-gt3-cup-2021) ; [stuttcars.com, GT3 Cup 992.1](https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/) ; [monacoincrease.com, Carrera Cup Italia Imola](https://monacoincrease.com/zendeli-powers-to-pole-in-pcci-qualifying-at-imola/). La fiche technique PDF de Porsche n'a pas pu être ouverte.
+
 ## Rayons de roue
 
 Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière, référence de l'essieu moteur), `frontWheelRadiusMeters` = 0,325 m. Dans la GLB, mesurés sur les maillages de pneu : 0,3251 m à l'avant, 0,3536 m à l'arrière ; `visual.importedFrontWheelRadiusMeters` = 0,325 et `visual.importedWheelRadiusMeters` = 0,354.

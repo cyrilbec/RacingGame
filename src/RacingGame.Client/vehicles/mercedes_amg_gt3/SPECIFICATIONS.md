@@ -173,6 +173,25 @@ Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `
 
 Restent hors : W9 0,325 et W10 0,388 (bloquantes, même cause que la GT3 R : la loi d'aquaplanage était saturée dès 0,3 mm ; depuis le plan 30, elle est graduée par l'épaisseur avec `FullLiftDepthMeters` = 1,9 mm, valeur estimée à la main et non recalée sur les bandes W8 à W10, à mesurer sur main) ; W4 lat 0,559 et W6 lat 0,508 (estimées, le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source) ; W12 0,425 et W13 0,797 (estimées, validation). W16 0,89, M1 99,3 s et D1 à D10 inchangés.
 
+## Sources du calibrage réel (plan 31, prompt 05)
+
+Recherche web du 2026-12-01. Cibles dans `targets/mercedes_amg_gt3.json` ; seule E6 est `sourced`, le reste reste `estimate`.
+
+| Grandeur | Réel (source) | Manifeste |
+|---|---|---|
+| Masse | moins de 1 285 kg selon BoP (homologation FIA), 1 285 kg en base (24h Series ; more-cars.net) | E6 ; manifeste non modifié |
+| Puissance | 550 ch (404,5 kW), 650 N·m, V8 6 208 cm³ (more-cars.net, lapmeta) | non modifié |
+| Réservoir | 120 L (more-cars.net) | non modifié |
+| Pneus | 325/680-18 avant, 325/705-18 arrière (24h Series) | non modifié |
+| Freins | disques 390 mm avant, 355 mm arrière (24h Series) | non modifié (couples estimés) |
+| 0-100 km/h | 3 s dans une base de données (more-cars.net), valeur constructeur non retrouvée | E1 reste `estimate` |
+| ABS, antipatinage | présents (ABS à logiciel réglable cité par 24h Series) ; niveaux réglables et réglage autorisé en course non publiés | rien supposé de plus |
+| Imola, GTWC Europe Endurance 2020 | pole Audi 1:41.213 ; AMG #88 troisième ; Marciello à 0,017 s du meilleur temps de Q1 (racecar.com) | M1 reste `estimate` (aucun temps AMG publié) |
+
+Introuvables : empattement, voies, répartition des masses, rapports et pont, régime maxi, appui et traînée, pointe, 0-200, décélération et accélération latérale, 200-0, vitesses de virage à Imola.
+
+Sources consultées : [24h Series, Inside the 2020 Mercedes-AMG GT3 Evo](https://www.24hseries.com/news/inside-the-2020-mercedes-amg-gt3-andlsquo-evo-stefan-wendl) ; [more-cars.net](https://more-cars.net/mercedes-amg-gt3-evo__92151) ; [racecar.com, GTWC Imola 2020](https://www.racecar.com/News/92539/motorsport/attempto-racing-audi-on-pole-for-gt-world-challenge-europe). La page Mercedes-AMG Customer Racing renvoie 403.
+
 ## Attribution du modèle
 
 « Mercedes AMG GT3 Evo 2020 | www.vecarz.com » par **vecarz** (https://sketchfab.com/heynic), licence **CC BY 4.0** (http://creativecommons.org/licenses/by/4.0/), source : https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-2020-wwwvecarzcom-39e77243109f4e5cb7134b6f31c8f619. Modifications : réorientation, séparation et renommage des pièces, matériaux `BrakeLamps` et `MirrorGlass`, par `tools/blender/prepare_amg_gt3.py`. L'attribution est aussi dans `asset.extras` du GLB.
