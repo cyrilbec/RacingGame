@@ -131,8 +131,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         RestoreStartMass();
         _orientation = orientation.LengthSquared() > 1e-8f ? Quaternion.Normalize(orientation) : Quaternion.Identity;
         _position = positionMeters + Vector3.Transform(_chassis.CenterOffset, _orientation);
-        _velocity = Vector3.Zero;
-        _angularVelocity = Vector3.Zero;
+        _velocity = _angularVelocity = Vector3.Zero;
         Array.Clear(_wheelAngularSpeed);
         Array.Clear(_wheelAxialSpeeds);
         _chassisAcceleration = _chassisAngularAcceleration = default;
@@ -179,6 +178,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private void StepCore(float fixedDeltaSeconds, AeroWake wake)
     {
         if (!_configured || _track is null || !float.IsFinite(fixedDeltaSeconds)) return;
+        if (_hasPendingContact) ApplyPendingContact();
         float dt = Math.Clamp(fixedDeltaSeconds, 1f / 8000f, 1f / 100f);
         int substeps = (int)MathF.Ceiling(dt / MaxIntegrationStepSeconds);
         ClearChassisStep();

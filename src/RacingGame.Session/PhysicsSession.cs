@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Threading;
@@ -73,8 +74,15 @@ public sealed class PhysicsSession(
     private VehicleSpawn[] _opponentSpawns = [];
     private VehicleFrame[] _opponentFrames = [];
     private int _opponentCount;
+    // Contacts between cars (plan 29, prompt 06): index 0 is the player, then the opponents; null for a solver without chassis spheres.
+    private IChassisCollisionBody?[] _bodies = [];
+    private Vector3[] _boundCenters = [];
+    private float[] _boundRadii = [];
 
     public int OpponentCount => _opponentCount;
+
+    /// <summary>Number of car pairs in closing contact resolved since the last <see cref="Reset"/>.</summary>
+    public long CarContactCount { get; private set; }
 
     /// <summary>
     /// Adds an opponent car stepped after the player at every physics step, in the order of addition. Its solver must share the track
@@ -91,7 +99,12 @@ public sealed class PhysicsSession(
             _opponentSources = new IDriverCommandSource[MaxOpponents];
             _opponentSpawns = new VehicleSpawn[MaxOpponents];
             _opponentFrames = new VehicleFrame[MaxOpponents];
+            _bodies = new IChassisCollisionBody?[MaxOpponents + 1];
+            _boundCenters = new Vector3[MaxOpponents + 1];
+            _boundRadii = new float[MaxOpponents + 1];
+            _bodies[0] = solver as IChassisCollisionBody;
         }
+        _bodies[_opponentCount + 1] = opponentSolver as IChassisCollisionBody;
         _opponentSolvers[_opponentCount] = opponentSolver;
         _opponentSources[_opponentCount] = source;
         _opponentSpawns[_opponentCount] = spawn;
@@ -238,6 +251,7 @@ public sealed class PhysicsSession(
             _opponentFrames[i] = _opponentSolvers[i].Reset(in _opponentSpawns[i]);
         }
         Attempt = nextAttempt;
+        CarContactCount = 0;
         _tick = 0;
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
@@ -257,6 +271,9 @@ public sealed class PhysicsSession(
         PublishedStep initial = new(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
         return _opponentCount == 0 ? initial : initial with { Opponents = CollectOpponents(), OpponentCount = (byte)_opponentCount };
     }
+
+    private void ResolveCarContacts() =>
+        CarContactCount += CarContactSolver.Resolve(_bodies, _boundCenters, _boundRadii, _opponentCount + 1);
 
     private OpponentStates CollectOpponents()
     {
@@ -323,7 +340,7 @@ public sealed class PhysicsSession(
         _tick = nextTick;
         if (SimulationHealth.FirstNonFinite(in _vehicle) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
-        if (_opponentCount > 0) AdvanceOpponents(nextTick);
+        if (_opponentCount > 0) { AdvanceOpponents(nextTick); ResolveCarContacts(); }
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         PhysicsTelemetry? telemetry = ReadTelemetry();
         if (_skidEmitter is { } skidEmitter)

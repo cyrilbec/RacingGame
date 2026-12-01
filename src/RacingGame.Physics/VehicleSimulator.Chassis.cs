@@ -9,7 +9,7 @@ public sealed partial class VehicleSimulator
 {
     private const float ChassisSkin = .0006f;
     private const float ChassisSlop = .001f;
-    private const float RestitutionThreshold = 1f;
+    private const float RestitutionThreshold = ChassisContactModel.RestitutionThreshold;
     private const int MaxObstacleNormals = 6;
     private const int ContactIterations = 16;
     private const int MaxSweptImpacts = 4;
@@ -26,6 +26,7 @@ public sealed partial class VehicleSimulator
         _chassisContactCount = 0;
         _chassisImpulse = Vector3.Zero;
         _chassisSoilContact = false;
+        ClearPendingContact(); // already applied by StepCore; a reset drops the impulses of the previous attempt
     }
 
     private void AdvanceChassis(float dt, Vector3 linearKick, Vector3 angularKick)
@@ -147,8 +148,8 @@ public sealed partial class VehicleSimulator
                     Vector3.Dot(VelocityAtOffset(arm), normal) < -RestitutionThreshold &&
                     !_barriers.TryQueryCollision(start + Vector3.Transform(localOffset, startOrientation), priorRadius, out _);
                 AddChassisContact(contacts, ref count, arm, normal,
-                    sample.PenetrationMeters - skin, MathF.Sqrt(friction * MathF.Max(0f, sample.Friction)),
-                    impact ? MathF.Min(restitution, Math.Clamp(sample.Restitution, 0f, 1f)) : 0f, spheres[i].Zone);
+                    sample.PenetrationMeters - skin, ChassisContactModel.CombinedFriction(friction, sample.Friction),
+                    impact ? ChassisContactModel.CombinedRestitution(restitution, sample.Restitution) : 0f, spheres[i].Zone);
             }
         }
 

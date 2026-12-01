@@ -24,7 +24,7 @@ internal static class AdversairesScenarios
             maneuver.Inputs((step.StepNumber - 1) / (float)Hz, ratio);
     }
 
-    private sealed class ConstantDriver(DriverInputs command) : IDriverCommandSource
+    internal sealed class ConstantDriver(DriverInputs command) : IDriverCommandSource
     {
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => command;
     }
@@ -37,14 +37,14 @@ internal static class AdversairesScenarios
     private static SolverFingerprintScenarios.Maneuver Find(string name) =>
         SolverFingerprintScenarios.Maneuvers.First(m => m.Name == name);
 
-    private static VehicleSpawn Pose(VehicleSpecs specs, float x, float y)
+    internal static VehicleSpawn Pose(VehicleSpecs specs, float x, float y, Quaternion? orientation = null)
     {
         float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
             specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
-        return new VehicleSpawn(new Vector3(x, y, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+        return new VehicleSpawn(new Vector3(x, y, specs.CenterOfMassHeightMeters - sag), orientation ?? Quaternion.Identity);
     }
 
-    private static VehicleSimulator Solver(VehicleSpecs specs, bool opponent) =>
+    internal static VehicleSimulator Solver(VehicleSpecs specs, bool opponent) =>
         new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry), AdvancesTrackState: !opponent));
 
     /// <summary>Joueur en (0, <paramref name="playerY"/>), adversaires à 200 m l'un de l'autre le long de Y.</summary>
@@ -126,6 +126,7 @@ internal static class AdversairesScenarios
         }
         Require(duoHash.Finish() == aHash.Finish(), "le joueur diffère de la voiture seule");
         Require(Convert.ToHexString(duoOpponent.GetHashAndReset()) == Convert.ToHexString(soloOpponent.GetHashAndReset()), "empreinte de l'adversaire");
+        Require(duo.CarContactCount == 0, $"{duo.CarContactCount} contact(s) entre voitures à 200 m");
         _ = soloBSolver;
     }
 
