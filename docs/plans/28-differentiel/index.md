@@ -35,5 +35,5 @@ Objectif : autobloquant à rampes physique (bloc `rampLsd`), sans facteur empiri
 - [Prompt 03 — Autobloquant dans le pas](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Comportement de boîte](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Autobloquant des trois voitures](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Revue du diff](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
