@@ -49,5 +49,5 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - [Prompt 08 — Enregistrement des tours du joueur](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Mesure des allocations et du pire cas](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Zéro allocation sur les threads réels](prompt-10.md) — Fait — dépend de 09
-- [Prompt 11 — Revue du diff](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Revue du diff](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11 — essai en jeu
