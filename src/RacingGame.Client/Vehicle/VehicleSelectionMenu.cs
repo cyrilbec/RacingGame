@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using Godot;
 using RacingGame.Client.Controls;
 using RacingGame.Client.ControlsUi;
@@ -291,10 +290,10 @@ public partial class VehicleSelectionMenu : Control
             error = $"Impossible de démarrer le rejeu ({result}).";
             GD.PushError($"Cannot switch to the driving scene: {result}.");
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or JsonException)
+        catch (Exception exception)
         {
             error = $"Impossible de lancer le rejeu : {exception.Message}";
-            GD.PushWarning($"Cannot start replay '{path}': {exception.Message}");
+            GD.PushError($"{exception.GetType().Name} : {exception.Message}");
         }
 
         game.Free();
@@ -323,9 +322,9 @@ public partial class VehicleSelectionMenu : Control
             GD.PushError($"Cannot switch to the driving scene: {result}.");
             _status.Text = "Impossible de démarrer la spéciale.";
         }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or JsonException)
+        catch (Exception exception)
         {
-            GD.PushWarning($"Cannot start stage '{stage.Id}' with '{entry.ManifestPath}': {exception.Message}");
+            GD.PushError($"{exception.GetType().Name} : {exception.Message}");
             _status.Text = $"Impossible de lancer « {stage.DisplayName} » avec « {entry.DisplayName} ». {exception.Message}";
         }
 

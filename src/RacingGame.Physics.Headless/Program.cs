@@ -240,6 +240,9 @@ Run("surfaces : contamination et bilan de dépôt", OffTrackGripScenarios.Contam
 Run("surfaces : freinage, virage, vibreurs et pneus sales (Porsche 992 à roue coulissante)", () => OffTrackGripScenarios.VehicleGrip(LegacyPorsche()));
 Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
+Run("autobloquant à rampes : formule", RampLsdScenarios.Formula);
+Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(porscheConfigPath));
+Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(porscheConfigPath));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
@@ -269,8 +272,12 @@ Run("frontière : accès directs du client (jetons interdits contre frontiere-ac
 Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique ; exception « plan 23 » : ControlsService)", FrontiereSurfaceScenarios.Verify);
 Run("frontière : champs consommés (chaque champ feuille de FrameView écrit par l'hôte et lu par le client, chemin depuis le bloc ; session de 10 s)", FrontiereClientScenarios.VerifyFields);
+Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheConfigPath)));
+Run("défaut de simulation : publié par l'hôte (un événement SimulationFault, Health.Faulted = 1)", SimulationFaultScenarios.PublishedByHost);
 Run("frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)", FrontiereClientScenarios.VerifyDummy);
-Run("frontière : équivalence chargement véhicule (VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)", FrontiereChargementScenarios.Verify);
+Run("frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)", FrontiereClientScenarios.VerifyOpponents);
+Run("hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité de conduite : plus de 30 m depuis la grille en 5 s, 0 octet par Tick)", FrontiereClientScenarios.VerifyAiOpponents);
+Run("frontière : équivalence chargement véhicule(VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)", FrontiereChargementScenarios.Verify);
 Run("frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)", FrontiereChargementPisteScenarios.Verify);
 Run("frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)", () => FrontiereCaisseScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(LoadSpecs(porscheConfigPath)));
@@ -283,7 +290,7 @@ Run("frontière : équivalence caméra et rejeu (vues, siège, regard arrière, 
 Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)", () => FrontiereEntreesScenarios.Verify());
 Run("frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)", FrontiereReglagesScenarios.Verify);
 Run("frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)", FrontiereSimulationsScenarios.Verify);
-Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 3 avertissements, refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
+Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
@@ -308,6 +315,7 @@ Run("constantes physiques des pneus dans le manifeste : défauts à l’identiqu
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
+Run("révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)", SolverFingerprintScenarios.VerifyRevisionWrites);
 Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
 Run("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
 {
@@ -364,6 +372,10 @@ Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simul�
     ReplayScenarios.DeterministicLap(SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Replay : fichiers tronqués, de signature ou de version fausse, altérés ou aux comptes incohérents refusés", ReplayScenarios.InvalidFiles);
 Run("Replay : compatibilité (exact, avertissement, refus)", ReplayScenarios.Compatibility);
+Run("enregistrement : tour du joueur rejoué à l'identique", () => RecordingScenarios.ReplayedIdentically(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath)));
+Run("enregistrement : zéro allocation par pas", RecordingScenarios.ZeroAllocationPerStep);
+Run("enregistrement : réserve vide", RecordingScenarios.EmptyReserve);
+Run("enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)", RecordingScenarios.HostWritesLap);
 Run("Dégâts : section Porsche (valeurs et zones des 12 sphères)", () => DamageScenarios.PorscheSpecs(porscheConfigPath));
 Run("Dégâts : zone automatique d'une sphère sans champ", () => DamageScenarios.AutomaticZone(porscheConfigPath));
 Run("Dégâts : manifeste sans section (Damage == null)", () => DamageScenarios.NoSection(porscheConfigPath, VehicleManifest(SecondVehicle)));
@@ -552,6 +564,20 @@ Run("Fréquence FFB : un lot par lecture, télémétrie identique au bit près",
 Run("échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)", () => RealtimeLoopScenarios.TimeScaleKeepsStepsAndResults(LoadSpecs(porscheConfigPath)));
 Run("franchissements chronométrés et reset de la spéciale", new StageScenarios(stageSetup.Course).CrossingsAndReset);
 Run("corridor et ordre des points de passage", new StageScenarios(stageSetup.Course).CorridorAndCheckpointOrder);
+Run("instantané : écriture et lecture (StateWriter, StateReader, mode mesure, comparaison profonde)", SnapshotScenarios.WriterAndReader);
+Run("instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)", () => SnapshotScenarios.RoundTrip(LoadSpecs(porscheConfigPath)));
+Run("instantané : tous les champs (comparaison profonde du solveur chargé)", () => SnapshotScenarios.AllFields(LoadSpecs(porscheConfigPath)));
+Run("instantané : piste et chrono (eau, gomme, StageTiming)", SnapshotScenarios.TrackAndTiming);
+Run("instantané : zéro allocation (1 000 couples SaveState/LoadState)", () => SnapshotScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
+Run("instantané : session avec deux adversaires (aller-retour au bit, taille)", () => AdversairesScenarios.Snapshot(LoadSpecs(porscheConfigPath)));
+Run("adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)", () => AdversairesScenarios.SoloIdentical(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), stageSetup));
+Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)", () => AdversairesScenarios.Independent(LoadSpecs(porscheConfigPath)));
+Run("adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)", () => AdversairesScenarios.WaterAdvancedByPlayerOnly(LoadSpecs(porscheConfigPath)));
+Run("adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)", () => AdversairesScenarios.Cost(LoadSpecs(porscheConfigPath)));
+Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), stageSetup));
+Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(LoadSpecs(porscheConfigPath), LoadSpecs(VehicleManifest(SecondVehicle))));
+Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheConfigPath)));
+Run("collisions : zéro allocation (5 voitures en contact)", () => CollisionsScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("rampes clavier, marche arrière et délais au pas fixe", DrivingScenarios.KeyboardRampsAndReverse);
 Run("aide clavier selon la surface et fronts du volant", DrivingScenarios.KeyboardSurfaceAndWheelEdges);
 Run("direction clavier progressive à haute vitesse", DrivingScenarios.KeyboardSteeringIsProgressive);
@@ -570,9 +596,17 @@ Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenari
 Run("FFB : processeur remplaçable (catalogue, repli, équivalence au bit)", FfbProcessorCatalogScenarios.Verify);
 Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCatalogScenarios.VerifyInjected);
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
+RunIsolated("boucle pilote : retard des axes par l'image (mesuré seul, hors lot parallel)", PilotLoopScenarios.AxisDelayThroughImage);
+Run("axes rapides : équivalence avec la résolution de l'image, canal sans allocation", PilotLoopScenarios.FastAxesMatchImage);
+RunIsolated("boucle pilote : retard des axes rapides (mesuré seul, hors lot parallel)", PilotLoopScenarios.AxisDelayThroughFastChannel);
+Run("axes rapides : priorités", PilotLoopScenarios.FastAxisPriorities);
+RunIsolated("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
+RunIsolated("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
+RunIsolated("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeAllocationScenarios.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
 RunIsolated("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 RunIsolated("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
+Run("contrôles : banque d'échantillons sans allocation", ControlsScenarios.VerifySampleBank);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
 Run("commandes hors client : réglages du véhicule", CommandMappingScenarios.VehicleSettings);
 Run("commandes hors client : commande de conduite", CommandMappingScenarios.DrivingCommand);

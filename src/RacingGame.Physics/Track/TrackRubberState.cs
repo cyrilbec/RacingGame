@@ -1,19 +1,32 @@
 ﻿using System.Numerics;
 using System.Runtime.InteropServices;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics.Track;
 
-public sealed record RubberSnapshot(int Version, int StationCells, int LateralCells, float HalfWidthMeters, byte[] Rg8)
+/// <summary>
+/// Quantized rubber image. The state publishes from a ring of three instances rewritten in place (no allocation on the
+/// simulation thread): a reader must finish with a snapshot before two further publications.
+/// </summary>
+public sealed class RubberSnapshot(int version, int stationCells, int lateralCells, float halfWidthMeters, byte[] rg8)
 {
+    public int Version { get; internal set; } = version;
+    public int StationCells { get; internal set; } = stationCells;
+    public int LateralCells { get; internal set; } = lateralCells;
+    public float HalfWidthMeters { get; internal set; } = halfWidthMeters;
+    public byte[] Rg8 { get; } = rg8;
     /// <summary>Quantized debris channel parallel to the existing RG8 rubber/marbles image.</summary>
-    public byte[] Debris8 { get; init; } = [];
+    public byte[] Debris8 { get; internal set; } = [];
+    internal byte[] DebrisBuffer = [];
 }
 
-public sealed class TrackRubberState
+public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationStateStore
 {
     /// <summary>Optional calibration tap, called with each wheel's unsaturated deposit inputs.</summary>
     public Action<float, float, float, float, float>? DepositObserved { get; set; }
     private RubberSnapshot? _latest;
+    private RubberSnapshot[]? _ring;
+    private int _ringNext;
     private double _lastPublished = double.NegativeInfinity;
     private int _version;
     // Debris stay absent on most stages: skip quantizing that channel (one byte per cell, about
@@ -87,8 +100,9 @@ public sealed class TrackRubberState
     {
         if (simulatedSeconds - _lastPublished < Settings.PublishIntervalSeconds) return;
         ReadOnlySpan<float> rubber = Grid.Rubber, marbles = Grid.Marbles, debrisAmounts = Grid.Debris;
-        byte[] bytes = new byte[rubber.Length * 2];
-        byte[] debris = _hasDebris ? new byte[debrisAmounts.Length] : [];
+        RubberSnapshot slot = NextSlot(rubber.Length, debrisAmounts.Length);
+        byte[] bytes = slot.Rg8;
+        byte[] debris = _hasDebris ? slot.DebrisBuffer : [];
         int i = 0;
         if (Vector.IsHardwareAccelerated && BitConverter.IsLittleEndian)
         {
@@ -109,8 +123,27 @@ public sealed class TrackRubberState
             bytes[2 * i + 1] = Quantize(marbles[i]);
         }
         QuantizeDebris(debrisAmounts, debris);
-        Volatile.Write(ref _latest, new RubberSnapshot(++_version, Grid.StationCells, Grid.LateralCells, Grid.HalfWidthMeters, bytes) { Debris8 = debris });
+        slot.Version = ++_version;
+        slot.StationCells = Grid.StationCells;
+        slot.LateralCells = Grid.LateralCells;
+        slot.HalfWidthMeters = Grid.HalfWidthMeters;
+        slot.Debris8 = debris;
+        Volatile.Write(ref _latest, slot);
         _lastPublished = simulatedSeconds;
+    }
+
+    /// <summary>The next ring instance; the ring is built again only when the grid size changes.</summary>
+    private RubberSnapshot NextSlot(int cells, int debrisCells)
+    {
+        if (_ring is not { } ring || ring[0].Rg8.Length != cells * 2 || ring[0].DebrisBuffer.Length != debrisCells)
+        {
+            _ring = ring = new RubberSnapshot[3];
+            for (int i = 0; i < ring.Length; i++) ring[i] = new RubberSnapshot(0, 0, 0, 0, new byte[cells * 2]) { DebrisBuffer = new byte[debrisCells] };
+            _ringNext = 0;
+        }
+        RubberSnapshot slot = ring[_ringNext];
+        _ringNext = (_ringNext + 1) % ring.Length;
+        return slot;
     }
 
     private static void QuantizeDebris(ReadOnlySpan<float> amounts, Span<byte> output)
@@ -136,5 +169,38 @@ public sealed class TrackRubberState
     }
 
     private static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
+    // Snapshot (plan 29, contrat-instantane.md). Saved: the three grids, the debris flag and the publication counters.
+    // Not saved: Road, Settings (configuration), DepositObserved (calibration tap), _latest/_ring (published images: _latest is dropped
+    // by the load and the next PublishIfDue rewrites a ring slot from the restored grids).
+    public int StateSizeBytes { get { StateWriter measure = StateWriter.Measuring(); Save(ref measure); return measure.Position; } }
+
+    public void SaveState(Span<byte> destination)
+    {
+        if (destination.Length < StateSizeBytes) throw new ArgumentException("The destination is smaller than StateSizeBytes.", nameof(destination));
+        StateWriter writer = new(destination);
+        Save(ref writer);
+    }
+
+    public void LoadState(ReadOnlySpan<byte> source)
+    {
+        if (source.Length < StateSizeBytes) throw new ArgumentException("The source is smaller than StateSizeBytes.", nameof(source));
+        StateReader reader = new(source);
+        Load(ref reader);
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        Grid.Save(ref w);
+        w.Write(_hasDebris); w.Write(_lastPublished); w.Write(_version); w.Write(_ringNext);
+    }
+
+    /// <summary>Copies into the existing grid (no allocation, unlike <see cref="Reset"/>).</summary>
+    internal void Load(ref StateReader r)
+    {
+        Grid.Load(ref r);
+        _hasDebris = r.ReadBoolean(); _lastPublished = r.ReadDouble(); _version = r.ReadInt32(); _ringNext = r.ReadInt32();
+        Volatile.Write(ref _latest, null);
+    }
+
     public void Reset(RubberGrid initial) { Grid = initial.Clone(); _hasDebris = Grid.Debris.ContainsAnyExcept(0f); _lastPublished = double.NegativeInfinity; Volatile.Write(ref _latest, null); }
 }

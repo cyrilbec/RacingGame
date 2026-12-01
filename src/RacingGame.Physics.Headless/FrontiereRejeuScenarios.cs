@@ -31,8 +31,8 @@ internal static class FrontiereRejeuScenarios
 
     private const string WarningStageReference =
         "Rejeu possible, mais le résultat peut différer : la configuration du circuit a changé depuis l'enregistrement (empreinte SHA-256 différente).";
-    private const string WarningSolverReference =
-        "Rejeu possible, mais le résultat peut différer : version du solveur différente (replay 99.0.0.0, courante {0}).";
+    private const string RefusalSolverReference =
+        "Rejeu refusé : le replay a été enregistré avec la révision 99.0.0.0 du solveur, le jeu utilise la révision {0}.";
     private const string RefusalRateReference =
         "Rejeu refusé : le replay est indexé à 123 Hz, la session tourne à 1000 Hz.";
 
@@ -140,9 +140,9 @@ internal static class FrontiereRejeuScenarios
         // Cas : avertissements.
         HostReplayPlayback stage = Prepare(content, root, "circuit", Header(VehicleId, StageId, 400, vehicleSha, ReplayHash.Sha256Hex("autre"), solver), 4);
         Require(stage.Verdict == HostReplayVerdict.Avertissement && stage.VerdictMessage == WarningStageReference, $"circuit : « {stage.VerdictMessage} »");
-        HostReplayPlayback solverWarning = Prepare(content, root, "solveur", Header(VehicleId, StageId, 400, vehicleSha, stageSha, "99.0.0.0"), 4);
-        Require(solverWarning.Verdict == HostReplayVerdict.Avertissement && solverWarning.VerdictMessage == string.Format(WarningSolverReference, solver),
-            $"solveur : « {solverWarning.VerdictMessage} »");
+        string solverRefused = WriteReplay(root, "solveur", Header(VehicleId, StageId, 400, vehicleSha, stageSha, "99.0.0.0"), 4);
+        Require(!HostReplays.TryPrepare(content, solverRefused, solverRefused, out HostReplayPlayback? noSolver, out string solverError) && noSolver is null
+                && solverError == string.Format(RefusalSolverReference, solver), $"solveur : « {solverError} »");
         HostReplayPlayback unknown = Prepare(content, root, "inconnu", Header(VehicleId, StageId, 400, "", stageSha, solver), 4);
         Require(unknown.Verdict == HostReplayVerdict.Avertissement && unknown.VerdictMessage.Contains("non vérifiable"), "empreinte absente : avertissement");
 
@@ -163,7 +163,7 @@ internal static class FrontiereRejeuScenarios
         File.WriteAllBytes(garbage, [1, 2, 3, 4, 5]);
         Require(!HostReplays.TryPrepare(content, garbage, garbage, out _, out error) && error.StartsWith("Replay illisible « illisible.rgreplay » : ", StringComparison.Ordinal),
             $"fichier illisible : « {error} »");
-        Console.WriteLine($"  Rejeu : exact, 3 avertissements (circuit, solveur, empreinte), 1 refus de fréquence, 5 erreurs ; exemple : {stage.VerdictMessage}");
+        Console.WriteLine($"  Rejeu : exact, 2 avertissements (circuit, empreinte), 2 refus (fréquence, solveur), 5 erreurs ; exemple : {stage.VerdictMessage}");
     }
 
     /// <summary>Le verdict de l'hôte égale celui que calculait <c>ReplayLauncher</c> : <c>ReplayCompatibility</c> sur les empreintes des fichiers.</summary>

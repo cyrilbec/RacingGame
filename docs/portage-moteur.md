@@ -13,6 +13,8 @@ Sources : `docs/ARCHITECTURE.md` (points d'extension, autre client), `src/Racing
 
 Le moteur fournit seulement : fenêtre, rendu, entrée native (périphériques, retour de force), audio (backend FMOD ou équivalent) et l'affichage de `FrameView`.
 
+Adversaires : `FrameView.Opponents` (version 4, 31 au plus) et `SessionInfo.Opponents` portent la pose interpolée au même retard que le joueur et la rotation des roues calculée par l'hôte. Le client les affiche sans lire le solveur ; une cible Unreal ou Unity les affiche de la même façon.
+
 ## 2. Contrat de rendu
 
 Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffers`, donnée de package, constante ou calcul client) et rôle. Une source inconnue est notée « à identifier ». Les lignes sont celles des déclarations `uniform` (`global` et `instance` inclus) du fichier.

@@ -46,7 +46,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         _permitRaceSend = CanSendRaceForce;
         if (hardware is not null)
         {
-            _hardware = hardware(new(window, () => !_stopped && Volatile.Read(ref _state).Focused, Tick, ffbHz, rate.BatchFrequencyHz,
+            _hardware = hardware(new(window, () => !_stopped && Volatile.Read(ref _state).Focused, MeasuredTick, ffbHz, rate.BatchFrequencyHz,
                 _followsBatches ? WaitForPhysics : null));
         }
         else
@@ -54,6 +54,21 @@ public sealed class ForceFeedbackRuntime : IDisposable
             _simulationWorker = new Thread(RunWithoutNativeDevice) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = $"Force feedback simulation ({ffbHz} Hz)" };
             _simulationWorker.Start();
         }
+    }
+
+    private long _workerAllocatedBytes;
+
+    /// <summary>Managed bytes allocated by the force feedback worker (simulated loop cycles and the hardware callback), cumulative.</summary>
+    public long WorkerAllocatedBytes => Volatile.Read(ref _workerAllocatedBytes);
+
+    private void AddWorkerAllocation(long before) =>
+        Volatile.Write(ref _workerAllocatedBytes, _workerAllocatedBytes + GC.GetAllocatedBytesForCurrentThread() - before);
+
+    private void MeasuredTick(IForceFeedbackHardware? hardware, long now)
+    {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Tick(hardware, now);
+        AddWorkerAllocation(before);
     }
 
     public ForceFeedbackProcessorCatalog Processors { get; }
@@ -107,13 +122,16 @@ public sealed class ForceFeedbackRuntime : IDisposable
             long deadline = Stopwatch.GetTimestamp();
             while (!_stopped)
             {
+                long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
                 Tick(null, Stopwatch.GetTimestamp());
                 if (_followsBatches && WaitForPhysics())
                 {
                     deadline = Stopwatch.GetTimestamp();
+                    AddWorkerAllocation(allocatedBefore);
                     continue;
                 }
                 timer.WaitForNext(ref deadline, interval);
+                AddWorkerAllocation(allocatedBefore);
             }
         }
         finally

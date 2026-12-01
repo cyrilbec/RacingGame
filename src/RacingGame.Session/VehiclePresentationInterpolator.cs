@@ -14,6 +14,13 @@ public sealed class VehiclePresentationInterpolator
     private PublishedStep _previous;
     private PublishedStep _current;
     private double _renderClock;
+    private float _blend = 1f;
+
+    /// <summary>Step before the latest one: the lower bound of the interpolation of the last successful <see cref="TrySample"/>.</summary>
+    public ref readonly PublishedStep Previous => ref _previous;
+
+    /// <summary>Weight of the latest step (0 = <see cref="Previous"/>, 1 = latest) of the last successful <see cref="TrySample"/>.</summary>
+    public float Blend => _blend;
 
     public bool TrySample(long requestedAttempt, PublishedStep? newest, double delta,
         out InterpolatedPresentation presentation)
@@ -45,6 +52,7 @@ public sealed class VehiclePresentationInterpolator
         double previousTime = _previous.SimulationTimeSeconds;
         double span = currentTime - previousTime;
         float blend = span > 0 ? (float)Math.Clamp((_renderClock - previousTime) / span, 0, 1) : 1f;
+        _blend = blend;
         presentation = new(Interpolate(_previous.Vehicle, _current.Vehicle, blend), _current, attemptChanged);
         return true;
     }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 
@@ -18,6 +19,8 @@ public sealed class ConfiguredDriver : IDriverCommandSource
     private long _capturedGeneration = -1;
     private DriverControlSettings _settings;
     private NormalizedDrivingControls _controls;
+    private FastAxisChannel? _fastChannel;
+    private FastAxes _fastAxes;
     private bool _requestOverflow;
     private bool _restartEnginePending;
     private bool _wiperSweepPending;
@@ -44,6 +47,21 @@ public sealed class ConfiguredDriver : IDriverCommandSource
     {
         _transmission = new DriverTransmission(gearbox, antiLag, policy);
         _ramps = new DriverControlRamps(steeringRatio, maximumRoadWheelAngle, steeringRate, wheelbase, assistLateralAcceleration);
+    }
+
+    /// <summary>Plus vieil âge, en secondes, d'un axe rapide encore utilisé par le pilote.</summary>
+    public const double FastAxisMaxAgeSeconds = 0.02;
+
+    private static readonly long FastAxisMaxAgeTicks = (long)(FastAxisMaxAgeSeconds * Stopwatch.Frequency);
+
+    /// <summary>Branche (ou, avec null, débranche) le canal des axes rapides publiés par le worker d'entrée.</summary>
+    public void AttachFastAxes(FastAxisChannel? channel)
+    {
+        lock (_gate)
+        {
+            _fastChannel = channel;
+            _fastAxes = default;
+        }
     }
 
     public bool UsesTarmacAssist
@@ -152,8 +170,10 @@ public sealed class ConfiguredDriver : IDriverCommandSource
                 return new DriverInputs { Cockpit = _controls.Cockpit };
             }
 
-            float throttle = _controls.Throttle;
-            float brake = _controls.Brake;
+            NormalizedDrivingControls controls = _controls;
+            if (_fastChannel is not null) ApplyFastAxes(ref controls);
+            float throttle = controls.Throttle;
+            float brake = controls.Brake;
             bool keyboardReverseHeld = false;
             if (_requestOverflow)
             {
@@ -171,10 +191,10 @@ public sealed class ConfiguredDriver : IDriverCommandSource
             }
 
             var (steering, appliedThrottle, appliedBrake) = _ramps.Apply(step.DeltaSeconds, in observation,
-                in _controls, throttle, brake, keyboardReverseHeld, _settings.WheelRotationRangeDegrees);
+                in controls, throttle, brake, keyboardReverseHeld, _settings.WheelRotationRangeDegrees);
             _lockExcess = _ramps.SteeringLockExcess;
             var command = _transmission.CreateCommand(step.StepNumber, steering, appliedThrottle, appliedBrake,
-                _controls.Handbrake, _settings.ManualClutch ? _controls.Clutch : null,
+                _controls.Handbrake, _settings.ManualClutch ? controls.Clutch : null,
                 ManualGate, observation.GearChange.HasValue, _controls.DigitalClutch);
             command.RestartEngine = _restartEnginePending;
             command.ActiveAeroRequested = _controls.ActiveAeroRequested;
@@ -187,6 +207,28 @@ public sealed class ConfiguredDriver : IDriverCommandSource
             _restartEnginePending = false;
             return command;
         }
+    }
+
+    /// <summary>
+    /// Replaces, in the local copy only, the analog levels the worker published more recently than the image capture.
+    /// A value from another generation or older than <see cref="FastAxisMaxAgeSeconds"/> is ignored; digital channels keep the capture.
+    /// </summary>
+    private void ApplyFastAxes(ref NormalizedDrivingControls controls)
+    {
+        if (_fastChannel!.TryRead(out FastAxes read)) _fastAxes = read;
+        FastAxes fast = _fastAxes;
+        if (fast.Valid == FastAxisMask.None || fast.Generation != _capturedGeneration ||
+            Stopwatch.GetTimestamp() - fast.Timestamp > FastAxisMaxAgeTicks)
+            return;
+
+        if ((fast.Valid & FastAxisMask.Steering) != 0 && !controls.DigitalSteering)
+            controls = controls with { Steering = ClampFinite(fast.Steering, -1f) };
+        if ((fast.Valid & FastAxisMask.Throttle) != 0 && !controls.DigitalThrottle)
+            controls = controls with { Throttle = ClampFinite(fast.Throttle) };
+        if ((fast.Valid & FastAxisMask.Brake) != 0 && !controls.DigitalBrake)
+            controls = controls with { Brake = ClampFinite(fast.Brake) };
+        if ((fast.Valid & FastAxisMask.Clutch) != 0 && !controls.DigitalClutch)
+            controls = controls with { Clutch = ClampFinite(fast.Clutch) };
     }
 
     private void ApplyConfiguration(long attempt)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 
@@ -41,6 +42,5 @@ public sealed record ReplayHeader
     public IReadOnlyDictionary<string, string> DriverParameters { get; init; } = new Dictionary<string, string>();
     public ReplayIntegrity? Integrity { get; init; }
 
-    public static string CurrentSolverVersion { get; } =
-        typeof(VehicleSpawn).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
+    public static string CurrentSolverVersion { get; } = SolverRevision.Current.ToString(CultureInfo.InvariantCulture);
 }

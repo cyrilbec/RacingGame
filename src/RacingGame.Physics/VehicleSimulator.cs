@@ -63,6 +63,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         bool enableUnsprung = specs.FrontUnsprungWheel.HasValue && !_specs.FrontUnsprungWheel.HasValue;
         _chassis = chassis;
         _specs = specs;
+        _powertrain.Gearbox.Configure(in specs);
         _aerodynamics.Configure(in _specs, _chassis.CenterOffset);
         _wheelInertiaKgM2 = specs.WheelInertiaKgM2 ?? DefaultWheelInertiaKgM2;
         _staticStiffness = specs.TireStaticStiffness ?? DefaultStaticStiffness;
@@ -86,6 +87,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         if (_powertrain.Gearbox.EngagedGear > maximumGear || _powertrain.Gearbox.ShiftTargetGear > maximumGear)
             _powertrain.Gearbox.Reset(0);
         _configured = true;
+        _stateSizeBytes = -1;
         _powertrain.ConfigureEngine(in specs);
         _powertrain.ResetEngine(in _specs, _configured);
         ConfigureSystems();
@@ -129,8 +131,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         RestoreStartMass();
         _orientation = orientation.LengthSquared() > 1e-8f ? Quaternion.Normalize(orientation) : Quaternion.Identity;
         _position = positionMeters + Vector3.Transform(_chassis.CenterOffset, _orientation);
-        _velocity = Vector3.Zero;
-        _angularVelocity = Vector3.Zero;
+        _velocity = _angularVelocity = Vector3.Zero;
         Array.Clear(_wheelAngularSpeed);
         Array.Clear(_wheelAxialSpeeds);
         _chassisAcceleration = _chassisAngularAcceleration = default;
@@ -177,6 +178,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private void StepCore(float fixedDeltaSeconds, AeroWake wake)
     {
         if (!_configured || _track is null || !float.IsFinite(fixedDeltaSeconds)) return;
+        if (_hasPendingContact) ApplyPendingContact();
         float dt = Math.Clamp(fixedDeltaSeconds, 1f / 8000f, 1f / 100f);
         int substeps = (int)MathF.Ceiling(dt / MaxIntegrationStepSeconds);
         ClearChassisStep();
@@ -184,7 +186,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         for (int substep = 0; substep < substeps; substep++)
             Advance(dt / substeps, wake);
         EndDamageStep(dt);
-        if (_water is not null) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
+        if (_water is not null && _advancesTrackState) { _water.Step(_simulationTime, dt); _water.PublishIfDue(_simulationTime); }
         _tick++;
         _simulationTime += dt;
     }

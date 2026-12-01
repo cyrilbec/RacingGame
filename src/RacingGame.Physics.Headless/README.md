@@ -188,6 +188,7 @@ Pour n'exécuter que ces contrôles : `RG_ONLY="IA :" dotnet <dll> --vehicles sr
 
 - Itération : `$env:RG_ONLY="Empreinte"`.
 - `--update-fingerprints` réécrit `fingerprints/solver.json` au lieu de comparer (ne pas combiner avec `RG_SHARD`). **Réservé aux changements de comportement voulus du solveur, hors refactorisation** ; ne jamais l'utiliser pour faire passer une refactorisation, une empreinte différente y est un bogue.
+- `fingerprints/solver.json` porte `solverRevision` (schéma 2) : la valeur de `SolverRevision.Current` au moment de la régénération. Si elle diffère du code, le scénario échoue avec « régénérer avec --update-fingerprints ». Si une empreinte change sans que `SolverRevision.Current` ait été incrémenté, le scénario échoue avec « incrémenter SolverRevision.Current ».
 - Limite : l'empreinte dépend du runtime .NET et du processeur. Si elle diffère sur une autre machine sans changement de code, comparer avant et après sur la même machine avec `git stash`.
 
 ## Dégâts

@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics.Simulation;
 
@@ -62,6 +63,28 @@ internal sealed class DamageModel
         Array.Clear(_wheelSinceContact);
         Array.Clear(_wheelEventActive);
         BeginStep();
+    }
+
+    // The specs (_specs, _zoneSpecs, _wheelSpecs) are configuration read from the vehicle: not saved. The contacts of the step are saved
+    // too, so a state taken in the middle of a step would still load whole.
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteStruct(_state);
+        w.WriteArray(_stepEnergyJ); w.WriteArray(_stepNormalImpulse); w.WriteArray(_stepTangentImpulse);
+        w.WriteArray(_eventEnergyJ); w.WriteArray(_eventCrushMeters); w.WriteArray(_sinceContactSeconds);
+        w.WriteArray(_eventActive); w.WriteArray(_eventCounted);
+        w.WriteArray(_stepWheelImpulse); w.WriteArray(_stepWheelLateral); w.WriteArray(_wheelEventImpulse);
+        w.WriteArray(_wheelEventLateral); w.WriteArray(_wheelEventApplied); w.WriteArray(_wheelSinceContact); w.WriteArray(_wheelEventActive);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        _state = r.ReadStruct<DamageState>();
+        r.ReadArray(_stepEnergyJ); r.ReadArray(_stepNormalImpulse); r.ReadArray(_stepTangentImpulse);
+        r.ReadArray(_eventEnergyJ); r.ReadArray(_eventCrushMeters); r.ReadArray(_sinceContactSeconds);
+        r.ReadArray(_eventActive); r.ReadArray(_eventCounted);
+        r.ReadArray(_stepWheelImpulse); r.ReadArray(_stepWheelLateral); r.ReadArray(_wheelEventImpulse);
+        r.ReadArray(_wheelEventLateral); r.ReadArray(_wheelEventApplied); r.ReadArray(_wheelSinceContact); r.ReadArray(_wheelEventActive);
     }
 
     /// <summary>Clears the contacts recorded by the previous step.</summary>

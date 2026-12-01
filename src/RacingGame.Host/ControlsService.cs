@@ -53,6 +53,7 @@ public sealed partial class ControlsService : IDisposable
     private double _gainSaveRemaining;
     private readonly ProfileStore _store;
     private ConfiguredDriver? _driver;
+    private readonly FastAxisChannel _fastAxes = new();
     private RealtimePhysicsLoop? _loop;
     private readonly ForceFeedbackRuntime _feedback;
     private Action? _reset;
@@ -146,6 +147,7 @@ public sealed partial class ControlsService : IDisposable
     {
         _loop = loop;
         _driver = driver;
+        driver?.AttachFastAxes(_fastAxes);
         _reset = reset;
         _engagedGear = engagedGear;
         InputHudVisible = ActiveProfile.InputHudEnabled;
@@ -161,7 +163,9 @@ public sealed partial class ControlsService : IDisposable
     {
         if (_loop != loop) return;
         _feedback.Attach(null);
+        (_feedback.Hardware as DirectInputWheelService)?.SetFastAxes(null, null);
         _loop = null;
+        _driver?.AttachFastAxes(null);
         _driver = null;
         _reset = null;
         _engagedGear = null;
@@ -458,6 +462,8 @@ public sealed partial class ControlsService : IDisposable
     private void Invalidate(bool releaseHeld)
     {
         _generation++;
+        if (_loop is not null && _feedback.Hardware is DirectInputWheelService native)
+            native.SetFastAxes(FastAxisMap.Compile(ActiveProfile, Devices, _generation), _fastAxes);
         _ignorePressesBefore = Stopwatch.GetTimestamp();
         _presses.Clear();
         if (releaseHeld) BlockHeld();

@@ -146,6 +146,10 @@ public sealed class RealtimePhysicsLoop
 
     public Exception? TakeFailure() => Interlocked.Exchange(ref _failure, null);
 
+    /// <summary>Vrai dès que la boucle s'est arrêtée sur une exception ; <see cref="TakeFailure"/> ne le remet pas à faux.</summary>
+    public bool HasFailed => Volatile.Read(ref _hasFailed);
+    private bool _hasFailed;
+
     /// <summary>Independent of rendering. A queued reset immediately fences the old attempt.</summary>
     public bool TryReadSteeringTorque(out SteeringTorqueSample sample)
     {
@@ -197,6 +201,7 @@ public sealed class RealtimePhysicsLoop
             long deadline = Stopwatch.GetTimestamp();
             _metrics.Restart(deadline);
             long previousRevision = 0;
+            long carriedAllocation = 0;
             while (_running)
             {
                 long attempt;
@@ -224,6 +229,7 @@ public sealed class RealtimePhysicsLoop
                     if (IsPaused) continue;
                 }
 
+                long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
                 long calculationStart = Stopwatch.GetTimestamp();
                 PublishedStep snapshot = _session.AdvanceBatch(out bool steeringPublished);
                 long completed = Stopwatch.GetTimestamp();
@@ -244,12 +250,17 @@ public sealed class RealtimePhysicsLoop
                 long dropped = Math.Max(0, behind - catchUpLimit);
                 deadline += dropped * batchTicks;
                 bool catchUp = behind > dropped;
-                _metrics.Record(wake, completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped);
+                long allocatedBeforeRecord = GC.GetAllocatedBytesForCurrentThread();
+                _metrics.Record(wake, completed - calculationStart, late, subSteps, batchTicks, catchUp, dropped,
+                    allocatedBeforeRecord - allocatedBefore + carriedAllocation);
+                // What Record itself allocates is charged to the next batch.
+                carriedAllocation = GC.GetAllocatedBytesForCurrentThread() - allocatedBeforeRecord;
             }
         }
         catch (Exception exception)
         {
             Interlocked.Exchange(ref _failure, exception);
+            Volatile.Write(ref _hasFailed, true);
             _running = false;
         }
     }

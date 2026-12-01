@@ -1,4 +1,5 @@
 using RacingGame.Physics.Surfaces;
+using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Simulation;
@@ -10,6 +11,10 @@ internal sealed class TireContaminationModel
     private readonly float[,] _shed = new float[4, 4];
 
     public void Reset() { Array.Clear(_amount); Array.Clear(_shed); }
+
+    internal void Save(ref StateWriter w) { w.WriteMatrix(_amount); w.WriteMatrix(_shed); }
+
+    internal void Load(ref StateReader r) { r.ReadMatrix(_amount); r.ReadMatrix(_shed); }
 
     public float Amount(int wheel) => _amount[wheel, 0] + _amount[wheel, 1] + _amount[wheel, 2] + _amount[wheel, 3];
 

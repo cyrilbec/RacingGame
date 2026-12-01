@@ -26,11 +26,14 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 ## Types publics principaux
 
 - `GameHost` : point d'entrée de la composition et de la boucle.
-- `HostOptions` : options de lancement (dont `--replay`).
+- `HostOptions` : options de lancement (dont `--replay` et `Opponents`, 31 véhicules adverses au plus, sans effet pendant un rejeu ; l'hôte câble l'IA : un `AiDriver` par adversaire, créé une fois à la composition, à partir de la capacité de conduite fournie par `OpponentCapability` ; sans elle ni fabrique explicite, les adversaires restent immobiles). `RacingGame.Host` référence `RacingGame.AI` ; `Session` ne le référence pas.
+- `FrameView.Opponents` / `OpponentCount` (version 4) et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
 - `HostAction` : actions envoyées par le client (identifiants stables).
 - `ControlsService` : service de commandes partagé (écran des commandes, panneau FFB).
 - `ReplayDirector` : rejeu depuis le menu et par ligne de commande.
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
+- `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
+- `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
 - `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
 
 ## Règle de dépendance

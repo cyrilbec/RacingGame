@@ -97,6 +97,8 @@ public sealed class RubberGrid
             if (debrisWeights > 0f) _debris[index] = Math.Clamp(_debris[index] + debris * weight / debrisWeights, 0, 1);
         }
     }
+    internal void Save(ref RacingGame.Physics.Threading.StateWriter w) { w.Write(_rubber); w.Write(_marbles); w.Write(_debris); }
+    internal void Load(ref RacingGame.Physics.Threading.StateReader r) { r.Read(_rubber); r.Read(_marbles); r.Read(_debris); }
     public RubberGrid Clone() { RubberGrid copy = new(LengthMeters, HalfWidthMeters); _rubber.CopyTo(copy._rubber, 0); _marbles.CopyTo(copy._marbles, 0); _debris.CopyTo(copy._debris, 0); return copy; }
     public void Scale(float factor) { for (int i = 0; i < _rubber.Length; i++) { _rubber[i] = Math.Clamp(_rubber[i] * factor, 0, 1); _marbles[i] = Math.Clamp(_marbles[i] * factor, 0, 1); _debris[i] = Math.Clamp(_debris[i] * factor, 0, 1); } }
 

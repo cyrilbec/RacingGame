@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 
 namespace RacingGame.Physics;
 
@@ -44,9 +45,18 @@ public sealed partial class VehicleSimulator
     private float GetLeftWheelTorque(float axleTorque, float leftRightSpeed, in ActiveDiffConfig diff, float dt)
     {
         bool driving = axleTorque * _powertrain.Gearbox.EngagedGear > 0f;
-        float lockPercent = driving ? diff.AccelerationLockPercent : diff.DecelerationLockPercent;
-        float rampLock = Math.Clamp(lockPercent * 0.01f * diff.AxleSpeedDifferenceSensitivity, 0f, 1f);
-        float limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * 0.3f;
+        float limit;
+        if (diff.RampLsd is { } ramp)
+        {
+            limit = RampLimitedSlip.Limit(ramp, driving, axleTorque);
+        }
+        else
+        {
+            float lockPercent = driving ? diff.AccelerationLockPercent : diff.DecelerationLockPercent;
+            float rampLock = Math.Clamp(lockPercent * 0.01f * diff.AxleSpeedDifferenceSensitivity, 0f, 1f);
+            limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * 0.3f;
+        }
+
         float transfer = LimitDifferentialTransfer(leftRightSpeed, limit, _wheelInertiaKgM2, dt);
         return axleTorque * 0.5f - transfer;
     }

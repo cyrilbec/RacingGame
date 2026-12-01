@@ -9,6 +9,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
 {
     private ITrackCollisionQuery? _barriers;
     private TrackRubberState? _rubber;
+    private bool _advancesTrackState = true;
     private readonly SurfaceCatalog _surfaceCatalog;
 
     public VehicleSimulator(SurfaceCatalog? surfaceCatalog = null)
@@ -28,6 +29,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
         _barriers = setup.Barriers;
         _rubber = setup.Rubber;
         _water = setup.Water;
+        _advancesTrackState = setup.AdvancesTrackState;
         _road = _rubber?.Road ?? _water?.Road;
         PitLimitKphOverride = setup.PitLimitKph;
         _tireForceModel = setup.TireForceModel ?? BrushTireForceModel.Instance;

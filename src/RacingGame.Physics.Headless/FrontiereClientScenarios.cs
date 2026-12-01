@@ -54,6 +54,138 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    client factice : {client.Frames} images, {client.Resets} reset, vitesse max {client.MaxSpeedMps * 3.6f:F0} km/h, pluie {client.MaxRain01:F2}, écrasement {client.MaxCrush:F2}, 0 octet par Tick et par lecture");
     }
 
+    /// <summary>Hôte avec 2 adversaires sans fabrique explicite : l'hôte câble l'<c>AiDriver</c> (capacité fournie par <c>OpponentCapability</c>) ; plus de 30 m depuis la grille en 5 s, 0 octet par <c>Tick</c>.</summary>
+    public static void VerifyAiOpponents()
+    {
+        const int frames = 300, firstFrame = 10;
+        const float minimumTravelMeters = 30f;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), "rg-opponents-ai-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            HostOptions options = new()
+            {
+                Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
+                VehicleId = VehicleId,
+                StageId = StageId,
+                WindowHandle = 0,
+                DriverOverride = new ScriptedDriver(Script()),
+                Opponents = [VehicleId, VehicleId],
+                OpponentCapability = (id, specs) => AiDriverScenarios.CapabilityOf(id, in specs),
+                Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
+            };
+            using GameHost host = GameHost.Create(options);
+            host.Compose();
+            host.Start();
+
+            FrameView view = default;
+            Vector3[] start = new Vector3[2];
+            long tickBytes = 0;
+            for (int i = 0; i < frames; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                host.Tick(Frame, ref view);
+                long after = GC.GetAllocatedBytesForCurrentThread();
+                if (i >= 30) tickBytes += after - before;
+                if (i == firstFrame)
+                    for (int k = 0; k < 2; k++) start[k] = view.Opponents[k].Body.Position;
+                Thread.Sleep(TimeSpan.FromSeconds(Frame));
+            }
+            Require(view.OpponentCount == 2, $"OpponentCount = {view.OpponentCount} (attendu 2)");
+            for (int k = 0; k < 2; k++)
+            {
+                Vector3 end = view.Opponents[k].Body.Position;
+                Require(IsFinite(end), $"pose de l'adversaire {k} non finie");
+                float travelled = Vector3.Distance(start[k], end);
+                Console.WriteLine($"    adversaire {k} : {travelled:F0} m depuis la grille");
+                Require(travelled > minimumTravelMeters, $"adversaire {k} : {travelled:F1} m parcourus en {(frames - firstFrame) / 60d:F1} s (plus de {minimumTravelMeters} m attendus : l'IA doit rouler)");
+            }
+            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur {frames - 30} images avec adversaires IA (attendu 0)");
+        }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>
+    /// Adversaires à la frontière : GameHost headless avec 3 adversaires (deux Porsche, une Mercedes) qui accélèrent ; <c>OpponentCount</c> = 3,
+    /// <c>SessionInfo.Opponents</c> dans l'ordre, poses finies et distinctes, roues en rotation, 0 octet par <c>Tick</c> et par lecture de <see cref="ProbeClient"/>.
+    /// </summary>
+    public static void VerifyOpponents()
+    {
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), "rg-opponents-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            string[] ids = [VehicleId, "mercedes_amg_gt3", VehicleId];
+            HostOptions options = new()
+            {
+                Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
+                VehicleId = VehicleId,
+                StageId = StageId,
+                WindowHandle = 0,
+                DriverOverride = new ScriptedDriver(Script()),
+                Opponents = ids,
+                OpponentDriverFactory = _ => new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1, Throttle = .6f }),
+                Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
+            };
+            using GameHost host = GameHost.Create(options);
+            host.Compose();
+            SessionInfo info = host.Info;
+            Require(info.Opponents.Count == 3, $"SessionInfo.Opponents : {info.Opponents.Count} véhicule(s) au lieu de 3");
+            for (int i = 0; i < ids.Length; i++)
+                Require(info.Opponents[i].Id == ids[i] && info.Opponents[i].Dynamics.WheelRadiusMeters > 0f && info.Opponents[i].Visual.Model.Length > 0,
+                    $"SessionInfo.Opponents[{i}] : « {info.Opponents[i].Id} » au lieu de « {ids[i]} » ou dimensions absentes");
+            ProbeClient client = new(info);
+            Require(client.OpponentInfoCount == 3, "ProbeClient doit lire SessionInfo.Opponents");
+            host.Start();
+
+            FrameView view = default;
+            long tickBytes = 0;
+            for (int i = 0; i < 240; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                host.Tick(Frame, ref view);
+                long after = GC.GetAllocatedBytesForCurrentThread();
+                client.Apply(in view, host.Buffers, host.Events);
+                if (i >= 30) tickBytes += after - before;
+                Thread.Sleep(TimeSpan.FromSeconds(Frame));
+            }
+            Require(view.Version == FrameView.CurrentVersion, $"Version = {view.Version}");
+            Require(view.OpponentCount == 3 && client.OpponentCount == 3, $"OpponentCount = {view.OpponentCount} (attendu 3)");
+            Vector3 player = view.Body.Position;
+            for (int i = 0; i < 3; i++)
+            {
+                OpponentView opponent = view.Opponents[i];
+                Require(IsFinite(opponent.Body.Position) && float.IsFinite(opponent.Body.Rotation.W) && float.IsFinite(opponent.Body.Rotation.X)
+                    && float.IsFinite(opponent.Body.Rotation.Y) && float.IsFinite(opponent.Body.Rotation.Z), $"pose de l'adversaire {i} non finie");
+                Require(MathF.Abs(opponent.Body.Rotation.Length() - 1f) < 1e-3f, $"rotation de l'adversaire {i} non normalisée");
+                Require(Vector3.Distance(opponent.Body.Position, player) > 2f, $"adversaire {i} confondu avec le joueur");
+                for (int w = 0; w < 4; w++)
+                    Require(float.IsFinite(opponent.Wheels[w].SpinRad) && float.IsFinite(opponent.Wheels[w].SteerRad) && float.IsFinite(opponent.Wheels[w].SuspensionMeters),
+                        $"roue {w} de l'adversaire {i} non finie");
+                for (int j = i + 1; j < 3; j++)
+                    Require(Vector3.Distance(opponent.Body.Position, view.Opponents[j].Body.Position) > 1f, $"adversaires {i} et {j} confondus");
+            }
+            Require(client.MaxOpponentSpinRad > 0f && client.MaxOpponentSuspensionMeters > 0f, $"roues immobiles : rotation {client.MaxOpponentSpinRad}, débattement {client.MaxOpponentSuspensionMeters}");
+            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur 210 images avec adversaires (attendu 0)");
+            Console.WriteLine($"    adversaires : 3 sur la frontière, rotation de roue max {client.MaxOpponentSpinRad:F2} rad, débattement max {client.MaxOpponentSuspensionMeters * 1000:F1} mm, 0 octet par Tick");
+        }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+
     private static Played Play()
     {
         if (_played is not null) return _played;
@@ -161,6 +293,8 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
+    private const string OpponentZeroReason = "adversaires (plan 29) : la session factice est solo ; couverts par « frontière : adversaires »";
+
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
     private static readonly Dictionary<string, string[]> Accessors = new()
     {
@@ -197,7 +331,8 @@ internal static class FrontiereClientScenarios
         ["Stage.CheckpointsPassed"] = "premier point de contrôle au-delà de la sortie de piste du script",
         ["Damage.EngineDamage01"] = "le choc du script écrase la caisse sans casser le moteur", ["Damage.RackOffsetRad"] = "choc de roue : non provoqué",
         ["Damage.WingDetached"] = "arrachement : énergie du choc insuffisante", ["Damage.EngineSeized"] = "moteur serré : non provoqué",
-        ["Camera.SeatForwardMeters"] = "réglage de siège du profil : 0 par défaut", ["Camera.SeatUpMeters"] = "réglage de siège du profil : 0 par défaut",
+        ["Health.Faulted"] = "défaut de simulation : la session factice n'en provoque pas", ["Health.FaultTick"] = "idem",
+        ["Camera.SeatForwardMeters"] ="réglage de siège du profil : 0 par défaut", ["Camera.SeatUpMeters"] = "réglage de siège du profil : 0 par défaut",
         ["Camera.LookingBack"] = "regard arrière : commande d'un périphérique",
         ["Replay.Active"] = "rejeu : la session factice n'en joue pas", ["Replay.UserPaused"] = "rejeu : la session factice n'en joue pas",
         ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
@@ -205,6 +340,8 @@ internal static class FrontiereClientScenarios
         ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
         ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",
         ["Inputs.Brake01"] = "idem", ["Inputs.Clutch01"] = "idem", ["Inputs.Handbrake01"] = "idem",
+        ["OpponentCount"] = OpponentZeroReason, ["Opponents.Body"] = OpponentZeroReason, ["Opponents.Wheels.SpinRad"] = OpponentZeroReason,
+        ["Opponents.Wheels.SteerRad"] = OpponentZeroReason, ["Opponents.Wheels.SuspensionMeters"] = OpponentZeroReason,
     };
 
     private readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);

@@ -38,6 +38,7 @@ public partial class RacingGameRoot : Node3D
     private ControlsHost? _controls;
     private FrameView _view;
     private VehicleView? _car;
+    private OpponentVehicleView?[] _opponents = [];
     private Node3D? _stageVisual;
     private ChaseCamera _camera = null!;
     private uint _presentedAttempt;
@@ -83,6 +84,7 @@ public partial class RacingGameRoot : Node3D
             DriverMassKg = DriverMassKg,
             RubberLevel = RubberLevel,
             Conditions = Conditions,
+            Opponents = ReadOpponentIds(),
             WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
             Log = Log
         });
@@ -91,6 +93,11 @@ public partial class RacingGameRoot : Node3D
             _host.Compose();
             _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id);
             _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
+            string vehiclesDirectory = VehiclePackagePath.GetBaseDir().GetBaseDir();
+            IReadOnlyList<VehicleInfo> opponents = _host.Info.Opponents;
+            _opponents = new OpponentVehicleView[opponents.Count];
+            for (int i = 0; i < opponents.Count; i++)
+                _opponents[i] = OpponentVehicleView.Create(vehiclesDirectory.PathJoin(opponents[i].Id).PathJoin("vehicle.json"), opponents[i], i);
         }
         catch
         {
@@ -103,6 +110,9 @@ public partial class RacingGameRoot : Node3D
     private void Release()
     {
         if (_car is { } car && !car.IsInsideTree()) car.Free();
+        foreach (OpponentVehicleView? opponent in _opponents)
+            if (opponent is not null && !opponent.IsInsideTree()) opponent.Free();
+        _opponents = [];
         if (_stageVisual is { } stage && !stage.IsInsideTree()) stage.Free();
         _car = null;
         _stageVisual = null;
@@ -159,6 +169,9 @@ public partial class RacingGameRoot : Node3D
         car.GlobalTransform = new Transform3D(
             new Basis(new Quaternion(vehicle.Spawn.Rotation.X, vehicle.Spawn.Rotation.Y, vehicle.Spawn.Rotation.Z, vehicle.Spawn.Rotation.W)),
             new Vector3(vehicle.Spawn.Position.X, vehicle.Spawn.Position.Y, vehicle.Spawn.Position.Z));
+
+        foreach (OpponentVehicleView? opponent in _opponents)
+            if (opponent is not null) AddChild(opponent);
 
         _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
@@ -225,6 +238,7 @@ public partial class RacingGameRoot : Node3D
             overlay.Present(in _view, host.Buffers, delta);
         }
         while (host.Events.TryDequeueEvent(out HostEvent hostEvent)) RunEvent(in hostEvent, car);
+        if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
@@ -236,6 +250,7 @@ public partial class RacingGameRoot : Node3D
             car.ResetPresentation();
         }
         car.Present(in _view, delta);
+        PresentOpponents();
         _camera.Apply(in _view, car.GlobalTransform);
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
@@ -252,6 +267,30 @@ public partial class RacingGameRoot : Node3D
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);
         PresentHud(delta);
+    }
+
+    /// <summary>Opponent ids of <c>--opponents id1,id2,…</c> (Godot command line, after <c>--</c>); empty without the argument, 31 at most.</summary>
+    private static string[] ReadOpponentIds()
+    {
+        string[] args = OS.GetCmdlineUserArgs();
+        for (int i = 0; i < args.Length; i++)
+        {
+            string? list = args[i] == "--opponents" ? (i + 1 < args.Length ? args[i + 1] : null)
+                : args[i].StartsWith("--opponents=", StringComparison.Ordinal) ? args[i]["--opponents=".Length..] : null;
+            if (list is null) continue;
+            return [.. list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(OpponentViews.MaxOpponents)];
+        }
+        return [];
+    }
+
+    private void PresentOpponents()
+    {
+        int count = Math.Min((int)_view.OpponentCount, _opponents.Length);
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly OpponentView opponent = ref _view.Opponents[i];
+            _opponents[i]?.Present(in opponent);
+        }
     }
 
     /// <summary>Engine-side inputs of the host for the next frame: anchors and head motion of the vehicle model, free-camera input, listener.</summary>
@@ -288,6 +327,7 @@ public partial class RacingGameRoot : Node3D
         {
             case HostEventKind.Notice: _hud?.ShowNotice(e.Text.Text()); break;
             case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
+            case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;
             case HostEventKind.Action:
                 switch ((HostAction)e.Action)
                 {

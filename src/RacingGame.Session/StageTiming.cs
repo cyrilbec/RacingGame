@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Session;
@@ -14,7 +15,7 @@ public readonly record struct StageStatus(
 }
 
 /// <summary>Evaluates ordered stage crossings on consecutive states from one simulation attempt.</summary>
-public sealed class StageTiming(StageCourse course)
+public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contracts.ISimulationStateStore
 {
     private StageSample _previous;
     private int _checkpointsPassed;
@@ -27,6 +28,44 @@ public sealed class StageTiming(StageCourse course)
     private readonly float[] _recording = new float[ReferenceBins + 1];
     private int _recordedBin;
     private bool _commitReference;
+
+    // Snapshot (plan 29, contrat-instantane.md). Saved: every field above; `course` is configuration. The reference is written as a
+    // flag plus its fixed-length array (zeros when absent) so that the size does not depend on the content.
+    private static readonly float[] NoReference = new float[ReferenceBins + 1];
+
+    public int StateSizeBytes { get { StateWriter measure = StateWriter.Measuring(); Save(ref measure); return measure.Position; } }
+
+    public void SaveState(Span<byte> destination)
+    {
+        if (destination.Length < StateSizeBytes) throw new ArgumentException("The destination is smaller than StateSizeBytes.", nameof(destination));
+        StateWriter writer = new(destination);
+        Save(ref writer);
+    }
+
+    public void LoadState(ReadOnlySpan<byte> source)
+    {
+        if (source.Length < StateSizeBytes) throw new ArgumentException("The source is smaller than StateSizeBytes.", nameof(source));
+        StateReader reader = new(source);
+        Load(ref reader);
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteStruct(_previous); w.Write(_checkpointsPassed);
+        w.WriteNullable(_startTime); w.WriteNullable(_finishTime); w.WriteNullable(_bestTime);
+        w.Write(_reference is not null); w.WriteArray(_reference ?? NoReference);
+        w.WriteArray(_recording); w.Write(_recordedBin); w.Write(_commitReference);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        _previous = r.ReadStruct<StageSample>(); _checkpointsPassed = r.ReadInt32();
+        _startTime = r.ReadNullable<double>(); _finishTime = r.ReadNullable<double>(); _bestTime = r.ReadNullable<double>();
+        // The reference array is allocated once, the first time a state carries one; later loads copy into it.
+        if (r.ReadBoolean()) r.ReadArray(_reference ??= new float[ReferenceBins + 1]);
+        else { r.SkipSingles(ReferenceBins + 1); _reference = null; }
+        r.ReadArray(_recording); _recordedBin = r.ReadInt32(); _commitReference = r.ReadBoolean();
+    }
 
     public StageStatus Reset(in StageSample spawn)
     {

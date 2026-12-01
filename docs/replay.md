@@ -69,8 +69,8 @@ Le replay ne conserve aucun réglage du client (caméra, FFB, rendu) : seuls com
 
 | Verdict | Cas |
 | --- | --- |
-| `Refus` | Véhicule différent, circuit différent, ou fréquence de physique différente (les commandes sont indexées par pas et n'auraient plus de sens). Le message nomme toutes les causes. |
-| `Avertissement` | Empreinte de configuration du véhicule ou du circuit différente, version du solveur différente, ou empreinte non vérifiable (absente de l'en-tête ou de l'état courant). Le rejeu est possible, mais le résultat peut différer. |
+| `Refus` | Véhicule différent, circuit différent, fréquence de physique différente (les commandes sont indexées par pas et n'auraient plus de sens), ou révision du solveur différente (`SolverRevision`, vérifié : `ReplayCompatibility`). Le message nomme toutes les causes. |
+| `Avertissement` | Empreinte de configuration du véhicule ou du circuit différente, ou empreinte non vérifiable (absente de l'en-tête ou de l'état courant). Le rejeu est possible, mais le résultat peut différer. |
 | `Exact` | Tout concorde. |
 
 Changement de physique du modulateur ABS à cycles (`driverAids.abs.cycle`, facultatif, activé pour la Porsche 992) : le format (alors en version 1), l’en-tête et les commandes restent identiques. La version du solveur n’a pas changé, car `RacingGame.Physics` ne fixe pas de `<Version>` : **aucun avertissement de solveur ne signale ce changement**. Un replay de Porsche enregistré avant ce changement reçoit en revanche l’avertissement d’empreinte du véhicule (`vehicle.json` modifié), et son résultat peut différer (cycles ABS et freinage). Les replays des autres véhicules ne sont pas touchés par le cycle ABS, mais l’empreinte de leur configuration n’a pas changé non plus.
@@ -82,6 +82,16 @@ Le format lui-même n'est jamais accepté à moitié : une version inconnue est 
 - `--ai-lap <véhicule> --stage <id> --record <fichier.rgreplay>` : l'`AiDriver` (rythme 85 %, ligne centrale) conduit un tour de la spéciale `<id>` avec le véhicule `<véhicule>` ; le replay est écrit (origine `VirtualDriver`, paramètres `driver` et `pace`, empreintes SHA-256 des fichiers `vehicle.json` et `stage.json` utilisés, résultat d'intégrité). Code de sortie 1 si le tour n'est pas terminé (le fichier est alors écrit quand même).
 - `--ai-mode optimal` (avec `--ai-lap`) : le tour enregistré est celui de la recherche du chrono optimal (`OptimalLapSearch`, [README de l'IA](../src/RacingGame.AI/README.md)) au lieu du tour régulier. Le replay contient le tour d'échauffement (une boucle) puis le tour lancé ; paramètres du pilote `mode=optimal`, `pace`, `warmupLaps`, `lapSeconds` (tour lancé) et `regularSeconds`. `Integrity.ElapsedSeconds` porte le temps du tour lancé, car le chrono de la session s'arrête à la première arrivée, c'est-à-dire à la fin de l'échauffement : en rejeu dans le client, le chrono affiché s'arrête donc là, et le tour lancé se poursuit à l'écran. Pas de replay écrit si aucun tour valide n'est trouvé (code de sortie 1). La recherche est bornée par un budget en durée réelle (120 s par défaut) : sur une machine plus lente, elle s'arrête plus tôt et le tour retenu peut être plus lent (mesuré à Imola : 129,96 s en 5 itérations ici, 128,13 s avec la recherche complète).
 - `--replay-info <fichier>` : affiche l'en-tête, la durée, l'état initial et le résultat enregistré. Code de sortie 2 si le fichier est illisible.
+
+## Enregistrement des tours du joueur
+
+L'hôte enregistre chaque tour franchi par le joueur (`GameHost.Recording`) :
+
+- dossier `replays/` sous les données utilisateur ; chaque tour produit un fichier `*.rgrp` horodaté ;
+- le dossier garde au plus **50 fichiers horodatés** (`MaxTimestampedReplays`) : au-delà, les plus anciens sont supprimés (avec leur `.rubber.bin`) ;
+- `last.rgrp` est le dernier tour enregistré ; il n'est jamais supprimé par cette rotation.
+
+Le rejeu d'un fichier de révision différente est refusé (voir [Compatibilité](#compatibilité)).
 
 ## Rejeu dans le client
 

@@ -23,7 +23,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
         ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Host"] = ["RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Host"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Client"] = ["RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
             "RacingGame.ForceFeedback", "RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
@@ -57,6 +57,7 @@ internal static class ArchitectureScenarios
         VerifyCoordinateConversions(src);
         VerifyClientComposition(src);
         VerifyConfigFileOwner(src);
+        VerifyGearboxKind(src);
         VerifyAot(src);
     }
 
@@ -196,6 +197,23 @@ internal static class ArchitectureScenarios
     // it names the type in its own messages) must not touch it.
     private const string ConfigFileOwner = "RacingGame.Client/Assembly/LegacySettingsImporter.cs";
     private static readonly Regex ConfigFileType = new(@"\bConfigFile\b");
+
+    // boîte : GearboxKind seulement dans GearboxBehavior. The step (Simulation/, VehicleSimulator*.cs) reads named fields.
+    private static void VerifyGearboxKind(string src)
+    {
+        string physics = Path.Combine(src, "RacingGame.Physics");
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(physics, "*.cs", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(physics, path).Replace('\\', '/');
+            bool step = relative.StartsWith("Simulation/") || relative.StartsWith("VehicleSimulator");
+            if (IsBuildOutput(path) || !step || relative == "Simulation/GearboxBehavior.cs") continue;
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+                if (lines[i].Contains("GearboxKind.")) hits.Add($"{relative}:{i + 1}");
+        }
+        Require(hits.Count == 0, "GearboxKind hors de GearboxBehavior.cs : " + string.Join(", ", hits));
+    }
 
     private static void VerifyConfigFileOwner(string src)
     {

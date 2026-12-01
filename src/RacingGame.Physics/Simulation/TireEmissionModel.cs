@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Simulation;
@@ -75,6 +76,16 @@ internal sealed class TireEmissionModel
         Array.Clear(_ejection);
         Array.Clear(_surface);
         Array.Clear(_contact);
+    }
+
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteArray(_rates); w.WriteArray(_totals); w.WriteArray(_ejection); w.WriteArray(_surface); w.WriteArray(_contact);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        r.ReadArray(_rates); r.ReadArray(_totals); r.ReadArray(_ejection); r.ReadArray(_surface); r.ReadArray(_contact);
     }
 
     public TireEmissionRates Rates(int wheel) => _rates[wheel];

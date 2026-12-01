@@ -67,12 +67,59 @@ public struct DamageWeights10
     private float _element0;
 }
 
+/// <summary>Santé de la simulation : arrêtée sur une exception de la boucle temps réel.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct HealthView
+{
+    /// <summary>1 dès que la boucle de simulation s'est arrêtée sur une exception.</summary>
+    public byte Faulted;
+    /// <summary>Pas fautif (SimulationFaultException.Tick) ; −1 pour une autre exception, 0 tant que Faulted vaut 0.</summary>
+    public long FaultTick;
+}
+
+/// <summary>Roue d'un adversaire : rotation cumulée (intégrée par l'hôte), braquage et débattement.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct OpponentWheel
+{
+    /// <summary>Angle de rotation de la roue (rad, modulo 2π), intégré par l'hôte depuis WheelSpeedsRadPerSec ; remis à 0 à chaque essai.</summary>
+    public float SpinRad;
+    /// <summary>Braquage de la roue (rad) ; 0 sans angle publié.</summary>
+    public float SteerRad;
+    /// <summary>Compression de la suspension (m) ; 0 sans valeur publiée.</summary>
+    public float SuspensionMeters;
+}
+
+/// <summary>Quatre roues d'un adversaire, ordre avant gauche, avant droit, arrière gauche, arrière droit.</summary>
+[InlineArray(4)]
+public struct OpponentWheels
+{
+    private OpponentWheel _element0;
+}
+
+/// <summary>Adversaire : pose de la caisse (repère du moteur, comme <see cref="FrameView.Body"/>) et roues.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct OpponentView
+{
+    public EngineTransform Body;
+    public OpponentWheels Wheels;
+}
+
+/// <summary>Emplacements des adversaires ; seuls les <see cref="FrameView.OpponentCount"/> premiers sont écrits.</summary>
+[InlineArray(MaxOpponents)]
+public struct OpponentViews
+{
+    /// <summary>Nombre maximal d'adversaires (PhysicsSession.MaxOpponents).</summary>
+    public const int MaxOpponents = 31;
+
+    private OpponentView _element0;
+}
+
 /// <summary>Image présentée au moteur : structure plate sans référence managée (contrat-frameview.md).</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct FrameView
 {
     /// <summary>Version de la disposition. Le contrat nomme la constante « Version » ; le champ du même nom l'interdit en C#.</summary>
-    public const uint CurrentVersion = 2;
+    public const uint CurrentVersion = 4;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -97,4 +144,10 @@ public struct FrameView
     public ReplayView Replay;
     public InputsView Inputs;
     public GroundView Ground;
+    /// <summary>Défaut de simulation, écrit par <c>FrameViewBuilder.Fill</c>.</summary>
+    public HealthView Health;
+    /// <summary>Adversaires interpolés au même retard que le joueur (version 4).</summary>
+    public OpponentViews Opponents;
+    /// <summary>Nombre d'adversaires écrits dans <see cref="Opponents"/>.</summary>
+    public byte OpponentCount;
 }

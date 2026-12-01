@@ -69,6 +69,7 @@ public sealed partial class GameHost
         int skidCount = DrainSkidMarks();
         ReportFailure();
         PublishedStep? newest = loop.TryReadLatest(out PublishedStep step) ? step : null;
+        ServiceRecorder(newest);
         UpdateAudio(newest, loop, delta);
         if (newest is { } latest)
         {
@@ -87,6 +88,7 @@ public sealed partial class GameHost
             _camera.ResetPresentation();
             _bodyMotion.Reset();
             _tires?.Reset();
+            _opponentPublisher.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -102,10 +104,12 @@ public sealed partial class GameHost
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
             BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
-            SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush).WithCommands(in commands);
+            SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush,
+            Faulted: _faulted, FaultTick: _faultTick).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
+        _opponentPublisher.Fill(in _interpolator.Previous, in published, _interpolator.Blend, (float)Math.Clamp(presentationDelta, 0.0, 0.1), _coordinates, ref view);
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         TrackWaterState? water = _composed?.Water;

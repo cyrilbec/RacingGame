@@ -5,6 +5,7 @@ using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Threading;
 using RacingGame.Session;
+using RacingGame.Session.Driving;
 using Device = RacingGame.Controls.DirectInput.DirectInputDevices.Device;
 using DeviceInfo = RacingGame.Controls.DirectInput.DirectInputDevices.DeviceInfo;
 
@@ -35,9 +36,13 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
     private readonly nint _window;
     private DirectInputDevices? _native;
     private readonly record struct DeviceScan(IReadOnlyList<DeviceInfo>? Devices, string? Issue);
-    private sealed record Publication(long Timestamp, DeviceSample[] Samples);
-    private Publication _publication = new(0, []);
+    private readonly DeviceSampleBank _bank = new();
     private long _nextPublication;
+    private FastTarget? _fastTarget;
+    private FastTarget? _fastResolved;
+    private readonly Controller?[] _fastSlots = new Controller?[4];
+    private int _controllersVersion;
+    private int _fastControllersVersion = -1;
     private int _disposed;
     private volatile bool _stop;
     private bool _wasFocused;
@@ -83,11 +88,11 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
 
     public IReadOnlyList<DeviceSample> ReadDevices()
     {
-        var latest = Volatile.Read(ref _publication);
-        if (Stopwatch.GetTimestamp() - latest.Timestamp <= MaxInputAge) return latest.Samples;
+        IReadOnlyList<DeviceSample> samples = _bank.Read(out long timestamp);
+        if (Stopwatch.GetTimestamp() - timestamp <= MaxInputAge) return samples;
 
         // Keep the device inventory when input samples expire during a driver call.
-        return latest.Samples.Select(sample => new DeviceSample(sample.Device with { IsAvailable = false },
+        return samples.Select(sample => new DeviceSample(sample.Device with { IsAvailable = false },
             System.Collections.Immutable.ImmutableDictionary<InputElementId, float>.Empty)).ToArray();
     }
     public bool TryReadPress(out DevicePress press) => _presses.TryDequeue(out press);
@@ -270,7 +275,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
             foreach (Controller entry in _controllers.Values) entry.Handle?.Dispose();
             _native?.Dispose();
             _presses.Clear();
-            Volatile.Write(ref _publication, new(0, []));
+            _bank.Clear();
         }
     }
 
@@ -325,6 +330,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
                 if (_controllers.TryGetValue(info.Id, out Controller? entry) && entry.Handle != null) continue;
                 _native ??= new DirectInputDevices();
                 _controllers[info.Id] = OpenController(info, entry);
+                _controllersVersion++;
                 _nextPublication = 0;
             }
             Volatile.Write(ref _inputIssue, null);
@@ -391,23 +397,80 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
             entry.HasSample = readable;
         }
         while (_presses.Count > 256) _presses.TryDequeue(out _);
+        PublishFastAxes(now);
         if (now >= _nextPublication)
         {
             _nextPublication = now + _publicationInterval;
-            Volatile.Write(ref _publication, new(now, _controllers.Values.Select(PublishSample).ToArray()));
+            int set = _bank.BeginWrite(_controllers.Count), device = 0;
+            foreach (Controller entry in _controllers.Values) PublishSample(set, device++, entry);
+            _bank.Commit(set, now);
         }
     }
 
-    private static DeviceSample PublishSample(Controller entry)
+    /// <summary>Called from the main thread; the worker picks the pair up at its next poll.</summary>
+    public void SetFastAxes(FastAxisMap? map, FastAxisChannel? channel)
+    {
+        Volatile.Write(ref _fastTarget, new FastTarget(map, channel));
+    }
+
+    private void PublishFastAxes(long now)
+    {
+        FastTarget? target = Volatile.Read(ref _fastTarget);
+        if (target is null || target.Map is not { } map || target.Channel is not { } channel) return;
+        if (!ReferenceEquals(target, _fastResolved) || _fastControllersVersion != _controllersVersion)
+        {
+            // Allocation only when the map or the controller set changes.
+            _fastResolved = target;
+            _fastControllersVersion = _controllersVersion;
+            Resolve(0, map.Steering);
+            Resolve(1, map.Throttle);
+            Resolve(2, map.Brake);
+            Resolve(3, map.Clutch);
+        }
+        FastAxisMask valid = FastAxisMask.None;
+        float steering = 0, throttle = 0, brake = 0, clutch = 0;
+        if (Read(0, map.Steering, out float value)) { valid |= FastAxisMask.Steering; steering = value; }
+        if (Read(1, map.Throttle, out value)) { valid |= FastAxisMask.Throttle; throttle = value; }
+        if (Read(2, map.Brake, out value)) { valid |= FastAxisMask.Brake; brake = value; }
+        if (Read(3, map.Clutch, out value)) { valid |= FastAxisMask.Clutch; clutch = value; }
+        if (valid == FastAxisMask.None) return;
+        FastAxes axes = new(now, map.Generation, valid, steering, throttle, brake, clutch);
+        channel.Publish(in axes);
+
+        bool Read(int slot, FastAxisBinding? binding, out float result)
+        {
+            result = 0;
+            Controller? entry = _fastSlots[slot];
+            if (binding is null || entry is null || !entry.HasSample || entry.Handle is not { } handle) return false;
+            result = binding.Calibration.Normalize(handle.ReadAxis(binding.AxisCode));
+            return true;
+        }
+
+        void Resolve(int slot, FastAxisBinding? binding)
+        {
+            Controller? found = null;
+            if (binding is not null && Guid.TryParse(binding.InstanceId, out Guid id) &&
+                _controllers.TryGetValue(id, out Controller? entry) && entry.Handle is { } handle &&
+                handle.Axes.Contains(binding.AxisCode))
+                found = entry;
+            _fastSlots[slot] = found;
+        }
+    }
+
+    private sealed record FastTarget(FastAxisMap? Map, FastAxisChannel? Channel);
+
+    private void PublishSample(int set, int device, Controller entry)
     {
         bool readable = entry.HasSample;
-        var inputs = entry.Description.Inputs;
-        Dictionary<InputElementId, float> values = new(readable ? inputs.Count : 0);
-        if (readable)
-            foreach (InputElement input in inputs)
-                values.Add(input.Id, input.Kind == InputKind.Axis ? entry.Handle!.ReadAxis(input.Code)
-                    : entry.Held.Contains(input.Code) ? 1f : 0f);
-        return new(entry.Description with { IsAvailable = readable }, values);
+        Dictionary<InputElementId, float> values = _bank.Device(set, device, entry.Description, readable);
+        if (!readable) return;
+        IReadOnlyList<InputElement> inputs = entry.Description.Inputs;
+        for (int i = 0; i < inputs.Count; i++)
+        {
+            InputElement input = inputs[i];
+            values[input.Id] = input.Kind == InputKind.Axis ? entry.Handle!.ReadAxis(input.Code)
+                : entry.Held.Contains(input.Code) ? 1f : 0f;
+        }
     }
 
     private void LoseController(Controller entry)
@@ -420,6 +483,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
         }
         entry.Handle?.Dispose();
         entry.Handle = null;
+        _controllersVersion++;
         entry.HasSample = false;
         entry.Held.Clear();
         _nextPublication = 0;

@@ -1,6 +1,7 @@
 namespace RacingGame.Physics;
 
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 /// <summary>Circumferential profile of removed material, 64 bins per wheel, non-uniform part only (minimum brought back to 0).</summary>
 public sealed class TireFlatSpotState
@@ -28,6 +29,19 @@ public sealed class TireFlatSpotState
         Array.Clear(_active);
         Array.Clear(_meanCache);
         Array.Clear(_pendingMeters);
+    }
+
+    // The lazily rebuilt prefix sums, the dirty flags and the mean cache are state too: a load must not change when they are rebuilt.
+    internal void Save(ref StateWriter w)
+    {
+        w.WriteArray(_profileMeters); w.WriteArray(_cumulative); w.WriteArray(_dirty); w.WriteArray(_active);
+        w.WriteArray(_meanCache); w.WriteArray(_pendingMeters);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        r.ReadArray(_profileMeters); r.ReadArray(_cumulative); r.ReadArray(_dirty); r.ReadArray(_active);
+        r.ReadArray(_meanCache); r.ReadArray(_pendingMeters);
     }
 
     /// <summary>Deposits energyJ on the material interval [fromRad, toRad] widened by halfPatchRad on each side, shared in proportion to bin overlap.

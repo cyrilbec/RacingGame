@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 
 namespace RacingGame.Physics;
 
@@ -40,6 +41,23 @@ internal sealed class VehicleSystemsModel
         float ambient = specs.EngineThermal?.AmbientC ?? EnvironmentConfig.Default.AmbientTemperatureC;
         WaterC = specs.EngineThermal?.InitialWaterC ?? ambient;
         OilC = specs.EngineThermal?.InitialOilC ?? ambient;
+    }
+
+    /// <summary>Fuel level the mass properties currently match (read first by a load, which rebuilds them).</summary>
+    public float AppliedFuelKg => _fuelAppliedKg;
+
+    internal void Save(ref StateWriter w)
+    {
+        w.Write(_fuelInitialKg); w.Write(_fuelBurnedKg); w.Write(_fuelAppliedKg);
+        w.WriteNullable(_pitLimitKphOverride);
+        w.Write(WaterC); w.Write(OilC); w.Write(PitCap);
+    }
+
+    internal void Load(ref StateReader r)
+    {
+        _fuelInitialKg = r.ReadDouble(); _fuelBurnedKg = r.ReadDouble(); _fuelAppliedKg = r.ReadSingle();
+        _pitLimitKphOverride = r.ReadNullable<float>();
+        WaterC = r.ReadSingle(); OilC = r.ReadSingle(); PitCap = r.ReadSingle();
     }
 
     /// <summary>Records the fuel level the mass properties currently match.</summary>

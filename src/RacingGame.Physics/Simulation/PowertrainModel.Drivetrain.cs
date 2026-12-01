@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Threading;
 using System.Numerics;
 
 namespace RacingGame.Physics;
@@ -32,6 +33,24 @@ internal sealed partial class PowertrainModel
         Array.Clear(_previousWheelDriveTorques);
         _drivetrainTelemetry = new(ClutchState.Open, 0f, _engineRpm, 0f,
             AmbientClutchTemperatureC, 0f, 0f, 0f, 1f, 0f, 0f, 0f);
+    }
+
+    private void SaveDrivetrain(ref StateWriter w)
+    {
+        w.Write(_transmissionInputSpeed); w.Write(_assistedClutchEngagement); w.Write(_clutchTemperatureC);
+        w.Write(_clutchEnergyJ); w.Write(_converterEnergyLossJ); w.Write(_gearboxEnergyLossJ);
+        w.Write(_converterLockupRequested); w.Write(_converterLockup);
+        w.WriteArray(_previousWheelDriveTorques);
+        w.WriteStruct(_drivetrainTelemetry);
+    }
+
+    private void LoadDrivetrain(ref StateReader r)
+    {
+        _transmissionInputSpeed = r.ReadSingle(); _assistedClutchEngagement = r.ReadSingle(); _clutchTemperatureC = r.ReadSingle();
+        _clutchEnergyJ = r.ReadSingle(); _converterEnergyLossJ = r.ReadSingle(); _gearboxEnergyLossJ = r.ReadSingle();
+        _converterLockupRequested = r.ReadBoolean(); _converterLockup = r.ReadSingle();
+        r.ReadArray(_previousWheelDriveTorques);
+        _drivetrainTelemetry = r.ReadStruct<DrivetrainTelemetry>();
     }
 
     public void StepDrivetrain(in VehicleSpecs specs, in DriverInputs inputs, in Vector3 velocity, float overallRatio,
@@ -128,7 +147,7 @@ internal sealed partial class PowertrainModel
     {
         ratio = 0f;
         GearChangeSpecs settings = GearboxModel.Settings(in specs);
-        if (settings.Kind != GearboxKind.Synchronized ||
+        if (!Gearbox.Behavior.UsesSynchronizerTorque ||
             Gearbox.ShiftPhase is not (GearShiftPhase.Synchronization or GearShiftPhase.Engagement))
             return 0f;
 

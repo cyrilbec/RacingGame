@@ -77,7 +77,7 @@ internal sealed unsafe partial class DirectInputDevices : IDisposable
         private bool _acquired;
         public string Name { get; }
         public IEnumerable<int> Axes => _axes.Keys;
-        public IEnumerable<int> Buttons => _buttons.Keys;
+        public Dictionary<int, int>.KeyCollection Buttons => _buttons.Keys;
         public IEnumerable<int> Actuators => _actuators;
 
         internal Device(nint device, string name)
