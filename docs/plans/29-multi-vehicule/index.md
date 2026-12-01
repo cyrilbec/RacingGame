@@ -32,6 +32,7 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 - Prompt 06 : collisions sphère-sphère (`CarContactSolver`) ; impulsions en Δv.
 - Prompt 07 : `GridSpawns.Behind` ; `OpponentDriverFactory` fournit l'IA.
 - Prompt 08 : `FrameView.CurrentVersion` 4 ; `FrameView.Opponents`, `SessionInfo.Opponents` ; IA non câblée dans l'hôte (écart, à décider).
+- Prompt 09 : `OpponentVehicleView` ; `--opponents` ; adversaires immobiles sans IA hôte.
 
 ## Prompts
 
@@ -43,6 +44,6 @@ Objectif : fondations du multijoueur : instantané d'état restaurable au bit pr
 - [Prompt 06 — Collisions entre voitures](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Grille d'adversaires IA](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Adversaires dans FrameView et SessionInfo](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Adversaires affichés dans Godot](prompt-09.md) — À faire — dépend de 08 — essai en jeu
+- [Prompt 09 — Adversaires affichés dans Godot](prompt-09.md) — Fait — dépend de 08 — essai en jeu
 - [Prompt 10 — Revue du diff](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10 — essai en jeu
