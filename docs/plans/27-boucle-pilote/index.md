@@ -30,14 +30,15 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - Prompt 02 : `FastAxes`, `FastAxisChannel`, `FastAxisMap.Compile` ; scénario « axes rapides : équivalence » (hors `$expectedIsolated`).
 - Prompt 03 : `ConfiguredDriver.AttachFastAxes`, `FastAxisMaxAgeSeconds` (0,02) ; `PilotLoopScenarios.AxisDelayThroughFastChannel` (`$expectedIsolated` = 6).
 - Prompt 04 : `DirectInputWheelService.SetFastAxes(FastAxisMap?, FastAxisChannel?)` ; `ControlsService` recompile dans `Invalidate`.
+- Prompt 05 : `SolverRevision.Current` = 1 ; `solver.json` schéma 2 ; révision différente refusée au rejeu.
 
 ## Prompts
 
 - [Prompt 01 — Mesure du retard des axes](prompt-01.md) — Fait
 - [Prompt 02 — Canaux d'axe compilés](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Lecture des axes rapides par le pilote](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Publication par le worker DirectInput](prompt-04.md) — À faire — dépend de 03 — essai en jeu
-- [Prompt 05 — Révision du solveur](prompt-05.md) — À faire — dépend de 04
+- [Prompt 04 — Publication par le worker DirectInput](prompt-04.md) — Fait — dépend de 03 — essai en jeu
+- [Prompt 05 — Révision du solveur](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Garde de finitude et défaut publié](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Défaut visible et échecs du menu](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Enregistrement des tours du joueur](prompt-08.md) — À faire — dépend de 07
