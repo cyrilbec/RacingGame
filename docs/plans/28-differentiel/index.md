@@ -24,12 +24,13 @@ Objectif : autobloquant à rampes physique (bloc `rampLsd`), sans facteur empiri
 
 - Prompt 01 : `RampLsdScenarios` (3 scénarios en échec attendu) ; `RampLimitedSlip.Limit(in specs, driving, axleTorque)`.
 - Prompt 02 : bloc `rampLsd` (manifeste, `Create`, bornes) ; empreintes JSON changées par `RampLsd=null` (à arbitrer).
+- Prompt 03 : `GetLeftWheelTorque` utilise `RampLimitedSlip.Limit` si `RampLsd` existe ; pilote du virage lent corrigé (cap visé, vitesse plafonnée 14 m/s).
 
 ## Prompts
 
 - [Prompt 01 — Scénarios de l'autobloquant](prompt-01.md) — Fait
 - [Prompt 02 — Bloc de manifeste et specs](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Autobloquant dans le pas](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Autobloquant dans le pas](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Comportement de boîte](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Autobloquant des trois voitures](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
