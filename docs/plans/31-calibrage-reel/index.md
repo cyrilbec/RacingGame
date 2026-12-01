@@ -30,6 +30,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 02 : 36 réglages en RunTuned ; tri dans tri-controles.md.
 - Prompt 03 : bandes en targets/*.json, schéma et invariants.
 - Prompt 04 : E6 masse et P1 pole sourcés ; reste estimé.
+- Prompt 05 : E6 AMG et Cup sourcées ; reste estimé.
 
 ## Prompts
 
@@ -37,7 +38,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 02 — Tri des contrôles](prompt-02.md) — Fait — sortie -HeadlessOnly code 1 (filtre isolés, préexistant)
 - [Prompt 03 — Cibles en données](prompt-03.md) — Fait — code 1 préexistant (filtre isolés)
 - [Prompt 04 — Références GT3 R](prompt-04.md) — Fait
-- [Prompt 05 — Références AMG et Cup](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Références AMG et Cup](prompt-05.md) — Fait
 - [Prompt 06 — Banc de limite](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Audit de départ](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — GT3 R : ligne droite](prompt-08.md) — À faire — dépend de 07
