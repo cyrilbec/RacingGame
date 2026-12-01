@@ -179,6 +179,29 @@ Bandes bloquantes encore hors : W9 0,326 (bande [0,7 ; 0,9]) et W10 0,378 (bande
 
 Effet de bord : W12 0,252 → 0,374 et W13 0,502 → 0,732 (hors bande, estimées, validation sans réglage). QSS Imola sec 101 s, P1 OK.
 
+## Sources du calibrage réel (plan 31, prompt 04)
+
+Recherche web du 2026-12-01. Seules les valeurs ci-dessous ont été trouvées ; le reste des cibles du véhicule (`targets/2024_porsche_992_gt3_r.json`) reste `estimate`. Rapports, pont, régime maxi, voies, répartition des masses, freins, appui, traînée, 0-100, pointe, télémétrie Imola, pneu slick et effort de direction : introuvables dans des sources publiées, donc non renseignés.
+
+| Grandeur | Réel (source) | Manifeste |
+|---|---|---|
+| Masse BoP | environ 1 250 kg, pilote compris (Porsche ; stuttcars.com) | voir ci-dessus, non modifié |
+| Puissance | jusqu'à 416 kW / 565 ch selon BoP (Porsche ; stuttcars.com) | non modifié |
+| Cylindrée | 4 194 cm³ (stuttcars.com) | non modifié |
+| Empattement | 2 507 mm (Porsche ; stuttcars.com) | non modifié |
+| Réservoir | environ 117 L, cellule FT3 (stuttcars.com) | non modifié |
+| Pneus de transport | 30/68-18 avant, 31/71-18 arrière ; jantes 12,5 J x 18 avant (stuttcars.com) | non modifié |
+| Pole LMGT3, Imola 2024 | 1:42.365, Manthey PureRxcing, Hyperpole (Wikipedia, FIA) | P1 |
+| Longueur d'Imola | 4,909 km (site officiel de l'autodrome via visitareimola.it ; formula1.com) ; dénivelé : 30 m non officiel, non retenu | circuit |
+
+Sources consultées :
+
+- Fiche de lancement, Porsche Motorsport, 2022, https://newsroom.porsche.com/en/2022/motorsports/porsche-911-gt3-r-generation-992-customer-racing-car-premiere-29201.html (cité par la recherche, non rouvert).
+- Porsche 911 GT3 R (992.1) 2023-2025, Specifications and Performance, stuttcars.com, https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/ (consultée le 2026-12-01).
+- 2024 6 Hours of Imola, Wikipedia, https://en.wikipedia.org/wiki/2024_6_Hours_of_Imola (consultée le 2026-12-01).
+- WEC : Fuoco claims Imola pole, FIA, 2024, https://www.fia.com/news/wec-fuoco-claims-imola-pole-leading-ferrari-1-2-3-home-soil (cité par la recherche, non rouvert).
+- Autodromo Enzo e Dino Ferrari, https://visitareimola.it/eng/autodromo-enzo-e-dino-ferrari (cité par la recherche).
+
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.
