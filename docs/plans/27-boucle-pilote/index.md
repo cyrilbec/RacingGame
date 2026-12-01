@@ -32,10 +32,10 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - Prompt 04 : `DirectInputWheelService.SetFastAxes(FastAxisMap?, FastAxisChannel?)` ; `ControlsService` recompile dans `Invalidate`.
 - Prompt 05 : `SolverRevision.Current` = 1 ; `solver.json` schéma 2 ; révision différente refusée au rejeu.
 - Prompt 06 : `SimulationFaultException`, `HasFailed` ; `HostEventKind.SimulationFault` ; `FrameView.Health` (`CurrentVersion` 3).
-- Prompt 07 : `MinimalHud.ShowFault` (bandeau de défaut, texte affiché une fois) ; catch du menu élargis.
-- Prompt 08 : `ReplayRecorder` par blocs + réserve (`Replenish`, `TryTakeCompleted`, `Return`) ; `GameHost` écrit `replays/*.rgrp`.
-- Prompt 09 : `RealtimeLoopMetrics.AllocatedBytes`, `P99LatenessMs` ; 3 scénarios `temps réel :` (`$expectedIsolated` = 9) ; simulation 19 Ko/lot (prompt 10).
-- Prompt 10 : `DeviceSampleBank` (3 jeux) ; instantanés gomme/eau en anneau de 3 ; GC `SustainedLowLatency` ; 0 octet par fenêtre.
+- Prompt 07 : `MinimalHud.ShowFault` (bandeau de défaut).
+- Prompt 08 : `ReplayRecorder` (`Replenish`, `TryTakeCompleted`, `Return`) ; `replays/*.rgrp`.
+- Prompt 09 : `RealtimeLoopMetrics.AllocatedBytes` ; `$expectedIsolated` = 9.
+- Prompt 10 : `DeviceSampleBank` ; GC `SustainedLowLatency` ; 0 octet par fenêtre.
 
 ## Prompts
 
