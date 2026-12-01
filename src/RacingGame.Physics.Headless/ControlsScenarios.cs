@@ -21,6 +21,38 @@ internal static class ControlsScenarios
         VerifyFreeCamera();
     }
 
+    /// <summary>Plan 27, prompt 10 : 10 000 publications à périphériques constants n'allouent rien, la lecture suit la dernière.</summary>
+    public static void VerifySampleBank()
+    {
+        DeviceSampleBank bank = new();
+        ControlDevice device = new(Wheel, [Axis, Button], [Actuator]);
+        void Publish(float value)
+        {
+            int set = bank.BeginWrite(1);
+            Dictionary<InputElementId, float> values = bank.Device(set, 0, device, readable: true);
+            values[Axis.Id] = value;
+            values[Button.Id] = value > 500 ? 1f : 0f;
+            bank.Commit(set, 1);
+        }
+        Require(bank.Read(out _).Count == 0, "banque vide avant la première publication");
+        for (int i = 0; i < 10; i++) { Publish(i); bank.Read(out _); }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 10_000; i++)
+        {
+            Publish(i % 1000);
+            IReadOnlyList<DeviceSample> read = bank.Read(out _);
+            if (!read[0].TryRead(InputKind.Axis, 0, out float value) || value != i % 1000) throw new InvalidOperationException($"valeur lue {value} au lieu de {i % 1000}");
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Require(allocated == 0, $"la banque alloue {allocated} octets sur 10 000 publications");
+        IReadOnlyList<DeviceSample> held = bank.Read(out _);
+        float heldValue = held[0].Values[Axis.Id];
+        for (int i = 0; i < 5; i++) Publish(7);
+        Require(held[0].Values[Axis.Id] == heldValue, "le jeu tenu par le lecteur n'est pas réécrit");
+        bank.Clear();
+        Require(bank.Read(out _).Count == 0, "banque vidée");
+    }
+
     private static void VerifyCameraSettings()
     {
         Require(ControlCatalog.ForVehicle(0).Any(d => d.Action.Kind == ControlActionKind.FovIncrease) &&

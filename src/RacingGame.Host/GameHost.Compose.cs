@@ -117,6 +117,10 @@ public sealed partial class GameHost
         // 10. Boucle, puis rejeu (ordre de l'inventaire : le directeur lit RequestedAttempt après le démarrage).
         _started = true;
         PrefillRecorder();
+        // Les collectes bloquantes de génération 2 sont évitées pendant la session ; Dispose restaure le mode.
+        _previousLatencyMode = System.Runtime.GCSettings.LatencyMode;
+        System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
+        _latencyModeSet = true;
         loop.Start();
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);

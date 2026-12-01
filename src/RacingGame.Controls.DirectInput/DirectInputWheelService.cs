@@ -36,8 +36,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
     private readonly nint _window;
     private DirectInputDevices? _native;
     private readonly record struct DeviceScan(IReadOnlyList<DeviceInfo>? Devices, string? Issue);
-    private sealed record Publication(long Timestamp, DeviceSample[] Samples);
-    private Publication _publication = new(0, []);
+    private readonly DeviceSampleBank _bank = new();
     private long _nextPublication;
     private FastTarget? _fastTarget;
     private FastTarget? _fastResolved;
@@ -89,11 +88,11 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
 
     public IReadOnlyList<DeviceSample> ReadDevices()
     {
-        var latest = Volatile.Read(ref _publication);
-        if (Stopwatch.GetTimestamp() - latest.Timestamp <= MaxInputAge) return latest.Samples;
+        IReadOnlyList<DeviceSample> samples = _bank.Read(out long timestamp);
+        if (Stopwatch.GetTimestamp() - timestamp <= MaxInputAge) return samples;
 
         // Keep the device inventory when input samples expire during a driver call.
-        return latest.Samples.Select(sample => new DeviceSample(sample.Device with { IsAvailable = false },
+        return samples.Select(sample => new DeviceSample(sample.Device with { IsAvailable = false },
             System.Collections.Immutable.ImmutableDictionary<InputElementId, float>.Empty)).ToArray();
     }
     public bool TryReadPress(out DevicePress press) => _presses.TryDequeue(out press);
@@ -276,7 +275,7 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
             foreach (Controller entry in _controllers.Values) entry.Handle?.Dispose();
             _native?.Dispose();
             _presses.Clear();
-            Volatile.Write(ref _publication, new(0, []));
+            _bank.Clear();
         }
     }
 
@@ -402,7 +401,9 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
         if (now >= _nextPublication)
         {
             _nextPublication = now + _publicationInterval;
-            Volatile.Write(ref _publication, new(now, _controllers.Values.Select(PublishSample).ToArray()));
+            int set = _bank.BeginWrite(_controllers.Count), device = 0;
+            foreach (Controller entry in _controllers.Values) PublishSample(set, device++, entry);
+            _bank.Commit(set, now);
         }
     }
 
@@ -458,16 +459,18 @@ public sealed class DirectInputWheelService : IControlBackend, IForceFeedbackHar
 
     private sealed record FastTarget(FastAxisMap? Map, FastAxisChannel? Channel);
 
-    private static DeviceSample PublishSample(Controller entry)
+    private void PublishSample(int set, int device, Controller entry)
     {
         bool readable = entry.HasSample;
-        var inputs = entry.Description.Inputs;
-        Dictionary<InputElementId, float> values = new(readable ? inputs.Count : 0);
-        if (readable)
-            foreach (InputElement input in inputs)
-                values.Add(input.Id, input.Kind == InputKind.Axis ? entry.Handle!.ReadAxis(input.Code)
-                    : entry.Held.Contains(input.Code) ? 1f : 0f);
-        return new(entry.Description with { IsAvailable = readable }, values);
+        Dictionary<InputElementId, float> values = _bank.Device(set, device, entry.Description, readable);
+        if (!readable) return;
+        IReadOnlyList<InputElement> inputs = entry.Description.Inputs;
+        for (int i = 0; i < inputs.Count; i++)
+        {
+            InputElement input = inputs[i];
+            values[input.Id] = input.Kind == InputKind.Axis ? entry.Handle!.ReadAxis(input.Code)
+                : entry.Held.Contains(input.Code) ? 1f : 0f;
+        }
     }
 
     private void LoseController(Controller entry)

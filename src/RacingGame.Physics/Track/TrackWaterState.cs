@@ -9,7 +9,16 @@ namespace RacingGame.Physics.Track;
 public readonly record struct WaterBudget(double RainCubicMeters, double EdgeOutCubicMeters, double EvaporatedCubicMeters, double WheelRemovedCubicMeters);
 
 /// <summary>R8 per cell: 255 · √(h / 5 mm), bounded. Version increases with each publication.</summary>
-public sealed record WaterSnapshot(int Version, RoadGridLayout Layout, byte[] R8, float Intensity, float CloudCover01, float OffRoadDepthMeters);
+public sealed class WaterSnapshot(int version, RoadGridLayout layout, byte[] r8, float intensity, float cloudCover01, float offRoadDepthMeters)
+{
+    // The state publishes from a ring of three instances rewritten in place: no allocation on the simulation thread.
+    public int Version { get; internal set; } = version;
+    public RoadGridLayout Layout { get; } = layout;
+    public byte[] R8 { get; } = r8;
+    public float Intensity { get; internal set; } = intensity;
+    public float CloudCover01 { get; internal set; } = cloudCover01;
+    public float OffRoadDepthMeters { get; internal set; } = offRoadDepthMeters;
+}
 
 /// <summary>
 /// Water on the track in road coordinates (cells on the nodes of the drainage map): rain, sheet runoff (Manning) along the
@@ -34,6 +43,8 @@ public sealed class TrackWaterState
     private double _rain, _edge, _evaporated, _wheel, _lastPublished = double.NegativeInfinity;
     private int _version;
     private WaterSnapshot? _latest;
+    private WaterSnapshot[]? _ring;
+    private int _ringNext;
 
     public TrackWaterState(RoadAlignment road, TrackDrainageMap drainage, TrackWaterSettings settings, WeatherTimeline weather)
     {
@@ -358,11 +369,18 @@ public sealed class TrackWaterState
     {
         if (simulatedSeconds - _lastPublished < Settings.PublishIntervalSeconds) return;
         ReadOnlySpan<float> depth = _depth;
-        byte[] bytes = new byte[depth.Length];
+        _ring ??= [new(0, _layout, new byte[depth.Length], 0, 0, 0), new(0, _layout, new byte[depth.Length], 0, 0, 0), new(0, _layout, new byte[depth.Length], 0, 0, 0)];
+        WaterSnapshot slot = _ring[_ringNext];
+        _ringNext = (_ringNext + 1) % _ring.Length;
+        byte[] bytes = slot.R8;
         const float scale = 255f * 255f / SnapshotFullDepthMeters;
         for (int i = 0; i < bytes.Length; i++) bytes[i] = (byte)MathF.Min(255f, MathF.Sqrt(MathF.Max(0f, depth[i]) * scale) + .5f);
         WeatherSample sample = _weather.Evaluate(simulatedSeconds);
-        Volatile.Write(ref _latest, new WaterSnapshot(++_version, _layout, bytes, sample.Intensity, sample.CloudCover01, OffRoadDepthMeters));
+        slot.Version = ++_version;
+        slot.Intensity = sample.Intensity;
+        slot.CloudCover01 = sample.CloudCover01;
+        slot.OffRoadDepthMeters = OffRoadDepthMeters;
+        Volatile.Write(ref _latest, slot);
         _lastPublished = simulatedSeconds;
     }
 

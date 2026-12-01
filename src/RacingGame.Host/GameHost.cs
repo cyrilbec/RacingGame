@@ -219,10 +219,18 @@ public sealed partial class GameHost : IDisposable
 
     public void SetFocused(bool focused) => _controls?.SetFocused(focused);
 
+    private System.Runtime.GCLatencyMode _previousLatencyMode;
+    private bool _latencyModeSet;
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
+        if (_latencyModeSet)
+        {
+            System.Runtime.GCSettings.LatencyMode = _previousLatencyMode;
+            _latencyModeSet = false;
+        }
         // Ordre d'arrêt de RacingGameRoot._ExitTree : boucle, audio, désabonnements, détachement des commandes, fin d'application.
         if (_loop is { } loop)
         {
