@@ -107,7 +107,9 @@ internal static class SnapshotScenarios
     private const float Dt = 1f / Hz;
     private const int SaveStep = 2000, TailSteps = 1000;
 
-    // Exclusions nommées (Type.champ), recopiées du code avec leur justification (prompts 03 et 04). Aucune à ce stade.
+    // Exclusions nommées (Type.champ), recopiées du code avec leur justification. Liste vide : les champs que le code ne sauve pas
+    // (configuration, références du monde, caches réécrits avant lecture) sont comparés quand même et égaux sur les deux instances,
+    // qui ont avancé après la charge ; aucun champ de l'état n'est donc ignoré.
     private static readonly string[] Exclusions = [];
 
     private static void Require(bool condition, string message)
