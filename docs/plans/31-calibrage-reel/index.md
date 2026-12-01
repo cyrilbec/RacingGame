@@ -28,12 +28,13 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 
 - Prompt 01 : mode chantier, RunTuned en ECART ; seuil budget 2,5 ms.
 - Prompt 02 : 36 réglages en RunTuned ; tri dans tri-controles.md.
+- Prompt 03 : bandes en targets/*.json, schéma et invariants.
 
 ## Prompts
 
 - [Prompt 01 — Mode chantier](prompt-01.md) — Fait — échecs temps réel ignorés par décision (rendu Blender concurrent)
 - [Prompt 02 — Tri des contrôles](prompt-02.md) — Fait — sortie -HeadlessOnly code 1 (filtre isolés, préexistant)
-- [Prompt 03 — Cibles en données](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Cibles en données](prompt-03.md) — Fait — code 1 préexistant (filtre isolés)
 - [Prompt 04 — Références GT3 R](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Références AMG et Cup](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Banc de limite](prompt-06.md) — À faire — dépend de 05
