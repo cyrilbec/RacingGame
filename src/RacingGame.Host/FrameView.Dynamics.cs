@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace RacingGame.Host;
 
-/// <summary>Dynamique de la caisse (contrat-frameview.md). Mouvement, moyeu et drapeaux sont remplis aux prompts 06 à 09.</summary>
+/// <summary>Dynamique de la caisse. Mouvement, moyeu et drapeaux sont remplis aux prompts 06 à 09.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct DynamicsView
 {

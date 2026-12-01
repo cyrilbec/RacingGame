@@ -31,6 +31,8 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `ControlsService` : service de commandes partagé (écran des commandes, panneau FFB).
 - `ReplayDirector` : rejeu depuis le menu et par ligne de commande.
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
+- `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
+- `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
 - `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
 
 ## Règle de dépendance

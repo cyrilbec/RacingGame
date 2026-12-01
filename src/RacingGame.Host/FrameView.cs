@@ -67,7 +67,7 @@ public struct DamageWeights10
     private float _element0;
 }
 
-/// <summary>Santé de la simulation (contrat-defaut.md) : arrêtée sur une exception de la boucle temps réel.</summary>
+/// <summary>Santé de la simulation : arrêtée sur une exception de la boucle temps réel.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct HealthView
 {

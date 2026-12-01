@@ -37,6 +37,7 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - Prompt 09 : `RealtimeLoopMetrics.AllocatedBytes` ; `$expectedIsolated` = 9.
 - Prompt 10 : `DeviceSampleBank` ; GC `SustainedLowLatency` ; 0 octet par fenêtre.
 - Prompt 11 : revue sans écart.
+- Prompt 12 : documentation à jour ; verify-quick complet : seuls échecs préexistants (LFS, FMOD, empreintes JSON, LED Cup, frontière, budget pare-brise).
 
 ## Prompts
 
@@ -51,4 +52,4 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - [Prompt 09 — Mesure des allocations et du pire cas](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Zéro allocation sur les threads réels](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Revue du diff](prompt-11.md) — Fait — dépend de 10
-- [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11 — essai en jeu
+- [Prompt 12 — Finalisation](prompt-12.md) — Fait — dépend de 11 — essai en jeu

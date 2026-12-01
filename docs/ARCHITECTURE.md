@@ -51,6 +51,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - `VehicleSimulator` orchestre ; chaque sous-système est un composant `internal sealed` de `Physics/Simulation/` (`*Model`) qui possède son état, expose `Reset` et des méthodes de pas à entrées explicites, des sorties en lecture seule, et ne référence pas `VehicleSimulator` (vérifié). Les partiels de `VehicleSimulator` gardent la chaîne du pas. [Composants et règles de modification](../src/RacingGame.Physics/README.md#organisation-interne-de-vehiclesimulator)
 - Aucune allocation dans `Step` : objets créés au constructeur ou au `Reset`, tableaux préalloués ; ni interface, ni méthode virtuelle, ni LINQ, ni fermeture dans le pas (vérifié : 0 octet par pas, `SolverFingerprintScenarios`).
 - Déterminisme : à version, véhicule, circuit et fréquence identiques, un même flux de commandes donne le même résultat au bit près (vérifié : `fingerprints/solver.json`, rejeu). Une refactorisation conserve l'ordre des opérations flottantes et les types (`float`/`double`). Un changement de comportement voulu régénère l'empreinte (`--update-fingerprints`) dans un commit qui le justifie.
+- `SolverRevision.Current` s'incrémente avec chaque changement de comportement qui régénère `fingerprints/solver.json` (vérifié : `SolverFingerprintScenarios`, « incrémenter SolverRevision »). Un rejeu enregistré sous une autre révision est refusé (vérifié : `ReplayCompatibility`).
 
 **Threads**
 - Chaque état partagé a un seul écrivain. Les échanges entre threads passent par `TripleBuffer` (valeur récente) ou des anneaux SPSC sans verrou.
@@ -71,6 +72,8 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 3. `StageTiming` évalue le segment entre deux positions brutes ; le temps de franchissement d'une porte est interpolé dans le pas. La publication rassemble véhicule, statut de la spéciale, tick, temps simulé et identifiant d'essai.
 4. Le thread principal peut sauter des publications ; l'interpolateur reste au plus 5 ms derrière la dernière. Le chrono du HUD vient de `FrameView.Stage`, rempli par l'hôte depuis le `StageStatus` brut. Au reset, les publications de l'ancien essai sont écartées et le tick repart à zéro ; la session conserve le meilleur temps.
 
+Les axes analogiques (volant, pédales) peuvent suivre un chemin court : le worker DirectInput publie les axes dans un `FastAxisChannel`, et `ConfiguredDriver` les relit à chaque pas. Une valeur d'une autre génération que la capture de l'image, ou plus vieille que 0,02 s (`FastAxisMaxAgeSeconds`), est ignorée. Pour le numérique (boutons, sélecteurs), la capture de l'image reste prioritaire. Les scénarios « retard de l'axe par l'image » et « par le canal rapide » (`PilotLoopScenarios`, contrôles isolés) mesurent les deux chemins.
+
 La session peut alimenter à chaque pas une file SPSC `SkidMarks` de points de contact interpolés, consommée par le thread principal. `ConfigureSkidMarks` active le flux : `SpacingMeters` fixe l'espacement (0,05 m), `StartWatts` et `FullWatts` les seuils d'intensité (4 000 et 30 000 W), `FrontWidthMeters` et `RearWidthMeters` la largeur (0,30 et 0,33 m). Les pertes dues à une file pleine sont comptées par `Dropped` ; un nouvel essai ou une interruption de glisse ouvre un nouveau ruban.
 
 La session publie un instantané de la grille de gomme toutes les 0,25 s au plus, après le pas du solveur. La conversion des cellules en octets utilise les instructions vectorielles quand elles sont disponibles. Le scénario « gomme : format, interpolation, adhérence et publication » compare les octets des trois canaux à la conversion scalaire. Le client met à jour sa texture à partir de `HostBuffers` ; la révision `FrameView.Ground.RubberRevision` indique quand la réécrire.
@@ -81,7 +84,7 @@ La session publie un instantané de la grille de gomme toutes les 0,25 s au plus
 |---|---|
 | Principal Godot | Entrées (`ControlsHost`), présentation dans `_Process`, interpolation, HUD, caméra, mise à jour FMOD Studio. |
 | Simulation | `RealtimePhysicsLoop` → `PhysicsSession` : commandes, `Step`, chrono, publication dans un `TripleBuffer`. |
-| Retour de force | `ForceFeedbackRuntime` (`RacingGame.Controls`) traite les publications à sa cadence. Le worker matériel de `DirectInputWheelService` (`RacingGame.Controls.DirectInput`) possède les périphériques ouverts. Un thread de découverte lui transmet la liste des périphériques via un `TripleBuffer`. Le tampon de couple n'a qu'un lecteur. |
+| Retour de force | `ForceFeedbackRuntime` (`RacingGame.Controls`) traite les publications à sa cadence. Le worker matériel de `DirectInputWheelService` (`RacingGame.Controls.DirectInput`) possède les périphériques ouverts et publie les axes analogiques dans `FastAxisChannel` (compilé par `FastAxisMap`). Un thread de découverte lui transmet la liste des périphériques via un `TripleBuffer`. Le tampon de couple n'a qu'un lecteur. |
 | Callback DSP FMOD | Vibrations des roues et essuie-glaces, alimentés par `CabinVibrationQueue` et `WiperAudioQueue` (un élément par pas, SPSC). [Audio](../src/RacingGame.Audio/README.md) |
 
 ## Chemins de présentation
