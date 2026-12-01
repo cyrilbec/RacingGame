@@ -36,6 +36,7 @@ Objectif : le volant et les pédales atteignent le solveur sans passer par l'ima
 - Prompt 08 : `ReplayRecorder` (`Replenish`, `TryTakeCompleted`, `Return`) ; `replays/*.rgrp`.
 - Prompt 09 : `RealtimeLoopMetrics.AllocatedBytes` ; `$expectedIsolated` = 9.
 - Prompt 10 : `DeviceSampleBank` ; GC `SustainedLowLatency` ; 0 octet par fenêtre.
+- Prompt 11 : revue sans écart.
 
 ## Prompts
 
