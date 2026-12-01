@@ -26,7 +26,7 @@ Objectif : protocole de calibrage reproductible confrontant la Porsche 992 GT3 R
 - Prompt 01 : `CalibrationTargets.cs` et `docs/calibration-references.md` créés ; 31 identifiants, aucune bande modifiée.
 - Prompt 02 : banc de tenue de route créé ; K sec R 40 m : GT3 R 0,194 °/g, Mercedes 0,254, Cup 0,217.
 - Prompt 03 : banc mouillé et QSS créés. QSS sec slick : GT3 R 100,99 s, Mercedes 97,29 s, Cup 104,47 s. Pluie H2 à H4 : variation de 2,5 à 3,3 % seulement (saturation possible).
-- Prompt 08 BLOQUÉ : seuils de `TireCompoundScenarios` et `WetTireScenarios` à changer (refusé). Calage mouillé non commité dans le worktree.
+- Prompt 08 accepté (choix utilisateur) : W4/W6 Mercedes, W1/W7 Cup hors bande acceptés ; W9/W10 et aquaplanage 1,5 mm au prompt 09.
 - Prompt 13 : Cup sèche OK ; C2 268 km/h hors (est.). Essai en jeu.
 - Prompt 07 : Mercedes sèche OK. Essai en jeu à faire.
 - Prompt 06 : GT3 R sèche ; D6 0,219 hors (bloquante, prompt 09). Essai en jeu.
@@ -43,7 +43,7 @@ Objectif : protocole de calibrage reproductible confrontant la Porsche 992 GT3 R
 - [Prompt 06 — Calage sec de la Porsche GT3 R](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Calage sec de la Mercedes](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 13 — Calage sec de la Porsche Cup](prompt-13.md) — Fait — dépend de 06, 07 — essai en jeu
-- [Prompt 08 — Calage mouillé des trois voitures](prompt-08.md) — À faire — dépend de 06, 07, 13 — essai en jeu
+- [Prompt 08 — Calage mouillé des trois voitures](prompt-08.md) — Fait — dépend de 06, 07, 13 — essai en jeu
 - [Prompt 09 — Bilan et point de décision du modèle d'eau](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Protocole de calibrage documenté](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Revue](prompt-11.md) — À faire — dépend de 10
