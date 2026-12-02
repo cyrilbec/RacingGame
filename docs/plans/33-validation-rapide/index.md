@@ -24,11 +24,12 @@ Objectif : réduire de 40 % la durée de la validation complète (`verify-quick.
 
 - Prompt 01 : durées par étape écrites dans `artifacts/verification/durees.txt` (commit 866e942). Validé par dérogation de l'utilisateur : `verify-quick -HeadlessOnly` échoue sur CATALOGUE.md périmé et sur une empreinte `json` des véhicules, tous deux préexistants ; mesure de référence non relevée.
 - Prompt 02 : `-GodotJobs` ajouté à `verify.ps1` et `verify-quick.ps1` (paquet parallèle, enregistrements `--ai-lap` en parallèle) ; `$defaultGodotJobs = 4` provisoire, à fixer par mesure. Validé par dérogation : échecs Godot sur la Porsche 992 GT3 Cup (pneu introuvable) connus.
+- Prompt 03 : `dotnet restore` unique puis builds Debug du Client et Release du banc en parallèle (`build debug` 41,2 s → 19,6 s). Validé par dérogation : passes complètes non atteintes à cause de CATALOGUE.md périmé (connu).
 
 ## Prompts
 
 - [Prompt 01 — Chronométrage et référence](prompt-01.md) — Fait
 - [Prompt 02 — Tests Godot et enregistrements en parallèle](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Compilations](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Compilations](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — RG_ONLY d'après le diff](prompt-04.md) — À faire — dépend de 01
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 02, 03, 04
