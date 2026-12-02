@@ -274,7 +274,7 @@ Porsche 992, asphalte sec et mouillé. Libellés dans [CATALOGUE.md](CATALOGUE.m
 - **Profils et affectations** (`ControlsScenarios.Verify`) : capture malgré le bruit, courses inversées, frein à main proportionnel, identités ambiguës, dernier profil valide récupéré. Caméra libre (`FreeCameraRig`) : tangage ±89°, distance de 0,5 à 30 m, FOV de 20 à 100°.
 - **Réglages par véhicule** (`VehicleSettingsScenarios.Verify`) : FOV de 10 à 100°, siège ±0,20 m / ±0,10 m / ±10°, rétroviseurs ±15° ; fichier corrompu récupéré depuis le `.bak` ; champs inconnus conservés.
 
-## Cibles de calibrage et banc de limite (plan 31)
+## Cibles de calibrage et banc de limite
 
 - Cibles : une bande par mesure dans `targets/<véhicule>.json` (`2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`), schéma `targets/targets.schema.json` ; identifiant, groupe (`dry`, `wet`, `qss`, `straight`, `limit`, `track`, `ffb`), bande, unité, confiance (`sourced`, `validated`, `estimate`), source. Synthèse et références : `docs/calibration-references.md`. Aucune bande n'est codée dans les scénarios.
 - `--calibrate <véhicule>` : ligne droite et freinage (E1-E6, D3-D5, ABS et antipatinage) ; `--calibrate-real <véhicule> --group <groupe>` : mesures d'un groupe de cibles (`dry`, `wet`, `qss`) comparées à leur bande.
@@ -282,7 +282,7 @@ Porsche 992, asphalte sec et mouillé. Libellés dans [CATALOGUE.md](CATALOGUE.m
 - Contrôle `Run` « retour de force : ligne droite et arrêt sans vibration… » : bruit du couple à la base avec un angle de volant quantifié, limites 0,15 et 0,5 N·m efficaces et crête.
 - `--lap <véhicule>` : tour lancé du pilote à Imola (F3, colonne) ; plusieurs minutes, hors `Run`.
 
-## Mode chantier (plan 31)
+## Mode chantier
 
 - Marqueur `fingerprints/chantier-calibrage.marker` (une ligne, commité) : présent, un chantier de calibrage est ouvert. Absent depuis la fermeture du plan 31 (prompt 19) : `RunTuned` vaut `Run` ; pour ouvrir un chantier, recréer le fichier.
 - `Run` : invariants (déterminisme, contrats, architecture, formules synthétiques), échec comme d'habitude. `RunTuned` : réglages (nombre littéral comparé à une mesure d'un manifeste livré, de `surfaces.json` ou d'Imola).

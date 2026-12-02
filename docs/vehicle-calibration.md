@@ -141,7 +141,7 @@ Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`
 - Le cercle de 40 m est un régime stabilisé. En sortie d’épingle, avec un rapport court et le différentiel, la voiture tient moins que ce que le banc indique.
 - La validation sur un seul circuit ne sépare pas complètement le moteur de l’appui. Un deuxième circuit de profil opposé renforce la calibration.
 
-## Chantier de réglage (plan 31)
+## Chantier de réglage
 
 Méthode du plan 31 pour recaler les trois voitures sur des références réelles :
 

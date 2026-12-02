@@ -86,9 +86,9 @@ Ces quatre valeurs sont des constantes du solveur. Elles se règlent dans `physi
 
 Scénario de vérification : `TireConstantsScenarios` (défauts explicites identiques à l’absence de champ, surcharges prises en compte, valeurs négatives, nulles ou non finies refusées).
 
-## Calibrage réel (plan 31)
+## Calibrage réel
 
-Le plan 31 n'a changé aucune loi du solveur : le tableau « Changements du solveur » de son journal est vide, tous les écarts ont été réduits par des valeurs de manifeste (masses, rapports, profils de pneu, couples de frein). Chaque retouche ayant changé les empreintes du solveur a fait monter `SolverRevision.Current` (3 à 7 d'après le journal ; valeur finale à confirmer dans le code), sans code de solveur modifié. Hors solveur : le processeur de retour de force (`ForceFeedbackProcessor`) filtre l'accélération de l'inertie simulée à 10 Hz (`AccelerationFilterHertz`) et élargit la zone de frottement (`FrictionSpeedRadPerSecond` 0,3 rad/s) pour ne plus amplifier le bruit de quantification de l'angle de volant ; `CalibrationScenarios.MeasureEnvelope` dose accélérateur et frein sur l'eau pour une voiture sans ABS ni antipatinage. Procédure et cibles : [vehicle-calibration.md](vehicle-calibration.md), [calibration-references.md](calibration-references.md).
+Le plan 31 n'a changé aucune loi du solveur : le tableau « Changements du solveur » de son journal est vide, tous les écarts ont été réduits par des valeurs de manifeste (masses, rapports, profils de pneu, couples de frein). Chaque retouche ayant changé les empreintes du solveur a fait monter `SolverRevision.Current` (3 à 7 d'après le journal ; valeur finale à confirmer dans le code), sans code de solveur modifié. Hors solveur : le processeur de retour de force (`ForceFeedbackProcessor`) filtre l'accélération de l'inertie simulée à 10 Hz (`AccelerationFilterHertz`) et élargit la zone de frottement (`FrictionPreSlidingRadians`, pré-glissement de 0,02 rad) pour ne plus amplifier le bruit de quantification de l'angle de volant ; `CalibrationScenarios.MeasureEnvelope` dose accélérateur et frein sur l'eau pour une voiture sans ABS ni antipatinage. Procédure et cibles : [vehicle-calibration.md](vehicle-calibration.md), [calibration-references.md](calibration-references.md).
 
 ## Constantes codées en dur
 
