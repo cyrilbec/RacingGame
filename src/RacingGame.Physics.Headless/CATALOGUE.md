@@ -300,9 +300,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - axes rapides : équivalence avec la résolution de l'image, canal sans allocation
 - boucle pilote : retard des axes rapides (mesuré seul, hors lot parallel)
 - axes rapides : priorités
-- temps réel : zéro allocation sur le thread de simulation (session complète)
-- temps réel : zéro allocation du worker FFB
-- temps réel : pire cas du retard à 1 000 Hz
+- temps réel : zéro allocation sur le thread de simulation (session complète, mesuré seul, hors lot parallel)
+- temps réel : zéro allocation du worker FFB (mesuré seul, hors lot parallel)
+- temps réel : pire cas du retard à 1 000 Hz (mesuré seul, hors lot parallel)
 - Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz (mesuré seul, hors lot parallel)
 - Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté (mesuré seul, hors lot parallel)
 - profils, affectations, calibration et reconnexion simulée
