@@ -31,6 +31,15 @@ Select-String -LiteralPath $log -Pattern '\berror\b|FAIL|\bexception\b|\bERREUR\
 $passed = @(Select-String -LiteralPath $log -Pattern '^PASS ' -Encoding UTF8).Count
 Write-Output "$passed controle(s) PASS."
 
+# Durees (contrat-durees.md, plan 33) : toutes les lignes DUREE dans durees.txt, puis les etapes et les 5 lancements Godot les plus longs.
+$dureeLines = @(Select-String -LiteralPath $log -Pattern '^DUREE  ' -Encoding UTF8 | ForEach-Object { $_.Line })
+[IO.File]::WriteAllLines((Join-Path $logDir 'durees.txt'), [string[]]$dureeLines, (New-Object Text.UTF8Encoding $false))
+$dureeLines | Where-Object { $_ -match '^DUREE  \[[\d.]+ s\] [^/]+$' } | ForEach-Object { Write-Output $_ }
+Write-Output 'Godot, plus longs :'
+$dureeLines | Where-Object { $_ -match '^DUREE  \[[\d.]+ s\] godot/' } |
+    Sort-Object { [double]($_ -replace '^DUREE  \[([\d.]+) s\].*$', '$1') } -Descending |
+    Select-Object -First 5 | ForEach-Object { Write-Output $_ }
+
 # Mode chantier : ecarts rapportes par RunTuned (total des lots) et liste triee des libelles.
 $gapLines = @(Select-String -LiteralPath $log -Pattern '^ECART ' -Encoding UTF8 | ForEach-Object { ($_.Line -replace '^ECART\s+\[[^\]]*\]\s*', '') })
 $gapTotal = 0
