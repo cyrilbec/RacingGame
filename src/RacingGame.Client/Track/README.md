@@ -24,3 +24,10 @@ Contrôle : `tools/verify_rain_render.gd` (affichage requis, inscrit dans `tools
 ## Traces de glisse
 
 Les échantillons de session alimentent des rubans par roue, conservés dans 16 maillages recyclés de 2 048 segments. Le script `tools/verify_skidmarks.gd` contrôle les rubans synthétiques sur Imola et produit une capture. Essais en jeu restants : freinage roues bloquées, ABS, dérive et passage sur vibreur.
+
+## Sols meubles (sable, gravier)
+
+- `StageMaterials.ApplySoil` remplace les matériaux opaques dont le nom contient `sand`, `sabbia`, `gravel`, `ghiaia` ou `kies` par `SoilGround.gdshader` : relief procédural en parallax occlusion (bosses, ondulations, cailloux, paillettes), projection monde XZ, texture d'origine conservée. La teinte moyenne de chaque sol alimente `SoilPalette` (couleur des projections).
+- `SoilRutField` : ornières creusées par les roues (`VehicleTireEmissions`), tuiles de 5,12 m conservées pendant la tentative, fenêtre de 41 m publiée par les uniformes globaux `rg_soil_ruts` et `rg_soil_ruts_window`. Purement visuel.
+- Projections de sol (`VehicleTireEmissions`) : voile de grains fins (`Vehicle/SoilGrain.gdshader`, couverture conservée sous le pixel), nappes, mottes, poussière éclairée, bouffées à l'impact. Les grains retombent sur un champ de hauteur qui suit la voiture et ne lit que le calque `StageMaterials.GroundLayer`.
+- Godot 4.7 : la couleur passée à `EmitParticle` est écrasée par celle du `ParticleProcessMaterial`, et `EmitParticle` n'alimente pas un shader `particles` écrit à la main. La teinte se règle donc sur les matériaux de process de chaque roue.
