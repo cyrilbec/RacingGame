@@ -3,16 +3,14 @@
 # chemin relatif que dans le depot. Seuls src/, fmod/ et Godot_exe/ y sont repris : le reste (_archive, sources
 # Blender) n'est jamais relie ni copie.
 # Depot principal : liens physiques (aucune copie sur le meme volume ; copie simple sinon).
-# Worktree : vraies copies (un export fait dans le worktree n'y ecrase rien) ; -Collect et -Migrate y sont refuses.
+# Worktree : vraies copies (un export fait dans le worktree n'y ecrase rien) ; -Collect y est refuse.
 # Usage : ./tools/sync-assets.ps1            met chaque fichier range a sa place dans le depot
 #         ./tools/sync-assets.ps1 -Collect   range d'abord les fichiers lourds nouveaux ou modifies du depot
 #                                            (export Blender, banque reconstruite), puis relie
-#         ./tools/sync-assets.ps1 -Migrate   deplace une fois ressources/ et Godot_exe/ du depot principal vers
-#                                            <depot>-ressources, puis relie
 #         ./tools/sync-assets.ps1 -Target <worktree>   remplit un autre arbre de travail
 # Lance depuis le depot principal, le script installe un hook git post-checkout qui le rejoue a la creation de
 # chaque worktree (git worktree add).
-param([switch]$Collect, [switch]$Migrate, [string]$Target)
+param([switch]$Collect, [string]$Target)
 
 $ErrorActionPreference = 'Stop'
 $root = if ($Target) { (Resolve-Path -LiteralPath $Target).ProviderPath.TrimEnd('\') } else { Split-Path -Parent $PSScriptRoot }
@@ -68,31 +66,12 @@ $commonDir = Get-GitPath '--git-common-dir'
 $isWorktree = $gitDir -and $commonDir -and $gitDir -ne $commonDir
 $main = if ($commonDir) { Split-Path -Parent $commonDir } else { $root }
 $store = Join-Path (Split-Path -Parent $main) "$(Split-Path -Leaf $main)-ressources"
-$legacy = Join-Path $main 'ressources'
 
-if ($isWorktree -and ($Collect -or $Migrate)) {
-    Write-Output "-Collect et -Migrate refuses dans un worktree : les lancer depuis le depot principal."
+if ($isWorktree -and $Collect) {
+    Write-Output "-Collect refuse dans un worktree : le lancer depuis le depot principal."
     exit 1
 }
 if (-not $isWorktree -and -not $Target) { Install-WorktreeHook }
-
-if ($Migrate) {
-    if ((Test-Path -LiteralPath $legacy) -and (Test-Path -LiteralPath $store)) {
-        Write-Output "$legacy et $store existent tous les deux : les reunir a la main, puis relancer."
-        exit 1
-    }
-    if (Test-Path -LiteralPath $legacy) {
-        Move-Item -LiteralPath $legacy -Destination $store
-        Write-Output "deplace : $legacy -> $store"
-    }
-    $godot = Join-Path $main 'Godot_exe'
-    $keptGodot = Join-Path $store 'Godot_exe'
-    if ((Test-Path -LiteralPath $godot) -and -not (Test-Path -LiteralPath $keptGodot)) {
-        New-Item -ItemType Directory -Force -Path $store | Out-Null
-        Move-Item -LiteralPath $godot -Destination $keptGodot
-        Write-Output "deplace : $godot -> $keptGodot"
-    }
-}
 
 $collected = 0; $linked = 0; $conflicts = 0
 
@@ -113,8 +92,7 @@ if ($Collect) {
 }
 
 if (-not (Test-Path -LiteralPath $store)) {
-    $remedy = if (Test-Path -LiteralPath $legacy) { 'lancer ./tools/sync-assets.ps1 -Migrate depuis le depot principal' } else { 'le restaurer depuis la sauvegarde, puis relancer' }
-    Write-Output "Dossier $store absent : $remedy."
+    Write-Output "Dossier $store absent : le restaurer depuis la sauvegarde, puis relancer."
     exit 1
 }
 
