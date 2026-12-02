@@ -26,6 +26,7 @@ Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulatio
 ## Acquis
 
 - Prompt 01 : référence CHARGE 1000 Hz 42,6 % et CHARGE 2000 Hz 72,7 % du budget (médianes de 3 lancements isolés : 426,0 et 727,0 µs par lot, 0 octet alloué).
+- Prompt 07 : travailleurs dédiés, revendication par CAS, défaut clamp(ProcessorCount/2-2, 0, 6) ; scénario `charge à 31` passe en parallèle (écart au contrat de mesure) ; chiffres et nombre de travailleurs non mesurés, validation non lancée.
 - Prompt 06 : `AccessReachMeters`, `OpponentClusters.Build`, `ReadFootprint` et journal `_wheel` écrits ; grappes en ordre de travailleurs ; valeurs non mesurées ; validation non lancée (demande de l'utilisateur).
 - Prompt 05 : audit conforme ; squelettes et cinq scénarios du parallélisme livrés (échecs attendus, non vérifiés, à cause des squelettes ; validation non lancée à la demande de l'utilisateur).
 - Prompt 03 : `PhysicsSession` passe par `IVehicleStepSource` (repli `Step`) ; code livré sans scénario lancé (demande de l'utilisateur).
@@ -40,6 +41,6 @@ Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulatio
 - [Prompt 04 — Mesure après le pas léger](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Audit et scénarios du parallélisme](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Empreinte, portée, grappes et journal](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Travailleurs des adversaires](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Travailleurs des adversaires](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Revue](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08
