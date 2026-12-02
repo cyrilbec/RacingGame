@@ -56,7 +56,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 **Threads**
 - Chaque état partagé a un seul écrivain. Les échanges entre threads passent par `TripleBuffer` (valeur récente) ou des anneaux SPSC sans verrou.
-- Aucun verrou dans le solveur ni dans le callback DSP. Côté session, seuls des verrous courts, sans allocation, protègent la remise des commandes du thread principal (`ConfiguredDriver`, `WheelDriver`) et les métriques de boucle ; ne pas en ajouter d'autres. L'API Godot seulement sur le thread principal.
+- Aucun verrou dans le solveur ni dans le callback DSP. Côté session, seuls des verrous courts, sans allocation, protègent la remise des commandes du thread principal (`ConfiguredDriver`, `WheelDriver`) et les métriques de boucle ; ne pas en ajouter d'autres. La phase des adversaires synchronise par compteurs `Interlocked` et un `ManualResetEventSlim` armé une fois par lot, sans verrou. L'API Godot seulement sur le thread principal.
 
 **Données et code**
 - Une valeur par défaut est définie une seule fois (constante `Default*` ou instance de specs), jamais recopiée entre configuration et specs.
@@ -85,6 +85,7 @@ La session publie un instantané de la grille de gomme toutes les 0,25 s au plus
 |---|---|
 | Principal Godot | Entrées (`ControlsHost`), présentation dans `_Process`, interpolation, HUD, caméra, mise à jour FMOD Studio. |
 | Simulation | `RealtimePhysicsLoop` → `PhysicsSession` : commandes, `Step`, chrono, publication dans un `TripleBuffer`. |
+| Adversaires (travailleurs) | `PhysicsSession` (`OpponentWorkers.cs`) : threads dédiés, à la priorité du thread de simulation, qui font avancer les grappes d'adversaires pendant la phase des adversaires d'un pas (`Math.Clamp(ProcessorCount / 2 - 2, 0, 6)`, aucun sous 4 adversaires). Le thread de simulation prend des grappes comme eux ; le journal d'eau est rejoué par indice ; ni joueur ni publication. Spin pendant un lot, au plus 50 µs entre deux lots, puis sommeil. Libérés par `Dispose` de la session. |
 | Retour de force | `ForceFeedbackRuntime` (`RacingGame.Controls`) traite les publications à sa cadence. Le worker matériel de `DirectInputWheelService` (`RacingGame.Controls.DirectInput`) possède les périphériques ouverts et publie les axes analogiques dans `FastAxisChannel` (compilé par `FastAxisMap`). Un thread de découverte lui transmet la liste des périphériques via un `TripleBuffer`. Le tampon de couple n'a qu'un lecteur. |
 | Callback DSP FMOD | Vibrations des roues et essuie-glaces, alimentés par `CabinVibrationQueue` et `WiperAudioQueue` (un élément par pas, SPSC). [Audio](../src/RacingGame.Audio/README.md) |
 

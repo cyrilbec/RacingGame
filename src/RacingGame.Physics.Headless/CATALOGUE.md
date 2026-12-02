@@ -246,6 +246,7 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)
 - adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)
 - adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)
+- adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti et en peloton, sans seuil)
 - adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)
 - collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)
 - collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)

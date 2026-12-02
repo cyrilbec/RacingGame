@@ -76,6 +76,7 @@ public static class SessionComposer
             VehicleSpawn opponentSpawn = opponent.Spawn;
             session.AddOpponent(opponentSolver, opponentDriver, in opponentSpawn);
         }
+        session.ConfigureOpponentWorkers(PhysicsSession.DefaultOpponentWorkers(opponentIndex));
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
     }
 }

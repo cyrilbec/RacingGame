@@ -55,7 +55,7 @@ public sealed class SimulationAudioEventQueue
 /// <summary>Advances a configured solver on the caller's simulation thread.</summary>
 public sealed partial class PhysicsSession(
     IVehicleSimulation solver, IDriverCommandSource commands, StageCourse? course = null,
-    ITrackQuery? assistTrack = null, SimulationRate rate = default) : ISimulationStateStore
+    ITrackQuery? assistTrack = null, SimulationRate rate = default) : ISimulationStateStore, IDisposable
 {
     /// <summary>Fréquence par défaut (400 Hz). La fréquence effective est <see cref="Rate"/>.</summary>
     public const int ReferenceFrequencyHz = SimulationRate.ReferenceFrequencyHz;
@@ -253,6 +253,7 @@ public sealed partial class PhysicsSession(
         }
         commands.Reset();
         _footprintsStale = true;
+        EnsureWorkerThreads();
         _vehicle = solver.Reset(in spawn);
         _playerStep = VehicleStepResult.From(in _vehicle);
         for (int i = 0; i < _opponentCount; i++)
@@ -296,69 +297,14 @@ public sealed partial class PhysicsSession(
         return states;
     }
 
-    /// <summary>Steps the opponents by increasing index, each with the same observation as the player (same step, same assist track).</summary>
-    private void AdvanceOpponents(long tick)
-    {
-        DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
-        _serialOpponentSteps++;
-        bool byIndex = BuildOpponentOrder();
-        // The water volumes thrown by the opponents go to one journal per car, replayed by index after them (contrat-grappes.md):
-        // the order of the additions to the cumulated volume stays player, opponent 0, 1, ... whatever the execution order.
-        bool journaled = _trackWater is not null, completed = false;
-        int faulted = -1;
-        string? faultField = null;
-        try
-        {
-            for (int k = 0; k < _opponentCount; k++)
-            {
-                int i = _opponentOrder[k];
-                if (journaled) TrackWaterState.JournalOnThisThread = _opponentJournals[i];
-                if (StepOpponent(i, in step) is not { } nonFinite) continue;
-                // Outside the index order the lowest failing index is reported, as the serial order would have.
-                if (faulted < 0 || i < faulted) { faulted = i; faultField = nonFinite; }
-                if (byIndex) break;
-            }
-            completed = faulted < 0;
-        }
-        finally
-        {
-            if (journaled)
-            {
-                TrackWaterState.JournalOnThisThread = null;
-                for (int i = 0; i < _opponentCount; i++)
-                {
-                    if (completed) _trackWater!.ReplayJournal(_opponentJournals[i]);
-                    else _opponentJournals[i].Clear();
-                }
-            }
-        }
-        if (faulted >= 0) throw new SimulationFaultException(tick, $"opponent {faulted} {faultField}");
-        _footprintsStale = false;
-    }
-
-    /// <summary>Steps opponent <paramref name="i"/>; returns the name of its first non-finite field, or null.</summary>
-    private string? StepOpponent(int i, in DriverStep step)
-    {
-        IDriverCommandSource source = _opponentSources[i];
-        VehicleState state = _opponentResults[i].State;
-        DriverObservation observation = DriverObservation.FromState(
-            state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
-            source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
-        DriverInputs command = source.GetCommand(in step, in observation);
-        if (_opponentStepSources[i] is { } lightSource)
-            _opponentResults[i] = lightSource.Advance(Rate.StepDeltaSeconds, in command);
-        else
-        {
-            VehicleFrame opponentFrame = _opponentSolvers[i].Step(Rate.StepDeltaSeconds, in command);
-            _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
-        }
-        if (_opponentWorkers > 0) ReadOpponentFootprint(i);
-        return SimulationHealth.FirstNonFinite(in _opponentResults[i]);
-    }
-
     public PublishedStep Advance() => Advance(out _);
 
-    internal PublishedStep Advance(out bool steeringPublished) => AdvanceCore(true, out steeringPublished);
+    internal PublishedStep Advance(out bool steeringPublished)
+    {
+        BeginBatch();
+        try { return AdvanceCore(true, out steeringPublished); }
+        finally { EndBatch(); }
+    }
 
     /// <summary>
     /// Runs <see cref="SimulationRate.SubStepsPerBatch"/> fixed steps, then publishes one steering sample that is the mean
@@ -366,14 +312,19 @@ public sealed partial class PhysicsSession(
     /// </summary>
     public PublishedStep AdvanceBatch(out bool steeringPublished)
     {
-        int count = Rate.SubStepsPerBatch;
-        if (count == 1) return AdvanceCore(true, out steeringPublished);
-        _steeringSum = default;
-        PublishedStep last = default;
-        steeringPublished = false;
-        for (int i = 0; i < count; i++)
-            last = AdvanceCore(i == count - 1, out steeringPublished);
-        return last;
+        BeginBatch();
+        try
+        {
+            int count = Rate.SubStepsPerBatch;
+            if (count == 1) return AdvanceCore(true, out steeringPublished);
+            _steeringSum = default;
+            PublishedStep last = default;
+            steeringPublished = false;
+            for (int i = 0; i < count; i++)
+                last = AdvanceCore(i == count - 1, out steeringPublished);
+            return last;
+        }
+        finally { EndBatch(); }
     }
 
     private SteeringTorqueAccumulator _steeringSum;
