@@ -27,13 +27,14 @@ Objectif : une doc vérifiée à chaque validation (`tools/check_docs.py`), corr
 - Prompt 01 : `tools/check_docs.py` écrit (liens, ancres, chemins, symboles, fichier-ligne, titres historiques, avertissements) ; exceptions dans `tools/check_docs_exceptions.txt` ; 106 erreurs et 105 avertissements à traiter au prompt 02.
 - Prompt 02 : check_docs et check_plans à 0 ; `verify-quick -HeadlessOnly` : échecs audio/glb (banks LFS absentes) et budget pare-brise (1,743 ms, seuil 1,5) acceptés par l'utilisateur, non corrigés.
 - Prompt 03 : règles de rédaction dans `docs/regles-agents.md` ; historique retiré de force-feedback, Physics README et SPECIFICATIONS GT3 R/Cup ; check_docs 0 erreur, historique restant : README Physics.Headless (prompt 05).
+- Prompt 04 : mode liste `RG_LIST=1` du banc, `tools/headless-catalogue.ps1` (-Check, -NoBuild), `CATALOGUE.md` généré (330 libellés), contrôle ajouté dans verify.ps1.
 
 ## Prompts
 
 - [Prompt 01 — Contrôle des docs (`tools/check_docs.py`)](prompt-01.md) — Fait
 - [Prompt 02 — Corriger les dérives et brancher le contrôle](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Règles de rédaction et retrait de l'historique](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Mode liste du banc et catalogue généré](prompt-04.md) — À faire — dépend de 02
+- [Prompt 04 — Mode liste du banc et catalogue généré](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — README du banc headless : prose par domaine et catalogue](prompt-05.md) — À faire — dépend de 03, 04
 - [Prompt 06 — Découper les grosses sections](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Documenter la présentation dans le README Host](prompt-07.md) — À faire — dépend de 06
