@@ -4,7 +4,7 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 
 ## Sources
 
-- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/assetto_corsa/import_ac_car.py` (skin `MDK_267`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/assetto_corsa/ac_car_data.py` (plan 26, prompt 04). Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
+- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/assetto_corsa/import_ac_car.py` (skin `MDK_267`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/assetto_corsa/ac_car_data.py`. Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
 - Données Porsche de la 992 GT3 Cup (992.1) : priment sur le mod (colonne « réel »). Elles sont codées dans `REAL_OVERRIDES` du convertisseur.
 - Fragment et rapport de conversion : `artifacts/porsche-992-cup/` (non versionné).
 
@@ -28,18 +28,18 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 
 ## Rayons de roue
 
-Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière, référence de l'essieu moteur), `frontWheelRadiusMeters` = 0,325 m. Dans la GLB, mesurés sur les maillages de pneu : 0,3251 m à l'avant, 0,3536 m à l'arrière ; `visual.importedFrontWheelRadiusMeters` = 0,325 et `visual.importedWheelRadiusMeters` = 0,354.
+Rayon par essieu (contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière, référence de l'essieu moteur), `frontWheelRadiusMeters` = 0,325 m. Dans la GLB, mesurés sur les maillages de pneu : 0,3251 m à l'avant, 0,3536 m à l'arrière ; `visual.importedFrontWheelRadiusMeters` = 0,325 et `visual.importedWheelRadiusMeters` = 0,354.
 
 ## Modèle 3D
 
 - GLB : 4,592 m × 2,028 m (rétroviseurs compris) × 1,417 m ; `model.tscn` donne ces dimensions à `VehicleModelNormalizer.gd` (échelle 1). Les roues avant et arrière sont des groupes `WheelFrontLeft`… de la GLB, rattachés aux pivots par le normaliseur ; pneus déformables `tyre_dry_305_680_18_L/R` (avant) et `tyre_dry_315_680_18_L/R` (arrière).
 - Centres de roue mesurés (GLB) : avant à X = ±0,7933 m, Z = −1,2295 m ; arrière à X = ±0,7752 m, Z = +1,2296 m.
-- Marqueurs de `model.tscn` : `DriverEye` (−0,323 ; 0,958 ; 0,230 après normalisation), `SteeringWheel` (`Asset/COCKPIT_HR/STEER_HR`, inclinaison 14,1°), `BrakeLightLeft` / `BrakeLightRight`, `Keychain` (sous le rétroviseur central). Essuie-glace, rétroviseurs, écran et LED : prompt 08.
+- Marqueurs de `model.tscn` : `DriverEye` (−0,323 ; 0,958 ; 0,230 après normalisation), `SteeringWheel` (`Asset/COCKPIT_HR/STEER_HR`, inclinaison 14,1°), `BrakeLightLeft` / `BrakeLightRight`, `Keychain` (sous le rétroviseur central). Essuie-glace, rétroviseurs, écran et LED : à valider.
 - Importé par Godot avec `gltf/embedded_image_handling=3` (textures intégrées, comme la GT3 R).
 
 ## Pneus et calage
 
-Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 avant le plan 20 ; recalculé au prompt 13 à s = 0,84 (D1 1,58 → 1,55 g) : C1 mesuré 1,04 (QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05]), la GT3 R inchangée. Avant : GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345. Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
+Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 au départ ; recalculé ensuite à s = 0,84 (D1 1,58 → 1,55 g) : C1 mesuré 1,04 (QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05]), la GT3 R inchangée. Avant : GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345. Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
 
 ## Calibrage réel (sec)
 
@@ -51,7 +51,7 @@ Bandes D1 à D10, C1, C2 de `docs/calibration-references.md`, mesurées par `--c
 | répartition de freinage `frontBrakeTorqueNm` / `rearBrakeTorqueNm` | 2432 / 1368 → 2318 / 1482 N·m (64 → 61 % avant) | D3, D4, D5 | D5 117 → 110 m ; D3 1,56 g ; D4 1,35 g |
 | `rearModel.nominalLoadNewtons` (équilibre) | 3900 → 4400 N | D6, D7, D8 | D6 0,22 → 0,353 ; D7 0,56 → 0,69 ; D8 0,138 → 0,131 s |
 
-Bande encore hors : C2 268 km/h (min 270, estimée, sans levier autorisé). Essai refusé : répartition 2204 / 1596 N·m (D5 105 m, D4 1,45 g, proche de la borne). D2, D8 à D10 restent dans leur bande ; W non traitées ici (prompt 08).
+Bande encore hors : C2 268 km/h (min 270, estimée, sans levier autorisé). Essai refusé : répartition 2204 / 1596 N·m (D5 105 m, D4 1,45 g, proche de la borne). D2, D8 à D10 restent dans leur bande ; W non traitées ici.
 
 ## Calibrage réel (mouillé)
 
@@ -90,7 +90,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 - Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur le temps au tour (s = 0,862, voir « Pneus et calage »), non issue d'AC.
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
-- Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : prompts 07 et 08.
+- Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : à valider.
 
 ## Contrôles
 
