@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Sebring International Raceway",
+  "route": "route.json",
+  "terrain": "terrain.bin",
+  "visual": "sebring.glb",
+  "obstacles": "obstacles.json",
+  "preferEarlierTerrainTriangles": true,
+  "timing": {
+    "spawnStationMeters": 5,
+    "startStationMeters": 35.0,
+    "checkpointsMeters": [
+      2197.0922,
+      4385.6767
+    ],
+    "finishStationMeters": 5843.2308,
+    "gateHalfWidthMeters": 24,
+    "gateHalfHeightMeters": 4
+  },
+  "water": {
+    "map": "water.bin",
+    "halfWidthMeters": 12
+  },
+  "rubber": {
+    "map": "rubber.bin",
+    "halfWidthMeters": 12,
+    "depositPerJoule": 2.2214338E-06,
+    "marblesPerJoule": 1.2836554E-06
+  }
+}

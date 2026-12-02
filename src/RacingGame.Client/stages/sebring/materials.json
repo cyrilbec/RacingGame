@@ -1,0 +1,875 @@
+{
+ "schemaVersion": 1,
+ "materials": {
+  "ac_ml_0": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.4085908265138816,
+    1.4085908265138816,
+    1.4085908265138816,
+    1.4085908265138816
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/tarmacmask5.png",
+   "base": "materials/roadsfb.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_1": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.8118347148164022,
+    3.8118347148164022,
+    3.8118347148164022,
+    3.8118347148164022
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/TURN17_3.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_2": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.8287604478390396,
+    3.8287604478390396,
+    3.8287604478390396,
+    3.8287604478390396
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/Tex_0432_7outer.png",
+   "base": "materials/TURN17_2.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_3": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.847030113163175,
+    3.847030113163175,
+    3.847030113163175,
+    3.847030113163175
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/TURN17_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_4": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.7830127945131977,
+    3.7830127945131977,
+    3.7830127945131977,
+    3.7830127945131977
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/TURN17_5.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_5": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.7517587803927963,
+    3.7517587803927963,
+    3.7517587803927963,
+    3.7517587803927963
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/Tex_0432_7outer.png",
+   "base": "materials/TURN17_4.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_6": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.932675560986017,
+    4.932675560986017,
+    4.932675560986017,
+    4.932675560986017
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/SEEBRING_CRACKEDSLABS_1.jpg",
+   "normal": "materials/Tex_0029_2.png",
+   "detailStrength": 0.5599999904632569,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_7": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.933001403274065,
+    4.933001403274065,
+    4.933001403274065,
+    4.933001403274065
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/Tex_0432_7outer.png",
+   "base": "materials/TrackConcrete_SOUTH_B.jpg",
+   "normal": "materials/Tex_0029_2.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_8": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/Grass_Bermuda.jpg",
+    "materials/GRASS_WORN.jpg",
+    "materials/grasspatch.jpg",
+    "materials/GrassGreenDETAIL.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    148.34845763577178,
+    37.087114408942945,
+    37.087114408942945,
+    74.17422881788589
+   ],
+   "detailMean": 0.14242317011213743,
+   "mask": "materials/top1_mask.png",
+   "base": "materials/bathgrounddesat.jpg",
+   "normal": "materials/grass_NM_3_low.png",
+   "detailStrength": 1.0399999618530273,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_9": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.323185386981797,
+    4.323185386981797,
+    4.323185386981797,
+    4.323185386981797
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_0181_1FLIP.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_10": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.6799181136018593,
+    3.6799181136018593,
+    3.6799181136018593,
+    3.6799181136018593
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_0190_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_11": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.867016050608534,
+    2.867016050608534,
+    2.867016050608534,
+    2.867016050608534
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/SEBRING_CONC3X3_1.jpg",
+   "normal": "materials/Tex_11648_3.png",
+   "detailStrength": 0.8800000190734864,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_12": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.7802666122108177,
+    3.7802666122108177,
+    3.7802666122108177,
+    3.7802666122108177
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11737_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_13": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.9864881928034612,
+    3.9864881928034612,
+    3.9864881928034612,
+    3.9864881928034612
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11724_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_14": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.013175530198878,
+    4.013175530198878,
+    4.013175530198878,
+    4.013175530198878
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11711_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_15": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.093948974775391,
+    4.093948974775391,
+    4.093948974775391,
+    4.093948974775391
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11698_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_16": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.90131019345621,
+    3.90131019345621,
+    3.90131019345621,
+    3.90131019345621
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11685_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_17": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.9636032382600823,
+    3.9636032382600823,
+    3.9636032382600823,
+    3.9636032382600823
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11672_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_18": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.7855598492640072,
+    3.7855598492640072,
+    3.7855598492640072,
+    3.7855598492640072
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11659_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_19": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.414474995584005,
+    3.414474995584005,
+    3.414474995584005,
+    3.414474995584005
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/SEBRING_CONC3X3DARKEDGE_1.jpg",
+   "normal": "materials/Tex_11648_3.png",
+   "detailStrength": 0.8800000190734864,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_20": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    75.97669681500551,
+    75.97669681500551,
+    75.97669681500551,
+    75.97669681500551
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_11412_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_21": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.3715096425446505,
+    3.3715096425446505,
+    3.3715096425446505,
+    3.3715096425446505
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_0064_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_22": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    361.0910457273569,
+    361.0910457273569,
+    361.0910457273569,
+    361.0910457273569
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/SEBRING_OUTERRUNWAY_1DESAT.jpg",
+   "normal": "materials/Tex_0029_2.png",
+   "detailStrength": 0.24000000953674316,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_23": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.8338376063130366,
+    3.8338376063130366,
+    3.8338376063130366,
+    3.8338376063130366
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/Tex_0199_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_24": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/Grass_Bermuda.jpg",
+    "materials/GRASS_WORN.jpg",
+    "materials/grasspatch.jpg",
+    "materials/GrassGreenDETAIL.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    139.10446125472603,
+    55.64178242907244,
+    37.09452248305578,
+    74.18904496611157
+   ],
+   "detailMean": 0.14242317011213743,
+   "mask": "materials/top1_mask.png",
+   "base": "materials/bathgrounddesat.jpg",
+   "normal": "materials/grass_NM_3_low.png",
+   "detailStrength": 1.0399999618530273,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_25": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/Grass_Bermuda.jpg",
+    "materials/GRASS_WORN.jpg",
+    "materials/grasspatch.jpg",
+    "materials/GrassGreenDETAIL.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    139.17372416285795,
+    55.66948759129311,
+    37.11299259163294,
+    74.22598518326588
+   ],
+   "detailMean": 0.14242317011213743,
+   "mask": "materials/top1_mask.png",
+   "base": "materials/bathgrounddesat.jpg",
+   "normal": "materials/grass_NM_3_low.png",
+   "detailStrength": 1.0399999618530273,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_26": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/Grass_Bermuda.jpg",
+    "materials/grasspatch.jpg",
+    "materials/GRASS_WORN.jpg",
+    "materials/GrassGreenDETAIL.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    139.1168052744078,
+    55.6467200367612,
+    37.0978142215916,
+    74.1956284431832
+   ],
+   "detailMean": 0.14242317011213745,
+   "mask": "materials/top1_mask.png",
+   "base": "materials/bathgrounddesat.jpg",
+   "normal": "materials/grass_NM_3_low.png",
+   "detailStrength": 1.0399999618530273,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_27": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.587903921676005,
+    4.587903921676005,
+    4.587903921676005,
+    4.587903921676005
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/SEBRING_MAINROADTEX_1.jpg",
+   "normal": "materials/tarmac_detail_7_nm.png",
+   "detailStrength": 0.6400000095367432,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_28": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg",
+    "materials/tarmac_detail_7.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    4.933003635348402,
+    4.933003635348402,
+    4.933003635348402,
+    4.933003635348402
+   ],
+   "detailMean": 0.20706306414128361,
+   "mask": "materials/SEBRINGMASK_NOTYRES_1.png",
+   "base": "materials/SEEBRING_CRACKEDSLABS_1.jpg",
+   "normal": "materials/Tex_0029_2.png",
+   "detailStrength": 0.5599999904632569,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  }
+ }
+}
