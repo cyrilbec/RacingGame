@@ -103,6 +103,9 @@ Une ligne par levier modifié.
 | 14 | Cup | L10 angle de volant à 2·α_pic | 156° [10-60] : même cause que les GT3 (voir « Cibles contestées »), non atteignable par la forme du pneu | 16 ; bande à revoir |
 | 14 | Cup | W1 lat (pluie, étape hors périmètre) | 0,955 [0,70-0,95] contre 0,942 au départ : suite de la retouche du slick sec ; W12 0,931 et W13 1,09 hors (QSS mouillé) | 17 |
 | 14 | Cup | ECARTS (3 bandes ou contrôles) du banc réel | 2 : W1 lat, W12/W13 (qss), plus L10 au banc de limite ; E1-E6, L1-L9, L11, L12, D1-D10 dans leur bande | 17, 16 |
+| 15 | Cup | étapes 5 à 7 : aucune retouche (D3-D10, L1-L9, L11, L12 déjà dans leur bande, aucune source pour un levier) | `CAL_BALANCE` sous-vireur tenu (R80 120 km/h 1,41 g AV 4,1° AR 2,7° ; R160 170 km/h 1,42 g AV 3,9° AR 2,5° ; R300 240 km/h 1,51 g AV 4,7° AR 2,6°), sortie de piste au-delà sans tête-à-queue (pic AR 4,1°) ; `CAL_TRAIL` 1,33 g frein 0,3 : dérive AR 4,9° (x1,35), `CAL_TRAIL_CLOSED` 3,4° max : sans tête-à-queue ; D3 1,63 g, D4 1,37 g, D5 108 m | aucune |
+| 15 | Cup | étape 7 : aides | `SPECIFICATIONS.md` (prompt 05) : ABS et antipatinage non montés de série, absents du manifeste : A1-A4 ne s'appliquent pas à la Cup ; L12 5,6° [0-15] dans la bande | aucune |
+| 15 | Cup | étape 8 : QSS et tour lancé du pilote (`--lap`, `_scales.txt` absent) | QSS 1:44,191 (P1 104 s dans [101-106], C1 1,03 dans la bande). Tour non bouclé à 5 essais (sortie à 635 m), comme les GT3 ; bouclé à 495 essais (`maxIterations` temporairement à 600, remis à 5) : 2:40,012 (écart QSS 53,6 %), vmax 228 km/h, vitesses mini 199 / 64 / 69 / 39 / 31 / 44 / 61 / 46 / 35 km/h. Essais isolés tenus : écart du pilote, voiture non touchée | 16 (pilote, groupe `track`) |
 
 ## Essais en jeu
 
