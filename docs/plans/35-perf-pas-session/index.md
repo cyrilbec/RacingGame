@@ -25,11 +25,11 @@ Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulatio
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : référence CHARGE 1000 Hz 42,6 % et CHARGE 2000 Hz 72,7 % du budget (médianes de 3 lancements isolés : 426,0 et 727,0 µs par lot, 0 octet alloué).
 
 ## Prompts
 
-- [Prompt 01 — Mesure de référence à 31 adversaires](prompt-01.md) — À faire
+- [Prompt 01 — Mesure de référence à 31 adversaires](prompt-01.md) — Fait
 - [Prompt 02 — Pas léger du solveur](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Session au pas léger](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Mesure après le pas léger](prompt-04.md) — À faire — dépend de 03
