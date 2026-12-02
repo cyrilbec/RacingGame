@@ -1,0 +1,39 @@
+# Chantier « doc-a-jour » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : une doc vérifiée à chaque validation (`tools/check_docs.py`), corrigée, sans historique, découpée pour la lecture par titre, avec le catalogue des contrôles headless généré.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 32-doc-a-jour
+
+## Règles communes
+
+- Aucun fichier de production modifié. Seuls `docs/`, les README, les `SPECIFICATIONS.md`, `tools/` et le banc headless (prompt 04) bougent.
+- `docs/plans/` n'est ni contrôlé ni nettoyé par ce plan.
+- Restructuration : aucune valeur ni aucun nom de paramètre perdu (voir `contrat-redaction.md`).
+- Validation : exception au règlement de `AGENTS.md`. Les prompts de doc seule (01, 03, 05 à 08) se valident par `python -I tools/check_docs.py` et `check_plans.py`, sans build. Les prompts 02 et 04 lancent `verify-quick -HeadlessOnly`, et le 09 la validation complète.
+
+## Contrats figés
+
+- [contrat-check-docs.md](contrat-check-docs.md) : règles, sorties et exceptions de `check_docs.py`.
+- [contrat-derives.md](contrat-derives.md) : dérives relevées sur `main` et leur correction.
+- [contrat-redaction.md](contrat-redaction.md) : règles de rédaction et garde-fous de restructuration.
+- [contrat-catalogue.md](contrat-catalogue.md) : `RG_LIST`, `CATALOGUE.md`, `headless-catalogue.ps1`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Contrôle des docs (`tools/check_docs.py`)](prompt-01.md) — À faire
+- [Prompt 02 — Corriger les dérives et brancher le contrôle](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Règles de rédaction et retrait de l'historique](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Mode liste du banc et catalogue généré](prompt-04.md) — À faire — dépend de 02
+- [Prompt 05 — README du banc headless : prose par domaine et catalogue](prompt-05.md) — À faire — dépend de 03, 04
+- [Prompt 06 — Découper les grosses sections](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Documenter la présentation dans le README Host](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Texte commun des fiches véhicules](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08
