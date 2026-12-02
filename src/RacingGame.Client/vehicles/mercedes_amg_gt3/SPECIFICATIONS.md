@@ -194,7 +194,7 @@ Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `
 
 Restent hors : W9 0,325 et W10 0,388 (bloquantes, même cause que la GT3 R : la loi d'aquaplanage était saturée dès 0,3 mm ; depuis le plan 30, elle est graduée par l'épaisseur avec `FullLiftDepthMeters` = 1,9 mm, valeur estimée à la main et non recalée sur les bandes W8 à W10, à mesurer sur main) ; W4 lat 0,559 et W6 lat 0,508 (estimées, le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source) ; W12 0,425 et W13 0,797 (estimées, validation). W16 0,89, M1 99,3 s et D1 à D10 inchangés.
 
-## Sources du calibrage réel (plan 31, prompt 05)
+## Sources des valeurs
 
 Recherche web du 2026-12-01. Cibles dans `targets/mercedes_amg_gt3.json` ; seule E6 est `sourced`, le reste reste `estimate`.
 
@@ -217,7 +217,7 @@ Sources consultées : [24h Series, Inside the 2020 Mercedes-AMG GT3 Evo](https:/
 
 « Mercedes AMG GT3 Evo 2020 | www.vecarz.com » par **vecarz** (https://sketchfab.com/heynic), licence **CC BY 4.0** (http://creativecommons.org/licenses/by/4.0/), source : https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-2020-wwwvecarzcom-39e77243109f4e5cb7134b6f31c8f619. Modifications : réorientation, séparation et renommage des pièces, matériaux `BrakeLamps` et `MirrorGlass`, par `tools/blender/prepare_amg_gt3.py`. L'attribution est aussi dans `asset.extras` du GLB.
 
-## Calibrage réel (masse, ligne droite, pneu sec, plan 31 prompt 12)
+## Masse, ligne droite, pneu sec
 
 Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. Départ : E6 1329 kg hors [1246-1323] ; E1-E5 dans leur bande (0-100 3,23 s, 0-200 9,02 s, pointe 271 km/h), aucun réglage de moteur, boîte, différentiels ni traînée nécessaire ; L2 0,844, L3 0,344, L6 0,150 et L10 149° hors bande. Pneu : slick GT3 de même catégorie que la GT3 R, forme validée de celle-ci reprise ; `nominalLoadNewtons` par essieu (3300 / 4150 N, rapport 1,26 pour les Michelin 600 / 730 daN) conservé, charges statiques par pneu AV / AR 3100 / 3360 N avec 48 % à l'avant.
 
@@ -231,7 +231,7 @@ Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. Départ : 
 Résultat : E1-E6 et L1-L9, L11, L12 dans leur bande, D1 1,67 g, D2 1,74 g (étape 4 : aucun réglage de grip ni d'appui). Restent : L10 147° (cible contestée, voir journal du plan) et D4 1,70 g au bord de la bande (étape 6). Aucune fiche de pneu pour l'AMG. `SolverRevision` 4 → 5.
 
 
-## Calibrage réel (châssis, freinage, aides, plan 31 prompt 13)
+## Châssis, freinage, aides
 
 Mesures `--calibrate`, `CAL_BALANCE=1`, `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1`. Étape 5 : D6-D10 et L8-L12 déjà dans leur bande (hors L10, contestée) ; sous-virage à R80, R160 et R300 (dérive avant 1,8 à 5,2° contre arrière 1,5 à 3,3°, pic arrière 3,6° au plus à 1,65 g), moteur avant stable, aucune retouche de suspension, différentiel, direction ni inertie. Étape 7 : ABS 200-0 91,2 m contre 107,3 m sans (blocage 0,00 s contre 3,25 s) ; antipatinage sur mouillé 30-100 km/h 7,61 s contre 10,87 s sans ; réglages inchangés.
 

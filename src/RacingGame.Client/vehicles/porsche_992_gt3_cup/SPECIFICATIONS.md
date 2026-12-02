@@ -26,7 +26,7 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 | Direction | assistée électrique | `STEER_RATIO` 13,5, braquage 0,2844 rad | mod |
 | Aileron | 11 positions | `[WING_i]` en position du mod | fixe ici |
 
-## Sources du calibrage réel (plan 31, prompt 05)
+## Sources des valeurs
 
 Recherche web du 2026-12-01. Cibles dans `targets/porsche_992_gt3_cup.json` ; seule E6 est `sourced`. C1 est rétrogradée en `estimate` (source d'origine non reconsultée, pas de rapport dérivé valide entre meetings différents).
 
@@ -115,7 +115,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 - `python tools/validate_vehicle_schema.py` : aucune erreur propre à la Cup (les seules erreurs, `tarmacDry`/`tarmacWet`, existent déjà sur la GT3 R et l'AMG).
 - Scénarios headless ciblés : empreinte du solveur de la Cup (400 et 1 000 Hz) enregistrée, cas « cockpit : 992 Cup sans ABS ni TC ».
 
-## Calibrage réel (masse, ligne droite, pneu sec, plan 31 prompt 14)
+## Masse, ligne droite, pneu sec
 
 Mesures `--calibrate porsche_992_gt3_cup` et `--limit porsche_992_gt3_cup`. Départ : E6 1377 kg hors [1222-1298] ; E1-E5 dans leur bande (0-100 3,83 s, 0-200 10,49 s, 100-200 6,66 s, pointe 268 km/h), aucun réglage de moteur, boîte, différentiels ni traînée ; L2 0,846, L6 0,150, L10 156° et D1 1,56 g hors.
 

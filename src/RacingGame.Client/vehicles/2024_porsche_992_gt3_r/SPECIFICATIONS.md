@@ -227,7 +227,7 @@ Bandes bloquantes encore hors : W9 0,326 (bande [0,7 ; 0,9]) et W10 0,378 (bande
 
 Effet de bord : W12 0,252 → 0,374 et W13 0,502 → 0,732 (hors bande, estimées, validation sans réglage). QSS Imola sec 101 s, P1 OK.
 
-## Sources du calibrage réel (plan 31, prompt 04)
+## Sources des valeurs
 
 Recherche web du 2026-12-01. Seules les valeurs ci-dessous ont été trouvées ; le reste des cibles du véhicule (`targets/2024_porsche_992_gt3_r.json`) reste `estimate`. Rapports, pont, régime maxi, voies, répartition des masses, freins, appui, traînée, 0-100, pointe, télémétrie Imola, pneu slick et effort de direction : introuvables dans des sources publiées, donc non renseignés.
 
@@ -250,7 +250,7 @@ Sources consultées :
 - WEC : Fuoco claims Imola pole, FIA, 2024, https://www.fia.com/news/wec-fuoco-claims-imola-pole-leading-ferrari-1-2-3-home-soil (cité par la recherche, non rouvert).
 - Autodromo Enzo e Dino Ferrari, https://visitareimola.it/eng/autodromo-enzo-e-dino-ferrari (cité par la recherche).
 
-## Calibrage réel (ligne droite, plan 31 prompt 08)
+## Ligne droite
 
 Mesures `--calibrate 2024_porsche_992_gt3_r`, bandes E1 à E6 de `targets/2024_porsche_992_gt3_r.json` (toutes `estimate` sauf E6). Départ : masse 1293 kg (E6 max 1288), 0-100 4,04 s (E1 max 3,9) ; E2, E3, E4, E5 dans leur bande.
 
@@ -263,7 +263,7 @@ Mesures `--calibrate 2024_porsche_992_gt3_r`, bandes E1 à E6 de `targets/2024_p
 
 Résultat : 0-100 3,89 s, 0-200 9,86 s, 100-200 5,97 s, pointe 271,6 km/h, SCx de roue libre 1,04 m² (environ 0,15 g à 200 km/h), masse 1283 kg. Moteur, traînée et pneu non modifiés (moteur : 416 kW à 8 750 tr/min conforme à la BoP). Quatre mesures de la ligne droite ; budget de 12 respecté.
 
-## Calibrage réel (pneu sec, plan 31 prompt 09)
+## Pneu sec
 
 Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le réglage par exception) puis `--calibrate`. Départ : L2 0,845 (bande 0,88-0,98) et L6 0,150 (0,07-0,14), les autres mesures du pneu dans leur bande ; D1 1,68 g et D2 1,80 g dans leur bande, aucun réglage de grip ni d'appui nécessaire. La fiche `tools/tire_sheets/porsche_992_gt3r_dry.json` est alignée sur le manifeste (exposant de charge de la dérive au pic 0,3, exposant de chasse 3,0 : aucun changement de comportement) et le fragment du composé est contrôlé par `tire_sheet.py --check`.
 
