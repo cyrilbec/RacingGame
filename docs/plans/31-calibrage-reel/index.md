@@ -35,6 +35,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 07 : journal.
 - Prompt 08 : GT3 R E1-E6 dans la bande ; SolverRevision 3.
 - Prompt 09 : GT3 R L1-L7 dans la bande ; pneu aligné ; L9-L10 hors bande.
+- Prompt 10 : L9 et L10 hors bande, renvoyés au 11 ; tour pilote 316 essais.
 
 ## Prompts
 
@@ -47,7 +48,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 07 — Audit de départ](prompt-07.md) — Fait — FAIL eau (timing) ignoré par décision
 - [Prompt 08 — GT3 R : ligne droite](prompt-08.md) — Fait
 - [Prompt 09 — GT3 R : pneu sec](prompt-09.md) — Fait
-- [Prompt 10 — GT3 R : châssis](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — GT3 R : châssis](prompt-10.md) — Fait
 - [Prompt 11 — GT3 R : essai et retouches](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — AMG : ligne droite, pneu](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — AMG : châssis](prompt-13.md) — À faire — dépend de 12
