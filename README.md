@@ -71,7 +71,7 @@ Les profils de commandes sont dans `user://controls/controls-profiles.json`. Le 
 
 ## Architecture
 
-Le modèle physique, les règles de conduite et le chrono sont indépendants du client Godot. `RacingGame.Physics` calcule le véhicule, `RacingGame.Session` pilote la simulation à pas fixe (400, 800, 1 000 ou 2 000 Hz ; à 2 000 Hz, deux pas de 0,5 ms par échéance de 1 ms) et publie les états, `RacingGame.Client` les présente. Le retour de force est réglable de 360 à 1 000 Hz. Contrôles, retour de force et audio sont des modules séparés. Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour les modules, les dépendances, les threads, le flux d’une commande, le branchement d’un solveur et le rejeu. La physique est décrite dans [src/RacingGame.Physics/README.md](src/RacingGame.Physics/README.md).
+Le modèle physique, les règles de conduite et le chrono sont indépendants du client Godot. `RacingGame.Physics` calcule le véhicule, `RacingGame.Session` pilote la simulation à pas fixe (400, 800, 1 000 ou 2 000 Hz ; à 2 000 Hz, deux pas de 0,5 ms par échéance de 1 ms) et publie les états, `RacingGame.Client` les présente. Le retour de force est réglable de 360 à 1 000 Hz. Contrôles, retour de force et audio sont des modules séparés. Pour une première prise en main, lire la [vue d’ensemble](docs/ARCHITECTURE-GLOBALE.md). Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour les modules, les dépendances, les threads, le flux d’une commande, le branchement d’un solveur et le rejeu. La physique est décrite dans [src/RacingGame.Physics/README.md](src/RacingGame.Physics/README.md).
 
 ## Vérifier les changements
 
