@@ -82,6 +82,8 @@ int executed = 0;
 int gaps = 0;
 // Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
 bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
+// RG_LIST=1 : écrit « LIST  <libellé> » pour chaque contrôle retenu, sans l'exécuter (tools/headless-catalogue.ps1 génère CATALOGUE.md).
+bool listOnly = Environment.GetEnvironmentVariable("RG_LIST") == "1";
 
 string packagesDirectory = options.PackagesDirectory;
 string siblingStages = Path.GetFullPath(Path.Combine(packagesDirectory, "..", "stages"));
@@ -674,11 +676,12 @@ Run("températures moteur et alarme", () => DashboardScenarios.EngineThermal(Loa
 Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(stageSetup.Course));
 int exitCode = ExitCode();
 if (failures > 0) Console.WriteLine($"{failures} contrôle(s) en échec.");
-else if (exitCode == 0) Console.WriteLine("Tous les contrôles headless ont réussi.");
+else if (exitCode == 0 && !listOnly) Console.WriteLine("Tous les contrôles headless ont réussi.");
 return exitCode;
 
 int ExitCode()
 {
+    if (listOnly) return 0;
     if (CheckFilter.NoMatchMessage(onlyFragments, executed, shard.Count) is { } noMatch)
     {
         Console.WriteLine($"FAIL  {noMatch}");
@@ -742,13 +745,18 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
 // mesure). tools/verify.ps1 le lance seul, après les lots parallèles ; sans RG_SHARD il s'exécute dans la suite normale.
 void RunIsolated(string name, Action test)
 {
-    if (shard.Count > 1) return;
+    if (shard.Count > 1 && !listOnly) return;
     Run(name, test);
 }
 
 void Run(string name, Action test)
 {
     if (!CheckFilter.Matches(name, onlyFragments)) return;
+    if (listOnly)
+    {
+        Console.WriteLine($"LIST  {name}");
+        return;
+    }
     if (runIndex++ % shard.Count != shard.Index) return;
     executed++;
     long start = System.Diagnostics.Stopwatch.GetTimestamp();

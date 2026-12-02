@@ -87,14 +87,20 @@ $previousAppData = $env:APPDATA
 $callerOnly = $env:RG_ONLY
 if ($callerOnly) { Write-Host "RG_ONLY=`"$callerOnly`" ignore pour la validation complete." }
 $env:RG_ONLY = $null
+$env:RG_LIST = $null
 
 Push-Location $repository
 try {
+    Write-Host 'Documentation'
+    Invoke-Checked python @('-I', 'tools/check_docs.py')
     Write-Host 'Compilation et scenarios C#'
     # The full run still compiles the whole solution (client included) in Debug.
     if (-not $HeadlessOnly) { Invoke-Checked dotnet (@('build', $buildTarget, '-c', 'Debug') + $buildOptions) }
     # Scenarios run optimised: about 5x faster than Debug with the same results.
     Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $buildOptions)
+
+    # Catalogue des controles (CATALOGUE.md) : doit suivre le banc compile, avant les scenarios.
+    Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'headless-catalogue.ps1'), '-Check', '-NoBuild')
     $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
         '--vehicles', (Join-Path $client 'vehicles'))
 

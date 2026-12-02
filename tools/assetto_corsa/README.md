@@ -28,4 +28,4 @@ Options, correspondances AC → jeu, limites et vérification : section [Importe
 
 Le mod source doit rester hors de `src/RacingGame.Client/` (ou contenir un `.gdignore`) : Godot importerait ses textures. Les droits de redistribution du mod restent à vérifier.
 
-L’import écrit aussi `materials.json` et `materials/` (shaders des sols multicouches, `ac_visual.py`) ; le jeu les applique avec `AcMultilayer.gdshader`. Vérification : `tools/verify_stage_materials.gd`.
+L’import écrit aussi materials.json et `materials/` (shaders des sols multicouches, `ac_visual.py`) ; le jeu les applique avec `AcMultilayer.gdshader`. Vérification : `tools/verify_stage_materials.gd`.

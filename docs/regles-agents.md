@@ -16,6 +16,12 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 - Mettre à jour la doc dans le même changement que la fonctionnalité : `README.md`, `docs/*.md`, README des dossiers touchés, `controls.md` et `SPECIFICATIONS.md` du véhicule.
 - Décrire comportement, nouveaux paramètres (rôle, unité, défaut), scénarios ou scripts ajoutés.
 - Modifier par sections ciblées.
+- La doc décrit l'état actuel. L'historique (ce qui a été retiré, ce qui a changé, les numéros de plan ou de prompt) reste dans les commits et les plans. Pas de lien vers `docs/plans/archives/`.
+- Pas de renvoi `fichier:ligne` : on cite le fichier et le symbole.
+- Une section vise 800 mots au plus. Au-delà, on la découpe en `###` par sujet.
+- Une ligne vise 150 mots au plus. Une cellule de tableau longue devient une liste sous un titre.
+- Un fait a une seule source. Les autres documents renvoient par lien vers sa section.
+- `python -I tools/check_docs.py` passe après toute modification de doc.
 
 ## Sorties de diagnostic
 
