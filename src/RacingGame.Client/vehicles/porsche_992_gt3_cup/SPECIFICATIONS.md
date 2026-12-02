@@ -46,6 +46,7 @@ Rayon par essieu (contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière
 - GLB : 4,592 m × 2,028 m (rétroviseurs compris) × 1,417 m ; `model.tscn` donne ces dimensions à `VehicleModelNormalizer.gd` (échelle 1). Les roues avant et arrière sont des groupes `WheelFrontLeft`… de la GLB, rattachés aux pivots par le normaliseur ; pneus déformables `tyre_dry_305_680_18_L/R` (avant) et `tyre_dry_315_680_18_L/R` (arrière).
 - Centres de roue mesurés (GLB) : avant à X = ±0,7933 m, Z = −1,2295 m ; arrière à X = ±0,7752 m, Z = +1,2296 m.
 - Marqueurs de `model.tscn` : `DriverEye` (−0,323 ; 0,958 ; 0,230 après normalisation), `SteeringWheel` (`Asset/COCKPIT_HR/STEER_HR`, inclinaison 14,1°), `BrakeLightLeft` / `BrakeLightRight`, `Keychain` (sous le rétroviseur central). Essuie-glace, rétroviseurs, écran et LED : à valider.
+- Ordre des sommets : `import_ac_car.py` le corrige maillage par maillage d'après les normales (le kn5 en inverse certains : habillage de la portière gauche, pneus gauches, ampoules et LED arrière, invisibles de face sinon). Une GLB produite avant ce correctif est à régénérer.
 - Importé par Godot avec `gltf/embedded_image_handling=3` (textures intégrées, comme la GT3 R).
 
 ## Pneus et calage
