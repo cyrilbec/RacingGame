@@ -26,6 +26,7 @@ internal static class JsonContextScenarios
         ["vehicle:porsche_992_gt3_cup"] = "06FDD45E002842218E23AAD0E8715844233248834AB8A16EFEF9C4D4A9ACE798",
         ["surfaces"] = "7C6A8CACC2CA08E2AD46D98592D1844CB3BCED6465F29545F0FBABAB6B0EE015",
         ["stage:imola_2024"] = "B9D9E2929412999507BC41797BFC7B051C8059750E1D398941400188D43EFFF3",
+        ["stage:sebring"] = "EC693A3894F6618100BD9F178169A1567398F4CA501AF49496913B824E8CB404",
     };
 
     public static void Verify(string packagesDirectory, string stagesDirectory)
