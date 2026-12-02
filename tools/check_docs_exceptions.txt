@@ -1,0 +1,23 @@
+# Exceptions de tools/check_docs.py : une ligne « <code> <motif> », précédée d'un commentaire
+# qui donne la raison. Motif = sous-chaîne exacte du jeton fautif. Une vraie dérive ne va jamais ici.
+
+# Chemin hors dépôt versionné (sorties générées dans artifacts/).
+chemin artifacts/
+# Adresse de ressource Godot (user://), pas un chemin de fichier du dépôt.
+chemin user://
+# Forme générique d'un nom de prompt, citée littéralement dans les docs.
+chemin prompt-NN.md
+# API Win32 externe au dépôt.
+symbole CreateWaitableTimerEx
+# Nom d'API ou de méthode externe (Windows, FMOD, .NET), hors code de référence du dépôt.
+symbole SetParameters
+# Outil de Claude Code, pas un identifiant du dépôt.
+symbole AskUserQuestion
+# Option de publication .NET, pas un identifiant du dépôt.
+symbole PublishAot
+# Paquet NuGet Godot, externe au dépôt.
+symbole GodotSharp
+# Sigle de doc, non identifiant du code (contrat-check-docs.md).
+symbole CofR
+# Terme de doc, non identifiant du code (contrat-check-docs.md).
+symbole VehicleModel
