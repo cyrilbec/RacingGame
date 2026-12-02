@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Tag,
     [string]$Compare,
     [string]$Vehicle = '2024_porsche_992_gt3_r',
+    [double]$WheelSpin = -1,
     [ValidateSet('propre', 'sale', 'pluie', 'degats')][string]$State = 'propre',
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
@@ -26,7 +27,8 @@ try {
     New-Item -ItemType Directory -Path $folder | Out-Null
     $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "capture-car-$([guid]::NewGuid())")).FullName
     $log = Join-Path $env:APPDATA 'capture.log'
-    & $godot --path $client --max-fps 60 --quit-after 3600 --log-file $log --script (Join-Path $PSScriptRoot 'capture_car_render.gd') -- --capture $folder --vehicle $Vehicle --state $State
+    $spinArguments = if ($WheelSpin -ge 0) { @('--wheel-spin', "$WheelSpin") } else { @() }
+    & $godot --path $client --max-fps 60 --quit-after 3600 --log-file $log --script (Join-Path $PSScriptRoot 'capture_car_render.gd') -- --capture $folder --vehicle $Vehicle --state $State @spinArguments
     $code = $LASTEXITCODE
     $env:APPDATA = $previousAppData
     # Le journal peut etre rempli apres la sortie du processus : attente bornee (60 s) de la confirmation ou d'une erreur.

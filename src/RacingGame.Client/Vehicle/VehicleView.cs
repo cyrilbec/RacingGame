@@ -258,7 +258,8 @@ public partial class VehicleView : Node3D
         {
             VehicleSurfaceMaterials? surfaceMaterials = Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint,
                 VehiclePackageLoader.LoadAo(_surfaceManifestPath), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
-                (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f));
+                (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f, _visualNodes?.Windshield));
+            _surfaceMaterials = surfaceMaterials;
             _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials));
         }
         ReportDisabledFeatures();
@@ -274,6 +275,10 @@ public partial class VehicleView : Node3D
     }
 
     private VehicleSurfaceState? _surfaceState;
+    private VehicleSurfaceMaterials? _surfaceMaterials;
+
+    /// <summary>Verification API: forces the angular speed (rad/s) of the four wheels for the rim rotation blur; a negative value gives the published speeds back.</summary>
+    public void SetWheelSpinForVerification(float radPerSec) => _surfaceMaterials?.ForceWheelSpin(radPerSec >= 0f ? radPerSec : null);
 
     /// <summary>Verification API: freezes the surface state (<c>sale</c>, <c>pluie</c>, <c>degats</c>, <c>propre</c>).</summary>
     public void SetSurfaceStateForVerification(string state) => _surfaceState?.Freeze(state);

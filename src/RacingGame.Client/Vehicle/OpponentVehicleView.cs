@@ -17,6 +17,8 @@ internal sealed partial class OpponentVehicleView : Node3D
     private readonly Vector3[] _rest = new Vector3[4];
     private readonly float[] _travel = new float[4];
     private VehicleSurfaceMaterials? _surfaces;
+    private readonly float[] _lastSpin = new float[4];
+    private ulong _lastTicks;
 
     /// <summary>Builds the view from the vehicle package; nothing is in the tree yet. Frees the node on failure.</summary>
     internal static OpponentVehicleView Create(string packagePath, VehicleInfo vehicle, int index)
@@ -74,11 +76,6 @@ internal sealed partial class OpponentVehicleView : Node3D
             + Vector3.Right * specs.CenterOfMassLateralOffsetMeters
             + Vector3.Forward * axleOffset - axleMidpoint * model.Scale;
         AddChild(model);
-        if (VehiclePackageLoader.ReadSurfaceSettings(packagePath) is var (surfaceRoles, surfacePaint))
-            _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(packagePath));
-        foreach (Node node in model.FindChildren("*", nameof(VisualInstance3D), owned: false))
-            if (node is VisualInstance3D visual) visual.Layers = VehicleView.OpponentRenderLayer;
-        if (model is VisualInstance3D root) root.Layers = VehicleView.OpponentRenderLayer;
 
         for (int i = 0; i < 4; i++)
         {
@@ -106,6 +103,13 @@ internal sealed partial class OpponentVehicleView : Node3D
         }
         // The cockpit pieces of the model stay out of the opponent.
         if (model.GetNodeOrNull<Node3D>("SteeringWheel") is { } steeringWheel) steeringWheel.Visible = false;
+        // Surface materials once the wheels are built (rims and discs are found under the hubs, the blur discs join the wheel groups).
+        if (VehiclePackageLoader.ReadSurfaceSettings(packagePath) is var (surfaceRoles, surfacePaint))
+            _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(packagePath),
+                _hubs, (specs.FrontWheelRadiusMeters + specs.WheelRadiusMeters) * 0.5f, vehicle.Visual.Nodes?.Windshield);
+        foreach (Node node in FindChildren("*", nameof(VisualInstance3D), owned: false))
+            if (node is VisualInstance3D visual) visual.Layers = VehicleView.OpponentRenderLayer;
+        if (model is VisualInstance3D root) root.Layers = VehicleView.OpponentRenderLayer;
     }
 
     /// <summary>Applies the published pose and wheels.</summary>
@@ -123,6 +127,20 @@ internal sealed partial class OpponentVehicleView : Node3D
             _steering[i].Quaternion = new Quaternion(Vector3.Up, float.IsFinite(wheel.SteerRad) ? wheel.SteerRad : 0f);
             // The host integrates the spin with the sign of the wheel speed; the player's view subtracts it.
             _spin[i].Rotation = new Vector3(float.IsFinite(wheel.SpinRad) ? -wheel.SpinRad : 0f, 0f, 0f);
+        }
+        if (_surfaces is not null)
+        {
+            // Angular speed from the spin published by the host (wrapped to one turn): shortest signed step over the elapsed time.
+            ulong now = Time.GetTicksUsec();
+            float dt = _lastTicks == 0 ? 0f : (now - _lastTicks) * 1e-6f;
+            _lastTicks = now;
+            for (int i = 0; i < 4; i++)
+            {
+                float spin = opponent.Wheels[i].SpinRad;
+                if (dt > 1e-4f && float.IsFinite(spin))
+                    _surfaces.SetWheelSpin(i, Mathf.Wrap(spin - _lastSpin[i], -Mathf.Pi, Mathf.Pi) / dt);
+                _lastSpin[i] = float.IsFinite(spin) ? spin : 0f;
+            }
         }
         _surfaces?.Update();
     }

@@ -3,7 +3,8 @@ extends SceneTree
 const Verify := preload("verify_vehicle.gd")
 
 # Captures de rendu d'une voiture (plan 36, contrat-capture.md), avec affichage :
-# -- --capture <dossier> --vehicle <id> --state propre|sale|pluie|degats
+# -- --capture <dossier> --vehicle <id> --state propre|sale|pluie|degats [--wheel-spin <rad/s>]
+# --wheel-spin force la vitesse angulaire des roues pour le flou de rotation des jantes (absent : vitesse publiee, 0 a l'arret).
 # Ecrit <vue>.png (34avant, profil, 34arriere, roue, poursuite, cockpit) et gpu.txt (temps GPU moyen en vue poursuite).
 # Les 4 vues exterieures utilisent une Camera3D dediee, placee exactement dans le repere du modele (la camera libre de ChaseCamera
 # ne pose que par orbite ou vol, sans position imposee) ; poursuite et cockpit passent par ToggleView de ChaseCamera.
@@ -21,11 +22,14 @@ func run() -> void:
 	var vehicle_id: String = parsed["vehicle"]
 	var output := ""
 	var state := "propre"
+	var wheel_spin := -1.0
 	for i in raw.size() - 1:
 		if raw[i] == "--capture":
 			output = raw[i + 1]
 		elif raw[i] == "--state":
 			state = raw[i + 1]
+		elif raw[i] == "--wheel-spin":
+			wheel_spin = float(raw[i + 1])
 	if output == "" or DisplayServer.get_name() == "headless":
 		fail("Attendu (avec affichage) : -- --capture <dossier> --vehicle <id> --state <etat>")
 		return
@@ -59,6 +63,11 @@ func run() -> void:
 			car.call("SetSurfaceStateForVerification", state)
 		else:
 			push_warning("SetSurfaceStateForVerification absent : état %s ignoré." % state)
+	if wheel_spin >= 0.0:
+		if car.has_method("SetWheelSpinForVerification"):
+			car.call("SetWheelSpinForVerification", wheel_spin)
+		else:
+			push_warning("SetWheelSpinForVerification absent : --wheel-spin ignore.")
 	for i in 30:
 		await process_frame
 

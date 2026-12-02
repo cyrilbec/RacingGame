@@ -22,7 +22,8 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     private const string ShaderPath = "res://Vehicle/TireDeformation.gdshader";
     private const int Wheels = 4;
     private static readonly StringName UniformCenter = "tire_center", UniformAxle = "tire_axle", UniformForward = "tire_forward",
-        UniformDown = "tire_down", UniformShape = "tire_shape", UniformGeometry = "tire_geometry", UniformControl = "tire_control";
+        UniformDown = "tire_down", UniformShape = "tire_shape", UniformGeometry = "tire_geometry", UniformControl = "tire_control",
+        UniformWear = "tyre_wear01", UniformTemperature = "tyre_temp_c";
     private static Shader? s_shader;
 
     private readonly string?[] _paths;
@@ -100,6 +101,16 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
             if (_tires[wheel] is not { Active: true } tire) continue;
             _shapes[wheel] = published ? tyres.Shapes[wheel] : default;
             Apply(tire, in _shapes[wheel]);
+            // Wear and temperature of this wheel (instance uniforms: the tire material is shared by the four wheels).
+            float wear = (tyres.Presence & (1 << 2)) != 0 ? Math.Clamp(tyres.Wear01[wheel], 0f, 1f) : 0f;
+            float temperature = (tyres.Presence & 1) != 0 ? tyres.TemperatureC[wheel] : 0f;
+            if (!float.IsFinite(wear)) wear = 0f;
+            if (!float.IsFinite(temperature)) temperature = 0f;
+            foreach (MeshInstance3D mesh in tire.Meshes)
+            {
+                mesh.SetInstanceShaderParameter(UniformWear, wear);
+                mesh.SetInstanceShaderParameter(UniformTemperature, temperature);
+            }
         }
     }
 
