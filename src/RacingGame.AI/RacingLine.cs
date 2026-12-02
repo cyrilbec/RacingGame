@@ -38,4 +38,20 @@ public sealed class RacingLine
     /// <summary>The line at a fixed offset from the axis, held within the corridor where it narrows.</summary>
     public static RacingLine Constant(DrivableCorridor corridor, float offsetMeters) =>
         new(corridor, Enumerable.Repeat(offsetMeters, corridor.Count).ToArray());
+
+    /// <summary>
+    /// The line at a fixed offset from the axis, kept <paramref name="marginMeters"/> inside both corridor limits. Where the
+    /// corridor is narrower than twice the margin the line runs along its middle. The corridor limits themselves do not
+    /// change: the margin is the room a driver leaves for its own tracking error beside a wall or an edge.
+    /// </summary>
+    public static RacingLine Constant(DrivableCorridor corridor, float offsetMeters, float marginMeters)
+    {
+        float[] offsets = new float[corridor.Count];
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            float low = corridor.LowerOffset(i) + marginMeters, high = corridor.UpperOffset(i) - marginMeters;
+            offsets[i] = low > high ? (low + high) / 2 : Math.Clamp(offsetMeters, low, high);
+        }
+        return new RacingLine(corridor, offsets);
+    }
 }

@@ -69,6 +69,41 @@ internal static class RubberBaselineTool
             throw new InvalidOperationException($"Carte Imola : gomme contacts IA {rubberOnLine / samples:F3}, à 4 m {rubberFourMeters / samples:F3}, rapport billes extérieur/intérieur {outside / Math.Max(inside, 1e-6):F2} sur {count} virages.");
     }
 
+    /// <summary>
+    /// The reference lap of the baseline: the regular driver on the road axis at pace .85. The axis of an imported circuit can
+    /// pass close to a wall, and the driver tracks its line to within a few decimetres in a bend: the line is kept a car half
+    /// width plus that tracking error away from the corridor limits.
+    /// </summary>
+    internal static LapRun BaselineLap(StageSetup stage, in VehicleSpecs specs, TrackRubberState? rubber)
+    {
+        DrivableCorridor corridor = new(stage);
+        RacingLine line = RacingLine.Constant(corridor, 0, TrackLimitsExtensions.CarHalfWidthMeters(in specs) + TrackingAllowanceMeters);
+        DriverCapability capability = AiDriverScenarios.CapabilityOf("rubber-baseline", in specs);
+        AiDriver driver = new(in specs, line, capability, .85f);
+        return LapSimulation.Run(stage, in specs, driver, corridor.IsLoop ? 1 : 0, rubber: rubber);
+    }
+
+    /// <summary>Room left beside the line for the tracking error of the driver in a bend (measured up to 1.6 m at pace .85).</summary>
+    private const float TrackingAllowanceMeters = .8f;
+
+    /// <summary>
+    /// Plan 34: the axis of an imported circuit (Sebring) passes 1.5 m from a wall and the driver tracks its line 0.5 m wide
+    /// in a bend: the car centre came within 1 m of the wall, the baseline lap hit it and spun. The flat oval has no such
+    /// tracking error, so the wall stands 1 m from the axis (the car half width): a wall that close on the right of the
+    /// axis, from the first straight through the bends, must not stop the baseline lap.
+    /// </summary>
+    public static void VerifyWallClearance(in VehicleSpecs specs)
+    {
+        StageSetup oval = SyntheticStage.Build(
+            [SyntheticStage.Segment.Straight(300f), SyntheticStage.Segment.Left(90f, MathF.PI),
+             SyntheticStage.Segment.Straight(300f), SyntheticStage.Segment.Left(90f, MathF.PI)],
+            loop: true, SurfaceMaterialId.Asphalt, wall: new SyntheticStage.Wall(150f, 1100f, 1f));
+        LapRun lap = BaselineLap(oval, in specs, null);
+        Console.WriteLine($"  tour de référence près d'un mur : {(lap.Valid ? "valide" : $"perdu ({lap.FailureReason ?? "portes ou limites"}, noeud {lap.FailureNode})")}");
+        if (!lap.Valid)
+            throw new InvalidOperationException($"Mur à 1 m de l'axe : le tour de référence de la carte de gomme est perdu ({lap.FailureReason ?? "portes ou limites"}, noeud {lap.FailureNode}).");
+    }
+
     public static int Build(StageSetup stage, in VehicleSpecs specs, string stageJsonPath, int carLaps = 600,
         float spread = .35f, int seed = 1)
     {
@@ -98,11 +133,7 @@ internal static class RubberBaselineTool
                     marblesLap[start + lateral] += marblesEnergy;
             }
         };
-        DrivableCorridor corridor = new(stage);
-        RacingLine line = RacingLine.Constant(corridor, 0);
-        DriverCapability capability = AiDriverScenarios.CapabilityOf("rubber-baseline", in specs);
-        AiDriver driver = new(in specs, line, capability, .85f);
-        LapRun run = LapSimulation.Run(stage, in specs, driver, corridor.IsLoop ? 1 : 0, rubber: state);
+        LapRun run = BaselineLap(stage, in specs, state);
         if (!run.Valid) throw new InvalidOperationException($"Tour IA invalide : {run.FailureReason ?? "portes ou limites"}.");
 
         double[] rubberAll = new double[rubberLap.Length], marblesAll = new double[marblesLap.Length];

@@ -34,7 +34,11 @@ internal static class SyntheticStage
         Build([Segment.Straight(250f), Segment.Left(70f, MathF.PI / 2), Segment.Right(70f, MathF.PI / 2), Segment.Straight(250f)],
             loop: false, SurfaceMaterialId.Asphalt);
 
-    public static StageSetup Build(IReadOnlyList<Segment> segments, bool loop, SurfaceMaterialId surface, float halfWidth = AsphaltHalfWidth)
+    /// <summary>A thin vertical wall on the right of the road between two stations, its face <c>DistanceRightMeters</c> from the axis.</summary>
+    public readonly record struct Wall(float FromStation, float ToStation, float DistanceRightMeters);
+
+    public static StageSetup Build(IReadOnlyList<Segment> segments, bool loop, SurfaceMaterialId surface, float halfWidth = AsphaltHalfWidth,
+        Wall? wall = null)
     {
         float lap = segments.Sum(s => s.LengthMeters);
         float finish = loop ? StartStation + lap : lap - 10f;
@@ -82,6 +86,7 @@ internal static class SyntheticStage
             route = "route.json",
             terrain = "terrain.bin",
             visual = "synthetic.glb",
+            obstacles = wall is null ? null : "obstacles.json",
             timing = new
             {
                 spawnStationMeters = 5f,
@@ -98,8 +103,33 @@ internal static class SyntheticStage
             ["route.json"] = Encoding.UTF8.GetBytes(route),
             ["terrain.bin"] = terrain.ToArray(),
         };
+        if (wall is { } w) files["obstacles.json"] = Encoding.UTF8.GetBytes(WallJson(frames, w));
         Stream Open(string name) => new MemoryStream(files[name]);
         return StagePackage.Read(Open).Load(Open);
+    }
+
+    private static string WallJson(List<(float Station, Vector2 Position, Vector2 Forward, float Curvature)> frames, Wall wall)
+    {
+        const float thickness = .1f, height = 2.5f;
+        List<object> panels = [];
+        for (int i = 0; i < frames.Count - 1; i++)
+        {
+            if (frames[i].Station < wall.FromStation || frames[i + 1].Station > wall.ToStation) continue;
+            Vector2 along = frames[i + 1].Position - frames[i].Position;
+            float length = along.Length();
+            if (length < 1e-3f) continue;
+            Vector2 front = along / length, right = new(front.Y, -front.X);
+            Vector2 centre = (frames[i].Position + frames[i + 1].Position) / 2 + right * (wall.DistanceRightMeters + thickness);
+            panels.Add(new
+            {
+                center = new { x = centre.X, y = centre.Y, z = 0f },
+                right = new { x = right.X, y = right.Y, z = 0f },
+                up = new { x = 0f, y = 0f, z = 1f },
+                front = new { x = front.X, y = front.Y, z = 0f },
+                halfSize = new { x = thickness, y = height, z = length / 2 + .025f },
+            });
+        }
+        return JsonSerializer.Serialize(panels);
     }
 
     /// <summary>The segment at a distance along the lap and the length left in it; a point on a boundary belongs to the next segment.</summary>

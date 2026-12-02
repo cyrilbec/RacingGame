@@ -336,6 +336,7 @@ foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirect
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
 Run("révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)", SolverFingerprintScenarios.VerifyRevisionWrites);
 Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
+Run("gomme : tour de référence le long d'un mur proche de l'axe", () => RubberBaselineTool.VerifyWallClearance(LoadSpecs(porscheConfigPath)));
 RunTuned("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
 {
     (string Id, VehicleSpecs Specs)[] vehicles = VehicleContractScenarios.PackageFolders(packagesDirectory)
