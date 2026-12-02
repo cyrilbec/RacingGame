@@ -38,6 +38,16 @@ internal static class LimitBenchScenarios
         yield return ("L10", "", m.Car.SteerWindowDeg);
         yield return ("L11", "", m.Car.TrailBrakeRearSlipDeg);
         yield return ("L12", "", m.Car.PowerRearSlipDeg);
+        yield return ("F1", "", m.Car.Torque1gNm);
+        yield return ("F2", "", m.Car.PeakTorqueNm);
+    }
+
+    /// <summary>Retour de force (prompt 18) : couple de colonne et couple demandé à la base (chaîne par défaut, base de 12 N·m) sur l'essai R 80 m.</summary>
+    private static void PrintChain(VehicleLimitResult car)
+    {
+        float reference = new RacingGame.ForceFeedback.ForceFeedbackSettings().ReferenceTorqueNm;
+        Console.WriteLine(string.Create(C, $"  chaîne FFB (R 80 m) : à 1 g {car.Torque1gNm:F1} N·m colonne -> {car.Processed1gNm:F2} N·m base ({car.Processed1gNm / reference:P0} de {reference:F0} N·m), " +
+            $"maximum {car.PeakTorqueNm:F1} -> {car.ProcessedPeakNm:F2} N·m ({car.ProcessedPeakNm / reference:P0}), L9 colonne {car.TorqueAtAyPeakRatio:F3} / base (poids seul) {car.WeightedTorqueAtAyPeakRatio:F3} (écart {MathF.Abs(car.TorqueAtAyPeakRatio - car.WeightedTorqueAtAyPeakRatio):F3}) / base avec mécanique de direction {car.ProcessedTorqueAtAyPeakRatio:F3}"));
     }
 
     /// <summary>Une ligne par mesure (<c>L3 av 0.48 [0.35-0.65] OK</c>) ; l'échec porte sur une mesure non finie ou une bande bloquante dépassée.</summary>
@@ -45,15 +55,16 @@ internal static class LimitBenchScenarios
     {
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
         List<string> failures = [];
-        foreach ((string id, string axle, float value) in Rows(m).OrderBy(r => int.Parse(r.Id[1..], C)).ThenBy(r => r.Axle == "ar"))
+        foreach ((string id, string axle, float value) in Rows(m).OrderBy(r => r.Id[0] == 'F').ThenBy(r => int.Parse(r.Id[1..], C)).ThenBy(r => r.Axle == "ar"))
         {
-            CalibrationTargets.Band band = bands.FirstOrDefault(b => b.Group == "limit" && b.Id == id);
+            CalibrationTargets.Band band = bands.FirstOrDefault(b => b.Group == (id[0] == 'F' ? "ffb" : "limit") && b.Id == id);
             string label = axle.Length == 0 ? id : $"{id} {axle}";
             if (band.Id is null) { failures.Add($"{label} : aucune bande"); continue; }
             string state = !float.IsFinite(value) ? "NON FINI" : band.Contains(value) ? "OK" : band.Blocking ? "HORS" : "HORS(est)";
             Console.WriteLine(string.Create(C, $"  {label} {value:G3} [{band.Min:G3}-{band.Max:G3}] {state}"));
             if (state is "NON FINI" or "HORS") failures.Add($"{label} {value:G3} {state}");
         }
+        PrintChain(m.Car);
         return failures;
     }
 
@@ -69,7 +80,14 @@ internal static class LimitBenchScenarios
     {
         Measures m = Measure(configuration);
         Print(vehicle, m);
-        Console.WriteLine(string.Create(C, $"  a_y max {m.Car.PeakLateralG:F2} g, couple de colonne max {m.Car.PeakTorqueNm:F1} N·m, L10 {(m.Car.SteerWindowReached ? "atteint" : "butée de direction avant 2·α_pic")}, L12 {(m.Car.PowerSpun ? "tête-à-queue" : "rattrapé")}"));
+        Console.WriteLine(string.Create(C, $"  a_y max {m.Car.PeakLateralG:F2} g, volant à 1 g sur R 80 m {m.Car.Wheel1gDeg:F0} deg, couple de colonne max {m.Car.PeakTorqueNm:F1} N·m, L10 {(m.Car.SteerWindowReached ? "atteint" : "butée de direction avant 2·α_pic")}, L12 {(m.Car.PowerSpun ? "tête-à-queue" : "rattrapé")}"));
+        float encoderStep = EncoderStepRadians;
+        VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
+        foreach ((string label, float speed) in new[] { ("arrêtée", 0f), ("100 km/h", 100f / 3.6f), ("200 km/h", 200f / 3.6f) })
+        {
+            HandlingBench.StraightNoiseResult n = HandlingBench.StraightNoise(specs, speed, encoderStep);
+            Console.WriteLine(string.Create(C, $"  bruit en ligne droite, {label} : colonne {n.ColumnMeanNm:F2} N·m moyen, écart type {n.ColumnRmsNm:F3}, pic {n.ColumnPeakNm:F2} ; base écart type {n.BaseCleanRmsNm:F3} (angle exact) / {n.BaseJitterRmsNm:F3} N·m, pic {n.BaseJitterPeakNm:F2} (angle ±1 pas du codeur supposé, 16 bits sur 900° ; part mécanique de direction {n.MechanicsJitterRmsNm:F3} : frottement {n.FrictionRmsNm:F3}, amortissement {n.DampingRmsNm:F3}, inertie {n.InertiaRmsNm:F3})"));
+        }
         string directory = Path.Combine("artifacts", "calibrage-reel");
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, vehicle + "_limit.csv");
@@ -103,7 +121,31 @@ internal static class LimitBenchScenarios
             for (int i = 0; i < t.Kappa.Length; i++) text.Append(C, $"Fx_kappa,{axle},{t.Kappa[i]:G9},{t.FxNewtons[i]:G9}\n");
         }
         for (int i = 0; i < m.Car.CurveLateralG.Length; i++) text.Append(C, $"torque_ay,-,{m.Car.CurveLateralG[i]:G9},{m.Car.CurveTorqueNm[i]:G9}\n");
+        for (int i = 0; i < (m.Car.CurveProcessedNm?.Length ?? 0); i++) text.Append(C, $"base_ay,-,{m.Car.CurveLateralG[i]:G9},{m.Car.CurveProcessedNm![i]:G9}\n");
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Pas du codeur supposé de la base : axe DirectInput de 16 bits sur 900° de rotation (la résolution réelle n'est pas publiée).
+    /// </summary>
+    internal static readonly float EncoderStepRadians = 900f * MathF.PI / 180f / 65536f;
+
+    /// <summary>
+    /// Volant droit et immobile (arrêtée, 100 km/h) : le couple physique est muet (sol plat) et la mécanique de direction, alimentée par un angle lu à ±1 pas de codeur,
+    /// ne doit pas faire vibrer la base (le frottement et l'inertie dérivent un angle quantifié : 0,42 N·m efficaces et 1,0 N·m de crête avant le filtrage de l'accélération
+    /// et l'élargissement de la zone de frottement, sur une base de 12 N·m).
+    /// </summary>
+    public static void StraightNoise(VehicleConfiguration configuration)
+    {
+        VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
+        foreach (float speed in new[] { 0f, 100f / 3.6f })
+        {
+            HandlingBench.StraightNoiseResult n = HandlingBench.StraightNoise(specs, speed, EncoderStepRadians);
+            Console.WriteLine(string.Create(C, $"  {speed * 3.6f:F0} km/h : colonne écart type {n.ColumnRmsNm:F4} N·m ; base {n.BaseJitterRmsNm:F3} N·m efficaces, pic {n.BaseJitterPeakNm:F2} (frottement {n.FrictionRmsNm:F3}, amortissement {n.DampingRmsNm:F3}, inertie {n.InertiaRmsNm:F3})"));
+            Require(n.ColumnRmsNm <= .01f, $"le couple physique d'une ligne droite sur sol plat doit être muet ({n.ColumnRmsNm:F4} N·m efficaces à {speed * 3.6f:F0} km/h)");
+            Require(n.BaseJitterRmsNm <= .15f && n.BaseJitterPeakNm <= .5f,
+                $"angle de volant à ±1 pas de codeur : {n.BaseJitterRmsNm:F3} N·m efficaces et {n.BaseJitterPeakNm:F2} N·m de crête à la base à {speed * 3.6f:F0} km/h (limites 0,15 et 0,5 N·m)");
+        }
     }
 
     /// <summary>Déterminisme (deux exécutions identiques au bit), pneu synthétique à courbe connue, signes et mesures finies.</summary>
@@ -147,7 +189,8 @@ internal static class LimitBenchScenarios
     private static bool Same(VehicleLimitResult a, VehicleLimitResult b) =>
         Bits(a.AyAtTorquePeakRatio, b.AyAtTorquePeakRatio) && Bits(a.TorqueAtAyPeakRatio, b.TorqueAtAyPeakRatio) && Bits(a.SteerWindowDeg, b.SteerWindowDeg) &&
         Bits(a.TrailBrakeRearSlipDeg, b.TrailBrakeRearSlipDeg) && Bits(a.PowerRearSlipDeg, b.PowerRearSlipDeg) && Bits(a.PeakLateralG, b.PeakLateralG) &&
-        Bits(a.PeakTorqueNm, b.PeakTorqueNm) && Same(a.CurveLateralG, b.CurveLateralG) && Same(a.CurveTorqueNm, b.CurveTorqueNm);
+        Bits(a.PeakTorqueNm, b.PeakTorqueNm) && Bits(a.Torque1gNm, b.Torque1gNm) && Bits(a.Processed1gNm, b.Processed1gNm) &&
+        Bits(a.ProcessedPeakNm, b.ProcessedPeakNm) && Bits(a.Wheel1gDeg, b.Wheel1gDeg) && Bits(a.WeightedTorqueAtAyPeakRatio, b.WeightedTorqueAtAyPeakRatio) && Bits(a.ProcessedTorqueAtAyPeakRatio, b.ProcessedTorqueAtAyPeakRatio) && Same(a.CurveLateralG, b.CurveLateralG) && Same(a.CurveTorqueNm, b.CurveTorqueNm);
 
     private static bool Same(float[] a, float[] b) => a.Length == b.Length && a.Zip(b).All(p => Bits(p.First, p.Second));
 

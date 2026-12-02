@@ -30,7 +30,7 @@ internal sealed class LapDriver
 
     public sealed record Result(bool Completed, double LapSeconds, double[] SplitSeconds, float MaxSpeedKph,
         float MaxLateralG, Corner[] Corners, int Iterations, float FailureStation,
-        float MaxFrontTireC = 0, float MaxRearTireC = 0);
+        float MaxFrontTireC = 0, float MaxRearTireC = 0, float ColumnMaxNm = 0, float ColumnP99Nm = 0, float BaseMaxNm = 0, float BaseP99Nm = 0, float WeightedMaxNm = 0, float WeightedP99Nm = 0, float ColumnMaxStation = 0);
 
     private readonly StageSetup _stage;
     private readonly VehicleSpecs _specs;
@@ -316,6 +316,9 @@ internal sealed class LapDriver
         double lapStart = 0;
         float shiftCooldown = 0, filteredLateral = 0, maxSpeed = 0, maxLateral = 0, throttle = 0, brake = 0, lastSteer = 0;
         float maxFrontTire = 0, maxRearTire = 0;
+        FfbMeter meter = new(_specs, (int)MathF.Round(1f / dt));
+        List<float> columnTorque = [], baseTorque = [], weightedTorque = [];
+        float columnPeak = 0, columnPeakStation = 0;
         float[] lapSpeed = new float[_count];
         StringBuilder? trace = tracePath is null ? null : new StringBuilder("station;kph;targetKph;qssKph;throttle;brake;gear;latG\n");
 
@@ -334,7 +337,8 @@ internal sealed class LapDriver
                     {
                         if (trace is not null) File.WriteAllText(tracePath!, trace.ToString());
                         return new Result(true, time - lapStart, splits, maxSpeed * 3.6f, maxLateral, Corners(lapSpeed), 0, 0,
-                            maxFrontTire, maxRearTire);
+                            maxFrontTire, maxRearTire, Peak(columnTorque, 1f), Peak(columnTorque, .99f), Peak(baseTorque, 1f), Peak(baseTorque, .99f),
+                            Peak(weightedTorque, 1f), Peak(weightedTorque, .99f), columnPeakStation);
                     }
                 }
                 if (crossings == 2)
@@ -424,8 +428,14 @@ internal sealed class LapDriver
             if (trace is not null && crossings >= 1 && tick % 20 == 0 && (crossings == 2 || tracePath!.Contains("debug")))
                 trace.Append(string.Create(CultureInfo.InvariantCulture,
                     $"{index * _spacing:F0};{speed * 3.6f:F1};{_target[index] * 3.6f:F1};{QuasiSteadySpeeds[index] * 3.6f:F1};{throttle:F2};{brake:F2};{gear};{filteredLateral:F2};{offLine:F2};{state.AngularVelocityRadPerSec.Z:F2};{steer:F3};{Slip(simulator, true):F1};{Slip(simulator, false):F1};{simulator.ReadTelemetry().RearLeft.LongitudinalSlipRatio:F3};{simulator.ReadTelemetry().RearRight.LongitudinalSlipRatio:F3};{simulator.ReadTelemetry().RearLeft.DriveTorqueNm + simulator.ReadTelemetry().RearRight.DriveTorqueNm:F0};{state.EngineRpm:F0};{(frame.Presentation.TireTemperatureC ?? default).X:F0};{(frame.Presentation.TireTemperatureC ?? default).Y:F0};{(frame.Presentation.TireTemperatureC ?? default).Z:F0};{(frame.Presentation.TireTemperatureC ?? default).W:F0}\n"));
+            (float totalNm, float weightedNm) = meter.Update(frame.ForceFeedback, command.SteeringWheelAngleRad);
             if (crossings == 2)
             {
+                float columnNm = MathF.Abs(frame.ForceFeedback?.SteeringWheelTorqueNm ?? 0f);
+                columnTorque.Add(columnNm);
+                baseTorque.Add(MathF.Abs(totalNm));
+                weightedTorque.Add(MathF.Abs(weightedNm));
+                if (columnNm > columnPeak) (columnPeak, columnPeakStation) = (columnNm, index * _spacing);
                 maxSpeed = MathF.Max(maxSpeed, speed);
                 maxLateral = MathF.Max(maxLateral, filteredLateral);
                 if (frame.Presentation.TireTemperatureC is Vector4 tires)
@@ -436,6 +446,13 @@ internal sealed class LapDriver
             }
         }
         return new Result(false, 0, splits, maxSpeed * 3.6f, maxLateral, [], 0, index * _spacing);
+    }
+
+    /// <summary>Centile <paramref name="fraction"/> (1 = maximum) du couple relevé sur le tour chronométré.</summary>
+    private static float Peak(List<float> values, float fraction)
+    {
+        values.Sort();
+        return FfbMeter.Percentile(values, fraction);
     }
 
     private void WriteProfile(string path)
@@ -500,6 +517,9 @@ internal sealed class LapDriver
         float gap = (float)(result.LapSeconds / driver.QuasiSteadySeconds - 1);
         Console.WriteLine(string.Create(c, $"LAP  {name} : tour lancé {Format((float)result.LapSeconds)} (écart QSS {gap:P1}), passages {splits} s, " +
             $"vmax {result.MaxSpeedKph:F0} km/h, g lat. max {result.MaxLateralG:F2}, {result.Iterations} essais"));
+        Console.WriteLine(string.Create(c, $"LAP  F3 couple de colonne sur le tour : maximum {result.ColumnMaxNm:F1} N·m, 99e centile {result.ColumnP99Nm:F1} N·m ; " +
+            $"demandé à la base (poids 0,19, 12 N·m) : poids seul maximum {result.WeightedMaxNm:F2} N·m, 99e centile {result.WeightedP99Nm:F2} N·m ; " +
+            $"avec la mécanique de direction (pilote IA, volant rapide) maximum {result.BaseMaxNm:F2} N·m, 99e centile {result.BaseP99Nm:F2} N·m ; maximum de la colonne à {result.ColumnMaxStation:F0} m"));
         Console.WriteLine(string.Create(c, $"LAP  pneus (bande moyenne max) : avant {result.MaxFrontTireC:F0} °C, arrière {result.MaxRearTireC:F0} °C"));
         Console.WriteLine($"LAP  vitesses mini (station km/h) : {corners}");
         return result;

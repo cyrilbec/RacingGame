@@ -14,7 +14,8 @@ internal readonly record struct TireLimitResult(
 /// <summary>Mesures L8 à L12 de la voiture (contrat-limite.md) et la courbe couple de colonne (lissé 0,5 s) en fonction de a_y.</summary>
 internal readonly record struct VehicleLimitResult(
     float AyAtTorquePeakRatio, float TorqueAtAyPeakRatio, float SteerWindowDeg, float TrailBrakeRearSlipDeg, float PowerRearSlipDeg,
-    float PeakLateralG, float PeakTorqueNm, bool SteerWindowReached, bool PowerSpun, bool TorqueOpposesSteering, float[] CurveLateralG, float[] CurveTorqueNm);
+    float PeakLateralG, float PeakTorqueNm, bool SteerWindowReached, bool PowerSpun, bool TorqueOpposesSteering, float[] CurveLateralG, float[] CurveTorqueNm,
+    float Torque1gNm = float.NaN, float Processed1gNm = float.NaN, float ProcessedPeakNm = float.NaN, float ProcessedTorqueAtAyPeakRatio = float.NaN, float[]? CurveProcessedNm = null, float WeightedTorqueAtAyPeakRatio = float.NaN, float Wheel1gDeg = float.NaN);
 
 /// <summary>Banc de limite : lisibilité du décrochage. Mesure seulement, aucune assertion ; le modèle est lu tel qu'il est.</summary>
 internal static partial class HandlingBench
@@ -102,20 +103,30 @@ internal static partial class HandlingBench
     /// <summary>L8 à L12 ; <paramref name="frontPeakSlipDeg"/> et <paramref name="rearPeakSlipDeg"/> sont les L1 des essieux.</summary>
     public static VehicleLimitResult VehicleLimit(VehicleSpecs specs, float frontPeakSlipDeg, float rearPeakSlipDeg)
     {
-        (float ayAtTorque, float torqueAtAy, float peakAy, float peakTorque, bool opposes, float[] curveAy, float[] curveTorque) = TorqueAtLimit(specs);
+        TorqueLimit limit = TorqueAtLimit(specs);
+        (float ayAtTorque, float torqueAtAy, float peakAy, float peakTorque, bool opposes, float[] curveAy, float[] curveTorque) =
+            (limit.AyAtTorquePeak, limit.TorqueAtAyPeak, limit.PeakAy, limit.PeakTorque, limit.Opposes, limit.CurveAy, limit.CurveTorque);
         (float window, bool reached) = SteerWindow(specs, frontPeakSlipDeg, rearPeakSlipDeg);
         float trailBrake = CalibrationScenarios.TrailBrake(specs, 1.1f, .3f, yawDamping: LimitYawDamping).RearSlipDeg;
         float cornerPeak = UndersteerConstantRadius(specs, CornerRadiusMeters, 0, null).PeakLateralG;
         (float power, bool spun) = PowerOnCircle(specs, cornerPeak);
-        return new VehicleLimitResult(ayAtTorque, torqueAtAy, window, trailBrake, power, peakAy, peakTorque, reached, spun, opposes, curveAy, curveTorque);
+        return new VehicleLimitResult(ayAtTorque, torqueAtAy, window, trailBrake, power, peakAy, peakTorque, reached, spun, opposes, curveAy, curveTorque,
+            limit.Torque1g, limit.Processed1g, limit.ProcessedPeak, limit.ProcessedTorqueAtAyPeak, limit.CurveProcessed, limit.WeightedTorqueAtAyPeak, limit.Wheel1gDeg);
     }
 
-    /// <summary>L8 et L9 : R 80 m, vitesse croissante ; couple de colonne et a_y lissés sur 0,5 s, échantillonnés tous les 10 ms.</summary>
-    private static (float AyAtTorquePeak, float TorqueAtAyPeak, float PeakAy, float PeakTorque, bool Opposes, float[] CurveAy, float[] CurveTorque) TorqueAtLimit(VehicleSpecs specs)
+    private readonly record struct TorqueLimit(float AyAtTorquePeak, float TorqueAtAyPeak, float PeakAy, float PeakTorque, bool Opposes, float[] CurveAy, float[] CurveTorque,
+        float Torque1g, float Processed1g, float ProcessedPeak, float ProcessedTorqueAtAyPeak, float[] CurveProcessed, float WeightedTorqueAtAyPeak, float Wheel1gDeg);
+
+    /// <summary>
+    /// L8 et L9 : R 80 m, vitesse croissante ; couple de colonne et a_y lissés sur 0,5 s, échantillonnés tous les 10 ms. Même essai : F1 (couple lissé
+    /// à a_y = 1 g), F2 (maximum lissé) et leurs équivalents après la chaîne de sortie par défaut (<see cref="FfbMeter"/>), lissés de la même façon.
+    /// </summary>
+    private static TorqueLimit TorqueAtLimit(VehicleSpecs specs)
     {
         int window = (int)(TorqueSmoothSeconds * Hz);
-        Smoother ay = new(window), torque = new(window);
-        List<float> ayCurve = [], torqueCurve = [];
+        Smoother ay = new(window), torque = new(window), processed = new(window), weighted = new(window), wheelAngle = new(window);
+        FfbMeter meter = new(specs, Hz);
+        List<float> ayCurve = [], torqueCurve = [], processedCurve = [], weightedCurve = [], wheelCurve = [];
         int tick = 0;
         double work = 0;
         UndersteerConstantRadius(specs, LimitRadiusMeters, 0, null, (sim, s, wheel) =>
@@ -123,19 +134,91 @@ internal static partial class HandlingBench
             float column = s.ForceFeedback?.SteeringWheelTorqueNm ?? 0f;
             ay.Add(LateralG(sim, s, specs));
             torque.Add(MathF.Abs(column));
+            (float total, float weight) = meter.Update(s.ForceFeedback, wheel);
+            processed.Add(MathF.Abs(total));
+            weighted.Add(MathF.Abs(weight));
+            wheelAngle.Add(MathF.Abs(wheel) * 180f / MathF.PI);
             if (ay.Mean > .5f) work += column * wheel;
             if (++tick % (int)(SampleSeconds * Hz) != 0 || tick < window) return;
             ayCurve.Add(ay.Mean);
             torqueCurve.Add(torque.Mean);
+            processedCurve.Add(processed.Mean);
+            weightedCurve.Add(weighted.Mean);
+            wheelCurve.Add(wheelAngle.Mean);
         });
-        if (ayCurve.Count == 0) return (float.NaN, float.NaN, float.NaN, float.NaN, false, [], []);
-        int ayIndex = 0, torqueIndex = 0;
+        if (ayCurve.Count == 0) return new(float.NaN, float.NaN, float.NaN, float.NaN, false, [], [], float.NaN, float.NaN, float.NaN, float.NaN, [], float.NaN, float.NaN);
+        int ayIndex = 0, torqueIndex = 0, processedIndex = 0, weightedIndex = 0;
         for (int i = 1; i < ayCurve.Count; i++)
         {
             if (ayCurve[i] > ayCurve[ayIndex]) ayIndex = i;
             if (torqueCurve[i] > torqueCurve[torqueIndex]) torqueIndex = i;
+            if (processedCurve[i] > processedCurve[processedIndex]) processedIndex = i;
+            if (weightedCurve[i] > weightedCurve[weightedIndex]) weightedIndex = i;
         }
-        return (ayCurve[torqueIndex] / ayCurve[ayIndex], torqueCurve[ayIndex] / torqueCurve[torqueIndex], ayCurve[ayIndex], torqueCurve[torqueIndex], work < 0, ayCurve.ToArray(), torqueCurve.ToArray());
+        return new(ayCurve[torqueIndex] / ayCurve[ayIndex], torqueCurve[ayIndex] / torqueCurve[torqueIndex], ayCurve[ayIndex], torqueCurve[torqueIndex], work < 0,
+            ayCurve.ToArray(), torqueCurve.ToArray(), AtLateralG(ayCurve, torqueCurve, 1f), AtLateralG(ayCurve, processedCurve, 1f), processedCurve[processedIndex],
+            processedCurve[ayIndex] / processedCurve[processedIndex], processedCurve.ToArray(), weightedCurve[ayIndex] / weightedCurve[weightedIndex], AtLateralG(ayCurve, wheelCurve, 1f));
+    }
+
+    /// <summary>Valeur de <paramref name="values"/> au premier passage de a_y par <paramref name="g"/> (interpolation linéaire), NaN si la voiture ne l'atteint pas.</summary>
+    private static float AtLateralG(List<float> ay, List<float> values, float g)
+    {
+        for (int i = 1; i < ay.Count; i++)
+            if (ay[i - 1] < g && ay[i] >= g) return float.Lerp(values[i - 1], values[i], (g - ay[i - 1]) / (ay[i] - ay[i - 1]));
+        return float.NaN;
+    }
+
+    /// <summary>Bruit du couple en ligne droite (prompt 18) : couple de colonne physique, et couple demandé à la base quand le volant mesuré par la base oscille de ±1 pas du codeur.</summary>
+    internal readonly record struct StraightNoiseResult(float ColumnMeanNm, float ColumnRmsNm, float ColumnPeakNm, float BaseCleanRmsNm, float BaseJitterRmsNm, float BaseJitterPeakNm, float MechanicsJitterRmsNm, float FrictionRmsNm, float DampingRmsNm, float InertiaRmsNm);
+
+    /// <summary>
+    /// Volant immobile à zéro, droit, à <paramref name="speedMps"/> (0 = arrêtée, freinée). Colonne : couple physique du solveur sur 3 s après 1 s d'établissement, sol plat.
+    /// Base : même couple passé dans la chaîne par défaut ; une seconde passe avec un angle de volant lu avec un bruit de ±<paramref name="encoderStepRad"/>
+    /// (valeurs tirées d'un générateur à graine fixe : arrondi de 0,75·u au pas, u uniforme sur [-1 ; 1]).
+    /// </summary>
+    public static StraightNoiseResult StraightNoise(VehicleSpecs specs, float speedMps, float encoderStepRad)
+    {
+        VehicleSimulator sim = NewSim(specs, null);
+        SpeedHold hold = new();
+        if (speedMps > 0f) PrepareStraight(sim, specs, speedMps, hold);
+        VehicleRenderSnapshot s = sim.ReadSnapshot();
+        FfbMeter clean = new(specs, Hz), jitter = new(specs, Hz);
+        SteeringSystemSpecs system = specs.Steering?.System ?? default;
+        FfbMeter frictionOnly = new(specs, Hz, system with { InertiaKgM2 = 0f, DampingNmsPerRad = 0f }), dampingOnly = new(specs, Hz, system with { InertiaKgM2 = 0f, FrictionNm = 0f }),
+            inertiaOnly = new(specs, Hz, system with { FrictionNm = 0f, DampingNmsPerRad = 0f });
+        List<float> friction = [], damping = [], inertia = [];
+        uint seed = 12345u;
+        List<float> column = [], cleanBase = [], jitterBase = [], mechanics = [];
+        for (int tick = 0; tick < 4 * Hz; tick++)
+        {
+            (float throttle, float brake) = speedMps > 0f ? hold.Command(Speed(s), speedMps) : (0f, 1f);
+            sim.SetDriverInputs(new DriverInputs { RequestedGear = speedMps > 0f ? GearFor(speedMps) : 0, SteeringWheelAngleRad = 0f, Throttle = throttle, Brake = brake });
+            sim.Step(Dt);
+            s = sim.ReadSnapshot();
+            seed = seed * 1664525u + 1013904223u;
+            float u = (seed >> 8) / (float)(1 << 24) * 2f - 1f;
+            float reading = MathF.Round(.75f * u) * encoderStepRad;
+            (float cleanTotal, _) = clean.Update(s.ForceFeedback, 0f);
+            (float jitterTotal, float jitterWeighted) = jitter.Update(s.ForceFeedback, reading);
+            (float frictionTotal, float frictionWeighted) = frictionOnly.Update(s.ForceFeedback, reading);
+            (float dampingTotal, float dampingWeighted) = dampingOnly.Update(s.ForceFeedback, reading);
+            (float inertiaTotal, float inertiaWeighted) = inertiaOnly.Update(s.ForceFeedback, reading);
+            if (tick < Hz) continue;
+            friction.Add(frictionTotal - frictionWeighted);
+            damping.Add(dampingTotal - dampingWeighted);
+            inertia.Add(inertiaTotal - inertiaWeighted);
+            column.Add(s.ForceFeedback?.SteeringWheelTorqueNm ?? 0f);
+            cleanBase.Add(cleanTotal);
+            jitterBase.Add(jitterTotal);
+            mechanics.Add(jitterTotal - jitterWeighted);
+        }
+        float Rms(List<float> values)
+        {
+            float mean = values.Average();
+            return MathF.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / values.Count);
+        }
+        float columnMean = column.Average(), jitterMean = jitterBase.Average();
+        return new(columnMean, Rms(column), column.Max(v => MathF.Abs(v - columnMean)), Rms(cleanBase), Rms(jitterBase), jitterBase.Max(v => MathF.Abs(v - jitterMean)), Rms(mechanics), Rms(friction), Rms(damping), Rms(inertia));
     }
 
     /// <summary>L10 : 120 km/h tenus, volant en rampe de 10 °/s jusqu'à une dérive d'essieu égale à 2·α_pic (ou la butée de direction). Angle de volant (°) entre a_y = 0,95·max et ce point.</summary>

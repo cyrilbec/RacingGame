@@ -256,6 +256,8 @@ foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsch
 foreach (string limitId in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     RunTuned($"banc de limite : {limitId}", () => LimitBenchScenarios.Verify(limitId, LoadConfiguration(VehicleManifest(limitId))));
 Run("banc de limite : déterminisme, pneu synthétique, signes et mesures finies", () => LimitBenchScenarios.Invariants(LoadConfiguration(VehicleManifest(ReferenceVehicle))));
+foreach (string noiseVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup" })
+    Run($"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})", () => LimitBenchScenarios.StraightNoise(LoadConfiguration(VehicleManifest(noiseVehicle))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     foreach (string benchGroup in new[] { "dry", "wet", "qss" }.Intersect(CalibrationTargets.GroupsOf(benchVehicle)))
         RunTuned($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
