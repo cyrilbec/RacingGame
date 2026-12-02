@@ -38,6 +38,31 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     public RubberSettings Settings { get; }
     public RoadAlignment Road { get; }
     public RubberSnapshot? Latest => Volatile.Read(ref _latest);
+    /// <summary>
+    /// Largest distance, in road metres, between the projected contact (station, offset) of a wheel and a cell the wheel reads or
+    /// writes in one step (plan 35, contrat-grappes.md); the larger of the two axes, cells taken at their node.
+    /// Along the road: <see cref="DepositFromWheel"/> writes the row of the contact (under one cell); <see cref="RubberGrid.Splat"/>
+    /// (debris laid or thrown) writes rows s - sr .. s + sr with sr = ceil(radius / cell), so up to (sr + 1) cells; the bilinear
+    /// <see cref="GripFactor"/> read takes rows s and s + 1 (under two cells).
+    /// Across the road: the deposit writes the cells within max(half the widest tyre, half a cell) of the contact and within 0.4 m of the
+    /// thrown point, <see cref="RubberSettings.MarblesThrowMeters"/> beyond it, hence MarblesThrowMeters + 0.4; the splat writes lateral
+    /// cells l - lr .. l + lr with lr = ceil(radius / lateral spacing), up to (lr + 1) spacings; the read takes l and l + 1.
+    /// The widest tyre is the one accepted by the tyre settings validation.
+    /// </summary>
+    public float AccessReachMeters
+    {
+        get
+        {
+            float stationCell = Grid.LengthMeters / Grid.StationCells;
+            float spacing = 2f * Grid.HalfWidthMeters / Math.Max(1, Grid.LateralCells - 1);
+            float radius = Settings.DebrisSplatRadiusMeters;
+            int sr = Math.Max(1, (int)MathF.Ceiling(radius / stationCell)), lr = Math.Max(1, (int)MathF.Ceiling(radius / spacing));
+            float alongRoad = (sr + 1) * stationCell;
+            float acrossRoad = MathF.Max(Settings.MarblesThrowMeters + .4f, MathF.Max((lr + 1) * spacing, 2f * spacing));
+            acrossRoad = MathF.Max(acrossRoad, TrackWaterState.MaxTireWidthMeters * .5f);
+            return MathF.Max(MathF.Max(alongRoad, 2f * stationCell), acrossRoad);
+        }
+    }
     public void DepositFromWheel(float station, float offset, float lateralSlipSign, float slidingPowerW,
         float normalLoadN, float distanceRolledM, float dt, float contactWidthMeters = .3f, bool wet = false)
     {
@@ -84,7 +109,7 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     public void DepositDebris(float station, float offset, float contamination)
     {
         float amount = MathF.Max(0f, contamination) * Settings.DebrisPerContamination;
-        if (amount > 0f) _hasDebris = true;
+        if (amount > 0f) Volatile.Write(ref _hasDebris, true);
         Grid.Splat(station, offset, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
     }
 
@@ -93,7 +118,7 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
         if (Settings.DebrisThrowPerJoule <= 0f || MathF.Abs(offset) > Grid.HalfWidthMeters + Settings.DebrisSplatRadiusMeters) return;
         float edge = Math.Clamp(offset, -Grid.HalfWidthMeters, Grid.HalfWidthMeters);
         float amount = MathF.Max(0f, slidingEnergyJoules) * Settings.DebrisThrowPerJoule;
-        if (amount > 0f) _hasDebris = true;
+        if (amount > 0f) Volatile.Write(ref _hasDebris, true);
         Grid.Splat(station, edge, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
     }
     public void PublishIfDue(double simulatedSeconds)

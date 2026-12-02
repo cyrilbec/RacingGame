@@ -103,6 +103,7 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Empreinte du solveur au bit près : 2024_porsche_992_gt3_r, 400 et 1 000 Hz, dix manœuvres
 - Empreinte du solveur au bit près : mercedes_amg_gt3, 400 et 1 000 Hz, dix manœuvres
 - Empreinte du solveur au bit près : porsche_992_gt3_cup, 400 et 1 000 Hz, dix manœuvres
+- pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)
 - révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)
 - IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)
 - IA : continuité du braquage (le volant ne fait pas d’à-coups au passage des nœuds de la ligne)
@@ -111,10 +112,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - IA : chrono optimal sur l’ovale (valide, jamais plus lent que le régulier, plus rapide, échauffement, rejeu exact)
 - IA : chrono optimal sur la spéciale en ligne (valide, jamais plus lent que le régulier, plus rapide, rejeu exact)
 - IA : chrono optimal, mêmes options et même tour (parallèle ou séquentiel, graine), budget et repli sur le tour régulier
-- IA : chrono optimal en limites strictes (marge d’une demi-largeur de voiture, ligne et trajectoire dans le couloir)
 
 #### IA et rejeu
 
+- IA : chrono optimal en limites strictes (marge d’une demi-largeur de voiture, ligne et trajectoire dans le couloir)
 - Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près
 - Replay : taille bornée d’un flux de 160 000 pas qui varient à chaque pas
 - Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)
@@ -135,10 +136,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation
 - Dégâts : roues faussées, direction, rupture et fuite de pneu
 - Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)
-- Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)
 
 #### Dégâts
 
+- Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)
 - Dégâts : tableau de bord damageWarning, force audio et réglage du mode
 - vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche
 - vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)
@@ -151,10 +152,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - bosses : balayage de mesure (Porsche 992)
 - échauffement de la bande au freinage et en virage (Porsche 992)
 - courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)
-- angle de saturation selon la charge (Porsche 992)
 
 #### Aérodynamique, calibrage et pneus
 
+- angle de saturation selon la charge (Porsche 992)
 - frontière du modèle de pneu : adaptateur à brosses à l’identique, modèle injecté pris en compte (Porsche 992)
 - température, pression, usure spatiale et allocations du modèle de pneu
 - émissions : burnout à l’arrêt (Porsche 992)
@@ -172,10 +173,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - mouvement de caisse : repos, accélération et validité
 - transmission et interpolation de la déflexion des pneus
 - transmission du plat de pneu à la présentation
-- émissions : transmission à la présentation sans interpolation
 
 #### Émissions, plats et déformations de pneus
 
+- émissions : transmission à la présentation sans interpolation
 - émissions : conversion des compteurs en particules (reste, plafond, remise de référence)
 - transmission et interpolation des déformations de pneus (contrat)
 - déformations de pneus : estimateur à brosses pur
@@ -201,10 +202,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
 - pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)
 - pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
-- pare-brise simulé : impacts
 
 #### Caisse, habitacle, essuie-glaces et pare-brise
 
+- pare-brise simulé : impacts
 - pare-brise simulé : adhérence et gravité
 - pare-brise simulé : traînée et écoulement
 - pare-brise simulé : inertie et vibrations
@@ -235,15 +236,17 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)
 - instantané : tous les champs (comparaison profonde du solveur chargé)
 - instantané : piste et chrono (eau, gomme, StageTiming)
-- instantané : zéro allocation (1 000 couples SaveState/LoadState)
 
 #### Cadences, instantané, adversaires et collisions
 
+- instantané : zéro allocation (1 000 couples SaveState/LoadState)
 - instantané : session avec deux adversaires (aller-retour au bit, taille)
 - adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)
 - adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)
 - adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)
 - adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)
+- adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)
+- adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti et en peloton, sans seuil)
 - adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)
 - collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)
 - collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)
@@ -264,11 +267,11 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - rejeu de la spéciale indépendant de la cadence de lecture
 - Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec
-- Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
-- Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
 
 #### Commandes et transmission
 
+- Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
+- Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
 - Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
 - Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation
 - Porsche 992 GT3 R : composantes verticale et longitudinale immobiles voiture arrêtée
@@ -280,11 +283,11 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 250 km/h
 - Porsche 992 GT3 R : mesure de la voie physique de l’ABS (niveaux 2, 8, 12 et 0, sec et mouillé)
 - Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)
-- Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 Hz
-- manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification
 
 #### Retour de force
 
+- Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 Hz
+- manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification
 - Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)
 - Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant
 - Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)
@@ -324,11 +327,11 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - cockpit : 992 Cup sans ABS ni TC
 - cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3
 - cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)
-- cockpit : répartition de freinage (Mercedes-AMG GT3)
-- cockpit : cartographie de pédale (Mercedes-AMG GT3)
 
 #### Réglages, tableau de bord, cockpit et carburant
 
+- cockpit : répartition de freinage (Mercedes-AMG GT3)
+- cockpit : cartographie de pédale (Mercedes-AMG GT3)
 - cockpit : cartographies moteur (Mercedes-AMG GT3)
 - cockpit : signaux (Mercedes-AMG GT3)
 - tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)

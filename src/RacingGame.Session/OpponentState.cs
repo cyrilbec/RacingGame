@@ -15,6 +15,12 @@ public readonly record struct OpponentState(
         frame.Presentation.WheelSpeedsRadPerSec ?? Vector4.Zero,
         frame.Presentation.WheelSteeringAnglesRad ?? Vector4.Zero,
         frame.Presentation.CompressionMeters ?? Vector4.Zero);
+
+    public static OpponentState From(in VehicleStepResult result) => new(
+        result.State.PositionMeters, result.State.Orientation, result.State.LinearVelocityMps,
+        result.WheelSpeedsRadPerSec ?? Vector4.Zero,
+        result.WheelSteeringAnglesRad ?? Vector4.Zero,
+        result.CompressionMeters ?? Vector4.Zero);
 }
 
 /// <summary>Fixed storage of <see cref="PhysicsSession.MaxOpponents"/> opponent states: no allocation, copied by value with the step.</summary>

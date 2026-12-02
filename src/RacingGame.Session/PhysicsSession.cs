@@ -53,9 +53,9 @@ public sealed class SimulationAudioEventQueue
 }
 
 /// <summary>Advances a configured solver on the caller's simulation thread.</summary>
-public sealed class PhysicsSession(
+public sealed partial class PhysicsSession(
     IVehicleSimulation solver, IDriverCommandSource commands, StageCourse? course = null,
-    ITrackQuery? assistTrack = null, SimulationRate rate = default) : ISimulationStateStore
+    ITrackQuery? assistTrack = null, SimulationRate rate = default) : ISimulationStateStore, IDisposable
 {
     /// <summary>Fréquence par défaut (400 Hz). La fréquence effective est <see cref="Rate"/>.</summary>
     public const int ReferenceFrequencyHz = SimulationRate.ReferenceFrequencyHz;
@@ -72,8 +72,12 @@ public sealed class PhysicsSession(
     private IVehicleSimulation[] _opponentSolvers = [];
     private IDriverCommandSource[] _opponentSources = [];
     private VehicleSpawn[] _opponentSpawns = [];
-    private VehicleFrame[] _opponentFrames = [];
+    private VehicleStepResult[] _opponentResults = [];
+    private IVehicleStepSource?[] _opponentStepSources = [];
     private int _opponentCount;
+    // Light step (plan 35, contrat-pas-leger.md): detected once; a solver without the interface goes through Step.
+    private readonly IVehicleStepSource? _stepSource = solver as IVehicleStepSource;
+    private VehicleStepResult _playerStep;
     // Contacts between cars (plan 29, prompt 06): index 0 is the player, then the opponents; null for a solver without chassis spheres.
     private IChassisCollisionBody?[] _bodies = [];
     private Vector3[] _boundCenters = [];
@@ -98,7 +102,9 @@ public sealed class PhysicsSession(
             _opponentSolvers = new IVehicleSimulation[MaxOpponents];
             _opponentSources = new IDriverCommandSource[MaxOpponents];
             _opponentSpawns = new VehicleSpawn[MaxOpponents];
-            _opponentFrames = new VehicleFrame[MaxOpponents];
+            _opponentResults = new VehicleStepResult[MaxOpponents];
+            _opponentStepSources = new IVehicleStepSource?[MaxOpponents];
+            AllocateOpponentBuffers();
             _bodies = new IChassisCollisionBody?[MaxOpponents + 1];
             _boundCenters = new Vector3[MaxOpponents + 1];
             _boundRadii = new float[MaxOpponents + 1];
@@ -106,6 +112,7 @@ public sealed class PhysicsSession(
         }
         _bodies[_opponentCount + 1] = opponentSolver as IChassisCollisionBody;
         _opponentSolvers[_opponentCount] = opponentSolver;
+        _opponentStepSources[_opponentCount] = opponentSolver as IVehicleStepSource;
         _opponentSources[_opponentCount] = source;
         _opponentSpawns[_opponentCount] = spawn;
         _opponentCount++;
@@ -117,7 +124,7 @@ public sealed class PhysicsSession(
     private TrackWaterState? _trackWater;
 
     /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
-    public void ConfigureTrackWater(TrackWaterState water) => _trackWater = water;
+    public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; RefreshClusterGeometry(); }
 
     private int StoreCount => 4 + _opponentCount;
 
@@ -159,6 +166,7 @@ public sealed class PhysicsSession(
             store.LoadState(source[offset..]);
             offset += store.StateSizeBytes;
         }
+        _footprintsStale = true;
     }
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
@@ -185,7 +193,7 @@ public sealed class PhysicsSession(
     private RubberGrid? _replayRubber;
     public RubberGrid? AttemptRubber { get; private set; }
     public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
-    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); }
+    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); RefreshClusterGeometry(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
     /// <summary>High-passed wheel suspension forces, one sample per physics step; empty until <see cref="ConfigureCabinVibration"/>.</summary>
     public CabinVibrationQueue CabinVibration => _cabinVibration;
@@ -244,11 +252,15 @@ public sealed class PhysicsSession(
             rubber.Reset(AttemptRubber);
         }
         commands.Reset();
+        _footprintsStale = true;
+        EnsureWorkerThreads();
         _vehicle = solver.Reset(in spawn);
+        _playerStep = VehicleStepResult.From(in _vehicle);
         for (int i = 0; i < _opponentCount; i++)
         {
             _opponentSources[i].Reset();
-            _opponentFrames[i] = _opponentSolvers[i].Reset(in _opponentSpawns[i]);
+            VehicleFrame opponentFrame = _opponentSolvers[i].Reset(in _opponentSpawns[i]);
+            _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
         }
         Attempt = nextAttempt;
         CarContactCount = 0;
@@ -268,8 +280,11 @@ public sealed class PhysicsSession(
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
-        PublishedStep initial = new(Attempt, 0, 0d, _vehicle, stage) { Telemetry = ReadTelemetry(), Throttle01 = 0f };
-        return _opponentCount == 0 ? initial : initial with { Opponents = CollectOpponents(), OpponentCount = (byte)_opponentCount };
+        return new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
+        {
+            Telemetry = ReadTelemetry(), Throttle01 = 0f,
+            Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
+        };
     }
 
     private void ResolveCarContacts() =>
@@ -278,31 +293,18 @@ public sealed class PhysicsSession(
     private OpponentStates CollectOpponents()
     {
         OpponentStates states = default;
-        for (int i = 0; i < _opponentCount; i++) states[i] = OpponentState.From(in _opponentFrames[i]);
+        for (int i = 0; i < _opponentCount; i++) states[i] = OpponentState.From(in _opponentResults[i]);
         return states;
-    }
-
-    /// <summary>Steps the opponents by increasing index, each with the same observation as the player (same step, same assist track).</summary>
-    private void AdvanceOpponents(long tick)
-    {
-        DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
-        for (int i = 0; i < _opponentCount; i++)
-        {
-            IDriverCommandSource source = _opponentSources[i];
-            VehicleState state = _opponentFrames[i].State;
-            DriverObservation observation = DriverObservation.FromState(
-                state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
-                source.UsesTarmacAssist ? assistTrack : null, _opponentFrames[i].GearChange, state.AngularVelocityRadPerSec.Z);
-            DriverInputs command = source.GetCommand(in step, in observation);
-            _opponentFrames[i] = _opponentSolvers[i].Step(Rate.StepDeltaSeconds, in command);
-            if (SimulationHealth.FirstNonFinite(in _opponentFrames[i]) is { } nonFinite)
-                throw new SimulationFaultException(tick, $"opponent {i} {nonFinite}");
-        }
     }
 
     public PublishedStep Advance() => Advance(out _);
 
-    internal PublishedStep Advance(out bool steeringPublished) => AdvanceCore(true, out steeringPublished);
+    internal PublishedStep Advance(out bool steeringPublished)
+    {
+        BeginBatch();
+        try { return AdvanceCore(true, out steeringPublished); }
+        finally { EndBatch(); }
+    }
 
     /// <summary>
     /// Runs <see cref="SimulationRate.SubStepsPerBatch"/> fixed steps, then publishes one steering sample that is the mean
@@ -310,14 +312,19 @@ public sealed class PhysicsSession(
     /// </summary>
     public PublishedStep AdvanceBatch(out bool steeringPublished)
     {
-        int count = Rate.SubStepsPerBatch;
-        if (count == 1) return AdvanceCore(true, out steeringPublished);
-        _steeringSum = default;
-        PublishedStep last = default;
-        steeringPublished = false;
-        for (int i = 0; i < count; i++)
-            last = AdvanceCore(i == count - 1, out steeringPublished);
-        return last;
+        BeginBatch();
+        try
+        {
+            int count = Rate.SubStepsPerBatch;
+            if (count == 1) return AdvanceCore(true, out steeringPublished);
+            _steeringSum = default;
+            PublishedStep last = default;
+            steeringPublished = false;
+            for (int i = 0; i < count; i++)
+                last = AdvanceCore(i == count - 1, out steeringPublished);
+            return last;
+        }
+        finally { EndBatch(); }
     }
 
     private SteeringTorqueAccumulator _steeringSum;
@@ -330,15 +337,20 @@ public sealed class PhysicsSession(
 
         long nextTick = checked(_tick + 1);
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
-        VehicleState state = _vehicle.State;
+        VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
-            commands.UsesTarmacAssist ? assistTrack : null, _vehicle.GearChange, state.AngularVelocityRadPerSec.Z);
+            commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
-        _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
+        if (_stepSource is { } lightSource) _playerStep = lightSource.Advance(Rate.StepDeltaSeconds, in command);
+        else
+        {
+            _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);
+            _playerStep = VehicleStepResult.From(in _vehicle);
+        }
         _tick = nextTick;
-        if (SimulationHealth.FirstNonFinite(in _vehicle) is { } nonFinite)
+        if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
         if (_opponentCount > 0) { AdvanceOpponents(nextTick); ResolveCarContacts(); }
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
@@ -353,17 +365,17 @@ public sealed class PhysicsSession(
             CabinVibrationSample vibration = cabin.Process(Attempt, _tick, in wheels);
             _cabinVibration.TryWrite(in vibration);
         }
-        if (_vehicle.State.Gear != _lastGear)
+        if (_playerStep.State.Gear != _lastGear)
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.GearShift, 1f));
-        bool backfire = _vehicle.Presentation.BackfireActive == true;
+        bool backfire = _playerStep.BackfireActive == true;
         if (backfire && !_lastBackfire)
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Backfire, 1f));
         if (telemetry is { } diagnostics && diagnostics.ChassisImpulseNewtonSeconds.Length() > 22f)
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Impact,
-                ImpactForce(diagnostics.ChassisImpulseNewtonSeconds.Length(), _vehicle.Presentation.Damage)));
-        _lastGear = _vehicle.State.Gear;
+                ImpactForce(diagnostics.ChassisImpulseNewtonSeconds.Length(), ReadPlayerFrame().Presentation.Damage)));
+        _lastGear = _playerStep.State.Gear;
         _lastBackfire = backfire;
-        ForceFeedbackOutput torque = _vehicle.ForceFeedback.GetValueOrDefault();
+        ForceFeedbackOutput torque = _playerStep.ForceFeedback.GetValueOrDefault();
         SteeringTorqueSample instant = SteeringTorqueSample.From(in torque, Attempt, _tick, 0,
             lockExcess, command.SteeringWheelAngleRad);
         if (Rate.SubStepsPerBatch > 1) _steeringSum.Add(in instant);
@@ -377,14 +389,21 @@ public sealed class PhysicsSession(
 
         double time = _tick / (double)Rate.FrequencyHz;
         _trackRubber?.PublishIfDue(time);
-        StageStatus stage = _stage?.Advance(new StageSample(_vehicle.State.PositionMeters, time)) ?? default;
-        PublishedStep result = new(Attempt, _tick, time, _vehicle, stage)
+        StageStatus stage = _stage?.Advance(new StageSample(_playerStep.State.PositionMeters, time)) ?? default;
+        if (!publishSteering) return default;
+        VehicleFrame frame = ReadPlayerFrame();
+        if (_wipers is { } publishedWipers)
+            frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
+        return new PublishedStep(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
-            SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f
+            SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
+            Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
         };
-        return _opponentCount == 0 ? result : result with { Opponents = CollectOpponents(), OpponentCount = (byte)_opponentCount };
     }
+
+    /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>
+    private VehicleFrame ReadPlayerFrame() => _stepSource?.ReadFrame() ?? _vehicle;
 
     private const float WiperForceCutoffHz = 25f;
 
@@ -409,7 +428,7 @@ public sealed class PhysicsSession(
     private void AdvanceWipers(WiperSystem wipers, in DriverInputs command)
     {
         float dt = Rate.StepDeltaSeconds;
-        VehicleState state = _vehicle.State;
+        VehicleState state = _playerStep.State;
         System.Numerics.Quaternion toBody = System.Numerics.Quaternion.Inverse(state.Orientation);
         System.Numerics.Vector3 velocity = state.LinearVelocityMps;
         System.Numerics.Vector3 air = -System.Numerics.Vector3.Transform(velocity, toBody);
@@ -424,7 +443,6 @@ public sealed class PhysicsSession(
         _wiperPreviousVelocity = velocity;
         _wiperHasPreviousVelocity = true;
         wipers.Step(dt, command.Wipers, command.WiperSweep, air, _wiperForce);
-        _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { Wipers = wipers.Presentation() } };
         if (_wiperAudio is { } queue)
         {
             WiperAudioSample sample = WiperAudioSample.From(Attempt, _tick, wipers);

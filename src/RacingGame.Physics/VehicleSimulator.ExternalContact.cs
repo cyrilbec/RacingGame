@@ -64,4 +64,22 @@ public sealed partial class VehicleSimulator : IChassisCollisionBody
 
     public float InverseContactMass(Vector3 worldPointMeters, Vector3 direction) =>
         GetInverseContactMass(worldPointMeters - _position, direction, Quaternion.Inverse(_orientation));
+
+    private float GetInverseContactMass(Vector3 offset, Vector3 direction, Quaternion inverseOrientation)
+    {
+        Vector3 localDirection = Vector3.Transform(direction, inverseOrientation);
+        Vector3 localOffset = Vector3.Transform(offset, inverseOrientation);
+        Vector3 arm = Vector3.Cross(localOffset, localDirection);
+        var (linear, angular) = _bodyResponse.Solve(localDirection, arm);
+        return Vector3.Dot(linear, localDirection) + Vector3.Dot(angular, arm);
+    }
+
+    private void ApplyBodyImpulse(Vector3 offset, Vector3 impulse, Quaternion inverseOrientation)
+    {
+        Vector3 localImpulse = Vector3.Transform(impulse, inverseOrientation);
+        Vector3 arm = Vector3.Transform(Vector3.Cross(offset, impulse), inverseOrientation);
+        var (linear, angular) = _bodyResponse.Solve(localImpulse, arm);
+        _velocity += Vector3.Transform(linear, _orientation);
+        _angularVelocity += Vector3.Transform(angular, _orientation);
+    }
 }

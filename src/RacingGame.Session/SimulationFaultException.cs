@@ -18,15 +18,18 @@ public sealed class SimulationFaultException(long tick, string field)
 internal static class SimulationHealth
 {
     /// <summary>Nom du premier champ non fini, ou <c>null</c>.</summary>
-    public static string? FirstNonFinite(in VehicleFrame frame)
+    public static string? FirstNonFinite(in VehicleFrame frame) => FirstNonFinite(VehicleStepResult.From(in frame));
+
+    /// <summary>Mêmes contrôles, dans le même ordre, sur le résultat léger d'un pas.</summary>
+    public static string? FirstNonFinite(in VehicleStepResult result)
     {
-        VehicleState state = frame.State;
+        VehicleState state = result.State;
         if (!IsFinite(state.PositionMeters)) return nameof(VehicleState.PositionMeters);
         if (!IsFinite(state.Orientation)) return nameof(VehicleState.Orientation);
         if (!IsFinite(state.LinearVelocityMps)) return nameof(VehicleState.LinearVelocityMps);
         if (!IsFinite(state.AngularVelocityRadPerSec)) return nameof(VehicleState.AngularVelocityRadPerSec);
         if (!float.IsFinite(state.EngineRpm)) return nameof(VehicleState.EngineRpm);
-        if (frame.Presentation.WheelSpeedsRadPerSec is { } wheels && !IsFinite(wheels))
+        if (result.WheelSpeedsRadPerSec is { } wheels && !IsFinite(wheels))
             return nameof(VehiclePresentation.WheelSpeedsRadPerSec);
         return null;
     }
