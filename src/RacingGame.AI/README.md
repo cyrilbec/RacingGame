@@ -88,11 +88,24 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 
 `OptimalLapSearch.Run` cherche le **meilleur tour valide trouvé dans un budget**, de façon déterministe, et jamais plus lent que le tour régulier du même couple (voiture, circuit). Ce n'est pas un optimum prouvé : la référence quasi-statique (`QuasiStaticSeconds`) est un repère sur le même modèle simplifié que le pilote, pas une borne (la spéciale en ligne synthétique la bat de 1,5 s).
 
+#### Déroulement de la recherche
+
 1. **Tour régulier** : ligne centrée, `RegularPace` (85 %) de la limite de virage, mesuré avec le même protocole que les tours suivants. C'est la référence du gain et le repli.
 2. **Lignes** : la ligne centrée et les mélanges de la ligne au chrono avec le centre (`LineBlends` : 100 %, 60 %, 30 %) sont chacun une *piste*, apprise indépendamment et en parallèle.
-3. **Apprentissage en boucle fermée** : à chaque tour simulé, `LapSimulation` relève par nœud l'écart de ligne maximal, l'écart de lacet (vitesse de lacet moins celle que demande la trajectoire), le rapport vitesse réelle sur vitesse cible, l'utilisation d'adhérence des pneus (télémétrie du solveur) et le dépassement des limites. Là où la voiture a gardé sa ligne (écart < 2 m) et atteint sa cible (rapport ≥ 0,9), le coefficient du nœud croît de 3 % ; là où elle glisse (écart > 2,8 m, ou rapport < 0,88 avec les pneus près du pic) ou sort des limites, il perd 3 % sur ±2 nœuds ; un tour perdu (sortie de ligne de plus de 4 m, tête-à-queue, temps écoulé) coupe les 12 nœuds qui précèdent l'échec (3 % la première fois, plus à chaque tour perdu de suite). Le profil de vitesse propage ensuite chaque coupure vers l'arrière, dans les freinages. Une piste s'arrête après 3 itérations sans gain de plus de 0,02 s, ou 3 tours perdus de suite. Le meilleur tour valide, toutes pistes confondues, est gardé quoi qu'il arrive ensuite.
-4. **Tour d'échauffement** : sur une boucle, le pilote roule `WarmupLaps` (1) tour préparatoire avec la même ligne et les mêmes coefficients, puis le tour retenu est un tour lancé. La chronométrie de la session (`StageTiming`) s'arrête à la première arrivée : le tour est donc chronométré par un second `StageTiming`, armé 40 m avant la ligne de départ une fois que `AiDriver.LoopsCompleted` a atteint le nombre de tours d'échauffement. Les portes (départ, points de passage dans l'ordre, arrivée) valident le tour. Sur l'ovale, le tour du départ arrêté finit à 28 °C, le tour lancé au rythme régulier à 32 °C et au rythme appris jusqu'à 45 °C ; l'échauffement fait gagner 1,1 s sur le tour régulier (30,51 s lancé, 31,60 s du départ arrêté) ; un deuxième tour d'échauffement n'a rien changé au chrono mesuré (30,51 s contre 30,51 s à 85 %, 28,11 s contre 28,10 s à 100 %), d'où la valeur par défaut. Une spéciale ouverte n'a pas d'échauffement : le tour est celui de la spéciale, de l'arrêt, pneus froids.
+
+3. **Apprentissage en boucle fermée** : à chaque tour simulé, `LapSimulation` relève par nœud l'écart de ligne maximal, l'écart de lacet (vitesse de lacet moins celle que demande la trajectoire), le rapport vitesse réelle sur vitesse cible, l'utilisation d'adhérence des pneus (télémétrie du solveur) et le dépassement des limites. Là où la voiture a gardé sa ligne (écart < 2 m) et atteint sa cible (rapport ≥ 0,9), le coefficient du nœud croît de 3 %
+
+- là où elle glisse (écart > 2,8 m, ou rapport < 0,88 avec les pneus près du pic) ou sort des limites, il perd 3 % sur ±2 nœuds
+- un tour perdu (sortie de ligne de plus de 4 m, tête-à-queue, temps écoulé) coupe les 12 nœuds qui précèdent l'échec (3 % la première fois, plus à chaque tour perdu de suite). Le profil de vitesse propage ensuite chaque coupure vers l'arrière, dans les freinages. Une piste s'arrête après 3 itérations sans gain de plus de 0,02 s, ou 3 tours perdus de suite. Le meilleur tour valide, toutes pistes confondues, est gardé quoi qu'il arrive ensuite.
+
+4. **Tour d'échauffement** : sur une boucle, le pilote roule `WarmupLaps` (1) tour préparatoire avec la même ligne et les mêmes coefficients, puis le tour retenu est un tour lancé. La chronométrie de la session (`StageTiming`) s'arrête à la première arrivée : le tour est donc chronométré par un second `StageTiming`, armé 40 m avant la ligne de départ une fois que `AiDriver.LoopsCompleted` a atteint le nombre de tours d'échauffement. Les portes (départ, points de passage dans l'ordre, arrivée) valident le tour. Sur l'ovale, le tour du départ arrêté finit à 28 °C, le tour lancé au rythme régulier à 32 °C et au rythme appris jusqu'à 45 °C
+
+- l'échauffement fait gagner 1,1 s sur le tour régulier (30,51 s lancé, 31,60 s du départ arrêté)
+- un deuxième tour d'échauffement n'a rien changé au chrono mesuré (30,51 s contre 30,51 s à 85 %, 28,11 s contre 28,10 s à 100 %), d'où la valeur par défaut. Une spéciale ouverte n'a pas d'échauffement : le tour est celui de la spéciale, de l'arrêt, pneus froids.
+
 5. **Budget et reproductibilité** : mêmes voiture, circuit et options → même tour à l'identique, que les simulations tournent en parallèle ou non. Chaque simulation a son propre solveur et ne partage que le terrain en lecture seule (aucun état statique modifiable dans la physique) ; un contrôle le vérifie (parallèle = séquentiel). Seule la durée maximale rend le résultat dépendant de la machine, et seulement si elle est atteinte.
+
+#### Options
 
 | Option (`OptimalLapOptions`) | Rôle | Valeur par défaut |
 | --- | --- | --- |
@@ -117,6 +130,8 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 
 Si le budget est épuisé (`StopReason` « iterations » ou « time »), le résultat est le meilleur tour valide déjà trouvé, au minimum le tour régulier, qui est toujours roulé (une durée maximale ne l'interrompt pas, et la recherche de ligne, bornée par `MaxEvaluations`, n'est pas interrompue non plus).
 
+#### Résultat
+
 **Résultat** (`OptimalLapResult`) : `LapSeconds`, `RegularSeconds`, `GainSeconds`, `QuasiStaticSeconds` (profil de la ligne retenue à la limite) et `CentreQuasiStaticSeconds`, `GapToQuasiStaticSeconds`, `Iterations`, `Evaluations`, `StopReason`, `ElapsedSeconds`, validité (`Valid`, `GatesInOrder`, `LimitsRespected`), `MaxOffLineMeters` (plus grand écart à la ligne), `MaxLimitExcessMeters` (dépassement des limites ; négatif = marge restante), `MaxFrontTireC` / `MaxRearTireC`, `History` (chaque tour simulé), et de quoi **rejouer exactement le tour** : `LineOffsets`, `SpeedScale`, `Pace`, `WarmupLaps`, `Options`, `CorridorOptions`, `Capability`. `CreateDriver(stage, specs)` reconstruit l'`AiDriver` ; `Replay(stage, specs, wrap)` refait le tour dans une session neuve (`wrap` place un enregistreur de commandes entre la session et le pilote) et rend le même `LapRun` à l'identique.
 
 ### Mesures (Porsche 992 GT3 R, machine à 16 cœurs)
@@ -132,7 +147,14 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 
 ## Adhérence variable (eau sur la piste)
 
-Plan 15 (pluie), prompt 11. `WetGripField` lit l'eau (`TrackWaterState`) sous la ligne : par nœud, la moyenne de `(1 − w) + w · ratio` sur trois points à ± 1 m de la ligne (`w` = humidité de la profondeur, `ratio` = adhérence latérale du profil mouillé du composé monté sur son profil sec, `WetGripField.WetRatioOf`), et une vitesse plafonnée à 0,9 fois le début d'aquaplanage (`Aquaplaning.OnsetSpeed`) là où le film dépasse 1 mm. `new AiDriver(..., wetGrip: champ)` relit l'eau à la première commande puis toutes les 5 s de temps simulé, hors du pas du solveur, et refait le profil en place (`SpeedProfile.Fill`, tableaux préalloués) : le grip latéral (base et appui) et le freinage sont multipliés par le facteur, la poussée est bornée à ce facteur fois la poussée maximale du sec. La capacité reste mesurée sur le sec avec le composé monté. Sans `wetGrip`, le profil est celui du sec au bit près (tour d'Imola sec 157,035257 s avant et après). Imola, Porsche, I 50 à l'équilibre, pace 0,8 : slick +65 % sur le sec (le slick ne garde que 31 % de son adhérence latérale sur mouillé), pneus pluie 16 % plus rapides que le slick (219 s contre 259 s). Pas de trajectoire « pluie » distincte.
+Plan 15 (pluie), prompt 11.
+
+- `WetGripField` lit l'eau (`TrackWaterState`) sous la ligne : par nœud, la moyenne de `(1 − w) + w · ratio` sur trois points à ± 1 m de la ligne (`w` = humidité de la profondeur, `ratio` = adhérence latérale du profil mouillé du composé monté sur son profil sec, `WetGripField.WetRatioOf`), et une vitesse plafonnée à 0,9 fois le début d'aquaplanage (`Aquaplaning.OnsetSpeed`) là où le film dépasse 1 mm.
+- `new AiDriver(..., wetGrip: champ)` relit l'eau à la première commande puis toutes les 5 s de temps simulé, hors du pas du solveur, et refait le profil en place (`SpeedProfile.Fill`, tableaux préalloués) : le grip latéral (base et appui) et le freinage sont multipliés par le facteur, la poussée est bornée à ce facteur fois la poussée maximale du sec.
+- La capacité reste mesurée sur le sec avec le composé monté.
+- Sans `wetGrip`, le profil est celui du sec au bit près (tour d'Imola sec 157,035257 s avant et après).
+- Imola, Porsche, I 50 à l'équilibre, pace 0,8 : slick +65 % sur le sec (le slick ne garde que 31 % de son adhérence latérale sur mouillé), pneus pluie 16 % plus rapides que le slick (219 s contre 259 s).
+- Pas de trajectoire « pluie » distincte.
 
 ## Limites actuelles
 

@@ -72,7 +72,14 @@ Contrôles : `--check-vehicle mercedes_amg_gt3` PASS. Aucun essai en roulage ni 
 
 Bloc `visual` du `vehicle.json` (lot M4). Nœuds de `visual.nodes` : `Asset/Cabin/Harness`, `Asset/Cabin/WindowNet`, `Asset/Cockpit/CenterMirror`, `Asset/Body/Windshield`, `sideMirrors` = `Asset/Body/MirrorLeft|MirrorRight`. `rearCameraScreen` = `Asset/Body/Object_178` (petit écran incurvé du tableau de bord, 15 × 9 cm, sous le rétroviseur, matériau d'origine `WorldGridMaterial` : il affiche la caméra arrière, indépendamment du rétroviseur ; à valider en jeu). `centerMirrorMode` = `"mirror"`, décalage `centerMirrorYawDegrees/PitchDegrees` laissé à 0 (visée automatique depuis `DriverEye` ; capture contrôlée, à affiner en jeu).
 
-- **Essuie-glaces** (`visual.wipers`, deux balais, un moteur) : `Body/WiperLeft` (pivot `WiperPivot`, x = −0,675) et `Body/WiperRight` (pivot `WiperPivot2`, x = 0,236), tandem (`phaseDeg` 0), moteur `WiperMotor` sous la baie entre les pivots (x = −0,22 ; y = 0,70 ; z = −0,70). Repère de vitre des marqueurs mesuré sur le pare-brise du GLB (plan : normale +Y = (0 ; 0,855 ; −0,519), soit 31° sur l'horizontale ; +Z = haut de la vitre, +X = droite). Le modèle est sculpté balais garés, bras horizontal vers la droite (bras à 9° (gauche) et 38° (droit) au-dessus de l'horizontale de la vitre, soit +81° / +52° du haut de la vitre) : `restAngleDeg` 0 (pose du modèle = parking), balayage vers le haut `sweepAngleDeg` −75 (gauche) et −55 (droit). Calculé sur les sommets : le balai gauche reste dans x ∈ [−0,75 ; −0,10], hauteur de vitre ≤ 0,61 m (vitre : x ±0,77, 0,66 m) ; le droit x ∈ [0,16 ; 0,75], hauteur ≤ 0,44 m ; **les balais ne se croisent pas** (écart en x ≥ 0,32 m sur tout le balayage). `radiusMeters` 0,60 / 0,50 et `preloadNewtons` 10 : **estimations** (longueurs de bras 0,81 / 0,66 m) ; cadences, moteur et frottement **repris de la Porsche** ; amplitudes et phase à confirmer sur vidéo de l'AMG GT3 Evo (non faites). Écart au contrat : le marqueur n'est pas aligné sur le bras (+Z = haut de la vitre, comme la Porsche) car la physique ignore `restAngleDeg` et pose le bras garé le long de +Z : avec +Z le long du bras horizontal, la gravité latérale faisait dériver le balai à l'arrêt (27 mm, scénario `verify_wiper` en échec).
+- **Essuie-glaces** (`visual.wipers`, deux balais, un moteur) : `Body/WiperLeft` (pivot `WiperPivot`, x = −0,675) et `Body/WiperRight` (pivot `WiperPivot2`, x = 0,236), tandem (`phaseDeg` 0), moteur `WiperMotor` sous la baie entre les pivots (x = −0,22 ; y = 0,70 ; z = −0,70).
+  - Repère de vitre des marqueurs mesuré sur le pare-brise du GLB (plan : normale +Y = (0 ; 0,855 ; −0,519), soit 31° sur l'horizontale ; +Z = haut de la vitre, +X = droite).
+  - Le modèle est sculpté balais garés, bras horizontal vers la droite (bras à 9° (gauche) et 38° (droit) au-dessus de l'horizontale de la vitre, soit +81° / +52° du haut de la vitre) : `restAngleDeg` 0 (pose du modèle = parking), balayage vers le haut `sweepAngleDeg` −75 (gauche) et −55 (droit).
+  - Calculé sur les sommets : le balai gauche reste dans x ∈ [−0,75 ; −0,10], hauteur de vitre ≤ 0,61 m (vitre : x ±0,77, 0,66 m)
+  - le droit x ∈ [0,16 ; 0,75], hauteur ≤ 0,44 m
+  - **les balais ne se croisent pas** (écart en x ≥ 0,32 m sur tout le balayage). `radiusMeters` 0,60 / 0,50 et `preloadNewtons` 10 : **estimations** (longueurs de bras 0,81 / 0,66 m)
+  - cadences, moteur et frottement **repris de la Porsche**
+  - amplitudes et phase à confirmer sur vidéo de l'AMG GT3 Evo (non faites). Écart au contrat : le marqueur n'est pas aligné sur le bras (+Z = haut de la vitre, comme la Porsche) car la physique ignore `restAngleDeg` et pose le bras garé le long de +Z : avec +Z le long du bras horizontal, la gravité latérale faisait dériver le balai à l'arrêt (27 mm, scénario `verify_wiper` en échec).
 - **Son** (`audio.wipers`) : repris de la Porsche (timbre), à régler en jeu.
 - **Peluche** (`visual.keychain`) : `props/capybara_plush.glb` copié de la Porsche ; marqueur `Keychain` (0 ; 1,014 ; −0,121), sous la face avant du boîtier du rétroviseur central (bornes du boîtier : y 1,014–1,105, z −0,121 à −0,059).
 - **Éclairage d'habitacle** (`visual.cabinLighting`) : reprise de la Porsche (couleur, énergies), boîte 1,4 × 1,0 × 1,7 m centrée à (+0,4 ; −0,05 ; −0,2) de l'œil (le conducteur est à x = −0,40) : **estimation**.
@@ -96,21 +103,32 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 
 **Réglages du cockpit (M3)** : ABS 12 niveaux (défaut 8) et antipatinage 12 niveaux (défaut 6), échelles de glissement 1,8 à 0,6 et de vitesse 0,5 à 1,5, comme la Porsche (le nombre de niveaux de l'AMG n'est pas publié : estimation). Répartition de freinage −6 à +6 points par pas de 0,5. Cartographie de pédale : 10 niveaux, défaut 0. Cartographies moteur : `RACE` (neutre), `SAVE` (couple 0,90, débit 0,88, pédale adoucie 1,1), `WET` (couple 0,85, exposant 1,35, débit 0,90), toutes estimées. L'écran du tableau de bord est rempli par M5.
 
-**Écran (M5).** `dashboardDisplay` : nœud `Asset/Cockpit/Display` (matériau `MI_Mercedes_AMG_GT3_Evo_Cockpit_Screen`, 138 triangles, plan face au pilote), image 1 024 × 776, gabarit `amg` (imitation de l’écran Bosch de l'AMG GT3 Evo, voir `vehicles/README.md`, « Écran du tableau de bord »), pages `drive`, `tyres`, `timing`, première page `drive`. UV mesurées sur le maillage : U de 0,0217 à 0,9839, V de 0,1016 à 0,8303, d'où `uvOrigin` [0,0217 ; 0,8303] et `uvSize` [0,9622 ; −0,7287] (V inversé : V croît avec Y, l'image se lit de haut en bas). Rapport 0,9622 / 0,7287 = 1,32, celui de la géométrie (0,118 × 0,089 m), donc l'image 1 024 × 776 n'est pas déformée. Le contenu exact des pages de l'unité réelle n'étant pas publié, la disposition est une imitation (estimation) : bandeau ABS, TC, MAP, BB, rapport et vitesse, tour et écart, eau/huile, carburant. ABS, TC, réserve de carburant et alarme moteur, sans LED sur ce modèle, s'affichent à l'écran.
+**Écran (M5).** `dashboardDisplay` : nœud `Asset/Cockpit/Display` (matériau `MI_Mercedes_AMG_GT3_Evo_Cockpit_Screen`, 138 triangles, plan face au pilote), image 1 024 × 776, gabarit `amg` (imitation de l’écran Bosch de l'AMG GT3 Evo, voir `vehicles/README.md`, « Écran du tableau de bord »), pages `drive`, `tyres`, `timing`, première page `drive`.
+
+- UV mesurées sur le maillage : U de 0,0217 à 0,9839, V de 0,1016 à 0,8303, d'où `uvOrigin` [0,0217 ; 0,8303] et `uvSize` [0,9622 ; −0,7287] (V inversé : V croît avec Y, l'image se lit de haut en bas).
+- Rapport 0,9622 / 0,7287 = 1,32, celui de la géométrie (0,118 × 0,089 m), donc l'image 1 024 × 776 n'est pas déformée.
+- Le contenu exact des pages de l'unité réelle n'étant pas publié, la disposition est une imitation (estimation) : bandeau ABS, TC, MAP, BB, rapport et vitesse, tour et écart, eau/huile, carburant.
+- ABS, TC, réserve de carburant et alarme moteur, sans LED sur ce modèle, s'affichent à l'écran.
 
 **Chrono (M5).** Le modèle n'a pas de second écran : `model.tscn` ajoute un quad `Asset/Cockpit/LapTimer` (0,08 × 0,0203 m, soit le rapport 512 × 130 du gabarit `lapTimer`, à (−0,285 ; 0,77 ; −0,157), juste à droite de l'écran et 1 mm devant son plan). `lapTimerDisplay` : UV pleines (0 à 1, quad de Godot, sans transposition). Position et taille sont une estimation à confirmer en jeu.
 
 ## LED du tableau de bord
 
-`dashboardLights` : 10 LED `Asset/Cockpit/Led_00…Led_09` (22 triangles chacune, matériau `Interactive_Lights` partagé, dupliqué par LED à l'exécution), de gauche à droite, test de démarrage de 0,9 s. Barre de régime (`segmentBar`) relative à `upshiftRpm` : seuils −1 900, −1 600, −1 300, −1 050, −820, −620, −440, −280, −140 et −40 tr/min (hystérésis 75), soit la première LED à environ 5 550 tr/min avec le point de passage de 7 450 tr/min mesuré en 1re (M3 : moteur M159, rupteur 7 600 tr/min, ralenti 1 200 tr/min) et les dix LED allumées au point de passage. Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés). Au point de passage et au limiteur, la barre clignote à 8 Hz. Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (gabarit `amg`), non par des LED. Scénario Headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » ; contrôle Godot par un aperçu temporaire des scripts `tools/verify_dashboard_*.gd` (M7 les généralisera).
+`dashboardLights` : 10 LED `Asset/Cockpit/Led_00…Led_09` (22 triangles chacune, matériau `Interactive_Lights` partagé, dupliqué par LED à l'exécution), de gauche à droite, test de démarrage de 0,9 s.
+
+- Barre de régime (`segmentBar`) relative à `upshiftRpm` : seuils −1 900, −1 600, −1 300, −1 050, −820, −620, −440, −280, −140 et −40 tr/min (hystérésis 75), soit la première LED à environ 5 550 tr/min avec le point de passage de 7 450 tr/min mesuré en 1re (M3 : moteur M159, rupteur 7 600 tr/min, ralenti 1 200 tr/min) et les dix LED allumées au point de passage.
+- Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés).
+- Au point de passage et au limiteur, la barre clignote à 8 Hz.
+- Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (gabarit `amg`), non par des LED.
+- Scénario Headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 »
+- contrôle Godot par un aperçu temporaire des scripts `tools/verify_dashboard_*.gd` (M7 les généralisera).
 
 ## Direction et retour de force
 
-Principe : voir « Principe : physique pure » dans [force-feedback.md](../../../../docs/force-feedback.md).
+Principe et chasse, pivot, déport, Ackermann (issus de la cinématique) : voir la section [Direction et retour de force](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#direction-et-retour-de-force) de la GT3 R.
 
 | Réglage | Valeur | Source ou estimation |
 |---|---|---|
-| Chasse, inclinaison de pivot, déport, Ackermann | issus de `physics.suspension.front.kinematics` | plus de réglage en pentes (refusés avec `kinematics`) : voir « Suspension et cinématique » |
 | Rapport de direction (`steeringRatio`) | 13 | estimation |
 | Mécanique de direction (`steering.system`) | **absente** (0 partout) | à estimer : inertie, frottement et amortissement ne sont pas décrits ; sans bloc, le couple de colonne est envoyé seul, sans amortissement, et le volant lâché n'est pas stabilisé. Les valeurs de la Porsche (0,02 kg·m², 0,5 N·m, 0,7 N·m·s/rad) ne sont pas reprises sans essai. |
 
@@ -118,19 +136,19 @@ Essais restants : réglage fin sur le Moza R12 V2 en jeu (sous-virage, contre-br
 
 ## Suspension et cinématique
 
-Plan 08 : la voiture roule sur la cinématique de double triangle (`physics.suspension.front|rear.kinematics`, côté gauche, droit par symétrie ; repère géométrique du véhicule, X vers l'avant, Y vers la gauche, Z vers le haut). **Tout ce qui suit est une estimation** : aucune cote d'ancrage n'est publiée.
+Cinématique de double triangle, repère et convention : voir la section [Suspension et cinématique](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#suspension-et-cinématique) de la GT3 R. Les cotes ci-dessous sont des estimations.
 
-- **Type de train** : double triangle superposé aux deux essieux (hypothèse non sourcée : la base AMG GT est réputée à doubles triangles AV/AR ; aucune cote d'ancrage publiée). À confirmer par la fiche d'homologation ou le manuel du constructeur.
+- **Train** : double triangle aux deux essieux (hypothèse non sourcée : la base AMG GT est réputée à doubles triangles AV/AR). À confirmer par la fiche d'homologation ou le manuel du constructeur.
 - **Cotes utilisées** : empattement 2,63 m, voies 1,665 / 1,625 m (estimations de la fiche) ; rayon de roue 0,346 m ; centre de roue à Y 0,8325 m (avant) et 0,8125 m (arrière).
-- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis à Y 0,30 et 0,33 m ; biellette de direction à 0,17 à 0,19 m, course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages sont posés pour retrouver l'ancienne géométrie : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage et pincement statiques nuls, Ackermann d'environ 0,35 (émergent).
-- **Raideurs recalées** (au combiné, rapport de levier appliqué), pour garder à la roue les valeurs d'avant le plan : ressort 92 / 98 kN/m, barres 22 / 10 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 203,7 / 211,9 kN/m, amortisseur 14,4 / 14,1 kN·s/m, barre 31,0 / 14,1 kN/m. Le scénario « cinématique des véhicules » affiche les écarts à la voiture à roue coulissante (période de caisse, roulis, plongée, couple au volant, angles de braquage) et les borne ; ses équivalents Porsche et Mercedes tournent à l'identique.
-- Essais restants sur le Moza R12 V2 : vibreurs, freinage en courbe, compressions, transitions.
+- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis et biellette de direction aux mêmes cotes que la GT3 R ; course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages sont posés pour retrouver l'ancienne géométrie : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage et pincement statiques nuls, Ackermann d'environ 0,35 (émergent).
+- **Raideurs recalées** (au combiné, rapport de levier appliqué), pour garder à la roue les valeurs d'avant le plan : ressort 92 / 98 kN/m, barres 22 / 10 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 203,7 / 211,9 kN/m, amortisseur 14,4 / 14,1 kN·s/m, barre 31,0 / 14,1 kN/m. Le scénario « cinématique des véhicules » borne les écarts à la voiture à roue coulissante ; ses équivalents Porsche et Mercedes tournent à l'identique.
+- Essais restants : voir la GT3 R.
 
 ## Masses non suspendues et pneus
 
 Masse et répartition statique à l'avant : 1 329 kg / 48 % (1 205 kg à vide + pilote 80 kg + demi-plein 44 kg), estimée. Masse non suspendue par roue AV / AR : 38 / 41 kg (estimation, jantes forgées 18"). Raideur radiale par pneu AV / AR : 280 / 290 kN/m, amortissement radial 1 300 / 1 400 N·m·s⁻¹ (repris de la Porsche, à peine ajustés). Pneus 325/680-18 AV et 325/705-18 AR : rayon retenu 0,346 m pour les deux essieux (680 mm donne 0,340 m, 705 mm donne 0,3525 m), largeur 0,325 m, charge nominale 3 300 / 3 600 N, masse de pneu 13,5 / 14,5 kg. Composé, modèle thermique, usure et plats de pneu (4,5 mm/MJ, 3 mm) repris de la Porsche : **estimations**, sans donnée du manufacturier.
 
-Composés (`physics.tires.compounds`) : `slick` (valeurs ci-dessus) et `wet` (pneu pluie). **Estimations de simulation**, sans donnée du manufacturier, confiance faible : adhérence sèche × 0,80 ; μ latéral et longitudinal mouillés × 1,4 ; fenêtre 40–75 °C, `hotGripLoss` 0,45, `wearRate` 0,006, capacité thermique 6 500 J/°C ; sculptures 3 mm, évacuation 1,5 mm. Repris de la Porsche par analogie. Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
+Composés (`physics.tires.compounds`) : `slick` et `wet`, valeurs de la GT3 R reprises par analogie ([Masses non suspendues et pneus](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#masses-non-suspendues-et-pneus)). Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
 
 ## Ralenti
 
@@ -142,13 +160,13 @@ Composés (`physics.tires.compounds`) : `slick` (valeurs ci-dessus) et `wet` (pn
 
 **Inventaire** (`tools/fmod_bank_inspect --instances`, sortie dans `artifacts/mercedes-amg-gt3/bank_inventory.json`) : 19 événements, les 11 rôles de `studioEvents` se chargent et créent une instance (0 erreur). Bornes relevées : `rpms` 0–20000 (`engineExt`), `rpms` 0–15000 (`engineInt`), `drivetrain_speed` 0–350 (`transmission`), `speed` 0–500 (`wind`), identiques aux défauts. Aucun `studioParameters` n'est donc déclaré ; les noms de paramètres sont ceux par défaut.
 
-**Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de `GUIDs.txt`, table de M2). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Le réglage du crissement (`slipStart01`, `gripStart01`, `minTireSpeedMps`, `minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) n'est pas déclaré : ce sont les défauts documentés, comme pour la Porsche. Le bloc `audio.wipers` est ajouté par M4.
+**Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de GUIDs.txt, table de M2). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Le réglage du crissement (`slipStart01`, `gripStart01`, `minTireSpeedMps`, `minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) n'est pas déclaré : ce sont les défauts documentés, comme pour la Porsche. Le bloc `audio.wipers` est ajouté par M4.
 
 **Pas de turbo.** Le V8 atmosphérique n'a pas d'événement `turbo` ni de `physics.engine.turbo` ; les événements `tractioncontrol_*`, `gear_grind`, `horn`, `door`, `wheel` et `bodywork` ne sont pas branchés, comme pour la Porsche.
 
 **Vérification.** `RacingGame.Physics.Headless` : le scénario `StudioAudioScenarios` vérifie désormais, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier réel (pas un pointeur Git LFS non tiré). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tools/verify_*` non exécutés ici).
 
-## Calibrage réel (sec, plan 20 prompt 07)
+## Calibrage réel (sec)
 
 Bandes D1 à D10, M1 de `docs/calibration-references.md`, mesurées par `--calibrate-real mercedes_amg_gt3 --group dry` (M1 : `--group qss`). Départ : D1 1,85 g, D6 0,254 °/g et D8 0,093 s hors bande, M1 97,3 s hors bande.
 
@@ -161,7 +179,7 @@ Bandes D1 à D10, M1 de `docs/calibration-references.md`, mesurées par `--calib
 
 Résultat : D1 à D10 et M1 dans leurs bandes (D4 1,70 g et D6 0,318 près de la borne). Le grip latéral du pneu pluie suit celui du slick, car « pneus pluie » exige un rapport de 0,80 (sec) et 1,4 (mouillé). Effet de bord : W3 lat 0,377 -> 0,372 (reste hors bande, à reprendre au prompt 08, bandes W non traitées ici).
 
-## Calibrage réel (mouillé, plan 20 prompt 08)
+## Calibrage réel (mouillé)
 
 Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `WetnessReferenceMeters` 0,28 mm. Mesure : `--calibrate-real mercedes_amg_gt3 --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : W3 lat, W4, W6 lat, W8 à W10, W16 hors bande.
 

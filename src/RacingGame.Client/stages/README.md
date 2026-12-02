@@ -64,7 +64,7 @@ python tools/assetto_corsa/import_ac_track.py D:/ac_mods/sebring --layout trackd
 | `--mode` | `auto` (défaut), `loop` ou `point-to-point`. En `auto`, une piste dont le début et la fin de l’axe sont à moins de 25 m (5 pas d’échantillonnage) est un circuit ; sinon c’est une spéciale. |
 | `--axis` | CSV `x,y,z` (coordonnées AC, sens de course) de l’axe, pour un mod sans `fast_lane.ai`. |
 | `--layout` | Sous-dossier du layout (`trackday`, `gp`…). Vide pour un circuit à layout unique. Sélectionne `models_<layout>.ini` et `<layout>/data`, `<layout>/ai`. |
-| `--id`, `--name`, `--output` | Identifiant du package (défaut : nom du dossier), nom affiché (défaut : `ui_track.json`), dossier de sortie (défaut : `stages/<id>`). |
+| `--id`, `--name`, `--output` | Identifiant du package (défaut : nom du dossier), nom affiché (défaut : ui_track.json), dossier de sortie (défaut : `stages/<id>`). |
 | `--surface-map` | JSON `{"CLE": ["Asphalt", priorité]}` pour surcharger la correspondance clé AC → matériau du jeu. Une clé inconnue est classée d’après son frottement et signalée. |
 | `--visual-glb` | GLB visuel déjà exporté (repère Godot) : remplace l’export automatique du décor. |
 | `--no-textures` | N’exporte pas le décor KN5 : le visuel est le maillage physique coloré par surface (léger, sans décor). |
@@ -81,7 +81,18 @@ Correspondances utilisées :
 | `AC_TIME_0_L/R` | porte de départ. Circuit : aussi l’arrivée, `AC_TIME_n` (n ≥ 1) donne les passages intermédiaires. Spéciale : `AC_TIME_n` le plus éloigné = arrivée, les autres = passages. |
 | `ui/<layout>/ui_track.json` | nom et auteur (`attribution.json`) |
 
-Le décor visuel est exporté automatiquement ([ac_visual.py](../../../tools/assetto_corsa/ac_visual.py), lecteur [kn5.py](../../../tools/assetto_corsa/kn5.py)) : tous les maillages visibles des `.kn5` du layout (hors maillages physiques et marqueurs `AC_*`) deviennent un GLB texturé nommé `<id>.glb`, un nœud par maillage KN5. Les textures DDS sont décodées avec Pillow ; la texture diffuse de chaque matériau est reprise, avec détourage (`MASK`) pour les shaders `AT`/arbres/herbe et transparence (`BLEND`) pour les vitres et shaders alpha. Une texture de base vide (`_blank.dds`) avec une `txDetail` (`ksPerPixelMultiMap`) prend la texture de détail, répétée. Les sols multicouches (`ksMultilayer*`) reçoivent en plus un shader Godot (voir ci-dessous) ; le matériau PBR du GLB (texture de détail dominante répétée tous les 6 m via `KHR_texture_transform`) reste le repli si `materials.json` manque. Les spéculaires et reflets des autres shaders AC ne sont pas reproduits. Avec `--max-texture 1024`, Sebring donne un GLB de 195 Mo (577 maillages, 108 images). Il affiche un audit : orientation des faces, nombre de faces par matériau, clés inconnues, repères de route sans contact, ligne de départ éloignée de l’axe. Chaque avertissement demande un contrôle avant de jouer. Limites connues : le départ est lancé à 35 m de la ligne (sur une spéciale, l’axe est prolongé en ligne droite si la route avant la ligne manque), la route suit la ligne idéale de l’IA et non le milieu de la piste, les matériaux AC sont réduits à une couleur de base. Une piste sans `fast_lane.ai` demande `--axis` (les `side_l.csv` / `side_r.csv` d’AC ne sont pas des bords de piste exploitables). Les clés de surface rallye (`GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK`) sont reconnues ; une clé inconnue est classée d’après son frottement. Un `.kn5` illisible (maillages animés notamment) est ignoré avec un avertissement. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
+Le décor visuel est exporté automatiquement ([ac_visual.py](../../../tools/assetto_corsa/ac_visual.py), lecteur [kn5.py](../../../tools/assetto_corsa/kn5.py)) : tous les maillages visibles des `.kn5` du layout (hors maillages physiques et marqueurs `AC_*`) deviennent un GLB texturé nommé `<id>.glb`, un nœud par maillage KN5. Les textures DDS sont décodées avec Pillow
+
+- la texture diffuse de chaque matériau est reprise, avec détourage (`MASK`) pour les shaders `AT`/arbres/herbe et transparence (`BLEND`) pour les vitres et shaders alpha. Une texture de base vide (`_blank.dds`) avec une `txDetail` (`ksPerPixelMultiMap`) prend la texture de détail, répétée. Les sols multicouches (`ksMultilayer*`) reçoivent en plus un shader Godot (voir ci-dessous)
+- le matériau PBR du GLB (texture de détail dominante répétée tous les 6 m via `KHR_texture_transform`) reste le repli si materials.json manque.
+- Les spéculaires et reflets des autres shaders AC ne sont pas reproduits.
+- Avec `--max-texture 1024`, Sebring donne un GLB de 195 Mo (577 maillages, 108 images).
+- Il affiche un audit : orientation des faces, nombre de faces par matériau, clés inconnues, repères de route sans contact, ligne de départ éloignée de l’axe.
+- Chaque avertissement demande un contrôle avant de jouer.
+- Limites connues : le départ est lancé à 35 m de la ligne (sur une spéciale, l’axe est prolongé en ligne droite si la route avant la ligne manque), la route suit la ligne idéale de l’IA et non le milieu de la piste, les matériaux AC sont réduits à une couleur de base.
+- Une piste sans `fast_lane.ai` demande `--axis` (les `side_l.csv` / `side_r.csv` d’AC ne sont pas des bords de piste exploitables).
+- Les clés de surface rallye (`GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK`) sont reconnues
+- une clé inconnue est classée d’après son frottement. Un `.kn5` illisible (maillages animés notamment) est ignoré avec un avertissement. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
 
 #### Couche de traces de pneus (Imola)
 
@@ -89,7 +100,7 @@ Le GLB d'Imola contient une couche transparente de traces de pneus (matériau `t
 
 #### Shaders Assetto Corsa (sols multicouches)
 
-Pour chaque matériau `ksMultilayer*`, l’import écrit `materials.json` à côté du GLB et les textures utiles dans `materials/` (masques et normales en PNG sans perte, couleurs en JPEG qualité 95, réduites par `--max-texture`) ; le matériau du GLB est renommé `ac_ml_<n>`. Au chargement, [StageMaterials.cs](../Track/StageMaterials.cs) remplace ces matériaux par un `ShaderMaterial` [AcMultilayer.gdshader](../Track/AcMultilayer.gdshader). Un circuit sans `materials.json` garde les matériaux du GLB.
+Pour chaque matériau `ksMultilayer*`, l’import écrit materials.json à côté du GLB et les textures utiles dans `materials/` (masques et normales en PNG sans perte, couleurs en JPEG qualité 95, réduites par `--max-texture`) ; le matériau du GLB est renommé `ac_ml_<n>`. Au chargement, [StageMaterials.cs](../Track/StageMaterials.cs) remplace ces matériaux par un `ShaderMaterial` [AcMultilayer.gdshader](../Track/AcMultilayer.gdshader). Un circuit sans materials.json garde les matériaux du GLB.
 
 | Paramètre du JSON → uniform | Rôle, unité, défaut |
 |---|---|
@@ -110,7 +121,7 @@ Vérification : `dotnet run --project src/RacingGame.Physics.Headless -c Release
 
 Ajoutez `stage.json` dans le dossier. Vous pouvez partir du [manifeste d’Imola](imola_2024/stage.json). Ajustez les abscisses pour obtenir `spawn < départ < passages < arrivée`. `checkpointsMeters` peut être vide. Les demi-largeur et demi-hauteur des portes sont exprimées en mètres. Le chrono utilise le temps simulé et valide les portes dans l’ordre, en avançant.
 
-Les chemins de données sont relatifs au dossier de la spéciale. Le champ `visual` accepte une scène `.glb`, `.tscn` ou `.scn`. Une scène peut référencer plusieurs modèles et matériaux, y compris des ressources communes. Le préfixe `shared:` résout un chemin de scène sous `res://assets/`. Gardez la casse exacte de chaque chemin pour l’export. Les fichiers éditables peuvent rester dans un sous-dossier protégé par `.gdignore`.
+Les chemins de données sont relatifs au dossier de la spéciale. Le champ `visual` accepte une scène `.glb`, .tscn ou `.scn`. Une scène peut référencer plusieurs modèles et matériaux, y compris des ressources communes. Le préfixe `shared:` résout un chemin de scène sous `res://assets/`. Gardez la casse exacte de chaque chemin pour l’export. Les fichiers éditables peuvent rester dans un sous-dossier protégé par `.gdignore`.
 
 L’import Godot et l’export Windows utilisent les mêmes fichiers. Un dossier déposé dans le projet sera découvert au prochain lancement, après l’import de ses ressources. Dans une copie distribuée, les spéciales sont embarquées au moment de l’export.
 

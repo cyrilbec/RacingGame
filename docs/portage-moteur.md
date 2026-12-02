@@ -29,12 +29,12 @@ Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffer
 | `layer_g` | sampler2D | — | donnée de package (couche G) | Détail répété |
 | `layer_b` | sampler2D | — | donnée de package (couche B) | Détail répété |
 | `layer_a` | sampler2D | — | donnée de package (couche A) | Détail répété |
-| `detail_normal` | sampler2D | — | donnée de package (`normal`, `StageMaterials.cs:111`) | Relief de détail |
-| `use_base` | bool | — | donnée de package (`hasBase`, `StageMaterials.cs:109`) | Active la texture de base |
+| `detail_normal` | sampler2D | — | donnée de package (`normal`, `StageMaterials.cs`, `Multilayer`) | Relief de détail |
+| `use_base` | bool | — | donnée de package (`hasBase`, `StageMaterials.cs`, `Multilayer`) | Active la texture de base |
 | `replace_base` | bool | — | donnée de package (`replaceBase`, vrai par défaut) | Le détail remplace la base (sols teintés) |
-| `use_normal` | bool | — | donnée de package (texture normale présente, `StageMaterials.cs:111`) | Active le relief |
-| `layer_enabled` | vec4 | 0 / 1 par couche | donnée de package (`layerEnabled`, `StageMaterials.cs:106`) | Couche présente ou absente |
-| `layer_tile` | vec4 | répétitions par UV | donnée de package (`layerTile`, `StageMaterials.cs:107`) | Échelle de chaque couche |
+| `use_normal` | bool | — | donnée de package (texture normale présente, `StageMaterials.cs`, `Multilayer`) | Active le relief |
+| `layer_enabled` | vec4 | 0 / 1 par couche | donnée de package (`layerEnabled`, `StageMaterials.cs`, `Multilayer`) | Couche présente ou absente |
+| `layer_tile` | vec4 | répétitions par UV | donnée de package (`layerTile`, `StageMaterials.cs`, `Multilayer`) | Échelle de chaque couche |
 | `detail_mean` | float | 0 à 1 (luminance) | donnée de package (`detailMean`, défaut 0,5) | Luminance moyenne des couches actives |
 | `detail_strength` | float | 0 à 2 | donnée de package (`detailStrength`, défaut 0,8) | Intensité du grain (magicMult) |
 | `normal_tile` | float | répétitions par UV | constante du shader (8,0) | Échelle du relief |
@@ -60,13 +60,13 @@ Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffer
 | `texture_width` | int | texels | `SessionInfo` (`RubberTextureInfo.Width`) | Largeur de la texture |
 | `road_length` | float | m | `SessionInfo.Stage.RoadLengthMeters` | Longueur de route (bouclage des stations) |
 | `half_width` | float | m | `SessionInfo` (`RubberGridInfo.HalfWidthMeters`) | Demi-largeur de la surcouche |
-| `water_station_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs:181`) | Cellules en station (eau) |
-| `water_lateral_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs:182`) | Cellules latérales (eau) |
-| `water_texture_width` | int | texels | disposition de l'eau (`RubberOverlay.cs:183`) | Largeur de la texture d'eau |
-| `water_half_width` | float | m | disposition de l'eau (`RubberOverlay.cs:184`) | Demi-largeur de la nappe |
-| `wetness` | float | 0 à 1 | propriété `RubberOverlay.Wetness` (`RubberOverlay.cs:23`) ; à identifier : aucune affectation trouvée dans le client | Humidité de la gomme (rugosité) |
-| `wetness_reference` | float | m (H0) | `WaterSettings.WetnessReferenceMeters` (`RubberOverlay.cs:185`) | w = 1 − exp(−h / H0) |
-| `rain_density` | float | 0 à 1 | intensité d'eau `WaterSnapshot.Intensity / 100` (`RubberOverlay.cs:62`, `:77`) | Densité des ondulations |
+| `water_station_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Cellules en station (eau) |
+| `water_lateral_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Cellules latérales (eau) |
+| `water_texture_width` | int | texels | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Largeur de la texture d'eau |
+| `water_half_width` | float | m | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Demi-largeur de la nappe |
+| `wetness` | float | 0 à 1 | propriété `RubberOverlay.Wetness` (`RubberOverlay.cs`, `Wetness`) ; à identifier : aucune affectation trouvée dans le client | Humidité de la gomme (rugosité) |
+| `wetness_reference` | float | m (H0) | `TrackWaterSettings.WetnessReferenceMeters` (`RubberOverlay.cs`, `UploadWater`) | w = 1 − exp(−h / H0) |
+| `rain_density` | float | 0 à 1 | intensité d'eau `WaterSnapshot.Intensity / 100` (`RubberOverlay.cs`, `Present`) | Densité des ondulations |
 
 ### 2.3 `src/RacingGame.Client/Track/SkidMark.gdshader` (0 uniforme)
 
@@ -97,24 +97,24 @@ Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, c
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `tire_center` (instance) | vec3 | m (repère du maillage) | repère de roue : `inverse * wheel.Origin` (`VehicleTireDeformation.cs:281`) | Centre de roue |
-| `tire_axle` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs:282`) | Axe de roue, vers la gauche du véhicule |
-| `tire_forward` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs:283`) | Avant de la roue |
-| `tire_down` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs:284`) | Vers le sol |
+| `tire_center` (instance) | vec3 | m (repère du maillage) | repère de roue : `inverse * wheel.Origin` (`VehicleTireDeformation.cs`, `Apply`) | Centre de roue |
+| `tire_axle` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs`, `Apply`) | Axe de roue, vers la gauche du véhicule |
+| `tire_forward` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs`, `Apply`) | Avant de la roue |
+| `tire_down` (instance) | vec3 | unitaire | repère de roue (`VehicleTireDeformation.cs`, `Apply`) | Vers le sol |
 | `tire_shape` (instance) | vec4 | m, m, m, rad | `FrameView.Tyres.Shapes` (calculé par l'hôte, `TireDeformationVisualizer`) ; pose dans `VehicleTireDeformation.cs` | Écrasement radial, décalage latéral, longitudinal, inclinaison |
-| `tire_geometry` (instance) | vec4 | m, m, m, sans dimension | géométrie mesurée sur le maillage (`VehicleTireDeformation.cs:287`) | R, Rb, W, kb |
-| `tire_control` (instance) | vec4 | 0 / 1, sans dimension | activation et `cosInfluence` (`VehicleTireDeformation.cs:289`) | Active la déformation, cInf |
-| `albedo_color` | vec4 | — | matériau d'origine du GLB (`VehicleTireDeformation.cs:211`) | Couleur de base |
-| `albedo_texture` | sampler2D | — | matériau d'origine du GLB (`:212`) | Texture de base |
-| `roughness` | float | 0 à 1 | matériau d'origine (`:213`) | Rugosité |
-| `roughness_texture` | sampler2D | — | matériau d'origine (`:214`) | Texture de rugosité |
-| `roughness_texture_channel` | vec4 | — | matériau d'origine (`:215`) | Canal de la texture de rugosité |
-| `metallic` | float | 0 à 1 | matériau d'origine (`:223`) | Métallique |
-| `use_normal` | bool | — | présence de la texture normale (`:225`) | Active la normale |
-| `normal_texture` | sampler2D | — | matériau d'origine (`:228`) | Texture normale |
-| `normal_scale` | float | sans dimension (−16 à 16) | matériau d'origine (`:229`) | Intensité de la normale |
-| `uv1_scale` | vec3 | sans dimension | matériau d'origine (`:231`) | Échelle UV |
-| `uv1_offset` | vec3 | sans dimension | matériau d'origine (`:232`) | Décalage UV |
+| `tire_geometry` (instance) | vec4 | m, m, m, sans dimension | géométrie mesurée sur le maillage (`VehicleTireDeformation.cs`, `Apply`) | R, Rb, W, kb |
+| `tire_control` (instance) | vec4 | 0 / 1, sans dimension | activation et `cosInfluence` (`VehicleTireDeformation.cs`, `Apply`) | Active la déformation, cInf |
+| `albedo_color` | vec4 | — | matériau d'origine du GLB (`VehicleTireDeformation.cs`, `Convert`) | Couleur de base |
+| `albedo_texture` | sampler2D | — | matériau d'origine du GLB (`Convert`) | Texture de base |
+| `roughness` | float | 0 à 1 | matériau d'origine (`Convert`) | Rugosité |
+| `roughness_texture` | sampler2D | — | matériau d'origine (`Convert`) | Texture de rugosité |
+| `roughness_texture_channel` | vec4 | — | matériau d'origine (`Convert`) | Canal de la texture de rugosité |
+| `metallic` | float | 0 à 1 | matériau d'origine (`Convert`) | Métallique |
+| `use_normal` | bool | — | présence de la texture normale (`Convert`) | Active la normale |
+| `normal_texture` | sampler2D | — | matériau d'origine (`Convert`) | Texture normale |
+| `normal_scale` | float | sans dimension (−16 à 16) | matériau d'origine (`Convert`) | Intensité de la normale |
+| `uv1_scale` | vec3 | sans dimension | matériau d'origine (`Convert`) | Échelle UV |
+| `uv1_offset` | vec3 | sans dimension | matériau d'origine (`Convert`) | Décalage UV |
 
 ### 2.6 `src/RacingGame.Client/Vehicle/WindscreenGlass.gdshader` (13 uniformes) et `WindscreenDrops.gdshader` (2)
 
@@ -145,38 +145,38 @@ Shaders écrits dans le code C# (`Code = """…"""`), à réécrire avec le mêm
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `mirror_texture` | sampler2D | — | `SubViewport` du rétroviseur (`VehicleMirrors.cs:152`) | Image du rétroviseur |
-| `mirror_view_projection` | mat4 | m | calcul client à partir de la caméra du rétroviseur (`VehicleMirrors.cs:329`) | Projection de la scène vers l'image |
+| `mirror_texture` | sampler2D | — | `SubViewport` du rétroviseur (`VehicleMirrors.cs`, `Create`) | Image du rétroviseur |
+| `mirror_view_projection` | mat4 | m | calcul client à partir de la caméra du rétroviseur (`VehicleMirrors.cs`, `UpdateParallelFrustum`) | Projection de la scène vers l'image |
 
 **`VehicleMirrors.cs`, `ScreenShader` (4 uniformes)**
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `screen_texture` | sampler2D | — | `SubViewport` de la caméra intérieure (`VehicleMirrors.cs:152`) | Image de la caméra arrière |
-| `screen_center` | vec3 | m | calcul client (`VehicleMirrors.cs:226`) | Centre de l'écran |
-| `axis_u` | vec3 | unitaire, mis à l'échelle de la demi-largeur | calcul client (`VehicleMirrors.cs:227`) | Axe horizontal de l'écran |
-| `axis_v` | vec3 | unitaire, mis à l'échelle de la demi-hauteur | calcul client (`VehicleMirrors.cs:228`) | Axe vertical de l'écran |
+| `screen_texture` | sampler2D | — | `SubViewport` de la caméra intérieure (`VehicleMirrors.cs`, `Create`) | Image de la caméra arrière |
+| `screen_center` | vec3 | m | calcul client (`VehicleMirrors.cs`, `UpdateScreen`) | Centre de l'écran |
+| `axis_u` | vec3 | unitaire, mis à l'échelle de la demi-largeur | calcul client (`VehicleMirrors.cs`, `UpdateScreen`) | Axe horizontal de l'écran |
+| `axis_v` | vec3 | unitaire, mis à l'échelle de la demi-hauteur | calcul client (`VehicleMirrors.cs`, `UpdateScreen`) | Axe vertical de l'écran |
 
 **`VehicleHarness.cs`, `HarnessShader` (7 uniformes)**
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `albedo_texture` | sampler2D | — | matériau d'origine du modèle (`VehicleHarness.cs:57`) | Texture de base |
-| `albedo` | vec4 | — | matériau d'origine (`VehicleHarness.cs:56`) | Couleur de base |
-| `roughness` | float | 0 à 1 | matériau d'origine (`VehicleHarness.cs:58`) | Rugosité |
-| `metallic` | float | 0 à 1 | matériau d'origine (`VehicleHarness.cs:59`) | Métallique |
-| `torso_offset` | vec3 | m | `modelToMesh * torsoOffset` (`VehicleHarness.cs:75`) | Suivi du torse |
-| `height_min` | float | m | boîte du maillage (`VehicleHarness.cs:62`) | Bas du modèle |
-| `height_range` | float | m | boîte du maillage, au moins 0,01 m (`VehicleHarness.cs:63`) | Hauteur du modèle |
+| `albedo_texture` | sampler2D | — | matériau d'origine du modèle (`VehicleHarness.cs`, `Create`) | Texture de base |
+| `albedo` | vec4 | — | matériau d'origine (`VehicleHarness.cs`, `Create`) | Couleur de base |
+| `roughness` | float | 0 à 1 | matériau d'origine (`VehicleHarness.cs`, `Create`) | Rugosité |
+| `metallic` | float | 0 à 1 | matériau d'origine (`VehicleHarness.cs`, `Create`) | Métallique |
+| `torso_offset` | vec3 | m | `modelToMesh * torsoOffset` (`VehicleHarness.cs`, `Present`) | Suivi du torse |
+| `height_min` | float | m | boîte du maillage (`VehicleHarness.cs`, `Create`) | Bas du modèle |
+| `height_range` | float | m | boîte du maillage, au moins 0,01 m (`VehicleHarness.cs`, `Create`) | Hauteur du modèle |
 
 **`VehicleDashboardDisplay.cs`, `ScreenShader` (4 uniformes)**
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `screen_texture` | sampler2D | — | `SubViewport` du tableau de bord (`VehicleDashboardDisplay.cs:75`) | Image des pages |
-| `uv_origin` | vec2 | UV | donnée de package, `configuration.UvOrigin` (`VehicleDashboardDisplay.cs:76`) | Origine de l'écran dans l'UV |
-| `uv_size` | vec2 | UV | donnée de package, `configuration.UvSize` (`VehicleDashboardDisplay.cs:77`) | Taille de l'écran dans l'UV |
-| `uv_transposed` | bool | — | donnée de package, `configuration.UvTransposed` (`VehicleDashboardDisplay.cs:78`) | Inversion des axes UV |
+| `screen_texture` | sampler2D | — | `SubViewport` du tableau de bord (`VehicleDashboardDisplay.cs`, `Create`) | Image des pages |
+| `uv_origin` | vec2 | UV | donnée de package, `configuration.UvOrigin` (`VehicleDashboardDisplay.cs`, `Create`) | Origine de l'écran dans l'UV |
+| `uv_size` | vec2 | UV | donnée de package, `configuration.UvSize` (`VehicleDashboardDisplay.cs`, `Create`) | Taille de l'écran dans l'UV |
+| `uv_transposed` | bool | — | donnée de package, `configuration.UvTransposed` (`VehicleDashboardDisplay.cs`, `Create`) | Inversion des axes UV |
 
 ## 2 bis. Dégâts visuels
 
