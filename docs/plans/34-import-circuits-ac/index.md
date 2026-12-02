@@ -25,6 +25,7 @@ Objectif : une commande unique convertit un mod de circuit Assetto Corsa en pack
 - Prompt 01 : Sebring raceday 44 s, RAM 2,05 Gio, textures d'origine. Gomme : « Tour IA invalide : spin » (RubberBaselineTool.cs:106) → prompt 04.
 - Prompt 02 : 11 tests ; 5 passent, 6 échouent comme prévu (`--report`, avertissements). Défaut pour 03 : point-to-point ajoute 2 passages de repli.
 - Prompt 03 : `--report`, avertissements, `checkpointsMeters == []` ; 11 tests unittest et headless verts.
+- Prompt 04 : aucun défaut de l'outil ; gomme Sebring hors outil (tour IA en spin) → `-SkipMaps` au prompt 07.
 - Prompt 05 : textures hors git (`.gitignore`, `sync-assets.ps1`) ; `CATALOGUE.md` régénéré ; headless vert. Timing « boucle pilote » sous charge, passe seul.
 
 ## Prompts
@@ -32,7 +33,7 @@ Objectif : une commande unique convertit un mod de circuit Assetto Corsa en pack
 - [Prompt 01 — Mesure de l'outil actuel sur Sebring](prompt-01.md) — Fait
 - [Prompt 02 — Mini-mod synthétique et tests de l'import](prompt-02.md) — Fait
 - [Prompt 03 — Rapport, avertissements et instances dans l'outil](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Correctifs de l'import relevés sur Sebring](prompt-04.md) — À faire — dépend de 01, 03
+- [Prompt 04 — Correctifs de l'import relevés sur Sebring](prompt-04.md) — Fait — dépend de 01, 03
 - [Prompt 05 — Rangement des textures de circuit hors git](prompt-05.md) — Fait
 - [Prompt 06 — Commande unique d'import](prompt-06.md) — À faire — dépend de 03, 05
 - [Prompt 07 — Conversion de Sebring](prompt-07.md) — À faire — dépend de 01, 04, 06 — essai en jeu
