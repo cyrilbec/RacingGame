@@ -1,0 +1,37 @@
+# Chantier « import-circuits-ac » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : une commande unique convertit un mod de circuit Assetto Corsa en package complet (comme Imola, cartes de gomme et de drainage comprises), avec tests, rapport d'audit et guide ; Sebring (layout `trackday`) est livré avec. Branche `feature/import-ac-tracks`.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 34-import-circuits-ac
+
+## Règles communes
+
+- Mod de test : `C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring` (lecture seule, ne jamais le copier dans `src/`). Les KN5 sont énormes : ne jamais les ouvrir ni les lister autrement que par l'outil.
+- Aucun `.glb`, `.png`, `.jpg` de circuit importé dans un commit.
+- Validation, exception : les prompts 02 et 04 qui ne touchent que `tools/assetto_corsa/*.py` se valident par les tests unittest de l'outil ; les autres suivent `AGENTS.md`. Godot complet au dernier prompt seulement (le prompt 01 fait un import Godot ciblé de mesure).
+
+## Contrats figés
+
+- [contrat-fixture.md](contrat-fixture.md) : mini-mod AC synthétique et tests unittest avec valeurs attendues.
+- [contrat-rapport.md](contrat-rapport.md) : option `--report` (JSON) et textes des avertissements.
+- [contrat-commande.md](contrat-commande.md) : rangement des textures hors git et script `import-ac-track.ps1`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure de l'outil actuel sur Sebring](prompt-01.md) — À faire
+- [Prompt 02 — Mini-mod synthétique et tests de l'import](prompt-02.md) — À faire
+- [Prompt 03 — Rapport, avertissements et instances dans l'outil](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Correctifs de l'import relevés sur Sebring](prompt-04.md) — À faire — dépend de 01, 03
+- [Prompt 05 — Rangement des textures de circuit hors git](prompt-05.md) — À faire
+- [Prompt 06 — Commande unique d'import](prompt-06.md) — À faire — dépend de 03, 05
+- [Prompt 07 — Conversion de Sebring](prompt-07.md) — À faire — dépend de 01, 04, 06 — essai en jeu
+- [Prompt 08 — Documentation de l'import AC](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
