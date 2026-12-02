@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : une commande unique convertit un mod de circuit Assetto Corsa en package complet (comme Imola, cartes de gomme et de drainage comprises), avec tests, rapport d'audit et guide ; Sebring (layout `trackday`) est livré avec. Branche `feature/import-ac-tracks`.
+Objectif : une commande unique convertit un mod de circuit Assetto Corsa en package complet (comme Imola, cartes de gomme et de drainage comprises), avec tests, rapport d'audit et guide ; Sebring (layout `raceday`, textures en pleine définition) est livré avec. Branche `feature/import-ac-tracks`.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 

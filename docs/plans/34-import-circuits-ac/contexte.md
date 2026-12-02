@@ -36,7 +36,7 @@ Référence du domaine : les conventions de format des circuits AC (`models_*.in
 
 ## Pré-mortem
 
-- Textures d'origine : GLB trop lourd (mémoire Python, import Godot interminable ou en échec). → Prompt 01 mesure ; règle de repli à 2048 px pour Sebring écrite dans le prompt.
+- Textures d'origine : GLB trop lourd (mémoire Python, import Godot interminable ou en échec), alourdi encore par les voitures garées et tribunes de `raceday`. → Prompt 01 mesure ; un échec bloque le plan (pas de réduction des textures) et revient à l'utilisateur.
 - Tour IA invalide sur Sebring : pas de carte de gomme. → Prompt 01 l'essaie ; prompt 04 corrige si la cause est dans l'import, sinon Sebring part sans gomme et c'est signalé.
 - `terrain.bin` volumineux dans git (contact à partir de 51 Mo de KN5). → Mesuré au prompt 01, signalé au-delà de 50 Mio (décision à l'utilisateur).
 - GLB livré absent de `main` après fusion (resté dans le worktree). → La commande range elle-même dans le magasin de ressources et relie (prompt 06).
@@ -45,7 +45,7 @@ Référence du domaine : les conventions de format des circuits AC (`models_*.in
 
 ## Décisions
 
-- 2026-12-02 : layout `trackday` pour Sebring (pas de voitures garées de 250 Mo ; même tracé que `raceday`). Identifiant `sebring`.
-- 2026-12-02 : textures en taille d'origine par défaut (choix de l'utilisateur) ; repli Sebring à 2048 px seulement si le prompt 01 franchit un seuil écrit.
+- 2026-12-02 : layout `raceday` pour Sebring (demande de l'utilisateur, après une première version en `trackday`). Identifiant `sebring`.
+- 2026-12-02 : textures en pleine définition, sans limite ni repli (demande de l'utilisateur) ; la règle de repli à 2048 px de la première version est retirée.
 - 2026-12-02 : prompt 01 lance un import Godot ciblé (hors validation complète) parce que le choix des textures en dépend.
 - 2026-12-02 : pas de prompt « Revue » : le plan ne touche ni la physique ni le FFB.
