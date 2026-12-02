@@ -3,7 +3,7 @@ extends SceneTree
 const Verify := preload("verify_vehicle.gd")
 
 # Verifie (Porsche par defaut, ou `--vehicle <id>` en dernier argument) que la voiture declare ses essuie-glaces (visual.wipers, marqueur WiperPivot) et que le balai bouge sous le vent et les accelerations :
-# immobile a l'arret, souleve a haute vitesse, devie par un vent de travers ; puis le moteur : Off immobile, Low balaie son amplitude dans la vitre,
+# immobile a l'arret, plaque sur la vitre a haute vitesse et au freinage, devie par un vent de travers ; puis le moteur : Off immobile, Low balaie son amplitude dans la vitre,
 # retour au repos en Off, un balayage depuis Off. Verifie aussi la peluche du retroviseur
 # (visual.keychain) : presente, reagit a ForceKeychain, absente quand l'option est desactivee ou que le marqueur manque.
 
@@ -47,8 +47,12 @@ func verify() -> void:
 		fail("Le balai bouge à l'arrêt : %s" % [rest])
 		return
 	var fast: Dictionary = car.call("ForceWiper", Vector3(0, 0, 83.0), level, 5.0)  # 300 km/h
-	if float(fast["lift"]) < 0.05 or float(fast["tip"]) < 0.04 or float(fast["tip"]) > 0.4:
-		fail("Soulèvement à 300 km/h hors plage : %s" % [fast])
+	if float(fast["lift"]) != 0.0:
+		fail("Le balai décolle de la vitre à 300 km/h : %s" % [fast])
+		return
+	var braking: Dictionary = car.call("ForceWiper", Vector3(0, 0, 70.0), Vector3(0, -5.2, 30.0), 3.0)  # freinage de 3 g à 250 km/h
+	if float(braking["lift"]) != 0.0:
+		fail("Le balai décolle de la vitre au freinage : %s" % [braking])
 		return
 	var slide: Dictionary = car.call("ForceWiper", Vector3(-6, 0, 60.0), level, 4.0)
 	if float(slide["yaw"]) > -0.01:
@@ -144,8 +148,8 @@ func verify() -> void:
 	if bool(car.call("HasKeychain")):
 		fail("Un modèle sans marqueur Keychain ne doit pas avoir de peluche.")
 		return
-	print("PASS  [%s] essuie-glace résolu, immobile à l'arrêt, soulevé à 300 km/h (%.1f°, pointe %.0f mm), dévié en dérapage (%.1f°)" % [
-		vehicle_id, rad_to_deg(float(fast["lift"])), float(fast["tip"]) * 1000.0, rad_to_deg(float(slide["yaw"]))])
+	print("PASS  [%s] essuie-glace résolu, immobile à l'arrêt, plaqué à 300 km/h et au freinage, dévié en dérapage (%.1f°)" % [
+		vehicle_id, rad_to_deg(float(slide["yaw"]))])
 	quit(0)
 
 func fail(message: String) -> void:
