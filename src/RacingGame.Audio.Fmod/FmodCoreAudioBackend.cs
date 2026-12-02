@@ -31,7 +31,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private FMOD.DSP _limiterDsp;
     private bool _limiterAttached;
     private FMOD.DSP_DESCRIPTION _description;
-    private bool _systemCreated, _systemInitialized, _dspCreated, _attached, _disposed;
+    private bool _systemCreated, _systemInitialized, _dspCreated, _attached, _disposed, _paused;
     private AudioVehicleState _vehicle;
     private AudioListener _listener;
     private CabinVibrationSynth? _cabin;
@@ -209,6 +209,14 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     {
         _rainIntensity = intensity01;
         _rainView = viewGain01;
+    }
+
+    /// <summary>Pauses the master group: Studio events and the Core generator under it stop and keep their state.</summary>
+    public void SetPaused(bool paused)
+    {
+        if (!IsAvailable || paused == _paused) return;
+        Check(_master.setPaused(paused), "ChannelGroup.SetPaused");
+        _paused = paused;
     }
 
     public void Play(in AudioDiscreteEvent audioEvent)

@@ -538,10 +538,10 @@ Run("habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)", () =>
     VehicleContractScenarios.CabinLighting(VehicleManifest(SecondVehicle)));
 Run("peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)", () =>
     KeychainScenarios.Configuration(VehicleManifest(SecondVehicle)));
-Run("essuie-glace : repos, soulèvement aérodynamique, vent de travers, accélérations", () =>
+Run("essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations", () =>
 {
     WiperScenarios.ParkedAndStationary();
-    WiperScenarios.AerodynamicLift();
+    WiperScenarios.StaysOnGlass();
     WiperScenarios.CrosswindAndLateralForce();
     WiperScenarios.BumpAndDeterminism();
 });

@@ -210,7 +210,7 @@ public sealed partial class GameHost
         try
         {
             audio.Update(newest, loop.RequestedAttempt, loop.AudioEvents, in listener, dt, loop.CabinVibration,
-                interior ? 1f : 0f, loop.WiperAudio, _weatherPublisher.Smoothed.Rain);
+                interior ? 1f : 0f, loop.WiperAudio, _weatherPublisher.Smoothed.Rain, loop.IsPaused);
         }
         catch (Exception exception)
         {

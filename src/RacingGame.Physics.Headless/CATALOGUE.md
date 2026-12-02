@@ -168,14 +168,15 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - plats de pneu : charge au roulement (Porsche 992)
 - plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)
 - interpolation entre publications espacées
+- rejeu en pause : l'horloge de présentation et la rotation des roues s'arrêtent
 - mouvement de caisse : repos, accélération et validité
 - transmission et interpolation de la déflexion des pneus
 - transmission du plat de pneu à la présentation
 - émissions : transmission à la présentation sans interpolation
-- émissions : conversion des compteurs en particules (reste, plafond, remise de référence)
 
 #### Émissions, plats et déformations de pneus
 
+- émissions : conversion des compteurs en particules (reste, plafond, remise de référence)
 - transmission et interpolation des déformations de pneus (contrat)
 - déformations de pneus : estimateur à brosses pur
 - déformations de pneus : publication du solveur (Porsche 992)
@@ -193,7 +194,7 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)
 - habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)
 - peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)
-- essuie-glace : repos, soulèvement aérodynamique, vent de travers, accélérations
+- essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations
 - essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
 - essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)
 - essuie-glaces : données du moteur (rotor, courant, événements)
@@ -201,10 +202,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)
 - pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
 - pare-brise simulé : impacts
-- pare-brise simulé : adhérence et gravité
 
 #### Caisse, habitacle, essuie-glaces et pare-brise
 
+- pare-brise simulé : adhérence et gravité
 - pare-brise simulé : traînée et écoulement
 - pare-brise simulé : inertie et vibrations
 - pare-brise simulé : coalescence
@@ -235,10 +236,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - instantané : tous les champs (comparaison profonde du solveur chargé)
 - instantané : piste et chrono (eau, gomme, StageTiming)
 - instantané : zéro allocation (1 000 couples SaveState/LoadState)
-- instantané : session avec deux adversaires (aller-retour au bit, taille)
 
 #### Cadences, instantané, adversaires et collisions
 
+- instantané : session avec deux adversaires (aller-retour au bit, taille)
 - adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)
 - adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)
 - adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)
@@ -265,10 +266,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
 - Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
 - Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
-- Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation
 
 #### Commandes et transmission
 
+- Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation
 - Porsche 992 GT3 R : composantes verticale et longitudinale immobiles voiture arrêtée
 - Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 50 km/h
 - Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 150 km/h
@@ -281,10 +282,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 Hz
 - manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification
 - Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)
-- Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant
 
 #### Retour de force
 
+- Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant
 - Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)
 - Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (droite)
 - Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction
@@ -325,10 +326,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - cockpit : répartition de freinage (Mercedes-AMG GT3)
 - cockpit : cartographie de pédale (Mercedes-AMG GT3)
 - cockpit : cartographies moteur (Mercedes-AMG GT3)
-- cockpit : signaux (Mercedes-AMG GT3)
 
 #### Réglages, tableau de bord, cockpit et carburant
 
+- cockpit : signaux (Mercedes-AMG GT3)
 - tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)
 - cockpit : ABS et antipatinage réglables (Porsche 992)
 - cockpit : répartition de freinage (Porsche 992)

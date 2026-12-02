@@ -117,10 +117,10 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 
 ## Essuie-glaces, pare-brise et pluie
 
-- **Moteur et tringlerie** (`WiperSystemScenarios.MotorAndLinkage`) : cycle nominal à ≤ 2 % à 400, 800, 1 000 et 4 000 Hz ; plus lent sous frottement ×1,6 ; `Off` en milieu de cycle → retour au parking, un seul événement `Park` ; 4 balais admis, 5 refusés.
+- **Moteur et tringlerie** (`WiperSystemScenarios.MotorAndLinkage`) : cycle nominal à ≤ 2 % à 400, 800, 1 000 et 4 000 Hz ; plus lent sous frottement ×1,6, plus rapide sans frottement (ressort affaibli, balai décollé) ; `Off` en milieu de cycle → retour au parking, un seul événement `Park` ; 4 balais admis, 5 refusés.
 - **Frottement** (`WiperSystemScenarios.Friction`) : annulé à 252 km/h quand la portance dépasse la précharge, présent à 36 km/h ; aucune allocation par pas.
 - **Moteur, session et manifeste** (`MotorData`, `Session`, `Manifest`) : rotor à vide à 3 000 tr/min ; même flux de commandes à 400 et 4 000 Hz donne le même mouvement ; ancienne forme `visual.nodes.wiper` rejetée.
-- **Lame aérodynamique** (`WiperScenarios`) : immobile à 72 km/h ; soulèvement de 3° à 20° à 300 km/h. `tools/verify_wiper.gd` contrôle la résolution du balai de la Porsche.
+- **Lame aérodynamique** (`WiperScenarios`) : immobile à l’arrêt ; aucun soulèvement jusqu’à 340 km/h, contact seulement allégé avec la vitesse. `tools/verify_wiper.gd` contrôle la résolution du balai de la Porsche.
 - **Pare-brise mouillé** (`WindscreenScenarios.Verify`) : à 20 mm/h à l’arrêt, les balais arrêtés dépassent 0,8 de couverture après 60 s ; décrochage au-delà de 25 m/s ; couple moyen ≤ 70 % du sec ; 0 octet par pas.
 - **Gouttes** (`WindscreenScenarios.VerifyDrops`) : à l’arrêt, les grosses gouttes descendent et les petites restent ; freinage à 1 g, descente plus de 3 fois celle à l’arrêt ; virage à 1,5 g, glissement latéral > 0,1 m/s.
 - **Eau poussée** (`WindscreenScenarios.VerifyBlades`) : charge de la lame > 0,3 à mi-course aller, < 0,05 au retour ; bords < 0,05 après 30 s sans balayage.

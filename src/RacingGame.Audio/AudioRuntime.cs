@@ -28,7 +28,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
 
     public void Update(PublishedStep? newest, long requestedAttempt, SimulationAudioEventQueue events,
         in AudioListener listener, float deltaSeconds, CabinVibrationQueue? cabinVibration = null, float cabinViewGain01 = 0f,
-        WiperAudioQueue? wiperAudio = null, float rain01 = 0f)
+        WiperAudioQueue? wiperAudio = null, float rain01 = 0f, bool paused = false)
     {
         _events = events;
         if (requestedAttempt != _attempt)
@@ -65,6 +65,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
                 float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f);
             _backend.Play(in converted);
         }
+        _backend.SetPaused(paused);
         _backend.Update();
     }
 

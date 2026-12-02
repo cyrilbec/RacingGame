@@ -5,7 +5,7 @@ namespace RacingGame.Physics.Presentation;
 /// <summary>
 /// Passive motion of a parked windscreen wiper. All quantities are SI; angles are radians.
 /// The arm is a spring-loaded, gear-driven lever: it cannot sweep freely, but it yaws a few degrees on its
-/// gear backlash and it lifts off the glass when the air or the body accelerations overcome the spring preload.
+/// gear backlash. It would lift off the glass only if the air and the body accelerations overcame the spring preload.
 /// </summary>
 public sealed record WiperSettings
 {
@@ -14,9 +14,9 @@ public sealed record WiperSettings
     /// <summary>Effective arm length, from the pivot to the equivalent centre of percussion of the arm and blade (m).</summary>
     public float EffectiveLengthMeters { get; init; } = 0.6f;
     /// <summary>Natural frequency of the yaw backlash (Hz).</summary>
-    public float YawFrequencyHz { get; init; } = 3f;
+    public float YawFrequencyHz { get; init; } = 3.5f;
     /// <summary>Damping ratio of the yaw backlash.</summary>
-    public float YawDamping { get; init; } = 0.25f;
+    public float YawDamping { get; init; } = 0.3f;
     /// <summary>Yaw stop either side of the park position (rad); the gear train does not let the arm go further.</summary>
     public float YawLimitRad { get; init; } = 0.17f;
     /// <summary>Weathervane torque per unit dynamic pressure, in rad/s² per Pa: aligns the arm with the air flowing along the glass.</summary>
@@ -26,9 +26,13 @@ public sealed record WiperSettings
     /// <summary>Damping ratio of the lift hinge.</summary>
     public float LiftDamping { get; init; } = 0.2f;
     /// <summary>Spring preload pressing the arm on the glass, as an angular acceleration (rad/s²), gravity excluded (the accelerometer reading already carries it).</summary>
-    public float SpringPreloadRadPerSec2 { get; init; } = 35f;
-    /// <summary>Aerodynamic lift per unit dynamic pressure, in rad/s² per Pa. With the defaults the arm leaves the glass near 144 km/h.</summary>
-    public float LiftGain { get; init; } = 0.049f;
+    public float SpringPreloadRadPerSec2 { get; init; } = 220f;
+    /// <summary>
+    /// Aerodynamic lift per unit dynamic pressure, in rad/s² per Pa (the blade carries a deflector). With the defaults the lift,
+    /// the worst normal inertia (<see cref="MaxSpecificForceMps2"/>) and the buffeting together stay under the spring preload
+    /// up to 340 km/h: the arm never leaves the glass, its contact only gets lighter.
+    /// </summary>
+    public float LiftGain { get; init; } = 0.015f;
     /// <summary>Peak buffeting excitation at 3000 Pa (about 250 km/h), in rad/s²; scales with the dynamic pressure.</summary>
     public float BuffetAtReferencePressure { get; init; } = 2f;
     /// <summary>Largest specific force considered, per axis (m/s²); protects the model from sampling spikes.</summary>

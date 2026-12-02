@@ -324,6 +324,7 @@ internal static class FrontiereClientScenarios
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
     private static readonly Dictionary<string, string> ZeroAllowed = new()
     {
+        ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",

@@ -62,7 +62,7 @@ internal static class WiperSystemScenarios
         double heavy = CycleSeconds(new WiperSystem(OneBlade(14.4f), nominal), 400, WiperMode.Low, NoAir);
         Require(heavy > 60d / 45d * 1.05, $"un frottement ×1,6 doit ralentir le cycle ({heavy:F3} s)");
         // A blade lifted off the glass carries no friction: the motor runs at its no-load speed, faster than the nominal one.
-        WiperSystem lifted = new(OneBlade());
+        WiperSystem lifted = new(Unsprung(), OneBlade());
         double fast = CycleSeconds(lifted, 400, WiperMode.Low, new Vector3(0f, 0f, 60f));
         Require(fast < 60d / 45d * .95, $"un balai qui décolle doit accélérer le cycle ({fast:F3} s)");
 
@@ -164,6 +164,9 @@ internal static class WiperSystemScenarios
                 passive.Blade(0).LiftRad == reference.LiftRad, "Off au repos : mouvement passif inchangé");
     }
 
+    /// <summary>One blade whose spring is too weak to hold it at 216 km/h: the way to run the motor without any friction.</summary>
+    private static WiperSpecs Unsprung() => OneBlade() with { Dynamics = new WiperSettings { SpringPreloadRadPerSec2 = 20f } };
+
     private static WiperSpecs WithBlades(int count) => new() { Blades = [.. Enumerable.Range(0, count).Select(_ => new WiperBladeSpecs())] };
 
     public static void Friction()
@@ -192,19 +195,20 @@ internal static class WiperSystemScenarios
         }
         Require(atReversal > .5f && midStroke == 0f, $"adhérence-glissement : {atReversal:F2} aux inversions, {midStroke:F2} à mi-course");
 
-        // The friction vanishes when the lift exceeds the preload, and is present at low speed.
+        // The blade stays on the glass at any speed: the aerodynamic lift only lightens its friction.
         WiperSystem slow = new(OneBlade()), fast = new(OneBlade());
-        float slowForce = 0f, fastForce = float.MaxValue, fastSlip = 0f, fastStick = 0f;
+        float slowForce = 0f, fastForce = float.MaxValue, fastLift = 0f;
         for (int i = 0; i < 400 * 4; i++)
         {
             slow.Step(1f / 400f, WiperMode.Low, false, new Vector3(0f, 0f, 10f), Level);
             fast.Step(1f / 400f, WiperMode.Low, false, new Vector3(0f, 0f, 70f), Level);
             slowForce = MathF.Max(slowForce, slow.Blade(0).NormalForceNewtons);
-            if (i > 400) { fastForce = MathF.Min(fastForce, fast.Blade(0).NormalForceNewtons + fast.Blade(0).CrankTorqueNm); fastSlip = MathF.Max(fastSlip, fast.Blade(0).SlipSpeedMps); fastStick = MathF.Max(fastStick, fast.Blade(0).StickSlip01); }
+            if (i > 400) fastForce = MathF.Min(fastForce, fast.Blade(0).NormalForceNewtons);
+            fastLift = MathF.Max(fastLift, fast.Blade(0).LiftRad);
         }
         Require(slowForce > 8f, $"à 36 km/h le balai doit appuyer sur la vitre ({slowForce:F2} N)");
-        Require(fast.Blade(0).LiftRad > 0f && fastForce == 0f && fastStick == 0f && fastSlip > .1f && fast.LoadTorqueNm == 0f,
-            $"à 252 km/h le balai décolle : force {fastForce:F3} N, charge {fast.LoadTorqueNm:E1}, glissement {fastSlip:F2} m/s");
+        Require(fastLift == 0f && fastForce > 5f && fastForce < slowForce,
+            $"à 252 km/h le balai reste sur la vitre, allégé : levée {fastLift:F3} rad, force {fastForce:F2} N");
 
         // Independent blades: the second one sits upside down in the same acceleration and is pressed less.
         WiperSpecs mixed = new()
@@ -213,7 +217,7 @@ internal static class WiperSystemScenarios
         };
         WiperSystem pair = new(mixed);
         for (int i = 0; i < 400; i++) pair.Step(1f / 400f, WiperMode.Low, false, NoAir, Level);
-        Require(pair.Blade(0).NormalForceNewtons == 9f && pair.Blade(1).NormalForceNewtons is > 1f and < 8f,
+        Require(pair.Blade(0).NormalForceNewtons == 9f && pair.Blade(1).NormalForceNewtons is > 1f and < 8.9f,
             $"frottement indépendant par balai : {pair.Blade(0).NormalForceNewtons:F2} N et {pair.Blade(1).NormalForceNewtons:F2} N");
 
         // No allocation per step, with several blades.
@@ -243,7 +247,7 @@ internal static class WiperSystemScenarios
     public static void MotorData()
     {
         // Rotor speed and current follow the load; the unloaded high speed is the declared rotor speed.
-        WiperSystem loaded = new(OneBlade()), free = new(OneBlade()), heavy = new(OneBlade(14.4f), OneBlade());
+        WiperSystem loaded = new(OneBlade()), free = new(Unsprung(), OneBlade()), heavy = new(OneBlade(14.4f), OneBlade());
         float rpmLoaded = 0f, rpmFree = 0f, rpmHeavy = 0f, ampsLoaded = 0f, ampsHeavy = 0f, ampsFree = float.MaxValue;
         for (int i = 0; i < 400 * 4; i++)
         {
