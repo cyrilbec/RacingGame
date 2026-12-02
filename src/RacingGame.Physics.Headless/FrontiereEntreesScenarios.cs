@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Reflection;
+using RacingGame.Audio;
 using RacingGame.Controls;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
@@ -39,6 +40,7 @@ internal static class FrontiereEntreesScenarios
             VerifyCamera(root);
             VerifyEvents(root);
             VerifyReplay(root);
+            VerifyPausedAudio(root);
         }
         finally
         {
@@ -286,6 +288,42 @@ internal static class FrontiereEntreesScenarios
         while (a.RequestedAttempt == attempt && DateTime.UtcNow < limit) Thread.Sleep(5);
         Require(a.RequestedAttempt > attempt, "redémarrage : un nouvel essai est demandé");
         Console.WriteLine($"  entrées : rejeu, {sequence.Length} commandes égales aux actions directes");
+    }
+
+    /// <summary>Le son se tait quand la boucle est suspendue (écran des commandes, pause du rejeu) et reprend avec elle.</summary>
+    private static void VerifyPausedAudio(string root)
+    {
+        RecordingAudioBackend audio = new();
+        string path = Path.Combine(root, "entrees.rgreplay");
+        foreach (string? replay in new[] { null, path })
+        {
+            using GameHost host = GameHost.Create(new HostOptions
+            {
+                Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, Guid.NewGuid().ToString("N")), HostEngine.Godot),
+                VehicleId = VehicleId,
+                StageId = StageId,
+                ReplayPath = replay,
+                AudioBackendFactory = () => audio,
+            });
+            host.Start();
+            FrameView view = default;
+            // Deux images : le pilote du rejeu suspend la boucle après la mise à jour audio de la première.
+            void Check(bool paused, string label)
+            {
+                host.Tick(Dt, ref view);
+                host.Tick(Dt, ref view);
+                Require(audio.Paused == paused, $"{label} : audio {(audio.Paused ? "en pause" : "actif")}");
+            }
+            HostAction pause = replay is null ? HostAction.BeginEditing : HostAction.ReplayTogglePause;
+            HostAction resume = replay is null ? HostAction.EndEditing : HostAction.ReplayTogglePause;
+            string mode = replay is null ? "jeu" : "rejeu";
+            Check(false, $"{mode} en cours");
+            host.SendAction(pause);
+            Check(true, $"{mode} en pause");
+            host.SendAction(resume);
+            Check(false, $"{mode} repris");
+        }
+        Console.WriteLine("  entrées : audio suspendu en pause, en jeu et en rejeu");
     }
 
     private static void Require(bool condition, string message)

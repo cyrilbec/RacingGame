@@ -151,6 +151,8 @@ public interface IAudioBackend : IDisposable
     void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions);
     /// <summary>Rain intensity in [0, 1] and interior-view gain in [0, 1]; called every render frame. Backends without the layer ignore both.</summary>
     void SetRain(float intensity01, float viewGain01);
+    /// <summary>Silences every sound while the simulation is paused and resumes them where they stopped; called every render frame.</summary>
+    void SetPaused(bool paused);
     void Update();
 }
 
@@ -165,6 +167,7 @@ public sealed class NullAudioBackend : IAudioBackend
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01) { }
     public void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions) { }
     public void SetRain(float intensity01, float viewGain01) { }
+    public void SetPaused(bool paused) { }
     public void Update() { }
     public void Dispose() { }
 }
@@ -191,6 +194,8 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public float RainIntensity { get; private set; }
     public float RainViewGain { get; private set; }
     public void SetRain(float intensity01, float viewGain01) { RainIntensity = intensity01; RainViewGain = viewGain01; }
+    public bool Paused { get; private set; }
+    public void SetPaused(bool paused) => Paused = paused;
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
     public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
     public void SetListener(in AudioListener listener) => LatestListener = listener;
