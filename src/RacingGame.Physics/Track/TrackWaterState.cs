@@ -84,6 +84,13 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     public float OffRoadDepthMeters { get; private set; }
     public WaterBudget Budget => new(_rain, _edge, _evaporated, _wheel);
     public WaterSnapshot? Latest => Volatile.Read(ref _latest);
+    /// <summary>Skeleton (plan 35): 0 until the reach is derived from the code.</summary>
+    public float AccessReachMeters => 0f;
+    [ThreadStatic] private static WheelVolumeJournal? _journalOnThisThread;
+    /// <summary>Skeleton (plan 35): journal of the current thread; not used by <see cref="ApplyWheelPass"/> yet.</summary>
+    public static WheelVolumeJournal? JournalOnThisThread { get => _journalOnThisThread; set => _journalOnThisThread = value; }
+    /// <summary>Skeleton (plan 35): no effect.</summary>
+    public void ReplayJournal(WheelVolumeJournal journal) { }
     /// <summary>Area of one cell (m²), to turn depths into volumes.</summary>
     public float CellAreaSquareMeters => _cellAreaSquareMeters;
     public ReadOnlySpan<float> Depths => _depth;

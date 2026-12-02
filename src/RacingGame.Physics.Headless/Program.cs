@@ -595,6 +595,11 @@ Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de ch
 Run("adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)", () => AdversairesScenarios.WaterAdvancedByPlayerOnly(LoadSpecs(porscheConfigPath)));
 Run("adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)", () => AdversairesScenarios.Cost(LoadSpecs(porscheConfigPath)));
 Run("adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)", () => AdversairesScenarios.Load(LoadSpecs(porscheConfigPath)));
+Run("grappes : règle de fusion (six cas numériques)", ParallelismeScenarios.ClusterRule);
+Run("gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)", ParallelismeScenarios.AccessReach);
+Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)", () => ParallelismeScenarios.BitIdentical(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), stageSetup));
+Run("adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)", () => ParallelismeScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
+Run("adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)", () => ParallelismeScenarios.FaultLowestIndex(LoadSpecs(porscheConfigPath)));
 Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), stageSetup));
 Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(LoadSpecs(porscheConfigPath), LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheConfigPath)));

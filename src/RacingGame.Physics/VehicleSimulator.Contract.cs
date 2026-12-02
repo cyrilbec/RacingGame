@@ -61,6 +61,9 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         return ReadStepResult();
     }
 
+    /// <summary>Skeleton (plan 35): serial behaviour, no footprint.</summary>
+    public void ReadFootprint(out WheelFootprint footprint) => footprint = default;
+
     public VehicleFrame ReadFrame() => VehicleFrame.FromSnapshot(ReadSnapshot());
 
     private void AdvanceSolver(float fixedDeltaSeconds, in DriverInputs command)

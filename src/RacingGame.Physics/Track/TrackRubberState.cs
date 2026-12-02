@@ -38,6 +38,8 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     public RubberSettings Settings { get; }
     public RoadAlignment Road { get; }
     public RubberSnapshot? Latest => Volatile.Read(ref _latest);
+    /// <summary>Skeleton (plan 35): 0 until the reach is derived from the code.</summary>
+    public float AccessReachMeters => 0f;
     public void DepositFromWheel(float station, float offset, float lateralSlipSign, float slidingPowerW,
         float normalLoadN, float distanceRolledM, float dt, float contactWidthMeters = .3f, bool wet = false)
     {

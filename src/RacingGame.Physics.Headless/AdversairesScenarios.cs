@@ -19,14 +19,16 @@ internal static class AdversairesScenarios
     private const float Spacing = 200f;
     private static readonly SimulationRate Rate = new(Hz);
 
-    private sealed class ManeuverDriver(SolverFingerprintScenarios.Maneuver maneuver, float ratio) : IDriverCommandSource
+    internal sealed class ManeuverDriver(SolverFingerprintScenarios.Maneuver maneuver, float ratio) : IDriverCommandSource
     {
+        public bool ReadsSharedTrackState => false;
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) =>
             maneuver.Inputs((step.StepNumber - 1) / (float)Hz, ratio);
     }
 
     internal sealed class ConstantDriver(DriverInputs command) : IDriverCommandSource
     {
+        public bool ReadsSharedTrackState => false;
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => command;
     }
 
@@ -35,7 +37,7 @@ internal static class AdversairesScenarios
         if (!condition) throw new InvalidOperationException($"Adversaires : {message}.");
     }
 
-    private static SolverFingerprintScenarios.Maneuver Find(string name) =>
+    internal static SolverFingerprintScenarios.Maneuver Find(string name) =>
         SolverFingerprintScenarios.Maneuvers.First(m => m.Name == name);
 
     internal static VehicleSpawn Pose(VehicleSpecs specs, float x, float y, Quaternion? orientation = null)
@@ -52,13 +54,14 @@ internal static class AdversairesScenarios
     private static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, IDriverCommandSource player,
         float playerY, params IDriverCommandSource[] opponents) => Build(specs, Rate, player, playerY, opponents);
 
-    private static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, SimulationRate rate,
-        IDriverCommandSource player, float playerY, IDriverCommandSource[] opponents)
+    internal static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, SimulationRate rate,
+        IDriverCommandSource player, float playerY, IDriverCommandSource[] opponents, int workers = 0)
     {
         VehicleSimulator solver = Solver(specs, opponent: false);
         PhysicsSession session = new(solver, player, rate: rate);
         for (int i = 0; i < opponents.Length; i++)
             session.AddOpponent(Solver(specs, opponent: true), opponents[i], Pose(specs, 0f, playerY + Spacing * (i + 1)));
+        session.ConfigureOpponentWorkers(workers);
         session.Reset(Pose(specs, 0f, playerY));
         return (session, solver);
     }

@@ -54,6 +54,7 @@ internal static class PasLegerScenarios
 
     private sealed class ScriptDriver(SolverFingerprintScenarios.Maneuver maneuver, float ratio, int hz) : IDriverCommandSource
     {
+        public bool ReadsSharedTrackState => false;
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
         {
             DriverInputs inputs = maneuver.Inputs((step.StepNumber - 1) / (float)hz, ratio);
@@ -78,7 +79,7 @@ internal static class PasLegerScenarios
         return session;
     }
 
-    private static string Hash(in PublishedStep step)
+    internal static string Hash(in PublishedStep step)
     {
         VehicleFrame frame = step.Vehicle;
         return Hash(in frame);
@@ -121,7 +122,7 @@ internal static class PasLegerScenarios
         if (failures.Count > 0) throw new InvalidOperationException(string.Join(" ; ", failures));
     }
 
-    private static byte[] OpponentBytes(in PublishedStep step)
+    internal static byte[] OpponentBytes(in PublishedStep step)
     {
         OpponentStates states = step.Opponents;
         Span<OpponentState> span = states;

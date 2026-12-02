@@ -10,6 +10,16 @@ public interface IVehicleStepSource
 
     /// <summary>Pure: bit-identical to the <see cref="VehicleFrame"/> that Step would have returned at the same step.</summary>
     VehicleFrame ReadFrame();
+
+    /// <summary>Contact points of the four wheels after the last step, for the opponent clustering (plan 35). Allocation-free.</summary>
+    void ReadFootprint(out WheelFootprint footprint);
+}
+
+/// <summary>World (x, y) contact points of the wheels; <see cref="OffGrid"/> when a wheel is beyond the reach of the track grids.</summary>
+public struct WheelFootprint
+{
+    public Vector2 FrontLeft, FrontRight, RearLeft, RearRight;
+    public bool OffGrid;
 }
 
 /// <summary>The few fields the session reads at every step.</summary>

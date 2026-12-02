@@ -53,7 +53,7 @@ public sealed class SimulationAudioEventQueue
 }
 
 /// <summary>Advances a configured solver on the caller's simulation thread.</summary>
-public sealed class PhysicsSession(
+public sealed partial class PhysicsSession(
     IVehicleSimulation solver, IDriverCommandSource commands, StageCourse? course = null,
     ITrackQuery? assistTrack = null, SimulationRate rate = default) : ISimulationStateStore
 {
@@ -297,6 +297,7 @@ public sealed class PhysicsSession(
     private void AdvanceOpponents(long tick)
     {
         DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
+        _serialOpponentSteps++;
         for (int i = 0; i < _opponentCount; i++)
         {
             IDriverCommandSource source = _opponentSources[i];
