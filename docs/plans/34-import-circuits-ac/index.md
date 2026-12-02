@@ -22,15 +22,10 @@ Objectif : une commande unique convertit un mod de circuit Assetto Corsa en pack
 
 ## Acquis
 
-- Prompt 01 : import raceday 44 s, pic RAM 2,05 Gio, GLB 803 Mio, terrain.bin 16 Mio, materials 81 Mio, 38 images ; textures d'origine (`--max-texture 0`) retenues.
-- Prompt 01 : headless `--stage sebring` ok ; drainage ok 3 s ; gomme échoue « Tour IA invalide : spin » (RubberBaselineTool.cs:106, 11 s), à traiter au prompt 04 ; Godot import 182 s, 0 erreur.
-- Prompt 01 : un avertissement à l'import « repères de route sans surface de contact (hauteur AI utilisée) ».
-- Prompt 02 : fixture et 11 tests en place ; passent test_kn5_roundtrip, test_layouts, test_missing_ai, test_walls, test_instances ; échouent test_loop_timing, test_contact_faces, test_report_schema, test_unknown_keys, test_rotation_warning, test_point_to_point (attendu : `--report` absent et avertissements FOO/BAR/ROTATION non écrits).
-- Prompt 03 : `--report` (JSON) ajouté à l'outil ; avertissements ROTATION, clés inconnues et maillages écartés ; point-to-point sans porte intermédiaire donne `checkpointsMeters == []`. Les 11 tests unittest passent ; `verify.ps1` les lance après `check_docs`.
-- Prompt 03 : `verify-quick -HeadlessOnly` passe (0 FAIL, 360 PASS, journal `artifacts/verification/quick.log`).
-- Prompt 05 : règle par chemin `stages/*/materials/*.png|jpg` dans `.gitignore` et `tools/sync-assets.ps1` ; essai ignoré/suivi vérifié.
-- Prompt 05 : `CATALOGUE.md` régénéré (étaient périmé) ; `verify-quick -HeadlessOnly` passe. Un contrôle de timing (boucle pilote, 99,51 ms contre 100 ms) a échoué sous charge pendant le lot, passe seul.
-- Prompt 02 : défaut de l'outil pour le prompt 03 : `--mode point-to-point` sur l'arc ajoute 2 passages de repli, alors que le contrat attend `checkpointsMeters == []` ; `obstacles.json` : `center` est un dict {x,y,z}, z = haut.
+- Prompt 01 : Sebring raceday 44 s, RAM 2,05 Gio, textures d'origine. Gomme : « Tour IA invalide : spin » (RubberBaselineTool.cs:106) → prompt 04.
+- Prompt 02 : 11 tests ; 5 passent, 6 échouent comme prévu (`--report`, avertissements). Défaut pour 03 : point-to-point ajoute 2 passages de repli.
+- Prompt 03 : `--report`, avertissements, `checkpointsMeters == []` ; 11 tests unittest et headless verts.
+- Prompt 05 : textures hors git (`.gitignore`, `sync-assets.ps1`) ; `CATALOGUE.md` régénéré ; headless vert. Timing « boucle pilote » sous charge, passe seul.
 
 ## Prompts
 
