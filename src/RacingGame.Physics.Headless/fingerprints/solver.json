@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "solverRevision": 5,
+  "solverRevision": 6,
   "fingerprints": [
     {
       "vehicle": "2024_porsche_992_gt3_r",
@@ -147,140 +147,140 @@
       "hz": 400,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 4800,
-      "sha256": "41b817b270f945a07154eb4eddc4ad17687aa0f91f2ca783747927c169794cd3"
+      "sha256": "4b250de150a5fccfd4bb8d79461aa6c462691cb46445a1b89f7624da3896d487"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 3600,
-      "sha256": "6f73c7c55727690bd11fb4fe2f487d8ca8f09598df54a53a4619903a71a2bbed"
+      "sha256": "6d511f33d93d6cba352c29ad8c396f7ea5d1dbb2a37eaa638b64f283df1c9b58"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "choc-frontal-degats",
       "steps": 1600,
-      "sha256": "5243d6c80ee1f5afd2c411aaa3192c549bcb7242546a52ba9a6cd425c39c481a"
+      "sha256": "56a37751b80cd926879107963665ce9e41364910c5de8f20ff59d24d6b5519e8"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "consommation-de-carburant",
       "steps": 16000,
-      "sha256": "11d49140bea4f4aa1370127c705503f541a927ea8ab132aa06b0a5889f913532"
+      "sha256": "b79d1ff4b3c564da0440a4223bdf69c4270655c6ecb871bf00a11a33eb9b55bf"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "contact-de-barriere",
       "steps": 3200,
-      "sha256": "00bce16c9ac784d07ccf9bb53bc738bcc27f0077a3bf8c7f307a51f7c697a487"
+      "sha256": "78cd80978afd61286628d53052028d6a27d1a54410871e85569bd51dafc67c78"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 6400,
-      "sha256": "76a2041eda198670b6dd19a967433fd8fe79d4416661ff5475b9f2124049aa68"
+      "sha256": "af381ff4136c47b6339592759052f8dd1ddaeecf753b98c088152c1eb272cfac"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "haute-vitesse-aero",
       "steps": 11200,
-      "sha256": "5eae76cb4d4f1c98a36aba92fd8b7bf2066268d1220c0acbde62021629befde7"
+      "sha256": "914c3e326a02dfb5d65886471bbfd27b3a9dc8663afa34e3eba4ab6a82045c9d"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "limiteur-de-stand",
       "steps": 4800,
-      "sha256": "49b9d765a377e43d73c8ec0e92d963d069839b7d243c294a218a66b00ead09bd"
+      "sha256": "af2c356126ec278618bdc99c548b4e332bdac452a961e56e3174ed4b3bd9b181"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 6000,
-      "sha256": "69d30d9683cee018e7332560e6acb47f9dfef9f94847aa99c551d36fac9c8e6b"
+      "sha256": "063893028d0571f1666394d06dc9589ad11ffcf9078613c8868eeff4c1cc4ce4"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 400,
       "maneuver": "virage-a-la-limite",
       "steps": 8800,
-      "sha256": "e41a1b1f351e119d484591e9c9ccdafba733dc45641f1fdaedf4ec3999aa8713"
+      "sha256": "438d8cb0c89275129ac0c140d6b84ead82d4ba74101f497ceb6b181ece9dd497"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "acceleration-en-virage-antipatinage",
       "steps": 12000,
-      "sha256": "0538fcede72066457ee2b991553b0b43a5fab7b60c11d7f152c31ab2fcce76d3"
+      "sha256": "e60cd20ddc8ba30556cdcb34f3cf8aae951d700bf702c4e6f1e2bc3cd8d1bad4"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "arret-et-redemarrage-du-moteur",
       "steps": 9000,
-      "sha256": "8c9e8f892d3ea470fcaca4796ee47d713517a01d4b05b4da601cadc645b06c38"
+      "sha256": "dddd0d90bdf8b8bca811e06198ec5c8c9826a4eac09650616ec7cdf312d241e0"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "choc-frontal-degats",
       "steps": 4000,
-      "sha256": "08b4237a61a4a30991aa2453dfb98e68e952b65fd1a3e76a1da713820f250215"
+      "sha256": "3ad0e1aadf1c7fca478291888ec8ce55e8edaae232f06cf511ba6c796c8b4e7d"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "consommation-de-carburant",
       "steps": 40000,
-      "sha256": "e9e528586c1048092f41f4c2719fceaa3c852257b3b43977b7e66ac3578270b6"
+      "sha256": "17d0f7caf843ce090527785aabaf9379cd301d97c4089465eaa7328d2d49c165"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "contact-de-barriere",
       "steps": 8000,
-      "sha256": "0876c75f05b1d38f6f296c354a26bf4b610865222b37ba4805cc27128e5f46d5"
+      "sha256": "a2e22095e543d81ba1e44c2fb90f222488f5805da7b8326763a0cf5b4280accd"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "depart-arrete-passages-montants",
       "steps": 16000,
-      "sha256": "74a77da06c7203b9552a639293e1d22b318b3aa6e1d4b68d161193f71fcb4d95"
+      "sha256": "42b7a93206ec3100cc5911fb8aa090d9a2044c3bf91aad3772604a16b93e2c3a"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "haute-vitesse-aero",
       "steps": 28000,
-      "sha256": "049a655f4d2cce89ab4aa8c6708a226c9a7d4d0d074acf72ddb1c5259095f877"
+      "sha256": "cd750eeb29d4caec7023527707d337d4d300b3418942e544584b8566f0b82917"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "limiteur-de-stand",
       "steps": 12000,
-      "sha256": "8923ce1905ef29835daf28cc8b638b268a0601c432808a4673fea111f5961d85"
+      "sha256": "72070b4dc4cd758e712d34326f26a290420194d2024f6aaefd4c80da21bbccdc"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "retrogradage-freinage-abs",
       "steps": 15000,
-      "sha256": "3f965b0b6e66b7d36593bc37b7ee8aadeab9e978744ef87b9fce27439a125132"
+      "sha256": "33e312919da6ea590478009a97aeb9e89967cd18a8ac210d2d0699fa5ae998d9"
     },
     {
       "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
-      "sha256": "9fea423da3cb1e85a6bf801138527d62f304be18edf7658c74f209c72aabfc31"
+      "sha256": "8a5f9f06198ace806ff9b28400b453b3ba518c37125734a0955079e652e733ff"
     },
     {
       "vehicle": "porsche_992_gt3_cup",

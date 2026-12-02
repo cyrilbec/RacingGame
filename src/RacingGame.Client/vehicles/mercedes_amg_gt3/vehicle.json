@@ -479,8 +479,8 @@
         ]
       }
     },
-    "frontBrakeTorqueNm": 3000,
-    "rearBrakeTorqueNm": 2050,
+    "frontBrakeTorqueNm": 3300,
+    "rearBrakeTorqueNm": 1900,
     "pitLimiter": {
       "speedLimitKph": 60,
       "fadeBandMps": 2,

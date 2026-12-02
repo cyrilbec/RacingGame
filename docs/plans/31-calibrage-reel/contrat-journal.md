@@ -59,6 +59,7 @@ Une ligne par levier modifié.
 | 12 | AMG | 3 | `compound.front.tractionSlip.peakSlipRatio` (arrière : hérite) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 ; E1 3,22 → 3,20 s ; D2 1,76 → 1,74 g | pic longitudinal d'un slick de course : 8-13 % |
 | 12 | AMG | 3 | `compound.front.pneumaticTrail.decayExponent` (arrière : hérite) | 2,0 → 3,0 | L3 0,344 → 0,406 ; L9 0,693 → 0,622 ; L8 0,844 → 0,881 | valeur de la GT3R (prompt 09) ; plage 2-4 |
 | 12 | AMG | 3-4 | `SolverRevision.Current` (empreintes régénérées, aucun code modifié) | 4 → 5 | exigé par le contrôle des empreintes | manifeste modifié |
+| 13 | AMG | 6 | `frontBrakeTorqueNm` / `rearBrakeTorqueNm` (par roue) | 3000 / 2050 → 3300 / 1900 | D4 1,70 → 1,68 g [1,35-1,70] ; D3 1,92 g ; D5 89,4 → 89,1 m ; `CAL_TRAIL` 1,33 g frein 0,3 : dérive AR 6,7 → 6,0° | charges dynamiques à 1,7 g (48 % + a·h/L, h 0,436 m, L 2,63 m : 76 % idéal) ; GT3 réelles à 58-65 % AV sous l'idéal : 63 % de couple (64,5 % de force) |
 
 ## Changements du solveur
 
@@ -92,6 +93,8 @@ Une ligne par levier modifié.
 | 12 | AMG | L10 angle de volant à 2·α_pic | 147° [10-60] : même cause que la GT3R (voir « Cibles contestées »), non atteignable par la forme du pneu | 16 ; bande à revoir |
 | 12 | AMG | D4 décélération 80 km/h (étape 6) | ECART : 1,70 g (arrondi) hors [1,35-1,70], OK avant le prompt ; le retour de la masse à 860 kg ou du pic de traction à 0,15 le ramène dans la bande, le retour de `lateralSlidingGripFraction` ou de `decayExponent` non : borne atteinte par l'effet cumulé des retouches de E6 et L6, non touché (étape 6) | prompt de freinage de l'AMG (étape 6, D3-D5) |
 | 12 | AMG | ECART nouveau « essence : masses de la Mercedes-AMG GT3 à vide et à plein » (contrôle étranger, littéral de `Run`) | observé 1275 / 1319 / 1363 kg contre 1285 / 1329 / 1373 attendus : suite directe de la retouche de `chassis` (860 → 850) pour E6 ; littéral non modifié (Run interdit au prompt) | 19 (mettre le littéral à jour) |
+| 13 | AMG | étape 8 : tour lancé du pilote (`--lap`, `_scales.txt` supprimé) | QSS 1:39,597 (P1 dans la bande). Tour non bouclé à 5 essais (sortie à 650 m), comme la GT3R ; bouclé à 375 essais (`maxIterations` temporairement à 600, remis à 5) : 2:26,104 (écart QSS 46,7 %), vmax 250 km/h, vitesses mini 202 / 77 / 46 / 30 / 41 / 64 / 67 / 35 / 38 km/h. Essais isolés tenus (D3-D9, L1-L9, L11, L12 ; `CAL_BALANCE` sous-vireur et tenu, `CAL_TRAIL` et `CAL_TRAIL_CLOSED` sans tête-à-queue) : écart du pilote, voiture non touchée | 16 (pilote, groupe `track`) |
+| 13 | AMG | ECART nouveau « cockpit : modulateur ABS à cycles (Mercedes-AMG GT3) » (contrôle étranger, `Run`) | « la fréquence des cycles doit croître avec le niveau d'ABS » : PASS avec les couples de frein 3000 / 2050, ECART avec 3300 / 1900 (vérifié par retour temporaire des deux valeurs) ; suite directe de la retouche d'étape 6 qui ramène D4 dans la bande ; contrôle non modifié | 19 (littéral du contrôle ou réglage de cycle d'ABS) |
 
 ## Essais en jeu
 

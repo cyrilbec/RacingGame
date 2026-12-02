@@ -209,3 +209,11 @@ Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. Départ : 
 
 Résultat : E1-E6 et L1-L9, L11, L12 dans leur bande, D1 1,67 g, D2 1,74 g (étape 4 : aucun réglage de grip ni d'appui). Restent : L10 147° (cible contestée, voir journal du plan) et D4 1,70 g au bord de la bande (étape 6). Aucune fiche de pneu pour l'AMG. `SolverRevision` 4 → 5.
 
+
+## Calibrage réel (châssis, freinage, aides, plan 31 prompt 13)
+
+Mesures `--calibrate`, `CAL_BALANCE=1`, `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1`. Étape 5 : D6-D10 et L8-L12 déjà dans leur bande (hors L10, contestée) ; sous-virage à R80, R160 et R300 (dérive avant 1,8 à 5,2° contre arrière 1,5 à 3,3°, pic arrière 3,6° au plus à 1,65 g), moteur avant stable, aucune retouche de suspension, différentiel, direction ni inertie. Étape 7 : ABS 200-0 91,2 m contre 107,3 m sans (blocage 0,00 s contre 3,25 s) ; antipatinage sur mouillé 30-100 km/h 7,61 s contre 10,87 s sans ; réglages inchangés.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `frontBrakeTorqueNm` / `rearBrakeTorqueNm` (étape 6, par roue) | 3000 / 2050 → 3300 / 1900 (59 % → 63 % de couple AV ; 64,5 % de force AV avec rayons 0,340 / 0,355 m) | D4 1,70 → 1,68 g [1,35-1,70] ; D3 1,92 g ; D5 90,2 → 89,1 m ; freinage en appui (1,33 g, frein 0,3) dérive AR 6,7 → 6,0° | charges dynamiques à 1,7 g : 48 % statique + a·h/L (h 0,436 m, L 2,63 m) donne 76 % idéal ; les GT3 réelles freinent à 58-65 % AV, sous l'idéal, pour garder l'arrière stable avec l'ABS ; 63 % retenu |
