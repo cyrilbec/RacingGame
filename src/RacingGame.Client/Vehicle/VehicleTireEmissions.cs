@@ -33,7 +33,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         HostSurfaceKind.Gravel => new(0.006, 0.08, 0.03, 2.4f, 0.02f),
         HostSurfaceKind.Dirt => new(0.0015, 0.04, 0.08, 1.3f, 0.03f),
         // Grass: few earth crumbs, mud sheets (wet only), turf clods and many blade shreds.
-        HostSurfaceKind.Grass => new(0.008, 0.035, 0.05, 1f, 0f, 0.004),
+        HostSurfaceKind.Grass => new(0.008, 0.035, 0.025, 1f, 0f, 0.0012),
         _ => new(0.004, 0.06, 0.06, 1.6f, 0f)
     };
 
@@ -49,6 +49,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
             GrainBudget = new(), SheetBudget = new(), ClodBudget = new(), ShredBudget = new();
         public int Surface = -1;
         public bool Muddy;
+        public float GrassSlip;
         public double LastDebrisKg = double.NaN;
         public Vector3 LastContact;
         public bool HasLastContact;
@@ -174,6 +175,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
             wheel.ShredBudget.Reset();
             wheel.LastDebrisKg = double.NaN;
             wheel.HasLastContact = false;
+            wheel.GrassSlip = 0f;
             wheel.Emitted = 0;
         }
         SoilRutField.Instance.Clear();
@@ -263,6 +265,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         Spawn(wheel, wheel.Smoke, steam, contact, velocity * 0.5f + Vector3.Up * 0.6f, 0.25f);
         Spawn(wheel, wheel.Spray, spray, contact, velocity, 0.6f);
         float speed = MathF.Max(slip, 1.5f);
+        if (grassy) speed = GrassThrowSpeed(speed, velocity);
         for (int i = 0; i < grains; i++)
         {
             Vector3 origin = contact + dir * Range(0.05f, 0.3f) + side * Range(-TreadHalfWidth - 0.03f, TreadHalfWidth + 0.03f)

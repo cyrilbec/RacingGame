@@ -70,12 +70,12 @@ void fragment() {
 	vec3 tuft = grass_noised(world * 9.0);
 	grad += tuft.yz * 9.0 * tuft_relief * (1.0 - smoothstep(0.02, 0.1, fw)) * (1.0 - 0.6 * crush);
 
-	col *= 0.72 + 0.56 * fibres;
+	col *= 0.8 + 0.4 * fibres;
 	// Herbe couchée : plus claire quand on regarde dans le sens du passage, plus sombre à contresens.
 	vec3 view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec2 toward = view.xz / max(length(view.xz), 1e-4);
-	col = mix(col, col * vec3(1.12, 1.08, 0.86), crush);
-	col *= 1.0 - crush * (0.06 + 0.2 * dot(toward, dir));
+	col = mix(col, col * vec3(1.08, 1.0, 0.72), crush);
+	col *= 1.0 - crush * (0.24 + 0.2 * dot(toward, dir));
 
 	// Terre à nu : brune, granuleuse, quelques restes de racines vertes.
 	if (bare > 0.0) {
@@ -85,7 +85,7 @@ void fragment() {
 		soil *= 1.0 - 0.3 * rg_offroad_wetness;
 		vec3 clod = grass_noised(world * 45.0);
 		vec2 soil_grad = clod.yz * 45.0 * 0.007 * (1.0 - smoothstep(0.006, 0.03, fw));
-		col = mix(col, soil, bare);
+		col = mix(col, soil, bare * 0.92);
 		grad = mix(grad, soil_grad, bare);
 	}
 

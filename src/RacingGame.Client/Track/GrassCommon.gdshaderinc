@@ -7,7 +7,7 @@ uniform vec2 uv_scale = vec2(1.0);
 uniform vec2 uv_offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec3 plain_color : source_color = vec3(0.33, 0.40, 0.18);   // sans texture
-uniform vec3 soil_color : source_color = vec3(0.34, 0.24, 0.15);    // terre à nu
+uniform vec3 soil_color : source_color = vec3(0.29, 0.23, 0.16);    // terre à nu
 global uniform sampler2D rg_grass_damage : filter_linear, repeat_disable;
 global uniform vec4 rg_grass_damage_window;       // origine X, origine Z, taille (m), texel (m)
 global uniform float rg_offroad_wetness;
@@ -70,7 +70,7 @@ vec3 grass_variation(vec3 base, vec2 world) {
 	vec3 col = mix(base, vec3(1.45, 1.12, 0.55) * luma, dry * 0.55);
 	col = mix(col, base * vec3(0.78, 1.04, 0.72), lush * 0.6);
 	float tufts = grass_noise(world * 3.1 + 5.0) * 0.6 + grass_noise(world * 8.7) * 0.4;
-	return col * (0.76 + 0.48 * tufts);
+	return col * (0.83 + 0.34 * tufts);
 }
 
 // r : herbe couchée, g : terre à nu, ba : sens du passage (monde XZ). Neutre hors de la fenêtre.
@@ -82,8 +82,8 @@ vec4 grass_damage(vec2 world) {
 	return vec4(s.r, s.g, s.ba * (255.0 / 127.0) - vec2(128.0 / 127.0));
 }
 
-// Terre à nu : bords déchiquetés par un bruit fin, nul là où le champ est intact.
+// Terre à nu : par plaques puis continue à mesure que l'herbe s'arrache, bords déchiquetés ; nul sur un champ intact.
 float grass_bare(float torn, vec2 world) {
-	float ragged = grass_noise(world * 23.0) * 0.6 + grass_noise(world * 71.0) * 0.4;
-	return smoothstep(0.0, 0.22, torn * 1.35 - 0.1 - ragged * 0.55);
+	float ragged = grass_noise(world * 6.5) * 0.45 + grass_noise(world * 23.0) * 0.35 + grass_noise(world * 71.0) * 0.2;
+	return smoothstep(0.0, 0.45, torn * 1.5 - 0.03 - ragged * 0.65);
 }

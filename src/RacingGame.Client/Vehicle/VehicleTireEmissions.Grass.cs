@@ -12,7 +12,7 @@ namespace RacingGame.Client.Vehicle;
 internal sealed partial class VehicleTireEmissions
 {
     private const string DebrisShaderPath = "res://Vehicle/GrassDebris.gdshader";
-    private const float MuddyWetness = 0.35f, GrassHalfWidth = 0.15f;
+    private const float MuddyWetness = 0.35f, GrassHalfWidth = 0.15f, GrassSlipSeconds = 0.25f;
     /// <summary>Au sec, la poussière de l'herbe est trois fois moins dense que celle des sols nus.</summary>
     private const double GrassDustParticleKg = SoilDustParticleKg * 3.0;
 
@@ -31,11 +31,11 @@ internal sealed partial class VehicleTireEmissions
             _turfMesh = new SphereMesh { Radius = 0.011f, Height = 0.013f, RadialSegments = 7, Rings = 4, Material = _turfDraw };
             ShaderMaterial shredDraw = new() { Shader = shader };
             shredDraw.SetShaderParameter("shred", true);
-            _shredMesh = new QuadMesh { Size = new Vector2(0.007f, 0.055f), Material = shredDraw };
+            _shredMesh = new QuadMesh { Size = new Vector2(0.01f, 0.07f), Material = shredDraw };
         }
         wheel.Turf = AddEmitter(steering, "TireTurf", _turfMesh, wheel.TurfProcess = TurfMaterial(), 400, 3.0);
         wheel.Turf.DrawOrder = GpuParticles3D.DrawOrderEnum.Index;
-        wheel.Shreds = AddEmitter(steering, "TireShreds", _shredMesh, wheel.ShredProcess = ShredMaterial(), 1800, 2.4);
+        wheel.Shreds = AddEmitter(steering, "TireShreds", _shredMesh, wheel.ShredProcess = ShredMaterial(), 3000, 2.4);
         wheel.Shreds.DrawOrder = GpuParticles3D.DrawOrderEnum.Index;
     }
 
@@ -44,11 +44,18 @@ internal sealed partial class VehicleTireEmissions
     {
         Vector3 travel = (contact - from) with { Y = 0f };
         if (travel.LengthSquared() < 1e-5f) travel = -wheel.Hub!.GlobalBasis.Z with { Y = 0f };
+        // Glissement lissé : les pulsations de l'ABS laisseraient sinon une file de taches isolées.
+        wheel.GrassSlip += (slip - wheel.GrassSlip) * (1f - MathF.Exp(-deltaSeconds / GrassSlipSeconds));
+        slip = wheel.GrassSlip;
         float soft = 1f + 0.5f * WeatherLook.OffRoadWetness;
         float tear = Math.Clamp((slip - 2f) / 6f * soft, 0f, 1f) * 0.85f;
         float dig = Math.Clamp((slip - 1.5f) / 8f * soft, 0f, 1f) * deltaSeconds * 1.5f;
         grass.Stamp(from, contact, travel, GrassHalfWidth, 0.92f, tear, dig);
     }
+
+    /// <summary>Vitesse de lancer sur l'herbe : même sans patinage, un pneu rapide arrache et soulève (la composante
+    /// verticale de l'éjection publiée croît avec la vitesse de la bande).</summary>
+    private static float GrassThrowSpeed(float speed, Vector3 ejection) => MathF.Max(speed, Math.Clamp(ejection.Y * 0.7f, 0f, 5f));
 
     private void EmitShreds(Wheel wheel, int count, Vector3 contact, Vector3 dir, Vector3 side, float speed)
     {

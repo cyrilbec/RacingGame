@@ -22,7 +22,7 @@ internal sealed partial class GrassBlades : Node3D
     /// <summary>Pavés créés par image en roulant ; au-delà de <see cref="JumpChunks"/> manquants (départ, replacement), tous.</summary>
     private const int ChunksPerFrame = 3, JumpChunks = 24;
     private const float MinUpNormal = 0.5f;
-    private const int BladesPerTuft = 5;
+    private const int BladesPerTuft = 7;
 
     private readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector2 UvA, Vector2 UvB, Vector2 UvC, int Material);
 
@@ -245,7 +245,7 @@ internal sealed partial class GrassBlades : Node3D
         return new Slot { Node = node };
     }
 
-    /// <summary>Une touffe : <see cref="BladesPerTuft"/> brins courbes de 4,5 à 8,5 cm, trois triangles chacun.</summary>
+    /// <summary>Une touffe : <see cref="BladesPerTuft"/> brins courbes de 4,5 à 9 cm, trois triangles chacun.</summary>
     private static ArrayMesh CreateTuft()
     {
         Random random = new(31);
@@ -255,11 +255,11 @@ internal sealed partial class GrassBlades : Node3D
         List<int> indices = [];
         for (int blade = 0; blade < BladesPerTuft; blade++)
         {
-            float around = Between(0f, Mathf.Tau), spread = 0.085f * MathF.Sqrt(Between(0f, 1f));
+            float around = Between(0f, Mathf.Tau), spread = 0.095f * MathF.Sqrt(Between(0f, 1f));
             Vector3 root = new(MathF.Cos(around) * spread, -0.005f, MathF.Sin(around) * spread);
-            float yaw = Between(0f, Mathf.Tau), height = Between(0.045f, 0.085f), halfWidth = Between(0.0035f, 0.0055f);
+            float yaw = Between(0f, Mathf.Tau), height = Between(0.045f, 0.09f), halfWidth = Between(0.004f, 0.0062f);
             Vector3 side = new(MathF.Cos(yaw), 0f, MathF.Sin(yaw)), bend = new(-side.Z, 0f, side.X);
-            float lean = height * Between(0.15f, 0.75f), tone = Between(0f, 1f);
+            float lean = height * Between(0.25f, 0.95f), tone = Between(0f, 1f);
             int first = vertices.Count;
             void Add(Vector3 centre, float width, float along)
             {

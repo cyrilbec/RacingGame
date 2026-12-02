@@ -51,10 +51,12 @@ void vertex() {
 
 	vec3 ground = grass_variation(grass_base_lod(INSTANCE_CUSTOM.xy, at, 4.0), at);
 	float luma = dot(ground, vec3(0.299, 0.587, 0.114));
-	vec3 tip = ground * (1.25 + 0.35 * seed);
-	tip = mix(tip, vec3(1.9, 1.55, 0.75) * luma, step(0.86, fract(seed * 7.31)));   // quelques brins secs
-	vec3 col = mix(ground * 0.62, tip, along) * (0.85 + 0.3 * UV.x);
-	blade_color = mix(col, col * vec3(1.12, 1.08, 0.86), lay);
+	vec3 tip = ground * (1.2 + 0.25 * seed);
+	// Quelques brins secs, tirés brin par brin : une touffe entière paille ressortirait en tache blanche au soleil.
+	tip = mix(tip, vec3(1.35, 1.15, 0.65) * min(luma, 0.22), step(0.88, fract(seed * 7.31 + UV.x * 3.17)));
+	vec3 col = mix(ground * 0.85, tip, along) * (0.9 + 0.2 * UV.x);
+	col *= min(1.0, 0.3 / max(dot(col, vec3(0.299, 0.587, 0.114)), 1e-3));            // plafond de luminance
+	blade_color = mix(col, col * vec3(0.78, 0.72, 0.52), lay);
 }
 
 void fragment() {
