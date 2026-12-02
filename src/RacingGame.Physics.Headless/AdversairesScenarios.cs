@@ -50,10 +50,13 @@ internal static class AdversairesScenarios
 
     /// <summary>Joueur en (0, <paramref name="playerY"/>), adversaires à 200 m l'un de l'autre le long de Y.</summary>
     private static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, IDriverCommandSource player,
-        float playerY, params IDriverCommandSource[] opponents)
+        float playerY, params IDriverCommandSource[] opponents) => Build(specs, Rate, player, playerY, opponents);
+
+    private static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, SimulationRate rate,
+        IDriverCommandSource player, float playerY, IDriverCommandSource[] opponents)
     {
         VehicleSimulator solver = Solver(specs, opponent: false);
-        PhysicsSession session = new(solver, player, rate: Rate);
+        PhysicsSession session = new(solver, player, rate: rate);
         for (int i = 0; i < opponents.Length; i++)
             session.AddOpponent(Solver(specs, opponent: true), opponents[i], Pose(specs, 0f, playerY + Spacing * (i + 1)));
         session.Reset(Pose(specs, 0f, playerY));
@@ -189,6 +192,28 @@ internal static class AdversairesScenarios
             Console.WriteLine($"    {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
                 (count == 0 ? "" : $", {(microseconds - baseline) / count:F2} µs par adversaire") + $", {bytes} octet(s) alloué(s) sur {measured} pas");
             Require(bytes <= baselineBytes, $"{count} adversaire(s) : {bytes} octets alloués sur {measured} pas, {baselineBytes} sans adversaire");
+        }
+    }
+
+    // ---- charge à 31 adversaires -----------------------------------------------------------------------------------
+
+    public static void Load(VehicleSpecs specs)
+    {
+        var maneuver = Find("acceleration-en-virage-antipatinage");
+        const int warmUp = 400, measured = 2000, opponentCount = 31;
+        foreach (int hz in new[] { 1000, 2000 })
+        {
+            IDriverCommandSource[] opponents = new IDriverCommandSource[opponentCount];
+            for (int i = 0; i < opponentCount; i++) opponents[i] = new ManeuverDriver(maneuver, specs.SteeringRatio);
+            (PhysicsSession session, _) = Build(specs, new SimulationRate(hz), new ManeuverDriver(maneuver, specs.SteeringRatio), 0f, opponents);
+            for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            long start = Stopwatch.GetTimestamp();
+            for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
+            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Console.WriteLine($"    CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
+            Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots à {hz} Hz");
         }
     }
 
