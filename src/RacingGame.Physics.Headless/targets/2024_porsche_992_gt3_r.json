@@ -480,8 +480,8 @@
    "min": 5,
    "max": 9,
    "unit": "°",
-   "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
   },
   {
    "id": "L2",
@@ -520,8 +520,8 @@
    "min": 0.9,
    "max": 0.97,
    "unit": "-",
-   "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
   },
   {
    "id": "L6",
@@ -530,8 +530,8 @@
    "min": 0.07,
    "max": 0.14,
    "unit": "-",
-   "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
   },
   {
    "id": "L7",
@@ -580,8 +580,8 @@
    "min": 0,
    "max": 8,
    "unit": "°",
-   "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
   },
   {
    "id": "L12",
