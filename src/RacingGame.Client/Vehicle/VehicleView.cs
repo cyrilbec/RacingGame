@@ -277,8 +277,6 @@ public partial class VehicleView : Node3D
     private VehicleSurfaceState? _surfaceState;
     private VehicleSurfaceMaterials? _surfaceMaterials;
 
-    /// <summary>Verification API: forces the angular speed (rad/s) of the four wheels for the rim rotation blur; a negative value gives the published speeds back.</summary>
-    public void SetWheelSpinForVerification(float radPerSec) => _surfaceMaterials?.ForceWheelSpin(radPerSec >= 0f ? radPerSec : null);
 
     /// <summary>Verification API: freezes the surface state (<c>sale</c>, <c>pluie</c>, <c>degats</c>, <c>propre</c>).</summary>
     public void SetSurfaceStateForVerification(string state) => _surfaceState?.Freeze(state);

@@ -44,7 +44,6 @@ uniform float role_carbon = 0.0;
 uniform float role_rim = 0.0;
 uniform float role_disc = 0.0;
 uniform vec4 disc_glow = vec4(0.0);
-uniform float rim_blur = 0.0;   // CAR_RIM only: blend of the rotation blur, 0 sharp .. 1 blurred
 uniform float rim_aniso = 0.0;  // CAR_RIM only: anisotropy (0 when the mesh has no tangents)
 
 void fragment() {
@@ -158,10 +157,10 @@ void fragment() {
 	if (role_disc > 0.0)
 		EMISSION += disc_glow.rgb * disc_glow.a;
 #ifdef CAR_RIM
-	// Brushed metal, and spokes fading under the rotation blur disc (alpha hash: no sorting, no blend).
+	// Brushed metal (alpha hash: no sorting, no blend).
 	ANISOTROPY = rim_aniso;
 	if (alpha_scissor >= 0.0 && col.a < alpha_scissor) discard;
-	ALPHA = 1.0 - rim_blur * 0.85;
+	ALPHA = 1.0;
 	ALPHA_HASH_SCALE = 1.0;
 #else
 	ALPHA = alpha_scissor >= 0.0 ? col.a : 1.0;
