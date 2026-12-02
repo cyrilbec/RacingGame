@@ -125,11 +125,10 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 
 ## Direction et retour de force
 
-Principe : voir « Principe : physique pure » dans [force-feedback.md](../../../../docs/force-feedback.md).
+Principe et chasse, pivot, déport, Ackermann (issus de la cinématique) : voir la section [Direction et retour de force](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#direction-et-retour-de-force) de la GT3 R.
 
 | Réglage | Valeur | Source ou estimation |
 |---|---|---|
-| Chasse, inclinaison de pivot, déport, Ackermann | issus de `physics.suspension.front.kinematics` | plus de réglage en pentes (refusés avec `kinematics`) : voir « Suspension et cinématique » |
 | Rapport de direction (`steeringRatio`) | 13 | estimation |
 | Mécanique de direction (`steering.system`) | **absente** (0 partout) | à estimer : inertie, frottement et amortissement ne sont pas décrits ; sans bloc, le couple de colonne est envoyé seul, sans amortissement, et le volant lâché n'est pas stabilisé. Les valeurs de la Porsche (0,02 kg·m², 0,5 N·m, 0,7 N·m·s/rad) ne sont pas reprises sans essai. |
 
@@ -137,19 +136,19 @@ Essais restants : réglage fin sur le Moza R12 V2 en jeu (sous-virage, contre-br
 
 ## Suspension et cinématique
 
-Plan 08 : la voiture roule sur la cinématique de double triangle (`physics.suspension.front|rear.kinematics`, côté gauche, droit par symétrie ; repère géométrique du véhicule, X vers l'avant, Y vers la gauche, Z vers le haut). **Tout ce qui suit est une estimation** : aucune cote d'ancrage n'est publiée.
+Cinématique de double triangle, repère et convention : voir la section [Suspension et cinématique](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#suspension-et-cinématique) de la GT3 R. Les cotes ci-dessous sont des estimations.
 
-- **Type de train** : double triangle superposé aux deux essieux (hypothèse non sourcée : la base AMG GT est réputée à doubles triangles AV/AR ; aucune cote d'ancrage publiée). À confirmer par la fiche d'homologation ou le manuel du constructeur.
+- **Train** : double triangle aux deux essieux (hypothèse non sourcée : la base AMG GT est réputée à doubles triangles AV/AR). À confirmer par la fiche d'homologation ou le manuel du constructeur.
 - **Cotes utilisées** : empattement 2,63 m, voies 1,665 / 1,625 m (estimations de la fiche) ; rayon de roue 0,346 m ; centre de roue à Y 0,8325 m (avant) et 0,8125 m (arrière).
-- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis à Y 0,30 et 0,33 m ; biellette de direction à 0,17 à 0,19 m, course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages sont posés pour retrouver l'ancienne géométrie : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage et pincement statiques nuls, Ackermann d'environ 0,35 (émergent).
-- **Raideurs recalées** (au combiné, rapport de levier appliqué), pour garder à la roue les valeurs d'avant le plan : ressort 92 / 98 kN/m, barres 22 / 10 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 203,7 / 211,9 kN/m, amortisseur 14,4 / 14,1 kN·s/m, barre 31,0 / 14,1 kN/m. Le scénario « cinématique des véhicules » affiche les écarts à la voiture à roue coulissante (période de caisse, roulis, plongée, couple au volant, angles de braquage) et les borne ; ses équivalents Porsche et Mercedes tournent à l'identique.
-- Essais restants sur le Moza R12 V2 : vibreurs, freinage en courbe, compressions, transitions.
+- **Estimées** : triangle inférieur à 0,145 à 0,16 m du sol, supérieur à 0,50 à 0,52 m ; ancrages au châssis et biellette de direction aux mêmes cotes que la GT3 R ; course de crémaillère 8,9 mm/rad de volant (butée 49 mm) ; combiné et biellette de barre à peu près verticaux. Les ancrages sont posés pour retrouver l'ancienne géométrie : chasse 0,14 rad, inclinaison de pivot 0,12 rad, déport 10 mm, carrossage et pincement statiques nuls, Ackermann d'environ 0,35 (émergent).
+- **Raideurs recalées** (au combiné, rapport de levier appliqué), pour garder à la roue les valeurs d'avant le plan : ressort 92 / 98 kN/m, barres 22 / 10 kN/m, amortisseur 6,5 kN·s/m. Combiné ressort 203,7 / 211,9 kN/m, amortisseur 14,4 / 14,1 kN·s/m, barre 31,0 / 14,1 kN/m. Le scénario « cinématique des véhicules » borne les écarts à la voiture à roue coulissante ; ses équivalents Porsche et Mercedes tournent à l'identique.
+- Essais restants : voir la GT3 R.
 
 ## Masses non suspendues et pneus
 
 Masse et répartition statique à l'avant : 1 329 kg / 48 % (1 205 kg à vide + pilote 80 kg + demi-plein 44 kg), estimée. Masse non suspendue par roue AV / AR : 38 / 41 kg (estimation, jantes forgées 18"). Raideur radiale par pneu AV / AR : 280 / 290 kN/m, amortissement radial 1 300 / 1 400 N·m·s⁻¹ (repris de la Porsche, à peine ajustés). Pneus 325/680-18 AV et 325/705-18 AR : rayon retenu 0,346 m pour les deux essieux (680 mm donne 0,340 m, 705 mm donne 0,3525 m), largeur 0,325 m, charge nominale 3 300 / 3 600 N, masse de pneu 13,5 / 14,5 kg. Composé, modèle thermique, usure et plats de pneu (4,5 mm/MJ, 3 mm) repris de la Porsche : **estimations**, sans donnée du manufacturier.
 
-Composés (`physics.tires.compounds`) : `slick` (valeurs ci-dessus) et `wet` (pneu pluie). **Estimations de simulation**, sans donnée du manufacturier, confiance faible : adhérence sèche × 0,80 ; μ latéral et longitudinal mouillés × 1,4 ; fenêtre 40–75 °C, `hotGripLoss` 0,45, `wearRate` 0,006, capacité thermique 6 500 J/°C ; sculptures 3 mm, évacuation 1,5 mm. Repris de la Porsche par analogie. Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
+Composés (`physics.tires.compounds`) : `slick` et `wet`, valeurs de la GT3 R reprises par analogie ([Masses non suspendues et pneus](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#masses-non-suspendues-et-pneus)). Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
 
 ## Ralenti
 
