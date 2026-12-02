@@ -226,6 +226,7 @@ try {
 
     # Catalogue des controles (CATALOGUE.md) : doit suivre le banc compile, avant les scenarios.
     Measure-Step 'catalogue' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'headless-catalogue.ps1'), '-Check', '-NoBuild') }
+    Measure-Step 'carte diff' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'rg-only-from-diff.ps1'), '-Check') }
     $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
         '--vehicles', (Join-Path $client 'vehicles'))
 
