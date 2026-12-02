@@ -5,7 +5,7 @@ using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
 
-public sealed partial class VehicleSimulator : IVehicleSimulation
+public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepSource
 {
     private ITrackCollisionQuery? _barriers;
     private TrackRubberState? _rubber;
@@ -51,9 +51,22 @@ public sealed partial class VehicleSimulator : IVehicleSimulation
 
     public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command)
     {
+        AdvanceSolver(fixedDeltaSeconds, in command);
+        return ReadFrame();
+    }
+
+    public VehicleStepResult Advance(float fixedDeltaSeconds, in DriverInputs command)
+    {
+        AdvanceSolver(fixedDeltaSeconds, in command);
+        return ReadStepResult();
+    }
+
+    public VehicleFrame ReadFrame() => VehicleFrame.FromSnapshot(ReadSnapshot());
+
+    private void AdvanceSolver(float fixedDeltaSeconds, in DriverInputs command)
+    {
         SetDriverInputs(in command);
         Step(fixedDeltaSeconds);
-        return VehicleFrame.FromSnapshot(ReadSnapshot());
     }
 
     /// <summary>Advances one fixed step with optional wake modifiers from an external simulation.</summary>
