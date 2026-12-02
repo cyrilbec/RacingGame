@@ -1,6 +1,6 @@
-"""Mini-mod Assetto Corsa synthétique pour les tests de import_ac_track.py.
+﻿"""Mini-mod Assetto Corsa synthÃ©tique pour les tests de import_ac_track.py.
 
-Contrat : docs/plans/34-import-circuits-ac/contrat-fixture.md. Coordonnées AC : mètres, Y vers le haut.
+Contrat : docs/plans/archives/34-import-circuits-ac/contrat-fixture.md. CoordonnÃ©es AC : mÃ¨tres, Y vers le haut.
 `write_kn5` est l'inverse exact de `kn5.Kn5` (version 5).
 """
 import io
@@ -26,7 +26,7 @@ def _png_4x4():
 
 
 def mesh_node(name, triangles, material=0, visible=True):
-    """Nœud maillage : `triangles` = liste de triplets de points (x, y, z) ; normale +Y, UV planaires."""
+    """NÅ“ud maillage : `triangles` = liste de triplets de points (x, y, z) ; normale +Y, UV planaires."""
     positions, indices = [], []
     for tri in triangles:
         for point in tri:
@@ -46,7 +46,7 @@ def _node_bytes(node, version):
     out = struct.pack("<i", node["kind"]) + _string(node["name"]) + struct.pack("<i", len(node["children"]))
     out += struct.pack("<B", 1)
     if node["kind"] == 1:
-        # Kn5 lit 16 floats puis transpose : on écrit la transposée de la matrice monde.
+        # Kn5 lit 16 floats puis transpose : on Ã©crit la transposÃ©e de la matrice monde.
         out += np.asarray(node["matrix"], dtype="<f4").T.tobytes()
     elif node["kind"] == 2:
         out += struct.pack("<BB", 1, 1 if node.get("visible", True) else 0)
@@ -65,7 +65,7 @@ def _node_bytes(node, version):
 
 
 def write_kn5(path, nodes, materials, textures):
-    """`nodes` : nœuds de `mesh_node`/`empty_node` (enfants de la racine) ;
+    """`nodes` : nÅ“uds de `mesh_node`/`empty_node` (enfants de la racine) ;
     `materials` : [(nom, shader, {sampler: texture})] ; `textures` : {nom: octets}."""
     version = 5
     out = b"sc6969" + struct.pack("<i", version) + struct.pack("<i", len(textures))

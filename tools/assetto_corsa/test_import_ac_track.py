@@ -1,4 +1,4 @@
-"""Tests de import_ac_track.py sur un mini-mod synthétique (contrat docs/plans/34-import-circuits-ac/contrat-fixture.md).
+﻿"""Tests de import_ac_track.py sur un mini-mod synthÃ©tique (contrat docs/plans/archives/34-import-circuits-ac/contrat-fixture.md).
 
 Lancer : python -I -m unittest discover -s tools/assetto_corsa -p "test_import_ac_track.py" -v
 """
@@ -69,7 +69,7 @@ def node_matrix(node):
 
 
 def world_nodes(document):
-    """(nom du maillage, matrice monde) pour chaque nœud portant un maillage."""
+    """(nom du maillage, matrice monde) pour chaque nÅ“ud portant un maillage."""
     found = []
     nodes = document["nodes"]
     roots = [n for s in document.get("scenes", [{"nodes": range(len(nodes))}]) for n in s["nodes"]]
