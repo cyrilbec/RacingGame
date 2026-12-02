@@ -64,6 +64,32 @@
           "maximum": 15,
           "default": 0
         },
+        "materials": {
+          "type": "object",
+          "description": "Visual role of the model materials: role -> exact material names (glTF names). Purely visual; an unlisted material is left unchanged.",
+          "properties": {
+            "paint": { "$ref": "#/$defs/materialNames" },
+            "carbon": { "$ref": "#/$defs/materialNames" },
+            "metal": { "$ref": "#/$defs/materialNames" },
+            "rim": { "$ref": "#/$defs/materialNames" },
+            "brakeDisc": { "$ref": "#/$defs/materialNames" },
+            "glass": { "$ref": "#/$defs/materialNames" },
+            "lampLens": { "$ref": "#/$defs/materialNames" },
+            "trim": { "$ref": "#/$defs/materialNames" }
+          },
+          "additionalProperties": false
+        },
+        "paint": {
+          "type": "object",
+          "description": "Settings of the paint role.",
+          "properties": {
+            "flakeAmount": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.6, "description": "0 = plain paint." },
+            "flipColor": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 3, "maxItems": 3, "default": [1, 1, 1], "description": "Colour at grazing angle." },
+            "flipAmount": { "type": "number", "minimum": 0, "maximum": 1, "default": 0, "description": "0 = no pearl effect." },
+            "clearcoat": { "type": "number", "minimum": 0, "maximum": 1, "default": 1 }
+          },
+          "additionalProperties": false
+        },
         "rainLight": {
           "type": "object",
           "description": "Rear rain light, switched by the driver (action RainLightToggle). Absent or node missing = no light, no error.",
@@ -3557,6 +3583,7 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "materialNames": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "Exact material names." },
     "damageZone": { "type": "string", "enum": ["front", "frontLeft", "frontRight", "left", "right", "rearLeft", "rearRight", "rear", "floor", "roof"] },
     "damageZoneSpec": { "type": "object", "description": "Crush law of the zone.", "properties": { "elasticEnergyJ": { "type": "number", "minimum": 0, "description": "Elastic energy per event (J)." }, "plateauForceN": { "type": "number", "exclusiveMinimum": 0, "description": "Crushing force (N)." }, "maxCrushMeters": { "type": "number", "exclusiveMinimum": 0, "description": "Largest cumulated crush (m)." } }, "additionalProperties": false },
     "vec3": {
