@@ -66,6 +66,81 @@ internal static class StageMaterials
         return replaced;
     }
 
+    /// <summary>Calque de rendu de la piste : seul calque lu par le champ de hauteur où retombent les projections (pas la voiture).</summary>
+    internal const uint GroundLayer = 1u << 10;
+
+    private const string SoilShaderPath = "res://Track/SoilGround.gdshader";
+    private static readonly System.Text.RegularExpressions.Regex SoilName =
+        new("sand|sabbia|gravel|ghiaia|kies", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Ajoute le calque <see cref="GroundLayer"/> à tous les maillages de la piste.</summary>
+    internal static void MarkGround(Node3D visual)
+    {
+        foreach (VisualInstance3D instance in Descendants(visual).OfType<VisualInstance3D>()) instance.Layers |= GroundLayer;
+    }
+
+    /// <summary>
+    /// Remplace les matériaux opaques de sable et de gravier (reconnus à leur nom) par SoilGround.gdshader : relief,
+    /// grains et ornières, la texture d'origine gardant la teinte du circuit. Enregistre la teinte moyenne de chaque sol
+    /// dans <see cref="SoilPalette"/> pour la couleur des projections. Retourne le nombre de surfaces remplacées.
+    /// </summary>
+    internal static int ApplySoil(Node3D visual)
+    {
+        SoilPalette.Clear();
+        Shader shader = GD.Load<Shader>(SoilShaderPath);
+        Dictionary<Material, ShaderMaterial> converted = [];
+        int replaced = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
+                    || !SoilName.IsMatch(original.ResourceName)) continue;
+                if (!converted.TryGetValue(original, out ShaderMaterial? soil))
+                    converted[original] = soil = Soil(shader, original);
+                instance.SetSurfaceOverrideMaterial(surface, soil);
+                replaced++;
+            }
+        }
+        return replaced;
+    }
+
+    private static ShaderMaterial Soil(Shader shader, BaseMaterial3D original)
+    {
+        bool sand = original.ResourceName.Contains("sand", StringComparison.OrdinalIgnoreCase)
+            || original.ResourceName.Contains("sabbia", StringComparison.OrdinalIgnoreCase);
+        ShaderMaterial soil = new() { Shader = shader, ResourceName = original.ResourceName };
+        Texture2D? texture = original.AlbedoTexture;
+        soil.SetShaderParameter("use_texture", texture is not null);
+        if (texture is not null) soil.SetShaderParameter("albedo_tex", texture);
+        Color tint = original.AlbedoColor;
+        soil.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+        // Texture d'origine : grain de gravier (cailloux) ; sans texture : sable procédural (ondulations).
+        soil.SetShaderParameter("ripple_amp", texture is null ? 0.005f : 0f);
+        soil.SetShaderParameter("pebble_amp", texture is null ? 0f : 0.012f);
+        if (texture is not null && MeanColor(texture) is { } mean)
+            SoilPalette.Register(sand ? Host.HostSurfaceKind.Sand : Host.HostSurfaceKind.Gravel, mean * tint);
+        return soil;
+    }
+
+    private static Color? MeanColor(Texture2D texture)
+    {
+        if (texture.GetImage() is not { } image || image.IsEmpty()) return null;
+        if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;
+        image.ClearMipmaps();
+        image.Resize(8, 8, Image.Interpolation.Bilinear);
+        float r = 0f, g = 0f, b = 0f;
+        for (int y = 0; y < 8; y++)
+        for (int x = 0; x < 8; x++)
+        {
+            Color c = image.GetPixel(x, y);
+            r += c.R; g += c.G; b += c.B;
+        }
+        return new Color(r / 64f, g / 64f, b / 64f);
+    }
+
     internal static Dictionary<string, ShaderMaterial> Read(string path, string packageDirectory)
     {
         Dictionary<string, ShaderMaterial> result = [];

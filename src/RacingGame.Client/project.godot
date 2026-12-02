@@ -38,3 +38,11 @@ rg_offroad_wetness={
 "type": "float",
 "value": 0.0
 }
+rg_soil_ruts={
+"type": "sampler2D",
+"value": ""
+}
+rg_soil_ruts_window={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

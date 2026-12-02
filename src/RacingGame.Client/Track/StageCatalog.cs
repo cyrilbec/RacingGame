@@ -27,7 +27,9 @@ internal static class StageCatalog
             {
                 StageMaterials.Apply(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.LowerTyreMarkLayer(visual);
+                StageMaterials.ApplySoil(visual);
             }
+            StageMaterials.MarkGround(visual);
             return visual;
         }
         instance?.Free();
