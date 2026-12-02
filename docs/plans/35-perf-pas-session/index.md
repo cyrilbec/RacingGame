@@ -1,0 +1,40 @@
+# Chantier « perf-pas-session » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulation (`CHARGE 2000 Hz`), avec un résultat identique au bit près à l'ordre série et 0 octet par pas.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 35-perf-pas-session
+
+## Règles communes
+
+- Déterminisme absolu : `fingerprints/solver.json` et `SolverRevision` inchangés. Une différence au bit se corrige, jamais par régénération.
+- Durées informatives, sans seuil ; médiane de trois lancements isolés `RG_ONLY` (`contrat-mesure.md`).
+- Prompts 05 à 07 conditionnels : sans objet si « Acquis » du prompt 04 porte `Décision : cible atteinte`.
+- Validation : règle de `AGENTS.md`, sans exception.
+
+## Contrats figés
+
+- [contrat-mesure.md](contrat-mesure.md) : scénarios `charge à 31` et `charge sur circuit`, sortie et relevé.
+- [contrat-pas-leger.md](contrat-pas-leger.md) : `IVehicleStepSource`, `VehicleStepResult`, usage par la session.
+- [contrat-grappes.md](contrat-grappes.md) : état partagé, portée d'accès, règle de grappe, journal `_wheel`, cas numériques.
+- [contrat-scenarios-parallelisme.md](contrat-scenarios-parallelisme.md) : les cinq scénarios écrits au prompt 05.
+- [contrat-travailleurs.md](contrat-travailleurs.md) : API, ordonnancement, défaillances, amendement de `ARCHITECTURE.md`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure de référence à 31 adversaires](prompt-01.md) — À faire
+- [Prompt 02 — Pas léger du solveur](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Session au pas léger](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Mesure après le pas léger](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Audit et scénarios du parallélisme](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Empreinte, portée, grappes et journal](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Travailleurs des adversaires](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Revue](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08
