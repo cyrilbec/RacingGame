@@ -37,6 +37,7 @@ public partial class VehicleView : Node3D
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
+    private string? _surfaceManifestPath;
     private VehicleTireDeformation? _tireDeformation;
     private TireHostLink? _tireHost;
     private VehicleTireEmissions? _tireEmissions;
@@ -131,6 +132,7 @@ public partial class VehicleView : Node3D
     internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, WiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
+        _surfaceManifestPath = packageDirectory.PathJoin("vehicle.json");
         _wipersConfiguration = visual.Wipers;
         _wiperRehearsal = wiperRehearsal;
         _rainLightConfiguration = visual.RainLight;
@@ -251,6 +253,8 @@ public partial class VehicleView : Node3D
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
+        if (_surfaceManifestPath is not null && VehiclePackageLoader.ReadSurfaceSettings(_surfaceManifestPath) is var (surfaceRoles, surfacePaint))
+            Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint));
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;

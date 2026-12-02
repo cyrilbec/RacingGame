@@ -16,6 +16,7 @@ internal sealed partial class OpponentVehicleView : Node3D
     private readonly Node3D[] _spin = new Node3D[4];
     private readonly Vector3[] _rest = new Vector3[4];
     private readonly float[] _travel = new float[4];
+    private VehicleSurfaceMaterials? _surfaces;
 
     /// <summary>Builds the view from the vehicle package; nothing is in the tree yet. Frees the node on failure.</summary>
     internal static OpponentVehicleView Create(string packagePath, VehicleInfo vehicle, int index)
@@ -24,7 +25,7 @@ internal sealed partial class OpponentVehicleView : Node3D
         OpponentVehicleView view = new() { Name = $"Opponent{index}" };
         try
         {
-            view.Build(scene, vehicle);
+            view.Build(scene, vehicle, packagePath);
             return view;
         }
         catch
@@ -34,7 +35,7 @@ internal sealed partial class OpponentVehicleView : Node3D
         }
     }
 
-    private void Build(PackedScene scene, VehicleInfo vehicle)
+    private void Build(PackedScene scene, VehicleInfo vehicle, string packagePath)
     {
         VehicleDynamicsInfo specs = vehicle.Dynamics;
         Node instance = scene.Instantiate();
@@ -73,6 +74,8 @@ internal sealed partial class OpponentVehicleView : Node3D
             + Vector3.Right * specs.CenterOfMassLateralOffsetMeters
             + Vector3.Forward * axleOffset - axleMidpoint * model.Scale;
         AddChild(model);
+        if (VehiclePackageLoader.ReadSurfaceSettings(packagePath) is var (surfaceRoles, surfacePaint))
+            _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint);
 
         for (int i = 0; i < 4; i++)
         {
@@ -118,5 +121,6 @@ internal sealed partial class OpponentVehicleView : Node3D
             // The host integrates the spin with the sign of the wheel speed; the player's view subtracts it.
             _spin[i].Rotation = new Vector3(float.IsFinite(wheel.SpinRad) ? -wheel.SpinRad : 0f, 0f, 0f);
         }
+        _surfaces?.Update();
     }
 }
