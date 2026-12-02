@@ -60,6 +60,11 @@ Une ligne par levier modifié.
 | 12 | AMG | 3 | `compound.front.pneumaticTrail.decayExponent` (arrière : hérite) | 2,0 → 3,0 | L3 0,344 → 0,406 ; L9 0,693 → 0,622 ; L8 0,844 → 0,881 | valeur de la GT3R (prompt 09) ; plage 2-4 |
 | 12 | AMG | 3-4 | `SolverRevision.Current` (empreintes régénérées, aucun code modifié) | 4 → 5 | exigé par le contrôle des empreintes | manifeste modifié |
 | 13 | AMG | 6 | `frontBrakeTorqueNm` / `rearBrakeTorqueNm` (par roue) | 3000 / 2050 → 3300 / 1900 | D4 1,70 → 1,68 g [1,35-1,70] ; D3 1,92 g ; D5 89,4 → 89,1 m ; `CAL_TRAIL` 1,33 g frein 0,3 : dérive AR 6,7 → 6,0° | charges dynamiques à 1,7 g (48 % + a·h/L, h 0,436 m, L 2,63 m : 76 % idéal) ; GT3 réelles à 58-65 % AV sous l'idéal : 63 % de couple (64,5 % de force) |
+| 14 | CUP | 1 | `massComponents[chassis].massKg` | 1260 → 1145 | E6 1377 → 1262 kg [1222-1298] ; E1 3,83 → 3,68 s | Porsche, stuttcars.com : environ 1260 kg lu pilote compris (convention de la bande) : 1260 - 36,75 - 80 |
+| 14 | CUP | 3 | `compound.front.lateralSlidingGripFraction` (arrière : hérite) | 0,72 → 0,80 | L2 0,846 → 0,890 | slick à 85-95 % du pic à 2·α_pic (Pacejka, chap. 3), comme les GT3 |
+| 14 | CUP | 3 | `compound.front.tractionSlip.peakSlipRatio` (arrière : hérite) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 | pic longitudinal d'un slick de course : 8-13 % |
+| 14 | CUP | 4 | `compound.front.lateralGrip` | 1,848 → 1,800 | D1 1,57 → 1,54 g [1,25-1,55] ; D2 1,58 g | slick monotype sous la GT3, sans donnée directe ; calé sur D1 |
+| 14 | CUP | 3-4 | `SolverRevision.Current` (empreintes régénérées, aucun code modifié) ; fiche `porsche_992_gt3_cup_dry.json` alignée | 6 → 7 | exigé par le contrôle des empreintes | manifeste modifié |
 
 ## Changements du solveur
 
@@ -95,6 +100,9 @@ Une ligne par levier modifié.
 | 12 | AMG | ECART nouveau « essence : masses de la Mercedes-AMG GT3 à vide et à plein » (contrôle étranger, littéral de `Run`) | observé 1275 / 1319 / 1363 kg contre 1285 / 1329 / 1373 attendus : suite directe de la retouche de `chassis` (860 → 850) pour E6 ; littéral non modifié (Run interdit au prompt) | 19 (mettre le littéral à jour) |
 | 13 | AMG | étape 8 : tour lancé du pilote (`--lap`, `_scales.txt` supprimé) | QSS 1:39,597 (P1 dans la bande). Tour non bouclé à 5 essais (sortie à 650 m), comme la GT3R ; bouclé à 375 essais (`maxIterations` temporairement à 600, remis à 5) : 2:26,104 (écart QSS 46,7 %), vmax 250 km/h, vitesses mini 202 / 77 / 46 / 30 / 41 / 64 / 67 / 35 / 38 km/h. Essais isolés tenus (D3-D9, L1-L9, L11, L12 ; `CAL_BALANCE` sous-vireur et tenu, `CAL_TRAIL` et `CAL_TRAIL_CLOSED` sans tête-à-queue) : écart du pilote, voiture non touchée | 16 (pilote, groupe `track`) |
 | 13 | AMG | ECART nouveau « cockpit : modulateur ABS à cycles (Mercedes-AMG GT3) » (contrôle étranger, `Run`) | « la fréquence des cycles doit croître avec le niveau d'ABS » : PASS avec les couples de frein 3000 / 2050, ECART avec 3300 / 1900 (vérifié par retour temporaire des deux valeurs) ; suite directe de la retouche d'étape 6 qui ramène D4 dans la bande ; contrôle non modifié | 19 (littéral du contrôle ou réglage de cycle d'ABS) |
+| 14 | Cup | L10 angle de volant à 2·α_pic | 156° [10-60] : même cause que les GT3 (voir « Cibles contestées »), non atteignable par la forme du pneu | 16 ; bande à revoir |
+| 14 | Cup | W1 lat (pluie, étape hors périmètre) | 0,955 [0,70-0,95] contre 0,942 au départ : suite de la retouche du slick sec ; W12 0,931 et W13 1,09 hors (QSS mouillé) | 17 |
+| 14 | Cup | ECARTS (3 bandes ou contrôles) du banc réel | 2 : W1 lat, W12/W13 (qss), plus L10 au banc de limite ; E1-E6, L1-L9, L11, L12, D1-D10 dans leur bande | 17, 16 |
 
 ## Essais en jeu
 

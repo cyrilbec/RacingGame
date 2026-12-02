@@ -4,20 +4,20 @@
   "contactPatchHalfLengthMeters": 0.1,
   "nominalLoadNewtons": 3300,
   "mu": {
-    "lateral": 1.8480,
+    "lateral": 1.8000,
     "longitudinal": 1.5540,
     "loadSensitivity": 0.15
   },
   "lateral": {
     "peakSlipAngleDegrees": 8,
     "peakSlipAngleLoadExponent": 0.3,
-    "slidingGripFraction": 0.72,
+    "slidingGripFraction": 0.80,
     "relaxationLengthMeters": 0.27
   },
   "longitudinal": {
     "brakePeakSlipRatio": 0.16,
     "lockedGripFraction": 0.73,
-    "tractionPeakSlipRatio": 0.15,
+    "tractionPeakSlipRatio": 0.13,
     "spinningGripFraction": 0.8,
     "slipStiffness": 25
   },

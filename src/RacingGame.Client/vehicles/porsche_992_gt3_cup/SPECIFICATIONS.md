@@ -98,7 +98,8 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 
 ## Limites connues
 
-- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur le temps au tour (s = 0,862, voir « Pneus et calage »), non issue d'AC.
+- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur D1 (`lateralGrip` 1,80, plan 31 prompt 14), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable). Les facteurs 0,86 (grip) et 0,83 (appui) ne servent plus de justification.
+- Valeurs héritées du mod sans contrepartie réelle (moteur, rapports, différentiels, freins, traînée) : gardées, la mesure `--calibrate` est dans la cible (E1-E5, D3-D5).
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : prompts 07 et 08.
@@ -108,3 +109,16 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 - Import Godot (`--headless --import`) : GLB importée, sans extraction de textures.
 - `python tools/validate_vehicle_schema.py` : aucune erreur propre à la Cup (les seules erreurs, `tarmacDry`/`tarmacWet`, existent déjà sur la GT3 R et l'AMG).
 - Scénarios headless ciblés : empreinte du solveur de la Cup (400 et 1 000 Hz) enregistrée, cas « cockpit : 992 Cup sans ABS ni TC ».
+
+## Calibrage réel (masse, ligne droite, pneu sec, plan 31 prompt 14)
+
+Mesures `--calibrate porsche_992_gt3_cup` et `--limit porsche_992_gt3_cup`. Départ : E6 1377 kg hors [1222-1298] ; E1-E5 dans leur bande (0-100 3,83 s, 0-200 10,49 s, 100-200 6,66 s, pointe 268 km/h), aucun réglage de moteur, boîte, différentiels ni traînée ; L2 0,846, L6 0,150, L10 156° et D1 1,56 g hors.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `massComponents[chassis].massKg` (étape 1) | 1260 → 1145 | E6 1377 → 1262 kg ; E1 3,83 → 3,68 s ; pointe 268,8 km/h | Porsche et stuttcars.com : environ 1260 kg, lu comme masse en ordre de course pilote compris (convention de la bande E6, comme GT3 R et AMG) : 1260 - 36,75 (essence) - 80 (pilote) = 1143 kg |
+| `compound.front.lateralSlidingGripFraction` (étape 3) | 0,72 → 0,80 | L2 0,846 → 0,890 | un slick garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3), valeur des deux GT3 |
+| `compound.front.tractionSlip.peakSlipRatio` (étape 3) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 | pic longitudinal d'un slick de course à 8-13 % |
+| `compound.front.lateralGrip` (étape 4) | 1,848 → 1,800 | D1 1,57 → 1,54 g ; D2 1,61 → 1,58 g | adhérence du slick monotype sous la GT3 ; D1 [1,25-1,55] |
+
+Résultat : E1-E6, L1-L9, L11, L12, D1-D10 dans leur bande. Restent : L10 156° (cible contestée, voir journal du plan) ; W1 lat 0,955 juste au-dessus de 0,95 et W12, W13 (pluie, prompt 17). Fiche `porsche_992_gt3_cup_dry.json` alignée sur le manifeste (`tire_sheet.py --check` sans écart). `SolverRevision` 6 → 7 (aucun code de solveur modifié).
