@@ -7,7 +7,9 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 - Ajouter ou compléter un scénario quand un comportement nouveau ou corrigé échappe aux assertions existantes.
 - `RacingGame.Physics.Headless` couvre règles de conduite, physique, chrono, profils, traitement du retour de force. Physique : pas fixe, entrées reproductibles, tolérances liées au comportement attendu.
 - Interactions Godot : scripts `tools/verify_*.gd`.
-- Mode chantier (`RunTuned`, `ECART`, marqueur) : voir `src/RacingGame.Physics.Headless/README.md`, section « Mode chantier ».
+- Trois classes de contrôles : invariant (`Run` : aucune mesure d'une voiture livrée comparée à un nombre littéral), réglage (`RunTuned` : mesure d'un manifeste, de `surfaces.json` ou d'Imola comparée à une valeur), empreinte (`solver.json`, régénérée par le prompt qui change le comportement). Un contrôle de réglage compare à une cible de `targets/<véhicule>.json` (confiance `estimate` non bloquante) ou à une valeur dérivée du manifeste, jamais à un littéral du réglage courant.
+- Ouvrir un chantier de réglage : créer `src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker` (une ligne, commité) ; `RunTuned` rapporte alors `ECART` sans échouer, `tools/verify.ps1` complet est refusé, `tools/verify-quick.ps1` liste les écarts dans `artifacts/verification/ecarts.txt`.
+- Fermer le chantier : donner une issue à chaque `ECART` (atteint, rattaché à une cible, réexprimé, supprimé), régénérer les références, supprimer le marqueur ; `RunTuned` vaut alors `Run`. Détails : `src/RacingGame.Physics.Headless/README.md`, section « Mode chantier ».
 - Conserver assertions et seuils existants. Changement volontaire d'un comportement vérifié : expliquer et ajuster le scénario.
 - Diagnostiquer tout nouvel échec avant de déclarer la validation réussie.
 

@@ -36,6 +36,8 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 - **Tableau de bord** : Mercedes, `AmgPackage` ; retour de puissance du limiteur de stand borné par la courbe de couple (665/490 du couple maximal, rupteur compris).
 - **Carburant** (`FuelScenarios`) : Porsche, 1 250 kg à vide, 1 336 kg à plein. Mercedes, 1 285 kg à vide avec pilote (limite BoP), 1 329 kg au demi-plein, 1 373 kg à plein ; répartition avant qui diminue.
 - **Appui et sondes** (Mercedes) : `DynamicsScenarios.DownforceCornering` (rayon 80 m, pic en g affiché sans seuil) et `RestingChassisClearance` (1 à 128 sondes `chassisGroundProbes`, aucun appui après 3 s sur sol plat).
+- **Calibrage** (`CalibrationScenarios.VerifyDriverAids`, `VerifyPerformance`, `DynamicsScenarios.DownforceCornering`, `RestingChassisClearance`) : Porsche, aides et appui ; Mercedes, aides, performance, appui et sondes au repos.
+- **Visuels** (`visual.*`) : Porsche et Mercedes ; quatre pneus distincts exigés dans le manifeste AMG.
 
 **Bandes de performance de la Mercedes** (`PerformanceBands`, tirées de `SPECIFICATIONS.md` : 550 ch, 1 285 kg avec pilote, rupteur de 6e pour ≈ 288 km/h théoriques) : 0-100 km/h de 3,0 à 3,8 s (mesuré 3,25 s ; presse ≈ 3,2 s) ; 0-200 km/h de 8,0 à 10,5 s (9,05 s) ; vitesse atteinte de 255 à 295 km/h (270 km/h en fin de fenêtre) ; 200-0 km/h de 70 à 105 m (85,7 m, soit 1,8 g de moyenne avec l’appui) ; premier passage de 70 à 110 km/h (87 km/h). Rapports, voies, freins et courbe moteur sont des estimations : bandes larges tant que la télémétrie manque. `RG_ONLY="Mercedes"`.
 
@@ -271,6 +273,23 @@ Porsche 992, asphalte sec et mouillé. Libellés dans [CATALOGUE.md](CATALOGUE.m
 - **Mélange par composante** (`FfbProcessingScenarios.Verify`) : à 1 partout, consigne égale à la somme exacte des composantes ; gains hors bornes refusés (`DetailGain` > 3, `SteeringSystemGain` > 2, lissage > 100 Hz). Échelon de 2 N·m : 0,54 / 2,00 / 4,92 N·m pour des gains de détails 0 / 1 / 3.
 - **Profils et affectations** (`ControlsScenarios.Verify`) : capture malgré le bruit, courses inversées, frein à main proportionnel, identités ambiguës, dernier profil valide récupéré. Caméra libre (`FreeCameraRig`) : tangage ±89°, distance de 0,5 à 30 m, FOV de 20 à 100°.
 - **Réglages par véhicule** (`VehicleSettingsScenarios.Verify`) : FOV de 10 à 100°, siège ±0,20 m / ±0,10 m / ±10°, rétroviseurs ±15° ; fichier corrompu récupéré depuis le `.bak` ; champs inconnus conservés.
+
+## Cibles de calibrage et banc de limite (plan 31)
+
+- Cibles : une bande par mesure dans `targets/<véhicule>.json` (`2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`), schéma `targets/targets.schema.json` ; identifiant, groupe (`dry`, `wet`, `qss`, `straight`, `limit`, `track`, `ffb`), bande, unité, confiance (`sourced`, `validated`, `estimate`), source. Synthèse et références : `docs/calibration-references.md`. Aucune bande n'est codée dans les scénarios.
+- `--calibrate <véhicule>` : ligne droite et freinage (E1-E6, D3-D5, ABS et antipatinage) ; `--calibrate-real <véhicule> --group <groupe>` : mesures d'un groupe de cibles (`dry`, `wet`, `qss`) comparées à leur bande.
+- `--limit <véhicule>` : banc de limite, mesures L1-L12 (pneu isolé par essieu à 100 km/h, voiture en R 80 m) et F1-F2 (retour de force), chacune avec sa bande ; CSV dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (à résumer par script). `--limit-wet <composé>` ajoute L1, L2, L6 et L7 du composé sur `TarmacWet`, sans bande ni CSV.
+- Contrôle `Run` « retour de force : ligne droite et arrêt sans vibration… » : bruit du couple à la base avec un angle de volant quantifié, limites 0,15 et 0,5 N·m efficaces et crête.
+- `--lap <véhicule>` : tour lancé du pilote à Imola (F3, colonne) ; plusieurs minutes, hors `Run`.
+
+## Mode chantier (plan 31)
+
+- Marqueur `fingerprints/chantier-calibrage.marker` (une ligne, commité) : présent, un chantier de calibrage est ouvert. Absent depuis la fermeture du plan 31 (prompt 19) : `RunTuned` vaut `Run` ; pour ouvrir un chantier, recréer le fichier.
+- `Run` : invariants (déterminisme, contrats, architecture, formules synthétiques), échec comme d'habitude. `RunTuned` : réglages (nombre littéral comparé à une mesure d'un manifeste livré, de `surfaces.json` ou d'Imola).
+- Marqueur présent, un contrôle `RunTuned` en exception s'affiche `ECART [x s] nom: message`, compte dans `ECARTS : n` (fin de sortie) et ne change pas le code de retour ; marqueur absent, il se comporte comme `Run`.
+- La décision est dans `TunedCheck` ; le contrôle `mode chantier : RunTuned rapporte sans échouer, Run échoue` l'exerce sur des actions factices.
+- `tools/verify-quick.ps1` totalise `ECARTS : n` et écrit les libellés triés dans `artifacts/verification/ecarts.txt` ; `tools/verify.ps1` sans `-HeadlessOnly` refuse de démarrer tant que le marqueur existe.
+- Classes, fermeture et commandes de régénération : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
 
 ## Calibration sur circuit : variables utiles
 

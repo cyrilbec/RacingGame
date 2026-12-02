@@ -452,7 +452,8 @@
    "max": 60,
    "unit": "°",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)",
+   "note": "Contestée (journal du plan 31, « Cibles contestées ») : recherche web du prompt 19 sans source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; fiche Porsche de la GT3 routière 992, rapport 14,2:1 au centre à 11,2:1, hors voiture de course). Bande inchangée, reste estimate donc non bloquante."
   },
   {
    "id": "L11",

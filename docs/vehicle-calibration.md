@@ -59,6 +59,10 @@ Données publiques : masse et lest (BoP), répartition, dimensions, puissance, r
 - La vitesse de pointe seule ne fixe que le rapport puissance / traînée. Utiliser le 100-200 pour séparer les deux, puis la roue libre pour contrôler le SCx.
 - Le SCx et le SCz affichés sont mesurés en roulant, aux hauteurs de caisse dynamiques. Ajuster `aeroMap`, `rearDownforceScale` et `dragScale` hors roulage si besoin.
 
+### 3 bis. Forme du pneu (banc de limite)
+
+Avant de régler le grip absolu, mesurer la forme du pneu isolé par essieu avec `--limit <véhicule>` (voir Outils) : dérive au pic (L1), chute après le pic (L2), pic et résidu de Mz (L3, L4), sensibilité à la charge (L5), glissement longitudinal au pic (L6, L7). Leviers du profil de pneu, un à la fois : `peakSlipAngleDegrees`, `lateralSlidingGripFraction`, `tractionSlip.peakSlipRatio`, `pneumaticTrail` (chasse et exposant de décroissance). Chaque valeur reste dans la plage réelle d'un slick de course et sa source ou son raisonnement va au `SPECIFICATIONS.md`. Si une fiche de pneu (`tire_sheet.py`) existe, l'aligner sur le manifeste (`--check` sans écart). Le banc écrit ses courbes dans `artifacts/calibrage-reel/<véhicule>_limit.csv`, à résumer par un script. `--limit-wet <composé>` compare le composé sur `TarmacWet` sans bande. Ne pas régler le grip (étape 4) avant que la forme soit dans ses bandes : le grip dépend de la dérive au pic.
+
 ### 4. Grip mécanique puis appui
 
 - Cercle de 40 m (appui négligeable) : régler `lateralGrip` et `loadSensitivity` du profil `TarmacDry`.
@@ -136,6 +140,15 @@ Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`
 - Le pilote de référence reste plus lent que le QSS, surtout en sortie des virages lents. Le QSS est la référence de la voiture ; le tour du pilote sert à vérifier que la voiture tient la piste.
 - Le cercle de 40 m est un régime stabilisé. En sortie d’épingle, avec un rapport court et le différentiel, la voiture tient moins que ce que le banc indique.
 - La validation sur un seul circuit ne sépare pas complètement le moteur de l’appui. Un deuxième circuit de profil opposé renforce la calibration.
+
+## Chantier de réglage (plan 31)
+
+Méthode du plan 31 pour recaler les trois voitures sur des références réelles :
+
+- **Classes de contrôles** : un invariant (déterminisme, contrats, architecture) passe par `Run` et ne change jamais pendant le chantier ; un réglage (nombre ou bande comparé à une mesure d'une voiture livrée, de `surfaces.json` ou d'Imola) passe par `RunTuned`. Détail : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
+- **Marqueur** `fingerprints/chantier-calibrage.marker` (commité) : présent, un contrôle `RunTuned` en exception s'affiche `ECART` et ne fait pas échouer ; absent, il se comporte comme `Run`. La validation complète exige l'absence du marqueur ; il est supprimé depuis la fermeture du plan 31.
+- **Cibles en données** : les bandes vivent dans `src/RacingGame.Physics.Headless/targets/<véhicule>.json` (voir `docs/calibration-references.md`), plus dans le code. Un écart à une bande se corrige par un levier du manifeste, jamais en élargissant la bande sans source.
+- **Confiance** : `sourced` (source publiée) et `validated` (confirmée par un essai en jeu) sont bloquantes ; `estimate` est signalée sans bloquer et ne justifie aucune retouche sans source. Une cible contestée garde sa bande et reçoit une note.
 
 ## Exemple : Porsche 911 GT3 R (992) à Imola
 
