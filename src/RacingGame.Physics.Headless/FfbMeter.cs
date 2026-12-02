@@ -16,20 +16,21 @@ internal sealed class FfbMeter
     private readonly int _hz;
     private long _tick;
 
-    public FfbMeter(VehicleSpecs specs, int hz, SteeringSystemSpecs? system = null)
+    public FfbMeter(VehicleSpecs specs, int hz, SteeringSystemSpecs? system = null, ForceFeedbackSettings? settings = null)
     {
         _hz = hz;
-        _processor = new(new ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz), system ?? specs.Steering?.System);
+        _processor = new(settings ?? new ForceFeedbackSettings(GainRampSeconds: 0f), 100, new SimulationRate(hz), system ?? specs.Steering?.System);
     }
 
     /// <summary>
     /// Couple demandé à la base (N·m, signé, avant le plafond de sécurité) pour le pas qui vient d'être calculé, et sa part due au poids et aux
     /// gains seuls (sans la mécanique de direction du véhicule, effort physique additionnel de la colonne : inertie, frottement, amortissement).
+    /// <paramref name="ticks"/> : pas du solveur écoulés depuis l'appel précédent (la chaîne de sortie tourne plus lentement que le solveur).
     /// </summary>
-    public (float Total, float Weighted) Update(in ForceFeedbackOutput? output, float wheelAngleRad)
+    public (float Total, float Weighted) Update(in ForceFeedbackOutput? output, float wheelAngleRad, int ticks = 1)
     {
         if (output is not { } value) return (0f, 0f);
-        _tick++;
+        _tick += ticks;
         long stamp = (long)(_tick * (double)Stopwatch.Frequency / _hz);
         ForceFeedbackTelemetry mixed = _processor.Update(SteeringTorqueSample.From(in value, 1, _tick, stamp, 0f, wheelAngleRad), 1, true, stamp, _output);
         float total = mixed.BeforeLimitNm.GetValueOrDefault();

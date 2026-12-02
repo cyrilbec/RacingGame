@@ -129,9 +129,9 @@ internal static partial class HandlingBench
         return new UndersteerResult((float)slope, (float)r2, peakG, (int)n);
     }
 
-    private static float Speed(VehicleRenderSnapshot s) => new Vector2(s.LinearVelocityMps.X, s.LinearVelocityMps.Y).Length();
+    internal static float Speed(VehicleRenderSnapshot s) => new Vector2(s.LinearVelocityMps.X, s.LinearVelocityMps.Y).Length();
 
-    private static int GearFor(float speed) => speed < 30f ? 3 : speed < 40f ? 4 : 5;
+    internal static int GearFor(float speed) => speed < 30f ? 3 : speed < 40f ? 4 : 5;
 
     private static float LateralG(VehicleSimulator sim, VehicleRenderSnapshot s, VehicleSpecs specs)
     {
@@ -156,7 +156,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>Mise en vitesse en ligne droite (cap tenu), puis 3 s à la vitesse d'essai : pneus déjà chauds avant la mesure.</summary>
-    private static void PrepareStraight(VehicleSimulator sim, VehicleSpecs specs, float speed, SpeedHold hold)
+    internal static void PrepareStraight(VehicleSimulator sim, VehicleSpecs specs, float speed, SpeedHold hold)
     {
         int ticks = 60 * Hz, settle = -1;
         for (int i = 0; i < ticks; i++)
@@ -175,7 +175,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>PI sur les gaz (frein au-delà de 2 m/s d'excès). Pas d'antipatinage : stable sans aide.</summary>
-    private sealed class SpeedHold
+    internal sealed class SpeedHold
     {
         private float _integral;
         public float LastThrottle { get; private set; }

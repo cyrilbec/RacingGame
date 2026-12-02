@@ -112,7 +112,10 @@ Principe : voir « Principe : physique pure » dans [force-feedback.md](../../..
 |---|---|---|
 | Chasse, inclinaison de pivot, déport, Ackermann | issus de `physics.suspension.front.kinematics` | plus de réglage en pentes (refusés avec `kinematics`) : voir « Suspension et cinématique » |
 | Rapport de direction (`steeringRatio`) | 13 | estimation |
-| Mécanique de direction (`steering.system`) | **absente** (0 partout) | à estimer : inertie, frottement et amortissement ne sont pas décrits ; sans bloc, le couple de colonne est envoyé seul, sans amortissement, et le volant lâché n'est pas stabilisé. Les valeurs de la Porsche (0,02 kg·m², 0,5 N·m, 0,7 N·m·s/rad) ne sont pas reprises sans essai. |
+| Inertie ramenée au volant (`steering.system.inertiaKgM2`) | 0,02 kg·m² | estimation, aucune source Mercedes : valeur de la Porsche 992 GT3 R (deux roues et fusées autour du pivot ÷ 13², même rapport de direction 13 et même classe de masse) |
+| Frottement de crémaillère (`steering.system.frictionNm`) | 0,5 N·m au volant | estimation, aucune source Mercedes : valeur de la Porsche 992 GT3 R (crémaillère à assistance de GT3, 0,3 à 0,8 N·m) |
+| Amortissement (`steering.system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation, aucune source Mercedes : valeur de la Porsche 992 GT3 R, retenue pour la stabilité du volant lâché. Sans bloc, le couple de colonne était envoyé seul, sans amortissement : le volant lâché oscillait à l'arrêt (75 à 178 mrad crête à crête au banc de boucle fermée). Contrôle de stabilité à vitesse : scénario « volant lâché à l'arrêt » (boucle fermée) |
+| Butée de crémaillère (`rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts du bloc |
 
 Essais restants : réglage fin sur le Moza R12 V2 en jeu (sous-virage, contre-braquage, ABS, vibreurs, volant lâché).
 

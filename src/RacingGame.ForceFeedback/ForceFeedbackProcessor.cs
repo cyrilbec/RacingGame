@@ -11,8 +11,12 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     public const float MaxWheelSpeedRadPerSecond = 40f;
     /// <summary>Largest wheel acceleration taken into account by the simulated inertia, in rad/s².</summary>
     public const float MaxWheelAccelerationRadPerSecond2 = 300f;
-    /// <summary>Wheel speed at which the Coulomb friction reaches 76 % of its value (tanh), in rad/s: no chatter around zero.</summary>
-    public const float FrictionSpeedRadPerSecond = 0.3f;
+    /// <summary>
+    /// Pre-sliding travel of the dry friction, in rad: the friction torque builds up linearly over this rotation, then stays at its Coulomb
+    /// value while the wheel slides (elastoplastic model, Prandtl; see Olsson et al., 1998, "Friction models and friction compensation").
+    /// It is driven by the angle itself, never by a speed derived from a quantized angle, so a wheel at rest does not hunt around zero speed.
+    /// </summary>
+    public const float FrictionPreSlidingRadians = 0.02f;
     /// <summary>Cutoff of the filter on the wheel acceleration used by the simulated inertia, in Hz: a second derivative of a quantized angle is mostly sensor noise.</summary>
     public const float AccelerationFilterHertz = 10f;
     private readonly ForceFeedbackSettings _settings;
@@ -22,9 +26,9 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private float _appliedGain;
     private float _filtered;
     private float _detailLow;
-    private float _angle, _omega, _alpha;
+    private float _angle, _omega, _omegaSlow, _alpha;
     private bool _angleValid;
-    private float _system;
+    private float _system, _friction;
     private readonly SteeringSystemSpecs? _systemSpecs;
     private SteeringTorqueSample _last;
     private long _attempt;
@@ -67,9 +71,9 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
             _last = default;
             _filtered = 0f;
             _detailLow = 0f;
-            _system = 0f;
+            _system = _friction = 0f;
             _angleValid = false;
-            _omega = _alpha = 0f;
+            _omega = _omegaSlow = _alpha = 0f;
             _resumeAfterTick = 0;
             _missed = 0;
             _attempt = attempt;
@@ -202,7 +206,7 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
         {
             _filtered = 0f;
             _detailLow = 0f;
-            _system = 0f;
+            _system = _friction = 0f;
             _angleValid = false;
             return;
         }
@@ -234,25 +238,31 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
         {
             _angle = float.IsFinite(angle) ? angle : 0f;
             _angleValid = float.IsFinite(angle);
-            _omega = _alpha = 0f;
-            _system = 0f;
+            _omega = _omegaSlow = _alpha = 0f;
+            _system = _friction = 0f;
             return;
         }
         float step = (float)dt;
         float blend = 1f - MathF.Exp(-2f * MathF.PI * _settings.AngularVelocityFilterHertz * step);
         // A hand cannot turn the wheel faster than this: larger steps are input glitches (reset, device change).
         float rawOmega = Math.Clamp((angle - _angle) / step, -MaxWheelSpeedRadPerSecond, MaxWheelSpeedRadPerSecond);
-        float previousOmega = _omega;
+        float travel = rawOmega * step;
         _omega += (rawOmega - _omega) * blend;
+        // The acceleration is the derivative of a speed filtered at the acceleration bandwidth: the quantization step of the angle gives a
+        // speed jump of one step per sample, which a derivative at the bandwidth of the damping would amplify into a click of the inertia term.
         float accelerationBlend = 1f - MathF.Exp(-2f * MathF.PI * AccelerationFilterHertz * step);
-        _alpha += (Math.Clamp((_omega - previousOmega) / step, -MaxWheelAccelerationRadPerSecond2, MaxWheelAccelerationRadPerSecond2) - _alpha) * accelerationBlend;
+        float previousSlow = _omegaSlow;
+        _omegaSlow += (rawOmega - _omegaSlow) * accelerationBlend;
+        _alpha += (Math.Clamp((_omegaSlow - previousSlow) / step, -MaxWheelAccelerationRadPerSecond2, MaxWheelAccelerationRadPerSecond2) - _alpha) * accelerationBlend;
         _angle = angle;
 
-        // Steering mechanics of the vehicle: viscous damping, Coulomb friction and inertia, opposed to the wheel motion.
+        // Steering mechanics of the vehicle: viscous damping and inertia opposed to the wheel motion, and dry friction as an elastoplastic
+        // element (the torque follows the rotation up to the Coulomb value, so it holds the wheel at rest without switching on sensor noise).
         if (_systemSpecs is { } mechanics)
         {
-            _system = -(mechanics.DampingNmsPerRad * _omega + mechanics.InertiaKgM2 * _alpha
-                + mechanics.FrictionNm * MathF.Tanh(_omega / FrictionSpeedRadPerSecond));
+            _friction = mechanics.FrictionNm > 0f
+                ? Math.Clamp(_friction - mechanics.FrictionNm / FrictionPreSlidingRadians * travel, -mechanics.FrictionNm, mechanics.FrictionNm) : 0f;
+            _system = _friction - (mechanics.DampingNmsPerRad * _omega + mechanics.InertiaKgM2 * _alpha);
             if (!float.IsFinite(_system)) _system = 0f;
         }
     }

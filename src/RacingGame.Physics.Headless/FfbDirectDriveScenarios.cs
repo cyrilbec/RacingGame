@@ -367,7 +367,7 @@ internal sealed partial class FfbPhysicsScenarios
         const float wheelInertia = .035f; // hands off: rim, hub and the base's own rotor
         // Initial offset: the same lateral displacement at every speed, so that the test stays in the linear range of the tires.
         float angle = MathF.Min(.6f, .6f * 13.9f / MathF.Max(target, 13.9f) * 1.5f), omega = 0f;
-        float early = 0f, late = 0f, lateSpeed = 0f;
+        float early = 0f, lateSpeed = 0f, lateMin = float.MaxValue, lateMax = float.MinValue;
         float[] envelope = new float[9];
         int duration = 8 * Hz;
         for (int tick = 0; tick < duration; tick++)
@@ -382,9 +382,12 @@ internal sealed partial class FfbPhysicsScenarios
                 Console.WriteLine($"    t={t:F2} angle={angle:F3} omega={omega:F2} torque={torque:F2} T={trial.Frame.ForceFeedback.GetValueOrDefault().SteeringWheelTorqueNm:F2} sys={trial.Mixed.SteeringSystemNm:F2} v={trial.Speed:F1}");
             if (t < 2f) early = MathF.Max(early, MathF.Abs(angle));
             if (Environment.GetEnvironmentVariable("RG_DEBUG_WHEEL") == "2") { int sec = (int)t; envelope[sec] = MathF.Max(envelope[sec], MathF.Abs(angle)); }
-            if (t >= 5f) { late = MathF.Max(late, MathF.Abs(angle)); lateSpeed = MathF.Max(lateSpeed, MathF.Abs(omega)); }
+            if (t >= 5f) { lateMin = MathF.Min(lateMin, angle); lateMax = MathF.Max(lateMax, angle); lateSpeed = MathF.Max(lateSpeed, MathF.Abs(omega)); }
         }
-        Console.WriteLine($"  volant lâché à {target * 3.6f:F0} km/h : amplitude {early:F3} rad sur les 2 premières secondes, {late:F4} rad (vitesse {lateSpeed:F3} rad/s) après 5 s");
+        // Oscillation = excursion of the wheel after 5 s about its own mean: the dry friction of the steering mechanics (stiction) can hold a
+        // released wheel a few degrees off centre, which is not an oscillation.
+        float late = (lateMax - lateMin) / 2f;
+        Console.WriteLine($"  volant lâché à {target * 3.6f:F0} km/h : amplitude {early:F3} rad sur les 2 premières secondes, {late:F4} rad d'excursion (vitesse {lateSpeed:F3} rad/s) après 5 s, au repos à {(lateMax + lateMin) / 2f:F3} rad");
         if (Environment.GetEnvironmentVariable("RG_DEBUG_WHEEL") == "2") Console.WriteLine("    enveloppe par seconde : " + string.Join(" ", envelope.Select(v => v.ToString("F3"))));
         Require(early > .05f, $"à {speedKmh:F0} km/h le volant lâché doit d’abord revenir ({early:F3} rad)");
         Require(late < .03f && lateSpeed < .3f, $"à {speedKmh:F0} km/h le volant lâché oscille encore ({late:F4} rad, {lateSpeed:F3} rad/s)");
