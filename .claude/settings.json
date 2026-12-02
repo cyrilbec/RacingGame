@@ -13,5 +13,6 @@
       "Read(**/*.exe)",
       "Read(**/*.dll)"
     ]
-  }
+  },
+  "remoteControlAtStartup": true
 }
