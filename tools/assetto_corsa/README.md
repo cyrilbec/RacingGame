@@ -2,6 +2,8 @@
 
 Tout ce qui sert à convertir un mod AC (circuit fermé, circuit à layouts, spéciale de rallye point à point) en package `src/RacingGame.Client/stages/<id>/`. Python 3, NumPy et Pillow ; lancer depuis la racine du dépôt.
 
+Procédure complète (commande unique, cas particuliers, rangement) : [guide d’import](../../docs/import-circuit-assetto-corsa.md).
+
 | Fichier | Rôle |
 |---|---|
 | [import_ac_track.py](import_ac_track.py) | Script à lancer. Lit les `.kn5`, `data/`, `ai/`, `ui/` d’un mod et écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel et `attribution.json`. |

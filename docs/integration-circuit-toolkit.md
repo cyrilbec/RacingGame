@@ -2,7 +2,7 @@
 
 Ce guide couvre les circuits dont le rendu et le sol proviennent d’un GLB. Il prend **Imola 2024** comme exemple reproductible. Un agent peut avancer par étapes en conservant dans `artifacts/<id>/` un relevé court des nœuds retenus, des coordonnées de contrôle et des résultats. Le [format des stages](../src/RacingGame.Client/stages/README.md) reste la référence pour les fichiers du package.
 
-> Circuit issu d’un mod Assetto Corsa : n’utilisez pas ce toolkit. [tools/assetto_corsa/import_ac_track.py](../tools/assetto_corsa/import_ac_track.py) fait la conversion complète, voir [Importer un circuit Assetto Corsa](../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa).
+> Circuit issu d’un mod Assetto Corsa : n’utilisez pas ce toolkit. [tools/assetto_corsa/import_ac_track.py](../tools/assetto_corsa/import_ac_track.py) fait la conversion complète, voir le [guide d’import](import-circuit-assetto-corsa.md) et [Importer un circuit Assetto Corsa](../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa).
 
 ## 1. Établir l’état de départ
 

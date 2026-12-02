@@ -17,6 +17,7 @@ Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Rel
 - **`tire_sheet.py` / `tire_sheets/`**
   - *Rôle* : Génère le fragment du composé (`physics.tires.compound.<essieu>`, ancien format : `physics.surfaces.tarmacDry`), les courbes CSV et les chiffres de la fiche JSON ; `--check <vehicle.json> [--axle front
   - rear]` compare le composé de l’essieu du manifeste. Utilise Python standard, sans dépendance.
+- **`assetto_corsa/import-ac-track.ps1`** : Convertit un mod de circuit Assetto Corsa en package complet (commande unique). Procédure : [guide d’import](../docs/import-circuit-assetto-corsa.md).
 
 ## Calibrage et mesures
 

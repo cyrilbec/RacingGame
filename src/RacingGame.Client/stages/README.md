@@ -52,7 +52,7 @@ Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu char
 
 ## Importer un circuit Assetto Corsa
 
-[tools/assetto_corsa/import_ac_track.py](../../../tools/assetto_corsa/import_ac_track.py) convertit le dossier d’un mod AC, circuit fermé ou spéciale point à point, en package ci-dessus (Python 3, NumPy et Pillow ; [README de l’outil](../../../tools/assetto_corsa/README.md)). Placez le mod **hors** de `src/RacingGame.Client/` (Godot importerait les textures et les `.kn5`) ou ajoutez un fichier `.gdignore` dans son dossier.
+[tools/assetto_corsa/import_ac_track.py](../../../tools/assetto_corsa/import_ac_track.py) convertit le dossier d’un mod AC, circuit fermé ou spéciale point à point, en package ci-dessus (Python 3, NumPy et Pillow ; [README de l’outil](../../../tools/assetto_corsa/README.md)). Placez le mod **hors** de `src/RacingGame.Client/` (Godot importerait les textures et les `.kn5`) ou ajoutez un fichier `.gdignore` dans son dossier. Procédure pas à pas : [guide d’import](../../../docs/import-circuit-assetto-corsa.md).
 
 ```powershell
 python tools/assetto_corsa/import_ac_track.py D:/ac_mods/sebring --layout trackday --id sebring
@@ -86,13 +86,13 @@ Le décor visuel est exporté automatiquement ([ac_visual.py](../../../tools/ass
 - la texture diffuse de chaque matériau est reprise, avec détourage (`MASK`) pour les shaders `AT`/arbres/herbe et transparence (`BLEND`) pour les vitres et shaders alpha. Une texture de base vide (`_blank.dds`) avec une `txDetail` (`ksPerPixelMultiMap`) prend la texture de détail, répétée. Les sols multicouches (`ksMultilayer*`) reçoivent en plus un shader Godot (voir ci-dessous)
 - le matériau PBR du GLB (texture de détail dominante répétée tous les 6 m via `KHR_texture_transform`) reste le repli si materials.json manque.
 - Les spéculaires et reflets des autres shaders AC ne sont pas reproduits.
-- Avec `--max-texture 1024`, Sebring donne un GLB de 195 Mo (577 maillages, 108 images).
+- Sebring (layout `raceday`, textures d’origine) donne un GLB de 803 Mio et un `terrain.bin` de 16 Mio ; `--max-texture` réduit le poids du GLB au prix de la qualité des textures.
 - Il affiche un audit : orientation des faces, nombre de faces par matériau, clés inconnues, repères de route sans contact, ligne de départ éloignée de l’axe.
 - Chaque avertissement demande un contrôle avant de jouer.
 - Limites connues : le départ est lancé à 35 m de la ligne (sur une spéciale, l’axe est prolongé en ligne droite si la route avant la ligne manque), la route suit la ligne idéale de l’IA et non le milieu de la piste, les matériaux AC sont réduits à une couleur de base.
 - Une piste sans `fast_lane.ai` demande `--axis` (les `side_l.csv` / `side_r.csv` d’AC ne sont pas des bords de piste exploitables).
 - Les clés de surface rallye (`GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK`) sont reconnues
-- une clé inconnue est classée d’après son frottement. Un `.kn5` illisible (maillages animés notamment) est ignoré avec un avertissement. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
+- une clé inconnue est classée d’après son frottement. Un maillage physique dont la clé est absente de `surfaces.ini` et de la table est écarté (`droppedMeshKeys` du rapport, avec avertissement) ; `--surface-map` le réintègre. Un `.kn5` illisible (maillages animés notamment) est ignoré avec un avertissement. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
 
 #### Couche de traces de pneus (Imola)
 

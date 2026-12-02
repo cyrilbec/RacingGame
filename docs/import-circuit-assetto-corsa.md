@@ -1,0 +1,111 @@
+# Importer un circuit Assetto Corsa
+
+Ce guide décrit la conversion d'un mod de circuit Assetto Corsa (AC) en package `src/RacingGame.Client/stages/<id>/`, prêt pour le jeu. Les correspondances, options Python et limites de l'importeur sont dans [Importer un circuit Assetto Corsa](../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa).
+
+## 1. Prérequis
+
+- Python 3 avec NumPy et Pillow (`python -m pip install numpy pillow`).
+- .NET (SDK compatible avec `src/RacingGame.Physics.Headless`), utilisé par les étapes de contrôle et de cartes.
+- Godot 4.7.2 .NET, seulement pour `-ImportGodot`. Le chemin par défaut est `Godot_exe/Godot_v4.7.2-stable_mono_win64_console.exe` ; `RACINGGAME_GODOT` indique un autre emplacement.
+- Le mod est rangé **hors** de `src/RacingGame.Client/`. Godot importerait sinon ses textures et ses `.kn5`. Un `.gdignore` dans le dossier du mod est une autre solution.
+
+## 2. Commande unique
+
+Depuis n'importe quel dossier du dépôt :
+
+```powershell
+./tools/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday -Id sebring -Name "Sebring International Raceway"
+```
+
+Ce cas réel (mod Sebring, layout `raceday`) a été converti sans réduction de texture. Le package obtenu fait une route de 5 843 m, avec un avertissement, et la commande a duré 64 s.
+
+| Paramètre | Rôle |
+|---|---|
+| `-Track` | Dossier du mod (obligatoire), contenant les `.kn5`, `data/`, `ai/`, `ui/`. |
+| `-Layout` | Sous-dossier du layout (`raceday`, `trackday`…). Vide pour un circuit à layout unique. |
+| `-Id` | Identifiant du package, en minuscules. Défaut : nom du dossier. |
+| `-Name` | Nom affiché. Défaut : nom du mod (ui_track.json). |
+| `-Mode` | `auto` (défaut), `loop` ou `point-to-point`. |
+| `-Axis` | CSV `x,y,z` de l'axe de route, pour un mod sans `fast_lane.ai`. |
+| `-SurfaceMap` | JSON de correspondance des surfaces AC (voir section 4). |
+| `-MaxTexture` | Côté maximal des textures, en pixels. Défaut 0 : taille d'origine. |
+| `-SkipMaps` | N'exporte pas les cartes de drainage et de gomme. |
+| `-Force` | Remplace un package `stages/<id>/` existant. Sans lui, la commande s'arrête. |
+| `-ImportGodot` | Lance l'import Godot des ressources en fin de commande. |
+
+### Étapes
+
+Chaque étape est chronométrée. La commande s'arrête au premier échec, avec un message qui nomme l'étape et un code de retour 1.
+
+1. **Identifiant** : vérifie qu'un package de même `id` n'existe pas déjà, sauf avec `-Force`.
+2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` et `attribution.json`, puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
+3. **Headless** : compile `src/RacingGame.Physics.Headless`.
+4. **Cartes** (sauf `-SkipMaps`) : construit la carte de drainage, puis la carte de gomme.
+5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.
+6. **Rangement** : voir section 5.
+7. **Godot** (avec `-ImportGodot`) : lance l'import Godot et affiche les erreurs.
+8. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
+
+## 3. Choisir un layout et lire le rapport
+
+Un mod peut contenir plusieurs layouts. Listez-les sans rien écrire :
+
+```powershell
+python -I tools/assetto_corsa/import_ac_track.py <dossier_du_mod> --list-layouts
+```
+
+Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissements ; le détail est dans le rapport JSON du dossier `artifacts/ac-import/<id>/` :
+
+- `mode` : `loop` (circuit) ou `point-to-point` (spéciale) ;
+- `warnings` : chaque avertissement demande un contrôle en jeu ;
+- `unknownSurfaceKeys` : clés de surface AC inconnues, avec leur frottement ;
+- `droppedMeshKeys` : maillages physiques écartés ;
+- `routeLengthMeters`, `timing` : longueur de route, stations de départ, passages et arrivée ;
+- `visualBytes`, `terrainBytes`, `seconds` : tailles et durées.
+
+## 4. Cas particuliers
+
+- **Pas de `fast_lane.ai`** : fournissez l'axe avec `-Axis` (CSV `x,y,z` en coordonnées AC, sens de course). Les `side_l.csv` et `side_r.csv` d'AC ne servent pas de bords de piste.
+- **Clé de surface inconnue** : elle est classée d'après son frottement (route si ≥ 0,85, herbe sinon) et signalée. Corrigez-la avec `-SurfaceMap`, un JSON de la forme `{"CLE": ["Asphalt", 1]}`. Le premier élément est le matériau du jeu, le second la priorité : la plus petite gagne.
+- **Maillage physique écarté** : sa clé est absente de `surfaces.ini` et de la table de correspondance. Il n'entre pas dans le contact, et le rapport le liste dans `droppedMeshKeys`. Ajoutez sa clé à `-SurfaceMap` pour le conserver.
+- **Spéciale point à point** : le départ est sur `AC_TIME_0`, l'arrivée sur le `AC_TIME_n` le plus éloigné. Sans porte `AC_TIME_n` d'arrivée, l'arrivée est placée à la fin de l'axe et deux passages sont répartis à parts égales ; les deux cas donnent un avertissement.
+- **KN5 animés ou illisibles** : ignorés avec un avertissement. Le décor de ces fichiers manque dans le GLB.
+- **`ROTATION` d'un objet** : non appliquée, seule `POSITION` l'est. Un avertissement le signale.
+- **`ext_config.ini` (CSP)** : ignoré. Les effets de ce fichier n'apparaissent pas dans le package.
+- **Carte de gomme en échec** : la commande s'arrête à l'étape 4 et propose `-SkipMaps`. Relancez avec `-SkipMaps` pour importer sans carte de gomme, ou corrigez la cause d'abord. Le journal est donné dans le message d'échec.
+
+## 5. Rangement des ressources
+
+- Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `materials.json`, les `.import` de Godot.
+- Le GLB (`*.glb`) et les textures de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/sync-assets.ps1`.
+- Dans un worktree, la commande range elle-même les fichiers : le magasin est celui du dépôt principal.
+- Après fusion, lancez `tools/sync-assets.ps1` depuis le dépôt principal pour recréer les liens.
+
+## 6. Contrôles en jeu avant livraison
+
+La commande ne prouve pas le rendu ni le comportement de conduite. Avant de livrer un circuit :
+
+- le sélecteur de circuit le liste, et le départ est au bon endroit ;
+- la ligne de départ, le chrono et les passages se déclenchent ;
+- la route suit la piste, sans décalage visible ;
+- les sols multicouches (`materials.json`) ont un relief et des teintes correctes ;
+- les roues accrochent les bonnes surfaces (gravier, herbe, bordures) ;
+- chaque avertissement du rapport a été examiné.
+
+Droits : le mod reste la propriété de son auteur. `attribution.json` garde le nom et l'auteur ; vérifiez les droits de redistribution avant de publier le package.
+
+## 7. Tests et mini-mod
+
+Tests de l'outil (depuis la racine) :
+
+```powershell
+python -I -m unittest discover -s tools/assetto_corsa -p test_import_ac_track.py
+```
+
+Le mini-mod synthétique est construit par `ac_track_fixture.py` pendant les tests. Il couvre les circuits, les layouts, les spéciales, les clés inconnues et les instances. Il n'a pas besoin de fichiers AC réels.
+
+Contrôle headless d'un package :
+
+```powershell
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages src/RacingGame.Client/stages --stage sebring
+```
