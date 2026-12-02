@@ -24,11 +24,11 @@ Objectif : une doc vérifiée à chaque validation (`tools/check_docs.py`), corr
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `tools/check_docs.py` écrit (liens, ancres, chemins, symboles, fichier-ligne, titres historiques, avertissements) ; exceptions dans `tools/check_docs_exceptions.txt` ; 106 erreurs et 105 avertissements à traiter au prompt 02.
 
 ## Prompts
 
-- [Prompt 01 — Contrôle des docs (`tools/check_docs.py`)](prompt-01.md) — À faire
+- [Prompt 01 — Contrôle des docs (`tools/check_docs.py`)](prompt-01.md) — Fait
 - [Prompt 02 — Corriger les dérives et brancher le contrôle](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Règles de rédaction et retrait de l'historique](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Mode liste du banc et catalogue généré](prompt-04.md) — À faire — dépend de 02
