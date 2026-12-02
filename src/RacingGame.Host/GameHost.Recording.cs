@@ -12,7 +12,8 @@ public sealed partial class GameHost
 {
     private const int MaxTimestampedReplays = 50;
     private const int PrefilledBlocks = 16;
-    private const string LastReplayName = "last.rgrp";
+    private const string ReplayExtension = ".rgreplay";
+    private const string LastReplayName = "last" + ReplayExtension;
 
     private long _finishedAttempt = -1;
     private string? _vehicleSha, _stageSha;
@@ -84,8 +85,8 @@ public sealed partial class GameHost
     {
         Directory.CreateDirectory(directory);
         string stem = $"{DateTime.Now:yyyyMMdd-HHmmss}_{vehicleId}_{stageId}";
-        string path = Path.Combine(directory, stem + ".rgrp");
-        for (int suffix = 2; File.Exists(path); suffix++) path = Path.Combine(directory, $"{stem}-{suffix}.rgrp");
+        string path = Path.Combine(directory, stem + ReplayExtension);
+        for (int suffix = 2; File.Exists(path); suffix++) path = Path.Combine(directory, $"{stem}-{suffix}{ReplayExtension}");
         file.Save(path);
         string last = Path.Combine(directory, LastReplayName);
         File.Copy(path, last, overwrite: true);
@@ -96,7 +97,7 @@ public sealed partial class GameHost
 
     private static void PruneOldReplays(string directory)
     {
-        string[] files = Directory.GetFiles(directory, "*.rgrp");
+        string[] files = Directory.GetFiles(directory, "*" + ReplayExtension);
         Array.Sort(files, StringComparer.Ordinal);
         int stale = 0;
         foreach (string file in files)

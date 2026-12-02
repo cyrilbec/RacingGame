@@ -167,7 +167,7 @@ internal static class RecordingScenarios
 
     /// <summary>
     /// GameHost sans pilote injecté : un essai de plus de 0,5 s (seuil abaissé), terminé par un reset, est écrit en tâche de fond sous
-    /// <c>replays/</c> (horodaté et <c>last.rgrp</c>), puis accepté comme rejeu Exact par la façade de l'hôte.
+    /// <c>replays/</c> (horodaté et <c>last.rgreplay</c>), puis accepté comme rejeu Exact par la façade de l'hôte.
     /// </summary>
     public static void HostWritesLap()
     {
@@ -188,9 +188,9 @@ internal static class RecordingScenarios
             Task? write = host.PendingReplayWrite;
             Require(write is not null, "le reset d'un essai de plus de 0,5 s doit lancer l'écriture");
             Require(write!.Wait(TimeSpan.FromSeconds(30)), "l'écriture doit se terminer");
-            string last = Path.Combine(host.ReplayDirectory, "last.rgrp");
-            Require(File.Exists(last) && Directory.GetFiles(host.ReplayDirectory, "*_2024_porsche_992_gt3_r_imola_2024.rgrp").Length == 1,
-                "last.rgrp et un fichier horodaté doivent exister");
+            string last = Path.Combine(host.ReplayDirectory, "last.rgreplay");
+            Require(File.Exists(last) && Directory.GetFiles(host.ReplayDirectory, "*_2024_porsche_992_gt3_r_imola_2024.rgreplay").Length == 1,
+                "last.rgreplay et un fichier horodaté doivent exister");
             ReplayFile loaded = ReplayFile.Load(last);
             Require(loaded.Header.Origin == ReplayOrigin.Player && loaded.Header.VehicleId == host.VehicleId && loaded.Header.StageId == "imola_2024" &&
                     loaded.Header.PhysicsHz == SimulationRate.DefaultFrequencyHz && loaded.StepCount >= SimulationRate.DefaultFrequencyHz / 2,
