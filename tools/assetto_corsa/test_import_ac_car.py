@@ -99,6 +99,17 @@ class ConversionTests(unittest.TestCase):
         out = np.asarray(Image.open(io.BytesIO(blob)).convert("RGB"), dtype=np.int32)
         self.assertAlmostEqual(float(out[..., 1].mean()), 155, delta=3)
 
+    def test_face_flip_is_per_mesh(self):
+        # Un maillage à l'endroit et un à l'envers (portière gauche du kn5) : chacun décide pour lui.
+        positions = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], np.float32)
+        normals = np.array([[0, 0, 1]] * 3, np.float32)
+
+        def mesh(order):
+            return type("Mesh", (), {"positions": positions, "normals": normals, "indices": np.array([order])})()
+
+        self.assertFalse(iac.face_flip(mesh([0, 1, 2])))
+        self.assertTrue(iac.face_flip(mesh([0, 2, 1])))
+
     def test_roughness_from_exponent_range(self):
         self.assertTrue(0.05 <= iac.roughness_from_exponent(1000) < iac.roughness_from_exponent(10) <= 1.0)
 

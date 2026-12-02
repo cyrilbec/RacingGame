@@ -347,27 +347,25 @@ def make_material(builder, textures, source):
 
 # ---------------------------------------------------------------- GLB
 
-def face_flip(meshes):
-    """Vrai si la majorité des faces tourne à l'opposé de leurs normales stockées."""
-    votes = [0, 0]
-    for node in meshes:
-        tri = node.indices.astype(np.int64)
-        p = node.positions.astype(np.float64)
-        face = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
-        agree = np.einsum("ij,ij->i", face, node.normals.astype(np.float64)[tri].sum(axis=1))
-        votes[0] += int((agree > 0).sum())
-        votes[1] += int((agree < 0).sum())
-    return votes[1] > votes[0]
+def face_flip(mesh):
+    """Vrai si la majorité des faces du maillage tourne à l'opposé de ses normales stockées.
+
+    Décidé maillage par maillage : le kn5 contient des pièces posées en miroir dont l'ordre des sommets est
+    inverse de celui des autres (portière gauche de l'habitacle, pneus gauches) ; le moteur les éliminerait
+    comme faces arrière."""
+    tri = mesh.indices.astype(np.int64)
+    p = mesh.positions.astype(np.float64)
+    face = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
+    agree = np.einsum("ij,ij->i", face, mesh.normals.astype(np.float64)[tri].sum(axis=1))
+    return int((agree < 0).sum()) > int((agree > 0).sum())
 
 
 def write_glb(root, kn5, textures, destination, report):
     builder = _Builder()
-    meshes = [n.mesh for n in root.walk() if n.mesh is not None]
-    flip = face_flip(meshes)
-    material_index, nodes, mesh_count = {}, [], 0
+    material_index, nodes, mesh_count, flipped = {}, [], 0, 0
 
     def emit(gnode, top):
-        nonlocal mesh_count
+        nonlocal mesh_count, flipped
         entry = {"name": gnode.name}
         matrix = ROT @ gnode.matrix if top else gnode.matrix
         if not _is_identity(matrix):
@@ -385,6 +383,8 @@ def write_glb(root, kn5, textures, destination, report):
                 else:
                     builder.materials.append(make_material(builder, textures, material))
                 material_index[source.material_id] = len(builder.materials) - 1
+            flip = face_flip(source)
+            flipped += flip
             indices = source.indices[:, ::-1] if flip else source.indices
             attributes = {
                 "POSITION": builder.accessor(source.positions.astype("<f4"), 5126, "VEC3", 34962, bounds=True),
@@ -423,7 +423,7 @@ def write_glb(root, kn5, textures, destination, report):
             stream.write(chunk)
     report.update(meshes=mesh_count, nodes=len(nodes), materials=len(builder.materials),
                   images=len(builder.images), bytes=os.path.getsize(destination),
-                  facesFlipped=bool(flip))
+                  meshesFlipped=flipped)
 
 
 # ---------------------------------------------------------------- marqueurs (hors GLB)
