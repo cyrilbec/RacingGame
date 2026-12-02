@@ -44,6 +44,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 16 : journal.
 - Prompt 17 : journal.
 - Prompt 18 : journal.
+- Prompt 19 : marqueur supprimé ; 41 contrôles traités (26 atteints, 9 rattachés, 6 réexprimés).
 
 ## Prompts
 
@@ -65,6 +66,6 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 16 — Circuit Imola](prompt-16.md) — Fait — 8 ECART attendus, 0 FAIL
 - [Prompt 17 — Mouillé](prompt-17.md) — Fait — ECART Cup W1 lat 0,955 → 19
 - [Prompt 18 — Retour de force](prompt-18.md) — Fait — F1 GT3 R et AMG hors bande (fa2e626) ; essais Moza à faire
-- [Prompt 19 — Fermeture du chantier](prompt-19.md) — À faire — dépend de 18
+- [Prompt 19 — Fermeture du chantier](prompt-19.md) — Fait — 8 FAIL d'environnement acceptés (accord utilisateur)
 - [Prompt 20 — Revue](prompt-20.md) — À faire — dépend de 19
 - [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20
