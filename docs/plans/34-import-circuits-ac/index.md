@@ -27,6 +27,7 @@ Objectif : une commande unique convertit un mod de circuit Assetto Corsa en pack
 - Prompt 03 : `--report`, avertissements, `checkpointsMeters == []` ; 11 tests unittest et headless verts.
 - Prompt 04 : aucun défaut de l'outil ; gomme Sebring hors outil (tour IA en spin) → `-SkipMaps` au prompt 07.
 - Prompt 06 : `import-ac-track.ps1` en place ; essai mini-mod code 0 ; refus sans `-Force` code 1. Cartes et Godot pas encore essayés (prompt 07).
+- Prompt 08 : guide `docs/import-circuit-assetto-corsa.md` ; liens et tailles Sebring à jour. Validation headless non faite (demande de l'utilisateur).
 - Prompt 07 : Sebring importé (route 5843 m, 1 avertissement, GLB 803 Mio, terrain 16 Mio, import 64 s). Gomme corrigée (marge au mur du tour de référence, `RacingLine.Constant`).
 - Prompt 05 : textures hors git (`.gitignore`, `sync-assets.ps1`) ; `CATALOGUE.md` régénéré ; headless vert. Timing « boucle pilote » sous charge, passe seul.
 
@@ -39,5 +40,5 @@ Objectif : une commande unique convertit un mod de circuit Assetto Corsa en pack
 - [Prompt 05 — Rangement des textures de circuit hors git](prompt-05.md) — Fait
 - [Prompt 06 — Commande unique d'import](prompt-06.md) — Fait — dépend de 03, 05
 - [Prompt 07 — Conversion de Sebring](prompt-07.md) — Fait — dépend de 01, 04, 06 — essai en jeu
-- [Prompt 08 — Documentation de l'import AC](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Documentation de l'import AC](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
