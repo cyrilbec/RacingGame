@@ -64,6 +64,7 @@ Une ligne par levier modifié.
 
 | Prompt | Voiture | Cible | Mesure | Fait qui la contredit |
 |---|---|---|---|---|
+| 10 | GT3R | L10 angle de volant à 2·α_pic | 134° [10-60] (rapport de direction 13) | 2·α_pic (16° pour α_pic 8°) moins α(0,95·a_y max) fait environ 11° de dérive d'essieu, soit plus de 140° de volant à 13:1 ; la bande suppose un rapport de direction d'environ 5:1 ou un pic de dérive d'environ 3°, hors de la plage d'une GT3 (rapport 12-14:1, pic 6-9°) |
 
 ## Écarts restants et renvois
 
@@ -75,6 +76,10 @@ Une ligne par levier modifié.
 | 09 | GT3R | « composé de pneu par essieu : profils migrés à l'identique » (Mixte, littéral) | ECART : profil sec attendu `slide 0,72`, `trac 0,15` ; observé 0,80 et 0,13 (retouche voulue) | 19 (mettre le littéral à jour avec la valeur finale) |
 | 09 | GT3R | « écrêtage du couple FFB en virage rapide à 400 Hz » (Réglage, pic ≤ 90 % de 12 N·m) | ECART : 11,14 N·m (PASS avant la retouche de `lateralSlidingGripFraction`) | 18 (retour de force) |
 | 09 | GT3R | L9 couple à a_y max / couple maximal | 0,932 [0,40-0,90] (0,708 avant le changement de κ* de traction ; 0,944 à κ* 0,12) : indicateur d'argmax sur un couple de colonne quasi plat près du maximum | 10 (étape 5, L8-L12) |
+| 10 | GT3R | L9 couple à a_y max / couple maximal | 0,932 [0,40-0,90], inchangé : chasse de pivot 9,5° → 6,9° (upperOuter X 1,2264 → 1,2430) donne 0,917 ; → 5,0° (X 1,2549) donne 0,901, encore hors bande ; D6-D10 et L8 tenus aux trois valeurs. 5° est sous la plage d'une GT3 (6-8°) et la chasse est estimée : valeur d'origine rétablie, aucune source pour la changer | 16 ; bande à revoir au 11 (indicateur d'argmax sur un couple de colonne quasi plat) |
+| 10 | GT3R | L10 angle de volant à 2·α_pic | 134° [10-60], voir « Cibles contestées » ; la chasse (9,5° → 5°) ne le change pas (134 → 136°) | 11 (revoir la bande) |
+| 10 | GT3R | étape 8 : tour lancé du pilote (`--lap`, `_scales.txt` supprimé) | QSS 1:40,704 (P1 dans la bande). Tour non bouclé à 5 essais (sortie à 660 m) ; identique avant le prompt 08 (état de `d5eb6c3`) donc préexistant ; bouclé à 316 essais (`maxIterations` temporairement à 600, remis à 5) : 2:25,437 (écart QSS 44 %), vmax 235 km/h, vitesses mini 97 / 33 / 38 / 30 / 64 / 61 / 33 km/h. Essais isolés tenus (D3-D10, L1-L8, L11, L12, `CAL_TRAIL` et `CAL_TRAIL_CLOSED` sans tête-à-queue, dérive arrière max 3,6°) : écart du pilote, voiture non touchée | 16 (pilote, groupe `track`) |
+| 10 | GT3R | étape 7 : ABS et antipatinage (`--calibrate`) | ABS 200-0 91,6 m contre 99,8 m sans ABS (blocage 0,00 s contre 2,94 s) ; antipatinage sur mouillé 30-100 km/h 6,83 s contre 9,57 s sans, glissement moyen 12 % contre 71 % : valeurs montées inchangées ; A1-A4 n'ont pas encore de cible dans `targets/*.json` | 19 |
 
 ## Essais en jeu
 
