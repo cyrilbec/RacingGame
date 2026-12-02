@@ -254,35 +254,11 @@ Contrôles : scénarios Headless « essuie-glaces » (voir [Headless](../RacingG
 
 ## Pare-brise : gouttes simulées
 
-`Host/Presentation/WindscreenDrops` (C# pur, sans Godot, 0 allocation dans `Step`) simule des gouttes persistantes sur la vitre (lagrangien, plafond `Capacity`) et un film eulérien `FilmCellsX × FilmCellsY`. Repère vitre (`WindscreenGlass`) : rectangle [0 ; W] × [0 ; H], origine en bas à gauche, y vers le haut de la pente ; au plus 4 balais (`WindscreenBladeGeometry`).
-
-Ordre d'un pas : sous-pas `SubstepSeconds` avec angles de balai interpolés, puis impacts (Marshall-Palmer, éclatement de Weber), forces (adhérence, gravité, traînée et carte d'écoulement, inertie, vibrations), coalescence (grille de hachage), film (spray, séchage, perlage, sillages), balai (bourrelet, transport centrifuge, dépôt, stries).
-
-| `WindscreenDropSpecs` | Unité | Défaut | Rôle |
-|---|---|---|---|
-| `Capacity` | gouttes | 4096 | plafond du lagrangien |
-| `SubstepSeconds` | s | 1/240 | pas interne |
-| `Seed` | — | `0x9E3779B9` | graine du générateur |
-| `ContactAngleRad` | rad | 60° | angle de contact, donne le rayon de contact |
-| `AdvancingAngleRad` / `RecedingAngleRad` | rad | 70° / 40° | angles d'avancée et de recul |
-| `DynamicAdhesionRatio` | — | 0,6 | part de l'adhérence statique retenue en glissement |
-| `ViscousCoefficient` | — | 60 | amortissement visqueux |
-| `DragCoefficient` / `BoundaryLayerFactor` | — | 1 / 0,5 | traînée et couche limite |
-| `SplashDryA` / `SplashWetA` | — | 5264 / 1320 | seuil de Weber d'éclatement, vitre sèche / mouillée |
-| `SplashDepositFraction` | — | 0,5 | part de la masse éclatée redéposée près de l'impact |
-| `MaxContactRadiusMeters` | m | 0,008 | rayon de contact maximal |
-| `TrailThicknessMeters` | m | 8e-6 | épaisseur du film laissé par une goutte qui glisse |
-| `FilmCellsX` / `FilmCellsY` | cellules | 128 / 64 | grille du film |
-| `BeadUpThicknessMeters` | m | 40e-6 | épaisseur d'un bourrelet de perlage |
-| `DryingSeconds` | s | 90 | constante de séchage hors pluie |
-| `WiperResidualMeters` | m | 2e-6 | film résiduel laissé par le passage d'un balai |
-| `BeadMobilitySeconds` | s | 0,01 | mobilité du bourrelet sous transport centrifuge |
-
-Scénarios `pare-brise simulé : …` (`src/RacingGame.Physics.Headless/WindscreenDropScenarios.cs`) : impacts, adhérence et gravité, traînée et écoulement, inertie et vibrations, coalescence, budget (mesure seulement), film et sillages, balai.
+La présentation du pare-brise (gouttes, film, balai) est calculée par l’hôte : voir [Host, § Pare-brise : gouttes simulées](../RacingGame.Host/README.md#pare-brise--gouttes-simulées).
 
 ## Systèmes du tableau de bord
 
-Le dossier `Dashboard/` (sans dépendance Godot) contient le registre des signaux (`DashboardSignal`, identifiants stables), leur conteneur par valeur (`DashboardSignals`, avec masque de disponibilité), la configuration `dashboardLights` et la logique pure `DashboardLightsEngine` (signaux + temps réel → état de chaque LED). `VehicleSimulator.Systems.cs` remplit les signaux à chaque pas ; ils sortent par `VehicleRenderSnapshot.Dashboard` → `VehicleFrame.Presentation.Dashboard`, puis par l’interpolateur de la session jusqu’au client. Les gabarits d’écran (`DashboardLayout` : `generic`, `gt3`, `amg`, `lapTimer`) et leurs pages (`DashboardPage`) sont déclarés dans `DashboardDisplayConfiguration.cs` ; chaque gabarit est dessiné côté client par une classe dérivée de `DashboardScreen`.
+Le dossier `Dashboard/` (sans dépendance Godot) contient le registre des signaux (`DashboardSignal`, identifiants stables), leur conteneur par valeur (`DashboardSignals`, avec masque de disponibilité) et la configuration `dashboardLights`. Les voyants (`DashboardLightsEngine`) sont calculés par l’hôte, voir [Host, § Présentation](../RacingGame.Host/README.md#présentation-hostpresentation). `VehicleSimulator.Systems.cs` remplit les signaux à chaque pas ; ils sortent par `VehicleRenderSnapshot.Dashboard` → `VehicleFrame.Presentation.Dashboard`, puis par l’interpolateur de la session jusqu’au client. Les gabarits d’écran (`DashboardLayout` : `generic`, `gt3`, `amg`, `lapTimer`) et leurs pages (`DashboardPage`) sont déclarés dans `DashboardDisplayConfiguration.cs` ; chaque gabarit est dessiné côté client par une classe dérivée de `DashboardScreen`.
 
 - **Point de passage**
   - *Section `physics`* : `upshift`
