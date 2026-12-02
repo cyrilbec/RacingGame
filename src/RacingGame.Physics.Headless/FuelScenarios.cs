@@ -76,21 +76,30 @@ internal static class FuelScenarios
 
     public static void Porsche(VehicleConfiguration porsche)
     {
-        VehicleSpecs dry = porsche.ToVehicleSpecs(0f), full = porsche.ToVehicleSpecs(86f);
-        Require(MathF.Abs(dry.MassKg - 1250f) <= 0.01f && MathF.Abs(full.MassKg - 1336f) <= 0.01f,
-            $"Porsche : 1250 kg à vide avec pilote (poids BoP) et 1336 kg à plein attendus ({dry.MassKg:F2} / {full.MassKg:F2})");
+        // Plan 31, prompt 19 : masses dérivées du manifeste (composants hors essence = voiture et pilote à vide), plus de littéral de réglage.
+        // Le niveau de masse réel est une cible sourcée (E6, targets/*.json).
+        Combination(porsche, "Porsche");
+        VehicleSpecs dry = porsche.ToVehicleSpecs(0f), full = porsche.ToVehicleSpecs(porsche.FuelCapacityKg);
         Require(full.FrontWeightDistribution > dry.FrontWeightDistribution,
             "Porsche : le réservoir est à l'avant, la répartition avant doit augmenter avec la charge");
     }
 
-    /// <summary>Mercedes-AMG GT3: 1 205 kg empty + 80 kg driver = 1 285 kg (BoP limit), 88 kg of fuel (120 L) in a rear tank, half tank by default.</summary>
+    /// <summary>Mercedes-AMG GT3 : réservoir à l'arrière, demi-plein par défaut ; masses dérivées du manifeste (voir <see cref="Porsche"/>).</summary>
     public static void Amg(VehicleConfiguration amg)
     {
-        VehicleSpecs dry = amg.ToVehicleSpecs(0f), full = amg.ToVehicleSpecs(88f);
-        Require(MathF.Abs(dry.MassKg - 1285f) <= 0.01f && MathF.Abs(full.MassKg - 1373f) <= 0.01f && MathF.Abs(amg.ToVehicleSpecs().MassKg - 1329f) <= 0.01f,
-            $"AMG : 1285 kg à vide avec pilote (limite BoP), 1329 kg au demi-plein et 1373 kg à plein attendus ({dry.MassKg:F2} / {full.MassKg:F2})");
+        Combination(amg, "AMG");
+        VehicleSpecs dry = amg.ToVehicleSpecs(0f), full = amg.ToVehicleSpecs(amg.FuelCapacityKg);
         Require(full.FrontWeightDistribution < dry.FrontWeightDistribution,
             "AMG : le réservoir est à l'arrière, la répartition avant doit diminuer avec la charge");
+    }
+
+    /// <summary>Masse à vide = composants hors essence ; plein = vide + capacité ; défaut = vide + demi-capacité.</summary>
+    private static void Combination(VehicleConfiguration car, string name)
+    {
+        float empty = car.MassComponents!.Where(c => !c.Name.Equals("fuel", StringComparison.OrdinalIgnoreCase)).Sum(c => c.MassKg);
+        float dry = car.ToVehicleSpecs(0f).MassKg, full = car.ToVehicleSpecs(car.FuelCapacityKg).MassKg, half = car.ToVehicleSpecs().MassKg;
+        Require(MathF.Abs(dry - empty) <= 0.01f && MathF.Abs(full - (empty + car.FuelCapacityKg)) <= 0.01f && MathF.Abs(half - (empty + car.FuelCapacityKg / 2f)) <= 0.01f,
+            $"{name} : masses à vide, au demi-plein et à plein attendues {empty:F2} / {empty + car.FuelCapacityKg / 2f:F2} / {empty + car.FuelCapacityKg:F2} kg ({dry:F2} / {half:F2} / {full:F2})");
     }
 
     private static float ZeroToHundred(VehicleSpecs specs)

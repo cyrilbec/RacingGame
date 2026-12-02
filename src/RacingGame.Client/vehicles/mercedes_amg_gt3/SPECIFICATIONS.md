@@ -220,3 +220,15 @@ Mesures `--calibrate`, `CAL_BALANCE=1`, `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1`. Ét
 | Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
 |---|---|---|---|
 | `frontBrakeTorqueNm` / `rearBrakeTorqueNm` (étape 6, par roue) | 3000 / 2050 → 3300 / 1900 (59 % → 63 % de couple AV ; 64,5 % de force AV avec rayons 0,340 / 0,355 m) | D4 1,70 → 1,68 g [1,35-1,70] ; D3 1,92 g ; D5 90,2 → 89,1 m ; freinage en appui (1,33 g, frein 0,3) dérive AR 6,7 → 6,0° | charges dynamiques à 1,7 g : 48 % statique + a·h/L (h 0,436 m, L 2,63 m) donne 76 % idéal ; les GT3 réelles freinent à 58-65 % AV, sous l'idéal, pour garder l'arrière stable avec l'ABS ; 63 % retenu |
+
+## Limites connues
+
+Cibles de `src/RacingGame.Physics.Headless/targets/mercedes_amg_gt3.json` (plan 31, `docs/calibration-references.md`) : 58 cibles, 6 bloquantes (`sourced`), 52 restées `estimate` (dont M1, D1-D10, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L1-L12 : aucune cible du banc de limite n'est `validated`).
+
+- L10 (angle de volant à 2·α_pic, [10-60] °) : 147 °, hors bande, cible contestée (même cause que la GT3 R) ; aucune source ne corrige la bande.
+- F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
+- Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
+- Masse : 850 kg de châssis (1319 kg en ordre de course) d'après la BoP « moins de 1285 kg » ; la source donne un maximum.
+- Tour lancé du pilote à Imola : 2:28,552, soit 49,2 % au-dessus du QSS (M1 dans la bande) ; écart du pilote, pas de la voiture. T10 non mesurable, A1-A4 sans cible.
+- Pas d'essai en jeu de l'AMG à ce stade (à confirmer).
+

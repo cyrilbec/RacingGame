@@ -102,6 +102,11 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 - Valeurs héritées du mod sans contrepartie réelle (moteur, rapports, différentiels, freins, traînée) : gardées, la mesure `--calibrate` est dans la cible (E1-E5, D3-D5).
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
+- Cibles de `src/RacingGame.Physics.Headless/targets/porsche_992_gt3_cup.json` (plan 31) : 60 cibles, 6 bloquantes (`sourced`), 54 restées `estimate` (aucune du banc de limite n'est `validated`). P1 et C1 (QSS) sont `estimate` : bande non issue d'un calcul sourcé (meetings et séries différents de la GT3 R).
+- L10 (angle de volant à 2·α_pic, [10-60] °) : 156 °, hors bande, cible contestée ; la butée de direction (220 ° de chaque côté) vient avant 2·α_pic. Au banc, 38 ° de volant à 1 g sur R 80 m (GT3 R 27 °) : rapport de direction de 13,5 issu du mod, sans source Porsche, rien retouché ; essai en jeu : « je dois beaucoup braquer » (2026-12-02), à confirmer.
+- Masse : 1145 kg de châssis (1262 kg en ordre de course) d'après « environ 1260 kg » pilote compris, masse réglementaire par série non trouvée.
+- Tour lancé du pilote à Imola : 2:41,572, soit 55,1 % au-dessus du QSS ; écart du pilote, pas de la voiture. T10 non mesurable ; A1-A4 non applicables (ni ABS ni antipatinage).
+- Retour de force : ressenti du grip jugé insuffisant en jeu (2026-12-02), vibration à l'arrêt corrigée dans la chaîne (0,42 à 0,12 N·m efficaces), à confirmer à la base Moza.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : prompts 07 et 08.
 
 ## Contrôles

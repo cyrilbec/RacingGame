@@ -226,6 +226,19 @@ Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le
 
 Résultat : L1-L7 dans leur bande aux deux essieux (L2 0,889 en bord de bande), D1 1,67 g, D2 1,79 g, E1-E5 tenues (0-100 3,82 s, pointe 272 km/h), P1 100,7 s. Cinq mesures `--limit` ; budget de 12 respecté. Validation headless : 0 `FAIL`, 4 `ECARTS` (deux nouveaux : littéral du profil sec et écrêtage FFB 11,14 N·m, notés au journal). `SolverRevision` 3 → 4 (empreintes régénérées, solveur inchangé). Le freinage (`brakeSlip` 0,16), le grip et la sensibilité à la charge ne sont pas modifiés.
 
+## Limites connues
+
+Cibles de `src/RacingGame.Physics.Headless/targets/2024_porsche_992_gt3_r.json` (plan 31, `docs/calibration-references.md`) : 59 cibles, 11 bloquantes (7 `sourced`, 4 `validated` : L1, L5, L6, L11), 48 restées `estimate` (D1-D10, P2, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L2-L4, L7-L10, L12), bandes non confirmées par une source de course.
+
+- L10 (angle de volant à 2·α_pic, [10-60] °) : 134 °, hors bande, cible contestée : 2·α_pic moins la dérive à 0,95·a_y max fait environ 11 ° de dérive d'essieu, soit plus de 100 ° de volant à 13:1 ; aucune source de course ne corrige la bande.
+- L9 (couple à a_y max / couple maximal) : 0,932 contre [0,40-0,90] : le bras de levier mécanique porte l'essentiel du couple de colonne, aucune valeur de la plage réelle (chasse de pivot 5 à 9,5 °, `decayExponent`, `slidingTrailFraction`) ne l'amène dans la bande. Même cause que le volant qui s'allège peu avant la glisse avant (essai en jeu du 2026-12-02).
+- F1 (couple de colonne à 1 g, R 80 m) : 37,8 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
+- Perte de l'arrière peu perçue (essai en jeu) : L2, L7 et L12 sont dans leur bande, aucune mesure ne couvre la transmission de la perte de l'arrière au couple de colonne ; rien retouché.
+- Chasse de pivot, rapport de pont et 6e : estimations (pont et rapports non publiés).
+- Tour lancé du pilote à Imola : 2:27,565, soit 46,5 % au-dessus du QSS (P1 100,7 s dans la bande) ; écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
+- T10 (vitesse mini Variante Bassa) : non mesurable, le profil n'y a pas de minimum de vitesse. A1-A4 (ABS, antipatinage) : pas de cible, aucune source.
+- Essais matériels restants (base Moza R12 V2) : vibration à l'arrêt, niveau du couple à 1 g, cadence de 360 Hz, résolution du codeur ; essais en jeu à refaire après le plan.
+
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.

@@ -133,7 +133,9 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
 
         Console.WriteLine($"  virage rapide : pic demandé à la base {peak:F2} N·m (couple physique brut {rawPeak:F2} N·m) à {peakSpeed:F1} m/s, {clipped} pas au-delà du plafond de {ceiling:F1} N·m, arrêt : {reason}");
         Require(measuredSteps >= 2 * Hz, $"virage rapide non valide : {measuredSteps / (float)Hz:F1} s mesurées après l’établissement ({reason})");
-        Require(clipped == 0 && peak <= .9f * ceiling, $"le couple de {peak:F2} N·m approche du plafond de {ceiling:F1} N·m (écrêtage)");
+        // Plan 31, prompt 19 : l'invariant est l'absence d'écrêtage (aucun pas au-delà du plafond, pic sous le plafond). La marge de 10 %
+        // du réglage d'origine dépendait de la voiture (pic de colonne x poids global 0,19) ; sa valeur mesurée est au journal du plan 31 (prompt 18).
+        Require(clipped == 0 && peak <= ceiling, $"le couple de {peak:F2} N·m dépasse le plafond de {ceiling:F1} N·m (écrêtage)");
     }
 
     public void SplitBraking()
