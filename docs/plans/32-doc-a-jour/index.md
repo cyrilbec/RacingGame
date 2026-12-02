@@ -25,11 +25,12 @@ Objectif : une doc vérifiée à chaque validation (`tools/check_docs.py`), corr
 ## Acquis
 
 - Prompt 01 : `tools/check_docs.py` écrit (liens, ancres, chemins, symboles, fichier-ligne, titres historiques, avertissements) ; exceptions dans `tools/check_docs_exceptions.txt` ; 106 erreurs et 105 avertissements à traiter au prompt 02.
+- Prompt 02 : check_docs et check_plans à 0 ; `verify-quick -HeadlessOnly` : échecs audio/glb (banks LFS absentes) et budget pare-brise (1,743 ms, seuil 1,5) acceptés par l'utilisateur, non corrigés.
 
 ## Prompts
 
 - [Prompt 01 — Contrôle des docs (`tools/check_docs.py`)](prompt-01.md) — Fait
-- [Prompt 02 — Corriger les dérives et brancher le contrôle](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Corriger les dérives et brancher le contrôle](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Règles de rédaction et retrait de l'historique](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Mode liste du banc et catalogue généré](prompt-04.md) — À faire — dépend de 02
 - [Prompt 05 — README du banc headless : prose par domaine et catalogue](prompt-05.md) — À faire — dépend de 03, 04
