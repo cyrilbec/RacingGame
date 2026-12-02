@@ -27,8 +27,9 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 
 - Prompt 01 : `tools/capture-car-render.ps1 -Tag <tag> [-Compare]`, captures `00-reference*` ; `visual.materials` dans les 3 manifestes ; GPU poursuite 4,76 ms.
 - Prompt 02 : `VehicleSurfaceMaterials` + `CarSurface*.gdshader` ; rôles paint, carbon, metal, trim ; `flake_normal` 0,15, `flake_density` 900 ; GPU 4,845 ms.
-- Prompt 03 : calque 11 (`1u << 10`) pour le joueur, calque 12 (`1u << 11`) pour les adversaires ; quads de rétroviseur sur `1u << 1`. FSR2 natif (`scaling_3d/mode=2`, échelle 1,0, `msaa_3d=0`). AgX, `TonemapExposure` 1,3. Sonde de réflexion du joueur. GPU 5,774 ms (+0,93 ms). Validé par l'utilisateur ; reflet de piste et luminosité de `poursuite` non revérifiés finement.
-- Prompt 04 : `vehicles/<id>/ao.res` (409 Ko) ; `ao_strength` 0,85 ; grille 64×32×128, 128 directions ; cuisson 7–9 s par voiture (`tools/bake_vehicle_ao.gd -- --vehicle <id>`) ; Decal de contact alpha 0,75, masque cuit depuis le dessous. GPU 5,811 ms.
+- Prompt 03 : calques 11 (joueur) et 12 (adversaires) ; FSR2 natif ; AgX, exposition 1,3 ; sonde de réflexion du joueur. GPU 5,774 ms.
+- Prompt 04 : `vehicles/<id>/ao.res` ; `ao_strength` 0,85 ; Decal de contact alpha 0,75 ; `tools/bake_vehicle_ao.gd -- --vehicle <id>`. GPU 5,811 ms.
+- Prompt 05 : `VehicleSurfaceState` ; DamageZone → direction (max, CrushMeters/0,05) ; état figé par `SetSurfaceStateForVerification`. Gouttes sur garnitures cockpit à surveiller en jeu. GPU 5,77 ms.
 
 ## Prompts
 
@@ -36,6 +37,6 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 - [Prompt 02 — Shader de carrosserie multicouche](prompt-02.md) — Fait — dépend de 01 — capture
 - [Prompt 03 — Reflets dynamiques et post-traitement](prompt-03.md) — Fait — dépend de 02 — capture
 - [Prompt 04 — AO volumique cuite et ombre de contact](prompt-04.md) — Fait — dépend de 03 — capture
-- [Prompt 05 — Salissures, pluie, frein et rayures](prompt-05.md) — À faire — dépend de 04 — capture
+- [Prompt 05 — Salissures, pluie, frein et rayures](prompt-05.md) — Fait — dépend de 04 — capture
 - [Prompt 06 — Jantes, pneus, vitrages et feux](prompt-06.md) — À faire — dépend de 05 — capture
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06 — capture
