@@ -145,7 +145,7 @@ Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`
 
 Méthode du plan 31 pour recaler les trois voitures sur des références réelles :
 
-- **Classes de contrôles** : un invariant (déterminisme, contrats, architecture) passe par `Run` et ne change jamais pendant le chantier ; un réglage (nombre ou bande comparé à une mesure d'une voiture livrée, de `surfaces.json` ou d'Imola) passe par `RunTuned`. Détail : `docs/plans/31-calibrage-reel/contrat-tests.md` (le chemin change à l'archivage du plan).
+- **Classes de contrôles** : un invariant (déterminisme, contrats, architecture) passe par `Run` et ne change jamais pendant le chantier ; un réglage (nombre ou bande comparé à une mesure d'une voiture livrée, de `surfaces.json` ou d'Imola) passe par `RunTuned`. Détail : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
 - **Marqueur** `fingerprints/chantier-calibrage.marker` (commité) : présent, un contrôle `RunTuned` en exception s'affiche `ECART` et ne fait pas échouer ; absent, il se comporte comme `Run`. La validation complète exige l'absence du marqueur ; il est supprimé depuis la fermeture du plan 31.
 - **Cibles en données** : les bandes vivent dans `src/RacingGame.Physics.Headless/targets/<véhicule>.json` (voir `docs/calibration-references.md`), plus dans le code. Un écart à une bande se corrige par un levier du manifeste, jamais en élargissant la bande sans source.
 - **Confiance** : `sourced` (source publiée) et `validated` (confirmée par un essai en jeu) sont bloquantes ; `estimate` est signalée sans bloquer et ne justifie aucune retouche sans source. Une cible contestée garde sa bande et reçoit une note.

@@ -72,4 +72,4 @@ Plan 31 (prompt 17) : constante laissée à 0,28 mm. Les mesures W du groupe `we
 - Tour lancé du pilote à 46-55 % du QSS : écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
 - T10 (vitesse mini Variante Bassa) : non mesurable avec le profil actuel (pas de minimum de vitesse à Bassa).
 
-Valeurs du journal du plan 31 (`docs/plans/31-calibrage-reel/contrat-journal.md`), prises avant la validation complète : à confirmer sur la validation finale.
+Valeurs du journal du plan 31 (`docs/plans/archives/31-calibrage-reel/contrat-journal.md`), prises avant la validation complète : à confirmer sur la validation finale.

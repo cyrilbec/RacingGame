@@ -339,7 +339,7 @@ La trace du solveur écrit un échantillon par pas (400 Hz, avec des contrôles 
 - Marqueur présent, un contrôle `RunTuned` en exception s'affiche `ECART [x s] nom: message`, compte dans `ECARTS : n` (fin de sortie) et ne change pas le code de retour ; marqueur absent, il se comporte comme `Run`.
 - La décision est dans `TunedCheck` ; le contrôle `mode chantier : RunTuned rapporte sans échouer, Run échoue` l'exerce sur des actions factices.
 - `tools/verify-quick.ps1` totalise `ECARTS : n` et écrit les libellés triés dans `artifacts/verification/ecarts.txt` ; `tools/verify.ps1` sans `-HeadlessOnly` refuse de démarrer tant que le marqueur existe.
-- Classes, fermeture et commandes de régénération : `docs/plans/31-calibrage-reel/contrat-tests.md`.
+- Classes, fermeture et commandes de régénération : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
 
 ## Calibration sur circuit : variables utiles
 

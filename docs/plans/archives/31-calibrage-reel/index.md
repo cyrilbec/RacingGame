@@ -69,4 +69,4 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 18 — Retour de force](prompt-18.md) — Fait — F1 GT3 R et AMG hors bande (fa2e626) ; essais Moza à faire
 - [Prompt 19 — Fermeture du chantier](prompt-19.md) — Fait — 8 FAIL d'environnement acceptés
 - [Prompt 20 — Revue](prompt-20.md) — Fait
-- [Prompt 21 — Finalisation](prompt-21.md) — À faire — dépend de 20
+- [Prompt 21 — Finalisation](prompt-21.md) — Fait — validation complète sautée (demande utilisateur)
