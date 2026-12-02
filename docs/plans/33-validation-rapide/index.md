@@ -22,11 +22,11 @@ Objectif : réduire de 40 % la durée de la validation complète (`verify-quick.
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : durées par étape écrites dans `artifacts/verification/durees.txt` (commit 866e942). Validé par dérogation de l'utilisateur : `verify-quick -HeadlessOnly` échoue sur CATALOGUE.md périmé et sur une empreinte `json` des véhicules, tous deux préexistants ; mesure de référence non relevée.
 
 ## Prompts
 
-- [Prompt 01 — Chronométrage et référence](prompt-01.md) — À faire
+- [Prompt 01 — Chronométrage et référence](prompt-01.md) — Fait
 - [Prompt 02 — Tests Godot et enregistrements en parallèle](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Compilations](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — RG_ONLY d'après le diff](prompt-04.md) — À faire — dépend de 01
