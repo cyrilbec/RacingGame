@@ -401,7 +401,7 @@ godot-run.*
 # Gotdot executables
 **/Godot_exe
 
-# Ressources lourdes : rangées dans ressources/ et reliées à leur place par tools/sync-assets.ps1.
+# Ressources lourdes : rangées dans <dépôt>-ressources (hors dépôt) et reliées à leur place par tools/sync-assets.ps1.
 # Les données physiques des circuits et des véhicules (.json, .bin) restent suivies.
 /ressources/
 *.glb
