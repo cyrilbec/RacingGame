@@ -27,7 +27,7 @@ Fichiers produits par `--lap` :
 
 - `<véhicule>_profile.csv` : bornes de largeur, décalage et courbure de la ligne, vitesse QSS par station.
 - `<véhicule>_lap.csv` : trace du tour lancé. Les quatre dernières colonnes de chaque ligne donnent la température moyenne de bande AVG, AVD, ARG et ARD, en °C. Le rapport `LAP` affiche aussi le maximum atteint par essieu pendant le tour lancé.
-- `<véhicule>_scales.txt` : plafonds de vitesse appris, relus à l’exécution suivante. Le pilote fait 5 essais par défaut (`maxIterations` de `LapDriver.Report`). En repartant de zéro ou après un gros changement de la voiture, augmenter ce nombre une fois ou supprimer le fichier pour repartir d’un profil neuf.
+- `<véhicule>_scales.txt` : plafonds de vitesse appris, relus à l’exécution suivante. Le pilote fait jusqu’à 300 essais par défaut (`maxIterations` de `LapDriver.Report`) : sans fichier d’échelles, le tour se boucle en 96 à 157 essais (plusieurs minutes en tout, plus si la machine est chargée) ; avec un fichier appris, l’exécution suivante est bien plus courte. Les deux premiers passages (départ puis un tour) roulent à 70 % de la vitesse cible, pneus froids ; seul le troisième est chronométré. Après un gros changement de la voiture, supprimer le fichier pour repartir d’un profil neuf.
 
 Code : [CalibrationScenarios.cs](../src/RacingGame.Physics.Headless/CalibrationScenarios.cs) pour le banc, [LapDriver.cs](../src/RacingGame.Physics.Headless/LapDriver.cs) pour la ligne, le QSS et le pilote.
 

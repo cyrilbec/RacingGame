@@ -21,6 +21,10 @@ internal sealed class LapDriver
     private const float Gravity = 9.80665f;
     // Car centre to the edge of asphalt or kerb: the outer wheels may run just past the kerb, as track limits allow.
     private const float EdgeMargin = 0f;
+    // Fraction of the target speed on the tyre warm-up laps (cold tyres, nothing is timed).
+    private const float WarmUpPace = .7f;
+    // Local speed scale applied around the point where a lap left the line (about 60 m before it).
+    private const float FailureScale = .9f;
 
     public sealed record Corner(float Station, float SpeedKph);
 
@@ -250,7 +254,7 @@ internal sealed class LapDriver
             if (!last.Completed)
             {
                 int failure = (int)MathF.Round(last.FailureStation / _spacing);
-                for (int k = failure - 12; k <= failure + 2; k++) _scale[Wrap(k)] *= .97f;
+                for (int k = failure - 12; k <= failure + 2; k++) _scale[Wrap(k)] *= FailureScale;
                 continue;
             }
             if (best is null || last.LapSeconds < best.LapSeconds - .05)
@@ -271,13 +275,25 @@ internal sealed class LapDriver
         return (final.Completed ? final : best) with { Iterations = iteration - 1 };
     }
 
-    private int RequiredGear(float speed)
+    private int RequiredGear(float speed, int gear, float engineRpm)
     {
         float[] ratios = _specs.ForwardGearRatios!;
+        float redline = _specs.EngineRedlineRpm;
         float wheelRpm = speed / (_specs.WheelRadiusMeters * .97f) * 60f / MathF.Tau;
-        for (int g = 1; g <= ratios.Length; g++)
-            if (wheelRpm * ratios[g - 1] * _specs.FinalDriveRatio < _specs.EngineRedlineRpm * .94f) return g;
-        return ratios.Length;
+        // With the clutch engaged the measured engine speed is the truth (wheel slip and loaded radius bias the estimate).
+        bool measured = speed > 15f && gear >= 1 && gear <= ratios.Length;
+        float Rpm(int g) => measured ? engineRpm * ratios[g - 1] / ratios[gear - 1] : wheelRpm * ratios[g - 1] * _specs.FinalDriveRatio;
+        if (!measured)
+        {
+            for (int g = 1; g <= ratios.Length; g++) if (Rpm(g) < redline * .94f) return g;
+            return ratios.Length;
+        }
+        // Up at 94 % of the redline, down only when the lower gear stays under 88 %: the gap keeps a shift from being
+        // undone at once (hunting between two gears held a car at the limiter on the first straight, 50 km/h below its target).
+        int wanted = gear;
+        while (wanted < ratios.Length && Rpm(wanted) > redline * .94f) wanted++;
+        while (wanted > 1 && Rpm(wanted - 1) < redline * .88f) wanted--;
+        return wanted;
     }
 
     private Result Drive(string? tracePath)
@@ -358,7 +374,10 @@ internal sealed class LapDriver
                 steer = lastSteer - MathF.Sign(lastSteer) * MathF.Min(MathF.Abs(lastSteer), (frontSlip - peakSlip) * .01745f * .5f);
             lastSteer = steer;
             int preview = Wrap(index + 1 + (int)MathF.Round(speed * .1f / _spacing));
-            float targetSpeed = _target[preview], nextSpeed = _target[Wrap(preview + 1)];
+            // Out-lap: the tyres start cold (about 20 C), so the car spins its rear wheels on the straights and runs wide at the
+            // first braking zone at race pace. Only the second lap is timed; the first two (start to line, then one lap) are driven slower.
+            float pace = crossings < 2 ? WarmUpPace : 1f;
+            float targetSpeed = _target[preview] * pace, nextSpeed = _target[Wrap(preview + 1)] * pace;
             float required = (nextSpeed * nextSpeed - targetSpeed * targetSpeed) / (2 * _spacing);
             float error = targetSpeed - speed;
             float wantedThrottle = 0, wantedBrake = 0;
@@ -385,7 +404,7 @@ internal sealed class LapDriver
 
             shiftCooldown = MathF.Max(0, shiftCooldown - dt);
             // Downshift only once the actual speed allows it, as a driver does on the brakes.
-            int wanted = RequiredGear(speed);
+            int wanted = RequiredGear(speed, gear, state.EngineRpm);
             if (shiftCooldown <= 0 && wanted != gear)
             {
                 gear += Math.Sign(wanted - gear);
@@ -455,7 +474,7 @@ internal sealed class LapDriver
     }
 
     /// <summary>Measures the envelope, runs the quasi-steady estimate and the reference driver, and prints key figures.</summary>
-    public static Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 5)
+    public static Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 300)
     {
         Directory.CreateDirectory(artifactDirectory);
         CalibrationScenarios.Envelope envelope = CalibrationScenarios.MeasureEnvelope(specs);
