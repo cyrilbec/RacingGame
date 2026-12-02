@@ -1,0 +1,322 @@
+using Godot;
+
+namespace RacingGame.Client.Track;
+
+/// <summary>
+/// Brins d'herbe en 3D autour de la caméra : touffes posées sur les triangles des matériaux d'herbe du circuit, par
+/// pavés de 6 m dans un rayon de 28 m. Les pavés qui sortent du rayon rendent leurs <see cref="MultiMeshInstance3D"/>,
+/// réutilisés par ceux qui entrent. La disposition ne dépend que de la position : un pavé recréé est identique.
+/// Au-delà de 9 m les touffes s'éclaircissent (instances triées par rang, voir GrassBlades.gdshader) ; seuls les pavés
+/// à moins de 5 m portent ombre.
+/// </summary>
+internal sealed partial class GrassBlades : Node3D
+{
+    /// <summary>Calque de rendu des brins : exclu des rétroviseurs et du champ de hauteur des projections.</summary>
+    internal const uint RenderLayer = 1u << 11;
+
+    internal const string ShaderPath = "res://Track/GrassBlades.gdshader";
+    private const float ChunkMeters = 6f, RadiusMeters = 28f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
+    private const float FullDensityMeters = 9f, ThinDensityMeters = 24f, FarDensity = 0.18f;
+    private const int PointsPerSide = 36, PointsPerChunk = PointsPerSide * PointsPerSide, Stride = 16;
+    private const float SpacingMeters = ChunkMeters / PointsPerSide;
+    /// <summary>Pavés créés par image en roulant ; au-delà de <see cref="JumpChunks"/> manquants (départ, replacement), tous.</summary>
+    private const int ChunksPerFrame = 3, JumpChunks = 24;
+    private const float MinUpNormal = 0.5f;
+    private const int BladesPerTuft = 7;
+
+    private readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector2 UvA, Vector2 UvB, Vector2 UvC, int Material);
+
+    private sealed class Slot
+    {
+        public required MultiMeshInstance3D Node;
+        public readonly float[] Ranks = new float[PointsPerChunk];
+        public int Count;
+        public bool Shadow;
+    }
+
+    private readonly ShaderMaterial[] _materials;
+    private readonly List<Triangle> _triangles = [];
+    private readonly Dictionary<Vector2I, List<int>> _cells = [];
+    private readonly Dictionary<Vector2I, List<Slot>> _live = [];
+    private readonly Stack<Slot> _pool = new();
+    private readonly List<(Vector2I Cell, float Distance)> _missing = [];
+    private readonly List<Vector2I> _leaving = [];
+    private readonly ArrayMesh _tuft = CreateTuft();
+    private readonly int[] _order = CreateOrder();
+    private readonly Vector3[] _points = new Vector3[PointsPerChunk];
+    private readonly Vector2[] _uvs = new Vector2[PointsPerChunk];
+    private readonly int[] _materialAt = new int[PointsPerChunk];
+    private readonly float[] _buffer = new float[PointsPerChunk * Stride];
+
+    /// <summary>Un matériau de brins (GrassBlades.gdshader) par matériau de sol, dans l'ordre des indices de <see cref="AddSurface"/>.</summary>
+    internal GrassBlades(IReadOnlyList<ShaderMaterial> materials)
+    {
+        Name = "GrassBlades";
+        _materials = [.. materials];
+        foreach (ShaderMaterial material in _materials)
+        {
+            material.SetShaderParameter("radius", RadiusMeters);
+            material.SetShaderParameter("thinning", new Vector3(FullDensityMeters, ThinDensityMeters, FarDensity));
+        }
+    }
+
+    /// <summary>Ajoute les triangles proches de l'horizontale d'une surface, exprimés dans le repère de ce nœud.</summary>
+    internal void AddSurface(Mesh mesh, int surface, Transform3D toLocal, int material)
+    {
+        Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+        Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        Variant uvArray = arrays[(int)Mesh.ArrayType.TexUV], indexArray = arrays[(int)Mesh.ArrayType.Index];
+        Vector2[] uvs = uvArray.VariantType == Variant.Type.Nil ? [] : uvArray.AsVector2Array();
+        int[] indices = indexArray.VariantType == Variant.Type.Nil ? [] : indexArray.AsInt32Array();
+        int corners = indices.Length > 0 ? indices.Length : vertices.Length;
+        for (int t = 0; t + 2 < corners; t += 3)
+        {
+            int ia = indices.Length > 0 ? indices[t] : t, ib = indices.Length > 0 ? indices[t + 1] : t + 1,
+                ic = indices.Length > 0 ? indices[t + 2] : t + 2;
+            Vector3 a = toLocal * vertices[ia], b = toLocal * vertices[ib], c = toLocal * vertices[ic];
+            Vector3 normal = (b - a).Cross(c - a);
+            float length = normal.Length();
+            if (length < 1e-6f || MathF.Abs(normal.Y) < MinUpNormal * length) continue;
+            bool mapped = uvs.Length == vertices.Length;
+            int id = _triangles.Count;
+            _triangles.Add(new Triangle(a, b, c, mapped ? uvs[ia] : Vector2.Zero, mapped ? uvs[ib] : Vector2.Zero,
+                mapped ? uvs[ic] : Vector2.Zero, material));
+            Vector2I low = CellOf(MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Min(a.Z, MathF.Min(b.Z, c.Z)));
+            Vector2I high = CellOf(MathF.Max(a.X, MathF.Max(b.X, c.X)), MathF.Max(a.Z, MathF.Max(b.Z, c.Z)));
+            for (int z = low.Y; z <= high.Y; z++)
+            for (int x = low.X; x <= high.X; x++)
+            {
+                Vector2I cell = new(x, z);
+                if (!_cells.TryGetValue(cell, out List<int>? list)) _cells[cell] = list = [];
+                list.Add(id);
+            }
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (GetViewport()?.GetCamera3D() is not { } camera) return;
+        Vector3 eye = camera.GlobalPosition;
+        foreach (ShaderMaterial material in _materials) material.SetShaderParameter("eye", eye);
+        Vector3 local = ToLocal(eye);
+        Vector2 at = new(local.X, local.Z);
+        Release(at);
+        Build(at);
+        Refresh(at);
+    }
+
+    private void Release(Vector2 at)
+    {
+        _leaving.Clear();
+        foreach (Vector2I cell in _live.Keys)
+            if (Distance(cell, at) > RadiusMeters + ReleaseMarginMeters) _leaving.Add(cell);
+        foreach (Vector2I cell in _leaving)
+        {
+            foreach (Slot slot in _live[cell])
+            {
+                slot.Node.Visible = false;
+                _pool.Push(slot);
+            }
+            _live.Remove(cell);
+        }
+    }
+
+    private void Build(Vector2 at)
+    {
+        _missing.Clear();
+        Vector2I centre = CellOf(at.X, at.Y);
+        int reach = (int)MathF.Ceiling(RadiusMeters / ChunkMeters);
+        for (int z = centre.Y - reach; z <= centre.Y + reach; z++)
+        for (int x = centre.X - reach; x <= centre.X + reach; x++)
+        {
+            Vector2I cell = new(x, z);
+            if (!_cells.ContainsKey(cell) || _live.ContainsKey(cell)) continue;
+            float distance = Distance(cell, at);
+            if (distance <= RadiusMeters) _missing.Add((cell, distance));
+        }
+        if (_missing.Count == 0) return;
+        _missing.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
+        int count = _missing.Count > JumpChunks ? _missing.Count : Math.Min(ChunksPerFrame, _missing.Count);
+        for (int i = 0; i < count; i++) _live[_missing[i].Cell] = Fill(_missing[i].Cell);
+    }
+
+    private void Refresh(Vector2 at)
+    {
+        foreach ((Vector2I cell, List<Slot> slots) in _live)
+        {
+            float distance = Distance(cell, at);
+            float density = 1f - (1f - FarDensity) * Mathf.SmoothStep(FullDensityMeters, ThinDensityMeters, distance);
+            float limit = MathF.Min(1f, density * 1.08f);
+            bool shadow = distance < ShadowMeters;
+            foreach (Slot slot in slots)
+            {
+                int found = Array.BinarySearch(slot.Ranks, 0, slot.Count, limit);
+                slot.Node.Multimesh.VisibleInstanceCount = found >= 0 ? found : ~found;
+                if (slot.Shadow == shadow) continue;
+                slot.Shadow = shadow;
+                slot.Node.CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
+            }
+        }
+    }
+
+    /// <summary>Pose les touffes d'un pavé : grille tirée au hasard, chaque point sur le triangle le plus haut qui le contient.</summary>
+    private List<Slot> Fill(Vector2I cell)
+    {
+        Array.Fill(_materialAt, -1);
+        float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
+        foreach (int id in _cells[cell])
+        {
+            Triangle t = _triangles[id];
+            float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
+            if (MathF.Abs(denominator) < 1e-6f) continue;
+            int i0 = Math.Max(0, Point(MathF.Min(t.A.X, MathF.Min(t.B.X, t.C.X)) - x0));
+            int i1 = Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.X, MathF.Max(t.B.X, t.C.X)) - x0));
+            int j0 = Math.Max(0, Point(MathF.Min(t.A.Z, MathF.Min(t.B.Z, t.C.Z)) - z0));
+            int j1 = Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.Z, MathF.Max(t.B.Z, t.C.Z)) - z0));
+            for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+            {
+                int gi = cell.X * PointsPerSide + i, gj = cell.Y * PointsPerSide + j;
+                float x = x0 + (i + Hash(gi, gj, 0)) * SpacingMeters, z = z0 + (j + Hash(gi, gj, 1)) * SpacingMeters;
+                float a = ((t.B.Z - t.C.Z) * (x - t.C.X) + (t.C.X - t.B.X) * (z - t.C.Z)) / denominator;
+                float b = ((t.C.Z - t.A.Z) * (x - t.C.X) + (t.A.X - t.C.X) * (z - t.C.Z)) / denominator;
+                float c = 1f - a - b;
+                if (a < 0f || b < 0f || c < 0f) continue;
+                float y = a * t.A.Y + b * t.B.Y + c * t.C.Y;
+                int k = j * PointsPerSide + i;
+                if (_materialAt[k] >= 0 && y <= _points[k].Y) continue;
+                _points[k] = new Vector3(x, y, z);
+                _uvs[k] = t.UvA * a + t.UvB * b + t.UvC * c;
+                _materialAt[k] = t.Material;
+            }
+        }
+
+        List<Slot> slots = [];
+        for (int material = 0; material < _materials.Length; material++)
+        {
+            Slot? slot = null;
+            float low = float.MaxValue, high = float.MinValue;
+            for (int rank = 0; rank < PointsPerChunk; rank++)
+            {
+                int k = _order[rank];
+                if (_materialAt[k] != material) continue;
+                slot ??= Take();
+                int gi = cell.X * PointsPerSide + k % PointsPerSide, gj = cell.Y * PointsPerSide + k / PointsPerSide;
+                float yaw = Hash(gi, gj, 2) * Mathf.Tau, scale = 0.8f + 0.45f * Hash(gi, gj, 3);
+                float cos = MathF.Cos(yaw) * scale, sin = MathF.Sin(yaw) * scale;
+                Vector3 p = _points[k];
+                float order = (rank + 0.5f) / PointsPerChunk;
+                // Tampon MultiMesh : transformation par lignes (3 × 4), puis données d'instance (UV du sol, rang, tirage).
+                ReadOnlySpan<float> instance = [cos, 0f, sin, p.X, 0f, scale, 0f, p.Y, -sin, 0f, cos, p.Z,
+                    _uvs[k].X, _uvs[k].Y, order, Hash(gi, gj, 4)];
+                instance.CopyTo(_buffer.AsSpan(slot.Count * Stride, Stride));
+                slot.Ranks[slot.Count++] = order;
+                low = MathF.Min(low, p.Y);
+                high = MathF.Max(high, p.Y);
+            }
+            if (slot is null) continue;
+            slot.Node.MaterialOverride = _materials[material];
+            slot.Node.Multimesh.Buffer = _buffer;
+            slot.Node.Multimesh.VisibleInstanceCount = 0;
+            slot.Node.CustomAabb = new Aabb(new Vector3(x0 - 0.3f, low - 0.1f, z0 - 0.3f),
+                new Vector3(ChunkMeters + 0.6f, high - low + 0.5f, ChunkMeters + 0.6f));
+            slot.Node.Visible = true;
+            slots.Add(slot);
+        }
+        return slots;
+    }
+
+    private Slot Take()
+    {
+        if (_pool.TryPop(out Slot? slot))
+        {
+            slot.Count = 0;
+            return slot;
+        }
+        MultiMesh multimesh = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = _tuft };
+        multimesh.InstanceCount = PointsPerChunk;
+        MultiMeshInstance3D node = new()
+        {
+            Multimesh = multimesh,
+            Layers = RenderLayer,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        };
+        AddChild(node);
+        return new Slot { Node = node };
+    }
+
+    /// <summary>Une touffe : <see cref="BladesPerTuft"/> brins courbes de 4,5 à 9 cm, trois triangles chacun.</summary>
+    private static ArrayMesh CreateTuft()
+    {
+        Random random = new(31);
+        float Between(float min, float max) => min + (float)random.NextDouble() * (max - min);
+        List<Vector3> vertices = [], normals = [];
+        List<Vector2> uvs = [], widths = [];
+        List<int> indices = [];
+        for (int blade = 0; blade < BladesPerTuft; blade++)
+        {
+            float around = Between(0f, Mathf.Tau), spread = 0.095f * MathF.Sqrt(Between(0f, 1f));
+            Vector3 root = new(MathF.Cos(around) * spread, -0.005f, MathF.Sin(around) * spread);
+            float yaw = Between(0f, Mathf.Tau), height = Between(0.045f, 0.09f), halfWidth = Between(0.004f, 0.0062f);
+            Vector3 side = new(MathF.Cos(yaw), 0f, MathF.Sin(yaw)), bend = new(-side.Z, 0f, side.X);
+            float lean = height * Between(0.25f, 0.95f), tone = Between(0f, 1f);
+            int first = vertices.Count;
+            void Add(Vector3 centre, float width, float along)
+            {
+                vertices.Add(centre + side * width);
+                normals.Add(bend);
+                uvs.Add(new Vector2(tone, along));
+                widths.Add(new Vector2(side.X, side.Z) * width);
+            }
+            Vector3 middle = root + bend * (lean * 0.35f) + Vector3.Up * (height * 0.65f);
+            Add(root, -halfWidth, 0f);
+            Add(root, halfWidth, 0f);
+            Add(middle, -halfWidth * 0.75f, 0.6f);
+            Add(middle, halfWidth * 0.75f, 0.6f);
+            Add(root + bend * lean + Vector3.Up * height, 0f, 1f);
+            indices.AddRange([first, first + 1, first + 2, first + 1, first + 3, first + 2, first + 2, first + 3, first + 4]);
+        }
+        Godot.Collections.Array arrays = [];
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV2] = widths.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();
+        ArrayMesh mesh = new();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>Ordre fixe et mélangé des points d'un pavé : tout préfixe couvre le pavé uniformément.</summary>
+    private static int[] CreateOrder()
+    {
+        int[] order = [.. Enumerable.Range(0, PointsPerChunk)];
+        new Random(5).Shuffle(order);
+        return order;
+    }
+
+    private static Vector2I CellOf(float x, float z) => new((int)MathF.Floor(x / ChunkMeters), (int)MathF.Floor(z / ChunkMeters));
+
+    private static int Point(float offsetMeters) => (int)MathF.Floor(offsetMeters / SpacingMeters);
+
+    /// <summary>Distance horizontale d'un point au pavé (m), 0 à l'intérieur.</summary>
+    private static float Distance(Vector2I cell, Vector2 at)
+    {
+        float dx = MathF.Max(0f, MathF.Max(cell.X * ChunkMeters - at.X, at.X - (cell.X + 1) * ChunkMeters));
+        float dz = MathF.Max(0f, MathF.Max(cell.Y * ChunkMeters - at.Y, at.Y - (cell.Y + 1) * ChunkMeters));
+        return MathF.Sqrt(dx * dx + dz * dz);
+    }
+
+    /// <summary>Tirage stable dans [0, 1[ attaché à un point de la grille.</summary>
+    private static float Hash(int x, int z, int salt)
+    {
+        unchecked
+        {
+            uint h = (uint)(x * 374761393 + z * 668265263 + salt * 1274126177);
+            h = (h ^ (h >> 13)) * 1103515245u;
+            h ^= h >> 16;
+            return (h & 0xFFFFFF) / 16777216f;
+        }
+    }
+}

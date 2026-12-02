@@ -10,6 +10,9 @@ public interface IDriverCommandSource
 {
     bool UsesTarmacAssist => false;
 
+    /// <summary>True (cautious) when <see cref="GetCommand"/> reads the shared rubber or water state: the opponent step then stays serial.</summary>
+    bool ReadsSharedTrackState => true;
+
     /// <summary>Clears decision state before the first step of a new attempt.</summary>
     void Reset() { }
 

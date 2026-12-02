@@ -1,0 +1,70 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, world_vertex_coords;
+
+// Touffes d'herbe en 3D (GrassBlades) : teinte du sol sous la touffe, balancement au vent, éclaircissement avec la
+// distance, brins couchés ou arrachés selon le champ rg_grass_damage.
+// Maillage : UV = (tirage du brin, position le long du brin), UV2 = demi-largeur latérale du sommet (repère local).
+
+#include "res://Track/GrassCommon.gdshaderinc"
+
+uniform vec3 eye;                                 // caméra principale (valable aussi pendant la passe d'ombre)
+uniform float radius = 28.0;                      // m
+uniform vec3 thinning = vec3(9.0, 24.0, 0.18);    // pleine densité jusqu'à x, densité z à partir de y (voir GrassBlades)
+uniform vec2 wind = vec2(0.83, 0.55);
+
+varying vec3 blade_color;
+
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz;
+	vec3 offset = VERTEX - root;
+	vec2 at = root.xz;
+	float rank = INSTANCE_CUSTOM.z;
+	float seed = INSTANCE_CUSTOM.w;
+	float along = UV.y;
+
+	// Éclaircissement : les touffes de rang élevé s'effacent avec la distance, les survivantes s'élargissent.
+	float d = distance(at, eye.xz);
+	float density = 1.0 - (1.0 - thinning.z) * smoothstep(thinning.x, thinning.y, d);
+	float keep = clamp((density * 1.08 - rank) / 0.08, 0.0, 1.0);
+	float fade = 1.0 - smoothstep(radius * 0.72, radius, d);
+	vec3 lateral = mat3(MODEL_MATRIX) * vec3(UV2.x, 0.0, UV2.y);
+	offset += lateral * (1.0 / sqrt(density) - 1.0);
+
+	vec4 damage = grass_damage(at);
+	float uprooted = smoothstep(0.1, 0.55 + 0.4 * seed, grass_bare(damage.y, at));
+	float size = keep * fade * (1.0 - uprooted);
+	offset.y *= 0.65 + 0.7 * grass_noise(at * 0.9 + 3.0);
+	offset *= size;
+
+	// Couché dans le sens du passage, sinon balancé par les rafales.
+	float lay = damage.x * (0.8 + 0.2 * seed);
+	vec2 dir = damage.zw / max(length(damage.zw), 1e-3);
+	float height = max(offset.y, 0.0);
+	offset.xz += dir * height * lay * 0.95;
+	offset.y = mix(offset.y, offset.y * 0.12 + 0.004 * size, lay);
+	float gust = grass_noise(at * 0.13 - wind * TIME * 0.8);
+	float flutter = sin(TIME * (2.6 + seed * 1.7) + seed * 40.0 + dot(at, wind) * 1.3);
+	offset.xz += wind * (gust * gust * 0.04 + flutter * 0.006) * along * along * (1.0 - lay)
+		* (1.0 - 0.6 * rg_offroad_wetness) * size;
+	VERTEX = root + offset;
+	NORMAL = normalize(vec3(NORMAL.x * 0.45, 1.0, NORMAL.z * 0.45));
+
+	vec3 ground = grass_variation(grass_base_lod(INSTANCE_CUSTOM.xy, at, 4.0), at);
+	float luma = dot(ground, vec3(0.299, 0.587, 0.114));
+	vec3 tip = ground * (1.2 + 0.25 * seed);
+	// Quelques brins secs, tirés brin par brin : une touffe entière paille ressortirait en tache blanche au soleil.
+	tip = mix(tip, vec3(1.35, 1.15, 0.65) * min(luma, 0.22), step(0.88, fract(seed * 7.31 + UV.x * 3.17)));
+	vec3 col = mix(ground * 0.85, tip, along) * (0.9 + 0.2 * UV.x);
+	col *= min(1.0, 0.3 / max(dot(col, vec3(0.299, 0.587, 0.114)), 1e-3));            // plafond de luminance
+	blade_color = mix(col, col * vec3(0.78, 0.72, 0.52), lay);
+}
+
+void fragment() {
+	// Les deux faces d'un brin s'éclairent comme le sol : on annule l'inversion de normale des faces arrière.
+	if (!FRONT_FACING) NORMAL = -NORMAL;
+	float wet = rg_offroad_wetness;
+	ALBEDO = blade_color * (1.0 - 0.3 * wet);
+	ROUGHNESS = mix(0.8, 0.35, wet);
+	SPECULAR = 0.15 + 0.2 * wet;
+	BACKLIGHT = ALBEDO * 0.4;
+}

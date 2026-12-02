@@ -19,14 +19,16 @@ internal static class AdversairesScenarios
     private const float Spacing = 200f;
     private static readonly SimulationRate Rate = new(Hz);
 
-    private sealed class ManeuverDriver(SolverFingerprintScenarios.Maneuver maneuver, float ratio) : IDriverCommandSource
+    internal sealed class ManeuverDriver(SolverFingerprintScenarios.Maneuver maneuver, float ratio) : IDriverCommandSource
     {
+        public bool ReadsSharedTrackState => false;
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) =>
             maneuver.Inputs((step.StepNumber - 1) / (float)Hz, ratio);
     }
 
     internal sealed class ConstantDriver(DriverInputs command) : IDriverCommandSource
     {
+        public bool ReadsSharedTrackState => false;
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => command;
     }
 
@@ -35,7 +37,7 @@ internal static class AdversairesScenarios
         if (!condition) throw new InvalidOperationException($"Adversaires : {message}.");
     }
 
-    private static SolverFingerprintScenarios.Maneuver Find(string name) =>
+    internal static SolverFingerprintScenarios.Maneuver Find(string name) =>
         SolverFingerprintScenarios.Maneuvers.First(m => m.Name == name);
 
     internal static VehicleSpawn Pose(VehicleSpecs specs, float x, float y, Quaternion? orientation = null)
@@ -50,12 +52,16 @@ internal static class AdversairesScenarios
 
     /// <summary>Joueur en (0, <paramref name="playerY"/>), adversaires à 200 m l'un de l'autre le long de Y.</summary>
     private static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, IDriverCommandSource player,
-        float playerY, params IDriverCommandSource[] opponents)
+        float playerY, params IDriverCommandSource[] opponents) => Build(specs, Rate, player, playerY, opponents);
+
+    internal static (PhysicsSession Session, VehicleSimulator Player) Build(VehicleSpecs specs, SimulationRate rate,
+        IDriverCommandSource player, float playerY, IDriverCommandSource[] opponents, int workers = 0)
     {
         VehicleSimulator solver = Solver(specs, opponent: false);
-        PhysicsSession session = new(solver, player, rate: Rate);
+        PhysicsSession session = new(solver, player, rate: rate);
         for (int i = 0; i < opponents.Length; i++)
             session.AddOpponent(Solver(specs, opponent: true), opponents[i], Pose(specs, 0f, playerY + Spacing * (i + 1)));
+        session.ConfigureOpponentWorkers(workers);
         session.Reset(Pose(specs, 0f, playerY));
         return (session, solver);
     }
@@ -189,6 +195,85 @@ internal static class AdversairesScenarios
             Console.WriteLine($"    {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
                 (count == 0 ? "" : $", {(microseconds - baseline) / count:F2} µs par adversaire") + $", {bytes} octet(s) alloué(s) sur {measured} pas");
             Require(bytes <= baselineBytes, $"{count} adversaire(s) : {bytes} octets alloués sur {measured} pas, {baselineBytes} sans adversaire");
+        }
+    }
+
+    // ---- charge à 31 adversaires -----------------------------------------------------------------------------------
+
+    public static void Load(VehicleSpecs specs)
+    {
+        var maneuver = Find("acceleration-en-virage-antipatinage");
+        const int warmUp = 400, measured = 2000, opponentCount = 31;
+        foreach (int hz in new[] { 1000, 2000 })
+        {
+            IDriverCommandSource[] opponents = new IDriverCommandSource[opponentCount];
+            for (int i = 0; i < opponentCount; i++) opponents[i] = new ManeuverDriver(maneuver, specs.SteeringRatio);
+            (PhysicsSession session, _) = Build(specs, new SimulationRate(hz), new ManeuverDriver(maneuver, specs.SteeringRatio), 0f, opponents,
+                PhysicsSession.DefaultOpponentWorkers(opponentCount));
+            for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            long start = Stopwatch.GetTimestamp();
+            for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
+            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Console.WriteLine($"    CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
+            Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots à {hz} Hz");
+        }
+    }
+
+    // ---- charge sur circuit ----------------------------------------------------------------------------------------
+
+    private static VehicleSpawn RoadPose(StageSetup stage, VehicleSpawn player, float station, float offset)
+    {
+        RoadAlignment road = stage.Course.Road;
+        RoadFrame reference = road.At(road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y)).Station);
+        float referenceYaw = MathF.Atan2(reference.Forward.Y, reference.Forward.X);
+        RoadFrame frame = road.At(Math.Clamp(station, 0f, road.Length));
+        Vector3 point = frame.AtOffset(offset);
+        point.Z += player.PositionMeters.Z - reference.Center.Z;
+        float yaw = MathF.Atan2(frame.Forward.Y, frame.Forward.X);
+        Quaternion orientation = Quaternion.Normalize(Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw - referenceYaw) * player.Orientation);
+        return new VehicleSpawn(point, orientation, player.InitialGear);
+    }
+
+    /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, 2 000 Hz : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
+    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry)
+    {
+        const int warmUp = 400, measured = 2000, opponentCount = 31, hz = 2000;
+        StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
+        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
+        RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
+        IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, .8f);
+        VehicleSpawn player = stage.GetSpawn(in specs, out _);
+        RoadAlignment road = stage.Course.Road;
+        float playerStation = road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y)).Station;
+        // Répartis : 150 m entre deux voitures, resserrés si la route est plus courte ; peloton : devant le joueur.
+        float spread = MathF.Min(150f, (road.Length - 20f) / opponentCount);
+        foreach (string label in new[] { "réparti", "peloton" })
+        {
+            OpponentRequest[] opponents = new OpponentRequest[opponentCount];
+            for (int i = 0; i < opponentCount; i++)
+            {
+                VehicleSpawn spawn = label == "réparti"
+                    ? RoadPose(stage, player, 10f + spread * i, i % 2 == 0 ? 2f : -2f)
+                    : RoadPose(stage, player, playerStation + 40f + 8f * (i / 2), i % 2 == 0 ? -1.5f : 1.5f);
+                opponents[i] = new OpponentRequest(configuration, specs, spawn, null);
+            }
+            ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
+                DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
+            PhysicsSession session = composed.Session;
+            session.Reset(composed.Spawn);
+            for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
+            long parallelBefore = session.ParallelOpponentSteps, serialBefore = session.SerialOpponentSteps;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            long start = Stopwatch.GetTimestamp();
+            for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
+            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Console.WriteLine($"    CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
+            Console.WriteLine($"    CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
+            session.Dispose();
+            Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots ({label})");
         }
     }
 

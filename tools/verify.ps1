@@ -2,7 +2,8 @@
 param(
     [string]$GodotPath = $env:RACINGGAME_GODOT,
     [switch]$HeadlessOnly,
-    [switch]$ImportAssets
+    [switch]$ImportAssets,
+    [int]$GodotJobs = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +41,7 @@ function Measure-Step {
 function Invoke-GodotTest {
     param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
 
-    $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory $Name)).FullName
+    $env:APPDATA = (New-Item -ItemType Directory -Force -Path (Join-Path $runDirectory $Name)).FullName
     $userData = Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame'
     foreach ($mode in $Modes) {
         $log = Join-Path $env:APPDATA ($mode.TrimStart('-') + '.log')
@@ -74,6 +75,83 @@ function Invoke-GodotVehicleTest {
     }
 }
 
+# Tests Godot en parallele (contrat-godot-parallele.md, plan 33) : une tache par test, ses modes s'enchainent dans le meme AppData.
+function New-GodotJob {
+    param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
+
+    [pscustomobject]@{
+        Name = $Name; Script = $Script; Modes = [System.Collections.Generic.List[string]]$Modes; ExtraArguments = $ExtraArguments
+        Rendered = [bool]$Rendered
+        AppData = (New-Item -ItemType Directory -Path (Join-Path $runDirectory $Name)).FullName
+        Process = $null; Mode = $null; Log = $null; Deadline = $null; Started = $null
+    }
+}
+
+function Add-GodotVehicleJobs {
+    param([System.Collections.Generic.List[object]]$Jobs, [string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @())
+
+    foreach ($id in $vehicleIds) {
+        $runName = if ($id -eq $referenceVehicle) { $Name } else { "$Name/$id" }
+        $Jobs.Add((New-GodotJob $runName $Script $Modes ($ExtraArguments + @('--vehicle', $id))))
+    }
+}
+
+function Start-GodotJobMode {
+    param($Job)
+
+    $mode = $Job.Modes[0]
+    $Job.Modes.RemoveAt(0)
+    $Job.Mode = $mode
+    $userData = Join-Path $Job.AppData 'Godot/app_userdata/RacingGame'
+    $Job.Log = Join-Path $Job.AppData ($mode.TrimStart('-') + '.log')
+    $arguments = @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '3600',
+        '--log-file', $Job.Log, '--script', (Join-Path $PSScriptRoot $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
+    $out = Join-Path $Job.AppData ($mode.TrimStart('-'))
+    $env:APPDATA = $Job.AppData
+    $Job.Process = Start-Process $godot -NoNewWindow -PassThru -RedirectStandardOutput "$out.out" -RedirectStandardError "$out.err" `
+        -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' })
+    $null = $Job.Process.Handle # keeps ExitCode readable once the process has ended
+    $Job.Deadline = $null
+    $Job.Started = [Diagnostics.Stopwatch]::StartNew()
+}
+
+# Execute les taches par paquet de $Limit processus ; collecte les echecs, lance l'exception une fois tout le paquet termine.
+function Invoke-GodotPacket {
+    param([object[]]$Jobs, [int]$Limit)
+
+    $queue = [System.Collections.Generic.Queue[object]]::new()
+    foreach ($job in $Jobs) { $queue.Enqueue($job) }
+    $active = [System.Collections.Generic.List[object]]::new()
+    $failures = @()
+    while ($queue.Count -gt 0 -or $active.Count -gt 0) {
+        while ($active.Count -lt $Limit -and $queue.Count -gt 0) {
+            $job = $queue.Dequeue()
+            Start-GodotJobMode $job
+            $active.Add($job)
+        }
+        foreach ($job in @($active)) {
+            if (-not $job.Process.HasExited) { continue }
+            if ($null -eq $job.Deadline) { $job.Deadline = [DateTime]::UtcNow.AddSeconds(60) }
+            # Le journal peut etre cree et rempli apres la sortie du processus Godot : attente bornee (60 s) de la confirmation ou de l'echec.
+            $confirmed = (Test-Path -LiteralPath $job.Log) -and (Select-String -LiteralPath $job.Log -Pattern '^(PASS|FAIL)  ' -Quiet)
+            if (-not $confirmed -and [DateTime]::UtcNow -lt $job.Deadline) { continue }
+            $success = $job.Process.ExitCode -eq 0 -and (Test-Path -LiteralPath $job.Log) -and (Select-String -LiteralPath $job.Log -Pattern '^PASS  ' -Quiet)
+            $job.Started.Stop()
+            Write-Duree "godot/$($job.Name)/$($job.Mode.TrimStart('-'))" $job.Started.Elapsed
+            if (-not $success) {
+                $failures += "$($job.Name) ($($job.Mode))"
+                $null = $active.Remove($job)
+            } elseif ($job.Modes.Count -gt 0) {
+                Start-GodotJobMode $job # meme AppData : write puis read
+            } else {
+                $null = $active.Remove($job)
+            }
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    if ($failures) { throw "Echec des tests Godot : $($failures -join ', '). Journaux : $runDirectory" }
+}
+
 if ($HeadlessOnly -and $ImportAssets) {
     throw '-ImportAssets requiert les controles Godot.'
 }
@@ -103,7 +181,6 @@ $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $client 'vehicl
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
     Sort-Object { $_.Name -ne $referenceVehicle }, Name | ForEach-Object { $_.Name })
 $headlessProject = 'src/RacingGame.Physics.Headless'
-$buildTarget = if ($HeadlessOnly) { $headlessProject } else { 'RacingGame.sln' }
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
 # RG_ONLY sert a l'iteration : une validation complete l'ignore, sinon elle serait partielle sans le dire.
@@ -121,15 +198,36 @@ try {
         Invoke-Checked python @('-I', '-m', 'unittest', 'discover', '-s', 'tools/assetto_corsa', '-p', 'test_import_ac_track.py')
     }
     Write-Host 'Compilation et scenarios C#'
-    # The full run still compiles the whole solution (client included) in Debug.
+    # Run complet : un seul restore de la solution, puis Debug du Client (Godot) et Release du banc en parallele.
+    # Debug(Client) + Release(Headless) couvrent ensemble tous les projets de RacingGame.sln.
+    $debugProcess = $null
     if (-not $HeadlessOnly) {
-        Measure-Step 'build debug' { Invoke-Checked dotnet (@('build', $buildTarget, '-c', 'Debug') + $buildOptions) }
+        Invoke-Checked dotnet @('restore', 'RacingGame.sln', '--nologo')
+        $debugLog = Join-Path ([IO.Path]::GetTempPath()) "rg-build-debug-$PID.log"
+        $debugArguments = @('build', 'src/RacingGame.Client', '-c', 'Debug', '--no-restore') + $buildOptions
+        $debugWatch = [Diagnostics.Stopwatch]::StartNew()
+        $debugProcess = Start-Process dotnet -ArgumentList $debugArguments -NoNewWindow -PassThru -RedirectStandardOutput $debugLog
+        $null = $debugProcess.Handle
     }
     # Scenarios run optimised: about 5x faster than Debug with the same results.
-    Measure-Step 'build release' { Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $buildOptions) }
+    $releaseOptions = if ($HeadlessOnly) { $buildOptions } else { $buildOptions + '--no-restore' }
+    $releaseFailure = $null
+    try {
+        Measure-Step 'build release' { Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $releaseOptions) }
+    } catch { $releaseFailure = $_ }
+    if ($debugProcess) {
+        $debugProcess.WaitForExit()
+        $debugWatch.Stop()
+        Get-Content -LiteralPath $debugLog | Write-Host
+        Remove-Item -LiteralPath $debugLog -ErrorAction SilentlyContinue
+        Write-Duree 'build debug' $debugWatch.Elapsed
+        if ($debugProcess.ExitCode -ne 0) { throw "Echec ($($debugProcess.ExitCode)) : dotnet $($debugArguments -join ' ')" }
+    }
+    if ($releaseFailure) { throw $releaseFailure }
 
     # Catalogue des controles (CATALOGUE.md) : doit suivre le banc compile, avant les scenarios.
     Measure-Step 'catalogue' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'headless-catalogue.ps1'), '-Check', '-NoBuild') }
+    Measure-Step 'carte diff' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'rg-only-from-diff.ps1'), '-Check') }
     $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
         '--vehicles', (Join-Path $client 'vehicles'))
 
@@ -193,28 +291,14 @@ try {
             Invoke-Checked $godot @('--headless', '--path', $client, '--log-file', (Join-Path $runDirectory 'import.log'), '--import')
         }
     }
+    # Tests Godot : le paquet (sans rendu, hors $sequentialGodot) tourne $godotJobs processus a la fois, avec les trois enregistrements ;
+    # les tests rendus et ceux de $sequentialGodot passent ensuite seuls, puis 'enregistrements' attend la fin des --ai-lap.
+    $defaultGodotJobs = 4
+    $godotJobs = if ($GodotJobs -gt 0) { $GodotJobs } else { $defaultGodotJobs }
+    # Tests executes seuls, avec la raison mesuree de chaque ajout (aucun a ce jour).
+    $sequentialGodot = @()
+    $recordingProcesses = @()
     Measure-Step 'godot tests' {
-        Invoke-GodotTest 'controls-ui-test' 'verify_controls_ui.gd' @('write', 'read')
-        Invoke-GodotTest 'controls-simulator-test' 'verify_controls_simulator.gd' @('--controls-simulator')
-        Invoke-GodotTest 'ffb-ui-test' 'verify_ffb_ui.gd' @('write', 'read')
-        Invoke-GodotTest 'tires-ui-test' 'verify_tires_ui.gd' @('--tires-ui')
-        Invoke-GodotVehicleTest 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
-        Invoke-GodotVehicleTest 'wiper-test' 'verify_wiper.gd' @('--wiper')
-        Invoke-GodotVehicleTest 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
-        Invoke-GodotVehicleTest 'tire-emissions-test' 'verify_tire_emissions.gd' @('--tire-emissions')
-        Invoke-GodotVehicleTest 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
-        Invoke-GodotTest 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered
-        Invoke-GodotTest 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')
-        Invoke-GodotTest 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered
-        Invoke-GodotTest 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered
-        Invoke-GodotTest 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered
-        Invoke-GodotVehicleTest 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
-        Invoke-GodotVehicleTest 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
-        Invoke-GodotTest 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')
-        Invoke-GodotVehicleTest 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
-    }
-
-    Measure-Step 'enregistrements' {
         # Replays produits par le headless : un tour complet d'Imola (empreintes identiques), un tour d'Imola raccourci dont
         # stage.json diffère (avertissement, 12 s) et un circuit absent du jeu (refus). Aucun n'est conservé hors artifacts/.
         $null = New-Item -ItemType Directory -Path $replayDirectory
@@ -234,9 +318,51 @@ try {
             @{ File = 'imola-court.rgreplay'; Stage = 'imola_2024'; Stages = (Join-Path $replayDirectory 'stages_short') },
             @{ File = 'autre-circuit.rgreplay'; Stage = 'imola_other'; Stages = (Join-Path $replayDirectory 'stages_other') })
         foreach ($recording in $recordings) {
-            Invoke-Checked dotnet @($scenarios[0], '--vehicles', $vehicles, '--stages', $recording.Stages, '--ai-lap', '2024_porsche_992_gt3_r',
+            $recordingArguments = @($scenarios[0], '--vehicles', $vehicles, '--stages', $recording.Stages, '--ai-lap', '2024_porsche_992_gt3_r',
                 '--stage', $recording.Stage, '--record', (Join-Path $replayDirectory $recording.File))
+            $outputBase = Join-Path $replayDirectory $recording.File
+            $process = Start-Process dotnet -NoNewWindow -PassThru -RedirectStandardOutput "$outputBase.out" -RedirectStandardError "$outputBase.err" `
+                -ArgumentList ($recordingArguments | ForEach-Object { '"' + $_ + '"' })
+            $null = $process.Handle # keeps ExitCode readable once the process has ended
+            $script:recordingProcesses += [pscustomobject]@{ Process = $process; File = $recording.File; Output = $outputBase }
         }
+
+        $jobs = [System.Collections.Generic.List[object]]::new()
+        $jobs.Add((New-GodotJob 'controls-ui-test' 'verify_controls_ui.gd' @('write', 'read')))
+        $jobs.Add((New-GodotJob 'controls-simulator-test' 'verify_controls_simulator.gd' @('--controls-simulator')))
+        $jobs.Add((New-GodotJob 'ffb-ui-test' 'verify_ffb_ui.gd' @('write', 'read')))
+        $jobs.Add((New-GodotJob 'tires-ui-test' 'verify_tires_ui.gd' @('--tires-ui')))
+        Add-GodotVehicleJobs $jobs 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
+        Add-GodotVehicleJobs $jobs 'wiper-test' 'verify_wiper.gd' @('--wiper')
+        Add-GodotVehicleJobs $jobs 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
+        Add-GodotVehicleJobs $jobs 'tire-emissions-test' 'verify_tire_emissions.gd' @('--tire-emissions')
+        Add-GodotVehicleJobs $jobs 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
+        $jobs.Add((New-GodotJob 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered))
+        $jobs.Add((New-GodotJob 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')))
+        $jobs.Add((New-GodotJob 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered))
+        $jobs.Add((New-GodotJob 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered))
+        $jobs.Add((New-GodotJob 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered))
+        Add-GodotVehicleJobs $jobs 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
+        Add-GodotVehicleJobs $jobs 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
+        $jobs.Add((New-GodotJob 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')))
+        Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
+
+        $packet = @($jobs | Where-Object { -not $_.Rendered -and $sequentialGodot -notcontains $_.Name })
+        Invoke-GodotPacket $packet $godotJobs
+        # Seuls : d'abord $sequentialGodot, puis les tests rendus (meme arguments qu'Invoke-GodotTest).
+        $alone = @($jobs | Where-Object { $_ -notin $packet -and -not $_.Rendered }) + @($jobs | Where-Object { $_.Rendered })
+        foreach ($job in $alone) {
+            Invoke-GodotTest $job.Name $job.Script @($job.Modes) $job.ExtraArguments -Rendered:$job.Rendered
+        }
+    }
+
+    Measure-Step 'enregistrements' {
+        $failedRecordings = @()
+        foreach ($recording in $script:recordingProcesses) {
+            $recording.Process.WaitForExit()
+            if ($recording.Process.ExitCode -ne 0) { $failedRecordings += $recording.File }
+        }
+        if ($failedRecordings) { throw "Echec des enregistrements : $($failedRecordings -join ', '). Journaux : $replayDirectory" }
     }
 
     Measure-Step 'godot replay' {

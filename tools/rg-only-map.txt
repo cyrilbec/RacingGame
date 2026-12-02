@@ -1,0 +1,28 @@
+# Carte fichier -> fragments RG_ONLY (contrat-diff.md, plan 33). Motif<TAB>fragments ; premiere regle qui correspond gagne ; * = suite complete.
+src/RacingGame.Physics/Simulation/**	*
+src/RacingGame.Physics.Headless/Program.cs	*
+src/Directory.Build.props	*
+**/*.csproj	*
+src/RacingGame.Physics/*Tire*.cs	pneu|émissions :|plats de pneu|déformations de pneus
+src/RacingGame.Physics/*Brush*.cs	pneu|déformations de pneus|brosses
+src/RacingGame.Physics/Surfaces/**	surfaces :|gomme :|débris
+src/RacingGame.Physics/Suspension/**	suspension|cinématique|hub de suspension
+src/RacingGame.Physics/Weather/**	météo|eau sur la piste|pare-brise
+src/RacingGame.Physics/Track/**	drainage|eau sur la piste|imola
+src/RacingGame.Physics/Presentation/**	mouvements de la tête|interpolation|instantané
+src/RacingGame.Physics/Dashboard/**	tableau de bord|cockpit
+src/RacingGame.Physics/Configuration/**	json|contrat des véhicules|manifeste
+src/RacingGame.Physics/Contracts/**	frontière|architecture|json
+src/RacingGame.Physics/Threading/**	cadence|temps réel|Fréquence FFB
+src/RacingGame.AI/**	IA :|Replay :|adversaires
+src/RacingGame.Audio.Fmod/**	audio FMOD Studio|conditionnement audio
+src/RacingGame.Audio/**	conditionnement audio|pluie : son|essuie-glaces : son
+src/RacingGame.Controls.DirectInput/**	runtime DirectInput|profils, affectations
+src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
+src/RacingGame.ForceFeedback/**	retour de force|FFB :
+src/RacingGame.Frontend/**	frontend :|réglages utilisateur
+src/RacingGame.Host/**	host :|frontière|architecture
+src/RacingGame.Session/**	composition de session|adversaires|Replay :
+src/RacingGame.Client/**	frontière|architecture|frontend :
+tools/verify_*.gd	architecture
+tools/*.py	architecture

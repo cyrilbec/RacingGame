@@ -42,13 +42,26 @@ public sealed partial class VehicleSimulator
         return true;
     }
 
+    // Single source of the fields shared by ReadSnapshot (heavy frame) and ReadStepResult (light step).
+    private Vector3 ReadPosition() => _position - Vector3.Transform(_chassis.CenterOffset, _orientation);
+    private Vector3 ReadLinearVelocity() => VelocityAtOffset(-Vector3.Transform(_chassis.CenterOffset, _orientation));
+    private bool ReadBackfire() => _backfireSnapshotRemaining > 0f;
+    private Vector4 ReadWheelSpeeds() => new(_wheelAngularSpeed[0], _wheelAngularSpeed[1], _wheelAngularSpeed[2], _wheelAngularSpeed[3]);
+    private Vector4 ReadCompression() => new(_suspensionCompression[0], _suspensionCompression[1], _suspensionCompression[2], _suspensionCompression[3]);
+
+    private VehicleStepResult ReadStepResult() => new(
+        new VehicleState(ReadPosition(), _orientation, ReadLinearVelocity(), _angularVelocity,
+            _powertrain.EngineRpm, _powertrain.Gearbox.EngagedGear),
+        ReadWheelSpeeds(), _wheelSteeringAngles, ReadCompression(), ReadBackfire(),
+        _steeringOutput, _powertrain.Gearbox.Read(_inputs.RequestedGear));
+
     public VehicleRenderSnapshot ReadSnapshot() => new()
     {
         SimulationTick = _tick,
         SimulationTimeSeconds = _simulationTime,
-        PositionMeters = _position - Vector3.Transform(_chassis.CenterOffset, _orientation),
+        PositionMeters = ReadPosition(),
         Orientation = _orientation,
-        LinearVelocityMps = VelocityAtOffset(-Vector3.Transform(_chassis.CenterOffset, _orientation)),
+        LinearVelocityMps = ReadLinearVelocity(),
         AngularVelocityRadPerSec = _angularVelocity,
         SteeringAngleRad = _specs.Steering.HasValue ? CentralSteeringAngle :
             _inputs.SteeringWheelAngleRad / MathF.Max(_specs.SteeringRatio, 1e-3f),
@@ -63,7 +76,7 @@ public sealed partial class VehicleSimulator
         Dashboard = BuildDashboardSignals(),
         CenterOfMassFromAxleMidpointMeters = _specs.CenterOfMassFromAxleMidpointMeters,
         GearChange = _powertrain.Gearbox.Read(_inputs.RequestedGear),
-        IsBackfireTriggered = _backfireSnapshotRemaining > 0f,
+        IsBackfireTriggered = ReadBackfire(),
         IsBrakeLightOn = _inputs.Brake > 0.06f,
         BrakeDiscTempFrontLeftC = _brakeDiscTempC[0],
         BrakeDiscTempFrontRightC = _brakeDiscTempC[1],
@@ -95,14 +108,14 @@ public sealed partial class VehicleSimulator
         TireCells = _tireSpatial.GetSnapshot(),
         HasTireSpatialCells = true,
         HasWheelAngularSpeeds = true,
-        WheelAngularSpeedFrontLeftRadPerSec = _wheelAngularSpeed[0],
-        WheelAngularSpeedFrontRightRadPerSec = _wheelAngularSpeed[1],
-        WheelAngularSpeedRearLeftRadPerSec = _wheelAngularSpeed[2],
-        WheelAngularSpeedRearRightRadPerSec = _wheelAngularSpeed[3],
-        SuspensionCompressionFrontLeftMeters = _suspensionCompression[0],
-        SuspensionCompressionFrontRightMeters = _suspensionCompression[1],
-        SuspensionCompressionRearLeftMeters = _suspensionCompression[2],
-        SuspensionCompressionRearRightMeters = _suspensionCompression[3],
+        WheelAngularSpeedFrontLeftRadPerSec = ReadWheelSpeeds().X,
+        WheelAngularSpeedFrontRightRadPerSec = ReadWheelSpeeds().Y,
+        WheelAngularSpeedRearLeftRadPerSec = ReadWheelSpeeds().Z,
+        WheelAngularSpeedRearRightRadPerSec = ReadWheelSpeeds().W,
+        SuspensionCompressionFrontLeftMeters = ReadCompression().X,
+        SuspensionCompressionFrontRightMeters = ReadCompression().Y,
+        SuspensionCompressionRearLeftMeters = ReadCompression().Z,
+        SuspensionCompressionRearRightMeters = ReadCompression().W,
         TireSlipRatioFrontLeft = _tireSlip[0],
         TireSlipRatioFrontRight = _tireSlip[1],
         TireSlipRatioRearLeft = _tireSlip[2],

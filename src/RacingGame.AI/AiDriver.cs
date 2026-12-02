@@ -60,6 +60,7 @@ public sealed class AiDriver : IDriverCommandSource
     /// <summary>Coefficient per node applied to the cornering limit of the profile; null when none was given.</summary>
     public IReadOnlyList<float>? SpeedScale { get; }
     public RacingLine Line => _line;
+    public bool ReadsSharedTrackState => _wetGrip is not null;
     /// <summary>Heading error of the last command (desired minus actual yaw), in radians; a large value means the car is spinning.</summary>
     public float HeadingErrorRad { get; private set; }
     /// <summary>Yaw rate minus the one the path asks for at the last command, in rad/s: the car rotates more or less than the line.</summary>

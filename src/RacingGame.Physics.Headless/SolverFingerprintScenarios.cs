@@ -19,7 +19,7 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class SolverFingerprintScenarios
 {
-    private static readonly int[] Rates = [400, 1000];
+    internal static readonly int[] Rates = [400, 1000];
     private const float PitLimitKph = 80f;
     private const float WallX = 45f;
     private const int WarmUpSteps = 400;
@@ -398,6 +398,18 @@ internal static class SolverFingerprintScenarios
             if (frame.ForceFeedback is { } ffb) ForceFeedback(in ffb);
             B(frame.GearChange.HasValue);
             if (frame.GearChange is { } gear) GearChange(in gear);
+            Flush();
+        }
+
+        public void Step(in VehicleStepResult r)
+        {
+            VehicleState s = r.State;
+            V3(s.PositionMeters); Q(s.Orientation); V3(s.LinearVelocityMps); V3(s.AngularVelocityRadPerSec); F(s.EngineRpm); I(s.Gear);
+            NV4(r.WheelSpeedsRadPerSec); NV4(r.WheelSteeringAnglesRad); NV4(r.CompressionMeters); NB(r.BackfireActive);
+            B(r.ForceFeedback.HasValue);
+            if (r.ForceFeedback is { } ffb) ForceFeedback(in ffb);
+            B(r.GearChange.HasValue);
+            if (r.GearChange is { } gear) GearChange(in gear);
             Flush();
         }
 

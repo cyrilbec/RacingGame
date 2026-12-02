@@ -12,6 +12,10 @@ public sealed class RoadAlignment
     public IReadOnlyList<RoadFrame> Frames { get; }
     public IReadOnlyList<RoadBend> Bends { get; }
     public float Length => Frames[^1].Station;
+    /// <summary>True when the last frame is within 10 m of the first (same rule as the water grid).</summary>
+    public bool IsLoop { get; }
+    /// <summary>Distance (m) between the first and the last frame: the gap the grids close by wrapping their stations.</summary>
+    public float ClosingGapMeters { get; }
 
     public RoadAlignment(IEnumerable<RoadFrame> frames, IEnumerable<RoadBend> bends)
     {
@@ -38,6 +42,8 @@ public sealed class RoadAlignment
             _orderedByX &= previous.Center.X <= frame.Center.X;
         }
         Frames = Array.AsReadOnly(samples);
+        ClosingGapMeters = Vector2.Distance(samples[0].XY, samples[^1].XY);
+        IsLoop = ClosingGapMeters < 10f;
         Bends = Array.AsReadOnly(bends.ToArray());
         _projectionBounds = _orderedByX ? [] : BuildProjectionBounds(samples);
     }

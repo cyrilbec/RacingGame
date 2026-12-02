@@ -35,6 +35,13 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - 2026-12-02 : option A choisie par l'utilisateur ; critère −40 %.
 - Exception à `AGENTS.md` (jamais deux validations identiques) : les mesures exigent des passes répétées, bornées par chaque prompt.
 
+## Résultat
+
+- Référence (prompt 01) : `total` 326,2 s, dont `catalogue` 298,5 s (échec connu de CATALOGUE.md périmé).
+- Final : non mesuré. Une passe `verify-quick` a été menée (173,9 s, arrêtée à l'étape `json`, échec préexistant) ; la seconde n'a pas été lancée.
+- Gain : non relevé ; critère −40 % non vérifié. Parts : compilations en parallèle (`build debug` 41,2 s → 19,6 s, prompt 03) ; sélection `RG_ONLY` d'après le diff en place (prompt 04).
+- Plan finalisé sans les deux passes complètes, à la demande de l'utilisateur.
+
 ## Suite possible
 
 - Lancer le paquet Godot pendant les lots headless (hors `RunIsolated`) si la mesure montre des cœurs libres.
