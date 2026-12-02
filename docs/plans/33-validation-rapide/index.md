@@ -23,6 +23,7 @@ Objectif : réduire de 40 % la durée de la validation complète (`verify-quick.
 ## Acquis
 
 - Prompt 01 : durées par étape écrites dans `artifacts/verification/durees.txt` (commit 866e942). Validé par dérogation de l'utilisateur : `verify-quick -HeadlessOnly` échoue sur CATALOGUE.md périmé et sur une empreinte `json` des véhicules, tous deux préexistants ; mesure de référence non relevée.
+- Prompt 02 : `-GodotJobs` ajouté à `verify.ps1` et `verify-quick.ps1` (paquet parallèle, enregistrements `--ai-lap` en parallèle) ; `$defaultGodotJobs = 4` provisoire, à fixer par mesure. Validé par dérogation : échecs Godot sur la Porsche 992 GT3 Cup (pneu introuvable) connus.
 
 ## Prompts
 
