@@ -26,6 +26,8 @@ Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulatio
 ## Acquis
 
 - Prompt 01 : référence CHARGE 1000 Hz 42,6 % et CHARGE 2000 Hz 72,7 % du budget (médianes de 3 lancements isolés : 426,0 et 727,0 µs par lot, 0 octet alloué).
+- Prompt 03 : `PhysicsSession` passe par `IVehicleStepSource` (repli `Step`) ; code livré sans scénario lancé (demande de l'utilisateur).
+- Prompt 04 : après pas léger, CHARGE 1000 Hz 40,4 % (réf. 42,6 %), CHARGE 2000 Hz 62,1 % (réf. 72,7 %). Décision : parallélisme nécessaire.
 - Prompt 02 : `IVehicleStepSource` et `VehicleStepResult` livrés ; scénario « pas léger » identique au bit à `Step`. Validation complète non relancée à la demande de l'utilisateur (échec cadence FFB non résolu).
 
 ## Prompts
@@ -33,7 +35,7 @@ Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulatio
 - [Prompt 01 — Mesure de référence à 31 adversaires](prompt-01.md) — Fait
 - [Prompt 02 — Pas léger du solveur](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Session au pas léger](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Mesure après le pas léger](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Mesure après le pas léger](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Audit et scénarios du parallélisme](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Empreinte, portée, grappes et journal](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Travailleurs des adversaires](prompt-07.md) — À faire — dépend de 06
