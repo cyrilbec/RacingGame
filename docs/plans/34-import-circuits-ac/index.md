@@ -22,11 +22,13 @@ Objectif : une commande unique convertit un mod de circuit Assetto Corsa en pack
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : import raceday 44 s, pic RAM 2,05 Gio, GLB 803 Mio, terrain.bin 16 Mio, materials 81 Mio, 38 images ; textures d'origine (`--max-texture 0`) retenues.
+- Prompt 01 : headless `--stage sebring` ok ; drainage ok 3 s ; gomme échoue « Tour IA invalide : spin » (RubberBaselineTool.cs:106, 11 s), à traiter au prompt 04 ; Godot import 182 s, 0 erreur.
+- Prompt 01 : un avertissement à l'import « repères de route sans surface de contact (hauteur AI utilisée) ».
 
 ## Prompts
 
-- [Prompt 01 — Mesure de l'outil actuel sur Sebring](prompt-01.md) — À faire
+- [Prompt 01 — Mesure de l'outil actuel sur Sebring](prompt-01.md) — Fait
 - [Prompt 02 — Mini-mod synthétique et tests de l'import](prompt-02.md) — À faire
 - [Prompt 03 — Rapport, avertissements et instances dans l'outil](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Correctifs de l'import relevés sur Sebring](prompt-04.md) — À faire — dépend de 01, 03
