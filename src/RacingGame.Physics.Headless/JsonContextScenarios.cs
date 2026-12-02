@@ -21,9 +21,9 @@ internal static class JsonContextScenarios
     // Clé : « vehicle:<dossier> », « surfaces », « stage:<dossier> ». Une clé absente fait échouer le scénario en affichant l'empreinte observée.
     private static readonly Dictionary<string, string> Expected = new(StringComparer.Ordinal)
     {
-        ["vehicle:2024_porsche_992_gt3_r"] = "385576FFE480BC816B5AE5341B927BF6CABF3115FB5007A1BCEA70BC906CFE9C",
-        ["vehicle:mercedes_amg_gt3"] = "C033DCA85EE604E573311CF6F21160AE25A5D18F0191C70DAFA390F528672FB2",
-        ["vehicle:porsche_992_gt3_cup"] = "06FDD45E002842218E23AAD0E8715844233248834AB8A16EFEF9C4D4A9ACE798",
+        ["vehicle:2024_porsche_992_gt3_r"] = "B2111F2A52C854D648C6B7FEFA3251593914E8B403F9D4F858CF36939ACEB4C5",
+        ["vehicle:mercedes_amg_gt3"] = "7D0E8A36E67E3FC7B7B9EC3E652DD97C4683EEF773B6683266A69AF8BA1EB330",
+        ["vehicle:porsche_992_gt3_cup"] = "A79610211447CC64D7DD147840ECCE58ADB9BF4772791DBD01BABCC97089554B",
         ["surfaces"] = "7C6A8CACC2CA08E2AD46D98592D1844CB3BCED6465F29545F0FBABAB6B0EE015",
         ["stage:imola_2024"] = "B9D9E2929412999507BC41797BFC7B051C8059750E1D398941400188D43EFFF3",
     };
