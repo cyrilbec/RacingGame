@@ -62,9 +62,10 @@ internal partial class SuspensionHubView : Control
         _hub = view.Dynamics.Hub;
         _hasData = true;
         _attitude = AmplifiedAttitude(in view.Dynamics.Hub.OrientationIso);
+        float spinDt = RacingGame.Client.Vehicle.VehicleView.SpinSeconds(in view.Replay, (float)Math.Clamp(delta, 0.0, 0.1));
         if (view.Dynamics.HasWheelSpeeds != 0)
             for (int wheel = 0; wheel < 4; wheel++)
-                _spin[wheel] = (_spin[wheel] + view.Wheels[wheel].AngularSpeedRadPerSec * (float)delta) % MathF.Tau;
+                _spin[wheel] = (_spin[wheel] + view.Wheels[wheel].AngularSpeedRadPerSec * spinDt) % MathF.Tau;
         QueueRedraw();
     }
 

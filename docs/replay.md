@@ -92,9 +92,9 @@ Le format lui-même n'est jamais accepté à moitié : une version inconnue est 
 
 L'hôte enregistre chaque tour franchi par le joueur (`GameHost.Recording.cs`) :
 
-- dossier `replays/` sous les données utilisateur ; chaque tour produit un fichier `*.rgrp` horodaté ;
+- dossier `replays/` sous les données utilisateur ; chaque tour produit un fichier `*.rgreplay` horodaté, visible dans le sélecteur **Rejouer un replay…** ;
 - le dossier garde au plus **50 fichiers horodatés** (`MaxTimestampedReplays`) : au-delà, les plus anciens sont supprimés (avec leur `.rubber.bin`) ;
-- `last.rgrp` est le dernier tour enregistré ; il n'est jamais supprimé par cette rotation.
+- `last.rgreplay` est le dernier tour enregistré ; il n'est jamais supprimé par cette rotation.
 
 Le rejeu d'un fichier de révision différente est refusé (voir [Compatibilité](#compatibilité)).
 

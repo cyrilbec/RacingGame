@@ -496,6 +496,7 @@ RunIsolated("plats de pneu : coût par pas à 4 000 Hz (Porsche 992, mesuré seu
 Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(LoadSpecs(porscheConfigPath)));
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
+Run("rejeu en pause : l'horloge de présentation et la rotation des roues s'arrêtent", PresentationScenarios.PausedClockStopsAdvancing);
 Run("mouvement de caisse : repos, accélération et validité", VehicleBodyMotionScenarios.RestAndAcceleration);
 Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);
 Run("transmission du plat de pneu à la présentation", PresentationScenarios.TireFlatSpotPresentation);

@@ -22,6 +22,13 @@ public sealed class VehiclePresentationInterpolator
     /// <summary>Weight of the latest step (0 = <see cref="Previous"/>, 1 = latest) of the last successful <see cref="TrySample"/>.</summary>
     public float Blend => _blend;
 
+    /// <summary>
+    /// Simulated seconds the presentation clock moved during the last successful <see cref="TrySample"/>: 0 while the loop is paused
+    /// (the clock waits at the latest step), scaled by the loop's time scale otherwise. Visual integrations (wheel spin) use it.
+    /// </summary>
+    public double AdvancedSeconds => _advancedSeconds;
+    private double _advancedSeconds;
+
     public bool TrySample(long requestedAttempt, PublishedStep? newest, double delta,
         out InterpolatedPresentation presentation)
     {
@@ -47,8 +54,9 @@ public sealed class VehiclePresentationInterpolator
             return false;
         }
 
-        double currentTime = _current.SimulationTimeSeconds;
+        double currentTime = _current.SimulationTimeSeconds, before = _renderClock;
         _renderClock = Math.Clamp(_renderClock + Math.Clamp(delta, 0, 0.1), currentTime - 2 * _rate.StepSeconds, currentTime);
+        _advancedSeconds = attemptChanged ? 0d : Math.Max(0d, _renderClock - before);
         double previousTime = _previous.SimulationTimeSeconds;
         double span = currentTime - previousTime;
         float blend = span > 0 ? (float)Math.Clamp((_renderClock - previousTime) / span, 0, 1) : 1f;
