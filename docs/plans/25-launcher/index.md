@@ -10,9 +10,9 @@ Objectif : options de partie décrites par un catalogue dans `RacingGame.Host`, 
 
 ## Règles communes
 
-- Démarre après le merge du plan 22 dans `main` (`git rebase main`) ; les noms du plan 22 viennent de ses « Acquis » (prompt 01), jamais réinventés.
+- Branche `feature/launcher` tirée de `main` à jour (plan 22 mergé). Noms de l'hôte : ceux des contrats (recalés le 2026-12-02), jamais réinventés.
 - Toute règle d'option (bornes, défaut, visibilité, persistance) est dans `OptionCatalog` ; Godot et le launcher n'affichent que `Descriptors` et `GetState`. Bornes et défauts référencés depuis les constantes existantes, jamais recopiés.
-- Hors périmètre : commandes, profils, FFB (plans 23 et 24 ; `ControlsScreen`, `ForceFeedbackPanel` intouchés) ; solveur et empreinte ; canal entre processus.
+- Hors périmètre : commandes, profils, FFB (plan 23 à venir ; `ControlsScreen`, `ForceFeedbackPanel` intouchés) ; solveur, IA et empreinte ; canal entre processus.
 - Validation : `RG_ONLY` puis headless complet à chaque prompt ; essais en jeu aux prompts 06, 08, 11 ; Godot complet au dernier.
 
 ## Contrats figés
@@ -27,7 +27,7 @@ Objectif : options de partie décrites par un catalogue dans `RacingGame.Host`, 
 
 ## Prompts
 
-- [Prompt 01 — Recalage sur le plan 22 et relevé](prompt-01.md) — À faire
+- [Prompt 01 — Relevé des sources d'options](prompt-01.md) — À faire
 - [Prompt 02 — Scénarios « options » et surface vide](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Dossier utilisateur et contenu hors moteur](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Catalogue d'options](prompt-04.md) — À faire — dépend de 03

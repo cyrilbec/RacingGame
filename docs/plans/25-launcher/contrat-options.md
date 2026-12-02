@@ -1,12 +1,12 @@
 # Contrat — catalogue d'options
 
-Lu par les prompts 01, 02, 04, 06, 08, 11. Fichiers : `src/RacingGame.Host/Options/*.cs`, `GameHost.Options.cs`. Un prompt peut ajouter, pas renommer. `⟨…⟩` : nom à reprendre du plan 22 au prompt 01.
+Lu par les prompts 01, 02, 04, 06, 08, 11. Fichiers : `src/RacingGame.Host/Options/*.cs`, `GameHost.Options.cs`. Un prompt peut ajouter, pas renommer. Noms de l'hôte recalés le 2026-12-02 (plan 22 mergé) : façade `HostSettings` (`HostSettings.cs`, `HostSettings.Catalogs.cs`), catalogues `HostSettings.Vehicles(content)` → `VehicleOption` et `HostSettings.Stages(content)` → `StageOption`, vues `WeatherSettingsView`, `RubberSettingsView`, `SimulationSettingsView`, `UserSettingsView`.
 
 ## Règles
 
 - Toute règle (bornes, défaut, visibilité, activation, conversion d'unité, persistance) est dans `OptionCatalog`. Un lecteur (Godot, launcher, Unreal) ne fait qu'afficher `Descriptors` et `GetState`, et appeler `Set`.
 - Bornes et défauts : référence aux constantes existantes (`Default*`, `Min*`, `Max*`, `Normalized`), jamais une copie de valeur.
-- Persistance : par les magasins existants, au travers de `⟨HostSettings⟩` (plan 22, prompt 14) quand il couvre le réglage. Seul fichier nouveau : `session-request.json` (contrat-session.md) pour véhicule, spéciale, carburant, masse du pilote.
+- Persistance : par les magasins existants, au travers de `HostSettings` quand il couvre le réglage ; sinon membre ajouté à `HostSettings` (« à créer » dans la colonne « Source »). Seul fichier nouveau : `session-request.json` (contrat-session.md) pour véhicule, spéciale, carburant, masse du pilote, adversaires.
 - Thread du moteur ou de l'interface seulement ; aucun verrou ; aucune allocation par image (`GetState` rend un struct, listes de choix mises en cache).
 
 ## Types (`namespace RacingGame.Host`)
@@ -43,30 +43,32 @@ public sealed class OptionCatalog
 
 ## Groupes et options
 
-Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` « Voiture », `view` « Vue », `simulation` « Simulation ». Source : membre de `⟨HostSettings⟩` ou magasin ; bornes : constante citée ; `R` = relevé au prompt 01.
+Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` « Voiture », `view` « Vue », `simulation` « Simulation ». Bornes : constante citée ; `R` = relevé au prompt 01 ; « à créer » = membre absent de `HostSettings`, ajouté au prompt 04 sur le magasin d'origine. `requête` = `session-request.json`. `Météo` = `HostSettings.Weather`/`SetWeather` ; `Défaut` = `HostSettings.DefaultWeather` ; `Vue` = `HostSettings.Vehicle` (`UserSettingsView`).
 
-| Id | Type | Application | Bornes, choix, défaut | Visible / actif |
-|---|---|---|---|---|
-| `session.vehicle` | Choice | NextStart | catalogue des véhicules (id, nom) ; défaut : premier | toujours |
-| `session.stage` | Choice | NextStart | catalogue des spéciales ; défaut : premier (comme `GameHost.Create`) | toujours |
-| `session.compound` | Choice | NextStart | composés du véhicule choisi ; défaut `WeatherSettings` (`slick`) | toujours |
-| `session.fuel` | Real, `L` | NextStart | 1 à capacité (kg ÷ densité), pas 1 ; défaut R | actif si le carburant est simulé |
-| `session.driverMass` | Real, `kg` | NextStart | bornes R ; défaut 80 (constante R) | toujours |
-| `session.rubber` | Choice | NextStart | `new` 0, `practice` 0,5, `race` 1 ; par spéciale | actif si la spéciale a une carte de gomme |
-| `weather.preset` | Choice | NextStart | 6 préréglages (`PresetNames`) ; défaut 0 | toujours |
-| `weather.intensity` | Integer, `%` | NextStart | 1 à 100 ; défaut 40 | préréglage constant (ids R) |
-| `weather.seed` | Integer | NextStart | 0 à 999 999 ; défaut 1 | préréglage aléatoire (ids R) |
-| `weather.scale` | Choice | NextStart | échelles du menu ; défaut index 0 | toujours |
-| `weather.water` | Choice | NextStart | 5 niveaux d'eau initiale ; défaut R | toujours |
-| `car.abs`, `car.tc` | Integer | Immediate | 0 à niveaux du véhicule (≤ 32) | si le véhicule a l'aide |
-| `car.brakeBias` | Real, `%` | Immediate | ± 30 autour de la valeur du véhicule, affiché en % avant | toujours |
-| `car.engineMap` | Choice | Immediate | `EngineMapNames` | si plus d'une carte |
-| `car.damage` | Choice | R | Complets, Visuels seulement, Désactivés | toujours |
-| `view.motion` | Integer, `%` | Immediate | 0 à 200 ; défaut 100 | toujours |
-| `view.fov` | Integer, `°` | Immediate | 10 à 100 ; défaut 49 (intérieur) | toujours |
-| `simulation.rate` | Choice | NextLaunch | 400, 800, 1000, 2000 Hz ; défaut 1000 (`SimulationRate`) | toujours |
+| Id | Type | Application | Bornes, choix, défaut | Visible / actif | Source |
+|---|---|---|---|---|---|
+| `session.vehicle` | Choice | NextStart | `HostSettings.Vehicles` : id = dossier de `ManifestPath` (comme `RacingGameRoot.Prepare` ~77), libellé `DisplayName` ; défaut : premier | toujours | requête |
+| `session.stage` | Choice | NextStart | `HostSettings.Stages` (`Id`, `DisplayName`) ; défaut : premier | toujours | requête |
+| `session.compound` | Choice | NextStart | `VehicleOption.TireCompounds` (`Name`, `Label`) ; défaut `Défaut.Compound` | toujours | `Météo` (`Compound`) |
+| `session.fuel` | Real, `L` | NextStart | 1 à `FuelCapacityKg ÷ FuelDensityKgPerLiter`, pas 1 ; défaut `DefaultFuelKg ÷ densité` | actif si `FuelSimulated` | requête (`FuelLoadKg`) |
+| `session.driverMass` | Real, `kg` | NextStart | 40 à 150 (bornes du `.tscn`, constantes à créer dans Host) ; défaut `VehicleOption.DefaultDriverKg` | toujours | requête |
+| `session.rubber` | Choice | NextStart | `new` 0, `practice` 0,5, `race` 1 ; par spéciale | actif si `StageOption.HasRubberMap` | `RubberLevel`/`SetRubberLevel` |
+| `session.opponents` | Integer | NextStart | 0 à `FrameView.MaxOpponents` ; défaut 0 | toujours | requête (`Opponents`) |
+| `session.opponentVehicle` | Choice | NextStart | catalogue des véhicules ; défaut : `session.vehicle` | visible si `session.opponents` > 0 | requête : `Opponents` = N fois cet id |
+| `weather.preset` | Choice | NextStart | `HostWeatherPreset` (6) ; défaut `Défaut.Preset` | toujours | `Météo` |
+| `weather.intensity` | Integer, `%` | NextStart | 1 à 100 ; défaut `Défaut.Intensity` | visible si `Constant` | `Météo` |
+| `weather.seed` | Integer | NextStart | 0 à 999 999 ; défaut `Défaut.Seed` | visible si `Random` | `Météo` |
+| `weather.scale` | Choice | NextStart | `HostSettings.WeatherScales` ; défaut `Défaut.ScaleIndex` | toujours | `Météo` |
+| `weather.water` | Choice | NextStart | `HostInitialWater` (`InitialWaterCount`) ; défaut `Défaut.InitialIndex` | toujours | `Météo` |
+| `car.abs`, `car.tc` | Integer | Immediate | 0 à niveaux du véhicule (≤ 32, R) | si le véhicule a l'aide | `Vue.AbsLevel`/`TcLevel` ; écriture à créer (R) |
+| `car.brakeBias` | Real, `%` | Immediate | ± 30 autour de la valeur du véhicule, affiché en % avant | toujours | `Vue.BrakeBiasOffsetPercent` ; écriture à créer (R) |
+| `car.engineMap` | Choice | Immediate | cartes du véhicule (`SessionInfo.EngineMapNames` en partie ; hors partie R) | si plus d'une carte | `Vue.EngineMap` ; écriture à créer (R) |
+| `car.damage` | Choice | R | `HostDamageMode` : `Full` « Complets », `VisualOnly` « Visuels seulement », `Off` « Désactivés » | toujours | `Vue.DamageMode`/`SetDamageMode` |
+| `view.motion` | Integer, `%` | Immediate | 0 à 200 ; défaut 100 (constantes R) | toujours | `Vue.ViewMotionPercent`/`SetViewMotion` |
+| `view.fov` | Integer, `°` | Immediate | 10 à 100 ; défaut 49 (intérieur, constantes R) | toujours | `Vue.InteriorFovDegrees`/`SetInteriorFov` |
+| `simulation.rate` | Choice | NextLaunch | `SimulationRate.SupportedFrequenciesHz` ; défaut `HostSettings.DefaultSimulation.FrequencyHz` | toujours | `SimulationSettingsView.FrequencyHz` ; lecture et écriture à créer (seul `ImportSimulation` existe) |
 
-Les options `car.*` et `view.*` portent sur `session.vehicle` (réglages par véhicule).
+Les options `car.*` et `view.*` portent sur `session.vehicle` (réglages par véhicule). `--opponents` sur la ligne de commande reste prioritaire sur `session.opponents` (contrat-session.md).
 
 ## Lecteurs
 

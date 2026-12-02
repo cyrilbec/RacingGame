@@ -1,6 +1,6 @@
 # Contrat — requête de session, dossiers et lancement
 
-Lu par les prompts 01, 02, 03, 05, 09, 10, 11. Fichiers : `src/RacingGame.Host/Session/*.cs`. `⟨…⟩` : nom à reprendre du plan 22 au prompt 01.
+Lu par les prompts 01, 02, 03, 05, 09, 10, 11. Fichiers : `src/RacingGame.Host/Session/*.cs`. Noms de l'hôte recalés le 2026-12-02 (plan 22 mergé).
 
 ## Dossiers (`HostPaths`, prompt 03)
 
@@ -16,8 +16,8 @@ public static class UserDataMigration
 ```
 
 - `CopyMissing` copie les fichiers de la liste relevée au prompt 01 (JSON des magasins, `controls/`, rejeux) absents de la cible ; n'écrase jamais ; rend le nombre de fichiers copiés ; dossier source absent → 0.
-- Godot : dossier utilisateur = `HostPaths.UserDataDirectory()` ; au démarrage, `CopyMissing(user://, …)` puis l'import des `.cfg` existant (scénario « frontend : réglages » vert). Racine de contenu : éditeur → `ProjectSettings.GlobalizePath("res://")` ; exporté → `<dossier de l'exécutable>/content`. Les données passent par `DirectoryHostContent` ; le visuel (`.tscn`, `.glb`, `assets/`) reste en `res://`.
-- Données (hors `.pck` à l'export) : `vehicles/*/vehicle.json`, `vehicles/*/audio/*`, `stages/*.json`, `stages/*.bin`.
+- Godot : dossier utilisateur = `HostPaths.UserDataDirectory()`, porté par `HostContent.UserDataDirectory` (aujourd'hui `LegacySettingsImporter.SettingsDirectory` = `user://`) ; au démarrage, `CopyMissing(user://, …)` puis l'import des `.cfg` existant (`LegacySettingsImporter.Run`, scénario « frontend : réglages » vert). Racine de contenu : éditeur → `ProjectSettings.GlobalizePath("res://")` ; exporté → `<dossier de l'exécutable>/content`. Les données passent par `DirectoryHostContent(root, userDataDirectory)` ; le visuel (`.tscn`, `.glb`, `assets/`) reste en `res://`.
+- Données (hors `.pck` à l'export) : `vehicles/*/vehicle.json`, `vehicles/*/audio/*`, paquets de spéciale `stages/<id>/*.json` et `stages/<id>/*.bin` (`stage.json`, `route.json`, `obstacles.json`, `attribution.json`, `rubber.bin`, `terrain.bin`, `water.bin`).
 
 ## Requête (`SessionRequest`, prompt 05)
 
@@ -27,18 +27,19 @@ public sealed record SessionRequest
     public required string VehicleId { get; init; }
     public required string StageId { get; init; }
     public string? ReplayPath { get; init; }
-    public double? FuelLoadKg { get; init; }          // null : défaut du véhicule
-    public double DriverMassKg { get; init; }
-    public double RubberLevel { get; init; }          // 0 à 1
-    public required ⟨ConditionsHost⟩ Conditions { get; init; }   // jumelle de ReplayConditions (plan 22)
+    public float? FuelLoadKg { get; init; }           // null : défaut du véhicule (types de HostOptions)
+    public float? DriverMassKg { get; init; }         // null : défaut du véhicule
+    public float RubberLevel { get; init; }           // 0 à 1
+    public IReadOnlyList<string> Opponents { get; init; } = [];   // ids de véhicules, FrameView.MaxOpponents au plus
+    public required HostConditions Conditions { get; init; }      // jumelle de ReplayConditions
     public static SessionRequest Load(string path);   // version supérieure → InvalidDataException
     public void Save(string path);                    // AtomicJsonFile, contexte JSON source-generated de Host
-    public HostOptions ApplyTo(HostOptions options);  // with { VehicleId, StageId, … }
+    public HostOptions ApplyTo(HostOptions options);  // with { VehicleId, StageId, ReplayPath, FuelLoadKg, DriverMassKg, RubberLevel, Opponents, Conditions }
     public static bool TryFromCommandLine(IReadOnlyList<string> args, out string? path); }
 ```
 
 - Fichier : `<UserData>/session-request.json`, écrit par `OptionCatalog` à chaque `Set` d'une option `session.*` ou `weather.*` (les magasins météo et gomme restent écrits).
-- Ligne de commande : `--session <chemin>` dans les arguments utilisateur (Godot : après `--`). Présent : le client démarre la spéciale sans menu ; en course, le bouton « Retour au menu » devient « Quitter ».
+- Ligne de commande : `--session <chemin>` dans les arguments utilisateur (Godot : après `--`). Présent : le client démarre la spéciale sans menu ; en course, le bouton « Retour au menu » devient « Quitter ». `--replay` reste prioritaire ; `--opponents` (`RacingGameRoot.ReadOpponentIds`), s'il est donné, remplace `Opponents` de la requête.
 
 ## Verrou (`UserDataLock`, prompt 05)
 
