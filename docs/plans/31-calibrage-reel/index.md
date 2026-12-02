@@ -37,6 +37,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 09 : GT3 R L1-L7 dans la bande ; pneu aligné ; L9-L10 hors bande.
 - Prompt 10 : L9 et L10 hors bande, renvoyés au 11 ; tour pilote 316 essais.
 - Prompt 11 : essai consigné ; L1, L5, L6, L11 validés ; défauts → 18.
+- Prompt 12 : AMG E6, L1-L9, D1-D2 tenus ; L10 et D4 renvoyés.
 
 ## Prompts
 
@@ -51,7 +52,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 09 — GT3 R : pneu sec](prompt-09.md) — Fait
 - [Prompt 10 — GT3 R : châssis](prompt-10.md) — Fait
 - [Prompt 11 — GT3 R : essai et retouches](prompt-11.md) — Fait — essai consigné, défauts renvoyés au 18
-- [Prompt 12 — AMG : ligne droite, pneu](prompt-12.md) — À faire — dépend de 11
+- [Prompt 12 — AMG : ligne droite, pneu](prompt-12.md) — Fait
 - [Prompt 13 — AMG : châssis](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — Cup : ligne droite, pneu](prompt-14.md) — À faire — dépend de 13
 - [Prompt 15 — Cup : châssis](prompt-15.md) — À faire — dépend de 14
