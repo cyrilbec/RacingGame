@@ -29,6 +29,22 @@ internal static class PresentationScenarios
             "la présentation doit s’arrêter au dernier état disponible");
     }
 
+    /// <summary>Rejeu en pause : l'horloge de présentation s'arrête, la rotation des roues (intégrée sur son avance) aussi.</summary>
+    public static void PausedClockStopsAdvancing()
+    {
+        double step = PhysicsSession.ReferenceStepSeconds;
+        VehiclePresentationInterpolator interpolator = new();
+        Require(interpolator.TrySample(1, Step(1, 2, 0f), 0.016, out _) && interpolator.AdvancedSeconds == 0d,
+            "nouvel essai : aucune avance");
+        Require(interpolator.TrySample(1, Step(1, 6, 10f), step, out _) && interpolator.AdvancedSeconds >= step - 1e-9,
+            $"lecture : avance {interpolator.AdvancedSeconds} s, au moins {step} s attendus");
+        Require(interpolator.TrySample(1, null, 0.016, out _) && interpolator.AdvancedSeconds <= 4 * step + 1e-9,
+            $"rattrapage borné à la dernière publication : {interpolator.AdvancedSeconds} s");
+        for (int frame = 0; frame < 3; frame++)
+            Require(interpolator.TrySample(1, null, 0.016, out _) && interpolator.AdvancedSeconds == 0d,
+                $"pause, image {frame} : l'horloge avance encore de {interpolator.AdvancedSeconds} s");
+    }
+
     public static void AttemptChange()
     {
         VehiclePresentationInterpolator interpolator = new();

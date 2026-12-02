@@ -315,6 +315,15 @@ public partial class VehicleView : Node3D
     /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver), each wheel's compression, steering,
     /// camber and spin, the centre of mass, the lamps and the body motion all come from <paramref name="view"/>.
     /// </summary>
+    /// <summary>
+    /// Simulated seconds elapsed during a frame of <paramref name="dt"/> real seconds: 0 while a replay is paused, ended or waiting,
+    /// scaled by the playback speed otherwise. Wheel spin is integrated on this clock so it stops with the replay.
+    /// </summary>
+    internal static float SpinSeconds(in ReplayView replay, float dt) =>
+        replay.Active == 0 ? dt
+        : replay.UserPaused != 0 || replay.Ended != 0 || replay.AwaitingStart != 0 || !double.IsFinite(replay.TimeScale) ? 0f
+        : dt * (float)Math.Clamp(replay.TimeScale, 0d, 10d);
+
     internal void Present(in FrameView view, double delta)
     {
         float steeringWheelAngleRad = view.Inputs.SteeringWheelRadians;
@@ -343,10 +352,11 @@ public partial class VehicleView : Node3D
 
         PresentRainLight(in view.Dashboard, dt);
 
+        float spinDt = SpinSeconds(in view.Replay, dt);
         for (int i = 0; i < _wheels.Length; i++)
         {
             ref readonly RacingGame.Host.WheelView published = ref view.Wheels[i];
-            UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, dt);
+            UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, spinDt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
         VehiclePresentContext context = new(in view, dt, ViewMotionScale);
