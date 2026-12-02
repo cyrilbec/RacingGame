@@ -42,6 +42,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 14 : Cup masse 1145 kg, pneu aligné ; L10 et pluie W1/W12/W13 → 17.
 - Prompt 15 : Cup châssis tenu, sans retouche ; L10 contestée → 16.
 - Prompt 16 : journal.
+- Prompt 17 : journal.
 
 ## Prompts
 
@@ -61,7 +62,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 14 — Cup : ligne droite, pneu](prompt-14.md) — Fait
 - [Prompt 15 — Cup : châssis](prompt-15.md) — Fait
 - [Prompt 16 — Circuit Imola](prompt-16.md) — Fait — 8 ECART attendus, 0 FAIL
-- [Prompt 17 — Mouillé](prompt-17.md) — À faire — dépend de 16
+- [Prompt 17 — Mouillé](prompt-17.md) — Fait — ECART Cup W1 lat 0,955 → 19
 - [Prompt 18 — Retour de force](prompt-18.md) — À faire — dépend de 17 — essai en jeu
 - [Prompt 19 — Fermeture du chantier](prompt-19.md) — À faire — dépend de 18
 - [Prompt 20 — Revue](prompt-20.md) — À faire — dépend de 19
