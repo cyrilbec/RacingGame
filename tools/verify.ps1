@@ -181,7 +181,6 @@ $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $client 'vehicl
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
     Sort-Object { $_.Name -ne $referenceVehicle }, Name | ForEach-Object { $_.Name })
 $headlessProject = 'src/RacingGame.Physics.Headless'
-$buildTarget = if ($HeadlessOnly) { $headlessProject } else { 'RacingGame.sln' }
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
 # RG_ONLY sert a l'iteration : une validation complete l'ignore, sinon elle serait partielle sans le dire.
@@ -198,12 +197,32 @@ try {
         Invoke-Checked python @('-I', 'tools/check_docs.py')
     }
     Write-Host 'Compilation et scenarios C#'
-    # The full run still compiles the whole solution (client included) in Debug.
+    # Run complet : un seul restore de la solution, puis Debug du Client (Godot) et Release du banc en parallele.
+    # Debug(Client) + Release(Headless) couvrent ensemble tous les projets de RacingGame.sln.
+    $debugProcess = $null
     if (-not $HeadlessOnly) {
-        Measure-Step 'build debug' { Invoke-Checked dotnet (@('build', $buildTarget, '-c', 'Debug') + $buildOptions) }
+        Invoke-Checked dotnet @('restore', 'RacingGame.sln', '--nologo')
+        $debugLog = Join-Path ([IO.Path]::GetTempPath()) "rg-build-debug-$PID.log"
+        $debugArguments = @('build', 'src/RacingGame.Client', '-c', 'Debug', '--no-restore') + $buildOptions
+        $debugWatch = [Diagnostics.Stopwatch]::StartNew()
+        $debugProcess = Start-Process dotnet -ArgumentList $debugArguments -NoNewWindow -PassThru -RedirectStandardOutput $debugLog
+        $null = $debugProcess.Handle
     }
     # Scenarios run optimised: about 5x faster than Debug with the same results.
-    Measure-Step 'build release' { Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $buildOptions) }
+    $releaseOptions = if ($HeadlessOnly) { $buildOptions } else { $buildOptions + '--no-restore' }
+    $releaseFailure = $null
+    try {
+        Measure-Step 'build release' { Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $releaseOptions) }
+    } catch { $releaseFailure = $_ }
+    if ($debugProcess) {
+        $debugProcess.WaitForExit()
+        $debugWatch.Stop()
+        Get-Content -LiteralPath $debugLog | Write-Host
+        Remove-Item -LiteralPath $debugLog -ErrorAction SilentlyContinue
+        Write-Duree 'build debug' $debugWatch.Elapsed
+        if ($debugProcess.ExitCode -ne 0) { throw "Echec ($($debugProcess.ExitCode)) : dotnet $($debugArguments -join ' ')" }
+    }
+    if ($releaseFailure) { throw $releaseFailure }
 
     # Catalogue des controles (CATALOGUE.md) : doit suivre le banc compile, avant les scenarios.
     Measure-Step 'catalogue' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'headless-catalogue.ps1'), '-Check', '-NoBuild') }
