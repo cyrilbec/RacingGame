@@ -125,6 +125,100 @@ internal static class StageMaterials
         return soil;
     }
 
+    private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
+    // « erba » seulement en début de mot : « TRUCK_TRAILERBACK » (Sebring) n'est pas de l'herbe.
+    private static readonly System.Text.RegularExpressions.Regex GrassName =
+        new("grass|(?<![a-z])erba", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Herbe des matériaux reconnus à leur nom : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
+    /// par AcMultilayer.gdshader gardent leur shader ; tous reçoivent des brins (<see cref="GrassBlades"/>, ajouté à
+    /// <paramref name="visual"/>). Enregistre la teinte moyenne de l'herbe dans <see cref="SoilPalette"/> : à appeler après
+    /// <see cref="ApplySoil"/>, qui la vide. Retourne le nombre de surfaces couvertes de brins.
+    /// </summary>
+    internal static int ApplyGrass(Node3D visual)
+    {
+        Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
+        Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
+        List<ShaderMaterial> blades = [];
+        List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
+        bool measured = false;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is null || !GrassName.IsMatch(source.ResourceName)) continue;
+                if (!converted.TryGetValue(source, out (int Index, ShaderMaterial? Ground) grass))
+                {
+                    ShaderMaterial blade = new() { Shader = bladeShader, ResourceName = source.ResourceName };
+                    ShaderMaterial? ground = null;
+                    Texture2D? texture;
+                    Color tint = Colors.White;
+                    if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original)
+                    {
+                        ground = new ShaderMaterial { Shader = groundShader, ResourceName = original.ResourceName };
+                        texture = original.AlbedoTexture;
+                        tint = original.AlbedoColor;
+                        Vector2 scale = new(original.Uv1Scale.X, original.Uv1Scale.Y), offset = new(original.Uv1Offset.X, original.Uv1Offset.Y);
+                        GrassLook(ground, texture, scale, offset, tint);
+                        GrassLook(blade, texture, scale, offset, tint);
+                    }
+                    else if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
+                        && FirstLayer(multilayer) is { } layer)
+                    {
+                        texture = layer.Texture;
+                        GrassLook(blade, texture, Vector2.One * layer.Tile, Vector2.Zero, tint);
+                    }
+                    else continue;
+                    // La mesure d'un matériau opaque prime sur celle d'une couche de détail.
+                    if (texture is not null && (ground is not null || !measured) && MeanColor(texture) is { } mean)
+                    {
+                        SoilPalette.Register(Host.HostSurfaceKind.Grass, mean * tint);
+                        measured = true;
+                    }
+                    converted[source] = grass = (blades.Count, ground);
+                    blades.Add(blade);
+                }
+                if (grass.Ground is not null) instance.SetSurfaceOverrideMaterial(surface, grass.Ground);
+                Transform3D toRoot = Transform3D.Identity;
+                for (Node? node = instance; node is Node3D node3D && node3D != visual; node = node.GetParent())
+                    toRoot = node3D.Transform * toRoot;
+                surfaces.Add((mesh, surface, toRoot, grass.Index));
+            }
+        }
+        if (surfaces.Count == 0) return 0;
+        GrassBlades field = new(blades);
+        foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
+        visual.AddChild(field);
+        return surfaces.Count;
+    }
+
+    private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
+    {
+        material.SetShaderParameter("use_texture", texture is not null);
+        if (texture is not null) material.SetShaderParameter("albedo_tex", texture);
+        material.SetShaderParameter("uv_scale", scale);
+        material.SetShaderParameter("uv_offset", offset);
+        material.SetShaderParameter("tint", tint);
+    }
+
+    /// <summary>Première couche active d'un matériau multicouche et sa répétition par UV : la teinte des brins.</summary>
+    private static (Texture2D Texture, float Tile)? FirstLayer(ShaderMaterial material)
+    {
+        Vector4 enabled = material.GetShaderParameter("layer_enabled").AsVector4();
+        Vector4 tile = material.GetShaderParameter("layer_tile").AsVector4();
+        string[] layers = ["layer_r", "layer_g", "layer_b", "layer_a"];
+        for (int i = 0; i < 4; i++)
+        {
+            float on = i switch { 0 => enabled.X, 1 => enabled.Y, 2 => enabled.Z, _ => enabled.W };
+            if (on > 0.5f && material.GetShaderParameter(layers[i]).As<Texture2D>() is { } texture)
+                return (texture, i switch { 0 => tile.X, 1 => tile.Y, 2 => tile.Z, _ => tile.W });
+        }
+        return null;
+    }
+
     private static Color? MeanColor(Texture2D texture)
     {
         if (texture.GetImage() is not { } image || image.IsEmpty()) return null;
