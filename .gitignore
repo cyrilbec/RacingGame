@@ -410,6 +410,9 @@ godot-run.*
 *.blend
 /fmod/*.dll
 /sound/
+# Textures d'un circuit importé : règle par chemin (autres images de src/ suivies).
+/src/RacingGame.Client/stages/*/materials/*.png
+/src/RacingGame.Client/stages/*/materials/*.jpg
 
 # Agents : worktrees et réglages locaux
 .claude/worktrees/

@@ -16,6 +16,8 @@ $ErrorActionPreference = 'Stop'
 $root = if ($Target) { (Resolve-Path -LiteralPath $Target).ProviderPath.TrimEnd('\') } else { Split-Path -Parent $PSScriptRoot }
 $extensions = '.glb', '.bank', '.hdr'
 $extraFiles = 'fmod\fmod.dll', 'fmod\fmodstudio.dll'
+# Textures d'un circuit importé : règle par chemin (src\RacingGame.Client\stages\<piste>\materials\*), pas par extension.
+$stageTextures = '^src\\RacingGame\.Client\\stages\\[^\\]+\\materials\\[^\\]+\.(png|jpg)$'
 
 function Test-SameContent($a, $b) {
     $ia = Get-Item -LiteralPath $a; $ib = Get-Item -LiteralPath $b
@@ -77,7 +79,10 @@ $collected = 0; $linked = 0; $conflicts = 0
 
 if ($Collect) {
     $candidates = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Recurse -File |
-        Where-Object { $extensions -contains $_.Extension.ToLower() -and $_.FullName -notmatch '\\(bin|obj|\.godot)\\' } |
+        Where-Object {
+            ($extensions -contains $_.Extension.ToLower() -or $_.FullName.Substring($root.Length + 1) -match $stageTextures) -and
+            $_.FullName -notmatch '\\(bin|obj|\.godot)\\'
+        } |
         ForEach-Object { $_.FullName })
     $candidates += $extraFiles | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path -LiteralPath $_ }
     foreach ($source in $candidates) {
