@@ -30,6 +30,7 @@ Objectif : une doc vérifiée à chaque validation (`tools/check_docs.py`), corr
 - Prompt 04 : mode liste `RG_LIST=1` du banc, `tools/headless-catalogue.ps1` (-Check, -NoBuild), `CATALOGUE.md` généré (330 libellés), contrôle ajouté dans verify.ps1.
 - Prompt 05 : README du banc ramené à 5 744 mots, sections ≤ 800 mots, renvois vers CATALOGUE.md ; 96 valeurs de descriptions retirées, écart accepté par l'utilisateur.
 - Prompt 06 : sections et lignes découpées sans réécriture (tableaux en listes, sous-titres `####`) ; CATALOGUE.md découpé par domaine via le générateur ; 0 section > 800 mots dans CATALOGUE.md.
+- Prompt 07 : section pare-brise et DashboardLightsEngine déplacées vers le README Host ; nouvelle section Présentation (une ligne par composant).
 
 ## Prompts
 
@@ -39,6 +40,6 @@ Objectif : une doc vérifiée à chaque validation (`tools/check_docs.py`), corr
 - [Prompt 04 — Mode liste du banc et catalogue généré](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — README du banc headless : prose par domaine et catalogue](prompt-05.md) — Fait — dépend de 03, 04
 - [Prompt 06 — Découper les grosses sections](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Documenter la présentation dans le README Host](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Documenter la présentation dans le README Host](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Texte commun des fiches véhicules](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08
