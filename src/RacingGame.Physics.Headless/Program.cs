@@ -608,6 +608,7 @@ Run("transmission en H, diagnostic et reconnexion", DrivingScenarios.ConfiguredH
 Run("contrat du solveur natif : mesures de roue et couple de direction", () => SolverContractScenarios.WheelAvailability(LoadSpecs(porscheConfigPath), new FlatTrack(SurfaceType.TarmacDry)));
 Run("composition de session : pilote, injection, rejeu et fabrique", () => SessionCompositionScenarios.Verify(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), stageSetup));
 Run("assemblage partagé de la piste et de la pose de départ", () => StageSetupScenarios.Verify(VehicleManifest, stageSetup));
+Run("terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)", () => TerrainRegionScenarios.Verify(stageSetup));
 Run("rejeu de la spéciale indépendant de la cadence de lecture", () => StageReplayScenarios.Verify(stageSetup.Course));
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);

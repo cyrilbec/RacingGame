@@ -15,6 +15,7 @@ public sealed partial class VehicleSimulator
     private const int MaxSweptImpacts = 4;
     // Bodywork points higher than this above the terrain plane under the center of mass skip the query.
     private const float ProbeCullMeters = .35f;
+    private const int MaxProbeRegionTriangles = 512;
 
     // Null in DamageMode.Off and for a vehicle without a physics.damage section: nothing is then recorded.
     private DamageModel? _damage;
@@ -168,13 +169,33 @@ public sealed partial class VehicleSimulator
         bool hasPlane = QueryChassisTerrain(in _position, out TrackSurfaceSample under);
         Vector3 planeNormal = hasPlane ? NormalizedUp(under.Normal) : Vector3.UnitZ;
         Vector3 planePoint = _position with { Z = hasPlane ? under.HeightMeters : _position.Z };
-        foreach (Vector3 point in probes.PointsMeters)
+        ReadOnlySpan<Vector3> points = probes.PointsMeters;
+        Span<Vector3> worldPoints = stackalloc Vector3[points.Length];
+        Vector2 boxMin = new(float.PositiveInfinity), boxMax = new(float.NegativeInfinity);
+        for (int i = 0; i < points.Length; i++)
         {
-            Vector3 localOffset = point - localCenter;
+            Vector3 world = _position + Vector3.Transform(points[i] - localCenter, _orientation);
+            worldPoints[i] = world;
+            boxMin = Vector2.Min(boxMin, new(world.X, world.Y));
+            boxMax = Vector2.Max(boxMax, new(world.X, world.Y));
+        }
+        // A probe above every terrain height under the probes' footprint cannot touch: skip its query (exact cull).
+        // The probes then test only the triangles under that footprint, as the full query would (same order, same result).
+        float terrainTop = float.PositiveInfinity;
+        Span<int> region = stackalloc int[MaxProbeRegionTriangles];
+        int regionCount = -1;
+        ImportedTrack? imported = _track as ImportedTrack;
+        if (imported is not null) regionCount = imported.GatherGeometryRegion(boxMin, boxMax, region, out terrainTop);
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector3 localOffset = points[i] - localCenter;
             Vector3 offset = Vector3.Transform(localOffset, _orientation);
-            Vector3 world = _position + offset;
+            Vector3 world = worldPoints[i];
+            if (world.Z > terrainTop) continue;
             if (hasPlane && Vector3.Dot(world - planePoint, planeNormal) > ProbeCullMeters) continue;
-            if (!QueryChassisTerrain(in world, out TrackSurfaceSample ground)) continue;
+            TrackSurfaceSample ground;
+            if (regionCount >= 0 ? !imported!.TryQueryGeometryRegion(region[..regionCount], in world, out ground)
+                : !QueryChassisTerrain(in world, out ground)) continue;
             Vector3 normal = ChassisTerrainNormal(in ground);
             float depth = (ground.HeightMeters - world.Z) * normal.Z;
             if (!(depth > 0)) continue;

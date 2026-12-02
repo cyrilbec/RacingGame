@@ -260,15 +260,16 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - contrat du solveur natif : mesures de roue et couple de direction
 - composition de session : pilote, injection, rejeu et fabrique
 - assemblage partagé de la piste et de la pose de départ
+- terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
 - rejeu de la spéciale indépendant de la cadence de lecture
 - Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
 - Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
-- Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
 
 #### Commandes et transmission
 
+- Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
 - Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation
 - Porsche 992 GT3 R : composantes verticale et longitudinale immobiles voiture arrêtée
 - Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 50 km/h
@@ -281,10 +282,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)
 - Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 Hz
 - manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification
-- Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)
 
 #### Retour de force
 
+- Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)
 - Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant
 - Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)
 - Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (droite)
@@ -325,10 +326,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)
 - cockpit : répartition de freinage (Mercedes-AMG GT3)
 - cockpit : cartographie de pédale (Mercedes-AMG GT3)
-- cockpit : cartographies moteur (Mercedes-AMG GT3)
 
 #### Réglages, tableau de bord, cockpit et carburant
 
+- cockpit : cartographies moteur (Mercedes-AMG GT3)
 - cockpit : signaux (Mercedes-AMG GT3)
 - tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)
 - cockpit : ABS et antipatinage réglables (Porsche 992)
