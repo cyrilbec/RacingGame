@@ -1,4 +1,7 @@
+using System.Runtime.InteropServices;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
+using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
@@ -37,6 +40,92 @@ internal static class PasLegerScenarios
                 }
             }
         if (failures.Count > 0) throw new InvalidOperationException(string.Join(" ; ", failures));
+    }
+
+    private const int SessionOpponents = 5;
+    private const double SessionSeconds = 3d;
+
+    /// <summary>Enveloppe qui n'expose que <see cref="IVehicleSimulation"/> : la session prend le chemin de repli (comportement d'avant le plan).</summary>
+    private sealed class FallbackSolver(IVehicleSimulation inner) : IVehicleSimulation
+    {
+        public VehicleFrame Reset(in VehicleSpawn spawn) => inner.Reset(in spawn);
+        public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command) => inner.Step(fixedDeltaSeconds, in command);
+    }
+
+    private sealed class ScriptDriver(SolverFingerprintScenarios.Maneuver maneuver, float ratio, int hz) : IDriverCommandSource
+    {
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
+        {
+            DriverInputs inputs = maneuver.Inputs((step.StepNumber - 1) / (float)hz, ratio);
+            inputs.Wipers = WiperMode.Low;
+            return inputs;
+        }
+    }
+
+    private static PhysicsSession BuildSession(VehicleSpecs specs, int hz, bool fallback)
+    {
+        SimulationRate rate = new(hz);
+        IVehicleSimulation Wrap(VehicleSimulator solver) => fallback ? new FallbackSolver(solver) : solver;
+        SolverFingerprintScenarios.Maneuver[] maneuvers = SolverFingerprintScenarios.Maneuvers;
+        PhysicsSession session = new(Wrap(AdversairesScenarios.Solver(specs, opponent: false)),
+            new ScriptDriver(maneuvers[0], specs.SteeringRatio, hz), rate: rate);
+        for (int i = 0; i < SessionOpponents; i++)
+            session.AddOpponent(Wrap(AdversairesScenarios.Solver(specs, opponent: true)),
+                new ScriptDriver(maneuvers[(i + 1) % maneuvers.Length], specs.SteeringRatio, hz),
+                AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
+        session.ConfigureWipers(new WiperSpecs { Blades = [new WiperBladeSpecs()] }, audio: false);
+        session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
+        return session;
+    }
+
+    private static string Hash(in PublishedStep step)
+    {
+        VehicleFrame frame = step.Vehicle;
+        return Hash(in frame);
+    }
+
+    /// <summary>Session au pas léger contre session au chemin de repli : publications identiques au bit près.</summary>
+    public static void VerifySession(VehicleSpecs specs)
+    {
+        List<string> failures = [];
+        foreach (int hz in new[] { 400, 1000, 2000 })
+        {
+            PhysicsSession light = BuildSession(specs, hz, fallback: false);
+            PhysicsSession legacy = BuildSession(specs, hz, fallback: true);
+            long lastTick = 0;
+            int batch = 0;
+            while (lastTick < SessionSeconds * hz)
+            {
+                PublishedStep a = light.AdvanceBatch(out _);
+                PublishedStep b = legacy.AdvanceBatch(out _);
+                lastTick = a.Tick;
+                string? difference =
+                    a.Tick != b.Tick || a.Attempt != b.Attempt ? "pas"
+                    : a.SimulationTimeSeconds != b.SimulationTimeSeconds ? "SimulationTimeSeconds"
+                    : Hash(in a) != Hash(in b) ? "Vehicle"
+                    : a.OpponentCount != b.OpponentCount ? "OpponentCount"
+                    : !OpponentBytes(in a).SequenceEqual(OpponentBytes(in b)) ? "Opponents"
+                    : !a.Stage.Equals(b.Stage) ? "Stage"
+                    : BitConverter.SingleToInt32Bits(a.Throttle01) != BitConverter.SingleToInt32Bits(b.Throttle01) ? "Throttle01"
+                    : BitConverter.SingleToInt32Bits(a.SteeringWheelAngleRad) != BitConverter.SingleToInt32Bits(b.SteeringWheelAngleRad)
+                        ? "SteeringWheelAngleRad" : null;
+                if (difference is not null)
+                {
+                    failures.Add($"{hz} Hz : {difference} différent au lot {batch} (pas {a.Tick})");
+                    break;
+                }
+                batch++;
+            }
+            if (batch == 0) failures.Add($"{hz} Hz : aucun lot comparé");
+        }
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join(" ; ", failures));
+    }
+
+    private static byte[] OpponentBytes(in PublishedStep step)
+    {
+        OpponentStates states = step.Opponents;
+        Span<OpponentState> span = states;
+        return MemoryMarshal.AsBytes(span[..step.OpponentCount]).ToArray();
     }
 
     private static string Hash(in VehicleStepResult result)
