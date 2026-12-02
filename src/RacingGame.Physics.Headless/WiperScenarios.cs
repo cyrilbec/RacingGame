@@ -18,16 +18,27 @@ internal static class WiperScenarios
         Require(wiper.LiftRad < 0.005f, $"l’essuie-glace ne doit pas se soulever à 72 km/h (lift {wiper.LiftRad:F4} rad)");
     }
 
-    public static void AerodynamicLift()
+    /// <summary>The blade never leaves the glass: top speed, hard braking and the worst sampled bumps only lighten its contact.</summary>
+    public static void StaysOnGlass()
     {
-        float previous = 0f;
-        foreach (float kmh in new[] { 150f, 200f, 250f, 300f })
+        // Body specific force of a 3 g braking seen by a 28° windscreen (normal 0.47 forward, 0.88 up).
+        Vector3 braking = new(0f, -5.2f, 30f);
+        float previousLoad = 1f;
+        foreach (float kmh in new[] { 0f, 150f, 200f, 250f, 300f, 340f })
+            foreach (Vector3 force in new[] { new Vector3(0f, 8.7f, 0f), braking, new Vector3(0f, -60f, 0f) })
+            {
+                WiperDynamics wiper = new();
+                float peak = 0f;
+                for (int i = 0; i < 720; i++) { wiper.Step(Dt, new Vector3(0f, 0f, kmh / 3.6f), force); peak = MathF.Max(peak, wiper.LiftRad); }
+                Require(peak == 0f && wiper.ContactLoadFraction > 0f,
+                    $"l’essuie-glace décolle à {kmh} km/h (force normale {force.Y} m/s²) : {peak * 57.3f:F2}°, charge {wiper.ContactLoadFraction:F2}");
+            }
+        foreach (float kmh in new[] { 0f, 150f, 250f, 340f })
         {
-            WiperDynamics wiper = Run(6f, new Vector3(0f, 0f, kmh / 3.6f), new Vector3(0f, 8.7f, 0f));
-            Require(wiper.LiftRad >= previous - 0.004f, $"le soulèvement doit croître avec la vitesse ({kmh} km/h : {wiper.LiftRad:F3} rad)");
-            previous = wiper.LiftRad;
+            float load = Run(2f, new Vector3(0f, 0f, kmh / 3.6f), braking, new WiperSettings { BuffetAtReferencePressure = 0f }).ContactLoadFraction;
+            Require(load <= previousLoad && load > .5f, $"la portance doit alléger le contact sans le rompre ({kmh} km/h : {load:F2})");
+            previousLoad = load;
         }
-        Require(previous is > 0.05f and < 0.35f, $"soulèvement à 300 km/h hors de 3°–20° : {previous * 57.3f:F1}°");
     }
 
     public static void CrosswindAndLateralForce()
@@ -50,12 +61,9 @@ internal static class WiperScenarios
     {
         WiperDynamics a = Run(2f, new Vector3(0f, 0f, 40f), new Vector3(0f, 8.7f, 0f));
         float settled = a.LiftRad;
-        // The body falls (free fall of the specific force) for 50 ms: the arm leaves the glass, then settles again.
-        float peak = settled;
-        for (int i = 0; i < 6; i++) { a.Step(Dt, new Vector3(0f, 0f, 40f), new Vector3(0f, -10f, 0f)); peak = MathF.Max(peak, a.LiftRad); }
-        Require(peak > settled + 0.01f, $"un décrochage vertical doit soulever l’arme (pic {peak:F3}, repos {settled:F3})");
+        // The body falls for 50 ms: the arm stays on the glass.
+        for (int i = 0; i < 6; i++) { a.Step(Dt, new Vector3(0f, 0f, 40f), new Vector3(0f, -10f, 0f)); Require(a.LiftRad == 0f, "un décrochage vertical ne doit pas décoller le bras"); }
         for (int i = 0; i < 360; i++) a.Step(Dt, new Vector3(0f, 0f, 40f), new Vector3(0f, 8.7f, 0f));
-        Require(MathF.Abs(a.LiftRad - settled) < 0.01f, "l’arme ne revient pas à sa position d’équilibre");
 
         WiperDynamics b = Run(2f, new Vector3(0f, 0f, 40f), new Vector3(0f, 8.7f, 0f));
         Require(b.LiftRad == settled && b.YawRad == Run(2f, new Vector3(0f, 0f, 40f), new Vector3(0f, 8.7f, 0f)).YawRad,
