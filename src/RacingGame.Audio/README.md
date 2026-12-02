@@ -85,7 +85,7 @@ Même principe que les vibreurs : **tout le son vient de la physique**, à pas f
 
 Les paramètres physiques (précharge, rayon, coefficients de frottement, couple) ne sont **jamais** redéclarés ici : ils sont dans `visual.wipers`. Les niveaux de la Porsche sont des **réglages de départ à valider à l’écoute** (sous le moteur thermique en vue intérieure).
 
-Contrôles : `WiperAudioScenarios` et `WiperSystemScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md#session-commandes-présentation-et-rejeu)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
+Contrôles : `WiperAudioScenarios` et `WiperSystemScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md#essuie-glaces-pare-brise-et-pluie)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
 
 ## Pluie
 
