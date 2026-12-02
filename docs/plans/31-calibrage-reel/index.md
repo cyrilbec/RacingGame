@@ -40,6 +40,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - Prompt 12 : AMG E6, L1-L9, D1-D2 tenus ; L10 et D4 renvoyés.
 - Prompt 13 : AMG freinage ajusté (63 % AV) ; D4 tenu ; ABS à cycles → 19.
 - Prompt 14 : Cup masse 1145 kg, pneu aligné ; L10 et pluie W1/W12/W13 → 17.
+- Prompt 15 : Cup châssis tenu, sans retouche ; L10 contestée → 16.
 
 ## Prompts
 
@@ -57,7 +58,7 @@ Objectif : trois voitures réalistes (sec, pluie, volant), calées sur des donn�
 - [Prompt 12 — AMG : ligne droite, pneu](prompt-12.md) — Fait
 - [Prompt 13 — AMG : châssis](prompt-13.md) — Fait
 - [Prompt 14 — Cup : ligne droite, pneu](prompt-14.md) — Fait
-- [Prompt 15 — Cup : châssis](prompt-15.md) — À faire — dépend de 14
+- [Prompt 15 — Cup : châssis](prompt-15.md) — Fait
 - [Prompt 16 — Circuit Imola](prompt-16.md) — À faire — dépend de 15
 - [Prompt 17 — Mouillé](prompt-17.md) — À faire — dépend de 16
 - [Prompt 18 — Retour de force](prompt-18.md) — À faire — dépend de 17 — essai en jeu
