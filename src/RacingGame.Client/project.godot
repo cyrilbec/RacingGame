@@ -29,7 +29,13 @@ lights_and_shadows/directional_shadow/size=8192
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
 textures/default_filters/anisotropic_filtering_level=4
 environment/ssao/quality=3
-anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/screen_space_roughness_limiter/enabled=true
+anti_aliasing/screen_space_roughness_limiter/amount=0.25
+anti_aliasing/screen_space_roughness_limiter/limit=0.18
+scaling_3d/mode=2
+scaling_3d/scale=1.0
+reflections/sky_reflections/ggx_samples=128
 environment/ssr/roughness_quality=2
 
 [shader_globals]

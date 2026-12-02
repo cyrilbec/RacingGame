@@ -67,6 +67,7 @@ public partial class VehicleView : Node3D
     private readonly List<StandardMaterial3D> _rainLamps = [];
     private double _rainLightClock;
     private ReflectionProbe? _cabinProbe;
+    private ReflectionProbe? _bodyProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
     internal Vector3 HoodCameraPosition { get; private set; }
@@ -264,6 +265,7 @@ public partial class VehicleView : Node3D
         _startRearCamera = RearCameraPosition;
         _startInteriorCamera = InteriorCameraPosition;
         CreateCabinProbe();
+        CreateReflectionProbe();
     }
 
     internal void ResetPresentation()

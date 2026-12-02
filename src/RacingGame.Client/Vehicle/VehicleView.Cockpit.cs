@@ -238,4 +238,49 @@ public partial class VehicleView
 
     /// <summary>The cabin reflection probe, or null when the vehicle has no <c>visual.cabinLighting</c>.</summary>
     public ReflectionProbe? CabinProbe() => _cabinProbe;
+
+    /// <summary>Render layer of the player's car (reflection layer 11); opponents use <see cref="OpponentRenderLayer"/>.</summary>
+    internal const uint PlayerRenderLayer = 1u << 10;
+    internal const uint OpponentRenderLayer = 1u << 11;
+    private const uint MirrorQuadLayer = 1u << 1;
+
+    /// <summary>
+    /// Puts every visual of the car on <see cref="PlayerRenderLayer"/> (mirror quads keep theirs) and adds the live reflection probe
+    /// of the body: it renders everything but the car itself, so the paint reflects the track and its surroundings.
+    /// </summary>
+    private void CreateReflectionProbe()
+    {
+        _bodyProbe?.QueueFree();
+        _bodyProbe = null;
+        Transform3D worldToCar = GlobalTransform.AffineInverse();
+        Aabb bounds = default;
+        bool any = false;
+        foreach (Node node in FindChildren("*", nameof(VisualInstance3D), owned: false))
+        {
+            if (node is not VisualInstance3D visual) continue;
+            if (visual.Layers == MirrorQuadLayer) continue;
+            visual.Layers = PlayerRenderLayer;
+            if (visual is MeshInstance3D { Mesh: not null } mesh && mesh.IsVisibleInTree())
+            {
+                Aabb box = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
+                bounds = any ? bounds.Merge(box) : box;
+                any = true;
+            }
+        }
+        if (!any) return;
+        _bodyProbe = new ReflectionProbe
+        {
+            Name = "BodyProbe",
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Always,
+            BoxProjection = false,
+            Interior = false,
+            AmbientMode = ReflectionProbe.AmbientModeEnum.Disabled,
+            Size = bounds.Size + new Vector3(4f, 3f, 4f),
+            OriginOffset = Vector3.Zero,
+            Position = bounds.GetCenter(),
+            MaxDistance = 300f,
+            CullMask = 0xFFFFFu & ~PlayerRenderLayer
+        };
+        AddChild(_bodyProbe);
+    }
 }
