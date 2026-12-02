@@ -132,6 +132,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _orientation = orientation.LengthSquared() > 1e-8f ? Quaternion.Normalize(orientation) : Quaternion.Identity;
         _position = positionMeters + Vector3.Transform(_chassis.CenterOffset, _orientation);
         _velocity = _angularVelocity = Vector3.Zero;
+        Array.Clear(_footprintLoaded);
         Array.Clear(_wheelAngularSpeed);
         Array.Clear(_wheelAxialSpeeds);
         _chassisAcceleration = _chassisAngularAcceleration = default;
@@ -335,6 +336,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 {
                     Vector3 point = _position + contactOffset;
                     RoadProjection road = _water is null ? _rubber.Road.Project(new(point.X, point.Y)) : _wheelRoad[wheel];
+                    _footprintRoad[wheel] = road;
                     Vector2 routeForward = _rubber.Road.At(road.Station).Forward;
                     float lateralSpeed = Vector3.Dot(pointVelocity, left);
                     float lateralDirection = lateralSpeed * Vector2.Dot(new(left.X, left.Y), new(-routeForward.Y, routeForward.X));
@@ -353,6 +355,10 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                         _rubber.ThrowDebris(road.Station, road.Offset, power * dt);
                 }
                 PassThroughWater(wheel, front, pointVelocity, dt);
+                Vector3 footprintPoint = _position + contactOffset;
+                _footprintPoint[wheel] = new(footprintPoint.X, footprintPoint.Y);
+                _footprintLoaded[wheel] = normalLoad > 0f;
+                if (_rubber is null && _water is not null) _footprintRoad[wheel] = _wheelRoad[wheel];
                 longitudinalForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, forward * (forces.Longitudinal + soilForce.X), Vector3.Zero)
                     : Vector3.Dot(Vector3.Cross(pivotArm, forward * (forces.Longitudinal + soilForce.X)), geometry.PivotAxis);
                 lateralForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, left * (forces.Lateral + soilForce.Y), Vector3.Zero)

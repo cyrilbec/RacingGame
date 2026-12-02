@@ -104,6 +104,7 @@ public sealed partial class PhysicsSession(
             _opponentSpawns = new VehicleSpawn[MaxOpponents];
             _opponentResults = new VehicleStepResult[MaxOpponents];
             _opponentStepSources = new IVehicleStepSource?[MaxOpponents];
+            AllocateOpponentBuffers();
             _bodies = new IChassisCollisionBody?[MaxOpponents + 1];
             _boundCenters = new Vector3[MaxOpponents + 1];
             _boundRadii = new float[MaxOpponents + 1];
@@ -123,7 +124,7 @@ public sealed partial class PhysicsSession(
     private TrackWaterState? _trackWater;
 
     /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
-    public void ConfigureTrackWater(TrackWaterState water) => _trackWater = water;
+    public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; RefreshClusterGeometry(); }
 
     private int StoreCount => 4 + _opponentCount;
 
@@ -165,6 +166,7 @@ public sealed partial class PhysicsSession(
             store.LoadState(source[offset..]);
             offset += store.StateSizeBytes;
         }
+        _footprintsStale = true;
     }
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
@@ -191,7 +193,7 @@ public sealed partial class PhysicsSession(
     private RubberGrid? _replayRubber;
     public RubberGrid? AttemptRubber { get; private set; }
     public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
-    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); }
+    { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); RefreshClusterGeometry(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
     /// <summary>High-passed wheel suspension forces, one sample per physics step; empty until <see cref="ConfigureCabinVibration"/>.</summary>
     public CabinVibrationQueue CabinVibration => _cabinVibration;
@@ -250,6 +252,7 @@ public sealed partial class PhysicsSession(
             rubber.Reset(AttemptRubber);
         }
         commands.Reset();
+        _footprintsStale = true;
         _vehicle = solver.Reset(in spawn);
         _playerStep = VehicleStepResult.From(in _vehicle);
         for (int i = 0; i < _opponentCount; i++)
@@ -298,24 +301,59 @@ public sealed partial class PhysicsSession(
     {
         DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
         _serialOpponentSteps++;
-        for (int i = 0; i < _opponentCount; i++)
+        bool byIndex = BuildOpponentOrder();
+        // The water volumes thrown by the opponents go to one journal per car, replayed by index after them (contrat-grappes.md):
+        // the order of the additions to the cumulated volume stays player, opponent 0, 1, ... whatever the execution order.
+        bool journaled = _trackWater is not null, completed = false;
+        int faulted = -1;
+        string? faultField = null;
+        try
         {
-            IDriverCommandSource source = _opponentSources[i];
-            VehicleState state = _opponentResults[i].State;
-            DriverObservation observation = DriverObservation.FromState(
-                state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
-                source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
-            DriverInputs command = source.GetCommand(in step, in observation);
-            if (_opponentStepSources[i] is { } lightSource)
-                _opponentResults[i] = lightSource.Advance(Rate.StepDeltaSeconds, in command);
-            else
+            for (int k = 0; k < _opponentCount; k++)
             {
-                VehicleFrame opponentFrame = _opponentSolvers[i].Step(Rate.StepDeltaSeconds, in command);
-                _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
+                int i = _opponentOrder[k];
+                if (journaled) TrackWaterState.JournalOnThisThread = _opponentJournals[i];
+                if (StepOpponent(i, in step) is not { } nonFinite) continue;
+                // Outside the index order the lowest failing index is reported, as the serial order would have.
+                if (faulted < 0 || i < faulted) { faulted = i; faultField = nonFinite; }
+                if (byIndex) break;
             }
-            if (SimulationHealth.FirstNonFinite(in _opponentResults[i]) is { } nonFinite)
-                throw new SimulationFaultException(tick, $"opponent {i} {nonFinite}");
+            completed = faulted < 0;
         }
+        finally
+        {
+            if (journaled)
+            {
+                TrackWaterState.JournalOnThisThread = null;
+                for (int i = 0; i < _opponentCount; i++)
+                {
+                    if (completed) _trackWater!.ReplayJournal(_opponentJournals[i]);
+                    else _opponentJournals[i].Clear();
+                }
+            }
+        }
+        if (faulted >= 0) throw new SimulationFaultException(tick, $"opponent {faulted} {faultField}");
+        _footprintsStale = false;
+    }
+
+    /// <summary>Steps opponent <paramref name="i"/>; returns the name of its first non-finite field, or null.</summary>
+    private string? StepOpponent(int i, in DriverStep step)
+    {
+        IDriverCommandSource source = _opponentSources[i];
+        VehicleState state = _opponentResults[i].State;
+        DriverObservation observation = DriverObservation.FromState(
+            state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
+            source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
+        DriverInputs command = source.GetCommand(in step, in observation);
+        if (_opponentStepSources[i] is { } lightSource)
+            _opponentResults[i] = lightSource.Advance(Rate.StepDeltaSeconds, in command);
+        else
+        {
+            VehicleFrame opponentFrame = _opponentSolvers[i].Step(Rate.StepDeltaSeconds, in command);
+            _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
+        }
+        if (_opponentWorkers > 0) ReadOpponentFootprint(i);
+        return SimulationHealth.FirstNonFinite(in _opponentResults[i]);
     }
 
     public PublishedStep Advance() => Advance(out _);

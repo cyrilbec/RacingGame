@@ -1,3 +1,4 @@
+using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Simulation;
@@ -61,8 +62,37 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         return ReadStepResult();
     }
 
-    /// <summary>Skeleton (plan 35): serial behaviour, no footprint.</summary>
-    public void ReadFootprint(out WheelFootprint footprint) => footprint = default;
+    // Footprint of the last step (plan 35, contrat-grappes.md): world contact of each wheel, the road projection its grid accesses
+    // were made at, and whether the wheel carried a load. Rewritten by every step, cleared by ResetVehicle; not part of the snapshot
+    // (the session drops its footprints at Reset and LoadState).
+    private readonly Vector2[] _footprintPoint = new Vector2[4];
+    private readonly RoadProjection[] _footprintRoad = new RoadProjection[4];
+    private readonly bool[] _footprintLoaded = new bool[4];
+
+    /// <summary>
+    /// World contacts of the four wheels after the last step. <c>OffGrid</c> when no grid is shared, a wheel carried no load (its
+    /// projection may be stale), a wheel is more than half the grid width plus the access reach from the axis, or the station is
+    /// within the reach of the wrap of the grid stations (the end of a route that is not a loop, the seam of a loop whose ends are
+    /// more than 1 m apart: the cells there are neighbours although the cars are not): the session then steps in series.
+    /// </summary>
+    public void ReadFootprint(out WheelFootprint footprint)
+    {
+        footprint = default;
+        if (_road is null || (_rubber is null && _water is null)) return;
+        footprint.FrontLeft = _footprintPoint[0]; footprint.FrontRight = _footprintPoint[1];
+        footprint.RearLeft = _footprintPoint[2]; footprint.RearRight = _footprintPoint[3];
+        float reach = MathF.Max(_rubber?.AccessReachMeters ?? 0f, _water?.AccessReachMeters ?? 0f);
+        float limit = (_rubber?.Grid.HalfWidthMeters ?? _water!.Layout.HalfWidthMeters) + reach;
+        float length = _road.Length;
+        bool wraps = !_road.IsLoop || _road.ClosingGapMeters > 1f;
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            RoadProjection road = _footprintRoad[wheel];
+            if (!_footprintLoaded[wheel] || !float.IsFinite(road.Station) || !float.IsFinite(road.Offset) || MathF.Abs(road.Offset) > limit ||
+                (wraps && (road.Station < reach || road.Station > length - reach)))
+                footprint.OffGrid = true;
+        }
+    }
 
     public VehicleFrame ReadFrame() => VehicleFrame.FromSnapshot(ReadSnapshot());
 

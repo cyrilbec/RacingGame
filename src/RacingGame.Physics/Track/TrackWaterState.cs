@@ -84,13 +84,38 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     public float OffRoadDepthMeters { get; private set; }
     public WaterBudget Budget => new(_rain, _edge, _evaporated, _wheel);
     public WaterSnapshot? Latest => Volatile.Read(ref _latest);
-    /// <summary>Skeleton (plan 35): 0 until the reach is derived from the code.</summary>
-    public float AccessReachMeters => 0f;
+    /// <summary>
+    /// Largest distance, in road metres, between the projected contact (station, offset) of a wheel and a cell the wheel reads or
+    /// writes in one step (plan 35, contrat-grappes.md). Written from <see cref="ApplyWheelPass"/> and <see cref="DepthMeters"/>:
+    /// along the road the pass writes the row round(station / step) (at most half a step away) and the bilinear read takes the rows
+    /// s and s + 1 (at most one step); across the road the pass writes <c>low - 1 .. high + 1</c>, with low and high within half the
+    /// tyre width of the contact (cells rounded inwards), so at most half the widest tyre plus one lateral step away (1.5 steps for a
+    /// width under one cell), and the read takes l and l + 1. The bound takes the widest tyre accepted by the tyre settings validation
+    /// and two lateral steps beyond its half width, which also absorbs the 1e-4 cell tolerance.
+    /// </summary>
+    public float AccessReachMeters
+    {
+        get
+        {
+            float lateral = MaxTireWidthMeters * .5f + 2f * _lateralStep;
+            return MathF.Max(_stationStep, lateral);
+        }
+    }
+
+    /// <summary>Widest tyre (m) the tyre settings accept (<c>TireModelSettings</c> validation), for the access reach.</summary>
+    internal const float MaxTireWidthMeters = .45f;
+
     [ThreadStatic] private static WheelVolumeJournal? _journalOnThisThread;
-    /// <summary>Skeleton (plan 35): journal of the current thread; not used by <see cref="ApplyWheelPass"/> yet.</summary>
+    /// <summary>Journal of the current thread: when set, <see cref="ApplyWheelPass"/> adds the volume it throws to it instead of the cumulated wheel volume.</summary>
     public static WheelVolumeJournal? JournalOnThisThread { get => _journalOnThisThread; set => _journalOnThisThread = value; }
-    /// <summary>Skeleton (plan 35): no effect.</summary>
-    public void ReplayJournal(WheelVolumeJournal journal) { }
+
+    /// <summary>Adds the journal to the cumulated wheel volume in the order of its entries, then empties it.</summary>
+    public void ReplayJournal(WheelVolumeJournal journal)
+    {
+        for (int i = 0; i < journal.Count; i++) _wheel += journal[i];
+        journal.Clear();
+    }
+
     /// <summary>Area of one cell (m²), to turn depths into volumes.</summary>
     public float CellAreaSquareMeters => _cellAreaSquareMeters;
     public ReadOnlySpan<float> Depths => _depth;
@@ -404,7 +429,7 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
             if (hasRight) { _depth[row + high + 1] += each; delivered += each; }
         }
         double thrown = (removed - delivered) * (double)_cellAreaSquareMeters;
-        _wheel += thrown;
+        if (_journalOnThisThread is { } journal) journal.Add(thrown); else _wheel += thrown;
         return (float)(thrown * WaterDensity / dt);
     }
 
