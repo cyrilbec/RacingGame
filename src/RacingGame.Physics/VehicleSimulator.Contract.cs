@@ -94,6 +94,15 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         }
     }
 
+    // A loaded wheel records its contact; a wheel that carried no load stays unloaded (cleared before the tyre branch) so that ReadFootprint reports OffGrid.
+    private void RecordFootprint(int wheel, Vector3 contactOffset)
+    {
+        Vector3 point = _position + contactOffset;
+        _footprintPoint[wheel] = new(point.X, point.Y);
+        _footprintLoaded[wheel] = true;
+        if (_rubber is null && _water is not null) _footprintRoad[wheel] = _wheelRoad[wheel];
+    }
+
     public VehicleFrame ReadFrame() => VehicleFrame.FromSnapshot(ReadSnapshot());
 
     private void AdvanceSolver(float fixedDeltaSeconds, in DriverInputs command)

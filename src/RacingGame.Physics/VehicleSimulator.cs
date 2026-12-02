@@ -306,6 +306,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             float driveTorque = _powertrain.PreviousWheelDriveTorques[wheel];
             float brakeTorque = GetWheelBrakeTorque(wheel);
             TireForces forces = default;
+            _footprintLoaded[wheel] = false;
             if (normalLoad > 0f && contact.TreadWeight > 0f)
             {
                 Vector3 axis = geometry.Axle;
@@ -355,10 +356,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                         _rubber.ThrowDebris(road.Station, road.Offset, power * dt);
                 }
                 PassThroughWater(wheel, front, pointVelocity, dt);
-                Vector3 footprintPoint = _position + contactOffset;
-                _footprintPoint[wheel] = new(footprintPoint.X, footprintPoint.Y);
-                _footprintLoaded[wheel] = normalLoad > 0f;
-                if (_rubber is null && _water is not null) _footprintRoad[wheel] = _wheelRoad[wheel];
+                RecordFootprint(wheel, contactOffset);
                 longitudinalForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, forward * (forces.Longitudinal + soilForce.X), Vector3.Zero)
                     : Vector3.Dot(Vector3.Cross(pivotArm, forward * (forces.Longitudinal + soilForce.X)), geometry.PivotAxis);
                 lateralForcePivotMoment = rackWheel ? RackMoment(wheel, contactArm, left * (forces.Lateral + soilForce.Y), Vector3.Zero)
@@ -483,24 +481,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
 
     private static float TreadRise(float radius, float offset) =>
         radius - MathF.Sqrt(radius * radius - offset * offset);
-
-    private float GetInverseContactMass(Vector3 offset, Vector3 direction, Quaternion inverseOrientation)
-    {
-        Vector3 localDirection = Vector3.Transform(direction, inverseOrientation);
-        Vector3 localOffset = Vector3.Transform(offset, inverseOrientation);
-        Vector3 arm = Vector3.Cross(localOffset, localDirection);
-        var (linear, angular) = _bodyResponse.Solve(localDirection, arm);
-        return Vector3.Dot(linear, localDirection) + Vector3.Dot(angular, arm);
-    }
-
-    private void ApplyBodyImpulse(Vector3 offset, Vector3 impulse, Quaternion inverseOrientation)
-    {
-        Vector3 localImpulse = Vector3.Transform(impulse, inverseOrientation);
-        Vector3 arm = Vector3.Transform(Vector3.Cross(offset, impulse), inverseOrientation);
-        var (linear, angular) = _bodyResponse.Solve(localImpulse, arm);
-        _velocity += Vector3.Transform(linear, _orientation);
-        _angularVelocity += Vector3.Transform(angular, _orientation);
-    }
 
     private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
 }

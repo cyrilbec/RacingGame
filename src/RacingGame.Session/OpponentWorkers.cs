@@ -22,7 +22,7 @@ public sealed partial class PhysicsSession
     private bool _footprintsStale = true;
 
     /// <summary>0 keeps the serial path. Call before the first <see cref="Reset"/> (which creates the threads), never during a batch.</summary>
-    public void ConfigureOpponentWorkers(int workers) => _opponentWorkers = Math.Max(0, workers);
+    public void ConfigureOpponentWorkers(int workers) { _opponentWorkers = Math.Max(0, workers); _footprintsStale = true; }
 
     /// <summary>Default composition: half the logical processors minus two (the simulation, the force feedback and the main thread), at most 6; none below 4 opponents.</summary>
     public static int DefaultOpponentWorkers(int opponents) =>
