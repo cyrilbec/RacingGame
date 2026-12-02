@@ -32,7 +32,7 @@ Objectif : 31 adversaires à 2 000 Hz sous 50 % du budget du thread de simulatio
 
 - [Prompt 01 — Mesure de référence à 31 adversaires](prompt-01.md) — Fait
 - [Prompt 02 — Pas léger du solveur](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Session au pas léger](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Session au pas léger](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Mesure après le pas léger](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Audit et scénarios du parallélisme](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Empreinte, portée, grappes et journal](prompt-06.md) — À faire — dépend de 05
