@@ -90,6 +90,14 @@ public sealed class ImportedTrack : ITrackQuery, ITrackChassisCollisionQuery
     internal bool TryQueryGeometry(in Vector3 worldPositionMeters, out TrackSurfaceSample sample) =>
         _surfaceQuery.TryQuery(in worldPositionMeters, out sample);
 
+    /// <summary>Triangles under a horizontal box and the bound of their heights, for <see cref="TryQueryGeometryRegion"/>.</summary>
+    internal int GatherGeometryRegion(Vector2 min, Vector2 max, Span<int> slots, out float maxHeight) =>
+        _surfaceQuery.GatherRegion(min, max, slots, out maxHeight);
+
+    /// <summary><see cref="TryQueryGeometry"/> for a point of a box gathered by <see cref="GatherGeometryRegion"/>.</summary>
+    internal bool TryQueryGeometryRegion(ReadOnlySpan<int> slots, in Vector3 worldPositionMeters, out TrackSurfaceSample sample) =>
+        _surfaceQuery.TryQueryRegion(slots, in worldPositionMeters, out sample);
+
     internal static bool IsFinite(Vector3 value) =>
         float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
 

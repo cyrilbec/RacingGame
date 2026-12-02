@@ -9,6 +9,10 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
     private readonly TrackTriangle[] _triangles;
     private readonly int[] _order;
     private readonly Node[] _nodes;
+    // Horizontal bounds of each triangle in leaf order (min X, min Y, max X, max Y), widened well beyond the barycentric
+    // tolerance: a cheap reject before the divisions, which never discards a triangle the exact test would accept.
+    private readonly Vector4[] _leafBounds;
+    private readonly int[] _slotLeaf;
     private readonly bool _preferEarlierTriangles;
     private readonly Barrier[] _barriers;
     private readonly int[] _barrierOrder;
@@ -36,7 +40,20 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
         _nodes = new Node[Math.Max(1, triangles.Length * 2)];
         int next = 0;
         if (triangles.Length > 0) Build(0, triangles.Length, ref next);
-        _barriers = new Barrier[barriers.Length];
+        _leafBounds = new Vector4[_order.Length];
+        _slotLeaf = new int[_order.Length];
+        for (int node = 0; node < next; node++)
+            if (_nodes[node].Count > 0)
+                for (int j = _nodes[node].Start; j < _nodes[node].Start + _nodes[node].Count; j++) _slotLeaf[j] = node;
+        for (int j = 0; j < _order.Length; j++)
+        {
+            TrackTriangle t = _triangles[_order[j]];
+            Vector2 min = Vector2.Min(Vector2.Min(new(t.A.X, t.A.Y), new(t.B.X, t.B.Y)), new(t.C.X, t.C.Y));
+            Vector2 max = Vector2.Max(Vector2.Max(new(t.A.X, t.A.Y), new(t.B.X, t.B.Y)), new(t.C.X, t.C.Y));
+            Vector2 margin = (max - min) * 1e-3f + new Vector2(1e-3f);
+            _leafBounds[j] = new Vector4(min.X - margin.X, min.Y - margin.Y, max.X + margin.X, max.Y + margin.Y);
+        }
+        _barriers =new Barrier[barriers.Length];
         for (int i = 0; i < barriers.Length; i++)
         {
             TrackBarrier b = barriers[i];
@@ -73,27 +90,126 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
             {
                 int index = _order[j];
                 if (index >= bestTriangle) continue;
-                ref readonly TrackTriangle tri = ref _triangles[index];
-                Vector2 a = new(tri.A.X, tri.A.Y), b = new(tri.B.X, tri.B.Y), c = new(tri.C.X, tri.C.Y), q = new(p.X, p.Y);
-                float den = Cross(b - a, c - a);
-                if (MathF.Abs(den) < 1e-7f) continue;
-                float wb = Cross(q - a, c - a) / den, wc = Cross(b - a, q - a) / den, wa = 1f - wb - wc;
-                if (wa < -1e-5f || wb < -1e-5f || wc < -1e-5f) continue;
-                Vector3 n = Vector3.Cross(tri.B - tri.A, tri.C - tri.A);
-                if (n.Z < 0) n = -n;
-                float length = n.Length();
-                if (length < 1e-7f) continue;
-                sample = new TrackSurfaceSample
-                {
-                    HeightMeters = wa * tri.A.Z + wb * tri.B.Z + wc * tri.C.Z,
-                    Normal = n / length, MaterialId = tri.MaterialId, GripScale = tri.GripScale,
-                    Surface = ToSurfaceType(tri.MaterialId), SurfaceRoughness = Roughness(tri.MaterialId)
-                };
+                if (!TrySampleTriangle(j, index, in p, ref sample)) continue;
                 if (!_preferEarlierTriangles) return true;
                 bestTriangle = index;
             }
         }
         return bestTriangle != int.MaxValue;
+    }
+
+    /// <summary>
+    /// Same result as <see cref="TryQuery"/> for a point of the box given to <see cref="GatherRegion"/>, testing only the
+    /// triangles it gathered, in the same order and with the same arithmetic.
+    /// </summary>
+    internal bool TryQueryRegion(ReadOnlySpan<int> slots, in Vector3 p, out TrackSurfaceSample sample)
+    {
+        sample = default;
+        int bestTriangle = int.MaxValue;
+        foreach (int j in slots)
+        {
+            Node leaf = _nodes[_slotLeaf[j]];
+            if (p.X < leaf.Min.X || p.X > leaf.Max.X || p.Y < leaf.Min.Y || p.Y > leaf.Max.Y) continue;
+            int index = _order[j];
+            if (index >= bestTriangle) continue;
+            if (!TrySampleTriangle(j, index, in p, ref sample)) continue;
+            if (!_preferEarlierTriangles) return true;
+            bestTriangle = index;
+        }
+        return bestTriangle != int.MaxValue;
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private bool TrySampleTriangle(int j, int index, in Vector3 p, ref TrackSurfaceSample sample)
+    {
+        Vector4 bounds = _leafBounds[j];
+        if (p.X < bounds.X || p.Y < bounds.Y || p.X > bounds.Z || p.Y > bounds.W) return false;
+        ref readonly TrackTriangle tri = ref _triangles[index];
+        Vector2 a = new(tri.A.X, tri.A.Y), b = new(tri.B.X, tri.B.Y), c = new(tri.C.X, tri.C.Y), q = new(p.X, p.Y);
+        float den = Cross(b - a, c - a);
+        if (MathF.Abs(den) < 1e-7f) return false;
+        float wb = Cross(q - a, c - a) / den, wc = Cross(b - a, q - a) / den, wa = 1f - wb - wc;
+        if (wa < -1e-5f || wb < -1e-5f || wc < -1e-5f) return false;
+        Vector3 n = Vector3.Cross(tri.B - tri.A, tri.C - tri.A);
+        if (n.Z < 0) n = -n;
+        float length = n.Length();
+        if (length < 1e-7f) return false;
+        sample = new TrackSurfaceSample
+        {
+            HeightMeters = wa * tri.A.Z + wb * tri.B.Z + wc * tri.C.Z,
+            Normal = n / length, MaterialId = tri.MaterialId, GripScale = tri.GripScale,
+            Surface = ToSurfaceType(tri.MaterialId), SurfaceRoughness = Roughness(tri.MaterialId)
+        };
+        return true;
+    }
+
+    /// <summary>
+    /// Gathers, in traversal order, the triangles that can support a point of the horizontal box, for
+    /// <see cref="TryQueryRegion"/>; returns -1 when they do not fit in <paramref name="slots"/>. <paramref name="maxHeight"/>
+    /// bounds every height <see cref="TryQuery"/> can return in the box, with a centimetre of margin (negative infinity when
+    /// no triangle can support such a point): a point above it cannot touch the terrain.
+    /// </summary>
+    internal int GatherRegion(Vector2 min, Vector2 max, Span<int> slots, out float maxHeight)
+    {
+        float bound = float.NegativeInfinity;
+        int count = 0;
+        maxHeight = bound;
+        if (_triangles.Length == 0) return 0;
+        Span<int> stack = stackalloc int[64];
+        int top = 0;
+        stack[top++] = 0;
+        while (top > 0)
+        {
+            Node node = _nodes[stack[--top]];
+            if (max.X < node.Min.X || min.X > node.Max.X || max.Y < node.Min.Y || min.Y > node.Max.Y) continue;
+            if (node.Count == 0)
+            {
+                if (top + 2 > stack.Length) { maxHeight = float.PositiveInfinity; return -1; }
+                stack[top++] = node.Left;
+                stack[top++] = node.Right;
+                continue;
+            }
+            for (int j = node.Start; j < node.Start + node.Count; j++)
+            {
+                Vector4 b = _leafBounds[j];
+                if (max.X < b.X || max.Y < b.Y || min.X > b.Z || min.Y > b.W) continue;
+                ref readonly TrackTriangle tri = ref _triangles[_order[j]];
+                if (SeparatedByEdge(tri.A, tri.B, tri.C, min, max) || SeparatedByEdge(tri.B, tri.C, tri.A, min, max) ||
+                    SeparatedByEdge(tri.C, tri.A, tri.B, min, max)) continue;
+                if (count >= 0 && count < slots.Length) slots[count++] = j;
+                else count = -1;
+                float top3 = MathF.Max(tri.A.Z, MathF.Max(tri.B.Z, tri.C.Z));
+                float low3 = MathF.Min(tri.A.Z, MathF.Min(tri.B.Z, tri.C.Z));
+                // Barycentric weights down to -1e-5 extrapolate slightly above the highest vertex.
+                float height = top3 + (top3 - low3) * 1e-4f;
+                Vector3 n = Vector3.Cross(tri.B - tri.A, tri.C - tri.A);
+                if (n.Z < 0) n = -n;
+                if (n.Z > .5f * n.Length())
+                {
+                    // The supporting plane is linear: its maximum over the box is at a corner.
+                    float gx = -n.X / n.Z, gy = -n.Y / n.Z;
+                    float plane = tri.A.Z + gx * ((gx >= 0 ? max.X : min.X) - tri.A.X) + gy * ((gy >= 0 ? max.Y : min.Y) - tri.A.Y);
+                    height = MathF.Min(height, plane);
+                }
+                bound = MathF.Max(bound, height);
+            }
+        }
+        maxHeight = bound + .01f;
+        return count;
+    }
+
+    // True when the box lies entirely outside edge (a, b) of the triangle, beyond a margin far wider than the
+    // barycentric tolerance of TryQuery (1e-5 of an altitude, itself shorter than the longest edge).
+    private static bool SeparatedByEdge(Vector3 a, Vector3 b, Vector3 opposite, Vector2 min, Vector2 max)
+    {
+        Vector2 edge = new(b.X - a.X, b.Y - a.Y);
+        Vector2 normal = new(-edge.Y, edge.X);
+        float inside = Vector2.Dot(normal, new Vector2(opposite.X - a.X, opposite.Y - a.Y));
+        if (inside < 0) normal = -normal;
+        float length = edge.Length();
+        float margin = (1e-3f + 1e-4f * MathF.Max(length, Vector2.Distance(new(opposite.X, opposite.Y), new(a.X, a.Y)))) * length;
+        float nearest = Vector2.Dot(normal, new Vector2(normal.X >= 0 ? max.X : min.X, normal.Y >= 0 ? max.Y : min.Y) - new Vector2(a.X, a.Y));
+        return nearest < -margin;
     }
 
     public bool TryQueryCollision(in Vector3 p, float radiusMeters, out TrackCollisionSample sample)
