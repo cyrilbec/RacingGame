@@ -38,7 +38,11 @@ La voiture du menu calcule un couple de direction. Par défaut, le hub affiche c
 
 À **Imola**, la voiture part 30 m avant la ligne près du portique. Le chrono se déclenche en franchissant cette ligne. Les quatre portes réparties le long de la boucle se valident dans l’ordre, vers l’avant, et empêchent de valider un tour en coupant le tracé. [Manifeste d’Imola](src/RacingGame.Client/stages/imola_2024/stage.json) · [Chronométrage](src/RacingGame.Session/StageTiming.cs)
 
-Le chrono suit le temps simulé. Le HUD affiche la vitesse, le régime, le rapport engagé, le chrono, la progression et les points validés. Une carte pneus en bas à droite présente la température et l’usure de chaque roue par 3 bandes × 8 secteurs, ainsi que les moyennes et fenêtres optimales par essieu ; le dessin de chaque pneu reprend la forme du pneu 3D (écrasement, déport de l’empreinte, inclinaison du sol), grossie pour rester lisible. À l’arrivée, le HUD affiche le temps de la tentative et le meilleur temps gardé en mémoire pour la session. La caméra de poursuite est active au départ. Elle s’écarte latéralement en dérive et élargit son champ avec la vitesse. La vue capot suit les mouvements de la carrosserie et cadre la route vers l’avant. En vue intérieure, les rétroviseurs de portière du modèle (maillages `MIRROR_L/R`) sont de vrais miroirs rendus en temps réel et l’écran central (`MIRROR_C`) affiche une caméra placée à l’arrière de la carrosserie ; les commandes à maintenir **Regarder à gauche / à droite / derrière** (à affecter dans Options → Commandes) tournent la tête ou passent à une caméra arrière. Une **caméra libre** (action « Caméra libre · basculer », F9 par défaut pour un nouveau profil clavier) permet d’inspecter la voiture à l’arrêt ou en roulant : orbite (clic droit + souris, molette, clic du milieu), vol libre (Tab, W/A/S/D physiques + clic droit), Fin (repère), Home (pose 3/4), Ctrl + molette (FOV) ; détail dans [controls.md](src/RacingGame.Client/controls.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
+Le chrono suit le temps simulé. Le HUD affiche la vitesse, le régime, le rapport engagé, le chrono, la progression et les points validés. Une carte pneus en bas à droite présente la température et l’usure de chaque roue par 3 bandes × 8 secteurs, ainsi que les moyennes et fenêtres optimales par essieu
+
+- le dessin de chaque pneu reprend la forme du pneu 3D (écrasement, déport de l’empreinte, inclinaison du sol), grossie pour rester lisible. À l’arrivée, le HUD affiche le temps de la tentative et le meilleur temps gardé en mémoire pour la session. La caméra de poursuite est active au départ. Elle s’écarte latéralement en dérive et élargit son champ avec la vitesse. La vue capot suit les mouvements de la carrosserie et cadre la route vers l’avant. En vue intérieure, les rétroviseurs de portière du modèle (maillages `MIRROR_L/R`) sont de vrais miroirs rendus en temps réel et l’écran central (`MIRROR_C`) affiche une caméra placée à l’arrière de la carrosserie
+- les commandes à maintenir **Regarder à gauche / à droite / derrière** (à affecter dans Options → Commandes) tournent la tête ou passent à une caméra arrière. Une **caméra libre** (action « Caméra libre · basculer », F9 par défaut pour un nouveau profil clavier) permet d’inspecter la voiture à l’arrêt ou en roulant : orbite (clic droit + souris, molette, clic du milieu), vol libre (Tab, W/A/S/D physiques + clic droit), Fin (repère), Home (pose 3/4), Ctrl + molette (FOV)
+- détail dans [controls.md](src/RacingGame.Client/controls.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
 
 ## Choisir ou créer un véhicule
 
@@ -50,7 +54,6 @@ Le menu découvre les packages dans `res://vehicles/<id>/vehicle.json` et les tr
 |---|---|
 | [`2024_porsche_992_gt3_r`](src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json) | GT3 à propulsion avec carte d’appui, effet de sol et sensibilité à l’assiette. |
 | [`mercedes_amg_gt3`](src/RacingGame.Client/vehicles/mercedes_amg_gt3/vehicle.json) | Mercedes-AMG GT3 Evo 2020 (modèle Sketchfab CC BY 4.0) : GT3 à propulsion, habitacle, essuie-glaces, tableau de bord gabarit `amg`, trois cartographies moteur. |
-
 
 Dans `vehicle.json`, `physics.drivetrain` sélectionne la traction (`"fwd"`), la propulsion (`"rwd"`) ou la transmission intégrale (`"awd"`). Les anciens manifestes qui omettent ce champ gardent la transmission intégrale. [Réglages de transmission](src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques)
 
@@ -79,7 +82,6 @@ Le script `tools/verify.ps1` enchaîne la validation C# (build, puis programme h
 ./tools/verify.ps1 -HeadlessOnly                                                # sans Godot
 ./tools/verify.ps1 -GodotPath ... -ImportAssets                                 # importe d’abord les ressources
 ```
-
 
 Le [catalogue des contrôles Headless](src/RacingGame.Physics.Headless/README.md) relie chaque libellé `PASS` ou `FAIL` à sa méthode et aux assertions qu’elle couvre.
 

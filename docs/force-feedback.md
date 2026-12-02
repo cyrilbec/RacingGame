@@ -46,7 +46,9 @@ Butée logicielle : le volant virtuel suit la base 1:1 dans la plage `WheelRotat
 
 Le module `RacingGame.ForceFeedback` dépend du contrat C# de la session. Il accepte la source en direct ou la même structure créée à partir d’un CSV. Un processeur de remplacement peut reprendre cette entrée et le contrat `IForceFeedbackOutput`. Le traitement est remplaçable par `IForceFeedbackProcessor` (catalogue `ForceFeedbackProcessorCatalog`, choix dans F8) et le matériel est injecté par `IForceFeedbackHardware` : le runtime vit dans `RacingGame.Controls`, l'implémentation DirectInput dans `RacingGame.Controls.DirectInput`. Un adaptateur de remplacement implémente `Status`, `TrySend` et `StopForce`. Le service de commandes Godot conserve ces composants entre le menu et la spéciale. Le worker Windows possède les périphériques DirectInput, lit les axes et boutons de tous les appareils et pilote la force constante sur la sortie sélectionnée. La simulation et l’interface graphique tournent à leurs propres cadences. [Processeur](../src/RacingGame.ForceFeedback/ForceFeedbackProcessor.cs) · [Contrat de sortie](../src/RacingGame.ForceFeedback/IForceFeedbackOutput.cs) · [Service de commandes](../src/RacingGame.Client/Controls/ControlsHost.cs)
 
-Le service suit les publications lorsque sa fréquence effective égale celle des lots et attend jusqu’à deux périodes de lot. À une fréquence inférieure, il moyenne les lots reçus et cadence les envois sur des échéances monotones dont la phase est conservée après un retard. Le panneau mesure les envois réussis. Le tampon favorise l’échantillon le plus récent. Si le lecteur saute un pas, le compteur du hub augmente et le filtre utilise l’intervalle entre les échantillons réellement reçus. Une publication vieille de plus de 35 ms par défaut coupe l’effet. À la perte de focus, à une déconnexion, au reset ou à l’arrêt, le client neutralise et arrête l’effet. La consigne est actualisée à chaque traitement; le bail DirectInput de l’effet dure 50 ms et son renouvellement natif reste à 50 Hz. Ce rythme protège contre les effets persistants si le travailleur s’arrête. Le comportement du bail doit être mesuré sur le pilote et la base. [Projet DirectInput Windows](../src/RacingGame.Controls.DirectInput/README.md) · [Travailleur Windows](../src/RacingGame.Controls.DirectInput/DirectInputWheelService.cs) · [Effet DirectInput](../src/RacingGame.Controls.DirectInput/DirectInputDevices.ForceFeedback.cs) · [Documentation Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ee417952(v=vs.85))
+Le service suit les publications lorsque sa fréquence effective égale celle des lots et attend jusqu’à deux périodes de lot. À une fréquence inférieure, il moyenne les lots reçus et cadence les envois sur des échéances monotones dont la phase est conservée après un retard. Le panneau mesure les envois réussis. Le tampon favorise l’échantillon le plus récent. Si le lecteur saute un pas, le compteur du hub augmente et le filtre utilise l’intervalle entre les échantillons réellement reçus. Une publication vieille de plus de 35 ms par défaut coupe l’effet. À la perte de focus, à une déconnexion, au reset ou à l’arrêt, le client neutralise et arrête l’effet. La consigne est actualisée à chaque traitement
+
+- le bail DirectInput de l’effet dure 50 ms et son renouvellement natif reste à 50 Hz. Ce rythme protège contre les effets persistants si le travailleur s’arrête. Le comportement du bail doit être mesuré sur le pilote et la base. [Projet DirectInput Windows](../src/RacingGame.Controls.DirectInput/README.md) · [Travailleur Windows](../src/RacingGame.Controls.DirectInput/DirectInputWheelService.cs) · [Effet DirectInput](../src/RacingGame.Controls.DirectInput/DirectInputDevices.ForceFeedback.cs) · [Documentation Microsoft](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ee417952(v=vs.85))
 
 ### Fréquence de simulation et de traitement
 
@@ -78,7 +80,9 @@ Les réglages se trouvent dans `user://simulation.cfg` (section `[simulation]`, 
 
 **Hub F7.** Le thread physique publie ses mesures après chaque fenêtre d’une seconde de simulation active, même quand le panneau est fermé. Le hub affiche la dernière fenêtre terminée. Elle contient la cadence physique mesurée et demandée, la cadence des lots, les temps de calcul et les retards de réveil moyens et maximaux, les lots hors budget (calcul supérieur à la période d’un lot), les rattrapages, les lots abandonnés et le délai entre la publication et l’envoi. Le hub affiche aussi les envois FFB par seconde et les pas FFB sautés. Le scénario « Cadence physique à 400 Hz : fenêtre stable entre deux lectures » vérifie que la lecture préserve la fenêtre terminée.
 
-**Lien USB et SDK Moza.** Une base USB reçoit au mieux une consigne par milliseconde environ : l’envoi est limité à 1 kHz. Le site de Moza présente un SDK (effets constant, ressort, amortisseur, inertie, frottement et sinus, limites de couple, paramètres moteur) qui s’appuie sur Pit House. La documentation publique consultée ne démontre ni un envoi plus direct, ni un débit supérieur à la force constante DirectInput : il n’est donc **pas intégré** et DirectInput reste le chemin par défaut. À vérifier avec la documentation complète du SDK. **Bail de l’effet DirectInput** : l’effet constant a une durée finie de 50 ms. `SetParameters` met la magnitude à jour à chaque consigne (1 kHz) sans redémarrer l’effet, et l’effet est redémarré (`Start`) toutes les 20 ms pour renouveler le bail. Une mise à jour du bail à 1 kHz serait inutile ; le redémarrage toutes les 20 ms reste à écouter au volant (un à-coup serait perceptible dans les vibrations très fines).
+**Lien USB et SDK Moza.** Une base USB reçoit au mieux une consigne par milliseconde environ : l’envoi est limité à 1 kHz. Le site de Moza présente un SDK (effets constant, ressort, amortisseur, inertie, frottement et sinus, limites de couple, paramètres moteur) qui s’appuie sur Pit House. La documentation publique consultée ne démontre ni un envoi plus direct, ni un débit supérieur à la force constante DirectInput : il n’est donc **pas intégré** et DirectInput reste le chemin par défaut. À vérifier avec la documentation complète du SDK. **Bail de l’effet DirectInput** : l’effet constant a une durée finie de 50 ms. `SetParameters` met la magnitude à jour à chaque consigne (1 kHz) sans redémarrer l’effet, et l’effet est redémarré (`Start`) toutes les 20 ms pour renouveler le bail. Une mise à jour du bail à 1 kHz serait inutile
+
+- le redémarrage toutes les 20 ms reste à écouter au volant (un à-coup serait perceptible dans les vibrations très fines).
 
 ### Processeur : composantes physiques, vrais N·m
 
@@ -88,9 +92,16 @@ Le processeur `ForceFeedbackProcessor` ne contient plus de passe-bas global ni a
 - `VerticalNm = Σ NormalForcePivotMomentNm × WheelPerColumn` : charge, relief, vibreurs, plat de pneu ;
 - `LongitudinalNm = Σ LongitudinalForcePivotMomentNm × WheelPerColumn` : freinage, motricité, blocage, ABS, antipatinage.
 
-`couple demandé = (LateralGain × LateralNm + VerticalGain × VerticalNm + LongitudinalGain × LongitudinalNm) × NominalGain + SteeringSystemGain × SteeringSystemNm`, multiplié par le signe et par la force globale ; `FilterHertz` (0 = aucun, 100 Hz au plus) est un lissage facultatif de la somme des composantes. Le curseur **Détails** ajoute `(DetailGain − 1) × (T − passe-bas(T))` : à 1 il n'ajoute rien, et un couple stable n'a pas de bande haute. Les curseurs F8 sont nommés par la grandeur physique qu'ils amplifient (Efforts latéraux, Charge et route, Freinage et motricité, Mécanique de direction, Détails) ; F7 trace `T` et ses trois composantes. Les profils de révision inférieure à 2 sont migrés au chargement : gains oubliés, sens, poids et force globale conservés. À 1 partout, la consigne vaut `NominalGain × T` (plus la mécanique de direction du véhicule). Le couple de référence est le couple maximal de la base (12 N·m par défaut), la consigne normalisée vaut `couple / 12`, et le plafond (`OutputLimit` × référence) n'est qu'une **sécurité** : pas de compression, la consigne est linéaire jusqu'au plafond.
+`couple demandé = (LateralGain × LateralNm + VerticalGain × VerticalNm + LongitudinalGain × LongitudinalNm) × NominalGain + SteeringSystemGain × SteeringSystemNm`, multiplié par le signe et par la force globale
+
+#### Filtres et gains
+
+- `FilterHertz` (0 = aucun, 100 Hz au plus) est un lissage facultatif de la somme des composantes. Le curseur **Détails** ajoute `(DetailGain − 1) × (T − passe-bas(T))` : à 1 il n'ajoute rien, et un couple stable n'a pas de bande haute. Les curseurs F8 sont nommés par la grandeur physique qu'ils amplifient (Efforts latéraux, Charge et route, Freinage et motricité, Mécanique de direction, Détails)
+- F7 trace `T` et ses trois composantes. Les profils de révision inférieure à 2 sont migrés au chargement : gains oubliés, sens, poids et force globale conservés. À 1 partout, la consigne vaut `NominalGain × T` (plus la mécanique de direction du véhicule). Le couple de référence est le couple maximal de la base (12 N·m par défaut), la consigne normalisée vaut `couple / 12`, et le plafond (`OutputLimit` × référence) n'est qu'une **sécurité** : pas de compression, la consigne est linéaire jusqu'au plafond.
 
 Les indicateurs de télémétrie F7 (`SpeedMps`, grip, ABS) restent publiés ailleurs mais ne sont jamais lus par le processeur. Une clé `physics.steering.cues` encore présente dans un manifeste est refusée par le chargeur, avec un renvoi à « Principe : physique pure » ci-dessus.
+
+#### Mécanique de direction
 
 Mécanique de direction : à partir de la vitesse angulaire du volant (angle publié à 1 kHz, dérivé puis filtré à `AngularVelocityFilterHertz`), seul le bloc du véhicule (`physics.steering.system`) produit un couple ; la **butée** (`SoftLockDampingNmsPerRad` en repli) ignore la force globale, seul le plafond la borne. La vitesse du volant est bornée à 40 rad/s et son accélération à 300 rad/s² : au-delà, ce sont des sauts d'entrée (reset, changement de périphérique).
 
@@ -224,7 +235,10 @@ Effet sur le couple physique (`PhysicsOnlyReferenceReport`, 400 Hz, avant → ap
 | Plat de pneu avant, bande haute RMS | 0,036 | 0,034 N·m moteur |
 | Entrée en virage (échelon de volant, 30 m/s) : délai de 90 % de Mz avant / dépassement | 12,5 ms / 0,39 % | 12,5 ms / 0,39 % |
 
-Le carrossage (avant −2,3°, pente −0,17°/cm) et la relaxation longitudinale à 0,05 m ne changent presque pas le couple ; un carrossage avant plus fort (−0,06 rad, −0,6 rad/m) ou une poussée de 0,4 et plus fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) (valeurs gardées : voir les spécifications). La carcasse latérale ressort-amortisseur est la seule à retarder la montée de Mz (25 ms à ζ = 1, 172 ms à ζ = 1,5) ; elle reste désactivée : elle fait échouer la continuité du braquage de l'IA et le plafond FFB à Imola, et un retard de Mz n'est pas un défaut de retour de force mais de pilote IA à réétalonner. Les gardes de la fiche cible (g latéral, freinage, Imola) ne bougent pas (1,50 / 1,64 / 1,74 g, 118 m, quasi-statique 120,6 s). Essais Moza R12 V2 à faire par l'utilisateur : entrée en virage, transitions gauche-droite, freinage en appui.
+Le carrossage (avant −2,3°, pente −0,17°/cm) et la relaxation longitudinale à 0,05 m ne changent presque pas le couple
+
+- un carrossage avant plus fort (−0,06 rad, −0,6 rad/m) ou une poussée de 0,4 et plus fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) (valeurs gardées : voir les spécifications). La carcasse latérale ressort-amortisseur est la seule à retarder la montée de Mz (25 ms à ζ = 1, 172 ms à ζ = 1,5)
+- elle reste désactivée : elle fait échouer la continuité du braquage de l'IA et le plafond FFB à Imola, et un retard de Mz n'est pas un défaut de retour de force mais de pilote IA à réétalonner. Les gardes de la fiche cible (g latéral, freinage, Imola) ne bougent pas (1,50 / 1,64 / 1,74 g, 118 m, quasi-statique 120,6 s). Essais Moza R12 V2 à faire par l'utilisateur : entrée en virage, transitions gauche-droite, freinage en appui.
 
 ### Volant décentré après un choc
 
@@ -314,6 +328,8 @@ Les contrôles headless mesurent la cohérence interne et les régressions du mo
 
 ### Porsche 992 GT3 R
 
+#### Chasse et rétention
+
 Trois défauts limitaient le retour de force de la GT3 : aucune chasse pneumatique sur mouillé, une chasse qui tendait vers zéro sans devenir négative, et un couple de 24–25 N·m en virage rapide, au-dessus du plafond de 20 N·m. La chasse sèche garde 41 mm nominaux mais disparaît plus vite au freinage (fade longitudinal 0,28) et tend vers −15 % du nominal en glisse. Le mouillé reçoit la même carcasse (fade longitudinal 0,24). La `roadTorqueRetention` passe de 0,78 à 0,58; elle n’agit que sur la sortie FFB. Mesures à 400 Hz, cercle de 24 m (sec à 11,5 m/s, mouillé à 8,5 m/s) et cercle rapide de 80 m en 3e :
 
 | Mesure | Avant | Chasse seule | Chasse + rétention 0,58 |
@@ -328,6 +344,8 @@ Trois défauts limitaient le retour de force de la GT3 : aucune chasse pneumatiq
 
 La chasse à la limite reste légèrement positive (2,6 mm) : l’allègement vient surtout de la chute de chasse.
 
+#### Modèle à brosses
+
 **Modèle à brosses (pneus revus).** La chasse et l’effort latéral sortent de la même empreinte ([modèle](tire-model.md#modèle-defforts-à-brosses)). La chasse nominale passe à 34 mm et croît légèrement avec la charge (`loadExponent` 0,2). Le mouillé reçoit la longueur de relaxation du sec, et `roadTorqueRetention` passe de 0,58 à 0,56 pour garder le pic du virage rapide sous 18 N·m. Avec le même scénario à 400 Hz :
 
 | Mesure | Ancien modèle (rétention 0,58) | Modèle à brosses (rétention 0,56) |
@@ -339,6 +357,8 @@ La chasse à la limite reste légèrement positive (2,6 mm) : l’allègement vi
 | Virage rapide : pic (pas au-delà de 20 N·m) | 17,48 N·m (0) | 17,63 N·m (0) |
 
 Le couple monte davantage avant la limite (pic/établi 1,66 contre 1,50 sur sec), puis chute nettement plus fort quand l’avant sature. L’allègement est plus marqué et plus précoce. Ces chiffres comparent des traces headless de RacingGame : la proximité de ressenti avec rFactor 2 reste à évaluer au volant, sur la même base et avec un effort établi égalisé.
+
+#### Bosses et rejeu
 
 La série de bosses arrondies est construite sur une piste triangulée déterministe. Chaque résultat est la différence avec le passage plat à mêmes commandes et même phase. Le couple indiqué est brut, avant traitement FFB.
 

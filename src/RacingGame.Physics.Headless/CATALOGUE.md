@@ -4,6 +4,8 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 
 ## Suite
 
+#### Surfaces, gomme et autobloquant
+
 - traces de glisse : espacement, interruptions, roulement normal et file SPSC
 - gomme : dépôt et rejeu
 - gomme : tour enregistré et rejoué
@@ -21,6 +23,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - autobloquant à rampes : formule
 - autobloquant à rampes : manifeste
 - autobloquant à rampes : virage lent en traction
+
+#### Calibrage réel
+
 - banc réel : 2024_porsche_992_gt3_r
 - banc réel : mercedes_amg_gt3
 - banc réel : porsche_992_gt3_cup
@@ -34,6 +39,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - calibrage réel : porsche_992_gt3_cup : wet
 - calibrage réel : porsche_992_gt3_cup : qss
 - filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec
+
+#### Météo et eau
+
 - météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation
 - drainage : format RWB1, cuvette synthétique, pentes et repli
 - drainage : carte d'Imola (chargement, cuvettes, dévers)
@@ -44,6 +52,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)
 - IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau
 - météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
+
+#### Frontend, hôte et frontière
+
 - json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)
 - frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour
 - frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)
@@ -76,6 +87,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)
 - frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)
 - frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)
+
+#### Audio, pneus, suspension et solveur
+
 - conditionnement audio, surfaces, file d’événements et resets
 - audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche
 - audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)
@@ -98,6 +112,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Empreinte du solveur au bit près : mercedes_amg_gt3, 400 et 1 000 Hz, dix manœuvres
 - Empreinte du solveur au bit près : porsche_992_gt3_cup, 400 et 1 000 Hz, dix manœuvres
 - révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)
+
+#### IA et rejeu
+
 - IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)
 - IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne
 - IA : continuité du braquage (le volant ne fait pas d’à-coups au passage des nœuds de la ligne)
@@ -119,6 +136,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - enregistrement : zéro allocation par pas
 - enregistrement : réserve vide
 - enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)
+
+#### Dégâts
+
 - Dégâts : section Porsche (valeurs et zones des 12 sphères)
 - Dégâts : zone automatique d'une sphère sans champ
 - Dégâts : manifeste sans section (Damage == null)
@@ -132,6 +152,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)
 - Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)
 - Dégâts : tableau de bord damageWarning, force audio et réglage du mode
+
+#### Aérodynamique, calibrage et pneus
+
 - vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche
 - vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)
 - aérodynamique GT3 : loi quadratique, masses non suspendues et grip
@@ -150,6 +173,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - angle de saturation selon la charge (Porsche 992)
 - frontière du modèle de pneu : adaptateur à brosses à l’identique, modèle injecté pris en compte (Porsche 992)
 - température, pression, usure spatiale et allocations du modèle de pneu
+
+#### Émissions, plats et déformations de pneus
+
 - émissions : roulage sec, blocage et ABS (Porsche 992)
 - émissions : burnout à l’arrêt (Porsche 992)
 - émissions : mouillé, vapeur et gerbe (Porsche 992)
@@ -176,6 +202,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - déformations de pneus : visual.tireDeformation du vehicle.json (bloc complet, absent, clé inconnue, bornes)
 - déformations de pneus : contours du HUD (même Displace que le pneu 3D, magnification, bornes)
 - réinitialisation de l’interpolation au changement d’essai
+
+#### Caisse, habitacle, essuie-glaces et pare-brise
+
 - mouvements de la tête du pilote : repos, freinage, virage, choc, bornes
 - filet de vitre : repos, virage, oscillation, ondulation, bornes
 - peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité
@@ -207,6 +236,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - essuie-glaces : audio.wipers du vehicle.json (Mercedes-AMG GT3, absente = silence, valeurs physiques exclues)
 - essuie-glaces : visual.wipers du vehicle.json (Porsche, absente, 0 et 5 balais, champs inconnus, ancienne forme)
 - essuie-glaces : visual.wipers du vehicle.json (Mercedes-AMG GT3 : deux balais, pivots WiperPivot et WiperPivot2)
+
+#### Cadences, instantané, adversaires et collisions
+
 - filtrage du reset et arrêt du thread temps réel
 - pause du chrono et reprise du couple au pas suivant
 - Rattrapage borné après un retard à 400 Hz
@@ -234,6 +266,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)
 - collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)
 - collisions : zéro allocation (5 voitures en contact)
+
+#### Commandes et transmission
+
 - rampes clavier, marche arrière et délais au pas fixe
 - aide clavier selon la surface et fronts du volant
 - direction clavier progressive à haute vitesse
@@ -247,6 +282,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - composition de session : pilote, injection, rejeu et fabrique
 - assemblage partagé de la piste et de la pose de départ
 - rejeu de la spéciale indépendant de la cadence de lecture
+
+#### Retour de force
+
 - Porsche 992 GT3 R : couple FFB en virage lent sur asphalte sec à 400 Hz
 - Porsche 992 GT3 R : couple FFB en virage lent sur asphalte mouillé à 400 Hz
 - Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz
@@ -288,6 +326,9 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - temps réel : pire cas du retard à 1 000 Hz
 - Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz (mesuré seul, hors lot parallel)
 - Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté (mesuré seul, hors lot parallel)
+
+#### Réglages, tableau de bord, cockpit et carburant
+
 - profils, affectations, calibration et reconnexion simulée
 - contrôles : banque d'échantillons sans allocation
 - réglages utilisateur par véhicule : FOV, siège, magasin et migration

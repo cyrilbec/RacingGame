@@ -97,7 +97,14 @@ Même outil (`--damage-report` mesure maintenant les deux véhicules), même mé
 | Frontal 100 km/h | avant 509 kJ (36,9 kN·s) | 9202 N | avant 60 cm (borne) |
 | Latéral perpendiculaire 60 km/h | côté 179 kJ (22,1 kN·s) | 8636 N | côté 20 cm (borne) |
 
-Seuils retenus dans `vehicle.json` : ceux de la Porsche (élastique 2000 / 1500 / 1000 / 6000 J, plateaux 450 / 360 / 270 / 400 kN, `bendLoadN` 16000, `breakLoadN` 28000, fuite 20000 / 30000 N). Le tour propre donne une marge 10,9 kN / 7,3 kN soit 2,2 sur `bendLoadN` et l'atterrissage de 15 cm 1,6 (10078 N). Plancher : 143 J en tour, 629 J à l'atterrissage, marge 9,5. Écrasement à 60 km/h de 40 cm, dans 0,20 à 0,45 m. Masse et sphères voisines de celles de la Porsche : les seuils de caisse restent valables, aucun écart supérieur à un facteur 2. Seule différence : régimes moteur (zone de la redline 7600 contre 9250 tr/min) : `overrevRpm` 8000 et `instantFailureRpm` 9000 au lieu de 9700 et 11000 (mêmes rapports à la redline). Scénario « Dégâts : calibration Mercedes-AMG GT3 » : tour terminé, 0 événement, marges 1,5, frontal 60 km/h borné.
+Seuils retenus dans `vehicle.json` : ceux de la Porsche (élastique 2000 / 1500 / 1000 / 6000 J, plateaux 450 / 360 / 270 / 400 kN, `bendLoadN` 16000, `breakLoadN` 28000, fuite 20000 / 30000 N).
+
+- Le tour propre donne une marge 10,9 kN / 7,3 kN soit 2,2 sur `bendLoadN` et l'atterrissage de 15 cm 1,6 (10078 N).
+- Plancher : 143 J en tour, 629 J à l'atterrissage, marge 9,5.
+- Écrasement à 60 km/h de 40 cm, dans 0,20 à 0,45 m.
+- Masse et sphères voisines de celles de la Porsche : les seuils de caisse restent valables, aucun écart supérieur à un facteur 2.
+- Seule différence : régimes moteur (zone de la redline 7600 contre 9250 tr/min) : `overrevRpm` 8000 et `instantFailureRpm` 9000 au lieu de 9700 et 11000 (mêmes rapports à la redline).
+- Scénario « Dégâts : calibration Mercedes-AMG GT3 » : tour terminé, 0 événement, marges 1,5, frontal 60 km/h borné.
 
 ## Train roulant et pneus
 
@@ -148,4 +155,9 @@ Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` 
 
 ## Vérification
 
-Scénarios headless « Dégâts » (`DamageScenarios.cs`, catalogue dans le README de `RacingGame.Physics.Headless`) : calibration Porsche et Mercedes-AMG GT3 (tour propre sans événement, marge 1,5 sur les seuils, écrasement frontal à 60 km/h entre 0,20 et 0,45 m) ; chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu ; choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, roues faussées après un frottement (lacet, couple au volant, rupture, fuite lente), trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full` ; aéro, eau sur 60 s, surrégime, casse, moteur serré et signal `engineDamage01` ; `damageWarning`, force audio par énergie et réglage du mode. Deux chocs frontaux successifs à 30 km/h (géométrie écrasée). En `Full`, la trajectoire du choc frontal s'écarte de `Off` (aéro abîmée, puis sphères reculées) : l'empreinte `choc-frontal-degats` a été régénérée aux prompts 05 et 06 pour cette raison, les autres sont inchangées. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.
+Scénarios headless « Dégâts » (`DamageScenarios.cs`, catalogue dans le README de `RacingGame.Physics.Headless`) : calibration Porsche et Mercedes-AMG GT3 (tour propre sans événement, marge 1,5 sur les seuils, écrasement frontal à 60 km/h entre 0,20 et 0,45 m)
+
+- chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu
+- choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, roues faussées après un frottement (lacet, couple au volant, rupture, fuite lente), trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`
+- aéro, eau sur 60 s, surrégime, casse, moteur serré et signal `engineDamage01`
+- `damageWarning`, force audio par énergie et réglage du mode. Deux chocs frontaux successifs à 30 km/h (géométrie écrasée). En `Full`, la trajectoire du choc frontal s'écarte de `Off` (aéro abîmée, puis sphères reculées) : l'empreinte `choc-frontal-degats` a été régénérée aux prompts 05 et 06 pour cette raison, les autres sont inchangées. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.

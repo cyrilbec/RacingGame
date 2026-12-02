@@ -145,10 +145,11 @@ Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`
 | Banc | SCx 1,03 m², SCz 2,0 m², balance 42,6 % ; 0-200 10,2 s ; vitesse de pointe 267 km/h (limitée par l’étagement) ; 200-0 86 m ; R40 1,63 g ; R160 1,78 g |
 | Imola | QSS 1:41.8 (1:50.4 avant la recalibration) ; référence réelle GT3 1:39.5–1:41 (GTWC 2022) ; tour lancé du pilote 1:52.5 |
 
-
 ### Recalibration du grip (2026-11-24)
 
-Avec le modèle de pneus à brosses, le banc donnait R40 1,34 g, R160 1,39 g, 200-0 100,5 m et un QSS Imola de 1:50,4. Seul le levier grip de `TarmacDry` a été modifié (`longitudinalGrip` 1,60 → 1,85, `lateralGrip` 1,70 → 2,20). Résultat : R40 1,54 g, R160 1,69 g, 200-0 89,3 m, 250-0 133,8 m, QSS 1:45,1. Références publiques : puissance 416 kW et 1 250 kg (BoP, Porsche) ; pole LMGT3 WEC Imola 2024 en 1:42,365 (Malykhin, Manthey Porsche). Aucune donnée publique fiable de grip ou d’appui de la GT3 R n’a été trouvée : le 200-0 d’environ 85-90 m est une estimation de classe GT3. Écart restant d’environ 3 s avec le temps réel, à attribuer à l’appui (carte aéro synthétique) et à la motricité en sortie de virage lent. Le pilote de référence sort toujours à 700 m (échec antérieur à ce changement). `--aero verify` échoue déjà sur la balance au freinage (43,32 → 43,83 %), indépendamment du grip.
+Avec le modèle de pneus à brosses, le banc donnait R40 1,34 g, R160 1,39 g, 200-0 100,5 m et un QSS Imola de 1:50,4. Seul le levier grip de `TarmacDry` a été modifié (`longitudinalGrip` 1,60 → 1,85, `lateralGrip` 1,70 → 2,20). Résultat : R40 1,54 g, R160 1,69 g, 200-0 89,3 m, 250-0 133,8 m, QSS 1:45,1. Références publiques : puissance 416 kW et 1 250 kg (BoP, Porsche)
+
+- pole LMGT3 WEC Imola 2024 en 1:42,365 (Malykhin, Manthey Porsche). Aucune donnée publique fiable de grip ou d’appui de la GT3 R n’a été trouvée : le 200-0 d’environ 85-90 m est une estimation de classe GT3. Écart restant d’environ 3 s avec le temps réel, à attribuer à l’appui (carte aéro synthétique) et à la motricité en sortie de virage lent. Le pilote de référence sort toujours à 700 m (échec antérieur à ce changement). `--aero verify` échoue déjà sur la balance au freinage (43,32 → 43,83 %), indépendamment du grip.
 
 ### Recalage sur télémétrie MoTeC (2026-11-24 et 2026-11-25)
 

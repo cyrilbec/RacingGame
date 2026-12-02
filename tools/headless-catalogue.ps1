@@ -46,8 +46,32 @@ try {
     [void]$text.Append("# Catalogue des contrôles headless`n`n")
     [void]$text.Append("Fichier généré par ``tools/headless-catalogue.ps1`` ; ne pas modifier à la main.`n`n")
     [void]$text.Append("## Suite`n`n")
+    # Sous-sections par domaine (#### ), chacune sous 800 mots : [position du premier libelle (base 1), titre].
+    # L'ordre d'execution est conserve ; un libelle ajouté s'insère dans le domaine qui le contient.
+    $domains = @(
+        @(1, 'Surfaces, gomme et autobloquant'),
+        @(18, 'Calibrage réel'),
+        @(31, 'Météo et eau'),
+        @(41, 'Frontend, hôte et frontière'),
+        @(73, 'Audio, pneus, suspension et solveur'),
+        @(95, 'IA et rejeu'),
+        @(116, 'Dégâts'),
+        @(129, 'Aérodynamique, calibrage et pneus'),
+        @(147, 'Émissions, plats et déformations de pneus'),
+        @(173, 'Caisse, habitacle, essuie-glaces et pare-brise'),
+        @(204, 'Cadences, instantané, adversaires et collisions'),
+        @(231, 'Commandes et transmission'),
+        @(244, 'Retour de force'),
+        @(285, 'Réglages, tableau de bord, cockpit et carburant')
+    )
+    $position = 0
     foreach ($label in Get-Labels @('--vehicles', $vehicles)) {
+        $position++
+        $domain = $domains | Where-Object { $_[0] -eq $position }
+        if ($domain) { [void]$text.Append("#### $($domain[1])`n`n") }
         [void]$text.Append("- $($label.Replace('<', '&lt;').Replace('>', '&gt;'))`n")
+        $next = $domains | Where-Object { $_[0] -eq $position + 1 }
+        if ($next) { [void]$text.Append("`n") }
     }
     [void]$text.Append("`n")
 
