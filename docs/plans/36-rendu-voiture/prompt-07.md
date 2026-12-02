@@ -3,6 +3,7 @@
 Modèle : Haiku, thinking low
 
 - Objectif : captures finales, documentation, archivage. Pas de nouvelle fonctionnalité.
+- Décision utilisateur : le flou de rotation des jantes est abandonné. Retirer son chemin de code (disque de flou, `SetWheelSpin`/`SetWheelSpinForVerification` et leurs options de capture `-WheelSpin`/`--wheel-spin`), ou le désactiver proprement si le retrait casse le build. Les jantes restent en rendu net à toute vitesse ; la capture `06-roues-rapides` n'est pas refaite.
 - Captures finales, pour chaque voiture :
   - Porsche : `-Tag 07-final -Compare 00-reference` ;
   - `mercedes_amg_gt3` et `porsche_992_gt3_cup` : `-Tag 07-final-<id> -Vehicle <id> -Compare 00-reference-<id>`.
@@ -15,5 +16,4 @@ Modèle : Haiku, thinking low
 - Archivage selon `docs/plans/README.md` (`git mv` vers `archives/`, liens corrigés, commit).
 - Compte rendu :
   - chemins des 3 planches finales ;
-  - essais en jeu restants : Porsche GT3 R, vue poursuite et cockpit ; sortie hors piste (saleté) ; pluie (gouttes, coulures) ; freinage fort (disques) ; choc (rayures) ; ligne droite (jantes floues) ;
-  - rappel que `verify-quick` n'a pas été lancé.
+  - essais en jeu restants : Porsche GT3 R, vue poursuite et cockpit ; sortie hors piste (saleté) ; pluie (gouttes, coulures) ; freinage fort (disques) ; choc (rayures) ;   - rappel que `verify-quick` n'a pas été lancé.

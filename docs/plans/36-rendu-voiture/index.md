@@ -30,6 +30,7 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 - Prompt 03 : calques 11 (joueur) et 12 (adversaires) ; FSR2 natif ; AgX, exposition 1,3 ; sonde de réflexion du joueur. GPU 5,774 ms.
 - Prompt 04 : `vehicles/<id>/ao.res` ; `ao_strength` 0,85 ; Decal de contact alpha 0,75 ; `tools/bake_vehicle_ao.gd -- --vehicle <id>`. GPU 5,811 ms.
 - Prompt 05 : `VehicleSurfaceState` ; DamageZone → direction (max, CrushMeters/0,05) ; état figé par `SetSurfaceStateForVerification`. Gouttes sur garnitures cockpit à surveiller en jeu. GPU 5,77 ms.
+- Prompt 06 : pneus (usure, température), vitrages `CarGlass`, feux `lampLens`. Flou de rotation des jantes abandonné par l'utilisateur (à retirer au prompt 07), disque trop sombre et effaçait la roue. GPU 5,87 ms.
 
 ## Prompts
 
@@ -38,5 +39,5 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 - [Prompt 03 — Reflets dynamiques et post-traitement](prompt-03.md) — Fait — dépend de 02 — capture
 - [Prompt 04 — AO volumique cuite et ombre de contact](prompt-04.md) — Fait — dépend de 03 — capture
 - [Prompt 05 — Salissures, pluie, frein et rayures](prompt-05.md) — Fait — dépend de 04 — capture
-- [Prompt 06 — Jantes, pneus, vitrages et feux](prompt-06.md) — À faire — dépend de 05 — capture
+- [Prompt 06 — Jantes, pneus, vitrages et feux](prompt-06.md) — Fait — dépend de 05 — capture
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06 — capture
