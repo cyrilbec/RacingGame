@@ -27,7 +27,7 @@ Objectif : réduire de 40 % la durée de la validation complète (`verify-quick.
 ## Prompts
 
 - [Prompt 01 — Chronométrage et référence](prompt-01.md) — Fait
-- [Prompt 02 — Tests Godot et enregistrements en parallèle](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Tests Godot et enregistrements en parallèle](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Compilations](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — RG_ONLY d'après le diff](prompt-04.md) — À faire — dépend de 01
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 02, 03, 04
