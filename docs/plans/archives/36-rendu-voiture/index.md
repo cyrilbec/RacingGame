@@ -40,4 +40,4 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 - [Prompt 04 — AO volumique cuite et ombre de contact](prompt-04.md) — Fait — dépend de 03 — capture
 - [Prompt 05 — Salissures, pluie, frein et rayures](prompt-05.md) — Fait — dépend de 04 — capture
 - [Prompt 06 — Jantes, pneus, vitrages et feux](prompt-06.md) — Fait — dépend de 05 — capture
-- [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06 — capture
+- [Prompt 07 — Finalisation](prompt-07.md) — Fait — dépend de 06 — capture
