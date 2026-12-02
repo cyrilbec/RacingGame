@@ -118,6 +118,7 @@ try {
     Measure-Step 'documentation' {
         Write-Host 'Documentation'
         Invoke-Checked python @('-I', 'tools/check_docs.py')
+        Invoke-Checked python @('-I', '-m', 'unittest', 'discover', '-s', 'tools/assetto_corsa', '-p', 'test_import_ac_track.py')
     }
     Write-Host 'Compilation et scenarios C#'
     # The full run still compiles the whole solution (client included) in Debug.

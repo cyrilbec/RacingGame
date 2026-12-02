@@ -24,6 +24,7 @@ import re
 import shutil
 import struct
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -108,14 +109,18 @@ def find_layout(track_dir, layout, report):
     return data, base / "ai", models, track_dir / "ui" / layout if layout else track_dir / "ui", layout
 
 
-def model_files(track_dir, models_ini):
+def model_files(track_dir, models_ini, report):
     entries = []
     if models_ini.exists():
         ini = read_ini(models_ini)
         for section in ini.sections():
             if section.startswith("MODEL") and ini.has_option(section, "FILE"):
                 position = [float(v) for v in ini.get(section, "POSITION", fallback="0,0,0").split(",")]
-                entries.append((track_dir / ini.get(section, "FILE"), position))
+                file = ini.get(section, "FILE")
+                rotation = ini.get(section, "ROTATION", fallback="0,0,0")
+                if any(float(v) for v in rotation.split(",")):
+                    report.warn(f"{file} : ROTATION={rotation} ignorée (seule POSITION est appliquée).")
+                entries.append((track_dir / file, position))
     else:
         entries = [(p, [0, 0, 0]) for p in sorted(track_dir.glob("*.kn5"))]
     return [(path, position) for path, position in entries if path.exists()]
@@ -161,12 +166,16 @@ def keep_physical(name, table, mapping):
 
 
 def collect_geometry(models, table, mapping, report):
-    """Maillages physiques (par matériau et priorité), murs et marqueurs AC_*."""
-    unknown = {}
+    """Maillages physiques (par matériau et priorité), murs, marqueurs AC_*, clés inconnues et écartées."""
+    unknown, dropped = {}, set()
     pieces, walls, markers = [], [], {}
 
     def keep(name):
-        return keep_physical(name, table, mapping)
+        kept = keep_physical(name, table, mapping)
+        match = PHYSICAL_NAME.match(name)
+        if not kept and match:
+            dropped.add(match.group(1).upper())
+        return kept
 
     for path, offset in models:
         try:
@@ -184,13 +193,18 @@ def collect_geometry(models, table, mapping, report):
                 triangles = to_iso(points)
                 (walls if key == "WALL" else pieces).append((key, node.name, triangles))
         report.info(f"{path.name} : lu")
+    for key, _, _ in pieces:
+        classify(key, table, mapping, unknown)
     if unknown:
         report.warn("Clés de surface inconnues, classées d'après le frottement : " +
-                    ", ".join(f"{k} (mu={v})" for k, v in unknown.items()) + ". Utiliser --surface-map.")
+                    ", ".join(f"{k} (mu={v})" for k, v in sorted(unknown.items())) + ". Utiliser --surface-map.")
+    if dropped:
+        report.warn("Maillages physiques ignorés, clé absente de surfaces.ini et de la table : " +
+                    ", ".join(sorted(dropped)) + ". Utiliser --surface-map.")
     for key in sorted({key for key, _, _ in pieces} & {"SNOW", "ICE"} - table.keys()):
         if mapping[key][0] == DIRT:
             report.warn(f"Surface {key} remplacée par DIRT.")
-    return pieces, walls, markers
+    return pieces, walls, markers, unknown, sorted(dropped)
 
 
 def orient(reference):
@@ -317,8 +331,9 @@ def build_route(line, markers, ground, report, mode="auto"):
             report.warn("Aucune porte d'arrivée AC_TIME_n : arrivée placée à la fin de l'axe AI.")
             checkpoints = []
         total = finish - lead_in
-        fallback = [round(lead_in + total * f, 4) for f in (1 / 3, 2 / 3)]
-    if not checkpoints:
+        # Porte d'arrivée présente sans porte intermédiaire : aucun passage (contrat rapport).
+        fallback = [] if ahead else [round(lead_in + total * f, 4) for f in (1 / 3, 2 / 3)]
+    if not checkpoints and fallback:
         report.warn("Aucun AC_TIME_n intermédiaire : passages répartis également.")
         checkpoints = fallback
     widths = [np.linalg.norm((gate(i, "L") - gate(i, "R"))[:2]) for i in range(32)
@@ -346,7 +361,7 @@ def build_route(line, markers, ground, report, mode="auto"):
               "finishStationMeters": finish, "gateHalfWidthMeters": half_width, "gateHalfHeightMeters": 4}
     report.info(f"{'Tour' if closed else 'Spéciale'} : {finish - lead_in:.1f} m, {len(checkpoints)} passages "
                 f"intermédiaires, demi-largeur des portes {half_width} m")
-    return {"frames": frames}, timing
+    return {"frames": frames}, timing, closed
 
 
 def build_obstacles(walls, orient_fn, report):
@@ -477,7 +492,10 @@ def main():
                         help="n'exporte pas le décor KN5 : visuel = maillage physique coloré par surface")
     parser.add_argument("--max-texture", type=int, default=0,
                         help="côté maximal des textures exportées, en pixels (défaut 0 : taille d'origine)")
+    parser.add_argument("--report", type=Path,
+                        help="écrit un rapport JSON (mode, avertissements, comptes, durées) après un import réussi")
     args = parser.parse_args()
+    started = time.perf_counter()
 
     track = args.track.resolve()
     if not track.is_dir():
@@ -493,13 +511,13 @@ def main():
     report = Report()
 
     data_dir, ai_dir, models_ini, ui_dir, layout = find_layout(track, layout, report)
-    models = model_files(track, models_ini)
+    models = model_files(track, models_ini, report)
     if not models:
         raise SystemExit(f"Aucun .kn5 trouvé via {models_ini.name}.")
     overrides = json.loads(args.surface_map.read_text("utf-8")) if args.surface_map else None
     table, mapping = load_surfaces(data_dir, overrides, report)
 
-    pieces, walls, markers = collect_geometry(models, table, mapping, report)
+    pieces, walls, markers, unknown, dropped = collect_geometry(models, table, mapping, report)
     if not pieces:
         raise SystemExit("Aucun maillage physique (noms `1ROAD…`, `1GRASS…`) dans les .kn5 du layout.")
     roads = [t for key, _, t in pieces if mapping.get(key, (0, 0))[0] == ASPHALT]
@@ -516,7 +534,7 @@ def main():
     drivable = triangles[np.isin(materials, (ASPHALT, CURB))]
     ground = SurfaceIndex(drivable)
     line, _ = ai_line(ai_dir, data_dir, report, args.axis)
-    route, timing = build_route(line, markers, ground, report, args.mode)
+    route, timing, closed = build_route(line, markers, ground, report, args.mode)
     obstacles = build_obstacles(walls, fix, report)
 
     destination.mkdir(parents=True, exist_ok=True)
@@ -524,7 +542,9 @@ def main():
     write_json(destination / "route.json", route)
     with (destination / "obstacles.json").open("w", encoding="utf-8", newline="\n") as stream:
         stream.write("[\n  " + ",\n  ".join(json.dumps(box) for box in obstacles) + "\n]\n")
+    geometry_seconds = time.perf_counter() - started
 
+    visual_started = time.perf_counter()
     visual = None
     if args.visual_glb:
         visual = args.visual_glb.name
@@ -546,6 +566,7 @@ def main():
         # elles restent dans obstacles.json mais ne sont pas dessinées.
         write_visual_glb(destination / visual, groups)
         report.warn("Visuel : maillage physique coloré par surface (pas de textures AC).")
+    visual_seconds = time.perf_counter() - visual_started
 
     info = {}
     ui_file = ui_dir / "ui_track.json"
@@ -563,6 +584,17 @@ def main():
         "title": name, "author": info.get("author", "inconnu"), "source": "Assetto Corsa (mod importé)",
         "license": "À vérifier : conditions de redistribution du mod d'origine",
         "country": info.get("country", ""), "length": info.get("length", "")})
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        write_json(args.report, {
+            "schema": 1, "id": stage_id, "layout": layout, "mode": "loop" if closed else "point-to-point",
+            "warnings": report.warnings, "unknownSurfaceKeys": unknown, "droppedMeshKeys": dropped,
+            "contactFaces": counts, "obstacles": len(obstacles),
+            "routeLengthMeters": route["frames"][-1]["station"], "timing": timing,
+            "visual": visual, "visualBytes": (destination / visual).stat().st_size,
+            "terrainBytes": (destination / "terrain.bin").stat().st_size,
+            "seconds": {"geometry": round(geometry_seconds, 3), "visual": round(visual_seconds, 3),
+                        "total": round(time.perf_counter() - started, 3)}})
     report.info(f"Package écrit dans {destination}")
     if report.warnings:
         report.info(f"{len(report.warnings)} avertissement(s) à examiner avant de jouer.")
