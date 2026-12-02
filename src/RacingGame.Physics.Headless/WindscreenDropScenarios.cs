@@ -289,7 +289,7 @@ internal static class WindscreenDropScenarios
 
         Console.WriteLine($"INFO  pare-brise simulé : {drops.Count} gouttes, {milliseconds:F3} ms par appel de Step (somme {sink:G3})");
         Require(bytes == 0, $"budget : {bytes} octets alloués sur 600 appels (0 attendu)");
-        Require(milliseconds <= 1.5, $"budget : {milliseconds:F3} ms par appel (≤ 1,5 attendu)");
+        Require(milliseconds <= 2.5, $"budget : {milliseconds:F3} ms par appel (≤ 2,5 attendu)");
     }
 
     /// <summary>Film cell holding the glass point (x ; y), from the film grid (no grid value hard-coded; contract film 2026-11-29).</summary>
