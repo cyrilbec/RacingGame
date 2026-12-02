@@ -54,6 +54,11 @@ Une ligne par levier modifié.
 | 09 | GT3R | 3 | `compound.front.tractionSlip.peakSlipRatio` (arrière : hérite) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 ; E1 3,89 → 3,82 s | estimation (pic longitudinal d'un slick de course : 8-13 %) |
 | 09 | GT3R | 3 | `SolverRevision.Current` (empreintes régénérées, aucun code de solveur modifié) | 3 → 4 | exigé par le contrôle des empreintes | manifeste modifié |
 | 09 | GT3R | 3 | fiche `porsche_992_gt3r_dry.json` | exposant de charge 0 → 0,3, chasse 2,0 → 3,0 | aucun (alignée sur le manifeste ; `tire_sheet.py --check` 1 → 0) | valeurs déjà au manifeste |
+| 12 | AMG | 1 | `massComponents[chassis].massKg` | 860 → 850 | E6 1329 → 1319 kg [1246-1323] | BoP « moins de 1285 kg » pilote compris ; 1205 kg à vide estimé, 10 kg de moins dans l'incertitude des fluides |
+| 12 | AMG | 3 | `compound.front.lateralSlidingGripFraction` (arrière : hérite) | 0,72 → 0,80 | L2 0,844 → 0,889 ; L10 149 → 147° | même loi que la GT3R (prompt 09) : slick GT à 85-95 % du pic à 2·α_pic |
+| 12 | AMG | 3 | `compound.front.tractionSlip.peakSlipRatio` (arrière : hérite) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 ; E1 3,22 → 3,20 s ; D2 1,76 → 1,74 g | pic longitudinal d'un slick de course : 8-13 % |
+| 12 | AMG | 3 | `compound.front.pneumaticTrail.decayExponent` (arrière : hérite) | 2,0 → 3,0 | L3 0,344 → 0,406 ; L9 0,693 → 0,622 ; L8 0,844 → 0,881 | valeur de la GT3R (prompt 09) ; plage 2-4 |
+| 12 | AMG | 3-4 | `SolverRevision.Current` (empreintes régénérées, aucun code modifié) | 4 → 5 | exigé par le contrôle des empreintes | manifeste modifié |
 
 ## Changements du solveur
 
@@ -84,6 +89,9 @@ Une ligne par levier modifié.
 | 11 | GT3R | perte de l'arrière non perçue (essai en jeu, point 2) | L2 0,889 [0,88-0,98], L7 0,897 [0,85-0,97], L12 3,42° [0-15] rattrapé : dans la bande, aucune ne distingue le défaut (la dérive arrière est faible et progressive ; ce qui manque est la transmission de la perte de l'arrière au couple de colonne). Aucune mesure du banc ne couvre cette transmission ; rien retouché | 18 (ajouter la mesure du couple de colonne à la perte de l'arrière avant toute retouche) |
 | 11 | GT3R | points 4 et 5 : poids du volant sans lien avec le grip des pneus ni l'appui, pas de sensation de grip, flou au centre | retour de force (sortie des cibles du banc de limite) | 18 |
 | 11 | GT3R | cibles `limit` : validated seulement L1, L5, L6, L11 (essai en jeu du 2026-12-02) | L2, L3, L4, L7, L8, L12 restent `estimate` bien que mesurées dans la bande : les points 1 et 2 de l'essai relèvent d'elles et le défaut persiste ; L9 hors bande ; L10 contestée | 18 |
+| 12 | AMG | L10 angle de volant à 2·α_pic | 147° [10-60] : même cause que la GT3R (voir « Cibles contestées »), non atteignable par la forme du pneu | 16 ; bande à revoir |
+| 12 | AMG | D4 décélération 80 km/h (étape 6) | ECART : 1,70 g (arrondi) hors [1,35-1,70], OK avant le prompt ; le retour de la masse à 860 kg ou du pic de traction à 0,15 le ramène dans la bande, le retour de `lateralSlidingGripFraction` ou de `decayExponent` non : borne atteinte par l'effet cumulé des retouches de E6 et L6, non touché (étape 6) | prompt de freinage de l'AMG (étape 6, D3-D5) |
+| 12 | AMG | ECART nouveau « essence : masses de la Mercedes-AMG GT3 à vide et à plein » (contrôle étranger, littéral de `Run`) | observé 1275 / 1319 / 1363 kg contre 1285 / 1329 / 1373 attendus : suite directe de la retouche de `chassis` (860 → 850) pour E6 ; littéral non modifié (Run interdit au prompt) | 19 (mettre le littéral à jour) |
 
 ## Essais en jeu
 

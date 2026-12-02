@@ -195,3 +195,17 @@ Sources consultées : [24h Series, Inside the 2020 Mercedes-AMG GT3 Evo](https:/
 ## Attribution du modèle
 
 « Mercedes AMG GT3 Evo 2020 | www.vecarz.com » par **vecarz** (https://sketchfab.com/heynic), licence **CC BY 4.0** (http://creativecommons.org/licenses/by/4.0/), source : https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-2020-wwwvecarzcom-39e77243109f4e5cb7134b6f31c8f619. Modifications : réorientation, séparation et renommage des pièces, matériaux `BrakeLamps` et `MirrorGlass`, par `tools/blender/prepare_amg_gt3.py`. L'attribution est aussi dans `asset.extras` du GLB.
+
+## Calibrage réel (masse, ligne droite, pneu sec, plan 31 prompt 12)
+
+Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. Départ : E6 1329 kg hors [1246-1323] ; E1-E5 dans leur bande (0-100 3,23 s, 0-200 9,02 s, pointe 271 km/h), aucun réglage de moteur, boîte, différentiels ni traînée nécessaire ; L2 0,844, L3 0,344, L6 0,150 et L10 149° hors bande. Pneu : slick GT3 de même catégorie que la GT3 R, forme validée de celle-ci reprise ; `nominalLoadNewtons` par essieu (3300 / 4150 N, rapport 1,26 pour les Michelin 600 / 730 daN) conservé, charges statiques par pneu AV / AR 3100 / 3360 N avec 48 % à l'avant.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `massComponents[chassis].massKg` (étape 1) | 860 → 850 | E6 1329 → 1319 kg | BoP « moins de 1285 kg » pilote compris : 1205 kg à vide estimé, fluides et carrosserie à ±10 kg |
+| `compound.front.lateralSlidingGripFraction` (étape 3) | 0,72 → 0,80 | L2 0,844 → 0,889 | un slick GT garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3) |
+| `compound.front.tractionSlip.peakSlipRatio` (étape 3) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 | pic longitudinal d'un slick de course à 8-13 % |
+| `compound.front.pneumaticTrail.decayExponent` (étape 3) | 2,0 → 3,0 | L3 0,344 → 0,406 | valeur de la GT3 R, plage 2-4 |
+
+Résultat : E1-E6 et L1-L9, L11, L12 dans leur bande, D1 1,67 g, D2 1,74 g (étape 4 : aucun réglage de grip ni d'appui). Restent : L10 147° (cible contestée, voir journal du plan) et D4 1,70 g au bord de la bande (étape 6). Aucune fiche de pneu pour l'AMG. `SolverRevision` 4 → 5.
+
