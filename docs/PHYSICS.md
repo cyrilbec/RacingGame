@@ -6,7 +6,6 @@ Vue d’ensemble du solveur `RacingGame.Physics`. Les détails de chaque sous-sy
 
 - La session appelle `IVehicleSimulation.Step` à pas fixe : 2,5 ms à 400 Hz (défaut), 1,25 ms à 800 Hz, 1 ms à 1 000 Hz. Le pas effectif est `PhysicsSession.Rate` ; les constantes `PhysicsSession.Default*` ne désignent que la valeur par défaut.
 - Pour un appel à `Step` plus long, le solveur découpe en sous-pas de 2,5 ms au maximum ([détails](../src/RacingGame.Physics/README.md#terrain-empreinte-des-pneus-et-suspension)).
-- La vitesse linéaire et la vitesse angulaire ne sont plus bornées artificiellement : il n’y a ni plafond de vitesse, ni amortissement angulaire ajouté (décision 5 de l’[audit](AUDIT.md)).
 - Déroulement d’un pas : [physique, § Déroulement d’un pas](../src/RacingGame.Physics/README.md#déroulement-dun-pas).
 
 ## Repères et unités

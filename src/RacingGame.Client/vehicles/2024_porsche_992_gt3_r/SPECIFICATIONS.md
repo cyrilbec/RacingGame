@@ -25,7 +25,7 @@ La fiche de lancement de la génération 992 indique une masse d’environ 1 250
 - Carburant : capacité de 86 kg, soit 117 L à 0,735 kg/L (approximation de simulation) ; demi-plein de 43 kg par défaut ; consommation spécifique de 270 g/kWh et débit au ralenti de 0,4 g/s (estimations) ; réserve à 8 L. Réservoir FT3 estimé à l’avant, devant le pilote, en (0,85 ; 0 ; 0,38) m, inertie [4 ; 3 ; 5] kg·m².
 - Total par défaut : 1 293 kg (1 170 + 80 + 43), environ 42 % à l’avant (composant `chassis` avancé à X −0,22 m le 2026-11-25 pour rendre la voiture sous-vireuse à la limite ; barres anti-roulis 24 000 / 8 000 N/m), centre de gravité vers 0,44 m et décalé de 1,7 cm vers la gauche (côté pilote).
 - Le profil utilise le générateur moteur commun du jeu.
-- Recalage des 2026-11-24 et 2026-11-25 : frottement de pic `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral) et masse BoP corrigée (le poids de 1 250 kg inclut le pilote), d’après une télémétrie MoTeC d’Assetto Corsa Competizione à Imola (accélération, freinage et vitesses de virage retrouvés ; moteur inchangé). Estimations de simulation : voir [la méthode](../../../../docs/vehicle-calibration.md#recalage-sur-télémétrie-motec-2026-11-24).
+- Recalage des 2026-11-24 et 2026-11-25 : frottement de pic `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral) et masse BoP corrigée (le poids de 1 250 kg inclut le pilote), d’après une télémétrie MoTeC d’Assetto Corsa Competizione à Imola (accélération, freinage et vitesses de virage retrouvés ; moteur inchangé). Estimations de simulation : voir [la méthode](../../../../docs/vehicle-calibration.md#recalage-sur-télémétrie-motec-2026-11-24-et-2026-11-25).
 
 - Porsche sèche : `peakSlipAngleLoadExponent` vaut 0,3 (sans unité), estimation, confiance faible : l’angle de saturation croît avec la charge en `(Fz/Fz0)^0,3`, la roue avant extérieure, plus chargée, sature donc plus tard que l’intérieure (le mouillé garde 0). `pneumaticTrail.decayExponent` vaut 3 (sans unité, estimation, confiance moyenne ; 2 avant le plan 07, Prompt 04) : le couple d’alignement du pneu avant culmine à 0,44 de l’angle du pic d’effort latéral (2,9° et 6,5°) et tombe à 32 % de son pic à cet angle, dans la bande d’un slick de course (pic à 0,38 à 0,55, 0,10 sous zéro à 0,40 du pic ; sources et lecture dans `docs/force-feedback.md`, « Allègement avant par la physique »). Essai du 2026-11-27 avec l’exposant 0,3 seul : il faisait échouer trois scénarios, car la rampe s’arrêtait sur la première roue saturée (la roue intérieure, à 98,5 % avant l’extérieure) ; elle s’arrête désormais sur la saturation de l’axe avant. Conséquences mesurées : chasse pneumatique en virage lent 33 → 5 mm à la limite, couple de colonne physique à 98 % du pic d’effort à 89 % du maximum (le bras de levier mécanique, chasse 0,165 rad, porte près de 90 % du couple : la physique seule allège de 10 à 15 % au plus), couple physique du virage le plus lent d’Imola 51,7 → 56,2 N·m.
 
@@ -151,7 +151,7 @@ Banque : la voiture utilise `audio/lm_911_992_gt3r.bank` (149 Mo). Sans `bank`, 
 
 Valeurs de la Porsche 992 GT3 R, réglées pour le son d'un vibreur de circuit (claquement, martèlement et bourdonnement rapides et rythmés d'un pneu et d'une suspension raide qui frappent des arêtes surélevées) et à affiner à l'oreille. Mesure sur le vibreur rapide d'Imola (force de la roue avant gauche) : à 22 m/s, 88 % de l'énergie se trouve sous 40 Hz (mouvement de caisse, la « pulsation » lente) ; à 45 m/s la cadence des arêtes monte vers 40–80 Hz et les chocs ajoutent 10–20 % au-dessus de 80 Hz. `highPassHz` 70 retire donc ce mouvement de caisse, qui rendait le son ronflant et écrasé (facteur de crête 1,7), et ne garde que les chocs ; trois résonances le colorent : 85 Hz (le « thud » du plancher), 150 Hz (le claquement des panneaux) et 230 Hz (le bourdonnement de la cage), puis passe-bas à 380 Hz. Avec ce réglage, la part de 120–250 Hz passe de 3 % à 45 % et le facteur de crête de 1,7 à 3,0 au premier vibreur d'Imola (22 m/s) : les chocs ressortent au lieu de se fondre. Au-dessus de 200 Hz (physique à 400 Hz), la source ne contient rien : le bourdonnement demande une fréquence de simulation de 800 Hz ou plus. `exteriorGain` 3 compense l'atténuation de distance de la caméra poursuite (~1/3 à 6 m). `gainPerNewton` 4,5e-4 et `limiterCeiling` 0,9 (le plafond doit rester sous 1 : la sortie est bornée à ±1, au-delà elle écrête) ; avec `studioCabinVibrationGain` 6, le vibreur d'Imola atteint le plafond du limiteur dès 22 m/s et le sature sur les chocs à 45 m/s.
 
-## Calibrage réel (sec, plan 20 prompt 06)
+## Calibrage réel (sec)
 
 Bandes D1 à D10, P1, P2 de `docs/calibration-references.md`, mesurées par `--calibrate-real 2024_porsche_992_gt3_r --group dry` (P1 : `--group qss`). Départ : D6 0,194 °/g et D8 0,097 s hors bande ; les autres sont dans leur bande.
 
@@ -164,7 +164,7 @@ Bande bloquante : D6 reste à 0,219 °/g (min 0,3). Essais annulés ou refusés 
 
 QSS Imola sec, slick : 101 s (P1 [99 ; 103] OK). P2 269 km/h. Bandes mouillées (W) : voir ci-dessous.
 
-## Calibrage réel (mouillé, plan 20 prompt 08)
+## Calibrage réel (mouillé)
 
 Bandes W1 à W16, mesurées par `--calibrate-real 2024_porsche_992_gt3_r --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : W4, W6 lat hors (est.), W8 à W10 et W16 hors bande, W12, W13 hors (est.).
 

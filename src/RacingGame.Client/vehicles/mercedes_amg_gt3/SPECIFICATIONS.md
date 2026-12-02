@@ -142,13 +142,13 @@ Composés (`physics.tires.compounds`) : `slick` (valeurs ci-dessus) et `wet` (pn
 
 **Inventaire** (`tools/fmod_bank_inspect --instances`, sortie dans `artifacts/mercedes-amg-gt3/bank_inventory.json`) : 19 événements, les 11 rôles de `studioEvents` se chargent et créent une instance (0 erreur). Bornes relevées : `rpms` 0–20000 (`engineExt`), `rpms` 0–15000 (`engineInt`), `drivetrain_speed` 0–350 (`transmission`), `speed` 0–500 (`wind`), identiques aux défauts. Aucun `studioParameters` n'est donc déclaré ; les noms de paramètres sont ceux par défaut.
 
-**Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de `GUIDs.txt`, table de M2). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Le réglage du crissement (`slipStart01`, `gripStart01`, `minTireSpeedMps`, `minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) n'est pas déclaré : ce sont les défauts documentés, comme pour la Porsche. Le bloc `audio.wipers` est ajouté par M4.
+**Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de GUIDs.txt, table de M2). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Le réglage du crissement (`slipStart01`, `gripStart01`, `minTireSpeedMps`, `minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) n'est pas déclaré : ce sont les défauts documentés, comme pour la Porsche. Le bloc `audio.wipers` est ajouté par M4.
 
 **Pas de turbo.** Le V8 atmosphérique n'a pas d'événement `turbo` ni de `physics.engine.turbo` ; les événements `tractioncontrol_*`, `gear_grind`, `horn`, `door`, `wheel` et `bodywork` ne sont pas branchés, comme pour la Porsche.
 
 **Vérification.** `RacingGame.Physics.Headless` : le scénario `StudioAudioScenarios` vérifie désormais, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier réel (pas un pointeur Git LFS non tiré). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tools/verify_*` non exécutés ici).
 
-## Calibrage réel (sec, plan 20 prompt 07)
+## Calibrage réel (sec)
 
 Bandes D1 à D10, M1 de `docs/calibration-references.md`, mesurées par `--calibrate-real mercedes_amg_gt3 --group dry` (M1 : `--group qss`). Départ : D1 1,85 g, D6 0,254 °/g et D8 0,093 s hors bande, M1 97,3 s hors bande.
 
@@ -161,7 +161,7 @@ Bandes D1 à D10, M1 de `docs/calibration-references.md`, mesurées par `--calib
 
 Résultat : D1 à D10 et M1 dans leurs bandes (D4 1,70 g et D6 0,318 près de la borne). Le grip latéral du pneu pluie suit celui du slick, car « pneus pluie » exige un rapport de 0,80 (sec) et 1,4 (mouillé). Effet de bord : W3 lat 0,377 -> 0,372 (reste hors bande, à reprendre au prompt 08, bandes W non traitées ici).
 
-## Calibrage réel (mouillé, plan 20 prompt 08)
+## Calibrage réel (mouillé)
 
 Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `WetnessReferenceMeters` 0,28 mm. Mesure : `--calibrate-real mercedes_amg_gt3 --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : W3 lat, W4, W6 lat, W8 à W10, W16 hors bande.
 

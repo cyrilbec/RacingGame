@@ -21,3 +21,9 @@ symbole GodotSharp
 symbole CofR
 # Terme de doc, non identifiant du code (contrat-check-docs.md).
 symbole VehicleModel
+# API Godot (GLTFDocument), externe au dépôt.
+symbole GLTFDocument.append_from_scene
+# Classe Unreal Engine, externe au dépôt (document de portage).
+symbole UGameInstanceSubsystem
+# État FMOD Studio (SDK externe), pas un identifiant du dépôt.
+symbole STARTING

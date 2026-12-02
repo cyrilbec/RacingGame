@@ -84,6 +84,8 @@ $env:RG_ONLY = $null
 
 Push-Location $repository
 try {
+    Write-Host 'Documentation'
+    Invoke-Checked python @('-I', 'tools/check_docs.py')
     Write-Host 'Compilation et scenarios C#'
     # The full run still compiles the whole solution (client included) in Debug.
     if (-not $HeadlessOnly) { Invoke-Checked dotnet (@('build', $buildTarget, '-c', 'Debug') + $buildOptions) }

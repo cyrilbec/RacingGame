@@ -12,14 +12,14 @@ Trois surfaces, toutes dans `RacingGame.Host` ; la règle complète est dans [do
 |---|---|---|---|
 | Image | hôte → client | chaque image | `FrameView`, `HostBuffers` |
 | Chargement | hôte → client | une fois, après `Start` | `SessionInfo` |
-| Entrées | client → hôte ; hôte → client | à la demande | `HostCommands`, `HostEvents`, `HostSettings` (`HostControls` : plan 23) |
+| Entrées | client → hôte ; hôte → client | à la demande | `HostCommands`, `HostEvents`, `HostSettings` (`HostControls` : à venir) |
 
-Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sauf `ControlsService` et `GameHost.Controls` jusqu'au plan 23 (scénario « frontière : surface de l'hôte »).
+Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sauf `ControlsService` et `GameHost.Controls`, tant que la cible n'est pas atteinte (scénario « frontière : surface de l'hôte »).
 
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` si la disposition change, et mettre à jour le contrat du plan ([contrat-frameview](../../docs/plans/22-frameview-unique/contrat-frameview.md)).
+2. Incrémenter `FrameView.CurrentVersion` si la disposition change, et mettre à jour le contrat du plan.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont listées dans le contrat.
 

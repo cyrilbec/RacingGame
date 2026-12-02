@@ -1,4 +1,4 @@
-# Références de calibrage (plan 20)
+# Références de calibrage
 
 Bandes codées dans `src/RacingGame.Physics.Headless/CalibrationTargets.cs` ; contrat : `docs/plans/archives/20-calibrage-physique/contrat-references.md`. Une source « est. » est une estimation non sourcée. Aucune bande n'a été modifiée au prompt 01 : la recherche web n'a pas pu être menée (outil indisponible), donc aucun écart à la bande provisoire. Aucune URL n'est inventée : les sources sont citées par titre et organisme.
 
@@ -54,7 +54,7 @@ Références citées sans URL vérifiée : Moore, The Friction of Pneumatic Tyre
 
 ## Constante d'eau `WetnessReferenceMeters` (H0)
 
-Valeur finale : 0,28 mm (0,15 mm avant le plan 20, [0,15 ; 2] mm autorisé). Raison : le balayage de `mesures-depart.md` (GT3 R, `--wetness-ref-mm`) donne W16 = 0,975 à 0,15 mm (w saturé dès 0,5 mm, perte H4 / H2 nulle) et 0,824 à 0,5 mm ; entre les deux, 0,28 mm garde W16 dans [0,70 ; 0,92] (0,91 après calage) et donne w(H1) = 0,30, nécessaire pour W1 (slick à 0,1 mm, ratio lat 0,872 ≤ 0,88 ; 0,92 à 0,5 mm) avec un rapport pluie / slick mouillé de 1,445 (« pneus pluie » : 1,4 ± 0,05). Ordre de grandeur : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici) ; w = 1 - exp(-h / H0) atteint 63 % à 0,28 mm, 97 % à 1 mm, 100 % à 2,5 mm. H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`).
+Valeur finale : 0,28 mm (0,15 mm avant le plan 20, [0,15 ; 2] mm autorisé). Raison : le balayage de mesures-depart.md (GT3 R, `--wetness-ref-mm`) donne W16 = 0,975 à 0,15 mm (w saturé dès 0,5 mm, perte H4 / H2 nulle) et 0,824 à 0,5 mm ; entre les deux, 0,28 mm garde W16 dans [0,70 ; 0,92] (0,91 après calage) et donne w(H1) = 0,30, nécessaire pour W1 (slick à 0,1 mm, ratio lat 0,872 ≤ 0,88 ; 0,92 à 0,5 mm) avec un rapport pluie / slick mouillé de 1,445 (« pneus pluie » : 1,4 ± 0,05). Ordre de grandeur : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici) ; w = 1 - exp(-h / H0) atteint 63 % à 0,28 mm, 97 % à 1 mm, 100 % à 2,5 mm. H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`).
 
 ## Écarts à la bande provisoire
 

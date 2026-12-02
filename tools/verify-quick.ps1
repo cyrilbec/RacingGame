@@ -26,7 +26,7 @@ cmd /c ("powershell " + ($args -join ' ') + " > `"$log`" 2>&1")
 $code = $LASTEXITCODE
 
 # Echecs seulement, puis le nombre de controles reussis : la sortie reste courte pour un agent.
-Select-String -LiteralPath $log -Pattern '\berror\b|FAIL|\bexception\b|Aucune confirmation|RG_ONLY' -Encoding UTF8 |
+Select-String -LiteralPath $log -Pattern '\berror\b|FAIL|\bexception\b|\bERREUR\b|Aucune confirmation|RG_ONLY' -Encoding UTF8 |
     Where-Object { $_.Line -notmatch '^\s*0 Error\(s\)' } | ForEach-Object { $_.Line }
 $passed = @(Select-String -LiteralPath $log -Pattern '^PASS ' -Encoding UTF8).Count
 Write-Output "$passed controle(s) PASS."

@@ -40,7 +40,7 @@ Facultative, validée par `vehicle.schema.json` et par le chargeur (`DamageSpecs
 - `zones` : par zone, `elasticEnergyJ`, `plateauForceN`, `maxCrushMeters` (loi d'écrasement).
 - `wheels`, `aero`, `cooling`, `engine` : seuils et décalages des prompts 04 et 05.
 
-Les valeurs initiales de la Porsche 992 GT3 R sont dans `contrat-specs.md` du plan et dans son `vehicle.json`.
+Les valeurs initiales de la Porsche 992 GT3 R sont dans le `vehicle.json` du véhicule.
 
 ## Énergie et écrasement
 
@@ -49,7 +49,7 @@ Les valeurs initiales de la Porsche 992 GT3 R sont dans `contrat-specs.md` du pl
 - **Capture.** Chaque contact de caisse porte sa zone (zone de la sphère, `Floor` pour les sondes de sol). Après la résolution des vitesses d'un collecteur, le solveur calcule l'énergie dissipée par ses impulsions *normales* : `−(s·W₁ + ½·s²·W₂)`, bornée à 0, où `W₁` et `W₂` sont les travaux linéaire et quadratique des impulsions normales (formule de `linearWork`/`quadraticWork`) et `s` le facteur de réduction du collecteur. Cette énergie est répartie sur les contacts au prorata de leur impulsion normale. L'impulsion tangentielle est enregistrée mais jamais comptée : le frottement d'une glissade ne dégrade pas la caisse. Un contact fusionné (même point, même normale) garde la zone du contact le plus profond.
 - **Tampon.** `DamageModel.Record(zone, impulsion normale, impulsion tangentielle, énergie)` cumule par zone sur le pas dans des tableaux préalloués (dix zones) : pas d'allocation, taille indépendante du nombre de contacts et des résolutions successives du pas.
 - **Événement de zone.** Les contacts d'une zone séparés de moins de `eventGapSeconds` forment un événement, dont l'énergie `E` s'accumule de pas en pas. Écrasement de l'événement : `max(0, E − elasticEnergyJ) / plateauForceN`. À chaque pas, seule la variation est ajoutée à l'écrasement cumulé de la zone, qui reste borné par `maxCrushMeters`. `EventCount` augmente quand l'énergie d'un événement dépasse pour la première fois le seuil élastique de sa zone ; `LastEventEnergyJ[zone]` est l'énergie de l'événement en cours ou du dernier ; `TotalAbsorbedEnergyJ` cumule l'énergie de tous les contacts écrasables, sous le seuil élastique comme au-delà.
-- **Publication.** `DamageState` (`contrat-etat.md` du plan) : `VehicleRenderSnapshot.Damage`/`HasDamage` puis `FrameView.Damage` (`DamageView`, plan 22 ; `null` en `Off` ou sans section). Les champs des prompts 04 et 05 valent leur valeur intacte (facteurs à 1) tant que leurs modèles n'existent pas. `Reset` revient à l'état intact. L'interpolateur de la session transmet l'état le plus récent.
+- **Publication.** `DamageState` : `VehicleRenderSnapshot.Damage`/`HasDamage` puis `FrameView.Damage` (`DamageView`, plan 22 ; `null` en `Off` ou sans section). Les champs des prompts 04 et 05 valent leur valeur intacte (facteurs à 1) tant que leurs modèles n'existent pas. `Reset` revient à l'état intact. L'interpolateur de la session transmet l'état le plus récent.
 - **Ordre.** Les dégâts sont calculés en fin de pas `n` (`EndStep`, après les sous-pas) ; rien ne les lit encore dans le solveur.
 
 ## Géométrie

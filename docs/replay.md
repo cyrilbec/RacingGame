@@ -85,7 +85,7 @@ Le format lui-même n'est jamais accepté à moitié : une version inconnue est 
 
 ## Enregistrement des tours du joueur
 
-L'hôte enregistre chaque tour franchi par le joueur (`GameHost.Recording`) :
+L'hôte enregistre chaque tour franchi par le joueur (`GameHost.Recording.cs`) :
 
 - dossier `replays/` sous les données utilisateur ; chaque tour produit un fichier `*.rgrp` horodaté ;
 - le dossier garde au plus **50 fichiers horodatés** (`MaxTimestampedReplays`) : au-delà, les plus anciens sont supprimés (avec leur `.rubber.bin`) ;

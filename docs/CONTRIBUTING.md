@@ -34,4 +34,4 @@ Le processus complet est dans [`AGENTS.md`](../AGENTS.md). En résumé :
 1. Ajouter une méthode dans le fichier `*Scenarios.cs` du domaine concerné (`src/RacingGame.Physics.Headless/`), en réutilisant `PhysicsSession`, un pas fixe et des commandes reproductibles.
 2. L’enregistrer avec un appel `Run` portant un libellé `PASS` / `FAIL` explicite.
 3. Inscrire le libellé dans le [catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md).
-4. Utiliser `PhysicsSession.DefaultStepDeltaSeconds` seulement si le scénario est volontairement à 400 Hz ; sinon passer par `Rate`.
+4. Utiliser `PhysicsSession.ReferenceStepDeltaSeconds` seulement si le scénario est volontairement à 400 Hz ; sinon passer par `Rate`.

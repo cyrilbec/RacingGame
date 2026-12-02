@@ -41,7 +41,7 @@ Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m 
 
 Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 avant le plan 20 ; recalculé au prompt 13 à s = 0,84 (D1 1,58 → 1,55 g) : C1 mesuré 1,04 (QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05]), la GT3 R inchangée. Avant : GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345. Dichotomie : s = 0,92 donne 1:42.958 (1,0195) ; s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique) sont celles du manifeste de la GT3 R.
 
-## Calibrage réel (sec, plan 20 prompt 13)
+## Calibrage réel (sec)
 
 Bandes D1 à D10, C1, C2 de `docs/calibration-references.md`, mesurées par `--calibrate-real porsche_992_gt3_cup --group dry` (C1 : `--group qss`). Pneu de la GT3 R × s (s = 0,84), sans ABS ni antipatinage. Départ : D1 1,58 g, D6 0,217 °/g et C2 268 km/h hors bande.
 
@@ -53,7 +53,7 @@ Bandes D1 à D10, C1, C2 de `docs/calibration-references.md`, mesurées par `--c
 
 Bande encore hors : C2 268 km/h (min 270, estimée, sans levier autorisé). Essai refusé : répartition 2204 / 1596 N·m (D5 105 m, D4 1,45 g, proche de la borne). D2, D8 à D10 restent dans leur bande ; W non traitées ici (prompt 08).
 
-## Calibrage réel (mouillé, plan 20 prompt 08)
+## Calibrage réel (mouillé)
 
 Sans ABS : freinage au seuil (pédale de 0,2 à 1, `NaN` si 0,2 bloque déjà). `WetnessReferenceMeters` 0,28 mm, `evacuationMm` du pluie 0,4 comme la GT3 R. Mesure : `--calibrate-real porsche_992_gt3_cup --group wet` (W12, W13 : `--group qss`). Départ (H0 0,15 mm) : 15 lignes W hors, dont W1, W3, W4, W6, W7 frein, W8, W9, W16, W10 et W11 (NaN).
 
