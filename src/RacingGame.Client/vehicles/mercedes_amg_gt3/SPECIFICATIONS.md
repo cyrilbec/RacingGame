@@ -173,6 +173,59 @@ Mêmes valeurs que la GT3 R (classe GT3, sans source propre au manufacturier), `
 
 Restent hors : W9 0,325 et W10 0,388 (bloquantes, même cause que la GT3 R : la loi d'aquaplanage était saturée dès 0,3 mm ; depuis le plan 30, elle est graduée par l'épaisseur avec `FullLiftDepthMeters` = 1,9 mm, valeur estimée à la main et non recalée sur les bandes W8 à W10, à mesurer sur main) ; W4 lat 0,559 et W6 lat 0,508 (estimées, le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source) ; W12 0,425 et W13 0,797 (estimées, validation). W16 0,89, M1 99,3 s et D1 à D10 inchangés.
 
+## Sources du calibrage réel (plan 31, prompt 05)
+
+Recherche web du 2026-12-01. Cibles dans `targets/mercedes_amg_gt3.json` ; seule E6 est `sourced`, le reste reste `estimate`.
+
+| Grandeur | Réel (source) | Manifeste |
+|---|---|---|
+| Masse | moins de 1 285 kg selon BoP (homologation FIA), 1 285 kg en base (24h Series ; more-cars.net) | E6 ; manifeste non modifié |
+| Puissance | 550 ch (404,5 kW), 650 N·m, V8 6 208 cm³ (more-cars.net, lapmeta) | non modifié |
+| Réservoir | 120 L (more-cars.net) | non modifié |
+| Pneus | 325/680-18 avant, 325/705-18 arrière (24h Series) | non modifié |
+| Freins | disques 390 mm avant, 355 mm arrière (24h Series) | non modifié (couples estimés) |
+| 0-100 km/h | 3 s dans une base de données (more-cars.net), valeur constructeur non retrouvée | E1 reste `estimate` |
+| ABS, antipatinage | présents (ABS à logiciel réglable cité par 24h Series) ; niveaux réglables et réglage autorisé en course non publiés | rien supposé de plus |
+| Imola, GTWC Europe Endurance 2020 | pole Audi 1:41.213 ; AMG #88 troisième ; Marciello à 0,017 s du meilleur temps de Q1 (racecar.com) | M1 reste `estimate` (aucun temps AMG publié) |
+
+Introuvables : empattement, voies, répartition des masses, rapports et pont, régime maxi, appui et traînée, pointe, 0-200, décélération et accélération latérale, 200-0, vitesses de virage à Imola.
+
+Sources consultées : [24h Series, Inside the 2020 Mercedes-AMG GT3 Evo](https://www.24hseries.com/news/inside-the-2020-mercedes-amg-gt3-andlsquo-evo-stefan-wendl) ; [more-cars.net](https://more-cars.net/mercedes-amg-gt3-evo__92151) ; [racecar.com, GTWC Imola 2020](https://www.racecar.com/News/92539/motorsport/attempto-racing-audi-on-pole-for-gt-world-challenge-europe). La page Mercedes-AMG Customer Racing renvoie 403.
+
 ## Attribution du modèle
 
 « Mercedes AMG GT3 Evo 2020 | www.vecarz.com » par **vecarz** (https://sketchfab.com/heynic), licence **CC BY 4.0** (http://creativecommons.org/licenses/by/4.0/), source : https://sketchfab.com/3d-models/mercedes-amg-gt3-evo-2020-wwwvecarzcom-39e77243109f4e5cb7134b6f31c8f619. Modifications : réorientation, séparation et renommage des pièces, matériaux `BrakeLamps` et `MirrorGlass`, par `tools/blender/prepare_amg_gt3.py`. L'attribution est aussi dans `asset.extras` du GLB.
+
+## Calibrage réel (masse, ligne droite, pneu sec, plan 31 prompt 12)
+
+Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. Départ : E6 1329 kg hors [1246-1323] ; E1-E5 dans leur bande (0-100 3,23 s, 0-200 9,02 s, pointe 271 km/h), aucun réglage de moteur, boîte, différentiels ni traînée nécessaire ; L2 0,844, L3 0,344, L6 0,150 et L10 149° hors bande. Pneu : slick GT3 de même catégorie que la GT3 R, forme validée de celle-ci reprise ; `nominalLoadNewtons` par essieu (3300 / 4150 N, rapport 1,26 pour les Michelin 600 / 730 daN) conservé, charges statiques par pneu AV / AR 3100 / 3360 N avec 48 % à l'avant.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `massComponents[chassis].massKg` (étape 1) | 860 → 850 | E6 1329 → 1319 kg | BoP « moins de 1285 kg » pilote compris : 1205 kg à vide estimé, fluides et carrosserie à ±10 kg |
+| `compound.front.lateralSlidingGripFraction` (étape 3) | 0,72 → 0,80 | L2 0,844 → 0,889 | un slick GT garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3) |
+| `compound.front.tractionSlip.peakSlipRatio` (étape 3) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 | pic longitudinal d'un slick de course à 8-13 % |
+| `compound.front.pneumaticTrail.decayExponent` (étape 3) | 2,0 → 3,0 | L3 0,344 → 0,406 | valeur de la GT3 R, plage 2-4 |
+
+Résultat : E1-E6 et L1-L9, L11, L12 dans leur bande, D1 1,67 g, D2 1,74 g (étape 4 : aucun réglage de grip ni d'appui). Restent : L10 147° (cible contestée, voir journal du plan) et D4 1,70 g au bord de la bande (étape 6). Aucune fiche de pneu pour l'AMG. `SolverRevision` 4 → 5.
+
+
+## Calibrage réel (châssis, freinage, aides, plan 31 prompt 13)
+
+Mesures `--calibrate`, `CAL_BALANCE=1`, `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1`. Étape 5 : D6-D10 et L8-L12 déjà dans leur bande (hors L10, contestée) ; sous-virage à R80, R160 et R300 (dérive avant 1,8 à 5,2° contre arrière 1,5 à 3,3°, pic arrière 3,6° au plus à 1,65 g), moteur avant stable, aucune retouche de suspension, différentiel, direction ni inertie. Étape 7 : ABS 200-0 91,2 m contre 107,3 m sans (blocage 0,00 s contre 3,25 s) ; antipatinage sur mouillé 30-100 km/h 7,61 s contre 10,87 s sans ; réglages inchangés.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `frontBrakeTorqueNm` / `rearBrakeTorqueNm` (étape 6, par roue) | 3000 / 2050 → 3300 / 1900 (59 % → 63 % de couple AV ; 64,5 % de force AV avec rayons 0,340 / 0,355 m) | D4 1,70 → 1,68 g [1,35-1,70] ; D3 1,92 g ; D5 90,2 → 89,1 m ; freinage en appui (1,33 g, frein 0,3) dérive AR 6,7 → 6,0° | charges dynamiques à 1,7 g : 48 % statique + a·h/L (h 0,436 m, L 2,63 m) donne 76 % idéal ; les GT3 réelles freinent à 58-65 % AV, sous l'idéal, pour garder l'arrière stable avec l'ABS ; 63 % retenu |
+
+## Limites connues
+
+Cibles de `src/RacingGame.Physics.Headless/targets/mercedes_amg_gt3.json` (plan 31, `docs/calibration-references.md`) : 58 cibles, 6 bloquantes (`sourced`), 52 restées `estimate` (dont M1, D1-D10, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L1-L12 : aucune cible du banc de limite n'est `validated`).
+
+- L10 (angle de volant à 2·α_pic, [10-60] °) : 147 °, hors bande, cible contestée (même cause que la GT3 R) ; aucune source ne corrige la bande.
+- F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
+- Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
+- Masse : 850 kg de châssis (1319 kg en ordre de course) d'après la BoP « moins de 1285 kg » ; la source donne un maximum.
+- Tour lancé du pilote à Imola : 2:28,552, soit 49,2 % au-dessus du QSS (M1 dans la bande) ; écart du pilote, pas de la voiture. T10 non mesurable, A1-A4 sans cible.
+- Pas d'essai en jeu de l'AMG à ce stade (à confirmer).
+

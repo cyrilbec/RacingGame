@@ -179,6 +179,66 @@ Bandes bloquantes encore hors : W9 0,326 (bande [0,7 ; 0,9]) et W10 0,378 (bande
 
 Effet de bord : W12 0,252 → 0,374 et W13 0,502 → 0,732 (hors bande, estimées, validation sans réglage). QSS Imola sec 101 s, P1 OK.
 
+## Sources du calibrage réel (plan 31, prompt 04)
+
+Recherche web du 2026-12-01. Seules les valeurs ci-dessous ont été trouvées ; le reste des cibles du véhicule (`targets/2024_porsche_992_gt3_r.json`) reste `estimate`. Rapports, pont, régime maxi, voies, répartition des masses, freins, appui, traînée, 0-100, pointe, télémétrie Imola, pneu slick et effort de direction : introuvables dans des sources publiées, donc non renseignés.
+
+| Grandeur | Réel (source) | Manifeste |
+|---|---|---|
+| Masse BoP | environ 1 250 kg, pilote compris (Porsche ; stuttcars.com) | voir ci-dessus, non modifié |
+| Puissance | jusqu'à 416 kW / 565 ch selon BoP (Porsche ; stuttcars.com) | non modifié |
+| Cylindrée | 4 194 cm³ (stuttcars.com) | non modifié |
+| Empattement | 2 507 mm (Porsche ; stuttcars.com) | non modifié |
+| Réservoir | environ 117 L, cellule FT3 (stuttcars.com) | non modifié |
+| Pneus de transport | 30/68-18 avant, 31/71-18 arrière ; jantes 12,5 J x 18 avant (stuttcars.com) | non modifié |
+| Pole LMGT3, Imola 2024 | 1:42.365, Manthey PureRxcing, Hyperpole (Wikipedia, FIA) | P1 |
+| Longueur d'Imola | 4,909 km (site officiel de l'autodrome via visitareimola.it ; formula1.com) ; dénivelé : 30 m non officiel, non retenu | circuit |
+
+Sources consultées :
+
+- Fiche de lancement, Porsche Motorsport, 2022, https://newsroom.porsche.com/en/2022/motorsports/porsche-911-gt3-r-generation-992-customer-racing-car-premiere-29201.html (cité par la recherche, non rouvert).
+- Porsche 911 GT3 R (992.1) 2023-2025, Specifications and Performance, stuttcars.com, https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/ (consultée le 2026-12-01).
+- 2024 6 Hours of Imola, Wikipedia, https://en.wikipedia.org/wiki/2024_6_Hours_of_Imola (consultée le 2026-12-01).
+- WEC : Fuoco claims Imola pole, FIA, 2024, https://www.fia.com/news/wec-fuoco-claims-imola-pole-leading-ferrari-1-2-3-home-soil (cité par la recherche, non rouvert).
+- Autodromo Enzo e Dino Ferrari, https://visitareimola.it/eng/autodromo-enzo-e-dino-ferrari (cité par la recherche).
+
+## Calibrage réel (ligne droite, plan 31 prompt 08)
+
+Mesures `--calibrate 2024_porsche_992_gt3_r`, bandes E1 à E6 de `targets/2024_porsche_992_gt3_r.json` (toutes `estimate` sauf E6). Départ : masse 1293 kg (E6 max 1288), 0-100 4,04 s (E1 max 3,9) ; E2, E3, E4, E5 dans leur bande.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `massComponents[chassis].massKg` | 1170 → 1160 kg (total roulant 1293 → 1283 kg) | E6 1293 → 1283 kg ; E1 4,04 → 4,01 s | Fiche Porsche et stuttcars.com : environ 1250 kg BoP, pilote compris, soit 1170 kg à vide ; la fiche dit « environ », bande ±3 % : 1240 kg pilote compris (-0,8 %) reste dans l'incertitude, demi-plein de 43 kg conservé par convention |
+| `gearbox.efficiency` | 0,94 → 0,96 | E1 4,01 → 3,96 s ; E3 6,11 → 5,98 s | estimation : boîte à crabots séquentielle et pont, 0,95 à 0,97 usuel en course |
+| `gearbox.finalDriveRatio` | 3,85 → 4,00 | E1 3,96 → 3,89 s ; pointe 269 → 260 km/h (au rupteur en 6e) | rapport de pont non publié : estimation, plage de choix d'un pont de course (±5 %) |
+| `gearbox.forwardRatios[5]` (6e) | 1,080 → 1,030 | pointe 260 → 272 km/h (limitée par la puissance, plus par le rupteur) | rapport non publié : estimation ; étagement 1,41 / 1,27 / 1,23 / 1,18 / 1,19 |
+
+Résultat : 0-100 3,89 s, 0-200 9,86 s, 100-200 5,97 s, pointe 271,6 km/h, SCx de roue libre 1,04 m² (environ 0,15 g à 200 km/h), masse 1283 kg. Moteur, traînée et pneu non modifiés (moteur : 416 kW à 8 750 tr/min conforme à la BoP). Quatre mesures de la ligne droite ; budget de 12 respecté.
+
+## Calibrage réel (pneu sec, plan 31 prompt 09)
+
+Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le réglage par exception) puis `--calibrate`. Départ : L2 0,845 (bande 0,88-0,98) et L6 0,150 (0,07-0,14), les autres mesures du pneu dans leur bande ; D1 1,68 g et D2 1,80 g dans leur bande, aucun réglage de grip ni d'appui nécessaire. La fiche `tools/tire_sheets/porsche_992_gt3r_dry.json` est alignée sur le manifeste (exposant de charge de la dérive au pic 0,3, exposant de chasse 3,0 : aucun changement de comportement) et le fragment du composé est contrôlé par `tire_sheet.py --check`.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `compound.front.lateralSlidingGripFraction` (étape 3) | 0,72 → 0,80 | L2 0,845 → 0,889 (av et ar) ; L10 140 → 134° | estimation : un slick GT garde 85 à 95 % de son effort latéral au double de la dérive du pic (Pacejka, Tire and Vehicle Dynamics, chap. 3) |
+| `compound.front.tractionSlip.peakSlipRatio` (étape 3) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 ; E1 3,89 → 3,82 s | estimation : le pic longitudinal d'un slick de course se situe à 8-13 % de glissement ; 0,12 portait L9 à 0,944 comme 0,13 à 0,932 (voir journal) |
+
+Résultat : L1-L7 dans leur bande aux deux essieux (L2 0,889 en bord de bande), D1 1,67 g, D2 1,79 g, E1-E5 tenues (0-100 3,82 s, pointe 272 km/h), P1 100,7 s. Cinq mesures `--limit` ; budget de 12 respecté. Validation headless : 0 `FAIL`, 4 `ECARTS` (deux nouveaux : littéral du profil sec et écrêtage FFB 11,14 N·m, notés au journal). `SolverRevision` 3 → 4 (empreintes régénérées, solveur inchangé). Le freinage (`brakeSlip` 0,16), le grip et la sensibilité à la charge ne sont pas modifiés.
+
+## Limites connues
+
+Cibles de `src/RacingGame.Physics.Headless/targets/2024_porsche_992_gt3_r.json` (plan 31, `docs/calibration-references.md`) : 59 cibles, 11 bloquantes (7 `sourced`, 4 `validated` : L1, L5, L6, L11), 48 restées `estimate` (D1-D10, P2, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L2-L4, L7-L10, L12), bandes non confirmées par une source de course.
+
+- L10 (angle de volant à 2·α_pic, [10-60] °) : 134 °, hors bande, cible contestée : 2·α_pic moins la dérive à 0,95·a_y max fait environ 11 ° de dérive d'essieu, soit plus de 100 ° de volant à 13:1 ; aucune source de course ne corrige la bande.
+- L9 (couple à a_y max / couple maximal) : 0,932 contre [0,40-0,90] : le bras de levier mécanique porte l'essentiel du couple de colonne, aucune valeur de la plage réelle (chasse de pivot 5 à 9,5 °, `decayExponent`, `slidingTrailFraction`) ne l'amène dans la bande. Même cause que le volant qui s'allège peu avant la glisse avant (essai en jeu du 2026-12-02).
+- F1 (couple de colonne à 1 g, R 80 m) : 37,8 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
+- Perte de l'arrière peu perçue (essai en jeu) : L2, L7 et L12 sont dans leur bande, aucune mesure ne couvre la transmission de la perte de l'arrière au couple de colonne ; rien retouché.
+- Chasse de pivot, rapport de pont et 6e : estimations (pont et rapports non publiés).
+- Tour lancé du pilote à Imola : 2:27,565, soit 46,5 % au-dessus du QSS (P1 100,7 s dans la bande) ; écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
+- T10 (vitesse mini Variante Bassa) : non mesurable, le profil n'y a pas de minimum de vitesse. A1-A4 (ABS, antipatinage) : pas de cible, aucune source.
+- Essais matériels restants (base Moza R12 V2) : vibration à l'arrêt, niveau du couple à 1 g, cadence de 360 Hz, résolution du codeur ; essais en jeu à refaire après le plan.
+
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.

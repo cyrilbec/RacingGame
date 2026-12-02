@@ -76,7 +76,7 @@
     "massComponents": [
       {
         "name": "chassis",
-        "massKg": 860,
+        "massKg": 850,
         "positionMeters": [
           -0.1215,
           0,
@@ -479,8 +479,8 @@
         ]
       }
     },
-    "frontBrakeTorqueNm": 3000,
-    "rearBrakeTorqueNm": 2050,
+    "frontBrakeTorqueNm": 3300,
+    "rearBrakeTorqueNm": 1900,
     "pitLimiter": {
       "speedLimitKph": 60,
       "fadeBandMps": 2,
@@ -1408,7 +1408,7 @@
                 "lateralGrip": 2.0,
                 "peakSlipAngleDegrees": 8,
                 "peakSlipAngleLoadExponent": 0,
-                "lateralSlidingGripFraction": 0.72,
+                "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014,
                 "loadSensitivity": 0.15,
@@ -1416,7 +1416,7 @@
                 "staticGripMultiplier": 1.1,
                 "longitudinalSlipStiffness": 25,
                 "tractionSlip": {
-                  "peakSlipRatio": 0.15,
+                  "peakSlipRatio": 0.13,
                   "spinningGripFraction": 0.8
                 },
                 "brakeSlip": {
@@ -1426,7 +1426,7 @@
                 "pneumaticTrail": {
                   "nominalMeters": 0.034,
                   "loadExponent": 0.2,
-                  "decayExponent": 2.0,
+                  "decayExponent": 3.0,
                   "slidingTrailFraction": -0.12
                 }
               }

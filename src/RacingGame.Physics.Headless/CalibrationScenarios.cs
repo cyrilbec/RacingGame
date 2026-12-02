@@ -394,10 +394,12 @@ internal static class CalibrationScenarios
         VehicleSimulator sim = Create(specs, water: water);
         water?.Fill(depth);
         StraightDriver driver = new(sim, specs);
+        // Sur l'eau, une voiture sans antipatinage ni ABS ne peut pas rouler pied à fond : le pilote dose les pédales.
+        bool limitWheelspin = water is not null && specs.TractionControl is null, limitLock = water is not null && specs.Abs is null;
         float previous = 0, t = 0, stable = 0;
         while (t < 120f && stable < 2f)
         {
-            driver.Step(1f, 0f);
+            driver.Step(limitWheelspin ? WheelspinLimitedThrottle(sim) : 1f, 0f);
             t += Dt;
             float v = sim.ReadSnapshot().LinearVelocityMps.Length();
             int bin = Math.Min(bins - 1, (int)(v / Envelope.BinMps));
@@ -417,7 +419,7 @@ internal static class CalibrationScenarios
         previous = brakeSim.ReadSnapshot().LinearVelocityMps.Length();
         for (int i = 0; i < 20 * Hz && previous > 2f; i++)
         {
-            braking.Step(0f, 1f, neutral: true);
+            braking.Step(0f, limitLock ? LockLimitedBrake(brakeSim) : 1f, neutral: true);
             float v = brakeSim.ReadSnapshot().LinearVelocityMps.Length();
             int bin = Math.Min(bins - 1, (int)(v / Envelope.BinMps));
             decel[bin] += (previous - v) / Dt;
@@ -443,6 +445,24 @@ internal static class CalibrationScenarios
             for (int i = 0; i < first; i++) values[i] = values[first];
             for (int i = 0; i < values.Length; i++) values[i] = MathF.Max(values[i], .05f);
         }
+    }
+
+    private const float PedalSlipTarget = .10f, PedalSlipGain = 8f;
+
+    /// <summary>Pédale d'accélérateur d'un pilote sans antipatinage : réduite quand le glissement de l'essieu moteur dépasse 0,10 (pente 8 par unité de glissement, plancher 0,05).</summary>
+    private static float WheelspinLimitedThrottle(VehicleSimulator sim)
+    {
+        PhysicsTelemetry t = sim.ReadTelemetry();
+        float slip = MathF.Max(t.RearLeft.LongitudinalSlipRatio, t.RearRight.LongitudinalSlipRatio);
+        return Math.Clamp(1f - PedalSlipGain * (slip - PedalSlipTarget), .05f, 1f);
+    }
+
+    /// <summary>Pédale de frein d'un pilote sans ABS : réduite quand le glissement de freinage d'une roue dépasse 0,10 (même pente, plancher 0,05).</summary>
+    private static float LockLimitedBrake(VehicleSimulator sim)
+    {
+        PhysicsTelemetry t = sim.ReadTelemetry();
+        float worst = MathF.Min(MathF.Min(t.FrontLeft.LongitudinalSlipRatio, t.FrontRight.LongitudinalSlipRatio), MathF.Min(t.RearLeft.LongitudinalSlipRatio, t.RearRight.LongitudinalSlipRatio));
+        return Math.Clamp(1f - PedalSlipGain * (-worst - PedalSlipTarget), .05f, 1f);
     }
 
     /// <summary>Steady cornering on a 60 m radius, then lift and brake with the steering frozen. Returns the peak
@@ -557,11 +577,18 @@ internal static class CalibrationScenarios
             }
     }
 
-    /// <summary>ABS and traction control compared with the same car without aids.</summary>
-    /// <summary>Straight-line performance bands of a vehicle (real figures or documented estimates, see its SPECIFICATIONS.md).</summary>
+    /// <summary>Straight-line performance bands of a vehicle: E1, E2, E4 of its targets file (group straight) ; braking and first shift stay local.</summary>
     public readonly record struct PerformanceBands(
         float To100Min, float To100Max, float To200Min, float To200Max, float VmaxMinKph, float VmaxMaxKph,
-        float Brake200MinMeters, float Brake200MaxMeters, float FirstShiftMinKph, float FirstShiftMaxKph);
+        float Brake200MinMeters, float Brake200MaxMeters, float FirstShiftMinKph, float FirstShiftMaxKph)
+    {
+        public static PerformanceBands From(string vehicleFolder)
+        {
+            var straight = CalibrationTargets.For(vehicleFolder).Where(t => t.Group == "straight").ToDictionary(t => t.Id);
+            return new PerformanceBands(straight["E1"].Min, straight["E1"].Max, straight["E2"].Min, straight["E2"].Max, straight["E4"].Min, straight["E4"].Max,
+                Brake200MinMeters: 70f, Brake200MaxMeters: 105f, FirstShiftMinKph: 70f, FirstShiftMaxKph: 110f);
+        }
+    }
 
     /// <summary>0-100 and 0-200 km/h, top speed, 200-0 km/h braking and the sequence of automatic upshifts against the vehicle's bands.</summary>
     public static void VerifyPerformance(string name, VehicleSpecs specs, in PerformanceBands bands)

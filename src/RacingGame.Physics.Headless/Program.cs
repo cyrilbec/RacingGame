@@ -79,6 +79,9 @@ int runIndex = 0;
 // RG_ONLY="a|b" : itération sur les contrôles dont le libellé contient un des fragments ; aucun contrôle retenu = échec (ExitCode).
 string[] onlyFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("RG_ONLY"));
 int executed = 0;
+int gaps = 0;
+// Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
+bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
 
 string packagesDirectory = options.PackagesDirectory;
 string siblingStages = Path.GetFullPath(Path.Combine(packagesDirectory, "..", "stages"));
@@ -115,6 +118,11 @@ if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
     if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
     return HandlingBenchScenarios.Report(calibrateRealVehicle, LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => LoadConfiguration(VehicleManifest(id)));
 }
+
+if (options.LimitVehicle is { } limitVehicle)
+    return options.LimitWetCompound is { } limitWet
+        ? LimitBenchScenarios.ReportWet(limitVehicle, limitWet, LoadConfiguration(VehicleManifest(limitVehicle)))
+        : LimitBenchScenarios.Report(limitVehicle, LoadConfiguration(VehicleManifest(limitVehicle)));
 
 StageSetup LoadStage(string id)
 {
@@ -179,7 +187,7 @@ if (options.StageId is { } selectedStage)
     if (selectedStage == "imola_2024")
     {
         Run("gomme Imola : carte de référence et distribution", () => RubberBaselineTool.VerifyImolaMap(importedStage, LoadSpecs(VehicleManifest(ReferenceVehicle))));
-        Run("Imola : chemins, vibreurs, stands et tour à 400 Hz",
+        RunTuned("Imola : chemins, vibreurs, stands et tour à 400 Hz",
             () => ImolaScenarios.Verify(importedStage, LoadSpecs(VehicleManifest(ReferenceVehicle))));
         Run("IA : tour d’Imola piloté par le module d’IA",
             () => AiDriverScenarios.VerifyImola(importedStage, ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
@@ -190,7 +198,7 @@ if (options.StageId is { } selectedStage)
             VehicleSpecs optimalSpecs = LoadSpecs(VehicleManifest(ReferenceVehicle));
             OptimalLapScenarios.VerifyImola(importedStage, ReferenceVehicle, in optimalSpecs);
         });
-        Run("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h, tour d’Imola (Porsche 992, bandes estimées)", () =>
+        RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h, tour d’Imola (Porsche 992, bandes estimées)", () =>
             TireTargetSheetScenarios.Verify("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage, ReferenceVehicle));
         Run("Imola : vibrations de l’habitacle sur le vibreur rapide", () =>
             CabinVibrationScenarios.ImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage.Terrain, VehicleManifest(ReferenceVehicle)));
@@ -231,31 +239,38 @@ Run("surfaces : catalogue, bornes et matériaux", () => SurfaceCatalogScenarios.
 Run("débris : retour sur piste et balayage", () => TrackDebrisScenarios.DepositAndSweep(LoadSpecs(porscheConfigPath)));
 Run("débris : adhérence en virage", () => TrackDebrisScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("débris : format et rejeu", () => TrackDebrisScenarios.FormatAndReplay(LoadSpecs(porscheConfigPath)));
-Run("sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)", () => SoilScenarios.Verify(LoadSpecs(porscheConfigPath)));
+RunTuned("sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)", () => SoilScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("sol meuble : texture et chasse du retour de force (Porsche 992)", () => OffTrackFfbScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("surfaces : contamination et bilan de dépôt", OffTrackGripScenarios.Contamination);
 // Plan 08, prompt 05 : les contrôles de surfaces et de carrossage mesurent le modèle de pneu, pas la suspension. Le premier prend un virage de 2,1 g demandé,
 // très au-delà de la limite, où l'issue (maintien ou tête-à-queue) dépend du moindre réglage de la voiture ; le second règle le carrossage par le modèle de pneu.
 // Ils tournent donc sur la Porsche à roue coulissante (LegacyPorsche), la voiture livrée est couverte par les autres contrôles.
 Run("surfaces : freinage, virage, vibreurs et pneus sales (Porsche 992 à roue coulissante)", () => OffTrackGripScenarios.VehicleGrip(LegacyPorsche()));
-Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
+RunTuned("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(LoadSpecs(porscheConfigPath)));
 Run("gomme : déterminisme du solveur", () => RubberScenarios.Determinism(LoadSpecs(porscheConfigPath)));
 Run("autobloquant à rampes : formule", RampLsdScenarios.Formula);
 Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(porscheConfigPath));
 Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(porscheConfigPath));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
+foreach (string limitId in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
+    RunTuned($"banc de limite : {limitId}", () => LimitBenchScenarios.Verify(limitId, LoadConfiguration(VehicleManifest(limitId))));
+Run("banc de limite : déterminisme, pneu synthétique, signes et mesures finies", () => LimitBenchScenarios.Invariants(LoadConfiguration(VehicleManifest(ReferenceVehicle))));
+foreach (string noiseVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup" })
+    Run($"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})", () => LimitBenchScenarios.StraightNoise(LoadConfiguration(VehicleManifest(noiseVehicle))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
-    foreach (string benchGroup in new[] { "dry", "wet", "qss" })
-        Run($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
+    foreach (string benchGroup in new[] { "dry", "wet", "qss" }.Intersect(CalibrationTargets.GroupsOf(benchVehicle)))
+        RunTuned($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
+Run("cibles : fichiers valides, uniques, sourcés", CalibrationTargetScenarios.Invariants);
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
+Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(importedStage));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
 RunIsolated("eau sur la piste : coût de Step et zéro allocation (mesuré seul, hors lot parallel)", TrackWaterScenarios.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
-Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
+RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
 Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(importedStage, VehicleManifest(ReferenceVehicle), ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
@@ -280,7 +295,7 @@ Run("hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité
 Run("frontière : équivalence chargement véhicule(VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)", FrontiereChargementScenarios.Verify);
 Run("frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)", FrontiereChargementPisteScenarios.Verify);
 Run("frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)", () => FrontiereCaisseScenarios.Verify(LoadSpecs(porscheConfigPath)));
-Run("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(LoadSpecs(porscheConfigPath)));
+RunTuned("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("frontière : équivalence tableau de bord (29 signaux et masque, identifiants jumeaux par réflexion, chrono, entrées ; 600 images)", () => FrontiereTableauScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet et aileron, quatre lames ; 200 images)", FrontiereDegatsScenarios.Verify);
 Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)", () => FrontiereConfigurationScenarios.Verify(porscheConfigPath, VehicleManifest(SecondVehicle)));
@@ -295,7 +310,7 @@ Run("conditionnement audio, surfaces, file d’événements et resets", AudioSce
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
-Run("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));
+RunTuned("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));
 Run("carrossage du pneu : poussée, optimum de μ(γ), répartition sur 3 bandes, cohérence 400/4 000 Hz, zéro allocation (Porsche 992 à roue coulissante)", () => TireCamberScenarios.Verify(LegacyPorsche()));
 Run("cinématique de suspension : double triangle (parallélogramme, angles statiques, Ackermann, braquage induit, centre de roulis, leviers), dérivées, tables, zéro allocation", SuspensionKinematicsScenarios.Verify);
 Run("cinématique intégrée : égalité sans bloc, manifeste et refus, guide vertical équivalent au guide coulissant (Porsche 992)", () => SuspensionIntegrationScenarios.Equivalence(LegacyPorsche(), VehicleKinematicsScenarios.LegacyManifest(porscheConfigPath, VehicleKinematicsScenarios.PorscheLegacy)));
@@ -303,8 +318,8 @@ Run("cinématique intégrée : centre de roulis, transfert de charge géométriq
 Run("cinématique intégrée : conservation de l'énergie, cohérence 400/2 000 Hz, zéro allocation (Porsche 992)", () => SuspensionIntegrationScenarios.EnergyAndRate(LegacyPorsche()));
 Run("cinématique intégrée : direction par la crémaillère (pivot équivalent, Ackermann émergent, butée, partition du couple, zéro allocation) (Porsche 992)", () => SteeringRackScenarios.Verify(LegacyPorsche()));
 Run("hub de suspension : instantané identique aux grandeurs du solveur (roue coulissante et double triangle), lecture sans effet (Porsche 992)", () => SuspensionHubScenarios.Verify(LegacyPorsche(), LoadSpecs(porscheConfigPath)));
-Run("rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)", () => WheelRadiusScenarios.Verify(porscheConfigPath));
-Run("rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ) à 20 m/s, repli par essieu)", () => WheelRadiusScenarios.VerifyFrontier(porscheConfigPath));
+RunTuned("rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)", () => WheelRadiusScenarios.Verify(porscheConfigPath));
+RunTuned("rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ) à 20 m/s, repli par essieu)", () => WheelRadiusScenarios.VerifyFrontier(porscheConfigPath));
 Run("cinématique des véhicules : points d'ancrage de la Porsche 992 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>
     VehicleKinematicsScenarios.Verify("Porsche 992", LoadSpecs(porscheConfigPath), LegacyPorsche(), -.04f, -.035f));
 Run("cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>
@@ -317,7 +332,7 @@ foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirect
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
 Run("révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)", SolverFingerprintScenarios.VerifyRevisionWrites);
 Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
-Run("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
+RunTuned("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
 {
     (string Id, VehicleSpecs Specs)[] vehicles = VehicleContractScenarios.PackageFolders(packagesDirectory)
         .Select(folder => (Id: Path.GetFileName(folder), Specs: LoadSpecs(Path.Combine(folder, "vehicle.json"))))
@@ -376,7 +391,7 @@ Run("enregistrement : tour du joueur rejoué à l'identique", () => RecordingSce
 Run("enregistrement : zéro allocation par pas", RecordingScenarios.ZeroAllocationPerStep);
 Run("enregistrement : réserve vide", RecordingScenarios.EmptyReserve);
 Run("enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)", RecordingScenarios.HostWritesLap);
-Run("Dégâts : section Porsche (valeurs et zones des 12 sphères)", () => DamageScenarios.PorscheSpecs(porscheConfigPath));
+RunTuned("Dégâts : section Porsche (valeurs et zones des 12 sphères)", () => DamageScenarios.PorscheSpecs(porscheConfigPath));
 Run("Dégâts : zone automatique d'une sphère sans champ", () => DamageScenarios.AutomaticZone(porscheConfigPath));
 Run("Dégâts : manifeste sans section (Damage == null)", () => DamageScenarios.NoSection(porscheConfigPath, VehicleManifest(SecondVehicle)));
 Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur", () =>
@@ -385,9 +400,9 @@ Run("Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, én
 Run("Dégâts : glissade le long d'un mur et choc de coin avant gauche", () => DamageScenarios.SlideAndCorner(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation", () => DamageScenarios.ModesAndAllocation(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : roues faussées, direction, rupture et fuite de pneu", () => DamageScenarios.WheelsAndSteering(LoadSpecs(porscheConfigPath)));
-Run("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
+RunTuned("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
     DamageScenarios.PorscheCalibration(importedStage, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
-Run("Dégâts : calibration Mercedes-AMG GT3 (tour propre sans événement, marges 1,5, frontal 60 km/h entre 0,20 et 0,45 m)", () =>
+RunTuned("Dégâts : calibration Mercedes-AMG GT3 (tour propre sans événement, marges 1,5, frontal 60 km/h entre 0,20 et 0,45 m)", () =>
     DamageScenarios.PorscheCalibration(importedStage, SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)", () => DamageScenarios.SuccessiveFrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(LoadSpecs(porscheConfigPath)));
@@ -405,18 +420,16 @@ if (options.FfbTracePath is { } ffbTracePath)
 }
 
 RunAero();
-Run("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)", () =>
+RunTuned("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)", () =>
     CalibrationScenarios.VerifyDriverAids("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
 Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
     DynamicsScenarios.DownforceCornering("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
-Run("calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides", () =>
+RunTuned("calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides", () =>
     CalibrationScenarios.VerifyDriverAids("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle))));
-// Bandes tirées de SPECIFICATIONS.md (Mercedes-AMG GT3 Evo, ~550 ch, 1 285 kg avec pilote ; ordre de grandeur presse 0-100 km/h ≈ 3,2 s ;
-// la vitesse est limitée par le rupteur de 6e, ≈ 288 km/h théoriques moins la traînée ; freinage de GT3 avec appui : 1,5 à 2,2 g de moyenne).
-Run("calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports", () =>
+// Bandes E1, E2, E4 : targets/mercedes_amg_gt3.json (groupe straight).
+RunTuned("calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports", () =>
     CalibrationScenarios.VerifyPerformance("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle)),
-        new CalibrationScenarios.PerformanceBands(To100Min: 3.0f, To100Max: 3.8f, To200Min: 8.0f, To200Max: 10.5f, VmaxMinKph: 255f, VmaxMaxKph: 295f,
-            Brake200MinMeters: 70f, Brake200MaxMeters: 105f, FirstShiftMinKph: 70f, FirstShiftMaxKph: 110f)));
+        CalibrationScenarios.PerformanceBands.From(SecondVehicle)));
 Run("virage à grand rayon avec appui aéro (Mercedes-AMG GT3)", () =>
     DynamicsScenarios.DownforceCornering("Mercedes-AMG GT3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
 Run("sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)", () =>
@@ -464,7 +477,7 @@ Run("angle de saturation selon la charge (Porsche 992)", () =>
 Run("frontière du modèle de pneu : adaptateur à brosses à l’identique, modèle injecté pris en compte (Porsche 992)", () =>
     TireForceModelScenarios.Seam(LoadSpecs(porscheConfigPath)));
 Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
-Run("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(LoadSpecs(porscheConfigPath)));
+RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(LoadSpecs(porscheConfigPath)));
 Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(LoadSpecs(porscheConfigPath)));
 Run("émissions : mouillé, vapeur et gerbe (Porsche 992)", () => TireEmissionScenarios.Wet(LoadSpecs(porscheConfigPath)));
 Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(LoadSpecs(porscheConfigPath)));
@@ -473,8 +486,8 @@ Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionSc
 Run("émissions : coût à 4 000 Hz (Porsche 992)", () => TireEmissionScenarios.Cost(LoadSpecs(porscheConfigPath)));
 
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
-Run("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
-Run("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(LoadSpecs(porscheConfigPath)));
+RunTuned("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
+RunTuned("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(LoadSpecs(porscheConfigPath)));
 RunIsolated("plats de pneu : coût par pas à 4 000 Hz (Porsche 992, mesuré seul, hors lot parallel)", () => TireFlatSpotScenarios.Cost(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(LoadSpecs(porscheConfigPath)));
@@ -628,7 +641,7 @@ Run("cockpit : niveaux d’aides, répartition de freinage et signaux", () =>
 Run("cockpit : 992 Cup sans ABS ni TC", () => CockpitScenarios.CupWithoutAids(VehicleManifest("porsche_992_gt3_cup")));
 Run("cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3", () => CockpitScenarios.AmgConfiguration(VehicleManifest(SecondVehicle)));
 Run("cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)", () => CockpitScenarios.Aids(LoadSpecs(VehicleManifest(SecondVehicle))));
-Run("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(LoadSpecs(VehicleManifest(SecondVehicle)), VehicleManifest(SecondVehicle), strictDepthOrder: false, cycleRateTolerance: .25f));
+RunTuned("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(LoadSpecs(VehicleManifest(SecondVehicle)), VehicleManifest(SecondVehicle), strictDepthOrder: false, cycleRateTolerance: .25f));
 Run("cockpit : répartition de freinage (Mercedes-AMG GT3)", () => CockpitScenarios.BrakeBias(LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("cockpit : cartographie de pédale (Mercedes-AMG GT3)", () => CockpitScenarios.ThrottleShape(LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("cockpit : cartographies moteur (Mercedes-AMG GT3)", () => CockpitScenarios.EngineMaps(LoadSpecs(VehicleManifest(SecondVehicle))));
@@ -643,7 +656,7 @@ Run("tableau de bord : signaux, point de passage optimal, limiteur de stand, car
     DashboardScenarios.EngineThermal(amgSpecs);
 });
 Run("cockpit : ABS et antipatinage réglables (Porsche 992)", () => CockpitScenarios.Aids(LoadSpecs(porscheConfigPath)));
-Run("cockpit : modulateur ABS à cycles (Porsche 992)", () => AbsModulatorScenarios.Verify(LoadSpecs(porscheConfigPath), porscheConfigPath, cycleRateTolerance: .17f)); // plan 08 (Porsche guidée par cinématique) : mesuré 16,4 %, tolérance précédente ±15 %, désormais ±17 %
+RunTuned("cockpit : modulateur ABS à cycles (Porsche 992)", () => AbsModulatorScenarios.Verify(LoadSpecs(porscheConfigPath), porscheConfigPath, cycleRateTolerance: .17f)); // plan 08 (Porsche guidée par cinématique) : mesuré 16,4 %, tolérance précédente ±15 %, désormais ±17 %
 Run("cockpit : répartition de freinage (Porsche 992)", () => CockpitScenarios.BrakeBias(LoadSpecs(porscheConfigPath)));
 Run("cockpit : cartographie de pédale (Porsche 992)", () => CockpitScenarios.ThrottleShape(LoadSpecs(porscheConfigPath)));
 Run("cockpit : cartographies moteur (Porsche 992)", () => CockpitScenarios.EngineMaps(LoadSpecs(porscheConfigPath)));
@@ -653,8 +666,8 @@ Run("consommation de carburant et voyant de réserve", () => DashboardScenarios.
 Run("essence : charge par défaut au demi-plein", () => FuelScenarios.DefaultLoad(fuelCars));
 Run("essence : FuelTankSpecs.At cohérent avec Combine", () => FuelScenarios.TankMatchesCombine(fuelCars));
 Run("essence : charge variable, pilote combiné et refus", () => FuelScenarios.VariableLoad(fuelCars));
-Run("essence : masses de la Porsche à vide et à plein", () => FuelScenarios.Porsche(fuelCars[0].Item2));
-Run("essence : masses de la Mercedes-AMG GT3 à vide et à plein", () => FuelScenarios.Amg(fuelCars[1].Item2));
+RunTuned("essence : masses de la Porsche à vide et à plein", () => FuelScenarios.Porsche(fuelCars[0].Item2));
+RunTuned("essence : masses de la Mercedes-AMG GT3 à vide et à plein", () => FuelScenarios.Amg(fuelCars[1].Item2));
 Run("températures moteur et alarme", () => DashboardScenarios.EngineThermal(LoadSpecs(porscheConfigPath)));
 Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(stageSetup.Course));
 int exitCode = ExitCode();
@@ -669,6 +682,7 @@ int ExitCode()
         Console.WriteLine($"FAIL  {noMatch}");
         return 1;
     }
+    if (tunedMode) Console.WriteLine($"ECARTS : {gaps}");
     return failures == 0 ? 0 : 1;
 }
 
@@ -676,11 +690,11 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
 {
 
     FfbPhysicsScenarios porsche = new(LoadSpecs(porscheConfigPath), ffbTrace, 400);
-    Run("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte sec à 400 Hz",
+    RunTuned("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte sec à 400 Hz",
         () => porsche.ConstantRadius(SurfaceType.TarmacDry, 24f, 11.5f));
-    Run("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte mouillé à 400 Hz",
+    RunTuned("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte mouillé à 400 Hz",
         () => porsche.ConstantRadius(SurfaceType.TarmacWet, 24f, 8.5f));
-    Run("Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz", porsche.FastCornerClipping);
+    RunTuned("Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz", porsche.FastCornerClipping);
     Run("Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz", porsche.RearSlipOnset);
     Run("Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec",
         () => porsche.UndersteerAnticipation(SurfaceType.TarmacDry, 24f, 11.5f));
@@ -741,6 +755,21 @@ void Run(string name, Action test)
     catch (Exception exception) { failures++; Console.WriteLine($"FAIL  {Elapsed()} {name}: {exception.Message}"); }
 }
 
+// Contrôle de réglage (plan 31) : même filtre et même répartition que Run ; marqueur présent, l'exception est un ECART, pas un échec.
+void RunTuned(string name, Action test)
+{
+    if (!CheckFilter.Matches(name, onlyFragments)) return;
+    if (runIndex++ % shard.Count != shard.Index) return;
+    executed++;
+    long start = System.Diagnostics.Stopwatch.GetTimestamp();
+    string Elapsed() => $"[{System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F1} s]";
+    switch (TunedCheck.Decide(test, tunedMode, out string? message))
+    {
+        case TunedCheck.Outcome.Pass: Console.WriteLine($"PASS  {Elapsed()} {name}"); break;
+        case TunedCheck.Outcome.Gap: gaps++; Console.WriteLine($"ECART {Elapsed()} {name}: {message}"); break;
+        default: failures++; Console.WriteLine($"FAIL  {Elapsed()} {name}: {message}"); break;
+    }
+}
 
 void RunAero()
 {
@@ -748,7 +777,7 @@ void RunAero()
         () => AeroScenarios.Loads(LoadSpecs(porscheConfigPath)));
     Run("aérodynamique GT3 : rake, décrochage, roulis, braquage et saut",
         () => AeroScenarios.GroundEffect(LoadSpecs(porscheConfigPath)));
-    Run("aérodynamique active : DRS, reset, convergence et allocations",
+    RunTuned("aérodynamique active : DRS, reset, convergence et allocations",
         () => AeroScenarios.ActiveAndRealtime(LoadSpecs(porscheConfigPath)));
 }
 

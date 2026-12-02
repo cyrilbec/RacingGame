@@ -21,12 +21,16 @@ internal sealed class LapDriver
     private const float Gravity = 9.80665f;
     // Car centre to the edge of asphalt or kerb: the outer wheels may run just past the kerb, as track limits allow.
     private const float EdgeMargin = 0f;
+    // Fraction of the target speed on the tyre warm-up laps (cold tyres, nothing is timed).
+    private const float WarmUpPace = .7f;
+    // Local speed scale applied around the point where a lap left the line (about 60 m before it).
+    private const float FailureScale = .9f;
 
     public sealed record Corner(float Station, float SpeedKph);
 
     public sealed record Result(bool Completed, double LapSeconds, double[] SplitSeconds, float MaxSpeedKph,
         float MaxLateralG, Corner[] Corners, int Iterations, float FailureStation,
-        float MaxFrontTireC = 0, float MaxRearTireC = 0);
+        float MaxFrontTireC = 0, float MaxRearTireC = 0, float ColumnMaxNm = 0, float ColumnP99Nm = 0, float BaseMaxNm = 0, float BaseP99Nm = 0, float WeightedMaxNm = 0, float WeightedP99Nm = 0, float ColumnMaxStation = 0);
 
     private readonly StageSetup _stage;
     private readonly VehicleSpecs _specs;
@@ -250,7 +254,7 @@ internal sealed class LapDriver
             if (!last.Completed)
             {
                 int failure = (int)MathF.Round(last.FailureStation / _spacing);
-                for (int k = failure - 12; k <= failure + 2; k++) _scale[Wrap(k)] *= .97f;
+                for (int k = failure - 12; k <= failure + 2; k++) _scale[Wrap(k)] *= FailureScale;
                 continue;
             }
             if (best is null || last.LapSeconds < best.LapSeconds - .05)
@@ -271,13 +275,25 @@ internal sealed class LapDriver
         return (final.Completed ? final : best) with { Iterations = iteration - 1 };
     }
 
-    private int RequiredGear(float speed)
+    private int RequiredGear(float speed, int gear, float engineRpm)
     {
         float[] ratios = _specs.ForwardGearRatios!;
+        float redline = _specs.EngineRedlineRpm;
         float wheelRpm = speed / (_specs.WheelRadiusMeters * .97f) * 60f / MathF.Tau;
-        for (int g = 1; g <= ratios.Length; g++)
-            if (wheelRpm * ratios[g - 1] * _specs.FinalDriveRatio < _specs.EngineRedlineRpm * .94f) return g;
-        return ratios.Length;
+        // With the clutch engaged the measured engine speed is the truth (wheel slip and loaded radius bias the estimate).
+        bool measured = speed > 15f && gear >= 1 && gear <= ratios.Length;
+        float Rpm(int g) => measured ? engineRpm * ratios[g - 1] / ratios[gear - 1] : wheelRpm * ratios[g - 1] * _specs.FinalDriveRatio;
+        if (!measured)
+        {
+            for (int g = 1; g <= ratios.Length; g++) if (Rpm(g) < redline * .94f) return g;
+            return ratios.Length;
+        }
+        // Up at 94 % of the redline, down only when the lower gear stays under 88 %: the gap keeps a shift from being
+        // undone at once (hunting between two gears held a car at the limiter on the first straight, 50 km/h below its target).
+        int wanted = gear;
+        while (wanted < ratios.Length && Rpm(wanted) > redline * .94f) wanted++;
+        while (wanted > 1 && Rpm(wanted - 1) < redline * .88f) wanted--;
+        return wanted;
     }
 
     private Result Drive(string? tracePath)
@@ -300,6 +316,9 @@ internal sealed class LapDriver
         double lapStart = 0;
         float shiftCooldown = 0, filteredLateral = 0, maxSpeed = 0, maxLateral = 0, throttle = 0, brake = 0, lastSteer = 0;
         float maxFrontTire = 0, maxRearTire = 0;
+        FfbMeter meter = new(_specs, (int)MathF.Round(1f / dt));
+        List<float> columnTorque = [], baseTorque = [], weightedTorque = [];
+        float columnPeak = 0, columnPeakStation = 0;
         float[] lapSpeed = new float[_count];
         StringBuilder? trace = tracePath is null ? null : new StringBuilder("station;kph;targetKph;qssKph;throttle;brake;gear;latG\n");
 
@@ -318,7 +337,8 @@ internal sealed class LapDriver
                     {
                         if (trace is not null) File.WriteAllText(tracePath!, trace.ToString());
                         return new Result(true, time - lapStart, splits, maxSpeed * 3.6f, maxLateral, Corners(lapSpeed), 0, 0,
-                            maxFrontTire, maxRearTire);
+                            maxFrontTire, maxRearTire, Peak(columnTorque, 1f), Peak(columnTorque, .99f), Peak(baseTorque, 1f), Peak(baseTorque, .99f),
+                            Peak(weightedTorque, 1f), Peak(weightedTorque, .99f), columnPeakStation);
                     }
                 }
                 if (crossings == 2)
@@ -358,7 +378,10 @@ internal sealed class LapDriver
                 steer = lastSteer - MathF.Sign(lastSteer) * MathF.Min(MathF.Abs(lastSteer), (frontSlip - peakSlip) * .01745f * .5f);
             lastSteer = steer;
             int preview = Wrap(index + 1 + (int)MathF.Round(speed * .1f / _spacing));
-            float targetSpeed = _target[preview], nextSpeed = _target[Wrap(preview + 1)];
+            // Out-lap: the tyres start cold (about 20 C), so the car spins its rear wheels on the straights and runs wide at the
+            // first braking zone at race pace. Only the second lap is timed; the first two (start to line, then one lap) are driven slower.
+            float pace = crossings < 2 ? WarmUpPace : 1f;
+            float targetSpeed = _target[preview] * pace, nextSpeed = _target[Wrap(preview + 1)] * pace;
             float required = (nextSpeed * nextSpeed - targetSpeed * targetSpeed) / (2 * _spacing);
             float error = targetSpeed - speed;
             float wantedThrottle = 0, wantedBrake = 0;
@@ -385,7 +408,7 @@ internal sealed class LapDriver
 
             shiftCooldown = MathF.Max(0, shiftCooldown - dt);
             // Downshift only once the actual speed allows it, as a driver does on the brakes.
-            int wanted = RequiredGear(speed);
+            int wanted = RequiredGear(speed, gear, state.EngineRpm);
             if (shiftCooldown <= 0 && wanted != gear)
             {
                 gear += Math.Sign(wanted - gear);
@@ -405,8 +428,14 @@ internal sealed class LapDriver
             if (trace is not null && crossings >= 1 && tick % 20 == 0 && (crossings == 2 || tracePath!.Contains("debug")))
                 trace.Append(string.Create(CultureInfo.InvariantCulture,
                     $"{index * _spacing:F0};{speed * 3.6f:F1};{_target[index] * 3.6f:F1};{QuasiSteadySpeeds[index] * 3.6f:F1};{throttle:F2};{brake:F2};{gear};{filteredLateral:F2};{offLine:F2};{state.AngularVelocityRadPerSec.Z:F2};{steer:F3};{Slip(simulator, true):F1};{Slip(simulator, false):F1};{simulator.ReadTelemetry().RearLeft.LongitudinalSlipRatio:F3};{simulator.ReadTelemetry().RearRight.LongitudinalSlipRatio:F3};{simulator.ReadTelemetry().RearLeft.DriveTorqueNm + simulator.ReadTelemetry().RearRight.DriveTorqueNm:F0};{state.EngineRpm:F0};{(frame.Presentation.TireTemperatureC ?? default).X:F0};{(frame.Presentation.TireTemperatureC ?? default).Y:F0};{(frame.Presentation.TireTemperatureC ?? default).Z:F0};{(frame.Presentation.TireTemperatureC ?? default).W:F0}\n"));
+            (float totalNm, float weightedNm) = meter.Update(frame.ForceFeedback, command.SteeringWheelAngleRad);
             if (crossings == 2)
             {
+                float columnNm = MathF.Abs(frame.ForceFeedback?.SteeringWheelTorqueNm ?? 0f);
+                columnTorque.Add(columnNm);
+                baseTorque.Add(MathF.Abs(totalNm));
+                weightedTorque.Add(MathF.Abs(weightedNm));
+                if (columnNm > columnPeak) (columnPeak, columnPeakStation) = (columnNm, index * _spacing);
                 maxSpeed = MathF.Max(maxSpeed, speed);
                 maxLateral = MathF.Max(maxLateral, filteredLateral);
                 if (frame.Presentation.TireTemperatureC is Vector4 tires)
@@ -417,6 +446,13 @@ internal sealed class LapDriver
             }
         }
         return new Result(false, 0, splits, maxSpeed * 3.6f, maxLateral, [], 0, index * _spacing);
+    }
+
+    /// <summary>Centile <paramref name="fraction"/> (1 = maximum) du couple relevé sur le tour chronométré.</summary>
+    private static float Peak(List<float> values, float fraction)
+    {
+        values.Sort();
+        return FfbMeter.Percentile(values, fraction);
     }
 
     private void WriteProfile(string path)
@@ -455,7 +491,7 @@ internal sealed class LapDriver
     }
 
     /// <summary>Measures the envelope, runs the quasi-steady estimate and the reference driver, and prints key figures.</summary>
-    public static Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 5)
+    public static Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 300)
     {
         Directory.CreateDirectory(artifactDirectory);
         CalibrationScenarios.Envelope envelope = CalibrationScenarios.MeasureEnvelope(specs);
@@ -481,6 +517,9 @@ internal sealed class LapDriver
         float gap = (float)(result.LapSeconds / driver.QuasiSteadySeconds - 1);
         Console.WriteLine(string.Create(c, $"LAP  {name} : tour lancé {Format((float)result.LapSeconds)} (écart QSS {gap:P1}), passages {splits} s, " +
             $"vmax {result.MaxSpeedKph:F0} km/h, g lat. max {result.MaxLateralG:F2}, {result.Iterations} essais"));
+        Console.WriteLine(string.Create(c, $"LAP  F3 couple de colonne sur le tour : maximum {result.ColumnMaxNm:F1} N·m, 99e centile {result.ColumnP99Nm:F1} N·m ; " +
+            $"demandé à la base (poids 0,19, 12 N·m) : poids seul maximum {result.WeightedMaxNm:F2} N·m, 99e centile {result.WeightedP99Nm:F2} N·m ; " +
+            $"avec la mécanique de direction (pilote IA, volant rapide) maximum {result.BaseMaxNm:F2} N·m, 99e centile {result.BaseP99Nm:F2} N·m ; maximum de la colonne à {result.ColumnMaxStation:F0} m"));
         Console.WriteLine(string.Create(c, $"LAP  pneus (bande moyenne max) : avant {result.MaxFrontTireC:F0} °C, arrière {result.MaxRearTireC:F0} °C"));
         Console.WriteLine($"LAP  vitesses mini (station km/h) : {corners}");
         return result;

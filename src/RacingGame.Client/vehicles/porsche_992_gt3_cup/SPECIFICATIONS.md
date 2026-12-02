@@ -26,6 +26,17 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 | Direction | assistée électrique | `STEER_RATIO` 13,5, braquage 0,2844 rad | mod |
 | Aileron | 11 positions | `[WING_i]` en position du mod | fixe ici |
 
+## Sources du calibrage réel (plan 31, prompt 05)
+
+Recherche web du 2026-12-01. Cibles dans `targets/porsche_992_gt3_cup.json` ; seule E6 est `sourced`. C1 est rétrogradée en `estimate` (source d'origine non reconsultée, pas de rapport dérivé valide entre meetings différents).
+
+- Confirmés par Porsche et stuttcars.com : masse environ 1 260 kg, 375 kW à 8 400 tr/min, 470 N·m à 6 150 tr/min, rupteur 8 750, rapports 3,154 à 1,071, pont 1,533 × 2,438, empattement 2 459 mm, réservoir environ 110 L, pneus 30/65-18 et 31/71-18, freins ventilés 380 × 32 mm. Colonne « réel » ci-dessus inchangée.
+- Aides : ABS (Bosch Racing ABS Gen 5) et antipatinage (Porsche Motorsport Traction Control) sont des options d'après-vente, non montées de série. Autorisation en course (Carrera Cup, Supercup) non trouvée : la voiture reste sans ABS ni antipatinage, comme dans le manifeste.
+- Imola : pole Carrera Cup Italia, 7 sept. 2024, 1:43.313 (Zendeli, source unique non officielle). Rapport avec la GT3 R non dérivé : meetings et séries différents.
+- Introuvables : 0-100, 0-200, pointe, décélération et accélération latérale, 200-0, voies (largeurs hors tout 1 920 / 1 902 mm seulement), appui et traînée, vitesses de virage à Imola.
+
+Sources consultées : [Porsche Motorsport, 911 GT3 Cup](https://racing.porsche.com/en-GB/cars/911-gt3-cup-2021) ; [stuttcars.com, GT3 Cup 992.1](https://www.stuttcars.com/porsche-911-gt3-cup-992-specifications-performance/) ; [monacoincrease.com, Carrera Cup Italia Imola](https://monacoincrease.com/zendeli-powers-to-pole-in-pcci-qualifying-at-imola/). La fiche technique PDF de Porsche n'a pas pu être ouverte.
+
 ## Rayons de roue
 
 Rayon par essieu (plan 26, contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière, référence de l'essieu moteur), `frontWheelRadiusMeters` = 0,325 m. Dans la GLB, mesurés sur les maillages de pneu : 0,3251 m à l'avant, 0,3536 m à l'arrière ; `visual.importedFrontWheelRadiusMeters` = 0,325 et `visual.importedWheelRadiusMeters` = 0,354.
@@ -87,9 +98,15 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 
 ## Limites connues
 
-- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur le temps au tour (s = 0,862, voir « Pneus et calage »), non issue d'AC.
+- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur D1 (`lateralGrip` 1,80, plan 31 prompt 14), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable). Les facteurs 0,86 (grip) et 0,83 (appui) ne servent plus de justification.
+- Valeurs héritées du mod sans contrepartie réelle (moteur, rapports, différentiels, freins, traînée) : gardées, la mesure `--calibrate` est dans la cible (E1-E5, D3-D5).
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
+- Cibles de `src/RacingGame.Physics.Headless/targets/porsche_992_gt3_cup.json` (plan 31) : 60 cibles, 6 bloquantes (`sourced`), 54 restées `estimate` (aucune du banc de limite n'est `validated`). P1 et C1 (QSS) sont `estimate` : bande non issue d'un calcul sourcé (meetings et séries différents de la GT3 R).
+- L10 (angle de volant à 2·α_pic, [10-60] °) : 156 °, hors bande, cible contestée ; la butée de direction (220 ° de chaque côté) vient avant 2·α_pic. Au banc, 38 ° de volant à 1 g sur R 80 m (GT3 R 27 °) : rapport de direction de 13,5 issu du mod, sans source Porsche, rien retouché ; essai en jeu : « je dois beaucoup braquer » (2026-12-02), à confirmer.
+- Masse : 1145 kg de châssis (1262 kg en ordre de course) d'après « environ 1260 kg » pilote compris, masse réglementaire par série non trouvée.
+- Tour lancé du pilote à Imola : 2:41,572, soit 55,1 % au-dessus du QSS ; écart du pilote, pas de la voiture. T10 non mesurable ; A1-A4 non applicables (ni ABS ni antipatinage).
+- Retour de force : ressenti du grip jugé insuffisant en jeu (2026-12-02), vibration à l'arrêt corrigée dans la chaîne (0,42 à 0,12 N·m efficaces), à confirmer à la base Moza.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : prompts 07 et 08.
 
 ## Contrôles
@@ -97,3 +114,16 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 - Import Godot (`--headless --import`) : GLB importée, sans extraction de textures.
 - `python tools/validate_vehicle_schema.py` : aucune erreur propre à la Cup (les seules erreurs, `tarmacDry`/`tarmacWet`, existent déjà sur la GT3 R et l'AMG).
 - Scénarios headless ciblés : empreinte du solveur de la Cup (400 et 1 000 Hz) enregistrée, cas « cockpit : 992 Cup sans ABS ni TC ».
+
+## Calibrage réel (masse, ligne droite, pneu sec, plan 31 prompt 14)
+
+Mesures `--calibrate porsche_992_gt3_cup` et `--limit porsche_992_gt3_cup`. Départ : E6 1377 kg hors [1222-1298] ; E1-E5 dans leur bande (0-100 3,83 s, 0-200 10,49 s, 100-200 6,66 s, pointe 268 km/h), aucun réglage de moteur, boîte, différentiels ni traînée ; L2 0,846, L6 0,150, L10 156° et D1 1,56 g hors.
+
+| Levier | Avant → après | Cible : mesure avant → après | Source ou calcul |
+|---|---|---|---|
+| `massComponents[chassis].massKg` (étape 1) | 1260 → 1145 | E6 1377 → 1262 kg ; E1 3,83 → 3,68 s ; pointe 268,8 km/h | Porsche et stuttcars.com : environ 1260 kg, lu comme masse en ordre de course pilote compris (convention de la bande E6, comme GT3 R et AMG) : 1260 - 36,75 (essence) - 80 (pilote) = 1143 kg |
+| `compound.front.lateralSlidingGripFraction` (étape 3) | 0,72 → 0,80 | L2 0,846 → 0,890 | un slick garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3), valeur des deux GT3 |
+| `compound.front.tractionSlip.peakSlipRatio` (étape 3) | 0,15 → 0,13 | L6 0,150 → 0,130 ; L7 0,887 → 0,897 | pic longitudinal d'un slick de course à 8-13 % |
+| `compound.front.lateralGrip` (étape 4) | 1,848 → 1,800 | D1 1,57 → 1,54 g ; D2 1,61 → 1,58 g | adhérence du slick monotype sous la GT3 ; D1 [1,25-1,55] |
+
+Résultat : E1-E6, L1-L9, L11, L12, D1-D10 dans leur bande. Restent : L10 156° (cible contestée, voir journal du plan) ; W1 lat 0,955 juste au-dessus de 0,95 et W12, W13 (pluie, prompt 17). Fiche `porsche_992_gt3_cup_dry.json` alignée sur le manifeste (`tire_sheet.py --check` sans écart). `SolverRevision` 6 → 7 (aucun code de solveur modifié).

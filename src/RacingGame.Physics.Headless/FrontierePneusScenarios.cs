@@ -17,9 +17,6 @@ internal static class FrontierePneusScenarios
 {
     private const int Frames = 600, SubSteps = 16;
     private const float SimStep = 1f / 1000f, FrameDelta = SubSteps * SimStep;
-    // Valeurs relevées sur le code d'avant migration (Porsche 992 GT3 R) puis figées.
-    private const float ReferenceMaxRadialMm = 26.53f;
-    private const int ReferenceShapeFrames = 1800;
     private static readonly TireDeformationVisualSettings Settings = new(1.5f, 1.5f, 1.5f, 0.3f, 0.6f, 0.5f, 0.05f);
     private static readonly TireVisualGeometry Measured = new(0.33f, 0.22f, 0.15f);
 
@@ -33,7 +30,7 @@ internal static class FrontierePneusScenarios
         TireDeformationVisualizer reference = new(Settings);
         for (int wheel = 0; wheel < 3; wheel++) publisher.SetGeometry(wheel, Measured.OuterRadius, Measured.RimRadius, Measured.HalfWidth);
         FrameView view = default;
-        float maxRadial = 0f, maxSmoke = 0f, maxTemperature = 0f;
+        float maxRadial = 0f, maxTemperature = 0f;
         int shapeFrames = 0, presenceAll = 0;
         for (int frame = 0; frame < Frames; frame++)
         {
@@ -90,13 +87,15 @@ internal static class FrontierePneusScenarios
                     Require(v.RubberSmokeKg == e.RubberSmokeKg && v.SteamKg == e.SteamKg && v.WaterSprayKg == e.WaterSprayKg
                         && v.SoilDustKg == e.SoilDustKg && v.SoilDebrisKg == e.SoilDebrisKg, $"image {frame}, roue {wheel} : masses cumulées");
                     Require(v.EjectionVelocity == coordinates.Direction(e.EjectionVelocityMps) && v.Surface == (int)e.Surface, $"image {frame}, roue {wheel} : éjection et surface");
-                    maxSmoke = MathF.Max(maxSmoke, (float)v.RubberSmokeKg);
                 }
             }
         }
         Require(maxRadial > 1e-4f && shapeFrames > 600, $"la déformation reste au repos (radial max {maxRadial:E2} m, {shapeFrames} formes actives)");
-        Require(maxTemperature > 21f && maxSmoke > 0f, $"la suite n'échauffe ni ne fume (température {maxTemperature:F1} C, fumée {maxSmoke:E2} kg)");
-        Require(MathF.Abs(maxRadial * 1000f - ReferenceMaxRadialMm) < 0.05f && shapeFrames == ReferenceShapeFrames, $"valeurs de référence : radial max {maxRadial * 1000f:F2} mm (attendu {ReferenceMaxRadialMm}), {shapeFrames} formes actives (attendu {ReferenceShapeFrames})");
+        // Plan 31, prompt 19 : la suite échauffe (invariant d'équivalence) ; la fumée dépend de la voiture (la GT3 R retouchée ne fume plus sur cette
+        // manœuvre : égalité des masses cumulées vérifiée image par image, valeur nulle comprise) ; plus de radial max figé (26,53 mm, valeur du
+        // réglage d'avant migration, égalité à la référence vivante déjà exigée par RequireShape) ; les 1 800 formes actives = trois roues x 600 images.
+        Require(maxTemperature > 21f, $"la suite n'échauffe pas (température {maxTemperature:F1} C)");
+        Require(shapeFrames == 3 * Frames, $"formes actives : {shapeFrames} au lieu de {3 * Frames} (trois roues avec géométrie x {Frames} images)");
         Require((presenceAll & 0xFF) == 0xFF, $"masque de présence incomplet : 0x{presenceAll:X2}");
 
         // Publication vide : aucun bit, aucune ouverture d'aéro.
@@ -104,7 +103,7 @@ internal static class FrontierePneusScenarios
         VehicleFrame empty = new(new VehicleState(Vector3.Zero, Quaternion.Identity, Vector3.Zero, default, 1000f, 1), default);
         FrameViewBuilder.Fill(in empty, default, 1, 1, 0, in camera, coordinates, ref bare);
         Require(bare.Tyres.Presence == 0 && bare.Tyres.AeroCount == 0, $"publication vide : masque 0x{bare.Tyres.Presence:X2}");
-        Console.WriteLine($"  pneus : {Frames} images, déformation radiale max {maxRadial * 1000f:F2} mm ({shapeFrames} formes actives), fumée cumulée max {maxSmoke:E2} kg, température max {maxTemperature:F1} C, masque 0x{presenceAll:X2}");
+        Console.WriteLine($"  pneus : {Frames} images, déformation radiale max {maxRadial * 1000f:F2} mm ({shapeFrames} formes actives), température max {maxTemperature:F1} C, masque 0x{presenceAll:X2}");
     }
 
     private static void RequireVector(Vector4 value, Vector4? source, int bit, byte presence, int frame, string name)

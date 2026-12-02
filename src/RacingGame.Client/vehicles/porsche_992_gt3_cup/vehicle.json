@@ -55,7 +55,7 @@
     "massComponents": [
       {
         "name": "chassis",
-        "massKg": 1260,
+        "massKg": 1145,
         "positionMeters": [
           -0.2361,
           0.0,
@@ -1644,10 +1644,10 @@
             "compound": {
               "front": {
                 "longitudinalGrip": 1.5540,
-                "lateralGrip": 1.8480,
+                "lateralGrip": 1.8000,
                 "peakSlipAngleDegrees": 8,
                 "peakSlipAngleLoadExponent": 0.3,
-                "lateralSlidingGripFraction": 0.72,
+                "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014,
                 "loadSensitivity": 0.15,
@@ -1655,7 +1655,7 @@
                 "staticGripMultiplier": 1.1,
                 "longitudinalSlipStiffness": 25,
                 "tractionSlip": {
-                  "peakSlipRatio": 0.15,
+                  "peakSlipRatio": 0.13,
                   "spinningGripFraction": 0.8
                 },
                 "brakeSlip": {

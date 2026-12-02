@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cibles de réalisme d'un véhicule (contrat-cibles.md)",
+  "type": "object",
+  "required": ["vehicle", "targets"],
+  "properties": {
+    "vehicle": { "type": "string" },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "group", "min", "max", "unit", "confidence", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "group": { "enum": ["straight", "dry", "limit", "aids", "wet", "qss", "track", "ffb"] },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "unit": { "type": "string" },
+          "confidence": { "enum": ["sourced", "derived", "validated", "estimate"] },
+          "source": { "type": "string" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

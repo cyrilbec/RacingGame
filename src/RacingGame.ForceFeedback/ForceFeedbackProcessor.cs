@@ -12,7 +12,9 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     /// <summary>Largest wheel acceleration taken into account by the simulated inertia, in rad/s².</summary>
     public const float MaxWheelAccelerationRadPerSecond2 = 300f;
     /// <summary>Wheel speed at which the Coulomb friction reaches 76 % of its value (tanh), in rad/s: no chatter around zero.</summary>
-    public const float FrictionSpeedRadPerSecond = 0.05f;
+    public const float FrictionSpeedRadPerSecond = 0.3f;
+    /// <summary>Cutoff of the filter on the wheel acceleration used by the simulated inertia, in Hz: a second derivative of a quantized angle is mostly sensor noise.</summary>
+    public const float AccelerationFilterHertz = 10f;
     private readonly ForceFeedbackSettings _settings;
     private readonly SimulationRate _rate;
     private readonly long _maxAgeTicks;
@@ -242,7 +244,8 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
         float rawOmega = Math.Clamp((angle - _angle) / step, -MaxWheelSpeedRadPerSecond, MaxWheelSpeedRadPerSecond);
         float previousOmega = _omega;
         _omega += (rawOmega - _omega) * blend;
-        _alpha += (Math.Clamp((_omega - previousOmega) / step, -MaxWheelAccelerationRadPerSecond2, MaxWheelAccelerationRadPerSecond2) - _alpha) * blend;
+        float accelerationBlend = 1f - MathF.Exp(-2f * MathF.PI * AccelerationFilterHertz * step);
+        _alpha += (Math.Clamp((_omega - previousOmega) / step, -MaxWheelAccelerationRadPerSecond2, MaxWheelAccelerationRadPerSecond2) - _alpha) * accelerationBlend;
         _angle = angle;
 
         // Steering mechanics of the vehicle: viscous damping, Coulomb friction and inertia, opposed to the wheel motion.

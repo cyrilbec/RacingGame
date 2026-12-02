@@ -1,0 +1,598 @@
+{
+ "vehicle": "2024_porsche_992_gt3_r",
+ "targets": [
+  {
+   "id": "D1",
+   "label": "a_y max, R 40 m",
+   "group": "dry",
+   "min": 1.45,
+   "max": 1.75,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. classe"
+  },
+  {
+   "id": "D2",
+   "label": "a_y max, 150 km/h",
+   "group": "dry",
+   "min": 1.65,
+   "max": 2.05,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D3",
+   "label": "décélération 220 km/h",
+   "group": "dry",
+   "min": 1.7,
+   "max": 2.1,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. (pics réels GT3 1,7-2,0 g)"
+  },
+  {
+   "id": "D4",
+   "label": "décélération 80 km/h",
+   "group": "dry",
+   "min": 1.35,
+   "max": 1.7,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D5",
+   "label": "distance 200-0 km/h",
+   "group": "dry",
+   "min": 82,
+   "max": 95,
+   "unit": "m",
+   "confidence": "estimate",
+   "source": "est. classe"
+  },
+  {
+   "id": "D6",
+   "label": "gradient de sous-virage K, R 40 m",
+   "group": "dry",
+   "min": 0.2,
+   "max": 1.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "Milliken RCVD ch. 5, est."
+  },
+  {
+   "id": "D7",
+   "label": "K, 150 km/h",
+   "group": "dry",
+   "min": 0.2,
+   "max": 1.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D8",
+   "label": "échelon 0,4 g : T90 lacet",
+   "group": "dry",
+   "min": 0.1,
+   "max": 0.25,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "ISO 7401, est."
+  },
+  {
+   "id": "D9",
+   "label": "échelon : dépassement du lacet",
+   "group": "dry",
+   "min": 0,
+   "max": 20,
+   "unit": "%",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "D10",
+   "label": "échelon : T90 a_y - T90 lacet",
+   "group": "dry",
+   "min": 0,
+   "max": 0.15,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "ISO 7401, est."
+  },
+  {
+   "id": "P1",
+   "label": "QSS Imola, sec, slick",
+   "group": "qss",
+   "min": 99.0,
+   "max": 103.0,
+   "unit": "s",
+   "confidence": "sourced",
+   "source": "FIA WEC Imola 2024, pole LMGT3 Manthey PureRxcing Porsche 911 GT3 R, Hyperpole 1:42.365 (https://en.wikipedia.org/wiki/2024_6_Hours_of_Imola ; https://www.fia.com/news/wec-fuoco-claims-imola-pole-leading-ferrari-1-2-3-home-soil) ; GTWC 2022 non reconsulté",
+   "note": "Temps QSS théorique sous le chrono réel de qualification ; bande inchangée (pas de source nouvelle sur la bande)."
+  },
+  {
+   "id": "P2",
+   "label": "vitesse de pointe",
+   "group": "dry",
+   "min": 260,
+   "max": 275,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (BoP 416 kW)"
+  },
+  {
+   "id": "W1",
+   "label": "slick H1 ratio lat et frein",
+   "group": "wet",
+   "min": 0.7,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. ; Moore 1975"
+  },
+  {
+   "id": "W2",
+   "label": "pluie H1 ratio lat et frein",
+   "group": "wet",
+   "min": 0.65,
+   "max": 0.82,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W3",
+   "label": "slick H2 ratio lat et frein",
+   "group": "wet",
+   "min": 0.4,
+   "max": 0.6,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W4",
+   "label": "pluie H2 ratio lat et frein",
+   "group": "wet",
+   "min": 0.55,
+   "max": 0.78,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W5",
+   "label": "slick H3 ratio lat et frein",
+   "group": "wet",
+   "min": 0.3,
+   "max": 0.5,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W6",
+   "label": "pluie H3 ratio lat et frein",
+   "group": "wet",
+   "min": 0.5,
+   "max": 0.72,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W7",
+   "label": "pluie H4 ratio lat et frein",
+   "group": "wet",
+   "min": 0.25,
+   "max": 0.65,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W8",
+   "label": "pluie H2 ratio frein 220/80 km/h",
+   "group": "wet",
+   "min": 0.8,
+   "max": 1.1,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Persson 2005, Moore 1975"
+  },
+  {
+   "id": "W9",
+   "label": "pluie H3 ratio frein 220/80 km/h",
+   "group": "wet",
+   "min": 0.7,
+   "max": 0.96,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Persson 2005, Moore 1975"
+  },
+  {
+   "id": "W10",
+   "label": "pluie H4 ratio frein 220/80 km/h",
+   "group": "wet",
+   "min": 0.4,
+   "max": 1.2,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Horne 1963"
+  },
+  {
+   "id": "W11",
+   "label": "slick H3 ratio frein 150/80 km/h",
+   "group": "wet",
+   "min": 0,
+   "max": 0.82,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "Horne 1963"
+  },
+  {
+   "id": "W12",
+   "label": "pluie H3 QSS mouillé / sec - 1",
+   "group": "qss",
+   "min": 0.08,
+   "max": 0.3,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (écarts sec/pluie GT3)"
+  },
+  {
+   "id": "W13",
+   "label": "pluie H4 QSS mouillé / sec - 1",
+   "group": "qss",
+   "min": 0.15,
+   "max": 0.65,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "W14",
+   "label": "pluie H3 K, R 40 m",
+   "group": "wet",
+   "min": 0,
+   "max": 2.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "est. (reste sous-vireuse)"
+  },
+  {
+   "id": "W15",
+   "label": "pluie sur sec / slick sur sec, lat",
+   "group": "wet",
+   "min": 0.75,
+   "max": 0.9,
+   "unit": "-",
+   "confidence": "sourced",
+   "source": "vehicle-calibration.md (-10 à -25 %)"
+  },
+  {
+   "id": "W16",
+   "label": "pluie ratio lat H4 / H2, 80 km/h",
+   "group": "wet",
+   "min": 0.7,
+   "max": 0.92,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "fiche de cadrage ; bornes est."
+  },
+  {
+   "id": "E1",
+   "label": "0-100 km/h",
+   "group": "straight",
+   "min": 3.2,
+   "max": 3.9,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "E2",
+   "label": "0-200 km/h",
+   "group": "straight",
+   "min": 8.5,
+   "max": 11.0,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "E3",
+   "label": "100-200 km/h",
+   "group": "straight",
+   "min": 5.0,
+   "max": 7.2,
+   "unit": "s",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "E4",
+   "label": "vitesse de pointe",
+   "group": "straight",
+   "min": 255,
+   "max": 285,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (BoP 416 kW ; aucune valeur publiée trouvée pour la GT3 R)"
+  },
+  {
+   "id": "E5",
+   "label": "décélération en roue libre à 200 km/h",
+   "group": "straight",
+   "min": 0.12,
+   "max": 0.25,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. (CdA ~1 m2, calcul d ordre de grandeur)"
+  },
+  {
+   "id": "E6",
+   "label": "masse en ordre de course (pilote compris)",
+   "group": "straight",
+   "min": 1212,
+   "max": 1288,
+   "unit": "kg",
+   "confidence": "sourced",
+   "source": "Porsche Motorsport, fiche de la GT3 R 992 : environ 1 250 kg selon BoP (https://newsroom.porsche.com/en/2022/motorsports/porsche-911-gt3-r-generation-992-customer-racing-car-premiere-29201.html) ; stuttcars.com, 911 GT3 R (992.1) : approx. 1250 kg subject to BoP (https://www.stuttcars.com/porsche-911-gt3-r-992-1-2023-2025-specifications-performance/)",
+   "note": "1250 kg +/- 3 % ; masses BoP 2024 par événement non trouvées"
+  },
+  {
+   "id": "T1",
+   "label": "vitesse de pointe avant Tamburello",
+   "group": "track",
+   "min": 255,
+   "max": 285,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T2",
+   "label": "vitesse mini Tamburello",
+   "group": "track",
+   "min": 110,
+   "max": 170,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T3",
+   "label": "vitesse mini Villeneuve",
+   "group": "track",
+   "min": 100,
+   "max": 150,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T4",
+   "label": "vitesse mini Tosa",
+   "group": "track",
+   "min": 65,
+   "max": 100,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T5",
+   "label": "vitesse mini Piratella",
+   "group": "track",
+   "min": 130,
+   "max": 190,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T6",
+   "label": "vitesse mini Acque Minerali",
+   "group": "track",
+   "min": 80,
+   "max": 125,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T7",
+   "label": "vitesse mini Variante Alta",
+   "group": "track",
+   "min": 80,
+   "max": 125,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T8",
+   "label": "vitesse mini Rivazza 1",
+   "group": "track",
+   "min": 75,
+   "max": 115,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T9",
+   "label": "vitesse mini Rivazza 2",
+   "group": "track",
+   "min": 95,
+   "max": 145,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "T10",
+   "label": "vitesse mini Variante Bassa",
+   "group": "track",
+   "min": 70,
+   "max": 110,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. (aucune télémétrie embarquée publiée trouvée)"
+  },
+  {
+   "id": "F1",
+   "label": "couple à la colonne à 1 g",
+   "group": "ffb",
+   "min": 5,
+   "max": 25,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "est. (aucun effort de GT3 publié trouvé)"
+  },
+  {
+   "id": "F2",
+   "label": "couple à la colonne au pic",
+   "group": "ffb",
+   "min": 25,
+   "max": 55,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "F3",
+   "label": "couple à la colonne, maximum sur un tour",
+   "group": "ffb",
+   "min": 25,
+   "max": 60,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "est."
+  },
+  {
+   "id": "L1",
+   "label": "dérive au pic",
+   "group": "limit",
+   "min": 5,
+   "max": 9,
+   "unit": "°",
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
+  },
+  {
+   "id": "L2",
+   "label": "chute latérale Fy(2 pic)/Fy(pic)",
+   "group": "limit",
+   "min": 0.88,
+   "max": 0.98,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L3",
+   "label": "position du pic de Mz / dérive au pic",
+   "group": "limit",
+   "min": 0.35,
+   "max": 0.65,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L4",
+   "label": "Mz résiduel au pic",
+   "group": "limit",
+   "min": 0.05,
+   "max": 0.45,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L5",
+   "label": "sensibilité à la charge mu(1,5 Fz0)/mu(Fz0)",
+   "group": "limit",
+   "min": 0.9,
+   "max": 0.97,
+   "unit": "-",
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
+  },
+  {
+   "id": "L6",
+   "label": "glissement au pic en traction",
+   "group": "limit",
+   "min": 0.07,
+   "max": 0.14,
+   "unit": "-",
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
+  },
+  {
+   "id": "L7",
+   "label": "chute longitudinale Fx(2 pic)/Fx(pic)",
+   "group": "limit",
+   "min": 0.85,
+   "max": 0.97,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L8",
+   "label": "a_y au max du couple / a_y max",
+   "group": "limit",
+   "min": 0.75,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L9",
+   "label": "couple à a_y max / couple max",
+   "group": "limit",
+   "min": 0.4,
+   "max": 0.9,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  },
+  {
+   "id": "L10",
+   "label": "angle volant 0,95 a_y max à 2 alpha_pic",
+   "group": "limit",
+   "min": 10,
+   "max": 60,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)",
+   "note": "Contestée (journal du plan 31, « Cibles contestées ») : recherche web du prompt 19 sans source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; fiche Porsche de la GT3 routière 992, rapport 14,2:1 au centre à 11,2:1, hors voiture de course). Bande inchangée, reste estimate donc non bloquante."
+  },
+  {
+   "id": "L11",
+   "label": "dérive arrière max, freinage en virage",
+   "group": "limit",
+   "min": 0,
+   "max": 8,
+   "unit": "°",
+   "confidence": "validated",
+   "source": "essai en jeu du 2026-12-02, journal"
+  },
+  {
+   "id": "L12",
+   "label": "dérive arrière max, gaz en virage",
+   "group": "limit",
+   "min": 0,
+   "max": 15,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+  }
+ ]
+}

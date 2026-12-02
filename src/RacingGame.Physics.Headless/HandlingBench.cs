@@ -14,12 +14,12 @@ internal readonly record struct StepSteerResult(float SteeringWheelRad, float St
 }
 
 /// <summary>Tenue de route sur route plate : gradient de sous-virage (ISO 4138, rayon et vitesse constants) et échelon de braquage (ISO 7401). Mesure seulement, 1000 Hz, virage à gauche.</summary>
-internal static class HandlingBench
+internal static partial class HandlingBench
 {
     private const float StartSpeed = 8f, SpeedRamp = .1f, SteerRampRadps = 5f * MathF.PI / 180f, SampleSeconds = .01f;
 
     /// <summary>Cercle de <paramref name="radiusMeters"/> suivi par le correcteur de <c>WetGripScenarios.LateralPeak</c>, vitesse croissante de 0,1 m/s² depuis 8 m/s.</summary>
-    public static UndersteerResult UndersteerConstantRadius(VehicleSpecs specs, float radiusMeters, int compound, TrackWaterState? water)
+    public static UndersteerResult UndersteerConstantRadius(VehicleSpecs specs, float radiusMeters, int compound, TrackWaterState? water, Action<VehicleSimulator, VehicleRenderSnapshot, float>? observe = null)
     {
         _ = compound; // les specs reçues portent déjà le composé (CalibrationBenchSetup.SpecsFor)
         VehicleSimulator sim = NewSim(specs, water);
@@ -40,6 +40,7 @@ internal static class HandlingBench
             sim.SetDriverInputs(new DriverInputs { RequestedGear = 3, SteeringWheelAngleRad = wheel, Throttle = throttle, Brake = brake });
             sim.Step(Dt);
             s = sim.ReadSnapshot();
+            observe?.Invoke(sim, s, wheel);
             if (sampler.Add(sim, s, wheel, tick)) break;
         }
         return sampler.Result();

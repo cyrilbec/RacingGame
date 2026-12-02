@@ -17,16 +17,17 @@ Toutes les commandes se lancent depuis la racine du dépôt. Les sorties sont é
 |---|---|---|
 | `dotnet run --project src/RacingGame.Physics.Headless -- --calibrate <véhicule>` | Banc sur sol plat : masse, aéro à 150/200/250 km/h (SCx, SCz, balance, hauteurs), accélération et vitesse de pointe, roue libre, freinage 200-0 et 250-0, cercles de 40 m et 160 m. Vérifie aussi l’ABS et l’antipatinage si le manifeste les déclare. | ~30 s |
 | idem avec `CAL_TRAIL=1` | Freinage en appui sur un cercle de 60 m, volant figé, avec variantes (point mort, sans frein arrière, sans blocage de différentiel). `CAL_TRAIL_CLOSED=1` refait l’essai avec un conducteur qui corrige. `CAL_TRAIL_VARIANTS=1` compare des réglages. `CAL_TRAIL_DEBUG=1.1/0.3` trace roue par roue le cas 1,1 g / frein 0,3. | ~30 s |
-| `dotnet run --project src/RacingGame.Physics.Headless -- --stage <circuit> --lap <véhicule>` | Mesure l’enveloppe, calcule la ligne et le temps QSS, puis fait rouler le pilote de référence et affiche le tour lancé, les passages, la vitesse de pointe et les vitesses mini. | ~2 min |
+| `dotnet run --project src/RacingGame.Physics.Headless -- --stage <circuit> --lap <véhicule>` | Mesure l’enveloppe, calcule la ligne et le temps QSS, puis fait rouler le pilote de référence et affiche le tour lancé, les passages, la vitesse de pointe et les vitesses mini ; ligne `F3` : maximum et 99e centile du couple de colonne sur le tour chronométré, et de la consigne à la base. | ~2 min |
 | idem avec `CAL_BALANCE=1` | Virage stabilisé à vitesse tenue (R80, R160, R300) : indique si le virage est tenu, le g latéral, les dérives avant et arrière et le pic de dérive arrière. L’avant doit dériver plus que l’arrière (sous-virage de limite) ; un pic arrière de plusieurs dizaines de degrés est un tête-à-queue. `CAL_BALANCE_DEBUG=160/185` (rayon / vitesse, séparateur décimal local) trace chaque 0,05 s les charges, les taux d’utilisation du grip, l’appui et la dérive. | ~60 s |
 | idem avec `LAP_QSS_ONLY=1` | S’arrête après le temps QSS : écrit le profil, affiche l’enveloppe (accélération / décélération en g tous les 20 km/h) et ne lance pas le pilote. Utile pour itérer. | ~30 s |
 | idem avec `LAP_DEBUG=<fichier.csv>` | Écrit la trace détaillée de chaque essai, sortie de piste comprise : vitesse, cible, gaz, frein, rapport, dérive avant/arrière, glissements arrière, couple de transmission. | |
+| `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --limit <véhicule>` | Banc de limite (contrat-limite.md) : mesures L1-L12 affichées avec leur bande (pneu isolé par essieu à 100 km/h : dérive au pic, chute après le pic, pic et résidu de Mz, charge, glissement longitudinal ; voiture : couple de colonne en R 80 m, plage de volant, freinage en appui, gaz en virage ; retour de force F1 et F2, couple après la chaîne de sortie par défaut, écart L9, volant à 1 g, bruit du couple en ligne droite avec un angle de volant quantifié). Écrit Fy(α), Mz(α), Fx(κ) et couple(a_y) dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (ne lire qu'avec un script qui résume). Avec `--limit-wet <composé>` : L1, L2, L6 et L7 du composé sur `TarmacWet`, à côté du slick sec, sans bande ni CSV. | ~10 s |
 
 Fichiers produits par `--lap` :
 
 - `<véhicule>_profile.csv` : bornes de largeur, décalage et courbure de la ligne, vitesse QSS par station.
 - `<véhicule>_lap.csv` : trace du tour lancé. Les quatre dernières colonnes de chaque ligne donnent la température moyenne de bande AVG, AVD, ARG et ARD, en °C. Le rapport `LAP` affiche aussi le maximum atteint par essieu pendant le tour lancé.
-- `<véhicule>_scales.txt` : plafonds de vitesse appris, relus à l’exécution suivante. Le pilote fait 5 essais par défaut (`maxIterations` de `LapDriver.Report`). En repartant de zéro ou après un gros changement de la voiture, augmenter ce nombre une fois ou supprimer le fichier pour repartir d’un profil neuf.
+- `<véhicule>_scales.txt` : plafonds de vitesse appris, relus à l’exécution suivante. Le pilote fait jusqu’à 300 essais par défaut (`maxIterations` de `LapDriver.Report`) : sans fichier d’échelles, le tour se boucle en 96 à 157 essais (plusieurs minutes en tout, plus si la machine est chargée) ; avec un fichier appris, l’exécution suivante est bien plus courte. Les deux premiers passages (départ puis un tour) roulent à 70 % de la vitesse cible, pneus froids ; seul le troisième est chronométré. Après un gros changement de la voiture, supprimer le fichier pour repartir d’un profil neuf.
 
 Code : [CalibrationScenarios.cs](../src/RacingGame.Physics.Headless/CalibrationScenarios.cs) pour le banc, [LapDriver.cs](../src/RacingGame.Physics.Headless/LapDriver.cs) pour la ligne, le QSS et le pilote.
 
@@ -57,6 +58,10 @@ Données publiques : masse et lest (BoP), répartition, dimensions, puissance, r
 - Vérifier au banc : 0-100, 0-200, 100-200, vitesses de passage, vitesse de pointe.
 - La vitesse de pointe seule ne fixe que le rapport puissance / traînée. Utiliser le 100-200 pour séparer les deux, puis la roue libre pour contrôler le SCx.
 - Le SCx et le SCz affichés sont mesurés en roulant, aux hauteurs de caisse dynamiques. Ajuster `aeroMap`, `rearDownforceScale` et `dragScale` hors roulage si besoin.
+
+### 3 bis. Forme du pneu (banc de limite)
+
+Avant de régler le grip absolu, mesurer la forme du pneu isolé par essieu avec `--limit <véhicule>` (voir Outils) : dérive au pic (L1), chute après le pic (L2), pic et résidu de Mz (L3, L4), sensibilité à la charge (L5), glissement longitudinal au pic (L6, L7). Leviers du profil de pneu, un à la fois : `peakSlipAngleDegrees`, `lateralSlidingGripFraction`, `tractionSlip.peakSlipRatio`, `pneumaticTrail` (chasse et exposant de décroissance). Chaque valeur reste dans la plage réelle d'un slick de course et sa source ou son raisonnement va au `SPECIFICATIONS.md`. Si une fiche de pneu (`tire_sheet.py`) existe, l'aligner sur le manifeste (`--check` sans écart). Le banc écrit ses courbes dans `artifacts/calibrage-reel/<véhicule>_limit.csv`, à résumer par un script. `--limit-wet <composé>` compare le composé sur `TarmacWet` sans bande. Ne pas régler le grip (étape 4) avant que la forme soit dans ses bandes : le grip dépend de la dérive au pic.
 
 ### 4. Grip mécanique puis appui
 
@@ -126,6 +131,8 @@ Le pneu pluie (`compounds[wet]`) se cale sur des cibles relatives au slick de la
 - après 120 s d'appui à 94 % de la vitesse limite sur R 100 m (Porsche) : bande avant extérieure du pneu pluie au-dessus de `optimalMaxC` (85 °C pour 75), slick dans sa fenêtre (70 °C pour 65–100) ;
 - aquaplanage sous 1,5 mm : pneu pluie neuf λ < 0,1 à 200 km/h ; usé à 70 %, début d'aquaplanage au moins 15 % plus bas que neuf.
 
+Le QSS mouillé (W12, W13) mesure l'enveloppe avec un pilote qui dose les pédales sur l'eau quand la voiture n'a ni antipatinage ni ABS (Cup) : accélérateur réduit au-delà de 0,10 de glissement de l'essieu moteur, frein réduit au-delà de 0,10 de glissement de freinage ; pied à fond, la Cup patinait en continu (vitesse maximale 25 m/s sur 1 mm d'eau). Le sec et les voitures à aides sont inchangés au bit.
+
 Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`), puis sculptures (`evacuationMm`), puis fenêtre et capacité thermique. La capacité thermique domine la température d'équilibre (`ΔT = P / (C · k)`) : la baisser échauffe davantage à puissance égale. Valeurs estimées, à confirmer sur un tour mouillé (Imola).
 
 ## Limites
@@ -133,6 +140,15 @@ Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`
 - Le pilote de référence reste plus lent que le QSS, surtout en sortie des virages lents. Le QSS est la référence de la voiture ; le tour du pilote sert à vérifier que la voiture tient la piste.
 - Le cercle de 40 m est un régime stabilisé. En sortie d’épingle, avec un rapport court et le différentiel, la voiture tient moins que ce que le banc indique.
 - La validation sur un seul circuit ne sépare pas complètement le moteur de l’appui. Un deuxième circuit de profil opposé renforce la calibration.
+
+## Chantier de réglage (plan 31)
+
+Méthode du plan 31 pour recaler les trois voitures sur des références réelles :
+
+- **Classes de contrôles** : un invariant (déterminisme, contrats, architecture) passe par `Run` et ne change jamais pendant le chantier ; un réglage (nombre ou bande comparé à une mesure d'une voiture livrée, de `surfaces.json` ou d'Imola) passe par `RunTuned`. Détail : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
+- **Marqueur** `fingerprints/chantier-calibrage.marker` (commité) : présent, un contrôle `RunTuned` en exception s'affiche `ECART` et ne fait pas échouer ; absent, il se comporte comme `Run`. La validation complète exige l'absence du marqueur ; il est supprimé depuis la fermeture du plan 31.
+- **Cibles en données** : les bandes vivent dans `src/RacingGame.Physics.Headless/targets/<véhicule>.json` (voir `docs/calibration-references.md`), plus dans le code. Un écart à une bande se corrige par un levier du manifeste, jamais en élargissant la bande sans source.
+- **Confiance** : `sourced` (source publiée) et `validated` (confirmée par un essai en jeu) sont bloquantes ; `estimate` est signalée sans bloquer et ne justifie aucune retouche sans source. Une cible contestée garde sa bande et reçoit une note.
 
 ## Exemple : Porsche 911 GT3 R (992) à Imola
 

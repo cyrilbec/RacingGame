@@ -28,7 +28,7 @@
   "physics": {
     "drivetrain": "rwd",
     "massComponents": [
-      { "name": "chassis", "massKg": 1170, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1500] },
+      { "name": "chassis", "massKg": 1160, "positionMeters": [-0.22, 0, 0.441901], "inertiaKgM2": [418.9, 1201.2, 1500] },
       { "name": "fuel", "massKg": 43, "positionMeters": [0.85, 0, 0.38], "inertiaKgM2": [4, 3, 5] },
       { "name": "driver", "massKg": 80, "positionMeters": [-0.522, 0.287, 0.43], "inertiaKgM2": [6, 6, 3] }
     ],
@@ -274,11 +274,11 @@
       }
     },
     "gearbox": {
-      "forwardRatios": [3.167, 2.250, 1.769, 1.438, 1.222, 1.080],
+      "forwardRatios": [3.167, 2.250, 1.769, 1.438, 1.222, 1.030],
       "reverseRatio": 2.8,
-      "finalDriveRatio": 3.85,
+      "finalDriveRatio": 4.00,
       "inputInertiaKgM2": 0.055,
-      "efficiency": 0.94,
+      "efficiency": 0.96,
       "shiftDynamics": {
         "kind": "dog", "torqueReductionSeconds": 0.018, "synchronizationSeconds": 0.032,
         "engagementSeconds": 0.016, "torqueRecoverySeconds": 0.065,
@@ -347,11 +347,11 @@
             "compound": {
               "front": {
                 "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0.3,
-                "lateralSlidingGripFraction": 0.72, "slidingVelocityScaleMps": 5,
+                "lateralSlidingGripFraction": 0.80, "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014, "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
                 "longitudinalSlipStiffness": 25,
-                "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.80 },
+                "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
                 "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 3.0, "slidingTrailFraction": -0.12 }
               }

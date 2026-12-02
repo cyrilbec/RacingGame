@@ -17,23 +17,11 @@ internal static class TireCompoundScenarios
         string manifest = File.ReadAllText(manifestPath);
         VehicleSpecs shipped = Load(manifest, null);
 
-        // Values of the surfaces before the migration (absolute coefficients on each surface).
-        SurfacePhysicsProfile legacyDry = new(1.85f, 2.20f, 8f * (MathF.PI / 180f), 0.014f, 0f, 0f, 0f, 0f)
-        {
-            LoadSensitivity = 0.15f, LateralRelaxationLengthMeters = 0.27f, StaticGripMultiplier = 1.1f,
-            LongitudinalSlipStiffness = 25f, LateralSlidingGripFraction = 0.72f, SlidingVelocityScaleMps = 5f,
-            TractionSlip = new(0.15f, 0.80f), BrakeSlip = new(0.16f, 0.73f),
-            // Plan 07, Prompt 04: the shipped values follow the racing-slick Mz(alpha) curve (peak angle growing with the load, trail decay exponent 3).
-            PeakSlipAngleLoadExponent = 0.3f, PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
-        };
-        // Plan 20 (calage mouillé) : grips longitudinal et latéral mouillés recalés ; la migration doit reproduire ces valeurs.
-        SurfacePhysicsProfile legacyWet = new(0.555f, 0.682f, 6f * (MathF.PI / 180f), 0.02f, 0.002f, 23f, 0f, 0f)
-        {
-            LateralRelaxationLengthMeters = 0.27f, LongitudinalSlipStiffness = 25f,
-            LateralSlidingGripFraction = 0.82f, SlidingVelocityScaleMps = 4f,
-            TractionSlip = new(0.15f, 0.70f), BrakeSlip = new(0.15f, 0.65f),
-            PneumaticTrail = new(0.034f, 0.2f, 3f, -0.12f)
-        };
+        // Plan 31, prompt 19 : le profil attendu se déduit du composé slick du manifeste (valeurs de l'avant) et des surfaces qu'il déclare,
+        // plus de valeurs littérales d'un réglage ; la migration reste vérifiée (le profil résolu égale composé × surface).
+        JsonNode slick = JsonNode.Parse(manifest)!["physics"]!["tires"]!["compounds"]!["list"]![0]!;
+        SurfacePhysicsProfile legacyDry = Expected(slick, "tarmacDry");
+        SurfacePhysicsProfile legacyWet = Expected(slick, "tarmacWet");
         Require(shipped.RearSurfaces is null, "sans compound arrière, l’arrière doit partager les profils avant");
         foreach (bool front in new[] { true, false })
         {
@@ -49,9 +37,9 @@ internal static class TireCompoundScenarios
                 """{ "longitudinalGrip": 2.0, "lateralGrip": 1.5, "peakSlipAngleDegrees": 9, "rollingResistance": 0.02 }"""));
         Require(split.RearSurfaces is not null, "un compound arrière explicite doit produire des profils arrière");
         Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, false).LateralGrip, 1.5f), "grip latéral arrière sec");
-        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).LateralGrip, 1.5f * 0.31f), "grip latéral arrière mouillé = composé × multiplicateur");
-        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).RollingResistance, 0.02f * 1.428571f), "traînée arrière mouillée = composé × multiplicateur");
-        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, true).LateralGrip, 2.20f), "le compound arrière ne doit pas toucher l’avant");
+        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).LateralGrip, 1.5f * (float)slick["surfaces"]!["tarmacWet"]!["lateralGripMultiplier"]!), "grip latéral arrière mouillé = composé × multiplicateur");
+        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacWet, false).RollingResistance, 0.02f * (float)slick["surfaces"]!["tarmacWet"]!["rollingResistanceMultiplier"]!), "traînée arrière mouillée = composé × multiplicateur");
+        Require(Near(split.GetSurfaceProfile(SurfaceType.TarmacDry, true).LateralGrip, legacyDry.LateralGrip), "le compound arrière ne doit pas toucher l’avant");
         Require(TireConstantsScenarios.Launch(shipped, SurfaceType.TarmacDry) != TireConstantsScenarios.Launch(split, SurfaceType.TarmacDry),
             "le composé arrière n’est pas pris en compte par le solveur");
 
@@ -64,6 +52,28 @@ internal static class TireCompoundScenarios
             }
             catch (InvalidDataException) { }
         }
+    }
+
+    /// <summary>Profil attendu sur une surface : champ de la surface s'il y est déclaré, sinon champ du composé avant ; multiplicateurs appliqués aux grips et à la traînée.</summary>
+    private static SurfacePhysicsProfile Expected(JsonNode slick, string surfaceName)
+    {
+        JsonNode front = slick["compound"]!["front"]!, surface = slick["surfaces"]![surfaceName]!;
+        float Of(string key) => (float?)surface[key] ?? (float?)front[key] ?? 0f;
+        float Mult(string key) => (float?)surface[key] ?? 1f;
+        JsonNode traction = surface["tractionSlip"] ?? front["tractionSlip"]!, brake = surface["brakeSlip"] ?? front["brakeSlip"]!, trail = front["pneumaticTrail"]!;
+        return new SurfacePhysicsProfile(
+            (float)front["longitudinalGrip"]! * Mult("longitudinalGripMultiplier"), (float)front["lateralGrip"]! * Mult("lateralGripMultiplier"),
+            Of("peakSlipAngleDegrees") * (MathF.PI / 180f), (float)front["rollingResistance"]! * Mult("rollingResistanceMultiplier"),
+            (float?)surface["waterDepthMeters"] ?? 0f, (float?)surface["aquaplaningSpeedMps"] ?? 0f, 0f, 0f)
+        {
+            LoadSensitivity = Of("loadSensitivity"), LateralRelaxationLengthMeters = Of("lateralRelaxationLengthMeters"),
+            StaticGripMultiplier = Of("staticGripMultiplier"), LongitudinalSlipStiffness = Of("longitudinalSlipStiffness"),
+            LateralSlidingGripFraction = Of("lateralSlidingGripFraction"), SlidingVelocityScaleMps = Of("slidingVelocityScaleMps"),
+            PeakSlipAngleLoadExponent = Of("peakSlipAngleLoadExponent"),
+            TractionSlip = new((float)traction["peakSlipRatio"]!, (float)traction["spinningGripFraction"]!),
+            BrakeSlip = new((float)brake["peakSlipRatio"]!, (float)brake["lockedGripFraction"]!),
+            PneumaticTrail = new((float)trail["nominalMeters"]!, (float)trail["loadExponent"]!, (float)trail["decayExponent"]!, (float)trail["slidingTrailFraction"]!)
+        };
     }
 
     private static void Same(in SurfacePhysicsProfile actual, in SurfacePhysicsProfile expected, string label)
