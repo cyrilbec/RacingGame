@@ -21,7 +21,7 @@ Toutes les commandes se lancent depuis la racine du dépôt. Les sorties sont é
 | idem avec `CAL_BALANCE=1` | Virage stabilisé à vitesse tenue (R80, R160, R300) : indique si le virage est tenu, le g latéral, les dérives avant et arrière et le pic de dérive arrière. L’avant doit dériver plus que l’arrière (sous-virage de limite) ; un pic arrière de plusieurs dizaines de degrés est un tête-à-queue. `CAL_BALANCE_DEBUG=160/185` (rayon / vitesse, séparateur décimal local) trace chaque 0,05 s les charges, les taux d’utilisation du grip, l’appui et la dérive. | ~60 s |
 | idem avec `LAP_QSS_ONLY=1` | S’arrête après le temps QSS : écrit le profil, affiche l’enveloppe (accélération / décélération en g tous les 20 km/h) et ne lance pas le pilote. Utile pour itérer. | ~30 s |
 | idem avec `LAP_DEBUG=<fichier.csv>` | Écrit la trace détaillée de chaque essai, sortie de piste comprise : vitesse, cible, gaz, frein, rapport, dérive avant/arrière, glissements arrière, couple de transmission. | |
-| `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --limit <véhicule>` | Banc de limite (contrat-limite.md) : mesures L1-L12 affichées avec leur bande (pneu isolé par essieu à 100 km/h : dérive au pic, chute après le pic, pic et résidu de Mz, charge, glissement longitudinal ; voiture : couple de colonne en R 80 m, plage de volant, freinage en appui, gaz en virage). Écrit Fy(α), Mz(α), Fx(κ) et couple(a_y) dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (ne lire qu'avec un script qui résume). | ~10 s |
+| `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --limit <véhicule>` | Banc de limite (contrat-limite.md) : mesures L1-L12 affichées avec leur bande (pneu isolé par essieu à 100 km/h : dérive au pic, chute après le pic, pic et résidu de Mz, charge, glissement longitudinal ; voiture : couple de colonne en R 80 m, plage de volant, freinage en appui, gaz en virage). Écrit Fy(α), Mz(α), Fx(κ) et couple(a_y) dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (ne lire qu'avec un script qui résume). Avec `--limit-wet <composé>` : L1, L2, L6 et L7 du composé sur `TarmacWet`, à côté du slick sec, sans bande ni CSV. | ~10 s |
 
 Fichiers produits par `--lap` :
 
@@ -126,6 +126,8 @@ Le pneu pluie (`compounds[wet]`) se cale sur des cibles relatives au slick de la
 - sur le sec : entre − 10 % et − 25 % (Porsche : − 18 %, adhérence × 0,80) ;
 - après 120 s d'appui à 94 % de la vitesse limite sur R 100 m (Porsche) : bande avant extérieure du pneu pluie au-dessus de `optimalMaxC` (85 °C pour 75), slick dans sa fenêtre (70 °C pour 65–100) ;
 - aquaplanage sous 1,5 mm : pneu pluie neuf λ < 0,1 à 200 km/h ; usé à 70 %, début d'aquaplanage au moins 15 % plus bas que neuf.
+
+Le QSS mouillé (W12, W13) mesure l'enveloppe avec un pilote qui dose les pédales sur l'eau quand la voiture n'a ni antipatinage ni ABS (Cup) : accélérateur réduit au-delà de 0,10 de glissement de l'essieu moteur, frein réduit au-delà de 0,10 de glissement de freinage ; pied à fond, la Cup patinait en continu (vitesse maximale 25 m/s sur 1 mm d'eau). Le sec et les voitures à aides sont inchangés au bit.
 
 Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`), puis sculptures (`evacuationMm`), puis fenêtre et capacité thermique. La capacité thermique domine la température d'équilibre (`ΔT = P / (C · k)`) : la baisser échauffe davantage à puissance égale. Valeurs estimées, à confirmer sur un tour mouillé (Imola).
 

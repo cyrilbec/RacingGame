@@ -50,6 +50,8 @@ Bornes Cup : celles de la GT3 à l'échelle du grip (x 0,86) et de l'appui (x 0,
 | W15 | pluie | sec | lat pluie / slick | 0,75-0,90 | `docs/vehicle-calibration.md` (cible -10 % à -25 %) |
 | W16 | pluie | H4 / H2 | ratio lat H4 / ratio lat H2 | 0,70-0,92 | fiche de cadrage ; bornes est. |
 
+Prompt 17 (plan 31) : recherche web sur le rapport mouillé / sec d'un slick et d'un pneu pluie de compétition et sur l'aquaplanage (Horne et Dreher ; études sur slicks à 1-3 mm d'eau, par exemple Fichtinger et al., Obuda University) : résultats qualitatifs (le frottement chute avec la hauteur d'eau, vitesse d'aquaplanage en racine de la pression de gonflage), aucun rapport chiffré de compétition ; les bandes W estimées restent `estimate`, aucune modifiée.
+
 Références citées sans URL vérifiée : Moore, The Friction of Pneumatic Tyres (1975) ; Persson et al., 2005 (frottement du caoutchouc sur surface mouillée) ; Horne et Dreher, NASA, 1963 (aquaplanage) ; Milliken, Race Car Vehicle Dynamics ; ISO 4138, ISO 7401.
 
 ## Constante d'eau `WetnessReferenceMeters` (H0)

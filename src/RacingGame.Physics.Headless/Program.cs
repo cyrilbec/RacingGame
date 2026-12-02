@@ -120,7 +120,9 @@ if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
 }
 
 if (options.LimitVehicle is { } limitVehicle)
-    return LimitBenchScenarios.Report(limitVehicle, LoadConfiguration(VehicleManifest(limitVehicle)));
+    return options.LimitWetCompound is { } limitWet
+        ? LimitBenchScenarios.ReportWet(limitVehicle, limitWet, LoadConfiguration(VehicleManifest(limitVehicle)))
+        : LimitBenchScenarios.Report(limitVehicle, LoadConfiguration(VehicleManifest(limitVehicle)));
 
 StageSetup LoadStage(string id)
 {

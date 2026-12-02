@@ -394,10 +394,12 @@ internal static class CalibrationScenarios
         VehicleSimulator sim = Create(specs, water: water);
         water?.Fill(depth);
         StraightDriver driver = new(sim, specs);
+        // Sur l'eau, une voiture sans antipatinage ni ABS ne peut pas rouler pied à fond : le pilote dose les pédales.
+        bool limitWheelspin = water is not null && specs.TractionControl is null, limitLock = water is not null && specs.Abs is null;
         float previous = 0, t = 0, stable = 0;
         while (t < 120f && stable < 2f)
         {
-            driver.Step(1f, 0f);
+            driver.Step(limitWheelspin ? WheelspinLimitedThrottle(sim) : 1f, 0f);
             t += Dt;
             float v = sim.ReadSnapshot().LinearVelocityMps.Length();
             int bin = Math.Min(bins - 1, (int)(v / Envelope.BinMps));
@@ -417,7 +419,7 @@ internal static class CalibrationScenarios
         previous = brakeSim.ReadSnapshot().LinearVelocityMps.Length();
         for (int i = 0; i < 20 * Hz && previous > 2f; i++)
         {
-            braking.Step(0f, 1f, neutral: true);
+            braking.Step(0f, limitLock ? LockLimitedBrake(brakeSim) : 1f, neutral: true);
             float v = brakeSim.ReadSnapshot().LinearVelocityMps.Length();
             int bin = Math.Min(bins - 1, (int)(v / Envelope.BinMps));
             decel[bin] += (previous - v) / Dt;
@@ -443,6 +445,24 @@ internal static class CalibrationScenarios
             for (int i = 0; i < first; i++) values[i] = values[first];
             for (int i = 0; i < values.Length; i++) values[i] = MathF.Max(values[i], .05f);
         }
+    }
+
+    private const float PedalSlipTarget = .10f, PedalSlipGain = 8f;
+
+    /// <summary>Pédale d'accélérateur d'un pilote sans antipatinage : réduite quand le glissement de l'essieu moteur dépasse 0,10 (pente 8 par unité de glissement, plancher 0,05).</summary>
+    private static float WheelspinLimitedThrottle(VehicleSimulator sim)
+    {
+        PhysicsTelemetry t = sim.ReadTelemetry();
+        float slip = MathF.Max(t.RearLeft.LongitudinalSlipRatio, t.RearRight.LongitudinalSlipRatio);
+        return Math.Clamp(1f - PedalSlipGain * (slip - PedalSlipTarget), .05f, 1f);
+    }
+
+    /// <summary>Pédale de frein d'un pilote sans ABS : réduite quand le glissement de freinage d'une roue dépasse 0,10 (même pente, plancher 0,05).</summary>
+    private static float LockLimitedBrake(VehicleSimulator sim)
+    {
+        PhysicsTelemetry t = sim.ReadTelemetry();
+        float worst = MathF.Min(MathF.Min(t.FrontLeft.LongitudinalSlipRatio, t.FrontRight.LongitudinalSlipRatio), MathF.Min(t.RearLeft.LongitudinalSlipRatio, t.RearRight.LongitudinalSlipRatio));
+        return Math.Clamp(1f - PedalSlipGain * (-worst - PedalSlipTarget), .05f, 1f);
     }
 
     /// <summary>Steady cornering on a 60 m radius, then lift and brake with the steering frozen. Returns the peak

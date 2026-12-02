@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
 
@@ -74,6 +75,21 @@ internal static class LimitBenchScenarios
         string path = Path.Combine(directory, vehicle + "_limit.csv");
         File.WriteAllText(path, Csv(m), new UTF8Encoding(false));
         Console.WriteLine($"  courbes : {path}");
+        return 0;
+    }
+
+    /// <summary><c>--limit --limit-wet</c> : L1, L2, L6, L7 du composé donné sur <c>TarmacWet</c>, à côté du slick sec ; mesure seulement, aucune bande.</summary>
+    public static int ReportWet(string vehicle, string compound, VehicleConfiguration configuration)
+    {
+        foreach ((string label, string name, SurfaceType surface) in new[] { ("slick sec", "slick", SurfaceType.TarmacDry), (compound + " mouillé", compound, SurfaceType.TarmacWet) })
+        {
+            VehicleSpecs specs = configuration.ToVehicleSpecs(tireCompound: name);
+            foreach ((string axle, bool front) in new[] { ("av", true), ("ar", false) })
+            {
+                TireLimitResult t = HandlingBench.TireLimit(specs, front, surface);
+                Console.WriteLine(string.Create(C, $"  {label} {axle} : L1 {t.PeakSlipDeg:F2} deg, L2 {t.LateralDrop:F3}, L6 {t.PeakSlipRatio:F3}, L7 {t.LongitudinalDrop:F3}"));
+            }
+        }
         return 0;
     }
 

@@ -26,7 +26,7 @@ internal static partial class HandlingBench
     internal const float LimitYawDamping = .2f;
 
     /// <summary>L1 à L7 d'un essieu (L2, L4 et L7 en valeur absolue, sans signe) : pneu isolé (sans voiture) par les fonctions du solveur, au milieu de la fenêtre de température, à 100 km/h.</summary>
-    public static TireLimitResult TireLimit(VehicleSpecs specs, bool front)
+    public static TireLimitResult TireLimit(VehicleSpecs specs, bool front, SurfaceType surface = SurfaceType.TarmacDry)
     {
         VehicleSimulator sim = NewSim(specs, null);
         TireModelSettings tire = specs.GetTireModel(front);
@@ -35,7 +35,7 @@ internal static partial class HandlingBench
         float geometryCamber = front ? t.FrontLeft.CamberAngleRadians : t.RearLeft.CamberAngleRadians;
         float inward = tire.UsesCamber ? -(geometryCamber != 0f ? geometryCamber : tire.StaticCamberRadians) : 0f;
         float nominal = tire.NominalLoadNewtons > 0f ? tire.NominalLoadNewtons : specs.MassKg * Gravity * .25f;
-        return TireLimit(sim.ReadSurfaceProfile(front, SurfaceType.TarmacDry), tire, nominal, LimitSpeedMps, inward);
+        return TireLimit(sim.ReadSurfaceProfile(front, surface), tire, nominal, LimitSpeedMps, inward);
     }
 
     /// <summary>Même mesure pour un pneu donné (profil de surface, réglages, charge nominale, carrossage vers l'intérieur de la roue gauche).</summary>
