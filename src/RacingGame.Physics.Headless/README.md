@@ -324,6 +324,14 @@ La trace du solveur écrit un échantillon par pas (400 Hz, avec des contrôles 
 | profils, affectations, calibration et reconnexion simulée | Vérifie la capture malgré le bruit, les courses inversées et asymétriques, le frein à main proportionnel, les conflits par mode, les identités ambiguës et la récupération du dernier profil valide. Couvre aussi la caméra libre (`FreeCameraRig` : action au catalogue sans affectation par défaut, entrée sans saut, bornes de tangage ±89°, de distance 0,5–30 m et de FOV 20–100°, pose invariante en repère voiture, repère monde fixe, Maj ×4). | [`Verify`](ControlsScenarios.cs) |
 | réglages utilisateur par véhicule : FOV, siège et magasin | Vérifie l’aller-retour disque de deux voitures, les bornes (FOV 10–100°, siège ±0,20 m / ±0,10 m / ±10°), rétroviseurs ±15°, le retrait des entrées par défaut, fichier absent, corrompu (retour au `.bak`) ou de version plus récente, la conservation des champs inconnus et l’indépendance vis-à-vis du profil actif. | [`Verify`](VehicleSettingsScenarios.cs) |
 
+## Cibles de calibrage et banc de limite (plan 31)
+
+- Cibles : une bande par mesure dans `targets/<véhicule>.json` (`2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`), schéma `targets/targets.schema.json` ; identifiant, groupe (`dry`, `wet`, `qss`, `straight`, `limit`, `track`, `ffb`), bande, unité, confiance (`sourced`, `validated`, `estimate`), source. Synthèse et références : `docs/calibration-references.md`. Aucune bande n'est codée dans les scénarios.
+- `--calibrate <véhicule>` : ligne droite et freinage (E1-E6, D3-D5, ABS et antipatinage) ; `--calibrate-real <véhicule> --group <groupe>` : mesures d'un groupe de cibles (`dry`, `wet`, `qss`) comparées à leur bande.
+- `--limit <véhicule>` : banc de limite, mesures L1-L12 (pneu isolé par essieu à 100 km/h, voiture en R 80 m) et F1-F2 (retour de force), chacune avec sa bande ; CSV dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (à résumer par script). `--limit-wet <composé>` ajoute L1, L2, L6 et L7 du composé sur `TarmacWet`, sans bande ni CSV.
+- Contrôle `Run` « retour de force : ligne droite et arrêt sans vibration… » : bruit du couple à la base avec un angle de volant quantifié, limites 0,15 et 0,5 N·m efficaces et crête.
+- `--lap <véhicule>` : tour lancé du pilote à Imola (F3, colonne) ; plusieurs minutes, hors `Run`.
+
 ## Mode chantier (plan 31)
 
 - Marqueur `fingerprints/chantier-calibrage.marker` (une ligne, commité) : présent, un chantier de calibrage est ouvert. Absent depuis la fermeture du plan 31 (prompt 19) : `RunTuned` vaut `Run` ; pour ouvrir un chantier, recréer le fichier.

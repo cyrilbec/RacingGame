@@ -47,10 +47,12 @@ Calibration de la Porsche 911 GT3 R (992) sur asphalte sec, estimée et non mesu
 |---|---|---|
 | `lateralGrip` / `longitudinalGrip` | 2,20 / 1,85 (Porsche 992) | Frottement de pic à charge nominale, `loadSensitivity` 0,15 |
 | `peakSlipAngleDegrees` | 8° | Raideur de dérive 21,3 μFz/rad (≈ 2,0 kN/° pour 3,1 kN à l’avant) ; 95 % de `Fy` vers 5° |
-| `brakeSlip` / `tractionSlip` | κ* 0,16 / 0,15 ; bloqué 0,73, patinage 0,80 | L’ABS (0,12) et l’antipatinage (0,11) agissent à environ 98 % de l’effort maximal |
-| `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,72 / 5 m/s | `Fy` vaut 0,85 μFz à 15° et 30 m/s |
-| `pneumaticTrail` | 34 mm, `loadExponent` 0,2, `decayExponent` 2, glisse −0,12 | Chasse ≈ demi-empreinte de 0,10 m / 3 ; pic de `Mz` à 2,7°, `Mz` à 44 % de son pic quand `Fy` atteint 95 % |
+| `brakeSlip` / `tractionSlip` | κ* 0,16 / 0,13 (traction, plan 31) ; bloqué 0,73, patinage 0,80 | L’ABS (0,12) et l’antipatinage (0,11) agissent à environ 98 % de l’effort maximal |
+| `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,80 (slick, plan 31 ; 0,72 avant) / 5 m/s | Un slick garde 85 à 95 % de son effort latéral à 2·α_pic ; valeur de l'effet à 15° et 30 m/s : à confirmer |
+| `pneumaticTrail` | 34 mm, `loadExponent` 0,2, `decayExponent` 3 (plan 31 ; 2 avant), glisse −0,12 | Chasse ≈ demi-empreinte de 0,10 m / 3 ; pic de `Mz` à 2,7°, `Mz` à 44 % de son pic quand `Fy` atteint 95 % |
 | `lateralRelaxationLengthMeters` | 0,27 m (sec et mouillé) | Retard de carcasse, même carcasse sur les deux surfaces |
+
+Plan 31 (calibrage réel) : les valeurs de ce tableau sont celles du slick sec après recalage (GT3 R ; AMG et Cup : même `lateralSlidingGripFraction` 0,80 et `tractionSlip.peakSlipRatio` 0,13, `decayExponent` 3 pour l'AMG). Les effets chiffrés de la dernière colonne datent d'avant le recalage : à confirmer au banc `--limit`. Le plan 31 n'a modifié aucune loi du solveur : le tableau « Changements du solveur » du journal du plan est vide. Les retouches sont des valeurs de manifeste (profils de pneu, masses, rapports, couples de frein), et `SolverRevision` passe de 3 à 7 pour régénérer les empreintes (aucun code de solveur modifié). Le banc de limite (`--limit`) mesure la forme de ce modèle ; ses cibles sont dans `targets/*.json`.
 
 Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire.
 
