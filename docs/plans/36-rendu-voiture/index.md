@@ -25,10 +25,8 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 
 ## Acquis
 
-- Prompt 01 : `tools/capture-car-render.ps1 -Tag <tag> [-Compare]` et `tools/capture_car_render.gd` ; captures de référence `captures/rendu-voiture/00-reference*` (4 jeux, 6 vues + gpu.txt).
-- Prompt 01 : rôles `paint` : Porsche `EXT_Carpaint_Inst` ; Mercedes `MI_Mercedes_AMG_GT3_Evo_Livery` ; Cup `EXT_Carpaint_Inst` + `EXT_Carpaint_Plastic`. Rôles dans `visual.materials` des 3 manifestes ; `visual.materials` n'est pas encore exposé par `SessionInfo.Visual` (à faire au prompt 02).
-- Prompt 01 : GPU poursuite de référence 4,76 ms (Porsche), 4,86 (Mercedes), 4,77 (Cup), 4,93 (Porsche pluie).
-- Prompt 02 : `CarSurface.gdshaderinc` / `CarSurface.gdshader` / `CarSurfaceDouble.gdshader` ; `VehicleSurfaceMaterials` (+ `VehicleMaterialRoles`, `VehiclePaintSettings`), lu par `VehiclePackageLoader.ReadSurfaceSettings`. Rôles convertis : paint, carbon, metal, trim (AlphaScissor inclus). `flake_normal` 0,15, `flake_density` 900. Peinture validée par l'utilisateur. GPU 4,845 ms.
+- Prompt 01 : `tools/capture-car-render.ps1 -Tag <tag> [-Compare]`, captures `00-reference*` ; `visual.materials` dans les 3 manifestes ; GPU poursuite 4,76 ms.
+- Prompt 02 : `VehicleSurfaceMaterials` + `CarSurface*.gdshader` ; rôles paint, carbon, metal, trim ; `flake_normal` 0,15, `flake_density` 900 ; GPU 4,845 ms.
 - Prompt 03 : calque 11 (`1u << 10`) pour le joueur, calque 12 (`1u << 11`) pour les adversaires ; quads de rétroviseur sur `1u << 1`. FSR2 natif (`scaling_3d/mode=2`, échelle 1,0, `msaa_3d=0`). AgX, `TonemapExposure` 1,3. Sonde de réflexion du joueur. GPU 5,774 ms (+0,93 ms). Validé par l'utilisateur ; reflet de piste et luminosité de `poursuite` non revérifiés finement.
 
 ## Prompts
