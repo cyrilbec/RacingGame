@@ -20,7 +20,7 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     private const string ShaderPath = "res://Vehicle/CarSurface.gdshader";
     private const float AoStrength = 0.85f, ContactOpacity = 0.75f;
     private const string DoubleShaderPath = "res://Vehicle/CarSurfaceDouble.gdshader";
-    private static readonly string[] ConvertedRoles = ["paint", "carbon", "metal", "trim"];
+    private static readonly string[] ConvertedRoles = ["paint", "carbon", "metal", "trim", "rim", "brakeDisc"];
     private static readonly StringName UniformWorldToLocal = "car_world_to_local";
     private static readonly List<ShaderMaterial> NoMaterials = [];
     private static Shader? s_shader, s_doubleShader;
@@ -28,6 +28,8 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     private readonly Node3D _model;
     private readonly List<ShaderMaterial> _materials = [];
     private readonly Dictionary<string, List<ShaderMaterial>> _byRole = [];
+    private readonly List<ShaderMaterial> _bodyMaterials = [], _scratchable = [], _rims = [];
+    private readonly List<ShaderMaterial>[] _discs = [[], [], [], []];
 
     private VehicleSurfaceMaterials(Node3D model) => _model = model;
 
@@ -36,7 +38,8 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     public IReadOnlyList<ShaderMaterial> Get(string role) => _byRole.TryGetValue(role, out List<ShaderMaterial>? list) ? list : NoMaterials;
 
     /// <summary>Null when no material of the model matches a role.</summary>
-    public static VehicleSurfaceMaterials? Create(Node3D model, VehicleMaterialRoles roles, VehiclePaintSettings paint, VehicleAoBake? ao = null)
+    public static VehicleSurfaceMaterials? Create(Node3D model, VehicleMaterialRoles roles, VehiclePaintSettings paint, VehicleAoBake? ao = null,
+        IReadOnlyList<Node3D>? wheelHubs = null, float wheelRadius = 0f)
     {
         Dictionary<string, string> roleOf = [];
         foreach (string role in ConvertedRoles)
@@ -47,7 +50,20 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         VehicleSurfaceMaterials result = new(model);
         Dictionary<string, ShaderMaterial> converted = [];
         bool hasBounds = false;
-        foreach (Node node in model.FindChildren("*", nameof(MeshInstance3D), owned: false))
+        // Rest centres of the wheels in the model frame (the hubs are siblings of the model once the wheels are built).
+        Vector3[] centers = new Vector3[4];
+        bool hasWheels = wheelHubs is { Count: 4 };
+        if (hasWheels)
+        {
+            Transform3D toModel = model.Transform.AffineInverse();
+            for (int i = 0; i < 4; i++) centers[i] = toModel * wheelHubs![i].Position;
+        }
+        List<(Node Node, int Wheel)> sources = [];
+        foreach (Node node in model.FindChildren("*", nameof(MeshInstance3D), owned: false)) sources.Add((node, -1));
+        if (hasWheels)
+            for (int w = 0; w < 4; w++)
+                foreach (Node node in wheelHubs![w].FindChildren("*", nameof(MeshInstance3D), owned: false)) sources.Add((node, w));
+        foreach ((Node node, int hubWheel) in sources)
         {
             if (node is not MeshInstance3D { Mesh: { } mesh } instance || instance.MaterialOverride is not null) continue;
             bool touched = false;
@@ -58,22 +74,56 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
                     || source.Transparency is not (BaseMaterial3D.TransparencyEnum.Disabled or BaseMaterial3D.TransparencyEnum.AlphaScissor)
                     || source.ResourceName == "BrakeLamps"
                     || !roleOf.TryGetValue(source.ResourceName, out string? role)) continue;
-                if (!converted.TryGetValue(source.ResourceName, out ShaderMaterial? material))
+                if (hubWheel >= 0 && role is not ("rim" or "brakeDisc")) continue;
+                ShaderMaterial? material;
+                if (role == "brakeDisc")
+                {
+                    // One material per disc so that each one glows with its own temperature; the wheel is the one whose centre is nearest.
+                    int wheel = hubWheel;
+                    if (wheel < 0 && hasWheels)
+                    {
+                        Vector3 centre = (RelativeTransform(model, instance) * mesh.GetAabb()).GetCenter();
+                        wheel = 0;
+                        for (int i = 1; i < 4; i++) if (centre.DistanceSquaredTo(centers[i]) < centre.DistanceSquaredTo(centers[wheel])) wheel = i;
+                    }
+                    material = Convert(source, role, paint, ao);
+                    result.Track(material, role);
+                    if (wheel >= 0) result._discs[wheel].Add(material);
+                }
+                else if (!converted.TryGetValue(source.ResourceName, out material))
                 {
                     converted[source.ResourceName] = material = Convert(source, role, paint, ao);
-                    result._materials.Add(material);
-                    if (!result._byRole.TryGetValue(role, out List<ShaderMaterial>? list)) result._byRole[role] = list = [];
-                    list.Add(material);
+                    result.Track(material, role);
                 }
                 instance.SetSurfaceOverrideMaterial(surface, material);
                 touched = true;
             }
-            if (!touched) continue;
+            if (!touched || hubWheel >= 0) continue;
             Aabb bounds = RelativeTransform(model, instance) * mesh.GetAabb();
             result.ModelBounds = hasBounds ? result.ModelBounds.Merge(bounds) : bounds;
             hasBounds = true;
         }
         if (result._materials.Count == 0) return null;
+        if (hasBounds && ao?.Volume is null)
+        {
+            // Normalisation box of the scratches when no baked occlusion provides one.
+            Aabb box = result.ModelBounds;
+            foreach (ShaderMaterial material in result._materials)
+            {
+                material.SetShaderParameter("ao_min", box.Position);
+                material.SetShaderParameter("ao_size", box.Size);
+            }
+        }
+        if (hasWheels)
+        {
+            float ground = ao?.GroundCenter.Y ?? Math.Min(Math.Min(centers[0].Y, centers[1].Y), Math.Min(centers[2].Y, centers[3].Y)) - wheelRadius;
+            foreach (ShaderMaterial material in result._bodyMaterials)
+            {
+                material.SetShaderParameter("ground_y", ground);
+                material.SetShaderParameter("wheel_center", centers);
+                material.SetShaderParameter("wheel_radius", wheelRadius);
+            }
+        }
         if (ao?.DecalTexture(ContactOpacity) is { } contact)
         {
             // Contact shadow: a soft dark decal on the ground under the car; the car layers are culled so it never paints the body.
@@ -89,6 +139,16 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
             });
         }
         return result;
+    }
+
+    private void Track(ShaderMaterial material, string role)
+    {
+        _materials.Add(material);
+        if (!_byRole.TryGetValue(role, out List<ShaderMaterial>? list)) _byRole[role] = list = [];
+        list.Add(material);
+        if (role == "rim") _rims.Add(material);
+        else if (role != "brakeDisc") _bodyMaterials.Add(material);
+        if (role is "paint" or "carbon") _scratchable.Add(material);
     }
 
     /// <summary>Transform of <paramref name="node"/> in the frame of <paramref name="model"/> (works outside the tree).</summary>
@@ -135,6 +195,9 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
             material.SetShaderParameter("alpha_scissor", source.AlphaScissorThreshold);
 
         bool isPaint = role == "paint";
+        material.SetShaderParameter("role_carbon", role == "carbon" ? 1f : 0f);
+        material.SetShaderParameter("role_rim", role == "rim" ? 1f : 0f);
+        material.SetShaderParameter("role_disc", role == "brakeDisc" ? 1f : 0f);
         material.SetShaderParameter("role_paint", isPaint ? 1f : 0f);
         material.SetShaderParameter("clearcoat_amount", isPaint ? paint.Clearcoat : role == "carbon" ? 1f : 0f);
         material.SetShaderParameter("flake_amount", isPaint ? paint.FlakeAmount : 0f);
@@ -163,6 +226,36 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     void IVehicleVisualExtension.Present(in VehiclePresentContext context) => Update();
 
     void IVehicleVisualExtension.Reset() { }
+
+    private static readonly StringName UniformSpray = "dirt_spray", UniformFront = "dirt_front", UniformTop = "dirt_top", UniformWet = "wet",
+        UniformDust = "brake_dust", UniformScratch = "scratch", UniformSpeed = "speed_mps", UniformGlow = "disc_glow";
+
+    /// <summary>Feeds the dirt, wetness, dust and scratches (no allocation).</summary>
+    internal void ApplySurfaceState(float spray, float front, float top, float wetness, float dust, Vector4 scratch, float speedMps)
+    {
+        for (int i = 0; i < _bodyMaterials.Count; i++)
+        {
+            ShaderMaterial material = _bodyMaterials[i];
+            material.SetShaderParameter(UniformSpray, spray);
+            material.SetShaderParameter(UniformFront, front);
+            material.SetShaderParameter(UniformTop, top);
+            material.SetShaderParameter(UniformWet, wetness);
+            material.SetShaderParameter(UniformSpeed, speedMps);
+        }
+        for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, scratch);
+        for (int i = 0; i < _rims.Count; i++)
+        {
+            _rims[i].SetShaderParameter(UniformDust, dust);
+            _rims[i].SetShaderParameter(UniformWet, wetness);
+        }
+    }
+
+    /// <summary>Glow (rgb + energy) of the disc material(s) of one wheel.</summary>
+    internal void SetDiscGlow(int wheel, Vector4 glow)
+    {
+        List<ShaderMaterial> list = _discs[wheel];
+        for (int i = 0; i < list.Count; i++) list[i].SetShaderParameter(UniformGlow, glow);
+    }
 
     /// <summary>Feeds the world-to-car transform to every material (no allocation).</summary>
     internal void Update()

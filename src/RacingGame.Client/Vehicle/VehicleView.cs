@@ -255,7 +255,12 @@ public partial class VehicleView : Node3D
         CreateKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
         if (_surfaceManifestPath is not null && VehiclePackageLoader.ReadSurfaceSettings(_surfaceManifestPath) is var (surfaceRoles, surfacePaint))
-            Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(_surfaceManifestPath)));
+        {
+            VehicleSurfaceMaterials? surfaceMaterials = Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint,
+                VehiclePackageLoader.LoadAo(_surfaceManifestPath), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
+                (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f));
+            _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials));
+        }
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;
@@ -267,6 +272,11 @@ public partial class VehicleView : Node3D
         CreateCabinProbe();
         CreateReflectionProbe();
     }
+
+    private VehicleSurfaceState? _surfaceState;
+
+    /// <summary>Verification API: freezes the surface state (<c>sale</c>, <c>pluie</c>, <c>degats</c>, <c>propre</c>).</summary>
+    public void SetSurfaceStateForVerification(string state) => _surfaceState?.Freeze(state);
 
     internal void ResetPresentation()
     {

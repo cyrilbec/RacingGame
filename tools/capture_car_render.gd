@@ -54,7 +54,7 @@ func run() -> void:
 	hide_interface(game)
 	if state == "pluie":
 		game.call("SetRainForVerification", 0.6)
-	elif state == "sale" or state == "degats":
+	if state == "pluie" or state == "sale" or state == "degats":
 		if car.has_method("SetSurfaceStateForVerification"):
 			car.call("SetSurfaceStateForVerification", state)
 		else:
