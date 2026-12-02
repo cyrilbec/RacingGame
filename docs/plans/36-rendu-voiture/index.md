@@ -28,11 +28,12 @@ Objectif : rendu de niveau AAA des voitures (peinture multicouche, reflets dynam
 - Prompt 01 : `tools/capture-car-render.ps1 -Tag <tag> [-Compare]` et `tools/capture_car_render.gd` ; captures de référence `captures/rendu-voiture/00-reference*` (4 jeux, 6 vues + gpu.txt).
 - Prompt 01 : rôles `paint` : Porsche `EXT_Carpaint_Inst` ; Mercedes `MI_Mercedes_AMG_GT3_Evo_Livery` ; Cup `EXT_Carpaint_Inst` + `EXT_Carpaint_Plastic`. Rôles dans `visual.materials` des 3 manifestes ; `visual.materials` n'est pas encore exposé par `SessionInfo.Visual` (à faire au prompt 02).
 - Prompt 01 : GPU poursuite de référence 4,76 ms (Porsche), 4,86 (Mercedes), 4,77 (Cup), 4,93 (Porsche pluie).
+- Prompt 02 : `CarSurface.gdshaderinc` / `CarSurface.gdshader` / `CarSurfaceDouble.gdshader` ; `VehicleSurfaceMaterials` (+ `VehicleMaterialRoles`, `VehiclePaintSettings`), lu par `VehiclePackageLoader.ReadSurfaceSettings`. Rôles convertis : paint, carbon, metal, trim (AlphaScissor inclus). `flake_normal` 0,15, `flake_density` 900. Peinture validée par l'utilisateur. GPU 4,845 ms.
 
 ## Prompts
 
 - [Prompt 01 — Outil de capture, inventaire et rôles des matériaux](prompt-01.md) — Fait
-- [Prompt 02 — Shader de carrosserie multicouche](prompt-02.md) — À faire — dépend de 01 — capture
+- [Prompt 02 — Shader de carrosserie multicouche](prompt-02.md) — Fait — dépend de 01 — capture
 - [Prompt 03 — Reflets dynamiques et post-traitement](prompt-03.md) — À faire — dépend de 02 — capture
 - [Prompt 04 — AO volumique cuite et ombre de contact](prompt-04.md) — À faire — dépend de 03 — capture
 - [Prompt 05 — Salissures, pluie, frein et rayures](prompt-05.md) — À faire — dépend de 04 — capture
