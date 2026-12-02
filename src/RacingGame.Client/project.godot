@@ -34,6 +34,14 @@ environment/ssr/roughness_quality=2
 
 [shader_globals]
 
+rg_grass_damage={
+"type": "sampler2D",
+"value": ""
+}
+rg_grass_damage_window={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 rg_offroad_wetness={
 "type": "float",
 "value": 0.0

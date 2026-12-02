@@ -11,6 +11,9 @@ internal sealed partial class WeatherLook : Node
 {
     internal const string OffRoadWetnessParameter = "rg_offroad_wetness";
 
+    /// <summary>Dernière humidité hors piste appliquée (0..1) : la valeur du paramètre global, relue sans interroger le rendu.</summary>
+    internal static float OffRoadWetness { get; private set; }
+
     private readonly Godot.Environment _environment;
     private readonly DirectionalLight3D _sun;
     private readonly WeatherBaseCommand _dry;
@@ -43,6 +46,7 @@ internal sealed partial class WeatherLook : Node
         _environment.FogDensity = look.FogDensity;
         _environment.AdjustmentEnabled = look.AdjustmentEnabled != 0;
         _environment.AdjustmentSaturation = look.AdjustmentSaturation;
+        OffRoadWetness = look.OffRoadWetness;
         RenderingServer.GlobalShaderParameterSet(OffRoadWetnessParameter, look.OffRoadWetness);
     }
 

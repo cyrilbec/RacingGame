@@ -25,9 +25,17 @@ Contrôle : `tools/verify_rain_render.gd` (affichage requis, inscrit dans `tools
 
 Les échantillons de session alimentent des rubans par roue, conservés dans 16 maillages recyclés de 2 048 segments. Le script `tools/verify_skidmarks.gd` contrôle les rubans synthétiques sur Imola et produit une capture. Essais en jeu restants : freinage roues bloquées, ABS, dérive et passage sur vibreur.
 
-## Sols meubles (sable, gravier)
+## Sols meubles (sable, gravier, herbe)
 
 - `StageMaterials.ApplySoil` remplace les matériaux opaques dont le nom contient `sand`, `sabbia`, `gravel`, `ghiaia` ou `kies` par `SoilGround.gdshader` : relief procédural en parallax occlusion (bosses, ondulations, cailloux, paillettes), projection monde XZ, texture d'origine conservée. La teinte moyenne de chaque sol alimente `SoilPalette` (couleur des projections).
 - `SoilRutField` : ornières creusées par les roues (`VehicleTireEmissions`), tuiles de 5,12 m conservées pendant la tentative, fenêtre de 41 m publiée par les uniformes globaux `rg_soil_ruts` et `rg_soil_ruts_window`. Purement visuel.
 - Projections de sol (`VehicleTireEmissions`) : voile de grains fins (`Vehicle/SoilGrain.gdshader`, couverture conservée sous le pixel), nappes, mottes, poussière éclairée, bouffées à l'impact. Les grains retombent sur un champ de hauteur qui suit la voiture et ne lit que le calque `StageMaterials.GroundLayer`.
 - Godot 4.7 : la couleur passée à `EmitParticle` est écrasée par celle du `ParticleProcessMaterial`, et `EmitParticle` n'alimente pas un shader `particles` écrit à la main. La teinte se règle donc sur les matériaux de process de chaque roue.
+
+### Herbe
+
+- `StageMaterials.ApplyGrass` (après `ApplySoil`) reconnaît les matériaux dont le nom contient `grass`, ou `erba` en début de mot (`TRUCK_TRAILERBACK` n'est pas de l'herbe). Les matériaux opaques passent à `GrassGround.gdshader` : texture d'origine aux UV du maillage, zones sèches ou vertes, touffes, normales fibreuses, assombrissement mouillé. Ceux d'`AcMultilayer.gdshader` gardent leur shader. La teinte moyenne alimente `SoilPalette` (`Grass`).
+- `GrassBlades` : touffes en `MultiMeshInstance3D` sur les triangles d'herbe, pavés de 6 m recyclés dans un rayon de 28 m, éclaircies au-delà de 9 m, ombres à moins de 5 m, vent dans `GrassBlades.gdshader`. Calque `GrassBlades.RenderLayer`, exclu des rétroviseurs et du champ de hauteur des projections.
+- `GrassDamageField` : herbe couchée dans le sens du passage, arrachée (terre à nu) quand la roue glisse ; fenêtre de 41 m publiée par les uniformes globaux `rg_grass_damage` et `rg_grass_damage_window`, lus par le sol et les brins (`GrassCommon.gdshaderinc`). Purement visuel.
+- Projections (`VehicleTireEmissions.Grass.cs`, `Vehicle/GrassDebris.gdshader`) : miettes de terre, mottes coiffées de gazon qui rebondissent, lambeaux de brins qui tournoient et retombent lentement, peu de poussière au sec ; au-delà de 0,35 d'humidité hors piste, gerbes de boue, sans poussière et avec peu de rebond.
+- À contrôler en jeu : rendu du sol et des brins sur Imola et Sebring, cadence en vue cockpit (60 i/s), brins qui perceraient un vibreur ou l'asphalte, sillages couchés et arrachés, projections au sec et sous la pluie.

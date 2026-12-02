@@ -19,7 +19,8 @@ internal sealed partial class VehicleMirrors : Node3D
 {
     /// <summary>Visual layer 2: the mirror quads are hidden from the mirror cameras so they never see themselves.</summary>
     private const uint MirrorLayer = 1u << 1;
-    private const uint MirrorCameraCullMask = 0xFFFFFu & ~MirrorLayer;
+    // Les brins d'herbe (invisibles à l'échelle d'un rétroviseur) ne sont pas redessinés par les caméras des miroirs.
+    private const uint MirrorCameraCullMask = 0xFFFFFu & ~MirrorLayer & ~Track.GrassBlades.RenderLayer;
     private const int TextureHeight = 320;
     private const int MaxTextureWidth = 1024;
     private const float MinEyeDistanceMeters = 0.02f;
