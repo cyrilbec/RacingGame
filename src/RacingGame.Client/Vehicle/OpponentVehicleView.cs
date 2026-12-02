@@ -75,7 +75,7 @@ internal sealed partial class OpponentVehicleView : Node3D
             + Vector3.Forward * axleOffset - axleMidpoint * model.Scale;
         AddChild(model);
         if (VehiclePackageLoader.ReadSurfaceSettings(packagePath) is var (surfaceRoles, surfacePaint))
-            _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint);
+            _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(packagePath));
         foreach (Node node in model.FindChildren("*", nameof(VisualInstance3D), owned: false))
             if (node is VisualInstance3D visual) visual.Layers = VehicleView.OpponentRenderLayer;
         if (model is VisualInstance3D root) root.Layers = VehicleView.OpponentRenderLayer;

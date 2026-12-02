@@ -33,7 +33,7 @@ uniform float orange_peel = 0.012;
 
 // Reserved for the next prompts (neutral values).
 uniform mat4 car_world_to_local = mat4(1.0);
-uniform sampler3D ao_volume : hint_default_white;
+uniform sampler3D ao_volume : hint_default_white, filter_linear, repeat_disable;
 uniform vec3 ao_min = vec3(0.0);
 uniform vec3 ao_size = vec3(1.0);
 uniform float ao_strength = 0.0;
@@ -125,6 +125,10 @@ void fragment() {
 
 	// Pearl flip at grazing angle.
 	vec3 albedo = mix(col.rgb, flip_color, flip_amount * pow(1.0 - clamp(dot(nrm, VIEW), 0.0, 1.0), 2.0));
+
+	// Baked occlusion (neutral while ao_strength is 0); the volume is read in the car frame, pushed out along the normal.
+	AO = mix(1.0, texture(ao_volume, (v_car_pos + v_car_nrm * 0.03 - ao_min) / ao_size).r, ao_strength);
+	AO_LIGHT_AFFECT = 0.15;
 
 	ALBEDO = albedo;
 	METALLIC = m;

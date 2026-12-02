@@ -18,6 +18,7 @@ internal sealed record VehiclePaintSettings(float FlakeAmount, Vector3 FlipColor
 internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
 {
     private const string ShaderPath = "res://Vehicle/CarSurface.gdshader";
+    private const float AoStrength = 0.85f, ContactOpacity = 0.75f;
     private const string DoubleShaderPath = "res://Vehicle/CarSurfaceDouble.gdshader";
     private static readonly string[] ConvertedRoles = ["paint", "carbon", "metal", "trim"];
     private static readonly StringName UniformWorldToLocal = "car_world_to_local";
@@ -35,7 +36,7 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     public IReadOnlyList<ShaderMaterial> Get(string role) => _byRole.TryGetValue(role, out List<ShaderMaterial>? list) ? list : NoMaterials;
 
     /// <summary>Null when no material of the model matches a role.</summary>
-    public static VehicleSurfaceMaterials? Create(Node3D model, VehicleMaterialRoles roles, VehiclePaintSettings paint)
+    public static VehicleSurfaceMaterials? Create(Node3D model, VehicleMaterialRoles roles, VehiclePaintSettings paint, VehicleAoBake? ao = null)
     {
         Dictionary<string, string> roleOf = [];
         foreach (string role in ConvertedRoles)
@@ -59,7 +60,7 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
                     || !roleOf.TryGetValue(source.ResourceName, out string? role)) continue;
                 if (!converted.TryGetValue(source.ResourceName, out ShaderMaterial? material))
                 {
-                    converted[source.ResourceName] = material = Convert(source, role, paint);
+                    converted[source.ResourceName] = material = Convert(source, role, paint, ao);
                     result._materials.Add(material);
                     if (!result._byRole.TryGetValue(role, out List<ShaderMaterial>? list)) result._byRole[role] = list = [];
                     list.Add(material);
@@ -72,7 +73,22 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
             result.ModelBounds = hasBounds ? result.ModelBounds.Merge(bounds) : bounds;
             hasBounds = true;
         }
-        return result._materials.Count > 0 ? result : null;
+        if (result._materials.Count == 0) return null;
+        if (ao?.DecalTexture(ContactOpacity) is { } contact)
+        {
+            // Contact shadow: a soft dark decal on the ground under the car; the car layers are culled so it never paints the body.
+            model.AddChild(new Decal
+            {
+                Name = "ContactShadow",
+                Position = ao.GroundCenter + Vector3.Up * 0.1f,
+                Size = new Vector3(ao.GroundSize.X, 0.8f, ao.GroundSize.Y),
+                TextureAlbedo = contact,
+                UpperFade = 0.3f,
+                LowerFade = 0.3f,
+                CullMask = 0xFFFFFu & ~(VehicleView.PlayerRenderLayer | VehicleView.OpponentRenderLayer)
+            });
+        }
+        return result;
     }
 
     /// <summary>Transform of <paramref name="node"/> in the frame of <paramref name="model"/> (works outside the tree).</summary>
@@ -84,7 +100,7 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         return transform;
     }
 
-    private static ShaderMaterial Convert(StandardMaterial3D source, string role, VehiclePaintSettings paint)
+    private static ShaderMaterial Convert(StandardMaterial3D source, string role, VehiclePaintSettings paint, VehicleAoBake? ao)
     {
         s_shader ??= GD.Load<Shader>(ShaderPath);
         s_doubleShader ??= GD.Load<Shader>(DoubleShaderPath);
@@ -125,6 +141,13 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         material.SetShaderParameter("flip_color", paint.FlipColor);
         material.SetShaderParameter("flip_amount", isPaint ? paint.FlipAmount : 0f);
         material.SetShaderParameter("orange_peel", isPaint || role == "carbon" ? 0.012f : 0f);
+        if (ao?.Volume is { } volume)
+        {
+            material.SetShaderParameter("ao_volume", volume);
+            material.SetShaderParameter("ao_min", ao.BoundsMin);
+            material.SetShaderParameter("ao_size", ao.BoundsSize);
+            material.SetShaderParameter("ao_strength", AoStrength);
+        }
         return material;
     }
 

@@ -255,7 +255,7 @@ public partial class VehicleView : Node3D
         CreateKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
         if (_surfaceManifestPath is not null && VehiclePackageLoader.ReadSurfaceSettings(_surfaceManifestPath) is var (surfaceRoles, surfacePaint))
-            Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint));
+            Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(_surfaceManifestPath)));
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;

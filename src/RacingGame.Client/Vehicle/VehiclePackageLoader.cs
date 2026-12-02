@@ -13,6 +13,13 @@ internal static class VehiclePackageLoader
         return model;
     }
 
+    /// <summary>Baked ambient occlusion (<c>ao.res</c> next to the manifest), or null when absent (neutral occlusion).</summary>
+    public static VehicleAoBake? LoadAo(string manifestPath)
+    {
+        string path = manifestPath.GetBaseDir().PathJoin("ao.res");
+        return ResourceLoader.Exists(path) ? ResourceLoader.Load<VehicleAoBake>(path) : null;
+    }
+
     /// <summary>Reads <c>visual.materials</c> and <c>visual.paint</c> of the manifest (purely visual; null = no material converted). The client only sees the package, never the physics.</summary>
     public static (VehicleMaterialRoles Roles, VehiclePaintSettings Paint)? ReadSurfaceSettings(string manifestPath)
     {
