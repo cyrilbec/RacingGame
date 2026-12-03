@@ -82,7 +82,7 @@ internal sealed class CloudField
             FractalOctaves = 5,
             FractalLacunarity = 2f,
             FractalGain = 0.5f,
-            Frequency = 1f / 70f,
+            Frequency = 1f / 130f,
             Seed = Seed
         };
         Image image = noise.GetSeamlessImage(TextureSize, TextureSize, false, false, 0.1f, true);

@@ -12,7 +12,7 @@ Lu par les prompts 09, 10 et 11.
 ## Couverture partagée (client)
 
 - `Gameplay/CloudField.cs` : un `ImageTexture` R8 de 1024² généré une fois au démarrage.
-  - `FastNoiseLite` de type Perlin à 5 octaves, rendu périodique sur 1024 pixels, puis normalisé ;
+  - `FastNoiseLite` de type Perlin à 5 octaves, fréquence de base 1/130 par pixel (blobs d'environ 700 m, pour que les nuages restent aussi larges que hauts), rendu périodique sur 1024 pixels, puis normalisé ;
   - une texture couvre 12 km, soit environ 11,7 m par pixel ;
   - graine 37.
 - Dérive : vent fixe de 6 m/s vers l'azimut 45°, avancé à l'heure de présentation (aucune source de vent n'existe).
@@ -24,7 +24,8 @@ Lu par les prompts 09, 10 et 11.
 - Densité en un point `(x, h, z)` : `d = clamp((cov(xz) − (1 − couverture)) / max(couverture, 0,05), 0, 1) × profil(h) × détail`.
   - `cov` lit `rg_cloud_coverage` en `(xz + décalage) / 12 000` ;
   - `profil` = `smoothstep(0, 0,15, u) × smoothstep(1, 0,6, u)`, avec `u = (h − base) / épaisseur` ;
-  - `détail` = `0,65 + 0,35 × bruit 3D procédural` (prompt 10).
+  - `détail` = `0,65 + 0,35 × bruit 3D procédural` (prompt 10) ;
+  - `dôme` (ciel seul, prompt 10) : le sommet suit une demi-ellipse de `d`, `u_sommet = 0,08 + 0,5 × √(d·(2 − d)) + (bruit − 0,5) × 0,18`, adouci sur 0,22 ; la densité est multipliée par `1 − smoothstep(u_sommet − 0,22, u_sommet, u)`. Nuage nul sur le bord, plat à la base, aussi haut que large (aucune colonne verticale). Le sommet reste sous `u = 0,7` : la marche du ciel ne parcourt que `[base, base + 0,7 × épaisseur]`.
   - Le prompt 11 utilise `d` sans le détail.
 
 ## Ciel (prompt 10)

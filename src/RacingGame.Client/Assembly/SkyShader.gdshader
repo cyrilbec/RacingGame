@@ -34,6 +34,13 @@ const float MIE_ZENITH = 1.25e3;
 const vec3 UP = vec3(0.0, 1.0, 0.0);
 // Part de l'extinction du contrat appliquée au rayon de vue (la lumière garde sigma entier) : adoucit les bords et le grain des pas.
 const float VIEW_EXTINCTION = 0.4;
+// Dôme des nuages (fractions de l'épaisseur) : sommet = base + hauteur * demi-ellipse de d, avec des bosses et un sommet adouci.
+const float DOME_BASE = 0.08;
+const float DOME_HEIGHT = 0.5;
+const float DOME_BUMPS = 0.18;
+const float DOME_SOFTNESS = 0.22;
+// Le dôme borne le sommet (base + hauteur + bosses = 0,67) : la marche ne parcourt que le bas de la tranche, à pas égaux plus fins.
+const float MARCH_TOP = 0.7;
 
 float henyey_greenstein(float cos_theta, float g) {
 	float g2 = g * g;
@@ -95,8 +102,9 @@ float noise3(vec3 x) {
 }
 
 // d = clamp((cov - (1 - couverture)) / max(couverture, 0,05), 0, 1) * profil(h) * detail (contrat-nuages.md).
-// Pour le ciel seul, le sommet s'arrondit : plus la couverture locale est faible, plus le nuage est bas (cumulus en dôme, sans colonnes
-// verticales vues de dessous) ; la base reste plate. Les ombres de nuages (prompt 11) utilisent d sans détail ni dôme.
+// Pour le ciel seul, le nuage est un dôme : la hauteur du sommet suit la racine de d (profil d'une demi-ellipse), donc nulle sur le bord et
+// maximale au coeur ; la hauteur reste de l'ordre de la largeur, sans colonnes verticales. La base reste plate. Les ombres de nuages
+// (prompt 11) utilisent d sans détail ni dôme.
 float cloud_density(vec3 p, bool fine) {
 	float base = rg_cloud_params.w;
 	float thickness = rg_cloud_params_b.x;
@@ -116,8 +124,8 @@ float cloud_density(vec3 p, bool fine) {
 	if (fine) {
 		n = 0.65 * n + 0.35 * noise3(q.zyx / 55.0 + vec3(7.3, 2.1, 5.9));
 	}
-	float top = mix(0.45, 1.15, d) + (n - 0.5) * 0.5;
-	float dome = 1.0 - smoothstep(top - 0.3, top, u);
+	float top = DOME_BASE + DOME_HEIGHT * sqrt(d * (2.0 - d)) + (n - 0.5) * DOME_BUMPS;
+	float dome = 1.0 - smoothstep(top - DOME_SOFTNESS, top, u);
 	float detail = 0.65 + 0.35 * n;
 	return d * profile * dome * detail;
 }
@@ -131,7 +139,7 @@ vec4 cloud_march(vec3 origin, vec3 dir, vec3 sun_dir, vec3 sun_radiance, vec3 am
 		return vec4(0.0);
 	}
 	float t0 = max((base - origin.y) / dir.y, 0.0);
-	float t1 = (base + thickness - origin.y) / dir.y;
+	float t1 = (base + thickness * MARCH_TOP - origin.y) / dir.y;
 	float dt = (t1 - t0) / float(steps);
 	float jitter = fract(sin(dot(coords, vec2(12.9898, 78.233))) * 43758.5453);
 	float t = t0 + dt * jitter;
@@ -173,9 +181,9 @@ vec4 cloud_march(vec3 origin, vec3 dir, vec3 sun_dir, vec3 sun_radiance, vec3 am
 void sky() {
 	vec3 sun_dir = normalize(LIGHT0_DIRECTION);
 	vec3 sun_radiance = LIGHT0_COLOR * LIGHT_ENERGY;
-	vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0);
 
 	if (AT_QUARTER_RES_PASS) {
+		vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0);
 		vec4 c = cloud_march(POSITION, EYEDIR, sun_dir, sun_radiance, ambient, cloud_steps, light_steps, SKY_COORDS);
 		COLOR = c.rgb;
 		ALPHA = c.a;
@@ -183,6 +191,7 @@ void sky() {
 		// Pas de disque dans la radiance : le soleil y serait compté deux fois (DirectionalLight3D et ambiance).
 		vec3 sky_color = atmosphere(EYEDIR, sun_dir, LIGHT0_COLOR, LIGHT0_ENABLED && !AT_CUBEMAP_PASS, LIGHT0_SIZE);
 		if (AT_CUBEMAP_PASS) {
+			vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0);
 			// Radiance : pas réduits (la basse résolution et le flou GGX masquent la différence).
 			vec4 c = cloud_march(POSITION, EYEDIR, sun_dir, sun_radiance, ambient, cloud_steps > 0 ? max(cloud_steps / 4, 8) : 0, max(light_steps / 3, 2), SKY_COORDS);
 			vec3 radiance = sky_color * (1.0 - c.a) + c.rgb;
