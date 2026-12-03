@@ -1,0 +1,172 @@
+extends SceneTree
+
+const Verify := preload("verify_vehicle.gd")
+
+# Captures de rendu de la piste (plan 37, contrat-capture-piste.md), avec affichage :
+# -- --capture <dossier> --stage <id> --state sec|mouille --quality <q> [--debug <mode>]
+# Ecrit <stage>-<etat>-<vue>.png et ajoute une ligne "<stage> <etat> <qualite> gpu_ms=<x>" a gpu.txt (temps GPU moyen en vue depart).
+
+const WIDTH := 1920
+const HEIGHT := 1080
+const VEHICLE := "2024_porsche_992_gt3_r"
+const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring"}
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func arg(raw: PackedStringArray, name: String, fallback: String) -> String:
+	for i in raw.size() - 1:
+		if raw[i] == name:
+			return raw[i + 1]
+	return fallback
+
+func run() -> void:
+	var raw := OS.get_cmdline_user_args()
+	var output := arg(raw, "--capture", "")
+	var stage := arg(raw, "--stage", "imola_2024")
+	var state := arg(raw, "--state", "sec")
+	var quality := arg(raw, "--quality", "Haut")
+	var debug_mode := arg(raw, "--debug", "")
+	if output == "" or DisplayServer.get_name() == "headless" or not STAGE_NAMES.has(stage):
+		fail("Attendu (avec affichage) : -- --capture <dossier> --stage <id> --state <etat> --quality <q> [--debug <mode>]")
+		return
+	var views_file := FileAccess.open(ProjectSettings.globalize_path("res://../../tools/capture_track_views.json"), FileAccess.READ)
+	if views_file == null:
+		fail("capture_track_views.json introuvable.")
+		return
+	var views: Array = (JSON.parse_string(views_file.get_as_text()) as Dictionary).get(stage, [])
+	DirAccess.make_dir_recursive_absolute(output)
+	DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
+
+	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
+	if change_scene_to_node(menu) != OK:
+		fail("Le sélecteur ne se charge pas.")
+		return
+	await scene_changed
+	var vehicles := menu.get_node("%Vehicles") as ItemList
+	var index := Verify.index_in(vehicles, VEHICLE)
+	if index < 0:
+		fail("Le véhicule %s est absent du sélecteur." % VEHICLE)
+		return
+	vehicles.select(index)
+	var stages := menu.get_node("%Stages") as OptionButton
+	var stage_index := -1
+	for i in stages.item_count:
+		if stages.get_item_text(i).contains(STAGE_NAMES[stage]):
+			stage_index = i
+			break
+	if stage_index < 0:
+		fail("Le circuit %s est absent du sélecteur." % stage)
+		return
+	stages.select(stage_index)
+	stages.item_selected.emit(stage_index)
+	var rubber := menu.get_node("%RubberLevel") as OptionButton
+	var weather := menu.get_node("%WeatherPreset") as OptionButton
+	if state == "mouille":
+		weather.select(1)
+		weather.item_selected.emit(1)
+		(menu.get_node("%WeatherIntensity") as HSlider).value = 30
+		var water := menu.get_node("%WaterInitial") as OptionButton
+		water.select(4)
+		water.item_selected.emit(4)
+	else:
+		weather.select(0)
+		weather.item_selected.emit(0)
+		if not rubber.disabled:
+			rubber.select(2)
+			rubber.item_selected.emit(2)
+	menu.get_node("%StartButton").pressed.emit()
+	for i in 90:
+		await process_frame
+	var game := current_scene
+	var cam := game.get_node_or_null("ChaseCamera") as Camera3D
+	if game == menu or cam == null:
+		fail("Le circuit ne démarre pas.")
+		return
+	hide_interface(game)
+	if state == "mouille":
+		game.call("SetRainForVerification", 0.6)
+	# Reglages optionnels : absents tant que les prompts 02 (qualite), 06 (debug) et 14 (mirage) ne les ont pas ajoutes.
+	if quality != "Haut":
+		if game.has_method("SetQualityForVerification"):
+			game.call("SetQualityForVerification", quality)
+		else:
+			push_warning("RenderQualitySettings absent : --quality %s ignoré." % quality)
+	if debug_mode != "":
+		if game.has_method("SetRenderDebugForVerification"):
+			game.call("SetRenderDebugForVerification", debug_mode)
+		else:
+			push_warning("SetRenderDebugForVerification absent : --debug %s ignoré." % debug_mode)
+	if game.has_method("SetHeatHazeForVerification"):
+		game.call("SetHeatHazeForVerification", false)
+	var wait := 90 if state == "mouille" else 30
+	for i in wait:
+		await process_frame
+	if state == "mouille":
+		await create_timer(2.0).timeout
+
+	# Camera dediee (la camera libre de ChaseCamera ne pose que par orbite autour de la voiture, sans position imposee),
+	# comme les vues exterieures de capture_car_render.gd ; reglages optique repris de ChaseCamera.
+	var external := Camera3D.new()
+	external.fov = cam.fov
+	external.near = cam.near
+	external.far = cam.far
+	external.keep_aspect = Camera3D.KEEP_HEIGHT
+	game.add_child(external)
+	external.make_current()
+	var range: Vector2 = game.call("StageRangeForVerification")
+	var gpu_line := ""
+	for view in views:
+		var station = view["station"]
+		var meters: float = range.y if station is String else float(station)
+		var pose: Transform3D = game.call("RoadViewForVerification", meters, float(view["offset"]), float(view["height"]),
+			float(view["lookAhead"]), float(view["pitchDeg"]))
+		external.global_transform = pose
+		if not await capture(output.path_join("%s-%s-%s.png" % [stage, state, view["name"]])):
+			return
+		if view["name"] == "depart":
+			var gpu := await gpu_ms(60)
+			gpu_line = "%s %s %s gpu_ms=%.3f\n" % [stage, state, quality, gpu]
+	var file := FileAccess.open(output.path_join("gpu.txt"), FileAccess.READ_WRITE if FileAccess.file_exists(output.path_join("gpu.txt")) else FileAccess.WRITE)
+	file.seek_end()
+	file.store_string(gpu_line)
+	file.close()
+	print("CAPTURE OK ", output)
+	quit(0)
+
+# Masque tout calque et tout controle de la scene de jeu (HUD).
+func hide_interface(node: Node) -> void:
+	for child in node.get_children():
+		if child is CanvasLayer or child is Control:
+			child.set("visible", false)
+		else:
+			hide_interface(child)
+
+func capture(path: String) -> bool:
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image.get_width() != WIDTH or image.get_height() != HEIGHT:
+		image.resize(WIDTH, HEIGHT, Image.INTERPOLATE_LANCZOS)
+	if image.save_png(path) != OK:
+		fail("Impossible d'enregistrer " + path)
+		return false
+	return true
+
+# Temps GPU moyen (ms) de la fenetre principale sur `frames` images.
+func gpu_ms(frames: int) -> float:
+	var viewport := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport, true)
+	for i in 10:
+		await process_frame
+	var total := 0.0
+	for i in frames:
+		await process_frame
+		total += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+	RenderingServer.viewport_set_measure_render_time(viewport, false)
+	return total / frames
+
+func fail(message: String) -> void:
+	push_error(message)
+	quit(1)

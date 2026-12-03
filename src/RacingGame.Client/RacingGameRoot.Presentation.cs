@@ -60,6 +60,29 @@ public partial class RacingGameRoot
     /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
     public void SetRainForVerification(float intensity01) => _host?.SetRainOverride(intensity01);
 
+    /// <summary>Verification API for tools/capture_track_render.gd: road length (x) and start station (y) of the stage, in metres.</summary>
+    public Vector2 StageRangeForVerification() => _host is { } host ? new Vector2(host.Info.Stage.RoadLengthMeters, host.Info.Stage.StartStation) : Vector2.Zero;
+
+    /// <summary>
+    /// Verification API for tools/capture_track_render.gd: camera pose over the road. Station in metres (a fraction of the road length if below 1),
+    /// offset in metres (positive to the left), height above the road centre, look-ahead distance and added pitch (negative looks down).
+    /// </summary>
+    public Transform3D RoadViewForVerification(float station, float offset, float height, float lookAhead, float pitchDeg)
+    {
+        if (_host is not { } host) return Transform3D.Identity;
+        StageInfo stage = host.Info.Stage;
+        float s = station < 1f ? station * stage.RoadLengthMeters : station;
+        RoadFrameInfo here = stage.RoadFrameAt(s);
+        RoadFrameInfo ahead = stage.RoadFrameAt(s + lookAhead);
+        Vector3 forward = new(here.Forward.X, here.Forward.Y, here.Forward.Z);
+        Vector3 left = Vector3.Up.Cross(forward).Normalized();
+        Vector3 eye = new Vector3(here.Center.X, here.Center.Y, here.Center.Z) + left * offset + Vector3.Up * height;
+        Vector3 target = new Vector3(ahead.Center.X, ahead.Center.Y, ahead.Center.Z) + Vector3.Up * height;
+        Basis basis = Basis.LookingAt(target - eye, Vector3.Up);
+        basis *= new Basis(Vector3.Right, Mathf.DegToRad(pitchDeg));
+        return new Transform3D(basis, eye);
+    }
+
     /// <summary>Verification API: state of the rain particles (visible, count, streak direction).</summary>
     public Godot.Collections.Dictionary RainState() => new()
     {
