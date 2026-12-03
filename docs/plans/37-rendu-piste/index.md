@@ -34,7 +34,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 02 : `user://render_quality.cfg`.
 - Prompt 03 : AutoExposureScale 0,4.
 - Prompt 06 : `road_state_apply` ; p95 0,046 m.
-- Prompt 07 : asphalt_02 ; gpu 6,49.
+- Prompt 07 : asphalt_02.
 - Prompt 08 : kerb up ≥ 0,6.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
@@ -42,11 +42,12 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 10 : nuages 24/4 pas ; gpu mouillé 7,03.
 - Prompt 11 : ombre nuages.
 - Prompt 12 : SDFGI Ultra ; gpu mouillé 7,26.
-- Prompt 13 : flou ; gpu mouillé 7,09.
-- Prompt 14 : mirage ; gpu 6,93.
+- Prompt 13 : flou.
+- Prompt 14 : mirage.
 - Prompt 15 : billes 12–24 mm ; gpu 6,72.
 - Prompt 17 : sondes Haut 100 m ; gpu 7,13.
 - Prompt 18 : familles Ultra seul ; gpu 7,07.
+- Prompt 19 : feuillage Ultra seul ; gpu Haut 7,75.
 
 ## Prompts
 
@@ -67,7 +68,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 15 — Billes et débris instanciés](prompt-15.md) — Fait — dépend de 14 — capture
 - [Prompt 17 — Sondes de reflet](prompt-17.md) — Fait — dépend de 15 — capture
 - [Prompt 18 — Familles hors route](prompt-18.md) — Fait — dépend de 17 — capture
-- [Prompt 19 — Feuillage animé](prompt-19.md) — À faire — dépend de 18 — capture
+- [Prompt 19 — Feuillage animé](prompt-19.md) — Fait — dépend de 18 — capture
 - [Prompt 20 — Champ de hauteur](prompt-20.md) — À faire — dépend de 01, 05
 - [Prompt 21 — Ombres lointaines](prompt-21.md) — À faire — dépend de 19, 20 — capture
 - [Prompt 22 — Étalonnage et finition](prompt-22.md) — À faire — dépend de 21 — capture
