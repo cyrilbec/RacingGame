@@ -12,7 +12,7 @@ Orchestrateur décrit dans `docs/plans/README.md`. Il tourne en `Haiku, thinking
 ## 1. Préparer
 
 1. Lire `docs/plans/<plan>/index.md` seulement. La ligne `Orchestrateur : Haiku, thinking low` doit être présente ; sinon, signaler l'ancien format et s'arrêter.
-2. Branche : `feature/<chantier>` depuis `main` à jour, ou la reprendre. Ne jamais travailler sur `main`. Si la branche courante n'est pas celle du plan et a des changements non commités, ne pas basculer : signaler et s'arrêter.
+2. Worktree : le plan s'implémente dans un worktree dédié sur `feature/<chantier>`. S'il n'existe pas, le créer depuis `main` à jour : `git worktree add ../RacingGame-<chantier> -b feature/<chantier> main` ; s'il existe, le reprendre. Ne jamais travailler sur `main`, et ne pas basculer la branche du dépôt principal. Tous les chemins donnés aux sous-agents sont ceux de ce worktree.
 3. Prompts prêts : « À faire » dont toutes les dépendances (`dépend de NN`) sont `Fait`, dans l'ordre de la liste `## Prompts`.
 
 ## 2. Lancer un prompt
@@ -23,7 +23,8 @@ Lancer un sous-agent (Agent) avec `model` et `effort` lus sur la ligne `Modèle`
 
 - les chemins : `docs/plans/<plan>/prompt-NN.md`, les `contrat-*.md` que ce prompt cite, et l'index ; rien d'autre (`AGENTS.md` et `CLAUDE.md` sont déjà chargés, ne pas les relire) ;
 - la branche ;
-- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare, puis finir par `./tools/verify-quick.ps1 -HeadlessOnly` (complet avec Godot s'il est le dernier du plan) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
+- le worktree de travail (chemin absolu) ;
+- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare, sans lancer la suite headless complète (elle ne tourne qu'au dernier prompt, en finalisation) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
 - le compte rendu : 5 lignes au plus, dont la ligne `Statut : Fait | Bloqué (échec : <cause>) | Bloqué (information manquante : <question>)` et les lignes « Acquis » proposées (`- Prompt NN : …`).
 
 Après chaque sous-agent terminé, l'orchestrateur :
@@ -53,9 +54,10 @@ Le dernier prompt du plan (finalisation) lance `./tools/verify-quick.ps1` comple
 
 Quand tous les prompts sont `Fait` :
 
-1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique `verify-quick` complet passé. Sinon, signaler.
-2. Demander à l'utilisateur de tester la branche en jeu, avec quoi tester et comment la lancer. Attendre sa réponse.
-3. Sur accord explicite seulement : `git checkout main && git merge --no-ff feature/<chantier>`. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 2.
+1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
+2. Fusionner vers `main` distant : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`. Signaler tout conflit ou échec de push, sans forcer.
+3. Nettoyer : `git worktree remove <chemin du worktree>`. La branche reste.
+4. Lister à l'utilisateur ce qui reste à tester en jeu.
 
 ## Compte rendu final
 
