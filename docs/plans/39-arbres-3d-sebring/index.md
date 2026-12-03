@@ -25,11 +25,13 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : Sebring a 3 099 arbres (live_oak 151, laurel_oak 2 259, slender_oak 19, washingtonia 300, sabal 370, dont 50 palmiers de pont). 0 arbre retiré, 2 feuillus basculés en `slender_oak`. Seuils : `palmU` 0,65, `washingtoniaAspect` 0,60, `liveOakAspect` 1,15, `laurelAspect` 0,85, `bridgeWashingtoniaM` 7,0 ; `roadCheck` = `ac_ml_27`.
+- Prompt 01 : vues `arbres` et `arbres-loin` à la `station` 2730 m (66 arbres à 15-60 m dans ±50 m). Référence `gpu_ms` Sebring sec : 5,459 en Haut, 6,905 en Ultra.
+- Prompt 01 : atlas 4096², v négatif replié (+1). Certains rectangles UV regroupent plusieurs arbres (classés par aspect, approximatif).
 
 ## Prompts
 
-- [Prompt 01 — Extraction des arbres de Sebring](prompt-01.md) — À faire
+- [Prompt 01 — Extraction des arbres de Sebring](prompt-01.md) — Fait
 - [Prompt 02 — Bibliothèque Blender et chêne de Virginie](prompt-02.md) — À faire — rendu
 - [Prompt 03 — Chêne laurier et chêne élancé](prompt-03.md) — À faire — dépend de 02 — rendu
 - [Prompt 04 — Palmiers Washingtonia et Sabal](prompt-04.md) — À faire — dépend de 02 — rendu
