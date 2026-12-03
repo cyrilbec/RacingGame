@@ -10,4 +10,8 @@ Client Unreal minimal (prompt 38-07) : seuls les fichiers texte sont versionnés
 - Lancement : `UnrealEditor.exe src/RacingGame.Unreal/RacingGame.uproject -game`.
 - Import : Interchange seul (GLTFImporter absent en 5.8). Piste : actrices à l'origine, lacet +90 ; voiture : pile de pipelines
   explicite (maillages non cuits, un par nœud), nœuds racines tournés de +90. Les écarts mesurés sont dans `import-report.json`.
-- Coexistence avec Godot : aucun fichier, port ni périphérique partagé ; tout est écrit dans ce dossier.
+- Hôte (prompt 08) : réglages dans `Config/DefaultGame.ini` (dont `UserDataDir=Saved/RacingHost`), code dans `Source/RacingGame/`.
+  Tests : `./tools/unreal/test.ps1`. La DLL se publie avec `./tools/native/publish-host.ps1`.
+- Coexistence avec Godot : réglages de l'hôte écrits dans `Saved/RacingHost` (jamais le dossier de Godot). Avec une fenêtre,
+  l'hôte demande l'accès exclusif au volant (DirectInput, premier plan seulement) : un seul des deux clients a le retour de force
+  à la fois, celui qui a le focus.
