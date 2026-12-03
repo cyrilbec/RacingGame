@@ -36,6 +36,7 @@ anti_aliasing/screen_space_roughness_limiter/limit=0.18
 scaling_3d/mode=2
 scaling_3d/scale=1.0
 reflections/sky_reflections/ggx_samples=128
+reflections/reflection_atlas/reflection_count=128
 environment/ssr/roughness_quality=2
 
 [shader_globals]

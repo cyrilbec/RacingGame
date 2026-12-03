@@ -46,6 +46,7 @@ public partial class RacingGameRoot : Node3D
     private ForceFeedbackPanel? _ffbPanel;
     private ReplayController? _replayController;
     private SkidMarkRenderer? _skidMarks;
+    private RoadReflectionProbes? _reflectionProbes;
     private RubberOverlay? _overlay;
     private RoadStateTextures? _roadState;
     private WeatherLook? _weatherLook;
@@ -154,6 +155,11 @@ public partial class RacingGameRoot : Node3D
         RenderQualitySettings.Apply(GetViewport(), look);
         AddChild(_stageVisual!);
         StageInfo stageInfo = host.Info.Stage;
+        if (RenderQualitySettings.ReflectionProbeSpacing > 0f)
+        {
+            _reflectionProbes = new RoadReflectionProbes(stageInfo, RenderQualitySettings.ReflectionProbeSpacing);
+            AddChild(_reflectionProbes);
+        }
         if (stageInfo.Rubber is not null || stageInfo.Water is not null)
         {
             _roadState = new RoadStateTextures(stageInfo);
@@ -255,6 +261,7 @@ public partial class RacingGameRoot : Node3D
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
         _cloudField?.Present(_view.Weather.CloudCover01, delta);
+        _reflectionProbes?.Present(_view.Weather.CloudCover01, _view.Weather.Rain01, _camera.GlobalPosition);
         _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.Weather));
         PresentInputs();
 

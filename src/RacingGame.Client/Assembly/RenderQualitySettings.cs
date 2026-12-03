@@ -48,6 +48,7 @@ internal static class RenderQualitySettings
         RenderFeature.MotionBlur => Current >= RenderQuality.Haut,
         RenderFeature.HeatHaze => Current >= RenderQuality.Haut,
         RenderFeature.Scatter => Current >= RenderQuality.Moyen,
+        RenderFeature.RoadProbes => Current != RenderQuality.Bas,
         _ => false
     };
 
@@ -59,6 +60,9 @@ internal static class RenderQualitySettings
 
     /// <summary>Rayon (m) des billes et débris instanciés (ligne « Billes et débris » de la table) : 0 sans grains.</summary>
     internal static float ScatterRadius => Current switch { RenderQuality.Moyen => 15f, RenderQuality.Haut => 30f, RenderQuality.Ultra => 45f, _ => 0f };
+
+    /// <summary>Écart (m) entre sondes de reflet de piste (ligne « Sondes de reflet » de la table) : 0 sans sondes.</summary>
+    internal static float ReflectionProbeSpacing => Current switch { RenderQuality.Moyen => 200f, RenderQuality.Haut => 100f, RenderQuality.Ultra => 60f, _ => 0f };
 
     /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
     internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };
