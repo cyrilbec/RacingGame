@@ -1,5 +1,8 @@
 // Détail d'asphalte (contrat-asphalte.md) : scan CC0 Poly Haven en pavage hexagonal (Mikkelsen, JCGT 11(2), 2022),
-// variations larges et réparations, anti-crénelage spéculaire, fondu au loin. Appelé entre la base du matériau et road_state_apply.
+// variations larges et réparations. Appelé entre la base du matériau et road_state_apply.
+// L'anti-crénelage spéculaire, le fondu au loin et le bruit de valeur viennent de SurfaceDetail.gdshaderinc.
+
+#include "res://Track/SurfaceDetail.gdshaderinc"
 
 uniform sampler2D asphalt_diff : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_nor : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -18,27 +21,10 @@ const float ASPHALT_REPAIR_DARK = 0.10;
 const float ASPHALT_REPAIR_SMOOTH = 0.08;
 const float ASPHALT_REPAIR_EDGE = 0.4;     // m
 const float ASPHALT_KERB_SCALE = 0.3;
-const float ASPHALT_SIGMA_MAX = 0.18;
 
-vec2 asphalt_hash22(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.xx + q.yz) * q.zy);
-}
-
-float asphalt_hash21(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float asphalt_value_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(asphalt_hash21(i), asphalt_hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(asphalt_hash21(i + vec2(0.0, 1.0)), asphalt_hash21(i + vec2(1.0)), f.x), f.y);
-}
+vec2 asphalt_hash22(vec2 p) { return surface_hash22(p); }
+float asphalt_hash21(vec2 p) { return surface_hash21(p); }
+float asphalt_value_noise(vec2 p) { return surface_value_noise(p); }
 
 float asphalt_luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
@@ -91,7 +77,7 @@ void asphalt_detail(vec3 world_pos, vec3 base_albedo, inout vec3 albedo, inout f
 	float mean_rough = asphalt_luma(mean);
 
 	// Fondu au loin : le détail tend vers sa moyenne (pas de moiré).
-	float fade = smoothstep(0.3, 0.6, length(fwidth(uv)));
+	float fade = surface_detail_fade(uv);
 	float live = (1.0 - fade) * strength;
 
 	// La base garde les basses fréquences ; le scan porte le grain.
@@ -132,11 +118,7 @@ void asphalt_detail(vec3 world_pos, vec3 base_albedo, inout vec3 albedo, inout f
 	roughness -= ASPHALT_REPAIR_SMOOTH * repair;
 
 	// Anti-crénelage spéculaire (Kaplanyan et Hoffman, 2016).
-	vec3 dnx = dFdx(normal_ts_out);
-	vec3 dny = dFdy(normal_ts_out);
-	float sigma2 = min(2.0 * (dot(dnx, dnx) + dot(dny, dny)), ASPHALT_SIGMA_MAX);
-	roughness = sqrt(min(roughness * roughness + sigma2, 1.0));
-	roughness = clamp(roughness, 0.04, 1.0);
+	surface_specular_aa(roughness, normal_ts_out);
 }
 
 // Applique la normale de détail (repère tangent monde xz) à une normale en espace vue.

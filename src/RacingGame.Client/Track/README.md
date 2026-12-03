@@ -39,3 +39,7 @@ Les échantillons de session alimentent des rubans par roue, conservés dans 16 
 - `GrassDamageField` : herbe couchée dans le sens du passage, arrachée (terre à nu) quand la roue glisse ; fenêtre de 41 m publiée par les uniformes globaux `rg_grass_damage` et `rg_grass_damage_window`, lus par le sol et les brins (`GrassCommon.gdshaderinc`). Purement visuel.
 - Projections (`VehicleTireEmissions.Grass.cs`, `Vehicle/GrassDebris.gdshader`) : miettes de terre, mottes coiffées de gazon qui rebondissent, lambeaux de brins qui tournoient et retombent lentement, peu de poussière au sec ; au-delà de 0,35 d'humidité hors piste, gerbes de boue, sans poussière et avec peu de rebond.
 - À contrôler en jeu : rendu du sol et des brins sur Imola et Sebring, cadence en vue cockpit (60 i/s), brins qui perceraient un vibreur ou l'asphalte, sillages couchés et arrachés, projections au sec et sous la pluie.
+
+## Familles hors route
+
+- `StageMaterials.ApplyFamilies` (après `ApplyRoad`, Ultra seul : `RenderFeature.SurfaceFamilies`) remplace les matériaux opaques classés par `stages/<id>/materials_look.json` (regex, première famille gagnante ; `SurfaceFamilies.cs` définit béton, métal, pneus) par `TrackSurface.gdshader` (`TrackSurfaceTwoSided.gdshader` si le GLB est double face) : projection biplanaire de `SurfaceDetail.gdshaderinc`, pluie (`rg_offroad_wetness`). Textures CC0 dans `assets/textures/beton/` et `metal/` (mipmaps et compression VRAM réglés dans leurs `.import`). Journal : `FAMILLES <id> beton=n metal=n pneus=n`.

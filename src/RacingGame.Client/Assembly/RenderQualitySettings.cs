@@ -49,6 +49,7 @@ internal static class RenderQualitySettings
         RenderFeature.HeatHaze => Current >= RenderQuality.Haut,
         RenderFeature.Scatter => Current >= RenderQuality.Moyen,
         RenderFeature.RoadProbes => Current >= RenderQuality.Haut,
+        RenderFeature.SurfaceFamilies => Current == RenderQuality.Ultra,
         _ => false
     };
 

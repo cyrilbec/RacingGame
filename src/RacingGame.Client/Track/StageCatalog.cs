@@ -31,6 +31,7 @@ internal static class StageCatalog
                 StageMaterials.ApplyGrass(visual);
                 if (StageMaterials.ApplyRoad(visual, GodotContentStore.ResPath(location.PackageDirectory)) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
+                StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyAlphaHash(visual);
             }
             StageMaterials.MarkGround(visual);
