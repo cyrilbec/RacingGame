@@ -39,6 +39,13 @@
       "up": 1.0
     },
     {
+      "name": "curbs.001",
+      "kind": "kerb",
+      "vertices": 40678,
+      "onRoad": 0.9419,
+      "up": 0.7563
+    },
+    {
       "name": "grass.001",
       "kind": "road",
       "vertices": 15894,

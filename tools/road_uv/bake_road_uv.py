@@ -20,6 +20,7 @@ import road_projection as rp  # noqa: E402
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
 KERB = re.compile(r"(?i)kerb|curb|cordol|vibr|rumble")
+KERB_UP_MIN = 0.6  # profil de vibreur : flancs inclinés (Imola curbs.001 : 0,756)
 SENTINEL = (-1.0, 1000.0)
 ON_ROAD_DZ = 1.5
 CHUNK_JSON, CHUNK_BIN = 0x4E4F534A, 0x004E4942
@@ -322,8 +323,9 @@ def bake(glb_path, frames_path, materials_path, log=print):
         if n == 0 or on_road == 0:
             continue
         on_share, up_share = on_road / n, up / on_road
-        if on_share >= 0.5 and up_share >= 0.8:
-            materials.append({"name": name, "kind": "kerb" if KERB.search(name) else "road",
+        is_kerb = bool(KERB.search(name))
+        if on_share >= 0.5 and up_share >= (KERB_UP_MIN if is_kerb else 0.8):
+            materials.append({"name": name, "kind": "kerb" if is_kerb else "road",
                               "vertices": n, "onRoad": round(on_share, 4), "up": round(up_share, 4)})
     document = {"version": 1, "glb": os.path.basename(glb_path), "roadLengthMeters": length, "materials": materials}
     with open(materials_path, "w", encoding="utf-8", newline="\n") as handle:
