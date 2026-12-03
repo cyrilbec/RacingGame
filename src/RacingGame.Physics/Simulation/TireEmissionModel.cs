@@ -44,7 +44,8 @@ internal sealed class TireEmissionModel
     public const float DefaultMaxContactSeconds = .2f;
     public const float DefaultDryDustDepthMeters = 2e-4f;
     public const float DefaultLiftRatio = .25f;
-    private const float WaterSpecificHeat = 4186f, WaterBoilingC = 100f, WaterLatentHeat = 2.257e6f;
+    private const float WaterSpecificHeat = 4186f, WaterBoilingC = 100f, WaterLatentHeat = 2.257e6f,
+        WaterDiffusivity = 1.43e-7f;
 
     private enum Family : byte { Rubber, Soil }
 
@@ -143,10 +144,16 @@ internal sealed class TireEmissionModel
                 float dryPower = power, vapor = 0f;
                 if (depth > 0f)
                 {
-                    float maxHeat = waterFlow * MathF.Max(travel, length / DefaultRefillSeconds) * vaporEnergy;
-                    vapor = MathF.Min(power, maxHeat) / vaporEnergy;
+                    // The water under the patch first takes the slip power as sensible heat, up to boiling, in the layer the
+                    // heat reaches while it crosses the patch: only the rest boils, within the water renewed under the patch.
+                    float renewal = MathF.Max(travel, length / DefaultRefillSeconds);
+                    float layer = MathF.Min(depth, .5f * MathF.Sqrt(MathF.PI * WaterDiffusivity * length / renewal));
+                    float sensibleW = DefaultWaterDensityKgPerM3 * layer * width * renewal * WaterSpecificHeat *
+                        MathF.Max(0f, WaterBoilingC - input.AmbientC);
+                    float maxVapor = waterFlow * renewal;
+                    vapor = Math.Clamp((power - sensibleW) / vaporEnergy, 0f, maxVapor);
                     spray += weight * MathF.Max(0f, waterFlow * travel - vapor);
-                    dryPower = MathF.Max(0f, power - maxHeat);
+                    dryPower = MathF.Max(0f, power - sensibleW - maxVapor * vaporEnergy);
                 }
                 float flashTemperature = input.TreadTemperatureC;
                 if (dryPower > 0f)

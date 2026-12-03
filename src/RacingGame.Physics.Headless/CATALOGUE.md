@@ -168,14 +168,15 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - température, pression, usure spatiale et allocations du modèle de pneu
 - émissions : burnout à l’arrêt (Porsche 992)
 - émissions : mouillé, vapeur et gerbe (Porsche 992)
+- émissions : patinage mouillé, vapeur (Porsche 992)
 - émissions : gravier et terre (Porsche 992)
 - émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)
 - émissions : publication des compteurs (Porsche 992)
 - émissions : coût à 4 000 Hz (Porsche 992)
-- plats de pneu : état, formation, absence de motif au roulement, lecture et validation
 
 #### Émissions, plats et déformations de pneus
 
+- plats de pneu : état, formation, absence de motif au roulement, lecture et validation
 - plats de pneu : coût par pas à 4 000 Hz (Porsche 992, mesuré seul, hors lot parallel)
 - plats de pneu : charge au roulement (Porsche 992)
 - plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)
@@ -201,10 +202,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, défauts, valeurs invalides rejetées)
 - peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)
 - rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)
-- habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)
 
 #### Caisse, habitacle, essuie-glaces et pare-brise
 
+- habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)
 - peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)
 - essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations
 - essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
@@ -235,10 +236,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause
 - Fréquence FFB : ForceFeedbackRate, défaut, liste, rejets, fréquence effective et FollowsBatches
 - Fréquence FFB : décimation à 360 Hz depuis 400 et 2 000 Hz (lots, moyenne, composante à 19 Hz)
-- Fréquence FFB : débordement de la file, 36 lots sautés puis reprise
 
 #### Cadences, instantané, adversaires et collisions
 
+- Fréquence FFB : débordement de la file, 36 lots sautés puis reprise
 - Fréquence FFB : un lot par lecture, télémétrie identique au bit près
 - échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
 - franchissements chronométrés et reset de la spéciale
@@ -265,10 +266,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)
 - collisions : zéro allocation (5 voitures en contact)
 - rampes clavier, marche arrière et délais au pas fixe
-- aide clavier selon la surface et fronts du volant
 
 #### Commandes et transmission
 
+- aide clavier selon la surface et fronts du volant
 - direction clavier progressive à haute vitesse
 - plage de rotation base et angle mécanique par véhicule
 - calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)
@@ -281,10 +282,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - assemblage partagé de la piste et de la pose de départ
 - terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
 - rejeu de la spéciale indépendant de la cadence de lecture
-- Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz
 
 #### Retour de force
 
+- Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
 - Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
@@ -325,10 +326,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - profils, affectations, calibration et reconnexion simulée
 - contrôles : banque d'échantillons sans allocation
 - réglages utilisateur par véhicule : FOV, siège, magasin et migration
-- commandes hors client : réglages du véhicule
 
 #### Réglages, tableau de bord, cockpit et carburant
 
+- commandes hors client : réglages du véhicule
 - commandes hors client : commande de conduite
 - tableau de bord : logique des LED, config invalide et config fictive
 - tableau de bord : LED du package Porsche
