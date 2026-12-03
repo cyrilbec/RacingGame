@@ -33,7 +33,7 @@ Lu par les prompts 09, 10 et 11.
 - `Assembly/SkyShader.gdshader` (`shader_type sky`), appliqué par `WorldEnvironmentBuilder` selon la qualité (HDRI en Bas).
 - Atmosphère : diffusion de Rayleigh et de Mie comme le `PhysicalSkyMaterial` de Godot, avec les mêmes paramètres par défaut. Disque solaire suivant `LIGHT0_DIRECTION`.
 - Nuages : marche le long de la tranche [base, base + épaisseur].
-  - Haut : 24 pas et 4 pas vers le soleil (32 et 6 dépassaient 7 ms en mouillé, prompt 10) ; Ultra : 64 et 8 (uniformes `cloud_steps` et `light_steps`) ;
+  - Haut : 24 pas et 4 pas vers le soleil (32 et 6 dépassaient 7 ms en mouillé, prompt 10 ; 24 et 4 donnent 7,05–7,12 ms en mouillé Imola, dérogation acceptée) ; Ultra : 64 et 8 (uniformes `cloud_steps` et `light_steps`) ;
   - Beer-Lambert `T = exp(−σ·d·Δ)` avec `σ = 0,04` ;
   - phase Henyey-Greenstein double (g = 0,6 et −0,3, mélange 0,7) ;
   - poudre `1 − exp(−2·d)`.

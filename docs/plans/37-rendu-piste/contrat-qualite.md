@@ -46,3 +46,4 @@ Valeurs notées par le prompt 03 : `AutoExposureScale` 0,4 ; `AutoExposureSpeed`
 
 - Planche de chaque prompt : `gpu_ms` en Haut et en Ultra (deux captures `-Quality`).
 - Haut ≤ 7,0 ms en vue `depart` 1080p. Au-delà, l'effet du prompt passe en Ultra seul et la ligne de la table est corrigée.
+- Dérogation acceptée (prompt 10, choix utilisateur « option 2 ») : Haut mouillé Imola à 7,05–7,12 ms, car le ciel procédural sans nuages coûte déjà 6,98 ms. Haut reste à 24 et 4 pas.
