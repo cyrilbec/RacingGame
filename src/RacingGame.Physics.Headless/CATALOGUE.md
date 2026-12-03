@@ -83,13 +83,14 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)
 - frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)
 - natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)
+- natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)
 - natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)
 - conditionnement audio, surfaces, file d’événements et resets
 - audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche
-- audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)
 
 #### Audio, pneus, suspension et solveur
 
+- audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)
 - carrossage du pneu : poussée, optimum de μ(γ), répartition sur 3 bandes, cohérence 400/4 000 Hz, zéro allocation (Porsche 992 à roue coulissante)
 - cinématique de suspension : double triangle (parallélogramme, angles statiques, Ackermann, braquage induit, centre de roulis, leviers), dérivées, tables, zéro allocation
 - cinématique intégrée : égalité sans bloc, manifeste et refus, guide vertical équivalent au guide coulissant (Porsche 992)
@@ -111,10 +112,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)
 - gomme : tour de référence le long d'un mur proche de l'axe
 - IA : continuité du braquage (le volant ne fait pas d’à-coups au passage des nœuds de la ligne)
-- IA : limites de piste (Strict, Curbs, Free, marge d’une demi-largeur de voiture) et coefficients de vitesse du profil
 
 #### IA et rejeu
 
+- IA : limites de piste (Strict, Curbs, Free, marge d’une demi-largeur de voiture) et coefficients de vitesse du profil
 - IA : ligne au chrono (bornes du couloir, pente, boucle refermée, premier nœud d’une spéciale, déterminisme, plafond)
 - IA : chrono optimal sur l’ovale (valide, jamais plus lent que le régulier, plus rapide, échauffement, rejeu exact)
 - IA : chrono optimal sur la spéciale en ligne (valide, jamais plus lent que le régulier, plus rapide, rejeu exact)
@@ -135,10 +136,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Dégâts : zone automatique d'une sphère sans champ
 - Dégâts : manifeste sans section (Damage == null)
 - Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur
-- Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)
 
 #### Dégâts
 
+- Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)
 - Dégâts : glissade le long d'un mur et choc de coin avant gauche
 - Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation
 - Dégâts : roues faussées, direction, rupture et fuite de pneu
@@ -151,10 +152,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - aérodynamique GT3 : rake, décrochage, roulis, braquage et saut
 - virage à grand rayon avec appui aéro (Porsche 992)
 - virage à grand rayon avec appui aéro (Mercedes-AMG GT3)
-- sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)
 
 #### Aérodynamique, calibrage et pneus
 
+- sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)
 - vibreurs : Porsche sur le vibreur rapide d’Imola
 - bosses : balayage de mesure (Porsche 992)
 - échauffement de la bande au freinage et en virage (Porsche 992)
@@ -172,10 +173,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - plats de pneu : coût par pas à 4 000 Hz (Porsche 992, mesuré seul, hors lot parallel)
 - plats de pneu : charge au roulement (Porsche 992)
 - plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)
-- interpolation entre publications espacées
 
 #### Émissions, plats et déformations de pneus
 
+- interpolation entre publications espacées
 - rejeu en pause : l'horloge de présentation et la rotation des roues s'arrêtent
 - mouvement de caisse : repos, accélération et validité
 - transmission et interpolation de la déflexion des pneus
@@ -201,10 +202,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)
 - essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations
 - essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
-- essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)
 
 #### Caisse, habitacle, essuie-glaces et pare-brise
 
+- essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)
 - essuie-glaces : données du moteur (rotor, courant, événements)
 - pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
 - pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)
@@ -235,10 +236,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Fréquence FFB : un lot par lecture, télémétrie identique au bit près
 - échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
 - franchissements chronométrés et reset de la spéciale
-- corridor et ordre des points de passage
 
 #### Cadences, instantané, adversaires et collisions
 
+- corridor et ordre des points de passage
 - instantané : écriture et lecture (StateWriter, StateReader, mode mesure, comparaison profonde)
 - instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)
 - instantané : tous les champs (comparaison profonde du solveur chargé)
@@ -265,10 +266,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - direction clavier progressive à haute vitesse
 - plage de rotation base et angle mécanique par véhicule
 - calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)
-- changement de rapport au volant avec convertisseur
 
 #### Commandes et transmission
 
+- changement de rapport au volant avec convertisseur
 - commandes normalisées et transmission séquentielle
 - rétrogradage séquentiel jusqu’au neutre et à la marche arrière
 - transmission en H, diagnostic et reconnexion
@@ -281,10 +282,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec
 - Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
 - Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
-- Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
 
 #### Retour de force
 
+- Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
 - Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation
 - Porsche 992 GT3 R : composantes verticale et longitudinale immobiles voiture arrêtée
 - Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 50 km/h
@@ -325,10 +326,10 @@ Fichier généré par `tools/headless-catalogue.ps1` ; ne pas modifier à la mai
 - commandes hors client : commande de conduite
 - tableau de bord : logique des LED, config invalide et config fictive
 - tableau de bord : LED du package Porsche
-- tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3
 
 #### Réglages, tableau de bord, cockpit et carburant
 
+- tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3
 - tableau de bord : écran gt3 de la 992 Cup
 - tableau de bord : signaux solveur, présentation et mémorisation ABS/TC
 - point de passage optimal selon la courbe de couple

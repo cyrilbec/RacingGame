@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using RacingGame.Controls;
 using RacingGame.Host;
 using RacingGame.Host.Native;
@@ -5,7 +7,7 @@ using RacingGame.Host.Native;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>Racine de composition native (plan 38, prompt 01) : composition sans Godot et table des touches.</summary>
-internal static class NativeHostScenarios
+internal static unsafe class NativeHostScenarios
 {
     private const string VehicleId = "porsche_992_gt3_cup";
     private const string StageId = "imola_2024";
@@ -84,6 +86,118 @@ internal static class NativeHostScenarios
             4194437, 4194435, 4194340, 4194341);
         Require(NativeKeys.DefaultKeyboard == expected, $"DefaultKeyboard {NativeKeys.DefaultKeyboard} différent de {expected}");
         Console.WriteLine("    touches natives : 62 éléments, profil clavier par défaut identique à DefaultKeyboardKeys");
+    }
+
+
+    private static int _logLines, _keyQueries;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int IsKeyDownCallback(int keyCode, nint user)
+    {
+        _keyQueries++;
+        return 0;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void LogCallback(int level, byte* message, nint user) => Interlocked.Increment(ref _logLines);
+
+    /// <summary>API C appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
+    public static void VerifyApi()
+    {
+        var apiVersion = (delegate* unmanaged[Cdecl]<int>)&Exports.ApiVersion;
+        var frameViewSize = (delegate* unmanaged[Cdecl]<int>)&Exports.FrameViewSize;
+        var create = (delegate* unmanaged[Cdecl]<RgHostOptions*, nint*, int>)&Exports.Create;
+        var start = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.Start;
+        var tick = (delegate* unmanaged[Cdecl]<nint, double, FrameView*, int>)&Exports.Tick;
+        var notifyKey = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.NotifyKey;
+        var sendAction = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.SendAction;
+        var nextEvent = (delegate* unmanaged[Cdecl]<nint, HostEvent*, int>)&Exports.NextEvent;
+        var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
+        var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
+
+        Require(apiVersion() == 1, "rg_api_version != 1");
+        Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
+
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), "rg-native-api-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        nint contentRoot = Marshal.StringToCoTaskMemUTF8(clientRoot), userDir = Marshal.StringToCoTaskMemUTF8(userData);
+        nint vehicle = Marshal.StringToCoTaskMemUTF8(VehicleId), unknown = Marshal.StringToCoTaskMemUTF8("inconnu"), stage = Marshal.StringToCoTaskMemUTF8(StageId);
+        try
+        {
+            RgHostOptions Make(nint vehicleId) => new()
+            {
+                StructSize = (uint)sizeof(RgHostOptions),
+                ContentRoot = (byte*)contentRoot,
+                UserDataDir = (byte*)userDir,
+                VehicleId = (byte*)vehicleId,
+                StageId = (byte*)stage,
+                Engine = 1,
+                Audio = 0,
+                Focused = 1,
+                IsKeyDown = &IsKeyDownCallback,
+                Log = &LogCallback,
+            };
+
+            _logLines = 0;
+            nint handle = 0;
+            RgHostOptions o = Make(vehicle);
+            int code = create(&o, &handle);
+            Require(code == 0 && handle != 0, $"rg_host_create : {code}");
+            try
+            {
+                Require(start(handle) == 0, "rg_host_start");
+                int second = start(handle);
+                Require(second == -2, $"second rg_host_start : {second} (attendu -2)");
+                FrameView view = default;
+                for (int i = 0; i < 240; i++)
+                {
+                    Require(tick(handle, 0.008, &view) == 0, $"rg_host_tick {i}");
+                    Thread.Sleep(8);
+                }
+                Require(view.Tick > 0, $"FrameView.Tick = {view.Tick} (attendu > 0)");
+                // ToggleTelemetryPanel : sans effet dans GameHost.SendAction (le panneau est côté client).
+                Require(sendAction(handle, (int)HostAction.ToggleTelemetryPanel) == 0, "rg_host_send_action");
+                Require(sendAction(handle, 9999) == -1, "action hors énumération : -1 attendu");
+                Require(notifyKey(handle, 'C') == 0, "rg_host_notify_key");
+                HostEvent e = default;
+                int drained = 0;
+                while (nextEvent(handle, &e) == 1) Require(++drained <= HostEvents.Capacity, "file d'événements jamais vide");
+                Require(nextEvent(handle, &e) == 0, "file non vidée");
+                Require(tick(handle, 0.008, null) == -1, "view nul : -1 attendu");
+                Require(tick(0, 0.008, &view) == -1, "tick sur poignée nulle : -1 attendu");
+                Console.WriteLine($"    API C : Tick {view.Tick}, {drained} événement(s), {_logLines} ligne(s) de journal, {_keyQueries} lecture(s) de touches");
+            }
+            finally
+            {
+                destroy(handle);
+                destroy(0);
+            }
+            Require(tick(handle, 0.008, null) == -1, "tick sur poignée libérée : -1 attendu");
+            Require(_logLines > 0, "aucune ligne de journal reçue pendant le cycle");
+
+            RgHostOptions bad = Make(vehicle);
+            bad.StructSize = 12;
+            nint none = 0;
+            Require(create(&bad, &none) == -1, "struct_size faux : -1 attendu");
+            RgHostOptions missing = Make(unknown);
+            code = create(&missing, &none);
+            Require(code == -3 && none == 0, $"vehicle_id inconnu : {code} (attendu -3)");
+            byte* buffer = stackalloc byte[256];
+            int length = lastError(buffer, 256);
+            Require(length > 0 && buffer[0] != 0, "rg_last_error vide après une erreur");
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(contentRoot);
+            Marshal.FreeCoTaskMem(userDir);
+            Marshal.FreeCoTaskMem(vehicle);
+            Marshal.FreeCoTaskMem(unknown);
+            Marshal.FreeCoTaskMem(stage);
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static NativeHostOptions Options(string clientRoot, string userData, string vehicleId) => new()
