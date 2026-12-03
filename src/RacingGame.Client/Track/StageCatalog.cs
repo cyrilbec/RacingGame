@@ -30,6 +30,7 @@ internal static class StageCatalog
                 StageMaterials.ApplySoil(visual);
                 StageMaterials.ApplyGrass(visual);
             }
+            StageMaterials.ApplyAnisotropicFiltering(visual);
             StageMaterials.MarkGround(visual);
             return visual;
         }

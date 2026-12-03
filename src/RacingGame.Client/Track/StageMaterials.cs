@@ -73,6 +73,44 @@ internal static class StageMaterials
     private static readonly System.Text.RegularExpressions.Regex SoilName =
         new("sand|sabbia|gravel|ghiaia|kies", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
+    /// <summary>
+    /// Passe en filtrage anisotrope les matériaux standard du décor filtrés avec mipmaps : l'import glTF n'en pose pas, si
+    /// bien que le niveau du projet (rendering/textures/default_filters/anisotropic_filtering_level) ne s'y appliquait pas
+    /// et que la route s'estompait en angle rasant. Les shaders du projet déclarent déjà leur filtre. Retourne le nombre de
+    /// matériaux modifiés.
+    /// </summary>
+    internal static int ApplyAnisotropicFiltering(Node3D visual)
+    {
+        HashSet<BaseMaterial3D> seen = [];
+        int changed = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+                changed += Anisotropic(instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface), seen);
+            changed += Anisotropic(instance.MaterialOverride, seen);
+        }
+        return changed;
+    }
+
+    private static int Anisotropic(Material? material, HashSet<BaseMaterial3D> seen)
+    {
+        int changed = 0;
+        for (; material is BaseMaterial3D standard && seen.Add(standard); material = standard.NextPass)
+        {
+            BaseMaterial3D.TextureFilterEnum filter = standard.TextureFilter switch
+            {
+                BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps => BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+                BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps => BaseMaterial3D.TextureFilterEnum.NearestWithMipmapsAnisotropic,
+                var unchanged => unchanged,
+            };
+            if (filter == standard.TextureFilter) continue;
+            standard.TextureFilter = filter;
+            changed++;
+        }
+        return changed;
+    }
+
     /// <summary>Ajoute le calque <see cref="GroundLayer"/> à tous les maillages de la piste.</summary>
     internal static void MarkGround(Node3D visual)
     {
