@@ -148,7 +148,9 @@ func verify_bar(car: Node, vehicle_id: String) -> bool:
 		return false
 	var first: String = nodes[0]
 	var last: String = nodes[nodes.size() - 1]
+	# Seuils relatifs à upshiftRpm (relativeTo) ou absolus en tr/min (Cup) : l'origine des seuils suit le manifeste.
 	var upshift := 7450.0
+	var origin := upshift if String(bar.get("relativeTo", "")) != "" else 0.0
 	var base := {"engineRunning": 1.0, "rpm": 3000.0, "upshiftRpm": upshift}
 	car.call("ForceDashboardSignals", {"engineRunning": 0.0}, 9.0)
 	car.call("ForceDashboardSignals", base, 10.0)  # démarrage : test des voyants, tout est allumé
@@ -162,7 +164,7 @@ func verify_bar(car: Node, vehicle_id: String) -> bool:
 		fail("Une LED éteinte doit garder une émission nulle : %s" % [off])
 		return false
 	var three := base.duplicate()
-	three["rpm"] = upshift + float(thresholds[2]) + 50.0  # trois segments
+	three["rpm"] = origin + float(thresholds[2]) + 50.0  # trois segments
 	car.call("ForceDashboardSignals", three, 20.0)
 	var lit_first: Dictionary = car.call("DescribeDashboardLed", first)
 	var lit_third: Dictionary = car.call("DescribeDashboardLed", nodes[2])
@@ -174,11 +176,12 @@ func verify_bar(car: Node, vehicle_id: String) -> bool:
 		fail("Le premier segment doit être vert : %s" % [lit_first])
 		return false
 	var limiter := base.duplicate()
-	limiter["rpm"] = upshift + 100.0
+	limiter["rpm"] = origin + float(thresholds[thresholds.size() - 1]) + 200.0  # au-dessus du dernier seuil
 	limiter["revLimiter"] = 1.0
 	car.call("ForceDashboardSignals", limiter, 30.0)  # clignotement 8 Hz : phase allumée
 	var flash_on: Dictionary = car.call("DescribeDashboardLed", last)
-	car.call("ForceDashboardSignals", limiter, 30.0 + 0.0625)  # demi-période
+	var half_period := 0.5 / float(bar.get("frequencyHz", 8.0))  # demi-période du clignotement de ce véhicule
+	car.call("ForceDashboardSignals", limiter, 30.0 + half_period)
 	var flash_off: Dictionary = car.call("DescribeDashboardLed", last)
 	if float(flash_on["energy"]) < 1.0 or float(flash_off["energy"]) > 0.001:
 		fail("Au limiteur la barre doit clignoter : %s / %s" % [flash_on, flash_off])
