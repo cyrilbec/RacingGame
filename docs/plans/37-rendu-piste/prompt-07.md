@@ -1,4 +1,4 @@
-# Prompt 07 — Asphalte : granulats, pavage hexagonal, variations
+# Prompt 07 — Asphalte
 
 Modèle : Sonnet, thinking medium
 

@@ -1,6 +1,6 @@
 # Contrat — effets de compositeur
 
-Lu par les prompts 11, 13 et 14.
+Lu par les prompts 11, 13, 14 et 21.
 
 ## Cadre commun
 
@@ -9,6 +9,7 @@ Lu par les prompts 11, 13 et 14.
   1. `CloudShadowEffect` ;
   2. `HeatHazeEffect` ;
   3. `MotionBlurEffect`.
+- Le prompt 21 ajoute l'ombre lointaine **dans** `CloudShadowEffect` (`contrat-ombres-lointaines.md`) : pas de nouvel effet. Vignette et grain (prompt 22) ne passent pas par le compositeur.
 - Rappel : `EffectCallbackType = PostTransparent`. On lit et écrit la couleur (`RenderSceneBuffersRD.GetColorLayer(view)`) et on lit la profondeur (`GetDepthLayer`), par groupes de 8×8.
 - Données de scène : `RenderSceneDataRD.GetCamProjection()`, `GetCamTransform()`, et les matrices de la vue précédente pour le flou si elles sont exposées. Sinon, on conserve celles de l'image précédente dans l'effet.
 - Uniformes poussés par push constants (au plus 128 octets) ou par un tampon uniforme. Aucune allocation managée par image : tableaux et `Rid` créés une fois, libérés dans `_Notification(Predelete)`.
