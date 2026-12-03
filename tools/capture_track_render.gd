@@ -112,10 +112,15 @@ func run() -> void:
 	external.near = cam.near
 	external.far = cam.far
 	external.keep_aspect = Camera3D.KEEP_HEIGHT
+	# Chaine de post-traitement (ombres de nuages...) : posee sur la camera de jeu, partagee avec la camera de capture.
+	if game.has_method("PostCompositorForVerification"):
+		external.compositor = game.call("PostCompositorForVerification")
 	game.add_child(external)
 	external.make_current()
 	var range: Vector2 = game.call("StageRangeForVerification")
 	var gpu_line := ""
+	var aerial: Dictionary = {}
+	var aerial_ms := 0
 	for view in views:
 		var station = view["station"]
 		var meters: float = range.y if station is String else float(station)
@@ -124,9 +129,23 @@ func run() -> void:
 		external.global_transform = pose
 		if not await capture(output.path_join("%s-%s-%s.png" % [stage, state, view["name"]])):
 			return
+		if view["name"] == "aerien":
+			aerial = view
+			aerial_ms = Time.get_ticks_msec()
 		if view["name"] == "depart":
 			var gpu := await gpu_ms(60)
 			gpu_line = "%s %s %s gpu_ms=%.3f\n" % [stage, state, quality, gpu]
+	# Seconde image aerienne 20 s apres la premiere : montre la derive des nuages et de leurs ombres.
+	if not aerial.is_empty():
+		var remaining := 20000 - (Time.get_ticks_msec() - aerial_ms)
+		if remaining > 0:
+			await create_timer(remaining / 1000.0).timeout
+		var station = aerial["station"]
+		var meters: float = range.y if station is String else float(station)
+		external.global_transform = game.call("RoadViewForVerification", meters, float(aerial["offset"]), float(aerial["height"]),
+			float(aerial["lookAhead"]), float(aerial["pitchDeg"]))
+		if not await capture(output.path_join("%s-%s-aerien-t20.png" % [stage, state])):
+			return
 	var file := FileAccess.open(output.path_join("gpu.txt"), FileAccess.READ_WRITE if FileAccess.file_exists(output.path_join("gpu.txt")) else FileAccess.WRITE)
 	file.seek_end()
 	file.store_string(gpu_line)

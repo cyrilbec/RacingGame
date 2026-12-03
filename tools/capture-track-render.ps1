@@ -55,7 +55,7 @@ try {
 
     if ($Compare) {
         # Une ligne par <stage>-<etat>-<vue> ; les noms viennent du fichier de vues (circuits et etats du tag).
-        $rows = @(foreach ($stageId in $stages) { foreach ($stateId in $states) { foreach ($view in $viewsByStage.$stageId) { "$stageId-$stateId-$($view.name)" } } })
+        $rows = @(foreach ($stageId in $stages) { foreach ($stateId in $states) { foreach ($view in $viewsByStage.$stageId) { "$stageId-$stateId-$($view.name)"; if ($view.name -eq 'aerien' -and (Test-Path -LiteralPath (Join-Path $folder "$stageId-$stateId-aerien-t20.png"))) { "$stageId-$stateId-aerien-t20" } } } })
         Add-Type -AssemblyName System.Drawing
         $width = 800; $height = 450; $gap = 4; $header = 44
         $sheet = [Drawing.Bitmap]::new(2 * $width + 3 * $gap, $header + $rows.Count * ($height + $gap) + $gap)

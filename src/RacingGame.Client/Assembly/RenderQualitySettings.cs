@@ -42,6 +42,7 @@ internal static class RenderQualitySettings
     {
         RenderFeature.AlphaHash or RenderFeature.AutoExposure => Current != RenderQuality.Bas,
         RenderFeature.VolumetricClouds => Current >= RenderQuality.Haut,
+        RenderFeature.CloudShadows => Current >= RenderQuality.Moyen,
         _ => false
     };
 

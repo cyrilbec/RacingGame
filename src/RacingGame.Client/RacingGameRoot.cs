@@ -50,6 +50,7 @@ public partial class RacingGameRoot : Node3D
     private RoadStateTextures? _roadState;
     private WeatherLook? _weatherLook;
     private CloudField? _cloudField;
+    private PostChain? _postChain;
     private RainParticles? _rain;
     private Vector3 _lastCameraPosition;
     private bool _hasCameraPosition;
@@ -183,6 +184,7 @@ public partial class RacingGameRoot : Node3D
 
         _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
+        if (_cloudField is not null) _postChain = new PostChain(_camera, _cloudField);
         _hud = new MinimalHud { Name = "MinimalHud" };
         _hud.OptionsRequested += OpenControls;
         AddChild(_hud);
@@ -252,6 +254,7 @@ public partial class RacingGameRoot : Node3D
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
         _cloudField?.Present(_view.Weather.CloudCover01, delta);
+        _postChain?.Present(_view.Weather.Rain01);
         PresentInputs();
 
         if (_view.AttemptId != _presentedAttempt)

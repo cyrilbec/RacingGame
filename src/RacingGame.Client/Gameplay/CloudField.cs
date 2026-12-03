@@ -36,9 +36,16 @@ internal sealed class CloudField
         // Azimut mesuré depuis le nord (-Z) vers l'est (+X), comme le soleil du panorama ; le décalage de lecture est opposé au sens du vent.
         float azimuth = Mathf.DegToRad(WindAzimuthDegrees);
         _wind = new Vector2(-Mathf.Sin(azimuth), Mathf.Cos(azimuth)) * WindSpeed;
-        RenderingServer.GlobalShaderParameterSet(CoverageParameter, CreateTexture());
+        CoverageTexture = CreateTexture();
+        RenderingServer.GlobalShaderParameterSet(CoverageParameter, CoverageTexture);
         Publish();
     }
+
+    /// <summary>Texture de couverture partagée (lue par le ciel et par l'effet d'ombres de nuages).</summary>
+    internal ImageTexture CoverageTexture { get; }
+
+    /// <summary>Direction vers le soleil (unitaire), mise à jour à chaque image présentée.</summary>
+    internal Vector3 SunDirection { get; private set; } = Vector3.Up;
 
     /// <summary>Couverture lissée actuelle (0..1).</summary>
     internal float Coverage => _coverage;
@@ -59,7 +66,8 @@ internal sealed class CloudField
             _coverage = !_coverageKnown ? target : Mathf.Lerp(_coverage, target, 1f - Mathf.Exp(-step / SmoothingSeconds));
             _coverageKnown = true;
         }
-        _sunY = (_sun.GlobalTransform.Basis.Z).Normalized().Y;
+        SunDirection = _sun.GlobalTransform.Basis.Z.Normalized();
+        _sunY = SunDirection.Y;
         Publish();
     }
 
