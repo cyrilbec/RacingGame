@@ -1,0 +1,32 @@
+# Chantier « gouttes-carrosserie » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : sur la voiture du joueur sous la pluie, les gouttes de la carrosserie coulent selon le freinage et les virages, fusionnent en flaques et restent visibles à haute vitesse. Simulation d'un film d'eau sur GPU (`SubViewport` en ping-pong). Détail dans `contexte.md`.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 41-gouttes-carrosserie
+
+## Règles communes
+
+- Client uniquement : aucune lecture hors de `RacingGame.Host` (`FrameView`, `SessionInfo`, commandes) ; l'accélération se dérive de `view.Dynamics.SpeedMps`.
+- Physique, solveur et empreintes headless intouchés : pas de `--update-fingerprints`.
+- Pas de scénario headless (rendu). Validation des prompts : `dotnet build src/RacingGame.Client -c Debug` ; validation GPU par `tools/verify_water_film.gd` au prompt 04.
+- Essai en jeu obligatoire au prompt 04.
+
+## Contrats figés
+
+- [contrat-film.md](contrat-film.md) : classe `WaterFilm`, shader de pas, uniforms de carrosserie, accélération dérivée. Lu par les prompts 01, 02, 03.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Simulation du film d'eau (classe et shader de pas)](prompt-01.md) — À faire
+- [Prompt 02 — Injection : accélération dérivée et uniforms du joueur](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Gouttes lues depuis le film sur la carrosserie](prompt-03.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 04 — Script Godot de contrôle du film](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
