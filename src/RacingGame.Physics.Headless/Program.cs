@@ -89,7 +89,7 @@ int executed = 0;
 int gaps = 0;
 // Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
 bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
-// RG_LIST=1 : écrit « LIST  <libellé> » pour chaque contrôle retenu, sans l'exécuter (tools/headless-catalogue.ps1 génère CATALOGUE.md).
+// RG_LIST=1 : écrit « LIST  <libellé> » pour chaque contrôle retenu, sans l'exécuter.
 bool listOnly = Environment.GetEnvironmentVariable("RG_LIST") == "1";
 
 string packagesDirectory = options.PackagesDirectory;
