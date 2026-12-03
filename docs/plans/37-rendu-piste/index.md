@@ -36,7 +36,7 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 
 ## Prompts
 
-- [Prompt 01 — Capture de piste et référence](prompt-01.md) — À faire — capture
+- [Prompt 01 — Capture de piste et référence](prompt-01.md) — Fait — capture
 - [Prompt 02 — Préréglages de qualité](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Netteté et exposition automatique](prompt-03.md) — À faire — dépend de 02 — capture
 - [Prompt 04 — Repères de route et projection](prompt-04.md) — À faire
