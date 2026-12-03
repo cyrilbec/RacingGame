@@ -4,7 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "RacingGameMode.generated.h"
 
-/** Crée et démarre l'hôte natif ; ne fait pas encore apparaître de voiture (prompt 09). */
+/** Crée et démarre l'hôte natif ; la voiture (ARacingCarPawn, pawn par défaut) le fait tourner à chaque image. */
 UCLASS()
 class RACINGGAME_API ARacingGameMode : public AGameModeBase
 {
@@ -14,6 +14,5 @@ public:
 	ARacingGameMode();
 
 	virtual void StartPlay() override;
-	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 };

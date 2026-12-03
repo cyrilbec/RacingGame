@@ -1,5 +1,6 @@
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
+#include "RacingKeyboard.h"
 #include "Misc/Paths.h"
 
 void URacingHostSubsystem::Deinitialize()
@@ -15,6 +16,12 @@ void URacingHostSubsystem::HostLog(int32 Level, const char* Message, void* User)
 	{
 		Self->LogQueue.Enqueue(TPair<int32, FString>(Level, FString(UTF8_TO_TCHAR(Message))));
 	}
+}
+
+int32 URacingHostSubsystem::HostIsKeyDown(int32 KeyCode, void* User)
+{
+	const URacingHostSubsystem* Self = static_cast<const URacingHostSubsystem*>(User);
+	return Self && Self->bKeyboardEnabled && Self->bFocused && RacingKeyboard::IsKeyDown(KeyCode) ? 1 : 0;
 }
 
 void URacingHostSubsystem::FlushLog()
@@ -59,7 +66,7 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 	Options.engine = 1;
 	Options.audio = bAudio ? 1 : 0;
 	Options.focused = 1;
-	Options.is_key_down = nullptr;
+	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = this;
 
@@ -71,6 +78,8 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 		Host = nullptr;
 		return false;
 	}
+	bKeyboardEnabled = Hwnd != nullptr;   // -nullrhi et tests : aucune entree
+	bFocused = true;
 	View = MakeUnique<rg_frame_view>();
 	FMemory::Memzero(*View);
 	UE_LOG(LogRacingHost, Log, TEXT("Hote cree (vehicule %s, piste %s, audio %d, hwnd %s)"),
@@ -122,9 +131,10 @@ void URacingHostSubsystem::NotifyKey(int32 KeyCode)
 	if (Host && bStarted) Api.NotifyKey(Host, KeyCode);
 }
 
-void URacingHostSubsystem::SetFocused(bool bFocused)
+void URacingHostSubsystem::SetFocused(bool bInFocus)
 {
-	if (Host) Api.SetFocused(Host, bFocused ? 1 : 0);
+	bFocused = bInFocus;
+	if (Host) Api.SetFocused(Host, bInFocus ? 1 : 0);
 }
 
 void URacingHostSubsystem::DestroyHost()

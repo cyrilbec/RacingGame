@@ -102,18 +102,27 @@ def build_map(stage, objects):
     else:
         level_system.new_level(path)
     meshes = [unreal.EditorAssetLibrary.load_asset(p) for p in objects]
-    for mesh in [m for m in meshes if isinstance(m, unreal.StaticMesh)]:
+    meshes = [m for m in meshes if isinstance(m, unreal.StaticMesh)]
+    if not meshes:
+        # L'import peut ne rien rendre (contenu déjà présent) : on prend les maillages du dossier de la piste.
+        found = [unreal.EditorAssetLibrary.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Stages/{stage}", recursive=True)]
+        meshes = [m for m in found if isinstance(m, unreal.StaticMesh)]
+    placed = 0
+    for mesh in meshes:
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
-        actors.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
+        actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
+        if actor is not None:
+            actor.static_mesh_component.set_static_mesh(mesh)
+            placed += 1
     for cls in (unreal.DirectionalLight, unreal.SkyAtmosphere, unreal.SkyLight, unreal.ExponentialHeightFog):
         actor = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 500))
         if cls is unreal.SkyLight:
             actor.get_component_by_class(unreal.SkyLightComponent).set_editor_property("real_time_capture", True)
     level_system.save_current_level()
-    log(f"carte {path}")
+    log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
 
 
 def load_gltf(glb):

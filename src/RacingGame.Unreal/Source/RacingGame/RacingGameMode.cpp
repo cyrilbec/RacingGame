@@ -1,6 +1,8 @@
 #include "RacingGameMode.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
+#include "RacingCarPawn.h"
+#include "RacingHud.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -52,7 +54,9 @@ namespace
 
 ARacingGameMode::ARacingGameMode()
 {
-	PrimaryActorTick.bCanEverTick = true;
+	// La voiture tique l'hote (RacingCarPawn::Tick) ; le mode de jeu ne fait que le creer et le detruire.
+	DefaultPawnClass = ARacingCarPawn::StaticClass();
+	HUDClass = ARacingHud::StaticClass();
 }
 
 void ARacingGameMode::StartPlay()
@@ -66,15 +70,6 @@ void ARacingGameMode::StartPlay()
 		}
 	}
 	Super::StartPlay();
-}
-
-void ARacingGameMode::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-	if (URacingHostSubsystem* Host = GetHost(this))
-	{
-		Host->TickHost(DeltaSeconds);
-	}
 }
 
 void ARacingGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)

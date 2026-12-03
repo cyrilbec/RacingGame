@@ -33,7 +33,7 @@ Lu par les prompts 07, 08, 09. Le dépôt ne garde que du texte ; tout contenu b
 | `ARacingCarPawn` | construit la voiture depuis `nodes.json` (un `UStaticMeshComponent` par nœud maillé, hiérarchie conservée) ; chaque image : `TickHost`, pose de caisse, roues, caméra, touches |
 | `ARacingHud` (`AHUD`) | `DrawText` : vitesse en km/h et `tick` |
 
-- Touches : `ARacingCarPawn` lit les touches de `rg_win_keys.h` par `GetAsyncKeyState` (fonction `is_key_down` passée aux options) et transmet les appuis (`InputKey` du `APlayerController`) par `NotifyKey`. Focus : `FSlateApplication::Get().OnApplicationActivationStateChanged()`.
+- Touches : `RacingKeyboard` (`RacingKeyboard.cpp`) lit les touches de `rg_win_keys.h` par `GetAsyncKeyState` ; `URacingHostSubsystem` le passe en `is_key_down` (seulement avec fenêtre et focus) et `ARacingCarPawn` transmet chaque front montant par `NotifyKey`. Focus : `FSlateApplication::Get().OnApplicationActivationStateChanged()`.
 - Champs de `rg_frame_view` utilisés (pose de caisse, roues, caméra, vitesse) : noms lus dans `rg_frame_view.h` et notés au compte rendu du prompt 09 ; repère déjà Unreal (cm), aucune conversion écrite à la main.
 
 ## Construction et tests : `tools/unreal/build.ps1`, `tools/unreal/test.ps1`

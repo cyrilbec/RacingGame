@@ -22,7 +22,11 @@ public:
 	const rg_frame_view* TickHost(float Dt);
 	const rg_session_info* GetSessionInfo() const { return SessionInfo; }
 	void NotifyKey(int32 KeyCode);
-	void SetFocused(bool bFocused);
+	void SetFocused(bool bInFocus);
+	bool IsFocused() const { return bFocused; }
+	/** Clavier lu par l'hôte (is_key_down) : actif par défaut seulement si une fenêtre existe. À appeler après CreateHost. */
+	bool IsKeyboardEnabled() const { return bKeyboardEnabled; }
+	void SetKeyboardEnabled(bool bEnabled) { bKeyboardEnabled = bEnabled; }
 	/** Idempotent. */
 	void DestroyHost();
 
@@ -31,11 +35,14 @@ public:
 
 private:
 	static void HostLog(int32 Level, const char* Message, void* User);
+	static int32 HostIsKeyDown(int32 KeyCode, void* User);
 	void FlushLog();
 
 	FRacingHostApi Api;
 	rg_host* Host = nullptr;
 	bool bStarted = false;
+	bool bFocused = true;
+	bool bKeyboardEnabled = false;
 	int64 TickCount = 0;
 	const rg_session_info* SessionInfo = nullptr;
 	TUniquePtr<rg_frame_view> View;
