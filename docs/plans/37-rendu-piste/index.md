@@ -33,7 +33,7 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 - Prompt 01 : vibreur Imola st 0.5 ; pont Sebring st 0.9275.
 - Prompt 02 : `user://render_quality.cfg`.
 - Prompt 03 : AutoExposureScale 0,4.
-- Prompt 06 : `road_state_apply(…, view_matrix)` ; p95 Imola 0,046 m.
+- Prompt 06 : `road_state_apply` (view_matrix) ; p95 0,046 m.
 - Prompt 07 : asphalt_02, 1 lecture hex ; gpu Imola sec 6,49.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s ; magasin `-Store`.
 - Prompt 04 : Imola 2478 repères ; Sebring 2927 ; `glbToIso` ≠ identité.
