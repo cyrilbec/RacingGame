@@ -1,12 +1,14 @@
-# Prompt 16 — Client Unreal : `-session=` et qualité de rendu
+# Prompt 16 — Launcher : page Partie, lancement, deux moteurs
 
-Modèle : Sonnet, thinking low
+Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-natif.md](contrat-natif.md).
+Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-options.md](contrat-options.md), [contrat-session.md](contrat-session.md).
 
-- Objectif et périmètre : section « Client Unreal » du contrat natif : `UserDataDir` vide par défaut, `-session=` lu dans `CreateHost`, qualité appliquée par `Scalability`, nouvel export chargé par `RacingHostApi` ; test d'automatisation `RacingGame.Host.SessionPath` (tableau du contrat), sur le modèle de `RacingGame.Host.Lifecycle`.
-  - Résultat attendu : `UnrealEditor.exe "<racine>/src/RacingGame.Unreal/RacingGame.uproject" -game -session="<fichier>"` démarre la spéciale et le véhicule de la requête ; sans `-session=`, comportement actuel (`DefaultGame.ini`).
-  - Comportements touchés : `URacingHostSubsystem::CreateHost` (~42-75), `Config/DefaultGame.ini` (clé `UserDataDir` retirée ou vide), `Tests/HostAlignmentTest.cpp` (taille de `rg_host_options` si elle y est contrôlée).
-- Fichiers de départ : `src/RacingGame.Unreal/Source/RacingGame/RacingHostSettings.h` (`UserDataDir`), `RacingHostSubsystem.cpp` (~42-75), `RacingHostApi.h/.cpp`, `Tests/HostLifecycleTest.cpp`, `src/RacingGame.Unreal/Config/DefaultGame.ini`, `src/RacingGame.Host.Native/include/rg_host.h` (API 2, prompt 15).
-- Validation : `./tools/native/publish-host.ps1`, `./tools/unreal/build.ps1`, `./tools/unreal/test.ps1` (tous les `RacingGame.*` verts) ; Unreal introuvable (`find-unreal.ps1` code 1) → `Bloqué (Unreal absent)`, ne pas contourner. Aucun scénario headless.
-- Critère de sortie : build et tests Unreal verts ; commande d'essai manuel dans le compte rendu.
+- Objectif et périmètre : `MainWindow` (sections « Fenêtre » et « Lancer et pause » du contrat, sans la pause : prompt 19) : choix du moteur, page Partie (lecteur générique, table « Lecteur »), réglages du launcher (un profil par moteur), « Lancer » avec `LauncherLink` créé et `{link}` passé (messages lus, pause non traitée), affichage grisé tant que le jeu tient le verrou, `Reload` à la sortie du processus. Profil Unreal par défaut : recherche de `<UE>` en C# (règles de `tools/unreal/find-unreal.ps1`) ; introuvable → « Lancer » inactif.
+  - Aucune règle dans les modèles de vue : bornes, visibilité, unités et mentions viennent du catalogue.
+  - Défaut de développement : `EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory)`.
+  - Résultat attendu : Porsche 911 GT3 Cup, Imola, pluie, 40 L, 2 adversaires Mercedes-AMG GT3, Lancer → Godot démarre la spéciale sans menu ; quitter (Maj+Échap) → le launcher repasse en écriture. Pendant la partie Godot, la page du moteur Unreal reste active.
+- Fichiers de départ : `src/RacingGame.Launcher/` (prompt 15), `src/RacingGame.Host/Options/OptionCatalog.cs`, `src/RacingGame.Host/Session/`, `src/RacingGame.Host/Link/LauncherLink.cs`, `tools/unreal/find-unreal.ps1`.
+- 500 lignes par fichier ; aucun jeton interdit (« frontière : launcher »).
+- Scénarios d'itération : `RG_ONLY=options|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
+- Critère de sortie : build vert ; essai en jeu ci-dessus, résultat dans le compte rendu.

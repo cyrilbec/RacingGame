@@ -1,7 +1,12 @@
-# Prompt 14 — Finalisation
+# Prompt 14 — Scripts Godot sur SessionSetup et retrait de l'ancien menu
 
-Modèle : Haiku, thinking low
+Modèle : Haiku, thinking medium
 
-- Objectif et périmètre : finalisation seulement (pas de fonctionnalité). Validation complète (`AGENTS.md`), plus `tools/native/publish-host.ps1`, `tools/unreal/build.ps1` et `tools/unreal/test.ps1` (Unreal absent : validation partielle signalée) ; corrections éventuelles (code délicat : sous-agent `sonnet` demandé explicitement) ; archivage du plan (`docs/plans/README.md`, « Fin de prompt et fin de plan »).
-- Essais en jeu à demander à l'utilisateur : depuis le launcher, Porsche 911 GT3 Cup, Imola, pluie, 40 L, 2 adversaires Mercedes-AMG GT3, Lancer ; la spéciale démarre sans menu, adversaires sur la grille ; Échap : ABS +1 appliqué en roulant ; Quitter ; le launcher repasse en écriture avec la nouvelle valeur d'ABS. Pendant cette partie : launcher sur Unreal, Mercedes-AMG GT3, Imola, qualité Bas, Lancer ; les deux jeux tournent ensemble. Puis Godot seul : menu de départ, choix mémorisés. Puis `tools/export-godot.ps1` et lancement de l'exécutable exporté.
-- Critère de sortie : `./tools/verify-quick.ps1` complet vert, plan archivé, essais restants listés dans le compte rendu.
+- Objectif et périmètre : migrer vers `SessionSetup` (`SetOption`, `GetOptionValue`, `StartSession`, prompt 13) tous les scripts `tools/*.gd` qui instancient `VehicleSelectionMenu.tscn` (liste et nœuds dans « Acquis » du prompt 02 ; dont `capture_track_render`, `capture_car_render`, `bake_far_height`, `measure_windscreen_gpu`), avec les mêmes véhicule, spéciale, conditions et qualité qu'avant ; puis supprimer `src/RacingGame.Client/Vehicle/VehicleSelectionMenu.cs`, `VehicleSelectionMenu.tscn` et leurs lignes éventuelles de `frontiere-acces.txt`.
+  - Correspondances : `%Vehicles` → `SetOption("session.vehicle", id)` ; `%Stages` → `session.stage` ; `%StartButton` → `StartSession()` ; carburant → `session.fuel` (litres) ; météo → `weather.*` ; gomme → `session.rubber` ; `%RenderQuality` → `render.quality`. Une assertion qui lisait un nœud du menu appelle `GetOptionValue(id)`.
+  - `tools/verify.ps1` : `RACINGGAME_USERDATA` pointé vers un dossier temporaire neuf pour chaque tâche Godot (aucun script n'écrit les réglages de l'utilisateur), supprimé ensuite.
+  - `--quality` passé par les lanceurs `.ps1` reste prioritaire et inchangé.
+- Fichiers de départ : `tools/verify_fuel_menu.gd` (~26, ~125), `tools/verify_imola_stage.gd` (~15-42), `tools/verify_wiper.gd` (~23-36), `tools/verify.ps1` (`New-GodotJob` ~329-367), `src/RacingGame.Client/Assembly/SessionSetup.cs`.
+- Exécuter chaque script migré une fois (une instance de Godot à la fois) ; un script déjà rouge avant migration (`git stash`) est signalé, pas corrigé.
+- Scénarios d'itération : aucun headless ; `RG_ONLY=frontière|architecture` en fin de prompt.
+- Critère de sortie : plus aucune occurrence de `VehicleSelectionMenu` dans `tools/` ni `src/` ; scripts migrés verts.

@@ -1,13 +1,14 @@
-# Prompt 03 — Dossier utilisateur et contenu hors moteur
+# Prompt 03 — Scénarios « options : » et surfaces vides
 
-Modèle : Sonnet, thinking low
+Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-session.md](contrat-session.md).
+Contrats à lire : [contrat-options.md](contrat-options.md), [contrat-session.md](contrat-session.md).
 
-- Objectif et périmètre : implémenter `HostPaths` et `UserDataMigration` ; le client Godot utilise `HostPaths.UserDataDirectory(HostEngine.Godot)` (`%APPDATA%\RacingGame\godot`) et lit les données par `DirectoryHostContent` sur la racine de contenu. Visuel inchangé (`res://`). Hôte natif et Unreal : prompt 15.
-  - Résultat attendu : premier lancement Godot → fichiers de `user://` copiés, réglages conservés ; ensuite le jeu n'écrit plus dans `user://`, ni à la racine `%APPDATA%\RacingGame`.
-  - Comportements touchés : chargement des manifestes, des banques FMOD (`TryGetDiskPath`), du paquet de spéciale (`stages/<id>/`) ; import des `.cfg`.
-- Fichiers de départ : `src/RacingGame.Host/HostContent.cs` (`DirectoryHostContent` ~55), `src/RacingGame.Client/Assembly/GodotContentStore.cs`, `src/RacingGame.Client/Assembly/LegacySettingsImporter.cs` (`SettingsDirectory` ~32, `Run` ~42), `src/RacingGame.Client/Controls/ControlsHost.cs` (~60), `src/RacingGame.Client/RacingGameRoot.cs` (`Prepare` ~73-111, `Content` ~80).
-- Ne pas modifier `OptionsScenarios.cs` ni ses valeurs ; un attendu faux = `Bloqué (échec : …)`.
-- Scénarios d'itération : `RG_ONLY=options : dossier|options : contenu|frontend : réglages|frontière` ; fin de prompt : mêmes scénarios, build du client.
-- Critère de sortie : `dossier utilisateur`, `contenu hors moteur`, `frontend : réglages` et frontière verts.
+- Objectif et périmètre : tests d'abord. Déclarer dans `RacingGame.Host` les types publics des deux contrats (dont `HostRenderQuality`, `HostDisplayMode`, `HostPaths`, `UserDataMigration`, `SessionRequest`, `UserDataLock`, `EngineLaunch`, `OptionCatalog` avec `TryTakeOwnership`, `ReleaseOwnership`, `ApplyImmediate`), corps `throw new NotImplementedException()`, énumérations et constantes complètes ; écrire `src/RacingGame.Physics.Headless/OptionsScenarios.cs` (classe statique, `Verify`, enregistrée dans `Program.cs` comme `ArchitectureScenarios`).
+  - Préfixe « options : ». `catalogue` : ids uniques dans l'ordre du contrat, groupes (dont `ffb`), cohérence `Kind`/bornes/`Choices`, défauts égaux aux constantes citées. `écriture` (dossier temporaire) : `Set` puis réouverture = même valeur ; hors bornes → `Clamped` ; choix ou id inconnu, option cachée → `Rejected` ; visibilité de `weather.intensity` et `weather.seed` ; `ReadOnly` quand un autre détient le verrou. `équivalence magasins` : valeur relue par le magasin source = valeur écrite. Plus les scénarios du tableau de `contrat-session.md`, dont `verrou passé`.
+  - Références de `requête de session` : relevé jetable (non commité) du chemin actuel du menu (`StartStage` → `HostOptions`) pour la voiture et la spéciale par défaut, valeurs figées en constantes.
+  - Dossiers temporaires sous `Path.GetTempPath()` (`RACINGGAME_USERDATA` pointé dessus), supprimés en fin de scénario ; aucun accès à `%APPDATA%`.
+  - `tools/rg-only-map.txt` : avant `src/RacingGame.Host/**`, lignes `src/RacingGame.Host/Options/**` et `src/RacingGame.Host/Session/**` → `options :|frontière|architecture`.
+- Fichiers de départ : `src/RacingGame.Physics.Headless/Program.cs` (« architecture » ~299), `ArchitectureScenarios.cs` (modèle), `src/RacingGame.Host/HostContent.cs` (`HostEngine` ~7, `DirectoryHostContent` ~55), `HostOptions.cs`.
+- Scénarios d'itération : `RG_ONLY=options|frontière|architecture` (« options : » rouges par `NotImplementedException`, les autres verts).
+- Critère de sortie : build vert, « options : » rouges pour cette seule raison, empreinte inchangée.
