@@ -1,0 +1,201 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace RacingGame.Host.Native;
+
+/// <summary>
+/// API C de l'hôte (contrat-api-c.md). Chaque export attrape toute exception, mémorise son message (<see cref="ExportErrors"/>) et rend
+/// un code ; aucune exception ne traverse la frontière.
+/// </summary>
+internal static unsafe class Exports
+{
+    internal const int ApiVersionValue = 1;
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int ApiVersion() => ApiVersionValue;
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_frame_view_size", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int FrameViewSize() => Unsafe.SizeOf<FrameView>();
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_create", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int Create(RgHostOptions* options, nint* handle)
+    {
+        try
+        {
+            if (options == null || handle == null) return ExportErrors.Fail(ExportErrors.Argument, "options ou sortie nulle.");
+            *handle = 0;
+            NativeHost host = NativeHost.Create(options->ToManaged());
+            try
+            {
+                *handle = GCHandle.ToIntPtr(GCHandle.Alloc(host));
+            }
+            catch
+            {
+                host.Dispose();
+                throw;
+            }
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_start", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int Start(nint handle)
+    {
+        try
+        {
+            Resolve(handle).Start();
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_tick", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int Tick(nint handle, double realDt, FrameView* view)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (view == null) return ExportErrors.Fail(ExportErrors.Argument, "view nul.");
+            host.Tick(realDt, ref *view);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_notify_key", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int NotifyKey(nint handle, int keyCode)
+    {
+        try
+        {
+            Resolve(handle).NotifyKey(keyCode);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_focused", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetFocused(nint handle, int focused)
+    {
+        try
+        {
+            Resolve(handle).SetFocused(focused != 0);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_send_action", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SendAction(nint handle, int action)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (!Enum.IsDefined((HostAction)action)) return ExportErrors.Fail(ExportErrors.Argument, $"action {action} inconnue.");
+            host.Host.Commands.Send((HostAction)action);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_next_event", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int NextEvent(nint handle, HostEvent* output)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
+            return host.Host.Events.TryDequeueEvent(out *output) ? 1 : 0;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_session_info", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SessionInfoExport(nint handle, RgSessionInfo** output)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
+            *output = host.SessionInfo;
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_destroy", CallConvs = [typeof(CallConvCdecl)])]
+    internal static void Destroy(nint handle)
+    {
+        try
+        {
+            if (handle == 0) return;
+            GCHandle gc = GCHandle.FromIntPtr(handle);
+            // Poignée déjà libérée (second destroy) : ne rien libérer, la place peut avoir été reprise par une autre poignée.
+            if (gc.Target is not NativeHost host) return;
+            try { host.Dispose(); }
+            finally { gc.Free(); }
+        }
+        catch (Exception e)
+        {
+            ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_last_error", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int LastError(byte* buffer, int capacity) => ExportErrors.CopyLast(buffer, capacity);
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_diag_solver_hash", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int DiagSolverHash(byte* contentRoot, byte* vehicleId, byte* stageId, int steps, ulong* output)
+    {
+        try
+        {
+            if (contentRoot == null || vehicleId == null || stageId == null || output == null || steps <= 0)
+                return ExportErrors.Fail(ExportErrors.Argument, "argument nul ou nombre de pas invalide.");
+            DirectoryHostContent content = new(Marshal.PtrToStringUTF8((nint)contentRoot)!, Path.GetTempPath(), HostEngine.Godot);
+            *output = HostDiagnostics.SolverHash(content, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    /// <summary>Poignée nulle ou libérée : <see cref="ArgumentException"/> (code -1).</summary>
+    private static NativeHost Resolve(nint handle)
+    {
+        if (handle == 0) throw new ArgumentException("Poignée nulle.");
+        try
+        {
+            return GCHandle.FromIntPtr(handle).Target as NativeHost ?? throw new ArgumentException("Poignée invalide.");
+        }
+        catch (InvalidOperationException)
+        {
+            throw new ArgumentException("Poignée libérée.");
+        }
+    }
+}

@@ -129,6 +129,21 @@ internal static class FrontiereMeteoScenarios
         Console.WriteLine($"  météo : 3 chronologies x {Frames} images, {inTrack} cas en piste, {offTrack} hors piste, égaux au bit près, 0 octet");
     }
 
+    /// <summary>Météo publiée (prompt 09) : nuages et température interpolés à t = 50 s ; 0,2 et 20 sans chronologie.</summary>
+    public static void VerifyPublished()
+    {
+        WeatherTimeline timeline = new([new WeatherKey(0, 0, 0.1f, 15f), new WeatherKey(100, 0, 0.9f, 25f)]);
+        WeatherPublisher publisher = new();
+        publisher.SetBase(in Dry);
+        WeatherView view = default;
+        publisher.Fill(ref view, timeline, false, null, null, WetnessReference, default, 50d, null);
+        Require(MathF.Abs(view.CloudCover01 - 0.5f) <= 0.01f, $"nuages publiés {view.CloudCover01:R} au lieu de 0,5 ± 0,01");
+        Require(MathF.Abs(view.AirTemperatureC - 20f) <= 0.05f, $"température publiée {view.AirTemperatureC:R} au lieu de 20 ± 0,05 °C");
+        publisher.Fill(ref view, null, false, null, null, WetnessReference, default, 50d, null);
+        Require(view.CloudCover01 == 0.2f && view.AirTemperatureC == 20f, $"sans chronologie : nuages {view.CloudCover01:R}, température {view.AirTemperatureC:R}");
+        Console.WriteLine($"  météo publiée : nuages {view.CloudCover01:0.00} et température {view.AirTemperatureC:0.0} °C sans chronologie, interpolation à t = 50 s vérifiée");
+    }
+
     private static void RequireTwin<TSource, TTwin>() where TSource : struct, Enum where TTwin : struct, Enum
     {
         string[] source = Enum.GetNames<TSource>(), twin = Enum.GetNames<TTwin>();

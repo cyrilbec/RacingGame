@@ -9,6 +9,7 @@ const Verify := preload("verify_vehicle.gd")
 # Gabarit, pages et nombre de cartographies moteur attendus par voiture (SPECIFICATIONS.md de chaque package).
 const EXPECTED := {
 	"2024_porsche_992_gt3_r": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1},
+	"porsche_992_gt3_cup": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1, "lapTimer": false, "driverAids": false},
 	"mercedes_amg_gt3": {"layout": "amg", "pages": ["drive", "tyres", "timing"], "maps": 3},
 }
 
@@ -53,7 +54,7 @@ func verify() -> void:
 	var expected: Dictionary = EXPECTED[vehicle_id]
 	var expected_pages: Array = expected["pages"]
 	var manifest := Verify.manifest(vehicle_id)
-	if manifest.get("dashboardDisplay", {}).get("layout", "") != expected["layout"] 			or manifest.get("lapTimerDisplay", {}).get("layout", "") != "lapTimer":
+	if manifest.get("dashboardDisplay", {}).get("layout", "") != expected["layout"] 			or (expected.get("lapTimer", true) and manifest.get("lapTimerDisplay", {}).get("layout", "") != "lapTimer"):
 		fail("vehicle.json doit déclarer les gabarits d'écran %s (tableau de bord) et lapTimer (chrono)." % expected["layout"])
 		return
 	if not bool(car.call("DashboardDisplayResolved")) or int(car.call("DashboardDisplaySurfaceCount")) != 1:
@@ -67,7 +68,7 @@ func verify() -> void:
 		fail("La texture de l'écran doit exister.")
 		return
 
-	if int(car.call("LapTimerDisplaySurfaceCount")) != 1:
+	if expected.get("lapTimer", true) and int(car.call("LapTimerDisplaySurfaceCount")) != 1:
 		fail("Le nœud du chrono doit recevoir l'afficheur de chrono (1 surface), pas %d." % int(car.call("LapTimerDisplaySurfaceCount")))
 		return
 
@@ -93,18 +94,28 @@ func verify() -> void:
 		fail("Au départ, la sélection doit garder les valeurs par défaut de la voiture : %s" % [start])
 		return
 	var message: String = host.call("AdjustCockpitNamed", "TcIncrease")
-	if not message.begins_with("Antipatinage 7") or int(host.call("DescribeCockpit")["tc"]) != 7:
-		fail("TC + : niveau 7 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
-		return
-	for i in 12:
-		message = host.call("AdjustCockpitNamed", "TcDecrease")
-	if message != "Antipatinage coupé" or int(host.call("DescribeCockpit")["tc"]) != 0:
-		fail("TC - répété : coupé et borné à 0 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
-		return
-	message = host.call("AdjustCockpitNamed", "AbsIncrease")
-	if not message.begins_with("ABS 9") or int(host.call("DescribeCockpit")["abs"]) != 9:
-		fail("ABS + depuis le niveau par défaut 8 : niveau 9 attendu : « %s »" % message)
-		return
+	if not expected.get("driverAids", true):
+		# Pas d'antipatinage ni d'ABS réglables (configuration de course, SPECIFICATIONS.md) : les commandes sont refusées, les niveaux restent par défaut.
+		if not message.contains("non réglable") or int(host.call("DescribeCockpit")["tc"]) != -1:
+			fail("Antipatinage non réglable attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+			return
+		message = host.call("AdjustCockpitNamed", "AbsIncrease")
+		if not message.contains("non réglable") or int(host.call("DescribeCockpit")["abs"]) != -1:
+			fail("ABS non réglable attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+			return
+	else:
+		if not message.begins_with("Antipatinage 7") or int(host.call("DescribeCockpit")["tc"]) != 7:
+			fail("TC + : niveau 7 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+			return
+		for i in 12:
+			message = host.call("AdjustCockpitNamed", "TcDecrease")
+		if message != "Antipatinage coupé" or int(host.call("DescribeCockpit")["tc"]) != 0:
+			fail("TC - répété : coupé et borné à 0 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+			return
+		message = host.call("AdjustCockpitNamed", "AbsIncrease")
+		if not message.begins_with("ABS 9") or int(host.call("DescribeCockpit")["abs"]) != 9:
+			fail("ABS + depuis le niveau par défaut 8 : niveau 9 attendu : « %s »" % message)
+			return
 	host.call("AdjustCockpitNamed", "BrakeBiasForward")
 	host.call("AdjustCockpitNamed", "BrakeBiasForward")
 	if abs(float(host.call("DescribeCockpit")["bias"]) - 1.0) > 0.001:

@@ -39,3 +39,41 @@ Les échantillons de session alimentent des rubans par roue, conservés dans 16 
 - `GrassDamageField` : herbe couchée dans le sens du passage, arrachée (terre à nu) quand la roue glisse ; fenêtre de 41 m publiée par les uniformes globaux `rg_grass_damage` et `rg_grass_damage_window`, lus par le sol et les brins (`GrassCommon.gdshaderinc`). Purement visuel.
 - Projections (`VehicleTireEmissions.Grass.cs`, `Vehicle/GrassDebris.gdshader`) : miettes de terre, mottes coiffées de gazon qui rebondissent, lambeaux de brins qui tournoient et retombent lentement, peu de poussière au sec ; au-delà de 0,35 d'humidité hors piste, gerbes de boue, sans poussière et avec peu de rebond.
 - À contrôler en jeu : rendu du sol et des brins sur Imola et Sebring, cadence en vue cockpit (60 i/s), brins qui perceraient un vibreur ou l'asphalte, sillages couchés et arrachés, projections au sec et sous la pluie.
+
+## Familles de matériaux et feuillage
+
+- `StageMaterials.ApplyFamilies` (après `ApplyRoad`, Ultra seul : `RenderFeature.SurfaceFamilies`) remplace les matériaux opaques classés par `stages/<id>/materials_look.json` (regex, première famille gagnante ; `SurfaceFamilies.cs` définit béton, métal, pneus) par `TrackSurface.gdshader` (`TrackSurfaceTwoSided.gdshader` si le GLB est double face) : projection biplanaire de `SurfaceDetail.gdshaderinc`, pluie (`rg_offroad_wetness`). Textures CC0 dans `assets/textures/beton/` et `metal/` (mipmaps et compression VRAM réglés dans leurs `.import`). Journal : `FAMILLES <id> beton=n metal=n pneus=n`.
+
+Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwoSided.gdshader` pour les faces doubles) ; le vent et l'absence de fantôme FSR2 se contrôlent en jeu.
+
+## État de route dans les matériaux
+
+- `RoadState.gdshaderinc` (`road_state_apply`) applique gomme, billes, débris, eau et eau stagnante directement aux matériaux opaques de `RoadSurface.gdshader`, pour que le SSR s'applique ; `RubberOverlay.gdshader` garde le mélange alpha en repli.
+- Les uniformes `rg_road_*` (`project.godot`, `[shader_globals]`) sont valeur nulle par défaut : sans données, rien ne change.
+- `RoadStateTextures.cs` publie les textures et valeurs, au plus toutes les 0,25 s, quand la révision gomme ou eau change.
+- `RoadState.gdshaderinc` : `debug_mode = 1` donne les coordonnées (bandes de 5 m, lignes de 1 m), `2` le classement (route vert, vibreur bleu).
+
+## Asphalte et vibreurs
+
+- Textures Poly Haven CC0 (`asphalt_02` ou premier `asphalt_*` disponible, 2k) dans `assets/textures/asphalt/`, avec `ATTRIBUTION.md`.
+- `AsphaltDetail.gdshaderinc` ajoute le détail d'asphalte aux surfaces de route, vibreurs compris, sans modifier les textures importées.
+- Essai en jeu restant : lecture de l'asphalte sous la pluie et sur les vibreurs à vitesse de course.
+
+## Billes et débris
+
+- `Track/RoadScatter.cs` instancie de vrais grains (`MultiMeshInstance3D`) là où la simulation publie des billes (canal G de la gomme) et des débris (canal B), en pavés de 8 m autour de la caméra.
+- Le dépôt visuel de la surcouche reste dans `RoadState.gdshaderinc` ; les grains ne s'ajoutent qu'à proximité.
+- Essai en jeu restant : billes hors trajectoire après quelques tours.
+
+## Sondes de reflet
+
+- `Track/RoadReflectionProbes.cs` pose une sonde de boîte tous les `RenderQualitySettings.ReflectionProbeSpacing` m le long de la route, créées 4 par image après le chargement.
+- Une sonde est rafraîchie par image, la plus proche de la caméra d'abord, quand la couverture nuageuse ou la pluie varie : la route mouillée et les vitres reflètent le décor lointain, pas seulement le ciel.
+- Essais en jeu restants : reflets dans l'eau stagnante, absence de voiture figée dans les reflets de la route.
+
+## Ombres lointaines
+
+- `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/bake-far-height.ps1`, voir `docs/import-circuit-assetto-corsa.md`) ; sans fichier, aucun effet.
+- Le terme est ajouté dans `CloudShadowEffect` par une marche de `RenderQualitySettings.FarShadowSteps` pas (24 en Haut, 48 en Ultra) vers le soleil, fondue entre 0,8 et 1 fois `DirectionalShadowMaxDistance`.
+- `-Debug lointain` affiche l'occlusion seule (gris, ciel noir) ; le raccord se règle sur la vue `ligne`.
+- Essai en jeu restant : raccord des ombres vers 325 m (500 m en Ultra).

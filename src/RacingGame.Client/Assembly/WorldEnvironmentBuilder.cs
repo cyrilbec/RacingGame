@@ -20,6 +20,7 @@ internal static class WorldEnvironmentBuilder
                 SunAngleMax = 16f,
                 UseDebanding = true
             };
+        _hdriMaterial = skyMaterial;
         Godot.Environment environment = new()
         {
             BackgroundMode = Godot.Environment.BGMode.Sky,
@@ -36,6 +37,8 @@ internal static class WorldEnvironmentBuilder
             FogSkyAffect = 0.22f,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
             TonemapExposure = 1.3f,
+            // Étalonnage (prompt 22) : LUT posée ici, activée par WeatherLook.Apply.
+            AdjustmentColorCorrection = RenderQualitySettings.Has(RenderFeature.ColorGrade) ? ColorGrade.Lut : null,
             SsaoEnabled = true,
             SsaoRadius = 1.0f,
             SsaoIntensity = 0.85f,
@@ -50,9 +53,33 @@ internal static class WorldEnvironmentBuilder
             SsilEnabled = true,
             SsilIntensity = 0.6f,
             SsaoPower = 1.0f,
-            SsaoLightAffect = 0.08f
+            SsaoLightAffect = 0.08f,
+            // SDFGI et brouillard volumétrique (prompt 12) : rebond sous les ponts, rayons dans la brume.
+            SdfgiEnabled = RenderQualitySettings.Has(RenderFeature.Sdfgi),
+            SdfgiCascades = 6,
+            SdfgiMinCellSize = 0.25f,
+            SdfgiYScale = Godot.Environment.SdfgiyScale.Scale75Percent,
+            SdfgiUseOcclusion = true,
+            SdfgiBounceFeedback = 0.5f,
+            SdfgiEnergy = 1f,
+            VolumetricFogEnabled = RenderQualitySettings.Has(RenderFeature.VolumetricFog),
+            VolumetricFogDensity = 0.0015f,
+            VolumetricFogAnisotropy = 0.6f,
+            VolumetricFogLength = 250f,
+            VolumetricFogGIInject = 1f,
+            VolumetricFogSkyAffect = 0.3f,
+            VolumetricFogTemporalReprojectionEnabled = true
         };
-        WorldEnvironment world = new() { Name = "WorldEnvironment", Environment = environment };
+        // Exposition automatique (prompt 03) : éclaircit le dessous des ponts sans délaver le ciel. Réglée sur la vue pont.
+        CameraAttributesPractical exposure = new()
+        {
+            AutoExposureEnabled = RenderQualitySettings.Has(RenderFeature.AutoExposure),
+            AutoExposureScale = 0.4f,
+            AutoExposureSpeed = 0.5f,
+            AutoExposureMinSensitivity = 100f,
+            AutoExposureMaxSensitivity = 400f
+        };
+        WorldEnvironment world = new() { Name = "WorldEnvironment", Environment = environment, CameraAttributes = exposure };
         root.AddChild(world);
 
         DirectionalLight3D sun = new()
@@ -84,6 +111,32 @@ internal static class WorldEnvironmentBuilder
         root.AddChild(sun);
         return new WeatherLook(environment, sun);
     }
+
+    private static Material? _hdriMaterial;
+    private static ShaderMaterial? _skyShaderMaterial;
+
+    /// <summary>
+    /// Ciel du préréglage (ligne « Ciel » de contrat-qualite.md) : panorama en Bas, SkyShader sans nuages en Moyen, avec nuages volumétriques
+    /// (32 pas, 6 de lumière) en Haut et (64, 8) en Ultra. Appelé par <see cref="RenderQualitySettings.Apply"/>.
+    /// </summary>
+    internal static void ApplySky(Godot.Environment environment)
+    {
+        Sky sky = environment.Sky;
+        if (RenderQualitySettings.Current == RenderQuality.Bas || ResourceLoader.Load<Shader>(SkyShaderPath) is not { } shader)
+        {
+            if (_hdriMaterial is not null) sky.SkyMaterial = _hdriMaterial;
+            sky.ProcessMode = Sky.ProcessModeEnum.Automatic;
+            return;
+        }
+        _skyShaderMaterial ??= new ShaderMaterial { Shader = shader };
+        _skyShaderMaterial.SetShaderParameter("cloud_steps", RenderQualitySettings.CloudSteps);
+        _skyShaderMaterial.SetShaderParameter("light_steps", RenderQualitySettings.CloudLightSteps);
+        sky.SkyMaterial = _skyShaderMaterial;
+        sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
+        sky.RadianceSize = Sky.RadianceSizeEnum.Size256;
+    }
+
+    private const string SkyShaderPath = "res://Assembly/SkyShader.gdshader";
 
     // Soleil du panorama kloofendal_48d (CC0, Poly Haven) : position mesurée sur l'image.
     private const float SkySunU = 0.595f;

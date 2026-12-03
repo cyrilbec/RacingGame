@@ -1,0 +1,132 @@
+using System.Diagnostics;
+using System.Globalization;
+using Godot;
+using RacingGame.Client.Vehicle;
+using RacingGame.Host;
+
+namespace RacingGame.Client.Track;
+
+/// <summary>
+/// Sondes de reflet de la piste (plan 37, prompt 17) : une sonde de boîte tous les <see cref="RenderQualitySettings.ReflectionProbeSpacing"/> m
+/// le long de la route, pour que la route mouillée et les vitres reflètent le décor au loin, et non plus le seul ciel. Créées 4 par image
+/// après le chargement ; rafraîchies une par image (la plus proche de la caméra d'abord) quand la couverture nuageuse ou la pluie a varié
+/// de plus de 0,1 depuis le dernier rafraîchissement. Aucune voiture n'y figure : les sondes ne voient pas les calques des véhicules.
+/// </summary>
+internal sealed partial class RoadReflectionProbes : Node3D
+{
+    private const int CreatePerFrame = 4;
+    private const float ChangeThreshold = 0.1f, HeightAboveRoad = 4f, LateralSize = 40f, HeightSize = 24f, LongFactor = 1.5f;
+    private const float BlendDistance = 10f, MaxDistance = 400f, MeshLodThreshold = 4f;
+    /// <summary>Calques des véhicules exclus des sondes (même masque que <see cref="VehicleSurfaceMaterials"/>).</summary>
+    private const uint CullMask = 0xFFFFFu & ~(VehicleView.PlayerRenderLayer | VehicleView.OpponentRenderLayer);
+    /// <summary>La voiture du joueur garde sa sonde vivante (plan 36) : elle n'est pas reflétée dans les sondes de piste.</summary>
+    private const uint ReflectionMask = 0xFFFFFu & ~VehicleView.PlayerRenderLayer;
+
+    private readonly List<Transform3D> _poses = [];
+    private readonly List<ReflectionProbe> _probes = [];
+    private readonly List<int> _pass = [];
+    private readonly Stopwatch _creation = new();
+    private readonly float _spacing;
+    private int _next, _active = -1;
+    private bool _passOpen, _creationLogged;
+    private float _cover, _rain, _lastCover, _lastRain;
+    private Vector3 _camera;
+
+    internal RoadReflectionProbes(StageInfo stage, float spacing)
+    {
+        Name = "RoadReflectionProbes";
+        int count = (int)MathF.Floor(stage.RoadLengthMeters / spacing);
+        for (int k = 0; k < count; k++)
+        {
+            RoadFrameInfo frame = stage.RoadFrameAt(k * spacing);
+            Vector3 forward = new(frame.Forward.X, 0f, frame.Forward.Z);
+            forward = forward.LengthSquared() > 1e-6f ? forward.Normalized() : Vector3.Forward;
+            Vector3 centre = new(frame.Center.X, frame.Center.Y + HeightAboveRoad, frame.Center.Z);
+            _poses.Add(new Transform3D(Basis.LookingAt(forward, Vector3.Up), centre));
+        }
+        _spacing = spacing;
+        _creation.Start();
+    }
+
+    /// <summary>Présente la couverture nuageuse et la pluie de la vue (lissées) et la position de la caméra, chaque image.</summary>
+    internal void Present(float cloudCover01, float rain01, Vector3 cameraPosition)
+    {
+        _cover = cloudCover01;
+        _rain = rain01;
+        _camera = cameraPosition;
+        if (_probes.Count < _poses.Count || _passOpen || _active >= 0) return;
+        if (MathF.Abs(_cover - _lastCover) <= ChangeThreshold && MathF.Abs(_rain - _lastRain) <= ChangeThreshold) return;
+        _lastCover = _cover;
+        _lastRain = _rain;
+        _pass.Clear();
+        for (int i = 0; i < _poses.Count; i++) _pass.Add(i);
+        _pass.Sort((a, b) => (_poses[a].Origin - _camera).LengthSquared().CompareTo((_poses[b].Origin - _camera).LengthSquared()));
+        _next = 0;
+        _passOpen = true;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_probes.Count < _poses.Count)
+        {
+            CreateBatch();
+            return;
+        }
+        Refresh();
+    }
+
+    private void CreateBatch()
+    {
+        for (int n = 0; n < CreatePerFrame && _probes.Count < _poses.Count; n++)
+        {
+            int k = _probes.Count;
+            var probe = new ReflectionProbe
+            {
+                Name = $"RoadProbe{k}",
+                Size = new Vector3(LateralSize, HeightSize, _spacing * LongFactor),
+                BlendDistance = BlendDistance,
+                Interior = false,
+                EnableShadows = false,
+                BoxProjection = false,
+                AmbientMode = ReflectionProbe.AmbientModeEnum.Disabled,
+                MaxDistance = MaxDistance,
+                MeshLodThreshold = MeshLodThreshold,
+                UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+                CullMask = CullMask,
+                ReflectionMask = ReflectionMask
+            };
+            AddChild(probe);
+            probe.GlobalTransform = _poses[k];
+            _probes.Add(probe);
+        }
+        if (_probes.Count < _poses.Count) return;
+        _creation.Stop();
+        _lastCover = _cover;
+        _lastRain = _rain;
+        if (!_creationLogged)
+        {
+            _creationLogged = true;
+            GD.Print(string.Create(CultureInfo.InvariantCulture,
+                $"PROBES crees={_probes.Count} ecart={_spacing:F0} m duree={_creation.Elapsed.TotalMilliseconds:F1} ms"));
+        }
+    }
+
+    /// <summary>Une sonde par image : Always pendant une image, puis Once. Le journal sort une fois la passe finie.</summary>
+    private void Refresh()
+    {
+        if (_active >= 0)
+        {
+            _probes[_active].UpdateMode = ReflectionProbe.UpdateModeEnum.Once;
+            _active = -1;
+        }
+        if (_next < _pass.Count)
+        {
+            _active = _pass[_next++];
+            _probes[_active].UpdateMode = ReflectionProbe.UpdateModeEnum.Always;
+            return;
+        }
+        if (!_passOpen) return;
+        _passOpen = false;
+        GD.Print($"PROBES rafraichies={_pass.Count}");
+    }
+}

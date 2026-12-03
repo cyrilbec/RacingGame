@@ -1,0 +1,94 @@
+#include "RacingHostApi.h"
+#include "RacingHostSettings.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/Paths.h"
+
+bool FRacingHostApi::Load(const FString& DllPath)
+{
+	Unload();
+	if (!FPaths::FileExists(DllPath))
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("DLL de l'hote introuvable : %s"), *DllPath);
+		return false;
+	}
+
+	// Les DLL FMOD voisines doivent etre trouvees : SetDllDirectory sur le dossier de la DLL.
+	const FString Dir = FPaths::GetPath(DllPath);
+	FPlatformProcess::PushDllDirectory(*Dir);
+	Handle = FPlatformProcess::GetDllHandle(*DllPath);
+	// Le DllImport « fmod » de l'hote est resolu plus tard, a la creation (apres PopDllDirectory) :
+	// on precharge les DLL FMOD voisines pour que la resolution par nom les trouve deja chargees.
+	if (Handle)
+	{
+		for (const TCHAR* Name : { TEXT("fmod.dll"), TEXT("fmodstudio.dll") })
+		{
+			const FString Path = FPaths::Combine(Dir, Name);
+			if (FPaths::FileExists(Path))
+			{
+				if (void* Fmod = FPlatformProcess::GetDllHandle(*Path)) FmodHandles.Add(Fmod);
+			}
+		}
+	}
+	FPlatformProcess::PopDllDirectory(*Dir);
+	if (!Handle)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("LoadLibrary a echoue : %s"), *DllPath);
+		return false;
+	}
+
+	bool bOk = true;
+	auto Resolve = [&](auto& Fn, const char* Name)
+	{
+		Fn = reinterpret_cast<std::remove_reference_t<decltype(Fn)>>(FPlatformProcess::GetDllExport(Handle, ANSI_TO_TCHAR(Name)));
+		if (!Fn)
+		{
+			UE_LOG(LogRacingHost, Error, TEXT("Export absent : %hs (%s)"), Name, *DllPath);
+			bOk = false;
+		}
+	};
+	Resolve(ApiVersion, "rg_api_version");
+	Resolve(FrameViewSize, "rg_frame_view_size");
+	Resolve(Create, "rg_host_create");
+	Resolve(Start, "rg_host_start");
+	Resolve(Tick, "rg_host_tick");
+	Resolve(NotifyKey, "rg_host_notify_key");
+	Resolve(SetFocused, "rg_host_set_focused");
+	Resolve(SendAction, "rg_host_send_action");
+	Resolve(NextEvent, "rg_host_next_event");
+	Resolve(SessionInfo, "rg_host_session_info");
+	Resolve(Destroy, "rg_host_destroy");
+	Resolve(LastError, "rg_last_error");
+	if (bOk && (ApiVersion() != RG_API_VERSION || FrameViewSize() != static_cast<int32>(sizeof(rg_frame_view))))
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("Version ou taille incompatible : api %d (attendu %d), frame_view %d (attendu %d) : %s"),
+			ApiVersion(), RG_API_VERSION, FrameViewSize(), static_cast<int32>(sizeof(rg_frame_view)), *DllPath);
+		bOk = false;
+	}
+	if (!bOk)
+	{
+		Unload();
+	}
+	return bOk;
+}
+
+void FRacingHostApi::Unload()
+{
+	for (void* Fmod : FmodHandles) FPlatformProcess::FreeDllHandle(Fmod);
+	FmodHandles.Reset();
+	if (Handle)
+	{
+		FPlatformProcess::FreeDllHandle(Handle);
+		Handle = nullptr;
+	}
+	ApiVersion = nullptr; FrameViewSize = nullptr; Create = nullptr; Start = nullptr; Tick = nullptr;
+	NotifyKey = nullptr; SetFocused = nullptr; SendAction = nullptr; NextEvent = nullptr;
+	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
+}
+
+FString FRacingHostApi::GetLastError() const
+{
+	if (!LastError) return FString();
+	char Buffer[1024] = {};
+	LastError(Buffer, sizeof Buffer);
+	return FString(UTF8_TO_TCHAR(Buffer));
+}

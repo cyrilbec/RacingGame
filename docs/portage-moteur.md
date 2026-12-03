@@ -187,11 +187,12 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 - **Remise à zéro** : tous les poids à 0 et pièces visibles quand `FrameView.Damage` est intact.
 - **Autres signaux** : `FrameView.Damage.EngineDamage01`, `CoolantFraction01`, `RackOffsetRad`, `BrokenWheelMask`, `EngineSeized`, `DamageWarning` ; le son d'impact se calcule à partir de l'énergie publiée (`docs/degats.md`).
 
-## 3. Intégration Unreal (cible prévue)
+## 3. Intégration Unreal (état réel)
 
-- `RacingGame.Host` compilé en NativeAOT (`PublishAot`, `NativeLib=Shared`).
-- API C exportée par `[UnmanagedCallersOnly]` : `rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_send_action`, `rg_host_stop`.
-- Appel par un `UGameInstanceSubsystem` C++.
+- Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; banc C++ et empreinte AOT par `tools/native/run-bench.ps1`.
+- API C exportée par `[UnmanagedCallersOnly]` (en-tête `include/rg_host.h`, codes clavier `rg_keys.h`) : cycle de vie (`rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_send_action`, `rg_host_stop`), informations de session à plat, erreurs via `rg_last_error`.
+- Client Unreal 5 dans `src/RacingGame.Unreal/` (projet texte seul, contenu importé par `tools/unreal/import-content.ps1`, build et tests par `tools/unreal/build.ps1` et `tools/unreal/test.ps1`).
+- Appel par un `UGameInstanceSubsystem` C++ (`RacingHostSubsystem.h`).
 - La DLL garde ses threads (simulation, FFB, DirectInput).
 - Le HWND vient de `GameViewport->GetWindow()->GetNativeWindow()->GetOSWindowHandle()`.
 - Préréglage `EngineAxes.Unreal` (centimètres).
@@ -205,7 +206,5 @@ Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`.
 
 ## 5. Points ouverts
 
-- Publication NativeAOT et règle « aucun paquet NuGet » : le compilateur ILCompiler est un pack du SDK.
-- DirectInput hébergé dans une DLL : à essayer.
 - Processus séparé avec mémoire partagée, `FrameView` comme format.
 - Sources à identifier : `TerrainSurface.gdshader` (shader non chargé par le client) et `RubberOverlay.wetness` (aucune affectation trouvée).

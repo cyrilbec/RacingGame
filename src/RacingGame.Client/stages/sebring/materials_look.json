@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "families": [
+    { "family": "pneus", "match": "(?i)^SEBRING_(TYREBARRIERFRONT|TYRESTACKS)_" },
+    { "family": "metal", "match": "(?i)^SEBRING_ARMCO(POSTS)?_" },
+    { "family": "beton", "match": "(?i)^(SEBRING_CONCBARRIERS(_ADVERTS)?_|CONCBARRENDS$)" }
+  ]
+}

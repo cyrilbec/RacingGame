@@ -1,6 +1,6 @@
 # Contrôles de RacingGame.Physics.Headless
 
-Chaque libellé `PASS` ou `FAIL`, dans l’ordre d’exécution, est listé dans [CATALOGUE.md](CATALOGUE.md), généré par `tools/headless-catalogue.ps1`. Les sections ci-dessous donnent les seuils et leur raison, les scénarios de référence et les traces produites. La suite complète est lancée par [`Program.cs`](Program.cs) ; le nom de la méthode permet de retrouver les assertions et les données d’essai.
+Les sections ci-dessous donnent les seuils et leur raison, les scénarios de référence et les traces produites. La suite complète est lancée par [`Program.cs`](Program.cs) ; le nom de la méthode permet de retrouver les assertions et les données d’essai.
 
 Scénarios ciblés :
 
@@ -23,12 +23,10 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 - **`--stage <id>`** : contrôle de rejeu chronométré avec un solveur de test. **`--chassis metrics|queries|cpu`** : mesures de caisse.
 - **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre vide affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`, sauf dans un lot `RG_SHARD`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs)). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
 - **Diagnostic d’un `FAIL`** : chercher le libellé dans `Program.cs`, lire le message et l’assertion. Vérifier véhicule, terrain, commandes et unités avant de toucher au solveur ou à un seuil.
-- **Ajout ou changement d’un libellé** : régénérer `CATALOGUE.md` avec `./tools/headless-catalogue.ps1`, puis relancer la suite.
 
 ## Véhicules : Porsche 992 et Mercedes-AMG GT3
 
-`ReferenceVehicle` reste la Porsche (`2024_porsche_992_gt3_r`) ; `SecondVehicle` (`mercedes_amg_gt3`) reçoit un cas pour chaque scénario lié au manifeste. Une valeur propre à une voiture est un paramètre du scénario, jamais un `if` sur l’identifiant. Libellés par véhicule dans [CATALOGUE.md](CATALOGUE.md).
-
+`ReferenceVehicle` reste la Porsche (`2024_porsche_992_gt3_r`) ; `SecondVehicle` (`mercedes_amg_gt3`) reçoit un cas pour chaque scénario lié au manifeste. Une valeur propre à une voiture est un paramètre du scénario, jamais un `if` sur l’identifiant.
 - **Audio Studio** : Mercedes, profil, rôles et banque `audio/rss_gtm_mercer_v8.bank` (`shared: false` saute les contrôles indépendants du véhicule).
 - **Vibrations d’habitacle** : Porsche, retard avant-arrière à ±1 pas ; Mercedes, bloc `cabinVibration` et bosse de 30 mm, retard à ±2 pas (empattement 2,63 m, front arrière détecté à 20 % du pic).
 - **Essuie-glaces** : Porsche, 1 balai (`Asset/WIPER_329`) ; Mercedes, 2 balais (`WiperLeft`, `WiperRight`, pivots `WiperPivot` et `WiperPivot2`, balayages 75° et 55°).
@@ -52,7 +50,7 @@ dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles sr
 
 ## Pneus, freinage et suspension
 
-Libellés dans [CATALOGUE.md](CATALOGUE.md). Seuils clés :
+Seuils clés :
 
 - **Gomme** (`RubberDepositScenarios`) : format, interpolation, rejet des fichiers invalides, tour d’ovale rejoué au bit près (`ReplayLap`). Carte Imola (`RubberBaselineTool.VerifyImolaMap`) : moyenne sous les roues de l’IA > 0,6, moyenne à 4 m < 0,2, et plus de billes à l’extérieur qu’à l’intérieur des cinq virages les plus serrés (rapport > 2).
 - **Modèle à brosses** (`TireBrushScenarios`, Porsche sèche) : raideur de dérive égale à `3/tan(α*)` à 2 % près ; Fy culmine à μFz à α* ; pic de Mz avant 60 % de cet angle ; freinage à κ = −0,10 sous 4° retire plus de 20 % de l’effort latéral.
@@ -247,7 +245,7 @@ Architecture, réglages et bilan : [force-feedback.md](../../docs/force-feedback
 
 ## Retour de force : physique pure
 
-Porsche 992, asphalte sec et mouillé. Libellés dans [CATALOGUE.md](CATALOGUE.md).
+Porsche 992, asphalte sec et mouillé.
 
 - **Virage lent** (`ConstantRadius`) : cercle de 24 m à 11,5 m/s sur sec, 8,5 m/s sur mouillé ; la chasse pneumatique existe et baisse à la limite.
 - **Écrêtage** (`FastCornerClipping`) : cercle de 80 m en 3e ; le couple demandé à la base (processeur par défaut, poids 0,19) reste sous 90 % du plafond de sécurité (12 N·m, soit 10,8 N·m). Mesure : 7,5 N·m pour 38,1 N·m physiques.

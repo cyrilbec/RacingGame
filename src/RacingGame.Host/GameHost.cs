@@ -222,6 +222,8 @@ public sealed partial class GameHost : IDisposable
     /// <summary>Vrai si <see cref="Dispose"/> a pu joindre le thread de la boucle dans le délai.</summary>
     public bool StoppedCleanly { get; private set; } = true;
 
+    internal ComposedSession ComposedSession => Composed;
+
     private ComposedSession Composed => _composed ?? throw new InvalidOperationException("Call Compose or Start first.");
 
     internal void SendAction(HostAction action)

@@ -17,7 +17,6 @@ Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres, uniqu
 
 Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'index est payé par chaque prompt. D'où :
 
-- **Index : 4 096 octets au plus** (contrôlé par `check_plans.py`). Objectif visé : 3 Ko.
 - **Contrat de plus de 10 lignes ou d'un tableau : dans `contrat-<sujet>.md`**, jamais dans l'index. L'index ne garde qu'un lien et une ligne de résumé. Découper un contrat par lecteur : un prompt ne doit pas lire ce qu'il n'utilise pas.
 - **Chaque prompt cite ses contrats** sous la ligne `Modèle`, séparée d'elle par une ligne vide : `Contrats à lire : [contrat-x.md](contrat-x.md).` Pas de citation si le prompt n'en a pas besoin. Chaque contrat doit être cité par au moins un prompt et lié depuis l'index.
 - **Orchestrateur Haiku** : l'index est lancé par une session `Haiku, thinking low`. Elle ne fait que lancer chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, dans un sous-agent au modèle et à l'effort de sa ligne `Modèle`. Elle ne lit ni les prompts ni les contrats, ne code, ne valide pas ; elle écrit et commit l'index seul. Sa procédure est le skill `/launch-plan` (`.claude/skills/launch-plan/SKILL.md`) : c'est la seule source de cette procédure.
@@ -41,10 +40,10 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - Sous-agent : reçoit le fichier du prompt, l'index et les contrats cités, et rien d'autre. Il exécute le prompt, fait son commit (ci-dessous) et rend un compte rendu de 5 lignes au plus, qui donne le statut et les lignes « Acquis » proposées. **Il n'écrit pas dans l'index.**
 - Orchestrateur : un sous-agent à la fois, sauf prompts parallélisables selon la liste et les règles de `CLAUDE.md`. Il s'arrête au premier prompt bloqué dont dépendent les suivants et le signale. **Il est seul à écrire l'index** (statut et « Acquis ») et à le commiter, après chaque sous-agent terminé ; deux sous-agents parallèles ne touchent donc jamais le même fichier. Escalade : voir le skill (un cran d'effort, puis un cran de modèle, puis arrêt).
 - Règles communes : 5 lignes au plus, uniquement ce qui est propre au chantier. Elles ne recopient pas `AGENTS.md`.
-- **Validation : la règle est dans `AGENTS.md`, section « Validation ».** Le plan n'en écrit que l'exception : chaque prompt itère sur ses scénarios ciblés (`RG_ONLY`) et finit par la suite headless complète (`-HeadlessOnly`) ; le dernier prompt lance la validation complète avec Godot. Ni les règles communes ni les prompts ne recopient ces commandes.
+- **Validation : la règle est dans `AGENTS.md`, section « Validation ».** Le plan n'en écrit que l'exception : chaque prompt itère sur ses scénarios ciblés (`RG_ONLY`) sans lancer la suite headless complète ; le dernier prompt lance la suite headless complète puis la validation complète avec Godot. Ni les règles communes ni les prompts ne recopient ces commandes.
 - **Dernier prompt réservé à la finalisation** : documentation, validation complète, corrections éventuelles, archivage. Pas de nouvelle fonctionnalité. Modèle `Haiku, thinking low`. Une correction de code délicate est confiée à un sous-agent `sonnet` que le prompt demande explicitement.
 - Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
-- Branche dédiée : avant le premier prompt, tirer `feature/<chantier>` depuis `main` à jour (ou reprendre celle du plan).
+- Branche et worktree dédiés : un plan s'implémente dans un worktree séparé du dépôt principal, sur une branche `feature/<chantier>`. Création depuis `main` à jour : `git worktree add ../RacingGame-<chantier> -b feature/<chantier> main` (ou reprise de la branche existante). Tout le travail, y compris celui des sous-agents, se fait dans ce worktree, par chemins absolus. Le dépôt principal reste sur `main`.
 
 ## Fin de prompt et fin de plan
 
@@ -57,4 +56,6 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
   1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
   2. **Obligatoire à la fin du dernier prompt** : `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés, puis commit. Ne jamais archiver un plan partiellement fait.
   3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
-  4. Merger vers `main` (`git merge --no-ff feature/<chantier>` depuis `main`) seulement après son accord explicite. Si l'utilisateur demande des corrections, les faire sur la branche et reprendre à l'étape 3.
+  4. Merger vers `main` puis pousser : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`.
+  5. Nettoyer : `git worktree remove <chemin du worktree>`. La branche `feature/<chantier>` reste.
+  Une fois ces étapes faites, lister à l'utilisateur ce qui reste à tester en jeu.

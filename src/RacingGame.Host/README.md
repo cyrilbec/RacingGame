@@ -22,6 +22,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 2. Incrémenter `FrameView.CurrentVersion` si la disposition change, et mettre à jour le contrat du plan.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont listées dans le contrat.
+5. Relancer `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header` et versionner `rg_frame_view.h` (le scénario « natif : en-tête à jour » échoue sinon).
 
 ## Types publics principaux
 
@@ -83,3 +84,4 @@ Scénarios `pare-brise simulé : …` (`src/RacingGame.Physics.Headless/Windscre
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.
 - [RacingGame.Frontend](../RacingGame.Frontend/README.md) : logique pure consommée par l'hôte.
+- [rg_host.h](../RacingGame.Host.Native/include/rg_host.h) : API C de la DLL native (client non .NET).

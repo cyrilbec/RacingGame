@@ -43,7 +43,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
     private sealed class Wheel
     {
         public Node3D? Hub;
-        public GpuParticles3D? Smoke, Spray, Dust, Grains, Sheets, Clods, Impacts, Turf, Shreds;
+        public GpuParticles3D? Smoke, Steam, Spray, Dust, Grains, Sheets, Clods, Impacts, Turf, Shreds;
         public ParticleProcessMaterial? DustProcess, GrainProcess, SheetProcess, ClodProcess, ImpactProcess, TurfProcess, ShredProcess;
         public readonly EmissionParticleBudget SmokeBudget = new(), SteamBudget = new(), SprayBudget = new(), DustBudget = new(),
             GrainBudget = new(), SheetBudget = new(), ClodBudget = new(), ShredBudget = new();
@@ -125,7 +125,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
     public static VehicleTireEmissions Create(float frontWheelRadiusMeters, float wheelRadiusMeters) => new(frontWheelRadiusMeters, wheelRadiusMeters);
 
     /// <summary>Verification API: number of wheels with all their emitters.</summary>
-    public int EquippedWheels => _wheels.Count(wheel => wheel.Smoke is not null && wheel.Spray is not null && wheel.Dust is not null
+    public int EquippedWheels => _wheels.Count(wheel => wheel.Smoke is not null && wheel.Steam is not null && wheel.Spray is not null && wheel.Dust is not null
         && wheel.Grains is not null && wheel.Sheets is not null && wheel.Clods is not null && wheel.Impacts is not null
         && wheel.Turf is not null && wheel.Shreds is not null);
 
@@ -137,6 +137,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         Wheel wheel = _wheels[index];
         wheel.Hub = steering;
         wheel.Smoke = AddEmitter(steering, "TireSmoke", _puffMesh, SmokeMaterial(), 220, 1.8);
+        wheel.Steam = AddEmitter(steering, "TireSteam", _puffMesh, SteamMaterial(), 120, 1.0);
         wheel.Spray = AddEmitter(steering, "TireSpray", _puffMesh, SprayMaterial(), 220, 0.9);
         wheel.Dust = AddEmitter(steering, "TireDust", _litPuffMesh, wheel.DustProcess = DustMaterial(), 400, 4.0);
         wheel.Impacts = AddEmitter(steering, "TireImpacts", _litPuffMesh, wheel.ImpactProcess = ImpactMaterial(), 600, 1.4);
@@ -262,7 +263,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         wheel.Muddy = muddy;
 
         Spawn(wheel, wheel.Smoke, smoke, contact, velocity, 0.35f);
-        Spawn(wheel, wheel.Smoke, steam, contact, velocity * 0.5f + Vector3.Up * 0.6f, 0.25f);
+        Spawn(wheel, wheel.Steam, steam, contact, velocity * 0.5f + Vector3.Up * 0.6f, 0.25f);
         Spawn(wheel, wheel.Spray, spray, contact, velocity, 0.6f);
         float speed = MathF.Max(slip, 1.5f);
         if (grassy) speed = GrassThrowSpeed(speed, velocity);
@@ -386,6 +387,14 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         Gravity = new Vector3(0f, 0.7f, 0f), DampingMin = 0.8f, DampingMax = 1.6f,
         ScaleMin = 0.5f, ScaleMax = 0.9f, ScaleCurve = Expansion(0.4f, 1.6f, 3.2f), ColorRamp = Fade(0.8f),
         AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -20f, AngularVelocityMax = 20f, LifetimeRandomness = 0.3f
+    };
+
+    /// <summary>Steam: a thin white veil that rises and evaporates within a second, unlike the dense rubber smoke.</summary>
+    private static ParticleProcessMaterial SteamMaterial() => new()
+    {
+        Gravity = new Vector3(0f, 1.2f, 0f), DampingMin = 1.2f, DampingMax = 2f, Color = new Color(0.95f, 0.97f, 1f),
+        ScaleMin = 0.4f, ScaleMax = 0.7f, ScaleCurve = Expansion(0.4f, 1.3f, 2.2f), ColorRamp = Fade(0.3f),
+        AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -30f, AngularVelocityMax = 30f, LifetimeRandomness = 0.3f
     };
 
     private static ParticleProcessMaterial SprayMaterial() => new()

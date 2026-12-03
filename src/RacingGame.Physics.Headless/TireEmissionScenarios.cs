@@ -163,16 +163,16 @@ internal static class TireEmissionScenarios
         Require(frontSmoke == 0f, $"burnout : fumée avant nulle ({frontSmoke:E2} kg/s)");
     }
 
-    /// <summary>Wet tarmac: steam instead of smoke when locked, spray equal to rho_w h w V when rolling.</summary>
+    /// <summary>Wet tarmac: a lock at speed makes neither smoke nor steam (the renewed water takes the heat), spray equal to rho_w h w V when rolling.</summary>
     public static void Wet(VehicleSpecs specs)
     {
         const float film = .001f;
         float depth = MathF.Max(film, specs.TarmacWetProfile.WaterDepthMeters);
         VehicleSimulator locked = Cruise(specs, SurfaceType.TarmacWet, 180f, film);
         Peaks peaks = Run(locked, new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = NoAids }, 1.5f);
-        Console.WriteLine($"  blocage sur mouillé ({depth * 1e3f:F1} mm) : fumée max {peaks.Smoke.Max():E1} kg/s, vapeur AV {peaks.Steam[0]:F4} kg/s, gerbe {peaks.Spray[0]:F1} kg/s");
+        Console.WriteLine($"  blocage sur mouillé ({depth * 1e3f:F1} mm) : fumée max {peaks.Smoke.Max():E1} kg/s, vapeur max {peaks.Steam.Max() * 1e3f:F2} g/s, gerbe {peaks.Spray[0]:F1} kg/s");
         Require(peaks.Smoke.Max() == 0f, $"blocage sur mouillé : fumée nulle ({peaks.Smoke.Max():E2} kg/s)");
-        Require(peaks.Steam[0] > 0f && peaks.Steam[1] > 0f, "blocage sur mouillé : vapeur > 0");
+        Require(peaks.Steam.Max() < 1e-4f, $"blocage sur mouillé à 180 km/h : vapeur < 0,1 g/s, l'eau renouvelée absorbe la chaleur (mesuré {peaks.Steam.Max() * 1e3f:F2} g/s)");
 
         VehicleSimulator rolling = Cruise(specs, SurfaceType.TarmacWet, 100f, film);
         double worst = 0.0;
@@ -189,6 +189,46 @@ internal static class TireEmissionScenarios
         }
         Console.WriteLine($"  gerbe à 100 km/h : {Rates(rolling, 0).WaterSprayKgPerS:F2} kg/s, écart maximal à rho·h·w·V {worst * 100.0:F2} %");
         Require(worst < .05, $"gerbe à 100 km/h : rho·h·w·V à 5 % près (écart {worst * 100.0:F2} %)");
+    }
+
+    /// <summary>Wet wheelspin: the water flowing under a rolling tyre takes the slip power as sensible heat, so a spin at speed
+    /// makes almost no steam; held in place, the film renews slowly and the burnout boils it.</summary>
+    public static void WetSpin(VehicleSpecs specs)
+    {
+        const float film = .001f;
+        VehicleSimulator rolling = Cruise(specs, SurfaceType.TarmacWet, 80f, film);
+        float rearSlip = 0f;
+        Peaks spin = new();
+        for (int i = 0; i < (int)(1.5f * Hz); i++)
+        {
+            rolling.SetDriverInputs(new DriverInputs { RequestedGear = 2, Throttle = 1f, Cockpit = NoAids });
+            rolling.Step(Dt);
+            spin.Add(rolling, (i + 1) * Dt);
+            rearSlip = MathF.Max(rearSlip, MathF.Abs(rolling.ReadTelemetry().RearLeft.LongitudinalSlipRatio));
+        }
+        float spinSteam = MathF.Max(spin.Steam[2], spin.Steam[3]);
+
+        specs.FrontBrakeTorqueNm = 6000f;
+        specs.RearBrakeTorqueNm = 1f;
+        VehicleSimulator held = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacWet, Hz);
+        held.SetTrackQuery(new FlatTrack(SurfaceType.TarmacWet, waterDepthMeters: film));
+        DriverInputs rev = new() { RequestedGear = 1, Throttle = 1f, Brake = 1f, Clutch = 1f, ManualClutch = true, Cockpit = NoAids };
+        Run(held, rev, 1.5f);
+        Peaks burn = new();
+        for (int i = 0; i < 2 * Hz; i++)
+        {
+            Vector3 v = (Vector3)ChassisContactScenarios.LinearVelocity.GetValue(held)!;
+            ChassisContactScenarios.LinearVelocity.SetValue(held, new Vector3(0f, 0f, v.Z));
+            held.SetDriverInputs(rev with { Clutch = .05f });
+            held.Step(Dt);
+            burn.Add(held, (i + 1) * Dt);
+        }
+        float burnSteam = MathF.Max(burn.Steam[2], burn.Steam[3]);
+        Console.WriteLine($"  patinage mouillé 80 km/h (glissement AR max {rearSlip:F2}) : vapeur AR {spinSteam * 1e3f:F2} g/s, fumée {spin.Smoke.Max():E1} kg/s ; " +
+            $"burnout mouillé à l'arrêt : vapeur AR {burnSteam * 1e3f:F2} g/s");
+        Require(rearSlip > .2f, $"patinage mouillé : glissement arrière > 0,2 (mesuré {rearSlip:F2})");
+        Require(spinSteam < 1e-4f, $"patinage mouillé en roulant : vapeur < 0,1 g/s (mesuré {spinSteam * 1e3f:F2} g/s)");
+        Require(burnSteam > 1e-3f, $"burnout mouillé à l'arrêt : vapeur > 1 g/s (mesuré {burnSteam * 1e3f:F2} g/s)");
     }
 
     /// <summary>Loose soils: gravel throws debris and dust when rolling and more when spinning; water kills the dust of dirt.</summary>

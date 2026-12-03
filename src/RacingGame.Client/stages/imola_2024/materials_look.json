@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "families": [
+    { "family": "pneus", "match": "(?i)^tyrewall[.]" },
+    { "family": "metal", "match": "(?i)^(galvanized|grail|railing)[.]" },
+    { "family": "beton", "match": "(?i)^(walls|box_wall|pit_conc|whiteconc)[.]" }
+  ]
+}

@@ -44,7 +44,14 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.
 6. **Rangement** : voir section 5.
 7. **Godot** (avec `-ImportGodot`) : lance l'import Godot et affiche les erreurs.
-8. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
+8. **Hauteurs** (avec `-ImportGodot`) : lance `tools/bake-far-height.ps1`, qui écrit `far_height.bin` (champ de hauteur des ombres lointaines, Godot avec affichage) et le contrôle visuel `artifacts/far-height/<id>.png`. Sans `-ImportGodot`, la commande imprime la ligne à lancer après l'import. Fichier suivi par git, comme `rubber.bin`.
+9. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
+
+### Cuissons et fichier écrit à la main
+
+- **Coordonnées de route** (`TEXCOORD_1`) : `./tools/bake-road-uv.ps1 -Stage <id>`, lancée par l'import. Elle ajoute les coordonnées de route au GLB ; code de retour non nul en cas d'échec.
+- **Hauteurs des ombres lointaines** : `./tools/bake-far-height.ps1 -Stage <id>`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé.
+- **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`.
 
 ## 3. Choisir un layout et lire le rapport
 
@@ -76,7 +83,7 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 
 ## 5. Rangement des ressources
 
-- Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `materials.json`, les `.import` de Godot.
+- Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials.json`, les `.import` de Godot.
 - Le GLB (`*.glb`) et les textures de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/sync-assets.ps1`.
 - Dans un worktree, la commande range elle-même les fichiers : le magasin est celui du dépôt principal.
 - Après fusion, lancez `tools/sync-assets.ps1` depuis le dépôt principal pour recréer les liens.

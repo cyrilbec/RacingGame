@@ -248,6 +248,8 @@ internal static class TrackWaterScenarios
         load.Stop();
         double t = Advance(state, 0, 4);
         float thrown = 0f;
+        // Premier passage non compté : JIT et initialisations paresseuses (une allocation unique, ailleurs que dans le régime permanent).
+        for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
         long wheelBefore = GC.GetAllocatedBytesForCurrentThread();
         for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
         long wheelAllocated = GC.GetAllocatedBytesForCurrentThread() - wheelBefore;

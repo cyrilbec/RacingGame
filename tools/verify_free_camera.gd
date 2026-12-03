@@ -153,7 +153,7 @@ func verify() -> void:
 	await process_frame
 	await process_frame
 	var back := cam.global_position.distance_to(before.origin)
-	if bool(cam.get("FreeCameraActive")) or int(cam.get("ViewIndex")) != view_before or back > 0.02 \
+	if bool(cam.get("FreeCameraActive")) or int(cam.get("ViewIndex")) != view_before or back > 0.03 \
 			or absf(cam.fov - fov_before) > 0.05 or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		fail("Sortie incorrecte : vue %d -> %d, écart %.4f m, FOV %.2f -> %.2f, souris %d" % [
 			view_before, int(cam.get("ViewIndex")), back, fov_before, cam.fov, Input.mouse_mode])

@@ -1,0 +1,146 @@
+{
+  "imola_2024": [
+    {
+      "name": "depart",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "rasant",
+      "station": 0.2,
+      "offset": 2,
+      "height": 0.35,
+      "lookAhead": 12,
+      "pitchDeg": 0
+    },
+    {
+      "name": "vibreur",
+      "station": 0.5,
+      "offset": 6,
+      "height": 0.6,
+      "lookAhead": 8,
+      "pitchDeg": 0
+    },
+    {
+      "name": "aerien",
+      "station": 0.6,
+      "offset": 0,
+      "height": 25,
+      "lookAhead": 60,
+      "pitchDeg": -35
+    },
+    {
+      "name": "ligne",
+      "station": 0.8,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 150,
+      "pitchDeg": 0
+    },
+    {
+      "name": "ciel",
+      "station": 0.3,
+      "offset": 0,
+      "height": 1.5,
+      "lookAhead": 50,
+      "pitchDeg": 20
+    },
+    {
+      "name": "billes",
+      "station": 2716,
+      "offset": -1.4,
+      "height": 0.15,
+      "lookAhead": 1.5,
+      "pitchDeg": -30
+    },
+    {
+      "name": "feuillage",
+      "station": 3070,
+      "offset": 16,
+      "height": 1.5,
+      "lookAhead": 6,
+      "pitchDeg": -5
+    },
+    {
+      "name": "vitesse",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "speed": 55,
+      "frames": 30
+    }
+  ],
+  "sebring": [
+    {
+      "name": "depart",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "rasant",
+      "station": 0.2,
+      "offset": 2,
+      "height": 0.35,
+      "lookAhead": 12,
+      "pitchDeg": 0
+    },
+    {
+      "name": "vibreur",
+      "station": 0.5,
+      "offset": 6,
+      "height": 0.6,
+      "lookAhead": 8,
+      "pitchDeg": 0
+    },
+    {
+      "name": "aerien",
+      "station": 0.6,
+      "offset": 0,
+      "height": 25,
+      "lookAhead": 60,
+      "pitchDeg": -35
+    },
+    {
+      "name": "ligne",
+      "station": 0.8,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 150,
+      "pitchDeg": 0
+    },
+    {
+      "name": "ciel",
+      "station": 0.3,
+      "offset": 0,
+      "height": 1.5,
+      "lookAhead": 50,
+      "pitchDeg": 20
+    },
+    {
+      "name": "pont",
+      "station": 0.9275,
+      "offset": 0,
+      "height": 1.5,
+      "lookAhead": 25,
+      "pitchDeg": 12
+    },
+    {
+      "name": "vitesse",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "speed": 55,
+      "frames": 30
+    }
+  ]
+}

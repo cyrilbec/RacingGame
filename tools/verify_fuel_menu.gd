@@ -5,6 +5,7 @@ const Verify := preload("verify_vehicle.gd")
 # Capacite (L) et charge par defaut (L) attendues dans le curseur d'essence : reservoir / densite 0,735 kg/L, demi-plein.
 const EXPECTED_FUEL := {
 	"2024_porsche_992_gt3_r": [117.0, 59.0],
+	"porsche_992_gt3_cup": [110.0, 50.0],
 	"mercedes_amg_gt3": [120.0, 60.0],
 }
 

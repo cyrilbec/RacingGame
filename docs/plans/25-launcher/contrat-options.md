@@ -1,12 +1,12 @@
 # Contrat — catalogue d'options
 
-Lu par les prompts 01, 02, 04, 06, 08, 11. Fichiers : `src/RacingGame.Host/Options/*.cs`, `GameHost.Options.cs`. Un prompt peut ajouter, pas renommer. Noms de l'hôte recalés le 2026-12-02 (plan 22 mergé) : façade `HostSettings` (`HostSettings.cs`, `HostSettings.Catalogs.cs`), catalogues `HostSettings.Vehicles(content)` → `VehicleOption` et `HostSettings.Stages(content)` → `StageOption`, vues `WeatherSettingsView`, `RubberSettingsView`, `SimulationSettingsView`, `UserSettingsView`.
+Lu par les prompts 01, 02, 04, 06, 08, 11. Fichiers : `src/RacingGame.Host/Options/*.cs`, `GameHost.Options.cs`. Un prompt peut ajouter, pas renommer. Noms de l'hôte recalés le 2026-12-03 : façade `HostSettings` (`HostSettings.cs` ~81, `HostSettings.Catalogs.cs`), catalogues `HostSettings.Vehicles(content)` ~29 → `VehicleOption` ~14 et `HostSettings.Stages(content)` ~38 → `StageOption` ~19, vues `WeatherSettingsView` ~44, `RubberSettingsView` ~47, `SimulationSettingsView` ~53, `UserSettingsView` ~56. Le catalogue est ouvert sur le dossier de réglages d'un moteur (`HostContent.UserDataDirectory`, contrat-session.md) : un catalogue par moteur, aucun fichier partagé.
 
 ## Règles
 
 - Toute règle (bornes, défaut, visibilité, activation, conversion d'unité, persistance) est dans `OptionCatalog`. Un lecteur (Godot, launcher, Unreal) ne fait qu'afficher `Descriptors` et `GetState`, et appeler `Set`.
 - Bornes et défauts : référence aux constantes existantes (`Default*`, `Min*`, `Max*`, `Normalized`), jamais une copie de valeur.
-- Persistance : par les magasins existants, au travers de `HostSettings` quand il couvre le réglage ; sinon membre ajouté à `HostSettings` (« à créer » dans la colonne « Source »). Seul fichier nouveau : `session-request.json` (contrat-session.md) pour véhicule, spéciale, carburant, masse du pilote, adversaires.
+- Persistance : par les magasins existants, au travers de `HostSettings` quand il couvre le réglage ; sinon membre ajouté à `HostSettings` (« à créer » dans la colonne « Source »). Fichiers nouveaux : `session-request.json` (contrat-session.md) pour véhicule, spéciale, carburant, masse du pilote, adversaires ; `render-settings.json` pour la qualité de rendu.
 - Thread du moteur ou de l'interface seulement ; aucun verrou ; aucune allocation par image (`GetState` rend un struct, listes de choix mises en cache).
 
 ## Types (`namespace RacingGame.Host`)
@@ -43,7 +43,7 @@ public sealed class OptionCatalog
 
 ## Groupes et options
 
-Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` « Voiture », `view` « Vue », `simulation` « Simulation ». Bornes : constante citée ; `R` = relevé au prompt 01 ; « à créer » = membre absent de `HostSettings`, ajouté au prompt 04 sur le magasin d'origine. `requête` = `session-request.json`. `Météo` = `HostSettings.Weather`/`SetWeather` ; `Défaut` = `HostSettings.DefaultWeather` ; `Vue` = `HostSettings.Vehicle` (`UserSettingsView`).
+Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` « Voiture », `view` « Vue », `render` « Rendu », `simulation` « Simulation ». Bornes : constante citée ; `R` = relevé au prompt 01 ; « à créer » = membre absent de `HostSettings`, ajouté au prompt 04 sur le magasin d'origine. `requête` = `session-request.json`. `Météo` = `HostSettings.Weather`/`SetWeather` ; `Défaut` = `HostSettings.DefaultWeather` ; `Vue` = `HostSettings.Vehicle` (`UserSettingsView`).
 
 | Id | Type | Application | Bornes, choix, défaut | Visible / actif | Source |
 |---|---|---|---|---|---|
@@ -66,9 +66,12 @@ Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` �
 | `car.damage` | Choice | R | `HostDamageMode` : `Full` « Complets », `VisualOnly` « Visuels seulement », `Off` « Désactivés » | toujours | `Vue.DamageMode`/`SetDamageMode` |
 | `view.motion` | Integer, `%` | Immediate | 0 à 200 ; défaut 100 (constantes R) | toujours | `Vue.ViewMotionPercent`/`SetViewMotion` |
 | `view.fov` | Integer, `°` | Immediate | 10 à 100 ; défaut 49 (intérieur, constantes R) | toujours | `Vue.InteriorFovDegrees`/`SetInteriorFov` |
+| `render.quality` | Choice | NextStart | `HostRenderQuality` : `Low` « Bas », `Medium` « Moyen », `High` « Haut », `Ultra` « Ultra » ; défaut `HostSettings.DefaultRenderQuality` (`High`) | toujours | à créer : `HostSettings.RenderQuality` / `SetRenderQuality(HostRenderQuality)`, fichier `render-settings.json`, `HostSettings.ImportRenderQuality(HostRenderQuality)` pour l'import de `user://render_quality.cfg` (`LegacySettingsImporter` ~16, ~53-65) |
 | `simulation.rate` | Choice | NextLaunch | `SimulationRate.SupportedFrequenciesHz` ; défaut `HostSettings.DefaultSimulation.FrequencyHz` | toujours | `SimulationSettingsView.FrequencyHz` ; lecture et écriture à créer (seul `ImportSimulation` existe) |
 
-Les options `car.*` et `view.*` portent sur `session.vehicle` (réglages par véhicule). `--opponents` sur la ligne de commande reste prioritaire sur `session.opponents` (contrat-session.md).
+Les options `car.*` et `view.*` portent sur `session.vehicle` (réglages par véhicule). `--opponents` sur la ligne de commande reste prioritaire sur `session.opponents` (contrat-session.md). `--quality` reste prioritaire sur `render.quality` dans Godot (`RenderQualitySettings`), sans écrire le réglage.
+
+`HostRenderQuality` (`namespace RacingGame.Host`) : `enum HostRenderQuality : byte { Low = 0, Medium = 1, High = 2, Ultra = 3 }`. Godot : `Low`→Bas, `Medium`→Moyen, `High`→Haut, `Ultra`→Ultra de `RenderQualitySettings`. Unreal : niveau de `Scalability` égal à la valeur (0 à 3), contrat-natif.md.
 
 ## Lecteurs
 

@@ -20,6 +20,13 @@ const string SecondVehicle = "mercedes_amg_gt3";
 // UTF-8 so the accented check names survive redirection to the shard logs of tools/verify.ps1.
 Console.OutputEncoding = Encoding.UTF8;
 
+if (args.FirstOrDefault() == "--write-native-header")
+{
+    NativeHeaderWriter.Write();
+    Console.WriteLine($"En-tête écrit : {NativeHeaderWriter.HeaderPath()}");
+    return 0;
+}
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 
@@ -82,7 +89,7 @@ int executed = 0;
 int gaps = 0;
 // Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
 bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
-// RG_LIST=1 : écrit « LIST  <libellé> » pour chaque contrôle retenu, sans l'exécuter (tools/headless-catalogue.ps1 génère CATALOGUE.md).
+// RG_LIST=1 : écrit « LIST  <libellé> » pour chaque contrôle retenu, sans l'exécuter.
 bool listOnly = Environment.GetEnvironmentVariable("RG_LIST") == "1";
 
 string packagesDirectory = options.PackagesDirectory;
@@ -139,6 +146,9 @@ if (options.BuildRubberMap && options.StageId is { } rubberStage)
 
 if (options.BuildDrainageMap && options.StageId is { } drainageStage)
     return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
+
+if (options is { RoadFramesStage: { } framesStage, RoadFramesPath: { } framesPath })
+    return RoadFramesTool.Export(LoadStage(framesStage), framesStage, framesPath);
 
 StageSetup importedStage;
 try
@@ -305,11 +315,18 @@ Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet
 Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)", () => FrontiereConfigurationScenarios.Verify(porscheConfigPath, VehicleManifest(SecondVehicle)));
 Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
 Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
+Run("frontière : meteo publiee (nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)", FrontiereMeteoScenarios.VerifyPublished);
 Run("frontière : équivalence caméra et rejeu (vues, siège, regard arrière, caméra libre en orbite et en vol, statut du rejeu)", FrontiereCameraScenarios.Verify);
 Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)", () => FrontiereEntreesScenarios.Verify());
 Run("frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)", FrontiereReglagesScenarios.Verify);
 Run("frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)", FrontiereSimulationsScenarios.Verify);
 Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
+Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
+Run("natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)", NativeHostScenarios.VerifyApi);
+Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)", NativeHostScenarios.VerifyKeys);
+Run("natif : informations de session (rg_host_session_info, égalités au bit près)", NativeHostScenarios.VerifySessionInfo);
+Run("natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)", NativeHostScenarios.VerifyHeader);
+Run("natif : empreinte du solveur (Porsche 992 Cup, Imola, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
@@ -487,6 +504,7 @@ Run("température, pression, usure spatiale et allocations du modèle de pneu", 
 RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(LoadSpecs(porscheConfigPath)));
 Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(LoadSpecs(porscheConfigPath)));
 Run("émissions : mouillé, vapeur et gerbe (Porsche 992)", () => TireEmissionScenarios.Wet(LoadSpecs(porscheConfigPath)));
+Run("émissions : patinage mouillé, vapeur (Porsche 992)", () => TireEmissionScenarios.WetSpin(LoadSpecs(porscheConfigPath)));
 Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(LoadSpecs(porscheConfigPath)));
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
 Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));

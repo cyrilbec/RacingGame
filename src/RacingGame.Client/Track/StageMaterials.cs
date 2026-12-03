@@ -9,7 +9,7 @@ namespace RacingGame.Client.Track;
 /// (écrit par tools/assetto_corsa/ac_visual.py) par les shaders Godot qui reproduisent ceux d'Assetto Corsa.
 /// Sans fichier, ou pour un matériau inconnu, le matériau PBR du GLB reste en place.
 /// </summary>
-internal static class StageMaterials
+internal static partial class StageMaterials
 {
     public const string FileName = "materials.json";
     private const string MultilayerShaderPath = "res://Track/AcMultilayer.gdshader";
@@ -73,6 +73,44 @@ internal static class StageMaterials
     private static readonly System.Text.RegularExpressions.Regex SoilName =
         new("sand|sabbia|gravel|ghiaia|kies", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
+    /// <summary>
+    /// Passe en filtrage anisotrope les matériaux standard du décor filtrés avec mipmaps : l'import glTF n'en pose pas, si
+    /// bien que le niveau du projet (rendering/textures/default_filters/anisotropic_filtering_level) ne s'y appliquait pas
+    /// et que la route s'estompait en angle rasant. Les shaders du projet déclarent déjà leur filtre. Retourne le nombre de
+    /// matériaux modifiés.
+    /// </summary>
+    internal static int ApplyAnisotropicFiltering(Node3D visual)
+    {
+        HashSet<BaseMaterial3D> seen = [];
+        int changed = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+                changed += Anisotropic(instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface), seen);
+            changed += Anisotropic(instance.MaterialOverride, seen);
+        }
+        return changed;
+    }
+
+    private static int Anisotropic(Material? material, HashSet<BaseMaterial3D> seen)
+    {
+        int changed = 0;
+        for (; material is BaseMaterial3D standard && seen.Add(standard); material = standard.NextPass)
+        {
+            BaseMaterial3D.TextureFilterEnum filter = standard.TextureFilter switch
+            {
+                BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps => BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+                BaseMaterial3D.TextureFilterEnum.NearestWithMipmaps => BaseMaterial3D.TextureFilterEnum.NearestWithMipmapsAnisotropic,
+                var unchanged => unchanged,
+            };
+            if (filter == standard.TextureFilter) continue;
+            standard.TextureFilter = filter;
+            changed++;
+        }
+        return changed;
+    }
+
     /// <summary>Ajoute le calque <see cref="GroundLayer"/> à tous les maillages de la piste.</summary>
     internal static void MarkGround(Node3D visual)
     {
@@ -123,6 +161,32 @@ internal static class StageMaterials
         if (texture is not null && MeanColor(texture) is { } mean)
             SoilPalette.Register(sand ? Host.HostSurfaceKind.Sand : Host.HostSurfaceKind.Gravel, mean * tint);
         return soil;
+    }
+
+    /// <summary>
+    /// Grillages et feuillages (matériaux <c>AlphaScissor</c>) passent en <c>AlphaHash</c> : bords lissés par le
+    /// TAA/FSR au lieu du crénelage du seuil. Sans effet si <see cref="RenderFeature.AlphaHash"/> est désactivé.
+    /// À appeler après <see cref="ApplyGrass"/>. Retourne le nombre de matériaux convertis.
+    /// </summary>
+    internal static int ApplyAlphaHash(Node3D visual)
+    {
+        if (!RenderQualitySettings.Has(RenderFeature.AlphaHash)) return 0;
+        HashSet<BaseMaterial3D> converted = [];
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.AlphaScissor } material) continue;
+                if (converted.Add(material))
+                {
+                    material.Transparency = BaseMaterial3D.TransparencyEnum.AlphaHash;
+                    material.AlphaHashScale = 1f;
+                }
+            }
+        }
+        return converted.Count;
     }
 
     private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
@@ -193,6 +257,108 @@ internal static class StageMaterials
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
         visual.AddChild(field);
         return surfaces.Count;
+    }
+
+    public const string RoadMaterialsFileName = "road_materials.json";
+    /// <summary>Métadonnée posée sur le décor quand <see cref="ApplyRoad"/> a reconnu des matériaux : la surcouche de repli devient inutile.</summary>
+    public const string RoadStateMeta = "road_state_applied";
+    private const string RoadSurfaceShaderPath = "res://Track/RoadSurface.gdshader";
+    private const string AsphaltDirectory = "res://assets/textures/asphalt/";
+    private static Texture2D? asphaltDiffuse, asphaltNormal, asphaltRoughness;
+
+    /// <summary>Textures du détail d'asphalte (Poly Haven asphalt_02, CC0), chargées une seule fois et posées en uniformes de matériau.</summary>
+    private static void SetAsphaltTextures(ShaderMaterial material)
+    {
+        asphaltDiffuse ??= GD.Load<Texture2D>(AsphaltDirectory + "asphalt_02_diff_2k.jpg");
+        asphaltNormal ??= GD.Load<Texture2D>(AsphaltDirectory + "asphalt_02_nor_gl_2k.jpg");
+        asphaltRoughness ??= GD.Load<Texture2D>(AsphaltDirectory + "asphalt_02_rough_2k.jpg");
+        material.SetShaderParameter("asphalt_diff", asphaltDiffuse);
+        material.SetShaderParameter("asphalt_nor", asphaltNormal);
+        material.SetShaderParameter("asphalt_rough", asphaltRoughness);
+    }
+
+    /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2 du prompt 05) et leur espèce.</summary>
+    internal static Dictionary<string, bool> ReadRoadMaterials(string packageDirectory)
+    {
+        Dictionary<string, bool> kinds = [];
+        string path = packageDirectory.PathJoin(RoadMaterialsFileName);
+        if (!FileAccess.FileExists(path)) return kinds;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            if (!root.TryGetProperty("materials", out JsonElement entries)) return kinds;
+            foreach (JsonElement entry in entries.EnumerateArray())
+            {
+                string? name = entry.TryGetProperty("name", out JsonElement n) ? n.GetString() : null;
+                string? kind = entry.TryGetProperty("kind", out JsonElement k) ? k.GetString() : null;
+                if (name is not null && kind is "road" or "kerb") kinds[name] = kind == "kerb";
+            }
+        }
+        catch (JsonException ex) { GD.PushWarning($"{path} is unreadable: {ex.Message}"); }
+        return kinds;
+    }
+
+    /// <summary>
+    /// Route et vibreurs cuits (<c>road_materials.json</c>) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
+    /// passent à RoadSurface.gdshader ; tous appliquent alors l'état de route (gomme, eau). À appeler après <see cref="ApplyGrass"/>.
+    /// Retourne le nombre de surfaces reconnues ; 0 (fichier absent, aucun matériau reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
+    /// </summary>
+    internal static int ApplyRoad(Node3D visual, string packageDirectory)
+    {
+        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
+        if (kinds.Count == 0) return 0;
+        Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
+        Dictionary<Material, ShaderMaterial> converted = [];
+        int recognised = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
+                if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
+                {
+                    multilayer.SetShaderParameter("road_state", true);
+                    multilayer.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+                    SetAsphaltTextures(multilayer);
+                    recognised++;
+                }
+                else if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original)
+                {
+                    if (!converted.TryGetValue(original, out ShaderMaterial? road))
+                        converted[original] = road = RoadSurface(shader, original, kerb);
+                    instance.SetSurfaceOverrideMaterial(surface, road);
+                    recognised++;
+                }
+            }
+        }
+        return recognised;
+    }
+
+    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb)
+    {
+        ShaderMaterial road = new() { Shader = shader, ResourceName = original.ResourceName };
+        if (original.AlbedoTexture is { } albedo) road.SetShaderParameter("albedo_tex", albedo);
+        road.SetShaderParameter("albedo_color", original.AlbedoColor);
+        road.SetShaderParameter("uv1_scale", original.Uv1Scale);
+        road.SetShaderParameter("uv1_offset", original.Uv1Offset);
+        bool normal = original.NormalEnabled && original.NormalTexture is not null;
+        road.SetShaderParameter("use_normal", normal);
+        if (normal)
+        {
+            road.SetShaderParameter("normal_tex", original.NormalTexture);
+            road.SetShaderParameter("normal_scale", original.NormalScale);
+        }
+        bool roughnessTexture = original.RoughnessTexture is not null;
+        road.SetShaderParameter("use_roughness_tex", roughnessTexture);
+        if (roughnessTexture) road.SetShaderParameter("roughness_tex", original.RoughnessTexture);
+        road.SetShaderParameter("roughness_value", original.Roughness);
+        road.SetShaderParameter("metallic_value", original.Metallic);
+        road.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+        SetAsphaltTextures(road);
+        return road;
     }
 
     private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)

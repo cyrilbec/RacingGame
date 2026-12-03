@@ -51,6 +51,11 @@ func verify() -> void:
 	if track == null or curb == null or track.get_active_material(0).albedo_texture == null:
 		fail("Les maillages Imola ou la texture de piste manquent.")
 		return
+	for mesh in [track, curb]:
+		var material := mesh.get_active_material(0) as BaseMaterial3D
+		if material == null or material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
+			fail("%s doit être filtré en anisotrope (filtre lu : %s)." % [mesh.name, material.texture_filter if material else "aucun"])
+			return
 	var car := game.get_node_or_null("Vehicle") as Node3D
 	var hud := game.get_node_or_null("MinimalHud")
 	if car == null or hud == null:
