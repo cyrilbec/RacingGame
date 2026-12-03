@@ -13,13 +13,13 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
     private const string ShaderPath = "res://Gameplay/Post/HeatHaze.glsl";
     private const string Context = "heat_haze";
     private const string CopyName = "color_copy";
-    private const float MaxShiftPixels = 1.5f;
-    private const float SkyShare = 0.25f;
+    private const float MaxShiftPixels = 6f;
+    private const float SkyShare = 0.6f;
     private const float MinDistanceMeters = 40f;
     private const float MaxHeightMeters = 1.5f;
     private const float CameraHeightMeters = 1.1f;
-    // 1 % de la hauteur d'image sous l'horizon, en pente de vue (environ 0,012 pour un champ vertical de 65Â°).
-    private const float SkyZoneSlope = 0.012f;
+    // Environ 2,5 % de la hauteur d'image sous l'horizon, en pente de vue (0,012 = 1 % pour un champ vertical de 65Â°).
+    private const float SkyZoneSlope = 0.03f;
     private const int PassHaze = 0, PassCopy = 1;
     private const int PushFloats = 12, PushInts = 4;
 

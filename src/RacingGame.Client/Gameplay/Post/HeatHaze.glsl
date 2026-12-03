@@ -2,8 +2,8 @@
 #version 450
 
 // Mirage de chaleur (plan 37, prompt 14, contrat-post.md « Mirage ») : au ras de la route, au loin (plus de 40 m de la caméra, moins de 1,5 m au-dessus
-// de la route, direction de vue presque horizontale), la couleur est relue avec un décalage vertical de bruit (ondulation) et mélangée à 25 % avec la
-// couleur lue 2 px plus haut près de l'horizon (reflet du ciel). Deux passes (setup.x) : 1 copie la couleur dans color_copy (TextureCopy n'est pas
+// de la route, direction de vue presque horizontale), la couleur est relue avec un décalage vertical de bruit (ondulation) et mélangée à 60 % avec la
+// couleur lue 4 px plus haut près de l'horizon (reflet du ciel). Deux passes (setup.x) : 1 copie la couleur dans color_copy (TextureCopy n'est pas
 // permis sur la couche de couleur), 0 lit la copie. Position monde reconstruite depuis la profondeur (profondeur inversée de Godot).
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
@@ -20,7 +20,7 @@ layout(set = 0, binding = 3, std140) uniform SceneDataBlock {
 } scene;
 
 layout(push_constant, std430) uniform Params {
-	vec4 haze;   // x : chaleur 0..1 ; y : temps (s) ; z : décalage max (px) ; w : part de ciel (0,25)
+	vec4 haze;   // x : chaleur 0..1 ; y : temps (s) ; z : décalage max (px) ; w : part de ciel (0,6)
 	vec4 limits; // x : distance mini (m) ; y : hauteur max au-dessus de la route (m) ; z : hauteur de la caméra au-dessus de la route (m) ; w : zone du reflet (pente de vue)
 	vec4 depth_terms; // x, y : projection[2][2] et projection[3][2] (profondeur inversée : distance = y / (profondeur + x))
 	ivec4 setup; // x : passe (0 mirage, 1 copie)
@@ -30,6 +30,8 @@ const float DISTANCE_RAMP = 20.0;
 const float NEAR_TOLERANCE = 0.9;
 const vec2 DRIFT = vec2(0.8, 1.7);
 const float NOISE_SCALE = 0.35;
+const float NOISE_GAIN = 1.8; // le bruit de valeur dépasse rarement 0,5 : gain puis bornage pour atteindre le décalage max
+const int SKY_ROWS = 4;
 
 float hash(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -82,7 +84,7 @@ void main() {
 	// Ondulation : décalage vertical, relecture linéaire de la copie. Aucun décalage vers un pixel nettement plus proche (carrosserie, bord d'objet).
 	float noise = 0.65 * value_noise(position.xz * NOISE_SCALE + params.haze.y * DRIFT)
 		+ 0.35 * value_noise(position.xz * NOISE_SCALE * 2.3 + params.haze.y * DRIFT * 1.7 + 17.0);
-	float shift = mask * params.haze.z * noise;
+	float shift = mask * params.haze.z * clamp(noise * NOISE_GAIN, -1.0, 1.0);
 	int shifted_row = clamp(pixel.y + int(round(shift)), 0, size.y - 1);
 	float shifted_depth = texelFetch(depth_texture, ivec2(pixel.x, shifted_row), 0).r;
 	if (shifted_depth > 0.0 && linear_depth(shifted_depth) < linear_depth(depth) * NEAR_TOLERANCE) {
@@ -93,10 +95,10 @@ void main() {
 	int row1 = min(row0 + 1, size.y - 1);
 	vec4 color = mix(imageLoad(color_copy, ivec2(pixel.x, row0)), imageLoad(color_copy, ivec2(pixel.x, row1)), fract(row));
 
-	// Reflet du ciel : entre l'horizon et la limite basse de la zone, couleur lue 2 px plus haut.
+	// Reflet du ciel : entre l'horizon et la limite basse de la zone, couleur lue 4 px plus haut.
 	float zone = clamp(1.0 + slope / params.limits.w, 0.0, 1.0) * step(slope, 0.0);
 	if (zone > 0.0) {
-		vec4 sky = imageLoad(color_copy, ivec2(pixel.x, max(pixel.y - 2, 0)));
+		vec4 sky = imageLoad(color_copy, ivec2(pixel.x, max(pixel.y - SKY_ROWS, 0)));
 		color = mix(color, sky, params.haze.w * zone * mask);
 	}
 	imageStore(color_image, pixel, color);
