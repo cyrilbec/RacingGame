@@ -11,7 +11,8 @@ Session de cadrage : **Opus, effort medium** (high seulement pour un choix de mo
 
 L'arbre principal peut porter un autre chantier en cours : ne jamais y écrire.
 
-- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur **toutes les branches locales**, plus un : un plan actif vit sur sa branche de chantier, pas sur `main`. PowerShell : `git for-each-ref --format='%(refname:short)' refs/heads | ForEach-Object { git ls-tree --name-only $_ docs/plans/ docs/plans/archives/ }`, garder les noms `NN-…`, prendre le maximum. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> main`.
+- Avant toute création de worktree : `git fetch origin` (le `main` local n'est jamais la base).
+- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur **toutes les branches locales** et `origin/main`, plus un : un plan actif vit sur sa branche de chantier, pas sur `main`. PowerShell : `git for-each-ref --format='%(refname:short)' refs/heads | ForEach-Object { git ls-tree --name-only $_ docs/plans/ docs/plans/archives/ }`, puis le même `git ls-tree` sur `origin/main`, garder les noms `NN-…`, prendre le maximum. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> origin/main`.
 - Mise à jour d'un plan actif : `git worktree add ../RacingGame-plan-NN-maj -b plan/NN-maj feature/<chantier>`.
 - Tout le travail se fait dans ce worktree, par chemins absolus. Si la branche existe déjà, s'arrêter et demander.
 
