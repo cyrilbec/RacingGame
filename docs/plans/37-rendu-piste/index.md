@@ -46,9 +46,10 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 14 : mirage.
 - Prompt 15 : billes 12–24 mm.
 - Prompt 17 : sondes Haut 100 m.
-- Prompt 18 : familles Ultra seul ; gpu 7,07.
-- Prompt 19 : feuillage Ultra seul ; gpu Haut 7,75.
+- Prompt 18 : familles Ultra seul.
+- Prompt 19 : feuillage Ultra seul.
 - Prompt 20 : far_height Imola, Sebring.
+- Prompt 21 : ombres lointaines.
 
 ## Prompts
 
@@ -71,6 +72,6 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 18 — Familles hors route](prompt-18.md) — Fait — dépend de 17 — capture
 - [Prompt 19 — Feuillage animé](prompt-19.md) — Fait — dépend de 18 — capture
 - [Prompt 20 — Champ de hauteur](prompt-20.md) — Fait — dépend de 01, 05
-- [Prompt 21 — Ombres lointaines](prompt-21.md) — À faire — dépend de 19, 20 — capture
+- [Prompt 21 — Ombres lointaines](prompt-21.md) — Fait — dépend de 19, 20 — capture
 - [Prompt 22 — Étalonnage et finition](prompt-22.md) — À faire — dépend de 21 — capture
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 22 — capture
