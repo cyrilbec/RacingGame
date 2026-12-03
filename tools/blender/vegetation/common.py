@@ -92,11 +92,11 @@ def _children(rnd, parent, level, spacing, t_min, length_fn, angle_rng, up_bias,
 
 
 
-def _fill_dome(rnd, hosts, trunk_h, height, spread, samples=360, gap=2.0):
+def _fill_dome(rnd, hosts, trunk_h, height, spread, samples=360, gap=2.0, hmul=1.1, min_z=3.0, zc_off=1.5):
     """Échantillonne le dôme de la couronne ; là où aucun bois n'arrive à `gap` près, pousse une
     branche depuis le point de bois le plus proche : couronne continue, sans trou ni flèche."""
-    zc = trunk_h + 1.5
-    radii = np.array([spread * 1.1, spread * 1.1, height - zc])
+    zc = trunk_h + zc_off
+    radii = np.array([spread * hmul, spread * hmul, height - zc])
     lobe_seed = Vector((rnd.uniform(0, 100), rnd.uniform(0, 100), rnd.uniform(0, 100)))
     pts, owners = [], []
     for b in hosts:
@@ -111,7 +111,7 @@ def _fill_dome(rnd, hosts, trunk_h, height, spread, samples=360, gap=2.0):
             d.z = -d.z
         lobe = 0.78 + 0.3 * noise.noise(d * 1.7 + lobe_seed)  # contour bosselé, pas un œuf
         target = np.array([0, 0, zc]) + np.array(d[:]) * radii * lobe * rnd.uniform(0.88, 1.0)
-        if target[2] < 3.0:
+        if target[2] < min_z:
             continue
         dist = np.linalg.norm(pts - target, axis=1)
         if dist.min() < gap:
@@ -178,7 +178,7 @@ LEAF_PALETTE = np.array([(0.12, 0.20, 0.07), (0.17, 0.27, 0.09), (0.22, 0.33, 0.
 LEAF_WEIGHTS = np.array([0.25, 0.35, 0.25, 0.15])
 
 
-def leaf_atlas(rng, size=1024):
+def leaf_atlas(rng, size=1024, aspect=0.45, tint=(1.0, 1.0, 1.0), size_mul=1.0):
     """Quatre touffes de feuilles (2x2) : dôme dense au contour bosselé, éclairé par le haut,
     avec des brindilles visibles dans les trous. Tout reste dans sa case (pas de fuite au mipmap)."""
     img = np.zeros((size, size, 4), np.float32)
@@ -211,16 +211,16 @@ def leaf_atlas(rng, size=1024):
                 for _ in range(int(rng.integers(90, 140))):
                     off = rng.normal(0, sr * 0.7, 2)
                     pos = sc + off
-                    ll = rng.uniform(13, 22)
+                    ll = rng.uniform(13, 22) * size_mul
                     pos = np.clip(pos, ox + ll * 0.6, ox + cell - ll * 0.6)
                     pos[1] = min(max(pos[1], oy + ll * 0.6), oy + cell - ll * 0.6)
                     rel = (pos - sc) / (sr * 1.5)
                     light = 0.78 + 0.16 * -rel[1] + rng.normal(0, 0.07)  # dessus plus clair, dessous sombre
                     depth = 1 - min(np.hypot(*rel), 1) + rng.uniform(0, 0.8)
-                    leaves.append((depth, pos[0], pos[1], rng.uniform(0, math.tau), ll, ll * rng.uniform(0.4, 0.5), light))
+                    leaves.append((depth, pos[0], pos[1], rng.uniform(0, math.tau), ll, ll * aspect * rng.uniform(0.9, 1.1), light))
             leaves.sort(key=lambda leaf: leaf[0])
             for _, x, y, a, ll, lw, light in leaves:
-                col = LEAF_PALETTE[rng.choice(4, p=LEAF_WEIGHTS)] * rng.uniform(0.9, 1.08)
+                col = LEAF_PALETTE[rng.choice(4, p=LEAF_WEIGHTS)] * np.array(tint) * rng.uniform(0.9, 1.08)
                 _stamp_leaf(img, x, y, a, ll, lw, col * light)
     _bleed(img)
     return img
@@ -555,18 +555,23 @@ def _leaf_card(rnd, fr, c, cn, radius, size_mul):
     return quad, uv, ao, normals
 
 
-def build_foliage(rnd, fr, cards_per_clump=7):
+def build_foliage(rnd, fr, cards_per_clump=7, opt=None):
     """LOD0 : feuillage en touffes, chacune un paquet de cartes sur une demi-sphère tournée vers
     l'extérieur de la couronne. Renvoie (cartes, touffes) ; touffe = (centre, normale, rayon)."""
+    opt = opt or {}
+    under_z, under_f, under_r = opt.get("under", (3.2, 2.5, 9.0))
+    r_lo, r_hi = opt.get("clump_radius", (1.0, 2.2))
+    core_skip = opt.get("core_skip", 0.75)
+    gap_thr, gap_p = opt.get("gap", (0.18, 0.8))
     cards, clumps = [], []
     for c in fr.tips:
         depth, cn = fr.crown(c)
-        under = c.z < 3.2 + 2.5 * max(0.0, 1 - c.xy.length / 9.0)  # dessous dégagé : tronc et charpentières visibles
-        if under or (depth < 0.55 and rnd.random() < 0.75):  # cœur de couronne : invisible, on éclaircit
+        under = c.z < under_z + under_f * max(0.0, 1 - c.xy.length / under_r)  # dessous dégagé : tronc et charpentières visibles
+        if under or (depth < 0.55 and rnd.random() < core_skip):  # cœur de couronne : invisible, on éclaircit
             continue
-        if noise.noise(c * 0.45 + GAP_SEED) > 0.18 and rnd.random() < 0.8:  # trouées : le bois se voit au travers
+        if noise.noise(c * 0.45 + GAP_SEED) > gap_thr and rnd.random() < gap_p:  # trouées : le bois se voit au travers
             continue
-        radius = rnd.uniform(1.0, 2.2)
+        radius = rnd.uniform(r_lo, r_hi)
         clumps.append((c, cn, radius))
         for _ in range(cards_per_clump):
             cards.append(_leaf_card(rnd, fr, c, cn, radius, 1.0))
@@ -619,6 +624,7 @@ def make_mesh(name, parts):
     """`parts` : liste de (Geo, matériau). Un seul maillage, un emplacement de matériau par partie."""
     verts, faces, uvs, ao, nrm, mats = [], [], [], [], [], []
     me = bpy.data.meshes.new(name)
+    parts = [(g, m) for g, m in parts if g.f]
     for slot, (geo, mat) in enumerate(parts):
         off = len(verts)
         verts += geo.v
@@ -684,8 +690,8 @@ def build_variant(module, species_index, variant, materials):
     best = None
     for cpc, s_br, s_limb in LOD0_PLANS:
         rnd.setstate(state)
-        cards, clumps = build_foliage(rnd, fr, cpc)
-        moss = build_moss(rnd, wood, branches)
+        cards, clumps = build_foliage(rnd, fr, cpc, module.PARAMS)
+        moss = build_moss(rnd, wood, branches) if module.PARAMS.get("moss", True) else []
         items = ([(b, 12) for b in trunks] + [(b, 8) for b in limbs]
                  + [(b, branch_sides(b, 0)) for b in branches])
         st = lambda b: s_br if b.level == 2 else (s_limb if b.level == 1 else 1)
@@ -759,7 +765,7 @@ def build_variant(module, species_index, variant, materials):
     return objs, plans
 
 
-def make_materials(species_id, species_index, out_dir):
+def make_materials(species_id, species_index, out_dir, params=None):
     """Textures et matériaux partagés par toutes les variantes de l'essence."""
     rng = np.random.default_rng(1000 * species_index)
     albedo, normal, height = bark_textures(rng)
@@ -768,13 +774,15 @@ def make_materials(species_id, species_index, out_dir):
         raise BudgetError(f"écorce non raccordable (rapport {ratio:.2f})")
     write_png(os.path.join(out_dir, "bark.png"), albedo)
     write_png(os.path.join(out_dir, "bark_n.png"), normal)
-    leaves = _to_image("leaves", leaf_atlas(rng), out_dir)
-    moss = _to_image("moss", moss_texture(rng), out_dir)
+    params = params or {}
+    leaves = _to_image("leaves", leaf_atlas(rng, **params.get("leaf", {})), out_dir)
+    use_moss = params.get("moss", True)
+    moss = _to_image("moss", moss_texture(rng), out_dir) if use_moss else None
     mats = {
         "Bark": bark_material(_load_image(os.path.join(out_dir, "bark.png"), "bark", "sRGB"),
                               _load_image(os.path.join(out_dir, "bark_n.png"), "bark_n", "Non-Color")),
         "Leaves": card_material("Leaves", leaves, 0.9),
-        "Moss": card_material("Moss", moss, 0.85),
+        "Moss": card_material("Moss", moss, 0.85) if use_moss else None,
     }
     return mats, ratio
 

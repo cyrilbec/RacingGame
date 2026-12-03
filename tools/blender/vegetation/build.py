@@ -31,7 +31,7 @@ def main():
     idx = SPECIES.index(args.species)
     out_dir = os.path.join(os.path.abspath(args.out), args.species)
     t0 = time.time()
-    mats, seam = C.make_materials(args.species, idx, out_dir)
+    mats, seam = C.make_materials(args.species, idx, out_dir, module.PARAMS)
     print(f"[vegetation] textures écrites, raccord écorce {seam:.2f}")
     built = []
     for v in range(args.variants):
