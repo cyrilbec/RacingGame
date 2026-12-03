@@ -45,7 +45,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 13 : flou ; gpu mouillé 7,09.
 - Prompt 14 : mirage ; gpu 6,93.
 - Prompt 15 : billes 12–24 mm ; gpu 6,72.
-- Prompt 17 : sondes Ultra ; gpu 6,70.
+- Prompt 17 : sondes Haut 100 m ; gpu 7,13.
 
 ## Prompts
 
