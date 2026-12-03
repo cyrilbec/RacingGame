@@ -1,0 +1,334 @@
+"""Import de la piste et de la voiture dans le projet Unreal (exécuté par UnrealEditor-Cmd, pythonscript).
+
+Arguments : --stage <id> --vehicle <id>. Journal : lignes préfixées RG_IMPORT.
+"""
+import argparse
+import json
+import math
+import os
+import re
+
+import unreal
+
+CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "RacingGame.Client"))
+
+
+def log(message):
+    unreal.log("RG_IMPORT " + message)
+
+
+def pipeline_asset(name, cls):
+    path = f"/Game/Imported/{name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.EditorAssetLibrary.load_asset(path), path
+    return unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, "/Game/Imported", cls, None), path
+
+
+def object_pipelines():
+    """Voiture : un maillage statique par nœud, transformation du nœud conservée (rien n'est cuit dans les sommets).
+
+    Une pile explicite remplace celle du projet : glTF puis maillages, matériaux (instances) et textures (dimensions quelconques)."""
+    gltf, gltf_path = pipeline_asset("RacingGltfPipeline", unreal.InterchangeGLTFPipeline)
+    assets, assets_path = pipeline_asset("RacingCarPipeline", unreal.InterchangeGenericAssetsPipeline)
+    assets.set_editor_property("asset_type_sub_folders", True)
+    assets.set_editor_property("scene_name_sub_folder", True)
+    materials = assets.get_editor_property("material_pipeline")
+    materials.set_editor_property("material_import", unreal.InterchangeMaterialImportOption.IMPORT_AS_MATERIAL_INSTANCES)
+    materials.get_editor_property("texture_pipeline").set_editor_property("allow_non_power_of_two", True)
+    props = assets.get_editor_property("common_meshes_properties")
+    props.set_editor_property("bake_meshes", False)
+    props.set_editor_property("bake_pivot_meshes", False)
+    props.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+    for asset in (gltf, assets):
+        unreal.EditorAssetLibrary.save_loaded_asset(asset)
+    return [gltf_path, assets_path]
+
+
+def import_with_pipeline(glb, destination, pipeline_paths):
+    """Interchange avec une pile de pipelines explicite (AssetImportTask ignore `options` pour les GLB)."""
+    manager = unreal.InterchangeManager.get_interchange_manager_scripted()
+    params = unreal.ImportAssetParameters()
+    params.set_editor_property("is_automated", True)
+    params.set_editor_property("replace_existing", True)
+    for path in pipeline_paths:
+        params.get_editor_property("override_pipelines").append(unreal.SoftObjectPath(path))
+    result = manager.import_asset(destination, manager.create_source_data(glb), params)
+    paths = [o.get_path_name() for o in result]
+    unreal.EditorAssetLibrary.save_directory(destination, only_if_is_dirty=False)
+    log(f"{os.path.basename(glb)} : {len(paths)} objets importés (pile explicite)")
+    return paths
+
+
+def import_glb(glb, destination, pipeline=None):
+    if pipeline is not None:
+        return import_with_pipeline(glb, destination, pipeline)
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", glb)
+    task.set_editor_property("destination_path", destination)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    assets = [a for a in task.get_editor_property("imported_object_paths")]
+    log(f"{os.path.basename(glb)} : {len(assets)} objets importés")
+    return assets
+
+
+def stage_glb(stage):
+    with open(os.path.join(CLIENT, "stages", stage, "stage.json"), encoding="utf-8") as f:
+        return os.path.join(CLIENT, "stages", stage, json.load(f)["visual"])
+
+
+def vehicle_glb(vehicle):
+    folder = os.path.join(CLIENT, "vehicles", vehicle)
+    with open(os.path.join(folder, "vehicle.json"), encoding="utf-8") as f:
+        scene = json.load(f)["visual"]["scene"]
+    with open(os.path.join(folder, scene), encoding="utf-8") as f:
+        match = re.search(r'path="res://([^"]+\.glb)"', f.read())
+    return os.path.join(CLIENT, match.group(1))
+
+
+def build_map(stage, objects):
+    name = "".join(p.capitalize() for p in stage.split("_")[:1])
+    path = f"/Game/Maps/{name}"
+    unreal.EditorAssetLibrary.make_directory("/Game/Maps")
+    level_system = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        # Relance : la carte existe, on la vide plutôt que de la recréer.
+        level_system.load_level(path)
+        for actor in actors.get_all_level_actors():
+            actors.destroy_actor(actor)
+    else:
+        level_system.new_level(path)
+    meshes = [unreal.EditorAssetLibrary.load_asset(p) for p in objects]
+    for mesh in [m for m in meshes if isinstance(m, unreal.StaticMesh)]:
+        body = mesh.get_editor_property("body_setup")
+        if body:
+            body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        actors.spawn_actor_from_object(mesh, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
+    for cls in (unreal.DirectionalLight, unreal.SkyAtmosphere, unreal.SkyLight, unreal.ExponentialHeightFog):
+        actor = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 500))
+        if cls is unreal.SkyLight:
+            actor.get_component_by_class(unreal.SkyLightComponent).set_editor_property("real_time_capture", True)
+    level_system.save_current_level()
+    log(f"carte {path}")
+
+
+def load_gltf(glb):
+    with open(glb, "rb") as f:
+        f.read(12)
+        size = int.from_bytes(f.read(4), "little")
+        f.read(4)
+        return json.loads(f.read(size))
+
+
+def to_unreal(p):
+    """Point glTF (x, y, z) en mètres -> Unreal 100 * (-z, x, y) en cm (contrat-unreal.md)."""
+    return (-100 * p[2], 100 * p[0], 100 * p[1])
+
+
+def mat_mul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def local_matrix(n):
+    if "matrix" in n:
+        m = n["matrix"]
+        return [[m[c * 4 + r] for c in range(4)] for r in range(4)]
+    x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+    sx, sy, sz = n.get("scale", [1, 1, 1])
+    t = n.get("translation", [0, 0, 0])
+    return [[(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y - z * w) * sy, 2 * (x * z + y * w) * sz, t[0]],
+            [2 * (x * y + z * w) * sx, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z - x * w) * sz, t[1]],
+            [2 * (x * z - y * w) * sx, 2 * (y * z + x * w) * sy, (1 - 2 * (x * x + y * y)) * sz, t[2]],
+            [0, 0, 0, 1]]
+
+
+def world_matrices(doc):
+    nodes = doc["nodes"]
+    parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+    cache = {}
+
+    def world(i):
+        if i not in cache:
+            local = local_matrix(nodes[i])
+            cache[i] = mat_mul(world(parent[i]), local) if i in parent else local
+        return cache[i]
+
+    return world
+
+
+def apply(m, p):
+    return tuple(sum(m[r][c] * p[c] for c in range(3)) + m[r][3] for r in range(3))
+
+
+def gltf_corners(doc, node_index, world):
+    """Huit coins de la boîte locale du maillage du nœud, en repère Unreal (cm) après transformation monde."""
+    acc = [doc["accessors"][pr["attributes"]["POSITION"]] for pr in doc["meshes"][doc["nodes"][node_index]["mesh"]]["primitives"]]
+    lo = [min(a["min"][i] for a in acc) for i in range(3)]
+    hi = [max(a["max"][i] for a in acc) for i in range(3)]
+    m = world(node_index)
+    return [to_unreal(apply(m, (x, y, z))) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+
+
+def unreal_corners(mesh, transform=None):
+    box = mesh.get_bounding_box()
+    pts = [unreal.Vector(x, y, z) for x in (box.min.x, box.max.x) for y in (box.min.y, box.max.y) for z in (box.min.z, box.max.z)]
+    if transform is not None:
+        pts = [transform.transform_location(p) for p in pts]
+    return [(p.x, p.y, p.z) for p in pts]
+
+
+def corner_gap(expected, actual):
+    """Plus grand écart (cm) entre chaque coin attendu et le coin réel le plus proche."""
+    return max(min(math.dist(e, a) for a in actual) for e in expected)
+
+
+def find_asset(folder, name):
+    for sub in ("StaticMeshes", "SkeletalMeshes"):
+        path = f"{folder}/{sub}/{name}"
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            return path
+    return None
+
+
+def mesh_asset_folder(vehicle_or_stage_path):
+    hits = unreal.EditorAssetLibrary.list_assets(vehicle_or_stage_path, recursive=True, include_folder=False)
+    for h in hits:
+        if "/StaticMeshes/" in h:
+            return h.split("/StaticMeshes/")[0]
+    return vehicle_or_stage_path
+
+
+STAGE_YAW = unreal.Transform(unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90), unreal.Vector(1, 1, 1))
+
+
+def check_stage(stage, glb):
+    """Maillages importés de la piste (placés à l'origine, lacet +90) contre les maillages du GLB.
+
+    Interchange nomme les assets autrement que le GLB : chaque maillage importé est comparé à tous les maillages attendus
+    et retient le plus proche ; un écart nul prouve le repère."""
+    doc = load_gltf(glb)
+    world = world_matrices(doc)
+    expected = [gltf_corners(doc, i, world) for i, n in enumerate(doc["nodes"]) if "mesh" in n]
+    folder = mesh_asset_folder(f"/Game/Imported/Stages/{stage}")
+    assets = unreal.EditorAssetLibrary.list_assets(folder + "/StaticMeshes", recursive=False, include_folder=False)[:24]
+    worst, first = 0.0, None
+    for path in assets:
+        actual = unreal_corners(unreal.EditorAssetLibrary.load_asset(path), STAGE_YAW)
+        gap = min(corner_gap(e, actual) for e in expected)
+        first = first or {"asset": path, "gapCm": gap}
+        worst = max(worst, gap)
+    log(f"repère piste : {len(assets)} maillages, écart max {worst:.3f} cm")
+    return {"checked": len(assets), "worstGapCm": worst, "first": first}
+
+
+def mesh_object_path(folder, doc, node):
+    for name in (doc["meshes"][node["mesh"]].get("name"), node.get("name")):
+        path = find_asset(folder, name) if name else None
+        if path:
+            return f"{path}.{path.rsplit('/', 1)[1]}"
+    return None
+
+
+YAW90 = [0.0, 0.0, math.sqrt(0.5), math.sqrt(0.5)]
+
+
+def quat_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz]
+
+
+def write_nodes(vehicle, glb):
+    """Manifeste nodes.json lu dans le GLB : repère glTF (x, y, z) m -> Unreal 100*(-z, x, y) cm."""
+    doc = load_gltf(glb)
+    folder = mesh_asset_folder(f"/Game/Imported/Vehicles/{vehicle}")
+    nodes = doc["nodes"]
+    parent = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+
+    # Interchange place un point glTF (x, y, z) en (x, z, y) (miroir, det -1) : les maillages importés sont dans ce repère.
+    # Les nœuds sont écrits dans le même repère ; la rotation de lacet de +90 degrés qui amène ce repère à celui du contrat
+    # (-z, x, y) est appliquée aux nœuds racines seulement (vehicleRootTransform).
+    # L'axe d'une rotation change comme un pseudo-vecteur sous un miroir : (-x, -z, -y).
+    out = []
+    for i, n in enumerate(nodes):
+        r = n.get("rotation", [0, 0, 0, 1])
+        s = n.get("scale", [1, 1, 1])
+        t = n.get("translation", [0, 0, 0])
+        entry = {
+            "name": n.get("name", f"node{i}"),
+            "parent": nodes[parent[i]].get("name", f"node{parent[i]}") if i in parent else None,
+            "translation": [100 * t[0], 100 * t[2], 100 * t[1]],
+            "rotation": [-r[0], -r[2], -r[1], r[3]],
+            "scale": [s[0], s[2], s[1]],
+            "mesh": mesh_object_path(folder, doc, n) if "mesh" in n else None,
+        }
+        if entry["parent"] is None:
+            entry["translation"] = [-entry["translation"][1], entry["translation"][0], entry["translation"][2]]
+            entry["rotation"] = quat_mul(YAW90, entry["rotation"])
+        out.append(entry)
+    outdir = os.path.join(unreal.Paths.project_content_dir(), "Imported", "Vehicles", vehicle)
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "nodes.json"), "w", encoding="utf-8") as f:
+        json.dump({"nodes": out}, f, indent=1)
+    log(f"nodes.json : {len(out)} noeuds")
+    return out, doc
+
+
+def chain_transform(out, index_by_name, i):
+    n = out[i]
+    t = unreal.Transform(unreal.Vector(*n["translation"]), unreal.Quat(*n["rotation"]).rotator(), unreal.Vector(*n["scale"]))
+    if n["parent"] is None:
+        return t
+    return t.multiply(chain_transform(out, index_by_name, index_by_name[n["parent"]]))
+
+
+def check_vehicle(out, doc):
+    """Roues avant et maillages de la voiture : nodes.json composé contre la formule du contrat appliquée au GLB."""
+    world = world_matrices(doc)
+    names = {}
+    for i, n in enumerate(out):
+        names.setdefault(n["name"], i)
+    wheels = {}
+    for name in ("WheelFrontLeft", "WheelFrontRight"):
+        i = names[name]
+        expected = to_unreal(apply(world(i), (0, 0, 0)))
+        got = chain_transform(out, names, i).translation
+        wheels[name] = math.dist(expected, (got.x, got.y, got.z))
+    worst, checked = 0.0, 0
+    for i, n in enumerate(out):
+        if not n["mesh"] or "/StaticMeshes/" not in n["mesh"]:
+            continue
+        mesh = unreal.EditorAssetLibrary.load_asset(n["mesh"])
+        gap = corner_gap(gltf_corners(doc, i, world), unreal_corners(mesh, chain_transform(out, names, i)))
+        if gap > 1 and checked < 5:
+            log(f"DEBUG car {n['name']} {n['mesh']} gap {gap:.1f} s={n['scale']}")
+        worst, checked = max(worst, gap), checked + 1
+    log(f"repère voiture : roues {wheels}, {checked} maillages, écart max {worst:.3f} cm")
+    return {"wheelGapCm": wheels, "meshesChecked": checked, "meshWorstGapCm": worst}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stage", default="imola_2024")
+    parser.add_argument("--vehicle", default="porsche_992_gt3_cup")
+    args = parser.parse_args()
+    objects = import_glb(stage_glb(args.stage), f"/Game/Imported/Stages/{args.stage}")
+    build_map(args.stage, objects)
+    stage_check = check_stage(args.stage, stage_glb(args.stage))
+    car = vehicle_glb(args.vehicle)
+    import_glb(car, f"/Game/Imported/Vehicles/{args.vehicle}", object_pipelines())
+    out, doc = write_nodes(args.vehicle, car)
+    report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"}, "vehicleNodes": len(out),
+              "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
+    folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=1)
+
+
+main()

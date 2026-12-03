@@ -1,0 +1,21 @@
+﻿# Importe la piste et la voiture dans le projet Unreal (Content/ ignoré par git).
+# Paramètres : -Stage (imola_2024), -Vehicle (porsche_992_gt3_cup). Code de retour d'Unreal transmis.
+param([string]$Stage = 'imola_2024', [string]$Vehicle = 'porsche_992_gt3_cup')
+$ErrorActionPreference = 'Stop'
+$racine = & (Join-Path $PSScriptRoot 'find-unreal.ps1')
+if ($LASTEXITCODE -ne 0) { exit 1 }
+$depot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$uproject = Join-Path $depot 'src\RacingGame.Unreal\RacingGame.uproject'
+$script = (Join-Path $PSScriptRoot 'import_content.py').Replace([string][char]92, '/')
+$journal = Join-Path $depot 'src\RacingGame.Unreal\Saved\Logs\RacingGame.log'
+$editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
+
+$arguments = @($uproject, '-run=pythonscript', "-script=`"$script --stage $Stage --vehicle $Vehicle`"", '-unattended', '-nosplash', '-nullrhi', '-LogCmds="LogJson off"')
+# Réimport propre de la voiture : les anciens assets (types de maillage) ne doivent pas subsister.
+$ancien = Join-Path $depot "src\RacingGame.Unreal\Content\Imported\Vehicles\$Vehicle"
+if (Test-Path -LiteralPath $ancien) { Remove-Item -LiteralPath $ancien -Recurse -Force }
+$debut = Get-Date
+& $editeur @arguments | Select-String 'Error|Warning: .*RacingGame|LogPython|RG_IMPORT'
+$code = $LASTEXITCODE
+Write-Output ("Durée : {0:N0} s ; code {1}" -f ((Get-Date) - $debut).TotalSeconds, $code)
+exit $code
