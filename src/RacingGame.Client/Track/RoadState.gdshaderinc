@@ -82,8 +82,9 @@ vec2 road_ripple_gradient(vec2 p, float time, float density) {
 
 // Gomme, billes, débris puis eau appliqués aux sorties opaques. view_matrix : VIEW_MATRIX du fragment
 // (les fonctions n'y accèdent pas), pour courber la normale en repère vue.
-void road_state_apply(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
-		inout vec3 normal_view, mat4 view_matrix) {
+// kind : 0 route, 1 vibreur (eau stagnante réduite à 30 % sur la peinture).
+void road_state_apply_kind(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
+		inout vec3 normal_view, mat4 view_matrix, float kind) {
 	float wetness = rg_road_water_look.y;
 	float reference = max(rg_road_water_look.z, 1e-6);
 	vec3 amounts = road_rubber(so);
@@ -108,7 +109,7 @@ void road_state_apply(vec2 so, vec3 world_pos, float time, inout vec3 albedo, in
 	float depth = road_water_depth(so);
 	if (depth > 0.0) {
 		float w = 1.0 - exp(-depth / reference);
-		float standing = smoothstep(0.0005, 0.0015, depth);
+		float standing = smoothstep(0.0005, 0.0015, depth) * mix(1.0, 0.3, kind);
 		float water_alpha = mix(0.35 * w, 0.72, standing);
 		albedo = mix(albedo, vec3(0.012, 0.016, 0.02), water_alpha);
 		roughness = mix(mix(roughness, 0.05, w), 0.02, standing);
@@ -118,6 +119,11 @@ void road_state_apply(vec2 so, vec3 world_pos, float time, inout vec3 albedo, in
 			normal_view = normalize(normal_view + (view_matrix * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 		}
 	}
+}
+
+void road_state_apply(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
+		inout vec3 normal_view, mat4 view_matrix) {
+	road_state_apply_kind(so, world_pos, time, albedo, roughness, specular, normal_view, view_matrix, 0.0);
 }
 
 // Diagnostic : 1 = bandes de 5 m en abscisse et lignes de 1 m en décalage ; 2 = route verte, vibreur bleu. Sorties

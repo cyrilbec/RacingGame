@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://Track/RoadState.gdshaderinc"
 #include "res://Track/AsphaltDetail.gdshaderinc"
+#include "res://Track/KerbDetail.gdshaderinc"
 
 // Matériau opaque de route ou de vibreur : reprend le StandardMaterial3D du GLB, puis applique l'état de route
 // (gomme, billes, débris, eau) là où UV2 porte les coordonnées (station, décalage) cuites par le prompt 05.
@@ -53,7 +54,8 @@ void fragment() {
 			vec3 detail_ts = vec3(0.0, 0.0, 1.0);
 			asphalt_detail(world_pos, base.rgb, albedo, roughness, detail_ts, road_kind);
 			normal = asphalt_perturb(normal, VERTEX, world_pos.xz, detail_ts);
-			road_state_apply(so, world_pos, TIME, albedo, roughness, specular, normal, VIEW_MATRIX);
+			if (road_kind > 0.5) kerb_detail(so, VERTEX, albedo, roughness, normal);
+			road_state_apply_kind(so, world_pos, TIME, albedo, roughness, specular, normal, VIEW_MATRIX, road_kind);
 		}
 	}
 

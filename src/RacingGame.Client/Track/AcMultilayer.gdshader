@@ -16,6 +16,7 @@ uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic,
 
 #include "res://Track/RoadState.gdshaderinc"
 #include "res://Track/AsphaltDetail.gdshaderinc"
+#include "res://Track/KerbDetail.gdshaderinc"
 
 uniform bool use_base = false;
 uniform bool replace_base = true;       // true : le détail remplace la base (sols teintés)
@@ -140,7 +141,8 @@ void fragment() {
 				asphalt_detail(world_pos, albedo, road_albedo, road_roughness, detail_ts, road_kind);
 				road_normal = asphalt_perturb(road_normal, VERTEX, world_pos.xz, detail_ts);
 			}
-			road_state_apply(so, world_pos, TIME, road_albedo, road_roughness, road_specular, road_normal, VIEW_MATRIX);
+			if (road_kind > 0.5) kerb_detail(so, VERTEX, road_albedo, road_roughness, road_normal);
+			road_state_apply_kind(so, world_pos, TIME, road_albedo, road_roughness, road_specular, road_normal, VIEW_MATRIX, road_kind);
 		}
 		ALBEDO = road_albedo;
 		ROUGHNESS = road_roughness;
