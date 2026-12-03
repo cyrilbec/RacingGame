@@ -350,6 +350,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             throw new InvalidOperationException($"FMOD Core {operation} failed: {result}.");
     }
 
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("SingleFile", "IL3000",
+        Justification = "Location vide en NativeAOT (repli sur AppContext.BaseDirectory, deja prevu) ; comportement Godot inchange.")]
     private static IntPtr ResolveFmodLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
         if (!string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
