@@ -84,3 +84,4 @@ Scénarios `pare-brise simulé : …` (`src/RacingGame.Physics.Headless/Windscre
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.
 - [RacingGame.Frontend](../RacingGame.Frontend/README.md) : logique pure consommée par l'hôte.
+- [rg_host.h](../RacingGame.Host.Native/include/rg_host.h) : API C de la DLL native (client non .NET).
