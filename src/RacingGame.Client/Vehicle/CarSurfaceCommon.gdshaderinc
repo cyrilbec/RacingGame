@@ -10,6 +10,8 @@ uniform float dirt_front = 0.0;
 uniform float dirt_top = 0.0;
 uniform float wet = 0.0;
 uniform float speed_mps = 0.0;
+uniform sampler2D water_film : filter_linear, repeat_disable;
+uniform bool water_film_active = false;
 
 varying vec3 v_car_pos;
 varying vec3 v_car_nrm;

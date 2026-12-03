@@ -260,7 +260,7 @@ public partial class VehicleView : Node3D
                 VehiclePackageLoader.LoadAo(_surfaceManifestPath), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
                 (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f, _visualNodes?.Windshield));
             _surfaceMaterials = surfaceMaterials;
-            _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials));
+            _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials, WaterFilm.Create(this)));
         }
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
