@@ -24,11 +24,11 @@ Objectif : sous la pluie, chaque voiture (joueur et adversaires) soulève une va
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `SprayPlume.cs` (squelette, `SprayPlumeSettings` avec constructeur explicite, nécessaire pour les initialiseurs de champ d'un struct) et 4 scénarios « gerbe : » (`SprayPlumeScenarios.cs`) enregistrés dans Program.cs ; ils échouent par `NotImplementedException` jusqu'au prompt 02.
 
 ## Prompts
 
-- [Prompt 01 — Scénarios du panache et squelette](prompt-01.md) — À faire
+- [Prompt 01 — Scénarios du panache et squelette](prompt-01.md) — Fait
 - [Prompt 02 — Implémenter le panache](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Publication de la gerbe (adversaires, hôte, FrameView)](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Rendu Godot : étrave, jet, nuage de traîne](prompt-04.md) — À faire — dépend de 03 — essai en jeu
