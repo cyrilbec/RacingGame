@@ -157,6 +157,7 @@ public partial class RacingGameRoot : Node3D
         if (stageInfo.Rubber is not null || stageInfo.Water is not null)
         {
             _roadState = new RoadStateTextures(stageInfo);
+            if (stageInfo.Rubber is not null && stageInfo.RubberTexture is not null) AddChild(new RoadScatter(stageInfo, _roadState));
             if (!_stageVisual!.HasMeta(StageMaterials.RoadStateMeta))
             {
                 _overlay = new RubberOverlay(stageInfo, _roadState);

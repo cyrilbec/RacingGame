@@ -49,7 +49,7 @@ try {
             if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Line }; throw "Erreurs dans le journal Godot ($stageId $stateId)." }
             if ($code -ne 0) { throw "Godot a quitte avec le code $code ($stageId $stateId)." }
             if (-not (Test-Path -LiteralPath $log) -or -not (Select-String -LiteralPath $log -Pattern 'CAPTURE OK' -Quiet)) { throw "Aucune confirmation CAPTURE OK ($stageId $stateId)." }
-            Select-String -LiteralPath $log -Pattern 'WARNING' | ForEach-Object { Write-Host $_.Line }
+            Select-String -LiteralPath $log -Pattern 'WARNING', 'SCATTER' | ForEach-Object { Write-Host $_.Line }
         }
     }
 

@@ -47,6 +47,7 @@ internal static class RenderQualitySettings
         RenderFeature.VolumetricFog => Current >= RenderQuality.Haut,
         RenderFeature.MotionBlur => Current >= RenderQuality.Haut,
         RenderFeature.HeatHaze => Current >= RenderQuality.Haut,
+        RenderFeature.Scatter => Current >= RenderQuality.Moyen,
         _ => false
     };
 
@@ -55,6 +56,9 @@ internal static class RenderQualitySettings
 
     /// <summary>Échantillons du flou de mouvement (ligne « Flou de mouvement » de la table) : 0 sans flou.</summary>
     internal static int MotionBlurSamples => Current switch { RenderQuality.Haut => 12, RenderQuality.Ultra => 16, _ => 0 };
+
+    /// <summary>Rayon (m) des billes et débris instanciés (ligne « Billes et débris » de la table) : 0 sans grains.</summary>
+    internal static float ScatterRadius => Current switch { RenderQuality.Moyen => 15f, RenderQuality.Haut => 30f, RenderQuality.Ultra => 45f, _ => 0f };
 
     /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
     internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };

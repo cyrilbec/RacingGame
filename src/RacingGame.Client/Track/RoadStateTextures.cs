@@ -19,6 +19,17 @@ internal sealed class RoadStateTextures
     private double _elapsed = .25, _waterElapsed = .25;
     private Vector4 _grid, _gridB, _look, _flags;
     private float _wetness, _rainDensity;
+    private byte[] _rubberBytes = [];
+    private (int StationCells, int LateralCells, float HalfWidthMeters, int Width) _rubberLayout;
+
+    /// <summary>Copie CPU des octets RGB8 de la carte de gomme (R gomme, G billes, B débris) : lue par <see cref="RoadScatter"/> sur le fil de scène.</summary>
+    internal ReadOnlySpan<byte> RubberBytes => _rubberBytes;
+
+    /// <summary>Révision de la copie CPU : change à chaque mise à jour de la carte (-1 sans gomme affichée).</summary>
+    internal int RubberRevision => _version;
+
+    /// <summary>Grille de la carte de gomme : cellules en station, cellules latérales, demi-largeur (m), largeur de la texture (pixels).</summary>
+    internal (int StationCells, int LateralCells, float HalfWidthMeters, int Width) RubberLayout => _rubberLayout;
 
     public bool RubberShown { get; private set; }
     public bool WaterShown { get; private set; }
@@ -84,7 +95,11 @@ internal sealed class RoadStateTextures
 
     internal void UploadRubber(int stationCells, int lateralCells, float halfWidthMeters, int width, int height, ReadOnlySpan<byte> pixels, int version)
     {
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgb8, pixels[..(width * height * 3)].ToArray());
+        int size = width * height * 3;
+        if (_rubberBytes.Length != size) _rubberBytes = new byte[size];
+        pixels[..size].CopyTo(_rubberBytes);
+        _rubberLayout = (stationCells, lateralCells, halfWidthMeters, width);
+        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgb8, _rubberBytes);
         if (_texture == null || _texture.GetWidth() != width || _texture.GetHeight() != height)
         {
             _texture = ImageTexture.CreateFromImage(image);
