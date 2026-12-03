@@ -31,7 +31,11 @@ def main():
     idx = SPECIES.index(args.species)
     out_dir = os.path.join(os.path.abspath(args.out), args.species)
     t0 = time.time()
-    mats, seam = C.make_materials(args.species, idx, out_dir, module.PARAMS)
+    if hasattr(module, "build_parts"):
+        import palm
+        mats, seam = palm.make_materials(args.species, idx, out_dir, module.PARAMS)
+    else:
+        mats, seam = C.make_materials(args.species, idx, out_dir, module.PARAMS)
     print(f"[vegetation] textures écrites, raccord écorce {seam:.2f}")
     built = []
     for v in range(args.variants):
@@ -43,7 +47,8 @@ def main():
     print(f"[vegetation] construction {time.time() - t0:.1f} s")
     if args.preview:
         t1 = time.time()
-        C.render_planche(args.species, built, os.path.join(os.path.abspath(args.preview), args.species + "-planche.png"))
+        C.render_planche(args.species, built, os.path.join(os.path.abspath(args.preview), args.species + "-planche.png"),
+                        **getattr(module, "PREVIEW", {}))
         print(f"[vegetation] planche {time.time() - t1:.1f} s")
 
 

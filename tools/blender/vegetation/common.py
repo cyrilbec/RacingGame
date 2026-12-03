@@ -671,6 +671,9 @@ def _first_fit(level, plans, tris_of):
 
 def build_variant(module, species_index, variant, materials):
     """Construit les 3 niveaux d'une variante. Renvoie (maillages, plans retenus, extras)."""
+    if hasattr(module, "build_parts"):  # palmier : géométrie dans palm.py
+        import palm
+        return palm.build_variant(module, species_index, variant, materials)
     seed = 1000 * species_index + variant
     rnd = random.Random(seed)
     trunk_h, wood, branches, twigs = module.skeleton(rnd, module.PARAMS)
@@ -933,7 +936,7 @@ def _render_cell(scene, tmp, shown, all_objs, cam_pos, target, lens, w, h):
     return px.reshape(h, w, 4)[::-1, :, :3].copy()
 
 
-def render_planche(species_id, variants, path):
+def render_planche(species_id, variants, path, dist=31.0, look=0.30):
     """`variants` : liste de (objets LOD0..2, plans). 1920x1080 : trois variantes de face, puis
     variante 0 en LOD0, LOD1, LOD2 (même échelle) et vue rapprochée du tronc à 12 m."""
     import tempfile
@@ -948,12 +951,12 @@ def render_planche(species_id, variants, path):
     setup_preview()
     all_objs = [o for objs, _ in variants for o in objs]
     tmp = os.path.join(tempfile.gettempdir(), f"{species_id}_cell.png")
-    d, eye = 31.0, 1.7
+    d, eye = dist, 1.7
     side = Vector((0.23, -1.0, 0)).normalized()
     pos = lambda dist, z=eye: Vector((side.x * dist, side.y * dist, z))
     canvas = np.zeros((1080, 1920, 3), np.float32)
     height0 = variants[0][0][0].get("heightM", 10.0)
-    target = Vector((0, 0, height0 * 0.30))
+    target = Vector((0, 0, height0 * look))
     for i, (objs, plans) in enumerate(variants[:3]):
         cell = _render_cell(scene, tmp, [objs[0]], all_objs, pos(d), target, 28, 640, 540)
         canvas[0:540, i * 640:(i + 1) * 640] = cell
