@@ -30,7 +30,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 
 ## Acquis
 
-- Prompt 01 : vibreur Imola st 0.5 ; pont Sebring st 0.9275.
+- Prompt 01 : vibreur st 0.5 ; pont st 0.9275.
 - Prompt 02 : `user://render_quality.cfg`.
 - Prompt 03 : AutoExposureScale 0,4.
 - Prompt 06 : `road_state_apply` ; p95 0,046 m.
@@ -39,12 +39,13 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
 - Prompt 09 : CloudCover01, AirTemperatureC.
-- Prompt 10 : nuages 24/4 pas ; gpu Imola mouillé 7,03.
+- Prompt 10 : nuages 24/4 pas ; gpu mouillé 7,03.
 - Prompt 11 : ombre nuages ; gpu mouillé 7,23.
-- Prompt 12 : SDFGI Ultra ; gpu Imola mouillé 7,26.
-- Prompt 13 : flou ; gpu Imola mouillé 7,09.
-- Prompt 14 : mirage ; gpu sec 6,93.
-- Prompt 15 : billes 12–24 mm ; gpu sec 6,72.
+- Prompt 12 : SDFGI Ultra ; gpu mouillé 7,26.
+- Prompt 13 : flou ; gpu mouillé 7,09.
+- Prompt 14 : mirage ; gpu 6,93.
+- Prompt 15 : billes 12–24 mm ; gpu 6,72.
+- Prompt 17 : sondes Ultra ; gpu 6,70.
 
 ## Prompts
 
@@ -63,7 +64,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 13 — Flou de mouvement](prompt-13.md) — Fait — dépend de 12 — capture
 - [Prompt 14 — Mirage de chaleur](prompt-14.md) — Fait — dépend de 13 — capture
 - [Prompt 15 — Billes et débris instanciés](prompt-15.md) — Fait — dépend de 14 — capture
-- [Prompt 17 — Sondes de reflet](prompt-17.md) — À faire — dépend de 15 — capture
+- [Prompt 17 — Sondes de reflet](prompt-17.md) — Fait — dépend de 15 — capture
 - [Prompt 18 — Familles hors route](prompt-18.md) — À faire — dépend de 17 — capture
 - [Prompt 19 — Feuillage animé](prompt-19.md) — À faire — dépend de 18 — capture
 - [Prompt 20 — Champ de hauteur](prompt-20.md) — À faire — dépend de 01, 05
