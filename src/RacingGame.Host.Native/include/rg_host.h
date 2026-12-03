@@ -10,17 +10,7 @@
 #include <stdint.h>
 #include "rg_keys.h"
 
-#if defined(__has_include)
-#  if __has_include("rg_frame_view.h")
-#    include "rg_frame_view.h"
-#    define RG_HAS_FRAME_VIEW_HEADER 1
-#  endif
-#endif
-#ifndef RG_HAS_FRAME_VIEW_HEADER
-/* Provisoire : a retirer quand rg_frame_view.h est genere (prompt 04). */
-typedef struct rg_frame_view rg_frame_view;
-typedef struct rg_host_event rg_host_event;
-#endif
+#include "rg_frame_view.h"
 
 #define RG_API_VERSION 1
 

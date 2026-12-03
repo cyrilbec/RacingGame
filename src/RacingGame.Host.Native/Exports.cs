@@ -143,6 +143,23 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly(EntryPoint = "rg_last_error", CallConvs = [typeof(CallConvCdecl)])]
     internal static int LastError(byte* buffer, int capacity) => ExportErrors.CopyLast(buffer, capacity);
 
+    [UnmanagedCallersOnly(EntryPoint = "rg_diag_solver_hash", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int DiagSolverHash(byte* contentRoot, byte* vehicleId, byte* stageId, int steps, ulong* output)
+    {
+        try
+        {
+            if (contentRoot == null || vehicleId == null || stageId == null || output == null || steps <= 0)
+                return ExportErrors.Fail(ExportErrors.Argument, "argument nul ou nombre de pas invalide.");
+            DirectoryHostContent content = new(Marshal.PtrToStringUTF8((nint)contentRoot)!, Path.GetTempPath(), HostEngine.Godot);
+            *output = HostDiagnostics.SolverHash(content, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
     /// <summary>Poignée nulle ou libérée : <see cref="ArgumentException"/> (code -1).</summary>
     private static NativeHost Resolve(nint handle)
     {

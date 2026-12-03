@@ -89,6 +89,43 @@ internal static unsafe class NativeHostScenarios
     }
 
 
+    /// <summary>L'en-tête versionné est celui que produit le générateur.</summary>
+    public static void VerifyHeader()
+    {
+        string path = NativeHeaderWriter.HeaderPath();
+        Require(File.Exists(path), $"{path} absent : lancer --write-native-header");
+        string actual = File.ReadAllText(path).Replace("\r\n", "\n");
+        string expected = NativeHeaderWriter.Generate();
+        Require(actual == expected, "rg_frame_view.h différent du texte généré : relancer --write-native-header");
+        Console.WriteLine($"    en-tête natif : {expected.Length} caractères, à jour");
+    }
+
+    /// <summary>Empreinte du solveur à 20 000 pas : appel direct, appel par l'export et répétition rendent la même valeur.</summary>
+    public static void VerifySolverHash()
+    {
+        const int Steps = 20000;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        DirectoryHostContent content = new(clientRoot, Path.GetTempPath(), HostEngine.Godot);
+        ulong direct = HostDiagnostics.SolverHash(content, VehicleId, StageId, Steps);
+        ulong again = HostDiagnostics.SolverHash(content, VehicleId, StageId, Steps);
+        Require(direct == again, $"deux appels successifs : {direct:x16} puis {again:x16}");
+
+        var hash = (delegate* unmanaged[Cdecl]<byte*, byte*, byte*, int, ulong*, int>)&Exports.DiagSolverHash;
+        byte[] root = System.Text.Encoding.UTF8.GetBytes(clientRoot + "\0");
+        byte[] vehicle = System.Text.Encoding.UTF8.GetBytes(VehicleId + "\0");
+        byte[] stage = System.Text.Encoding.UTF8.GetBytes(StageId + "\0");
+        ulong viaExport = 0;
+        int code;
+        fixed (byte* r = root) fixed (byte* v = vehicle) fixed (byte* s = stage)
+            code = hash(r, v, s, Steps, &viaExport);
+        Require(code == 0, $"rg_diag_solver_hash : code {code}");
+        Require(viaExport == direct, $"export {viaExport:x16} différent de l'appel direct {direct:x16}");
+        Require(hash(null, null, null, Steps, &viaExport) == -1, "rg_diag_solver_hash : arguments nuls attendus en erreur -1");
+        string formatted = direct.ToString("x16");
+        if (Environment.GetEnvironmentVariable("RG_NATIVE_HASH_OUT") is { Length: > 0 } outPath) File.WriteAllText(outPath, formatted);
+        Console.WriteLine($"    empreinte du solveur : {formatted} ({Steps} pas)");
+    }
+
     private static int _logLines, _keyQueries;
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
