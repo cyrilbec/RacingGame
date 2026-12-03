@@ -4,7 +4,7 @@ Orchestrateur : Haiku, thinking low
 
 Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, reflets, ombres lointaines, post-traitement), Haut ≤ 7 ms GPU en 1080p, chaque étape validée sur planche. Seul le prompt 05 écrit dans un GLB.
 
-## Prompt de lancement (à coller dans une nouvelle session)
+## Lancement
 
 > /launch-plan 37-rendu-piste
 
@@ -18,19 +18,21 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 
 ## Contrats figés
 
-- [contrat-capture-piste.md](contrat-capture-piste.md) : outil de capture, vues, planche.
-- [contrat-qualite.md](contrat-qualite.md) : préréglages, table, budget GPU.
-- [contrat-uv-route.md](contrat-uv-route.md) : cuisson `TEXCOORD_1`, `road_materials.json`.
-- [contrat-etat-route.md](contrat-etat-route.md) : état de route, `RoadSurface`.
-- [contrat-asphalte.md](contrat-asphalte.md) : détail d'asphalte.
-- [contrat-nuages.md](contrat-nuages.md) : météo, ciel, ombres de nuages.
-- [contrat-post.md](contrat-post.md) : compositeur, flou, mirage.
-- [contrat-familles.md](contrat-familles.md) : familles hors route, `materials_look.json`.
-- [contrat-ombres-lointaines.md](contrat-ombres-lointaines.md) : `far_height.bin`, cuisson, ombre.
+- [contrat-capture-piste.md](contrat-capture-piste.md)
+- [contrat-qualite.md](contrat-qualite.md)
+- [contrat-uv-route.md](contrat-uv-route.md)
+- [contrat-etat-route.md](contrat-etat-route.md)
+- [contrat-asphalte.md](contrat-asphalte.md)
+- [contrat-nuages.md](contrat-nuages.md)
+- [contrat-post.md](contrat-post.md)
+- [contrat-familles.md](contrat-familles.md)
+- [contrat-ombres-lointaines.md](contrat-ombres-lointaines.md)
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : vibreur Imola st 0.5, off 6, h 0.6, la 8 ; pont Sebring st 0.9275, h 1.5, la 25, pitch 12.
+- Prompt 01 : gpu_ms Haut `depart` : Imola 5.908 sec, 6.231 mouillé ; Sebring 4.002, 4.325.
+- Prompt 01 : `--quality` ignoré tant que `RenderQualitySettings` absent (setter attendu `SetQualityForVerification`).
 
 ## Prompts
 
