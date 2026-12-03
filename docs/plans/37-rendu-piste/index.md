@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, reflets, ombres lointaines, post-traitement), Haut ≤ 7 ms GPU en 1080p, chaque étape validée sur planche. Seul le prompt 05 écrit dans un GLB.
+Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque étape validée sur planche. Seul le prompt 05 écrit dans un GLB.
 
 ## Lancement
 
@@ -38,6 +38,7 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 - Prompt 08 : kerb `up` ≥ 0,6 (curbs) ; gpu Imola mouillé 6,97.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
+- Prompt 09 : WeatherView CloudCover01, AirTemperatureC.
 
 ## Prompts
 
@@ -49,7 +50,7 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 - [Prompt 06 — Gomme et eau dans le matériau opaque](prompt-06.md) — Fait — dépend de 03, 05 — capture
 - [Prompt 07 — Asphalte](prompt-07.md) — Fait — dépend de 06 — capture
 - [Prompt 08 — Vibreurs : relief, usure, gomme](prompt-08.md) — Fait — dépend de 07 — capture
-- [Prompt 09 — Nuages et température dans FrameView](prompt-09.md) — À faire
+- [Prompt 09 — Nuages et température dans FrameView](prompt-09.md) — Fait
 - [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — À faire — dépend de 08, 09 — capture
 - [Prompt 11 — Chaîne de post-traitement et ombres de nuages](prompt-11.md) — À faire — dépend de 10 — capture
 - [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — À faire — dépend de 11 — capture
