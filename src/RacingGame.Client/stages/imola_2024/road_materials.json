@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "glb": "imola_circuit_2024_layout.glb",
+  "roadLengthMeters": 4940.3604,
+  "materials": [
+    {
+      "name": "asph_old.001",
+      "kind": "road",
+      "vertices": 993,
+      "onRoad": 0.5549,
+      "up": 1.0
+    },
+    {
+      "name": "asphalt.001",
+      "kind": "road",
+      "vertices": 56020,
+      "onRoad": 0.989,
+      "up": 0.9997
+    },
+    {
+      "name": "asphalt_dark.001",
+      "kind": "road",
+      "vertices": 2794,
+      "onRoad": 1.0,
+      "up": 0.9989
+    },
+    {
+      "name": "brd.001",
+      "kind": "road",
+      "vertices": 12930,
+      "onRoad": 0.9697,
+      "up": 1.0
+    },
+    {
+      "name": "curb_green.001",
+      "kind": "kerb",
+      "vertices": 2568,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "curbs.001",
+      "kind": "kerb",
+      "vertices": 40678,
+      "onRoad": 0.9419,
+      "up": 0.7563
+    },
+    {
+      "name": "grass.001",
+      "kind": "road",
+      "vertices": 15894,
+      "onRoad": 0.7775,
+      "up": 0.9995
+    },
+    {
+      "name": "green.001",
+      "kind": "road",
+      "vertices": 7243,
+      "onRoad": 0.9727,
+      "up": 0.9793
+    },
+    {
+      "name": "grilles.001",
+      "kind": "road",
+      "vertices": 1160,
+      "onRoad": 0.95,
+      "up": 1.0
+    },
+    {
+      "name": "groove.001",
+      "kind": "road",
+      "vertices": 12384,
+      "onRoad": 1.0,
+      "up": 0.9996
+    },
+    {
+      "name": "marbles.001",
+      "kind": "road",
+      "vertices": 4463,
+      "onRoad": 0.881,
+      "up": 1.0
+    },
+    {
+      "name": "redline.001",
+      "kind": "road",
+      "vertices": 22,
+      "onRoad": 0.9091,
+      "up": 1.0
+    },
+    {
+      "name": "sand.001",
+      "kind": "road",
+      "vertices": 2004,
+      "onRoad": 0.5873,
+      "up": 1.0
+    },
+    {
+      "name": "sand_brd.001",
+      "kind": "road",
+      "vertices": 3343,
+      "onRoad": 0.5345,
+      "up": 1.0
+    },
+    {
+      "name": "starts.001",
+      "kind": "road",
+      "vertices": 510,
+      "onRoad": 0.9922,
+      "up": 1.0
+    },
+    {
+      "name": "tyres_add2.001",
+      "kind": "road",
+      "vertices": 27353,
+      "onRoad": 1.0,
+      "up": 0.984
+    },
+    {
+      "name": "white_line.001",
+      "kind": "road",
+      "vertices": 14277,
+      "onRoad": 0.9286,
+      "up": 1.0
+    }
+  ]
+}

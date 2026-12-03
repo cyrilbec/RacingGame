@@ -129,6 +129,10 @@ public partial class VehicleSelectionMenu : Control
         _waterInitial.Select(WeatherMenuSettings.InitialIndex);
         _weatherIntensity.Value = WeatherMenuSettings.Intensity;
         _weatherSeed.Value = WeatherMenuSettings.Seed;
+        OptionButton quality = GetNode<OptionButton>("%RenderQuality");
+        foreach (RenderQuality item in RenderQualitySettings.All) quality.AddItem(item.ToString());
+        quality.Select((int)RenderQualitySettings.Current);
+        quality.ItemSelected += index => RenderQualitySettings.Save((RenderQuality)(int)index);
         RefreshWeatherRows();
         _weatherPreset.ItemSelected += index => { WeatherMenuSettings.Preset = (int)index; RefreshWeatherRows(); };
         _weatherScale.ItemSelected += index => WeatherMenuSettings.ScaleIndex = (int)index;

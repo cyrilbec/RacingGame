@@ -65,6 +65,10 @@ public struct WeatherView
     /// <summary>Vide = pneus par défaut.</summary>
     public Utf8Text32 TireCompound;
     public byte HudVisible;
+    /// <summary>Couverture nuageuse de 0 à 1 (ciel, ombres de nuages, mirage) ; 0,2 sans chronologie météo.</summary>
+    public float CloudCover01;
+    /// <summary>Température de l'air en °C (mirage) ; 20 sans chronologie météo.</summary>
+    public float AirTemperatureC;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

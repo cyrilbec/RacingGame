@@ -113,6 +113,15 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="QualityLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
+layout_mode = 2
+text = "Qualité graphique"
+
+[node name="RenderQuality" type="OptionButton" parent="Center/Panel/Content/WeatherGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
 [node name="WeatherIntensityLabel" type="Label" parent="Center/Panel/Content/WeatherGrid"]
 unique_name_in_owner = true
 layout_mode = 2

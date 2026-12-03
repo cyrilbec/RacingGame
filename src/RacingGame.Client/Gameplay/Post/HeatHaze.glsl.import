@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bkn5vskcyhih1"
+path="res://.godot/imported/HeatHaze.glsl-fbea6c514768ccba718f4d1316f1dea1.res"
+
+[deps]
+
+source_file="res://Gameplay/Post/HeatHaze.glsl"
+dest_files=["res://.godot/imported/HeatHaze.glsl-fbea6c514768ccba718f4d1316f1dea1.res"]
+
+[params]
+

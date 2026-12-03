@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "glb": "sebring.glb",
+  "roadLengthMeters": 5843.231,
+  "materials": [
+    {
+      "name": "DECALS_1",
+      "kind": "road",
+      "vertices": 2067,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "DECALS_2",
+      "kind": "road",
+      "vertices": 844,
+      "onRoad": 0.8898,
+      "up": 1.0
+    },
+    {
+      "name": "GROOVE_SKIDS_1",
+      "kind": "road",
+      "vertices": 50355,
+      "onRoad": 0.8987,
+      "up": 0.9996
+    },
+    {
+      "name": "GROOVE_SKIDS_2",
+      "kind": "road",
+      "vertices": 21527,
+      "onRoad": 0.9847,
+      "up": 0.944
+    },
+    {
+      "name": "SEBRING_CATSEYES_1",
+      "kind": "road",
+      "vertices": 8762,
+      "onRoad": 0.8658,
+      "up": 0.9917
+    },
+    {
+      "name": "SEBRING_RUNOFFS_1",
+      "kind": "road",
+      "vertices": 8365,
+      "onRoad": 0.9733,
+      "up": 1.0
+    },
+    {
+      "name": "SEBRING_THISTRACKSEAMS_1",
+      "kind": "road",
+      "vertices": 24980,
+      "onRoad": 0.8046,
+      "up": 0.9967
+    },
+    {
+      "name": "SEBRING_TRACKEDGES_1",
+      "kind": "road",
+      "vertices": 41108,
+      "onRoad": 0.7126,
+      "up": 0.9985
+    },
+    {
+      "name": "SEBRING_TRACKLINES_1",
+      "kind": "road",
+      "vertices": 70133,
+      "onRoad": 0.7887,
+      "up": 1.0
+    },
+    {
+      "name": "SEBRING_TRACKSEAMS_1",
+      "kind": "road",
+      "vertices": 31278,
+      "onRoad": 0.8179,
+      "up": 0.9973
+    },
+    {
+      "name": "ac_ml_0",
+      "kind": "road",
+      "vertices": 18,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_1",
+      "kind": "road",
+      "vertices": 5784,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_11",
+      "kind": "road",
+      "vertices": 19840,
+      "onRoad": 0.9046,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_12",
+      "kind": "road",
+      "vertices": 1095,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_13",
+      "kind": "road",
+      "vertices": 1368,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_14",
+      "kind": "road",
+      "vertices": 1082,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_15",
+      "kind": "road",
+      "vertices": 1303,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_16",
+      "kind": "road",
+      "vertices": 1209,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_17",
+      "kind": "road",
+      "vertices": 1222,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_18",
+      "kind": "road",
+      "vertices": 1211,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_19",
+      "kind": "road",
+      "vertices": 11417,
+      "onRoad": 0.9876,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_2",
+      "kind": "road",
+      "vertices": 5772,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_20",
+      "kind": "road",
+      "vertices": 21084,
+      "onRoad": 0.9835,
+      "up": 0.9995
+    },
+    {
+      "name": "ac_ml_21",
+      "kind": "road",
+      "vertices": 6216,
+      "onRoad": 0.5882,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_23",
+      "kind": "road",
+      "vertices": 5327,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_26",
+      "kind": "road",
+      "vertices": 117175,
+      "onRoad": 0.7147,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_27",
+      "kind": "road",
+      "vertices": 239224,
+      "onRoad": 0.8306,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_3",
+      "kind": "road",
+      "vertices": 5985,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_7",
+      "kind": "road",
+      "vertices": 5040,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_9",
+      "kind": "road",
+      "vertices": 1269,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "groove6",
+      "kind": "road",
+      "vertices": 8624,
+      "onRoad": 0.9935,
+      "up": 0.9996
+    }
+  ]
+}

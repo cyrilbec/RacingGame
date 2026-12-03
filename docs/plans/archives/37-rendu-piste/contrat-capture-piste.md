@@ -30,6 +30,7 @@ Vues par défaut pour chaque circuit, à ajuster par le prompt 01 d'après les c
 | aerien | 0,6 | 0 | 25 | 60 | -35 | répétition, variations larges |
 | ligne | 0,8 | 0 | 1,1 | 150 | 0 | lointain, brume, scintillement |
 | ciel | 0,3 | 0 | 1,5 | 50 | 20 | ciel, nuages |
+| vitesse (prompt 13) | StartStation | 0 | 1,1 | 40 | 0 | flou de mouvement : caméra avancée de `speed` (55 m/s) × Δt à chaque image, capture à la 30ᵉ image (`frames`), dernière du fichier |
 
 Sebring : ajouter `pont` (sous un pont, abscisse choisie sur les captures ; à défaut, laisser l'utilisateur la donner à la planche 01).
 

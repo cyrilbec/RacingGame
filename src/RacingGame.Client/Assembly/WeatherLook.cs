@@ -28,6 +28,10 @@ internal sealed partial class WeatherLook : Node
             ToVector4(environment.AmbientLightColor), ToVector4(environment.FogLightColor));
     }
 
+    internal Godot.Environment Environment => _environment;
+
+    internal DirectionalLight3D Sun => _sun;
+
     /// <summary>Dry look of the scene, sent to the host before it starts.</summary>
     internal WeatherBaseCommand Dry => _dry;
 
@@ -44,8 +48,19 @@ internal sealed partial class WeatherLook : Node
         _environment.FogLightColor = ToColor(look.FogColor);
         _environment.FogSkyAffect = look.FogSkyAffect;
         _environment.FogDensity = look.FogDensity;
-        _environment.AdjustmentEnabled = look.AdjustmentEnabled != 0;
-        _environment.AdjustmentSaturation = look.AdjustmentSaturation;
+        // Brouillard volumétrique (prompt 12) : suit la densité de profondeur, 0,0015 pour la météo de référence (0,00053).
+        _environment.VolumetricFogDensity = 0.0015f * look.FogDensity / 0.00053f;
+        if (RenderQualitySettings.Has(RenderFeature.ColorGrade))
+        {
+            // Étalonnage (prompt 22) : la LUT reste active au sec ; la saturation de la météo ne s'applique que si elle est réglée.
+            _environment.AdjustmentEnabled = true;
+            _environment.AdjustmentSaturation = look.AdjustmentEnabled != 0 ? look.AdjustmentSaturation : 1f;
+        }
+        else
+        {
+            _environment.AdjustmentEnabled = look.AdjustmentEnabled != 0;
+            _environment.AdjustmentSaturation = look.AdjustmentSaturation;
+        }
         OffRoadWetness = look.OffRoadWetness;
         RenderingServer.GlobalShaderParameterSet(OffRoadWetnessParameter, look.OffRoadWetness);
     }

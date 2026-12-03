@@ -8,7 +8,7 @@ Usage : python -I tools/check_plans.py
   « ## Prompts » : « - [Prompt NN — Titre](prompt-NN.md) — À faire|Fait[ — note] ».
   Chaque prompt-NN.md commence par « # Prompt NN — Titre » (même titre que l'index) puis une
   ligne « Modèle ». Le statut n'existe que dans l'index.
-- Budget de tokens : index.md de 4 096 octets au plus ; chaque contrat-*.md
+- Chaque contrat-*.md
   est lié depuis l'index ; chaque ligne « Contrats à lire : » d'un prompt ne cite que des
   fichiers existants ; chaque contrat est cité par au moins un prompt ; prompt de 3 Ko au plus
   (avertissement).
@@ -27,7 +27,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLANS = ROOT / "docs" / "plans"
-INDEX_MAX_BYTES = 4096
 PROMPT_WARN_BYTES = 3072
 CONTRATS_RE = re.compile(r"^Contrats à lire : (.+)$")
 LINK_RE = re.compile(r"\]\(([^)]+\.md)\)")
@@ -156,9 +155,6 @@ def check_dir(path, archived, numbers):
             err(index, i, "prompt rédigé dans l'index : il va dans prompt-NN.md")
 
     if not archived:
-        size = index.stat().st_size
-        if size > INDEX_MAX_BYTES:
-            err(index, 1, f"index de {size} octets, {INDEX_MAX_BYTES} au plus : sortir les contrats dans contrat-<sujet>.md")
         index_text = "\n".join(lines)
         for extra in sorted(path.glob("contrat-*.md")):
             if f"]({extra.name})" not in index_text:

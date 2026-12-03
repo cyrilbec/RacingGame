@@ -51,7 +51,7 @@ Lu par les prompts 04, 05 et 06. Unités : mètres. Décalage positif à gauche 
   - `onRoad` = part sur la route ;
   - `up` = part, parmi les sommets sur la route, dont la normale ISO a `z ≥ 0,7` ;
   - `kind = "road"` si `onRoad ≥ 0,5` et `up ≥ 0,8` ;
-  - `"kerb"` si en plus son nom vérifie `(?i)kerb|curb|cordol|vibr|rumble` ;
+  - `"kerb"` si `onRoad ≥ 0,5` et son nom vérifie `(?i)kerb|curb|cordol|vibr|rumble`, avec `up ≥ 0,6` au lieu de 0,8 (les flancs inclinés du profil de vibreur baissent `up` : Imola `curbs.001` = 0,756) ;
   - sinon absent.
 - `road_materials.json` : `{ "version": 1, "glb": "<nom>", "roadLengthMeters": L, "materials": [ { "name", "kind", "vertices", "onRoad", "up" } ] }`, trié par nom, dans le dossier du circuit (`src/RacingGame.Client/stages/<id>/`). Ce fichier est versionné.
 

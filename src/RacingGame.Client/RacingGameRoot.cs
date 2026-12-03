@@ -46,8 +46,12 @@ public partial class RacingGameRoot : Node3D
     private ForceFeedbackPanel? _ffbPanel;
     private ReplayController? _replayController;
     private SkidMarkRenderer? _skidMarks;
+    private RoadReflectionProbes? _reflectionProbes;
     private RubberOverlay? _overlay;
+    private RoadStateTextures? _roadState;
     private WeatherLook? _weatherLook;
+    private CloudField? _cloudField;
+    private PostChain? _postChain;
     private RainParticles? _rain;
     private SprayView? _spray;
     private Vector3 _lastCameraPosition;
@@ -148,12 +152,24 @@ public partial class RacingGameRoot : Node3D
         VehicleView car = _car!;
         ControlsHost controls = _controls!;
         WeatherLook look = WorldEnvironmentBuilder.Add(this);
+        _cloudField = new CloudField(look.Sun);
+        RenderQualitySettings.Apply(GetViewport(), look);
         AddChild(_stageVisual!);
         StageInfo stageInfo = host.Info.Stage;
+        if (RenderQualitySettings.ReflectionProbeSpacing > 0f)
+        {
+            _reflectionProbes = new RoadReflectionProbes(stageInfo, RenderQualitySettings.ReflectionProbeSpacing);
+            AddChild(_reflectionProbes);
+        }
         if (stageInfo.Rubber is not null || stageInfo.Water is not null)
         {
-            _overlay = new RubberOverlay(stageInfo);
-            AddChild(_overlay);
+            _roadState = new RoadStateTextures(stageInfo);
+            if (stageInfo.Rubber is not null && stageInfo.RubberTexture is not null) AddChild(new RoadScatter(stageInfo, _roadState));
+            if (!_stageVisual!.HasMeta(StageMaterials.RoadStateMeta))
+            {
+                _overlay = new RubberOverlay(stageInfo, _roadState);
+                AddChild(_overlay);
+            }
         }
         host.SetWeatherBase(look.Dry);
         AddChild(look);
@@ -179,6 +195,8 @@ public partial class RacingGameRoot : Node3D
 
         _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
+        if (_cloudField is not null) _postChain = new PostChain(_camera, _cloudField, look.Sun);
+        if (RenderQualitySettings.Has(RenderFeature.FilmFinish)) AddChild(new FilmFinish());
         _hud = new MinimalHud { Name = "MinimalHud" };
         _hud.OptionsRequested += OpenControls;
         AddChild(_hud);
@@ -206,6 +224,7 @@ public partial class RacingGameRoot : Node3D
     {
         if (_host is not { } host) return;
         host.Settings.VehicleChanged -= ApplyCameraSettings;
+        _roadState?.Clear();
         host.Dispose();
     }
 
@@ -236,16 +255,19 @@ public partial class RacingGameRoot : Node3D
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
         _skidMarks?.Drain(host.Buffers.SkidPoints);
-        if (_overlay is { } overlay)
+        if (_roadState is { } roadState)
         {
-            if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) overlay.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
-            overlay.Present(in _view, host.Buffers, delta);
+            if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) roadState.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
+            roadState.Present(in _view, host.Buffers, delta);
         }
         while (host.Events.TryDequeueEvent(out HostEvent hostEvent)) RunEvent(in hostEvent, car);
         if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
+        _cloudField?.Present(_view.Weather.CloudCover01, delta);
+        _reflectionProbes?.Present(_view.Weather.CloudCover01, _view.Weather.Rain01, _camera.GlobalPosition);
+        _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.Weather));
         PresentInputs();
 
         if (_view.AttemptId != _presentedAttempt)

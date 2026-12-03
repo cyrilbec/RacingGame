@@ -11,7 +11,8 @@ Session de cadrage : **Opus, effort medium** (high seulement pour un choix de mo
 
 L'arbre principal peut porter un autre chantier en cours : ne jamais y écrire.
 
-- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur **toutes les branches locales**, plus un : un plan actif vit sur sa branche de chantier, pas sur `main`. PowerShell : `git for-each-ref --format='%(refname:short)' refs/heads | ForEach-Object { git ls-tree --name-only $_ docs/plans/ docs/plans/archives/ }`, garder les noms `NN-…`, prendre le maximum. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> main`.
+- Avant toute création de worktree : `git fetch origin` (le `main` local n'est jamais la base).
+- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur **toutes les branches locales** et `origin/main`, plus un : un plan actif vit sur sa branche de chantier, pas sur `main`. PowerShell : `git for-each-ref --format='%(refname:short)' refs/heads | ForEach-Object { git ls-tree --name-only $_ docs/plans/ docs/plans/archives/ }`, puis le même `git ls-tree` sur `origin/main`, garder les noms `NN-…`, prendre le maximum. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> origin/main`.
 - Mise à jour d'un plan actif : `git worktree add ../RacingGame-plan-NN-maj -b plan/NN-maj feature/<chantier>`.
 - Tout le travail se fait dans ce worktree, par chemins absolus. Si la branche existe déjà, s'arrêter et demander.
 
@@ -74,7 +75,7 @@ Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue » (lit `g
 
 ## 6. Rédiger, contrôler, rendre
 
-1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier (4 096 octets au plus, 3 Ko visés).
+1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier.
 2. `python -I tools/check_plans.py` depuis le worktree : zéro erreur, avertissements traités ou justifiés.
 3. Commit avec chemins explicites : `docs(plan NN): création du plan <chantier>` (ou `docs(plan NN): mise à jour`).
 4. Retirer le worktree (`git worktree remove ../RacingGame-plan-NN`) ; la branche reste. Mise à jour : `feature/<chantier>` est souvent ouverte dans un autre worktree (`git worktree list`), où elle seule peut recevoir la fusion. Ne pas la fusionner soi-même : donner à l'utilisateur la commande `git merge --no-ff plan/NN-maj` à lancer dans ce worktree une fois son arbre propre (`git status` vide), ou la lancer sur sa demande explicite.
