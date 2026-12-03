@@ -26,12 +26,13 @@ Objectif : sous la pluie, chaque voiture (joueur et adversaires) soulève une va
 
 - Prompt 01 : `SprayPlume.cs` (squelette, `SprayPlumeSettings` avec constructeur explicite, nécessaire pour les initialiseurs de champ d'un struct) et 4 scénarios « gerbe : » (`SprayPlumeScenarios.cs`) enregistrés dans Program.cs ; ils échouent par `NotImplementedException` jusqu'au prompt 02.
 - Prompt 02 : `SprayPlume` implémenté selon le contrat. Anneau de 64 bouffées par voiture dans des tableaux alloués au constructeur, positions évaluées analytiquement, entrées non finies ignorées, `Split` et `Step` conformes aux cas de référence ; scénarios « gerbe : » 4/4.
+- Prompt 03 : `SprayPublisher` (Host) publie `FrameView.SprayCars/SprayPuffs/SprayPuffCount/WindscreenSprayKgPerM2PerS` (version 5, en-tête natif régénéré) depuis `WaterSprayKgPerS` et `WaterDepthMeters` ; émetteur arrière = `RearAxleOffsetMeters − R` (offset négatif) ; scénario « gerbe : publication des adversaires » vert, empreinte du solveur inchangée.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios du panache et squelette](prompt-01.md) — Fait
 - [Prompt 02 — Implémenter le panache](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Publication de la gerbe (adversaires, hôte, FrameView)](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Publication de la gerbe (adversaires, hôte, FrameView)](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Rendu Godot : étrave, jet, nuage de traîne](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Gerbe sur le pare-brise du suiveur](prompt-05.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 04, 05
