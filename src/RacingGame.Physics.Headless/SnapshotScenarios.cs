@@ -107,10 +107,15 @@ internal static class SnapshotScenarios
     private const float Dt = 1f / Hz;
     private const int SaveStep = 2000, TailSteps = 1000;
 
-    // Exclusions nommées (Type.champ), recopiées du code avec leur justification. Liste vide : les champs que le code ne sauve pas
-    // (configuration, références du monde, caches réécrits avant lecture) sont comparés quand même et égaux sur les deux instances,
-    // qui ont avancé après la charge ; aucun champ de l'état n'est donc ignoré.
-    private static readonly string[] Exclusions = [];
+    // Exclusions nommées (Type.champ), recopiées du code avec leur justification. Empreinte de la dernière étape (plan 35, contrat-grappes.md) :
+    // réécrite à chaque pas, effacée par ResetVehicle, et non sauvée (VehicleSimulator.Contract.cs : « not part of the snapshot »). Une instance
+    // chargée qui n'a pas encore avancé la porte donc vide alors que l'instance sauvée l'a remplie. Les autres champs de l'état sont comparés.
+    private static readonly string[] Exclusions =
+    [
+        "VehicleSimulator._footprintPoint",
+        "VehicleSimulator._footprintRoad",
+        "VehicleSimulator._footprintLoaded",
+    ];
 
     private static void Require(bool condition, string message)
     {
