@@ -1,13 +1,11 @@
-# Prompt 12 — Règles et documentation
+# Prompt 12 — FMOD composé par l'hôte
 
-Modèle : Haiku, thinking low
+Modèle : Sonnet, thinking low
 
-Contrats à lire : [contrat-launcher.md](contrat-launcher.md).
-
-- Objectif et périmètre : documentation seulement.
-  - `docs/ARCHITECTURE.md` : « Points d'extension » : catalogue d'options (ajouter une option = un descripteur dans `Host`, aucun code moteur) ; « Autre client » : `--session`, `HostPaths`, données dans `content/` ; « Couplages à surveiller » : retirer ce qui ne vaut plus (menus propres au client Godot).
-  - `docs/portage-moteur.md` : « 3. Intégration Unreal (état réel) » : API 2 (`session_path`, `rg_host_render_quality`), `-session=`, dossier de réglages `unreal` et verrou, données dans `content/` à l'empaquetage (`DirectoriesToAlwaysStageAsNonUFS`) ; retirer `rg_host_stop`, absent du code ; « 5. Points ouverts » : panneau d'options UMG, API C de `OptionCatalog`.
-  - `src/RacingGame.Launcher/README.md` (rôle, moteurs, lancement, réglages, lecture seule) ; `src/RacingGame.Host/README.md` (options, session, dossiers par moteur) ; `src/RacingGame.Unreal/README.md` (`-session=`, `UserDataDir` vide par défaut, qualité).
-- Lire les documents par titres (grep), puis la section utile.
-- Scénarios d'itération : aucun ; fin de prompt : `RG_ONLY=architecture`.
-- Critère de sortie : liens valides ; plus de mention de `VehicleSelectionMenu` ni de `user://` comme dossier de réglages, hors historique.
+- Objectif et périmètre : `RacingGame.Host` référence `RacingGame.Audio.Fmod` et compose le backend : `HostOptions.Audio` (`HostAudio { None = 0, Fmod = 1 }`, défaut `None`) ; `AudioBackendFactory` (~63) et `AudioBackendContextFactory` (~85) deviennent `internal` (essais headless). Godot (`RacingGameRoot.cs` ~84) passe `Audio = HostAudio.Fmod` ; `NativeHost.cs` (~46) passe `HostAudio.Fmod` si `o.Audio` et retire sa référence à `Audio.Fmod`.
+  - `ArchitectureScenarios.Graph` (~15-32) : `Host` gagne `Audio.Fmod` ; `Host.Native` perd `Audio.Fmod` ; références du client Godot : `RacingGame.Audio` et `RacingGame.Audio.Fmod` retirées si plus aucun usage (`FrontiereScenarios.ExpectedReferences` ~13-17, ligne `RacingGameRoot.cs|Audio` de `frontiere-acces.txt`).
+  - Table « Modules » et règle « Host ne référence pas Audio.Fmod » de `docs/ARCHITECTURE.md` mises à jour dans le même commit (règle « Dépendances »).
+  - Résultat attendu : son moteur, vibreurs et essuie-glaces identiques ; headless toujours sans FMOD chargé.
+- Fichiers de départ : `src/RacingGame.Host/HostOptions.cs`, `GameHost.Compose.cs`, `RacingGame.Host.csproj`, `src/RacingGame.Host.Native/NativeHost.cs`, `RacingGame.Host.Native.csproj`, `src/RacingGame.Client/RacingGameRoot.cs`, `RacingGame.Client.csproj`, `src/RacingGame.Physics.Headless/ArchitectureScenarios.cs`, `FrontiereScenarios.cs`.
+- Scénarios d'itération : `RG_ONLY=architecture|frontière|natif|audio` ; fin de prompt : mêmes scénarios, build du client.
+- Critère de sortie : scénarios verts ; son vérifié en jeu (Godot) dans le compte rendu.

@@ -1,10 +1,11 @@
-# Prompt 07 — Scripts de vérification Godot
+# Prompt 07 — Requête de session, verrou passé et lancement
 
-Modèle : Haiku, thinking medium
+Modèle : Sonnet, thinking low
 
-- Objectif et périmètre : migrer les 15 scripts `tools/verify_*.gd` qui instancient `VehicleSelectionMenu.tscn` (nœuds dans « Acquis » du prompt 01) vers `StartMenu.tscn` et son API ; mêmes véhicule, spéciale et conditions qu'avant. Scripts : `verify_tires_ui`, `verify_wiper`, `verify_tire_deformation`, `verify_tire_emissions`, `verify_stage_replay`, `verify_rain_render`, `verify_free_camera`, `verify_fuel_menu`, `verify_imola_stage`, `verify_dashboard_display`, `verify_dashboard_leds`, `verify_ffb_ui`, `verify_center_mirror`, `verify_controls_simulator`, `verify_controls_ui`. Les autres scripts et la suppression du menu : prompt 17.
-  - Correspondances : `%Vehicles` → `SetOption("session.vehicle", id)` ; `%Stages` → `session.stage` ; `%StartButton` → `StartSession()` ; carburant → `session.fuel` (litres) ; météo → `weather.*` ; gomme → `session.rubber` ; `%RenderQuality` → `render.quality`. Une assertion qui lisait un nœud du menu appelle `GetOptionValue(id)`.
-- Fichiers de départ : `tools/verify_fuel_menu.gd` (~26, ~125), `tools/verify_imola_stage.gd` (~15-42), `tools/verify_wiper.gd` (~23-36), `src/RacingGame.Client/StartMenu.cs`.
-- Exécuter chaque script migré une fois avec la console Godot (une instance à la fois) ; un script déjà rouge avant migration (`git stash`) est signalé, pas corrigé.
-- Scénarios d'itération : aucun headless ; `RG_ONLY=architecture` en fin de prompt.
-- Critère de sortie : plus aucune occurrence de `VehicleSelectionMenu` dans `tools/verify_*.gd` ; scripts migrés verts.
+Contrats à lire : [contrat-session.md](contrat-session.md).
+
+- Objectif et périmètre : côté hôte seulement : `SessionRequest` (JSON par un contexte source-generated de `Host`, `AtomicJsonFile`), `UserDataLock`, verrou réel de `OptionCatalog` (`Open(…, owner: true)`, `TryTakeOwnership` avec essais toutes les 50 ms pendant 2 s, `ReleaseOwnership` = `Flush` puis libération), `EngineLaunch` (`{session}`, `{content}`, `{link}`), `OptionCatalog.BuildRequest` (dont `Opponents` depuis `session.opponents` et `session.opponentVehicle`) et écriture de `session-request.json`. Le client Godot n'est pas modifié (prompt 13).
+- Fichiers de départ : `src/RacingGame.Host/HostOptions.cs`, `src/RacingGame.Host/Options/OptionCatalog.cs`, `src/RacingGame.Host/Session/`, `src/RacingGame.Client/Gameplay/ReplayLauncher.cs` (~20-31, modèle d'argument pour `TryFromCommandLine`).
+- Ne pas modifier les fichiers de scénarios ni leurs valeurs ; un attendu faux = `Bloqué (échec : …)`.
+- Scénarios d'itération : `RG_ONLY=options|frontière`.
+- Critère de sortie : tous les « options : » verts, dont `verrou passé`.

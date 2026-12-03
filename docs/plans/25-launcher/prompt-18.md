@@ -1,14 +1,12 @@
-# Prompt 18 — Launcher : profil Unreal et parties simultanées
+# Prompt 18 — Launcher : page Retour de force
 
 Modèle : Sonnet, thinking low
 
-Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-session.md](contrat-session.md).
+Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-controles.md](contrat-controles.md), [contrat-options.md](contrat-options.md).
 
-- Objectif et périmètre : choix du moteur dans `MainWindow` (« Godot », « Unreal ») ; un catalogue par dossier de moteur (`HostPaths.UserDataDirectory(engine)`), rouvert au changement de moteur ; profil Unreal par défaut (contrat-session.md, « Défauts de développement », recherche de `<UE>` dans le launcher, aucun appel au script PowerShell) ; état et « Lancer » propres à chaque moteur ; moteur choisi mémorisé dans `launcher-settings.json`.
-  - Aucune règle dans les modèles de vue : le changement de moteur ne fait que changer de catalogue.
-  - Résultat attendu : partie Godot lancée depuis le launcher ; basculer sur Unreal : lignes actives, Mercedes-AMG GT3, Imola, qualité Bas, Lancer → Unreal démarre sur ces choix pendant que Godot tourne ; revenir sur Godot : lignes grisées tant que sa partie dure.
-  - Comportements touchés : `MainViewModel` et `launcher-settings.json` du prompt 11 (format déjà prévu pour deux profils).
-- Fichiers de départ : `src/RacingGame.Launcher/` (prompts 10-11), `tools/unreal/find-unreal.ps1` (règles de recherche à reproduire en C#), `src/RacingGame.Host/Session/` (`HostPaths`, `EngineLaunch`).
-- 500 lignes par fichier ; aucun jeton interdit (« frontière : launcher »).
-- Scénarios d'itération : `RG_ONLY=options|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
-- Critère de sortie : build vert ; essai en jeu ci-dessus (Unreal absent : profil vide, « Lancer » inactif, signalé), résultat dans le compte rendu.
+- Objectif et périmètre : page Retour de force : groupe `ffb` du catalogue (lecteur générique de la page Partie, réutilisé), état du volant (`FeedbackStatus`), test d'effet (`StartFeedbackTest`, `StopFeedbackTest`, arrêté en quittant la page ou en perdant le focus). Les options suivent le profil actif de la page Commandes.
+  - Résultat attendu : ce que réglaient `ControlsScreen.Feedback.cs` et la partie réglages de `ForceFeedbackPanel` se règle ici, avec les mêmes bornes.
+- Fichiers de départ : `src/RacingGame.Launcher/`, `src/RacingGame.Host/Controls/HostControls.cs`, `src/RacingGame.Client/ControlsUi/ControlsScreen.Feedback.cs`, `Gameplay/ForceFeedbackPanel.cs` (libellés et disposition seulement).
+- 500 lignes par fichier ; aucun jeton interdit.
+- Scénarios d'itération : `RG_ONLY=contrôles|options : catalogue|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
+- Critère de sortie : essai en jeu : gain et processeur changés, test d'effet senti sur le Moza, valeurs retrouvées après redémarrage du launcher.

@@ -1,10 +1,13 @@
-# Prompt 17 — Scripts d'outils Godot et retrait de l'ancien menu
+# Prompt 17 — Launcher : page Commandes
 
-Modèle : Haiku, thinking medium
+Modèle : Sonnet, thinking medium
 
-- Objectif et périmètre : migrer vers `StartMenu.tscn` et son API (`SetOption`, `GetOptionValue`, `StartSession`) les quatre scripts restants : `tools/measure_windscreen_gpu.gd`, `tools/capture_track_render.gd`, `tools/capture_car_render.gd`, `tools/bake_far_height.gd` ; mêmes véhicule, spéciale, conditions et qualité qu'avant. Puis supprimer `src/RacingGame.Client/Vehicle/VehicleSelectionMenu.cs`, `src/RacingGame.Client/VehicleSelectionMenu.tscn` et la ligne de `frontiere-acces.txt` qui les concerne, s'il y en a une.
-  - Correspondances : celles du prompt 07 (`%Vehicles` → `session.vehicle`, `%Stages` → `session.stage`, `%StartButton` → `StartSession()`, `%RenderQuality` → `render.quality`). Un `--quality` passé par les scripts `.ps1` reste prioritaire et inchangé.
-- Fichiers de départ : les quatre scripts ci-dessus, leurs lanceurs `tools/capture-track-render.ps1`, `tools/capture-car-render.ps1`, `tools/bake-far-height.ps1`, `src/RacingGame.Client/StartMenu.cs`, un script déjà migré au prompt 07 comme modèle (`tools/verify_imola_stage.gd`).
-- Exécuter chaque lanceur `.ps1` une fois (`measure_windscreen_gpu.gd` directement avec la console Godot), une instance de Godot à la fois ; un script déjà rouge avant migration (`git stash`) est signalé, pas corrigé.
-- Scénarios d'itération : aucun headless ; `RG_ONLY=frontière|architecture` en fin de prompt.
-- Critère de sortie : plus aucune occurrence de `VehicleSelectionMenu` dans `tools/` ni `src/` ; les quatre scripts produisent leur sortie comme avant.
+Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-controles.md](contrat-controles.md).
+
+- Objectif et périmètre : page Commandes sur `HostControls` (ouvert sur la fenêtre du launcher, `TryGetPlatformHandle`) : périphériques et aperçu des axes et boutons (`Update` à chaque image de l'interface), profils (choix, duplication), liaisons par groupe d'actions, capture (Échap annule ; conflit affiché, rien n'est écrit), effacement, calibration des axes, autres onglets relevés au prompt 02 (dont pneus). Hors partie et pendant une pause : écriture ; partie en cours : lecture seule.
+  - Aucune règle dans les modèles de vue (`HostCaptureState` et `HostControlsResult` affichés tels quels).
+  - Résultat attendu : tout ce que faisait l'écran Godot (`ControlsScreen`, 7 fichiers) se fait dans le launcher ; un profil modifié ici est celui que Godot charge au lancement suivant.
+- Fichiers de départ : `src/RacingGame.Launcher/`, `src/RacingGame.Host/Controls/HostControls.cs`, `src/RacingGame.Client/ControlsUi/ControlsScreen*.cs` (disposition et libellés à reprendre, aucune règle), `src/RacingGame.Client/controls.md`.
+- 500 lignes par fichier ; aucun jeton interdit.
+- Scénarios d'itération : `RG_ONLY=contrôles|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
+- Critère de sortie : essai en jeu : Moza R12 listé, axes visibles, frein recapturé sur le pédalier, calibration de l'embrayage, profil dupliqué ; puis Godot lancé avec ce profil.
