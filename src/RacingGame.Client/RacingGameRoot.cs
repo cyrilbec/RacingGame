@@ -147,6 +147,7 @@ public partial class RacingGameRoot : Node3D
         VehicleView car = _car!;
         ControlsHost controls = _controls!;
         WeatherLook look = WorldEnvironmentBuilder.Add(this);
+        RenderQualitySettings.Apply(GetViewport(), look);
         AddChild(_stageVisual!);
         StageInfo stageInfo = host.Info.Stage;
         if (stageInfo.Rubber is not null || stageInfo.Water is not null)

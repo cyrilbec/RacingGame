@@ -60,6 +60,14 @@ public partial class RacingGameRoot
     /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
     public void SetRainForVerification(float intensity01) => _host?.SetRainOverride(intensity01);
 
+    /// <summary>Verification API for tools/capture_track_render.gd: imposes a quality preset (Bas, Moyen, Haut, Ultra) and applies it.</summary>
+    public void SetQualityForVerification(string name)
+    {
+        if (!RenderQualitySettings.TryParse(name, out RenderQuality quality) || _weatherLook is null) return;
+        RenderQualitySettings.Current = quality;
+        RenderQualitySettings.Apply(GetViewport(), _weatherLook);
+    }
+
     /// <summary>Verification API for tools/capture_track_render.gd: road length (x) and start station (y) of the stage, in metres.</summary>
     public Vector2 StageRangeForVerification() => _host is { } host ? new Vector2(host.Info.Stage.RoadLengthMeters, host.Info.Stage.StartStation) : Vector2.Zero;
 

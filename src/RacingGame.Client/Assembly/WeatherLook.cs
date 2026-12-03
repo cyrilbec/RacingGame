@@ -28,6 +28,10 @@ internal sealed partial class WeatherLook : Node
             ToVector4(environment.AmbientLightColor), ToVector4(environment.FogLightColor));
     }
 
+    internal Godot.Environment Environment => _environment;
+
+    internal DirectionalLight3D Sun => _sun;
+
     /// <summary>Dry look of the scene, sent to the host before it starts.</summary>
     internal WeatherBaseCommand Dry => _dry;
 
