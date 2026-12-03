@@ -71,9 +71,9 @@ if ($LASTEXITCODE -ne 0) { Stop-Echec 'dépôt principal introuvable (git rev-pa
 $gitDir = & git -C $repository rev-parse --path-format=absolute --git-dir
 $isWorktree = [IO.Path]::GetFullPath($gitDir.Trim()) -ne [IO.Path]::GetFullPath($common.Trim())
 $main = Split-Path -Parent ([IO.Path]::GetFullPath($common.Trim()))
-$store = Join-Path (Split-Path -Parent $main) ((Split-Path -Leaf $main) + '-ressources')
-if (-not (Test-Path -LiteralPath $store -PathType Container)) { Stop-Echec "magasin de ressources absent : $store" }
-$kept = Join-Path $store $glb.Substring($repository.Length + 1)
+$magasin = Join-Path (Split-Path -Parent $main) ((Split-Path -Leaf $main) + '-ressources')
+if (-not (Test-Path -LiteralPath $magasin -PathType Container)) { Stop-Echec "magasin de ressources absent : $magasin" }
+$kept = Join-Path $magasin $glb.Substring($repository.Length + 1)
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $kept) | Out-Null
 if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Force }
 Copy-Item -LiteralPath $glb -Destination $kept
