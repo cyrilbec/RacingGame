@@ -505,6 +505,10 @@ Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.S
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
 Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));
 Run("émissions : coût à 4 000 Hz (Porsche 992)", () => TireEmissionScenarios.Cost(LoadSpecs(porscheConfigPath)));
+Run("gerbe : répartition", SprayPlumeScenarios.Split);
+Run("gerbe : bouffées et concentration", SprayPlumeScenarios.PuffsAndConcentration);
+Run("gerbe : pare-brise", SprayPlumeScenarios.Windscreen);
+Run("gerbe : déterminisme et zéro allocation", SprayPlumeScenarios.DeterminismAndAllocation);
 
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
 RunTuned("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
