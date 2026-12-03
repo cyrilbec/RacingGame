@@ -24,9 +24,11 @@ def main():
     ap.add_argument("--variants", type=int, default=3)
     ap.add_argument("--out", required=True)
     ap.add_argument("--preview", default=None)
+    ap.add_argument("--no-impostor", action="store_true")
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 
     import common as C
+    import impostor
     module = importlib.import_module("species." + args.species)
     idx = SPECIES.index(args.species)
     out_dir = os.path.join(os.path.abspath(args.out), args.species)
@@ -40,16 +42,28 @@ def main():
     built = []
     for v in range(args.variants):
         objs, plans = C.build_variant(module, idx, v, mats)
+        objs[0]["impostorSizeM"] = impostor.size_m(objs[0]["heightM"], objs[0]["crownRadiusM"])
         C.export_variant(objs, os.path.join(out_dir, f"{args.species}_v{v}.glb"))
         built.append((objs, plans))
+        if not args.no_impostor:
+            t2 = time.time()
+            atlas = impostor.bake_variant(objs, args.species, v, out_dir)
+            if v == 0:
+                atlas0 = atlas["albedo"]
+            print(f"[vegetation] {args.species} v{v} : imposteurs {time.time() - t2:.1f} s")
         ex = {k: objs[0][k] for k in ("heightM", "crownRadiusM", "trunkRadiusM")}
-        print(f"[vegetation] {args.species} v{v} : triangles {[p['tris'] for p in plans]} extras {ex} plans {plans}")
+        print(f"[vegetation] {args.species} v{v} : triangles {[p['tris'] for p in plans]} extras {ex} impostorSizeM {objs[0]["impostorSizeM"]} plans {plans}")
     print(f"[vegetation] construction {time.time() - t0:.1f} s")
     if args.preview:
         t1 = time.time()
         C.render_planche(args.species, built, os.path.join(os.path.abspath(args.preview), args.species + "-planche.png"),
                         **getattr(module, "PREVIEW", {}))
         print(f"[vegetation] planche {time.time() - t1:.1f} s")
+        if not args.no_impostor:
+            diff, m_imp, m_lod = impostor.compare_cell(built[0][0], atlas0, args.species, args.preview)
+            print(f"[vegetation] {args.species} teinte imposteur {m_imp.round(3).tolist()} LOD0 {m_lod.round(3).tolist()} ecart {diff * 100:.2f} %")
+            if impostor.compose_planche(args.preview, SPECIES):
+                print("[vegetation] imposteurs-planche.png assemblée")
 
 
 try:

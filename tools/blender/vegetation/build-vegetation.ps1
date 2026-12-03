@@ -7,7 +7,8 @@
 param(
     [string]$Species = "tous",
     [int]$Variants = 3,
-    [switch]$NoPreview
+    [switch]$NoPreview,
+    [switch]$NoImpostor
 )
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "../../..")).Path
@@ -20,6 +21,7 @@ foreach ($id in $list) {
     $argv = @("-b", "--factory-startup", "--python-exit-code", "1", "--python", "tools/blender/vegetation/build.py", "--",
         "--species", $id, "--variants", $Variants, "--out", "src/RacingGame.Client/vegetation")
     if (-not $NoPreview) { $argv += @("--preview", "artifacts/vegetation") }
+    if ($NoImpostor) { $argv += "--no-impostor" }
     $ErrorActionPreference = "Continue"
     & $blender @argv 2>&1 | ForEach-Object { "$_" } | Select-String -Pattern "^\[vegetation\]|Error|Traceback|Exception|^  File" | ForEach-Object { $_.Line }
     $code = $LASTEXITCODE
