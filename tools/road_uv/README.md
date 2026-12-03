@@ -1,6 +1,6 @@
 # road_uv : repères de route et projection
 
-Contrat : `docs/plans/37-rendu-piste/contrat-uv-route.md`.
+Contrat : `docs/plans/archives/37-rendu-piste/contrat-uv-route.md`.
 
 - Export des repères (JSON : repères, `glbToIso`, 200 contrôles, graine 37) :
   `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --road-frames <id circuit> <sortie.json>`

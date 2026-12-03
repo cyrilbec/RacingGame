@@ -47,6 +47,12 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 8. **Hauteurs** (avec `-ImportGodot`) : lance `tools/bake-far-height.ps1`, qui écrit `far_height.bin` (champ de hauteur des ombres lointaines, Godot avec affichage) et le contrôle visuel `artifacts/far-height/<id>.png`. Sans `-ImportGodot`, la commande imprime la ligne à lancer après l'import. Fichier suivi par git, comme `rubber.bin`.
 9. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
 
+### Cuissons et fichier écrit à la main
+
+- **Coordonnées de route** (`TEXCOORD_1`) : `./tools/bake-road-uv.ps1 -Stage <id>`, lancée par l'import. Elle ajoute les coordonnées de route au GLB ; code de retour non nul en cas d'échec.
+- **Hauteurs des ombres lointaines** : `./tools/bake-far-height.ps1 -Stage <id>`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé.
+- **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`.
+
 ## 3. Choisir un layout et lire le rapport
 
 Un mod peut contenir plusieurs layouts. Listez-les sans rien écrire :
