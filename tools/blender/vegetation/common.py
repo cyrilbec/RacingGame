@@ -174,7 +174,7 @@ def _bleed(img):
     img[~opaque, :3] = img[opaque, :3].mean(axis=0)
 
 
-LEAF_PALETTE = np.array([(0.15, 0.23, 0.07), (0.22, 0.31, 0.10), (0.30, 0.39, 0.13), (0.36, 0.43, 0.15)])
+LEAF_PALETTE = np.array([(0.09, 0.16, 0.06), (0.13, 0.22, 0.08), (0.18, 0.27, 0.09), (0.23, 0.31, 0.11)])
 LEAF_WEIGHTS = np.array([0.25, 0.35, 0.25, 0.15])
 
 
@@ -202,16 +202,22 @@ def leaf_atlas(rng, size=1024):
                     p = p + np.array([math.cos(a), math.sin(a)]) * length / 40
                     _stamp_disc(img, p[0], p[1], 2.2 * (1 - t) + 0.7, (0.12, 0.10, 0.07))
             leaves = []
-            for _ in range(950):
+            subs = []  # sous-touffes : masses denses séparées de trouées, contour découpé
+            for _ in range(rng.integers(18, 26)):
                 a = rng.uniform(0, math.tau)
-                r = edge(a) * math.sqrt(rng.uniform(0, 1)) * rng.uniform(0.9, 1.04)
-                ll = rng.uniform(18, 30)
-                r = min(r, cell * 0.5 - ll * 0.55)
-                pos = centre + np.array([math.cos(a), math.sin(a)]) * r
-                rel = (pos - centre) / (cell * 0.4)
-                light = 0.78 + 0.1 * rel[1] + 0.08 * (1 - min(np.hypot(*rel), 1)) + rng.normal(0, 0.07)
-                depth = (1 - min(np.hypot(*rel), 1)) + rng.uniform(0, 0.8)  # pose du fond vers l'avant
-                leaves.append((depth, pos[0], pos[1], rng.uniform(0, math.tau), ll, ll * rng.uniform(0.38, 0.5), light))
+                r = edge(a) * rng.uniform(0.05, 0.85) ** 0.8
+                subs.append((centre + np.array([math.cos(a), math.sin(a)]) * r, cell * rng.uniform(0.10, 0.17)))
+            for sc, sr in subs:
+                for _ in range(int(rng.integers(90, 140))):
+                    off = rng.normal(0, sr * 0.7, 2)
+                    pos = sc + off
+                    ll = rng.uniform(13, 22)
+                    pos = np.clip(pos, ox + ll * 0.6, ox + cell - ll * 0.6)
+                    pos[1] = min(max(pos[1], oy + ll * 0.6), oy + cell - ll * 0.6)
+                    rel = (pos - sc) / (sr * 1.5)
+                    light = 0.78 + 0.16 * -rel[1] + rng.normal(0, 0.07)  # dessus plus clair, dessous sombre
+                    depth = 1 - min(np.hypot(*rel), 1) + rng.uniform(0, 0.8)
+                    leaves.append((depth, pos[0], pos[1], rng.uniform(0, math.tau), ll, ll * rng.uniform(0.4, 0.5), light))
             leaves.sort(key=lambda leaf: leaf[0])
             for _, x, y, a, ll, lw, light in leaves:
                 col = LEAF_PALETTE[rng.choice(4, p=LEAF_WEIGHTS)] * rng.uniform(0.9, 1.08)
@@ -385,7 +391,7 @@ def card_material(name, image, roughness):
     nt.links.new(sign.outputs[0], unflip.inputs["Scale"])
     nt.links.new(unflip.outputs[0], bsdf.inputs["Normal"])
     bsdf.inputs["Roughness"].default_value = roughness
-    bsdf.inputs["Specular IOR Level"].default_value = 0.25
+    bsdf.inputs["Specular IOR Level"].default_value = 0.1
     mat.use_backface_culling = False
     return mat
 
@@ -756,7 +762,7 @@ def make_materials(species_id, species_index, out_dir):
     mats = {
         "Bark": bark_material(_load_image(os.path.join(out_dir, "bark.png"), "bark", "sRGB"),
                               _load_image(os.path.join(out_dir, "bark_n.png"), "bark_n", "Non-Color")),
-        "Leaves": card_material("Leaves", leaves, 0.6),
+        "Leaves": card_material("Leaves", leaves, 0.9),
         "Moss": card_material("Moss", moss, 0.85),
     }
     return mats, ratio
