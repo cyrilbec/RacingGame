@@ -41,8 +41,15 @@ internal static class RenderQualitySettings
     internal static bool Has(RenderFeature feature) => feature switch
     {
         RenderFeature.AlphaHash or RenderFeature.AutoExposure => Current != RenderQuality.Bas,
+        RenderFeature.VolumetricClouds => Current >= RenderQuality.Haut,
         _ => false
     };
+
+    /// <summary>Pas de marche des nuages (ligne « Ciel » de la table) : 0 sans nuages volumétriques.</summary>
+    internal static int CloudSteps => Current switch { RenderQuality.Haut => 24, RenderQuality.Ultra => 64, _ => 0 };
+
+    /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
+    internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };
 
     /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs du plan 36 (project.godot et WorldEnvironmentBuilder).</summary>
     internal static void Apply(Viewport viewport, WeatherLook look)
@@ -61,5 +68,6 @@ internal static class RenderQualitySettings
         env.SsilEnabled = q >= RenderQuality.Haut;
         env.SsrEnabled = !bas;
         env.SsrMaxSteps = q switch { RenderQuality.Moyen => 32, RenderQuality.Ultra => 128, _ => 64 };
+        WorldEnvironmentBuilder.ApplySky(env);
     }
 }

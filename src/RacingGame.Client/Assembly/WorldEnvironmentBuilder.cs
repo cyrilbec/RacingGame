@@ -20,6 +20,7 @@ internal static class WorldEnvironmentBuilder
                 SunAngleMax = 16f,
                 UseDebanding = true
             };
+        _hdriMaterial = skyMaterial;
         Godot.Environment environment = new()
         {
             BackgroundMode = Godot.Environment.BGMode.Sky,
@@ -93,6 +94,32 @@ internal static class WorldEnvironmentBuilder
         root.AddChild(sun);
         return new WeatherLook(environment, sun);
     }
+
+    private static Material? _hdriMaterial;
+    private static ShaderMaterial? _skyShaderMaterial;
+
+    /// <summary>
+    /// Ciel du préréglage (ligne « Ciel » de contrat-qualite.md) : panorama en Bas, SkyShader sans nuages en Moyen, avec nuages volumétriques
+    /// (32 pas, 6 de lumière) en Haut et (64, 8) en Ultra. Appelé par <see cref="RenderQualitySettings.Apply"/>.
+    /// </summary>
+    internal static void ApplySky(Godot.Environment environment)
+    {
+        Sky sky = environment.Sky;
+        if (RenderQualitySettings.Current == RenderQuality.Bas || ResourceLoader.Load<Shader>(SkyShaderPath) is not { } shader)
+        {
+            if (_hdriMaterial is not null) sky.SkyMaterial = _hdriMaterial;
+            sky.ProcessMode = Sky.ProcessModeEnum.Automatic;
+            return;
+        }
+        _skyShaderMaterial ??= new ShaderMaterial { Shader = shader };
+        _skyShaderMaterial.SetShaderParameter("cloud_steps", RenderQualitySettings.CloudSteps);
+        _skyShaderMaterial.SetShaderParameter("light_steps", RenderQualitySettings.CloudLightSteps);
+        sky.SkyMaterial = _skyShaderMaterial;
+        sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
+        sky.RadianceSize = Sky.RadianceSizeEnum.Size256;
+    }
+
+    private const string SkyShaderPath = "res://Assembly/SkyShader.gdshader";
 
     // Soleil du panorama kloofendal_48d (CC0, Poly Haven) : position mesurée sur l'image.
     private const float SkySunU = 0.595f;

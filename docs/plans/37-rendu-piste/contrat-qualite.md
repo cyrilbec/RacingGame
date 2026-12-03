@@ -25,7 +25,7 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prom
 | SSR `MaxSteps` | désactivé | 32 | 64 | 128 | 02 |
 | Grillages et feuillages : alpha | scissor | haché | haché | haché | 03 |
 | Exposition automatique | non | oui | oui | oui | 03 |
-| Ciel | HDRI | procédural sans nuages volumétriques | nuages 32 pas / 6 pas de lumière | nuages 64 / 8 | 10 |
+| Ciel | HDRI | procédural sans nuages volumétriques | nuages 24 pas / 4 pas de lumière | nuages 64 / 8 | 10 |
 | Ombres de nuages | non | oui | oui | oui | 11 |
 | SDFGI / brouillard volumétrique | non / non | non / non | oui / oui (selon planche) | oui / oui | 12 |
 | Flou de mouvement : échantillons | 0 | 0 | 12 | 16 | 13 |

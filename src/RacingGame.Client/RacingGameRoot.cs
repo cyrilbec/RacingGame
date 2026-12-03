@@ -49,6 +49,7 @@ public partial class RacingGameRoot : Node3D
     private RubberOverlay? _overlay;
     private RoadStateTextures? _roadState;
     private WeatherLook? _weatherLook;
+    private CloudField? _cloudField;
     private RainParticles? _rain;
     private Vector3 _lastCameraPosition;
     private bool _hasCameraPosition;
@@ -148,6 +149,7 @@ public partial class RacingGameRoot : Node3D
         VehicleView car = _car!;
         ControlsHost controls = _controls!;
         WeatherLook look = WorldEnvironmentBuilder.Add(this);
+        _cloudField = new CloudField(look.Sun);
         RenderQualitySettings.Apply(GetViewport(), look);
         AddChild(_stageVisual!);
         StageInfo stageInfo = host.Info.Stage;
@@ -249,6 +251,7 @@ public partial class RacingGameRoot : Node3D
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
+        _cloudField?.Present(_view.Weather.CloudCover01, delta);
         PresentInputs();
 
         if (_view.AttemptId != _presentedAttempt)
