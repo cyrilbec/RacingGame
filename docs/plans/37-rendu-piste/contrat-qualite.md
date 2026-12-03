@@ -1,6 +1,6 @@
 # Contrat — préréglages de qualité
 
-Lu par les prompts 02, 03, 10, 11, 12, 13, 14 et 15. Le prompt 02 crée l'API et la table ; chaque prompt suivant ajoute ses lignes à la table du code et à celle-ci (colonne « prompt »), sans renommer.
+Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prompt 02 crée l'API et la table ; chaque prompt suivant ajoute ses lignes à la table du code et à celle-ci (colonne « prompt »), sans renommer.
 
 ## API (client seul, `src/RacingGame.Client/Assembly/RenderQualitySettings.cs`)
 
@@ -31,8 +31,14 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14 et 15. Le prompt 02 crée l'API et
 | Flou de mouvement : échantillons | 0 | 0 | 12 | 16 | 13 |
 | Mirage de chaleur | non | non | oui | oui | 14 |
 | Billes et débris instanciés : rayon (m) | 0 | 15 | 30 | 45 | 15 |
+| Sondes de reflet de piste : écart (m) | aucune | 200 | 100 | 60 | 17 |
+| Familles de matériaux hors route | non | oui | oui | oui | 18 |
+| Feuillage : vent et lumière traversante | non | oui | oui | oui | 19 |
+| Ombres lointaines : pas | 0 | 0 | 24 | 48 | 21 |
+| Étalonnage (LUT) | oui | oui | oui | oui | 22 |
+| Vignette et grain | non | non | oui | oui | 22 |
 
-`RenderFeature` : une valeur par ligne booléenne (`AlphaHash`, `AutoExposure`, `VolumetricClouds`, `CloudShadows`, `Sdfgi`, `VolumetricFog`, `MotionBlur`, `HeatHaze`, `Scatter`). Les valeurs numériques s'obtiennent par des accesseurs nommés (`CloudSteps`, `MotionBlurSamples`, `ScatterRadius`).
+`RenderFeature` : une valeur par ligne booléenne (`AlphaHash`, `AutoExposure`, `VolumetricClouds`, `CloudShadows`, `Sdfgi`, `VolumetricFog`, `MotionBlur`, `HeatHaze`, `Scatter`, `RoadProbes`, `SurfaceFamilies`, `FoliageWind`, `FarShadows`, `ColorGrade`, `FilmFinish`). Les valeurs numériques s'obtiennent par des accesseurs nommés (`CloudSteps`, `MotionBlurSamples`, `ScatterRadius`, `ReflectionProbeSpacing`, `FarShadowSteps`).
 
 ## Budget
 

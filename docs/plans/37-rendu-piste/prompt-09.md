@@ -1,4 +1,4 @@
-# Prompt 09 — Nuages et température de l'air dans FrameView
+# Prompt 09 — Nuages et température dans FrameView
 
 Modèle : Haiku, thinking medium
 

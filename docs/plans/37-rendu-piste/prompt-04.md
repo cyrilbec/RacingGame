@@ -1,4 +1,4 @@
-# Prompt 04 — Repères de route exportés et projection Python
+# Prompt 04 — Repères de route et projection
 
 Modèle : Sonnet, thinking medium
 
