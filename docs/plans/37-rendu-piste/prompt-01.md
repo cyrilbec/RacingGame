@@ -1,4 +1,4 @@
-# Prompt 01 — Outil de capture de piste et référence
+# Prompt 01 — Capture de piste et référence
 
 Modèle : Sonnet, thinking medium
 
