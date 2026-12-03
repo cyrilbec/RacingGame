@@ -54,7 +54,10 @@ internal sealed class WeatherPublisher
         target.RainRateMmPerHour = RainIntensity.ToMillimetersPerHour(rain * 100f);
         target.Look = ToView(WeatherLookModel.Compute(in _dry, _weather));
         target.HudVisible = timeline is null || (timeline.IsDry && !hasWater) ? (byte)0 : (byte)1;
-        target.HudIntensityPercent = timeline?.Evaluate(simulatedSeconds).Intensity ?? 0f;
+        WeatherSample sky = timeline?.Evaluate(simulatedSeconds) ?? new WeatherSample(0f, 0f, 0.2f, 20f);
+        target.HudIntensityPercent = sky.Intensity;
+        target.CloudCover01 = sky.CloudCover01;
+        target.AirTemperatureC = sky.AirTemperatureC;
         target.HudTrend = timeline is null ? (int)RainTrend.Steady : (int)RainHudStatus.Trend(timeline, simulatedSeconds);
         target.HudWaterLevel = (int)WaterLevel(snapshot, road, wetnessReferenceMeters, carPosition);
         WriteText(tireCompound, target.TireCompound);

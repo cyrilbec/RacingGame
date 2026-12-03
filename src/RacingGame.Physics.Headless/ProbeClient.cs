@@ -61,7 +61,7 @@ internal sealed class ProbeClient
         }
         Checksum += view.Damage.EngineDamage01 + view.Wipers.BladeCount + view.Wipers.YawRad.X + view.Camera.Pose.Position.Y + view.Camera.FovDegrees + view.Camera.ViewIndex;
         MaxRain01 = MathF.Max(MaxRain01, view.Weather.Rain01);
-        Checksum += view.Weather.Look.SunEnergy + view.Weather.RainRateMmPerHour + view.Weather.HudIntensityPercent + view.Weather.HudTrend + view.Weather.HudWaterLevel;
+        Checksum += view.Weather.Look.SunEnergy + view.Weather.RainRateMmPerHour + view.Weather.HudIntensityPercent + view.Weather.HudTrend + view.Weather.HudWaterLevel + view.Weather.CloudCover01 + view.Weather.AirTemperatureC;
         Checksum += view.Replay.Active + view.Replay.TimeScale + view.Inputs.Throttle01 + view.Inputs.SteeringWheelRadians + view.Ground.SkidPointCount;
 
         // Adversaires : pose de la caisse et des roues.
