@@ -48,7 +48,7 @@ internal static class RenderQualitySettings
         RenderFeature.MotionBlur => Current >= RenderQuality.Haut,
         RenderFeature.HeatHaze => Current >= RenderQuality.Haut,
         RenderFeature.Scatter => Current >= RenderQuality.Moyen,
-        RenderFeature.RoadProbes => Current == RenderQuality.Ultra,
+        RenderFeature.RoadProbes => Current >= RenderQuality.Haut,
         _ => false
     };
 
@@ -62,7 +62,7 @@ internal static class RenderQualitySettings
     internal static float ScatterRadius => Current switch { RenderQuality.Moyen => 15f, RenderQuality.Haut => 30f, RenderQuality.Ultra => 45f, _ => 0f };
 
     /// <summary>Écart (m) entre sondes de reflet de piste (ligne « Sondes de reflet » de la table) : 0 sans sondes.</summary>
-    internal static float ReflectionProbeSpacing => Current switch { RenderQuality.Ultra => 60f, _ => 0f };
+    internal static float ReflectionProbeSpacing => Current switch { RenderQuality.Haut => 100f, RenderQuality.Ultra => 60f, _ => 0f };
 
     /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
     internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };
