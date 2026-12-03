@@ -27,13 +27,14 @@ Objectif : l'hôte publié en DLL NativeAOT avec une API C, validé par un banc 
 ## Acquis
 
 - Prompt 01 : scénarios « natif : composition » et « natif : touches » ; 62 éléments clavier ; projet ajouté à RacingGame.sln (racine) et au Graph d'architecture ; fragment RG_ONLY `natif :|architecture`.
-- Prompt 02 : exports faits : rg_api_version, rg_frame_view_size, rg_host_{create,start,tick,notify_key,set_focused,send_action,next_event,destroy}, rg_last_error ; `rg_last_error` rend la longueur complète du message ; `AllowUnsafeBlocks` ajouté au csproj de Headless. Reste session_info (03) et diag_solver_hash (04). rg_host.h provisoire : typedefs rg_frame_view et rg_host_event à retirer au prompt 04.
+- Prompt 02 : exports faits : rg_api_version, rg_frame_view_size, rg_host_{create,start,tick,notify_key,set_focused,send_action,next_event,destroy}, rg_last_error ; `rg_last_error` rend la longueur complète du message ; `AllowUnsafeBlocks` ajouté au csproj de Headless. Reste session_info (03).
+- Prompt 04 : sizeof(rg_frame_view) = 5800, sizeof(rg_host_event) = 76 ; empreinte à 20 000 pas (Porsche 992 Cup, Imola) = 0fe9a85ea3367d32 ; `--write-native-header` écrit l'en-tête ; `rg_diag_solver_hash` rend -1 sur argument nul.
 
 ## Prompts
 
 - [Prompt 01 — Projet natif et composition](prompt-01.md) — Fait
 - [Prompt 02 — API C : cycle de vie, image et événements](prompt-02.md) — Fait — dépend de 01
-- [Prompt 04 — En-tête généré et empreinte du solveur](prompt-04.md) — À faire — dépend de 02
+- [Prompt 04 — En-tête généré et empreinte du solveur](prompt-04.md) — Fait — dépend de 02
 - [Prompt 03 — Informations de session à plat](prompt-03.md) — À faire — dépend de 04
 - [Prompt 05 — Publication NativeAOT](prompt-05.md) — À faire — dépend de 03
 - [Prompt 06 — Banc C++ et empreinte AOT](prompt-06.md) — À faire — dépend de 05 — essai en jeu
