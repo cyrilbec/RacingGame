@@ -49,6 +49,14 @@
       "pitchDeg": 20
     },
     {
+      "name": "billes",
+      "station": "StartStation",
+      "offset": 1.5,
+      "height": 0.15,
+      "lookAhead": 1.5,
+      "pitchDeg": -30
+    },
+    {
       "name": "vitesse",
       "station": "StartStation",
       "offset": 0,

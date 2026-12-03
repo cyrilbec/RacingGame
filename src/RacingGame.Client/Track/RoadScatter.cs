@@ -340,7 +340,7 @@ internal sealed partial class RoadScatter : Node3D
 
     private void WriteMarble(int si, int li, int salt, Vector3 point, Vector3 normal)
     {
-        float diameter = 0.003f + 0.003f * Hash(si, li, salt + 2);
+        float diameter = 0.012f + 0.012f * Hash(si, li, salt + 2);
         float sx = diameter, sz = diameter * (0.75f + 0.5f * Hash(si, li, salt + 3)), sy = diameter * 0.7f;
         WriteTransform(_marbleBuffer, _jobMarbles * TransformFloats, point, normal, sx, sy, sz, Hash(si, li, salt + 4) * Mathf.Tau);
         _jobMarbles++;
