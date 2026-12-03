@@ -25,7 +25,15 @@ internal static unsafe class Exports
             if (options == null || handle == null) return ExportErrors.Fail(ExportErrors.Argument, "options ou sortie nulle.");
             *handle = 0;
             NativeHost host = NativeHost.Create(options->ToManaged());
-            *handle = GCHandle.ToIntPtr(GCHandle.Alloc(host));
+            try
+            {
+                *handle = GCHandle.ToIntPtr(GCHandle.Alloc(host));
+            }
+            catch
+            {
+                host.Dispose();
+                throw;
+            }
             return ExportErrors.Ok;
         }
         catch (Exception e)
@@ -146,8 +154,9 @@ internal static unsafe class Exports
         {
             if (handle == 0) return;
             GCHandle gc = GCHandle.FromIntPtr(handle);
-            NativeHost? host = gc.Target as NativeHost;
-            try { host?.Dispose(); }
+            // Poignée déjà libérée (second destroy) : ne rien libérer, la place peut avoir été reprise par une autre poignée.
+            if (gc.Target is not NativeHost host) return;
+            try { host.Dispose(); }
             finally { gc.Free(); }
         }
         catch (Exception e)

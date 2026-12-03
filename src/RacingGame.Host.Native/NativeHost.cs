@@ -52,8 +52,8 @@ internal sealed class NativeHost : IDisposable
         }
         catch
         {
-            host?.Dispose();
-            controls.Dispose();
+            try { host?.Dispose(); }
+            finally { controls.Dispose(); }
             throw;
         }
     }
@@ -78,8 +78,13 @@ internal sealed class NativeHost : IDisposable
         if (_disposed) return;
         _disposed = true;
         _sessionInfo?.Dispose();
-        Controls.Flush();
-        Host.Dispose();
-        Controls.Dispose();
+        // Ordre du client Godot : Flush des contrôles, hôte, contrôles. Un échec d'une étape ne doit pas empêcher les suivantes :
+        // Controls.Dispose arrête le retour de force (volant sans couple résiduel).
+        try { Controls.Flush(); }
+        finally
+        {
+            try { Host.Dispose(); }
+            finally { Controls.Dispose(); }
+        }
     }
 }
