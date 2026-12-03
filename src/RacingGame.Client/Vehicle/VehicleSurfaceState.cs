@@ -93,7 +93,7 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials) : I
         _scratch = new Vector4(front, rear, left, right);
     }
 
-    /// <summary>Order of <c>DamageZone</c> (RacingGame.Physics), the index of <c>DamageView.CrushMeters</c>.</summary>
+    /// <summary>Order of <c>DamageZone</c> (simulation), the index of <c>DamageView.CrushMeters</c>.</summary>
     private enum DamageZoneIndex { Front, FrontLeft, FrontRight, Left, Right, RearLeft, RearRight, Rear, Floor, Roof }
 
     private static float Scratch(float a, float b, float c) => Math.Clamp(MathF.Max(a, MathF.Max(b, c)) / CrushForFullScratch, 0f, 1f);

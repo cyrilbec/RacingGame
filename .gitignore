@@ -423,3 +423,9 @@ ac_cars/
 
 # Captures de rendu (plan 36)
 captures/
+
+# Textures d'un circuit importé à la racine de sa spéciale (hors git, comme materials/) et leurs .import Godot
+/src/RacingGame.Client/stages/*/*.png
+/src/RacingGame.Client/stages/*/*.jpg
+/src/RacingGame.Client/stages/*/*.png.import
+/src/RacingGame.Client/stages/*/*.jpg.import

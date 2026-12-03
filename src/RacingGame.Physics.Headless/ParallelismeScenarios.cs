@@ -70,7 +70,11 @@ internal static class ParallelismeScenarios
                 yield return (s, o);
     }
 
-    /// <summary>Distance en mètres de route (station bouclée, latéral) entre une cellule et le point.</summary>
+    /// <summary>
+    /// Distance en mètres de route entre une cellule et le point, mesurée par axe : la plus grande des deux écarts (station bouclée,
+    /// latéral). <c>AccessReachMeters</c> borne chaque axe séparément (écritures en rectangle de cellules, <c>TrackRubberState.AccessReachMeters</c>),
+    /// pas la diagonale : une mesure euclidienne dépasserait la portée à tort près des coins du rectangle.
+    /// </summary>
     private static float CellDistance(int stationCell, int lateralCell, RoadGridLayout layout, float station, float offset)
     {
         float stationStep = layout.LengthMeters / layout.StationCells;
@@ -78,7 +82,7 @@ internal static class ParallelismeScenarios
         float ds = MathF.Abs(stationCell * stationStep - ((station % layout.LengthMeters) + layout.LengthMeters) % layout.LengthMeters);
         ds = MathF.Min(ds, layout.LengthMeters - ds);
         float dl = MathF.Abs(-layout.HalfWidthMeters + lateralCell * lateralStep - offset);
-        return MathF.Sqrt(ds * ds + dl * dl);
+        return MathF.Max(ds, dl);
     }
 
     private static float WorstDistance(float[] before, ReadOnlySpan<float> after, RoadGridLayout layout, float station, float offset)
@@ -153,7 +157,7 @@ internal static class ParallelismeScenarios
         return new VehicleSpawn(point, orientation, player.InitialGear);
     }
 
-    private static ComposedSession Compose(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, int hz, int workers)
+    private static ComposedSession Compose(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, int hz, int workers, bool offRoad)
     {
         StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
@@ -162,12 +166,14 @@ internal static class ParallelismeScenarios
         VehicleSpawn player = stage.GetSpawn(in specs, out _);
         float length = stage.Course.Road.Length;
         List<VehicleSpawn> spawns = [.. GridSpawns.Behind(stage, player, GridOpponents)];
-        // Dix de plus, tous les 150 m : de part et d'autre de la station 0, un à 30 m hors de la route (série forcée).
+        // Dix de plus, tous les 150 m : de part et d'autre de la station 0. Avec offRoad, une voiture à 30 m hors de la route : elle
+        // reste hors grille, donc la série est forcée à chaque pas (un tel pas ne peut jamais être parallèle).
         spawns.Add(OnRoad(stage, player, 5f, 0f));
         spawns.Add(OnRoad(stage, player, length - 5f, 0f));
         for (int k = 1; k <= 7; k++) spawns.Add(OnRoad(stage, player, 150f * k, k % 2 == 0 ? 2f : -2f));
-        spawns.Add(OnRoad(stage, player, 1350f, 30f));
-        Require(spawns.Count == OpponentTotal, $"{spawns.Count} poses au lieu de {OpponentTotal}");
+        if (offRoad) spawns.Add(OnRoad(stage, player, 1350f, 30f));
+        int expected = offRoad ? OpponentTotal : OpponentTotal - 1;
+        Require(spawns.Count == expected, $"{spawns.Count} poses au lieu de {expected}");
         OpponentRequest[] opponents = spawns.Select(s => new OpponentRequest(configuration, specs, s, null)).ToArray();
         ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
             DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
@@ -178,10 +184,10 @@ internal static class ParallelismeScenarios
 
     private sealed record RunResult(List<string> Publications, WaterBudget Budget, string RubberHash, long Parallel, long Serial);
 
-    private static RunResult RunSession(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage, int workers)
+    private static RunResult RunSession(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage, int workers, bool offRoad)
     {
         const int hz = 2000;
-        ComposedSession composed = Compose(configuration, vehicleId, specs, stage, hz, workers);
+        ComposedSession composed = Compose(configuration, vehicleId, specs, stage, hz, workers, offRoad);
         PhysicsSession session = composed.Session;
         List<string> publications = [];
         long tick = 0;
@@ -198,15 +204,26 @@ internal static class ParallelismeScenarios
 
     public static void BitIdentical(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage)
     {
-        RunResult serial = RunSession(configuration, vehicleId, specs, stage, 0);
-        RunResult parallel = RunSession(configuration, vehicleId, specs, stage, 4);
-        Require(serial.Publications.Count == parallel.Publications.Count, $"{serial.Publications.Count} lots en série, {parallel.Publications.Count} en parallèle");
-        for (int i = 0; i < serial.Publications.Count; i++)
-            Require(serial.Publications[i] == parallel.Publications[i], $"publication différente au lot {i}");
-        Require(serial.Budget == parallel.Budget, $"water.Budget différent ({serial.Budget} contre {parallel.Budget})");
-        Require(serial.RubberHash == parallel.RubberHash, "grilles de gomme différentes en fin de parcours");
+        // Sans voiture hors route : la série et le parallèle donnent les mêmes lots, et le parallèle prend des pas parallèles.
+        RunResult serial = RunSession(configuration, vehicleId, specs, stage, 0, offRoad: false);
+        RunResult parallel = RunSession(configuration, vehicleId, specs, stage, 4, offRoad: false);
+        SameRun(serial, parallel, "sans voiture hors route");
         Require(parallel.Parallel > 0, "ParallelOpponentSteps doit être positif (aucun pas parallèle)");
-        Require(parallel.Serial > 0, "SerialOpponentSteps doit être positif (l'adversaire hors route force la série)");
+        // Avec une voiture hors route : la série est forcée à chaque pas, même avec quatre travailleurs.
+        RunResult forcedSerial = RunSession(configuration, vehicleId, specs, stage, 0, offRoad: true);
+        RunResult forcedParallel = RunSession(configuration, vehicleId, specs, stage, 4, offRoad: true);
+        SameRun(forcedSerial, forcedParallel, "avec une voiture hors route");
+        Require(forcedParallel.Serial > 0, "SerialOpponentSteps doit être positif (l'adversaire hors route force la série)");
+        Require(forcedParallel.Parallel == 0, $"{forcedParallel.Parallel} pas parallèles avec une voiture hors route (attendu 0)");
+    }
+
+    private static void SameRun(RunResult serial, RunResult parallel, string label)
+    {
+        Require(serial.Publications.Count == parallel.Publications.Count, $"{label} : {serial.Publications.Count} lots en série, {parallel.Publications.Count} en parallèle");
+        for (int i = 0; i < serial.Publications.Count; i++)
+            Require(serial.Publications[i] == parallel.Publications[i], $"{label} : publication différente au lot {i}");
+        Require(serial.Budget == parallel.Budget, $"{label} : water.Budget différent ({serial.Budget} contre {parallel.Budget})");
+        Require(serial.RubberHash == parallel.RubberHash, $"{label} : grilles de gomme différentes en fin de parcours");
     }
 
     // ---- 4. zéro octet par lot -------------------------------------------------------------------------------------
@@ -256,7 +273,8 @@ internal static class ParallelismeScenarios
                 new AdversairesScenarios.ConstantDriver(command), AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
         session.ConfigureOpponentWorkers(workers);
         session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
-        for (int batch = 0; batch < 20; batch++)
+        // Une panne au pas 200 : jusqu'à 400 lots, un lot pouvant ne couvrir qu'un pas.
+        for (int batch = 0; batch < 400; batch++)
         {
             try { session.AdvanceBatch(out _); }
             catch (SimulationFaultException fault) { return fault.Message; }
