@@ -38,6 +38,8 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 - Prompt 05 : `impostor.py` cuit en émission seule ; `impostorSizeM` écrit sur LOD0 (extras glTF). Limite : albédos plus sombres que le rendu éclairé ; fondu LOD0/imposteur à contrôler aux prompts 06 et 07.
 - Prompt 06 : 45 MultiMeshInstance3D (15 variantes × 3 niveaux, pas d'imposteur), 3 099 arbres ; vue `depart` lod0=0, lod1=0, lod2=3, caches=3096. `gpu_ms` Haut 5,330 (référence 5,459). Dégagement minimal du couloir 1,50 m.
 - Prompt 06 : `VegetationField` en C#, `Vegetation.gdshader` ; fondu CPU et imposteurs reportés au prompt 07. Revers des cartes : à contrôler à l'œil en validation finale.
+- Prompt 07 : 4e niveau `IMP` (quad `impostorSizeM`, `VegetationImpostor.gdshader`, 8 vues, verrou vertical) ; fondu CPU de 0,3 s ; pas d'imposteur dans les ombres.
+- Prompt 07 : `gpu_ms` Haut 5,670 (+0,21 vs 5,459), Ultra 7,331 (+0,43 vs 6,905) ; à ramener sous budget au prompt 08. Vue `depart` Ultra : imp=3036, lod2=58, lod1=3.
 - Prompt 01 : atlas 4096², v négatif replié (+1). Certains rectangles UV regroupent plusieurs arbres (classés par aspect, approximatif).
 
 ## Prompts
@@ -48,6 +50,6 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 - [Prompt 04 — Palmiers Washingtonia et Sabal](prompt-04.md) — Fait — dépend de 02 — rendu
 - [Prompt 05 — Cuisson des imposteurs](prompt-05.md) — Fait — dépend de 03, 04 — rendu
 - [Prompt 06 — Arbres 3D dans Godot](prompt-06.md) — Fait — dépend de 01, 05 — capture
-- [Prompt 07 — Imposteurs, fondus et préréglages](prompt-07.md) — À faire — dépend de 06 — capture
+- [Prompt 07 — Imposteurs, fondus et préréglages](prompt-07.md) — Fait — dépend de 06 — capture
 - [Prompt 08 — Budget GPU et réglage des distances](prompt-08.md) — À faire — dépend de 07 — capture
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — capture, essai en jeu
