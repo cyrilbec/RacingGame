@@ -26,11 +26,11 @@ Objectif : l'hôte publié en DLL NativeAOT avec une API C, validé par un banc 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : scénarios « natif : composition » et « natif : touches » ; 62 éléments clavier ; projet ajouté à RacingGame.sln (racine) et au Graph d'architecture ; fragment RG_ONLY `natif :|architecture`.
 
 ## Prompts
 
-- [Prompt 01 — Projet natif et composition](prompt-01.md) — À faire
+- [Prompt 01 — Projet natif et composition](prompt-01.md) — Fait
 - [Prompt 02 — API C : cycle de vie, image et événements](prompt-02.md) — À faire — dépend de 01
 - [Prompt 04 — En-tête généré et empreinte du solveur](prompt-04.md) — À faire — dépend de 02
 - [Prompt 03 — Informations de session à plat](prompt-03.md) — À faire — dépend de 04
