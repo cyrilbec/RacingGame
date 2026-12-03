@@ -34,7 +34,8 @@ internal static class WorldEnvironmentBuilder
             FogSunScatter = 0.12f,
             FogAerialPerspective = 0.33f,
             FogSkyAffect = 0.22f,
-            TonemapMode = Godot.Environment.ToneMapper.Aces,
+            TonemapMode = Godot.Environment.ToneMapper.Agx,
+            TonemapExposure = 1.3f,
             SsaoEnabled = true,
             SsaoRadius = 1.0f,
             SsaoIntensity = 0.85f,
@@ -66,7 +67,8 @@ internal static class WorldEnvironmentBuilder
             DirectionalShadowSplit1 = 0.06f,
             DirectionalShadowSplit2 = 0.2f,
             DirectionalShadowSplit3 = 0.5f,
-            ShadowBlur = 0.8f
+            ShadowBlur = 0.8f,
+            LightAngularDistance = 0.5f
         };
         if (panorama is not null)
         {
