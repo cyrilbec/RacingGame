@@ -14,7 +14,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Planches : `./tools/capture-track-render.ps1 -Tag <tag> -Compare <avant>` (Haut), puis `-Quality Ultra` (tags `-ultra`) ; tags donnés par chaque prompt.
 - Prompt 05 : plan 34 (`feature/import-ac-tracks`) fusionné dans cette branche, sinon s'arrêter et le demander.
 - Client : `FrameView`, `HostBuffers`, `SessionInfo`. Extension de frontière : prompt 09.
-- Validation : `AGENTS.md`, plus les unittest de `tools/road_uv` (prompts 04, 05).
+- Validation : `AGENTS.md`, unittest `tools/road_uv`.
 
 ## Contrats figés
 
@@ -42,6 +42,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 10 : nuages 24/4 pas ; gpu Imola mouillé 7,03.
 - Prompt 11 : ombre de nuages ; gpu Imola mouillé 7,23.
 - Prompt 12 : SDFGI Ultra seul ; gpu Imola mouillé 7,26.
+- Prompt 13 : flou de mouvement ; gpu Imola mouillé 7,09.
 
 ## Prompts
 
@@ -57,7 +58,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — Fait — dépend de 08, 09 — capture
 - [Prompt 11 — Chaîne de post-traitement et ombres de nuages](prompt-11.md) — Fait — dépend de 10 — capture
 - [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — Fait — dépend de 11 — capture
-- [Prompt 13 — Flou de mouvement](prompt-13.md) — À faire — dépend de 12 — capture
+- [Prompt 13 — Flou de mouvement](prompt-13.md) — Fait — dépend de 12 — capture
 - [Prompt 14 — Mirage de chaleur](prompt-14.md) — À faire — dépend de 13 — capture
 - [Prompt 15 — Billes et débris instanciés](prompt-15.md) — À faire — dépend de 14 — capture
 - [Prompt 17 — Sondes de reflet](prompt-17.md) — À faire — dépend de 15 — capture
