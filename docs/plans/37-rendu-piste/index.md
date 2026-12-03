@@ -32,13 +32,14 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 
 - Prompt 01 : vibreur Imola st 0.5, off 6, h 0.6, la 8 ; pont Sebring st 0.9275, h 1.5, la 25, pitch 12.
 - Prompt 01 : gpu_ms Haut `depart` : Imola 5.908 sec, 6.231 mouillé ; Sebring 4.002, 4.325.
-- Prompt 02 : gpu_ms depart sec/mouillé : Bas Imola 3.335/3.736, Haut 6.009/6.442, Ultra 6.049/6.449 ; fichier `user://render_quality.cfg`, clé `quality`.
+- Prompt 02 : `user://render_quality.cfg` ; gpu Haut Imola 6.009, Bas 3.335.
+- Prompt 03 : AutoExposureScale 0,4, Speed 0,5, Min 100, Max 400 ; AlphaHash (Moyen+). gpu Haut Imola 6.104.
 
 ## Prompts
 
 - [Prompt 01 — Capture de piste et référence](prompt-01.md) — Fait — capture
 - [Prompt 02 — Préréglages de qualité](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Netteté et exposition automatique](prompt-03.md) — À faire — dépend de 02 — capture
+- [Prompt 03 — Netteté et exposition automatique](prompt-03.md) — Fait — dépend de 02 — capture
 - [Prompt 04 — Repères de route et projection](prompt-04.md) — À faire
 - [Prompt 05 — Cuisson des GLB et import AC](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Gomme et eau dans le matériau opaque](prompt-06.md) — À faire — dépend de 03, 05 — capture
