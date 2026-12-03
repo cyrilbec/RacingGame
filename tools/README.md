@@ -39,6 +39,11 @@ Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Rel
 - **`blender/`** : Préparation de GLB Sketchfab dans Blender : `blender --background --python tools/blender/prepare_amg_gt3.py -- <source.glb> <sortie.glb> [<sortie.blend>]` (Mercedes-AMG GT3 : orientation, roues, volant, LED, rétroviseurs, essuie-glaces, feux stop) ; `damage_morphs.py` (pièces `dmg_splitter`/`dmg_wing` et formes `dmg_<zone>`, plan 14 ; 4e argument `porsche`, `mercedes` ou `cup` : la Cup s'applique après `import_ac_car.py`, `blender --background --python tools/blender/damage_morphs.py -- <brut.glb> <vehicle.json> <sortie.glb> cup`) ; `islands.py` (îlots de triangles, séparation) et `render_check.py` (rendus Workbench de contrôle) sont réutilisables. Blender 5.3.
 - **`fmod_bank_inspect/`** : Inventaire JSON d'une banque FMOD Studio (événements, paramètres, bus, VCA) : `dotnet build tools/fmod_bank_inspect -c Release --nologo -v q`, puis `fmod_bank_inspect.exe <bank> --master Master.bank --strings Master.strings.bank --out <inventory.json>`. Utilise les DLL de `fmod/`.
 
+## Client natif et Unreal
+
+- **`tools/native/`** : publication NativeAOT de `RacingGame.Host.Native` (`publish-host.ps1`), banc C++ et empreinte AOT (`run-bench.ps1`, `build-bench.ps1`, `find-msvc.ps1`).
+- **`tools/unreal/`** : projet `src/RacingGame.Unreal/` : import du contenu (`import-content.ps1`), build (`build.ps1`) et tests (`test.ps1`), Unreal localisé par `find-unreal.ps1`.
+
 ## Scénarios Godot
 
 - **`verify_*.gd`**

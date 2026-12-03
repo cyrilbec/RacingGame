@@ -20,6 +20,13 @@ const string SecondVehicle = "mercedes_amg_gt3";
 // UTF-8 so the accented check names survive redirection to the shard logs of tools/verify.ps1.
 Console.OutputEncoding = Encoding.UTF8;
 
+if (args.FirstOrDefault() == "--write-native-header")
+{
+    NativeHeaderWriter.Write();
+    Console.WriteLine($"En-tête écrit : {NativeHeaderWriter.HeaderPath()}");
+    return 0;
+}
+
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 
@@ -310,6 +317,12 @@ Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose 
 Run("frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)", FrontiereReglagesScenarios.Verify);
 Run("frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)", FrontiereSimulationsScenarios.Verify);
 Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
+Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
+Run("natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)", NativeHostScenarios.VerifyApi);
+Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)", NativeHostScenarios.VerifyKeys);
+Run("natif : informations de session (rg_host_session_info, égalités au bit près)", NativeHostScenarios.VerifySessionInfo);
+Run("natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)", NativeHostScenarios.VerifyHeader);
+Run("natif : empreinte du solveur (Porsche 992 Cup, Imola, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>

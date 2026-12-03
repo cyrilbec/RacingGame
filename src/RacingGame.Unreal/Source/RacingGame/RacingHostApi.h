@@ -1,0 +1,40 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+THIRD_PARTY_INCLUDES_START
+#pragma warning(disable : 4121)
+#include "rg_host.h"
+THIRD_PARTY_INCLUDES_END
+
+/** Exports de la DLL de l'hôte, chargés à l'exécution (aucune bibliothèque liée). */
+class RACINGGAME_API FRacingHostApi
+{
+public:
+	~FRacingHostApi() { Unload(); }
+
+	/** Charge la DLL (chemin absolu) et résout les exports. Échec : UE_LOG Error avec le chemin, rend false. */
+	bool Load(const FString& DllPath);
+	void Unload();
+	bool IsLoaded() const { return Handle != nullptr; }
+
+	int32 (*ApiVersion)() = nullptr;
+	int32 (*FrameViewSize)() = nullptr;
+	int32 (*Create)(const rg_host_options*, rg_host**) = nullptr;
+	int32 (*Start)(rg_host*) = nullptr;
+	int32 (*Tick)(rg_host*, double, rg_frame_view*) = nullptr;
+	int32 (*NotifyKey)(rg_host*, int32) = nullptr;
+	int32 (*SetFocused)(rg_host*, int32) = nullptr;
+	int32 (*SendAction)(rg_host*, int32) = nullptr;
+	int32 (*NextEvent)(rg_host*, rg_host_event*) = nullptr;
+	int32 (*SessionInfo)(rg_host*, const rg_session_info**) = nullptr;
+	void (*Destroy)(rg_host*) = nullptr;
+	int32 (*LastError)(char*, int32) = nullptr;
+
+	/** Dernier message d'erreur de l'hôte (thread appelant). */
+	FString GetLastError() const;
+
+private:
+	void* Handle = nullptr;
+	TArray<void*> FmodHandles;
+};
