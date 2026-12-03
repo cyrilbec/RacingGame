@@ -184,6 +184,17 @@ if ($ImportGodot) {
     }
 }
 
+# Plan 37, prompt 20 : champ de hauteur des ombres lointaines (Godot avec affichage, après l'import des ressources).
+if ($ImportGodot) {
+    Invoke-Etape 'Hauteurs' {
+        $log = Join-Path $outDir 'hauteurs.log'
+        $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/bake-far-height.ps1'), '-Stage', $Id) $log
+        if ($code -ne 0) { throw "tools/bake-far-height.ps1 en échec (journal : $log)" }
+        Select-String -LiteralPath $log -Pattern '^FARHEIGHT ' | Select-Object -First 1 | ForEach-Object { Write-Host $_.Line }
+    }
+}
+else { Write-Host "hauteurs : à cuire après l'import Godot : ./tools/bake-far-height.ps1 -Stage $Id" }
+
 # Résumé, lu dans report.json.
 $report = Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | ConvertFrom-Json
 function Format-Mio([double]$octets) { return [string]::Format($invariant, '{0:0.0}', $octets / 1MB) }

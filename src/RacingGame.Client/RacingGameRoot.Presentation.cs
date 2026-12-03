@@ -186,6 +186,33 @@ public partial class RacingGameRoot
         return new Transform3D(basis, eye);
     }
 
+    /// <summary>
+    /// Verification API for tools/bake_far_height.gd (plan 37, prompt 20): bakes far_height.bin of the loaded stage into <paramref name="packageDirectory"/>
+    /// (absolute), re-reads it and checks the height at the start station against the road. Returns "ok" or "echec", the FARHEIGHT journal line
+    /// and the check detail.
+    /// </summary>
+    public Godot.Collections.Dictionary BakeFarHeightForVerification(string packageDirectory, string previewPath)
+    {
+        Godot.Collections.Dictionary result = new() { ["ok"] = false, ["line"] = "", ["detail"] = "" };
+        if (_host is not { } host) { result["detail"] = "hôte absent"; return result; }
+        try
+        {
+            StageInfo stage = host.Info.Stage;
+            string path = System.IO.Path.Combine(packageDirectory, FarHeightBaker.FileName);
+            FarHeightResult baked = FarHeightBaker.Bake(this, path, previewPath, node => node is VehicleView or OpponentVehicleView);
+            result["line"] = baked.Line(stage.Id);
+            RoadFrameInfo start = stage.RoadFrameAt(stage.StartStation);
+            string? failure = FarHeightBaker.Verify(path, start.Center.X, start.Center.Z, start.Center.Y, out string detail);
+            result["ok"] = failure is null;
+            result["detail"] = failure ?? detail;
+        }
+        catch (Exception exception)
+        {
+            result["detail"] = exception.GetBaseException().Message;
+        }
+        return result;
+    }
+
     /// <summary>Verification API: state of the rain particles (visible, count, streak direction).</summary>
     public Godot.Collections.Dictionary RainState() => new()
     {
