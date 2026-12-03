@@ -1,0 +1,40 @@
+# Contrat — préréglages de qualité
+
+Lu par les prompts 02, 03, 10, 11, 12, 13, 14 et 15. Le prompt 02 crée l'API et la table ; chaque prompt suivant ajoute ses lignes à la table du code et à celle-ci (colonne « prompt »), sans renommer.
+
+## API (client seul, `src/RacingGame.Client/Assembly/RenderQualitySettings.cs`)
+
+- `public enum RenderQuality { Bas = 0, Moyen = 1, Haut = 2, Ultra = 3 }` ; défaut `Haut`.
+- `static RenderQuality Current { get; }`, chargé une fois avant la construction de la scène de jeu :
+  - argument de ligne de commande `--quality <nom>` (après `--`), prioritaire ;
+  - sinon `user://render_quality.cfg`, section `render`, clé `quality` (nom) ;
+  - sinon `Haut`.
+- `static void Save(RenderQuality)` : écrit le fichier.
+- `static void Apply(Viewport viewport, WeatherLook look)` : appelé par `RacingGameRoot` juste après `WorldEnvironmentBuilder.Add` (ligne ~149). Il règle le viewport (`Scaling3DMode`, `Msaa3D`), l'`Environment` et le soleil (`WeatherLook` les expose ; ajouter des accesseurs `Environment` et `Sun` s'ils manquent).
+- `static bool Has(RenderFeature f)` : lu par les effets, ce qui évite de recopier les seuils.
+- Choix dans `VehicleSelectionMenu` : un `OptionButton` « Qualité graphique » près des réglages météo (lignes ~125-190), enregistré par `Save`.
+
+## Table (valeurs par préréglage)
+
+| Réglage | Bas | Moyen | Haut | Ultra | prompt |
+|---|---|---|---|---|---|
+| Mise à l'échelle 3D | Bilinéaire 1,0 + MSAA 2x | FSR2 1,0 | FSR2 1,0 | FSR2 1,0 | 02 |
+| Ombre directionnelle : distance max (m) | 200 | 325 | 325 | 500 | 02 |
+| Taille d'atlas d'ombre directionnelle | 4096 | 8192 | 8192 | 8192 | 02 |
+| SSAO / SSIL | oui / non | oui / non | oui / oui | oui / oui | 02 |
+| SSR `MaxSteps` | désactivé | 32 | 64 | 128 | 02 |
+| Grillages et feuillages : alpha | scissor | haché | haché | haché | 03 |
+| Exposition automatique | non | oui | oui | oui | 03 |
+| Ciel | HDRI | procédural sans nuages volumétriques | nuages 32 pas / 6 pas de lumière | nuages 64 / 8 | 10 |
+| Ombres de nuages | non | oui | oui | oui | 11 |
+| SDFGI / brouillard volumétrique | non / non | non / non | oui / oui (selon planche) | oui / oui | 12 |
+| Flou de mouvement : échantillons | 0 | 0 | 12 | 16 | 13 |
+| Mirage de chaleur | non | non | oui | oui | 14 |
+| Billes et débris instanciés : rayon (m) | 0 | 15 | 30 | 45 | 15 |
+
+`RenderFeature` : une valeur par ligne booléenne (`AlphaHash`, `AutoExposure`, `VolumetricClouds`, `CloudShadows`, `Sdfgi`, `VolumetricFog`, `MotionBlur`, `HeatHaze`, `Scatter`). Les valeurs numériques s'obtiennent par des accesseurs nommés (`CloudSteps`, `MotionBlurSamples`, `ScatterRadius`).
+
+## Budget
+
+- Planche de chaque prompt : `gpu_ms` en Haut et en Ultra (deux captures `-Quality`).
+- Haut ≤ 7,0 ms en vue `depart` 1080p. Au-delà, l'effet du prompt passe en Ultra seul et la ligne de la table est corrigée.
