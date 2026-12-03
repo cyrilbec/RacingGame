@@ -46,6 +46,7 @@ internal static class RenderQualitySettings
         RenderFeature.Sdfgi => Current >= RenderQuality.Ultra,
         RenderFeature.VolumetricFog => Current >= RenderQuality.Haut,
         RenderFeature.MotionBlur => Current >= RenderQuality.Haut,
+        RenderFeature.HeatHaze => Current >= RenderQuality.Haut,
         _ => false
     };
 

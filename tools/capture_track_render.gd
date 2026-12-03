@@ -98,7 +98,8 @@ func run() -> void:
 		else:
 			push_warning("SetRenderDebugForVerification absent : --debug %s ignoré." % debug_mode)
 	if game.has_method("SetHeatHazeForVerification"):
-		game.call("SetHeatHazeForVerification", false)
+		# Sec : chaleur forcee a 1 (la meteo par defaut est tiede) ; mouille : chaleur calculee, donc nulle.
+		game.call("SetHeatHazeForVerification", 1.0 if state == "sec" else -1.0)
 	var wait := 90 if state == "mouille" else 30
 	for i in wait:
 		await process_frame

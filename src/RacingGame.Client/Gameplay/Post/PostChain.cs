@@ -12,6 +12,7 @@ internal sealed class PostChain
     private readonly Camera3D _camera;
     private readonly CloudField _field;
     private CloudShadowEffect? _cloudShadows;
+    private HeatHazeEffect? _heatHaze;
 
     internal PostChain(Camera3D camera, CloudField field)
     {
@@ -28,16 +29,26 @@ internal sealed class PostChain
     {
         Godot.Collections.Array<CompositorEffect> effects = [];
         _cloudShadows = null;
+        _heatHaze = null;
         if (RenderQualitySettings.Has(RenderFeature.CloudShadows))
         {
             _cloudShadows = new CloudShadowEffect(_field);
             effects.Add(_cloudShadows);
+        }
+        if (RenderQualitySettings.Has(RenderFeature.HeatHaze))
+        {
+            _heatHaze = new HeatHazeEffect();
+            effects.Add(_heatHaze);
         }
         // Le flou de mouvement lit la vitesse de FSR2 : sans FSR2 (Bas), l'effet est absent.
         if (RenderQualitySettings.Has(RenderFeature.MotionBlur)) effects.Add(new MotionBlurEffect(RenderQualitySettings.MotionBlurSamples));
         _camera.Compositor = effects.Count == 0 ? null : new Compositor { CompositorEffects = effects };
     }
 
-    /// <summary>À appeler à chaque image présentée, après <see cref="CloudField.Present"/>.</summary>
-    internal void Present(float rain01) => _cloudShadows?.Present(_field.SunDirection, _field.Offset, _field.Coverage, rain01);
+    /// <summary>À appeler à chaque image présentée, après <see cref="CloudField.Present"/> ; <paramref name="heat01"/> : chaleur du mirage (0 à 1).</summary>
+    internal void Present(float rain01, float heat01)
+    {
+        _cloudShadows?.Present(_field.SunDirection, _field.Offset, _field.Coverage, rain01);
+        _heatHaze?.Present(heat01);
+    }
 }

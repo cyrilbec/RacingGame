@@ -61,6 +61,24 @@ public partial class RacingGameRoot
     /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
     public void SetRainForVerification(float intensity01) => _host?.SetRainOverride(intensity01);
 
+    private float _heatHazeOverride = -1f;
+
+    /// <summary>
+    /// Heat haze (plan 37, prompt 14, contrat-post.md): hot, sunny and dry weather, 0 to 1.
+    /// (AirTemperatureC - 18) / 17 x SunEnergy / 1.4 x (1 - OffRoadWetness) x (1 - Rain01), each factor clamped.
+    /// </summary>
+    private float HeatHaze01(in WeatherView weather)
+    {
+        if (_heatHazeOverride >= 0f) return _heatHazeOverride;
+        return Mathf.Clamp((weather.AirTemperatureC - 18f) / 17f, 0f, 1f)
+            * Mathf.Clamp(weather.Look.SunEnergy / 1.4f, 0f, 1f)
+            * (1f - Mathf.Clamp(weather.Look.OffRoadWetness, 0f, 1f))
+            * (1f - Mathf.Clamp(weather.Rain01, 0f, 1f));
+    }
+
+    /// <summary>Verification API for tools/capture_track_render.gd: imposes the heat haze (0 to 1) in place of the computed one; a negative value follows the weather again.</summary>
+    public void SetHeatHazeForVerification(float heat) => _heatHazeOverride = heat;
+
     /// <summary>Verification API for tools/capture_track_render.gd: the compositor of the game camera, to share it with the capture camera (null without effects).</summary>
     public Compositor? PostCompositorForVerification() => _postChain?.Compositor;
 

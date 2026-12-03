@@ -254,7 +254,7 @@ public partial class RacingGameRoot : Node3D
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
         _cloudField?.Present(_view.Weather.CloudCover01, delta);
-        _postChain?.Present(_view.Weather.Rain01);
+        _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.Weather));
         PresentInputs();
 
         if (_view.AttemptId != _presentedAttempt)
