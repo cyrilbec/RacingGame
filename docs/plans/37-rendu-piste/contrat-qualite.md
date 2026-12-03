@@ -31,7 +31,7 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prom
 | Flou de mouvement : échantillons | 0 | 0 | 12 | 16 | 13 |
 | Mirage de chaleur | non | non | oui | oui | 14 |
 | Billes et débris instanciés : rayon (m) | 0 | 15 | 30 | 45 | 15 |
-| Sondes de reflet de piste : écart (m) | aucune | 200 | 100 | 60 | 17 |
+| Sondes de reflet de piste : écart (m) | aucune | aucune | aucune | 60 | 17 |
 | Familles de matériaux hors route | non | oui | oui | oui | 18 |
 | Feuillage : vent et lumière traversante | non | oui | oui | oui | 19 |
 | Ombres lointaines : pas | 0 | 0 | 24 | 48 | 21 |
@@ -39,6 +39,8 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prom
 | Vignette et grain | non | non | oui | oui | 22 |
 
 Valeurs notées par le prompt 03 : `AutoExposureScale` 0,4 ; `AutoExposureSpeed` 0,5 ; sensibilités 100 à 400 ; `AlphaHashScale` 1,0.
+
+Choix du prompt 17 : les sondes de reflet dépassent le budget en Haut Imola (sec 7,05 à 7,23 ms contre 6,72 ; mouillé 7,39 contre 7,07), donc `RoadProbes` passe en Ultra seul (écart 60 m, 82 sondes, `reflection_count` 128) ; Moyen et Haut sans sondes.
 
 Choix du prompt 12 : SDFGI assombrit le dessous des ponts et les vues aériennes et coûte +1,4 ms (sec) à +2,6 ms (mouillé) en Haut Imola, donc `Sdfgi` passe en Ultra seul. Le brouillard volumétrique reste en Haut, densité 0,0015 × (`FogDensity` / 0,00053) sans réduction : +0,02 à +0,09 ms, pas de délavage du lointain.
 
