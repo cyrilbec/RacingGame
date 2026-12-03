@@ -33,6 +33,8 @@ internal sealed class PostChain
             _cloudShadows = new CloudShadowEffect(_field);
             effects.Add(_cloudShadows);
         }
+        // Le flou de mouvement lit la vitesse de FSR2 : sans FSR2 (Bas), l'effet est absent.
+        if (RenderQualitySettings.Has(RenderFeature.MotionBlur)) effects.Add(new MotionBlurEffect(RenderQualitySettings.MotionBlurSamples));
         _camera.Compositor = effects.Count == 0 ? null : new Compositor { CompositorEffects = effects };
     }
 

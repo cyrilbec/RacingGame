@@ -127,6 +127,13 @@ func run() -> void:
 		var pose: Transform3D = game.call("RoadViewForVerification", meters, float(view["offset"]), float(view["height"]),
 			float(view["lookAhead"]), float(view["pitchDeg"]))
 		external.global_transform = pose
+		if view.has("speed"):
+			# Vue en mouvement (flou de mouvement) : camera avancee de speed * dt a chaque image, capture a la derniere des `frames` images.
+			var moving_gpu := await capture_moving(game, external, view, meters, output.path_join("%s-%s-%s.png" % [stage, state, view["name"]]))
+			if moving_gpu < 0.0:
+				return
+			print("GPU %s %s %s en mouvement gpu_ms=%.3f" % [stage, state, view["name"], moving_gpu])
+			continue
 		if not await capture(output.path_join("%s-%s-%s.png" % [stage, state, view["name"]])):
 			return
 		if view["name"] == "aerien":
@@ -165,6 +172,9 @@ func capture(path: String) -> bool:
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
+	return save_image(path)
+
+func save_image(path: String) -> bool:
 	var image := root.get_texture().get_image()
 	if image.get_width() != WIDTH or image.get_height() != HEIGHT:
 		image.resize(WIDTH, HEIGHT, Image.INTERPOLATE_LANCZOS)
@@ -172,6 +182,37 @@ func capture(path: String) -> bool:
 		fail("Impossible d'enregistrer " + path)
 		return false
 	return true
+
+# Avance la camera le long de la route de speed (m/s) * dt a chaque image ; capture a la derniere des view["frames"] images (en mouvement),
+# puis mesure le temps GPU moyen sur 60 images encore en mouvement. Retourne le temps GPU (ms), ou -1 en cas d'echec.
+func capture_moving(game: Node, external: Camera3D, view: Dictionary, start: float, path: String) -> float:
+	var meters := start
+	var last := Time.get_ticks_usec()
+	for i in int(view["frames"]):
+		var now := Time.get_ticks_usec()
+		meters += float(view["speed"]) * (now - last) / 1e6
+		last = now
+		external.global_transform = game.call("RoadViewForVerification", meters, float(view["offset"]), float(view["height"]),
+			float(view["lookAhead"]), float(view["pitchDeg"]))
+		if i < int(view["frames"]) - 1:
+			await process_frame
+	await RenderingServer.frame_post_draw
+	if not save_image(path):
+		return -1.0
+	var viewport := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(viewport, true)
+	var total := 0.0
+	for i in 70:
+		var now := Time.get_ticks_usec()
+		meters += float(view["speed"]) * (now - last) / 1e6
+		last = now
+		external.global_transform = game.call("RoadViewForVerification", meters, float(view["offset"]), float(view["height"]),
+			float(view["lookAhead"]), float(view["pitchDeg"]))
+		await process_frame
+		if i >= 10:
+			total += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+	RenderingServer.viewport_set_measure_render_time(viewport, false)
+	return total / 60.0
 
 # Temps GPU moyen (ms) de la fenetre principale sur `frames` images.
 func gpu_ms(frames: int) -> float:

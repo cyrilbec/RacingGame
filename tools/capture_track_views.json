@@ -47,6 +47,16 @@
       "height": 1.5,
       "lookAhead": 50,
       "pitchDeg": 20
+    },
+    {
+      "name": "vitesse",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "speed": 55,
+      "frames": 30
     }
   ],
   "sebring": [
@@ -105,6 +115,16 @@
       "height": 1.5,
       "lookAhead": 25,
       "pitchDeg": 12
+    },
+    {
+      "name": "vitesse",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "speed": 55,
+      "frames": 30
     }
   ]
 }

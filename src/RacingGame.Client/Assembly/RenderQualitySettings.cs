@@ -45,11 +45,15 @@ internal static class RenderQualitySettings
         RenderFeature.CloudShadows => Current >= RenderQuality.Moyen,
         RenderFeature.Sdfgi => Current >= RenderQuality.Ultra,
         RenderFeature.VolumetricFog => Current >= RenderQuality.Haut,
+        RenderFeature.MotionBlur => Current >= RenderQuality.Haut,
         _ => false
     };
 
     /// <summary>Pas de marche des nuages (ligne « Ciel » de la table) : 0 sans nuages volumétriques.</summary>
     internal static int CloudSteps => Current switch { RenderQuality.Haut => 24, RenderQuality.Ultra => 64, _ => 0 };
+
+    /// <summary>Échantillons du flou de mouvement (ligne « Flou de mouvement » de la table) : 0 sans flou.</summary>
+    internal static int MotionBlurSamples => Current switch { RenderQuality.Haut => 12, RenderQuality.Ultra => 16, _ => 0 };
 
     /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
     internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };

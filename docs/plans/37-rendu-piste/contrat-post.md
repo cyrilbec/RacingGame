@@ -25,7 +25,7 @@ Lu par les prompts 11, 13, 14 et 21.
 
 ## Flou de mouvement (prompt 13)
 
-- Vitesse : couche de vitesse de `RenderSceneBuffersRD` (`GetVelocityLayer`, disponible avec FSR2). En Bas, sans FSR2, l'effet est absent.
+- Vitesse : callback `PostTransparent` (la couche est à la taille interne, avant l'upscaler). `GetVelocityLayer` (disponible avec FSR2) est en UV écran, précédent moins courant, mais **ne contient que le mouvement propre des objets mobiles** (voiture, particules) ; ailleurs elle vaut `(-1, -1)`. Pour ces pixels, la vitesse de la caméra est reconstruite dans `MotionBlur.glsl` : position monde par `inverse(projection × vue)` de l'image courante, reprojetée par `projection × vue` de l'image précédente (conservée dans l'effet ; `GetCamProjection` porte la gigue de FSR2 et la profondeur inversée, comme la profondeur). La couche de couleur n'accepte pas `TextureCopy` : un premier passage la copie dans une texture de l'effet (`RenderSceneBuffersRD.CreateTexture`). En Bas, sans FSR2, l'effet est absent.
 - Pour chaque pixel :
   - `v` = vitesse en UV, × `0,5` (obturateur à 180°) × `clamp(dt_ref/dt, 0,5, 2)` avec `dt_ref = 1/120` ;
   - longueur limitée à 32 px.
