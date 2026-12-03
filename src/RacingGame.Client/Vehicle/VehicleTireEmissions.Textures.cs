@@ -5,7 +5,7 @@ namespace RacingGame.Client.Vehicle;
 /// <summary>Textures procédurales des particules.</summary>
 internal sealed partial class VehicleTireEmissions
 {
-    private static ImageTexture CreatePuffTexture()
+    internal static ImageTexture CreatePuffTexture()
     {
         const int size = 128;
         using Image image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);

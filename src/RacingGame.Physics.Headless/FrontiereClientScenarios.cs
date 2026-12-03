@@ -293,7 +293,6 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
-    private const string SprayReadReason = "plan 40 : lu au prompt 04";
     private const string SprayZeroReason = "plan 40 : gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
     private const string OpponentZeroReason = "adversaires (plan 29) : la session factice est solo ; couverts par « frontière : adversaires »";
 
@@ -320,9 +319,8 @@ internal static class FrontiereClientScenarios
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
-        ["SprayCars.Wheels.BowKgPerS"] = SprayReadReason, ["SprayCars.Wheels.JetKgPerS"] = SprayReadReason, ["SprayCars.Velocity"] = SprayReadReason,
-        ["SprayPuffs.Position"] = SprayReadReason, ["SprayPuffs.RadiusMeters"] = SprayReadReason, ["SprayPuffs.OpticalDepth"] = SprayReadReason,
-        ["SprayPuffs.Car"] = SprayReadReason, ["SprayPuffCount"] = SprayReadReason, ["WindscreenSprayKgPerM2PerS"] = "plan 40 : lu au prompt 05",
+        ["Tyres.Emissions.WaterSprayKg"] = "plan 40 : le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
+        ["SprayPuffs.Car"] = "plan 40 : indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu", ["WindscreenSprayKgPerM2PerS"] = "plan 40 : lu au prompt 05",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
     };
 

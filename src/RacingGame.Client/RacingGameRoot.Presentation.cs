@@ -66,4 +66,10 @@ public partial class RacingGameRoot
         ["raining"] = _rain?.Raining ?? false, ["particles"] = _rain?.ActiveParticles ?? 0, ["max"] = _rain?.MaxParticles ?? 0,
         ["intensity"] = _rain?.Intensity01 ?? 0f, ["direction"] = _rain?.StreakDirection ?? Vector3.Zero
     };
+
+    /// <summary>Verification API for tools/verify_tire_emissions.gd: mist instances drawn and bow/jet particles emitted by the spray view.</summary>
+    public Godot.Collections.Dictionary SprayState() => new()
+    {
+        ["exists"] = _spray is not null, ["visible_puffs"] = _spray?.VisiblePuffs ?? 0, ["emitted"] = _spray?.EmittedCount ?? 0
+    };
 }
