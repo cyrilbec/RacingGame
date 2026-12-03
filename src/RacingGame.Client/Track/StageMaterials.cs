@@ -225,6 +225,19 @@ internal static class StageMaterials
     /// <summary>Métadonnée posée sur le décor quand <see cref="ApplyRoad"/> a reconnu des matériaux : la surcouche de repli devient inutile.</summary>
     public const string RoadStateMeta = "road_state_applied";
     private const string RoadSurfaceShaderPath = "res://Track/RoadSurface.gdshader";
+    private const string AsphaltDirectory = "res://assets/textures/asphalt/";
+    private static Texture2D? asphaltDiffuse, asphaltNormal, asphaltRoughness;
+
+    /// <summary>Textures du détail d'asphalte (Poly Haven asphalt_02, CC0), chargées une seule fois et posées en uniformes de matériau.</summary>
+    private static void SetAsphaltTextures(ShaderMaterial material)
+    {
+        asphaltDiffuse ??= GD.Load<Texture2D>(AsphaltDirectory + "asphalt_02_diff_2k.jpg");
+        asphaltNormal ??= GD.Load<Texture2D>(AsphaltDirectory + "asphalt_02_nor_gl_2k.jpg");
+        asphaltRoughness ??= GD.Load<Texture2D>(AsphaltDirectory + "asphalt_02_rough_2k.jpg");
+        material.SetShaderParameter("asphalt_diff", asphaltDiffuse);
+        material.SetShaderParameter("asphalt_nor", asphaltNormal);
+        material.SetShaderParameter("asphalt_rough", asphaltRoughness);
+    }
 
     /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2 du prompt 05) et leur espèce.</summary>
     internal static Dictionary<string, bool> ReadRoadMaterials(string packageDirectory)
@@ -267,11 +280,11 @@ internal static class StageMaterials
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
-                { var a = mesh.SurfaceGetArrays(surface); var u = a[(int)Mesh.ArrayType.TexUV2].AsVector2Array(); int ok = 0; float mn = 1e9f, mx = -1e9f; foreach (var v in u) if (v.Y < 500f) { ok++; mn = Mathf.Min(mn, v.Y); mx = Mathf.Max(mx, v.Y); }
                 if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
                 {
                     multilayer.SetShaderParameter("road_state", true);
                     multilayer.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+                    SetAsphaltTextures(multilayer);
                     recognised++;
                 }
                 else if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original)
@@ -306,6 +319,7 @@ internal static class StageMaterials
         road.SetShaderParameter("roughness_value", original.Roughness);
         road.SetShaderParameter("metallic_value", original.Metallic);
         road.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+        SetAsphaltTextures(road);
         return road;
     }
 

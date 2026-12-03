@@ -28,3 +28,9 @@ Lu par les prompts 07 et 08.
 - **Anti-crénelage spéculaire** (Kaplanyan et Hoffman, 2016) : `σ² = 2·(|dFdx(n)|² + |dFdy(n)|²)`, `roughness = sqrt(min(roughness² + σ², 1))`, avec `σ²` limité à 0,18.
 - **Fondu au loin** : le détail tend vers sa moyenne quand `length(fwidth(uv)) > 0,6` (en lissant de 0,3 à 0,6), pour supprimer le moiré.
 - Ordre dans `RoadSurface` et `AcMultilayer` (`road_state`) : base, puis `asphalt_detail`, puis `road_state_apply`. La gomme et l'eau recouvrent donc le grain.
+
+## Réglage final (prompt 07)
+
+- Mesure : avec les trois sommets (9 lectures) `gpu_ms` Imola sec Haut = 7,5 ; au-delà de 7,0. Retenu : une seule lecture en Haut (sommet de poids maximal, 2 lectures : `asphalt_02_diff_2k` et `asphalt_02_nor_gl_2k`) ; la rugosité vient de la luminance du scan (`asphalt_02_rough` non chargée). Imola sec Haut 6,49 ; Ultra 6,51.
+- Constantes inchangées : tuile 0,5 /m, ±6 %, 12 %, exposant 0,8. Détail de la normale : ×0,8 ; rugosité : −0,6 × (luminance − moyenne).
+- `AcMultilayer` (route) : `detail_sample` et la normale de détail AC sont remplacés par `asphalt_detail` quand `road_state` est vrai.
