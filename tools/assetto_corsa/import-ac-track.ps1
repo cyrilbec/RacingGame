@@ -134,6 +134,14 @@ Invoke-Etape 'controle' {
     if ((Invoke-Headless @('--stage', $Id) $log) -ne 0) { throw "contrôle headless en échec (journal : $log)" }
 }
 
+# Plan 37 : TEXCOORD_1 (station, décalage de route) cuit dans le GLB avant son rangement (le magasin reçoit le GLB cuit, que sync-assets.ps1 ne contredit donc pas) ; le réimport Godot suit.
+Invoke-Etape 'cuisson' {
+    $log = Join-Path $outDir 'cuisson.log'
+    $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/bake-road-uv.ps1'), '-Stage', $Id, '-SkipGodot') $log
+    if ($code -ne 0) { throw "tools/bake-road-uv.ps1 en échec (journal : $log)" }
+    Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object { Write-Host $_ }
+}
+
 Invoke-Etape 'rangement' {
     $common = & git -C $repository rev-parse --path-format=absolute --git-common-dir
     if ($LASTEXITCODE -ne 0) { throw 'dépôt principal introuvable (git rev-parse)' }
