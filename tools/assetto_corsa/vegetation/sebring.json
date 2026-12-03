@@ -1,0 +1,13 @@
+{
+  "cards": ["TREES_SEBRING_1"],
+  "palmTrunks": "PALMTREEBARK_1",
+  "palmFronds": "SEBRING_PALMSBRIDGE_1",
+  "roadCheck": "ac_ml_27",
+  "thresholds": {
+    "palmU": 0.65,
+    "washingtoniaAspect": 0.60,
+    "liveOakAspect": 1.15,
+    "laurelAspect": 0.85,
+    "bridgeWashingtoniaM": 7.0
+  }
+}
