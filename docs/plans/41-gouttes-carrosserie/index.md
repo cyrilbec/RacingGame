@@ -22,11 +22,12 @@ Objectif : sur la voiture du joueur sous la pluie, les gouttes de la carrosserie
 ## Acquis
 
 - Prompt 01 : `WaterFilm` (Create/Step/Texture/Reset, ping-pong de 2 SubViewport) et `WaterFilmStep.gdshader` créés dans `Vehicle/` ; build Debug sans erreur, compilation GPU à vérifier au prompt 04.
+- Prompt 02 : accélération lissée `AccelFromSpeed`, `WaterFilm` stepé chaque image sur `VehicleView` du joueur, uniforms `water_film` / `water_film_active` envoyés via `ApplySurfaceState` ; build Debug vert, GPU et essai en jeu au prompt 04.
 
 ## Prompts
 
 - [Prompt 01 — Simulation du film d'eau (classe et shader de pas)](prompt-01.md) — Fait
-- [Prompt 02 — Injection : accélération dérivée et uniforms du joueur](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Injection : accélération dérivée et uniforms du joueur](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Gouttes lues depuis le film sur la carrosserie](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Script Godot de contrôle du film](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
