@@ -34,16 +34,17 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 02 : `user://render_quality.cfg`.
 - Prompt 03 : AutoExposureScale 0,4.
 - Prompt 06 : `road_state_apply` ; p95 0,046 m.
-- Prompt 07 : asphalt_02 ; gpu Imola sec 6,49.
-- Prompt 08 : kerb `up` ≥ 0,6 (curbs) ; gpu Imola mouillé 6,97.
+- Prompt 07 : asphalt_02 ; gpu 6,49.
+- Prompt 08 : kerb up ≥ 0,6 ; gpu mouillé 6,97.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
 - Prompt 09 : CloudCover01, AirTemperatureC.
 - Prompt 10 : nuages 24/4 pas ; gpu Imola mouillé 7,03.
-- Prompt 11 : ombre de nuages ; gpu Imola mouillé 7,23.
+- Prompt 11 : ombre nuages ; gpu mouillé 7,23.
 - Prompt 12 : SDFGI Ultra ; gpu Imola mouillé 7,26.
 - Prompt 13 : flou ; gpu Imola mouillé 7,09.
-- Prompt 14 : mirage ; gpu Imola sec 6,93.
+- Prompt 14 : mirage ; gpu sec 6,93.
+- Prompt 15 : billes 12–24 mm ; gpu sec 6,72.
 
 ## Prompts
 
@@ -61,7 +62,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — Fait — dépend de 11 — capture
 - [Prompt 13 — Flou de mouvement](prompt-13.md) — Fait — dépend de 12 — capture
 - [Prompt 14 — Mirage de chaleur](prompt-14.md) — Fait — dépend de 13 — capture
-- [Prompt 15 — Billes et débris instanciés](prompt-15.md) — À faire — dépend de 14 — capture
+- [Prompt 15 — Billes et débris instanciés](prompt-15.md) — Fait — dépend de 14 — capture
 - [Prompt 17 — Sondes de reflet](prompt-17.md) — À faire — dépend de 15 — capture
 - [Prompt 18 — Familles hors route](prompt-18.md) — À faire — dépend de 17 — capture
 - [Prompt 19 — Feuillage animé](prompt-19.md) — À faire — dépend de 18 — capture
