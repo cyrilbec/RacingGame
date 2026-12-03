@@ -12,6 +12,7 @@
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
     <ProjectReference Include="..\RacingGame.Frontend\RacingGame.Frontend.csproj" />
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\RacingGame.Client\surfaces\surfaces.json"

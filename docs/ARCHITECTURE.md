@@ -18,6 +18,7 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Audio.Fmod` | FMOD Studio (banque du véhicule, seule source du son moteur) ; DSP Core pour vibrations des roues et essuie-glaces. Repli silencieux sans FMOD. | Audio |
 | `RacingGame.Frontend` | Logique de présentation sans moteur : repères (`EngineCoordinates`), contenu, catalogues, réglages JSON, caméra, météo et gomme. | Controls, Physics, Session |
 | `RacingGame.Host` | Façade `GameHost` : composition, cycle de vie, surfaces client (`FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`). Câble l'IA : fournit à la composition la fabrique d'`AiDriver` des adversaires (`OpponentDriverFactory`), créés une fois à la composition. Ne référence pas Audio.Fmod (backend FMOD injecté par le client) ; `Controls.DirectInput` reste référencé (cliquet). | AI, Audio, Controls, Controls.DirectInput, ForceFeedback, Frontend, Physics, Session |
+| `RacingGame.Host.Native` | Racine de composition native : DLL NativeAOT et API C pour un client non .NET (Unreal). | Audio.Fmod, Controls, Controls.DirectInput, Host |
 | `RacingGame.Client` | Godot : assemblage (`RacingGameRoot`), chargement des ressources, caméra, HUD, rendu. | Audio, Audio.Fmod, Controls, Controls.DirectInput, ForceFeedback, Host |
 | `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client et Audio.Fmod |
 
@@ -46,6 +47,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - Au plan 22, `Client` référence encore `Controls`, `Controls.DirectInput`, `ForceFeedback`, `Audio`, `Audio.Fmod` ; la cible est qu'il ne référence que `RacingGame.Host`. Aucun jeton `RacingGame.Physics`, `Session`, `Frontend` dans `Client`, commentaires compris (vérifié : « frontière : accès directs », « frontière : références du client »).
 - Trois surfaces seulement, toutes dans `RacingGame.Host`, sans type de ces projets dans leurs signatures publiques (vérifié : « frontière : surface de l'hôte ») : l'image (`FrameView`, `HostBuffers`), le chargement (`SessionInfo`), les entrées (`HostCommands`, `HostEvents`, `HostSettings` ; `HostControls` à venir). Toute donnée qui change au fil de la session passe par l'image : le client ne lit ni `VehiclePresentation`, ni `StageStatus`, ni météo, ni tampon de l'hôte autrement.
 - Un calcul de présentation dont un autre moteur aurait besoin (déformation de pneu, aspect du ciel, texture de gomme, état de la piste du HUD) est fait par l'hôte et publié ; le client applique et ne calcule pas. Chaque transfert est relevé par « frontière : équivalence <domaine> ».
+- `RacingGame.Host.Native` compose comme un client ; aucun client ne le référence.
 - Une donnée manquante au client s'ajoute au contrat de frontière, jamais par un accès direct. Ajouter un champ à `FrameView` : procédure dans [RacingGame.Host](../src/RacingGame.Host/README.md#ajouter-un-champ-à-frameview), vérifiée par « frontière : champs consommés ». Un client qui n'utilise que `RacingGame.Host` doit suffire (« frontière : client factice »).
 
 **Solveur**

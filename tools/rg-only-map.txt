@@ -2,6 +2,7 @@
 src/RacingGame.Physics/Simulation/**	*
 src/RacingGame.Physics.Headless/Program.cs	*
 src/Directory.Build.props	*
+src/RacingGame.Host.Native/**	natif :|architecture
 **/*.csproj	*
 src/RacingGame.Physics/*Tire*.cs	pneu|émissions :|plats de pneu|déformations de pneus
 src/RacingGame.Physics/*Brush*.cs	pneu|déformations de pneus|brosses
