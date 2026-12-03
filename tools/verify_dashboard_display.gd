@@ -9,6 +9,7 @@ const Verify := preload("verify_vehicle.gd")
 # Gabarit, pages et nombre de cartographies moteur attendus par voiture (SPECIFICATIONS.md de chaque package).
 const EXPECTED := {
 	"2024_porsche_992_gt3_r": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1},
+	"porsche_992_gt3_cup": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1},
 	"mercedes_amg_gt3": {"layout": "amg", "pages": ["drive", "tyres", "timing"], "maps": 3},
 }
 

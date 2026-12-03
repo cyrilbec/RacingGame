@@ -71,14 +71,19 @@ func verify() -> void:
 	if wheel_radius <= 0.0:
 		fail("wheelRadiusMeters introuvable dans le manifeste.")
 		return
+	# Un véhicule peut avoir des roues avant de rayon propre (frontWheelRadiusMeters, ex. Cup) : les roues avant sont alors comparées à celui-ci.
+	var front_radius: float = find_key(manifest, "frontWheelRadiusMeters")
+	if front_radius <= 0.0:
+		front_radius = wheel_radius
 	var geometry := Vector3.ZERO
 	for i in 4:
 		geometry = car.call("TireDeformationGeometry", i)
 		var radius := geometry.x
 		var rim := geometry.y
 		var width := 2.0 * geometry.z
-		if absf(radius - wheel_radius) > 0.05 * wheel_radius or rim >= 0.85 * radius or width < 0.2 or width > 0.4:
-			fail("Géométrie du pneu %d hors plage (R %.4f m pour %.4f attendu, Rb %.4f m, 2W %.4f m)." % [i, radius, wheel_radius, rim, width])
+		var expected := front_radius if i < 2 else wheel_radius
+		if absf(radius - expected) > 0.05 * expected or rim >= 0.85 * radius or width < 0.2 or width > 0.4:
+			fail("Géométrie du pneu %d hors plage (R %.4f m pour %.4f attendu, Rb %.4f m, 2W %.4f m)." % [i, radius, expected, rim, width])
 			return
 
 	# 3. Uniformes dans le repère local.
@@ -156,7 +161,10 @@ func check_materials(car: Node, i: int, expect_shader: bool) -> String:
 	var wheel := car.get_node_or_null(WHEELS[i])
 	if wheel == null:
 		return "Le moyeu %s est introuvable." % WHEELS[i]
-	var tire := wheel.find_child(tires[i], true, false)
+	# Le manifeste peut donner un chemin (« TireFrontLeft/tyre… ») ou un nom seul : chemin d'abord, puis nom du dernier segment.
+	var tire := wheel.get_node_or_null(tires[i])
+	if tire == null:
+		tire = wheel.find_child(String(tires[i]).get_file(), true, false)
 	if tire == null:
 		return "Le pneu %s est introuvable sous %s." % [tires[i], WHEELS[i]]
 	var meshes := wheel.find_children("*", "MeshInstance3D", true, false)
