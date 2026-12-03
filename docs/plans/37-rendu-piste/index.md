@@ -30,10 +30,11 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 
 ## Acquis
 
-- Prompt 01 : vibreur Imola st 0.5, off 6, h 0.6, la 8 ; pont Sebring st 0.9275, h 1.5, la 25, pitch 12.
+- Prompt 01 : vibreur Imola st 0.5 ; pont Sebring st 0.9275.
 - Prompt 02 : `user://render_quality.cfg`.
 - Prompt 03 : AutoExposureScale 0,4.
 - Prompt 06 : `road_state_apply(…, view_matrix)` ; p95 Imola 0,046 m.
+- Prompt 07 : asphalt_02, 1 lecture hex ; gpu Imola sec 6,49.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s ; magasin `-Store`.
 - Prompt 04 : Imola 2478 repères ; Sebring 2927 ; `glbToIso` ≠ identité.
 
@@ -45,7 +46,7 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 - [Prompt 04 — Repères de route et projection](prompt-04.md) — Fait
 - [Prompt 05 — Cuisson des GLB et import AC](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Gomme et eau dans le matériau opaque](prompt-06.md) — Fait — dépend de 03, 05 — capture
-- [Prompt 07 — Asphalte](prompt-07.md) — À faire — dépend de 06 — capture
+- [Prompt 07 — Asphalte](prompt-07.md) — Fait — dépend de 06 — capture
 - [Prompt 08 — Vibreurs : relief, usure, gomme](prompt-08.md) — À faire — dépend de 07 — capture
 - [Prompt 09 — Nuages et température dans FrameView](prompt-09.md) — À faire
 - [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — À faire — dépend de 08, 09 — capture
