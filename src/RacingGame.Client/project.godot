@@ -52,6 +52,30 @@ rg_offroad_wetness={
 "type": "float",
 "value": 0.0
 }
+rg_road_flags={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rg_road_grid={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rg_road_grid_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rg_road_rubber={
+"type": "sampler2D",
+"value": ""
+}
+rg_road_water={
+"type": "sampler2D",
+"value": ""
+}
+rg_road_water_look={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 rg_soil_ruts={
 "type": "sampler2D",
 "value": ""

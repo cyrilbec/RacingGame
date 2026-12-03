@@ -14,6 +14,8 @@ uniform sampler2D layer_b : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D layer_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
+#include "res://Track/RoadState.gdshaderinc"
+
 uniform bool use_base = false;
 uniform bool replace_base = true;       // true : le détail remplace la base (sols teintés)
 uniform bool use_normal = false;
@@ -30,6 +32,8 @@ uniform float fresnel_exp : hint_range(0.5, 16.0) = 6.0;
 uniform float specular_level : hint_range(0.0, 1.0) = 0.3;
 uniform float anti_tiling : hint_range(0.0, 1.0) = 1.0;
 global uniform float rg_offroad_wetness;
+uniform bool road_state = false;        // route ou vibreur cuit (UV2) : applique l'état de route
+uniform float road_kind = 0.0;          // 0 route, 1 vibreur
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -113,5 +117,21 @@ void fragment() {
 		float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
 		mat3 tbn = mat3(t * scale, b * scale, n);
 		NORMAL = normalize(tbn * normalize(sampled));
+	}
+
+	if (road_state && road_valid(UV2)) {
+		vec2 so = vec2(mod(UV2.x, rg_road_grid.w), UV2.y);
+		vec3 road_albedo = ALBEDO;
+		float road_roughness = ROUGHNESS;
+		float road_specular = SPECULAR;
+		vec3 road_normal = NORMAL;
+		if (!road_debug_apply(so, road_kind, road_albedo, road_roughness, road_specular)) {
+			vec3 world_pos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			road_state_apply(so, world_pos, TIME, road_albedo, road_roughness, road_specular, road_normal, VIEW_MATRIX);
+		}
+		ALBEDO = road_albedo;
+		ROUGHNESS = road_roughness;
+		SPECULAR = road_specular;
+		NORMAL = road_normal;
 	}
 }

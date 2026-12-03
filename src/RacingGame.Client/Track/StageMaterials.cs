@@ -221,6 +221,94 @@ internal static class StageMaterials
         return surfaces.Count;
     }
 
+    public const string RoadMaterialsFileName = "road_materials.json";
+    /// <summary>Métadonnée posée sur le décor quand <see cref="ApplyRoad"/> a reconnu des matériaux : la surcouche de repli devient inutile.</summary>
+    public const string RoadStateMeta = "road_state_applied";
+    private const string RoadSurfaceShaderPath = "res://Track/RoadSurface.gdshader";
+
+    /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2 du prompt 05) et leur espèce.</summary>
+    internal static Dictionary<string, bool> ReadRoadMaterials(string packageDirectory)
+    {
+        Dictionary<string, bool> kinds = [];
+        string path = packageDirectory.PathJoin(RoadMaterialsFileName);
+        if (!FileAccess.FileExists(path)) return kinds;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            if (!root.TryGetProperty("materials", out JsonElement entries)) return kinds;
+            foreach (JsonElement entry in entries.EnumerateArray())
+            {
+                string? name = entry.TryGetProperty("name", out JsonElement n) ? n.GetString() : null;
+                string? kind = entry.TryGetProperty("kind", out JsonElement k) ? k.GetString() : null;
+                if (name is not null && kind is "road" or "kerb") kinds[name] = kind == "kerb";
+            }
+        }
+        catch (JsonException ex) { GD.PushWarning($"{path} is unreadable: {ex.Message}"); }
+        return kinds;
+    }
+
+    /// <summary>
+    /// Route et vibreurs cuits (<c>road_materials.json</c>) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
+    /// passent à RoadSurface.gdshader ; tous appliquent alors l'état de route (gomme, eau). À appeler après <see cref="ApplyGrass"/>.
+    /// Retourne le nombre de surfaces reconnues ; 0 (fichier absent, aucun matériau reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
+    /// </summary>
+    internal static int ApplyRoad(Node3D visual, string packageDirectory)
+    {
+        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
+        if (kinds.Count == 0) return 0;
+        Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
+        Dictionary<Material, ShaderMaterial> converted = [];
+        int recognised = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
+                { var a = mesh.SurfaceGetArrays(surface); var u = a[(int)Mesh.ArrayType.TexUV2].AsVector2Array(); int ok = 0; float mn = 1e9f, mx = -1e9f; foreach (var v in u) if (v.Y < 500f) { ok++; mn = Mathf.Min(mn, v.Y); mx = Mathf.Max(mx, v.Y); }
+                if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
+                {
+                    multilayer.SetShaderParameter("road_state", true);
+                    multilayer.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+                    recognised++;
+                }
+                else if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original)
+                {
+                    if (!converted.TryGetValue(original, out ShaderMaterial? road))
+                        converted[original] = road = RoadSurface(shader, original, kerb);
+                    instance.SetSurfaceOverrideMaterial(surface, road);
+                    recognised++;
+                }
+            }
+        }
+        return recognised;
+    }
+
+    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb)
+    {
+        ShaderMaterial road = new() { Shader = shader, ResourceName = original.ResourceName };
+        if (original.AlbedoTexture is { } albedo) road.SetShaderParameter("albedo_tex", albedo);
+        road.SetShaderParameter("albedo_color", original.AlbedoColor);
+        road.SetShaderParameter("uv1_scale", original.Uv1Scale);
+        road.SetShaderParameter("uv1_offset", original.Uv1Offset);
+        bool normal = original.NormalEnabled && original.NormalTexture is not null;
+        road.SetShaderParameter("use_normal", normal);
+        if (normal)
+        {
+            road.SetShaderParameter("normal_tex", original.NormalTexture);
+            road.SetShaderParameter("normal_scale", original.NormalScale);
+        }
+        bool roughnessTexture = original.RoughnessTexture is not null;
+        road.SetShaderParameter("use_roughness_tex", roughnessTexture);
+        if (roughnessTexture) road.SetShaderParameter("roughness_tex", original.RoughnessTexture);
+        road.SetShaderParameter("roughness_value", original.Roughness);
+        road.SetShaderParameter("metallic_value", original.Metallic);
+        road.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+        return road;
+    }
+
     private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
     {
         material.SetShaderParameter("use_texture", texture is not null);

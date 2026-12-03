@@ -1,5 +1,6 @@
 using Godot;
 using RacingGame.Client.Gameplay;
+using RacingGame.Client.Track;
 using RacingGame.Client.Vehicle;
 using RacingGame.Host;
 
@@ -66,6 +67,75 @@ public partial class RacingGameRoot
         if (!RenderQualitySettings.TryParse(name, out RenderQuality quality) || _weatherLook is null) return;
         RenderQualitySettings.Current = quality;
         RenderQualitySettings.Apply(GetViewport(), _weatherLook);
+    }
+
+    /// <summary>
+    /// Verification API for tools/capture_track_render.gd: diagnostic of the road state, "coordonnees" (stripes of the road coordinates, plus the
+    /// numeric check of UV2) or "classement" (road green, kerbs blue), anything else switches it off.
+    /// </summary>
+    public void SetRenderDebugForVerification(string mode)
+    {
+        if (_host is not { } host) return;
+        int value = mode switch { "coordonnees" => 1, "classement" => 2, _ => 0 };
+        _roadState ??= new RoadStateTextures(host.Info.Stage);
+        _roadState.SetDebugMode(value);
+        if (value == 1) CheckRoadCoordinates(host.Info.Stage);
+    }
+
+    private const float RoadUvToleranceMeters = 0.15f;
+    // Contract: 0.5 m. Beyond ~0.1 m the nearest overlay vertex is another vertex (the overlay keeps fewer), and the gap measures the distance between them, not the UV2.
+    private const float RoadUvMatchMeters = 0.1f;
+
+    /// <summary>
+    /// Compares the baked UV2 station of 500 road vertices with the station of the nearest vertex of the overlay mesh (within <see cref="RoadUvMatchMeters"/>), modulo the road length;
+    /// prints "ROADUV ecart p95=..." and reports an error above <see cref="RoadUvToleranceMeters"/>.
+    /// </summary>
+    private void CheckRoadCoordinates(StageInfo stage)
+    {
+        List<(Vector3 World, float Station)> vertices = [];
+        Stack<Node> nodes = new([_stageVisual!]);
+        while (nodes.Count > 0)
+        {
+            Node node = nodes.Pop();
+            foreach (Node child in node.GetChildren()) nodes.Push(child);
+            if (node is not MeshInstance3D { Mesh: { } mesh } instance) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? material = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (material is not ShaderMaterial shader
+                    || !(shader.Shader?.ResourcePath.EndsWith("RoadSurface.gdshader") == true || shader.GetShaderParameter("road_state").AsBool())) continue;
+                Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+                if (arrays[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array() is not { Length: > 0 } positions
+                    || arrays[(int)Godot.Mesh.ArrayType.TexUV2].AsVector2Array() is not { } uv2 || uv2.Length != positions.Length) continue;
+                Transform3D toWorld = instance.GlobalTransform;
+                for (int i = 0; i < positions.Length; i++)
+                    if (uv2[i].Y < 500f && (uv2[i].X != 0f || uv2[i].Y != 0f)) vertices.Add((toWorld * positions[i], uv2[i].X));
+            }
+        }
+        OverlayMeshInfo overlay = stage.OverlayMesh.GetAwaiter().GetResult();
+        float length = stage.RoadLengthMeters;
+        Random random = new(37);
+        List<float> gaps = [];
+        for (int sample = 0; sample < 500 && vertices.Count > 0; sample++)
+        {
+            (Vector3 world, float station) = vertices[random.Next(vertices.Count)];
+            float best = RoadUvMatchMeters * RoadUvMatchMeters;
+            int nearest = -1;
+            for (int i = 0; i < overlay.Positions.Length; i++)
+            {
+                float dx = overlay.Positions[i].X - world.X, dy = overlay.Positions[i].Y - world.Y, dz = overlay.Positions[i].Z - world.Z;
+                float squared = dx * dx + dy * dy + dz * dz;
+                if (squared < best) { best = squared; nearest = i; }
+            }
+            if (nearest < 0) continue;
+            float gap = MathF.Abs(station - overlay.Uvs[nearest].X) % length;
+            gaps.Add(MathF.Min(gap, length - gap));
+        }
+        gaps.Sort();
+        float p95 = gaps.Count == 0 ? float.PositiveInfinity : gaps[Math.Min(gaps.Count - 1, (int)MathF.Ceiling(.95f * gaps.Count) - 1)];
+        GD.Print(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"ROADUV ecart p95={p95:F3} m n={gaps.Count}"));
+        if (!(p95 <= RoadUvToleranceMeters))
+            GD.PushError($"ROADUV: p95 above {RoadUvToleranceMeters} m (UV2 compression or glbToIso).");
     }
 
     /// <summary>Verification API for tools/capture_track_render.gd: road length (x) and start station (y) of the stage, in metres.</summary>
