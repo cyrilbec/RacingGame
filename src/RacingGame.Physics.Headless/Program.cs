@@ -500,6 +500,7 @@ Run("température, pression, usure spatiale et allocations du modèle de pneu", 
 RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(LoadSpecs(porscheConfigPath)));
 Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(LoadSpecs(porscheConfigPath)));
 Run("émissions : mouillé, vapeur et gerbe (Porsche 992)", () => TireEmissionScenarios.Wet(LoadSpecs(porscheConfigPath)));
+Run("émissions : patinage mouillé, vapeur (Porsche 992)", () => TireEmissionScenarios.WetSpin(LoadSpecs(porscheConfigPath)));
 Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(LoadSpecs(porscheConfigPath)));
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
 Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));

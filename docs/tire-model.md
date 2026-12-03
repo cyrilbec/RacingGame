@@ -188,7 +188,7 @@ Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la
 
 Notations : `A = L·l` aire de l'empreinte, `V_g` vitesse de glissement du sol sous la roue, `P` puissance de glissement, `h` hauteur d'eau (sur `TarmacWet`, au moins `waterDepthMeters` du profil).
 
-**Surfaces de gomme** (bitume sec, mouillé, vibreur) : `β = e_g / (e_g + e_s)` ; avec de l'eau, `ṁ_w = ρ_w·h·l·max(V_g, L/τ)`, vapeur `min(P, ṁ_w·E_v) / E_v`, gerbe `ρ_w·h·l·V_g − vapeur` et puissance sèche `P − ṁ_w·E_v` ; température éclair `T_f = T_bande + 2·(β·P_sec/A)·√(t_c/π)/e_g`, `t_c = min(L/|vitesse de bande|, 0,2 s)` ; fumée `smoothstep(200, 320 °C, T_f) · β · P_sec / E_abl`.
+**Surfaces de gomme** (bitume sec, mouillé, vibreur) : `β = e_g / (e_g + e_s)` ; avec de l'eau, renouvellement `V_r = max(V_g, L/τ)`, `ṁ_w = ρ_w·h·l·V_r` ; l'eau prend d'abord la chaleur sensible jusqu'à 100 °C dans la couche que la chaleur atteint pendant la traversée, `δ = min(h, √(π·α_w·L/V_r)/2)`, soit `P_s = ρ_w·δ·l·V_r·c_w·(100 − T_amb)` ; vapeur `clamp((P − P_s)/E_v, 0, ṁ_w)`, gerbe `ρ_w·h·l·V_g − vapeur` et puissance sèche `P − P_s − ṁ_w·E_v`. En roulant, `P_s` dépasse la puissance de glissement : pas de vapeur au patinage ni au blocage à grande vitesse, seulement au burnout à l'arrêt ; température éclair `T_f = T_bande + 2·(β·P_sec/A)·√(t_c/π)/e_g`, `t_c = min(L/|vitesse de bande|, 0,2 s)` ; fumée `smoothstep(200, 320 °C, T_f) · β · P_sec / E_abl`.
 
 **Sols** (herbe, gravier, sable, terre) : matière arrachée `P/E_sol + ρ_sol·d·l·|vitesse de bande|` ; poussière `f·ṁ` avec `f = f_fine·exp(−h/0,2 mm)`, projections `(1−f)·ṁ` ; gerbe `ρ_w·h·l·V_g` si `h > 0`.
 
