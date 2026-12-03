@@ -17,6 +17,7 @@ uniform vec2 wind_dir = vec2(0.707, -0.707);
 uniform float sway_amp = 0.15;
 
 varying float fade;
+varying float outgoing;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -33,6 +34,7 @@ float bayer4(vec2 frag) {
 
 void vertex() {
 	fade = INSTANCE_CUSTOM.x;
+	outgoing = INSTANCE_CUSTOM.y;
 	if (wind) {
 		// Ancrage en repère modèle : le pied reste fixe, la cime bouge le plus.
 		float a = clamp(VERTEX.y / height_m, 0.0, 1.0);
@@ -45,7 +47,11 @@ void vertex() {
 }
 
 void fragment() {
-	if (fade < 1.0 && bayer4(FRAGCOORD.xy) > fade) discard;
+	// Tramage complémentaire : le nouveau niveau garde les pixels sous le seuil, le niveau quitté les autres.
+	if (fade < 1.0) {
+		float b = bayer4(FRAGCOORD.xy);
+		if (outgoing > 0.5 ? b <= fade : b > fade) discard;
+	}
 	vec4 base = texture(albedo_tex, UV);
 	// Le revers d'une carte est déjà retourné par le moteur (cull_disabled) : pas de second retournement.
 	vec3 normal = NORMAL;

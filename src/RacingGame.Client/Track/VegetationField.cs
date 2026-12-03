@@ -7,23 +7,23 @@ namespace RacingGame.Client.Track;
 /// Arbres 3D d'un circuit (plan 39, contrat-affichage.md) : lit vegetation.json, masque les cartes d'arbres du visuel et
 /// pose les arbres en <see cref="MultiMeshInstance3D"/> par (essence, variante, niveau). Le niveau (LOD0 à LOD2) est choisi
 /// par le CPU à 10 Hz, ou dès que la caméra a bougé de plus de 4 m ; au-delà de la dernière distance, l'arbre est caché.
-/// Calque de rendu partagé avec <see cref="GrassBlades"/> : exclu des rétroviseurs. Sans fondu ni imposteur (prompt 07).
+/// Calque de rendu partagé avec <see cref="GrassBlades"/> : exclu des rétroviseurs. Quatrième niveau : imposteur (quad à 8 vues). Fondu tramé de 0,3 s entre niveaux.
 /// </summary>
 internal sealed partial class VegetationField : Node3D
 {
     internal const string FileName = "vegetation.json";
-    internal const string ShaderPath = "res://Track/Vegetation.gdshader";
-    private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, MinScale = 0.5f, MaxScale = 1.5f, MinHardScale = 0.3f;
-    private const int Levels = 3, Stride = 16;
+    internal const string ShaderPath = "res://Track/Vegetation.gdshader", ImpostorShaderPath = "res://Track/VegetationImpostor.gdshader";
+    private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, MinScale = 0.5f, MaxScale = 1.5f, MinHardScale = 0.3f, FadeSeconds = 0.3f;
+    private const int Levels = 4, Stride = 16, Impostor = 3;
     private const int Hidden = -1;
 
-    private static readonly string[] LevelNames = ["LOD0", "LOD1", "LOD2"];
+    private static readonly string[] LevelNames = ["LOD0", "LOD1", "LOD2", "IMP"];
 
     private sealed class Model
     {
         public required string Species;
-        public required ArrayMesh[] Meshes;
-        public float HeightM, CrownRadiusM;
+        public required Mesh[] Meshes;
+        public float HeightM, CrownRadiusM, ImpostorSizeM;
     }
 
     private readonly record struct TreeData(Vector3 Foot, float YawRad, float Scale, float CrownRadius);
@@ -37,6 +37,9 @@ internal sealed partial class VegetationField : Node3D
         public required int[] Counts;
         public required bool[] Dirty;
         public required int[] Level;
+        public required int[] Previous;
+        public required float[] Fade;
+        public bool Fading;
     }
 
     private readonly List<Group> _groups = [];
@@ -143,7 +146,8 @@ internal sealed partial class VegetationField : Node3D
             Group group = new()
             {
                 Model = model, Trees = list, Nodes = new MultiMeshInstance3D[Levels], Buffers = new float[Levels][],
-                Counts = new int[Levels], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray()
+                Counts = new int[Levels], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray(),
+                Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray()
             };
             for (int level = 0; level < Levels; level++)
             {
@@ -158,7 +162,7 @@ internal sealed partial class VegetationField : Node3D
                 MultiMeshInstance3D node = new()
                 {
                     Name = $"{species}_v{variant}_{LevelNames[level]}", Multimesh = multimesh, Layers = GrassBlades.RenderLayer,
-                    CastShadow = level <= shadowLod ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+                    CastShadow = level <= shadowLod && level < Impostor ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                     CustomAabb = new Aabb(new Vector3(-4000f, -200f, -4000f), new Vector3(8000f, 600f, 8000f))
                 };
                 group.Nodes[level] = node;
@@ -180,7 +184,7 @@ internal sealed partial class VegetationField : Node3D
         Node root = scene.Instantiate();
         try
         {
-            ArrayMesh[] meshes = new ArrayMesh[Levels];
+            Mesh[] meshes = new Mesh[Levels];
             MeshInstance3D? lod0 = root.FindChild(LevelNames[0], true, false) as MeshInstance3D;
             float height = lod0 is null ? 0f : Extra(lod0, "heightM"), crown = lod0 is null ? 0f : Extra(lod0, "crownRadiusM");
             if (height <= 0f || crown <= 0f)
@@ -188,17 +192,30 @@ internal sealed partial class VegetationField : Node3D
                 GD.PushWarning($"VEGETATION extras heightM/crownRadiusM absents : {path}");
                 return null;
             }
-            for (int level = 0; level < Levels; level++)
+            float impostorSize = Extra(lod0!, "impostorSizeM");
+            for (int level = 0; level < Impostor; level++)
             {
                 if (root.FindChild(LevelNames[level], true, false) is not MeshInstance3D node || node.Mesh is not ArrayMesh source)
                 {
                     GD.PushWarning($"VEGETATION niveau {LevelNames[level]} absent : {path}");
                     return null;
                 }
-                meshes[level] = (ArrayMesh)source.Duplicate();
-                AssignMaterials(meshes[level], $"{library}/{species}", species, height);
+                ArrayMesh copy = (ArrayMesh)source.Duplicate();
+                AssignMaterials(copy, $"{library}/{species}", species, height);
+                meshes[level] = copy;
             }
-            return new Model { Species = species, Meshes = meshes, HeightM = height, CrownRadiusM = crown };
+            if (impostorSize <= 0f)
+            {
+                GD.PushWarning($"VEGETATION impostorSizeM absent : {path}");
+                return null;
+            }
+            string atlas = $"{library}/{species}/{species}_v{variant}_imp";
+            ShaderMaterial impostor = new() { Shader = GD.Load<Shader>(ImpostorShaderPath), ResourceName = $"{species}_v{variant}_imp" };
+            impostor.SetShaderParameter("atlas_tex", GD.Load<Texture2D>($"{atlas}.png"));
+            impostor.SetShaderParameter("atlas_n_tex", GD.Load<Texture2D>($"{atlas}_n.png"));
+            impostor.SetShaderParameter("use_hash", RenderQualitySettings.Has(RenderFeature.AlphaHash));
+            meshes[Impostor] = new QuadMesh { Size = new Vector2(impostorSize, impostorSize), CenterOffset = new Vector3(0f, impostorSize * 0.5f, 0f), Material = impostor };
+            return new Model { Species = species, Meshes = meshes, HeightM = height, CrownRadiusM = crown, ImpostorSizeM = impostorSize };
         }
         finally
         {
@@ -248,12 +265,36 @@ internal sealed partial class VegetationField : Node3D
     {
         _clock += (float)delta;
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
+        AdvanceFades((float)delta);
         Vector3 eye = ToLocal(camera.GlobalPosition);
         bool moved = float.IsNaN(_lastEye.X) || new Vector2(eye.X - _lastEye.X, eye.Z - _lastEye.Z).Length() > MoveMeters;
         if (_clock < UpdateSeconds && !moved) return;
         _clock = 0f;
         _lastEye = eye;
         Update(new Vector2(eye.X, eye.Z));
+    }
+
+    /// <summary>Fait avancer les fondus en cours ; le niveau quitté disparaît des tampons quand le fondu est fini.</summary>
+    private void AdvanceFades(float delta)
+    {
+        float step = delta / FadeSeconds;
+        foreach (Group group in _groups)
+        {
+            if (!group.Fading) continue;
+            bool any = false;
+            for (int i = 0; i < group.Trees.Count; i++)
+            {
+                if (group.Fade[i] >= 1f) continue;
+                group.Fade[i] += step;
+                if (group.Level[i] >= 0) group.Dirty[group.Level[i]] = true;
+                if (group.Previous[i] >= 0) group.Dirty[group.Previous[i]] = true;
+                if (group.Fade[i] >= 1f) { group.Fade[i] = 1f; group.Previous[i] = Hidden; }
+                else any = true;
+            }
+            group.Fading = any;
+            for (int level = 0; level < Levels; level++)
+                if (group.Dirty[level]) Upload(group, level);
+        }
     }
 
     private void Update(Vector2 eye)
@@ -268,14 +309,20 @@ internal sealed partial class VegetationField : Node3D
                 for (int level = 0; level < Levels && group.Trees[i].Scale > 0f; level++)
                     if (distance < _distances[level] * (1f + (level == current ? Hysteresis : 0f))) { wanted = level; break; }
                 if (wanted == current) continue;
+                if (group.Previous[i] >= 0) group.Dirty[group.Previous[i]] = true;
                 if (current >= 0) group.Dirty[current] = true;
                 if (wanted >= 0) group.Dirty[wanted] = true;
+                // Premier placement : sans fondu. Ensuite : le niveau quitté reste affiché pendant le fondu.
+                bool first = current < Hidden;
+                group.Previous[i] = first ? Hidden : current;
+                group.Fade[i] = first ? 1f : 0f;
+                group.Fading |= !first;
                 group.Level[i] = wanted;
             }
             for (int level = 0; level < Levels; level++)
                 if (group.Dirty[level]) Upload(group, level);
         }
-        _counts["lod0"] = _counts["lod1"] = _counts["lod2"] = _counts["caches"] = 0;
+        _counts["lod0"] = _counts["lod1"] = _counts["lod2"] = _counts["imp"] = _counts["caches"] = 0;
         foreach (Group group in _groups)
             foreach (int level in group.Level)
                 _counts[level < 0 ? "caches" : LevelNames[level].ToLowerInvariant()]++;
@@ -287,14 +334,16 @@ internal sealed partial class VegetationField : Node3D
         int n = 0;
         for (int i = 0; i < group.Trees.Count; i++)
         {
-            if (group.Level[i] != level) continue;
+            bool entering = group.Level[i] == level, leaving = group.Previous[i] == level && group.Fade[i] < 1f;
+            if (!entering && !leaving) continue;
             TreeData tree = group.Trees[i];
             float c = MathF.Cos(tree.YawRad) * tree.Scale, s = MathF.Sin(tree.YawRad) * tree.Scale;
             int o = n * Stride;
             buffer[o] = c; buffer[o + 1] = 0f; buffer[o + 2] = s; buffer[o + 3] = tree.Foot.X;
             buffer[o + 4] = 0f; buffer[o + 5] = tree.Scale; buffer[o + 6] = 0f; buffer[o + 7] = tree.Foot.Y;
             buffer[o + 8] = -s; buffer[o + 9] = 0f; buffer[o + 10] = c; buffer[o + 11] = tree.Foot.Z;
-            buffer[o + 12] = 1f; buffer[o + 13] = 0f; buffer[o + 14] = 0f; buffer[o + 15] = 0f;
+            // x = progression du fondu du nouveau niveau, y = 1 pour le niveau quitté (tramage complémentaire).
+            buffer[o + 12] = group.Fade[i]; buffer[o + 13] = leaving && !entering ? 1f : 0f; buffer[o + 14] = 0f; buffer[o + 15] = 0f;
             n++;
         }
         group.Counts[level] = n;
