@@ -1,0 +1,76 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
+
+// Arbres 3D de VegetationField (plan 39) : feuillage (Leaves, Moss) en alpha haché ou à seuil, écorce (Bark) opaque.
+// COLOR porte l'occlusion cuite dans le modèle. Fondu entre niveaux : rejet tramé par INSTANCE_CUSTOM.x (1 = plein).
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_normal = false;
+uniform bool leaf = true;
+uniform bool use_hash = true;
+uniform bool wind = false;
+uniform float height_m = 10.0;
+uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
+uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
+uniform float backlight_scale = 0.45;
+uniform vec2 wind_dir = vec2(0.707, -0.707);
+uniform float sway_amp = 0.15;
+
+varying float fade;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float bayer4(vec2 frag) {
+	ivec2 p = ivec2(frag) & ivec2(3);
+	int i = p.x + p.y * 4;
+	const float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return (m[i] + 0.5) / 16.0;
+}
+
+void vertex() {
+	fade = INSTANCE_CUSTOM.x;
+	if (wind) {
+		// Ancrage en repère modèle : le pied reste fixe, la cime bouge le plus.
+		float a = clamp(VERTEX.y / height_m, 0.0, 1.0);
+		a *= a;
+		vec3 root = MODEL_MATRIX[3].xyz;
+		float phase = hash12(floor(root.xz / 6.0)) * TAU;
+		vec3 sway = vec3(wind_dir.x, 0.0, wind_dir.y) * sway_amp * a * sin(TIME * 1.1 + phase);
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * sway;
+	}
+}
+
+void fragment() {
+	if (fade < 1.0 && bayer4(FRAGCOORD.xy) > fade) discard;
+	vec4 base = texture(albedo_tex, UV);
+	// Le revers d'une carte est déjà retourné par le moteur (cull_disabled) : pas de second retournement.
+	vec3 normal = NORMAL;
+	if (use_normal) {
+		// Repère tangent déduit des dérivées d'écran : le GLB n'a pas de tangentes.
+		vec3 sampled = texture(normal_tex, UV).xyz * 2.0 - 1.0;
+		vec3 dp1 = dFdx(VERTEX);
+		vec3 dp2 = dFdy(VERTEX);
+		vec2 duv1 = dFdx(UV);
+		vec2 duv2 = dFdy(UV);
+		vec3 n = normalize(NORMAL);
+		vec3 dp2perp = cross(dp2, n);
+		vec3 dp1perp = cross(n, dp1);
+		vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+		vec3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+		float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+		normal = normalize(mat3(t * scale, b * scale, n) * normalize(sampled));
+	}
+	ALBEDO = base.rgb * COLOR.rgb;
+	if (leaf) {
+		ALPHA = use_hash ? base.a : step(0.5, base.a);
+		ALPHA_HASH_SCALE = 1.0;
+		BACKLIGHT = ALBEDO * backlight_scale;
+	}
+	NORMAL = normal;
+	ROUGHNESS = roughness_value;
+	SPECULAR = specular_value;
+}
