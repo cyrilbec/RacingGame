@@ -58,6 +58,15 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - 2026-12-03 : `RubberOverlay` reste en repli, pour un circuit sans `road_materials.json`.
 - 2026-12-03 : la couverture nuageuse et la température de l'air sont ajoutées à `FrameView.Weather` (frontière, plan 22) pour le ciel, les ombres de nuages et le mirage.
 
+- 2026-12-03 (mise à jour) : ajout des prompts 17 à 22, à la demande de l'utilisateur. La finalisation garde son numéro 16 et passe en fin de liste.
+  - Contrainte rappelée par l'utilisateur : le GLB d'un circuit n'est pas modifié. Seule exception : la cuisson `TEXCOORD_1` du prompt 05, que l'utilisateur garde (le GLB est un produit de l'import). Les ajouts passent par des matériaux de remplacement, des nœuds ajoutés et des fichiers annexes (`materials_look.json`, `far_height.bin`).
+  - Sondes de reflet : placées d'après `StageInfo.RoadFrameAt` (frontière existante, aucun fichier). Voitures exclues du rendu des sondes. La voiture du joueur garde sa sonde vivante du plan 36 (`ReflectionMask`).
+  - Familles hors route : projection biplanaire sans pavage hexagonal (coût), fichier écrit à la main pour survivre aux réimports.
+  - Feuillage : ancrage par `UV.y` seulement s'il est confirmé sur les textures ; sinon frémissement seul.
+  - Ombres lointaines : champ de hauteur rastérisé sur CPU dans Godot avec affichage (le mode headless ne garde pas les maillages). Le terme est intégré à `CloudShadowEffect`, pour une seule reconstruction et sans double assombrissement.
+  - Vignette et grain : `CanvasLayer` −1 plutôt que le compositeur, pour passer après FSR2 et le tonemapping. La LUT impose de garder `AdjustmentEnabled` au sec.
+  - Écartés par l'utilisateur : aberration chromatique, decals d'huile et de saleté, normales générées hors ligne, occlusion culling. Les LOD automatiques sont déjà actifs (`generate_lods=true`). L'anisotrope est déjà à 16x.
+
 ## Pré-mortem
 
 | Cause d'échec plausible | Parade |
@@ -72,3 +81,9 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 | SDFGI qui fuit ou assombrit sous les arbres | Planche ; désactivé en Haut si le défaut est visible |
 | Sebring indisponible sur la branche | Captures sur Imola seul, signalées |
 | Plan 34 non fusionné | Le prompt 05 s'arrête et le demande |
+| Sondes : voiture figée dans les reflets, à-coup au chargement | `CullMask` sans les calques voiture ; création étalée sur plusieurs images ; vues `depart` mouillé |
+| Familles : publicités ou marquages délavés, moiré | Zones claires préservées ; fondu au loin ; regex prudentes |
+| Feuillage décollé de son pied ou fantôme FSR2 | Ancrage vérifié sur les textures ; essai en jeu en finalisation |
+| Champ de hauteur pollué par un dôme de ciel | Exclusion par taille d'AABB ; PNG de contrôle ; hauteur au départ à ±0,3 m |
+| Bande visible au raccord des cascades | Poids complémentaire du fondu de Godot ; vue `ligne` ; `k` réglé une fois |
+| LUT qui disparaît au sec | Garde dans `WeatherLook.Apply` ; contrôle `GRADE identite` |

@@ -1,4 +1,4 @@
-# Prompt 05 — Cuisson des GLB, import AC refait et Imola traité
+# Prompt 05 — Cuisson des GLB et import AC
 
 Modèle : Sonnet, thinking medium
 
