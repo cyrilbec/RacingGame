@@ -38,8 +38,9 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 08 : kerb `up` ≥ 0,6 (curbs) ; gpu Imola mouillé 6,97.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
-- Prompt 09 : WeatherView CloudCover01, AirTemperatureC.
-- Prompt 10 : ciel procédural, nuages 24/4 pas ; gpu Imola mouillé 7,03.
+- Prompt 09 : CloudCover01, AirTemperatureC.
+- Prompt 10 : nuages 24/4 pas ; gpu Imola mouillé 7,03.
+- Prompt 11 : ombre de nuages ; gpu Imola mouillé 7,23.
 
 ## Prompts
 
@@ -53,7 +54,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 08 — Vibreurs : relief, usure, gomme](prompt-08.md) — Fait — dépend de 07 — capture
 - [Prompt 09 — Nuages et température dans FrameView](prompt-09.md) — Fait
 - [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — Fait — dépend de 08, 09 — capture
-- [Prompt 11 — Chaîne de post-traitement et ombres de nuages](prompt-11.md) — À faire — dépend de 10 — capture
+- [Prompt 11 — Chaîne de post-traitement et ombres de nuages](prompt-11.md) — Fait — dépend de 10 — capture
 - [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — À faire — dépend de 11 — capture
 - [Prompt 13 — Flou de mouvement](prompt-13.md) — À faire — dépend de 12 — capture
 - [Prompt 14 — Mirage de chaleur](prompt-14.md) — À faire — dépend de 13 — capture
