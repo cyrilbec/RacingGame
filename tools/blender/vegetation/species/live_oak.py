@@ -35,13 +35,13 @@ def skeleton(rnd, p):
         start = trunk.pts[-1].lerp(trunk.pts[-4], rnd.uniform(0, 1))
         length = rnd.uniform(0.75, 0.95) * math.hypot(spread * 0.8, height - trunk_h)
         limb = C._grow(rnd, start, direction(az, math.radians(rnd.uniform(38, 58))), length,
-                     rnd.uniform(0.42, 0.5), 0.06, 1, 0.3, 0.09, lambda t: -0.022, taper=1.2)
+                     rnd.uniform(0.42, 0.5), 0.06, 1, 0.3, 0.15, lambda t: -0.022, taper=1.2)
         limbs.append(limb)
         i = int(len(limb.pts) * rnd.uniform(0.3, 0.5))  # fourche
         fd = C._deviate(limb.dirs[i], math.radians(rnd.uniform(28, 45)), rnd.uniform(0, math.tau))
         fd = Vector((fd.x, fd.y, abs(fd.z))).normalized()
         limbs.append(C._grow(rnd, limb.pts[i] - fd * limb.rads[i] * 0.5, fd, length * rnd.uniform(0.55, 0.7),
-                           limb.rads[i] * 0.75, 0.05, 1, 0.3, 0.09, lambda t: -0.02, taper=1.2))
+                           limb.rads[i] * 0.75, 0.05, 1, 0.3, 0.15, lambda t: -0.02, taper=1.2))
     n_low = rnd.randint(2, 3)
     for k in range(n_low):  # branches basses rampantes
         az = az0 + (k + 0.5) * math.tau / n_low + rnd.uniform(-0.4, 0.4)
@@ -52,7 +52,7 @@ def skeleton(rnd, p):
             return -droop if t < 0.6 else 0.08 * (t - 0.6) / 0.4
 
         limbs.append(C._grow(rnd, start, direction(az, math.radians(rnd.uniform(10, 22))),
-                           spread * rnd.uniform(0.95, 1.15), rnd.uniform(0.3, 0.38), 0.05, 1, 0.3, 0.08,
+                           spread * rnd.uniform(0.95, 1.15), rnd.uniform(0.3, 0.38), 0.05, 1, 0.3, 0.12,
                            tropism, min_z=1.2, taper=1.3))
     wood += limbs
 

@@ -16,7 +16,7 @@ import bpy
 import numpy as np
 from mathutils import Vector, noise
 
-BUDGETS = {0: 25000, 1: 5000, 2: 1200}
+BUDGETS = {0: 32000, 1: 5000, 2: 1200}
 
 
 class BudgetError(RuntimeError):
@@ -174,7 +174,7 @@ def _bleed(img):
     img[~opaque, :3] = img[opaque, :3].mean(axis=0)
 
 
-LEAF_PALETTE = np.array([(0.09, 0.16, 0.06), (0.13, 0.22, 0.08), (0.18, 0.27, 0.09), (0.23, 0.31, 0.11)])
+LEAF_PALETTE = np.array([(0.12, 0.20, 0.07), (0.17, 0.27, 0.09), (0.22, 0.33, 0.10), (0.28, 0.38, 0.12)])
 LEAF_WEIGHTS = np.array([0.25, 0.35, 0.25, 0.15])
 
 
@@ -376,6 +376,9 @@ def card_material(name, image, roughness):
     nt.links.new(tex.outputs["Color"], mul.inputs[0])
     nt.links.new(ao.outputs["Color"], mul.inputs[1])
     nt.links.new(mul.outputs[0], bsdf.inputs["Base Color"])
+    if "Emission Color" in bsdf.inputs and image.name.startswith("leaves"):  # translucidité : grappes à contre-jour
+        nt.links.new(mul.outputs[0], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 6.0
     nt.links.new(tex.outputs["Alpha"], clip.inputs[0])
     nt.links.new(clip.outputs[0], bsdf.inputs["Alpha"])
     # revers d'une carte : même normale que la face (sinon la normale retournée l'assombrit)
@@ -518,19 +521,24 @@ class Frame:
         return min(q.length, 1.0), (g.normalized() if g.length > 1e-6 else Vector((0, 0, 1)))
 
 
+GAP_SEED = Vector((17.3, 4.1, 9.7))
+
+
 def _leaf_card(rnd, fr, c, cn, radius, size_mul):
     d = _rand_unit(rnd)
     if d.dot(cn) < -0.2:
         d = -d
     pos = c + d * radius * (0.45 + 0.55 * rnd.random() ** 0.5)
-    n = _rand_unit(rnd)  # orientation libre : jamais toutes de tranche au bord ; la lumière vient des normales
-    n = Vector((n.x, n.y, n.z * 0.5)).normalized()
+    # cartes dans un cône autour de la direction extérieure de la touffe : jamais de tranche vue de dehors
+    n = Vector((cn.x, cn.y, cn.z * 0.6 + 0.75)).normalized()  # feuilles tournées vers le haut et le dehors
+    n = _deviate(n, math.radians(rnd.uniform(0, 40)), rnd.uniform(0, math.tau))
+    n = Vector((n.x, n.y, max(n.z, 0.5))).normalized()  # jamais de carte vue de tranche depuis l'horizontale
     up = Vector((0, 0, 1)) - n * n.z
     up = up.normalized() if up.length > 0.2 else _perp(n)
     up = _deviate(up, math.radians(rnd.uniform(0, 40)), rnd.uniform(0, math.tau))
     up = (up - n * up.dot(n)).normalized()
     right = up.cross(n).normalized()
-    size = rnd.uniform(1.1, 1.7) * size_mul
+    size = rnd.uniform(0.8, 1.3) * size_mul
     quad = _quad(pos, right, up, size, size)
     cu, cv = rnd.randint(0, 1) * 0.5, rnd.randint(0, 1) * 0.5
     uv = [(cu, cv), (cu + 0.5, cv), (cu + 0.5, cv + 0.5), (cu, cv + 0.5)]
@@ -540,9 +548,10 @@ def _leaf_card(rnd, fr, c, cn, radius, size_mul):
         local = v - c
         ln = local.normalized() if local.length > 1e-6 else cn
         height = min(max((v.z - fr.lo[2]) / max(fr.hi[2] - fr.lo[2], 1e-3), 0), 1)
-        clump_ao = 0.55 + 0.45 * min(max(ln.dot(cn) * 0.5 + 0.5, 0), 1)
-        ao.append(clump_ao * (0.35 + 0.65 * vd ** 1.5) * (0.75 + 0.25 * height))
-        normals.append((ln * 0.4 + vn * 0.6).normalized())
+        clump_ao = 0.62 + 0.38 * min(max(ln.dot(cn) * 0.5 + 0.5, 0), 1)
+        ao.append(clump_ao * (0.5 + 0.5 * vd ** 1.5) * (0.8 + 0.2 * height))
+        # normales de ciel : le dessus de la couronne reste clair, les grappes à contre-jour ne noircissent pas
+        normals.append((ln * 0.3 + vn * 0.3 + Vector((0, 0, 0.45))).normalized())
     return quad, uv, ao, normals
 
 
@@ -555,7 +564,9 @@ def build_foliage(rnd, fr, cards_per_clump=7):
         under = c.z < 3.2 + 2.5 * max(0.0, 1 - c.xy.length / 9.0)  # dessous dégagé : tronc et charpentières visibles
         if under or (depth < 0.55 and rnd.random() < 0.75):  # cœur de couronne : invisible, on éclaircit
             continue
-        radius = rnd.uniform(0.8, 1.9)
+        if noise.noise(c * 0.45 + GAP_SEED) > 0.18 and rnd.random() < 0.8:  # trouées : le bois se voit au travers
+            continue
+        radius = rnd.uniform(1.0, 2.2)
         clumps.append((c, cn, radius))
         for _ in range(cards_per_clump):
             cards.append(_leaf_card(rnd, fr, c, cn, radius, 1.0))
@@ -633,7 +644,7 @@ def mesh_tris(me):
 
 
 # (cartes par touffe LOD0, pas des points des branches, pas des charpentières)
-LOD0_PLANS = [(7, 1, 1), (7, 2, 1), (7, 3, 1), (7, 4, 1), (7, 4, 2), (7, 5, 2), (6, 5, 2), (6, 6, 3), (5, 6, 3)]
+LOD0_PLANS = [(10, 1, 1), (10, 2, 1), (10, 3, 1), (10, 4, 1), (10, 4, 2), (9, 5, 2), (8, 5, 2), (7, 5, 2), (6, 6, 3), (5, 6, 3)]
 # (fraction de touffes, pas charpentières, pas branches, rayon minimal des branches gardées)
 LOD1_PLANS = [(1.0, 1, 1, 0.04), (1.0, 2, 2, 0.04), (0.85, 2, 2, 0.05), (0.7, 2, 2, 0.06), (0.7, 3, 2, 0.08),
               (0.6, 3, 3, 0.08), (0.6, 3, 3, 0.12), (0.5, 3, 3, 0.12), (0.5, 4, 3, 9.0), (0.4, 4, 3, 9.0),
@@ -707,7 +718,7 @@ def build_variant(module, species_index, variant, materials):
     keep, sl, sb, min_r = plan1
     items1 = items_for(min_r)
     st1 = lambda b: sb if b.level == 2 else (sl if b.level == 1 else 1)
-    cards1 = foliage_lod(r1, fr, clumps, 3, 1.5, keep=keep)
+    cards1 = foliage_lod(r1, fr, clumps, 3, 1.9, keep=keep)
     lods.append(([(tubes_geo(items1, st1), bark), (cards_geo(cards1), leaves_m), (cards_geo(moss1), moss_m)],
                  {"keep": keep, "pas_charpentieres": sl, "pas_branches": sb, "rayon_min": min_r, "cartes": len(cards1)}))
 
@@ -722,7 +733,7 @@ def build_variant(module, species_index, variant, materials):
 
     plan2, _ = _first_fit(2, LOD2_PLANS, lod2_tris)
     cap, s2 = plan2
-    cards2 = foliage_lod(r2, fr, clumps, 1, 2.2, group=3, max_cards=cap)
+    cards2 = foliage_lod(r2, fr, clumps, 1, 2.8, group=3, max_cards=cap)
     lods.append(([(tubes_geo(items2, lambda b: s2), bark), (cards_geo(cards2), leaves_m)],
                  {"cartes_max": cap, "pas": s2, "cartes": len(cards2)}))
 
