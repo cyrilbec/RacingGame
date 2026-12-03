@@ -5,9 +5,9 @@ Modèle : Sonnet, thinking medium
 Contrats à lire : [contrat-vegetation-json.md](contrat-vegetation-json.md).
 
 - Préalable :
-  - si `main` contient `docs/plans/archives/37-rendu-piste/` et `src/RacingGame.Client/Assembly/RenderQualitySettings.cs` mais pas cette branche : `git merge --no-ff main`, l'arbre devant être propre avant ;
+  - si `main` contient `docs/plans/archives/37-rendu-piste/` et `src/RacingGame.Client/Assembly/RenderQualitySettings.cs` mais pas cette branche : `git merge --no-ff main` (arbre propre) ;
   - si `main` ne les contient pas : `Bloqué (plan 37 non fusionné)`, sans rien faire d'autre.
-- Objectif : écrire `vegetation.json` pour Sebring à partir des cartes d'arbres du GLB, selon le contrat.
+- Objectif : `vegetation.json` de Sebring d'après les cartes d'arbres du GLB.
 - Fichiers de départ :
   - `tools/glb_geometry.py` (`GlbGeometry`, l.~10) ;
   - `tools/assetto_corsa/test_import_ac_track.py` (`glb_json` l.~57, modèle de lecture et de test) ;
