@@ -13,7 +13,7 @@ Objectif : rendu de piste haut de gamme (asphalte, état de route, ciel, GI, ref
 - **`capture`** : avant `Fait`, l'orchestrateur donne `captures/rendu-piste/<tag>-comparaison.png` et `gpu.txt` à l'utilisateur et attend son accord ; retouches : même prompt relancé avec ses remarques, arbre gardé.
 - Planches : `./tools/capture-track-render.ps1 -Tag <tag> -Compare <avant>` (Haut), puis `-Quality Ultra` (tags `-ultra`) ; tags donnés par chaque prompt.
 - Prompt 05 : plan 34 (`feature/import-ac-tracks`) fusionné dans cette branche, sinon s'arrêter et le demander.
-- Client : `FrameView`, `HostBuffers`, `SessionInfo` et fichiers du package du circuit. Seule extension de frontière : prompt 09.
+- Client : `FrameView`, `HostBuffers`, `SessionInfo`. Extension de frontière : prompt 09.
 - Validation : `AGENTS.md`, plus les unittest de `tools/road_uv` (prompts 04, 05).
 
 ## Contrats figés
