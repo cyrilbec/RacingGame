@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Client.Assembly;
 
 namespace RacingGame.Client;
 
@@ -14,7 +15,6 @@ internal enum RenderFeature
 /// <summary>Préréglage de qualité graphique : `--quality` (prioritaire), sinon user://render_quality.cfg, sinon Haut. Client seul.</summary>
 internal static class RenderQualitySettings
 {
-    private const string FilePath = "user://render_quality.cfg";
     private static RenderQuality? _current;
 
     internal static IReadOnlyList<RenderQuality> All { get; } = [RenderQuality.Bas, RenderQuality.Moyen, RenderQuality.Haut, RenderQuality.Ultra];
@@ -32,17 +32,10 @@ internal static class RenderQualitySettings
         string[] args = OS.GetCmdlineUserArgs();
         for (int i = 0; i + 1 < args.Length; i++)
             if (args[i] == "--quality" && TryParse(args[i + 1], out RenderQuality fromArgs)) return fromArgs;
-        ConfigFile file = new();
-        if (file.Load(FilePath) == Error.Ok && TryParse(file.GetValue("render", "quality", "").AsString(), out RenderQuality saved)) return saved;
-        return RenderQuality.Haut;
+        return TryParse(LegacySettingsImporter.ReadRenderQualityName(), out RenderQuality saved) ? saved : RenderQuality.Haut;
     }
 
-    internal static void Save(RenderQuality quality)
-    {
-        ConfigFile file = new();
-        file.SetValue("render", "quality", quality.ToString());
-        file.Save(FilePath);
-    }
+    internal static void Save(RenderQuality quality) => LegacySettingsImporter.WriteRenderQualityName(quality.ToString());
 
     /// <summary>Lignes booléennes de la table déjà remplies (prompt 03) ; les autres restent à faux jusqu'à leur prompt.</summary>
     internal static bool Has(RenderFeature feature) => feature switch

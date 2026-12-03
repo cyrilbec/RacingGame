@@ -13,6 +13,8 @@ internal static class LegacySettingsImporter
     private const string WeatherCfg = "user://weather.cfg";
     private const string RubberCfg = "user://rubber-levels.cfg";
 
+    private const string RenderQualityCfg = "user://render_quality.cfg";
+
     private static bool s_done;
     private static HostSettings? s_settings;
 
@@ -46,6 +48,20 @@ internal static class LegacySettingsImporter
         if (!s_settings.HasSimulationFile) ImportSimulation(s_settings);
         if (!s_settings.HasWeatherFile) ImportWeather(s_settings);
         if (!s_settings.HasRubberFile) ImportRubber(s_settings);
+    }
+
+    /// <summary>Nom du préréglage de qualité enregistré dans user://render_quality.cfg (section render, clé quality), ou chaîne vide.</summary>
+    public static string ReadRenderQualityName()
+    {
+        using ConfigFile file = new();
+        return file.Load(RenderQualityCfg) == Error.Ok ? file.GetValue("render", "quality", "").AsString() : "";
+    }
+
+    public static void WriteRenderQualityName(string name)
+    {
+        using ConfigFile file = new();
+        file.SetValue("render", "quality", name);
+        file.Save(RenderQualityCfg);
     }
 
     private static void ImportSimulation(HostSettings settings)
