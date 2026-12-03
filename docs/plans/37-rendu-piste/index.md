@@ -10,7 +10,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 
 ## Règles communes
 
-- **`capture`** : avant `Fait`, l'orchestrateur donne `captures/rendu-piste/<tag>-comparaison.png` et `gpu.txt` à l'utilisateur et attend son accord ; retouches : même prompt relancé avec ses remarques, arbre gardé.
+- **`capture`** : avant `Fait`, planche et `gpu.txt` soumis à l'utilisateur ; retouches : même prompt relancé, arbre gardé.
 - Planches : `./tools/capture-track-render.ps1 -Tag <tag> -Compare <avant>` (Haut), puis `-Quality Ultra` (tags `-ultra`) ; tags donnés par chaque prompt.
 - Prompt 05 : plan 34 (`feature/import-ac-tracks`) fusionné dans cette branche, sinon s'arrêter et le demander.
 - Client : `FrameView`, `HostBuffers`, `SessionInfo`. Extension de frontière : prompt 09.
@@ -39,6 +39,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
 - Prompt 09 : WeatherView CloudCover01, AirTemperatureC.
+- Prompt 10 : ciel procédural, nuages 24/4 pas ; gpu Imola mouillé 7,03.
 
 ## Prompts
 
@@ -51,7 +52,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 07 — Asphalte](prompt-07.md) — Fait — dépend de 06 — capture
 - [Prompt 08 — Vibreurs : relief, usure, gomme](prompt-08.md) — Fait — dépend de 07 — capture
 - [Prompt 09 — Nuages et température dans FrameView](prompt-09.md) — Fait
-- [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — À faire — dépend de 08, 09 — capture
+- [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — Fait — dépend de 08, 09 — capture
 - [Prompt 11 — Chaîne de post-traitement et ombres de nuages](prompt-11.md) — À faire — dépend de 10 — capture
 - [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — À faire — dépend de 11 — capture
 - [Prompt 13 — Flou de mouvement](prompt-13.md) — À faire — dépend de 12 — capture
