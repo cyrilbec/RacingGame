@@ -8,6 +8,7 @@ namespace RacingGame.Host.Native;
 internal sealed class NativeHost : IDisposable
 {
     private bool _disposed;
+    private SessionInfoBlock? _sessionInfo;
 
     private NativeHost(GameHost host, ControlsService controls)
     {
@@ -57,6 +58,9 @@ internal sealed class NativeHost : IDisposable
         }
     }
 
+    /// <summary>Bloc natif des informations de session, construit au premier appel puis réutilisé (libéré par <see cref="Dispose"/>).</summary>
+    public unsafe RgSessionInfo* SessionInfo => (_sessionInfo ??= SessionInfoBlock.Build(Host.Info)).Info;
+
     public void Start() => Host.Start();
 
     public void Tick(double dt, ref FrameView view)
@@ -73,6 +77,7 @@ internal sealed class NativeHost : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _sessionInfo?.Dispose();
         Controls.Flush();
         Host.Dispose();
         Controls.Dispose();

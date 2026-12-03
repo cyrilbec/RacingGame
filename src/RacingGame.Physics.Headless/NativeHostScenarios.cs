@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using RacingGame.Controls;
@@ -88,6 +89,89 @@ internal static unsafe class NativeHostScenarios
         Console.WriteLine("    touches natives : 62 éléments, profil clavier par défaut identique à DefaultKeyboardKeys");
     }
 
+
+    /// <summary>Informations de session à plat : lecture par pointeurs du bloc rendu par l'export, égalités au bit près.</summary>
+    public static void VerifySessionInfo()
+    {
+        var create = (delegate* unmanaged[Cdecl]<RgHostOptions*, nint*, int>)&Exports.Create;
+        var sessionInfo = (delegate* unmanaged[Cdecl]<nint, RgSessionInfo**, int>)&Exports.SessionInfoExport;
+        var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), "rg-native-info-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(userData);
+        nint contentRoot = Marshal.StringToCoTaskMemUTF8(clientRoot), userDir = Marshal.StringToCoTaskMemUTF8(userData);
+        nint vehicle = Marshal.StringToCoTaskMemUTF8(VehicleId), stage = Marshal.StringToCoTaskMemUTF8(StageId);
+        nint handle = 0;
+        try
+        {
+            RgHostOptions o = new()
+            {
+                StructSize = (uint)sizeof(RgHostOptions), ContentRoot = (byte*)contentRoot, UserDataDir = (byte*)userDir,
+                VehicleId = (byte*)vehicle, StageId = (byte*)stage, Engine = 1, Focused = 1,
+            };
+            int code = create(&o, &handle);
+            Require(code == 0 && handle != 0, $"rg_host_create : {code}");
+            RgSessionInfo* info = null;
+            Require(sessionInfo(0, &info) == -1, "rg_host_session_info : poignée nulle attendue en erreur -1");
+            Require(sessionInfo(handle, null) == -1, "rg_host_session_info : sortie nulle attendue en erreur -1");
+            Require(sessionInfo(handle, &info) == 0 && info != null, "rg_host_session_info");
+            RgSessionInfo* again = null;
+            Require(sessionInfo(handle, &again) == 0 && again == info, "second appel : même pointeur attendu");
+
+            SessionInfo expected;
+            NativeHost second = NativeHost.Create(o.ToManaged());
+            try { expected = second.Host.Info; }
+            finally { second.Dispose(); }
+            Require(info->StructSize == (uint)sizeof(RgSessionInfo), $"struct_size {info->StructSize} (attendu {sizeof(RgSessionInfo)})");
+            CheckVehicle(&info->Vehicle, expected.Vehicle);
+            Require(info->OpponentCount == expected.Opponents.Count, $"opponent_count {info->OpponentCount}");
+            for (int i = 0; i < info->OpponentCount; i++) CheckVehicle(info->Opponents + i, expected.Opponents[i]);
+            StageInfo st = expected.Stage;
+            Require(Str(info->Stage.Id) == st.Id, "stage.id");
+            RequireBits(info->Stage.RoadLengthM, st.RoadLengthMeters, "road_length_m");
+            RequireBits(info->Stage.StartStationM, st.StartStation, "start_station_m");
+            RequireBits(info->Stage.FinishStationM, st.FinishStation, "finish_station_m");
+            Require(info->Stage.CheckpointCount == st.CheckpointStations.Count, $"checkpoint_count {info->Stage.CheckpointCount} (attendu {st.CheckpointStations.Count})");
+            for (int i = 0; i < info->Stage.CheckpointCount; i++) RequireBits(info->Stage.CheckpointStationsM[i], st.CheckpointStations[i], $"checkpoint[{i}]");
+            Console.WriteLine($"    informations de session : sizeof(rg_vehicle_info) {sizeof(RgVehicleInfo)}, sizeof(rg_session_info) {sizeof(RgSessionInfo)}, " +
+                $"{info->Stage.CheckpointCount} points de contrôle, {info->OpponentCount} adversaires, roues '{Str(info->Vehicle.Wheels.Name0)}'..., volant '{Str(info->Vehicle.SteeringWheel)}', étriers NULL");
+        }
+        finally
+        {
+            if (handle != 0) destroy(handle);
+            Marshal.FreeCoTaskMem(contentRoot); Marshal.FreeCoTaskMem(userDir); Marshal.FreeCoTaskMem(vehicle); Marshal.FreeCoTaskMem(stage);
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static string? Str(byte* p) => p == null ? null : Marshal.PtrToStringUTF8((nint)p);
+
+    private static void RequireBits(float actual, float expected, string name) =>
+        Require(BitConverter.SingleToInt32Bits(actual) == BitConverter.SingleToInt32Bits(expected), $"{name} : {actual} (attendu {expected})");
+
+    private static void CheckVehicle(RgVehicleInfo* v, VehicleInfo e)
+    {
+        Require(Str(v->Id) == e.Id, "vehicle.id");
+        Require(Str(v->DisplayName) == e.DisplayName, "vehicle.display_name");
+        Require(Str(v->Model) == e.Visual.Model, "vehicle.model");
+        byte** wheels = &v->Wheels.Name0;
+        for (int i = 0; i < 4; i++) Require(Str(wheels[i]) == SessionInfoBlock.WheelNodeNames[i], $"wheels.name[{i}] : {Str(wheels[i])}");
+        byte** brakes = &v->Brakes.Name0;
+        for (int i = 0; i < 4; i++) Require(brakes[i] == null, $"brakes.name[{i}] : NULL attendu");
+        Require(Str(v->SteeringWheel) == SessionInfoBlock.SteeringWheelNodeName, "steering_wheel");
+        Vector3 p = e.Spawn.Position;
+        Quaternion q = e.Spawn.Rotation;
+        RequireBits(v->SpawnPosition.X, p.X, "spawn.x"); RequireBits(v->SpawnPosition.Y, p.Y, "spawn.y"); RequireBits(v->SpawnPosition.Z, p.Z, "spawn.z");
+        RequireBits(v->SpawnRotation.X, q.X, "rot.x"); RequireBits(v->SpawnRotation.Y, q.Y, "rot.y");
+        RequireBits(v->SpawnRotation.Z, q.Z, "rot.z"); RequireBits(v->SpawnRotation.W, q.W, "rot.w");
+        RequireBits(v->WheelRadiusM, e.Dynamics.WheelRadiusMeters, "wheel_radius_m");
+        RequireBits(v->FrontTrackM, e.Dynamics.FrontTrackMeters, "front_track_m");
+        RequireBits(v->RearTrackM, e.Dynamics.RearTrackMeters, "rear_track_m");
+        RequireBits(v->FrontAxleOffsetM, e.Dynamics.FrontAxleOffsetMeters, "front_axle_offset_m");
+        RequireBits(v->RearAxleOffsetM, e.Dynamics.RearAxleOffsetMeters, "rear_axle_offset_m");
+    }
 
     /// <summary>L'en-tête versionné est celui que produit le générateur.</summary>
     public static void VerifyHeader()

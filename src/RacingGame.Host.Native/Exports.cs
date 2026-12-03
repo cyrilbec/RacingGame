@@ -123,6 +123,22 @@ internal static unsafe class Exports
         }
     }
 
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_session_info", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SessionInfoExport(nint handle, RgSessionInfo** output)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
+            *output = host.SessionInfo;
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
     [UnmanagedCallersOnly(EntryPoint = "rg_host_destroy", CallConvs = [typeof(CallConvCdecl)])]
     internal static void Destroy(nint handle)
     {

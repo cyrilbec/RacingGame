@@ -52,11 +52,54 @@ RG_API int32_t rg_api_version(void);
 RG_API int32_t rg_frame_view_size(void);
 RG_API int32_t rg_host_create(const rg_host_options* o, rg_host** out);
 RG_API int32_t rg_host_start(rg_host* h);
+typedef struct rg_wheel_nodes { const char* name[4]; } rg_wheel_nodes;   /* ordre AvG, AvD, ArG, ArD ; NULL si absent */
+
+typedef struct rg_vehicle_info {
+    const char* id;
+    const char* display_name;
+    const char* model;               /* VehicleVisualInfo.Model, tel quel */
+    rg_wheel_nodes wheels;           /* noeuds de roue du modele (WheelFrontLeft... sous la racine) */
+    rg_wheel_nodes brakes;           /* noeuds d'etrier ou de disque fixes ; NULL si absent (aucun dans le contrat de l'hote) */
+    const char* steering_wheel;      /* noeud du volant ; NULL si absent */
+    rg_vec3 spawn_position;          /* SpawnInfo, repere du moteur (HostEngine) */
+    rg_quat spawn_rotation;
+    float wheel_radius_m;            /* VehicleDynamicsInfo.WheelRadiusMeters */
+    float front_track_m, rear_track_m;
+    float front_axle_offset_m, rear_axle_offset_m;
+} rg_vehicle_info;
+
+typedef struct rg_stage_info {
+    const char* id;
+    float road_length_m, start_station_m, finish_station_m;
+    int32_t checkpoint_count;
+    const float* checkpoint_stations_m;
+} rg_stage_info;
+
+typedef struct rg_session_info {
+    uint32_t struct_size;            /* sizeof(rg_session_info) */
+    rg_vehicle_info vehicle;
+    rg_stage_info stage;
+    int32_t opponent_count;
+    const rg_vehicle_info* opponents;
+} rg_session_info;
+
+/* Tailles relevees par le scenario « natif : informations de session » (miroirs C#, plateforme 64 bits). */
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
+static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
+#  else
+_Static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
+_Static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
+#  endif
+#endif
+
 RG_API int32_t rg_host_tick(rg_host* h, double real_dt, rg_frame_view* view);
 RG_API int32_t rg_host_notify_key(rg_host* h, int32_t key_code);
 RG_API int32_t rg_host_set_focused(rg_host* h, int32_t focused);
 RG_API int32_t rg_host_send_action(rg_host* h, int32_t action);
 RG_API int32_t rg_host_next_event(rg_host* h, rg_host_event* out); /* 1 = evenement sorti, 0 = file vide */
+RG_API int32_t rg_host_session_info(rg_host* h, const rg_session_info** out); /* meme pointeur a chaque appel, valable jusqu'a rg_host_destroy */
 RG_API void rg_host_destroy(rg_host* h);                           /* NULL accepte */
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
