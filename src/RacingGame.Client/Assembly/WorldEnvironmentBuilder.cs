@@ -51,7 +51,22 @@ internal static class WorldEnvironmentBuilder
             SsilEnabled = true,
             SsilIntensity = 0.6f,
             SsaoPower = 1.0f,
-            SsaoLightAffect = 0.08f
+            SsaoLightAffect = 0.08f,
+            // SDFGI et brouillard volumétrique (prompt 12) : rebond sous les ponts, rayons dans la brume.
+            SdfgiEnabled = RenderQualitySettings.Has(RenderFeature.Sdfgi),
+            SdfgiCascades = 6,
+            SdfgiMinCellSize = 0.25f,
+            SdfgiYScale = Godot.Environment.SdfgiyScale.Scale75Percent,
+            SdfgiUseOcclusion = true,
+            SdfgiBounceFeedback = 0.5f,
+            SdfgiEnergy = 1f,
+            VolumetricFogEnabled = RenderQualitySettings.Has(RenderFeature.VolumetricFog),
+            VolumetricFogDensity = 0.0015f,
+            VolumetricFogAnisotropy = 0.6f,
+            VolumetricFogLength = 250f,
+            VolumetricFogGIInject = 1f,
+            VolumetricFogSkyAffect = 0.3f,
+            VolumetricFogTemporalReprojectionEnabled = true
         };
         // Exposition automatique (prompt 03) : éclaircit le dessous des ponts sans délaver le ciel. Réglée sur la vue pont.
         CameraAttributesPractical exposure = new()

@@ -27,7 +27,7 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prom
 | Exposition automatique | non | oui | oui | oui | 03 |
 | Ciel | HDRI | procédural sans nuages volumétriques | nuages 24 pas / 4 pas de lumière | nuages 64 / 8 | 10 |
 | Ombres de nuages | non | oui | oui | oui | 11 |
-| SDFGI / brouillard volumétrique | non / non | non / non | oui / oui (selon planche) | oui / oui | 12 |
+| SDFGI / brouillard volumétrique | non / non | non / non | non / oui (planche prompt 12) | oui / oui | 12 |
 | Flou de mouvement : échantillons | 0 | 0 | 12 | 16 | 13 |
 | Mirage de chaleur | non | non | oui | oui | 14 |
 | Billes et débris instanciés : rayon (m) | 0 | 15 | 30 | 45 | 15 |
@@ -39,6 +39,8 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prom
 | Vignette et grain | non | non | oui | oui | 22 |
 
 Valeurs notées par le prompt 03 : `AutoExposureScale` 0,4 ; `AutoExposureSpeed` 0,5 ; sensibilités 100 à 400 ; `AlphaHashScale` 1,0.
+
+Choix du prompt 12 : SDFGI assombrit le dessous des ponts et les vues aériennes et coûte +1,4 ms (sec) à +2,6 ms (mouillé) en Haut Imola, donc `Sdfgi` passe en Ultra seul. Le brouillard volumétrique reste en Haut, densité 0,0015 × (`FogDensity` / 0,00053) sans réduction : +0,02 à +0,09 ms, pas de délavage du lointain.
 
 `RenderFeature` : une valeur par ligne booléenne (`AlphaHash`, `AutoExposure`, `VolumetricClouds`, `CloudShadows`, `Sdfgi`, `VolumetricFog`, `MotionBlur`, `HeatHaze`, `Scatter`, `RoadProbes`, `SurfaceFamilies`, `FoliageWind`, `FarShadows`, `ColorGrade`, `FilmFinish`). Les valeurs numériques s'obtiennent par des accesseurs nommés (`CloudSteps`, `MotionBlurSamples`, `ScatterRadius`, `ReflectionProbeSpacing`, `FarShadowSteps`).
 
