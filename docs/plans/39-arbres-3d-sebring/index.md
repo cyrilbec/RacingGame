@@ -34,6 +34,8 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 - Prompt 03 : `common.py` accepte des `PARAMS` optionnels (`leaf`, `moss`, `under`, `clump_radius`, `core_skip`, `gap`) ; `live_oak` garde ses valeurs par défaut.
 - Prompt 04 : washingtonia heightM 16,86-17,28, crownRadiusM 3,38-3,46, trunkRadiusM 0,25 (≈ 17 m, contrat annonçait 18) ; sabal heightM 8,54-8,86, crownRadiusM 3,56-4,00, trunkRadiusM 0,21-0,22 (≈ 8,7 m, contrat 9). Triangles LOD0 : washingtonia 16 376-16 400, sabal 10 596-10 620. Planches validées par l'utilisateur.
 - Prompt 04 : palmiers par `palm.py` (`PARAMS`, `build_parts`, `PREVIEW` optionnel) ; palmes dans `fronds.png` (2048x1024), sans mousse, matériau nommé `Leaves`.
+- Prompt 05 : écart de teinte imposteur / LOD0 (chromaticité) live_oak 1,0 %, laurel_oak 0,1 %, slender_oak 0,9 %, washingtonia 0,4 %, sabal 0,4 % ; cuisson totale 1 min 31 s. Validation visuelle reportée à la fin, sur décision de l'utilisateur.
+- Prompt 05 : `impostor.py` cuit en émission seule ; `impostorSizeM` écrit sur LOD0 (extras glTF). Limite : albédos plus sombres que le rendu éclairé ; fondu LOD0/imposteur à contrôler aux prompts 06 et 07.
 - Prompt 01 : atlas 4096², v négatif replié (+1). Certains rectangles UV regroupent plusieurs arbres (classés par aspect, approximatif).
 
 ## Prompts
@@ -42,7 +44,7 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 - [Prompt 02 — Bibliothèque Blender et chêne de Virginie](prompt-02.md) — Fait — rendu
 - [Prompt 03 — Chêne laurier et chêne élancé](prompt-03.md) — Fait — dépend de 02 — rendu
 - [Prompt 04 — Palmiers Washingtonia et Sabal](prompt-04.md) — Fait — dépend de 02 — rendu
-- [Prompt 05 — Cuisson des imposteurs](prompt-05.md) — À faire — dépend de 03, 04 — rendu
+- [Prompt 05 — Cuisson des imposteurs](prompt-05.md) — Fait — dépend de 03, 04 — rendu
 - [Prompt 06 — Arbres 3D dans Godot](prompt-06.md) — À faire — dépend de 01, 05 — capture
 - [Prompt 07 — Imposteurs, fondus et préréglages](prompt-07.md) — À faire — dépend de 06 — capture
 - [Prompt 08 — Budget GPU et réglage des distances](prompt-08.md) — À faire — dépend de 07 — capture
