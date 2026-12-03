@@ -32,6 +32,7 @@ Objectif : l'hôte publié en DLL NativeAOT avec une API C, validé par un banc 
 - Prompt 04 : `rg_frame_view` 5800 o, `rg_host_event` 76 o ; empreinte 0fe9a85ea3367d32 (20 000 pas, Porsche 992 Cup, Imola).
 - Prompt 05 : publication NativeAOT OK (13 exports, DLL 10,9 Mo) ; VS 2026 trouvé par repli dans find-msvc.ps1.
 - Prompt 07 : projet Unreal 5.8.4 (Interchange seul, GLTFImporter absent) ; import Imola/Cup OK ; écart piste 0,054 cm, voiture 0,000 cm.
+- Prompt 08 : hôte dans Unreal (`URacingHostSubsystem`, `ARacingGameMode`) ; test Lifecycle OK ; 377 PASS. Volant en exclusif premier plan : Godot et Unreal ne peuvent pas avoir le retour de force en même temps. FMOD Studio absent sous Unreal (vibreurs seuls).
 - Prompt 06 : empreinte AOT = JIT ; tick moyen 490 µs ; essai Moza à faire (`run-bench.ps1 -Drive`).
 
 ## Prompts
@@ -43,7 +44,7 @@ Objectif : l'hôte publié en DLL NativeAOT avec une API C, validé par un banc 
 - [Prompt 05 — Publication NativeAOT](prompt-05.md) — Fait — dépend de 03
 - [Prompt 06 — Banc C++ et empreinte AOT](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Projet Unreal et import du contenu](prompt-07.md) — Fait — dépend de 05
-- [Prompt 08 — Hôte dans Unreal](prompt-08.md) — À faire — dépend de 06, 07
+- [Prompt 08 — Hôte dans Unreal](prompt-08.md) — Fait — dépend de 06, 07
 - [Prompt 09 — Voiture, caméra et vitesse dans Unreal](prompt-09.md) — À faire — dépend de 08 — essai en jeu
 - [Prompt 10 — Revue](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10 — essai en jeu
