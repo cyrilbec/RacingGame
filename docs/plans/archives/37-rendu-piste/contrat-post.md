@@ -25,7 +25,7 @@ Lu par les prompts 11, 13, 14 et 21.
 
 ## Flou de mouvement (prompt 13)
 
-- Vitesse : couche de vitesse de `RenderSceneBuffersRD` (`GetVelocityLayer`, disponible avec FSR2). En Bas, sans FSR2, l'effet est absent.
+- Vitesse : callback `PostTransparent` (la couche est à la taille interne, avant l'upscaler). `GetVelocityLayer` (disponible avec FSR2) est en UV écran, précédent moins courant, mais **ne contient que le mouvement propre des objets mobiles** (voiture, particules) ; ailleurs elle vaut `(-1, -1)`. Pour ces pixels, la vitesse de la caméra est reconstruite dans `MotionBlur.glsl` : position monde par `inverse(projection × vue)` de l'image courante, reprojetée par `projection × vue` de l'image précédente (conservée dans l'effet ; `GetCamProjection` porte la gigue de FSR2 et la profondeur inversée, comme la profondeur). La couche de couleur n'accepte pas `TextureCopy` : un premier passage la copie dans une texture de l'effet (`RenderSceneBuffersRD.CreateTexture`). En Bas, sans FSR2, l'effet est absent.
 - Pour chaque pixel :
   - `v` = vitesse en UV, × `0,5` (obturateur à 180°) × `clamp(dt_ref/dt, 0,5, 2)` avec `dt_ref = 1/120` ;
   - longueur limitée à 32 px.
@@ -39,5 +39,7 @@ Lu par les prompts 11, 13, 14 et 21.
 - Pour chaque pixel dont la position monde est à plus de 40 m de la caméra et à moins de 1,5 m au-dessus de la route :
   - approximation : `world.y` comparée à la hauteur de la caméra moins 1,1 m ;
   - masque `1 − smoothstep(0,03, 0,08, |viewdir.y|)`.
-- Décalage UV vertical = `heat × 1,5 px × bruit(world.xz × 0,35 + temps × (0,8 ; 1,7))`, puis relecture de la couleur.
-- Zone haute du mirage, entre l'horizon et 1 % au-dessous : mélange de 25 % avec la couleur du ciel lue 2 px plus haut (reflet du ciel).
+- Décalage UV vertical = `heat × 6 px × bruit(world.xz × 0,35 + temps × (0,8 ; 1,7))`, puis relecture de la couleur.
+- Zone haute du mirage, entre l'horizon et 2,5 % au-dessous : mélange de 60 % avec la couleur du ciel lue 4 px plus haut (reflet du ciel).
+- Réalisé (prompt 14) : `HeatHaze.glsl` en deux passes (copie de la couleur, puis mirage), sans commande quand `heat = 0` (mouillé) ; constantes du contrat (40 m, 1,5 m, caméra − 1,1 m, masque 0,03 à 0,08), avec des raccords doux : distance 40 à 60 m, hauteur de 1,0 à 1,5 m (et symétrique sous la route), reflet du ciel de pente de vue 0 à −0,03 (2,5 % de la hauteur d'image environ). Aucun décalage vers un pixel plus proche de plus de 10 % (bord de carrosserie). Forçage : `SetHeatHazeForVerification(float)`, valeur négative = chaleur calculée. Surcoût mesuré en Haut : +0,21 ms (Imola sec, vue `depart`), nul au mouillé.
+- Renforcement (retour utilisateur, effet à peine visible sur les planches) : amplitude 1,5 → 6 px (le bruit, gain 1,8 puis bornage à ±1, atteint réellement l'amplitude), part de ciel 25 → 60 %, lecture du ciel 2 → 4 px plus haut, zone du reflet 1 → 2,5 % (pente 0,012 → 0,03) ; distance, hauteur et masque inchangés. Haut sec Imola 6,93 ms (≤ 7,0), mouillé inchangé (chaleur 0, aucune commande).

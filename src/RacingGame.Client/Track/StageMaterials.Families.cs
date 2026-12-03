@@ -1,0 +1,84 @@
+using Godot;
+
+namespace RacingGame.Client.Track;
+
+/// <summary>Familles hors route (béton, métal, pneus) de <see cref="StageMaterials"/>.</summary>
+internal static partial class StageMaterials
+{
+    private const string TrackSurfaceShaderPath = "res://Track/TrackSurface.gdshader";
+    private const string TrackSurfaceTwoSidedShaderPath = "res://Track/TrackSurfaceTwoSided.gdshader";
+    private static readonly Dictionary<SurfaceFamily, (Texture2D? Diffuse, Texture2D? Normal, Texture2D? Roughness)> familyTextures = [];
+
+    private static (Texture2D? Diffuse, Texture2D? Normal, Texture2D? Roughness) FamilyTextures(SurfaceFamilies.Definition family)
+    {
+        if (familyTextures.TryGetValue(family.Family, out var loaded)) return loaded;
+        (Texture2D?, Texture2D?, Texture2D?) textures = family.TextureDirectory is null ? (null, null, null) :
+        (
+            GD.Load<Texture2D>($"{family.TextureDirectory}{family.TextureId}_diff_2k.jpg"),
+            GD.Load<Texture2D>($"{family.TextureDirectory}{family.TextureId}_nor_gl_2k.jpg"),
+            GD.Load<Texture2D>($"{family.TextureDirectory}{family.TextureId}_rough_2k.jpg")
+        );
+        return familyTextures[family.Family] = textures;
+    }
+
+    /// <summary>
+    /// Familles hors route (<c>materials_look.json</c> du circuit) : les matériaux opaques du GLB reconnus à leur nom (béton, métal,
+    /// pneus) passent à TrackSurface.gdshader (détail biplanaire, pluie). Sans <see cref="RenderFeature.SurfaceFamilies"/> ou
+    /// sans fichier, rien ne change. À appeler après <see cref="ApplyRoad"/>. Journal : <c>FAMILLES id beton=n metal=n pneus=n</c>.
+    /// </summary>
+    internal static int ApplyFamilies(Node3D visual, string packageDirectory)
+    {
+        if (!RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)) return 0;
+        List<(SurfaceFamily Family, System.Text.RegularExpressions.Regex Match)> rules = SurfaceFamilies.Read(packageDirectory);
+        if (rules.Count == 0) return 0;
+        Shader oneSided = GD.Load<Shader>(TrackSurfaceShaderPath), twoSided = GD.Load<Shader>(TrackSurfaceTwoSidedShaderPath);
+        Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
+        int[] counts = new int[SurfaceFamilies.All.Length];
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
+                    || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
+                if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
+                    converted[(original, family)] = replacement = FamilySurface(
+                        original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family));
+                instance.SetSurfaceOverrideMaterial(surface, replacement);
+                counts[(int)family]++;
+            }
+        }
+        string stage = packageDirectory.TrimEnd('/').GetFile();
+        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]}");
+        return counts.Sum();
+    }
+
+    private static ShaderMaterial FamilySurface(Shader shader, BaseMaterial3D original, SurfaceFamilies.Definition family)
+    {
+        ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
+        if (original.AlbedoTexture is { } albedo) material.SetShaderParameter("albedo_tex", albedo);
+        material.SetShaderParameter("albedo_color", original.AlbedoColor);
+        material.SetShaderParameter("uv1_scale", original.Uv1Scale);
+        material.SetShaderParameter("uv1_offset", original.Uv1Offset);
+        bool normal = original.NormalEnabled && original.NormalTexture is not null;
+        material.SetShaderParameter("use_normal", normal);
+        if (normal)
+        {
+            material.SetShaderParameter("normal_tex", original.NormalTexture);
+            material.SetShaderParameter("normal_scale", original.NormalScale);
+        }
+        material.SetShaderParameter("metallic_value", original.Metallic);
+        material.SetShaderParameter("specular_value", original.MetallicSpecular);
+        material.SetShaderParameter("family", (int)family.Family);
+        material.SetShaderParameter("family_tile", family.TileMeters);
+        material.SetShaderParameter("family_strength", family.Strength);
+        material.SetShaderParameter("family_porosity", family.Porosity);
+        material.SetShaderParameter("family_rough_curve", family.RoughnessCurve);
+        (Texture2D? diffuse, Texture2D? normalMap, Texture2D? roughness) = FamilyTextures(family);
+        if (diffuse is not null) material.SetShaderParameter("family_diff", diffuse);
+        if (normalMap is not null) material.SetShaderParameter("family_nor", normalMap);
+        if (roughness is not null) material.SetShaderParameter("family_rough", roughness);
+        return material;
+    }
+}

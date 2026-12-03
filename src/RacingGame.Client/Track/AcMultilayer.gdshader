@@ -14,6 +14,10 @@ uniform sampler2D layer_b : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D layer_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
+#include "res://Track/RoadState.gdshaderinc"
+#include "res://Track/AsphaltDetail.gdshaderinc"
+#include "res://Track/KerbDetail.gdshaderinc"
+
 uniform bool use_base = false;
 uniform bool replace_base = true;       // true : le détail remplace la base (sols teintés)
 uniform bool use_normal = false;
@@ -30,6 +34,8 @@ uniform float fresnel_exp : hint_range(0.5, 16.0) = 6.0;
 uniform float specular_level : hint_range(0.0, 1.0) = 0.3;
 uniform float anti_tiling : hint_range(0.0, 1.0) = 1.0;
 global uniform float rg_offroad_wetness;
+uniform bool road_state = false;        // route ou vibreur cuit (UV2) : applique l'état de route
+uniform float road_kind = 0.0;          // 0 route, 1 vibreur
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -70,17 +76,24 @@ void fragment() {
 	weight += first * gap;
 	weight /= max(weight.x + weight.y + weight.z + weight.w, 1e-4);
 
+	// Route ou vibreur cuit : le grain AC (detail_sample) est remplacé par asphalt_detail.
+	bool road_on = road_state && road_valid(UV2);
+	bool asphalt_replaces = road_on && use_base && !replace_base;
 	vec3 detail = vec3(0.0);
-	if (weight.x > 0.001) detail += weight.x * detail_sample(layer_r, UV * layer_tile.x);
-	if (weight.y > 0.001) detail += weight.y * detail_sample(layer_g, UV * layer_tile.y);
-	if (weight.z > 0.001) detail += weight.z * detail_sample(layer_b, UV * layer_tile.z);
-	if (weight.w > 0.001) detail += weight.w * detail_sample(layer_a, UV * layer_tile.w);
+	if (!asphalt_replaces) {
+		if (weight.x > 0.001) detail += weight.x * detail_sample(layer_r, UV * layer_tile.x);
+		if (weight.y > 0.001) detail += weight.y * detail_sample(layer_g, UV * layer_tile.y);
+		if (weight.z > 0.001) detail += weight.z * detail_sample(layer_b, UV * layer_tile.z);
+		if (weight.w > 0.001) detail += weight.w * detail_sample(layer_a, UV * layer_tile.w);
+	}
 
 	vec3 albedo = detail;
 	if (use_base) {
 		vec3 base = texture(base_tex, UV).rgb;
 		if (replace_base) {
 			albedo = detail;
+		} else if (asphalt_replaces) {
+			albedo = base;
 		} else {
 			float grain = dot(detail, vec3(0.299, 0.587, 0.114)) / max(detail_mean, 0.02);
 			albedo = base * mix(1.0, clamp(grain, 0.5, 1.6), detail_strength);
@@ -95,7 +108,7 @@ void fragment() {
 	ROUGHNESS = clamp(roughness_base - sheen, 0.12, 1.0) * (1.0 - 0.4 * ground_wet);
 	SPECULAR = min(1.0, specular_level + 0.12 * ground_wet);
 
-	if (use_normal) {
+	if (use_normal && !asphalt_replaces) {
 		// Repère tangent déduit des dérivées d'écran : le GLB n'a pas de tangentes.
 		vec2 uv = UV * normal_tile;
 		vec3 sampled = texture(detail_normal, uv).xyz * 2.0 - 1.0;
@@ -113,5 +126,27 @@ void fragment() {
 		float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
 		mat3 tbn = mat3(t * scale, b * scale, n);
 		NORMAL = normalize(tbn * normalize(sampled));
+	}
+
+	if (road_on) {
+		vec2 so = vec2(mod(UV2.x, rg_road_grid.w), UV2.y);
+		vec3 road_albedo = ALBEDO;
+		float road_roughness = ROUGHNESS;
+		float road_specular = SPECULAR;
+		vec3 road_normal = NORMAL;
+		if (!road_debug_apply(so, road_kind, road_albedo, road_roughness, road_specular)) {
+			vec3 world_pos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			if (asphalt_replaces) {
+				vec3 detail_ts = vec3(0.0, 0.0, 1.0);
+				asphalt_detail(world_pos, albedo, road_albedo, road_roughness, detail_ts, road_kind);
+				road_normal = asphalt_perturb(road_normal, VERTEX, world_pos.xz, detail_ts);
+			}
+			if (road_kind > 0.5) kerb_detail(so, VERTEX, road_albedo, road_roughness, road_normal);
+			road_state_apply_kind(so, world_pos, TIME, road_albedo, road_roughness, road_specular, road_normal, VIEW_MATRIX, road_kind);
+		}
+		ALBEDO = road_albedo;
+		ROUGHNESS = road_roughness;
+		SPECULAR = road_specular;
+		NORMAL = road_normal;
 	}
 }
