@@ -32,16 +32,16 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 
 - Prompt 01 : vibreur st 0.5 ; pont st 0.9275.
 - Prompt 02 : `user://render_quality.cfg`.
-- Prompt 03 : AutoExposureScale 0,4.
+- Prompt 03 : exposition 0,4.
 - Prompt 06 : `road_state_apply` ; p95 0,046 m.
 - Prompt 07 : asphalt_02.
 - Prompt 08 : kerb up ≥ 0,6.
 - Prompt 05 : cuisson Imola 3,6 s, Sebring 8,4 s.
 - Prompt 04 : repères Imola 2478, Sebring 2927.
-- Prompt 09 : CloudCover01, AirTemp.
-- Prompt 10 : nuages 24/4 pas.
+- Prompt 09 : CloudCover01.
+- Prompt 10 : nuages 24/4.
 - Prompt 11 : ombre nuages.
-- Prompt 12 : SDFGI Ultra ; gpu mouillé 7,26.
+- Prompt 12 : SDFGI Ultra.
 - Prompt 13 : flou.
 - Prompt 14 : mirage.
 - Prompt 15 : billes 12–24 mm.
@@ -50,6 +50,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 19 : feuillage Ultra seul.
 - Prompt 20 : far_height Imola, Sebring.
 - Prompt 21 : ombres lointaines.
+- Prompt 22 : LUT, vignette, grain.
 
 ## Prompts
 
@@ -73,5 +74,5 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 19 — Feuillage animé](prompt-19.md) — Fait — dépend de 18 — capture
 - [Prompt 20 — Champ de hauteur](prompt-20.md) — Fait — dépend de 01, 05
 - [Prompt 21 — Ombres lointaines](prompt-21.md) — Fait — dépend de 19, 20 — capture
-- [Prompt 22 — Étalonnage et finition](prompt-22.md) — À faire — dépend de 21 — capture
+- [Prompt 22 — Étalonnage et finition](prompt-22.md) — Fait — dépend de 21 — capture
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 22 — capture
