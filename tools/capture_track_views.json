@@ -57,6 +57,14 @@
       "pitchDeg": -30
     },
     {
+      "name": "feuillage",
+      "station": 3070,
+      "offset": 16,
+      "height": 1.5,
+      "lookAhead": 6,
+      "pitchDeg": -5
+    },
+    {
       "name": "vitesse",
       "station": "StartStation",
       "offset": 0,
