@@ -19,6 +19,9 @@ Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Rel
   - *Rôle* : Génère le fragment du composé (`physics.tires.compound.<essieu>`, ancien format : `physics.surfaces.tarmacDry`), les courbes CSV et les chiffres de la fiche JSON ; `--check <vehicle.json> [--axle front
   - rear]` compare le composé de l’essieu du manifeste. Utilise Python standard, sans dépendance.
 - **`assetto_corsa/import-ac-track.ps1`** : Convertit un mod de circuit Assetto Corsa en package complet (commande unique). Procédure : [guide d’import](../docs/import-circuit-assetto-corsa.md).
+- **`capture-car-render.ps1`** : captures de rendu d'une voiture (34 avant, profil, 34 arrière, roue, poursuite, cockpit, puis `gpu.txt`) dans `captures/rendu-voiture/<tag>/`. Paramètres : `-Tag`, `-Vehicle <id>` (défaut : la Porsche), `-State propre|sale|pluie|degats` et `-Compare <tag>` pour la planche `<tag>-comparaison.png`. Exige un affichage (pas de headless). Godot : `RACINGGAME_GODOT` ou le chemin par défaut.
+- **`dump_vehicle_materials.gd`** : inventaire des matériaux d'un véhicule (classe, surfaces, chemins de nœuds, albédo, métal, rugosité, transparence, boîte) écrit dans `materiaux-<id>.txt`. Usage : `godot --path src/RacingGame.Client --script tools/dump_vehicle_materials.gd -- --vehicle <id> --out <dossier>`.
+- **`bake_vehicle_ao.gd`** : cuit l'occlusion ambiante d'une voiture dans `vehicles/<id>/ao.res`. Usage : `godot --path src/RacingGame.Client --script tools/bake_vehicle_ao.gd -- --vehicle <id>`. À relancer pour toute nouvelle voiture (voir `src/RacingGame.Client/vehicles/README.md`, section matériaux et occlusion).
 
 ## Calibrage et mesures
 

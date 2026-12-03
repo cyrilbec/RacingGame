@@ -37,6 +37,7 @@ public partial class VehicleView : Node3D
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
+    private string? _surfaceManifestPath;
     private VehicleTireDeformation? _tireDeformation;
     private TireHostLink? _tireHost;
     private VehicleTireEmissions? _tireEmissions;
@@ -66,6 +67,7 @@ public partial class VehicleView : Node3D
     private readonly List<StandardMaterial3D> _rainLamps = [];
     private double _rainLightClock;
     private ReflectionProbe? _cabinProbe;
+    private ReflectionProbe? _bodyProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
     internal Vector3 HoodCameraPosition { get; private set; }
@@ -131,6 +133,7 @@ public partial class VehicleView : Node3D
     internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, WiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
+        _surfaceManifestPath = packageDirectory.PathJoin("vehicle.json");
         _wipersConfiguration = visual.Wipers;
         _wiperRehearsal = wiperRehearsal;
         _rainLightConfiguration = visual.RainLight;
@@ -251,6 +254,14 @@ public partial class VehicleView : Node3D
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
+        if (_surfaceManifestPath is not null && VehiclePackageLoader.ReadSurfaceSettings(_surfaceManifestPath) is var (surfaceRoles, surfacePaint))
+        {
+            VehicleSurfaceMaterials? surfaceMaterials = Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint,
+                VehiclePackageLoader.LoadAo(_surfaceManifestPath), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
+                (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f, _visualNodes?.Windshield));
+            _surfaceMaterials = surfaceMaterials;
+            _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials));
+        }
         ReportDisabledFeatures();
         InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;
@@ -260,7 +271,15 @@ public partial class VehicleView : Node3D
         _startRearCamera = RearCameraPosition;
         _startInteriorCamera = InteriorCameraPosition;
         CreateCabinProbe();
+        CreateReflectionProbe();
     }
+
+    private VehicleSurfaceState? _surfaceState;
+    private VehicleSurfaceMaterials? _surfaceMaterials;
+
+
+    /// <summary>Verification API: freezes the surface state (<c>sale</c>, <c>pluie</c>, <c>degats</c>, <c>propre</c>).</summary>
+    public void SetSurfaceStateForVerification(string state) => _surfaceState?.Freeze(state);
 
     internal void ResetPresentation()
     {

@@ -4,6 +4,16 @@
   "id": "porsche_992_gt3_cup",
   "displayName": "Porsche 911 GT3 Cup (992)",
   "visual": {
+    "materials": {
+      "paint": ["EXT_Carpaint_Inst", "EXT_Carpaint_Plastic"],
+      "carbon": ["EXT_Carpaint_Carbon", "INT_Carbon", "INT_Steer_Carbon"],
+      "metal": ["EXT_Wingmetal", "EXT_Wheelnut", "EXT_Exhaust"],
+      "rim": ["EXT_RIM"],
+      "brakeDisc": ["EXT_Disc"],
+      "glass": ["EXT_Windows", "EXT_Sideglass", "EXT_Tailglass", "EXT_Bumpglass", "INT_Windows", "INT_Windshield", "EXT_Glass_Overlay", "EXT_Crossglass"],
+      "lampLens": ["EXT_DRL_Glass", "EXT_Glass_Emissive_Front_Custom", "EXT_Glass_Emissive_Rear", "EXT_Headlightlense"],
+      "trim": ["EXT_Carpaint_Rubber", "EXT_Mechanics_Plastic", "INT_Dash", "INT_Seat", "INT_SW_Plastic", "INT_Steer", "INT_SW_Handles", "EXT_Wheelhouse"]
+    },
     "scene": "model.tscn",
     "importedWheelRadiusMeters": 0.354,
     "importedFrontWheelRadiusMeters": 0.325,

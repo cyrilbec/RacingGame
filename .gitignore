@@ -420,3 +420,6 @@ godot-run.*
 
 # Mod AC local (non suivi, jamais commité)
 ac_cars/
+
+# Captures de rendu (plan 36)
+captures/

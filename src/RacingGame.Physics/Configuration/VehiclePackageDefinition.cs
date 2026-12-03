@@ -165,6 +165,15 @@ public sealed class VehicleVisualConfiguration
     /// <summary>Dark ambient light and reflections inside the cabin (a reflection probe); absent or <c>enabled: false</c> = no probe, the cabin is lit like the outside.</summary>
     public VehicleCabinLightingConfiguration? CabinLighting { get; init; }
 
+    /// <summary>Role of the model materials (<c>paint</c>, <c>carbon</c>, <c>metal</c>, <c>rim</c>, <c>brakeDisc</c>, <c>glass</c>, <c>lampLens</c>, <c>trim</c>) to exact material names (glTF names); purely visual, absent = no material converted.</summary>
+    public Dictionary<string, string[]>? Materials { get; init; }
+
+    /// <summary>Paint settings of the <c>paint</c> role (<c>visual.paint</c>); absent = defaults.</summary>
+    public VehiclePaintConfiguration? Paint { get; init; }
+
+    /// <summary>Roles accepted by <see cref="Materials"/>.</summary>
+    public static readonly string[] MaterialRoles = ["paint", "carbon", "metal", "rim", "brakeDisc", "glass", "lampLens", "trim"];
+
     /// <summary>Kind of interior mirror <c>visual.nodes.centerMirror</c> is: <c>"mirror"</c> (default) is a real planar reflection computed from the
     /// driver's eye, <c>"camera"</c> is a screen showing a rear camera. Any other value is rejected on load.</summary>
     public string CenterMirrorMode { get; set; } = CenterMirrorModeMirror;
@@ -193,6 +202,15 @@ public sealed class VehicleVisualConfiguration
         Wipers?.Validate();
         RainLight?.Validate();
         CabinLighting?.Validate();
+        Paint?.Validate();
+        if (Materials is not null)
+            foreach ((string role, string[] names) in Materials)
+            {
+                if (Array.IndexOf(MaterialRoles, role) < 0)
+                    throw new InvalidDataException($"visual.materials: unknown role \"{role}\".");
+                if (names is null || names.Any(string.IsNullOrWhiteSpace))
+                    throw new InvalidDataException($"visual.materials.{role} must list non-empty material names.");
+            }
         if (CenterMirrorMode is not (CenterMirrorModeMirror or CenterMirrorModeCamera))
             throw new InvalidDataException($"visual.centerMirrorMode must be \"{CenterMirrorModeMirror}\" or \"{CenterMirrorModeCamera}\", not \"{CenterMirrorMode}\".");
         if (!(MathF.Abs(CenterMirrorYawDegrees) <= 15f) || !(MathF.Abs(CenterMirrorPitchDegrees) <= 15f))
@@ -208,6 +226,23 @@ public sealed class VehicleVisualConfiguration
     internal static bool IsRelativePath(string? path) =>
         !string.IsNullOrWhiteSpace(path) && path.IndexOfAny(['\\', ':', '?', '#']) < 0 &&
         !path.Split('/').Any(segment => string.IsNullOrWhiteSpace(segment) || segment is "." or "..");
+}
+
+/// <summary>Paint settings (<c>visual.paint</c>): flake amount, flip colour and amount at grazing angle, clearcoat.</summary>
+public sealed class VehiclePaintConfiguration
+{
+    public float FlakeAmount { get; init; } = 0.6f;
+    public float[] FlipColor { get; init; } = [1f, 1f, 1f];
+    public float FlipAmount { get; init; }
+    public float Clearcoat { get; init; } = 1f;
+
+    internal void Validate()
+    {
+        if (!(FlakeAmount >= 0f && FlakeAmount <= 1f) || !(FlipAmount >= 0f && FlipAmount <= 1f) || !(Clearcoat >= 0f && Clearcoat <= 1f))
+            throw new InvalidDataException("visual.paint flakeAmount, flipAmount and clearcoat must lie in [0, 1].");
+        if (FlipColor is not { Length: 3 } || FlipColor.Any(c => !(c >= 0f && c <= 1f)))
+            throw new InvalidDataException("visual.paint.flipColor must be three values in [0, 1].");
+    }
 }
 
 /// <summary>

@@ -286,6 +286,14 @@ La vue détecte ce matériau sur les maillages du modèle, y compris à l’int�
 
 Pour ajouter un éclairage rouge autour des feux au freinage, placer les attaches facultatives `BrakeLightLeft` et `BrakeLightRight` directement sous la racine de `model.tscn`, au centre de chaque feu et dans le repère normalisé. Les autres attaches facultatives `HeadlightLeft`, `HeadlightRight` et `Exhaust` se placent aussi directement sous la racine.
 
+#### Matériaux, peinture et occlusion (`visual.materials`, `visual.paint`)
+
+`visual.materials` associe à chaque rôle visuel les noms exacts des matériaux glTF : `paint` (carrosserie), `carbon`, `metal`, `rim` (jantes), `brakeDisc` (disques, qui rougissent avec la température), `glass`, `lampLens` (verres émissifs) et `trim` (habitacle, plastiques, cuir). Un matériau non listé reste inchangé ; un nom absent du GLB est sans effet. Le rôle n'agit que sur le rendu, jamais sur la physique ou l'audio.
+
+`visual.paint` règle le rôle `paint` : `flakeAmount` (0 à 1, défaut 0,6, paillettes), `flipColor` (couleur en incidence rasante, défaut blanc), `flipAmount` (0 à 1, effet nacré, défaut 0) et `clearcoat` (0 à 1, défaut 1). Bloc absent : valeurs par défaut.
+
+L'occlusion ambiante de la carrosserie est cuite dans `vehicles/<id>/ao.res` par `tools/bake_vehicle_ao.gd` (`godot --path src/RacingGame.Client --script tools/bake_vehicle_ao.gd -- --vehicle <id>`). Sans ce fichier, la voiture reste rendue sans occlusion cuite. Relancer la cuisson pour toute nouvelle voiture, et après un changement de GLB ou de `visual.materials`.
+
 ## Référence des champs
 
 Le schéma [`vehicle.schema.json`](vehicle.schema.json) liste chaque champ avec son type, son unité, ses bornes et son défaut ; les tableaux ci-dessous donnent le rôle des champs et les règles qui les relient. Partir du manifeste de la [Porsche](2024_porsche_992_gt3_r/vehicle.json) dont la transmission et la boîte ressemblent le plus au véhicule à intégrer. Remplacer `id`, `displayName`, `visual.scene` et `visual.importedWheelRadiusMeters`, remplir `physics` avec les mesures disponibles et consigner dans `SPECIFICATIONS.md` les valeurs héritées ou estimées (masse, centre de gravité, inertie, courbe de couple, suspension). Clés en camelCase ; une clé inconnue est refusée au chargement, hors la clé `$schema`, ignorée.

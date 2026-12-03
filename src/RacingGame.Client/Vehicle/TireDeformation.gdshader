@@ -13,6 +13,8 @@ instance uniform vec3 tire_down = vec3(0.0, -1.0, 0.0);     // unit, toward the 
 instance uniform vec4 tire_shape = vec4(0.0);               // delta (radial), vy (lateral), vx (longitudinal), phi (rad)
 instance uniform vec4 tire_geometry = vec4(0.35, 0.23, 0.15, 0.6); // R, Rb, W, kb
 instance uniform vec4 tire_control = vec4(0.0, 0.0, 0.0, 0.0);    // enabled 0/1, cInf
+instance uniform float tyre_wear01 = 0.0;                         // 0 new .. 1 worn out
+instance uniform float tyre_temp_c = 0.0;                         // surface temperature (deg C); 0 = unknown
 
 // Shared by material: the original StandardMaterial3D of the tire.
 uniform vec4 albedo_color : source_color = vec4(1.0);
@@ -88,9 +90,10 @@ void vertex() {
 void fragment() {
 	vec2 base_uv = UV;
 	vec4 albedo_tex = texture(albedo_texture, base_uv);
-	ALBEDO = albedo_color.rgb * albedo_tex.rgb;
+	ALBEDO = albedo_color.rgb * albedo_tex.rgb * (1.0 - 0.15 * tyre_wear01);
 	METALLIC = metallic;
-	ROUGHNESS = dot(texture(roughness_texture, base_uv), roughness_texture_channel) * roughness;
+	float r = dot(texture(roughness_texture, base_uv), roughness_texture_channel) * roughness;
+	ROUGHNESS = mix(r, r * 0.8, smoothstep(60.0, 100.0, tyre_temp_c));   // hot rubber is stickier, so a little glossier
 	if (use_normal) {
 		NORMAL_MAP = texture(normal_texture, base_uv).rgb;
 		NORMAL_MAP_DEPTH = normal_scale;

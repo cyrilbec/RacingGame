@@ -4,6 +4,16 @@
   "id": "2024_porsche_992_gt3_r",
   "displayName": "Porsche 911 GT3 R (992) 2024",
   "visual": {
+    "materials": {
+      "paint": ["EXT_Carpaint_Inst"],
+      "carbon": ["CHASSIS_KEVLAR", "INT_Carbon", "INT_Carbon_0", "INT_Carbon_1", "INT_CARBON_BAGE", "INT_Steer_Carbon"],
+      "metal": ["EXT_RADIATOR", "INT_METAL_PARTS", "EXT_TAMP_FUEL"],
+      "rim": ["EXT_RIM_0", "EXT_RIM_2", "EXT_RIM_4", "EXT_RIM_6"],
+      "brakeDisc": ["EXT_Disc", "EXT_Disc_0", "EXT_Disc_1", "EXT_Disc_2"],
+      "glass": ["EXT_Windows", "EXT_Windows_0", "INT_Windows", "INT_Windshield", "REAR_GLASS_CLEAR"],
+      "lampLens": ["EXT_Glass_Emissive_Front", "EXT_Glass_Emissive_Rear"],
+      "trim": ["INT_DASH_PANEL", "INT_ELECTRONICS_3", "INT_PLASTIC_BLACK", "SEAT_ALCANTARA", "SPARCO_FOAM", "STEER_PLASTIC", "INT_Steer"]
+    },
     "scene": "model.tscn",
     "importedWheelRadiusMeters": 0.3355,
     "centerMirrorMode": "mirror",
