@@ -74,7 +74,7 @@ Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue » (lit `g
 
 ## 6. Rédiger, contrôler, rendre
 
-1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier (4 096 octets au plus, 3 Ko visés).
+1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier.
 2. `python -I tools/check_plans.py` depuis le worktree : zéro erreur, avertissements traités ou justifiés.
 3. Commit avec chemins explicites : `docs(plan NN): création du plan <chantier>` (ou `docs(plan NN): mise à jour`).
 4. Retirer le worktree (`git worktree remove ../RacingGame-plan-NN`) ; la branche reste. Mise à jour : `feature/<chantier>` est souvent ouverte dans un autre worktree (`git worktree list`), où elle seule peut recevoir la fusion. Ne pas la fusionner soi-même : donner à l'utilisateur la commande `git merge --no-ff plan/NN-maj` à lancer dans ce worktree une fois son arbre propre (`git status` vide), ou la lancer sur sa demande explicite.

@@ -15,7 +15,7 @@ Objectif : <résultat attendu, deux lignes au plus ; le détail va dans contexte
 
 ## Contrats figés
 
-- [contrat-<sujet>.md](contrat-<sujet>.md) : <une ligne de résumé>. Index : 4 096 octets au plus, contrats dans leurs fichiers (voir `docs/plans/README.md`).
+- [contrat-<sujet>.md](contrat-<sujet>.md) : <une ligne de résumé>. Contrats dans leurs fichiers (voir `docs/plans/README.md`).
 
 ## Acquis
 

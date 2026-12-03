@@ -17,7 +17,6 @@ Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres, uniqu
 
 Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'index est payé par chaque prompt. D'où :
 
-- **Index : 4 096 octets au plus** (contrôlé par `check_plans.py`). Objectif visé : 3 Ko.
 - **Contrat de plus de 10 lignes ou d'un tableau : dans `contrat-<sujet>.md`**, jamais dans l'index. L'index ne garde qu'un lien et une ligne de résumé. Découper un contrat par lecteur : un prompt ne doit pas lire ce qu'il n'utilise pas.
 - **Chaque prompt cite ses contrats** sous la ligne `Modèle`, séparée d'elle par une ligne vide : `Contrats à lire : [contrat-x.md](contrat-x.md).` Pas de citation si le prompt n'en a pas besoin. Chaque contrat doit être cité par au moins un prompt et lié depuis l'index.
 - **Orchestrateur Haiku** : l'index est lancé par une session `Haiku, thinking low`. Elle ne fait que lancer chaque prompt « À faire » dans l'ordre de la liste `## Prompts`, dans un sous-agent au modèle et à l'effort de sa ligne `Modèle`. Elle ne lit ni les prompts ni les contrats, ne code, ne valide pas ; elle écrit et commit l'index seul. Sa procédure est le skill `/launch-plan` (`.claude/skills/launch-plan/SKILL.md`) : c'est la seule source de cette procédure.
