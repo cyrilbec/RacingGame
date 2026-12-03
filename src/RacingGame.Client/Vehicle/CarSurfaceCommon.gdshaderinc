@@ -69,6 +69,25 @@ float surface_dirt(vec3 pos, vec3 cn, float grain) {
 vec3 drop_offset(vec3 pos, vec3 cn, float free_dirt, mat3 car_to_view, out float fade) {
 	fade = 0.0;
 	if (cn.y <= 0.2) return vec3(0.0);
+	if (water_film_active) {
+		// Player car: droplets read from the water film (R = thickness); UV: u = 0 left, v = 0 front (car Z points back).
+		vec3 centre = 0.25 * (wheel_center[0] + wheel_center[1] + wheel_center[2] + wheel_center[3]);
+		vec2 uv = vec2(0.5 + (pos.x - centre.x) / 2.1, 0.5 + (pos.z - centre.z) / 4.8);
+		vec2 px = 1.0 / vec2(textureSize(water_film, 0));
+		float h_l = texture(water_film, uv - vec2(px.x, 0.0)).r;
+		float h_r = texture(water_film, uv + vec2(px.x, 0.0)).r;
+		float h_f = texture(water_film, uv - vec2(0.0, px.y)).r;
+		float h_b = texture(water_film, uv + vec2(0.0, px.y)).r;
+		float h = texture(water_film, uv).r;
+		float present_f = smoothstep(0.02, 0.15, h) * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+		fade = (1.0 - smoothstep(0.4, 1.0, length(fwidth(pos * 60.0)))) * present_f * free_dirt;
+		if (fade <= 0.0) return vec3(0.0);
+		// Gradient of the thickness gives the slope of the film in the car frame (X right, Z back).
+		vec3 g = vec3(h_l - h_r, 0.0, h_f - h_b) * 6.0;
+		g -= cn * dot(g, cn);
+		g *= min(1.0, 0.6 / max(length(g), 1e-4));
+		return fade * (car_to_view * g);
+	}
 	vec3 cell_p = pos * 60.0;
 	vec3 cell = floor(cell_p);
 	vec3 hh = hash33(cell);
