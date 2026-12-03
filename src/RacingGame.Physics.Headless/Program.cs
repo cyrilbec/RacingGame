@@ -509,6 +509,7 @@ Run("gerbe : répartition", SprayPlumeScenarios.Split);
 Run("gerbe : bouffées et concentration", SprayPlumeScenarios.PuffsAndConcentration);
 Run("gerbe : pare-brise", SprayPlumeScenarios.Windscreen);
 Run("gerbe : déterminisme et zéro allocation", SprayPlumeScenarios.DeterminismAndAllocation);
+Run("gerbe : publication des adversaires", () => SprayPlumeScenarios.Publication(LoadSpecs(porscheConfigPath)));
 
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
 RunTuned("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));

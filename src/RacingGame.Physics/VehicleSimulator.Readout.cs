@@ -53,7 +53,13 @@ public sealed partial class VehicleSimulator
         new VehicleState(ReadPosition(), _orientation, ReadLinearVelocity(), _angularVelocity,
             _powertrain.EngineRpm, _powertrain.Gearbox.EngagedGear),
         ReadWheelSpeeds(), _wheelSteeringAngles, ReadCompression(), ReadBackfire(),
-        _steeringOutput, _powertrain.Gearbox.Read(_inputs.RequestedGear));
+        _steeringOutput, _powertrain.Gearbox.Read(_inputs.RequestedGear))
+    {
+        WaterSprayKgPerS = new Vector4(_wheelTelemetry[0].Emission.WaterSprayKgPerS, _wheelTelemetry[1].Emission.WaterSprayKgPerS,
+            _wheelTelemetry[2].Emission.WaterSprayKgPerS, _wheelTelemetry[3].Emission.WaterSprayKgPerS),
+        WaterDepthMeters = new Vector4(_wheelTelemetry[0].WaterDepthMeters, _wheelTelemetry[1].WaterDepthMeters,
+            _wheelTelemetry[2].WaterDepthMeters, _wheelTelemetry[3].WaterDepthMeters),
+    };
 
     public VehicleRenderSnapshot ReadSnapshot() => new()
     {

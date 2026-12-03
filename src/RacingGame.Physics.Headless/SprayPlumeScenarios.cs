@@ -1,5 +1,11 @@
 using System.Numerics;
+using RacingGame.Frontend;
+using RacingGame.Host;
 using RacingGame.Host.Presentation;
+using RacingGame.Physics.Configuration;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
@@ -128,5 +134,75 @@ internal static class SprayPlumeScenarios
         }
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(allocated == 0, $"{allocated} octets alloués sur 200 Step");
+    }
+
+    /// <summary>Publication (plan 40, contrat-frontiere-gerbe): an opponent at 100 km/h on a 1 mm wet flat track, dry control, zero allocation per Fill.</summary>
+    public static void Publication(VehicleSpecs specs)
+    {
+        (float maxSpray, int puffs, int wetCars, float jet) = Drive(specs, wet: true);
+        Require(maxSpray > 0f, "adversaire : OpponentState.WaterSprayKgPerS nul sur piste mouillée");
+        Require(jet > 0f, "FrameView.SprayCars[1].Wheels[w].JetKgPerS nul sur piste mouillée");
+        Require(puffs > 0, "SprayPuffCount nul après 1 s à 100 km/h sur piste mouillée");
+        Require(wetCars == 1, $"{wetCars} voiture(s) avec un débit (joueur immobile : attendu 1)");
+        (float drySpray, int dryPuffs, int dryCars, float dryJet) = Drive(specs, wet: false);
+        Require(drySpray == 0f && dryPuffs == 0 && dryCars == 0 && dryJet == 0f, $"au sec : débit {drySpray}, bouffées {dryPuffs}, voitures {dryCars}, jet {dryJet}");
+        Console.WriteLine($"    gerbe publiée : débit adversaire {maxSpray:F1} kg/s, jet {jet:F1} kg/s, {puffs} bouffées, 0 octet par Fill");
+    }
+
+    private static (float MaxSpray, int Puffs, int CarsWithSpray, float Jet) Drive(VehicleSpecs specs, bool wet)
+    {
+        SimulationRate rate = new(400);
+        VehicleSimulator playerSolver = AdversairesScenarios.Solver(specs, opponent: false);
+        VehicleSimulator opponentSolver = AdversairesScenarios.Solver(specs, opponent: true);
+        ITrackQuery track = new FlatTrack(wet ? SurfaceType.TarmacWet : SurfaceType.TarmacDry, waterDepthMeters: wet ? 0.001f : 0f);
+        playerSolver.SetTrackQuery(track);
+        opponentSolver.SetTrackQuery(track);
+        PhysicsSession session = new(playerSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1 }), rate: rate);
+        session.AddOpponent(opponentSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 2, Throttle = 1f }),
+            AdversairesScenarios.Pose(specs, 0f, 20f));
+        session.Reset(AdversairesScenarios.Pose(specs, 80f, 0f));
+
+        SprayPublisher publisher = new(specs, [specs]);
+        EngineCoordinates coordinates = new(EngineAxes.Godot);
+        FrameView view = default;
+        PublishedStep previous = default;
+        float dt = rate.StepDeltaSeconds;
+        int step = 0, afterReached = 0;
+        float maxSpray = 0f, jet = 0f;
+        int puffs = 0, carsWithSpray = 0;
+        long allocated = 0;
+        bool reached = false;
+        while (afterReached < (int)(1f / dt) && step < 20 * 400)
+        {
+            PublishedStep latest = session.Advance();
+            step++;
+            if (step == 1) previous = latest;
+            VehicleState state = latest.Vehicle.State;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            publisher.Fill(in previous, in latest, in state, 1f, dt, coordinates, ref view);
+            if (reached) allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            previous = latest;
+            if (!reached && latest.Opponents[0].LinearVelocityMps.Length() >= 100f / 3.6f) reached = true;
+            if (!reached) continue;
+            afterReached++;
+            PhysicsTelemetry expected = opponentSolver.ReadTelemetry();
+            OpponentState published = latest.Opponents[0];
+            Vector4 spray = published.WaterSprayKgPerS;
+            Require(spray == new Vector4(expected.FrontLeft.Emission.WaterSprayKgPerS, expected.FrontRight.Emission.WaterSprayKgPerS,
+                expected.RearLeft.Emission.WaterSprayKgPerS, expected.RearRight.Emission.WaterSprayKgPerS),
+                $"OpponentState.WaterSprayKgPerS {spray} différent des débits du solveur adverse");
+            Require(published.WaterDepthMeters == new Vector4(expected.FrontLeft.WaterDepthMeters, expected.FrontRight.WaterDepthMeters,
+                expected.RearLeft.WaterDepthMeters, expected.RearRight.WaterDepthMeters), "OpponentState.WaterDepthMeters différent du solveur adverse");
+            maxSpray = MathF.Max(maxSpray, MathF.Max(MathF.Max(spray.X, spray.Y), MathF.Max(spray.Z, spray.W)));
+            for (int w = 0; w < 4; w++) jet = MathF.Max(jet, view.SprayCars[1].Wheels[w].JetKgPerS);
+            puffs = view.SprayPuffCount;
+            carsWithSpray = 0;
+            for (int c = 0; c < FrameView.MaxSprayCars; c++)
+                for (int w = 0; w < 4; w++)
+                    if (view.SprayCars[c].Wheels[w].BowKgPerS + view.SprayCars[c].Wheels[w].JetKgPerS > 0.01f) { carsWithSpray++; break; }
+        }
+        Require(reached, "l'adversaire n'atteint pas 100 km/h en 20 s");
+        Require(allocated == 0, $"SprayPublisher.Fill : {allocated} octets alloués");
+        return (maxSpray, puffs, carsWithSpray, jet);
     }
 }

@@ -293,6 +293,8 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
+    private const string SprayReadReason = "plan 40 : lu au prompt 04";
+    private const string SprayZeroReason = "plan 40 : gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
     private const string OpponentZeroReason = "adversaires (plan 29) : la session factice est solo ; couverts par « frontière : adversaires »";
 
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
@@ -318,6 +320,9 @@ internal static class FrontiereClientScenarios
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
+        ["SprayCars.Wheels.BowKgPerS"] = SprayReadReason, ["SprayCars.Wheels.JetKgPerS"] = SprayReadReason, ["SprayCars.Velocity"] = SprayReadReason,
+        ["SprayPuffs.Position"] = SprayReadReason, ["SprayPuffs.RadiusMeters"] = SprayReadReason, ["SprayPuffs.OpticalDepth"] = SprayReadReason,
+        ["SprayPuffs.Car"] = SprayReadReason, ["SprayPuffCount"] = SprayReadReason, ["WindscreenSprayKgPerM2PerS"] = "plan 40 : lu au prompt 05",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
     };
 
@@ -339,6 +344,8 @@ internal static class FrontiereClientScenarios
         ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
         ["Replay.TimeScale"] = "rejeu : la session factice n'en joue pas", ["Replay.LatestTick"] = "rejeu : la session factice n'en joue pas",
         ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
+        ["SprayPuffs.Car"] = SprayZeroReason, ["WindscreenSprayKgPerM2PerS"] = SprayZeroReason,
+
         ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",
         ["Inputs.Brake01"] = "idem", ["Inputs.Clutch01"] = "idem", ["Inputs.Handbrake01"] = "idem",
         ["OpponentCount"] = OpponentZeroReason, ["Opponents.Body"] = OpponentZeroReason, ["Opponents.Wheels.SpinRad"] = OpponentZeroReason,

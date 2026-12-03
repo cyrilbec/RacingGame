@@ -10,6 +10,11 @@ public readonly record struct OpponentState(
     Vector3 PositionMeters, Quaternion Orientation, Vector3 LinearVelocityMps,
     Vector4 WheelSpeedsRadPerSec, Vector4 WheelSteerRad, Vector4 SuspensionMeters)
 {
+    /// <summary>Water spray rate of each wheel (front left, front right, rear left, rear right), kg/s (plan 40); zero without contact.</summary>
+    public Vector4 WaterSprayKgPerS { get; init; }
+    /// <summary>Water depth under each wheel, m (plan 40); zero without contact.</summary>
+    public Vector4 WaterDepthMeters { get; init; }
+
     public static OpponentState From(in VehicleFrame frame) => new(
         frame.State.PositionMeters, frame.State.Orientation, frame.State.LinearVelocityMps,
         frame.Presentation.WheelSpeedsRadPerSec ?? Vector4.Zero,
@@ -20,7 +25,11 @@ public readonly record struct OpponentState(
         result.State.PositionMeters, result.State.Orientation, result.State.LinearVelocityMps,
         result.WheelSpeedsRadPerSec ?? Vector4.Zero,
         result.WheelSteeringAnglesRad ?? Vector4.Zero,
-        result.CompressionMeters ?? Vector4.Zero);
+        result.CompressionMeters ?? Vector4.Zero)
+    {
+        WaterSprayKgPerS = result.WaterSprayKgPerS,
+        WaterDepthMeters = result.WaterDepthMeters,
+    };
 }
 
 /// <summary>Fixed storage of <see cref="PhysicsSession.MaxOpponents"/> opponent states: no allocation, copied by value with the step.</summary>
