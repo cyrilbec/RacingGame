@@ -52,6 +52,8 @@ internal static class RenderQualitySettings
         RenderFeature.SurfaceFamilies => Current == RenderQuality.Ultra,
         RenderFeature.FoliageWind => Current == RenderQuality.Ultra,
         RenderFeature.FarShadows => Current >= RenderQuality.Haut,
+        RenderFeature.ColorGrade => true,
+        RenderFeature.FilmFinish => Current >= RenderQuality.Haut,
         _ => false
     };
 

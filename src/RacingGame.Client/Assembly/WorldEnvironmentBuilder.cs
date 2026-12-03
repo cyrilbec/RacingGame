@@ -37,6 +37,8 @@ internal static class WorldEnvironmentBuilder
             FogSkyAffect = 0.22f,
             TonemapMode = Godot.Environment.ToneMapper.Agx,
             TonemapExposure = 1.3f,
+            // Étalonnage (prompt 22) : LUT posée ici, activée par WeatherLook.Apply.
+            AdjustmentColorCorrection = RenderQualitySettings.Has(RenderFeature.ColorGrade) ? ColorGrade.Lut : null,
             SsaoEnabled = true,
             SsaoRadius = 1.0f,
             SsaoIntensity = 0.85f,
