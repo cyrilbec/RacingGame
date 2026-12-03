@@ -50,8 +50,8 @@
     },
     {
       "name": "billes",
-      "station": "StartStation",
-      "offset": 1.5,
+      "station": 2716,
+      "offset": -1.4,
       "height": 0.15,
       "lookAhead": 1.5,
       "pitchDeg": -30
