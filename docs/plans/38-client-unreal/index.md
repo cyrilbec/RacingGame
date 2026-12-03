@@ -26,12 +26,12 @@ Objectif : l'hôte publié en DLL NativeAOT avec une API C, validé par un banc 
 
 ## Acquis
 
-- Prompt 01 : scénarios « natif : composition » et « natif : touches » ; 62 éléments clavier ; projet ajouté à RacingGame.sln (racine) et au Graph d'architecture ; fragment RG_ONLY `natif :|architecture`.
-- Prompt 02 : exports faits : rg_api_version, rg_frame_view_size, rg_host_{create,start,tick,notify_key,set_focused,send_action,next_event,destroy}, rg_last_error ; `rg_last_error` rend la longueur complète du message ; `AllowUnsafeBlocks` ajouté au csproj de Headless. - Prompt 03 : rg_host_session_info exporté ; sizeof(rg_vehicle_info) = 144, sizeof(rg_session_info) = 200 (static_assert 64 bits) ; nœuds retenus : roues WheelFrontLeft/WheelFrontRight/WheelRearLeft/WheelRearRight, volant SteeringWheel ; brakes = NULL (aucun étrier dans le modèle).
-- Prompt 03 : rg_host_session_info exporté ; sizeof(rg_vehicle_info) = 144, sizeof(rg_session_info) = 200 (static_assert 64 bits) ; nœuds retenus : roues WheelFrontLeft/WheelFrontRight/WheelRearLeft/WheelRearRight, volant SteeringWheel ; brakes = NULL (aucun étrier dans le modèle).
-- Prompt 05 : publication NativeAOT OK (`tools/native/publish-host.ps1`, 13 exports rg_*, DLL 10,9 Mo, 8,3 s) ; VS 2026 (Insiders) trouvé par repli dans find-msvc.ps1.
-- Prompt 06 : empreinte AOT = JIT = 0fe9a85ea3367d32 (Porsche 992 Cup, Imola, 20 000 pas) ; rg_host_tick moyen 490 µs au banc ; vitesse lue dans dynamics.speed_mps. Essai matériel Moza à faire (`./tools/native/run-bench.ps1 -Drive`).
-- Prompt 04 : sizeof(rg_frame_view) = 5800, sizeof(rg_host_event) = 76 ; empreinte à 20 000 pas (Porsche 992 Cup, Imola) = 0fe9a85ea3367d32 ; `--write-native-header` écrit l'en-tête ; `rg_diag_solver_hash` rend -1 sur argument nul.
+- Prompt 01 : projet `RacingGame.Host.Native` ; scénarios « natif : composition », « natif : touches » (62 touches) ; fragment RG_ONLY `natif :|architecture`.
+- Prompt 02 : exports de cycle de vie, image et événements ; `rg_last_error` complet ; `AllowUnsafeBlocks` (Headless).
+- Prompt 03 : `rg_host_session_info` ; `rg_vehicle_info` 144 o, `rg_session_info` 200 o ; roues et volant par nom Godot, `brakes` = NULL.
+- Prompt 04 : `rg_frame_view` 5800 o, `rg_host_event` 76 o ; empreinte 0fe9a85ea3367d32 (20 000 pas, Porsche 992 Cup, Imola).
+- Prompt 05 : publication NativeAOT OK (13 exports, DLL 10,9 Mo) ; VS 2026 trouvé par repli dans find-msvc.ps1.
+- Prompt 06 : empreinte AOT = JIT ; tick moyen 490 µs ; essai Moza à faire (`run-bench.ps1 -Drive`).
 
 ## Prompts
 
