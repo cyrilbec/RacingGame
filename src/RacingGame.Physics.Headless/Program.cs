@@ -140,6 +140,9 @@ if (options.BuildRubberMap && options.StageId is { } rubberStage)
 if (options.BuildDrainageMap && options.StageId is { } drainageStage)
     return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
 
+if (options is { RoadFramesStage: { } framesStage, RoadFramesPath: { } framesPath })
+    return RoadFramesTool.Export(LoadStage(framesStage), framesStage, framesPath);
+
 StageSetup importedStage;
 try
 {
