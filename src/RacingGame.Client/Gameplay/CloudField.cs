@@ -19,9 +19,12 @@ internal sealed class CloudField
     internal const float ThicknessMeters = 1000f;
     internal const float Density = 0.04f;
     internal const int Seed = 37;
-    private const float WindSpeed = 6f;
-    private const float WindAzimuthDegrees = 45f;
+    internal const float WindSpeed = 6f;
+    internal const float WindAzimuthDegrees = 45f;
     private const float SmoothingSeconds = 10f;
+
+    /// <summary>Direction du vent dans le plan XZ (x, z) : azimut depuis le nord (-Z) vers l'est (+X). Lue par le feuillage.</summary>
+    internal static Vector2 WindDirection { get; } = new(Mathf.Sin(Mathf.DegToRad(WindAzimuthDegrees)), -Mathf.Cos(Mathf.DegToRad(WindAzimuthDegrees)));
 
     private readonly DirectionalLight3D _sun;
     private readonly Vector2 _wind;

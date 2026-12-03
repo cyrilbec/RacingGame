@@ -33,6 +33,7 @@ internal static class StageCatalog
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyAlphaHash(visual);
+                StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
             }
             StageMaterials.MarkGround(visual);
             return visual;

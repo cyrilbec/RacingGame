@@ -50,6 +50,7 @@ internal static class RenderQualitySettings
         RenderFeature.Scatter => Current >= RenderQuality.Moyen,
         RenderFeature.RoadProbes => Current >= RenderQuality.Haut,
         RenderFeature.SurfaceFamilies => Current == RenderQuality.Ultra,
+        RenderFeature.FoliageWind => Current == RenderQuality.Ultra,
         _ => false
     };
 
