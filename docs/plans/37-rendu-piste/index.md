@@ -41,6 +41,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - Prompt 09 : CloudCover01, AirTemperatureC.
 - Prompt 10 : nuages 24/4 pas ; gpu Imola mouillé 7,03.
 - Prompt 11 : ombre de nuages ; gpu Imola mouillé 7,23.
+- Prompt 12 : SDFGI Ultra seul ; gpu Imola mouillé 7,26.
 
 ## Prompts
 
@@ -55,7 +56,7 @@ Objectif : rendu de piste haut de gamme, Haut ≤ 7 ms GPU en 1080p, chaque éta
 - [Prompt 09 — Nuages et température dans FrameView](prompt-09.md) — Fait
 - [Prompt 10 — Ciel dynamique et nuages volumétriques](prompt-10.md) — Fait — dépend de 08, 09 — capture
 - [Prompt 11 — Chaîne de post-traitement et ombres de nuages](prompt-11.md) — Fait — dépend de 10 — capture
-- [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — À faire — dépend de 11 — capture
+- [Prompt 12 — SDFGI et brouillard volumétrique](prompt-12.md) — Fait — dépend de 11 — capture
 - [Prompt 13 — Flou de mouvement](prompt-13.md) — À faire — dépend de 12 — capture
 - [Prompt 14 — Mirage de chaleur](prompt-14.md) — À faire — dépend de 13 — capture
 - [Prompt 15 — Billes et débris instanciés](prompt-15.md) — À faire — dépend de 14 — capture

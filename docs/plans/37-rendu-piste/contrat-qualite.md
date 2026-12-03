@@ -48,4 +48,4 @@ Choix du prompt 12 : SDFGI assombrit le dessous des ponts et les vues aériennes
 
 - Planche de chaque prompt : `gpu_ms` en Haut et en Ultra (deux captures `-Quality`).
 - Haut ≤ 7,0 ms en vue `depart` 1080p. Au-delà, l'effet du prompt passe en Ultra seul et la ligne de la table est corrigée.
-- Dérogation acceptée (prompt 10, choix utilisateur « option 2 ») : Haut mouillé Imola à 7,05–7,23 ms (prompt 11 accepté), car le ciel procédural sans nuages coûte déjà 6,98 ms. Haut reste à 24 et 4 pas.
+- Dérogation acceptée (prompt 10, choix utilisateur « option 2 ») : Haut mouillé Imola à 7,05–7,26 ms (prompts 11 et 12 acceptés), car le ciel procédural sans nuages coûte déjà 6,98 ms. Haut reste à 24 et 4 pas.
