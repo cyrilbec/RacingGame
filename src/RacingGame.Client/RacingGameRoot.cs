@@ -268,7 +268,7 @@ public partial class RacingGameRoot : Node3D
             (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
             (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
             Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
-        PresentRain(in _view.Weather, car, delta);
+        PresentRain(in _view.Weather, _view.WindscreenSprayKgPerM2PerS, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);

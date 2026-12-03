@@ -572,6 +572,7 @@ Run("essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décolla
 Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSystemScenarios.MotorData);
 Run("pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage", WindscreenScenarios.Verify);
 Run("pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)", WindscreenScenarios.VerifyDrops);
+Run("gerbe : pare-brise reçu", WindscreenDropScenarios.SprayReceived);
 Run("pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)", WindscreenScenarios.VerifyBlades);
 Run("pare-brise simulé : impacts", WindscreenDropScenarios.Impacts);
 Run("pare-brise simulé : adhérence et gravité", WindscreenDropScenarios.AdhesionAndGravity);

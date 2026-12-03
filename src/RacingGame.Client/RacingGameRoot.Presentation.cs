@@ -43,10 +43,11 @@ public partial class RacingGameRoot
     }
 
     /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
-    private void PresentRain(in WeatherView weather, VehicleView car, double delta)
+    private void PresentRain(in WeatherView weather, float windscreenSprayKgPerM2PerS, VehicleView car, double delta)
     {
         float intensity = weather.Rain01;
         car.SetRainRate(weather.RainRateMmPerHour);
+        car.SetWindscreenSpray(windscreenSprayKgPerM2PerS);
         if (_rain is null) return;
         Vector3 position = _camera.GlobalPosition;
         Vector3 velocity = _hasCameraPosition && delta > 1e-4 ? (position - _lastCameraPosition) / (float)delta : Vector3.Zero;

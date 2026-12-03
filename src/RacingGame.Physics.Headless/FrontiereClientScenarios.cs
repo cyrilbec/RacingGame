@@ -320,7 +320,7 @@ internal static class FrontiereClientScenarios
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
         ["Tyres.Emissions.WaterSprayKg"] = "plan 40 : le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
-        ["SprayPuffs.Car"] = "plan 40 : indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu", ["WindscreenSprayKgPerM2PerS"] = "plan 40 : lu au prompt 05",
+        ["SprayPuffs.Car"] = "plan 40 : indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
     };
 
