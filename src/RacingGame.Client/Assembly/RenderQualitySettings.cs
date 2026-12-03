@@ -44,7 +44,12 @@ internal static class RenderQualitySettings
         file.Save(FilePath);
     }
 
-    internal static bool Has(RenderFeature feature) => false;
+    /// <summary>Lignes booléennes de la table déjà remplies (prompt 03) ; les autres restent à faux jusqu'à leur prompt.</summary>
+    internal static bool Has(RenderFeature feature) => feature switch
+    {
+        RenderFeature.AlphaHash or RenderFeature.AutoExposure => Current != RenderQuality.Bas,
+        _ => false
+    };
 
     /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs du plan 36 (project.godot et WorldEnvironmentBuilder).</summary>
     internal static void Apply(Viewport viewport, WeatherLook look)

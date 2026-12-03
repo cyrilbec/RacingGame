@@ -52,7 +52,16 @@ internal static class WorldEnvironmentBuilder
             SsaoPower = 1.0f,
             SsaoLightAffect = 0.08f
         };
-        WorldEnvironment world = new() { Name = "WorldEnvironment", Environment = environment };
+        // Exposition automatique (prompt 03) : éclaircit le dessous des ponts sans délaver le ciel. Réglée sur la vue pont.
+        CameraAttributesPractical exposure = new()
+        {
+            AutoExposureEnabled = RenderQualitySettings.Has(RenderFeature.AutoExposure),
+            AutoExposureScale = 0.4f,
+            AutoExposureSpeed = 0.5f,
+            AutoExposureMinSensitivity = 100f,
+            AutoExposureMaxSensitivity = 400f
+        };
+        WorldEnvironment world = new() { Name = "WorldEnvironment", Environment = environment, CameraAttributes = exposure };
         root.AddChild(world);
 
         DirectionalLight3D sun = new()

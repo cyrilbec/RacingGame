@@ -29,6 +29,7 @@ internal static class StageCatalog
                 StageMaterials.LowerTyreMarkLayer(visual);
                 StageMaterials.ApplySoil(visual);
                 StageMaterials.ApplyGrass(visual);
+                StageMaterials.ApplyAlphaHash(visual);
             }
             StageMaterials.MarkGround(visual);
             return visual;

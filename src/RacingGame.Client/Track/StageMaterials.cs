@@ -125,6 +125,32 @@ internal static class StageMaterials
         return soil;
     }
 
+    /// <summary>
+    /// Grillages et feuillages (matériaux <c>AlphaScissor</c>) passent en <c>AlphaHash</c> : bords lissés par le
+    /// TAA/FSR au lieu du crénelage du seuil. Sans effet si <see cref="RenderFeature.AlphaHash"/> est désactivé.
+    /// À appeler après <see cref="ApplyGrass"/>. Retourne le nombre de matériaux convertis.
+    /// </summary>
+    internal static int ApplyAlphaHash(Node3D visual)
+    {
+        if (!RenderQualitySettings.Has(RenderFeature.AlphaHash)) return 0;
+        HashSet<BaseMaterial3D> converted = [];
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.AlphaScissor } material) continue;
+                if (converted.Add(material))
+                {
+                    material.Transparency = BaseMaterial3D.TransparencyEnum.AlphaHash;
+                    material.AlphaHashScale = 1f;
+                }
+            }
+        }
+        return converted.Count;
+    }
+
     private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
     // « erba » seulement en début de mot : « TRUCK_TRAILERBACK » (Sebring) n'est pas de l'herbe.
     private static readonly System.Text.RegularExpressions.Regex GrassName =

@@ -38,6 +38,8 @@ Lu par les prompts 02, 03, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21 et 22. Le prom
 | Étalonnage (LUT) | oui | oui | oui | oui | 22 |
 | Vignette et grain | non | non | oui | oui | 22 |
 
+Valeurs notées par le prompt 03 : `AutoExposureScale` 0,4 ; `AutoExposureSpeed` 0,5 ; sensibilités 100 à 400 ; `AlphaHashScale` 1,0.
+
 `RenderFeature` : une valeur par ligne booléenne (`AlphaHash`, `AutoExposure`, `VolumetricClouds`, `CloudShadows`, `Sdfgi`, `VolumetricFog`, `MotionBlur`, `HeatHaze`, `Scatter`, `RoadProbes`, `SurfaceFamilies`, `FoliageWind`, `FarShadows`, `ColorGrade`, `FilmFinish`). Les valeurs numériques s'obtiennent par des accesseurs nommés (`CloudSteps`, `MotionBlurSamples`, `ScatterRadius`, `ReflectionProbeSpacing`, `FarShadowSteps`).
 
 ## Budget
