@@ -408,6 +408,31 @@ internal static class WindscreenDropScenarios
         return weighted / sum;
     }
 
+    /// <summary>Spray received without rain (plan 40, prompt 05): the water on the glass grows during the spray and is 0 without spray.</summary>
+    public static void SprayReceived()
+    {
+        static double Water(WindscreenWater water) => water.Drops!.VolumeOnGlass() + water.Drops.EdgeLostVolume;
+        static WindscreenWater Fresh() => new(new WindscreenWaterSpecs(), 1, Glass, Dynamic);
+        float[] angles = [0f];
+        int steps = (int)MathF.Round(2f / H);
+
+        WindscreenWater dry = Fresh();
+        Require(Water(dry) == 0, "gerbe : eau sur la vitre au départ non nulle");
+        for (int i = 0; i < steps; i++) dry.Step(H, 0f, Vector3.Zero, Rest, angles, 0f, 0f, 0f);
+        Require(Water(dry) == 0, $"gerbe : eau sans gerbe ni pluie {Water(dry):G4} (0 attendu)");
+
+        WindscreenWater water = Fresh();
+        for (int i = 0; i < steps / 2; i++) water.Step(H, 0f, Vector3.Zero, Rest, angles, 0f, 0f, .04f);
+        double oneSecond = Water(water);
+        for (int i = steps / 2; i < steps; i++) water.Step(H, 0f, Vector3.Zero, Rest, angles, 0f, 0f, .04f);
+        double twoSeconds = Water(water);
+        Require(oneSecond > 0, $"gerbe : eau sur la vitre {oneSecond:G4} après 1 s de gerbe (positive attendue)");
+        Require(twoSeconds > oneSecond, $"gerbe : eau sur la vitre {twoSeconds:G4} après 2 s, {oneSecond:G4} après 1 s (croissance attendue)");
+        for (int i = 0; i < steps; i++) water.Step(H, 0f, Vector3.Zero, Rest, angles, 0f, 0f, 0f);
+        double afterSpray = Water(water);
+        Require(double.IsFinite(afterSpray) && afterSpray >= 0, $"gerbe : eau après la gerbe {afterSpray:G4}");
+    }
+
     /// <summary>Blade bead, hand-over at a reversal or stop, film residue, streaks, centrifugal transport (contract blade).</summary>
     public static void Blade()
     {

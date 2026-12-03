@@ -33,6 +33,9 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     /// <summary>Rain rate received by the glass (mm/h), set by the owner of the weather before each presentation.</summary>
     internal float RainRateMmPerH { get; set; }
 
+    /// <summary>Spray received by the glass (kg/m²/s, 1 kg/m² = 1 mm), set by the owner of the spray before each presentation.</summary>
+    internal float SprayKgPerM2PerS { get; set; }
+
     private WindscreenRain(List<(MeshInstance3D, ShaderMaterial)> panes, VehicleWiper? wiper, WindscreenWaterSpecs specs, WindscreenGlass glass,
         WindscreenDropSpecs dropSpecs, Node3D model)
     {
@@ -147,7 +150,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         (float lo, float hi) = _wiper?.SweepRangeRad() ?? (0f, 1f);
         ReadOnlySpan<float> angles = _wiper is null ? new ReadOnlySpan<float>(_noAngles) : _wiper.DisplayAnglesRad;
         for (int i = 0; i < MaxBlades; i++) _bladeAngle[i] = i < _blades && i < angles.Length ? angles[i] : 0f;
-        _water.Step(dt, RainRateMmPerH, in air, in specificForce, angles, lo, hi, 0f);
+        _water.Step(dt, RainRateMmPerH, in air, in specificForce, angles, lo, hi, SprayKgPerM2PerS);
         bool wet = IsWet();
         Apply(wet);
         if (wet && !_overlayDisabled) _raster.Upload(_water.Drops!);

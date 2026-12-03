@@ -16,6 +16,7 @@ internal sealed partial class OpponentVehicleView : Node3D
     private readonly Node3D[] _spin = new Node3D[4];
     private readonly Vector3[] _rest = new Vector3[4];
     private readonly float[] _travel = new float[4];
+    private readonly float[] _radius = new float[4];
     private VehicleSurfaceMaterials? _surfaces;
 
     /// <summary>Builds the view from the vehicle package; nothing is in the tree yet. Frees the node on failure.</summary>
@@ -85,6 +86,7 @@ internal sealed partial class OpponentVehicleView : Node3D
             float imported = isFront ? vehicle.Visual.ImportedFrontWheelRadiusMeters : vehicle.Visual.ImportedWheelRadiusMeters;
             _rest[i] = new Vector3(side * wheelTrack * 0.5f + specs.CenterOfMassLateralOffsetMeters,
                 radius - specs.CenterOfMassHeightMeters, -offset);
+            _radius[i] = radius;
             _travel[i] = isFront ? specs.SuspensionTravelFrontMeters : specs.SuspensionTravelRearMeters;
             Node3D hub = new() { Name = WheelNames[i], Position = _rest[i] };
             Node3D steering = new() { Name = "Steering" };
@@ -109,6 +111,16 @@ internal sealed partial class OpponentVehicleView : Node3D
             if (node is VisualInstance3D visual) visual.Layers = VehicleView.OpponentRenderLayer;
         if (model is VisualInstance3D root) root.Layers = VehicleView.OpponentRenderLayer;
     }
+
+    /// <summary>World position of the contact point of a wheel (centre minus the radius along the body's vertical axis); zero for an unknown wheel.</summary>
+    internal Vector3 WheelContactPosition(int wheel)
+    {
+        if ((uint)wheel >= 4u || _hubs[wheel] is not { } hub) return Vector3.Zero;
+        return hub.GlobalPosition - GlobalBasis.Y.Normalized() * _radius[wheel];
+    }
+
+    /// <summary>Rolling radius of a wheel in metres.</summary>
+    internal float WheelRadius(int wheel) => _radius[wheel & 3];
 
     /// <summary>Applies the published pose and wheels.</summary>
     internal void Present(in OpponentView opponent)

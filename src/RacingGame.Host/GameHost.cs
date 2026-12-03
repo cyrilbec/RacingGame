@@ -48,6 +48,7 @@ public sealed partial class GameHost : IDisposable
     private VehiclePresentationInterpolator _interpolator = new();
     private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
     private readonly OpponentPublisher _opponentPublisher = new();
+    private readonly SprayPublisher _sprayPublisher;
     private ReplayDirector? _replayDirector;
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
@@ -60,6 +61,7 @@ public sealed partial class GameHost : IDisposable
         string vehicleId, string stageId, string vehicleDirectory, IReadOnlyList<OpponentVehicle> opponents)
     {
         _opponentVehicles = opponents;
+        _sprayPublisher = new SprayPublisher(specs, opponents.Select(o => o.Specs).ToArray());
         _options = options;
         _commands = new HostCommands(this);
         _definition = definition;

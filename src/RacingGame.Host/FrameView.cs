@@ -114,12 +114,59 @@ public struct OpponentViews
     private OpponentView _element0;
 }
 
+/// <summary>Débits d'eau soulevés par une roue (plan 40) : vague d'étrave et jet, kg/s.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct SprayWheelView
+{
+    public float BowKgPerS;
+    public float JetKgPerS;
+}
+
+/// <summary>Quatre roues d'une voiture, ordre avant gauche, avant droit, arrière gauche, arrière droit.</summary>
+[InlineArray(4)]
+public struct SprayWheelViews
+{
+    private SprayWheelView _element0;
+}
+
+/// <summary>Gerbe d'une voiture : débits par roue et vitesse (repère du moteur, m/s).</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct SprayCarView
+{
+    public SprayWheelViews Wheels;
+    public Vector3 Velocity;
+}
+
+/// <summary>Gerbes des voitures : 0 = joueur, i + 1 = adversaire i.</summary>
+[InlineArray(FrameView.MaxSprayCars)]
+public struct SprayCarViews
+{
+    private SprayCarView _element0;
+}
+
+/// <summary>Bouffée de brume de traîne (repère du moteur) : centre, écart-type σ, épaisseur optique, voiture émettrice.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct SprayPuffView
+{
+    public Vector3 Position;
+    public float RadiusMeters;
+    public float OpticalDepth;
+    public int Car;
+}
+
+/// <summary>Bouffées publiées ; seules les <see cref="FrameView.SprayPuffCount"/> premières sont écrites.</summary>
+[InlineArray(FrameView.MaxSprayPuffs)]
+public struct SprayPuffViews
+{
+    private SprayPuffView _element0;
+}
+
 /// <summary>Image présentée au moteur : structure plate sans référence managée (contrat-frameview.md).</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct FrameView
 {
     /// <summary>Version de la disposition. Le contrat nomme la constante « Version » ; le champ du même nom l'interdit en C#.</summary>
-    public const uint CurrentVersion = 4;
+    public const uint CurrentVersion = 5;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -150,4 +197,14 @@ public struct FrameView
     public OpponentViews Opponents;
     /// <summary>Nombre d'adversaires écrits dans <see cref="Opponents"/>.</summary>
     public byte OpponentCount;
+    /// <summary>Nombre de voitures de <see cref="SprayCars"/> (plan 40, version 5) : le joueur puis les adversaires.</summary>
+    public const int MaxSprayCars = 32;
+    /// <summary>Nombre maximal de bouffées de traîne publiées par image.</summary>
+    public const int MaxSprayPuffs = 512;
+    /// <summary>Débits de gerbe de chaque voiture (0 = joueur, i + 1 = adversaire i), calculés par l'hôte.</summary>
+    public SprayCarViews SprayCars;
+    public SprayPuffViews SprayPuffs;
+    public int SprayPuffCount;
+    /// <summary>Eau reçue par le pare-brise du joueur d'une voiture qui le précède, kg/m²/s.</summary>
+    public float WindscreenSprayKgPerM2PerS;
 }

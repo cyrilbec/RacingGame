@@ -509,6 +509,11 @@ Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.S
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
 Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));
 Run("émissions : coût à 4 000 Hz (Porsche 992)", () => TireEmissionScenarios.Cost(LoadSpecs(porscheConfigPath)));
+Run("gerbe : répartition", SprayPlumeScenarios.Split);
+Run("gerbe : bouffées et concentration", SprayPlumeScenarios.PuffsAndConcentration);
+Run("gerbe : pare-brise", SprayPlumeScenarios.Windscreen);
+Run("gerbe : déterminisme et zéro allocation", SprayPlumeScenarios.DeterminismAndAllocation);
+Run("gerbe : publication des adversaires", () => SprayPlumeScenarios.Publication(LoadSpecs(porscheConfigPath)));
 
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
 RunTuned("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
@@ -571,6 +576,7 @@ Run("essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décolla
 Run("essuie-glaces : données du moteur (rotor, courant, événements)", WiperSystemScenarios.MotorData);
 Run("pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage", WindscreenScenarios.Verify);
 Run("pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)", WindscreenScenarios.VerifyDrops);
+Run("gerbe : pare-brise reçu", WindscreenDropScenarios.SprayReceived);
 Run("pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)", WindscreenScenarios.VerifyBlades);
 Run("pare-brise simulé : impacts", WindscreenDropScenarios.Impacts);
 Run("pare-brise simulé : adhérence et gravité", WindscreenDropScenarios.AdhesionAndGravity);

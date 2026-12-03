@@ -63,6 +63,12 @@ public partial class VehicleView
         if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
     }
 
+    /// <summary>Spray received by the windscreen (kg/m²/s, 1 kg/m² = 1 mm); set each frame from the host. Without a windshield node it is ignored.</summary>
+    internal void SetWindscreenSpray(float kgPerM2PerS)
+    {
+        if (_windscreen is not null) _windscreen.SprayKgPerM2PerS = kgPerM2PerS;
+    }
+
     /// <summary>Wind in the world frame (ISO, m/s) seen by the windscreen; zero by default. Without a windshield node it is ignored.</summary>
     internal void SetWind(System.Numerics.Vector3 windWorldMps)
     {

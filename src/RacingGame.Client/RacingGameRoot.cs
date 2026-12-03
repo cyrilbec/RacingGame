@@ -53,6 +53,7 @@ public partial class RacingGameRoot : Node3D
     private CloudField? _cloudField;
     private PostChain? _postChain;
     private RainParticles? _rain;
+    private SprayView? _spray;
     private Vector3 _lastCameraPosition;
     private bool _hasCameraPosition;
     private float _steeringLockRad;
@@ -175,6 +176,8 @@ public partial class RacingGameRoot : Node3D
         _weatherLook = look;
         _rain = new RainParticles();
         AddChild(_rain);
+        _spray = new SprayView();
+        AddChild(_spray);
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
 
@@ -188,6 +191,7 @@ public partial class RacingGameRoot : Node3D
 
         foreach (OpponentVehicleView? opponent in _opponents)
             if (opponent is not null) AddChild(opponent);
+        _spray.Bind(car, _opponents);
 
         _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
@@ -270,9 +274,11 @@ public partial class RacingGameRoot : Node3D
         {
             _presentedAttempt = _view.AttemptId;
             car.ResetPresentation();
+            _spray?.Reset();
         }
         car.Present(in _view, delta);
         PresentOpponents();
+        _spray?.Present(in _view, _camera.GlobalPosition, delta);
         _camera.Apply(in _view, car.GlobalTransform);
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
@@ -284,7 +290,7 @@ public partial class RacingGameRoot : Node3D
             (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
             (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
             Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
-        PresentRain(in _view.Weather, car, delta);
+        PresentRain(in _view.Weather, _view.WindscreenSprayKgPerM2PerS, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);

@@ -70,6 +70,17 @@ public partial class VehicleView
     }
 
     /// <summary>Verification API for tools/verify_tire_emissions.gd: wheels with their four emitters.</summary>
+    /// <summary>World position of the contact point of a wheel (centre minus the radius along the body's vertical axis); zero for an unknown wheel.</summary>
+    internal Vector3 WheelContactPosition(int wheel)
+    {
+        if ((uint)wheel >= (uint)_wheels.Length) return Vector3.Zero;
+        float radius = wheel < 2 ? _specs.FrontWheelRadiusMeters : _specs.WheelRadiusMeters;
+        return _wheels[wheel].Hub.GlobalPosition - GlobalBasis.Y.Normalized() * radius;
+    }
+
+    /// <summary>Rolling radius of a wheel in metres.</summary>
+    internal float WheelRadius(int wheel) => wheel < 2 ? _specs.FrontWheelRadiusMeters : _specs.WheelRadiusMeters;
+
     public int TireEmissionWheelCount() => _tireEmissions?.EquippedWheels ?? 0;
 
     /// <summary>Verification API: particles emitted by this wheel since the last reset.</summary>

@@ -28,6 +28,11 @@ public readonly record struct VehicleStepResult(
     Vector4? CompressionMeters, bool? BackfireActive,
     ForceFeedbackOutput? ForceFeedback, GearChangeTelemetry? GearChange)
 {
+    /// <summary>Water spray rate of each wheel (front left, front right, rear left, rear right), kg/s; zero without contact or without a solver that publishes it (plan 40).</summary>
+    public Vector4 WaterSprayKgPerS { get; init; }
+    /// <summary>Water depth under each wheel (same order), m; zero without contact (plan 40).</summary>
+    public Vector4 WaterDepthMeters { get; init; }
+
     /// <summary>Fallback for a solver without <see cref="IVehicleStepSource"/>: field-by-field copy of the frame.</summary>
     public static VehicleStepResult From(in VehicleFrame frame) => new(
         frame.State, frame.Presentation.WheelSpeedsRadPerSec, frame.Presentation.WheelSteeringAnglesRad,
