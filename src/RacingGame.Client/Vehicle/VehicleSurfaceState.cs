@@ -7,13 +7,17 @@ namespace RacingGame.Client.Vehicle;
 /// Dirt, wetness, brake dust, scratches and glowing discs of the player's car (plan 36, contrat-etat-surface.md): integrates the
 /// frame data over time and feeds <see cref="VehicleSurfaceMaterials"/>. Nothing is allocated while presenting.
 /// </summary>
-internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials) : IVehicleVisualExtension
+internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, WaterFilm? film) : IVehicleVisualExtension
 {
     private const float CrushForFullScratch = 0.05f;
+    private const float AccelTimeConstantSeconds = 0.08f;
     private readonly VehicleSurfaceMaterials _materials = materials;
+    private readonly WaterFilm? _film = film;
     private float _spray, _front, _top, _dust, _wet;
     private Vector4 _scratch;
     private bool _frozen;
+    private float _prevSpeed = float.NaN;
+    private Vector2 _accel;
 
     /// <summary>Verification: freezes a state (<c>sale</c>, <c>pluie</c>, <c>degats</c>, <c>propre</c>); anything else resumes the integration.</summary>
     internal void Freeze(string state)
@@ -39,6 +43,9 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials) : I
 
     public void Reset()
     {
+        _film?.Reset();
+        _prevSpeed = float.NaN;
+        _accel = Vector2.Zero;
         if (_frozen) return;
         Clear();
         Push(0f);
@@ -51,8 +58,27 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials) : I
         float speed = MathF.Abs(view.Dynamics.SpeedMps);
         if (!float.IsFinite(speed)) speed = 0f;
         if (!_frozen) Integrate(in view, speed, context.DeltaSeconds);
+        float signedSpeed = view.Dynamics.SpeedMps;
+        if (!float.IsFinite(signedSpeed)) signedSpeed = 0f;
+        Vector2 accel = AccelFromSpeed(signedSpeed, _prevSpeed, context.DeltaSeconds);
+        _prevSpeed = signedSpeed;
+        _film?.Step(context.DeltaSeconds, accel, Math.Clamp(view.Weather.Rain01, 0f, 1f));
         Push(speed);
         UpdateDiscs(in view.Tyres);
+    }
+
+    /// <summary>
+    /// Smoothed acceleration of the car (x lateral, y longitudinal forward). Longitudinal: (speed - prevSpeed) / dt, low-passed with a
+    /// 0.08 s time constant. Lateral stays 0 while the client frame has no yaw signal. NaN <paramref name="prevSpeedMps"/> (first frame): raw 0.
+    /// </summary>
+    internal Vector2 AccelFromSpeed(float speedMps, float prevSpeedMps, double dt)
+    {
+        if (dt > 0.0)
+        {
+            float raw = float.IsNaN(prevSpeedMps) ? 0f : (float)((speedMps - prevSpeedMps) / dt);
+            _accel.Y += (raw - _accel.Y) * (1f - MathF.Exp((float)(-dt) / AccelTimeConstantSeconds));
+        }
+        return _accel;
     }
 
     private void Integrate(in FrameView view, float speed, float dt)
@@ -98,7 +124,7 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials) : I
 
     private static float Scratch(float a, float b, float c) => Math.Clamp(MathF.Max(a, MathF.Max(b, c)) / CrushForFullScratch, 0f, 1f);
 
-    private void Push(float speed) => _materials.ApplySurfaceState(_spray, _front, _top, _wet, _dust, _scratch, speed);
+    private void Push(float speed) => _materials.ApplySurfaceState(_spray, _front, _top, _wet, _dust, _scratch, speed, _film?.Texture);
 
     private void UpdateDiscs(in TyresView tyres)
     {
