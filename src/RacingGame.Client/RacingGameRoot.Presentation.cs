@@ -101,6 +101,8 @@ public partial class RacingGameRoot
         int value = mode switch { "coordonnees" => 1, "classement" => 2, _ => 0 };
         _roadState ??= new RoadStateTextures(host.Info.Stage);
         _roadState.SetDebugMode(value);
+        // "lointain" : ombres lointaines (occlusion x fondu) en niveaux de gris.
+        _postChain?.SetFarDebug(mode == "lointain");
         // "grains" : gomme, billes et débris peints par bandes de décalage (billes hors trace, débris près des bords) pour juger RoadScatter.
         if (mode == "grains")
             host.PaintRubberFixture(offset => (MathF.Abs(offset) < 2f ? 1f : .3f, MathF.Abs(offset) is > 2f and < 6f ? 1f : .1f, MathF.Abs(offset) > 5f ? .8f : 0f));

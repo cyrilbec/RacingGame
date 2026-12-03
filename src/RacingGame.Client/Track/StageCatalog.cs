@@ -35,6 +35,8 @@ internal static class StageCatalog
                 StageMaterials.ApplyAlphaHash(visual);
                 StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
             }
+            FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
+                ? FarHeightField.Load(GodotContentStore.ResPath(location.PackageDirectory)) : null;
             StageMaterials.MarkGround(visual);
             return visual;
         }

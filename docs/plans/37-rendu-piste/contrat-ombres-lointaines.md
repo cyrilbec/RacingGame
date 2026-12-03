@@ -50,3 +50,9 @@ En-tête little-endian de 32 octets, puis les hauteurs :
 - Combinaison dans `CloudShadowEffect` : `ombre_totale = max(0,65 × ombre_nuage, k × occ × w)`, puis `couleur ×= 1 − ombre_totale × part_soleil`.
 - `k` initial 0,9. Réglage une seule fois sur la vue `ligne`, pour que le raccord à `D` ne se voie pas ; valeur notée dans les acquis.
 - Budget : le surcoût de `CloudShadowEffect` ne dépasse pas 0,4 ms en Haut, 1080p.
+
+## Réalisé (prompt 21)
+
+- Push constants : 96 octets (6 vec4 : soleil + part de soleil, nuages, k et pas, champ, D et début du fondu, diagnostic) ; `FarHeightField.Current` est chargé par `StageCatalog.LoadVisual` quand `FarShadows` est actif ; `D` et le début du fondu sont lus sur le soleil à chaque image.
+- Écart au contrat : le fondu `w` utilise la profondeur de vue (`-view.z`) et non `|P - caméra|`, comme les cascades de Godot (sinon double assombrissement sur les bords de l'image).
+- `-Debug lointain` : `occ × w` en gris, ciel noir.

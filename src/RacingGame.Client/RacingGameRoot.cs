@@ -191,7 +191,7 @@ public partial class RacingGameRoot : Node3D
 
         _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
-        if (_cloudField is not null) _postChain = new PostChain(_camera, _cloudField);
+        if (_cloudField is not null) _postChain = new PostChain(_camera, _cloudField, look.Sun);
         _hud = new MinimalHud { Name = "MinimalHud" };
         _hud.OptionsRequested += OpenControls;
         AddChild(_hud);

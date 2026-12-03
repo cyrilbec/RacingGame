@@ -46,6 +46,8 @@ Choix du prompt 18 : les familles hors route (béton, métal, pneus ; Imola 4 / 
 
 Choix du prompt 19 : le feuillage animé (alpha haché + lumière traversante + vent sur les plans d'arbres d'Imola, 6 surfaces, 3 matériaux ; les plans BLEND importés en pré-passe de profondeur sont aussi convertis) coûte en Haut Imola sec 7,75 ms contre 7,07 et mouillé 8,28 contre 7,44 (+0,7 à +0,8 ms), donc `FoliageWind` passe en Ultra seul (sec 9,76 ; mouillé 11,35). Ancrage du balancement : aucun (`anchor_mode` 0, frémissement seul), car les textures sont des atlas où le bas n'est pas le pied de l'arbre.
 
+Choix du prompt 21 : l'ombre lointaine (marche de 24 pas en Haut, 48 en Ultra, dans `CloudShadowEffect`) tient le budget en Haut Imola : sec 7,22 à 7,31 ms contre 7,07 (+0,15 à +0,24 ms, sous 0,4), donc `FarShadows` reste actif en Haut et Ultra. `k` = 0,9 (valeur initiale du contrat, non réglée). Mouillé non mesuré.
+
 Choix du prompt 12 : SDFGI assombrit le dessous des ponts et les vues aériennes et coûte +1,4 ms (sec) à +2,6 ms (mouillé) en Haut Imola, donc `Sdfgi` passe en Ultra seul. Le brouillard volumétrique reste en Haut, densité 0,0015 × (`FogDensity` / 0,00053) sans réduction : +0,02 à +0,09 ms, pas de délavage du lointain.
 
 `RenderFeature` : une valeur par ligne booléenne (`AlphaHash`, `AutoExposure`, `VolumetricClouds`, `CloudShadows`, `Sdfgi`, `VolumetricFog`, `MotionBlur`, `HeatHaze`, `Scatter`, `RoadProbes`, `SurfaceFamilies`, `FoliageWind`, `FarShadows`, `ColorGrade`, `FilmFinish`). Les valeurs numériques s'obtiennent par des accesseurs nommés (`CloudSteps`, `MotionBlurSamples`, `ScatterRadius`, `ReflectionProbeSpacing`, `FarShadowSteps`).

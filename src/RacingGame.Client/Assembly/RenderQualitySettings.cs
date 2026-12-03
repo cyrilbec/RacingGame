@@ -51,6 +51,7 @@ internal static class RenderQualitySettings
         RenderFeature.RoadProbes => Current >= RenderQuality.Haut,
         RenderFeature.SurfaceFamilies => Current == RenderQuality.Ultra,
         RenderFeature.FoliageWind => Current == RenderQuality.Ultra,
+        RenderFeature.FarShadows => Current >= RenderQuality.Haut,
         _ => false
     };
 
@@ -65,6 +66,9 @@ internal static class RenderQualitySettings
 
     /// <summary>Écart (m) entre sondes de reflet de piste (ligne « Sondes de reflet » de la table) : 0 sans sondes.</summary>
     internal static float ReflectionProbeSpacing => Current switch { RenderQuality.Haut => 100f, RenderQuality.Ultra => 60f, _ => 0f };
+
+    /// <summary>Pas de marche de l'ombre lointaine vers le soleil (ligne « Ombres lointaines » de la table) : 0 sans ombre lointaine.</summary>
+    internal static int FarShadowSteps => Current switch { RenderQuality.Haut => 24, RenderQuality.Ultra => 48, _ => 0 };
 
     /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
     internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };
