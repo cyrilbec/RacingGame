@@ -6,12 +6,12 @@ Prototype de course sur circuit en C# et Godot .NET. Le launcher (Avalonia) règ
 
 - Installer **Godot .NET 4.7.2** et le **SDK .NET 10**. Les projets ciblent `net10.0` et le client utilise `Godot.NET.Sdk/4.7.2`.
 - Lancer le **launcher** : `dotnet run --project src/RacingGame.Launcher` (pages Partie, Commandes, Retour de force ; le bouton de la page Partie démarre le jeu). [Launcher](src/RacingGame.Launcher/README.md)
-- Le jeu seul : importer [`src/RacingGame.Client/project.godot`](src/RacingGame.Client/project.godot) dans l’éditeur Godot .NET et lancer avec **F5** ; il n’a plus de menu et rejoue la dernière partie (`SessionRequest`) ou celle de `--session`. Lancé seul, Échap met la partie en pause autonome. Lancé par le launcher (`--link`), Échap ouvre les réglages dans le launcher : [détail](src/RacingGame.Host/README.md#lien-avec-le-launcher).
-- Le même circuit sous Unreal : choisir le moteur « Unreal » dans le launcher (éditeur 5.5 ou plus, variable `RACINGGAME_UNREAL` si besoin), puis lancer la partie. Le client Unreal reprend la requête de session et le lien ; son contenu s'importe avec `tools/unreal/import-content.ps1` ([client](src/RacingGame.Unreal/README.md)).
-- Pour **rejouer** un replay (`.rgreplay`, produit par exemple par `--ai-lap … --record` du programme headless) : page Partie du launcher, ou `godot --path src/RacingGame.Client -- --replay tour.rgreplay`. Le jeu retrouve le véhicule et le circuit de l’en-tête et refait le tour avec la vraie simulation : Espace pause, Page haut/bas vitesse (0,25× à 4×), Retour arrière ou R pour recommencer. Le retour de force reste inactif, aucun volant n’est nécessaire. [Détails et limites](docs/replay.md#rejeu-dans-le-client)
-- Pour compiler depuis la racine du dépôt, utiliser `dotnet build RacingGame.sln`. La solution `src/RacingGame.Client/RacingGame.Client.sln` se trouve à côté du projet Godot pour les outils .NET de l’éditeur et l’export.
+- Le jeu seul : importer [`src/clients/RacingGame.Client.Godot/project.godot`](src/clients/RacingGame.Client.Godot/project.godot) dans l’éditeur Godot .NET et lancer avec **F5** ; il n’a plus de menu et rejoue la dernière partie (`SessionRequest`) ou celle de `--session`. Lancé seul, Échap met la partie en pause autonome. Lancé par le launcher (`--link`), Échap ouvre les réglages dans le launcher : [détail](src/RacingGame.Host/README.md#lien-avec-le-launcher).
+- Le même circuit sous Unreal : choisir le moteur « Unreal » dans le launcher (éditeur 5.5 ou plus, variable `RACINGGAME_UNREAL` si besoin), puis lancer la partie. Le client Unreal reprend la requête de session et le lien ; son contenu s'importe avec `tools/unreal/import-content.ps1` ([client](src/clients/RacingGame.Client.Unreal/README.md)).
+- Pour **rejouer** un replay (`.rgreplay`, produit par exemple par `--ai-lap … --record` du programme headless) : page Partie du launcher, ou `godot --path src/clients/RacingGame.Client.Godot -- --replay tour.rgreplay`. Le jeu retrouve le véhicule et le circuit de l’en-tête et refait le tour avec la vraie simulation : Espace pause, Page haut/bas vitesse (0,25× à 4×), Retour arrière ou R pour recommencer. Le retour de force reste inactif, aucun volant n’est nécessaire. [Détails et limites](docs/replay.md#rejeu-dans-le-client)
+- Pour compiler depuis la racine du dépôt, utiliser `dotnet build RacingGame.sln`. La solution `src/clients/RacingGame.Client.Godot/RacingGame.Client.Godot.sln` se trouve à côté du projet Godot pour les outils .NET de l’éditeur et l’export.
 
-Le client utilise le moteur de rendu **Forward+** pour la spéciale : SSAO (qualité haute), SSIL et SSR, glow léger (seuil HDR 1,2), ciel HDRI (Poly Haven, CC0, [détails](src/RacingGame.Client/assets/sky/README.md)) avec repli sur le ciel procédural, MSAA 3D 4x (sans TAA, pour éviter le ghosting à grande vitesse), filtrage anisotrope 16x et ombres du soleil sur un atlas 8192 avec filtre doux élevé. Les réglages se trouvent dans `src/RacingGame.Client/project.godot` et `WorldEnvironmentBuilder` (`WorldEnvironmentBuilder.cs`). Cible : GPU de classe RTX 5060 Ti en 3440×1440 ; non mesuré, à contrôler en jeu. Le préréglage **Windows Desktop** cible x86-64 et inclut les manifestes des véhicules, les données JSON et binaires des spéciales. Un export exécutable utilise les modèles d’export Godot .NET de la version du projet. [Configuration d’export](src/RacingGame.Client/export_presets.cfg)
+Le client utilise le moteur de rendu **Forward+** pour la spéciale : SSAO (qualité haute), SSIL et SSR, glow léger (seuil HDR 1,2), ciel HDRI (Poly Haven, CC0, [détails](src/clients/RacingGame.Client.Godot/assets/sky/README.md)) avec repli sur le ciel procédural, MSAA 3D 4x (sans TAA, pour éviter le ghosting à grande vitesse), filtrage anisotrope 16x et ombres du soleil sur un atlas 8192 avec filtre doux élevé. Les réglages se trouvent dans `src/clients/RacingGame.Client.Godot/project.godot` et `WorldEnvironmentBuilder` (`WorldEnvironmentBuilder.cs`). Cible : GPU de classe RTX 5060 Ti en 3440×1440 ; non mesuré, à contrôler en jeu. Le préréglage **Windows Desktop** cible x86-64 et inclut les manifestes des véhicules, les données JSON et binaires des spéciales. Un export exécutable utilise les modèles d’export Godot .NET de la version du projet. [Configuration d’export](src/clients/RacingGame.Client.Godot/export_presets.cfg)
 
 ## Conduire la spéciale
 
@@ -44,13 +44,13 @@ Le chrono suit le temps simulé. Le HUD affiche la vitesse, le régime, le rappo
 
 - le dessin de chaque pneu reprend la forme du pneu 3D (écrasement, déport de l’empreinte, inclinaison du sol), grossie pour rester lisible. À l’arrivée, le HUD affiche le temps de la tentative et le meilleur temps gardé en mémoire pour la session. La caméra de poursuite est active au départ. Elle s’écarte latéralement en dérive et élargit son champ avec la vitesse. La vue capot suit les mouvements de la carrosserie et cadre la route vers l’avant. En vue intérieure, les rétroviseurs de portière du modèle (maillages `MIRROR_L/R`) sont de vrais miroirs rendus en temps réel et l’écran central (`MIRROR_C`) affiche une caméra placée à l’arrière de la carrosserie
 - les commandes à maintenir **Regarder à gauche / à droite / derrière** (à affecter dans la page Commandes) tournent la tête ou passent à une caméra arrière. Une **caméra libre** (action « Caméra libre · basculer », F9 par défaut pour un nouveau profil clavier) permet d’inspecter la voiture à l’arrêt ou en roulant : orbite (clic droit + souris, molette, clic du milieu), vol libre (Tab, W/A/S/D physiques + clic droit), Fin (repère), Home (pose 3/4), Ctrl + molette (FOV)
-- détail dans [controls.md](src/RacingGame.Launcher/README.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
+- détail dans [controls.md](src/RacingGame.Launcher/README.md). [HUD](src/clients/RacingGame.Client.Godot/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/clients/RacingGame.Client.Godot/Gameplay/ChaseCamera.cs)
 
 ## Choisir ou créer un véhicule
 
 Dans la page **Partie** du launcher, sélectionner un véhicule puis lancer la spéciale. Un curseur règle l’essence du véhicule (en litres, demi-plein par défaut) et un champ le poids du pilote (40 à 150 kg, 80 par défaut) ; ces choix fixent la masse au départ et sont remis par le reset. Le HUD affiche l’essence restante, en orange sous le seuil de réserve, et le moteur s’arrête à sec.
 
-Le launcher découvre les packages dans `res://vehicles/<id>/vehicle.json` et les trie par `displayName`. Le lecteur commun valide les caractéristiques physiques et vérifie que `visual.scene` désigne un chemin relatif à l’intérieur du package. Le catalogue et le chargeur Godot acceptent les scènes .tscn et `.scn`. Ajouter un dossier avec un manifeste valide et sa scène suffit pour faire apparaître un véhicule au prochain démarrage. [Catalogue Godot](src/RacingGame.Client/Vehicle/VehicleCatalog.cs) · [Chargeur Godot](src/RacingGame.Client/Vehicle/VehiclePackageLoader.cs)
+Le launcher découvre les packages dans `res://vehicles/<id>/vehicle.json` et les trie par `displayName`. Le lecteur commun valide les caractéristiques physiques et vérifie que `visual.scene` désigne un chemin relatif à l’intérieur du package. Le catalogue et le chargeur Godot acceptent les scènes .tscn et `.scn`. Ajouter un dossier avec un manifeste valide et sa scène suffit pour faire apparaître un véhicule au prochain démarrage. [Catalogue Godot](src/clients/RacingGame.Client.Godot/Vehicle/VehicleCatalog.cs) · [Chargeur Godot](src/clients/RacingGame.Client.Godot/Vehicle/VehiclePackageLoader.cs)
 
 | Package | Comportement et rendu |
 |---|---|
@@ -73,11 +73,11 @@ Les profils de commandes sont dans `user://controls/controls-profiles.json`. Le 
 
 ## Architecture
 
-Le modèle physique, les règles de conduite et le chrono sont indépendants du client Godot. `RacingGame.Physics` calcule le véhicule, `RacingGame.Session` pilote la simulation à pas fixe (400, 800, 1 000 ou 2 000 Hz ; à 2 000 Hz, deux pas de 0,5 ms par échéance de 1 ms) et publie les états, `RacingGame.Client` les présente. Le retour de force est réglable de 360 à 1 000 Hz. Contrôles, retour de force et audio sont des modules séparés. Pour une première prise en main, lire la [vue d’ensemble](docs/ARCHITECTURE-GLOBALE.md). Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour les modules, les dépendances, les threads, le flux d’une commande, le branchement d’un solveur et le rejeu. La physique est décrite dans [src/RacingGame.Physics/README.md](src/RacingGame.Physics/README.md).
+Le modèle physique, les règles de conduite et le chrono sont indépendants du client Godot. `RacingGame.Physics` calcule le véhicule, `RacingGame.Session` pilote la simulation à pas fixe (400, 800, 1 000 ou 2 000 Hz ; à 2 000 Hz, deux pas de 0,5 ms par échéance de 1 ms) et publie les états, `RacingGame.Client.Godot` les présente. Le retour de force est réglable de 360 à 1 000 Hz. Contrôles, retour de force et audio sont des modules séparés. Pour une première prise en main, lire la [vue d’ensemble](docs/ARCHITECTURE-GLOBALE.md). Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) pour les modules, les dépendances, les threads, le flux d’une commande, le branchement d’un solveur et le rejeu. La physique est décrite dans [src/RacingGame.Physics/README.md](src/RacingGame.Physics/README.md).
 
 ## Vérifier les changements
 
-Le script `tools/verify.ps1` enchaîne la validation C# (build, puis programme headless compilé en Release et réparti sur plusieurs processus en parallèle : environ 17 s) puis les tests Godot (`tools/verify_*.gd` : commandes, retour de force, pneus, Imola). Il lit le chemin de Godot .NET 4.7.2 dans `-GodotPath` ou `RACINGGAME_GODOT`.
+Le script `tools/verify.ps1` enchaîne la validation C# (build, puis programme headless compilé en Release et réparti sur plusieurs processus en parallèle : environ 17 s) puis les tests Godot (`tools/godot/verify_*.gd` : commandes, retour de force, pneus, Imola). Il lit le chemin de Godot .NET 4.7.2 dans `-GodotPath` ou `RACINGGAME_GODOT`.
 
 ```powershell
 ./tools/verify.ps1 -GodotPath 'C:/chemin/vers/Godot_mono_win64_console.exe'   # validation complète
@@ -102,7 +102,8 @@ Pour une exécution autonome, fournir le dossier `vehicles` à côté de l’ex�
 | Emplacement | Rôle |
 |---|---|
 | `RacingGame.sln` | Solution de développement de tous les projets. |
-| `src/RacingGame.Client/` | Scène de démarrage, périphériques, caméra, HUD et rendu Godot. |
+| `src/clients/RacingGame.Client.Godot/` | Scène de démarrage, périphériques, caméra, HUD et rendu Godot. |
+| `content/` | Données communes du jeu (véhicules, circuits, surfaces), hors de tout projet de client. |
 | `content/vehicles/` | Véhicules jouables et guide de création. |
 | `content/stages/` | Spéciales importées et guide Blender. |
 | `src/RacingGame.Physics/` | Solveur, contrats, chargement JSON, requêtes du terrain et [documentation de la physique](src/RacingGame.Physics/README.md). |
@@ -113,7 +114,7 @@ Pour une exécution autonome, fournir le dossier `vehicles` à côté de l’ex�
 | `src/RacingGame.Audio.Fmod/` | Adaptateur FMOD : événements Studio (moteur) et DSP Core des vibrations de roues. |
 | `src/RacingGame.Physics.Headless/` | Programme de validation de la physique sans Godot. |
 | `src/RacingGame.ForceFeedback/` | Traitement du couple de direction (filtre, gain, plafond). |
-| `tools/` | Scripts de validation (`verify.ps1`, `verify_*.gd`) et d’import ou d’analyse (Blender, GLB, aérodynamique). |
+| `tools/` | Scripts de validation (`verify.ps1`, `verify-quick.ps1`), scripts Godot (`tools/godot/`, dont `verify_*.gd` et l’export `export-godot.ps1`), outils de données (`tools/content/` : Blender, GLB, aérodynamique), Unreal et natif. |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [physique](docs/PHYSICS.md), [contribution](docs/CONTRIBUTING.md), [retour de force](docs/force-feedback.md), [pneus](docs/tire-model.md), [aérodynamique](docs/aerodynamics.md), [calibrage d’un véhicule](docs/vehicle-calibration.md), [replay](docs/replay.md), [portage moteur](docs/portage-moteur.md). |
 | `fmod/` | Bindings C# et DLL de FMOD Core. |
 | `artifacts/` | Sorties de diagnostic (traces, rendus), ignorées par Git. |

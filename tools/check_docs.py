@@ -80,7 +80,10 @@ def walk_files(root, start=None):
     start = start or root
     for dirpath, dirnames, filenames in os.walk(start):
         parts = Path(dirpath).relative_to(root).parts
-        dirnames[:] = [d for d in dirnames if not excluded(parts + (d,))]
+        # Jonctions (projet Godot -> content/) : alias déjà parcouru sous content/, jamais suivi.
+        dirnames[:] = [d for d in dirnames if not excluded(parts + (d,))
+                       and not os.path.isjunction(Path(dirpath) / d)
+                       and not os.path.islink(Path(dirpath) / d)]
         for name in filenames:
             yield Path(dirpath) / name
 

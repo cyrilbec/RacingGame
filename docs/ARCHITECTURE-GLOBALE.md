@@ -17,7 +17,7 @@ Le projet en un coup d'œil : le launcher et le client Godot ne parlent qu'à la
 
 ```text
  ┌──────────────────────────────────────────────────────────────────────────────┐
- │  CLIENT GODOT                         RacingGame.Client                      │
+ │  CLIENT GODOT                         RacingGame.Client.Godot                │
  │  scène (RacingGameRoot) · rendu · caméra · HUD · effets visuels · entrées    │
  └───────────────▲──────────────────────────────────────────┬───────────────────┘
                  │ FrameView, HostBuffers (chaque image)    │ HostCommands, HostSettings
@@ -53,7 +53,7 @@ Le projet en un coup d'œil : le launcher et le client Godot ne parlent qu'à la
                           │ Headless (scénarios)     │
                           └──────────────────────────┘
 
- MATÉRIEL                                   DONNÉES (src/RacingGame.Client/)
+ MATÉRIEL                                   DONNÉES (content/)
  volant, pédalier ⇄ Controls.DirectInput    vehicles/<id>/  vehicle.json, .glb, banque FMOD
  haut-parleurs    ◄ Audio.Fmod (FMOD)       stages/<id>/    tracé, terrain, obstacles, .glb
  écran            ◄ Client Godot            lues par Physics/Session (physique) et le Client (visuel)
@@ -68,7 +68,7 @@ Les flèches indiquent « dépend de » ; les dépendances transitives sont omis
 ```mermaid
 flowchart TB
     subgraph CLIENT["Client Godot"]
-        Client["RacingGame.Client<br/>scène, rendu, HUD, caméra, transmission des entrées"]
+        Client["RacingGame.Client.Godot<br/>scène, rendu, HUD, caméra, transmission des entrées"]
         Launcher["RacingGame.Launcher<br/>Avalonia : partie, commandes, retour de force"]
     end
 
@@ -160,13 +160,13 @@ Tout calcul dont un autre moteur aurait besoin est fait ici, pas dans le client.
 
 Interface Avalonia (pages Partie, Commandes, Retour de force) qui lit et écrit les options par `Host` et lance le jeu ; aucune règle dans le projet. [README](../src/RacingGame.Launcher/README.md)
 
-### RacingGame.Client : le jeu Godot
+### RacingGame.Client.Godot : le jeu Godot
 
 Assemble la scène (`RacingGameRoot`), charge les modèles et les circuits, et applique à chaque image ce que publie `FrameView` : position de la voiture, caméra, HUD, tableau de bord, effets visuels (déformation des pneus, fumée, projections, piste mouillée, essuie-glaces). Il n'a ni menu ni écran de réglage ; il contient les ressources du jeu :
 
-- `vehicles/` : un dossier par véhicule (`vehicle.json`, modèle 3D, scène, audio, fiche technique) ; [guide](../src/RacingGame.Client/vehicles/README.md) ;
-- `stages/` : un dossier par circuit (tracé, géométrie physique, terrain, obstacles) ; [guide](../src/RacingGame.Client/stages/README.md) ;
-- `surfaces/` : matériaux des revêtements ; [README](../src/RacingGame.Client/surfaces/README.md).
+- `vehicles/` : un dossier par véhicule (`vehicle.json`, modèle 3D, scène, audio, fiche technique) ; [guide](../content/vehicles/README.md) ;
+- `stages/` : un dossier par circuit (tracé, géométrie physique, terrain, obstacles) ; [guide](../content/stages/README.md) ;
+- `surfaces/` : matériaux des revêtements ; [README](../content/surfaces/README.md).
 
 ### RacingGame.Physics.Headless : la validation
 
@@ -224,7 +224,7 @@ Les cadences exactes, les tampons utilisés et les règles de synchronisation so
 
 ## Les données du jeu
 
-Véhicules et circuits sont des données, pas du code. Ajouter une voiture ou un circuit ne demande en principe aucune modification C#.
+Véhicules et circuits sont des données, pas du code. Ajouter une voiture ou un circuit ne demande en principe aucune modification C#. Ces données vivent dans `content/` (`vehicles/`, `stages/`, `surfaces/`), hors de tout projet de client ; le projet Godot les relie par jonctions.
 
 ```mermaid
 flowchart LR
@@ -247,14 +247,14 @@ flowchart LR
     VA --> Son["Audio.Fmod"]
 ```
 
-Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme headless lit les mêmes dossiers que le jeu, ce qui garantit que la physique validée est celle qui roule. Les circuits sont importés depuis Blender ou Assetto Corsa avec les outils de `tools/`. [Créer un véhicule](../src/RacingGame.Client/vehicles/README.md) · [Calibrer un véhicule](vehicle-calibration.md) · [Importer un circuit](../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa)
+Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme headless lit les mêmes dossiers que le jeu, ce qui garantit que la physique validée est celle qui roule. Les circuits sont importés depuis Blender ou Assetto Corsa avec les outils de `tools/`. [Créer un véhicule](../content/vehicles/README.md) · [Calibrer un véhicule](vehicle-calibration.md) · [Importer un circuit](../content/stages/README.md#importer-un-circuit-assetto-corsa)
 
 ## Outils et validation
 
 | Emplacement | Usage |
 |---|---|
-| `tools/verify.ps1`, `tools/verify-quick.ps1` | Validation complète : build, scénarios headless, puis tests Godot (`tools/verify_*.gd`). |
-| `tools/blender/`, `tools/assetto_corsa/`, `tools/surfaces/` | Import et préparation des modèles, circuits et revêtements. |
+| `tools/verify.ps1`, `tools/verify-quick.ps1` | Validation complète : build, scénarios headless, puis tests Godot (`tools/godot/verify_*.gd`) ; `-Client godot\|unreal\|all` (défaut `godot`) choisit les contrôles client. |
+| `tools/content/blender/`, `tools/content/assetto_corsa/`, `tools/content/surfaces/` | Import et préparation des modèles, circuits et revêtements. |
 | `tools/*.py` | Analyses (aérodynamique, fiches de pneus, géométrie GLB), contrôle des schémas et de la documentation. |
 
 [Outils de développement](../tools/README.md) · [Contribuer](CONTRIBUTING.md)

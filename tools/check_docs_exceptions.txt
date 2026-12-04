@@ -29,3 +29,7 @@ symbole GLTFDocument.append_from_scene
 symbole UGameInstanceSubsystem
 # État FMOD Studio (SDK externe), pas un identifiant du dépôt.
 symbole STARTING
+# Classe Godot (Node3D), externe au dépôt.
+symbole Marker3D
+# Nom de cartographie moteur de la Mercedes (donnée de véhicule), pas un identifiant du code.
+symbole SAVE

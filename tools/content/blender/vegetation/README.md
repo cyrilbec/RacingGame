@@ -1,11 +1,11 @@
 # Arbres 3D (Blender)
 
-Génère les maillages des essences de Sebring : 3 variantes par essence, 3 niveaux de détail, imposteurs. Les sorties vont dans `src/RacingGame.Client/vegetation/<essence>/`. Contrat : [contrat-especes.md](../../../docs/plans/archives/39-arbres-3d-sebring/contrat-especes.md).
+Génère les maillages des essences de Sebring : 3 variantes par essence, 3 niveaux de détail, imposteurs. Les sorties vont dans `src/clients/RacingGame.Client.Godot/vegetation/<essence>/`. Contrat : [contrat-especes.md](../../../../docs/plans/archives/39-arbres-3d-sebring/contrat-especes.md).
 
 ## Lanceur
 
 ```powershell
-./tools/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|tous [-Variants 3] [-NoPreview] [-NoImpostor]
+./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|tous [-Variants 3] [-NoPreview] [-NoImpostor]
 ```
 
 - Blender 5.3 par défaut, ou `RACINGGAME_BLENDER`.

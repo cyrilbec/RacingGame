@@ -19,14 +19,14 @@ Le processus complet est dans [`AGENTS.md`](../AGENTS.md). En résumé :
 
 ## Ajouter un véhicule
 
-1. Créer `src/RacingGame.Client/vehicles/<id>/` avec `vehicle.json`, la scène `model.tscn` (racine `Node3D`, enfant `Asset`, quatre pivots de roue) et le GLB.
-2. Suivre le [guide des véhicules](../src/RacingGame.Client/vehicles/README.md) (import, normalisation, manifeste, fiche `SPECIFICATIONS.md`, validation).
+1. Créer `content/vehicles/<id>/` avec `vehicle.json`, la scène `model.tscn` (racine `Node3D`, enfant `Asset`, quatre pivots de roue) et le GLB.
+2. Suivre le [guide des véhicules](../content/vehicles/README.md) (import, normalisation, manifeste, fiche `SPECIFICATIONS.md`, validation).
 3. Ajouter le véhicule aux tableaux de documentation (guide des véhicules, [tire-model.md](tire-model.md), README audio) et vérifier que le headless le charge.
 
 ## Ajouter une spéciale
 
-1. Créer `src/RacingGame.Client/stages/<id>/` avec `stage.json`, `route.json`, `terrain.bin`, la scène visuelle et, si besoin, `obstacles.json`. Un dossier sans `stage.json` est ignoré avec un avertissement.
-2. Suivre le [guide des spéciales](../src/RacingGame.Client/stages/README.md) (préparation Blender, export, vérification du package, format physique v1).
+1. Créer `content/stages/<id>/` avec `stage.json`, `route.json`, `terrain.bin`, la scène visuelle et, si besoin, `obstacles.json`. Un dossier sans `stage.json` est ignoré avec un avertissement.
+2. Suivre le [guide des spéciales](../content/stages/README.md) (préparation Blender, export, vérification du package, format physique v1).
 3. Valider avec `--stages <dossier> --stage <id>` dans le headless.
 
 ## Ajouter un scénario headless

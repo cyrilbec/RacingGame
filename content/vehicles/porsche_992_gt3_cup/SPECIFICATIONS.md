@@ -4,7 +4,7 @@ Variante : 992 GT3 Cup (992.1, 2021-2025), propulsion arrière, boîte séquenti
 
 ## Sources
 
-- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/assetto_corsa/import_ac_car.py` (skin `MDK_267`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/assetto_corsa/ac_car_data.py`. Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
+- Mod Assetto Corsa `bny_porsche_992_gt3_cup` (`ac_cars/`, non versionné) : modèle kn5 converti en GLB par `tools/content/assetto_corsa/import_ac_car.py` (skin `MDK_267`, 22,9 Mo), données `data/*.ini` et `*.lut` converties par `tools/content/assetto_corsa/ac_car_data.py`. Auteur et licence du mod : voir le mod ; la GLB et le manifeste en sont dérivés.
 - Données Porsche de la 992 GT3 Cup (992.1) : priment sur le mod (colonne « réel »). Elles sont codées dans `REAL_OVERRIDES` du convertisseur.
 - Fragment et rapport de conversion : `artifacts/porsche-992-cup/` (non versionné).
 
@@ -54,7 +54,7 @@ Rayon par essieu (contrat « rayon ») : `wheelRadiusMeters` = 0,355 m (arrière
 Fiche `tools/tire_sheets/porsche_992_gt3_cup_dry.json` : celle de la GT3 R avec `radiusMeters` 0,355 et `nominalLoadNewtons` 3 300 (`tyres.ini`), `mu.lateral` et `mu.longitudinal` de la GT3 R multipliés par s. Calage au temps au tour quasi stationnaire à Imola (`--lap … --stage imola_2024`), cible 1,035 entre Cup et GT3 R (1'43"7 en qualification Carrera Cup Deutschland 2024 contre 1'40"3 à la pole GT3 du GT World Challenge Europe) : s = 0,862 au départ
 
 - recalculé ensuite à s = 0,84 (D1 1,58 → 1,55 g) : C1 mesuré 1,04 (QSS Cup ÷ QSS GT3 R, bande [1,02 ; 1,05]), la GT3 R inchangée. Avant : GT3 R 1:40.989, Cup 1:44.469, rapport 1,0345. Dichotomie : s = 0,92 donne 1:42.958 (1,0195)
-- s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique, seuils de crissement `squeal`) sont celles du manifeste de la GT3 R ; crissement : [Crissement des pneus](../../../RacingGame.Audio/README.md#crissement-des-pneus).
+- s = 0,84 donne 1:45.112 (1,0408). Le composé pluie suit la même échelle s. Les autres valeurs du pneu (angle de glissement, relaxation, traînée pneumatique, seuils de crissement `squeal`) sont celles du manifeste de la GT3 R ; crissement : [Crissement des pneus](../../../src/RacingGame.Audio/README.md#crissement-des-pneus).
 
 ## Calibrage réel (sec)
 
@@ -84,13 +84,13 @@ Rapports propres à la Cup (écart aux rapports de la GT3 R, raison : ses bandes
 
 ## Aérodynamique
 
-Mesures GLB (`tools/analyze_vehicle_aero.py --length 4.592 --wheelbase 2.459 --axle-midpoint 0.0172`, roues exclues par `Rim|Tire|tyre|Wheel(Front|Rear)`) : surface frontale 2,163 m², garde au sol de la caisse 85 mm, porte-à-faux avant 1,049 m, arrière 1,084 m, emprise X de −2,313 à +2,279 m.
+Mesures GLB (`tools/content/analyze_vehicle_aero.py --length 4.592 --wheelbase 2.459 --axle-midpoint 0.0172`, roues exclues par `Rim|Tire|tyre|Wheel(Front|Rear)`) : surface frontale 2,163 m², garde au sol de la caisse 85 mm, porte-à-faux avant 1,049 m, arrière 1,084 m, emprise X de −2,313 à +2,279 m.
 
 Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0,6752, `cdaWings` 0,205. `aeroMap` de la GT3 R mise à l'échelle : coefficients de référence (hauteurs 0,07 / 0,103 m) 0,9953 d'appui, 0,1765 de traînée, équilibre avant 0,4270 ; k_appui = 0,8264, k_traînée = 0,5368, équilibre avant décalé de −0,0623 (borné [0,2 ; 0,8]). `body.areaM2` = 2,163 m², `body.dragCoefficient` = 0,3122 (cdaBody / A) ; les coefficients de vol libre de la carte suivent les mêmes facteurs.
 
 ## Contact de caisse
 
-115 sondes `chassisGroundProbes` (`tools/generate_chassis_probes.py --length 4.592 --axle-midpoint 0.0172 --max-points 128`, pas 0,35 m dessous, 0,66 m dessus, point le plus bas 101 mm). Les 12 sphères `chassisCollisionSpheres` de la GT3 R sont remises à l'échelle de l'emprise des sondes (X avant ×0,986, arrière ×0,961, |Y| ×0,960, Z ×1,070, rayons ×0,977).
+115 sondes `chassisGroundProbes` (`tools/content/generate_chassis_probes.py --length 4.592 --axle-midpoint 0.0172 --max-points 128`, pas 0,35 m dessous, 0,66 m dessus, point le plus bas 101 mm). Les 12 sphères `chassisCollisionSpheres` de la GT3 R sont remises à l'échelle de l'emprise des sondes (X avant ×0,986, arrière ×0,961, |Y| ×0,960, Z ×1,070, rayons ×0,977).
 
 ## Configuration sans ABS ni antipatinage
 
@@ -118,7 +118,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 ## Contrôles
 
 - Import Godot (`--headless --import`) : GLB importée, sans extraction de textures.
-- `python tools/validate_vehicle_schema.py` : aucune erreur propre à la Cup (les seules erreurs, `tarmacDry`/`tarmacWet`, existent déjà sur la GT3 R et l'AMG).
+- `python tools/content/validate_vehicle_schema.py` : aucune erreur propre à la Cup (les seules erreurs, `tarmacDry`/`tarmacWet`, existent déjà sur la GT3 R et l'AMG).
 - Scénarios headless ciblés : empreinte du solveur de la Cup (400 et 1 000 Hz) enregistrée, cas « cockpit : 992 Cup sans ABS ni TC ».
 
 ## Masse, ligne droite, pneu sec

@@ -12,7 +12,7 @@ Source : dimensions et masses du manifeste de la Porsche.
 
 ## Réglage de simulation
 
-La fiche compacte `tools/tire_sheets/porsche_992_gt3r_dry.json` décrit les paramètres du composé et leurs sources. `python -I tools/tire_sheet.py <fiche.json>` produit le fragment `surfaces.tarmacDry`, les courbes Fy/Mz en CSV et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste. Sans valeur de chasse nominale, la règle de pression parabolique de la théorie des brosses donne `trail₀ = a/3`, avec `a` la demi-longueur de l’empreinte.
+La fiche compacte `tools/tire_sheets/porsche_992_gt3r_dry.json` décrit les paramètres du composé et leurs sources. `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment `surfaces.tarmacDry`, les courbes Fy/Mz en CSV et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste. Sans valeur de chasse nominale, la règle de pression parabolique de la théorie des brosses donne `trail₀ = a/3`, avec `a` la demi-longueur de l’empreinte.
 
 Pour la fiche Porsche actuelle (charge nominale avant, 3 100 N), à charge relative 1 puis 2, l’outil donne respectivement une raideur Cα de 2 540,9 et 4 579,9 N/°, un pic de Fy à 8,0° et un pic de Mz à 2,7°.
 
@@ -49,7 +49,7 @@ Hors piste, les pics de glissement et fractions de glisse viennent du catalogue 
 
 La contamination est suivie par roue et surface d'origine. Elle augmente avec la distance et l'énergie de glissement sur les sols meubles ; sur asphalte et vibreur, elle réduit l'adhérence puis décroît exponentiellement avec la distance, plus vite en glisse. Les quantités perdues sont conservées jusqu'à leur consommation par le modèle de dépôt.
 
-Hors piste, les coefficients de pic et de glisse proviennent du catalogue global [surfaces.json](../src/RacingGame.Client/surfaces/surfaces.json), et non du manifeste du véhicule. Les vibreurs utilisent provisoirement le profil d’asphalte correspondant à leur humidité.
+Hors piste, les coefficients de pic et de glisse proviennent du catalogue global [surfaces.json](../content/surfaces/surfaces.json), et non du manifeste du véhicule. Les vibreurs utilisent provisoirement le profil d’asphalte correspondant à leur humidité.
 
 `peakSlipAngleLoadExponent` (sans unité, de 0 à 1, 0 par défaut) règle la croissance de l’angle de saturation avec la charge : `α* = α*0 · clamp(Fz/Fz0, 0.2, 3)^n`, borné à 1,2 rad pour un exposant non nul.
 
@@ -147,7 +147,7 @@ Repère de roue (ISO 8855) : X vers l’avant de la roue, Y vers la gauche le lo
 
 **Estimation actuelle** ([`BrushTireDeformation`](../src/RacingGame.Physics/BrushTireDeformation.cs), seul code qui connaît les brosses). Le radial reprend la déflexion radiale publiée. Les décalages suivent la théorie de la corde tendue : `Δy = Fy / k_y` avec `k_y = Cα / σy` (raideur de dérive sur longueur de relaxation latérale, celle du pas courant), et `Δx = Fx / k_x` avec `k_x = Cκ / σx` (raideur de glissement longitudinal sur la demi-longueur d’empreinte, au moins 0,05 m). Sans longueur de relaxation, `σy` vaut 0,25 m. Chaque décalage est borné à ±0,05 m, l’inclinaison `−asin(n·Y)` à ±0,3 rad. Sans contact ou sans charge, le résultat est `default`. Ces raideurs ne servent qu’à la visualisation et ne rétroagissent jamais sur les efforts.
 
-**Moteur visuel.** [`TireDeformationVisualizer`](../src/RacingGame.Physics/Presentation/TireDeformationVisualizer.cs) (sans Godot) mesure la géométrie du pneu sur son maillage (`TireVisualGeometry` : rayon extérieur R, rayon de jante Rb, demi-largeur), applique les gains, les bornes (`maxDeflectionFraction` de la hauteur de flanc, 0,2 rad d’inclinaison) et un lissage exponentiel d’affichage, puis fournit le déplacement de référence de chaque sommet. `TireDeformation.gdshader` en est le jumeau GLSL ; `VehicleTireDeformation` convertit les paramètres dans le repère local de chaque maillage et alimente les uniformes d’instance. Réglages dans `visual.tireDeformation` du manifeste ([référence](../src/RacingGame.Client/vehicles/README.md#référence-des-champs)).
+**Moteur visuel.** [`TireDeformationVisualizer`](../src/RacingGame.Physics/Presentation/TireDeformationVisualizer.cs) (sans Godot) mesure la géométrie du pneu sur son maillage (`TireVisualGeometry` : rayon extérieur R, rayon de jante Rb, demi-largeur), applique les gains, les bornes (`maxDeflectionFraction` de la hauteur de flanc, 0,2 rad d’inclinaison) et un lissage exponentiel d’affichage, puis fournit le déplacement de référence de chaque sommet. `TireDeformation.gdshader` en est le jumeau GLSL ; `VehicleTireDeformation` convertit les paramètres dans le repère local de chaque maillage et alimente les uniformes d’instance. Réglages dans `visual.tireDeformation` du manifeste ([référence](../content/vehicles/README.md#référence-des-champs)).
 
 Valeurs de la Porsche 911 GT3 R (992), mesurées par les scénarios headless (`TireDeformationScenarios`) : latéral AVD en virage à gauche à 25 m/s : +3,6 mm ; pic radial AVG sur un vibreur de 30 mm à 150 km/h : 15,4 mm contre 11,3 mm en statique ; raideur latérale effective `k_y` ≈ 618 kN/m. La déformation est donc discrète aux gains par défaut ; `lateralGain` permet de l’accentuer sans toucher à la physique.
 
@@ -176,7 +176,7 @@ Un blocage ou un glissement prolongé use toujours la même portion de bande. Le
 | ABS au niveau par défaut, tour d’Imola de l’IA | plat maximal de 0,012 mm (seuil 0,05 mm) |
 | coût à 4 000 Hz, freinages et accélérations alternés | environ 5 % du temps de pas (échec au-delà de 7 %) |
 
-Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la Porsche, le plat n'a aucun gain du manifeste : le signal est physique (environ 0,002 N·m au volant par mm de plat à la fréquence de roue, environ 19 Hz à 150 km/h), amplifiable par le curseur « Charge et route ». Le détail est dans [force-feedback.md](force-feedback.md) et dans [SPECIFICATIONS de la Porsche](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
+Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la Porsche, le plat n'a aucun gain du manifeste : le signal est physique (environ 0,002 N·m au volant par mm de plat à la fréquence de roue, environ 19 Hz à 150 km/h), amplifiable par le curseur « Charge et route ». Le détail est dans [force-feedback.md](force-feedback.md) et dans [SPECIFICATIONS de la Porsche](../content/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
 
 **Affichage.** `VehicleRenderSnapshot.TireFlatSpotDepthMm` (mm, AVG/AVD/ARG/ARD) est publié à chaque pas. Le HUD l’affiche sur la ligne d’usure au-delà de 0,1 mm (orange) ; le tableau de bord passe au rouge au-delà de 0,3 mm.
 

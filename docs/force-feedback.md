@@ -44,7 +44,7 @@ Le solveur C# utilise le repère ISO 8855 avec X vers l’avant, Y vers la gauch
 
 Butée logicielle : le volant virtuel suit la base 1:1 dans la plage `WheelRotationRangeDegrees` jusqu’à la butée du véhicule (`steeringRatio × maximumRoadWheelAngleRadians`). Le dépassement au-delà est publié dans `SteeringLockExcessRad`. Le processeur ajoute un couple de rappel qui monte linéairement jusqu’au plafond de sortie sur `SoftLockRampRadians` (0,06 rad, environ 3,4°, par défaut). Ce couple ne dépend ni du gain global ni du filtre ; seul le plafond le borne. Avec 1440° réglés sur la base et dans le jeu, une voiture braquant à ±343° au volant bute donc à ±343° au lieu de laisser tourner la base jusqu’à ±720°. La raideur et l’absence d’amortissement propre restent à valider sur chaque base. [Réglages](../src/RacingGame.ForceFeedback/ForceFeedbackSettings.cs)
 
-Le module `RacingGame.ForceFeedback` dépend du contrat C# de la session. Il accepte la source en direct ou la même structure créée à partir d’un CSV. Un processeur de remplacement peut reprendre cette entrée et le contrat `IForceFeedbackOutput`. Le traitement est remplaçable par `IForceFeedbackProcessor` (catalogue `ForceFeedbackProcessorCatalog`, choix dans F8) et le matériel est injecté par `IForceFeedbackHardware` : le runtime vit dans `RacingGame.Controls`, l'implémentation DirectInput dans `RacingGame.Controls.DirectInput`. Un adaptateur de remplacement implémente `Status`, `TrySend` et `StopForce`. Le service de commandes Godot conserve ces composants entre le menu et la spéciale. Le worker Windows possède les périphériques DirectInput, lit les axes et boutons de tous les appareils et pilote la force constante sur la sortie sélectionnée. La simulation et l’interface graphique tournent à leurs propres cadences. [Processeur](../src/RacingGame.ForceFeedback/ForceFeedbackProcessor.cs) · [Contrat de sortie](../src/RacingGame.ForceFeedback/IForceFeedbackOutput.cs) · [Service de commandes](../src/RacingGame.Client/Controls/ControlsHost.cs)
+Le module `RacingGame.ForceFeedback` dépend du contrat C# de la session. Il accepte la source en direct ou la même structure créée à partir d’un CSV. Un processeur de remplacement peut reprendre cette entrée et le contrat `IForceFeedbackOutput`. Le traitement est remplaçable par `IForceFeedbackProcessor` (catalogue `ForceFeedbackProcessorCatalog`, choix dans F8) et le matériel est injecté par `IForceFeedbackHardware` : le runtime vit dans `RacingGame.Controls`, l'implémentation DirectInput dans `RacingGame.Controls.DirectInput`. Un adaptateur de remplacement implémente `Status`, `TrySend` et `StopForce`. Le service de commandes Godot conserve ces composants entre le menu et la spéciale. Le worker Windows possède les périphériques DirectInput, lit les axes et boutons de tous les appareils et pilote la force constante sur la sortie sélectionnée. La simulation et l’interface graphique tournent à leurs propres cadences. [Processeur](../src/RacingGame.ForceFeedback/ForceFeedbackProcessor.cs) · [Contrat de sortie](../src/RacingGame.ForceFeedback/IForceFeedbackOutput.cs) · [Service de commandes](../src/clients/RacingGame.Client.Godot/Controls/ControlsHost.cs)
 
 Le service suit les publications lorsque sa fréquence effective égale celle des lots et attend jusqu’à deux périodes de lot. À une fréquence inférieure, il moyenne les lots reçus et cadence les envois sur des échéances monotones dont la phase est conservée après un retard. Le panneau mesure les envois réussis. Le tampon favorise l’échantillon le plus récent. Si le lecteur saute un pas, le compteur du hub augmente et le filtre utilise l’intervalle entre les échantillons réellement reçus. Une publication vieille de plus de 35 ms par défaut coupe l’effet. À la perte de focus, à une déconnexion, au reset ou à l’arrêt, le client neutralise et arrête l’effet. La consigne est actualisée à chaque traitement
 
@@ -225,7 +225,7 @@ Vérification, sans nouveau signal et sans gain du manifeste : blocage, ABS, pat
 
 ### Carcasse et carrossage de la Porsche
 
-Effet sur le couple physique (`PhysicsOnlyReferenceReport`, 400 Hz, avant → après, colonne « physique seule ») ; valeurs et raisons dans les [spécifications de la Porsche](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md#carcasse-et-carrossage-valeurs-estimées).
+Effet sur le couple physique (`PhysicsOnlyReferenceReport`, 400 Hz, avant → après, colonne « physique seule ») ; valeurs et raisons dans les [spécifications de la Porsche](../content/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md#carcasse-et-carrossage-valeurs-estimées).
 
 | Grandeur | Avant | Après |
 | --- | --- | --- |
@@ -294,8 +294,8 @@ Les scénarios « contrôles : » du headless vérifient le réglage au volant e
 
 ```powershell
 $godot = 'C:/chemin/vers/Godot_v4.7.2-stable_mono_win64_console.exe'
-$project = (Resolve-Path src/RacingGame.Client).Path
-$script = (Resolve-Path tools/verify_ffb_ui.gd).Path
+$project = (Resolve-Path src/clients/RacingGame.Client.Godot).Path
+$script = (Resolve-Path tools/godot/verify_ffb_ui.gd).Path
 $scratch = New-Item -ItemType Directory -Force -Path ("artifacts/ffb-ui-test/" + [guid]::NewGuid())
 $previousAppData = $env:APPDATA
 try {

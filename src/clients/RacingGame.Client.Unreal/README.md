@@ -1,4 +1,4 @@
-# RacingGame.Unreal
+# RacingGame.Client.Unreal
 
 Client Unreal minimal, lancé par le launcher ou en ligne de commande. Seuls les fichiers texte sont versionnés.
 
@@ -7,7 +7,7 @@ Client Unreal minimal, lancé par le launcher ou en ligne de commande. Seuls les
 - Construction : `./tools/unreal/build.ps1` (cible RacingGameEditor, Development).
 - Import : `./tools/unreal/import-content.ps1` (piste Imola, Porsche 992 Cup) ; écrit sous `Content/` (ignoré),
   dont `Content/Imported/Vehicles/<id>/nodes.json` et `Content/Imported/import-report.json`.
-- Lancement : depuis le launcher (moteur « Unreal », éditeur trouvé par `RACINGGAME_UNREAL` ou sous Epic Games), ou `UnrealEditor.exe src/RacingGame.Unreal/RacingGame.uproject -game`. Options de ligne de commande : `-session=<chemin>` (requête de session) et `-link=<nom>` (lien avec le launcher).
+- Lancement : depuis le launcher (moteur « Unreal », éditeur trouvé par `RACINGGAME_UNREAL` ou sous Epic Games), ou `UnrealEditor.exe src/clients/RacingGame.Client.Unreal/RacingGame.uproject -game`. Options de ligne de commande : `-session=<chemin>` (requête de session) et `-link=<nom>` (lien avec le launcher).
 - Import : Interchange seul (GLTFImporter absent en 5.8). Piste : actrices à l'origine, lacet +90 ; voiture : pile de pipelines
   explicite (maillages non cuits, un par nœud), nœuds racines tournés de +90. Les écarts mesurés sont dans `import-report.json`.
 - Hôte : réglages dans `Config/DefaultGame.ini` (`VehicleId`, `StageId` et `UserDataDir` vides par défaut), code dans `Source/RacingGame/`.

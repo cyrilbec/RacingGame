@@ -9,7 +9,7 @@ Lorsque la session possède un état de gomme, une surcouche transparente est co
 `RubberOverlay` accepte aussi l'état d'eau (`HostBuffers`) : sans état de gomme, la surcouche existe quand même. Une texture R8 (mêmes blocs de 16 384 stations que la gomme) suit la révision `FrameView.Ground.WaterRevision`
 
 - le shader décode `h = 5 mm · (v/255)²`, interpole `h` entre les quatre cellules, calcule `w = 1 − exp(−h/H0)` puis assombrit (`1 − 0,35 w`), baisse la rugosité (0,05) et, au-delà de 1 mm, trace une eau stagnante (rugosité 0,02, ondulations dont la densité suit l'intensité). La gomme devient plus brillante avec `w`. Hors bande, l'uniforme global `rg_offroad_wetness` (`project.godot`, `[shader_globals]`) assombrit `TerrainSurface`, les sols teintés d'`AcMultilayer`, l'herbe (sol et brins) et la terre par `wet_ground` (`WetGround.gdshaderinc` : teinte × `(1 − 0,5 w)`, saturation × `(1 + 0,25 w)`) ; les surfaces en dur que la carte ne couvre pas (`AcMultilayer` en mode modulate, `RoadSurface` : dégagements, bas-côtés bétonnés, route au-delà de la demi-largeur de la carte, ±12 m à Sebring) reçoivent un film `w = rg_offroad_wetness` (`paved_wet_film`, fondu sur 1,5 m au bord de la bande). Les décalques de route transparents (`road_materials.json`, alpha à prépasse de profondeur : bords, dégagements, joints, lignes de Sebring) passent à `RoadDecal.gdshader` : eau et film, sans gomme ni détail d'asphalte. Un multicouche en mode replace (herbe, terre) n'est jamais traité comme route, même listé (`ac_ml_26`, herbe des bas-côtés de Sebring) : pas de flaques sur l'herbe. `WeatherLook` (Assembly) applique `FrameView.Weather.Look`, calculé par `HostWeatherLook` côté hôte : soleil × `(1 − 0,8 · nuages)`, ambiance plus froide, ciel gris par le brouillard, visibilité de 2 km à 300 m, lissage sur 2 s
-- sans état d'eau, rien n'est écrit. `tools/verify_wet_track.gd` (banc `WetTrackVerifier`) produit les captures `artifacts/pluie/`. Carrosserie : aucun paramètre de vernis n'existe, rien n'est appliqué. Essais en jeu restants : scintillement, alignement des flaques, reflets (les surfaces blendées ne reçoivent pas le SSR), aspect du ciel gris.
+- sans état d'eau, rien n'est écrit. `tools/godot/verify_wet_track.gd` (banc `WetTrackVerifier`) produit les captures `artifacts/pluie/`. Carrosserie : aucun paramètre de vernis n'existe, rien n'est appliqué. Essais en jeu restants : scintillement, alignement des flaques, reflets (les surfaces blendées ne reçoivent pas le SSR), aspect du ciel gris.
 
 ## Pluie et pare-brise
 
@@ -19,11 +19,11 @@ Lorsque la session possède un état de gomme, une surcouche transparente est co
 
 Uniformes poussés par `WindscreenRain.Push` (plan pluie-pare-brise, prompt 03) : `big_offset`, `small_offset`, `big_velocity`, `small_velocity` (cellules par unité de temps), `renew_phase`, `blade_*` (charge et sens des lames), `edge_water` (bord net) et `since_wipe` (temps depuis le passage) ; `time_s` et `flow` sont supprimés. `WindscreenRain.Step(dt, air, specificForce)` avance `WindscreenWater` ; `VehicleView.SetWind(Vector3)` transmet le vent. `WindscreenRain.WindWorldMps` reste à zéro : il n'existe pas encore de source de vent. Le shader (prompt 04) calcule en un seul passage sur les balais : bord net de la lame, bourrelet d'eau poussée devant elle, dépôt en fin de course, traces derrière, et coupe la zone balayée ; deux lectures de `screen_tex`, aucun `discard`. Les gouttes glissent par taille (grosses et petites) selon leurs vitesses.
 
-Contrôle : `tools/verify_rain_render.gd` (affichage requis, inscrit dans `tools/verify.ps1`) : vue intérieure sous I 60, nombre de particules proportionnel, couverture lue dans les uniformes égale à celle de `WindscreenWater`, balais arrêtés puis rapides ; captures dans `artifacts/pluie/`. Essais en jeu : lisibilité de la piste à travers la vitre, synchronisation du balai et de l'effacement, aspect des traînées, absence de gouttes dans l'habitacle en vue chase.
+Contrôle : `tools/godot/verify_rain_render.gd` (affichage requis, inscrit dans `tools/verify.ps1`) : vue intérieure sous I 60, nombre de particules proportionnel, couverture lue dans les uniformes égale à celle de `WindscreenWater`, balais arrêtés puis rapides ; captures dans `artifacts/pluie/`. Essais en jeu : lisibilité de la piste à travers la vitre, synchronisation du balai et de l'effacement, aspect des traînées, absence de gouttes dans l'habitacle en vue chase.
 
 ## Traces de glisse
 
-Les échantillons de session alimentent des rubans par roue, conservés dans 16 maillages recyclés de 2 048 segments. Le script `tools/verify_skidmarks.gd` contrôle les rubans synthétiques sur Imola et produit une capture. Essais en jeu restants : freinage roues bloquées, ABS, dérive et passage sur vibreur.
+Les échantillons de session alimentent des rubans par roue, conservés dans 16 maillages recyclés de 2 048 segments. Le script `tools/godot/verify_skidmarks.gd` contrôle les rubans synthétiques sur Imola et produit une capture. Essais en jeu restants : freinage roues bloquées, ABS, dérive et passage sur vibreur.
 
 ## Sols meubles (sable, gravier, herbe)
 
@@ -78,11 +78,11 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 - Shader des maillages : `Vegetation.gdshader`. Fondu CPU de 0,3 s entre le niveau 3D et l'imposteur.
 - Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`, Bas, Moyen, Haut, Ultra) ; Haut : LOD0 40 m, LOD1 110 m, LOD2 250 m, imposteur 1 500 m. Ombres jusqu'à LOD2 (LOD1 en Bas).
 - Imposteurs sans ombre. Le contrôle `verify_vegetation.gd` échoue si une couronne coupe le couloir de l'axe.
-- Génération : [tools/blender/vegetation](../../../tools/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../tools/assetto_corsa/extract_card_trees.py).
+- Génération : [tools/content/blender/vegetation](../../../../tools/content/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../../tools/content/assetto_corsa/extract_card_trees.py).
 
 ## Ombres lointaines
 
-- `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/bake-far-height.ps1`, voir `docs/import-circuit-assetto-corsa.md`) ; sans fichier, aucun effet.
+- `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/godot/bake-far-height.ps1`, voir `docs/import-circuit-assetto-corsa.md`) ; sans fichier, aucun effet.
 - Le terme est ajouté dans `CloudShadowEffect` par une marche de `RenderQualitySettings.FarShadowSteps` pas (24 en Haut, 48 en Ultra) vers le soleil, fondue entre 0,8 et 1 fois `DirectionalShadowMaxDistance`.
 - `-Debug lointain` affiche l'occlusion seule (gris, ciel noir) ; le raccord se règle sur la vue `ligne`.
 - Essai en jeu restant : raccord des ombres vers 325 m (500 m en Ultra).
