@@ -121,7 +121,20 @@ void road_state_apply_kind(vec2 so, vec3 world_pos, float time, inout vec3 albed
 	}
 }
 
-void road_state_apply(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
+// Part d'une surface en dur que la carte d'eau ne couvre pas : 1 au-delà de la bande (fondu sur 1,5 m) ou sans carte.
+float road_water_uncovered(vec2 so) {
+	if (rg_road_flags.y < 0.5) return 1.0;
+	return smoothstep(rg_road_water_look.x - 1.5, rg_road_water_look.x, abs(so.y));
+}
+
+// Film d'eau des surfaces en dur hors carte (dégagements, bas-côtés bétonnés, route au-delà de la bande) : w vaut
+// l'humidité hors piste ; même assombrissement et même rugosité que la route mouillée, sans eau stagnante.
+void paved_wet_film(float w, inout vec3 albedo, inout float roughness) {
+	albedo = mix(albedo, vec3(0.012, 0.016, 0.02), 0.35 * w);
+	roughness = mix(roughness, 0.05, w);
+}
+
+void road_state_apply(vec2 so,vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
 		inout vec3 normal_view, mat4 view_matrix) {
 	road_state_apply_kind(so, world_pos, time, albedo, roughness, specular, normal_view, view_matrix, 0.0);
 }

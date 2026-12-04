@@ -20,6 +20,7 @@ uniform bool use_roughness_tex = false;
 uniform float roughness_value : hint_range(0.0, 1.0) = 1.0;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.0;
 uniform float road_kind = 0.0;   // 0 route, 1 vibreur
+global uniform float rg_offroad_wetness;
 
 void fragment() {
 	vec2 uv = UV * uv1_scale.xy + uv1_offset.xy;
@@ -56,7 +57,10 @@ void fragment() {
 			normal = asphalt_perturb(normal, VERTEX, world_pos.xz, detail_ts);
 			if (road_kind > 0.5) kerb_detail(so, VERTEX, albedo, roughness, normal);
 			road_state_apply_kind(so, world_pos, TIME, albedo, roughness, specular, normal, VIEW_MATRIX, road_kind);
+			paved_wet_film(rg_offroad_wetness * road_water_uncovered(so), albedo, roughness);
 		}
+	} else {
+		paved_wet_film(rg_offroad_wetness, albedo, roughness);
 	}
 
 	ALBEDO = albedo;

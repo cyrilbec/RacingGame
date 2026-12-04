@@ -99,8 +99,10 @@ void fragment() {
 			albedo = base * mix(1.0, clamp(grain, 0.5, 1.6), detail_strength);
 		}
 	}
-	// Humidité hors piste : sols teintés (herbe, terre) seulement ; les routes (mode modulate) reçoivent la surcouche d'eau.
-	float ground_wet = (use_base && !replace_base) ? 0.0 : rg_offroad_wetness;
+	// Humidité hors piste : sols teintés (herbe, terre) ; les surfaces en dur (mode modulate) reçoivent la carte d'eau ou,
+	// hors carte, le film paved_wet_film.
+	bool paved = use_base && !replace_base;
+	float ground_wet = paved ? 0.0 : rg_offroad_wetness;
 	ALBEDO = albedo * (1.0 - 0.3 * ground_wet);
 
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
@@ -143,10 +145,17 @@ void fragment() {
 			}
 			if (road_kind > 0.5) kerb_detail(so, VERTEX, road_albedo, road_roughness, road_normal);
 			road_state_apply_kind(so, world_pos, TIME, road_albedo, road_roughness, road_specular, road_normal, VIEW_MATRIX, road_kind);
+			if (paved) paved_wet_film(rg_offroad_wetness * road_water_uncovered(so), road_albedo, road_roughness);
 		}
 		ALBEDO = road_albedo;
 		ROUGHNESS = road_roughness;
 		SPECULAR = road_specular;
 		NORMAL = road_normal;
+	} else if (paved) {
+		vec3 paved_albedo = ALBEDO;
+		float paved_roughness = ROUGHNESS;
+		paved_wet_film(rg_offroad_wetness, paved_albedo, paved_roughness);
+		ALBEDO = paved_albedo;
+		ROUGHNESS = paved_roughness;
 	}
 }
