@@ -6,7 +6,7 @@ public class RacingGame : ModuleRules
 	public RacingGame(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "DeveloperSettings", "Slate", "SlateCore", "ApplicationCore", "Json" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "DeveloperSettings", "Slate", "SlateCore", "ApplicationCore", "Json", "RenderCore", "RHI" });
 		if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("UnrealEd");   // test d'alignement : chargement de la carte
 
 		// Entêtes de l'hôte natif et du banc C++ ; aucune bibliothèque liée : la DLL est chargée à l'exécution.

@@ -3,6 +3,7 @@
 #include "RacingHostSettings.h"
 #include "RacingCarPawn.h"
 #include "RacingHud.h"
+#include "RacingRender.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -72,6 +73,7 @@ ARacingGameMode::ARacingGameMode()
 
 void ARacingGameMode::StartPlay()
 {
+	if (FApp::CanEverRender()) RacingRender::LogState();
 	if (URacingHostSubsystem* Host = GetHost(this))
 	{
 		Host->SetStatusMessage(FString());
