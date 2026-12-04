@@ -1,5 +1,5 @@
 # Planche de rendu Unreal : une capture par vue et par etat, statistiques de luminance.
-# Contrat : docs/plans/46-unreal-lumiere/contrat-capture.md. Code 1 si echec. Ne lance jamais Godot.
+# Contrat : docs/plans/archives/46-unreal-lumiere/contrat-capture.md. Code 1 si echec. Ne lance jamais Godot.
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [ValidateSet('imola_2024', 'sebring')][string]$Stage = 'imola_2024',

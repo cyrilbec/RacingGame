@@ -1,6 +1,9 @@
 #include "RacingRenderQuality.h"
 #include "RacingEnvironment.h"
 #include "RacingRender.h"
+#include "RacingHostSettings.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Components/PostProcessComponent.h"
 #include "Engine/Scene.h"
 #include "Components/VolumetricCloudComponent.h"
@@ -42,6 +45,16 @@ namespace RacingRender
 		SetCVar(TEXT("r.Lumen.HardwareRayTracing"), R.HardwareRT);
 		SetCVar(TEXT("r.Lumen.TranslucencyReflections.FrontLayer.Enable"), R.FrontLayer);
 		SetCVar(TEXT("r.ScreenPercentage"), R.ScreenPercentage);
+		// DLSS (plugin facultatif) : Qualité = 67 %, DLAA = 100 % ; sans plugin, r.ScreenPercentage reste servi par TSR.
+		SetCVarOptional(TEXT("r.NGX.DLSS.Enable"), 1.f);
+		// Reconstruction de rayons : documentation du plugin muette sur Lumen, laissée coupée.
+		SetCVarOptional(TEXT("r.NGX.DLSS.DenoiserMode"), 0.f);
+		int32 FrameGen = GetDefault<URacingHostSettings>()->FrameGeneration;
+		FParse::Value(FCommandLine::Get(), TEXT("-rgfg="), FrameGen);
+		const bool bFrameGen = FrameGen >= 2 && FrameGen <= 4;
+		SetCVarOptional(TEXT("r.Streamline.DLSSG.FramesToGenerate"), bFrameGen ? float(FrameGen - 1) : 1.f);
+		SetCVarOptional(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1.f : 0.f);
+		SetCVarOptional(TEXT("t.Streamline.Reflex.Enable"), bFrameGen ? 1.f : 0.f);
 		if (Env && Env->Clouds)
 		{
 			Env->Clouds->SetViewSampleCountScale(R.CloudView);

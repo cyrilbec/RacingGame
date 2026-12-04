@@ -223,6 +223,9 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 - Pause : décidée par l'hôte. Le client affiche le bandeau d'après `pause_state` et `resume_countdown` de l'image (ARacingHud, un AHUD sur canvas) et quitte sur `RG_EVENT_QUIT_REQUESTED`. Les réglages passent par le launcher.
 - Affichage : `rg_host_display_mode` et `rg_host_render_quality` pilotent UGameUserSettings (plein écran fenêtré, jamais exclusif ; échelle de qualité).
 - Audio : le FMOD de la DLL (`audio` = 1 dès que le rendu est possible) ; une seule instance FMOD par processus.
+- Éclairage : porté par `ARacingEnvironment` (préréglages de qualité appliqués par `ApplyQuality`, dans `RacingRenderQuality.cpp`).
+- Matériaux : générés par script (`tools/unreal/build-materials.ps1`), non édités à la main.
+- `Weather.Look` : dans l'hôte natif, les champs sont nuls, sauf `fog_density`, `off_road_wetness` et `adjustment_saturation`, seuls lus.
 
 ## 4. Unity
 

@@ -32,6 +32,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
 	FString UserDataDir;
 
+	/** Génération d'images DLSS : 0 (aucune), 2, 3 ou 4 (images affichées par image rendue). Surchargé par -rgfg=<n>. */
+	UPROPERTY(Config, EditAnywhere, Category = "Rendu", meta = (ClampMin = "0", ClampMax = "4"))
+	int32 FrameGeneration = 0;
+
 	/** Chemin absolu d'une valeur relative au dossier du .uproject. */
 	static FString ResolveProjectPath(const FString& Path);
 };
