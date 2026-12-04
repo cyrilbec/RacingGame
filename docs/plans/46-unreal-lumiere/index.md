@@ -41,6 +41,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 09 : nuages visibles (ciel sec, luma 0,419). Défaut du prompt 04 : brouillard de hauteur à 25 km ; corrigé par spawn_position.z (5408b69). ExtinctionScale 0,005. p06 et p07 à refaire. Planches en 1536x864 (viewport, contrat-outils non respecté).
 - Prompt 10 : RacingWeather::Step (formules de météo) ; test.ps1 7/7 ; couverture par défaut 0,300.
 - Prompt 11 : post-traitement posé (AutoExposureBias 0,0 ; brûlé 0 ; luma sec 0,447 / couvert 0,449 / pluie 0,453).
+- Prompt 12 : M_RgHeatHaze (BL_SceneColorAfterDOF) ; coût mirage sur ligne +0,22 ms ; poids nul +0,8 %.
 
 ## Prompts
 
@@ -55,7 +56,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 09 — Nuages : champ de couverture, composant et ombres](prompt-09.md) — Fait — validation réduite : nuages visibles en sec ; couvert et ombres au sol non vus ; brouillard corrigé (défaut du prompt 04)
 - [Prompt 10 — Météo : couverture, pluie et brouillard](prompt-10.md) — Fait — essai en jeu restant (lissage, visibilité pluie)
 - [Prompt 11 — Post-traitement](prompt-11.md) — Fait — rendu flou/grain non vu à l'œil
-- [Prompt 12 — Mirage de chaleur](prompt-12.md) — À faire — dépend de 08, 11
+- [Prompt 12 — Mirage de chaleur](prompt-12.md) — Fait — ondulation à l'œil non confirmée sur ligne/vitesse
 - [Prompt 13 — Substrate](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — À faire — dépend de 12
 - [Prompt 15 — DLSS](prompt-15.md) — À faire — dépend de 14 — essai en jeu ; plugin NVIDIA à installer avant
