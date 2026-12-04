@@ -31,6 +31,7 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - Prompt 05 : `CameraRig` reçoit le support (tangage, roulis, ressaut) et le FOV capot (72° par défaut) ; `VehicleView` lit le marqueur `HoodCamera` ; `GameHost` branche le support et publie sa moyenne par image. Sans bloc `hoodCamera`, la pose reste celle d'avant (relecture seule).
 - Prompt 06 : FOV capot réglable (10–100°) et mémorisé dans `VehicleUserSettings.HoodFovDegrees`, action `FreeCameraOp.HoodFov` et SpinBox des contrôles ; `controls.md` à jour, scénarios non exécutés.
 - Prompt 07 : marqueur `HoodCamera` et bloc `visual.hoodCamera` posés sur les 3 voitures, en repli (milieu du capot, 6°, 72°) faute de référence mesurée ; positions estimées, non capturées.
+- Prompt 08 : insectes et gomme sur les surfaces avant (`VehicleSurfaceState`, shader `front_specks`) ; loi d'accumulation calculée à la main, non couverte par un scénario Physics.Headless (le projet ne référence pas le Client).
 - Prompt 04 : dynamique du support implémentée (`HoodMountDynamics.Step`, `HoodMountSampler`), avancée dans `PhysicsSession` après les essuie-glaces et publiée dans `VehiclePresentation.HoodMount` ; scénarios « vibreur d'Imola » et « zéro allocation » ajoutés, non exécutés.
 
 ## Prompts
@@ -42,6 +43,6 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - [Prompt 05 — Marqueur, raccordement et application à la caméra](prompt-05.md) — Fait — validation différée
 - [Prompt 06 — FOV capot réglable et mémorisé](prompt-06.md) — Fait — validation différée
 - [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — Fait — validation différée, essai en jeu
-- [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — Fait — validation différée, essai en jeu
 - [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 07, 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
