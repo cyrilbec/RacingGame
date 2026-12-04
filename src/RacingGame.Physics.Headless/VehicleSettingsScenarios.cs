@@ -32,11 +32,15 @@ internal static class VehicleSettingsScenarios
         VehicleSettingsLibrary library = new();
         library.Set("a", new() { InteriorFovDegrees = 37f, Seat = SeatA });
         library.Set("b", new() { InteriorFovDegrees = 62f, Seat = SeatB });
+        library.Set("c", new() { HoodFovDegrees = 65f });
         store.Save(library);
         var loaded = new VehicleSettingsStore(dir).Load().Library ?? throw new InvalidOperationException("réglages absents");
         Require(loaded.Get("a") == library.Get("a") && loaded.Get("b") == library.Get("b") &&
             loaded.Get("a").InteriorFovDegrees == 37f && loaded.Get("b").Seat == SeatB,
             "FOV et siège de deux véhicules doivent survivre à l’aller-retour disque");
+        // FOV capot : une valeur réglée survit au redémarrage ; sans valeur stockée, null (défaut du manifeste).
+        Require(loaded.Get("c").HoodFovDegrees == 65f && loaded.Get("a").HoodFovDegrees is null,
+            "FOV capot réglé doit survivre au disque ; sans valeur, null");
         Require(loaded.Get("inconnu") == new VehicleUserSettings() && loaded.Get("").IsDefault,
             "un véhicule inconnu ou un identifiant vide doit rendre les valeurs par défaut (49°, siège nul)");
     });
@@ -48,6 +52,15 @@ internal static class VehicleSettingsScenarios
         var nan = new VehicleUserSettings { InteriorFovDegrees = float.NaN }.Normalized();
         Require(low.InteriorFovDegrees == 10f && high.InteriorFovDegrees == 100f && nan.InteriorFovDegrees == 49f,
             "le FOV doit être borné à 10–100° et NaN remplacé par 49°");
+        // FOV capot : null = défaut du manifeste (aucune valeur forcée) ; bornes 10–100° ; NaN ramené à null.
+        Require(new VehicleUserSettings().Normalized().HoodFovDegrees is null && new VehicleUserSettings().IsDefault,
+            "FOV capot absent : null, réglage par défaut");
+        Require(new VehicleUserSettings { HoodFovDegrees = 5f }.Normalized().HoodFovDegrees == 10f
+            && new VehicleUserSettings { HoodFovDegrees = 150f }.Normalized().HoodFovDegrees == 100f
+            && new VehicleUserSettings { HoodFovDegrees = float.NaN }.Normalized().HoodFovDegrees is null
+            && new VehicleUserSettings { HoodFovDegrees = 60f }.Normalized().HoodFovDegrees == 60f,
+            "FOV capot : bornes 10–100°, NaN ramené à null");
+        Require(!new VehicleUserSettings { HoodFovDegrees = 60f }.IsDefault, "FOV capot réglé : réglage non par défaut");
         var seat = new VehicleUserSettings { Seat = new(5f, float.NaN, -99f) }.Normalized().Seat;
         Require(seat == new SeatAdjustment(0.20f, 0f, -10f), "le siège doit être borné à ±0,20 m / ±0,10 m / ±10° et NaN remplacé par 0");
         var up = new VehicleUserSettings { Seat = new(0f, 5f, 99f) }.Normalized().Seat;

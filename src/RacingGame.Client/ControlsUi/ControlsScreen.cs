@@ -35,6 +35,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private CheckBox _suspensionHubEnabled = null!;
     private SpinBox _wheelRotationRange = null!;
     private SpinBox _interiorFov = null!;
+    private SpinBox _hoodFov = null!;
     private SpinBox _viewMotion = null!;
     private OptionButton _damageMode = null!;
     private readonly SpinBox[] _mirrorBoxes = new SpinBox[6];
@@ -259,6 +260,15 @@ internal sealed partial class ControlsScreen : CanvasLayer
         Button resetFov = new() { Name = "ResetFov", Text = "Réinitialiser le FOV (véhicule courant)" };
         resetFov.Pressed += () => { _host.Cockpit.ResetFov(); RefreshVehicleSettings(); };
         fov.AddChild(resetFov);
+        HBoxContainer hoodFov = Row(_content, 10);
+        Text(hoodFov, "Champ de vision vertical — vue capot (°, véhicule courant)", 15, Muted);
+        _hoodFov = new SpinBox
+        {
+            Name = "HoodFov", MinValue = VehicleUserSettings.MinHoodFovDegrees, MaxValue = VehicleUserSettings.MaxHoodFovDegrees,
+            Step = 1, Value = VehicleUserSettings.DefaultHoodFovDegrees, CustomMinimumSize = new(130, 0)
+        };
+        _hoodFov.ValueChanged += value => { if (!_updating) _host.Cockpit.SetHoodFov((float)value); };
+        hoodFov.AddChild(_hoodFov);
         Button resetSeat = new() { Name = "ResetSeat", Text = "Réinitialiser le siège (véhicule courant)" };
         resetSeat.Pressed += () =>
         {
@@ -365,6 +375,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
         bool updating = _updating;
         _updating = true;
         _interiorFov.Value = _host.Cockpit.Current.InteriorFovDegrees;
+        _hoodFov.Value = _host.Cockpit.Current.HoodFovDegrees ?? _host.Cockpit.DefaultHoodFovDegrees;
         _viewMotion.Value = _host.Cockpit.Current.ViewMotionPercent;
         _damageMode.Select(_damageMode.GetItemIndex((int)_host.Cockpit.Current.DamageMode));
         VehicleUserSettings settings = _host.Cockpit.Current;

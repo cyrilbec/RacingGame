@@ -234,6 +234,7 @@ internal static class FrontiereClientScenarios
             // Pluie progressive : l'horloge météo est accélérée, 10 s de jeu parcourent 20 minutes de la chronologie.
             Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet"),
             WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
+            HoodMountProvider = () => new Vector3(.6f, 0f, 1f),
             RubberLevel = .5f,
             Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
         };

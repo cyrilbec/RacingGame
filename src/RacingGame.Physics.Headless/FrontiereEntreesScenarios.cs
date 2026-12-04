@@ -157,6 +157,7 @@ internal static class FrontiereEntreesScenarios
         Both("bascule du mode", new(Op: FreeCameraOp.ToggleMode), r => r.FreeToggleMode());
         Both("remise à zéro", new(Op: FreeCameraOp.Reset), r => r.ResetFreeCamera());
         Both("FOV intérieur", new(Op: FreeCameraOp.InteriorFov, A: 55f), r => r.InteriorFovDegrees = 55f);
+        Both("FOV capot", new(Op: FreeCameraOp.HoodFov, A: 60f), r => r.HoodFovDegrees = 60f);
         Both("retour", new(Op: FreeCameraOp.ToggleFree), r => r.ToggleFreeCamera());
         Require(commands.CameraState.FreeActive == 0, "la sortie de la caméra libre doit être publiée");
         Both("vue", new(Op: FreeCameraOp.ToggleView), r => r.ToggleView());

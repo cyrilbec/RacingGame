@@ -8,6 +8,8 @@ uniform float wheel_radius = 0.0;
 uniform float dirt_spray = 0.0;
 uniform float dirt_front = 0.0;
 uniform float dirt_top = 0.0;
+uniform float bugs = 0.0;
+uniform float rubber_specks = 0.0;
 uniform float wet = 0.0;
 uniform float speed_mps = 0.0;
 uniform sampler2D water_film : filter_linear, repeat_disable;
@@ -62,6 +64,43 @@ float surface_dirt(vec3 pos, vec3 cn, float grain) {
 	return max(max(smoothstep(1.0 - dirt_spray, 1.25 - dirt_spray, e_spray * k),
 			smoothstep(1.0 - dirt_front, 1.25 - dirt_front, e_front * k) * 0.7),
 			smoothstep(1.0 - dirt_top, 1.25 - dirt_top, e_top * k));
+}
+
+// Bugs and rubber specks on front-facing surfaces (plan 42, contrat-salissures-avant.md). One random spot per cell of the car frame
+// (12 mm cells for bugs, spots of 2 to 6 mm; 6 mm cells for rubber, spots of 1 to 3 mm), faded out when a pixel covers several cells.
+// `bug` and `rubber` are coverage in [0, 1]; `bug_tone` goes from light ochre (0) to brown (1). All zero on a clean car.
+void front_specks(vec3 pos, vec3 cn, out float bug, out float rubber, out float bug_tone) {
+	bug = 0.0;
+	rubber = 0.0;
+	bug_tone = 0.0;
+	float mask = smoothstep(0.2, 0.7, -cn.z);
+	if (mask <= 0.0 || bugs + rubber_specks <= 0.0) return;
+	if (bugs > 0.0) {
+		vec3 cell_p = pos * 83.0;
+		vec3 cell = floor(cell_p);
+		vec3 hh = hash33(cell);
+		vec3 h2 = hash33(cell + 17.0);
+		float present = step(hh.x, bugs * mask * 0.12);
+		vec3 d = cell_p - (cell + 0.25 + 0.5 * hh.yzx);
+		d -= cn * dot(d, cn);
+		float radius = mix(0.12, 0.25, h2.x);
+		float fade = 1.0 - smoothstep(0.4, 1.0, length(fwidth(cell_p)));
+		bug = present * fade * (1.0 - smoothstep(radius * 0.7, radius, length(d)));
+		bug_tone = h2.y;
+	}
+	if (rubber_specks > 0.0) {
+		vec3 cell_p = pos * 166.0;
+		vec3 cell = floor(cell_p);
+		vec3 hh = hash33(cell + 41.0);
+		vec3 h2 = hash33(cell + 59.0);
+		float low = 1.0 - 0.6 * smoothstep(0.4, 0.6, pos.y - ground_y);
+		float present = step(hh.x, rubber_specks * mask * low * 0.15);
+		vec3 d = cell_p - (cell + 0.25 + 0.5 * hh.yzx);
+		d -= cn * dot(d, cn);
+		float radius = mix(0.08, 0.25, h2.x);
+		float fade = 1.0 - smoothstep(0.4, 1.0, length(fwidth(cell_p)));
+		rubber = present * fade * (1.0 - smoothstep(radius * 0.7, radius, length(d)));
+	}
 }
 
 // Rain droplets: one random dome per cell of the car frame, gone once the car goes fast. Returns the normal offset in view space

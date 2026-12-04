@@ -41,5 +41,8 @@ position = Vector3(0.5995, 0.7139, 1.974)
 [node name="DriverEye" type="Marker3D" parent="."]
 position = Vector3(-0.3229, 0.9578, 0.2295)
 
+[node name="HoodCamera" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.8, -1.65)
+
 [node name="SteeringWheel" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.9699, 0.2436, 0, -0.2436, 0.9699, -0.341, 0.7517, -0.2516)

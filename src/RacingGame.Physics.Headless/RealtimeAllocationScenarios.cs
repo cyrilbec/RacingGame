@@ -74,6 +74,29 @@ internal static class RealtimeAllocationScenarios
         }
     }
 
+    /// <summary>Plan 42, prompt 04 : session avec <c>ConfigureHoodMount</c> ; 2 000 pas n'allouent pas plus que la même session sans support.</summary>
+    public static void HoodMountSession(VehicleSpecs specs)
+    {
+        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+        long Measure(bool withMount)
+        {
+            PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new RealtimeLoopScenarios.FixedCommands(), rate: new SimulationRate(1000));
+            if (withMount) session.ConfigureHoodMount(new HoodMountSettings(), new Vector3(1.5f, 0f, .5f));
+            session.Reset(spawn);
+            for (int i = 0; i < 500; i++) session.Advance();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 2000; i++) session.Advance();
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Require(!withMount || session.Advance().Vehicle.Presentation.HoodMount is { Steps: > 2000 }, "le support de caméra capot n'avance pas");
+            return bytes;
+        }
+        Measure(false); Measure(true); // chauffe du JIT
+        long plain = Measure(false), mounted = Measure(true);
+        Console.WriteLine($"    support capot : {mounted} octets contre {plain} sans support sur 2 000 pas");
+        Require(mounted <= plain, $"le support de caméra capot alloue {mounted - plain} octets en 2 000 pas (attendu 0)");
+    }
+
     /// <summary>Worker FFB simulé : WorkerAllocatedBytes immobile pendant 2 s après 0,5 s.</summary>
     public static void ForceFeedbackWorker()
     {

@@ -220,6 +220,26 @@ internal static class FrontiereReglagesScenarios
         Require(facade.Vehicle == ViewOf(direct.Current) && facade.Vehicle.InteriorFovDegrees == 33f && facade.Vehicle.ViewMotionPercent == 20f, "rechargement : état");
         Require(changes == before + 1, "rechargement : VehicleChanged levé une fois");
 
+        // FOV capot : les actions suivent la vue active, et le réglage capot reste après un changement de vue.
+        bool hoodView = false;
+        direct.HoodViewActive = () => hoodView;
+        float interior = direct.Current.InteriorFovDegrees;
+        direct.AdjustFov(1f);
+        Require(direct.Current.InteriorFovDegrees == interior + 1f && direct.Current.HoodFovDegrees is null,
+            "vue intérieure : l'action règle le FOV intérieur seul");
+        hoodView = true;
+        direct.AdjustFov(-3f);
+        Require(direct.Current.HoodFovDegrees == direct.DefaultHoodFovDegrees - 3f && direct.Current.InteriorFovDegrees == interior + 1f,
+            "vue capot : l'action règle le FOV capot depuis le défaut du manifeste");
+        direct.SetHoodFov(80f);
+        hoodView = false;
+        direct.AdjustFov(2f);
+        hoodView = true;
+        Require(direct.Current.HoodFovDegrees == 80f, "réglage capot gardé après changement de vue");
+        direct.ResetFov();
+        Require(direct.Current.HoodFovDegrees is null && direct.Current.InteriorFovDegrees == interior + 3f,
+            "réinitialisation en vue capot : FOV capot seul, retour au défaut du manifeste");
+
         // Sans hôte, seuls les magasins JSON sont disponibles.
         bool refused = false;
         try { _ = HostSettings.Open(root).Vehicle; }

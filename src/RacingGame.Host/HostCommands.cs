@@ -24,13 +24,14 @@ public enum FreeCameraOp
     Snap = 13,
     SetMode = 14,
     InteriorFov = 15,
+    HoodFov = 16,
 }
 
 /// <summary>
 /// Jumelle de <c>FreeCameraInput</c> (<c>Fly</c>, <c>FlyAxes</c>, <c>Fast</c>, <c>Slow</c> : entrées continues, mémorisées pour
 /// l'image suivante quand <see cref="Op"/> vaut <see cref="FreeCameraOp.None"/>) ; <see cref="Op"/>, <see cref="A"/> et <see cref="B"/>
 /// portent une opération ponctuelle (souris : A et B en pixels ; molette : A en crans ; angles : lacet et tangage en radians ; mode :
-/// A non nul = vol ; FOV intérieur : A en degrés ; vol de vérification : FlyAxes, A en secondes), sans toucher aux entrées continues.
+/// A non nul = vol ; FOV intérieur ou capot : A en degrés ; vol de vérification : FlyAxes, A en secondes), sans toucher aux entrées continues.
 /// </summary>
 public readonly record struct FreeCameraCommand(bool Fly = false, Vector3 FlyAxes = default, bool Fast = false, bool Slow = false,
     FreeCameraOp Op = FreeCameraOp.None, float A = 0f, float B = 0f);

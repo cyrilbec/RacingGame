@@ -31,6 +31,11 @@ public sealed record VehicleUserSettings
     public const float MinInteriorFovDegrees = 10f;
     public const float MaxInteriorFovDegrees = 100f;
     public const float DefaultInteriorFovDegrees = 49f;
+    /// <summary>Bornes du FOV capot ; le défaut n'est pas stocké (null) : c'est celui du manifeste du véhicule.</summary>
+    public const float MinHoodFovDegrees = 10f;
+    public const float MaxHoodFovDegrees = 100f;
+    /// <summary>Défaut du FOV capot quand le manifeste ne donne pas de bloc <c>visual.hoodCamera</c>.</summary>
+    public const float DefaultHoodFovDegrees = 72f;
     public const float MaxViewMotionPercent = 200f;
     public const float DefaultViewMotionPercent = 100f;
     /// <summary>Generous bounds of the stored cockpit values; the vehicle's own limits apply when they are used.</summary>
@@ -39,6 +44,8 @@ public sealed record VehicleUserSettings
 
     /// <summary>Vertical field of view of the interior view, in degrees (same scale as Le Mans Ultimate).</summary>
     public float InteriorFovDegrees { get; set; } = DefaultInteriorFovDegrees;
+    /// <summary>Vertical field of view of the hood view, in degrees; null keeps the vehicle manifest's value (no stored entry).</summary>
+    public float? HoodFovDegrees { get; init; }
     /// <summary>Intensity of the cockpit view and harness motion, in percent of the nominal motion (0 off, 200 doubled).</summary>
     public float ViewMotionPercent { get; set; } = DefaultViewMotionPercent;
     /// <summary>Driver seat offset from the eye marker.</summary>
@@ -76,7 +83,7 @@ public sealed record VehicleUserSettings
 
     /// <summary>Every field back to its default and nothing to preserve: the entry need not be stored.</summary>
     [JsonIgnore]
-    public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
+    public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && HoodFovDegrees is null && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
         DamageMode == DamageMode.Full && AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && BrakeBiasOffsetPercent is null or 0f &&
         MirrorLeft.IsZero && MirrorRight.IsZero && MirrorCenter.IsZero &&
         MirrorLeftCustom is null or false && MirrorRightCustom is null or false && MirrorCenterCustom is null or false;
@@ -87,6 +94,8 @@ public sealed record VehicleUserSettings
         InteriorFovDegrees = float.IsFinite(InteriorFovDegrees)
             ? Math.Clamp(InteriorFovDegrees, MinInteriorFovDegrees, MaxInteriorFovDegrees)
             : DefaultInteriorFovDegrees,
+        HoodFovDegrees = HoodFovDegrees is { } hood && float.IsFinite(hood)
+            ? Math.Clamp(hood, MinHoodFovDegrees, MaxHoodFovDegrees) : null,
         ViewMotionPercent = float.IsFinite(ViewMotionPercent)
             ? Math.Clamp(ViewMotionPercent, 0f, MaxViewMotionPercent) : DefaultViewMotionPercent,
         Seat = Seat.Clamped(),

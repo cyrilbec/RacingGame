@@ -5,6 +5,7 @@ using RacingGame.Audio;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
@@ -268,6 +269,69 @@ internal static partial class VehicleContractScenarios
         JsonNode disabled = JsonNode.Parse(text)!;
         disabled["visual"]!["cabinLighting"]!["enabled"] = false;
         Require(LoadText(disabled.ToJsonString()).Visual.CabinLighting is { Enabled: false }, "enabled: false doit être lu");
+    }
+
+    /// <summary>The <c>visual.hoodCamera</c> block of the contract (values as written in <c>contrat-manifeste-capot.md</c>).</summary>
+    private const string HoodCameraBlock = """
+        {
+          "pitchDownDegrees": 6, "fovDegrees": 72,
+          "mount": { "pitchHz": 18, "rollHz": 22, "heaveHz": 30, "damping": 0.08, "armMeters": 0.12, "maxAngleDegrees": 2, "maxHeaveMeters": 0.02 }
+        }
+        """;
+
+    /// <summary><c>visual.hoodCamera</c>: the full contract block is read with its values, a partial block takes the defaults, a missing mount is null,
+    /// absent block is null, out-of-bounds values are rejected with their field name.</summary>
+    public static void HoodCamera(string manifestPath)
+    {
+        string text = File.ReadAllText(manifestPath);
+        Require(LoadText(text).Visual.ResolveHoodCamera() is null, "sans visual.hoodCamera, pas de bloc capot");
+
+        JsonObject FullBlock() => JsonNode.Parse(HoodCameraBlock)!.AsObject();
+
+        JsonNode full = JsonNode.Parse(text)!;
+        full["visual"]!["hoodCamera"] = FullBlock();
+        VehicleHoodCameraConfiguration hood = LoadText(full.ToJsonString()).Visual.ResolveHoodCamera()
+            ?? throw new InvalidOperationException("le bloc complet de visual.hoodCamera doit être lu");
+        Require(hood.PitchDownDegrees == 6f && hood.FovDegrees == 72f, "pitchDownDegrees ou fovDegrees du contrat mal lus");
+        HoodMountSettings mount = hood.Mount ?? throw new InvalidOperationException("visual.hoodCamera.mount doit être lu");
+        Require(mount.PitchHz == 18f && mount.RollHz == 22f && mount.HeaveHz == 30f && mount.Damping == .08f && mount.ArmMeters == .12f
+            && mount.MaxAngleDegrees == 2f && mount.MaxHeaveMeters == .02f, "valeurs du mount du contrat mal lues");
+
+        JsonNode partial = JsonNode.Parse(text)!;
+        partial["visual"]!["hoodCamera"] = new JsonObject { ["mount"] = new JsonObject { ["pitchHz"] = 40 } };
+        VehicleHoodCameraConfiguration defaults = LoadText(partial.ToJsonString()).Visual.ResolveHoodCamera()!;
+        Require(defaults.PitchDownDegrees == 6f && defaults.FovDegrees == 72f && defaults.Mount is { PitchHz: 40f, RollHz: 22f, HeaveHz: 30f, Damping: .08f, ArmMeters: .12f, MaxAngleDegrees: 2f, MaxHeaveMeters: .02f },
+            "défauts de visual.hoodCamera (mount partiel)");
+
+        JsonNode noMount = JsonNode.Parse(text)!;
+        JsonObject withoutMount = FullBlock();
+        withoutMount.Remove("mount");
+        noMount["visual"]!["hoodCamera"] = withoutMount;
+        Require(LoadText(noMount.ToJsonString()).Visual.ResolveHoodCamera() is { Mount: null, PitchDownDegrees: 6f }, "sans mount : cadrage seul, pas de vibration");
+
+        foreach ((string field, string key, double bad) in new[]
+                 {
+                     ("mount.pitchHz", "pitchHz", 200d), ("pitchDownDegrees", "pitchDownDegrees", 25d),
+                     ("fovDegrees", "fovDegrees", 5d), ("mount.damping", "damping", 0d)
+                 })
+        {
+            JsonObject block = FullBlock();
+            JsonObject target = field.StartsWith("mount.", StringComparison.Ordinal) ? block["mount"]!.AsObject() : block;
+            target[key] = bad;
+            JsonNode invalid = JsonNode.Parse(text)!;
+            invalid["visual"]!["hoodCamera"] = block;
+            try
+            {
+                LoadText(invalid.ToJsonString());
+            }
+            catch (InvalidDataException exception)
+            {
+                Require(exception.Message.Contains($"visual.hoodCamera.{field} must be within [", StringComparison.Ordinal),
+                    $"message d’erreur peu clair pour {field} : {exception.Message}");
+                continue;
+            }
+            throw new InvalidOperationException($"visual.hoodCamera.{field} = {bad} doit être rejeté");
+        }
     }
 
     private static VehiclePackageDefinition LoadText(string json)

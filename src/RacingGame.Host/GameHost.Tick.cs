@@ -95,7 +95,7 @@ public sealed partial class GameHost
         VehicleFrame frame = presentation.Vehicle;
         VehicleState state = frame.State;
         _bodyMotion.Update(in state, (float)Math.Clamp(delta, 0.0, 0.1));
-        CameraPose pose = UpdateCamera(in state, delta);
+        CameraPose pose = UpdateCamera(in state, in presentation, delta);
         UpdateWeather(delta);
         uint rubberRevision = CopyRubber(), waterRevision = CopyWater();
 
@@ -120,9 +120,14 @@ public sealed partial class GameHost
             published.SimulationTimeSeconds, _conditions.TireCompound);
     }
 
-    private CameraPose UpdateCamera(in VehicleState state, double delta)
+    private CameraPose UpdateCamera(in VehicleState state, in InterpolatedPresentation presentation, double delta)
     {
         _camera.LookDirection = _controls?.LookDirection ?? 0;
+        PublishedStep latestStep = presentation.Latest;
+        Vector3 hoodMount = _hoodMountSampler.Sample(latestStep.Vehicle.Presentation.HoodMount, latestStep.Attempt);
+        _camera.HoodMountPitchRad = hoodMount.X;
+        _camera.HoodMountRollRad = hoodMount.Y;
+        _camera.HoodMountHeaveMeters = hoodMount.Z;
         CameraAnchors anchors = Anchors;
         CameraFrame cameraFrame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps, anchors.Hood, anchors.Interior, anchors.Rear);
         CameraPose pose = _camera.Update(in cameraFrame, in _freeInput, delta);

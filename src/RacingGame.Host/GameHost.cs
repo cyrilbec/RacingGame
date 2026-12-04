@@ -2,6 +2,7 @@ using RacingGame.Audio;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Weather;
+using RacingGame.Host.Presentation;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -53,6 +54,7 @@ public sealed partial class GameHost : IDisposable
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
     private readonly VehicleBodyMotion _bodyMotion = new();
+    private readonly HoodMountSampler _hoodMountSampler = new();
     private TyresPublisher? _tires;
     private bool _disposed;
 

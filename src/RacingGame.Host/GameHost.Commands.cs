@@ -37,6 +37,7 @@ public sealed partial class GameHost
             case FreeCameraOp.Snap: camera.FreeSnap(); break;
             case FreeCameraOp.SetMode: camera.FreeSetMode(command.A != 0f); break;
             case FreeCameraOp.InteriorFov: camera.InteriorFovDegrees = command.A; break;
+            case FreeCameraOp.HoodFov: camera.HoodFovDegrees = command.A; break;
         }
     }
 

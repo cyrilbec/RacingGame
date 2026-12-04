@@ -165,6 +165,13 @@ public sealed class VehicleVisualConfiguration
     /// <summary>Dark ambient light and reflections inside the cabin (a reflection probe); absent or <c>enabled: false</c> = no probe, the cabin is lit like the outside.</summary>
     public VehicleCabinLightingConfiguration? CabinLighting { get; init; }
 
+    /// <summary>Hood camera (<c>visual.hoodCamera</c>): framing and optional mount vibration; absent = the current camera pose, no vibration. Presentation only, never the solver.
+    /// Internal, read through <see cref="ResolveHoodCamera"/>: the reflection fingerprint of the manifests (JsonContextScenarios) lists public members only and must not move.</summary>
+    [System.Text.Json.Serialization.JsonInclude] internal VehicleHoodCameraConfiguration? HoodCamera { get; init; }
+
+    /// <summary>The hood camera block, or null when absent (a method, so the JSON fingerprint of existing packages is unchanged).</summary>
+    public VehicleHoodCameraConfiguration? ResolveHoodCamera() => HoodCamera;
+
     /// <summary>Role of the model materials (<c>paint</c>, <c>carbon</c>, <c>metal</c>, <c>rim</c>, <c>brakeDisc</c>, <c>glass</c>, <c>lampLens</c>, <c>trim</c>) to exact material names (glTF names); purely visual, absent = no material converted.</summary>
     public Dictionary<string, string[]>? Materials { get; init; }
 
@@ -202,6 +209,7 @@ public sealed class VehicleVisualConfiguration
         Wipers?.Validate();
         RainLight?.Validate();
         CabinLighting?.Validate();
+        HoodCamera?.Validate();
         Paint?.Validate();
         if (Materials is not null)
             foreach ((string role, string[] names) in Materials)
@@ -273,6 +281,42 @@ public sealed class VehicleVisualNodes
         foreach (string path in SideMirrors ?? [])
             if (!VehicleVisualConfiguration.IsRelativePath(path))
                 throw new InvalidDataException("visual.nodes.sideMirrors must be node paths relative to the model root.");
+    }
+}
+
+/// <summary>
+/// <c>visual.hoodCamera</c>: hood view framing and the optional mount of the camera (vibration of the support). Presentation only:
+/// it never feeds the solver. Absent = current pose; <see cref="Mount"/> absent = no vibration.
+/// Bounds are checked on load; out-of-range or non-finite values throw <see cref="InvalidDataException"/>.
+/// </summary>
+public sealed class VehicleHoodCameraConfiguration
+{
+    /// <summary>Downward tilt of the hood view (degrees, [-10, 20]). Default 6.</summary>
+    public float PitchDownDegrees { get; set; } = 6f;
+    /// <summary>Default vertical field of view of the hood view (degrees, [10, 100]). Default 72.</summary>
+    public float FovDegrees { get; set; } = 72f;
+    /// <summary>Mount of the camera (<c>visual.hoodCamera.mount</c>); absent = no vibration.</summary>
+    public HoodMountSettings? Mount { get; set; }
+
+    internal void Validate()
+    {
+        Bound("pitchDownDegrees", PitchDownDegrees, -10f, 20f);
+        Bound("fovDegrees", FovDegrees, 10f, 100f);
+        if (Mount is not { } mount) return;
+        Bound("mount.pitchHz", mount.PitchHz, 5f, 100f);
+        Bound("mount.rollHz", mount.RollHz, 5f, 100f);
+        Bound("mount.heaveHz", mount.HeaveHz, 5f, 100f);
+        Bound("mount.damping", mount.Damping, .01f, 1f);
+        Bound("mount.armMeters", mount.ArmMeters, .02f, .5f);
+        Bound("mount.maxAngleDegrees", mount.MaxAngleDegrees, .1f, 10f);
+        Bound("mount.maxHeaveMeters", mount.MaxHeaveMeters, .001f, .1f);
+    }
+
+    private static void Bound(string field, float value, float min, float max)
+    {
+        if (!float.IsFinite(value) || value < min || value > max)
+            throw new InvalidDataException(
+                $"visual.hoodCamera.{field} must be within [{min.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {max.ToString(System.Globalization.CultureInfo.InvariantCulture)}].");
     }
 }
 

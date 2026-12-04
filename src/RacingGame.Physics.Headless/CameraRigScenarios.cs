@@ -18,7 +18,46 @@ internal static class CameraRigScenarios
         VerifySmoothingConvergence();
         VerifyFov();
         VerifyRotationConversion();
+        VerifyHoodMount();
         VerifyNoAllocation();
+    }
+
+    private static CameraPose HoodPose(CameraRig rig)
+    {
+        CameraFrame frame = Frame(0f, 0f, false);
+        Step(rig, in frame);
+        rig.ToggleView();
+        return Step(rig, in frame);
+    }
+
+    // Vue capot (plan 42, prompt 05) : support, inclinaison et FOV du manifeste.
+    private static void VerifyHoodMount()
+    {
+        CameraPose rest = HoodPose(NewRig());
+        float restDown = MathF.Asin(-Vector3.Transform(Vector3.UnitX, rest.RotationIso).Z);
+
+        CameraRig pitched = NewRig();
+        pitched.HoodMountPitchRad = 0.01f;
+        float pitchedDown = MathF.Asin(-Vector3.Transform(Vector3.UnitX, HoodPose(pitched).RotationIso).Z);
+        Require(MathF.Abs(pitchedDown - restDown - 0.01f) < 1e-5f, $"capot : tangage du support, descente supplémentaire {pitchedDown - restDown:E4} rad, attendu 0,01");
+
+        CameraRig rolled = NewRig();
+        rolled.HoodMountRollRad = 0.01f;
+        Vector3 right = Vector3.Transform(new Vector3(0f, -1f, 0f), HoodPose(rolled).RotationIso);
+        Require(MathF.Abs(right.Z + MathF.Sin(0.01f)) < 1e-5f, $"capot : roulis du support, composante Z de l'axe droit {right.Z:E4}, attendu {-MathF.Sin(0.01f):E4}");
+
+        CameraRig heaved = NewRig();
+        heaved.HoodMountHeaveMeters = 0.02f;
+        Require(MathF.Abs(HoodPose(heaved).PositionIso.Z - rest.PositionIso.Z - 0.02f) < 1e-6f, "capot : ressaut vertical du support");
+
+        CameraRig wide = NewRig();
+        wide.HoodFovDegrees = 60f;
+        Require(HoodPose(wide).FovDegrees == 60f, "capot : FOV du manifeste publié (60)");
+
+        CameraRig tilted = NewRig();
+        tilted.HoodPitchDownDegrees = 10f;
+        float tiltedDown = MathF.Asin(-Vector3.Transform(Vector3.UnitX, HoodPose(tilted).RotationIso).Z);
+        Require(MathF.Abs(tiltedDown - 10f * MathF.PI / 180f) < 1e-5f, $"capot : inclinaison de 10° ({tiltedDown * 180f / MathF.PI:F4}°)");
     }
 
     private static CameraFrame Frame(float x, float speed, bool interior) => new(

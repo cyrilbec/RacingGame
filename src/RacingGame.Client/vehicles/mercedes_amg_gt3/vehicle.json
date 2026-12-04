@@ -15,6 +15,11 @@
       "trim": ["MI_Mercedes_AMG_GT3_Evo_Interior_Seat", "MI_Mercedes_AMG_GT3_Evo_Interior_Pedals", "stitches_Share"]
     },
     "scene": "model.tscn",
+    "hoodCamera": {
+      "pitchDownDegrees": 6,
+      "fovDegrees": 72,
+      "mount": { "pitchHz": 18, "rollHz": 22, "heaveHz": 30, "damping": 0.08, "armMeters": 0.12, "maxAngleDegrees": 2, "maxHeaveMeters": 0.02 }
+    },
     "importedWheelRadiusMeters": 0.3475,
     "centerMirrorMode": "mirror",
     "cabinLighting": {

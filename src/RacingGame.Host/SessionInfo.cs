@@ -143,7 +143,15 @@ public sealed record VehicleVisualInfo
     public DashboardDisplayInfo? DashboardDisplay { get; init; }
     /// <summary>Second écran (chrono de spéciale autonome) ; lu par Vehicle/VehicleView.Dashboard.cs.</summary>
     public DashboardDisplayInfo? LapTimerDisplay { get; init; }
+    /// <summary>Caméra capot (<c>visual.hoodCamera</c>) ; absente : pose actuelle, sans vibration. Lu par Vehicle/VehicleView (prompt 05).</summary>
+    public HoodCameraInfo? HoodCamera { get; init; }
 }
+
+/// <summary>Caméra capot, valeurs résolues (<c>visual.hoodCamera</c>) ; copie des valeurs, jamais de type de Physics.</summary>
+public sealed record HoodCameraInfo(float PitchDownDegrees, float FovDegrees, HoodMountInfo? Mount);
+
+/// <summary>Support de la caméra capot (<c>visual.hoodCamera.mount</c>), valeurs résolues ; absent : aucune vibration.</summary>
+public sealed record HoodMountInfo(float PitchHz, float RollHz, float HeaveHz, float Damping, float ArmMeters, float MaxAngleDegrees, float MaxHeaveMeters);
 
 /// <summary>Rôles des nœuds du modèle (chemins relatifs à la racine du modèle).</summary>
 public sealed record VisualNodesInfo(string? Harness, string? WindowNet, string? CenterMirror, string? Windshield,

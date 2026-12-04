@@ -91,6 +91,7 @@ public partial class RacingGameRoot : Node3D
             Conditions = Conditions,
             Opponents = ReadOpponentIds(),
             WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
+            HoodMountProvider = () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null,
             Log = Log
         });
         try
