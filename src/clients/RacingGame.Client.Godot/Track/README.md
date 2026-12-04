@@ -63,6 +63,7 @@ Les échantillons de session alimentent des rubans par roue, conservés dans 16 
 ## Familles de matériaux et feuillage
 
 - `StageMaterials.ApplyFamilies` (après `ApplyRoad`, Ultra seul : `RenderFeature.SurfaceFamilies`) remplace les matériaux opaques classés par `stages/<id>/materials_look.json` (regex, première famille gagnante ; `SurfaceFamilies.cs` définit béton, métal, pneus) par `TrackSurface.gdshader` (`TrackSurfaceTwoSided.gdshader` si le GLB est double face) : projection biplanaire de `SurfaceDetail.gdshaderinc`, pluie (`rg_offroad_wetness`). Textures CC0 dans `assets/textures/beton/` et `metal/` (mipmaps et compression VRAM réglés dans leurs `.import`). Journal : `FAMILLES <id> beton=n metal=n pneus=n`.
+- `StageMaterials.ApplyOpaque` (juste après `Apply`, tous préréglages) passe opaques les matériaux à alpha mélangé dont le nom correspond à la clé facultative `opaque` de `materials_look.json` : objets en `ksPerPixelReflection` sans alpha blend dans AC, que l'import met à alpha 0,5 (véhicules de Daytona). Sans clé, rien ne change. Journal : `OPAQUES <id> materiaux=n`.
 
 Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwoSided.gdshader` pour les faces doubles) ; le vent et l'absence de fantôme FSR2 se contrôlent en jeu.
 

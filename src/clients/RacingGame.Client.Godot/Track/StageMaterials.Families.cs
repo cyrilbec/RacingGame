@@ -22,6 +22,32 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
+    /// Matériaux à transparence mélangée (<c>Alpha</c>, <c>AlphaDepthPrePass</c>) dont le nom correspond à la clé <c>opaque</c>
+    /// de <c>materials_look.json</c> : passés opaques, en place. Sans clé, rien ne change. À appeler avant les autres passes,
+    /// qui ne traitent que les matériaux opaques. Retourne le nombre de matériaux rendus opaques.
+    /// </summary>
+    internal static int ApplyOpaque(Node3D visual, string packageDirectory)
+    {
+        if (SurfaceFamilies.ReadOpaque(packageDirectory) is not { } match) return 0;
+        HashSet<BaseMaterial3D> converted = [];
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Alpha or BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass } material
+                    || !match.IsMatch(material.ResourceName) || !converted.Add(material)) continue;
+                material.Transparency = BaseMaterial3D.TransparencyEnum.Disabled;
+                material.AlbedoColor = material.AlbedoColor with { A = 1f };
+            }
+        }
+        string stage = packageDirectory.TrimEnd('/').GetFile();
+        GD.Print($"OPAQUES {stage} materiaux={converted.Count}");
+        return converted.Count;
+    }
+
+    /// <summary>
     /// Familles hors route (<c>materials_look.json</c> du circuit) : les matériaux opaques du GLB reconnus à leur nom (béton, métal,
     /// pneus) passent à TrackSurface.gdshader (détail biplanaire, pluie). Sans <see cref="RenderFeature.SurfaceFamilies"/> ou
     /// sans fichier, rien ne change. À appeler après <see cref="ApplyRoad"/>. Journal : <c>FAMILLES id beton=n metal=n pneus=n</c>.
