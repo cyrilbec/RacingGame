@@ -119,7 +119,11 @@ internal static class SessionInfoBuilder
             ? new RainLightInfo(rain.Node, rain.Mode == VehicleRainLightConfiguration.ModeBlink, rain.FrequencyHz) : null,
         CabinLighting = visual.CabinLighting is { Enabled: true } cabin ? Cabin(cabin) : null,
         Wipers = VehicleConfigurationInfo.Wipers(visual.Wipers),
+        HoodCamera = visual.ResolveHoodCamera() is { } hood ? HoodCamera(hood) : null,
     };
+
+    private static HoodCameraInfo HoodCamera(VehicleHoodCameraConfiguration hood) => new(hood.PitchDownDegrees, hood.FovDegrees,
+        hood.Mount is { } m ? new HoodMountInfo(m.PitchHz, m.RollHz, m.HeaveHz, m.Damping, m.ArmMeters, m.MaxAngleDegrees, m.MaxHeaveMeters) : null);
 
     private static KeychainInfo Keychain(VehicleKeychainConfiguration keychain)
     {

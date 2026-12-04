@@ -6,7 +6,7 @@ Liste de contrôle. Le détail de chaque étape suit dans ce document ; le sché
 
 1. **Dossier et identifiant** : créer `vehicles/<id>/` (`id` court, stable, identique au champ `id` du manifeste, par exemple `2024_mercedes_amg_gt3`).
 2. **Export GLB** : un seul véhicule, `-Z` vers l'avant, `+Y` vers le haut, dans `<id>/` (section 1). Quatre groupes `WheelFrontLeft`, `WheelFrontRight`, `WheelRearLeft`, `WheelRearRight` sous la racine importée. Laisser Godot générer le `.import` et le versionner.
-3. **`model.tscn`** : racine `Node3D` avec `VehicleModelNormalizer.gd`, enfant `Asset` (le GLB), quatre pivots de roue homonymes, puis les marqueurs facultatifs (section 2) : `DriverEye`, `SteeringWheel`, `WiperPivot` (et `WiperPivot2`…, `WiperMotor`), `Keychain`, `BrakeLightLeft` / `BrakeLightRight`, `HeadlightLeft` / `HeadlightRight`, `Exhaust`.
+3. **`model.tscn`** : racine `Node3D` avec `VehicleModelNormalizer.gd`, enfant `Asset` (le GLB), quatre pivots de roue homonymes, puis les marqueurs facultatifs (section 2) : `DriverEye`, `HoodCamera`, `SteeringWheel`, `WiperPivot` (et `WiperPivot2`…, `WiperMotor`), `Keychain`, `BrakeLightLeft` / `BrakeLightRight`, `HeadlightLeft` / `HeadlightRight`, `Exhaust`.
 4. **`vehicle.json` minimal** : `"$schema": "../vehicle.schema.json"` (complétion et validation dans l'éditeur), `schemaVersion` (1), `id`, `displayName`, `visual` (`scene`, `importedWheelRadiusMeters`) et `physics` avec au minimum `massComponents` (dont un `driver`), `chassisCollisionSpheres`, `wheelbaseMeters`, `frontTrackMeters`, `rearTrackMeters`, `wheelRadiusMeters`, `steeringRatio`, `engine` (`idleRpm`, `redlineRpm`, `torqueCurve`), `gearbox` (`forwardRatios`, `reverseRatio`, `finalDriveRatio`), `tires` (`radiusMeters`, `longitudinalGrip`, `lateralGrip`). Copier la Porsche et ajuster est le plus sûr (section 3).
 5. **Sections facultatives**, chacune active une fonction et, absente, la désactive sans erreur :
 
@@ -187,6 +187,7 @@ Deux enfants directs facultatifs de la racine de `model.tscn` activent l’habit
 ##### Œil du pilote et rétroviseurs
 
 - **`DriverEye`** (`Marker3D`) : position des yeux du pilote, en mètres, dans le repère normalisé. Sans lui, la vue intérieure est absente du cycle de caméra.
+- **`HoodCamera`** (`Marker3D`, enfant direct de la racine de `model.tscn`, comme `DriverEye`) : position de l'œil de la caméra capot. Son orientation est ignorée (l'inclinaison vient de `visual.hoodCamera.pitchDownDegrees`). Absent : position heuristique actuelle.
 - **Rétroviseurs** (facultatifs, `visual.nodes.centerMirror` et `visual.nodes.sideMirrors`, voir plus bas) : chaque nœud déclaré (le nœud lui-même ou un `MeshInstance3D` en dessous ; la Porsche en a trois : `MIRROR_L_160`, `MIRROR_R_179`, `MIRROR_C_327`) devient un miroir en vue intérieure.
   - Le rôle (central ou portière) et le rendu (reflet ou écran) sont indépendants.
   - Les rétroviseurs de portière et, par défaut, le central sont des reflets : un `SubViewport` par miroir est rendu depuis l’œil réfléchi par le plan du miroir (plan ajusté sur les sommets du maillage) puis projeté sur la face.
@@ -319,6 +320,21 @@ Le schéma [`vehicle.schema.json`](vehicle.schema.json) liste chaque champ avec 
 
 #### Pneus et physique
 
+- **`visual.hoodCamera`** : Section facultative : vue capot (cadrage et support de la caméra). Présentation seule, jamais le solveur ; la physique est identique au bit sans `mount`. Absente = pose actuelle, aucune vibration. Champs (validés au chargement, `InvalidDataException`, message `visual.hoodCamera.<champ> must be within [a, b].`) :
+
+  | Champ | Rôle | Bornes | Défaut |
+  |---|---|---|---|
+  | `pitchDownDegrees` | Inclinaison vers le bas de la vue capot (°) | [-10, 20] | 6 |
+  | `fovDegrees` | FOV vertical par défaut de la vue capot (°) | [10, 100] | 72 |
+  | `mount.pitchHz` | Fréquence propre du support en tangage (Hz) | [5, 100] | 18 |
+  | `mount.rollHz` | Fréquence propre en roulis (Hz) | [5, 100] | 22 |
+  | `mount.heaveHz` | Fréquence propre verticale (Hz) | [5, 100] | 30 |
+  | `mount.damping` | Taux d'amortissement des trois axes | [0,01, 1] | 0,08 |
+  | `mount.armMeters` | Longueur de bras équivalente (m) | [0,02, 0,5] | 0,12 |
+  | `mount.maxAngleDegrees` | Butée de tangage et de roulis (°) | [0,1, 10] | 2 |
+  | `mount.maxHeaveMeters` | Butée verticale (m) | [0,001, 0,1] | 0,02 |
+
+  `mount` absent : cadrage du bloc appliqué, aucune vibration. Le marqueur `HoodCamera` (section 2) donne la position de l'œil. Le bloc est déclaré dans `HoodMountSettings` (`RacingGame.Physics.Presentation`) et `VehicleHoodCameraConfiguration`.
 - **`visual.tireDeformation`** : Section facultative : déformation visuelle des pneus (écrasement, gonflement du flanc, décalage de l’empreinte). Absente, ou `enabled: false`, les pneus restent inchangés. `tireMeshes` est requis quand elle est active. Détail des clés dans [Déformation des pneus](#déformation-des-pneus-visualtiredeformation).
 - **`physics`** : Ensemble des caractéristiques ci-dessous.
 

@@ -556,6 +556,8 @@ Run("rétroviseur central : visual.centerMirrorMode (défaut mirror, camera lu, 
     VehicleContractScenarios.CenterMirrorMode(VehicleManifest(ReferenceVehicle)));
 Run("habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, défauts, valeurs invalides rejetées)", () =>
     VehicleContractScenarios.CabinLighting(VehicleManifest(ReferenceVehicle)));
+Run("contrat manifeste : visual.hoodCamera (bloc complet du contrat lu, défauts partiels, sans mount, bornes refusées dont mount.pitchHz 200)", () =>
+    VehicleContractScenarios.HoodCamera(VehicleManifest(ReferenceVehicle)));
 Run("peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)", () =>
     KeychainScenarios.Configuration(VehicleManifest(ReferenceVehicle)));
 Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)", () =>
