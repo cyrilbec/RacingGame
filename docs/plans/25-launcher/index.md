@@ -53,6 +53,8 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 11 : délai de choix après mouvement porté de 0,2 à 0,4 s dans les scénarios (mécanique alignée sur l'écran d'origine, 0,32 s). Pas de phase « comportement » ni de bouton « étape précédente » (absents du contrat).
 - Prompt 12 : `FfbTuner` (interne, créé à la demande) traite les actions `FfbTune*` et `FfbSettings`, qui n'émet plus `ToggleFfbPanel`. `HostControls.ProfileChanged` appelle `OptionCatalog.Touch()`.
 - Prompt 12 : « test d'effet » attend 900 ms réelles (`Thread.Sleep`) ; « frontière » ne teste plus `FfbSettings` → `ToggleFfbPanel`. Client Godot non compilé.
+- Prompt 13 : `FrameView` passe en version 7 (`Transmission`, bloc `Ffb` = `FfbView`) ; `HostCommands.SetTelemetryVisible` ; en-tête natif régénéré.
+- Prompt 13 : scénarios « contrôles : télémétrie FFB », « contrôles : présentation » et « frontière : champs consommés » jamais exécutés. `ForceFeedbackPanel` garde `ControlsHost`/`Runtime` jusqu'au prompt 21 ; `ControlsScreen.Preview` lit encore l'ancien état de vitesse. Écart préexistant corrigé : `RequireSize<FrameView>` 19512 → 19588.
 
 ## Prompts
 
@@ -68,7 +70,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 10 — Commandes dans l'hôte : périphériques, profils, liaisons](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Commandes dans l'hôte : capture, calibration, assistant](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Retour de force : réglage au volant et test d'effet](prompt-12.md) — Fait — dépend de 11
-- [Prompt 13 — Lectures de présentation et télémétrie FFB](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Lectures de présentation et télémétrie FFB](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — FMOD composé par l'hôte](prompt-14.md) — À faire — dépend de 13
 - [Prompt 15 — Godot : démarrage sans menu](prompt-15.md) — À faire — dépend de 14 — essai en jeu
 - [Prompt 16 — Scripts Godot sur SessionSetup et retrait de l'ancien menu](prompt-16.md) — À faire — dépend de 15
