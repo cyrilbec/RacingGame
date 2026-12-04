@@ -28,12 +28,15 @@ Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait pas
 - Prompt 02 : surfaces du contrat déclarées (stubs) et 8 scénarios « lien : » dans `LinkScenarios.cs` ; 7 rouges par `NotImplementedException`, « autonome » déjà vert.
 - Prompt 02 : signatures à garder aux prompts 03 à 05 : `LauncherLink.Create(name, window)`, `GameLink.TryConnect(name, engine, window, timeoutMs)`, `Update()` et `TryRead(out ILinkMessage)` des deux côtés, `RemoteOptionCatalog(LauncherLink)` avec `Accept`, `LinkProtocol.Serialize/Parse`, messages en records internes (`HelloMessage`…`QuitMessage`, `WireOption`).
 - Prompt 02 : `PauseScenarios.Rig(replay, linkName)` sert aux scénarios liés ; « 0 octet par Tick » mesuré en `PausedInLauncher`.
+- Prompt 03 : `LinkEndpoint` (base commune de `LauncherLink` et `GameLink`) porte lecture de fond, `Update`/`TryRead` et `Send` ; `GameHost.Link.cs` : connexion dans `Start`, `PumpLink` dans `Tick` (applique `set`, renvoie `setResult` puis `state`).
+- Prompt 03 : écart au contrat : pas de table statique de descripteurs, `StateMessage.Descriptors` (optionnel) les transporte ; ajouts `GameLink.Welcomed` et paramètre `log` sur `Create` / `TryConnect`.
+- Prompt 03 : `PumpLink` ignore encore `resume`, `restart`, `quit`, et `ended` n'est pas envoyé dans `Dispose` : à faire au prompt 04.
 
 ## Prompts
 
 - [Prompt 01 — Essai matériel : premier plan et retour](prompt-01.md) — Fait — essai en jeu
 - [Prompt 02 — Scénarios « lien : » et surfaces vides](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Lien : tube, messages et options à distance](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Lien : tube, messages et options à distance](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Pause liée dans l'hôte](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Launcher : pause en jeu](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
