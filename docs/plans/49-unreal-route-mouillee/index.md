@@ -38,6 +38,9 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Prompt 04 : planche p04 en 1536×864 (bureau à distance) ; des marques au sol du modèle importé (flèches de grille) restent visibles par-dessus le calque.
 - Prompt 05 : textures gomme (BGRA) et eau (G8) envoyées par révision (≥ 0,25 s) par RacingRoadTextures ; RacingRoadSurface garde le Tick actif ; RippleQuality laissé à 0 (prompt 07).
 - Prompt 05 : planche p05 en 1536×864 ; gomme 9881×192 rev 39→47, eau 9881×96 rev 39→53 (humide, mouillé) ; test.ps1 10/10.
+- Prompt 06 : arrêté après deux essais (Sonnet medium puis high), critère visuel `gomme` et `humide` non atteint ; travail non validé conservé sur la branche locale `wip/plan49-prompt06` (aussi en stash) ; décision utilisateur attendue (spéculaire de base, vues et seuil du critère).
+- Prompt 06 : sous Substrate, F0 = F0route·(1−Oc) + 0,08·spéc·Os ; route Imola importée : spéculaire 0,1 (0,3 sur asph_old) au lieu de 0,5 supposé par le contrat, rugosité 0,88-0,9, albédo ≈ 0,078.
+- Prompt 06 : même avec spéculaire 0,1 et rugosités 0,88, `depart` ensoleillé ne perd que 1/255 ; juger la gomme sur `ligne`, contre un témoin sans décalques ; `humide` : -20 % d'albédo demanderait un film w ≈ 0,72 (≈ 0,36 mm contre ≈ 0,05 mm).
 
 ## Prompts
 
