@@ -33,6 +33,9 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - Prompt 04 : `URacingHostSubsystem::ResolveSession` et `FillOptions` (privé) portent `-session=`, `-link=` et les identifiants vides → NULL. `owns_user_data` = 1 seulement avec une fenêtre. `GetStatusMessage` / `SetStatusMessage` alimentent le HUD (contenu non importé, verrou refusé). `ApplyDisplaySettings()` est appelée par `ARacingGameMode::StartPlay` après `StartHost`.
 - Prompt 04 : les tests Unreal passent leurs identifiants par `Tests/HostTestSettings.h` (`FScopedHostSettings`, dossier temporaire) ; 3 tests verts (Lifecycle, Alignment, SessionPath). `Content/` est ignoré par git : `import-content.ps1` est un préalable local à `RacingGame.Host.Alignment` (déjà lancé dans ce worktree).
 - Prompt 04 : `RacingKeyboard.cpp` déjà adapté à `rg_win_keys.h` (`PollPressed` lit `rg_win_vk_at(i)`) pour compiler ; le reste du prompt 05 (souris, événements, HUD de pause) n'est pas fait. Fenêtre, verrou, `OpenLevel` et affichage non contrôlés en jeu.
+- Prompt 05 : `RacingKeyboard` met en cache les codes virtuels (`rg_win_vk_at`), recalculés sur changement de `GetKeyboardLayout(0)` (contrôle 1 fois par seconde). `URacingHostSubsystem` expose `NotifyPointer`, `GetLastView`, `GetNotice` (2 s). `TickHost` gère `QUIT_REQUESTED` (`RequestExit`) et `NOTICE`.
+- Prompt 05 : la souris (delta, molette, fronts droit/milieu) est transmise dans `ARacingCarPawn::Tick` sous focus, et `ARacingHud` affiche notice, pause, décompte et pause launcher. Essai en jeu validé par l'utilisateur (911 Cup, Imola) : sortie propre, physique ~1000 Hz, ~180 images/s ; `bThrottleCPUWhenNotForeground` inchangé.
+- Prompt 05 : avertissement au démarrage sous Unreal, non traité : « FMOD Core audio is unavailable; continuing silently: getSoftwareFormat failed: ERR_INVALID_HANDLE ».
 
 ## Prompts
 
@@ -40,7 +43,7 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - [Prompt 02 — API C version 2 : requête, verrou, lien, souris, affichage](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Clavier par positions physiques](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Unreal : démarrage par requête de session](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Unreal : clavier, souris, pause et sortie](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Unreal : clavier, souris, pause et sortie](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Revue du diff](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Documentation](prompt-08.md) — À faire — dépend de 07
