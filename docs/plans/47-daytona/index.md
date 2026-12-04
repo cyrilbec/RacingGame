@@ -25,6 +25,7 @@ Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (re
 
 - Prompt 01 : `import_ac_track.py` accepte `--exclude REGEX` (filtre sur le nom de fichier, avant contact et visuel) et `--tire-follows-slope` ; `import-ac-track.ps1` expose `-Exclude` et `-FollowSlope`.
 - Prompt 01 : `surface-maps/daytona.json` créé ; `daytona` ajouté aux `ValidateSet` et listes des 4 scripts de cuisson/capture, et à la doc.
+- Prompt 09 : 1 constat corrigé (commentaire de `VehicleSimulator.State.cs`), 5 signalés. Sans la clé, `TrySampleTireContact` est identique au bit à `main`. Signalés : vibreurs chanfreinés 0-60° (montée du patch à valider en jeu) ; jonctions plat/relevé (pli convexe ignoré) ; requêtes de sol non couvertes par le patch (`AerodynamicsModel.GroundClearance` ~14 % à 31°, `Chassis`, traces, départ et grille, `DriverObservation`, `DrivableCorridor`, `GameHost.Terrain`) ; empreintes `stage:imola_2024` et `stage:sebring` recalées (champ exposé, physique inchangée).
 - Prompt 08 : `materials_look.json` écrit (regex sur les noms du GLB) ; 5 vues Daytona dans `capture_track_views.json` (départ, relevé 2423 et 2798 m, chicane arrière 3985 m, infield 695 m ; les deux dernières stations sont au choix de l'agent, à ajuster). Planche Haut dans `captures\rendu-piste\p47\`. `FAMILLES daytona` : béton 29, métal 29, pneus 7.
 - Prompt 08 : défauts restants hors `materials_look.json` : grillages très pointillés (alpha-hash, `StageMaterials*.cs`), herbes d'accotement en plaques blanches, nuages flous.
 - Prompt 07 : 711 arbres dans `content/stages/daytona/vegetation.json` (washingtonia 239, sabal 9, live_oak 245, laurel_oak 218) ; aucun arbre à moins de 23 m de l'axe. `verify_vegetation` vert sur Sebring et Daytona. Essai en jeu à demander.
@@ -48,5 +49,5 @@ Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (re
 - [Prompt 06 — Relevé des dévers et du maillage](prompt-06.md) — Fait — dépend de 02
 - [Prompt 07 — Palmiers 3D](prompt-07.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 08 — Matériaux et planche de rendu](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 05, 06, 07, 08
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 05, 06, 07, 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
