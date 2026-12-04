@@ -54,6 +54,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 12 : `FfbTuner` (interne, créé à la demande) traite les actions `FfbTune*` et `FfbSettings`, qui n'émet plus `ToggleFfbPanel`. `HostControls.ProfileChanged` appelle `OptionCatalog.Touch()`.
 - Prompt 12 : « test d'effet » attend 900 ms réelles (`Thread.Sleep`) ; « frontière » ne teste plus `FfbSettings` → `ToggleFfbPanel`. Client Godot non compilé.
 - Prompt 13 : `FrameView` passe en version 7 (`Transmission`, bloc `Ffb` = `FfbView`) ; `HostCommands.SetTelemetryVisible` ; en-tête natif régénéré.
+- Prompt 17 : projet `RacingGame.Launcher` (Avalonia 12.2.1 épinglé) dans `RacingGame.sln` ; non chargé par `Assembly.Load` ni contrôlé en AOT dans « architecture ». Fenêtre à ouvrir à la validation finale.
 - Prompt 16 : 20 scripts `tools/*.gd` passent par `SessionSetup` (via `Verify.start`) ; `VehicleSelectionMenu` retiré ; `verify_controls_ui.gd` et `verify_ffb_ui.gd` supprimés. À exécuter en fin de plan : `verify_fuel_menu` (météo non exposée), `verify_stage_replay`, `session.compound` « wet ».
 - Prompt 15 : le jeu n'a plus de menu ; la scène principale démarre `--session` ou `SessionRequest.LoadLast`. `Assembly/SessionSetup.cs` est le seul lecteur du catalogue côté client (`SetOption`, `GetOptionValue`, `StartSession`, `StartReplay`, `Status`). Essai validé par l'utilisateur. Non suivis : `.import` et deux `.uid` hors prompt.
 - Prompt 14 : `HostOptions.Audio` (`HostAudio` None/Fmod) fait créer `FmodCoreAudioBackend` par `GameHost.CreateAudioBackend`. `Host` référence `Audio.Fmod` ; le client ne référence plus `Audio`. Son (moteur, vibreurs, essuie-glaces) à vérifier au prompt 15. Scénarios architecture, frontière, natif et audio non exécutés ; client Godot non compilé.
@@ -77,7 +78,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 14 — FMOD composé par l'hôte](prompt-14.md) — Fait — dépend de 13
 - [Prompt 15 — Godot : démarrage sans menu](prompt-15.md) — Fait — dépend de 14 — essai en jeu
 - [Prompt 16 — Scripts Godot sur SessionSetup et retrait de l'ancien menu](prompt-16.md) — Fait — dépend de 15
-- [Prompt 17 — Projet launcher et règles](prompt-17.md) — À faire — dépend de 16
+- [Prompt 17 — Projet launcher et règles](prompt-17.md) — Fait — dépend de 16
 - [Prompt 18 — Launcher : page Partie et lancement](prompt-18.md) — À faire — dépend de 17
 - [Prompt 19 — Launcher : page Commandes](prompt-19.md) — À faire — dépend de 18
 - [Prompt 20 — Launcher : page Retour de force](prompt-20.md) — À faire — dépend de 19 — essai en jeu
