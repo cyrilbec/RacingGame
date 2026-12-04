@@ -2,11 +2,15 @@
 
 Client Unreal minimal, lancé par le launcher ou en ligne de commande. Seuls les fichiers texte sont versionnés.
 
-- Prérequis : Unreal Engine 5.5 ou plus récent (testé 5.8), Visual Studio avec « Développement de jeux en C++ » et le SDK .NET Framework 4.6+ (composant « .NET Framework 4.8 SDK »).
+- Prérequis : Unreal Engine 5.5 ou plus récent (testé 5.8), Visual Studio avec « Développement de jeux en C++ » et le SDK .NET Framework 4.6+ (composant « .NET Framework 4.8 SDK »). Carte graphique compatible ray tracing, DirectX 12 ; plugin DLSS facultatif (seulement pour la génération d'images, `FrameGeneration`).
 - Moteur : `./tools/unreal/find-unreal.ps1` (ou `RACINGGAME_UNREAL`).
 - Construction : `./tools/unreal/build.ps1` (cible RacingGameEditor, Development).
 - Import : `./tools/unreal/import-content.ps1` (piste Imola, Porsche 992 Cup) ; écrit sous `Content/` (ignoré),
   dont `Content/Imported/Vehicles/<id>/nodes.json` et `Content/Imported/import-report.json`.
+- Matériaux : `./tools/unreal/build-materials.ps1` génère ceux du projet (sous `Content/`, ignoré), sans `-nullrhi` (la compilation a besoin des shaders).
+- Planche de rendu : `./tools/unreal/capture-track-render.ps1 -Tag <tag> -Stage imola_2024 -State tous -Quality Haut` (une capture par vue et par état, statistiques de luminance ; `-Compare <dossier>` compare à une référence). Contrat : `docs/plans/46-unreal-lumiere/contrat-capture.md`.
+- Options de ligne de commande : `-rgcapture=<json>` lance une tâche de capture (une vue après l'autre, une étape par image) ; `-rgfg=<n>` surcharge `FrameGeneration` (0, 2, 3 ou 4 images affichées par image rendue).
+- Qualité : préréglages Bas, Moyen, Haut, Ultra ; table dans [RacingRenderQuality.cpp](Source/RacingGame/RacingRenderQuality.cpp). `FrameGeneration` se règle dans `RacingHostSettings.h` (défaut 0).
 - Lancement : depuis le launcher (moteur « Unreal », éditeur trouvé par `RACINGGAME_UNREAL` ou sous Epic Games), ou `UnrealEditor.exe src/clients/RacingGame.Client.Unreal/RacingGame.uproject -game`. Options de ligne de commande : `-session=<chemin>` (requête de session) et `-link=<nom>` (lien avec le launcher).
 - Import : Interchange seul (GLTFImporter absent en 5.8). Piste : actrices à l'origine, lacet +90 ; voiture : pile de pipelines
   explicite (maillages non cuits, un par nœud), nœuds racines tournés de +90. Les écarts mesurés sont dans `import-report.json`.
