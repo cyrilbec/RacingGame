@@ -27,13 +27,15 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - Prompt 02 : `content/{vehicles,stages,surfaces}` en place ; jonctions du projet Godot créées par `tools/content/link-content.ps1` (appelé en fin de `sync-assets.ps1`). À reprendre : au prompt 03, le projet Godot codé en dur dans `link-content.ps1` (`src\RacingGame.Client`) et `GameHostScenarios` (la recherche de la racine du client retourne `content/`, celle des sources `src/RacingGame.Client`) ; au prompt 04, l'appel de `link-content.ps1` par `verify.ps1`.
 - Prompt 02 : headless complet avec 4 échecs préexistants sur 80de716, non corrigés, à signaler en finalisation (« host : gamehost », « architecture : dépendances » sur un fichier de 501 lignes, 2 × « habitacle sombre : visual.cabinLighting »). Reportés : import Godot et `verify_vehicle.gd` sur `porsche_992_gt3_cup` à travers les jonctions, `tools/unreal/import-content.ps1`, `run-bench.ps1`, launcher avec `{content}`.
 - Prompt 02 : pour le prompt 06, liens relatifs des README déplacés dans `content/` et liens de `docs/` vers les anciens dossiers à corriger. Après fusion, dans le dépôt principal : retirer les vrais dossiers `src/RacingGame.Client/{vehicles,stages,surfaces}` restants (fichiers ignorés) avant de relancer `sync-assets.ps1`.
-- Consigne de l'utilisateur pour la suite du plan : ni `verify-quick` ni Godot avant la fin (exception unique : l'essai du prompt 01) ; contrôles reportés à décider en finalisation.
+- Prompt 03 : clients dans `src/clients/RacingGame.Client.{Godot,Unreal}` ; l'espace de noms `RacingGame.Client.Godot` masque `Godot` : tout `Godot.X` qualifié s'écrit `global::Godot.X`. `dotnet build RacingGame.sln -c Release` : 0 erreur. `tools/*` portent déjà les nouveaux chemins du client.
+- Prompt 03 : reportés en finalisation : headless complet (attendu : les 4 échecs connus seulement), import Godot (cache `.godot/` déplacé avec le dossier), `verify_imola_stage.gd`, build Godot, `tools/unreal/build.ps1` (chemins relatifs Unreal rallongés d'un niveau, non essayés).
+- Consigne de l'utilisateur pour la suite du plan : ni `verify-quick` ni Godot avant la fin (exception unique : l'essai du prompt 01), ni tests headless à partir du prompt 03 ; seul contrôle : `dotnet build`. Contrôles reportés à décider en finalisation.
 
 ## Prompts
 
 - [Prompt 01 — Essai de jonction](prompt-01.md) — Fait
 - [Prompt 02 — Contenu commun dans content/](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Clients déplacés et renommés](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Clients déplacés et renommés](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Outils rangés par moteur et vérification par client](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Export Godot : données hors paquet](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Documentation : chemins et arborescence](prompt-06.md) — À faire — dépend de 04
