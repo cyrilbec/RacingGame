@@ -37,6 +37,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 05 : capture 1280x720 OK (2 PNG, gpu_ms ≈ 2,8 à 3,3). Mode capture via -rgcapture=. Le DPI 120 % agrandit la fenêtre : r.SetRes requis.
 - Prompt 06 : planche p06 imola_2024 sec OK (9 vues, 22 s) ; noir max 0,016 ; script tools/unreal/capture-track-render.ps1.
 - Prompt 07 : ApplyQuality(Quality, Env) ; gpu_ms depart Bas 1,05 / Moyen 2,39 / Haut 2,78 / Ultra 7,68 (1920×1080).
+- Prompt 08 : asset /Game/Generated/Materials/M_RgCloud (domaine Volume) ; build-materials.ps1 idempotent ; inclusion /Project non confirmée.
 
 ## Prompts
 
@@ -47,7 +48,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 05 — Mode capture du client](prompt-05.md) — Fait
 - [Prompt 06 — Script de planches, statistiques et comparaison](prompt-06.md) — Fait — -Compare non testé (pas de dossier Godot)
 - [Prompt 07 — Préréglages de qualité](prompt-07.md) — Fait — diagnostic Lumen (vue de couverture) non obtenu
-- [Prompt 08 — Matériaux par script et matériau de nuage](prompt-08.md) — À faire — dépend de 03
+- [Prompt 08 — Matériaux par script et matériau de nuage](prompt-08.md) — Fait — compilation des shaders de M_RgCloud non vérifiée
 - [Prompt 09 — Nuages : champ de couverture, composant et ombres](prompt-09.md) — À faire — dépend de 07, 08 — essai en jeu
 - [Prompt 10 — Météo : couverture, pluie et brouillard](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 - [Prompt 11 — Post-traitement](prompt-11.md) — À faire — dépend de 10 — essai en jeu
