@@ -379,6 +379,7 @@ Run("natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_da
 Run("natif : lien (link_name, hello unreal, pause_state 3, resume)", NativeHostScenarios.VerifyLink);
 Run("natif : souris et affichage (rg_host_notify_pointer, qualité, mode)", NativeHostScenarios.VerifyPointerAndDisplay);
 Run("natif : repère de route (rg_host_road_frame = RoadFrameAt sur Imola, arguments invalides refusés)", NativeHostScenarios.VerifyRoadFrame);
+Run("natif : état de route (rg_host_road_overlay, textures, traces ; égalités au bit près)", NativeHostScenarios.VerifyRoadState);
 Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);

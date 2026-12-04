@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 2
+#define RG_API_VERSION 3
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -122,6 +122,59 @@ _Static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
 #  endif
 #endif
 
+#define RG_ROAD_TEXTURE_RUBBER 0   /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
+#define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
+
+#define RG_TEXTURE_R8   0          /* = HostTextureFormat.R8 */
+#define RG_TEXTURE_RGB8 1          /* = HostTextureFormat.Rgb8 */
+
+typedef struct rg_road_overlay_info {
+    uint32_t struct_size;            /* sizeof(rg_road_overlay_info) = 104, a remplir par l'appelant ; autre valeur -> RG_E_ARGUMENT */
+    int32_t ready;                   /* 1 = maillage construit ; 0 = construction en cours, rappeler a une image suivante */
+    int32_t vertex_count;            /* 0 si ready = 0 */
+    int32_t index_count;             /* multiple de 3 ; 0 si ready = 0 */
+    const rg_vec3* positions;        /* repere du moteur (Unreal : cm) ; NULL si ready = 0 ; valable jusqu'a rg_host_destroy */
+    const rg_vec3* normals;          /* unitaires, repere du moteur */
+    const rg_vec2* uvs;              /* (station m, decalage lateral m) */
+    const int32_t* indices;          /* triangles, ordre de l'hote */
+    float road_length_m;
+    int32_t rubber_station_cells;    /* 0 = pas d'etat de gomme (les 6 champs rubber_* valent alors 0) */
+    int32_t rubber_lateral_cells;
+    float rubber_half_width_m;
+    int32_t rubber_width, rubber_height, rubber_format;    /* texture repliee, RG_TEXTURE_* */
+    int32_t water_station_cells;     /* 0 = pas d'eau (les 7 champs water_* valent alors 0) */
+    int32_t water_lateral_cells;
+    float water_half_width_m;
+    float water_wetness_reference_m; /* H0 de w = 1 - exp(-h / H0) */
+    int32_t water_width, water_height, water_format;
+} rg_road_overlay_info;
+
+typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
+    rg_vec3 position;                /* repere du moteur (Unreal : cm) */
+    rg_vec3 normal;                  /* unitaire */
+    float width;                     /* unites du moteur (Unreal : cm) */
+    float intensity01;
+    uint32_t ribbon_id;              /* compteur * 4 + roue ; un nouveau ruban commence quand il change */
+} rg_skid_point;
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
+static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay_info.positions");
+static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
+static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
+static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_overlay_info.water_format");
+#  else
+_Static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
+_Static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+_Static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay_info.positions");
+_Static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
+_Static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
+_Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_overlay_info.water_format");
+#  endif
+#endif
+
 RG_API int32_t rg_host_tick(rg_host* h, double real_dt, rg_frame_view* view);
 RG_API int32_t rg_host_notify_key(rg_host* h, int32_t key_code);
 RG_API int32_t rg_host_set_focused(rg_host* h, int32_t focused);
@@ -138,6 +191,14 @@ RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif =
 /* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
    forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */
 RG_API int32_t rg_host_road_frame(rg_host* h, float station_m, rg_vec3* center, rg_vec3* forward);
+/* Superposition de la route : maillage, grilles et textures. Meme pointeurs a chaque appel une fois ready = 1. */
+RG_API int32_t rg_host_road_overlay(rg_host* h, rg_road_overlay_info* out);
+/* Copie la texture kind (RG_ROAD_TEXTURE_*) de la derniere image (apres rg_host_tick).
+   dst NULL et capacity 0 : renvoie la taille requise. Renvoie les octets ecrits ; 0 = texture absente. */
+RG_API int32_t rg_host_copy_road_texture(rg_host* h, int32_t kind, uint8_t* dst, int32_t capacity);
+/* Copie les points de traces du dernier rg_host_tick (vides a chaque tick : appeler apres chaque tick).
+   dst NULL et capacity 0 : renvoie le nombre disponible. Renvoie le nombre copie = min(capacity, disponible). */
+RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus

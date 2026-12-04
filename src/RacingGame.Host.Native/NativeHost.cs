@@ -8,6 +8,7 @@ internal sealed class NativeHost : IDisposable
 {
     private bool _disposed;
     private SessionInfoBlock? _sessionInfo;
+    private RoadMeshBlock? _roadMesh;
 
     private NativeHost(GameHost host) => Host = host;
 
@@ -76,6 +77,9 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Bloc natif des informations de session, construit au premier appel puis réutilisé (libéré par <see cref="Dispose"/>).</summary>
     public unsafe RgSessionInfo* SessionInfo => (_sessionInfo ??= SessionInfoBlock.Build(Host.Info)).Info;
 
+    /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>
+    public RoadMeshBlock RoadMesh(OverlayMeshInfo mesh) => _roadMesh ??= RoadMeshBlock.Build(mesh);
+
     public void Start() => Host.Start();
 
     public void Tick(double dt, ref FrameView view)
@@ -93,6 +97,7 @@ internal sealed class NativeHost : IDisposable
         if (_disposed) return;
         _disposed = true;
         _sessionInfo?.Dispose();
+        _roadMesh?.Dispose();
         // Flush des contrôles, puis l'hôte (qui libère les commandes et arrête le retour de force : volant sans couple résiduel).
         try { Host.FlushControls(); }
         finally { Host.Dispose(); }

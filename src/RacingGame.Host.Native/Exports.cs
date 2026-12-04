@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 2;
+    internal const int ApiVersionValue = 3;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -260,8 +260,108 @@ internal static unsafe class Exports
         }
     }
 
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_road_overlay", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int RoadOverlay(nint handle, RgRoadOverlayInfo* output)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
+            if (output->StructSize != (uint)sizeof(RgRoadOverlayInfo))
+                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {output->StructSize} (attendu {sizeof(RgRoadOverlayInfo)}).");
+            StageInfo stage = host.Host.Info.Stage;
+            Task<OverlayMeshInfo> mesh = stage.OverlayMesh;
+            if (mesh.IsFaulted || mesh.IsCanceled) return ExportErrors.Fail(ExportErrors.Data, "maillage de la superposition en échec");
+            RgRoadOverlayInfo info = new() { StructSize = (uint)sizeof(RgRoadOverlayInfo), RoadLengthM = stage.RoadLengthMeters };
+            if (mesh.IsCompletedSuccessfully)
+            {
+                RoadMeshBlock block = host.RoadMesh(mesh.Result);
+                info.Ready = 1;
+                info.VertexCount = block.VertexCount;
+                info.IndexCount = block.IndexCount;
+                info.Positions = block.Positions;
+                info.Normals = block.Normals;
+                info.Uvs = block.Uvs;
+                info.Indices = block.Indices;
+            }
+            if (stage.Rubber is { } rubber)
+            {
+                info.RubberStationCells = rubber.StationCells;
+                info.RubberLateralCells = rubber.LateralCells;
+                info.RubberHalfWidthM = rubber.HalfWidthMeters;
+            }
+            if (stage.RubberTexture is { } rubberTexture)
+            {
+                info.RubberWidth = rubberTexture.Width;
+                info.RubberHeight = rubberTexture.Height;
+                info.RubberFormat = (int)rubberTexture.Format;
+            }
+            if (stage.Water is { } water)
+            {
+                info.WaterStationCells = water.StationCells;
+                info.WaterLateralCells = water.LateralCells;
+                info.WaterHalfWidthM = water.HalfWidthMeters;
+                info.WaterWetnessReferenceM = water.WetnessReferenceMeters;
+            }
+            if (stage.WaterTexture is { } waterTexture)
+            {
+                info.WaterWidth = waterTexture.Width;
+                info.WaterHeight = waterTexture.Height;
+                info.WaterFormat = (int)waterTexture.Format;
+            }
+            *output = info;
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_copy_road_texture", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int CopyRoadTexture(nint handle, int kind, byte* destination, int capacity)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (kind is < 0 or > 1) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            StageInfo stage = host.Host.Info.Stage;
+            bool rubber = kind == 0;
+            if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
+            int size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+            if (destination == null && capacity == 0) return size;
+            if (destination == null || capacity < size) return ExportErrors.Fail(ExportErrors.Argument, $"destination nulle ou capacité {capacity} inférieure à {size}.");
+            ReadOnlySpan<byte> source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
+            source[..size].CopyTo(new Span<byte>(destination, capacity));
+            return size;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_skid_points", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SkidPoints(nint handle, SkidPointView* destination, int capacity)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (capacity < 0 || (destination == null && capacity > 0)) return ExportErrors.Fail(ExportErrors.Argument, $"destination nulle ou capacité {capacity} invalide.");
+            ReadOnlySpan<SkidPointView> points = host.Host.Buffers.SkidPoints;
+            if (destination == null) return points.Length;
+            int count = Math.Min(capacity, points.Length);
+            points[..count].CopyTo(new Span<SkidPointView>(destination, capacity));
+            return count;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
     /// <summary>Poignée nulle ou libérée :<see cref="ArgumentException"/> (code -1).</summary>
-    private static NativeHost Resolve(nint handle)
+    internal static NativeHost Resolve(nint handle)
     {
         if (handle == 0) throw new ArgumentException("Poignée nulle.");
         try
