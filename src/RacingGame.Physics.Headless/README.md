@@ -18,14 +18,34 @@ Depuis la racine du dépôt, SDK .NET 10, sans Godot :
 dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
 ```
 
-Sans `--vehicles`, le dossier des packages est le premier (livré avec le binaire, sinon `content/vehicles`) qui contient un `*/vehicle.json`. La suite exécute le contrat générique (`VehicleContractScenarios`) sur chaque package, puis les calibrations sur la Porsche 992 (`ReferenceVehicle` dans `Program.cs`) et sur Imola 2024 (`--stage imola_2024`, circuit par défaut). Les scénarios sans circuit utilisent une piste plate synthétique (`FlatTrack`). Pas par défaut : 400 Hz (2,5 ms), avec comparaisons à 800 Hz (1,25 ms). Code de sortie : `0` si tout passe, `1` si un contrôle échoue, `2` pour une erreur d’usage ou de chargement.
+Sans `--vehicles`, le dossier des packages est `vehicles` à côté du binaire s’il contient un package, sinon `content/vehicles` du dossier courant. Sans `--stages`, les circuits sont lus dans `stages` à côté du dossier des packages, sinon à côté du binaire. La suite exécute le contrat générique (`VehicleContractScenarios`) sur chaque package, puis les calibrations sur la Porsche 992 (`ReferenceVehicle` dans `Program.cs`), avec Imola 2024 pour les scénarios qui exigent un circuit. Les scénarios sans circuit utilisent une piste plate synthétique (`FlatTrack`). Pas par défaut : 400 Hz (2,5 ms), avec comparaisons à 800 Hz (1,25 ms). Code de sortie : `0` si tout passe, `1` si un contrôle échoue, `2` pour une erreur d’usage ou de chargement.
 
 - **Contrat de véhicule** (`contrat des véhicules`), par package, à 400 Hz sur asphalte plat : manifeste validé ; 10 s au ralenti (vitesse < 0,1 m/s, hauteur stable à 5 mm entre 5 et 10 s) ; plein gaz en 1re pendant 5 s (> 5 m/s, régime ≤ zone rouge + 5 %) ; arrêt depuis 30 m/s en moins de 10 s ; volant à gauche à 15 m/s (lacet positif) ; couple FFB fini et inférieur à 500 N·m ; fichiers de banque présents.
 - **`--check-vehicle <id>`** : validation du package puis fonctions présentes ou absentes. Les marqueurs de `model.tscn` (`DriverEye`, `SteeringWheel`, `WiperPivot`, `Keychain`, phares, feux, `Wheel*`) sont relevés par `\[node name="(\w+)"`. Code non nul si le package est invalide.
-- **`--stage <id>`** : contrôle de rejeu chronométré avec un solveur de test. **`--chassis metrics|queries|cpu`** : mesures de caisse.
-- **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre vide affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`, sauf dans un lot `RG_SHARD`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs)). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
+- **`--stage <id>`** : ne lance que les contrôles propres au circuit : franchissements chronométrés et rejeu avec un solveur de test ; pour `imola_2024`, aussi la carte de gomme, `ImolaScenarios` (chemins, vibreurs, stands, tour à 400 Hz), les trois contrôles d’IA, la fiche cible et les vibreurs de l’habitacle et du support capot. `tools/verify.ps1` lance un processus de ce type par circuit.
+- **`--chassis metrics|queries|cpu`** : mesures de caisse (`ChassisContactScenarios.Measure`), sans suite. Incompatible avec `--stage`.
+- **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre qui ne retient aucun contrôle affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`, sauf dans un lot `RG_SHARD`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs), contrôlé par `CheckFilterScenarios`). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
 - **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, après la répartition `RG_SHARD`, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` (donc `verify-quick.ps1`) exclut ainsi « IA : chrono optimal d’Imola » (~60 s) de ses lots ; la suite headless complète (`dotnet run` sans variable, fin de plan) le garde.
 - **Diagnostic d’un `FAIL`** : chercher le libellé dans `Program.cs`, lire le message et l’assertion. Vérifier véhicule, terrain, commandes et unités avant de toucher au solveur ou à un seuil.
+
+### Lots parallèles et contrôles isolés
+
+`tools/verify.ps1` compile et exécute en **Release**, environ 5 fois plus vite qu’en Debug, et répartit les contrôles entre plusieurs processus (jusqu’à 8 pour la suite principale, 3 par circuit, un par contrôle long de 70 à 90 s : « identiques au bit », « IA mouill », « gt3_cup : wet », « pneus pluie : compos »). Les journaux restent dans `artifacts/verification/headless-<guid>/`. `RG_SHARD=i/n` ne lance que les contrôles d’indice i modulo n.
+
+**Contrôles de durée isolés** : une mesure de temps ne vaut rien sous la charge des autres processus. Sont sautés dès que `RG_SHARD` répartit la suite, puis lancés seuls par `tools/verify.ps1` avec `RG_ONLY="hors lot parallel"` : coût de `Step` de l’eau (18 µs seul, 26 µs en parallèle, seuil 20 µs), coût des plats à 4 000 Hz (7,2 % pour une limite de 7 %), cadences FFB 1 000/360 Hz et 400/360 Hz (350 à 352 envois/s en parallèle contre 359-360 seuls), retards des axes de `PilotLoopScenarios`, zéro allocation du thread de simulation, du worker FFB et du support de caméra capot avec le pire retard à 1 000 Hz (`RealtimeAllocationScenarios`), fréquences par défaut (physique 1 000 Hz, FFB 360 Hz, `DirectInputRuntimeScenarios`).
+
+- **Durée** : chaque ligne `PASS`/`FAIL` affiche entre crochets la durée du contrôle.
+
+### Outils hors suite
+
+Chacun s’exécute seul, sans suite, et rend `0` (`2` pour un usage invalide) ; `Program.cs` et `HeadlessOptions` fixent les combinaisons admises.
+
+- **`--build-rubber-map --stage <id>`** (avec `--car-laps` 600, `--spread` 0,35 et `--seed` 1 par défaut, refusés sans `--build-rubber-map`) : calcule la gomme de fin de week-end d’après un tour de l’IA à 85 % sur la Porsche et écrit `rubber.bin` dans le dossier du circuit et met à jour la section `rubber` de son `stage.json` (`RubberBaselineTool.Build`). **`--build-drainage-map --stage <id>`** écrit de même `water.bin` et la section `water` (`DrainageMapTool.Build`).
+- **`--road-frames <id> <sortie.json>`** : exporte les repères de la route, la matrice GLB vers ISO et 200 vérifications de projection (`RoadFramesTool.Export`).
+- **`--write-native-header`** : génère `rg_frame_view.h` par réflexion sur `FrameView` et `HostEvent` (`NativeHeaderWriter`). **`RG_NATIVE_HASH_OUT=<fichier>`** écrit dans ce fichier l’empreinte du solveur calculée par le scénario natif.
+- **`--offtrack-calibration`** : tableau de la décélération, de la distance d’arrêt, du g latéral et de l’enfoncement sur herbe, gravier, sable et terre, puis les mesures d’adhérence hors piste (`SoilScenarios.ReportCalibration`, `OffTrackGripScenarios.ReportCalibration`).
+- **`--calibrate <véhicule>`** avec `CAL_BALANCE=1` (`ReportBalance` : cercles de 80, 160 et 300 m à plusieurs vitesses) ou `CAL_TRAIL=1` (`ReportTrailBrake` : freinage dégressif en virage) : rapport seul, sans les contrôles d’aides. `CAL_BALANCE_DEBUG=<rayon>/<km/h>` et `CAL_TRAIL_DEBUG=<g latéral>/<frein>` (nombres formatés comme dans le code) trace un pas sur 20 du cas désigné ; avec `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1` compare des amortissements de lacet et `CAL_TRAIL_VARIANTS=1` des variantes de véhicule.
+- **`RG_DUMP_SIMS=1`** : `FrontiereSimulationsScenarios` affiche les hachés de référence des simulations (`DUMP <nom> 0x…UL`) avant de les comparer.
 
 ## Véhicules : Porsche 992 et Mercedes-AMG GT3
 
@@ -35,9 +55,9 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 - **Essuie-glaces** : Porsche, 1 balai (`Asset/WIPER_329`) ; Mercedes, 2 balais (`WiperLeft`, `WiperRight`, pivots `WiperPivot` et `WiperPivot2`, balayages 75° et 55°).
 - **Cockpit** : Mercedes, ABS à 12 niveaux (8), TC à 12 (6), 10 niveaux de pédale, 3 cartographies. Modulateur ABS avec `strictDepthOrder: false` (profondeur avant quasi plate, 0,30 à 0,35) et `cycleRateTolerance: .25` (écart 400/4 000 Hz de 23 %, contre 11 % pour la Porsche).
 - **Tableau de bord** : Mercedes, `AmgPackage` ; retour de puissance du limiteur de stand borné par la courbe de couple (665/490 du couple maximal, rupteur compris).
-- **Carburant** (`FuelScenarios`) : Porsche, 1 250 kg à vide, 1 336 kg à plein. Mercedes, 1 285 kg à vide avec pilote (limite BoP), 1 329 kg au demi-plein, 1 373 kg à plein ; répartition avant qui diminue.
+- **Carburant** (`FuelScenarios`) : masses dérivées des composants du manifeste, sans littéral de réglage (vide = composants hors carburant, pilote compris ; plein = vide + capacité ; défaut = demi-plein). Porsche, 1 240 kg sans carburant, 1 326 kg à plein, répartition avant qui augmente (réservoir à l’avant) ; Mercedes, 1 275 kg, 1 319 kg au demi-plein, 1 363 kg à plein, répartition avant qui diminue (réservoir à l’arrière).
 - **Appui et sondes** (Mercedes) : `DynamicsScenarios.DownforceCornering` (rayon 80 m, pic en g affiché sans seuil) et `RestingChassisClearance` (1 à 128 sondes `chassisGroundProbes`, aucun appui après 3 s sur sol plat).
-- **Calibrage** (`CalibrationScenarios.VerifyDriverAids`, `VerifyPerformance`, `DynamicsScenarios.DownforceCornering`, `RestingChassisClearance`) : Porsche, aides et appui ; Mercedes, aides, performance, appui et sondes au repos.
+- **Calibrage** (`CalibrationScenarios.VerifyDriverAids`, `VerifyPerformance`) : Porsche, aides ; Mercedes, aides et performance.
 - **Visuels** (`visual.*`) : Porsche et Mercedes ; quatre pneus distincts exigés dans le manifeste AMG.
 
 **Bandes de performance de la Mercedes** (`PerformanceBands`, tirées de `SPECIFICATIONS.md` : 550 ch, 1 285 kg avec pilote, rupteur de 6e pour ≈ 288 km/h théoriques) : 0-100 km/h de 3,0 à 3,8 s (mesuré 3,25 s ; presse ≈ 3,2 s) ; 0-200 km/h de 8,0 à 10,5 s (9,05 s) ; vitesse atteinte de 255 à 295 km/h (270 km/h en fin de fenêtre) ; 200-0 km/h de 70 à 105 m (85,7 m, soit 1,8 g de moyenne avec l’appui) ; premier passage de 70 à 110 km/h (87 km/h). Rapports, voies, freins et courbe moteur sont des estimations : bandes larges tant que la télémétrie manque. `RG_ONLY="Mercedes"`.
@@ -55,10 +75,10 @@ dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles co
 
 Seuils clés :
 
-- **Gomme** (`RubberDepositScenarios`) : format, interpolation, rejet des fichiers invalides, tour d’ovale rejoué au bit près (`ReplayLap`). Carte Imola (`RubberBaselineTool.VerifyImolaMap`) : moyenne sous les roues de l’IA > 0,6, moyenne à 4 m < 0,2, et plus de billes à l’extérieur qu’à l’intérieur des cinq virages les plus serrés (rapport > 2).
+- **Gomme** (`RubberDepositScenarios`, `RubberScenarios`) : format, interpolation, rejet des fichiers invalides, tour d’ovale rejoué au bit près (`ReplayLap`). `RubberScenarios` ajoute l’interpolation, la publication, l’adhérence en virage établi et le déterminisme du solveur. Carte Imola (`RubberBaselineTool.VerifyImolaMap`) : moyenne sous les roues de l’IA > 0,6, moyenne à 4 m < 0,2, et plus de billes à l’extérieur qu’à l’intérieur des cinq virages les plus serrés (rapport > 2).
 - **Modèle à brosses** (`TireBrushScenarios`, Porsche sèche) : raideur de dérive égale à `3/tan(α*)` à 2 % près ; Fy culmine à μFz à α* ; pic de Mz avant 60 % de cet angle ; freinage à κ = −0,10 sous 4° retire plus de 20 % de l’effort latéral.
 - **Saturation selon la charge** (`LoadDependentSaturation`, exposant 0,3) : `α* = α*0 × 2^0,3` à charge relative 2. Mesures : α* 6,50/8,00/9,85° à charge 0,5/1/2 ; pics Fy/Mz à charge 2 : 9,82/3,35°. Zéro allocation sur 10 000 appels de `ScaleForLoad`.
-- **Frontière du modèle** : `BrushTireForceModel` et `BrushTireModel` donnent un départ identique au bit près ; un modèle aux efforts réduits de moitié doit ramener la vitesse finale sous 90 % de la référence.
+- **Frontière du modèle** (`TireForceModelScenarios.Seam`) : `BrushTireForceModel` et `BrushTireModel` donnent un départ identique au bit près ; un modèle aux efforts réduits de moitié doit ramener la vitesse finale sous 90 % de la référence.
 - **Température, pression, usure** (`SpatialTireState`) : 24 cellules par roue, cohérence 400/800 Hz, zéro allocation.
 - **Plats de pneu** (`TireFlatSpotScenarios`) :
   - `State` : plat centré à 1 %, aucun plat sur un tour, pas de motif (< 2 % d’un blocage).
@@ -69,10 +89,14 @@ Seuils clés :
   - `SteeringCue` : `VerticalNm` d’au moins 0,0015 N·m par mm de plat (mesure 0,0027), 10 fois le niveau sans plat ; plat arrière au moins 5 fois plus faible ; part de `VerticalNm` d’au moins 30 % (mesure 42 %).
 - **Carcasse** (`TireCarcassScenarios.Verify`) : relaxation de 63 % après une longueur de relaxation, identique à 400 et 4 000 Hz ; échelon de dérive sans dépassement à ζ = 1 et 2 ; virage R60 m à 79 km/h, cohérence à 5 %.
 - **Carrossage** (`TireCamberScenarios.Verify`) : poussée arrière à 150 km/h (±0,125 Fz à 30 % pour 2,9° et k = 2,5) ; μ(γ) optimal à l’optimum.
-- **Échauffement** (`TireThermalScenarios`) : freinage à 80 % de 216 km/h sans blocage, disques au-dessus de 60 °C, bande gagnant moins de 15 °C par essieu (environ +3 °C à l’avant ; le comptage de la puissance de frein donnait +23 °C), puis 30 s sur R120 m à 151 km/h.
+- **Échauffement** (`TireThermalScenarios`) : freinage à 80 % de 216 km/h sans blocage, disques au-dessus de 60 °C, bande gagnant moins de 15 °C par essieu (environ +3 °C à l’avant), puis 30 s sur R120 m à 151 km/h.
 - **Fiche cible** (`TireTargetSheetScenarios`, Imola) : g latéral établi à 80, 150 et 220 km/h (1,50/1,64/1,78), freinage ABS de 250 à 80 km/h (118 m en 2,61 s), quasi-statique 121 s. Les cibles GT3 sont des estimations : le scénario affiche l’écart et n’asserte que des gardes. `RACINGGAME_TIRE_TARGET_REPORT=1` produit le rapport sans assertion.
-- **Cinématique de suspension** (`RG_ONLY="cinématique"`) : double triangle, Ackermann, centre de roulis, crémaillère, ancrages des deux voitures. Seuils dans le [README physique](../RacingGame.Physics/README.md#cinématique-de-suspension).
-- **Hub de suspension** (`RG_ONLY="hub de suspension"`) : instantané identique aux grandeurs du solveur, sans effet sur la simulation.
+- **Cinématique de suspension** (`SuspensionKinematicsScenarios`, `RG_ONLY="cinématique"`) : double triangle, Ackermann, centre de roulis, crémaillère, ancrages des deux voitures. Seuils dans le [README physique](../RacingGame.Physics/README.md#cinématique-de-suspension).
+- **Hub de suspension** (`SuspensionHubScenarios`, `RG_ONLY="hub de suspension"`) : instantané identique aux grandeurs du solveur, sans effet sur la simulation.
+- **Cinématique intégrée** (`SuspensionIntegrationScenarios`, `SteeringRackScenarios`, `VehicleKinematicsScenarios`, Porsche, `RG_ONLY="cinématique intégrée"`) : centre de roulis, transfert de charge géométrique et anti-plongée au freinage ; conservation de l’énergie et cohérence 400/2 000 Hz ; égalité avec un manifeste sans bloc de cinématique (Porsche et Mercedes), refus des blocs invalides, guide vertical équivalent au guide coulissant ; direction par la crémaillère (pivot équivalent, Ackermann, butée, partition du couple) ; zéro allocation.
+- **Autobloquant à rampes** (`RampLsdScenarios`, `RG_ONLY="autobloquant"`) : formule, lecture du manifeste, virage lent en traction.
+- **Émissions de pneu** (`TireEmissionScenarios`, Porsche) : burnout à l’arrêt, gravier et terre, sol mouillé (vapeur et gerbe), coût à 4 000 Hz.
+- **Crissement** (`TireSquealScenarios`, par package, contrôles indépendants du véhicule sautés si `shared: false`) : de la glisse des pneus simulés au niveau des boucles `skid` (silencieux tant que le pneu tient, audible dès que la voiture sort large), bloc `squeal` des composés, correspondance et valeurs refusées.
 - **Rayon par essieu** (`WheelRadiusScenarios`) : GT3 R avec `physics.frontWheelRadiusMeters` = rayon arrière − 0,03 m ; au repos le centre avant baisse de 30 ± 2 mm ; hors 0,1 à 1,5 m, refus.
 
 Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`.
@@ -86,7 +110,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 
 ## Terrain, eau et collisions
 
-- **Terrain importé** (`StageSetupScenarios.Verify`) : tracé, maillage, surfaces, dégagement des décors ; les quatre véhicules démarrent depuis leur pose calculée.
+- **Terrain importé** (`StageSetupScenarios.Verify`) : manifeste v1 de la Porsche encore lisible ; pose de départ calculée (rapport 1, sur l’axe, hauteur au sol, départ dégagé) puis lancement en restant sur l’asphalte avec un couple de direction valide ; le BVH ne dépend pas d’un tableau modifiable de l’appelant et accepte des barrières fournies séparément de la surface.
 - **Drainage** (`DrainageScenarios`) : format RWB1 (aller-retour au quantum près ; fichier tronqué, version ou signature inconnue → `InvalidDataException`). Terrain à 2 % avec une cuvette de 10 mm : capacité au centre 10 mm ± 0,5, nulle à 2 m, pente latérale 0,02 ± 0,002 hors cuvette. Imola (`DrainageScenarios.Imola`) : capacité médiane < 0,5 mm, au moins une cuvette > 2 mm.
 - **Eau sur la piste** (`TrackWaterScenarios.Verify`, route droite de 1 km, dévers 2 %) :
   - bilan de masse sur 30 min (écart < 1e-4) ;
@@ -96,16 +120,36 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
   - trajectoire de 30 passages à 50 m/s : ligne sèche au moins deux fois plus vite qu’à 2 m ;
   - déterminisme (empreintes, TimeScale 20).
 - **Coût de l’eau** (`TrackWaterScenarios.Cost`) : 0 octet alloué, `Step` < 20 µs sur 9 800 × 96 cellules (≈ 18 µs isolé).
+- **Aquaplanage gradué** (`AquaplaningDepthScenarios`) : λ croît entre 0,5, 1,0 et 2,5 mm d’eau (saturation).
 - **Adhérence mouillée** (`WetGripScenarios.Verify`, Porsche, route de 4 km, 400 Hz) : λ du slick à 1,95 bar, 3 mm ≥ 0,5 à 95 km/h et ≤ 0,1 à 65 km/h ; distance de freinage ABS 200-50 km/h strictement croissante pour 0 ; 0,05 ; 0,3 ; 1 mm ; roues avant à λ ≈ 0,6, couple d’auto-alignement en baisse d’au moins 40 % par rapport à 0,05 mm ; 0 octet par pas.
+- **Catalogue de surfaces** (`SurfaceCatalogScenarios`) : chargement de `surfaces.json`, correspondance matériau-surface, bornes refusées.
+- **Sol meuble** (`SoilScenarios`, Porsche) : arrêt, enfoncement, échouage et glisse. `OffTrackFfbScenarios` : texture et chasse du retour de force hors piste.
+- **Adhérence hors piste** (`OffTrackGripScenarios`, Porsche) : contamination et bilan de dépôt, freinage, virage, vibreurs et pneus sales.
+- **Débris** (`TrackDebrisScenarios`) : dépôt, retour sur piste et balayage ; adhérence en virage ; format de fichier et rejeu.
+- **Requête de terrain** (`TerrainRegionScenarios`) : requête par emprise identique au bit, majorant des hauteurs (sondes de caisse).
+- **Vibreur d’Imola** (`KerbScenarios.ImolaKerbCrossing`, contrôle « vibreurs : Porsche sur le vibreur rapide d’Imola ») : lacet et réponse de l’essieu arrière à 80, 120 et 160 km/h pour six réglages d’amortisseurs (×1, ×0,6, ×1,6) et de ressorts (×1, ×0,75), comparés à la même course sur asphalte plat ; mesures affichées.
+- **Collisions** (`CollisionsScenarios`) : choc frontal à 10 m/s (quantité de mouvement, séparation = e × approche, interpénétration), sans contact à 200 m (identique au bit à des voitures indépendantes), zéro allocation avec 5 voitures en contact.
 - **Météo et rejeu** (`WeatherReplayScenarios.Verify`) : session de 2 min sous `PassingShower` ×20, enregistrée, relue puis rejouée sur un circuit sec : empreinte du solveur et `TrackWaterState.ContentHash` identiques ; composé inconnu refusé.
+- **Météo** (`WeatherScenarios`) : échelle d’intensité, interpolation, préréglages, `Random`, validation, zéro allocation ; `FrontendWeatherScenarios` (client Frontend) : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
 
 ## Session, commandes et présentation
 
-- **Traces de glisse** : espacement de 5 ± 1 cm au freinage bloqué ; aucune trace tant que le pneu tient (pic d'adhérence compris, appui tenu à 94 % de la vitesse limite sur un cercle de 100 m) ni en glissement lent, trace dès que la voiture sort large ; sous ABS, aucun point intense et 2 % au plus des points d'une roue bloquée sur le même freinage ; aucune trace en roue libre à 50 km/h, file SPSC sans perte sous sa capacité.
-- **Préfixes des scénarios de la frontière** : « options : » (catalogue, verrou, lecture seule, dossier utilisateur), « pause : » (arbitre, reprise), « contrôles : » (capture, suspension, télémétrie FFB), « frontière : » (dont « client image seule » et « launcher »), « architecture » (dont un seul appelant de `SetPaused`).
+- **Traces de glisse** (`SkidMarkScenarios`) : espacement de 5 ± 1 cm au freinage bloqué ; aucune trace tant que le pneu tient (pic d'adhérence compris, appui tenu à 94 % de la vitesse limite sur un cercle de 100 m) ni en glissement lent, trace dès que la voiture sort large ; sous ABS, aucun point intense et 2 % au plus des points d'une roue bloquée sur le même freinage ; aucune trace en roue libre à 50 km/h, file SPSC sans perte sous sa capacité.
+### Hôte, options et frontière
+
+- **Options** (`OptionsScenarios`, préfixe « options : ») : catalogue (identifiants, groupes, bornes, défauts), écriture des groupes, requête de session (JSON, version), verrou et lecture seule, dossier utilisateur, lancement des moteurs Godot et Unreal, partie lancée, commandes copiées, contenu hors moteur, réglage au volant.
+- **Pause** (`PauseScenarios`, « pause : ») : arbitre (raisons `Editing`, `Replay`, `User` dans tous les ordres), couple nul en `Paused` et `Resuming` avec gain repartant de 0 et 0 octet par `Tick`, reprise avec décompte de 3 s en conduite et immédiate en rejeu, Échap (jamais aux liaisons).
+- **Contrôles** (`ControlsHostScenarios`, « contrôles : ») : capture (Échap, périphérique débranché), calibration du volant en 3 points, conflit, profils, test d’effet, suspension par un autre moteur, télémétrie FFB (points publiés avec le HUD actif seulement), `ffb.gain` suivant le profil actif. `CommandMappingScenarios` (« commandes hors client ») : commande de conduite et réglages du véhicule construits hors du client. `InputFrontierScenarios` : caméra libre, clavier de l’hôte (62 éléments) et touches du rejeu. `PilotLoopScenarios` : priorités et équivalence des axes rapides, retards des axes mesurés seuls.
+- **Hôte** : `GameHostScenarios` (`Create`, `Start`, 120 `Tick`, zéro allocation, `Dispose` sans thread, empreinte au bit contre `SessionComposer`) ; `FrameViewScenarios` (tailles, ordre des roues, version, zéro allocation) ; `SnapshotScenarios` (instantané `SaveState`/`LoadState` : aller-retour au bit après un choc, 1 000 pas, piste et chrono, session avec deux adversaires, tous les champs, zéro allocation) ; `SimulationFaultScenarios` (NaN injecté : retour de force nul en moins de 35 ms, événement `SimulationFault` et `Health.Faulted` à l’hôte) ; `PasLegerScenarios` (pas léger identique au bit à `Step` à 400, 1 000 et 2 000 Hz, joueur et adversaires) ; `SolverContractScenarios` (mesures de roue et couple de direction publiés par le solveur natif) ; `JsonContextScenarios` (configuration, empreintes des véhicules, surfaces et spéciales identiques avec le JSON généré).
+- **Adversaires** : `AdversairesScenarios` (solo identique, voitures indépendantes à 200 m, eau avancée par le seul solveur du joueur, grille IA de 5 adversaires sur 60 s, coût par voiture et charge à 31 adversaires sans seuil) ; `ParallelismeScenarios` (31 adversaires identiques au bit à la série, 0 octet par lot, défaillance au plus petit indice, portée d’accès de la gomme et de l’eau).
+- **Client et contenu** : `FrontendContentScenarios` (catalogues de véhicules et de spéciales), `FrontendSettingsScenarios` (aller-retour JSON des réglages, fichier absent ou corrompu ramené aux défauts, bornes), `EngineCoordinatesScenarios` (repères Godot, Unreal et Unity : positions, rotations, aller-retour).
+- **Frontière** (préfixe « frontière : », [`FrontiereScenarios`](FrontiereScenarios.cs) pour les règles d’accès : aucun jeton interdit dans le client, « client image seule », « launcher », références de projet ; `FrontiereSurfaceScenarios` pour la surface publique de l’hôte) : une équivalence par famille de données entre la valeur lue à la frontière et celle du solveur ou de la session, sur 200 à 1 200 images : `FrontiereCaisseScenarios`, `FrontiereCameraScenarios`, `FrontiereChargementScenarios` (véhicule), `FrontiereChargementPisteScenarios`, `FrontiereConfigurationScenarios`, `FrontiereDegatsScenarios`, `FrontiereEntreesScenarios`, `FrontiereGommeScenarios`, `FrontiereMeteoScenarios`, `FrontierePneusScenarios`, `FrontiereReglagesScenarios`, `FrontiereRejeuScenarios`, `FrontiereSimulationsScenarios`, `FrontiereTableauScenarios`.
+- **Architecture** (`ArchitectureScenarios`) : contenu hors de `src`, dépendances des projets, code natif, types internes, sens solveur-présentation, taille des fichiers, conversions de repère, un seul appelant de `SetPaused`.
+### Commandes, présentation et habitacle
+
 - **Calage moteur** (`EngineStallScenarios.BrakedWithClutchReleased`) : Porsche freinée au point mort, embrayage relâché, sans gaz : `EngineStopped`, régime sous 25 tr/min dès 0,5 s. Fixe le comportement affiché par le HUD.
 - **Présentation** (`PresentationScenarios`) : interpolation entre publications espacées de quatre pas, rejet d’un état plus ancien, reset au changement d’essai (`AttemptChange`), plat de pneu repris sans interpolation.
-- **Déformations de pneus** :
+- **Déformations de pneus** (`TireDeformationScenarios`) :
   - `SolverPublishes` (Porsche) : radial égal à `TireDeflectionMeters` à 1e-6 ; virage à 25 m/s, AVD plus écrasé qu’AVG ; vibreur de 30 mm à 150 km/h. Mesures : latéral AVD +3,6 mm, pic radial AVG 15,4 mm contre 11,3 mm statique, `k_y` effectif ≈ 618 kN/m.
   - `BrushEstimator` : déport borné à ±0,05 m, inclinaison à ±0,3 rad, entrées NaN → sorties finies.
   - `Visualizer` et `HudProfile` : bornes (±M, 0,2 rad), lissage à 63 % à dt égal à la constante de temps.
@@ -115,7 +159,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Commandes** (`DrivingScenarios`) : rampes clavier, marche arrière au 88e pas, délai de 136 pas ; plage de rotation de la base (une base à 1440° suit les butées de chaque véhicule, dont un angle de 0,68 rad au-delà des limites codées en dur de 0,52 et 0,62 rad ; 360° donne 180° au volant) ; boîtes séquentielle, en H et à convertisseur.
 - **Pilote et habitacle** : tête du pilote (`DriverBodyScenarios`) : avance et pique au freinage (2 à 10 cm), recule à l’accélération, déplacement borné à 12 cm ; filet de vitre gonflé de 0,5 à 0,9 cm en virage.
 - **Rétroviseur central** (`CenterMirrorMode`) : défaut `mirror` ; `camera` lu ; `Mirror`, `screen`, `mirrors` et `camera ` rejetés en citant `visual.centerMirrorMode`.
-- **Peluche** : fil vertical au repos ; ≈ 56° en virage à 1,5 g, ≈ 45° en freinage à 1 g ; période ≈ 2π√(L/g) à ±5 % ; jamais de traversée du pare-brise. `visual.keychain` absent ou `model` absent : pas de peluche.
+- **Peluche** (`KeychainScenarios`) : fil vertical au repos ; ≈ 56° en virage à 1,5 g, ≈ 45° en freinage à 1 g ; période ≈ 2π√(L/g) à ±5 % ; jamais de traversée du pare-brise. `visual.keychain` absent ou `model` absent : pas de peluche.
 
 ## Essuie-glaces, pare-brise et pluie
 
@@ -126,17 +170,18 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Pare-brise mouillé** (`WindscreenScenarios.Verify`) : à 20 mm/h à l’arrêt, les balais arrêtés dépassent 0,8 de couverture après 60 s ; décrochage au-delà de 25 m/s ; couple moyen ≤ 70 % du sec ; 0 octet par pas.
 - **Gouttes** (`WindscreenScenarios.VerifyDrops`) : à l’arrêt, les grosses gouttes descendent et les petites restent ; freinage à 1 g, descente plus de 3 fois celle à l’arrêt ; virage à 1,5 g, glissement latéral > 0,1 m/s.
 - **Eau poussée** (`WindscreenScenarios.VerifyBlades`) : charge de la lame > 0,3 à mi-course aller, < 0,05 au retour ; bords < 0,05 après 30 s sans balayage.
+- **Gerbe** (`SprayPlumeScenarios`) : bouffées et concentration, déterminisme et zéro allocation, effet sur le pare-brise, publication des adversaires. `WindscreenDropScenarios` : adhérence, gravité, balai et budget des gouttes du pare-brise simulé, gerbe reçue.
 - **Audio** : pluie (`RainAudioScenarios`) muette au sec, croissante avec l’intensité (10, 50, 100), impacts du toit absents en vue extérieure, 0 octet par bloc ; balais (`WiperAudioScenarios`) bornés et finis sous entrées NaN, sifflement à vitesse du rotor × dents, clac de parking.
 
 ## IA : pilote virtuel
 
-Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Seul Imola est livré.
+Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `imola_2024` et `sebring` ; seul Imola a des contrôles d’IA propres.
 
 - **Couloir** (`VerifyCorridors`) : ovale en boucle, limites à ±6 m (±0,6 m), pente nulle ; le gravier ne borne l’axe que hors de `DrivableMaterials`.
 - **Profil et tours** (`VerifyProfile`, `VerifyLaps`) : chaque package boucle l’ovale en 4 portes, à moins de 3 m de la ligne ; deux tours identiques donnent le même chrono ; rythme à 70 % au moins 3 % plus lent qu’à 85 % ; Porsche alourdie de 30 % au moins 2 % plus lente.
-- **Braquage** (`VerifySteeringSmoothness`) : plus grand saut < 0,05 rad par pas, écart quadratique < 0,005 (mesuré 0,008 et 0,001 ; 0,61 et 0,052 sans l’interpolation de la ligne).
+- **Braquage** (`VerifySteeringSmoothness`) : plus grand saut < 0,05 rad par pas, écart quadratique < 0,005 (mesuré 0,008 et 0,001).
 - **Imola** (`VerifyImola`, `--stage imola_2024`) : 4 portes, à moins de 5 m de l’axe ; temps affiché sans seuil absolu (≈ 159 s pour un profil théorique de ≈ 153 s). Plat de pneu en fin de tour ≤ 0,05 mm (mesuré 0,012 mm).
-- **Braquage à Imola** (`VerifyImolaSteering`) : aucun saut au-delà de `MaxWheelRateRadPerSec` (16 rad/s, soit 0,04 rad par pas) ; moins de 0,5 % des pas à cette limite (mesuré 0,12 %). Sans elle, un vibreur faisait sauter le volant de 1 rad en un pas.
+- **Braquage à Imola** (`VerifyImolaSteering`) : aucun saut au-delà de `MaxWheelRateRadPerSec` (16 rad/s, soit 0,04 rad par pas) ; moins de 0,5 % des pas à cette limite (mesuré 0,12 %).
 - **Limites de piste** (`VerifyLimitsAndScale`) : demi-largeur de voiture de 0,97 m ; Strict n’autorise que l’asphalte ; ovale borné à ±5,03 m en Strict et ±6 m en Free.
 
 **Mode chrono optimal** ([`OptimalLapScenarios`](OptimalLapScenarios.cs)). Les seuils sont bien en dessous des mesures (Porsche : ovale 8,7 %, spéciale en ligne 4,8 %).
@@ -182,8 +227,9 @@ Contrôles du noyau [`RacingGame.Session.Replay`](../RacingGame.Session/Replay) 
 - **Taille** (`SizeBound`) : moins de 4 Mo pour 160 000 pas ; ≈ 0,94 Mo pour des signaux lisses, ≈ 2,78 Mo au pire cas.
 - **Transparence** (`RecorderIsTransparent`) : 3 000 publications identiques avec et sans enregistreur.
 - **Tour re-simulé** (`DeterministicLap`) : tour d’ovale par l’IA à 85 %, égalité exacte sur ≈ 13 900 pas, sans tolérance ; ≈ 53 Ko.
-- **Fichiers invalides** (`InvalidFiles`) : `InvalidDataException` à chaque troncature, signature fausse, versions 0, 3, 999 et 65535, ancienne version 1 (le message demande de régénérer), octet altéré, comptes incohérents.
-- **Compatibilité** (`Compatibility`) : `Exact` ; `Refus` pour un autre véhicule, circuit ou fréquence ; `Avertissement` pour une empreinte ou une version du solveur différente.
+- **Fichiers invalides** (`InvalidFiles`) : `InvalidDataException` à chaque troncature, signature fausse, versions 0, 4, 999 et 65535, versions 1 et 2 (le message demande de régénérer), octet altéré, comptes incohérents.
+- **Compatibilité** (`Compatibility`) : `Exact` ; `Refus` pour un autre véhicule, circuit, fréquence ou révision du solveur ; `Avertissement` pour une empreinte de véhicule ou de circuit différente ou non vérifiable.
+- **Enregistrement du joueur** (`RecordingScenarios`, « enregistrement : ») : l’hôte écrit sous `replays/` un essai de plus de 0,5 s (seuil abaissé pour le contrôle) et le recharge avec un verdict `Exact` ; réserve vide ; tour du joueur rejoué à l’identique ; zéro allocation par pas.
 
 Options du lanceur, sans lancer la suite :
 
@@ -193,12 +239,14 @@ Options du lanceur, sans lancer la suite :
 
 ## Tableau de bord, systèmes et delta chrono
 
+`DashboardScenarios` couvre les LED, les packages de la Porsche, de la Mercedes et de la 992 Cup (écran `gt3`), les signaux du solveur, le point de passage, le carburant, la température moteur, le delta chrono, le signal `rainLight` et les seuils d’état de piste et de tendance de pluie du HUD ; `CockpitScenarios`, les niveaux d’ABS et d’antipatinage, les cartographies, la répartition de freinage, les commandes et réglages par véhicule et la 992 Cup sans aides.
+
 - **LED** (`DashboardLightsEngine`) : seuils relatifs à `upshiftRpm`, hystérésis (aucun scintillement à ±30 tr/min), clignotement à 8 Hz, maintien ABS de 0,2 s, tout éteint contact coupé.
 - **Mercedes** (`AmgPackage`) : écran en gabarit `amg`, chrono, 10 LED `Led_00…09`, barre verte puis rouge puis bleue.
 - **Porsche** : 17 LED dans l’ordre de la carte ; écran `DISPLAY_243` à trois pages (RACE 1, RACE 2, QUAL). `tools/godot/verify_dashboard_display.gd` et `tools/godot/verify_dashboard_leds.gd` complètent.
 - **Signaux et point de passage** : la frame porte ses signaux ; ABS et TC restent actifs après le pas qui les déclenche ; le point de passage optimal (`UpshiftRpmCalculator`) égale le croisement des poussées.
 - **Limiteur de stand** : 60 km/h stabilisé sans oscillation à pleine charge, retour de puissance progressif.
-- **Carburant** (`FuelScenarios`) : demi-plein par défaut ; `lowFuel` et `fuelFraction` (`ToVehicleSpecs(fuelLoadKg: 5.5f)`) ; la masse suit le carburant à 0,25 kg près ; Porsche 1 330 kg à vide de carburant, 1 416 kg à plein.
+- **Carburant** (`DashboardScenarios.Fuel` ; masses : `FuelScenarios`, section « Véhicules ») : demi-plein par défaut ; `lowFuel` et `fuelFraction` (`ToVehicleSpecs(fuelLoadKg: 5.5f)`) ; la masse suit le carburant à 0,25 kg près.
 - **Température moteur** : service au ralenti, montée à froid monotone, alarmes eau et huile.
 - **Delta chrono** (`StageTiming`) : pas de delta sans référence ; la référence devient la meilleure course.
 - **Modulateur ABS** (`AbsModulatorScenarios`, Porsche) : niveau 8 à au moins 4 cycles/s, pression avant repassant au-dessus de 0,9 et sous 0,7 à chaque cycle, sans blocage ≥ 0,08 s ; cycles/s croissants avec le niveau (7,4 / 17,7 / 33,8 pour 2 / 8 / 12) et profondeur décroissante (0,53 / 0,41 / 0,36). Écart 400/4 000 Hz de 11 % (tolérance 15 %).
@@ -212,7 +260,7 @@ Sans FMOD (`StudioAudioScenarios`) : `StudioAudioMapper` borne `rpms` (20 000 ex
 
 ## Support de caméra capot
 
-`HoodMountScenarios` (plan 42) couvre `HoodMountDynamics` et `HoodMountSampler` : réponse et signes du tangage, du roulis et du ressaut, bras de levier, moyenne sur 1/60 s d'une excitation à 300 Hz (< 1 % de l'amplitude), robustesse (valeurs non finies, remise à zéro), **égalité au bit** de la physique avec et sans `visual.hoodCamera.mount`. `CameraRigScenarios.VerifyHoodMount` vérifie la pose appliquée (inclinaison, FOV du manifeste). `FrontiereClientScenarios` contrôle la publication à la frontière client, `CabinVibrationScenarios.HoodMountImolaCurb` le vibreur d'Imola.
+`HoodMountScenarios` couvre `HoodMountDynamics` et `HoodMountSampler` : réponse et signes du tangage, du roulis et du ressaut, bras de levier, moyenne sur 1/60 s d'une excitation à 300 Hz (< 1 % de l'amplitude), robustesse (valeurs non finies, remise à zéro), **égalité au bit** de la physique avec et sans `visual.hoodCamera.mount`. `CameraRigScenarios.VerifyHoodMount` vérifie la pose appliquée (inclinaison, FOV du manifeste). `FrontiereClientScenarios` contrôle la publication à la frontière client, `CabinVibrationScenarios.HoodMountImolaCurb` le vibreur d'Imola.
 
 ## Vibrations des roues dans l’habitacle
 
@@ -231,14 +279,10 @@ Le signal est `SuspensionForceNewtons`. Pour la Porsche, la rugosité agit sur l
 
 ## Couple de direction et retour de force
 
-`tools/verify.ps1` compile et exécute en **Release**, environ 5 fois plus vite qu’en Debug, et répartit les contrôles entre plusieurs processus (jusqu’à 8 pour la suite principale, 3 par circuit). Les journaux restent dans `artifacts/verification/headless-<guid>/`. `RG_SHARD=i/n` ne lance que les contrôles d’indice i modulo n.
-
-**Contrôles de durée isolés** : une mesure de temps ne vaut rien sous la charge des autres processus. Sont sautés dès que `RG_SHARD` répartit la suite, puis lancés seuls par `tools/verify.ps1` avec `RG_ONLY="hors lot parallel"` : coût de `Step` de l’eau (18 µs seul, 26 µs en parallèle, seuil 20 µs), coût des plats à 4 000 Hz (7,2 % pour une limite de 7 %), cadences FFB 1 000/360 Hz et 400/360 Hz (350 à 352 envois/s en parallèle contre 359-360 seuls).
-
-- **Durée** : chaque ligne `PASS`/`FAIL` affiche entre crochets la durée du contrôle.
 - **Volant lâché** : `RG_DEBUG_WHEEL=1` ou `2` affiche la dynamique.
-- **Trace** : `--ffb-trace <fichier>` écrit un échantillon par pas (400 Hz) ; `--trace-decimation N` n’en garde qu’un sur N (N = 10 à 4 000 Hz). Colonnes : commandes, état, surfaces, charges, efforts, glissements, moments de chaque roue, `alignment_nm`, `road_nm`, `front_saturation_nm`, `rear_slip_nm`, `longitudinal_slip_nm`, trois activations, puis `abs_nm` (impulsions ABS au volant, hors gain nominal). Une ligne de pas zéro marque chaque reset.
+- **Trace** : `--ffb-trace <fichier>` écrit un échantillon par pas (400 Hz) ; `--trace-decimation N` n’en garde qu’un sur N (N = 10 à 4 000 Hz). Colonnes : scénario, essai, pas, temps, validité, couple brut et moments de pivot gauche et droit, commandes (volant, accélérateur, frein, embrayage, frein à main, rapport), état de la voiture (vitesses, lacet, accélération latérale, rayon, direction réelle, position), `lateral_nm`, `vertical_nm`, `longitudinal_nm`, puis, pour chaque roue (`fl`, `fr`, `rl`, `rr`), contact, surface, charge, efforts, glissements, utilisation de l’adhérence, `mz`, `pivot`, chasse, torsion statique, composantes du pivot et rapport roue-colonne. Une ligne de pas zéro (non valide) ouvre chaque essai.
 - **Benchmarks** : `--ffb-benchmark cpu` (30 000 pas à 400 Hz après 10 000 pas de chauffe, coût par pas et par lot de 4 pas contre le budget de 1 ms) ; `--ffb-benchmark realtime` (cadence, retard de réveil, rattrapages, lots abandonnés, délai publication → envoi).
+- **Rejeu de trace** : `--ffb-replay <trace.csv> <traitement.csv>` repasse une trace par le processeur du jeu (`FfbReplay`) ; options `--gain` (0 à 100, défaut 100), `--filter-hz`, `--limit-percent`, `--reference-nm`, `--nominal-gain`, `--sign` et `--gain-ramp-ms`.
 
 Depuis la racine ; utiliser de nouveaux noms de fichiers CSV à chaque export :
 
@@ -253,7 +297,7 @@ Architecture, réglages et bilan : [force-feedback.md](../../docs/force-feedback
 
 ## Retour de force : physique pure
 
-Porsche 992, asphalte sec et mouillé.
+Porsche 992, asphalte sec et mouillé ; les scénarios sont les méthodes de `FfbPhysicsScenarios`, classe partielle répartie sur plusieurs fichiers `Ffb*Scenarios.cs`.
 
 - **Virage lent** (`ConstantRadius`) : cercle de 24 m à 11,5 m/s sur sec, 8,5 m/s sur mouillé ; la chasse pneumatique existe et baisse à la limite.
 - **Écrêtage** (`FastCornerClipping`) : cercle de 80 m en 3e ; le couple demandé à la base (processeur par défaut, poids 0,19) reste sous 90 % du plafond de sécurité (12 N·m, soit 10,8 N·m). Mesure : 7,5 N·m pour 38,1 N·m physiques.
@@ -276,26 +320,30 @@ Porsche 992, asphalte sec et mouillé.
 
 ## Traitement, profils et réglages
 
+- **Volant lâché sans vibration entretenue** (`FfbStickSlipScenarios`, Porsche, Mercedes et 992 Cup) : boucle fermée à l’arrêt et à 100 km/h avec une base simulée (inertie 0,035 kg·m², codeur, retard d’envoi, filtre du joueur à 0, 10 et 25 Hz) ; le volant poussé de 0,03 rad doit se poser.
+- **Fréquence FFB** (`FfbRateScenarios`) : `ForceFeedbackRate` (défaut, liste, rejets, fréquence effective, `FollowsBatches`), décimation à 360 Hz depuis 400 et 2 000 Hz, débordement de la file (36 lots sautés puis reprise), un lot par lecture avec télémétrie identique au bit près.
+- **Processeur** (`FfbProcessorCatalogScenarios`) : processeur injecté (runtime simulé, profil, repli) ; processeur remplaçable (catalogue, repli, équivalence au bit).
+
 - **Mélange par composante** (`FfbProcessingScenarios.Verify`) : à 1 partout, consigne égale à la somme exacte des composantes ; gains hors bornes refusés (`DetailGain` > 3, `SteeringSystemGain` > 2, lissage > 100 Hz). Échelon de 2 N·m : 0,54 / 2,00 / 4,92 N·m pour des gains de détails 0 / 1 / 3.
 - **Profils et affectations** (`ControlsScenarios.Verify`) : capture malgré le bruit, courses inversées, frein à main proportionnel, identités ambiguës, dernier profil valide récupéré. Caméra libre (`FreeCameraRig`) : tangage ±89°, distance de 0,5 à 30 m, FOV de 20 à 100°.
 - **Réglages par véhicule** (`VehicleSettingsScenarios.Verify`) : FOV de 10 à 100°, siège ±0,20 m / ±0,10 m / ±10°, rétroviseurs ±15° ; fichier corrompu récupéré depuis le `.bak` ; champs inconnus conservés.
 
 ## Cibles de calibrage et banc de limite
 
-- Cibles : une bande par mesure dans `targets/<véhicule>.json` (`2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`), schéma `targets/targets.schema.json` ; identifiant, groupe (`dry`, `wet`, `qss`, `straight`, `limit`, `track`, `ffb`), bande, unité, confiance (`sourced`, `validated`, `estimate`), source. Synthèse et références : `docs/calibration-references.md`. Aucune bande n'est codée dans les scénarios.
-- `--calibrate <véhicule>` : ligne droite et freinage (E1-E6, D3-D5, ABS et antipatinage) ; `--calibrate-real <véhicule> --group <groupe>` : mesures d'un groupe de cibles (`dry`, `wet`, `qss`) comparées à leur bande.
-- `--limit <véhicule>` : banc de limite, mesures L1-L12 (pneu isolé par essieu à 100 km/h, voiture en R 80 m) et F1-F2 (retour de force), chacune avec sa bande ; CSV dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (à résumer par script). `--limit-wet <composé>` ajoute L1, L2, L6 et L7 du composé sur `TarmacWet`, sans bande ni CSV.
+- Cibles : une bande par mesure dans `targets/<véhicule>.json` (`2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`), schéma `targets/targets.schema.json` ; identifiant, groupe (`straight`, `dry`, `limit`, `aids`, `wet`, `qss`, `track`, `ffb`), bande, unité, confiance (`sourced`, `derived`, `validated`, `estimate`), source. Synthèse et références : `docs/calibration-references.md`. Aucune bande n'est codée dans les scénarios ; `CalibrationTargetScenarios` vérifie les fichiers (valides, uniques, sourcés) et exige chaque bande bloquante d'un groupe d'après les mesures du banc.
+- `--calibrate <véhicule>` : ligne droite et freinage (E1-E6, D3-D5, ABS et antipatinage) ; `--calibrate-real <véhicule> --group <groupe>` : mesures d'un groupe de cibles (`dry`, `wet`, `qss`) comparées à leur bande ; `--wetness-ref-mm <0,001 à 10>` (avec `--calibrate-real` seulement) remplace la référence de mouillage de l'eau du banc. `HandlingBenchScenarios` (tenue de route : sous-virage à rayon et vitesse constants, échelon de braquage) et `WetCalibrationBenchScenarios` (banc mouillé) portent le contrôle `banc réel : <véhicule>`.
+- `--limit <véhicule>` : banc de limite (`LimitBenchScenarios`), mesures L1-L12 (pneu isolé par essieu à 100 km/h, voiture en R 80 m) et F1-F2 (retour de force), chacune avec sa bande ; CSV dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (à résumer par script). `--limit-wet <composé>` ajoute L1, L2, L6 et L7 du composé sur `TarmacWet`, sans bande ni CSV.
 - Contrôle `Run` « retour de force : ligne droite et arrêt sans vibration… » : bruit du couple à la base avec un angle de volant quantifié, limites 0,15 et 0,5 N·m efficaces et crête.
-- `--lap <véhicule>` : tour lancé du pilote à Imola (F3, colonne) ; plusieurs minutes, hors `Run`.
+- `--lap <véhicule>` (avec `--stage`, `LapDriver.Report`) : tour lancé du pilote (F3, colonne) ; plusieurs minutes, hors `Run`.
 
 ## Mode chantier
 
-- Marqueur `fingerprints/chantier-calibrage.marker` (une ligne, commité) : présent, un chantier de calibrage est ouvert. Absent depuis la fermeture du plan 31 (prompt 19) : `RunTuned` vaut `Run` ; pour ouvrir un chantier, recréer le fichier.
+- Marqueur `fingerprints/chantier-calibrage.marker` (une ligne, commité) : présent, un chantier de calibrage est ouvert ; absent (cas actuel), `RunTuned` vaut `Run`. Ouvrir un chantier : créer le fichier. Fermer : donner une issue à chaque `ECART` (atteint, rattaché à une cible, réexprimé, supprimé), régénérer les références (`--update-fingerprints`, cibles), supprimer le fichier.
 - `Run` : invariants (déterminisme, contrats, architecture, formules synthétiques), échec comme d'habitude. `RunTuned` : réglages (nombre littéral comparé à une mesure d'un manifeste livré, de `surfaces.json` ou d'Imola).
 - Marqueur présent, un contrôle `RunTuned` en exception s'affiche `ECART [x s] nom: message`, compte dans `ECARTS : n` (fin de sortie) et ne change pas le code de retour ; marqueur absent, il se comporte comme `Run`.
 - La décision est dans `TunedCheck` ; le contrôle `mode chantier : RunTuned rapporte sans échouer, Run échoue` l'exerce sur des actions factices.
 - `tools/verify-quick.ps1` totalise `ECARTS : n` et écrit les libellés triés dans `artifacts/verification/ecarts.txt` ; `tools/verify.ps1` sans `-HeadlessOnly` refuse de démarrer tant que le marqueur existe.
-- Classes, fermeture et commandes de régénération : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
+- Les contrôles de réglage sont ceux lancés par `RunTuned` dans `Program.cs` (`RG_LIST=1` les affiche avec les autres).
 
 ## Calibration sur circuit : variables utiles
 

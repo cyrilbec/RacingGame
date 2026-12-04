@@ -4,8 +4,8 @@ Vue d’ensemble du solveur `RacingGame.Physics`. Les détails de chaque sous-sy
 
 ## Pas de temps et intégration
 
-- La session appelle `IVehicleSimulation.Step` à pas fixe : 2,5 ms à 400 Hz (défaut), 1,25 ms à 800 Hz, 1 ms à 1 000 Hz. Le pas effectif est `PhysicsSession.Rate` ; les constantes `PhysicsSession.Default*` ne désignent que la valeur par défaut.
-- Pour un appel à `Step` plus long, le solveur découpe en sous-pas de 2,5 ms au maximum ([détails](../src/RacingGame.Physics/README.md#terrain-empreinte-des-pneus-et-suspension)).
+- La session appelle `IVehicleSimulation.Step` à pas fixe : 2,5 ms à 400 Hz, 1,25 ms à 800 Hz, 1 ms à 1 000 Hz, 0,5 ms à 2 000 Hz (`SimulationRate`). Le jeu démarre à 1 000 Hz ; 400 Hz est la cadence de référence des scénarios et de l’IA. Le pas effectif est `PhysicsSession.Rate`.
+- Pour un appel à `Step` plus long que 2,5 ms, le solveur découpe en sous-pas de 2,5 ms au maximum ([détails](../src/RacingGame.Physics/README.md#terrain-empreinte-des-pneus-et-suspension)).
 - Déroulement d’un pas : [physique, § Déroulement d’un pas](../src/RacingGame.Physics/README.md#déroulement-dun-pas).
 
 ## Repères et unités
@@ -14,10 +14,11 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 
 ## Sous-systèmes
 
-- [Gomme sur la piste](../src/RacingGame.Physics/README.md#gomme-sur-la-piste) : grille de session et modulation d'adhérence.
-
 | Sous-système | Document |
 |---|---|
+| Gomme sur la piste : grille de session et modulation d’adhérence | [Physique § Gomme](../src/RacingGame.Physics/README.md#gomme-sur-la-piste) |
+| Eau sur la piste, adhérence mouillée, aquaplanage | [Physique § Eau](../src/RacingGame.Physics/README.md#eau-sur-la-piste) |
+| Dégâts | [degats.md](degats.md) |
 | Aérodynamique (traînée, appui, effet de sol, ouvertures actives) | [aerodynamics.md](aerodynamics.md) |
 | Méthode de calibrage d’un véhicule (banc, ligne, temps quasi-statique, pilote de référence) | [vehicle-calibration.md](vehicle-calibration.md) |
 | Pneus : empreinte, courbe de force, thermique, usure | [tire-model.md](tire-model.md) |
@@ -32,7 +33,7 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 
 Le manifeste `vehicle.json` (bloc `physics`) est lu par le client et par le headless. Champs principaux : `massComponents` (obligatoire : véhicule vide, `driver`, `fuel`, `ballast`), `fuel` (dont `capacityKg`), `wheelbaseMeters`, `drivetrain`, `suspension`, `tires` (`frontModel` / `rearModel`), `steering`, `aerodynamics`, `engine`, `gearbox`, `differentials`, `surfaces`. La description champ par champ est dans le [guide des véhicules](../content/vehicles/README.md#caractéristiques-physiques).
 
-Point d’attention : `tires.frontModel.inertiaKgM2` et `rearModel.inertiaKgM2` ne servent qu’à la rotation de chaque roue et à la thermique des freins. Les autres calculs utilisent l’inertie de roue du solveur, réglable par véhicule avec `tires.wheelInertiaKgM2` (ci-dessous).
+Point d’attention : deux inerties de roue coexistent ([Inertie des roues](#inertie-des-roues)).
 
 ## Surfaces hors piste
 
@@ -40,11 +41,11 @@ Les débris apportés par les pneus forment une couche de piste persistante, bal
 
 Les pneus utilisent les courbes du catalogue et les facteurs facultatifs par essieu `offTrackGrip`. Les vibreurs restent rigides et reprennent le profil d'asphalte sec ou mouillé avec leurs facteurs propres. La contamination de chaque roue est publiée en télémétrie et réduit temporairement l'adhérence sur les surfaces dures ; voir [modèle de pneus](tire-model.md#modèle-defforts-à-brosses).
 
-Le catalogue partagé [surfaces.json](../content/surfaces/surfaces.json) décrit herbe, gravier, sable et terre indépendamment du véhicule. Les coefficients de pic initiaux sont respectivement 0,50, 0,60, 0,53 et 0,70 ; ce sont des estimations à calibrer. Les paramètres de sable et de limon sableux s’appuient sur J. Y. Wong, *Theory of Ground Vehicles* ; ceux de gravier et d’herbe sont estimés. Le scénario « surfaces : catalogue » couvre chargement, bornes, matériaux et refus des anciens profils de véhicule.
+Le catalogue partagé [surfaces.json](../content/surfaces/surfaces.json) décrit herbe, gravier, sable et terre indépendamment du véhicule. Les coefficients de pic initiaux sont respectivement 0,50, 0,60, 0,53 et 0,70 ; ce sont des estimations à calibrer. Les paramètres de sable et de limon sableux s’appuient sur J. Y. Wong, *Theory of Ground Vehicles* ; ceux de gravier et d’herbe sont estimés. Le scénario « surfaces : catalogue, bornes et matériaux » couvre chargement, bornes et matériaux. Un manifeste qui déclare des profils hors piste (`surfaces.<gravel|dirt|mud|snow|ice>`) est refusé : ils viennent du catalogue.
 
 #### Références de calibrage hors piste
 
-Le tableau donne les cibles actuellement explicites dans les scénarios. Les mesures de la Porsche 992 GT3 R sont produites par `python -I tools/content/surfaces/calibrate_offtrack.py` : roue libre initialisée à 150 km/h pour la décélération, l’arrêt et l’enfoncement; cercle constant à 60 km/h pour le g latéral; essais freinage et cercle vibreur sec/mouillé (à 80 km/h dans le scénario, pour saturer l'adhérence au sec); vérification des facteurs déclarés aux deux essieux. Le script n’a pas été exécuté pour établir ce tableau de références; ses valeurs mesurées restent à relever durant la validation finale. « — » indique qu’aucun seuil n’est fixé par les contrats ou scénarios actuels.
+Le tableau donne les cibles actuellement explicites dans les scénarios. Les mesures de la Porsche 992 GT3 R sont produites par `python -I tools/content/surfaces/calibrate_offtrack.py` : roue libre initialisée à 150 km/h pour la décélération, l’arrêt et l’enfoncement ; cercle constant à 60 km/h pour le g latéral; essais freinage et cercle vibreur sec/mouillé (à 80 km/h dans le scénario, pour saturer l'adhérence au sec); vérification des facteurs déclarés aux deux essieux. « — » indique qu’aucun seuil n’est fixé par les contrats ou scénarios actuels.
 
 | Surface / essai | Décélération (g) | Distance d’arrêt (m) | g latéral | Enfoncement maximal (m) |
 |---|---:|---:|---:|---:|
@@ -58,19 +59,26 @@ Le tableau donne les cibles actuellement explicites dans les scénarios. Les mes
 
 ### Sol meuble
 
-L'enfoncement de chaque roue suit l'équilibre de Bekker calculé avec la charge et l'aire de l'empreinte
+L'enfoncement de chaque roue suit l'équilibre de Bekker calculé avec la charge et l'aire de l'empreinte.
 
-- la vitesse réduit cet équilibre, le glissement l'augmente et l'épaisseur de couche le borne. Les parts de l'empreinte pondèrent les propriétés du sol et l'enfoncement revient progressivement à zéro sur route. Le support de roue est abaissé d'autant, tandis que le fond plat rencontre la surface d'origine avec le frottement du catalogue. La résistance de compactage et la poussée du sol s'ajoutent aux forces du pneu après leur limite d'adhérence
-- la poussée s'oppose à la vitesse du contact dans les deux directions. La télémétrie expose l'enfoncement en mètres et la résistance en newtons. Les valeurs du catalogue sont des estimations initiales, à calibrer. La poussée par roue vaut ρ·b·z·(C_b·g·z + C_i·v²) : C_b (`bulldozingCoefficient`) est la poussée passive 0,5·K_pγ (Wong, *Theory of Ground Vehicles*, Terzaghi), d'environ 70 pour un gravier roulé (φ ≈ 40°) et 30 pour le sable sec (φ ≈ 30°)
-- C_i (`soilInertiaCoefficient`, facultatif, 0 par défaut) est la part du flux de quantité de mouvement du sol déplacé, estimée à 0,15 pour le gravier et 0,4 pour le sable. Ce terme freine fort à l'entrée du bac et s'annule au pas : sans lui, une résistance assez forte pour arrêter la voiture en moins de 150 m l'empêcherait aussi de rouler au pas dans le sable (motricité d'environ 6,7 kN). Mesures Porsche 992 depuis 150 km/h : gravier 110 m (0,69 g), z max 0,041 m
-- sable 84 m, z max 0,032 m (k_φ de Wong, allègement en vitesse à 100 m/s). Le fond plat (environ 4 cm) porte sur le gravier dès 0,035 m d'enfoncement
-- en glisse à 30°, la poussée latérale du sol l'emporte et fait rouler la caisse plus que sur l'herbe.
+- La vitesse réduit cet équilibre, le glissement l'augmente et l'épaisseur de couche le borne. Les parts de l'empreinte pondèrent les propriétés du sol et l'enfoncement revient progressivement à zéro sur route.
+- Le support de roue est abaissé d'autant, tandis que le fond plat rencontre la surface d'origine avec le frottement du catalogue.
+- La résistance de compactage et la poussée du sol s'ajoutent aux forces du pneu après leur limite d'adhérence. La poussée s'oppose à la vitesse du contact dans les deux directions. La télémétrie expose l'enfoncement en mètres et la résistance en newtons.
+- Les valeurs du catalogue sont des estimations initiales, à calibrer.
+
+La poussée par roue vaut ρ·b·z·(C_b·g·z + C_i·v²).
+
+- C_b (`bulldozingCoefficient`) est la poussée passive 0,5·K_pγ (Wong, *Theory of Ground Vehicles*, Terzaghi), d'environ 70 pour un gravier roulé (φ ≈ 40°) et 30 pour le sable sec (φ ≈ 30°).
+- C_i (`soilInertiaCoefficient`, facultatif, 0 par défaut) est la part du flux de quantité de mouvement du sol déplacé, estimée à 0,15 pour le gravier et 0,4 pour le sable. Ce terme freine fort à l'entrée du bac et s'annule au pas : sans lui, une résistance assez forte pour arrêter la voiture en moins de 150 m l'empêcherait aussi de rouler au pas dans le sable (motricité d'environ 6,7 kN).
+- Mesures Porsche 992 depuis 150 km/h : gravier 110 m (0,69 g), z max 0,041 m ; sable 84 m, z max 0,032 m (k_φ de Wong, allègement en vitesse à 100 m/s).
+- Le fond plat (environ 4 cm) porte sur le gravier dès 0,035 m d'enfoncement.
+- En glisse à 30°, la poussée latérale du sol l'emporte et fait rouler la caisse plus que sur l'herbe.
 
 ## Inertie des roues
 
 Deux valeurs coexistent :
 
-- **L’inertie du manifeste** (`InertiaKgM2` de `TireModelSettings`) : rotation de chaque roue et thermique des freins.
+- **L’inertie du manifeste** (`tires.frontModel.inertiaKgM2` et `rearModel.inertiaKgM2`, `InertiaKgM2` de `TireModelSettings`) : rotation de chaque roue et thermique des freins.
 - **L’inertie de roue du solveur**, `tires.wheelInertiaKgM2` (kg·m², **1,35** si le champ est absent, strictement positive et finie) : limite de transfert des différentiels, inertie ramenée à l’arbre de boîte, régularisation du glissement à basse vitesse, résolution implicite de l’adhérence statique. Elle est lue une fois par `SetVehicleSpecs`.
 
 ## Constantes de pneu du manifeste
@@ -79,7 +87,7 @@ Ces quatre valeurs sont des constantes du solveur. Elles se règlent dans `physi
 
 | Champ | Rôle | Unité | Défaut |
 |---|---|---|---|
-| `wheelInertiaKgM2` | Inertie de roue du solveur (différentiels, arbre de boîte, régularisation du glissement, adhérence statique) | kg·m² | 1,35 |
+| `wheelInertiaKgM2` | Inertie de roue du solveur ([Inertie des roues](#inertie-des-roues)) | kg·m² | 1,35 |
 | `staticStiffness` | Raideur de l’empreinte à l’arrêt, par unité de charge | 1/m | 95 |
 | `staticVelocityDamping` | Amortissement de l’empreinte à l’arrêt, par unité de charge | s/m | 0,85 |
 | `longitudinalSlipStiffness` | Raideur longitudinale des profils de surface qui n’ont pas la leur (`surfaces.<profil>.longitudinalSlipStiffness`, 0 à 60, reste prioritaire) | par unité de glissement | 5,2 |
@@ -88,7 +96,11 @@ Scénario de vérification : `TireConstantsScenarios` (défauts explicites ident
 
 ## Calibrage réel
 
-Le plan 31 n'a changé aucune loi du solveur : le tableau « Changements du solveur » de son journal est vide, tous les écarts ont été réduits par des valeurs de manifeste (masses, rapports, profils de pneu, couples de frein). Chaque retouche ayant changé les empreintes du solveur a fait monter `SolverRevision.Current` (3 à 7 d'après le journal ; valeur finale à confirmer dans le code), sans code de solveur modifié. Hors solveur : le processeur de retour de force (`ForceFeedbackProcessor`) filtre l'accélération de l'inertie simulée à 10 Hz (`AccelerationFilterHertz`) et élargit la zone de frottement (`FrictionPreSlidingRadians`, pré-glissement de 0,02 rad) pour ne plus amplifier le bruit de quantification de l'angle de volant ; `CalibrationScenarios.MeasureEnvelope` dose accélérateur et frein sur l'eau pour une voiture sans ABS ni antipatinage. Procédure et cibles : [vehicle-calibration.md](vehicle-calibration.md), [calibration-references.md](calibration-references.md).
+Le calibrage des véhicules se fait par des valeurs de manifeste (masses, rapports, profils de pneu, couples de frein), pas par des lois du solveur. `SolverRevision.Current` vaut 7 : toute retouche qui change les empreintes du solveur l'incrémente.
+
+Hors solveur, le processeur de retour de force (`ForceFeedbackProcessor`) filtre l'accélération de l'inertie simulée à 10 Hz (`AccelerationFilterHertz`) et élargit la zone de frottement (`FrictionPreSlidingRadians`, pré-glissement de 0,02 rad) pour ne pas amplifier le bruit de quantification de l'angle de volant. `CalibrationScenarios.MeasureEnvelope` dose accélérateur et frein sur l'eau pour une voiture sans ABS ni antipatinage.
+
+Procédure et cibles : [vehicle-calibration.md](vehicle-calibration.md), [calibration-references.md](calibration-references.md).
 
 ## Constantes codées en dur
 
@@ -97,9 +109,8 @@ Ces valeurs sont des choix de calibration du jeu, pas des mesures. Les recherche
 | Constante | Valeur | Fichier |
 |---|---|---|
 | Thermique des freins (diviseur de chauffe / refroidissement / plafond) | 7000 / 0,003 / 950 °C | `VehicleSimulator.cs` |
-| Répartition AWD par défaut | 0,5 | `VehicleSimulator.cs` |
+| Part avant du couple AWD (vitesse de roue motrice et aides) | 0,5 | `VehicleSimulator.cs` |
 | Traînée par défaut | 0,62 kg/m | `VehicleSimulator.cs` (`DefaultAirDrag`) |
-| Forme de la courbe latérale | 0,12 / 0,10 / 0,72 / 0,60 / 0,88 | `VehicleSimulator.Tires.cs` |
 | Seuils d’impact audio | 22 / 120 N·s | `PhysicsSession.cs` |
 
 Toute modification de ces valeurs demande la validation complète d’`AGENTS.md`.
@@ -107,9 +118,14 @@ Toute modification de ces valeurs demande la validation complète d’`AGENTS.md
 ## Aides électroniques et charge nominale des pneus
 
 - **ABS** (`driverAids.abs`) : chaque roue garde une fraction de pression entre 0 et 1, relâchée quand le glissement au freinage dépasse la cible, puis réappliquée. Sans `cycle`, c’est l’intégrateur continu (relâche à `releaseRatePerSecond`, remontée à `applyRatePerSecond`), qui se stabilise au lieu de cycler. `VehicleSimulator.DriverAids.cs`.
-- **Modulateur ABS à cycles** (`driverAids.abs.cycle`, facultatif : absent = ancien intégrateur, valeurs par défaut ci-dessous) : chaque roue passe par les phases `Apply` (pression 1), `Dump` (relâche à `releaseRatePerSecond` × échelle de vitesse du niveau, jusqu’à ce que le glissement absolu repasse sous `recoverySlipFraction` × cible), `Hold` (`holdSeconds`, 0,012 s) et `Reapply` (première marche à `applyRatePerSecond` × `reapplyStepSeconds`, puis marches de `reapplyStepFraction` (0,12) toutes les `reapplyStepSeconds` (0,010 s) divisées par l’échelle de vitesse du niveau ; un glissement au-dessus de la cible reprend une relâche). Le plancher de relâche vaut `minimumPressure` (0,05) au niveau 1 et s’interpole linéairement jusqu’à `minimumPressureAtHighestLevel` (absent = `minimumPressure`) au niveau maximal
-  - une relâche bloquée sur ce plancher pendant `floorRelaxSeconds` (0,025 s) descend jusqu’à `minimumPressure` (surface glissante). Le glissement utilisé pour les seuils est extrapolé de 2,5 pas pour compenser la latence
-  - toutes les durées sont en secondes, jamais en pas. Niveau 0 : pression 1, phases `Apply`. État publié dans `PhysicsTelemetry.AbsModulator` (phase, nombre de relâches, instant de la dernière, profondeur du cycle, couple de freinage retiré par roue).
-- **Impulsions ABS au volant** : supprimées (plan 07, Prompt 06). Les cycles du modulateur n'agissent sur le volant que par les moments de pivot des forces longitudinales (`LongitudinalNm`).
+- **Modulateur ABS à cycles** (`driverAids.abs.cycle`, facultatif : absent = intégrateur continu ; valeurs par défaut ci-dessous) : chaque roue passe par quatre phases.
+  - `Apply` : pression 1.
+  - `Dump` : relâche à `releaseRatePerSecond` × échelle de vitesse du niveau, jusqu’à ce que le glissement absolu repasse sous `recoverySlipFraction` (0,6) × cible.
+  - `Hold` : `holdSeconds`, 0,012 s.
+  - `Reapply` : première marche à `applyRatePerSecond` × `reapplyStepSeconds`, puis marches de `reapplyStepFraction` (0,12) toutes les `reapplyStepSeconds` (0,010 s) divisées par l’échelle de vitesse du niveau ; un glissement au-dessus de la cible reprend une relâche.
+  - Le plancher de relâche vaut `minimumPressure` (0,05) au niveau 1 et s’interpole linéairement jusqu’à `minimumPressureAtHighestLevel` (absent = `minimumPressure`) au niveau maximal. Une relâche bloquée sur ce plancher pendant `floorRelaxSeconds` (0,025 s) descend jusqu’à `minimumPressure` (surface glissante).
+  - Le glissement utilisé pour les seuils est extrapolé de 2,5 pas pour compenser la latence. Toutes les durées sont en secondes, jamais en pas. Niveau 0 : pression 1, phases `Apply`.
+  - État publié dans `PhysicsTelemetry.AbsModulator` (phase, nombre de relâches, instant de la dernière, profondeur du cycle, couple de freinage retiré par roue).
+- **ABS et volant** : les cycles du modulateur n'agissent sur le volant que par les moments de pivot des forces longitudinales (`LongitudinalNm`) ; aucune impulsion n'est ajoutée au volant.
 - **Antipatinage** (`driverAids.tractionControl`) : la demande de gaz est multipliée par une fraction réduite tant que le glissement de motricité des roues motrices dépasse la cible. Les télémétries `AbsBrakePressure` et `TractionTorqueFraction` exposent l’état.
 - **Charge nominale** (`tires.frontModel.nominalLoadNewtons`, `rearModel`) : la sensibilité à la charge est relative à la charge nominale du pneu de l’essieu. Un pneu arrière plus gros, dimensionné pour une voiture à moteur arrière, perd ainsi moins de coefficient d’adhérence sous la même charge.

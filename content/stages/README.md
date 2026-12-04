@@ -6,38 +6,57 @@ Pour intégrer un circuit à partir d’un GLB, suivez le [toolkit d’intégrat
 
 ## Architecture et comportement en jeu
 
-Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre une seule spéciale, [Imola 2024](imola_2024/stage.json), un circuit complet à tour chronométré.
+Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre deux spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json) et [Sebring International Raceway](sebring/stage.json).
 
 ### Données d’une spéciale
 
-Les noms ci-dessous sont ceux des packages fournis. Le manifeste référence chaque fichier par un chemin relatif au dossier du package.
+Les noms ci-dessous sont ceux des packages fournis. Le manifeste référence par un chemin relatif au dossier du package les fichiers `route`, `terrain`, `visual`, `obstacles`, `scenery`, `rubber.map` et `water.map`. Les autres fichiers sont cherchés par leur nom fixe dans ce dossier ; chacun est facultatif.
 
 | Fichier | Rôle |
 |---|---|
 | `stage.json` | Version du schéma, actuellement `1`, nom affiché, chemins vers les autres données et règles de chronométrage. Le nom du dossier donne l’identifiant. |
-| `route.json` | Axe échantillonné de la route. Chaque repère contient une distance horizontale cumulée en mètres, un centre 3D et une direction avant horizontale. Le repère à une distance donnée sert à placer le véhicule ou une porte. La projection XY sur l’axe sert à estimer la progression. |
-| `terrain.bin` | Maillage de contact. Chaque triangle porte un identifiant de matériau physique. Le solveur interroge cette géométrie pour obtenir la hauteur, la normale et le profil de surface sous les roues. |
-| `obstacles.json` | Fichier facultatif de boîtes orientées importées pour les contacts de caisse. |
-| `vegetation.json` | Fichier facultatif des arbres 3D qui remplacent des cartes d’arbres : essence, position, échelle et rotation par arbre, surfaces de carte retirées. Voir [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d). |
+| `route.json` | Axe échantillonné de la route. Chaque repère (`frames`) contient une distance horizontale cumulée en mètres (`station`), un centre 3D (`center`) et une direction avant horizontale (`forward`). Le repère à une distance donnée sert à placer le véhicule ou une porte. La projection XY sur l’axe sert à estimer la progression. |
+| `terrain.bin` | Maillage de contact. Chaque triangle porte un identifiant de matériau physique. Le solveur interroge cette géométrie pour obtenir la hauteur, la normale et le profil de surface sous les roues. Format : [Format physique v1](#format-physique-v1). |
+| `obstacles.json` | Boîtes orientées importées pour les contacts de caisse : `center`, axes unitaires `right`, `up` et `front`, `halfSize`, dans le repère physique. |
+| `scenery` | Chemin d’un fichier JSON de props (poses, tailles et volumes solides) ajoutés au contact comme des obstacles. Les packages fournis n’en ont pas. |
 | `visual.glb` ou scène Godot | Terrain et décor affichés. Le chargeur Godot instancie la scène référencée par `visual`. |
+| `rubber.bin`, `water.bin` | Cartes de gomme (RRB1) et de drainage (RWB1), référencées par `rubber.map` et `water.map`. Voir [Gomme optionnelle](#gomme-optionnelle) et [Eau et drainage optionnels](#eau-et-drainage-optionnels). |
+| `far_height.bin` | Champ de hauteur des ombres lointaines, cuit par `tools/godot/bake-far-height.ps1`. Voir [Ombres lointaines](../../src/clients/RacingGame.Client.Godot/Track/README.md#ombres-lointaines). |
+| `road_materials.json` | Matériaux de route (`road`) et de vibreur (`kerb`) du GLB, avec leurs `TEXCOORD_1` cuits par [bake_road_uv.py](../../tools/content/road_uv/bake_road_uv.py). Lu par `StageMaterials.ApplyRoad`. Voir [État de route dans les matériaux](../../src/clients/RacingGame.Client.Godot/Track/README.md#état-de-route-dans-les-matériaux). |
+| `materials_look.json` | Écrit à la main : classe les matériaux opaques en familles (béton, métal, pneus) par regex. Voir [Familles de matériaux et feuillage](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage). |
+| `materials.json`, `materials/` | Paramètres et textures des sols multicouches d’un circuit Assetto Corsa. Voir [Shaders Assetto Corsa](#shaders-assetto-corsa-sols-multicouches). |
+| `vegetation.json` | Arbres 3D qui remplacent des cartes d’arbres. Voir [Arbres 3D](#arbres-3d). |
 
-Le rendu, le contact et le chrono s’appuient sur trois données distinctes qui doivent partager le même repère. Le maillage de contact pilote l’adhérence même lorsque le matériau visible a un nom ou une apparence différente. Par exemple, `grass` utilise le profil physique `Mud`. Le bloc facultatif `surfaceBlends` adoucit une transition d’adhérence à un écart donné de l’axe, avec les deux matériaux et la demi-largeur de mélange déclarés dans le manifeste. Le dévers du repère de route participe à l’orientation du véhicule au départ. Le relief que les roues rencontrent vient des triangles de contact. [RoadAlignment.cs](../../src/RacingGame.Physics/Track/RoadAlignment.cs) · [ImportedTrack.cs](../../src/RacingGame.Physics/Track/ImportedTrack.cs) · [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [CoordinateConverter.cs](../../src/clients/RacingGame.Client.Godot/CoordinateConverter.cs)
+Le rendu, le contact et le chrono s’appuient sur trois données distinctes qui doivent partager le même repère. Le maillage de contact pilote l’adhérence même lorsque le matériau visible a un nom ou une apparence différente. Le bloc facultatif `surfaceBlends` du manifeste adoucit une transition d’adhérence à un écart donné de l’axe. Chaque entrée déclare `offsetMeters` (distance à l’axe en mètres, strictement positive), `halfWidthMeters` (demi-largeur du mélange, en mètres) et les deux matériaux `inside` et `outside` (noms de la liste de [Format physique v1](#format-physique-v1), en minuscules, `inside` différent d’`outside`). Les packages fournis n’en déclarent pas. Le dévers (`bank`, en radians, 0 par défaut) d’un repère de route participe à l’orientation du véhicule au départ. Le relief que les roues rencontrent vient des triangles de contact. [RoadAlignment.cs](../../src/RacingGame.Physics/Track/RoadAlignment.cs) · [ImportedTrack.cs](../../src/RacingGame.Physics/Track/ImportedTrack.cs) · [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [CoordinateConverter.cs](../../src/clients/RacingGame.Client.Godot/CoordinateConverter.cs)
+
+### Arbres 3D
+
+`vegetation.json` liste les arbres 3D qui remplacent les arbres en cartes du visuel. Le rendu (niveaux de détail, distances, échelle) est décrit dans [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d). Champs :
+
+- `schemaVersion` : version du schéma, `1`.
+- `library` : dossier Godot des modèles, `res://vegetation` pour les packages fournis. Le modèle d’un arbre est `<library>/<species>/<species>_v<variant>.glb`.
+- `replacesMaterials` : noms des matériaux de carte retirés du décor.
+- `trees` : un objet par arbre, avec `species` (`live_oak`, `laurel_oak`, `slender_oak`, `washingtonia` ou `sabal`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
+
+[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe.
 
 ### De la découverte au départ
 
-1. Au démarrage, `StageCatalog.Discover` parcourt les sous-dossiers immédiats de `res://stages`. Il lit les manifestes, vérifie la présence des fichiers référencés et trie les entrées par nom affiché, puis par identifiant. Un manifeste ou une référence invalide est signalé dans le journal et écarté du menu. [StageCatalog.cs](../../src/clients/RacingGame.Client.Godot/Track/StageCatalog.cs)
-2. Au lancement, `StagePackage.Load` lit l’axe, les triangles et les volumes avec le même lecteur .NET dans Godot et dans le headless. Il valide notamment l’ordre des portes, la géométrie de contact près du spawn et des portes, les indices du maillage et les axes des boîtes. Le client charge aussi la scène visuelle et vérifie que sa racine est un `Node3D`. Ses matériaux standard filtrés avec mipmaps passent en filtrage anisotrope (`StageMaterials.ApplyAnisotropicFiltering`), car l'import glTF n'en pose pas et la route s'estompait en angle rasant. Une erreur détectée à ce stade laisse le joueur sur l'écran de départ avec un message. [StagePackage.cs](../../src/RacingGame.Session/StagePackage.cs) · [SessionSetup.cs](../../src/clients/RacingGame.Client.Godot/Assembly/SessionSetup.cs)
-3. `RacingGameRoot` utilise `StageSetup` pour calculer la pose initiale à partir du tracé, du sol et de l’enfoncement statique du véhicule. Il transmet `ImportedTrack` au solveur pour les surfaces et les collisions, transmet `StageCourse` à la session pour le chrono et ajoute la scène visuelle à l’arbre Godot. [RacingGameRoot.cs](../../src/clients/RacingGame.Client.Godot/RacingGameRoot.cs) · [StageSetup.cs](../../src/RacingGame.Session/StageSetup.cs)
+1. Au démarrage, `StageCatalog.Discover` (`RacingGame.Frontend`) parcourt les sous-dossiers immédiats de `stages` dans la racine de contenu de l’hôte. Il lit les manifestes, vérifie la présence des fichiers référencés et, par le client, celle de la scène visuelle, et trie les entrées par nom affiché, puis par identifiant. Un manifeste ou une référence invalide est signalé dans le journal et écarté du menu. [StageCatalog.cs](../../src/RacingGame.Frontend/Content/StageCatalog.cs) · [StageCatalog.cs du client](../../src/clients/RacingGame.Client.Godot/Track/StageCatalog.cs)
+2. Au lancement, `GameHost.Create` (`RacingGame.Host`) lit le manifeste puis appelle `StagePackage.Load`, qui lit l’axe, les triangles et les volumes avec le même lecteur .NET pour Godot et pour le headless. Il valide notamment l’ordre des portes, la géométrie de contact près du spawn et des portes, les indices du maillage et les axes des boîtes. Le client charge ensuite la scène visuelle (`StageCatalog.LoadVisual`) et vérifie que sa racine est un `Node3D`. Ses matériaux standard filtrés avec mipmaps passent en filtrage anisotrope (`StageMaterials.ApplyAnisotropicFiltering`), car l’import glTF n’en pose pas et la route s’estompe en angle rasant sans lui. Une erreur détectée à ce stade laisse le joueur sur l’écran de départ avec un message. [StagePackage.cs](../../src/RacingGame.Session/StagePackage.cs) · [GameHost.cs](../../src/RacingGame.Host/GameHost.cs)
+3. `StageSetup` calcule la pose initiale à partir du tracé, du sol et de l’enfoncement statique du véhicule (`GetSpawn`). L’hôte transmet `ImportedTrack` au solveur pour les surfaces et les collisions et `StageCourse` à la session pour le chrono ; `RacingGameRoot` ajoute la scène visuelle à l’arbre Godot. [RacingGameRoot.cs](../../src/clients/RacingGame.Client.Godot/RacingGameRoot.cs) · [StageSetup.cs](../../src/RacingGame.Session/StageSetup.cs)
 
 ### Chrono et tentatives
 
-`PhysicsSession` avance à **400 Hz**. À chaque tick, `StageTiming` compare les deux positions successives du véhicule. Une porte est un plan perpendiculaire à l’axe horizontal de la route, centré sur le repère à l’abscisse déclarée. Le passage compte de l’arrière vers l’avant, si le point d’intersection respecte la demi-largeur et la demi-hauteur communes aux portes du package. L’instant de passage est interpolé à l’intérieur du tick. Les arches et balises sont des repères visuels dont les poses doivent correspondre aux portes déclarées. [PhysicsSession.cs](../../src/RacingGame.Session/PhysicsSession.cs) · [StageTiming.cs](../../src/RacingGame.Session/StageTiming.cs)
+`PhysicsSession` avance à la fréquence de simulation (1 000 Hz par défaut ; 400, 800 ou 2 000 Hz selon le réglage). À chaque pas, `StageTiming` compare les deux positions successives du véhicule. Une porte est un plan perpendiculaire à l’axe horizontal de la route, centré sur le repère à l’abscisse déclarée. Le passage compte de l’arrière vers l’avant, si le point d’intersection respecte la demi-largeur et la demi-hauteur communes aux portes du package. L’instant de passage est interpolé à l’intérieur du pas. Les arches et balises sont des repères visuels dont les poses doivent correspondre aux portes déclarées. [PhysicsSession.cs](../../src/RacingGame.Session/PhysicsSession.cs) · [StageTiming.cs](../../src/RacingGame.Session/StageTiming.cs)
 
 Le spawn précède la porte de départ, qui déclenche le chrono. Les passages obligatoires se valident dans l’ordre, puis la porte d’arrivée fige le temps. La progression affichée repose sur la projection sur l’axe, bornée par le dernier passage validé et le suivant. Le HUD lit le statut publié par la simulation. Réinitialiser le véhicule relance une tentative et conserve le meilleur temps de la session en mémoire. [StageTiming.cs](../../src/RacingGame.Session/StageTiming.cs) · [RacingGameRoot.cs](../../src/clients/RacingGame.Client.Godot/RacingGameRoot.cs)
 
 ### Export et limites du format
 
-Dans Godot, `DirAccess` découvre les dossiers, `FileAccess` lit les données et `ResourceLoader` charge les scènes importées. Le preset Windows inclut les JSON et les binaires des spéciales dans le PCK. L’ajout d’un dossier au projet est pris en compte au prochain lancement après import des ressources. Une version distribuée doit être réexportée pour embarquer le nouveau dossier. Le headless lit les données sur disque et peut vérifier le chrono par rejeu depuis le même manifeste. La vérification du rendu et de l’alignement des décors se fait dans le client. [export_presets.cfg](../../src/clients/RacingGame.Client.Godot/export_presets.cfg) · [Point d’entrée headless](../../src/RacingGame.Physics.Headless/Program.cs)
+Les données de `content/` (`vehicles`, `stages`, `surfaces`) sont lues sur disque par l’hôte, et `ResourceLoader` charge les scènes visuelles importées. Dans le dépôt, `tools/content/link-content.ps1` relie `content/vehicles`, `content/stages` et `content/surfaces` au projet Godot par des jonctions (`src/clients/RacingGame.Client.Godot/{vehicles,stages,surfaces}`) : les chemins `res://stages/...` restent valides et les fichiers `.import` s’écrivent dans `content/`.
+
+`./tools/godot/export-godot.ps1 [-Output <dossier>] [-GodotPath <console Godot>]` exporte le preset Windows (sortie par défaut : `artifacts/export/godot`) puis copie les fichiers JSON et `.bin` de `content/`, et l’audio des véhicules, dans `<sortie>/content/` à côté de l’exécutable ; l’hôte lit ce dossier `content` (ou celui que désigne `RACINGGAME_CONTENT`). L’ajout d’un dossier dans `content/stages` est pris en compte au prochain lancement après import des ressources. Une version distribuée doit être réexportée pour embarquer le nouveau dossier. Le headless lit les données sur disque et peut vérifier le chrono par rejeu depuis le même manifeste. La vérification du rendu et de l’alignement des décors se fait dans le client. [export-godot.ps1](../../tools/godot/export-godot.ps1) · [HostPaths.cs](../../src/RacingGame.Host/Session/HostPaths.cs) · [export_presets.cfg](../../src/clients/RacingGame.Client.Godot/export_presets.cfg) · [Point d’entrée headless](../../src/RacingGame.Physics.Headless/Program.cs)
 
 Le manifeste peut fixer `pitLimitKph` (km/h, facultatif) : cette consigne remplace celle du limiteur de stand du véhicule (`physics.pitLimiter.speedLimitKph`, 60 par défaut). Les stages existants ne la définissent pas.
 
@@ -49,7 +68,11 @@ Le tour chronométré suit la boucle principale dans le sens antihoraire et repa
 
 Le package utilise `asphalt` pour la piste, la voie et le sol des stands, les accotements verts revêtus, les grilles et le passage latéral. Les vibreurs, l’herbe et les bacs utilisent respectivement `curb`, `grass` et `sand`. Le maillage de contact donne la priorité aux surfaces proches de la piste aux recouvrements, notamment sous les ponts. Les ponts et portiques au-dessus du circuit restent franchissables par-dessous. Les boîtes suivent les faces verticales des murs, des protections de pneus, des glissières et des appuis accessibles.
 
-Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu charge ses textures intégrées et ses couches de marquage. Les données physiques et la route ont été dérivées du modèle. [Attribution et source](imola_2024/attribution.json)
+Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu charge ses textures intégrées et ses couches de marquage. Les données physiques et la route sont dérivées du modèle. [Attribution et source](imola_2024/attribution.json)
+
+## Sebring International Raceway
+
+Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py), voir [Importer un circuit Assetto Corsa](#importer-un-circuit-assetto-corsa). La route fait 5 843 m. Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 2 197 m et 4 386 m et l’arrivée à 5 843 m ; la demi-largeur des portes est de 24 m. Le package contient `materials.json` et `materials/` (sols multicouches), `road_materials.json`, `materials_look.json`, `vegetation.json` (3 099 arbres 3D) et `far_height.bin`. Les droits de redistribution du mod restent à vérifier : [attribution.json](sebring/attribution.json) le rappelle.
 
 ## Importer un circuit Assetto Corsa
 
@@ -62,10 +85,11 @@ python tools/content/assetto_corsa/import_ac_track.py D:/ac_mods/sebring --layou
 | Option | Rôle |
 |---|---|
 | `--list-layouts` | Liste les layouts du mod. Sans `--layout`, un layout unique est choisi automatiquement. |
-| `--mode` | `auto` (défaut), `loop` ou `point-to-point`. En `auto`, une piste dont le début et la fin de l’axe sont à moins de 25 m (5 pas d’échantillonnage) est un circuit ; sinon c’est une spéciale. |
+| `--mode` | `auto` (défaut), `loop` ou `point-to-point`. En `auto`, une piste dont le début et la fin de l’axe sont à moins de 25 m ou de 5 pas d’échantillonnage (le plus grand des deux) est un circuit ; sinon c’est une spéciale. |
 | `--axis` | CSV `x,y,z` (coordonnées AC, sens de course) de l’axe, pour un mod sans `fast_lane.ai`. |
 | `--layout` | Sous-dossier du layout (`trackday`, `gp`…). Vide pour un circuit à layout unique. Sélectionne `models_<layout>.ini` et `<layout>/data`, `<layout>/ai`. |
-| `--id`, `--name`, `--output` | Identifiant du package (défaut : nom du dossier), nom affiché (défaut : ui_track.json), dossier de sortie (défaut : `stages/<id>`). |
+| `--id`, `--name`, `--output` | Identifiant du package (défaut : nom du dossier), nom affiché (défaut : ui_track.json), dossier de sortie (défaut : `content/stages/<id>`). |
+| `--report` | Écrit un rapport JSON (mode, avertissements, comptes, durées) après un import réussi. Les champs sont listés dans le [guide d’import](../../docs/import-circuit-assetto-corsa.md#3-choisir-un-layout-et-lire-le-rapport). |
 | `--surface-map` | JSON `{"CLE": ["Asphalt", priorité]}` pour surcharger la correspondance clé AC → matériau du jeu. Une clé inconnue est classée d’après son frottement et signalée. |
 | `--visual-glb` | GLB visuel déjà exporté (repère Godot) : remplace l’export automatique du décor. |
 | `--no-textures` | N’exporte pas le décor KN5 : le visuel est le maillage physique coloré par surface (léger, sans décor). |
@@ -76,28 +100,34 @@ Correspondances utilisées :
 | Source AC | Résultat |
 |---|---|
 | Maillages `1ROAD`, `1PITLANE`, `1EDGE`, `1LINES`, `1CUT` | contact `Asphalt` |
-| `1KERB` · `1SAND` · `1GRASS` · `1GRAVEL`, `1DIRT`, `1SNOW`, `1ICE` | `Curb` · `Sand` · `Grass` · `Gravel`, `Dirt`, `Snow`, `Ice` |
+| `1KERB` · `1SAND` · `1GRASS` · `1GRAVEL` | `Curb` · `Sand` · `Grass` · `Gravel` |
+| `1DIRT`, `1MUD`, `1SNOW`, `1ICE` | `Dirt` (neige et glace deviennent `Dirt`, avec un avertissement) |
+| `1ROCK` | `Gravel` |
 | `1WALL` | `obstacles.json` (boîtes orientées, une par panneau). Ces parois AC sont invisibles et hautes (≈ 20 m) : elles ne sont pas dessinées dans le visuel par défaut. |
 | `ai/fast_lane.ai` (sinon `data/ideal_line.ai`) | axe de `route.json`, rééchantillonné tous les 2 m, hauteur prise sur le contact |
 | `AC_TIME_0_L/R` | porte de départ. Circuit : aussi l’arrivée, `AC_TIME_n` (n ≥ 1) donne les passages intermédiaires. Spéciale : `AC_TIME_n` le plus éloigné = arrivée, les autres = passages. |
 | `ui/<layout>/ui_track.json` | nom et auteur (`attribution.json`) |
 
-Le décor visuel est exporté automatiquement ([ac_visual.py](../../tools/content/assetto_corsa/ac_visual.py), lecteur [kn5.py](../../tools/content/assetto_corsa/kn5.py)) : tous les maillages visibles des `.kn5` du layout (hors maillages physiques et marqueurs `AC_*`) deviennent un GLB texturé nommé `<id>.glb`, un nœud par maillage KN5. Les textures DDS sont décodées avec Pillow
+Le décor visuel est exporté automatiquement ([ac_visual.py](../../tools/content/assetto_corsa/ac_visual.py), lecteur [kn5.py](../../tools/content/assetto_corsa/kn5.py)) : tous les maillages visibles des `.kn5` du layout (hors maillages physiques et marqueurs `AC_*`) deviennent un GLB texturé nommé `<id>.glb`, un nœud par maillage KN5. Les textures DDS sont décodées avec Pillow.
 
-- la texture diffuse de chaque matériau est reprise, avec détourage (`MASK`) pour les shaders `AT`/arbres/herbe et transparence (`BLEND`) pour les vitres et shaders alpha. Une texture de base vide (`_blank.dds`) avec une `txDetail` (`ksPerPixelMultiMap`) prend la texture de détail, répétée. Les sols multicouches (`ksMultilayer*`) reçoivent en plus un shader Godot (voir ci-dessous)
-- le matériau PBR du GLB (texture de détail dominante répétée tous les 6 m via `KHR_texture_transform`) reste le repli si materials.json manque.
+- La texture diffuse de chaque matériau est reprise, avec détourage (`MASK`) pour les shaders `AT`, arbres et herbe et transparence (`BLEND`) pour les vitres et shaders alpha. Une texture de base vide (`_blank.dds`) avec une `txDetail` (`ksPerPixelMultiMap`) prend la texture de détail, répétée.
+- Les sols multicouches (`ksMultilayer*`) reçoivent en plus un shader Godot, voir [Shaders Assetto Corsa](#shaders-assetto-corsa-sols-multicouches). Sans `materials.json`, le matériau PBR du GLB (texture de détail dominante répétée tous les 6 m par `KHR_texture_transform`) sert de repli.
 - Les spéculaires et reflets des autres shaders AC ne sont pas reproduits.
 - Sebring (layout `raceday`, textures d’origine) donne un GLB de 803 Mio et un `terrain.bin` de 16 Mio ; `--max-texture` réduit le poids du GLB au prix de la qualité des textures.
-- Il affiche un audit : orientation des faces, nombre de faces par matériau, clés inconnues, repères de route sans contact, ligne de départ éloignée de l’axe.
-- Chaque avertissement demande un contrôle avant de jouer.
-- Limites connues : le départ est lancé à 35 m de la ligne (sur une spéciale, l’axe est prolongé en ligne droite si la route avant la ligne manque), la route suit la ligne idéale de l’IA et non le milieu de la piste, les matériaux AC sont réduits à une couleur de base.
-- Une piste sans `fast_lane.ai` demande `--axis` (les `side_l.csv` / `side_r.csv` d’AC ne sont pas des bords de piste exploitables).
-- Les clés de surface rallye (`GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK`) sont reconnues
-- une clé inconnue est classée d’après son frottement. Un maillage physique dont la clé est absente de `surfaces.ini` et de la table est écarté (`droppedMeshKeys` du rapport, avec avertissement) ; `--surface-map` le réintègre. Un `.kn5` illisible (maillages animés notamment) est ignoré avec un avertissement. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
+
+#### Audit et limites
+
+L’import affiche un audit : orientation des faces, nombre de faces par matériau, clés inconnues, repères de route sans contact, ligne de départ éloignée de l’axe. Chaque avertissement demande un contrôle avant de jouer.
+
+- Le spawn est à 5 m et la porte de départ à 35 m du début de l’axe, soit 30 m d’élan. Sur une spéciale, l’axe est prolongé en ligne droite si la route avant la ligne manque.
+- La demi-largeur des portes est la moitié de la largeur médiane des lignes `AC_TIME_*` (7,5 m au moins).
+- La route suit la ligne idéale de l’IA et non le milieu de la piste.
+- Les clés de surface rallye (`GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK`) sont reconnues ; `ASPHALT`, `TARMAC` et `CONCRETE` donnent du `Asphalt`.
+- Pas de `fast_lane.ai`, clé de surface inconnue, maillage physique écarté, `.kn5` illisible : voir les [cas particuliers](../../docs/import-circuit-assetto-corsa.md#4-cas-particuliers) du guide d’import. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
 
 #### Couche de traces de pneus (Imola)
 
-Le GLB d'Imola contient une couche transparente de traces de pneus (matériau `tyres_add2`, 27 353 sommets sur tout le circuit) posée 0,40 à 0,51 m (médiane 0,45 m) au-dessus de l'asphalte : les traces flottaient dans l'air et projetaient leurs ombres sur la voiture (les calques `groove` et `marbles`, eux, sont à plat). `StageMaterials.LowerTyreMarkLayer` (appelé par `StageCatalog.Load`) abaisse les maillages de ce matériau de `TyreMarkLayerLowerMeters` = 0,43 m, selon la verticale du circuit, et désactive leur projection d'ombres. Après correction, l'écart à l'asphalte est de −1 à +6 cm (médiane +2 cm). Sans effet sur un circuit sans matériau `tyres_add2`. À contrôler en jeu à Tosa et dans les autres virages.
+Le GLB d’Imola contient une couche transparente de traces de pneus (matériau `tyres_add2`) posée 0,40 à 0,51 m au-dessus de l’asphalte. `StageMaterials.LowerTyreMarkLayer` (appelé par `StageCatalog.LoadVisual`) abaisse les maillages de ce matériau de `TyreMarkLayerLowerMeters` = 0,43 m, selon la verticale du circuit, et désactive leur projection d’ombres : sans cela les traces flottent et projettent leur ombre sur la voiture. L’écart à l’asphalte devient −1 à +6 cm. Les calques `groove` et `marbles` sont déjà à plat. Sans effet sur un circuit sans matériau `tyres_add2`. À contrôler en jeu à Tosa et dans les autres virages.
 
 #### Shaders Assetto Corsa (sols multicouches)
 
@@ -120,19 +150,19 @@ Vérification : `dotnet run --project src/RacingGame.Physics.Headless -c Release
 
 ## Compléter le manifeste
 
-Ajoutez `stage.json` dans le dossier. Vous pouvez partir du [manifeste d’Imola](imola_2024/stage.json). Ajustez les abscisses pour obtenir `spawn < départ < passages < arrivée`. `checkpointsMeters` peut être vide. Les demi-largeur et demi-hauteur des portes sont exprimées en mètres. Le chrono utilise le temps simulé et valide les portes dans l’ordre, en avançant.
+Ajoutez `stage.json` dans le dossier. Vous pouvez partir du [manifeste d’Imola](imola_2024/stage.json). Le bloc `timing` contient `spawnStationMeters`, `startStationMeters`, `checkpointsMeters` (liste), `finishStationMeters`, `gateHalfWidthMeters` et `gateHalfHeightMeters`, tous en mètres. Ajustez les abscisses pour obtenir `spawn < départ < passages < arrivée`, l’arrivée ne dépassant pas la longueur de la route. `checkpointsMeters` peut être vide. Les demi-largeur et demi-hauteur des portes sont strictement positives. Le chrono utilise le temps simulé et valide les portes dans l’ordre, en avançant.
 
 Les chemins de données sont relatifs au dossier de la spéciale. Le champ `visual` accepte une scène `.glb`, .tscn ou `.scn`. Une scène peut référencer plusieurs modèles et matériaux, y compris des ressources communes. Le préfixe `shared:` résout un chemin de scène sous `res://assets/`. Gardez la casse exacte de chaque chemin pour l’export. Les fichiers éditables peuvent rester dans un sous-dossier protégé par `.gdignore`.
 
-L’import Godot et l’export Windows utilisent les mêmes fichiers. Un dossier déposé dans le projet sera découvert au prochain lancement, après l’import de ses ressources. Dans une copie distribuée, les spéciales sont embarquées au moment de l’export.
+Un dossier déposé dans `content/stages` est découvert au prochain lancement, après l’import de ses ressources ; une copie distribuée reçoit les spéciales au moment de l’export (voir [Export et limites du format](#export-et-limites-du-format)).
 
 ### Gomme optionnelle
 
-Dans `stage.json`, le bloc `rubber` définit `halfWidthMeters` (demi-largeur couverte en mètres, route, vibreurs et 3 m de dégagement compris), `map` (chemin relatif facultatif vers un `.bin` RRB1), `asphalt` et `curb` (coefficients `dryGain`, `wetLoss`, `marblesLoss`), ainsi que `depositPerJoule` et `marblesPerJoule` (défaut 0). Sans bloc, aucune carte n'est chargée ; sans fichier de carte, une grille vide est créée. Les coefficients et autres réglages sont décrits dans le [README physique](../../src/RacingGame.Physics/README.md#gomme-sur-la-piste).
+Dans `stage.json`, le bloc `rubber` définit `halfWidthMeters` (demi-largeur couverte en mètres, route, vibreurs et 3 m de dégagement compris), `map` (chemin relatif facultatif vers un `.bin` RRB1), `asphalt` et `curb` (coefficients `dryGain`, `wetLoss`, `marblesLoss` et `debrisLoss`, avec les valeurs par défaut du [README physique](../../src/RacingGame.Physics/README.md#gomme-sur-la-piste)), ainsi que `depositPerJoule` et `marblesPerJoule` (défaut 0). Sans bloc, aucune carte n'est chargée ; sans fichier de carte, une grille vide est créée. Les coefficients et autres réglages sont décrits dans le [README physique](../../src/RacingGame.Physics/README.md#gomme-sur-la-piste).
 
 ### Eau et drainage optionnels
 
-Dans `stage.json`, le bloc `water` définit `halfWidthMeters` (demi-largeur de la grille d'eau en mètres, 12 par défaut des circuits livrés) et `map` (chemin relatif facultatif vers un `.bin` RWB1 produit par `--build-drainage-map`, voir [le toolkit](../../docs/integration-circuit-toolkit.md)). La carte donne par cellule (0,5 m le long de la route, 0,25 m en travers) la profondeur de cuvette (0 à 50 mm), les pentes de la surface remplie et le matériau. Sans bloc, ou sans fichier de carte, `StageSetup.Drainage` est un dévers uniforme de 2 % sans cuvette ; les dimensions de la carte doivent correspondre à la route et à `halfWidthMeters`.
+Dans `stage.json`, le bloc `water` définit `halfWidthMeters` (demi-largeur de la grille d'eau en mètres, strictement positive ; 12 pour les circuits livrés) et `map` (chemin relatif facultatif vers un `.bin` RWB1 produit par `--build-drainage-map`, voir [le toolkit](../../docs/integration-circuit-toolkit.md)). La carte donne par cellule (0,5 m le long de la route, 0,25 m en travers) la profondeur de cuvette (0 à 50 mm), les pentes de la surface remplie et le matériau. Sans bloc, ou sans fichier de carte, `StageSetup.Drainage` est un dévers uniforme de 2 % sans cuvette ; les dimensions de la carte doivent correspondre à la route et à `halfWidthMeters`.
 
 ## Vérifier un package
 
@@ -144,5 +174,5 @@ Cette commande valide les données physiques, puis vérifie un rejeu de franchis
 
 ## Format physique v1
 
-Le terrain binaire utilise l’ordre little-endian. Il débute par les octets `04 52 53 54 31` (`RST1` avec sa longueur), suivis du nombre de sommets et du nombre de triangles en `int32`. Chaque sommet contient six `float32`, soit la position XYZ en coordonnées physiques puis trois valeurs réservées. Chaque triangle contient trois indices `int32` à partir de zéro et un octet de matériau. Les valeurs sont numérotées de 0 à 7 dans l’ordre des noms de matériaux ci-dessus. Le fichier `obstacles.json` stocke les centres, axes unitaires et demi-dimensions des boîtes dans ce même repère physique.
+Le terrain binaire utilise l’ordre little-endian. Il débute par les octets `04 52 53 54 31` (`RST1` avec sa longueur), suivis du nombre de sommets et du nombre de triangles en `int32`. Chaque sommet contient six `float32`, soit la position XYZ en coordonnées physiques puis trois valeurs réservées. Chaque triangle contient trois indices `int32` à partir de zéro et un octet de matériau. Les valeurs sont numérotées de 0 à 7 dans l’ordre `asphalt`, `curb`, `grass`, `gravel`, `sand`, `snow`, `ice`, `dirt`. Le fichier `obstacles.json` stocke les centres, axes unitaires et demi-dimensions des boîtes dans ce même repère physique.
 

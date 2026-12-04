@@ -19,7 +19,7 @@ Module de pilotage virtuel, indépendant de Godot, de toute voiture et de tout c
 
 ## Contrat `DriverObservation`
 
-`DriverObservation` porte désormais `Kinematics` (`DriverKinematics` : position, orientation, vitesse linéaire du monde, vitesse de lacet), renseigné par `PhysicsSession`. Il est `null` pour une observation construite à la main ; `AiDriver` la refuse alors. Les autres sources de commandes l'ignorent.
+`DriverObservation` porte `Kinematics` (`DriverKinematics` : position, orientation, vitesse linéaire du monde, vitesse de lacet), renseigné par `PhysicsSession`. Il est `null` pour une observation construite à la main ; `AiDriver` la refuse alors. Les autres sources de commandes l'ignorent.
 
 ## Utilisation
 
@@ -45,14 +45,14 @@ LapRun lap = best.Replay(stage, in specs);                                   // 
 
 ## Braquage continu
 
-Le volant doit bouger comme une main, pas par paliers. `AiDriver` lit donc la ligne **à la position exacte de la voiture** entre deux nœuds : direction (tangentes interpolées), écart latéral, courbure anticipée et vitesse cible sont interpolés en un indice de nœud fractionnaire (`FractionalNode`), au lieu d'être pris au nœud le plus proche. Une valeur lue au nœud change par paliers tous les 5 m, et le rapport de direction (≈ 15) transformait chaque palier en saut du volant (mesuré : jusqu'à 0,6 rad en un pas de 2,5 ms sur l'ovale, 1,0 rad à Imola).
+Le volant doit bouger comme une main, pas par paliers. `AiDriver` lit donc la ligne **à la position exacte de la voiture** entre deux nœuds : direction (tangentes interpolées), écart latéral, courbure anticipée et vitesse cible sont interpolés en un indice de nœud fractionnaire (`FractionalNode`), au lieu d'être pris au nœud le plus proche. Une valeur lue au nœud le plus proche changerait par paliers tous les 5 m, et le rapport de direction (≈ 15) transformerait chaque palier en saut du volant.
 
 | Propriété d'`AiDriver` | Rôle | Unité | Défaut |
 | --- | --- | --- | --- |
-| `MaxWheelRateRadPerSec` | Vitesse maximale de variation de l'angle de volant commandé ; 0 supprime la limite. Une main tourne un volant à ≈ 4 rad/s, la valeur par défaut est plus large pour suivre une voiture qui tourne vite, mais supprime les sauts qu'une bosse ou un vibreur provoquait. La première commande d'un essai n'est pas limitée. | rad/s (au volant) | 16 |
+| `MaxWheelRateRadPerSec` | Vitesse maximale de variation de l'angle de volant commandé ; 0 supprime la limite. Une main tourne un volant à ≈ 4 rad/s, la valeur par défaut est plus large pour suivre une voiture qui tourne vite, mais supprime les sauts qu'une bosse ou un vibreur provoquerait. La première commande d'un essai n'est pas limitée. | rad/s (au volant) | 16 |
 | `YawDampingFilterSeconds` | Constante de temps du filtre sur l'erreur de vitesse de lacet qui alimente l'amortissement : le rapport de direction multiplie les vibrations des vibreurs sur cette mesure. | s | 0,04 |
 
-Mesures (Porsche 992) : sur l'ovale, plus grand saut 0,61 → 0,008 rad par pas et écart quadratique 0,052 → 0,001 ; à Imola, plus grand saut 1,0 → 0,04 rad par pas (la limite), avec 0,12 % des pas à la limite, dans les chicanes. Les temps de tour ne changent pas (ovale 31,6 s, tour optimal 27,85 s contre 27,86 s). Les replays enregistrés avant ce correctif contiennent l'ancien braquage en paliers : ils se rejouent à l'identique, il faut les enregistrer de nouveau pour profiter du correctif.
+Mesures (Porsche 992) : sur l'ovale, plus grand saut 0,008 rad par pas et écart quadratique 0,001 ; à Imola, plus grand saut 0,04 rad par pas (la limite), avec 0,12 % des pas à la limite, dans les chicanes.
 
 ## Limites de piste
 
@@ -62,7 +62,7 @@ Mesures (Porsche 992) : sur l'ovale, plus grand saut 0,61 → 0,008 rad par pas 
 | --- | --- | --- | --- |
 | `Strict` | asphalte | demi-largeur de la voiture | Toute la voiture reste sur l'asphalte. Un vibreur est hors limites. |
 | `Curbs` (défaut du mode optimal) | asphalte, vibreurs | demi-largeur de la voiture | Toute la voiture reste sur l'asphalte ou les vibreurs. |
-| `Free` | asphalte, vibreurs | 0 m | Le centre de la voiture peut atteindre le bord : les roues extérieures peuvent le dépasser. C'est le comportement historique du pilote régulier. |
+| `Free` | asphalte, vibreurs | 0 m | Le centre de la voiture peut atteindre le bord : les roues extérieures peuvent le dépasser. C'est le comportement du pilote régulier (valeurs par défaut de `CorridorOptions`). |
 
 La **demi-largeur de la voiture** (`TrackLimitsExtensions.CarHalfWidthMeters`) se déduit des caractéristiques : la moitié de la plus large des deux voies (`frontTrackMeters`, `rearTrackMeters`) plus la moitié de la largeur du pneu (`tireWidthMeters`, ou 0,64 rayon de roue si le véhicule n'en donne pas) ; 0,97 m pour la Porsche 992. Le couloir est ainsi rétréci de cette valeur de chaque côté : tant que le centre de la voiture suit une ligne du couloir, la face extérieure du pneu extérieur ne dépasse pas le bord. La surface est jugée par matériau lu sur le terrain, pas par la géométrie du circuit : une zone d'asphalte hors piste (échappatoire, voie des stands à côté de la piste) reste roulable tant qu'elle est de niveau avec la route et sans obstacle.
 
@@ -96,7 +96,7 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 3. **Apprentissage en boucle fermée** : à chaque tour simulé, `LapSimulation` relève par nœud l'écart de ligne maximal, l'écart de lacet (vitesse de lacet moins celle que demande la trajectoire), le rapport vitesse réelle sur vitesse cible, l'utilisation d'adhérence des pneus (télémétrie du solveur) et le dépassement des limites. Là où la voiture a gardé sa ligne (écart < 2 m) et atteint sa cible (rapport ≥ 0,9), le coefficient du nœud croît de 3 %
 
 - là où elle glisse (écart > 2,8 m, ou rapport < 0,88 avec les pneus près du pic) ou sort des limites, il perd 3 % sur ±2 nœuds
-- un tour perdu (sortie de ligne de plus de 4 m, tête-à-queue, temps écoulé) coupe les 12 nœuds qui précèdent l'échec (3 % la première fois, plus à chaque tour perdu de suite). Le profil de vitesse propage ensuite chaque coupure vers l'arrière, dans les freinages. Une piste s'arrête après 3 itérations sans gain de plus de 0,02 s, ou 3 tours perdus de suite. Le meilleur tour valide, toutes pistes confondues, est gardé quoi qu'il arrive ensuite.
+- un tour perdu (sortie de ligne de plus de 4 m, tête-à-queue, temps écoulé) coupe les 12 nœuds qui précèdent l'échec et les 2 qui le suivent (3 % la première fois, plus à chaque tour perdu de suite). Le profil de vitesse propage ensuite chaque coupure vers l'arrière, dans les freinages. Une piste s'arrête après 3 itérations sans gain de plus de 0,02 s, ou 3 tours perdus de suite. Le meilleur tour valide, toutes pistes confondues, est gardé quoi qu'il arrive ensuite.
 
 4. **Tour d'échauffement** : sur une boucle, le pilote roule `WarmupLaps` (1) tour préparatoire avec la même ligne et les mêmes coefficients, puis le tour retenu est un tour lancé. La chronométrie de la session (`StageTiming`) s'arrête à la première arrivée : le tour est donc chronométré par un second `StageTiming`, armé 40 m avant la ligne de départ une fois que `AiDriver.LoopsCompleted` a atteint le nombre de tours d'échauffement. Les portes (départ, points de passage dans l'ordre, arrivée) valident le tour. Sur l'ovale, le tour du départ arrêté finit à 28 °C, le tour lancé au rythme régulier à 32 °C et au rythme appris jusqu'à 45 °C
 
@@ -114,11 +114,11 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 | `WarmupLaps` | Tours préparatoires avant le tour chronométré (boucle) | 1 |
 | `RegularPace` / `StartPace` | Rythme du tour régulier / de départ de l'apprentissage | 0,85 / `RegularPace` |
 | `LineBlends` | Parts de la ligne au chrono essayées (0 est le centre, toujours essayé) | 1, 0,6, 0,3 |
-| `SpeedCeiling` | Plafond de la vitesse demandée, en part de la limite de virage (rythme × coefficient) ; 1,04 dans `LapDriver` | 1,04 |
-| `GrowthPerIteration` | Croissance relative du coefficient avec de la marge ; 1 % dans `LapDriver` (un tour simulé coûte assez cher pour que le pas soit plus large) | 3 % |
-| `FailureReduction` | Réduction relative du coefficient là où la voiture glisse ou sort ; 3 % dans `LapDriver` | 3 % |
-| `StaleIterationsToStop` | Itérations sans gain avant d'arrêter une piste ; 3 dans `LapDriver` | 3 |
-| `MinGainSeconds` | Gain minimal pour compter comme un progrès ; 0,05 s dans `LapDriver` | 0,02 s |
+| `SpeedCeiling` | Plafond de la vitesse demandée, en part de la limite de virage (rythme × coefficient) | 1,04 |
+| `GrowthPerIteration` | Croissance relative du coefficient avec de la marge | 3 % |
+| `FailureReduction` | Réduction relative du coefficient là où la voiture glisse ou sort | 3 % |
+| `StaleIterationsToStop` | Itérations sans gain avant d'arrêter une piste | 3 |
+| `MinGainSeconds` | Gain minimal pour compter comme un progrès | 0,02 s |
 | `MaxLostLapsInARow` | Tours perdus de suite avant d'abandonner une piste | 3 |
 | `StressOffLineMeters`, `HeadroomOffLineMeters` | Écart de ligne au-delà duquel un nœud glisse / en deçà duquel il peut gagner | 2,8 m / 2 m |
 | `StressSpeedRatio`, `HeadroomSpeedRatio`, `NearPeakGrip` | Rapport vitesse réelle / cible sous lequel un nœud glisse / au-dessus duquel il peut gagner ; adhérence moyenne à partir de laquelle les pneus sont près du pic | 0,88 / 0,9 / 0,9 |
@@ -127,6 +127,8 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 | `Seed` | Graine des variantes de candidats (voir `CandidatesPerIteration`) | 0 |
 | `CandidatesPerIteration` | Candidats par piste et par itération : le premier applique la mise à jour simple, les autres multiplient la croissance par un facteur aléatoire (graine) par tronçon de 16 nœuds ; le résultat dépend de ce nombre, jamais du degré de parallélisme | 1 |
 | `MaxParallelism` | Simulations simultanées (0 = tous les cœurs) ; ne change que la durée | 0 |
+
+L'outil `--lap` du headless (`LapDriver`) n'utilise pas `OptimalLapSearch` : il apprend avec sa propre boucle simplifiée (croissance de 1 %, plafond de 1,04, gain minimal de 0,05 s, réduction de 10 % autour d'un échec, arrêt après 3 itérations sans gain).
 
 Si le budget est épuisé (`StopReason` « iterations » ou « time »), le résultat est le meilleur tour valide déjà trouvé, au minimum le tour régulier, qui est toujours roulé (une durée maximale ne l'interrompt pas, et la recherche de ligne, bornée par `MaxEvaluations`, n'est pas interrompue non plus).
 
@@ -147,24 +149,22 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 
 ## Adhérence variable (eau sur la piste)
 
-Plan 15 (pluie), prompt 11.
-
 - `WetGripField` lit l'eau (`TrackWaterState`) sous la ligne : par nœud, la moyenne de `(1 − w) + w · ratio` sur trois points à ± 1 m de la ligne (`w` = humidité de la profondeur, `ratio` = adhérence latérale du profil mouillé du composé monté sur son profil sec, `WetGripField.WetRatioOf`), et une vitesse plafonnée à 0,9 fois le début d'aquaplanage (`Aquaplaning.OnsetSpeed`) là où le film dépasse 1 mm.
 - `new AiDriver(..., wetGrip: champ)` relit l'eau à la première commande puis toutes les 5 s de temps simulé, hors du pas du solveur, et refait le profil en place (`SpeedProfile.Fill`, tableaux préalloués) : le grip latéral (base et appui) et le freinage sont multipliés par le facteur, la poussée est bornée à ce facteur fois la poussée maximale du sec.
 - La capacité reste mesurée sur le sec avec le composé monté.
-- Sans `wetGrip`, le profil est celui du sec au bit près (tour d'Imola sec 157,035257 s avant et après).
+- Sans `wetGrip`, le profil est celui du sec au bit près (tour d'Imola sec : 157,035257 s).
 - Imola, Porsche, I 50 à l'équilibre, pace 0,8 : slick +65 % sur le sec (le slick ne garde que 31 % de son adhérence latérale sur mouillé), pneus pluie 16 % plus rapides que le slick (219 s contre 259 s).
 - Pas de trajectoire « pluie » distincte.
 
 ## Limites actuelles
 
-- Un seul véhicule par session : il n'existe ni plusieurs simulations dans une session de jeu, ni collision voiture contre voiture, ni dépassement. Le pilote suit sa ligne sans voir les autres.
+- Le pilote suit sa ligne sans voir les autres voitures : pas de dépassement ni d'évitement. Dans une session à adversaires, l'hôte câble un `AiDriver` par adversaire (ligne à l'axe du couloir, rythme 0,8) quand `HostOptions.OpponentCapability` fournit sa capacité ; sans elle, l'adversaire reste immobile.
 - `AiDriver` suit la ligne qu'on lui donne à un rythme régulier ; le mode [chrono optimal](#chrono-optimal) fournit la ligne, les coefficients et l'échauffement, mais reste une recherche dans un budget : l'optimum n'est pas prouvé.
 - Le mode optimal ne tient compte ni de l'usure ni du carburant, et l'échauffement ne couvre qu'une boucle. Les mélanges de lignes et les seuils d'apprentissage sont réglés sur la Porsche 992, l'ovale, la chicane et Imola ; une autre voiture peut demander d'autres valeurs.
 - Un `OptimalLapResult` ne se rejoue que sur le même solveur, la même capacité et les mêmes options.
-- La capacité se mesure dans le projet headless ; le jeu n'a pas encore de moyen de l'obtenir (mesure déplacée dans le module, ou valeurs mises en cache dans le package du véhicule).
+- La capacité se mesure dans le projet headless (`CalibrationScenarios.MeasureEnvelope`) ; le module ne sait pas la mesurer, l'appelant la fournit (`HostOptions.OpponentCapability` pour l'hôte).
 - Asphalte sec ou eau lue sous la ligne (voir adhérence variable) ; pas de reprise après une sortie de piste.
-- Pas d'enregistrement ni de rejeu des commandes (le résultat optimal est rejouable en recréant le pilote, pas en relisant des commandes).
+- Le module n'enregistre rien lui-même : le résultat optimal est rejouable en recréant le pilote (`OptimalLapResult.Replay`), et `Replay` accepte un `wrap` pour y poser un `ReplayRecorder` (le headless écrit ainsi un `.rgreplay` avec `--ai-lap … --ai-mode optimal --record`, voir [replay.md](../../docs/replay.md)).
 
 ## Vérification
 
