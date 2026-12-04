@@ -24,6 +24,8 @@ src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
 src/RacingGame.ForceFeedback/**	retour de force|FFB :
 src/RacingGame.Frontend/**	frontend :|réglages utilisateur
 src/RacingGame.Host/Controls/**	contrôles :|frontière|architecture
+src/RacingGame.Host/Link/**	lien :|pause :|options :|frontière|architecture
+src/RacingGame.Host/Session/EngineSession*.cs	lien :|pause :|options :|frontière|architecture
 src/RacingGame.Host/PauseArbiter.cs	pause :|frontière|architecture
 src/RacingGame.Host/InputRouter.cs	pause :|frontière|architecture
 src/RacingGame.Host/HostKeys.cs	pause :|frontière|architecture

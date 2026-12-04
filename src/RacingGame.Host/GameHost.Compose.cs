@@ -117,6 +117,7 @@ public sealed partial class GameHost
         ComposedSession composed = Composed;
         RealtimePhysicsLoop loop = _loop!;
         ControlsService controls = _controls!;
+        ConnectLink();
 
         // 7. Essuie-glaces : les spécifications viennent du modèle visuel, résolues avant le démarrage de la boucle.
         if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)
@@ -226,7 +227,7 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.Camera: _camera.ToggleView(); break;
             case RacingGame.Controls.ControlActionKind.FreeCamera: _camera.ToggleFreeCamera(); break;
             case RacingGame.Controls.ControlActionKind.Telemetry: TelemetryVisible = !TelemetryVisible; _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
-            case RacingGame.Controls.ControlActionKind.FfbSettings: _ffbTuner.Announce(); break;
+            case RacingGame.Controls.ControlActionKind.FfbSettings: if (!TryPauseInLauncher("ffb")) _ffbTuner.Announce(); break;
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
                 or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
                 _ffbTuner.Run(kind); break;

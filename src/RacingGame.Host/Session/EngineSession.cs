@@ -17,6 +17,14 @@ public static class EngineLaunch
         return (s.ExecutablePath, arguments);
     }
 
+    /// <summary>Comme <see cref="Build(EngineLaunchSettings, string)"/>, et remplace aussi <c>{link}</c> par le nom du tube.</summary>
+    public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath, string linkName)
+    {
+        (string fileName, string arguments) = Build(s, sessionPath);
+        if (linkName.Contains('"')) throw new ArgumentException("Guillemet interdit dans un nom de tube.");
+        return (fileName, arguments.Replace("{link}", linkName, StringComparison.Ordinal));
+    }
+
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
     public static string? FindRepositoryRoot(string startDirectory)
     {
@@ -26,7 +34,7 @@ public static class EngineLaunch
     }
 }
 
-public enum EngineSessionState : byte { Ready = 0, Running = 1 }
+public enum EngineSessionState : byte { Ready = 0, Running = 1, Paused = 2 }
 
 /// <summary>Processus d'un moteur lancé ; remplaçable dans les scénarios.</summary>
 internal interface IEngineProcess : IDisposable
@@ -40,7 +48,7 @@ internal sealed class SystemEngineProcess(Process process) : IEngineProcess
     public void Dispose() => process.Dispose();
 }
 
-public sealed class EngineSession : IDisposable
+public sealed partial class EngineSession : IDisposable
 {
     private readonly HostUserData _data;
     private readonly EngineLaunchSettings _settings;
@@ -66,7 +74,10 @@ public sealed class EngineSession : IDisposable
 
     private string Directory => HostPaths.UserDataDirectory(_settings.Engine);
 
-    public EngineSessionState State => _process is not null || UserDataLock.IsHeld(Directory) ? EngineSessionState.Running : EngineSessionState.Ready;
+    public EngineSessionState State =>
+        _process is null && !UserDataLock.IsHeld(Directory) ? EngineSessionState.Ready
+        : _paused && IsLinked ? EngineSessionState.Paused
+        : EngineSessionState.Running;
 
     public bool CanLaunch => State == EngineSessionState.Ready && File.Exists(_settings.ExecutablePath);
 
@@ -86,8 +97,9 @@ public sealed class EngineSession : IDisposable
             _data.Flush();
             string sessionPath = Path.Combine(Directory, SessionRequest.FileName);
             _data.Options.BuildRequest().Save(sessionPath);
-            (string file, string arguments) = EngineLaunch.Build(_settings, sessionPath);
-            _process = _start(file, arguments);
+            (string file, string arguments) = StartLink(sessionPath);
+            try { _process = _start(file, arguments); }
+            catch { EndLink(); throw; }
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
@@ -100,11 +112,18 @@ public sealed class EngineSession : IDisposable
 
     public void Update()
     {
-        if (_process is { HasExited: true } process)
+        UpdateLink();
+        if (_process is { HasExited: true } || (_quitDeadline != 0 && Stopwatch.GetTimestamp() > _quitDeadline))
         {
-            process.Dispose();
+            _process?.Dispose();
             _process = null;
+            EndLink();
             _data.Reload();
+        }
+        if (_relaunch && State == EngineSessionState.Ready)
+        {
+            _relaunch = false;
+            Launch();
         }
     }
 
@@ -112,5 +131,6 @@ public sealed class EngineSession : IDisposable
     {
         _process?.Dispose();
         _process = null;
+        EndLink();
     }
 }

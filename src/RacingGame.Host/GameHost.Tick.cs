@@ -65,6 +65,7 @@ public sealed partial class GameHost
         if (!_started || _disposed) return;
         RealtimePhysicsLoop loop = _loop!;
         _router.Tick();
+        PumpLink();
         double delta = double.IsFinite(realDeltaSeconds) && realDeltaSeconds > 0d ? realDeltaSeconds : 0d;
         if (_pause is { } pause && pause.IsRaised(PauseReason.Countdown))
         {

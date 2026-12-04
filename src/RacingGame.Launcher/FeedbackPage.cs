@@ -51,11 +51,14 @@ public sealed class FeedbackPage : UserControl
         Content = root;
     }
 
+    /// <summary>Faux hors <c>Ready</c> : état du volant, sortie et test d'effet inactifs (le jeu tient le volant).</summary>
+    public bool DevicesActive { get; set; } = true;
+
     /// <summary>À appeler à chaque image tant que la page est affichée.</summary>
     public void Tick()
     {
         bool locked = _catalog.IsReadOnly;
-        _top.IsEnabled = !locked;
+        _top.IsEnabled = !locked && DevicesActive;
         _reader.Tick();
         if (_controls.Revision != _revision)
         {

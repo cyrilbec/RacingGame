@@ -45,6 +45,6 @@ public sealed class LauncherSettings
         string client = Path.Combine(root, "src", "RacingGame.Client");
         return new EngineLaunchSettings(HostEngine.Godot,
             Path.Combine(root, "Godot_exe", "Godot_v4.7.2-stable_mono_win64_console.exe"),
-            "--path \"" + client + "\" -- --session {session}", client);
+            "--path \"" + client + "\" --fullscreen -- --session {session} --link {link}", client);
     }
 }

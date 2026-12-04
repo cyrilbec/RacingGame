@@ -24,15 +24,20 @@ public partial class MinimalHud
     private Label? _pauseBanner;
     private int _pauseShown = -1;
 
-    /// <summary>Bandeau de pause (<c>FrameView.PauseState</c> : 1 pause, 2 reprise) ; un seul texte par valeur affichée.</summary>
+    /// <summary>Bandeau de pause (<c>FrameView.PauseState</c> : 1 pause, 2 reprise, 3 pause dans le launcher) ; un seul texte par valeur affichée.</summary>
     internal void PresentPause(byte state, float countdown)
     {
         if (_pauseBanner is null) return;
-        int key = state switch { 1 => 1, 2 => 100 + (int)Mathf.Ceil(countdown), _ => 0 };
+        int key = state switch { 1 => 1, 2 => 100 + (int)Mathf.Ceil(countdown), 3 => 3, _ => 0 };
         if (key == _pauseShown) return;
         _pauseShown = key;
         if (key == 0) { _pauseBanner.Hide(); return; }
-        _pauseBanner.Text = state == 1 ? "Pause — Échap : reprendre · Maj+Échap : quitter" : $"Reprise dans {key - 100}";
+        _pauseBanner.Text = state switch
+        {
+            1 => "Pause — Échap : reprendre · Maj+Échap : quitter",
+            3 => "Pause — réglages dans le launcher",
+            _ => $"Reprise dans {key - 100}"
+        };
         _pauseBanner.Show();
     }
 

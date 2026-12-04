@@ -103,4 +103,7 @@ public sealed record HostOptions
 
     /// <summary>Le jeu est seul écrivain des réglages de son moteur : <see cref="GameHost.Create"/> prend le verrou du dossier (contrat-session.md).</summary>
     public bool OwnsUserData { get; init; }
+
+    /// <summary>Nom du tube du launcher (contrat-lien.md) ; nul = mode autonome.</summary>
+    public string? LinkName { get; init; }
 }

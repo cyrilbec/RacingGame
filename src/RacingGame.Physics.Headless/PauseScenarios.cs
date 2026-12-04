@@ -26,7 +26,7 @@ internal static class PauseScenarios
         public HashSet<int> Held { get; } = [];
         public GameHost Host { get; }
 
-        public Rig(bool replay)
+        public Rig(bool replay, string? linkName = null)
         {
             _root = Path.Combine(Path.GetTempPath(), "rg-pause-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_root);
@@ -38,6 +38,7 @@ internal static class PauseScenarios
                 VehicleId = VehicleId,
                 StageId = StageId,
                 ReplayPath = path,
+                LinkName = linkName,
                 IsKeyDown = code => (code == HostKeys.Shift && ShiftDown) || Held.Contains(code),
             });
             Host.Start();

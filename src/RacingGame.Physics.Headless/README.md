@@ -7,6 +7,7 @@ Scénarios ciblés :
 - `runtime DirectInput` (`DirectInputRuntimeScenarios.VerifySimulatedLifecycle`) : cadence 400 Hz du worker simulé, statut et arrêt du thread après `Dispose`, sans Godot ni périphérique. Lancement seul : `--directinput-runtime`.
 - `mouvement de caisse` (`VehicleBodyMotionScenarios.RestAndAcceleration`) : force au repos, dérivée d’une accélération constante, reset.
 - `composition de session` ([`SessionCompositionScenarios`](SessionCompositionScenarios.cs)) : spawn, priorité des commandes, refus d’une fabrique sans solveur.
+- Scénarios « lien : » ([`LinkScenarios`](LinkScenarios.cs)) : protocole, dialogue, options à distance, pause liée, recommencer et quitter, rupture, autonome, session liée. Ils ouvrent un vrai tube dans le même processus, sans Godot ni fenêtre ; filtre : `RG_ONLY="lien :"`.
 
 ## Exécuter et diagnostiquer
 
