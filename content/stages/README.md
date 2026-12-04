@@ -60,7 +60,7 @@ Les données de `content/` (`vehicles`, `stages`, `surfaces`) sont lues sur disq
 
 Le manifeste peut fixer `pitLimitKph` (km/h, facultatif) : cette consigne remplace celle du limiteur de stand du véhicule (`physics.pitLimiter.speedLimitKph`, 60 par défaut). Les stages existants ne la définissent pas.
 
-Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
+Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Avec `tirePatchFollowsSlope: true`, le patch de contact d’un pneu suit la pente du plan tangent sous le centre de roue (dévers compris) ; sans la clé, la hauteur reste calculée point par point. Seul Daytona l’active. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
 
 ## Imola 2024
 
@@ -81,8 +81,10 @@ Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Cor
 Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
 
 ```powershell
-./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona -Layout sportscar -Id daytona -Name "Daytona International Speedway" -Exclude "^(heli_|blimp|plane|audiosources)" -SurfaceMap tools/content/assetto_corsa/surface-maps/daytona.json -ImportGodot
+./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona -Layout sportscar -Id daytona -Name "Daytona International Speedway" -Exclude "^(heli_|blimp|plane|audiosources)" -SurfaceMap tools/content/assetto_corsa/surface-maps/daytona.json -FollowSlope -ImportGodot
 ```
+
+Le drapeau `-FollowSlope` écrit `tirePatchFollowsSlope: true` dans `stage.json` ; un réimport avec `-Force` doit le conserver.
 
 Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ignorée`. Ce fichier est écarté par `-Exclude` et ne fait pas partie de la piste ; l’avertissement est émis avant le filtre, il est donc sans effet sur le package. Aucune clé de surface inconnue et aucun maillage abandonné.
 

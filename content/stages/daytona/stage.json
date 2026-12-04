@@ -6,6 +6,7 @@
   "visual": "daytona.glb",
   "obstacles": "obstacles.json",
   "preferEarlierTerrainTriangles": true,
+  "tirePatchFollowsSlope": true,
   "timing": {
     "spawnStationMeters": 5,
     "startStationMeters": 35.0,
