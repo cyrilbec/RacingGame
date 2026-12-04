@@ -164,6 +164,16 @@ public sealed partial class VehicleSimulator
         }
     }
 
+    private bool _tirePatchFollowsSlope;
+
+    internal bool ProbeTireContact(Vector3 center, Vector3 wheelForward, bool frontAxle, out float heightMeters, out Vector3 normal)
+    {
+        bool hit = TrySampleTireContact(center, wheelForward, Span<TireSurface>.Empty, true, frontAxle, out TrackSurfaceSample surface);
+        heightMeters = surface.HeightMeters;
+        normal = surface.Normal;
+        return hit;
+    }
+
     private bool TrySampleTireContact(Vector3 center, Vector3 wheelForward, Span<TireSurface> patch, bool sampleTread,
         bool frontAxle, out TrackSurfaceSample surface)
     {

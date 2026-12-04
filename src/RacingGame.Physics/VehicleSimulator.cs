@@ -99,6 +99,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     {
         _track = trackQuery ?? throw new ArgumentNullException(nameof(trackQuery));
         _barriers = trackQuery as ITrackCollisionQuery;
+        _tirePatchFollowsSlope = trackQuery is ITireContactPolicy { TirePatchFollowsSlope: true };
     }
 
     public void SetDriverInputs(in DriverInputs inputs)

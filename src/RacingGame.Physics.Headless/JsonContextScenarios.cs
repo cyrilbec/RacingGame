@@ -17,7 +17,7 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class JsonContextScenarios
 {
-    // Empreintes SHA-256 mesurées avec le JSON par réflexion (commit précédant la bascule), jamais modifiées ensuite ; les trois empreintes « vehicle » ont été recalées après la fusion avec main, puis regénérées (décision utilisateur, 2026-12-03) : elles dépendent des dossiers audio/ et props/ locaux, ignorés par git.
+    // Empreintes SHA-256 mesurées avec le JSON par réflexion (commit précédant la bascule), jamais modifiées ensuite ; les trois empreintes « vehicle » ont été recalées après la fusion avec main, puis regénérées (décision utilisateur, 2026-12-03) : elles dépendent des dossiers audio/ et props/ locaux, ignorés par git. Les trois empreintes « stage » ont été recalées au plan 47 (champ tirePatchFollowsSlope de StagePackage) ; les clés « vehicle » et « surfaces » sont inchangées.
     // Clé : « vehicle:<dossier> », « surfaces », « stage:<dossier> ». Une clé absente fait échouer le scénario en affichant l'empreinte observée.
     private static readonly Dictionary<string, string> Expected = new(StringComparer.Ordinal)
     {
@@ -25,9 +25,9 @@ internal static class JsonContextScenarios
         ["vehicle:mercedes_amg_gt3"] = "849C03459DB1469FEE6E222CDFE67B5C82C8733EF9C08AB16CAE29AB09DEF48D",
         ["vehicle:porsche_992_gt3_cup"] = "A8AE0DD8B1A7B89DCFEC87B798B1686459D37BC9CBBF0EAE91488C45949A87A6",
         ["surfaces"] = "7C6A8CACC2CA08E2AD46D98592D1844CB3BCED6465F29545F0FBABAB6B0EE015",
-        ["stage:imola_2024"] = "B9D9E2929412999507BC41797BFC7B051C8059750E1D398941400188D43EFFF3",
-        ["stage:sebring"] = "EC693A3894F6618100BD9F178169A1567398F4CA501AF49496913B824E8CB404",
-        ["stage:daytona"] = "CEA93F28C6102A153E4FA8C9A0F2C727906B243938ECF72F1D33E0419C43E80D",
+        ["stage:imola_2024"] = "0A8E12FD143A001A751D105880DE6EF75935F5DBEB7963C3E80E6022D9FE2CEB",
+        ["stage:sebring"] = "92A925B8F6024AFD5CEC8385818ED581BB7ACE3BE3C44A9806E840D26814E084",
+        ["stage:daytona"] = "5E6E55F8329E2C0CCF743E568F46B7E78A1DC243861DD015A22B77B900F01099",
     };
 
     public static void Verify(string packagesDirectory, string stagesDirectory)
