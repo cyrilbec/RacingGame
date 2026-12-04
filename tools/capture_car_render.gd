@@ -4,7 +4,7 @@ const Verify := preload("verify_vehicle.gd")
 
 # Captures de rendu d'une voiture (plan 36, contrat-capture.md), avec affichage :
 # -- --capture <dossier> --vehicle <id> --state propre|sale|pluie|degats
-# Ecrit <vue>.png (34avant, profil, 34arriere, roue, poursuite, cockpit) et gpu.txt (temps GPU moyen en vue poursuite).
+# Ecrit <vue>.png (34avant, profil, 34arriere, roue, poursuite, capot, cockpit) et gpu.txt (temps GPU moyen en vue poursuite).
 # Les 4 vues exterieures utilisent une Camera3D dediee, placee exactement dans le repere du modele (la camera libre de ChaseCamera
 # ne pose que par orbite ou vol, sans position imposee) ; poursuite et cockpit passent par ToggleView de ChaseCamera.
 
@@ -114,6 +114,19 @@ func run() -> void:
 	var file := FileAccess.open(output.path_join("gpu.txt"), FileAccess.WRITE)
 	file.store_string("gpu_ms=%.3f\nvehicule=%s\netat=%s\n" % [gpu, vehicle_id, state])
 	file.close()
+	# Vue capot (plan 42) : pose et FOV du jeu (index 1 de ChaseCamera), sans reproduire la pose a la main.
+	while int(cam.get("ViewIndex")) != 1 and guard < 16:
+		cam.call("ToggleView")
+		await process_frame
+		await process_frame
+		guard += 1
+	if int(cam.get("ViewIndex")) != 1:
+		fail("La vue capot est indisponible.")
+		return
+	for i in 10:
+		await process_frame
+	if not await capture(output.path_join("capot.png")):
+		return
 	while int(cam.get("ViewIndex")) != 2 and guard < 16:
 		cam.call("ToggleView")
 		await process_frame

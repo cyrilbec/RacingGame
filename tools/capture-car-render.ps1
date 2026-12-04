@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
 $client = Join-Path $repository 'src/RacingGame.Client'
-$views = @('34avant', 'profil', '34arriere', 'roue', 'poursuite', 'cockpit')
+$views = @('34avant', 'profil', '34arriere', 'roue', 'poursuite', 'capot', 'cockpit')
 $root = Join-Path $repository 'captures/rendu-voiture'
 $folder = Join-Path $root $Tag
 
