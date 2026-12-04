@@ -49,7 +49,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 06 — Script de planches, statistiques et comparaison](prompt-06.md) — Fait — -Compare non testé (pas de dossier Godot)
 - [Prompt 07 — Préréglages de qualité](prompt-07.md) — Fait — diagnostic Lumen (vue de couverture) non obtenu
 - [Prompt 08 — Matériaux par script et matériau de nuage](prompt-08.md) — Fait — compilation des shaders de M_RgCloud non vérifiée
-- [Prompt 09 — Nuages : champ de couverture, composant et ombres](prompt-09.md) — À faire — dépend de 07, 08 — essai en jeu
+- [Prompt 09 — Nuages : champ de couverture, composant et ombres](prompt-09.md) — À faire — dépend de 07, 08 — essai en jeu — BLOQUÉ : matériau Volume M_RgCloud donne un écran noir, crash si ombres de nuages actives (cause non trouvée)
 - [Prompt 10 — Météo : couverture, pluie et brouillard](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 - [Prompt 11 — Post-traitement](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — Mirage de chaleur](prompt-12.md) — À faire — dépend de 08, 11
