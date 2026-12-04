@@ -4,6 +4,7 @@
 #include "RacingCarPawn.h"
 #include "RacingHud.h"
 #include "RacingRender.h"
+#include "RacingEnvironment.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -102,6 +103,7 @@ void ARacingGameMode::StartPlay()
 			}
 		}
 	}
+	if (UWorld* World = GetWorld()) World->SpawnActor<ARacingEnvironment>();
 	Super::StartPlay();
 }
 
