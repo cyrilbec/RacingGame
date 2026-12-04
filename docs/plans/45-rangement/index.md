@@ -22,11 +22,13 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : jonction acceptée (import Godot et `verify_dashboard_leds.gd` sur `porsche_992_gt3_cup` verts à travers une jonction `src/RacingGame.Client/vehicles` vers `content/vehicles`).
+- Prompt 01 : dans un worktree neuf, compiler le C# (`dotnet build src/RacingGame.Client`) avant tout import Godot, sinon l'import plante (-1073741819).
+- Consigne de l'utilisateur pour la suite du plan : ni `verify-quick` ni Godot avant la fin (exception unique : l'essai du prompt 01) ; contrôles reportés à décider en finalisation.
 
 ## Prompts
 
-- [Prompt 01 — Essai de jonction](prompt-01.md) — À faire
+- [Prompt 01 — Essai de jonction](prompt-01.md) — Fait
 - [Prompt 02 — Contenu commun dans content/](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Clients déplacés et renommés](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Outils rangés par moteur et vérification par client](prompt-04.md) — À faire — dépend de 03
