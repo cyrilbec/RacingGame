@@ -27,11 +27,12 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `OptionCatalog.Open(HostContent)` ajouté hors contrat pour créer le catalogue hors partie ; `OptionsScenarios` expose une méthode par scénario, `Verify` les enchaîne.
+- Prompt 01 : références figées de la requête de session : véhicule `2024_porsche_992_gt3_r`, spéciale `imola_2024`, conditions Dry 40 1 1 FromWeather « slick ». Le scénario « réglage au volant » lève NotImplementedException jusqu'au prompt 12.
 
 ## Prompts
 
-- [Prompt 01 — Scénarios « options : » et surfaces vides](prompt-01.md) — À faire
+- [Prompt 01 — Scénarios « options : » et surfaces vides](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « pause : », « contrôles : », entrées et surfaces vides](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Dossier utilisateur et contenu hors moteur](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Catalogue : partie, météo, rendu, simulation](prompt-04.md) — À faire — dépend de 03
