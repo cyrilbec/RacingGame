@@ -12,7 +12,7 @@ Les événements Studio produisent le crissement et les transitoires (passage de
 
 ## Backend FMOD réellement livré
 
-`RacingGame.Audio.Fmod` lie les seuls fichiers C# Core déposés dans `fmod/` (fmod.cs, fmod_dsp.cs, fmod_errors.cs) et copie le binaire natif x64 `fmod.dll`. Les bindings identifient FMOD Core 2.04 (`VERSION.number = 0x00020400`); la DLL est native, pas un assembly managé. Le projet Client seul référence cet adaptateur; Headless référence seulement `RacingGame.Audio`.
+`RacingGame.Audio.Fmod` est composé par l'hôte (`HostOptions.Audio = HostAudio.Fmod`, `GameHost.CreateAudioBackend`) ; le client ne le référence plus. Il lie les seuls fichiers C# Core déposés dans `fmod/` (fmod.cs, fmod_dsp.cs, fmod_errors.cs) et copie le binaire natif x64 `fmod.dll`. Les bindings identifient FMOD Core 2.04 (`VERSION.number = 0x00020400`); la DLL est native, pas un assembly managé. Le projet Client seul référence cet adaptateur; Headless référence seulement `RacingGame.Audio`.
 
 Le backend crée un générateur FMOD Core DSP stéréo dans un groupe `RacingGame Core` fils du master. Le callback mélange les vibrations, les essuie-glaces et les sons de sol, sans allocation managée, verrou ni I/O, puis borne la sortie à [-1, 1]. Sans banque Studio (`audio.bank` absent, `fmodstudio.dll` absente ou initialisation Studio en échec), le backend fonctionne en Core seul : **pas de son moteur**. Le limiteur FMOD du master n'est posé que lorsque Studio est actif.
 
@@ -20,7 +20,7 @@ Le backend dérive une atténuation et un panoramique stéréo equal-power pour 
 
 Le profil générique n'a ni banque ni vibration ; les sons de sol restent disponibles. Les réglages restants du profil (`slipStart01`, `gripStart01`, `minTireSpeedMps`, `minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) alimentent le conditionneur, le crissement Studio et la spatialisation ; les anciens `engineGain`, `tireGain`, `enableTire*`, `enable*Sounds`, gains de couches, `squealResonanceHz`, `engineSamples`, `engineSampleGain` et `studioReplacesCore` n'existent plus (un `vehicle.json` qui les contient est refusé au chargement).
 
-Si la DLL ou l'initialisation Core échoue, le client affiche un avertissement et continue avec `NullAudioBackend`. Un échec pendant `System.Update` coupe également l'adaptateur et bascule en silence sans arrêter la conduite. `fmod.dll` est copié dans les sorties .NET build/publish. L'exécutable Godot .NET n'était pas disponible pour vérifier l'export packagé de la DLL; ce contrôle reste à faire sur la cible x64.
+Si la DLL ou l'initialisation Core échoue, l'hôte journalise un avertissement et continue avec `NullAudioBackend`. Un échec pendant `System.Update` coupe également l'adaptateur et bascule en silence sans arrêter la conduite. `fmod.dll` est copié dans les sorties .NET build/publish. L'exécutable Godot .NET n'était pas disponible pour vérifier l'export packagé de la DLL; ce contrôle reste à faire sur la cible x64.
 
 ## Vibrations des roues dans l'habitacle (vue intérieure)
 

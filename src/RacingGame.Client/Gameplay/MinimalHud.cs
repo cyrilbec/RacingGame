@@ -25,7 +25,6 @@ public partial class MinimalHud : CanvasLayer
     private readonly Label[] _tireWearLabels = new Label[4];
     private static readonly string[] TireNames = ["AVG", "AVD", "ARG", "ARD"];
     private static readonly string[] InputNames = ["GAZ", "FREIN", "EMBR.", "MAIN"];
-    public event Action? OptionsRequested;
     private Label? _notice;
     private double _noticeRemaining;
     private SuspensionHubView? _suspensionHub;
@@ -111,9 +110,6 @@ public partial class MinimalHud : CanvasLayer
         _weather = AddLine(rows, "", 12, new Color(0.62f, 0.84f, 0.94f));
         _weather.Name = "Weather";
         _weather.Hide();
-        Button options = new() { Name = "OptionsButton", Text = "Options → Commandes · Échap", FocusMode = Control.FocusModeEnum.None };
-        options.Pressed += () => OptionsRequested?.Invoke();
-        rows.AddChild(options);
 
         PanelContainer tirePanel = new()
         {

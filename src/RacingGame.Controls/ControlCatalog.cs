@@ -16,7 +16,8 @@ public enum ControlActionKind
     ThrottleShapeIncrease, ThrottleShapeDecrease,
     FreeCamera,
     WiperModeCycle, WiperSweep, RainLightToggle,
-    SuspensionHub
+    SuspensionHub,
+    FfbTuneNext, FfbTunePrevious, FfbTuneIncrease, FfbTuneDecrease
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -94,7 +95,11 @@ public static class ControlCatalog
         new(ControlActionKind.ThrottleShapeDecrease, "Cartographie de pédale (THR) : niveau précédent", false, true, ControlModes.All),
         new(ControlActionKind.WiperModeCycle, "Essuie-glace : changer de mode", false, true, ControlModes.All),
         new(ControlActionKind.WiperSweep, "Essuie-glace : un balayage", false, true, ControlModes.All),
-        new(ControlActionKind.RainLightToggle, "Feu de pluie · basculer", false, true, ControlModes.All)
+        new(ControlActionKind.RainLightToggle, "Feu de pluie · basculer", false, true, ControlModes.All),
+        new(ControlActionKind.FfbTuneNext, "Réglage FFB suivant", false, true, ControlModes.All),
+        new(ControlActionKind.FfbTunePrevious, "Réglage FFB précédent", false, true, ControlModes.All),
+        new(ControlActionKind.FfbTuneIncrease, "Réglage FFB +", false, true, ControlModes.All),
+        new(ControlActionKind.FfbTuneDecrease, "Réglage FFB −", false, true, ControlModes.All)
     ];
     private static readonly Dictionary<ControlAction, ControlActionDefinition> ByAction =
         Actions.ToDictionary(definition => definition.Action);

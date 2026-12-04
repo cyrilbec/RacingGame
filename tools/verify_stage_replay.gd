@@ -5,7 +5,9 @@ extends SceneTree
 # Arguments : --stage-replay, dossier utilisateur isolé, replay exact (Imola, tour complet), replay à avertissement
 # (circuit Imola raccourci : empreinte de stage.json différente, 12 s), replay d'un circuit absent du jeu.
 
-var menu: Control
+const Verify := preload("verify_vehicle.gd")
+
+var setup
 var pending_error := ""
 
 func _initialize() -> void:
@@ -13,7 +15,7 @@ func _initialize() -> void:
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if args.size() != 5 or args[0] != "--stage-replay" or user_data != args[1].replace("\\", "/").simplify_path() \
 			or not user_data.contains("/stage-replay-test/"):
 		fail("Attendu : --stage-replay, un dossier utilisateur isolé et trois fichiers .rgreplay.")
@@ -22,7 +24,7 @@ func verify() -> void:
 	var warning_path: String = args[3]
 	var other_path: String = args[4]
 
-	if not await open_menu():
+	if not open_setup():
 		return
 	if not await verify_refusals(warning_path, other_path):
 		return
@@ -33,16 +35,12 @@ func verify() -> void:
 	print("PASS  Rejeu : refus sans crash, véhicule et circuit de l'en-tête, avancée sur l'axe, pause, reprise, vitesse, redémarrage, avertissement et fin")
 	quit()
 
-func open_menu() -> bool:
-	menu = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
-		return false
-	await scene_changed
+func open_setup() -> bool:
+	setup = load("res://Assembly/SessionSetup.cs").new()
+	root.add_child(setup)
 	return true
 
 func verify_refusals(replay_path: String, other_path: String) -> bool:
-	var status := menu.get_node("%Status") as Label
 	var cases := {
 		"fichier absent": ["user://absent.rgreplay", "introuvable"],
 		"circuit absent du jeu": [other_path, "imola_other"],
@@ -62,27 +60,27 @@ func verify_refusals(replay_path: String, other_path: String) -> bool:
 	cases["fichier qui n'est pas un replay"] = ["user://texte.rgreplay", "illisible"]
 	for label in cases:
 		var expected: Array = cases[label]
-		var message := str(menu.call("StartReplay", expected[0]))
+		var message: String = "" if setup.StartReplay(expected[0]) else setup.Status
 		await process_frame
 		if message == "" or not message.contains(expected[1]):
 			fail("Refus attendu (%s) avec « %s » : %s" % [label, expected[1], message])
 			return false
-		if current_scene != menu or status.text != message:
-			fail("Un refus (%s) doit laisser le menu affiché avec le message." % label)
+		if current_scene != null:
+			fail("Un refus (%s) ne doit pas remplacer la scène." % label)
 			return false
 	return true
 
 func start_replay(path: String) -> Node:
-	var message := str(menu.call("StartReplay", path))
-	if message != "":
-		fail("Le replay devrait se lancer : " + message)
+	var previous := current_scene
+	if not setup.StartReplay(path):
+		fail("Le replay devrait se lancer : " + setup.Status)
 		return null
 	for frame in 60:
 		await process_frame
-		if current_scene != null and current_scene != menu:
+		if current_scene != null and current_scene != previous:
 			break
-	if current_scene == null or current_scene == menu or current_scene.get_node_or_null("ReplayController") == null:
-		fail("Le mode rejeu ne remplace pas le menu.")
+	if current_scene == null or current_scene == previous or current_scene.get_node_or_null("ReplayController") == null:
+		fail("Le mode rejeu ne remplace pas la scène précédente.")
 		return null
 	return current_scene
 
@@ -176,7 +174,7 @@ func verify_exact(path: String) -> bool:
 	if car.global_position.distance_to(Vector3(251.87, -13.9, -387)) > 15.0:
 		fail("Après redémarrage la voiture doit être près de la grille (%s)." % car.global_position)
 		return false
-	return await open_menu()
+	return true
 
 func verify_warning_and_end(path: String) -> bool:
 	var game := await start_replay(path)

@@ -13,14 +13,14 @@ namespace RacingGame.Host;
 public readonly record struct InputHudState(float Steering, float Throttle, float Brake, float Clutch, float Handbrake, bool Visible);
 
 /// <summary>Réglages de construction de <see cref="ControlsService"/> (voir <see cref="HostOptions"/> pour le sens de chacun).</summary>
-public sealed record ControlsServiceOptions
+internal sealed record ControlsServiceOptions
 {
     public required string UserDataDirectory { get; init; }
     public nint WindowHandle { get; init; }
-    public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
-    public KeyboardBindings DefaultKeyboard { get; init; }
+    public IReadOnlyList<InputElement>? KeyboardElements { get; init; }
+    public KeyboardBindings? DefaultKeyboard { get; init; }
     public Func<int, bool>? IsKeyDown { get; init; }
-    public int EscapeKeyCode { get; init; } = HostOptions.GodotEscapeKeyCode;
+    public int? EscapeKeyCode { get; init; }
     public IReadOnlyList<IControlBackend> Backends { get; init; } = [];
     public bool Focused { get; init; } = true;
     public ForceFeedbackProcessorCatalog? Processors { get; init; }
@@ -31,7 +31,7 @@ public sealed record ControlsServiceOptions
 /// <see cref="GameHost"/> (il survit aux changements de voiture) ; l'hôte ne le libère que s'il l'a créé. Appelé sur le thread
 /// du moteur uniquement : <see cref="Update"/> avant <see cref="GameHost.Tick"/> à chaque image.
 /// </summary>
-public sealed partial class ControlsService : IDisposable
+internal sealed partial class ControlsService : IDisposable
 {
     private readonly ControlDevice _keyboard;
     private readonly Func<int, bool>? _isKeyDown;
@@ -55,6 +55,10 @@ public sealed partial class ControlsService : IDisposable
     private ConfiguredDriver? _driver;
     private readonly FastAxisChannel _fastAxes = new();
     private RealtimePhysicsLoop? _loop;
+
+    /// <summary>Arbitre de pause posé par <see cref="GameHost"/> ; seul chemin vers la pause de la boucle.</summary>
+    internal PauseArbiter? Arbiter { get; set; }
+    internal bool IsKeyHeld(int code) => _isKeyDown?.Invoke(code) == true;
     private readonly ForceFeedbackRuntime _feedback;
     private Action? _reset;
     private Func<int?>? _engagedGear;
@@ -64,8 +68,8 @@ public sealed partial class ControlsService : IDisposable
         _mapper = new(_gates);
         _userData = options.UserDataDirectory;
         _isKeyDown = options.IsKeyDown;
-        _escapeKeyCode = options.EscapeKeyCode;
-        _keyboard = new(ControlDefaults.KeyboardDevice, options.KeyboardElements, []);
+        _escapeKeyCode = options.EscapeKeyCode ?? HostKeys.Escape;
+        _keyboard = new(ControlDefaults.KeyboardDevice, options.KeyboardElements ?? HostKeys.Elements, []);
         _store = new(Path.Combine(_userData, "controls"));
         var loaded = _store.Load();
         ProfileNotice = loaded.Warning;
@@ -73,7 +77,7 @@ public sealed partial class ControlsService : IDisposable
             Library = library;
         else
         {
-            ControlProfile profile = ControlDefaults.Keyboard("Clavier", options.DefaultKeyboard);
+            ControlProfile profile = ControlDefaults.Keyboard("Clavier", options.DefaultKeyboard ?? HostKeys.DefaultKeyboard);
             Library = new ProfileLibrary { ActiveProfileId = profile.Id, Profiles = [profile] };
             if (loaded.Warning is null)
             {
@@ -107,6 +111,8 @@ public sealed partial class ControlsService : IDisposable
     public string? InputStatus => (_feedback.Hardware as DirectInputWheelService)?.InputIssue;
     public bool IsFeedbackTestRunning => _feedback.IsTestRunning;
     public bool IsFocused => _focused;
+    /// <summary>Un jeu tourne : périphériques relâchés (sortie FFB libérée, aucune entrée lue hors clavier).</summary>
+    public bool IsSuspended { get; private set; }
     public bool IsEditing => _editing;
     /// <summary>Dernières commandes du pilote et visibilité du HUD des entrées.</summary>
     public InputHudState InputHud { get; private set; }
@@ -206,6 +212,16 @@ public sealed partial class ControlsService : IDisposable
         }
     }
 
+    /// <summary>Relâche ou reprend les périphériques (le volant n'est jamais ouvert par deux processus).</summary>
+    internal void SetSuspended(bool suspended)
+    {
+        if (suspended == IsSuspended) return;
+        IsSuspended = suspended;
+        if (suspended) _feedback.Hardware?.ReleaseOutput();
+        RefreshSamples();
+        DetectDeviceChanges();
+    }
+
     /// <summary>Appui de touche physique (code propre au moteur, celui de <see cref="ControlsServiceOptions.KeyboardElements"/>).</summary>
     public void NotifyKeyPress(int physicalKeyCode, long timestamp)
     {
@@ -259,7 +275,7 @@ public sealed partial class ControlsService : IDisposable
         _editing = true;
         Invalidate(releaseHeld: true);
         _feedback.SetEditing(true);
-        _loop?.SetPaused(true);
+        Arbiter?.Set(PauseReason.Editing, true);
         PublishNeutral();
     }
 
@@ -274,7 +290,7 @@ public sealed partial class ControlsService : IDisposable
         if (_focused) PublishDriving();
         else PublishNeutral();
         _presses.Clear();
-        _loop?.SetPaused(false);
+        Arbiter?.Set(PauseReason.Editing, false);
     }
 
     public string? Apply(ControlProfile draft)
@@ -327,7 +343,7 @@ public sealed partial class ControlsService : IDisposable
         if (_editing || gain == ActiveProfile.Ffb.Gain) return;
         var candidate = Library.Clone();
         _gainBeforeChange ??= candidate.ActiveProfile.Ffb;
-        candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Gain = Math.Clamp(gain, 0, 100) };
+        candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Gain = Math.Clamp(gain, OptionBounds.FfbGainMin, OptionBounds.FfbGainMax) };
         Library = candidate;
         _feedback.Configure(ActiveProfile.Ffb);
         _gainSaveRemaining = 0.25;
@@ -413,14 +429,14 @@ public sealed partial class ControlsService : IDisposable
             foreach (InputElement key in _keyboard.Inputs)
                 values[key.Id] = isKeyDown(key.Code) ? 1f : 0f;
         List<DeviceSample> samples = [new(_keyboard with { IsAvailable = _focused }, values)];
-        if (_feedback.Hardware is DirectInputWheelService native)
+        if (!IsSuspended && _feedback.Hardware is DirectInputWheelService native)
         {
             samples.AddRange(native.ReadDevices());
             while (native.TryReadPress(out var press)) _presses.Add(press);
         }
 
         HashSet<(DeviceIdentity, InputElementId)> held = [];
-        foreach (var backend in _backends)
+        foreach (IControlBackend backend in IsSuspended ? (IReadOnlyList<IControlBackend>)Array.Empty<IControlBackend>() : _backends)
         {
             foreach (var sample in backend.ReadDevices())
             {

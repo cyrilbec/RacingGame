@@ -1,10 +1,10 @@
 # Retour de force du volant
 
-La voiture du menu et les quatre manifestes de test fournissent un couple de direction. Le mode simulé est le réglage livré et fonctionne aussi au clavier. **F7** ouvre la télémétrie en pleine spéciale. **F8** ouvre les réglages du volant. Le passage à une sortie matérielle se configure explicitement.
+La voiture et les quatre manifestes de test fournissent un couple de direction. Le mode simulé est le réglage livré et fonctionne aussi au clavier. Les réglages (mode, gains, test d'effet) sont dans la page **Retour de force** du launcher ; en roulant, des actions de réglage au volant (`FfbTune*`, décidées par l'hôte, `FfbTuner`) ajustent le gain, avec une rampe à la remise en route et le décompte de reprise de 3 s après une pause. **F7** affiche la télémétrie du HUD. Le passage à une sortie matérielle se configure explicitement.
 
 ## Principe : physique pure
 
-Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans effet inventé. Les curseurs de F8 ne sont que des **gains linéaires** sur des grandeurs physiques ; à 1 partout, la consigne vaut `NominalGain × T + SteeringSystemNm` : `T` est le couple physique de colonne, et la mécanique de direction du véhicule (`SteeringSystemNm`, voir plus bas) s'ajoute en N·m physiques **hors du poids**. Pesée par le poids 0,19, l'amortissement de 0,7 N·m·s/rad de la Porsche serait divisé par plus de cinq et le volant lâché divergerait à 250 km/h : la mécanique est donc un effort réel du véhicule, non pesé.
+Le couple envoyé à la base est l'effort de direction calculé par le moteur physique, sans effet inventé. Les curseurs de la page Retour de force ne sont que des **gains linéaires** sur des grandeurs physiques ; à 1 partout, la consigne vaut `NominalGain × T + SteeringSystemNm` : `T` est le couple physique de colonne, et la mécanique de direction du véhicule (`SteeringSystemNm`, voir plus bas) s'ajoute en N·m physiques **hors du poids**. Pesée par le poids 0,19, l'amortissement de 0,7 N·m·s/rad de la Porsche serait divisé par plus de cinq et le volant lâché divergerait à 250 km/h : la mécanique est donc un effort réel du véhicule, non pesé.
 
 **Autorisé** :
 
@@ -96,7 +96,7 @@ Le processeur `ForceFeedbackProcessor` ne contient plus de passe-bas global ni a
 
 #### Filtres et gains
 
-- `FilterHertz` (0 = aucun, 100 Hz au plus) est un lissage facultatif de la somme des composantes. Le curseur **Détails** ajoute `(DetailGain − 1) × (T − passe-bas(T))` : à 1 il n'ajoute rien, et un couple stable n'a pas de bande haute. Les curseurs F8 sont nommés par la grandeur physique qu'ils amplifient (Efforts latéraux, Charge et route, Freinage et motricité, Mécanique de direction, Détails)
+- `FilterHertz` (0 = aucun, 100 Hz au plus) est un lissage facultatif de la somme des composantes. Le curseur **Détails** ajoute `(DetailGain − 1) × (T − passe-bas(T))` : à 1 il n'ajoute rien, et un couple stable n'a pas de bande haute. Les curseurs sont nommés par la grandeur physique qu'ils amplifient (Efforts latéraux, Charge et route, Freinage et motricité, Mécanique de direction, Détails)
 - F7 trace `T` et ses trois composantes. Les profils de révision inférieure à 2 sont migrés au chargement : gains oubliés, sens, poids et force globale conservés. À 1 partout, la consigne vaut `NominalGain × T` (plus la mécanique de direction du véhicule). Le couple de référence est le couple maximal de la base (12 N·m par défaut), la consigne normalisée vaut `couple / 12`, et le plafond (`OutputLimit` × référence) n'est qu'une **sécurité** : pas de compression, la consigne est linéaire jusqu'au plafond.
 
 Les indicateurs de télémétrie F7 (`SpeedMps`, grip, ABS) restent publiés ailleurs mais ne sont jamais lus par le processeur. Une clé `physics.steering.cues` encore présente dans un manifeste est refusée par le chargeur, avec un renvoi à « Principe : physique pure » ci-dessus.
@@ -116,7 +116,7 @@ Porsche 992 GT3 R : inertie 0,02 kg·m², frottement 0,5 N·m, amortissement 0,7
 | `ReferenceTorqueNm` | Couple maximal de la base | N·m | 12 |
 | `OutputLimit` | Plafond de sécurité, part du couple de référence | 0–1 | 1 |
 | `NominalGain` | Poids de la direction, gain linéaire | — | 0,19 |
-| `FilterHertz` | Lissage facultatif de la somme des composantes (curseur Lissage F8) | Hz, 0–100 | 0 (aucun filtre) |
+| `FilterHertz` | Lissage facultatif de la somme des composantes (curseur Lissage) | Hz, 0–100 | 0 (aucun filtre) |
 | `DetailGain`, `DetailCutoffHertz` | Gain linéaire (0–3) de la bande haute de `T` au-dessus de la coupure ; filtres complémentaires : bande basse (passe-bas du premier ordre) + bande haute (reste) = `T` exactement | —, Hz | 1, 20 |
 | `LateralGain`, `VerticalGain`, `LongitudinalGain` | Gain linéaire de `LateralNm` (0–2), `VerticalNm` (0–3), `LongitudinalNm` (0–3) | — | 1, 1, 1 |
 | `AngularVelocityFilterHertz` | Filtre de la vitesse angulaire de la mécanique de direction | Hz | 40 |
@@ -125,7 +125,7 @@ Porsche 992 GT3 R : inertie 0,02 kg·m², frottement 0,5 N·m, amortissement 0,7
 | `MaxSampleAgeSeconds`, `GainRampSeconds` | Péremption d’un échantillon, rampe de la force globale | s | 0,035, 0,14 |
 | `Sign` | Sens de la sortie | ±1 | +1 |
 
-Un profil enregistré avant cette refonte (filtre 35 Hz, référence 80 N·m) est remis aux défauts au chargement en gardant `Sign` et la force globale ; la sauvegarde ajoute `directDriveRevision`. Les **gains par composante** et le poids se règlent dans le panneau **F8** (les gains d'un profil antérieur sont ignorés à la lecture) et sont enregistrés dans le profil actif.
+Un profil enregistré avant cette refonte (filtre 35 Hz, référence 80 N·m) est remis aux défauts au chargement en gardant `Sign` et la force globale ; la sauvegarde ajoute `directDriveRevision`. Les **gains par composante** et le poids se règlent dans la page **Retour de force** du launcher (les gains d'un profil antérieur sont ignorés à la lecture) et sont enregistrés dans le profil actif.
 
 ### Composantes physiques
 
@@ -248,16 +248,16 @@ En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillè
 
 ## Configurer et essayer sous Windows
 
-Dans les réglages du volant (F8), la simulation propose 400, 800, 1 000 Hz (défaut) et 2 000 Hz. La fréquence FFB propose 360 Hz (défaut), 500 et 1 000 Hz ; elle est limitée par la cadence des publications physiques. Ces choix sont enregistrés dans `user://simulation.cfg` et prennent effet au redémarrage.
+Dans les options du launcher, la simulation propose 400, 800, 1 000 Hz (défaut) et 2 000 Hz. La fréquence FFB propose 360 Hz (défaut), 500 et 1 000 Hz ; elle est limitée par la cadence des publications physiques. Ces choix sont enregistrés dans `user://simulation.cfg` et prennent effet au redémarrage.
 
-1. Ouvrir **Options → Commandes → Retour de force**. Le mode **Simulé** permet de vérifier le couple dans le hub F7. **DirectInput** permet de choisir une base et son actionneur indépendamment de l’axe de direction. Un nouveau profil matériel propose un gain de 0 %. [Guide des commandes](../src/RacingGame.Client/controls.md)
+1. Ouvrir la page **Retour de force** du launcher (le jeu doit être fermé : l'hôte verrouille les réglages tant qu'il tourne). Le mode **Simulé** permet de vérifier le couple dans le hub F7. **DirectInput** permet de choisir une base et son actionneur indépendamment de l’axe de direction. Un nouveau profil matériel propose un gain de 0 %. [Guide des commandes](../src/RacingGame.Launcher/README.md)
 2. Pour tester une sortie DirectInput, ouvrir une fenêtre autonome au premier plan, choisir la base et lancer l’essai volontaire. L’essai dure 0,8 s au maximum. Sa force est limitée à 5 % ou au plafond configuré si celui-ci est inférieur. Le bouton **Arrêter**, la fermeture de l’écran, la perte de focus, la perte d’acquisition et la déconnexion arrêtent l’essai.
 3. Avec **Limiter la conduite DirectInput à 5 %** activé, le même plafond s’applique en spéciale. Après l’essai, régler le gain par petits incréments. Si la base pousse dans le sens du braquage, revenir à 0 % et vérifier le réglage **Sens de la force**.
 4. Appliquer le brouillon. En spéciale, le jeu acquiert exclusivement la sortie sélectionnée lorsque le gain est positif. L’onglet Retour de force et le hub affichent les états de détection et d’acquisition.
 
 | Réglage | Fonction |
 | --- | --- |
-| Gain global | Valeur du profil partagée entre F7, F8 et Commandes. À 0 %, le service arrête la sortie de conduite. |
+| Gain global | Valeur du profil partagée entre la page Retour de force, le réglage en roulant et la page Commandes. À 0 %, le service arrête la sortie de conduite. |
 | Plafond | Limite absolue de la consigne envoyée à l’actionneur. |
 | Couple de référence | Couple maximal de la base, correspondant à 100 % de consigne : 12 N·m pour une Moza R12 V2. Le plafond (100 % par défaut) n’est qu’une sécurité : un plafond de 50 % limite la consigne à 6 N·m. |
 | Multiplicateur nominal | Multiplicateur appliqué au signal traité. |
@@ -272,7 +272,7 @@ DirectInput reçoit une force constante entre −10 000 et +10 000. Un pourcenta
 
 La courbe en N·m montre le couple physique brut en bleu et le couple demandé à la base (bandes, poids, effets, signe, gain et plafond) en vert. L’orange indique les zones saturées. Le second graphique présente la dernière consigne envoyée avec succès en pourcentage, ou la consigne simulée. Le panneau affiche le statut, les pics absolus sur 2,5 s, la proportion de points saturés et les pas sautés depuis le début de l’essai. Une commande périmée disparaît du relevé courant et la courbe affiche une coupure.
 
-Le gain est commun à **F7**, **F8** et **Commandes**. Comparer les pics et la saturation sur le même passage, avec des vitesses et trajectoires proches. Monter le gain pour rendre visibles les réactions faibles. Le diminuer si la saturation masque régulièrement les pics et les reprises d’adhérence. À plafond inchangé, l’augmentation du gain réduit la marge avant saturation. La valeur est sauvegardée dans le profil actif. Le fichier historique `user://force_feedback.cfg` fournit le gain lors du premier import. **Échap**, la touche d’ouverture ou le bouton Fermer masque le panneau.
+Le gain est commun à la page **Retour de force**, au réglage en roulant et à la page **Commandes**. Comparer les pics et la saturation sur le même passage, avec des vitesses et trajectoires proches. Monter le gain pour rendre visibles les réactions faibles. Le diminuer si la saturation masque régulièrement les pics et les reprises d’adhérence. À plafond inchangé, l’augmentation du gain réduit la marge avant saturation. La valeur est sauvegardée dans le profil actif. Le fichier historique `user://force_feedback.cfg` fournit le gain lors du premier import.
 
 ## Compiler, enregistrer et rejouer
 
@@ -290,7 +290,7 @@ dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-replay 
 
 La trace brute contient l’état de validité, les forces, les charges, les glissements, `Mz` et les moments de pivot. Le rejeu calcule le filtre, le couple avant et après plafond, la consigne simulée et la saturation à partir du temps de la trace. Les lignes des trois rejeux se comparent par tentative et pas. Pour mesurer le retard d’un transitoire, comparer le temps de montée et le temps du pic du couple brut et filtré, avec le même gain et un plafond suffisamment haut pour conserver la forme. Le compteur de pertes part de zéro à chaque essai. Dans un CSV complet, les intervalles restent ceux du solveur. Dans le jeu, les pas sautés, le délai du service et celui du pilote s’ajoutent au filtre. [Guide du banc headless](../src/RacingGame.Physics.Headless/README.md)
 
-Le test d’interface lance deux processus Godot avec un dossier de données isolé. Le premier teste le hub, la coupure à 0 % et le changement en direct à 63 %. Le second vérifie la valeur rechargée. Le script charge par défaut la Porsche à Imola ; un troisième argument choisit un autre identifiant de véhicule livré. Les journaux Godot signalent des ressources graphiques encore présentes à la fermeture du client, y compris avec le client de référence `11d9986`. Compiler le client en Debug et importer le projet dans Godot avant le test. [Script de vérification](../tools/verify_ffb_ui.gd)
+Les scénarios « contrôles : » du headless vérifient le réglage au volant et le test d’effet de l’hôte ; la page Retour de force du launcher se contrôle à l’écran.
 
 ```powershell
 $godot = 'C:/chemin/vers/Godot_v4.7.2-stable_mono_win64_console.exe'

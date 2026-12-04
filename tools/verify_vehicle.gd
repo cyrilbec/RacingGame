@@ -27,14 +27,18 @@ static func manifest(id: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
-# Nom affiche par le selecteur de vehicules (champ displayName du manifeste).
-static func display_name(id: String) -> String:
-	return String(manifest(id).get("displayName", ""))
+# Dossier utilisateur du jeu Godot (HostPaths) : <APPDATA>/RacingGame/godot, celui que verify.ps1 isole par test.
+static func user_data_dir() -> String:
+	return OS.get_data_dir().path_join("RacingGame/godot").replace("\\", "/").simplify_path()
 
-# Index du vehicule dans la liste du selecteur, ou -1.
-static func index_in(vehicles: ItemList, id: String) -> int:
-	var name := display_name(id)
-	for index in vehicles.item_count:
-		if vehicles.get_item_text(index) == name:
-			return index
-	return -1
+# Lance une partie par SessionSetup (le chemin du launcher) : pose les options {identifiant: valeur}, puis StartSession.
+# `parent` : la fenetre racine (`root` d'un script SceneTree). Rend "" si la scene de course est entree, sinon le message d'erreur.
+static func start(parent: Node, options: Dictionary) -> String:
+	var setup = load("res://Assembly/SessionSetup.cs").new()
+	parent.add_child(setup)
+	for id in options:
+		setup.SetOption(id, options[id])
+	if setup.StartSession():
+		return ""
+	var message := String(setup.Status)
+	return message if message != "" else "Partie refusée sans message."

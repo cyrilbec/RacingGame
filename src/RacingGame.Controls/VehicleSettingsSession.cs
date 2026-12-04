@@ -96,7 +96,23 @@ public sealed class VehicleSettingsSession
     public string? AdjustCockpit(ControlActionKind kind)
     {
         if (_vehicleId.Length == 0) return null;
-        CockpitStep step = CockpitAdjustments.Adjust(_cockpit, Current, kind, _defaultFrontBrakePercent);
+        return Commit(CockpitAdjustments.Adjust(_cockpit, Current, kind, _defaultFrontBrakePercent));
+    }
+
+    /// <summary>Sets the ABS level, as <see cref="AdjustCockpit"/> does for one step (same store, same announcement).</summary>
+    public string? SetAbsLevel(int level) => _vehicleId.Length == 0 ? null : Commit(CockpitAdjustments.SetAbs(_cockpit, Current, level));
+
+    public string? SetTcLevel(int level) => _vehicleId.Length == 0 ? null : Commit(CockpitAdjustments.SetTc(_cockpit, Current, level));
+
+    public string? SetBrakeBiasOffset(float offsetPercent) =>
+        _vehicleId.Length == 0 ? null : Commit(CockpitAdjustments.SetBrakeBias(_cockpit, Current, offsetPercent, _defaultFrontBrakePercent));
+
+    public string? SetThrottleLevel(int level) => _vehicleId.Length == 0 ? null : Commit(CockpitAdjustments.SetThrottle(_cockpit, Current, level));
+
+    public string? SetEngineMap(int index) => _vehicleId.Length == 0 ? null : Commit(CockpitAdjustments.SetEngineMap(_cockpit, Current, index));
+
+    private string Commit(CockpitStep step)
+    {
         if (!step.Changed) return Announce(step.Message);
         _library.Set(_vehicleId, step.Settings);
         MarkDirty();

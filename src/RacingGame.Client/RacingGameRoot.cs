@@ -1,8 +1,6 @@
 using Godot;
-using RacingGame.Audio.Fmod;
 using RacingGame.Client.Assembly;
 using RacingGame.Client.Controls;
-using RacingGame.Client.ControlsUi;
 using RacingGame.Client.Gameplay;
 using RacingGame.Client.Track;
 using RacingGame.Client.Vehicle;
@@ -34,6 +32,8 @@ public partial class RacingGameRoot : Node3D
     /// <summary>Weather, initial track water and tire compound chosen at the menu; a replay brings its own.</summary>
     internal HostConditions Conditions { get; set; } = HostConditions.Dry;
 
+    /// <summary>Requête de session du démarrage sans menu (<c>--session</c> ou dernière partie) ; nulle pour un rejeu ou un démarrage par code.</summary>
+    private SessionRequest? _request;
     private GameHost? _host;
     private ControlsHost? _controls;
     private FrameView _view;
@@ -43,7 +43,7 @@ public partial class RacingGameRoot : Node3D
     private ChaseCamera _camera = null!;
     private uint _presentedAttempt;
     private MinimalHud _hud = null!;
-    private ForceFeedbackPanel? _ffbPanel;
+    private FfbTelemetryHud? _ffbPanel;
     private ReplayController? _replayController;
     private SkidMarkRenderer? _skidMarks;
     private RoadReflectionProbes? _reflectionProbes;
@@ -76,27 +76,36 @@ public partial class RacingGameRoot : Node3D
         _controls = controls;
         if (!VehiclePackagePath.StartsWith("res://", StringComparison.Ordinal) || !VehiclePackagePath.EndsWith("/vehicle.json", StringComparison.Ordinal))
             throw new InvalidDataException("Vehicle package must point to a JSON resource under res://.");
-        _host = GameHost.Create(new HostOptions
+        bool headless = DisplayServer.GetName() == "headless";
+        HostOptions options = new()
         {
             Content = GodotContentStore.Instance,
             VehicleId = VehiclePackagePath.GetBaseDir().GetFile(),
             StageId = StagePackageId,
-            Controls = controls.Service,
-            AudioBackendContextFactory = context => new FmodCoreAudioBackend(context.Profile, context.Banks, context.Warn),
-            ReplayPath = Replay?.FilePath,
+            WindowHandle = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, (int)DisplayServer.MainWindowId),
+            IsKeyDown = ControlsHost.IsKeyDown,
+            SimulatedControls = headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal),
+            OwnsUserData = true,
+            Audio = HostAudio.Fmod,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
             FuelLoadKg = FuelLoadKg,
             DriverMassKg = DriverMassKg,
             RubberLevel = RubberLevel,
             Conditions = Conditions,
-            Opponents = ReadOpponentIds(),
             WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
             HoodMountProvider = () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null,
             Log = Log
-        });
+        };
+        if (_request is { } request) options = request.ApplyTo(options);
+        // --replay et --opponents l'emportent sur la requête.
+        if (Replay is not null) options = options with { ReplayPath = Replay.FilePath };
+        if (ReadOpponentIds() is { } listed) options = options with { Opponents = listed };
+        _host = GameHost.Create(options);
+        controls.Game = _host;
         try
         {
             _host.Compose();
+            _host.SetFocused(headless || DisplayServer.WindowIsFocused());
             _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id);
             _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
             string vehiclesDirectory = VehiclePackagePath.GetBaseDir().GetBaseDir();
@@ -122,6 +131,7 @@ public partial class RacingGameRoot : Node3D
         if (_stageVisual is { } stage && !stage.IsInsideTree()) stage.Free();
         _car = null;
         _stageVisual = null;
+        if (_controls is not null) _controls.Game = null;
         _host?.Dispose();
         _host = null;
     }
@@ -140,12 +150,16 @@ public partial class RacingGameRoot : Node3D
     {
         try
         {
-            if (_host is null) Prepare(ControlsHost.Get(this));
+            if (_host is null)
+            {
+                ApplyDisplayMode();
+                ReadStartup();
+                Prepare(ControlsHost.Get(this));
+            }
         }
         catch (Exception exception)
         {
-            GD.PushError($"Cannot load stage or vehicle package: {exception.GetBaseException().Message}");
-            GetTree().Quit(1);
+            ShowStartupError($"Impossible de démarrer la partie : {exception.GetBaseException().Message}");
             return;
         }
 
@@ -199,19 +213,17 @@ public partial class RacingGameRoot : Node3D
         if (_cloudField is not null) _postChain = new PostChain(_camera, _cloudField, look.Sun);
         if (RenderQualitySettings.Has(RenderFeature.FilmFinish)) AddChild(new FilmFinish());
         _hud = new MinimalHud { Name = "MinimalHud" };
-        _hud.OptionsRequested += OpenControls;
         AddChild(_hud);
-        _ffbPanel = new ForceFeedbackPanel { Name = "ForceFeedbackPanel" };
-        _ffbPanel.Bind(controls);
+        _ffbPanel = new FfbTelemetryHud { Name = "FfbTelemetryHud" };
         AddChild(_ffbPanel);
-        _camera.InputBlocked = () => controls.IsEditing || _ffbPanel.HasOpenPanel;
+        controls.PointerBlocked = () => _ffbPanel.HasOpenPanel;
         host.Settings.VehicleChanged += ApplyCameraSettings;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
         host.Commands.SetAnchors(ReadAnchors());
         host.Start();
         ApplyCameraSettings();
-        _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, controls.Service.InputHudVisible);
+        _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, false);
         if (Replay is { } playback)
         {
             GD.Print($"Replay playback: {playback.Info.VehicleId} on {playback.Info.StageId} " +
@@ -221,29 +233,101 @@ public partial class RacingGameRoot : Node3D
         }
     }
 
+    /// <summary>Mode d'affichage des réglages (jamais le plein écran exclusif) ; sans effet sans fenêtre.</summary>
+    private static void ApplyDisplayMode()
+    {
+        if (DisplayServer.GetName() == "headless") return;
+        DisplayServer.WindowSetMode(LegacySettingsImporter.Settings.DisplayMode == HostDisplayMode.Fullscreen
+            ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+    }
+
+    /// <summary>
+    /// Démarrage sans menu : <c>--replay</c> (prioritaire), sinon la requête de <c>--session</c>, sinon la dernière partie
+    /// (<see cref="SessionRequest.LoadLast"/>). La requête d'un rejeu ne sert qu'à nommer le fichier.
+    /// </summary>
+    private void ReadStartup()
+    {
+        string[] args = OS.GetCmdlineUserArgs();
+        string? replayPath = ReplayLauncher.RequestedPath(args);
+        SessionRequest? request = null;
+        if (replayPath is null)
+        {
+            request = SessionRequest.TryFromCommandLine(args, out string? path) && path is not null
+                ? SessionRequest.Load(path)
+                : SessionRequest.LoadLast(GodotContentStore.Instance);
+        }
+
+        if (replayPath is not null) UseReplay(replayPath);
+        else Use(request!);
+    }
+
+    private void UseReplay(string replayPath)
+    {
+        if (!ReplayLauncher.TryPrepare(replayPath, out ReplayPlayback? playback, out string error) || playback is null)
+            throw new InvalidDataException(error);
+        Replay = playback;
+        VehiclePackagePath = playback.ManifestPath;
+        StagePackageId = playback.StageId;
+    }
+
+    private void Use(SessionRequest request)
+    {
+        if (request.ReplayPath is { } replayPath)
+        {
+            UseReplay(replayPath);
+            return;
+        }
+
+        _request = request;
+        VehiclePackagePath = $"res://vehicles/{request.VehicleId}/vehicle.json";
+        StagePackageId = request.StageId;
+    }
+
+    /// <summary>Entre dans la scène de course avec une requête de session (scripts, <c>SessionSetup</c>) ; rend le message d'erreur, vide si la scène est entrée.</summary>
+    internal string EnterWithRequest(SceneTree tree, SessionRequest request)
+    {
+        try
+        {
+            Use(request);
+            Prepare(ControlsHost.Get(tree.Root));
+            Error result = tree.ChangeSceneToNode(this);
+            if (result == Error.Ok) return "";
+            Release();
+            return $"Impossible de démarrer la partie ({result}).";
+        }
+        catch (Exception exception)
+        {
+            return exception.GetBaseException().Message;
+        }
+    }
+
+    /// <summary>Message d'erreur à l'écran, puis sortie après quelques secondes (immédiate sans fenêtre).</summary>
+    private void ShowStartupError(string message)
+    {
+        GD.PushError(message);
+        if (DisplayServer.GetName() == "headless")
+        {
+            GetTree().Quit(1);
+            return;
+        }
+
+        CanvasLayer layer = new() { Name = "StartupError" };
+        Label label = new() { Text = message + "\n\nFermeture dans quelques secondes.", HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        label.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        label.AddThemeFontSizeOverride("font_size", 24);
+        layer.AddChild(label);
+        AddChild(layer);
+        GetTree().CreateTimer(8.0).Timeout += () => GetTree().Quit(1);
+    }
+
     public override void _ExitTree()
     {
         if (_host is not { } host) return;
         host.Settings.VehicleChanged -= ApplyCameraSettings;
         _roadState?.Clear();
+        if (_controls is not null) _controls.Game = null;
         host.Dispose();
-    }
-
-    public override void _UnhandledKeyInput(InputEvent @event)
-    {
-        if (_controls is not { IsEditing: false } ||
-            @event is not InputEventKey { PhysicalKeycode: Key.Escape, Pressed: true, Echo: false })
-            return;
-        if (_ffbPanel is { HasOpenPanel: true }) _ffbPanel.ClosePanels();
-        else OpenControls();
-        GetViewport().SetInputAsHandled();
-    }
-
-    private void OpenControls()
-    {
-        if (_controls is not { IsEditing: false } controls || _host is null) return;
-        _ffbPanel?.ClosePanels();
-        ControlsScreen.Open(this, controls, _host.Info.Vehicle.Dynamics.ForwardGearCount, _host.Commands.Send);
     }
 
     /// <summary>Verification API (tools/verify_imola_stage.gd): asks for a new attempt, as the reset command does.</summary>
@@ -256,6 +340,11 @@ public partial class RacingGameRoot : Node3D
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
         _skidMarks?.Drain(host.Buffers.SkidPoints);
+        if (_ffbPanel is { } ffbPanel)
+        {
+            host.Commands.SetTelemetryVisible(ffbPanel.HubVisible);
+            if (_view.Version != 0) ffbPanel.PresentTelemetry(in _view, host.Buffers);
+        }
         if (_roadState is { } roadState)
         {
             if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) roadState.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
@@ -298,8 +387,8 @@ public partial class RacingGameRoot : Node3D
         PresentHud(delta);
     }
 
-    /// <summary>Opponent ids of <c>--opponents id1,id2,…</c> (Godot command line, after <c>--</c>); empty without the argument, 31 at most.</summary>
-    private static string[] ReadOpponentIds()
+    /// <summary>Opponent ids of <c>--opponents id1,id2,…</c> (Godot command line, after <c>--</c>), 31 at most; null without the argument (the session request decides).</summary>
+    private static string[]? ReadOpponentIds()
     {
         string[] args = OS.GetCmdlineUserArgs();
         for (int i = 0; i < args.Length; i++)
@@ -309,7 +398,7 @@ public partial class RacingGameRoot : Node3D
             if (list is null) continue;
             return [.. list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(OpponentViews.MaxOpponents)];
         }
-        return [];
+        return null;
     }
 
     private void PresentOpponents()
@@ -354,6 +443,7 @@ public partial class RacingGameRoot : Node3D
     {
         switch ((HostEventKind)e.Kind)
         {
+            case HostEventKind.QuitRequested: GetTree().Quit(); break;
             case HostEventKind.Notice: _hud?.ShowNotice(e.Text.Text()); break;
             case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
             case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;
@@ -361,7 +451,6 @@ public partial class RacingGameRoot : Node3D
                 switch ((HostAction)e.Action)
                 {
                     case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-                    case HostAction.ToggleFfbPanel: _ffbPanel?.ToggleWheel(); break;
                     case HostAction.DashboardPageNext: car.StepDisplayPage(1); break;
                     case HostAction.DashboardPagePrevious: car.StepDisplayPage(-1); break;
                 }

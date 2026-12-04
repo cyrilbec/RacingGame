@@ -294,12 +294,22 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
+    private const string PauseZeroReason = "plan 25 prompt 08 : la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "plan 40 : gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
     // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
     // (pas de contrôle d'exception périmée). Réservé à un seuil physique que le script ne peut pas franchir nettement.
     private static readonly Dictionary<string, string> Marginal = new()
     {
+        ["Ffb.LoopState"] = "plan 25 prompt 13 : mesure de la boucle (0 à 2), fenêtre complète après 1 s de simulation",
+        ["Ffb.RequestedHz"] = "plan 25 prompt 13 : boucle de la session factice", ["Ffb.AchievedHz"] = "plan 25 prompt 13 : mesure de la boucle",
+        ["Ffb.AchievedBatchHz"] = "plan 25 prompt 13 : mesure de la boucle", ["Ffb.AverageCalculationMs"] = "plan 25 prompt 13 : mesure de la boucle",
+        ["Ffb.MaxCalculationMs"] = "plan 25 prompt 13 : mesure de la boucle", ["Ffb.AverageLatenessMs"] = "plan 25 prompt 13 : mesure de la boucle",
+        ["Ffb.MaxLatenessMs"] = "plan 25 prompt 13 : mesure de la boucle", ["Ffb.PublishToSendAverageMs"] = "plan 25 prompt 13 : délai publication vers envoi, nul sans sortie FFB",
+        ["Ffb.PublishToSendMaxMs"] = "plan 25 prompt 13 : délai publication vers envoi, nul sans sortie FFB",
+        ["Ffb.OverBudgetBatches"] = "plan 25 prompt 13 : compteur, nul si la charge est tenue", ["Ffb.CatchUpBatches"] = "plan 25 prompt 13 : compteur, nul si la charge est tenue",
+        ["Ffb.DroppedBatches"] = "plan 25 prompt 13 : compteur, nul si la charge est tenue",
+        ["Transmission"] = "plan 25 prompt 13 : 0 = automatique par défaut ; le scénario « contrôles : présentation » le compare au profil",
         ["SprayCars.Wheels.BowKgPerS"] = "plan 40 : vague d'étrave si profondeur × vitesse > drainage des rainures (0,05 m²/s), "
             + "0 à 1 image sur 600 même sur piste détrempée ; répartition couverte par « gerbe : répartition »",
     };
@@ -351,6 +361,7 @@ internal static class FrontiereClientScenarios
         ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
         ["Replay.TimeScale"] = "rejeu : la session factice n'en joue pas", ["Replay.LatestTick"] = "rejeu : la session factice n'en joue pas",
         ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
+        ["PauseState"] = PauseZeroReason, ["ResumeCountdown"] = PauseZeroReason,
         ["SprayPuffs.Car"] = SprayZeroReason, ["WindscreenSprayKgPerM2PerS"] = SprayZeroReason,
 
         ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",

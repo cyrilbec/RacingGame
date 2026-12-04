@@ -1,0 +1,410 @@
+using RacingGame.Host;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>
+/// Scénarios « options : » des plans 25 (contrat-options.md, contrat-session.md), écrits avant l'implémentation : rouges par
+/// <see cref="NotImplementedException"/> jusqu'aux prompts 03 à 12. Dossiers sous <see cref="Path.GetTempPath"/>, jamais %APPDATA%.
+/// </summary>
+internal static class OptionsScenarios
+{
+    // Relevé du chemin d'origine de l'ancien menu (retiré au prompt 16 du plan 25) vers RacingGameRoot.Prepare, voiture et spéciale par défaut :
+    // carburant et masse du pilote non touchés (null), gomme 0, météo par défaut de WeatherSettings.
+    private const string ReferenceVehicle = "2024_porsche_992_gt3_r";
+    private const string ReferenceStage = "imola_2024";
+    private const string ReferenceCompound = "slick";
+    private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
+
+    // Ordre du contrat (options groupes et identifiants), `view.mirror.*` développés.
+    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
+
+    private static readonly string[] ExpectedIds =
+    [
+        "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
+        "session.opponents", "session.opponentVehicle",
+        "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water",
+        "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage",
+        "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
+        "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
+        "ffb.nominalGain", "ffb.lateral", "ffb.vertical", "ffb.longitudinal", "ffb.steeringSystem", "ffb.detail", "ffb.filter",
+        "ffb.detailCutoff", "ffb.maxSampleAge", "ffb.gainRamp", "ffb.rate",
+        "view.fov", "view.hoodFov", "view.motion",
+        "view.mirror.left.yaw", "view.mirror.left.pitch", "view.mirror.right.yaw", "view.mirror.right.pitch",
+        "view.mirror.center.yaw", "view.mirror.center.pitch", "view.mirror.left.custom", "view.mirror.right.custom",
+        "view.resetFov", "view.resetSeat", "view.resetMirrors",
+        "render.quality", "render.display", "simulation.rate",
+    ];
+
+    // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques (contrat-options.md).
+    private static readonly (string Id, double Max)[] FfbMaxima =
+    [
+        ("ffb.gain", 100), ("ffb.outputLimit", 100), ("ffb.referenceTorque", 10_000), ("ffb.nominalGain", 1), ("ffb.lateral", 2),
+        ("ffb.vertical", 3), ("ffb.longitudinal", 3), ("ffb.steeringSystem", 2), ("ffb.detail", 3), ("ffb.filter", 100),
+        ("ffb.detailCutoff", 500), ("ffb.maxSampleAge", 100), ("ffb.gainRamp", 5_000),
+    ];
+
+    public static void Verify()
+    {
+        Dossier(); Copiees(); ContenuHorsMoteur(); Catalogue(); Ecriture(); EcritureProfil(); Equivalence(); EnPartie();
+        Requete(); Verrou(); LectureSeule(); LancementMoteur(); PartieLancee(); ReglageVolant();
+    }
+
+    // ---- contrat-session.md ----
+
+    public static void Dossier()
+    {
+        using Scope scope = new();
+        Require(HostPaths.UserDataRoot() == scope.Root, "UserDataRoot doit respecter RACINGGAME_USERDATA");
+        string godot = HostPaths.UserDataDirectory(HostEngine.Godot), unreal = HostPaths.UserDataDirectory(HostEngine.Unreal);
+        Require(godot != unreal && Path.GetDirectoryName(godot) == scope.Root && Path.GetDirectoryName(unreal) == scope.Root,
+            "un dossier par moteur sous UserDataRoot");
+        Require(Directory.Exists(godot) && Directory.Exists(unreal), "UserDataDirectory crée le dossier");
+        string legacy = scope.Sub("legacy"), target = scope.Sub("target");
+        File.WriteAllText(Path.Combine(legacy, "vehicle-settings.json"), "{}");
+        File.WriteAllText(Path.Combine(legacy, "weather-settings.json"), "{}");
+        File.WriteAllText(Path.Combine(target, "weather-settings.json"), "{\"keep\":1}");
+        Require(UserDataMigration.CopyMissing(legacy, target) == 1, "CopyMissing copie seulement l'absent");
+        Require(File.ReadAllText(Path.Combine(target, "weather-settings.json")) == "{\"keep\":1}", "CopyMissing n'écrase jamais");
+        Require(UserDataMigration.CopyMissing(Path.Combine(scope.Root, "absent"), target) == 0, "source absente → 0");
+    }
+
+    public static void Copiees()
+    {
+        using Scope scope = new();
+        string godot = HostPaths.UserDataDirectory(HostEngine.Godot);
+        string controls = Path.Combine(godot, "controls");
+        Directory.CreateDirectory(controls);
+        File.WriteAllText(Path.Combine(controls, "controls-profiles.json"), "{\"p\":1}");
+        File.WriteAllText(Path.Combine(godot, "vehicle-settings.json"), "{}");
+        string unreal = HostPaths.UserDataDirectory(HostEngine.Unreal);
+        string copy = Path.Combine(unreal, "controls", "controls-profiles.json");
+        Require(File.Exists(copy) && File.ReadAllText(copy) == "{\"p\":1}", "premier UserDataDirectory(Unreal) copie les profils");
+        Require(UserDataMigration.SeedControls(HostEngine.Unreal) == 0, "second appel → 0");
+        File.WriteAllText(copy, "{\"p\":2}");
+        HostPaths.UserDataDirectory(HostEngine.Unreal);
+        Require(File.ReadAllText(copy) == "{\"p\":2}", "fichier modifié côté Unreal non écrasé");
+        Require(!File.Exists(Path.Combine(unreal, "vehicle-settings.json")), "aucun autre fichier copié");
+    }
+
+    public static void ContenuHorsMoteur()
+    {
+        using Scope scope = new();
+        string client = GameHostScenarios.FindClientRoot();
+        DirectoryHostContent content = new(client, scope.Sub("ud"));
+        string[] vehicles = [.. HostSettings.Vehicles(content).Select(v => Path.GetFileName(Path.GetDirectoryName(v.ManifestPath)!))];
+        Require(vehicles.Contains(ReferenceVehicle), "le contenu du dossier du client liste " + ReferenceVehicle);
+        Require(HostSettings.Stages(content).Any(s => s.Id == ReferenceStage), "le contenu du dossier du client liste " + ReferenceStage);
+        string[] onDisk = [.. Directory.GetDirectories(Path.Combine(client, "vehicles")).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+        Require(vehicles.Order(StringComparer.Ordinal).SequenceEqual(onDisk.Where(d => File.Exists(Path.Combine(client, "vehicles", d, "vehicle.json")))),
+            "mêmes véhicules que le dossier");
+    }
+
+    public static void Requete()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        SessionRequest request = new()
+        {
+            VehicleId = ReferenceVehicle, StageId = ReferenceStage, FuelLoadKg = 55.5f, DriverMassKg = 82f, RubberLevel = .5f,
+            Opponents = ["mercedes_amg_gt3", "mercedes_amg_gt3"], Conditions = ReferenceConditions,
+        };
+        string path = Path.Combine(scope.Sub("req"), "session-request.json");
+        request.Save(path);
+        SessionRequest back = SessionRequest.Load(path);
+        Require(back.VehicleId == request.VehicleId && back.StageId == request.StageId && back.FuelLoadKg == 55.5f && back.DriverMassKg == 82f
+            && back.RubberLevel == .5f && back.Opponents.SequenceEqual(request.Opponents) && back.Conditions == ReferenceConditions && back.Version == 1,
+            "aller-retour JSON exact");
+        // Défauts du catalogue (contrat-options.md) : premier véhicule et première spéciale, carburant et masse du pilote du véhicule, gomme 0, conditions par défaut.
+        SessionRequest defaults = SessionRequest.LoadLast(content);
+        VehicleOption firstVehicle = HostSettings.Vehicles(content)[0];
+        float defaultFuelKg = firstVehicle.FuelSimulated ? firstVehicle.DefaultFuelKg : float.NaN;
+        Require(defaults.VehicleId == Path.GetFileName(Path.GetDirectoryName(firstVehicle.ManifestPath)) && defaults.StageId == HostSettings.Stages(content)[0].Id
+            && (firstVehicle.FuelSimulated ? defaults.FuelLoadKg is { } fuel && MathF.Abs(fuel - defaultFuelKg) < 0.01f : defaults.FuelLoadKg is null)
+            && defaults.DriverMassKg == firstVehicle.DefaultDriverKg
+            && defaults.RubberLevel == 0f && defaults.Opponents.Count == 0 && defaults.Conditions == ReferenceConditions,
+            "LoadLast sans fichier = défauts du catalogue (premier véhicule et première spéciale, carburant et masse du véhicule)");
+        HostOptions applied = request.ApplyTo(new HostOptions { Content = content, VehicleId = "x", StageId = "y" });
+        Require(applied.VehicleId == ReferenceVehicle && applied.StageId == ReferenceStage && applied.FuelLoadKg == 55.5f && applied.DriverMassKg == 82f
+            && applied.RubberLevel == .5f && applied.Conditions == ReferenceConditions && applied.Opponents.SequenceEqual(request.Opponents), "ApplyTo = valeurs de référence");
+        string future = Path.Combine(scope.Sub("req"), "v2.json");
+        string written = File.ReadAllText(path);
+        string bumped = System.Text.RegularExpressions.Regex.Replace(written, @"""version""\s*:\s*1", "\"version\": 2", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Require(bumped != written, "le fichier de requête porte sa version");
+        File.WriteAllText(future, bumped);
+        bool refused = false;
+        try { SessionRequest.Load(future); } catch (InvalidDataException) { refused = true; }
+        Require(refused, "version 2 refusée (InvalidDataException)");
+        Require(SessionRequest.TryFromCommandLine(["--session", "a b.json"], out string? cli) && cli == "a b.json", "--session <chemin>");
+    }
+
+    public static void Verrou()
+    {
+        using Scope scope = new();
+        string godot = HostPaths.UserDataDirectory(HostEngine.Godot), unreal = HostPaths.UserDataDirectory(HostEngine.Unreal);
+        using (UserDataLock? first = UserDataLock.TryAcquire(godot))
+        {
+            Require(first is not null, "TryAcquire prend le verrou libre");
+            Require(UserDataLock.TryAcquire(godot) is null && UserDataLock.IsHeld(godot), "second TryAcquire null, IsHeld vrai");
+            Require(!UserDataLock.IsHeld(unreal) && UserDataLock.IsAnyHeld(), "le dossier Unreal reste libre");
+        }
+        Require(!UserDataLock.IsHeld(godot) && !UserDataLock.IsAnyHeld(), "après Dispose : libre");
+        HostOptions Own() => new()
+        {
+            Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), godot), VehicleId = ReferenceVehicle, StageId = ReferenceStage,
+            OwnsUserData = true,
+        };
+        using GameHost host = GameHost.Create(Own());
+        Require(UserDataLock.IsHeld(godot), "OwnsUserData : GameHost.Create prend le verrou");
+        bool refused = false;
+        try { GameHost.Create(Own()).Dispose(); } catch (InvalidOperationException) { refused = true; }
+        Require(refused, "second GameHost.Create sur le même dossier refusé");
+    }
+
+    public static void LectureSeule()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        string dir = content.UserDataDirectory;
+        using HostUserData data = HostUserData.Open(content, 0);
+        using UserDataLock? other = UserDataLock.TryAcquire(dir);
+        data.Update(1d);
+        Require(data.IsReadOnly && data.Options.IsReadOnly, "verrou tenu par un tiers : lecture seule");
+        string before = Snapshot(dir);
+        Require(data.Options.Set("weather.seed", OptionValue.Of(42)).Status == OptionSetStatus.ReadOnly, "Set → ReadOnly");
+        Require(Snapshot(dir) == before, "rien n'est écrit");
+        other?.Dispose();
+        data.Update(1d);
+        data.Reload();
+        Require(!data.IsReadOnly, "verrou rendu : écriture à nouveau possible");
+    }
+
+    public static void LancementMoteur()
+    {
+        EngineLaunchSettings s = new(HostEngine.Godot, "C:/Mon Dossier/godot.exe", "--path {content} -- --session {session}", "C:/Mon Dossier/client");
+        (string file, string args) = EngineLaunch.Build(s, "C:/Mes Données/session-request.json");
+        Require(file == s.ExecutablePath && args == "--path \"C:/Mon Dossier/client\" -- --session \"C:/Mes Données/session-request.json\"",
+            "substitution de {session} et {content} avec espaces : " + args);
+        Require(EngineLaunch.Build(s with { Arguments = "-session={session}" }, "C:/a b/r.json").Arguments == "-session=\"C:/a b/r.json\"", "-session={session}");
+        bool refused = false;
+        try { EngineLaunch.Build(s, "C:/a\"b/r.json"); } catch (ArgumentException) { refused = true; }
+        Require(refused, "guillemet interne refusé");
+        string? root = EngineLaunch.FindRepositoryRoot(Path.Combine(GameHostScenarios.FindClientRoot(), "vehicles"));
+        Require(root is not null && File.Exists(Path.Combine(root, "RacingGame.sln")), "racine trouvée depuis un sous-dossier");
+    }
+
+    public static void PartieLancee()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        using HostUserData data = HostUserData.Open(content, 0);
+        string exe = Path.Combine(scope.Sub("bin"), "moteur.exe");
+        File.WriteAllText(exe, "");
+        FakeProcess? process = null;
+        string? startedArgs = null;
+        using EngineSession session = new(data, new EngineLaunchSettings(HostEngine.Godot, exe, "--session {session}", scope.Root),
+            (file, args) => { startedArgs = args; return process = new FakeProcess(); });
+        Require(session.State == EngineSessionState.Ready && session.CanLaunch, "Ready et lançable");
+        Require(session.Launch() && startedArgs is not null, "Launch démarre le processus");
+        Require(File.Exists(Path.Combine(content.UserDataDirectory, "session-request.json")), "Launch écrit session-request.json avant de démarrer");
+        session.Update();
+        Require(session.State == EngineSessionState.Running, "Running tant que le processus vit");
+        process!.HasExited = true;
+        session.Update();
+        Require(session.State == EngineSessionState.Ready, "sortie du processus → Ready (et Reload)");
+        File.Delete(exe);
+        Require(!session.CanLaunch, "exécutable absent → CanLaunch faux");
+    }
+
+    // ---- contrat-options.md ----
+
+    public static void Catalogue()
+    {
+        using Scope scope = new();
+        OptionCatalog catalog = OptionCatalog.Open(scope.Content());
+        Require(catalog.Groups.SequenceEqual(Groups), "groupes dans l'ordre du contrat");
+        string[] ids = [.. catalog.Descriptors.Select(d => d.Id)];
+        Require(ids.Distinct().Count() == ids.Length, "identifiants uniques");
+        Require(ids.SequenceEqual(ExpectedIds), "identifiants dans l'ordre du contrat : " + string.Join(", ", ExpectedIds.Except(ids).Concat(ids.Except(ExpectedIds))));
+        foreach (OptionDescriptor d in catalog.Descriptors)
+        {
+            Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");
+            OptionState state = catalog.GetState(d.Id);
+            if (d.Kind is OptionKind.Integer or OptionKind.Real)
+                Require(d.Min <= d.Max && d.Step > 0 && state.Value.Number >= d.Min && state.Value.Number <= d.Max || !state.Visible, d.Id + " : bornes et défaut");
+            if (d.Kind == OptionKind.Choice && state.Visible)
+                Require(state.Choices.Count > 0 && state.Choices.Any(c => c.Id == state.Value.Choice), d.Id + " : défaut parmi les choix");
+            if (d.Kind != OptionKind.Choice) Require(state.Choices.Count == 0, d.Id + " : Choices vide hors Choice");
+        }
+        Require(catalog.GetState("simulation.rate").Value.Choice == HostSettings.DefaultSimulation.FrequencyHz.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "défaut simulation.rate = 1000 Hz");
+        Require(catalog.GetState("ffb.rate").Value.Choice == "360", "défaut ffb.rate = 360 Hz");
+        foreach ((string id, double max) in FfbMaxima)
+        {
+            OptionDescriptor d = catalog.Descriptors.Single(x => x.Id == id);
+            Require(d.Max <= max, $"{id} : borne haute {d.Max} contenue dans ForceFeedbackSettings.Validate ({max})");
+        }
+    }
+
+    public static void Ecriture()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        Require(catalog.Set("weather.preset", OptionValue.Of(nameof(HostWeatherPreset.Constant))).Status == OptionSetStatus.Applied, "weather.preset Applied");
+        Require(catalog.GetState("weather.intensity").Visible && !catalog.GetState("weather.seed").Visible, "intensité visible si Constant, graine cachée");
+        Require(catalog.Set("weather.intensity", OptionValue.Of(70)).Status == OptionSetStatus.Applied, "weather.intensity Applied");
+        Require(catalog.Set("weather.intensity", OptionValue.Of(500)) is { Status: OptionSetStatus.Clamped, Value.Number: 100 }, "hors bornes → Clamped à 100");
+        Require(catalog.Set("weather.intensity", OptionValue.Of(70)).Status == OptionSetStatus.Applied, "retour à 70");
+        Require(catalog.Set("weather.seed", OptionValue.Of(5)).Status == OptionSetStatus.Rejected, "option cachée → Rejected");
+        Require(catalog.Set("weather.scale", OptionValue.Of("inconnu")).Status == OptionSetStatus.Rejected, "choix inconnu → Rejected");
+        Require(catalog.Set("n'existe.pas", OptionValue.Of(1)).Status == OptionSetStatus.Rejected, "id inconnu → Rejected");
+        catalog.Set("weather.preset", OptionValue.Of(nameof(HostWeatherPreset.Random)));
+        Require(catalog.GetState("weather.seed").Visible && !catalog.GetState("weather.intensity").Visible, "graine visible si Random");
+        catalog.Set("weather.seed", OptionValue.Of(1234));
+        catalog.Set("session.stage", OptionValue.Of(ReferenceStage));
+        catalog.Set("render.quality", OptionValue.Of(nameof(HostRenderQuality.Ultra)));
+        catalog.Set("render.display", OptionValue.Of(nameof(HostDisplayMode.Windowed)));
+        catalog.Set("simulation.rate", OptionValue.Of("2000"));
+        catalog.Flush();
+        OptionCatalog reopened = OptionCatalog.Open(content);
+        Require(reopened.GetState("weather.seed").Value.Number == 1234 && reopened.GetState("session.stage").Value.Choice == ReferenceStage
+            && reopened.GetState("render.quality").Value.Choice == nameof(HostRenderQuality.Ultra)
+            && reopened.GetState("render.display").Value.Choice == nameof(HostDisplayMode.Windowed)
+            && reopened.GetState("simulation.rate").Value.Choice == "2000", "réouverture = même valeur (session, weather, render, simulation)");
+        Require(reopened.Revision >= 0 && catalog.Revision > 0, "Revision incrémentée par les Set acceptés");
+    }
+
+    public static void EcritureProfil()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        Require(!catalog.GetState("ffb.lateral").Visible || catalog.GetState("ffb.processor").Visible, "ffb.lateral caché sans UsesMixSettings");
+        Require(catalog.Set("ffb.gain", OptionValue.Of(40)).Status == OptionSetStatus.Applied, "ffb.gain Applied");
+        Require(catalog.Set("ffb.gain", OptionValue.Of(400)) is { Status: OptionSetStatus.Clamped, Value.Number: 100 }, "ffb.gain hors bornes → Clamped");
+        catalog.Set("ffb.gain", OptionValue.Of(40));
+        catalog.Set("controls.wheelRange", OptionValue.Of(540));
+        catalog.Set("controls.transmission", OptionValue.Of(nameof(RacingGame.Controls.TransmissionMode.Sequential)));
+        catalog.Set("view.fov", OptionValue.Of(70));
+        catalog.Set("view.motion", OptionValue.Of(35));
+        catalog.Set("car.damage", OptionValue.Of(nameof(HostDamageMode.VisualOnly)));
+        catalog.Set("view.fov", OptionValue.Of(95));
+        Require(catalog.Set("view.resetFov", OptionValue.Of(true)).Status == OptionSetStatus.Applied, "Command exécutée");
+        Require(catalog.GetState("view.fov").Value.Number != 95, "view.resetFov ramène le FOV au défaut");
+        catalog.Flush();
+        OptionCatalog reopened = OptionCatalog.Open(content);
+        Require(reopened.GetState("ffb.gain").Value.Number == 40 && reopened.GetState("controls.wheelRange").Value.Number == 540
+            && reopened.GetState("controls.transmission").Value.Choice == nameof(RacingGame.Controls.TransmissionMode.Sequential)
+            && reopened.GetState("view.motion").Value.Number == 35
+            && reopened.GetState("car.damage").Value.Choice == nameof(HostDamageMode.VisualOnly), "réouverture = même valeur (car, view, controls, ffb)");
+    }
+
+    public static void Equivalence()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        catalog.Set("weather.preset", OptionValue.Of(nameof(HostWeatherPreset.Constant)));
+        catalog.Set("weather.intensity", OptionValue.Of(66));
+        catalog.Set("session.rubber", OptionValue.Of("practice"));
+        catalog.Set("view.motion", OptionValue.Of(35));
+        catalog.Flush();
+        HostSettings settings = HostSettings.Open(content.UserDataDirectory);
+        Require(settings.Weather.Intensity == 66, "weather.intensity relue par HostSettings.Weather");
+        Require(settings.RubberLevel(ReferenceStage) == .5f, "session.rubber relue par HostSettings.RubberLevel");
+    }
+
+    public static void EnPartie()
+    {
+        using Scope scope = new();
+        HostOptions options = new()
+        {
+            Content = scope.Content(), VehicleId = ReferenceVehicle, StageId = ReferenceStage,
+            Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
+        };
+        using GameHost host = GameHost.Create(options);
+        host.Compose();
+        int level = host.Settings.Vehicle.AbsLevel ?? 0;
+        int target = level == 0 ? 1 : 0;
+        Require(host.Options.Set("car.abs", OptionValue.Of(target)).Status == OptionSetStatus.Applied, "car.abs Applied en partie");
+        Require(host.Settings.Vehicle.AbsLevel == target, "car.abs change la sélection du solveur comme AbsIncrease");
+        Require(host.Options.Set("ffb.gain", OptionValue.Of(40)).Status == OptionSetStatus.Applied && host.Options.GetState("ffb.gain").Value.Number == 40,
+            "ffb.gain : gain du profil actif 40");
+        Require(!host.Options.IsReadOnly, "le catalogue de la partie n'est jamais en lecture seule");
+    }
+
+    public static void ReglageVolant()
+    {
+        using Scope scope = new();
+        HostOptions options = new() { Content = scope.Content(), VehicleId = ReferenceVehicle, StageId = ReferenceStage };
+        using GameHost host = GameHost.Create(options);
+        host.Compose();
+        string? lastNotice = null;
+        void Drain()
+        {
+            while (host.Events.TryDequeueEvent(out HostEvent e))
+                if (e.Kind == (int)HostEventKind.Notice) lastNotice = e.Text.Text();
+        }
+        double before = host.Options.GetState("ffb.nominalGain").Value.Number;
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneNext);
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneIncrease);
+        Drain();
+        double after = host.Options.GetState("ffb.nominalGain").Value.Number;
+        Require(Math.Abs(after - (before + 0.01)) < 1e-6, $"ffb.nominalGain {before} + 0,01 (obtenu {after})");
+        Require(lastNotice == "FFB · Poids de la direction : 0,20", $"notice « {lastNotice} »");
+        // Borne tenue : 150 pas vers le haut restent à 1.
+        for (int i = 0; i < 150; i++) host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneIncrease);
+        Require(host.Options.GetState("ffb.nominalGain").Value.Number == 1, "borne haute tenue");
+        // Option cachée sautée : sans mixage, ffb.nominalGain, lateral, vertical, longitudinal, steeringSystem, detail, filter sont cachés.
+        // Next boucle jusqu'à la première option visible.
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTunePrevious);
+        Drain();
+        Require(lastNotice is not null && lastNotice.StartsWith("FFB · ", StringComparison.Ordinal), "notice du réglage précédent");
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbSettings);
+        Drain();
+        Require(lastNotice is not null && lastNotice.StartsWith("FFB · ", StringComparison.Ordinal), "FfbSettings annonce le réglage sélectionné");
+    }
+
+    // ---- outils ----
+
+    private static string Snapshot(string dir) => string.Join("|", Directory.GetFiles(dir, "*", SearchOption.AllDirectories)
+        .Where(f => !f.EndsWith(".lock", StringComparison.Ordinal)).Order(StringComparer.Ordinal).Select(f => f + ":" + new FileInfo(f).Length));
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private sealed class FakeProcess : IEngineProcess
+    {
+        public bool HasExited { get; set; }
+        public void Dispose() { }
+    }
+
+    /// <summary>Dossier temporaire ; RACINGGAME_USERDATA y pointe jusqu'à la fin du scénario.</summary>
+    private sealed class Scope : IDisposable
+    {
+        private readonly string? _previous = Environment.GetEnvironmentVariable(HostPaths.UserDataVariable);
+
+        public Scope()
+        {
+            Root = Path.Combine(Path.GetTempPath(), "rg-options-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Root);
+            Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
+        }
+
+        public string Root { get; }
+
+        public string Sub(string name) => Directory.CreateDirectory(Path.Combine(Root, name)).FullName;
+
+        public DirectoryHostContent Content() => new(GameHostScenarios.FindClientRoot(), Sub("godot"));
+
+        public void Dispose()
+        {
+            Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, _previous);
+            try { Directory.Delete(Root, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+}

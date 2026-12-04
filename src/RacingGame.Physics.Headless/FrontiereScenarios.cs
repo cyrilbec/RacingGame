@@ -4,25 +4,18 @@ using System.Xml.Linq;
 
 /// <summary>
 /// Client boundary ratchet (docs/plans/22-frameview-unique/contrat-frontiere.md): the client only reaches the host
-/// through RacingGame.Host. Direct accesses to the forbidden projects are tolerated only when listed in
-/// frontiere-acces.txt, a list that only shrinks; the client project references are compared to a constant set.
+/// through RacingGame.Host. No direct access to the forbidden projects is tolerated (the tolerated list is gone);
+/// the client project references are compared to a constant set.
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references (prompt 18): Physics, Session and Frontend are gone; Controls, ForceFeedback and Audio stay until plan 23.
-    private static readonly string[] ExpectedReferences =
-    [
-        "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-        "RacingGame.ForceFeedback", "RacingGame.Host",
-    ];
+    // Client project references (prompt 21): RacingGame.Host only.
+    private static readonly string[] ExpectedReferences = ["RacingGame.Host"];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
     private static readonly Regex Token = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");
 
-    // Tokens refused even when listed (prompt 18): the strict projects.
-    private static readonly string[] Strict = ["Physics", "Session", "Frontend"];
-
-    private const string AccessFile = "frontiere-acces.txt";
+    private static readonly IReadOnlySet<string> NoAccess = new HashSet<string>(StringComparer.Ordinal);
 
     public static void VerifyAccess()
     {
@@ -32,13 +25,13 @@ internal static class FrontiereScenarios
 
     public static void VerifyReferences() => VerifyReferences(SourceRoot());
 
-    /// <summary>Pure comparison of the measured accesses against the tolerated list: any difference is a failure.</summary>
+    /// <summary>Pure comparison of the measured accesses against the tolerated set: any difference is a failure.</summary>
     internal static string? Compare(IReadOnlySet<string> actual, IReadOnlySet<string> allowed)
     {
         string[] added = actual.Where(line => !allowed.Contains(line)).Order(StringComparer.Ordinal).ToArray();
         if (added.Length > 0) return $"nouvelle adhérence : {string.Join(", ", added)}";
         string[] stale = allowed.Where(line => !actual.Contains(line)).Order(StringComparer.Ordinal).ToArray();
-        if (stale.Length > 0) return $"retirer la ligne de {AccessFile} : {string.Join(", ", stale)}";
+        if (stale.Length > 0) return $"retirer la ligne de la liste tolérée : {string.Join(", ", stale)}";
         return null;
     }
 
@@ -64,12 +57,7 @@ internal static class FrontiereScenarios
             foreach (Match match in Token.Matches(File.ReadAllText(path)))
                 actual.Add($"{relative}|{match.Groups[1].Value}");
         }
-        string listPath = Path.Combine(src, "RacingGame.Physics.Headless", AccessFile);
-        Require(File.Exists(listPath), $"{AccessFile} absent ({listPath})");
-        HashSet<string> allowed = File.ReadAllLines(listPath).Select(line => line.Trim()).Where(line => line.Length > 0).ToHashSet(StringComparer.Ordinal);
-        string[] strict = actual.Concat(allowed).Where(line => Strict.Contains(line[(line.LastIndexOf('|') + 1)..])).Distinct().Order(StringComparer.Ordinal).ToArray();
-        Require(strict.Length == 0, $"accès directs du client à Physics, Session ou Frontend (refusés même listés) : {string.Join(", ", strict)}");
-        string? failure = Compare(actual, allowed);
+        string? failure = Compare(actual, NoAccess);
         Require(failure is null, $"accès directs du client : {failure}");
     }
 
@@ -80,6 +68,66 @@ internal static class FrontiereScenarios
             .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).Order(StringComparer.Ordinal).ToArray();
         Require(references.SequenceEqual(ExpectedReferences.Order(StringComparer.Ordinal)),
             $"références du client [{string.Join(", ", references)}], attendu [{string.Join(", ", ExpectedReferences)}]");
+    }
+
+    public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
+
+    // Launcher boundary (contrat-launcher.md): no project token, no native call, no process start; Host is the only reference.
+    private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
+
+    private static void VerifyLauncher(string src)
+    {
+        string launcher = Path.Combine(src, "RacingGame.Launcher");
+        Require(Directory.Exists(launcher), "src/RacingGame.Launcher absent");
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(launcher, "*.*", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path) || Path.GetExtension(path) is not (".cs" or ".axaml")) continue;
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+                foreach (Match match in LauncherToken.Matches(lines[i]))
+                    hits.Add($"{Path.GetRelativePath(launcher, path).Replace('\\', '/')}:{i + 1} {match.Value}");
+        }
+        Require(hits.Count == 0, "jetons interdits dans le launcher : " + string.Join(", ", hits));
+        XDocument project = XDocument.Load(Path.Combine(launcher, "RacingGame.Launcher.csproj"));
+        string[] references = project.Descendants("ProjectReference")
+            .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).ToArray();
+        Require(references.SequenceEqual(["RacingGame.Host"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host]");
+    }
+
+    // Client image only (contrat-documentation.md): keys and mouse are read only by Controls/ControlsHost.cs; settings,
+    // FMOD and the option catalog are never touched by the client (the catalog only through Assembly/SessionSetup.cs).
+    private const string KeyOwner = "Controls/ControlsHost.cs";
+    private const string CatalogOwner = "Assembly/SessionSetup.cs";
+    private static readonly Regex InputToken = new(@"\b(InputEventKey|InputEventMouse\w*|PhysicalKeycode|Input\.IsPhysicalKeyPressed|Input\.IsKeyPressed)\b");
+    private static readonly Regex WriterToken = new(@"\b(AtomicJsonFile|SettingsFile|FmodCoreAudioBackend)\b");
+    private static readonly Regex CatalogToken = new(@"\bOptionCatalog\b");
+
+    public static void VerifyImageOnly() => VerifyImageOnly(SourceRoot());
+
+    /// <summary>Forbidden tokens of one client file (relative path with forward slashes), as « token » strings.</summary>
+    internal static IEnumerable<string> ImageOnlyHits(string relative, string text)
+    {
+        if (relative != KeyOwner)
+            foreach (Match match in InputToken.Matches(text)) yield return match.Value;
+        foreach (Match match in WriterToken.Matches(text)) yield return match.Value;
+        if (relative != CatalogOwner)
+            foreach (Match match in CatalogToken.Matches(text)) yield return match.Value;
+    }
+
+    private static void VerifyImageOnly(string src)
+    {
+        Require(ImageOnlyHits("Other.cs", "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche hors ControlsHost : échec attendu");
+        Require(!ImageOnlyHits(KeyOwner, "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche dans ControlsHost : succès attendu");
+        string client = Path.Combine(src, "RacingGame.Client");
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(client, "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path)) continue;
+            string relative = Path.GetRelativePath(client, path).Replace('\\', '/');
+            foreach (string token in ImageOnlyHits(relative, File.ReadAllText(path))) hits.Add($"{relative} {token}");
+        }
+        Require(hits.Count == 0, "le client ne fait pas qu'afficher et transmettre : " + string.Join(", ", hits.Distinct()));
     }
 
     private static bool IsBuildOutput(string path)

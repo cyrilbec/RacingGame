@@ -6,12 +6,11 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Surface de l'hôte (plan 22, prompt 18) : par réflexion, aucun type public ni membre public ou protégé de <c>RacingGame.Host</c> ne porte,
 /// dans sa signature (champ, propriété, paramètre, retour, base, interface), un type de <c>Physics</c>, <c>Session</c> ou <c>Frontend</c>.
-/// Exception unique, « plan 23 » : <see cref="ControlsService"/>, qui sort de la surface avec <c>HostControls</c>.
+/// Aucune exception : <c>ControlsService</c> est interne.
 /// </summary>
 internal static class FrontiereSurfaceScenarios
 {
     private static readonly string[] Forbidden = ["RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend"];
-    private static readonly Type[] Plan23 = [typeof(ControlsService)];
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
     public static void Verify()
@@ -19,7 +18,6 @@ internal static class FrontiereSurfaceScenarios
         List<string> violations = [];
         foreach (Type type in typeof(GameHost).Assembly.GetExportedTypes())
         {
-            if (Plan23.Contains(type)) continue;
             Check(type, "base", type.BaseType, violations);
             foreach (Type face in type.GetInterfaces()) Check(type, "interface", face, violations);
             foreach (FieldInfo f in type.GetFields(Declared).Where(f => f.IsPublic || f.IsFamily)) Check(type, f.Name, f.FieldType, violations);

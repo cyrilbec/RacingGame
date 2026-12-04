@@ -1,0 +1,59 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RacingGame.Controls;
+
+namespace RacingGame.Host;
+
+/// <summary><c>render-settings.json</c> : qualité et mode d'affichage (valeurs numériques des énumérations).</summary>
+internal sealed record RenderSettingsFile
+{
+    public const string FileName = "render-settings.json";
+
+    public int Version { get; init; } = 1;
+    public int Quality { get; init; } = (int)HostSettings.DefaultRenderQuality;
+    public int Display { get; init; } = (int)HostSettings.DefaultDisplayMode;
+
+    public HostRenderQuality QualityValue => Enum.IsDefined((HostRenderQuality)Quality) ? (HostRenderQuality)Quality : HostSettings.DefaultRenderQuality;
+
+    public HostDisplayMode DisplayValue => Enum.IsDefined((HostDisplayMode)Display) ? (HostDisplayMode)Display : HostSettings.DefaultDisplayMode;
+
+    public RenderSettingsFile With(HostRenderQuality? quality = null, HostDisplayMode? display = null) => this with
+    {
+        Quality = (int)(quality ?? QualityValue), Display = (int)(display ?? DisplayValue),
+    };
+
+    public static RenderSettingsFile Load(string directory)
+    {
+        try
+        {
+            using FileStream input = File.OpenRead(Path.Combine(directory, FileName));
+            return JsonSerializer.Deserialize(input, HostJsonContext.Default.RenderSettingsFile) ?? new();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return new();
+        }
+    }
+
+    public bool Save(string directory)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            AtomicJsonFile.Write(Path.Combine(directory, FileName), null, output => JsonSerializer.Serialize(output, this, HostJsonContext.Default.RenderSettingsFile));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+}
+
+/// <summary>Métadonnées JSON générées (sans réflexion) des fichiers propres à l'hôte, options Web.</summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, GenerationMode = JsonSourceGenerationMode.Metadata, WriteIndented = true)]
+[JsonSerializable(typeof(RenderSettingsFile))]
+[JsonSerializable(typeof(SessionRequest))]
+internal sealed partial class HostJsonContext : JsonSerializerContext
+{
+}

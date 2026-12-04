@@ -21,26 +21,16 @@ func verify() -> void:
 	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
 	var args: PackedStringArray = parsed["args"]
 	var vehicle_id: String = parsed["vehicle"]
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--tire-deformation" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/tire-deformation-test/"):
 		fail("Attendu : --headless --script verify_tire_deformation.gd -- --tire-deformation dossier_userdata_isolé")
 		return
 
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var vehicles := menu.get_node("%Vehicles") as ItemList
-	var chosen := {}
-	for index in vehicles.item_count:
-		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has(Verify.display_name(vehicle_id)):
-		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
-		return
-	vehicles.select(chosen[Verify.display_name(vehicle_id)])
-	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
 	var car := current_scene.get_node_or_null("Vehicle")

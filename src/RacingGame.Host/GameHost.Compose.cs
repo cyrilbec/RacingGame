@@ -29,14 +29,16 @@ public sealed partial class GameHost
         if (_controls is null)
         {
             IReadOnlyList<RacingGame.Controls.IControlBackend> backends = _options.ControlBackendsFactory?.Invoke(_options.WindowHandle) ?? [];
+            if (_options.SimulatedControls)
+            {
+                _simulated = new HostSimulatedControls();
+                backends = [.. backends, _simulated.Backend];
+            }
             _controls = new ControlsService(new ControlsServiceOptions
             {
                 UserDataDirectory = userData,
                 WindowHandle = _options.WindowHandle,
-                KeyboardElements = _options.KeyboardElements,
-                DefaultKeyboard = _options.DefaultKeyboard,
                 IsKeyDown = _options.IsKeyDown,
-                EscapeKeyCode = _options.EscapeKeyCode,
                 Backends = backends,
                 Processors = _options.ForceFeedbackProcessors,
             });
@@ -46,6 +48,8 @@ public sealed partial class GameHost
         // Le mode de dégâts est celui des réglages de cette voiture : l'identifiant est donc posé avant la lecture (contrat : Create lit
         // VehicleUserSettings.DamageMode).
         _controls.Cockpit.VehicleId = _vehicleId;
+        // Les réglages de cockpit (ABS, antipatinage…) sont utilisables dès Compose, par GameHost.Options.
+        _controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
 
         // 2. Fréquence : en-tête du rejeu, sinon réglage.
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
@@ -76,6 +80,8 @@ public sealed partial class GameHost
         composed.Session.ConfigureSkidMarks(new SkidMarkSettings());
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
+        _pause = new PauseArbiter(_loop);
+        _controls.Arbiter = _pause;
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions);
@@ -131,7 +137,6 @@ public sealed partial class GameHost
         // 9. Commandes : le retour de force reste coupé pendant un rejeu (rien n'est conduit).
         controls.Attach(loop, composed.Driver, loop.QueueReset,
             () => _displayedAttempt == loop.RequestedAttempt ? _engagedGear : null, forceFeedback: _replayFile is null);
-        controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
         controls.Cockpit.CockpitChanged += RaiseCockpitMessage;
         controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
         controls.Cockpit.CameraFeedback += RaiseNotice;
@@ -151,7 +156,7 @@ public sealed partial class GameHost
         _latencyModeSet = true;
         loop.Start();
         if (_replayFile is { } replay)
-            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);
+            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, _pause!, RaiseNotice);
     }
 
     /// <summary>Adversaires de la session : grille derrière la pose de départ du joueur, pilote fourni par la fabrique de la composition.</summary>
@@ -194,7 +199,14 @@ public sealed partial class GameHost
             StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
             return contextFactory(new AudioBackendContext(_audioProfile, banks, warn));
         }
-        return _options.AudioBackendFactory?.Invoke() ?? new NullAudioBackend();
+        if (_options.AudioBackendFactory is { } factory) return factory();
+        if (_options.Audio == HostAudio.Fmod)
+        {
+            Action<string> warn = message => Report(HostLogLevel.Warning, message);
+            StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn);
+        }
+        return new NullAudioBackend();
     }
 
     private void ApplyCameraSettings()
@@ -204,14 +216,20 @@ public sealed partial class GameHost
         _camera.HoodFovDegrees = _controls.Cockpit.Current.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
     }
 
+    private FfbTuner? _ffbTunerValue;
+    private FfbTuner _ffbTuner => _ffbTunerValue ??= new FfbTuner(Options, RaiseNotice);
+
     internal void OnSideAction(RacingGame.Controls.ControlActionKind kind)
     {
         switch (kind)
         {
             case RacingGame.Controls.ControlActionKind.Camera: _camera.ToggleView(); break;
             case RacingGame.Controls.ControlActionKind.FreeCamera: _camera.ToggleFreeCamera(); break;
-            case RacingGame.Controls.ControlActionKind.Telemetry: _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
-            case RacingGame.Controls.ControlActionKind.FfbSettings: _events.EnqueueAction(HostAction.ToggleFfbPanel); break;
+            case RacingGame.Controls.ControlActionKind.Telemetry: TelemetryVisible = !TelemetryVisible; _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
+            case RacingGame.Controls.ControlActionKind.FfbSettings: _ffbTuner.Announce(); break;
+            case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
+                or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
+                _ffbTuner.Run(kind); break;
             case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
             case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }

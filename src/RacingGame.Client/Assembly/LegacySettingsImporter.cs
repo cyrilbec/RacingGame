@@ -17,6 +17,7 @@ internal static class LegacySettingsImporter
 
     private static bool s_done;
     private static HostSettings? s_settings;
+    private static string? s_directory;
 
     /// <summary>Magasins JSON du dossier utilisateur (météo, gomme) ; la migration des .cfg a eu lieu avant la première lecture.</summary>
     public static HostSettings Settings
@@ -34,7 +35,7 @@ internal static class LegacySettingsImporter
         get
         {
             Run();
-            return ProjectSettings.GlobalizePath("user://");
+            return s_directory!;
         }
     }
 
@@ -43,11 +44,14 @@ internal static class LegacySettingsImporter
     {
         if (s_done) return;
         s_done = true;
-        string directory = ProjectSettings.GlobalizePath("user://");
+        string directory = HostPaths.UserDataDirectory(HostEngine.Godot);
+        s_directory = directory;
+        UserDataMigration.CopyMissing(ProjectSettings.GlobalizePath("user://"), directory);
         s_settings = HostSettings.Open(directory);
         if (!s_settings.HasSimulationFile) ImportSimulation(s_settings);
         if (!s_settings.HasWeatherFile) ImportWeather(s_settings);
         if (!s_settings.HasRubberFile) ImportRubber(s_settings);
+        if (!s_settings.HasRenderFile) ImportRenderQuality(s_settings);
     }
 
     /// <summary>Nom du préréglage de qualité enregistré dans user://render_quality.cfg (section render, clé quality), ou chaîne vide.</summary>
@@ -57,11 +61,11 @@ internal static class LegacySettingsImporter
         return file.Load(RenderQualityCfg) == Error.Ok ? file.GetValue("render", "quality", "").AsString() : "";
     }
 
-    public static void WriteRenderQualityName(string name)
+    /// <summary>Importe le préréglage de <c>render_quality.cfg</c> (noms Bas, Moyen, Haut, Ultra) vers <c>render-settings.json</c> ; sans fichier, rien n'est écrit.</summary>
+    private static void ImportRenderQuality(HostSettings settings)
     {
-        using ConfigFile file = new();
-        file.SetValue("render", "quality", name);
-        file.Save(RenderQualityCfg);
+        if (RenderQualitySettings.TryParse(ReadRenderQualityName(), out RenderQuality quality))
+            settings.ImportRenderQuality((HostRenderQuality)(int)quality);
     }
 
     private static void ImportSimulation(HostSettings settings)

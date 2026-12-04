@@ -15,7 +15,7 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 
 ## Documentation
 
-- Mettre à jour la doc dans le même changement que la fonctionnalité : `README.md`, `docs/*.md`, README des dossiers touchés, `controls.md` et `SPECIFICATIONS.md` du véhicule.
+- Mettre à jour la doc dans le même changement que la fonctionnalité : `README.md`, `docs/*.md`, README des dossiers touchés, `src/RacingGame.Launcher/README.md` et `SPECIFICATIONS.md` du véhicule.
 - Décrire comportement, nouveaux paramètres (rôle, unité, défaut), scénarios ou scripts ajoutés.
 - Modifier par sections ciblées.
 - La doc décrit l'état actuel. L'historique (ce qui a été retiré, ce qui a changé, les numéros de plan ou de prompt) reste dans les commits et les plans. Pas de lien vers `docs/plans/archives/`.

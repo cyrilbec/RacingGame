@@ -1,0 +1,116 @@
+using System.Diagnostics;
+
+namespace RacingGame.Host;
+
+public sealed record EngineLaunchSettings(HostEngine Engine, string ExecutablePath, string Arguments, string ContentDirectory);
+
+public static class EngineLaunch
+{
+    public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        if (sessionPath.Contains('"') || s.ContentDirectory.Contains('"'))
+            throw new ArgumentException("Guillemet interdit dans un chemin de lancement.");
+        string arguments = s.Arguments
+            .Replace("{session}", "\"" + sessionPath + "\"", StringComparison.Ordinal)
+            .Replace("{content}", "\"" + s.ContentDirectory + "\"", StringComparison.Ordinal);
+        return (s.ExecutablePath, arguments);
+    }
+
+    /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
+    public static string? FindRepositoryRoot(string startDirectory)
+    {
+        for (DirectoryInfo? d = new(startDirectory); d is not null; d = d.Parent)
+            if (File.Exists(Path.Combine(d.FullName, "RacingGame.sln"))) return d.FullName;
+        return null;
+    }
+}
+
+public enum EngineSessionState : byte { Ready = 0, Running = 1 }
+
+/// <summary>Processus d'un moteur lancé ; remplaçable dans les scénarios.</summary>
+internal interface IEngineProcess : IDisposable
+{
+    bool HasExited { get; }
+}
+
+internal sealed class SystemEngineProcess(Process process) : IEngineProcess
+{
+    public bool HasExited => process.HasExited;
+    public void Dispose() => process.Dispose();
+}
+
+public sealed class EngineSession : IDisposable
+{
+    private readonly HostUserData _data;
+    private readonly EngineLaunchSettings _settings;
+    private readonly Func<string, string, IEngineProcess> _start;
+    private IEngineProcess? _process;
+
+    public EngineSession(HostUserData data, EngineLaunchSettings settings) : this(data, settings, StartSystem) { }
+
+    /// <summary>Démarreur de processus simulé pour les scénarios : (fichier, arguments) → processus.</summary>
+    internal EngineSession(HostUserData data, EngineLaunchSettings settings, Func<string, string, IEngineProcess> start)
+    {
+        _data = data ?? throw new ArgumentNullException(nameof(data));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _start = start ?? throw new ArgumentNullException(nameof(start));
+    }
+
+    private static IEngineProcess StartSystem(string file, string arguments)
+    {
+        Process process = Process.Start(new ProcessStartInfo(file, arguments) { UseShellExecute = false })
+            ?? throw new InvalidOperationException("Le processus n'a pas démarré.");
+        return new SystemEngineProcess(process);
+    }
+
+    private string Directory => HostPaths.UserDataDirectory(_settings.Engine);
+
+    public EngineSessionState State => _process is not null || UserDataLock.IsHeld(Directory) ? EngineSessionState.Running : EngineSessionState.Ready;
+
+    public bool CanLaunch => State == EngineSessionState.Ready && File.Exists(_settings.ExecutablePath);
+
+    public string? Error { get; private set; }
+
+    public bool Launch()
+    {
+        Error = null;
+        if (!CanLaunch)
+        {
+            Error = State == EngineSessionState.Running ? "Une partie est déjà en cours." : $"Exécutable introuvable : {_settings.ExecutablePath}";
+            return false;
+        }
+
+        try
+        {
+            _data.Flush();
+            string sessionPath = Path.Combine(Directory, SessionRequest.FileName);
+            _data.Options.BuildRequest().Save(sessionPath);
+            (string file, string arguments) = EngineLaunch.Build(_settings, sessionPath);
+            _process = _start(file, arguments);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
+            or ArgumentException or System.ComponentModel.Win32Exception)
+        {
+            Error = e.Message;
+            return false;
+        }
+    }
+
+    public void Update()
+    {
+        if (_process is { HasExited: true } process)
+        {
+            process.Dispose();
+            _process = null;
+            _data.Reload();
+        }
+    }
+
+    public void Dispose()
+    {
+        _process?.Dispose();
+        _process = null;
+    }
+}

@@ -210,7 +210,6 @@ internal static class FrontiereEntreesScenarios
         host.RaiseNotice("Caméra libre · Orbite");
         host.RaiseCockpitMessage("ABS 3");
         host.OnSideAction(ControlActionKind.Telemetry);
-        host.OnSideAction(ControlActionKind.FfbSettings);
         host.RaiseNotice(Mirror);
         host.OnSideAction(ControlActionKind.DashboardPageNext);
         host.OnSideAction(ControlActionKind.DashboardPagePrevious);
@@ -219,7 +218,7 @@ internal static class FrontiereEntreesScenarios
         (HostEventKind Kind, HostAction Action, string Text)[] expected =
         [
             (HostEventKind.Notice, 0, "Caméra libre · Orbite"), (HostEventKind.Cockpit, 0, "ABS 3"),
-            (HostEventKind.Action, HostAction.ToggleTelemetryPanel, ""), (HostEventKind.Action, HostAction.ToggleFfbPanel, ""),
+            (HostEventKind.Action, HostAction.ToggleTelemetryPanel, ""),
             (HostEventKind.Notice, 0, Mirror), (HostEventKind.Action, HostAction.DashboardPageNext, ""),
             (HostEventKind.Action, HostAction.DashboardPagePrevious, ""),
         ];

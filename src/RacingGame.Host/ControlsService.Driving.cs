@@ -6,7 +6,7 @@ using RacingGame.Session.Driving;
 namespace RacingGame.Host;
 
 // Driving command: turns the resolved bindings and key presses into one captured command per frame.
-public sealed partial class ControlsService
+internal sealed partial class ControlsService
 {
     public string? GearDiagnostic => _driver?.Transmission.Refusal switch
     {
@@ -79,7 +79,9 @@ public sealed partial class ControlsService
         switch (action.Kind)
         {
             case ControlActionKind.Camera or ControlActionKind.FreeCamera or ControlActionKind.Telemetry
-                or ControlActionKind.FfbSettings or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious:
+                or ControlActionKind.FfbSettings or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious
+                or ControlActionKind.FfbTuneNext or ControlActionKind.FfbTunePrevious
+                or ControlActionKind.FfbTuneIncrease or ControlActionKind.FfbTuneDecrease:
                 SideActionRequested?.Invoke(action.Kind);
                 break;
             case ControlActionKind.SuspensionHub: ToggleSuspensionHub(); break;

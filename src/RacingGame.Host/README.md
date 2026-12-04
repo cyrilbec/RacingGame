@@ -2,7 +2,7 @@
 
 ## Rôle
 
-Façade du moteur pour un client : composition et cycle de vie (`GameHost` : Create, Compose, Start, Tick, Dispose) et données de sortie sous forme de structures simples, sans type Godot. Le client Godot ne fait que lire ces données et envoyer ses entrées (`HostCommands`, `GameHost.SendAction`).
+Façade du moteur pour un client : composition et cycle de vie (`GameHost` : Create, Compose, Start, Tick, Dispose) et données de sortie sous forme de structures simples, sans type Godot. Les clients (jeu Godot, launcher Avalonia) affichent ces données et transmettent leurs entrées ; l'hôte décide de tout : options, commandes, retour de force, pause, FMOD, lancement.
 
 ## Surfaces client
 
@@ -12,9 +12,9 @@ Trois surfaces, toutes dans `RacingGame.Host` ; la règle complète est dans [do
 |---|---|---|---|
 | Image | hôte → client | chaque image | `FrameView`, `HostBuffers` |
 | Chargement | hôte → client | une fois, après `Start` | `SessionInfo` |
-| Entrées | client → hôte ; hôte → client | à la demande | `HostCommands`, `HostEvents`, `HostSettings` (`HostControls` : à venir) |
+| Entrées | client → hôte ; hôte → client | à la demande | `HostCommands`, `HostEvents`, `HostSettings`, `HostControls`, touches, focus et souris transmis (`NotifyKeyPress`, `SetFocused`, `NotifyPointer`) |
 
-Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sauf `ControlsService` et `GameHost.Controls`, tant que la cible n'est pas atteinte (scénario « frontière : surface de l'hôte »).
+Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sans exception (scénario « frontière : surface de l'hôte »).
 
 ## Ajouter un champ à FrameView
 
@@ -31,8 +31,12 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `FrameView.Opponents` / `OpponentCount` (version 4) et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
 - `FrameView.SprayCars` / `SprayPuffs` / `SprayPuffCount` / `WindscreenSprayKgPerM2PerS` (version 5, plan 40) : gerbes d'eau écrites par `SprayPublisher` (`SprayPlume`), joueur et adversaires.
 - `HostAction` : actions envoyées par le client (identifiants stables).
-- `ControlsService` : service de commandes partagé (écran des commandes, panneau FFB).
-- `ReplayDirector` : rejeu depuis le menu et par ligne de commande.
+- `OptionCatalog` (`IOptionCatalog`, `Options/`) : table d'`OptionEntry` (un descripteur par option : borne, défaut, visibilité, écriture) lue par le launcher (`OptionReader`) et par `SessionSetup` du client ; `OptionCatalog.Open(content)` hors partie, `OpenInGame` en partie. `IsReadOnly` quand un jeu tourne.
+- `HostUserData` : dossier utilisateur par moteur (`HostPaths`, `UserDataLock`), migration et copie des commandes, `SessionRequest` (fichier de requête de session) ; `GameHost.Create` prend le verrou, `Dispose` le libère. `EngineSession` lance le jeu depuis le launcher.
+- `HostControls` (`Controls/`) : périphériques, profils, liaisons, capture, calibration, assistant et réglage du retour de force (`FfbTuner`) ; `ControlsService` reste interne.
+- `PauseArbiter` : seul appelant de `RealtimePhysicsLoop.SetPaused` (raisons Editing, Replay, User, Countdown) ; Échap en pause, Maj+Échap quitte, reprise en deux temps (décompte de 3 s) ; `InputRouter` traite les touches du rejeu et de la caméra libre.
+- FMOD : `HostOptions.Audio = HostAudio.Fmod` fait créer le backend par l'hôte (`Host` référence `Audio.Fmod`).
+- `ReplayDirector` : rejeu par `SessionRequest` et par ligne de commande.
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.

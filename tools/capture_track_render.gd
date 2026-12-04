@@ -38,49 +38,23 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute(output)
 	DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
 
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
-		return
-	await scene_changed
-	var vehicles := menu.get_node("%Vehicles") as ItemList
-	var index := Verify.index_in(vehicles, VEHICLE)
-	if index < 0:
-		fail("Le véhicule %s est absent du sélecteur." % VEHICLE)
-		return
-	vehicles.select(index)
-	var stages := menu.get_node("%Stages") as OptionButton
-	var stage_index := -1
-	for i in stages.item_count:
-		if stages.get_item_text(i).contains(STAGE_NAMES[stage]):
-			stage_index = i
-			break
-	if stage_index < 0:
-		fail("Le circuit %s est absent du sélecteur." % stage)
-		return
-	stages.select(stage_index)
-	stages.item_selected.emit(stage_index)
-	var rubber := menu.get_node("%RubberLevel") as OptionButton
-	var weather := menu.get_node("%WeatherPreset") as OptionButton
+	var options := {"session.vehicle": VEHICLE, "session.stage": stage}
 	if state == "mouille":
-		weather.select(1)
-		weather.item_selected.emit(1)
-		(menu.get_node("%WeatherIntensity") as HSlider).value = 30
-		var water := menu.get_node("%WaterInitial") as OptionButton
-		water.select(4)
-		water.item_selected.emit(4)
+		options["weather.preset"] = "Constant"
+		options["weather.intensity"] = 30
+		options["weather.water"] = "4"
 	else:
-		weather.select(0)
-		weather.item_selected.emit(0)
-		if not rubber.disabled:
-			rubber.select(2)
-			rubber.item_selected.emit(2)
-	menu.get_node("%StartButton").pressed.emit()
+		options["weather.preset"] = "Dry"
+		options["session.rubber"] = "race"
+	var error := Verify.start(root, options)
+	if error != "":
+		fail(error)
+		return
 	for i in 90:
 		await process_frame
 	var game := current_scene
 	var cam := game.get_node_or_null("ChaseCamera") as Camera3D
-	if game == menu or cam == null:
+	if game == null or cam == null:
 		fail("Le circuit ne démarre pas.")
 		return
 	hide_interface(game)

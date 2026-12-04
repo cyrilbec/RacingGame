@@ -51,6 +51,8 @@ public sealed partial class GameHost : IDisposable
     private readonly OpponentPublisher _opponentPublisher = new();
     private readonly SprayPublisher _sprayPublisher;
     private ReplayDirector? _replayDirector;
+    private PauseArbiter? _pause;
+    private float _resumeRemaining;
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
     private readonly VehicleBodyMotion _bodyMotion = new();
@@ -62,6 +64,7 @@ public sealed partial class GameHost : IDisposable
         AudioProfile audioProfile, float fuelDensityKgPerLiter, ReplayFile? replayFile, ReplayConditions conditions,
         string vehicleId, string stageId, string vehicleDirectory, IReadOnlyList<OpponentVehicle> opponents)
     {
+        _router = new InputRouter(this);
         _opponentVehicles = opponents;
         _sprayPublisher = new SprayPublisher(specs, opponents.Select(o => o.Specs).ToArray());
         _options = options;
@@ -91,6 +94,31 @@ public sealed partial class GameHost : IDisposable
     public static GameHost Create(HostOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        UserDataLock? userLock = null;
+        if (options.OwnsUserData)
+        {
+            string directory = options.Content.UserDataDirectory;
+            userLock = UserDataLock.TryAcquire(directory)
+                ?? throw new InvalidOperationException($"réglages déjà utilisés par une autre partie : {directory}");
+        }
+
+        try
+        {
+            GameHost host = CreateCore(options);
+            host._userLock = userLock;
+            return host;
+        }
+        catch
+        {
+            userLock?.Dispose();
+            throw;
+        }
+    }
+
+    private UserDataLock? _userLock;
+
+    private static GameHost CreateCore(HostOptions options)
+    {
         ReplayFile? replay = options.ReplayPath is { } path ? ReplayFile.Load(path) : null;
         // Le rejeu fait foi : véhicule, spéciale et conditions viennent de son en-tête.
         string vehicleId = replay?.Header.VehicleId ?? options.VehicleId;
@@ -149,7 +177,7 @@ public sealed partial class GameHost : IDisposable
     /// <summary>File des événements vers le client (actions sortantes, avis, messages de cockpit).</summary>
     public HostEvents Events => _events;
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
-    public ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
+    internal ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
     /// <summary>Réglages et menus (véhicule chargé, météo, gomme) ; valable après <see cref="Compose"/>.</summary>
     public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit);
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
@@ -229,6 +257,9 @@ public sealed partial class GameHost : IDisposable
 
     internal ComposedSession ComposedSession => Composed;
 
+    /// <summary>Boucle temps réel (lecture de vérification : pause, couple).</summary>
+    internal RealtimePhysicsLoop? Loop => _loop;
+
     private ComposedSession Composed => _composed ?? throw new InvalidOperationException("Call Compose or Start first.");
 
     internal void SendAction(HostAction action)
@@ -248,9 +279,77 @@ public sealed partial class GameHost : IDisposable
         }
     }
 
-    public void NotifyKeyPress(int physicalKeyCode, long timestamp) => _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
+    public void NotifyKeyPress(int physicalKeyCode, long timestamp)
+    {
+        if (physicalKeyCode == HostKeys.Escape)
+        {
+            HandleEscape();
+            return;
+        }
+        if (_started && _router.OnKey(physicalKeyCode)) return;
+        _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
+    }
+
+    /// <summary>Échap : jamais remis à <see cref="ControlsService"/> (contrat-frontiere.md, « Pause »).</summary>
+    private void HandleEscape()
+    {
+        if (_pause is not { } pause || !_started) return;
+        if (pause.IsRaised(PauseReason.Editing)) return;
+        if (_controls?.IsKeyHeld(HostKeys.Shift) == true || _options.IsKeyDown?.Invoke(HostKeys.Shift) == true)
+        {
+            _events.EnqueueQuitRequested();
+            return;
+        }
+        if (pause.IsRaised(PauseReason.Countdown))
+        {
+            _resumeRemaining = 0f;
+            pause.Set(PauseReason.Countdown, false);
+            pause.Set(PauseReason.User, true);
+        }
+        else if (!pause.IsRaised(PauseReason.User))
+            pause.Set(PauseReason.User, true);
+        else if (_replayDirector is not null)
+            pause.Set(PauseReason.User, false);
+        else
+        {
+            _resumeRemaining = ResumeCountdownSeconds;
+            pause.Set(PauseReason.Countdown, true);
+            pause.Set(PauseReason.User, false);
+        }
+    }
+
+    /// <summary>Durée du décompte de reprise après une pause, en secondes.</summary>
+    public const float ResumeCountdownSeconds = 3f;
 
     public void SetFocused(bool focused) => _controls?.SetFocused(focused);
+
+    /// <summary>Souris transmise par le client : déplacement relatif, molette, boutons (contrat-frontiere.md).</summary>
+    public void NotifyPointer(HostPointerEvent kind, float x, float y)
+    {
+        if (_started) _router.OnPointer(kind, x, y);
+    }
+
+    private readonly InputRouter _router;
+    internal bool HasReplay => _replayDirector is not null;
+    internal bool IsEditingInput => _pause?.IsRaised(PauseReason.Editing) == true;
+    internal bool IsKeyHeld(int code) => _controls?.IsKeyHeld(code) == true || _options.IsKeyDown?.Invoke(code) == true;
+    internal void SetFreeInput(in FreeCameraInput input) => _freeInput = input;
+    /// <summary>Vrai pendant un glisser de la caméra libre (le client capture alors la souris).</summary>
+    internal bool FreeCameraDragging => _router.Dragging;
+
+    /// <summary>État de pause décidé par l'hôte (Échap, décompte de reprise).</summary>
+    public HostPauseState PauseState =>
+        _pause is not { } pause ? HostPauseState.Running
+        : pause.IsRaised(PauseReason.User) ? HostPauseState.Paused
+        : pause.IsRaised(PauseReason.Countdown) ? HostPauseState.Resuming
+        : HostPauseState.Running;
+
+    /// <summary>Secondes restantes du décompte de reprise ; 0 hors <see cref="HostPauseState.Resuming"/>.</summary>
+    public float ResumeCountdown => _pause?.IsRaised(PauseReason.Countdown) == true ? _resumeRemaining : 0f;
+
+    /// <summary>Périphériques simulés (API de vérification) ; null sans <see cref="HostOptions.SimulatedControls"/>.</summary>
+    public HostSimulatedControls? SimulatedControls => _simulated;
+    private HostSimulatedControls? _simulated;
 
     private System.Runtime.GCLatencyMode _previousLatencyMode;
     private bool _latencyModeSet;
@@ -259,6 +358,16 @@ public sealed partial class GameHost : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        try { DisposeCore(); }
+        finally
+        {
+            _userLock?.Dispose();
+            _userLock = null;
+        }
+    }
+
+    private void DisposeCore()
+    {
         if (_latencyModeSet)
         {
             System.Runtime.GCSettings.LatencyMode = _previousLatencyMode;
@@ -283,6 +392,7 @@ public sealed partial class GameHost : IDisposable
             controls.Cockpit.CockpitChanged -= RaiseCockpitMessage;
             controls.SideActionRequested -= OnSideAction;
             _camera.FreeCameraNotice -= RaiseNotice;
+            controls.Arbiter = null;
             if (_loop is not null) controls.Detach(_loop);
             if (_ownsControls) controls.Dispose();
         }

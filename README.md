@@ -1,19 +1,20 @@
 # RacingGame
 
-Prototype de course sur circuit en C# et Godot .NET. Au lancement, choisissez votre véhicule dans le menu pour prendre le départ d’un tour chronométré sur asphalte.
+Prototype de course sur circuit en C# et Godot .NET. Le launcher (Avalonia) règle la partie ; le jeu Godot affiche l’image et transmet les entrées. Choisissez votre véhicule dans le launcher pour prendre le départ d’un tour chronométré sur asphalte.
 
 ## Lancer le jeu
 
 - Installer **Godot .NET 4.7.2** et le **SDK .NET 10**. Les projets ciblent `net10.0` et le client utilise `Godot.NET.Sdk/4.7.2`.
-- Importer [`src/RacingGame.Client/project.godot`](src/RacingGame.Client/project.godot) dans l’éditeur Godot .NET et lancer le projet avec **F5**. Le menu se lance aussi avec **F6** depuis la scène `VehicleSelectionMenu.tscn`.
-- Pour **rejouer** un replay (`.rgreplay`, produit par exemple par `--ai-lap … --record` du programme headless) : bouton **Rejouer un replay…** du menu, ou `godot --path src/RacingGame.Client -- --replay tour.rgreplay`. Le jeu retrouve le véhicule et le circuit de l’en-tête et refait le tour avec la vraie simulation : Espace pause, Page haut/bas vitesse (0,25× à 4×), Retour arrière ou R pour recommencer. Le retour de force reste inactif, aucun volant n’est nécessaire. [Détails et limites](docs/replay.md#rejeu-dans-le-client)
+- Lancer le **launcher** : `dotnet run --project src/RacingGame.Launcher` (pages Partie, Commandes, Retour de force ; le bouton de la page Partie démarre le jeu). [Launcher](src/RacingGame.Launcher/README.md)
+- Le jeu seul : importer [`src/RacingGame.Client/project.godot`](src/RacingGame.Client/project.godot) dans l’éditeur Godot .NET et lancer avec **F5** ; il n’a plus de menu et rejoue la dernière partie (`SessionRequest`) ou celle de `--session`.
+- Pour **rejouer** un replay (`.rgreplay`, produit par exemple par `--ai-lap … --record` du programme headless) : page Partie du launcher, ou `godot --path src/RacingGame.Client -- --replay tour.rgreplay`. Le jeu retrouve le véhicule et le circuit de l’en-tête et refait le tour avec la vraie simulation : Espace pause, Page haut/bas vitesse (0,25× à 4×), Retour arrière ou R pour recommencer. Le retour de force reste inactif, aucun volant n’est nécessaire. [Détails et limites](docs/replay.md#rejeu-dans-le-client)
 - Pour compiler depuis la racine du dépôt, utiliser `dotnet build RacingGame.sln`. La solution `src/RacingGame.Client/RacingGame.Client.sln` se trouve à côté du projet Godot pour les outils .NET de l’éditeur et l’export.
 
 Le client utilise le moteur de rendu **Forward+** pour la spéciale : SSAO (qualité haute), SSIL et SSR, glow léger (seuil HDR 1,2), ciel HDRI (Poly Haven, CC0, [détails](src/RacingGame.Client/assets/sky/README.md)) avec repli sur le ciel procédural, MSAA 3D 4x (sans TAA, pour éviter le ghosting à grande vitesse), filtrage anisotrope 16x et ombres du soleil sur un atlas 8192 avec filtre doux élevé. Les réglages se trouvent dans `src/RacingGame.Client/project.godot` et `WorldEnvironmentBuilder` (`WorldEnvironmentBuilder.cs`). Cible : GPU de classe RTX 5060 Ti en 3440×1440 ; non mesuré, à contrôler en jeu. Le préréglage **Windows Desktop** cible x86-64 et inclut les manifestes des véhicules, les données JSON et binaires des spéciales. Un export exécutable utilise les modèles d’export Godot .NET de la version du projet. [Configuration d’export](src/RacingGame.Client/export_presets.cfg)
 
 ## Conduire la spéciale
 
-Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le menu ou pendant une spéciale pour affecter et calibrer un volant, des pédales, un frein à main ou une boîte en H. Les profils s’appliquent à chaud. [Guide des commandes](src/RacingGame.Client/controls.md)
+Le clavier est le profil par défaut. Ouvrez la page **Commandes** du launcher pour affecter et calibrer un volant, des pédales, un frein à main ou une boîte en H. Les profils sont appliqués par l’hôte. [Guide des commandes](src/RacingGame.Launcher/README.md)
 
 | Touche | Action |
 |---|---|
@@ -23,32 +24,32 @@ Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le m
 | **Espace** | Actionner le frein à main sur les roues arrière. |
 | **I** | Démarrer le moteur après un calage en boîte manuelle. Mettre la boîte au point mort ou enfoncer la pédale d’embrayage. |
 | **V** | Maintenir pour demander l’aéro active sur les véhicules équipés. Touche du profil clavier neuf, modifiable dans Commandes. |
-| **Cockpit (Porsche et Mercedes-AMG GT3)** | Aucune touche par défaut : ABS ±, antipatinage (TC) ±, répartition de freinage avant/arrière, cartographie de pédale (THR) ±, cartographie moteur suivante/précédente et page suivante/précédente de l’écran du tableau de bord s’affectent dans Options → Commandes (voir [controls.md](src/RacingGame.Client/controls.md#réglages-du-cockpit-et-écran-du-tableau-de-bord)). Le choix est mémorisé par véhicule. |
-| **Limiteur de stand** | Aucune touche par défaut : l’action **Limiteur de vitesse de stand · basculer** s’affecte dans Options → Commandes. Une notice du HUD annonce l’état ; **R** le coupe. |
-| **Essuie-glaces** | Aucune touche par défaut : **Essuie-glace : mode suivant / précédent** (`Off` → `Intermittent` → `Low` → `High`, sans bouclage) et **Essuie-glace : un balayage** (un cycle depuis le repos) s’affectent dans Options → Commandes ; le HUD annonce le mode. Le mode est conservé à la réinitialisation (**R**), l’IA et les fantômes restent en `Off`, un replay reproduit mouvement et son. Sans section `visual.wipers`, l’action est sans effet. |
-| **Échap** | Ouvrir Options → Commandes, ou fermer d’abord les panneaux de retour de force ouverts (F7, F8). |
+| **Cockpit (Porsche et Mercedes-AMG GT3)** | Aucune touche par défaut : ABS ±, antipatinage (TC) ±, répartition de freinage avant/arrière, cartographie de pédale (THR) ±, cartographie moteur suivante/précédente et page suivante/précédente de l’écran du tableau de bord s’affectent dans la page Commandes du launcher (voir [controls.md](src/RacingGame.Launcher/README.md#réglages-du-cockpit-et-écran-du-tableau-de-bord)). Le choix est mémorisé par véhicule. |
+| **Limiteur de stand** | Aucune touche par défaut : l’action **Limiteur de vitesse de stand · basculer** s’affecte dans la page Commandes. Une notice du HUD annonce l’état ; **R** le coupe. |
+| **Essuie-glaces** | Aucune touche par défaut : **Essuie-glace : mode suivant / précédent** (`Off` → `Intermittent` → `Low` → `High`, sans bouclage) et **Essuie-glace : un balayage** (un cycle depuis le repos) s’affectent dans la page Commandes ; le HUD annonce le mode. Le mode est conservé à la réinitialisation (**R**), l’IA et les fantômes restent en `Off`, un replay reproduit mouvement et son. Sans section `visual.wipers`, l’action est sans effet. |
+| **Échap** | Mettre le jeu en pause (décompte de reprise de 3 s). **Maj+Échap** quitte le jeu. Décidé par l’hôte. |
 | **C** | Faire défiler les vues poursuite, capot et intérieure (si le véhicule la prend en charge). |
 | **Pavé num. +** / **−** | Augmenter ou réduire le FOV de la vue intérieure (FOV vertical, même échelle que LMU, 49° par défaut). |
 | **R** | Replacer la voiture sous l’arche de départ et réinitialiser la tentative. Le meilleur temps de la session est conservé. |
-| **F7** | Afficher ou masquer la télémétrie du retour de force. |
-| **F8** | Afficher ou masquer les réglages du volant et le curseur de force globale. |
-| **F10** | Afficher ou masquer le hub de suspension (vues arrière, dessus et profil de la pose publiée par le solveur ; masqué par défaut, choix mémorisé au profil). [Commandes](src/RacingGame.Client/controls.md#hub-de-suspension) |
+| **F7** | Afficher ou masquer la télémétrie du retour de force (HUD). |
+| **Réglage du FFB en roulant** | Aucune touche par défaut : les actions de réglage au volant (gain, etc.) s’affectent dans la page Commandes ; les autres réglages FFB sont dans la page Retour de force du launcher. |
+| **F10** | Afficher ou masquer le hub de suspension (vues arrière, dessus et profil de la pose publiée par le solveur ; masqué par défaut, choix mémorisé au profil). [Commandes](src/RacingGame.Launcher/README.md#hub-de-suspension) |
 
-La voiture du menu calcule un couple de direction. Par défaut, le hub affiche ce couple et la consigne simulée avec le clavier ou un volant. L’envoi à une base DirectInput demande une activation explicite. **F7** et **F8** partagent le réglage de force globale sauvegardé entre les démarrages. [Mise en service et essais FFB](docs/force-feedback.md)
+La voiture calcule un couple de direction. Par défaut, le hub affiche ce couple et la consigne simulée avec le clavier ou un volant. L’envoi à une base DirectInput demande une activation explicite. Le réglage de force globale est sauvegardé dans le profil actif. [Mise en service et essais FFB](docs/force-feedback.md)
 
 À **Imola**, la voiture part 30 m avant la ligne près du portique. Le chrono se déclenche en franchissant cette ligne. Les quatre portes réparties le long de la boucle se valident dans l’ordre, vers l’avant, et empêchent de valider un tour en coupant le tracé. [Manifeste d’Imola](src/RacingGame.Client/stages/imola_2024/stage.json) · [Chronométrage](src/RacingGame.Session/StageTiming.cs)
 
 Le chrono suit le temps simulé. Le HUD affiche la vitesse, le régime, le rapport engagé, le chrono, la progression et les points validés. Une carte pneus en bas à droite présente la température et l’usure de chaque roue par 3 bandes × 8 secteurs, ainsi que les moyennes et fenêtres optimales par essieu
 
 - le dessin de chaque pneu reprend la forme du pneu 3D (écrasement, déport de l’empreinte, inclinaison du sol), grossie pour rester lisible. À l’arrivée, le HUD affiche le temps de la tentative et le meilleur temps gardé en mémoire pour la session. La caméra de poursuite est active au départ. Elle s’écarte latéralement en dérive et élargit son champ avec la vitesse. La vue capot suit les mouvements de la carrosserie et cadre la route vers l’avant. En vue intérieure, les rétroviseurs de portière du modèle (maillages `MIRROR_L/R`) sont de vrais miroirs rendus en temps réel et l’écran central (`MIRROR_C`) affiche une caméra placée à l’arrière de la carrosserie
-- les commandes à maintenir **Regarder à gauche / à droite / derrière** (à affecter dans Options → Commandes) tournent la tête ou passent à une caméra arrière. Une **caméra libre** (action « Caméra libre · basculer », F9 par défaut pour un nouveau profil clavier) permet d’inspecter la voiture à l’arrêt ou en roulant : orbite (clic droit + souris, molette, clic du milieu), vol libre (Tab, W/A/S/D physiques + clic droit), Fin (repère), Home (pose 3/4), Ctrl + molette (FOV)
-- détail dans [controls.md](src/RacingGame.Client/controls.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
+- les commandes à maintenir **Regarder à gauche / à droite / derrière** (à affecter dans la page Commandes) tournent la tête ou passent à une caméra arrière. Une **caméra libre** (action « Caméra libre · basculer », F9 par défaut pour un nouveau profil clavier) permet d’inspecter la voiture à l’arrêt ou en roulant : orbite (clic droit + souris, molette, clic du milieu), vol libre (Tab, W/A/S/D physiques + clic droit), Fin (repère), Home (pose 3/4), Ctrl + molette (FOV)
+- détail dans [controls.md](src/RacingGame.Launcher/README.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
 
 ## Choisir ou créer un véhicule
 
-Utiliser **↑** et **↓** pour sélectionner un véhicule, puis **Entrée** pour démarrer. À la souris, sélectionner un véhicule et cliquer sur **Démarrer la spéciale**. Un curseur règle l’essence du véhicule (en litres, demi-plein par défaut) et un champ le poids du pilote (40 à 150 kg, 80 par défaut) ; ces choix fixent la masse au départ et sont remis par le reset. Le HUD affiche l’essence restante, en orange sous le seuil de réserve, et le moteur s’arrête à sec.
+Dans la page **Partie** du launcher, sélectionner un véhicule puis lancer la spéciale. Un curseur règle l’essence du véhicule (en litres, demi-plein par défaut) et un champ le poids du pilote (40 à 150 kg, 80 par défaut) ; ces choix fixent la masse au départ et sont remis par le reset. Le HUD affiche l’essence restante, en orange sous le seuil de réserve, et le moteur s’arrête à sec.
 
-Le menu découvre les packages dans `res://vehicles/<id>/vehicle.json` et les trie par `displayName`. Le lecteur commun valide les caractéristiques physiques et vérifie que `visual.scene` désigne un chemin relatif à l’intérieur du package. Le catalogue et le chargeur Godot acceptent les scènes .tscn et `.scn`. Ajouter un dossier avec un manifeste valide et sa scène suffit pour faire apparaître un véhicule au prochain démarrage. [Catalogue Godot](src/RacingGame.Client/Vehicle/VehicleCatalog.cs) · [Chargeur Godot](src/RacingGame.Client/Vehicle/VehiclePackageLoader.cs)
+Le launcher découvre les packages dans `res://vehicles/<id>/vehicle.json` et les trie par `displayName`. Le lecteur commun valide les caractéristiques physiques et vérifie que `visual.scene` désigne un chemin relatif à l’intérieur du package. Le catalogue et le chargeur Godot acceptent les scènes .tscn et `.scn`. Ajouter un dossier avec un manifeste valide et sa scène suffit pour faire apparaître un véhicule au prochain démarrage. [Catalogue Godot](src/RacingGame.Client/Vehicle/VehicleCatalog.cs) · [Chargeur Godot](src/RacingGame.Client/Vehicle/VehiclePackageLoader.cs)
 
 | Package | Comportement et rendu |
 |---|---|
@@ -63,11 +64,11 @@ Les packages jouables définissent le centre de masse et les inerties, les suspe
 
 ## Spéciales importées
 
-Le menu découvre les dossiers sous `src/RacingGame.Client/stages/`. Le jeu livre une seule spéciale : **Imola 2024**, un circuit complet à tour chronométré. [Architecture et comportement en jeu](src/RacingGame.Client/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](src/RacingGame.Client/stages/README.md#imola-2024) · [Import Assetto Corsa](src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa)
+Le launcher découvre les dossiers sous `src/RacingGame.Client/stages/`. Le jeu livre une seule spéciale : **Imola 2024**, un circuit complet à tour chronométré. [Architecture et comportement en jeu](src/RacingGame.Client/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](src/RacingGame.Client/stages/README.md#imola-2024) · [Import Assetto Corsa](src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa)
 
 ## Fichiers utilisateur
 
-Les profils de commandes sont dans `user://controls/controls-profiles.json`. Le FOV intérieur et le siège de chaque voiture sont dans `user://vehicle-settings.json`, indépendants du profil actif (détails dans [controls.md](src/RacingGame.Client/controls.md)).
+Les profils de commandes sont dans `user://controls/controls-profiles.json`. Le FOV intérieur et le siège de chaque voiture sont dans `user://vehicle-settings.json`, indépendants du profil actif (détails dans [controls.md](src/RacingGame.Launcher/README.md)).
 
 ## Architecture
 

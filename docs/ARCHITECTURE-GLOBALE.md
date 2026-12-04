@@ -4,21 +4,21 @@ Vue d'ensemble pour prendre en main le projet : les grands blocs, leur rôle et 
 
 ## L'idée directrice
 
-RacingGame est une simulation de course en C# (.NET 10) affichée par Godot .NET 4.7.2. Le projet sépare strictement deux mondes :
+RacingGame est une simulation de course en C# (.NET 10) affichée par Godot .NET 4.7.2. Le projet sépare strictement deux mondes, répartis sur deux processus : le **launcher** (Avalonia, `RacingGame.Launcher`), qui règle la partie avant et hors du jeu, et le **jeu** Godot, qui n'affiche que l'image. L'un et l'autre sont des clients de `RacingGame.Host`, qui décide de tout :
 
 - **le cœur**, en C# pur, sans Godot : physique du véhicule, session temps réel, chronométrage, commandes, retour de force, audio, intelligence artificielle ;
-- **le client**, Godot, qui charge les ressources (modèles 3D, scènes, shaders), affiche l'image et joue le son, sans aucune règle de simulation.
+- **le client**, Godot, qui charge les ressources (modèles 3D, scènes, shaders), affiche l'image et transmet les entrées (touches, focus, souris), sans règle de simulation, sans menu, sans réglage ni son (FMOD est composé par l'hôte).
 
 Entre les deux, un seul point de passage : la façade `GameHost` du projet `RacingGame.Host`. Cette séparation permet de valider toute la physique sans lancer Godot (programme headless) et, à terme, de brancher un autre moteur de rendu (Unreal, Unity) sans toucher au cœur ([guide de portage](portage-moteur.md)).
 
 ## Schéma global
 
-Le projet en un coup d'œil : le client Godot ne parle qu'à la façade, qui assemble le cœur ; le matériel et les données entrent par les côtés.
+Le projet en un coup d'œil : le launcher et le client Godot ne parlent qu'à la façade, qui assemble le cœur ; le matériel et les données entrent par les côtés.
 
 ```text
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │  CLIENT GODOT                         RacingGame.Client                      │
- │  scène (RacingGameRoot) · rendu · caméra · HUD · menus · effets visuels      │
+ │  scène (RacingGameRoot) · rendu · caméra · HUD · effets visuels · entrées    │
  └───────────────▲──────────────────────────────────────────┬───────────────────┘
                  │ FrameView, HostBuffers (chaque image)    │ HostCommands, HostSettings
                  │ SessionInfo (au chargement)              ▼
@@ -68,7 +68,8 @@ Les flèches indiquent « dépend de » ; les dépendances transitives sont omis
 ```mermaid
 flowchart TB
     subgraph CLIENT["Client Godot"]
-        Client["RacingGame.Client<br/>scène, rendu, HUD, caméra, menus"]
+        Client["RacingGame.Client<br/>scène, rendu, HUD, caméra, transmission des entrées"]
+        Launcher["RacingGame.Launcher<br/>Avalonia : partie, commandes, retour de force"]
     end
 
     subgraph HOST["Façade"]
@@ -96,9 +97,8 @@ flowchart TB
     Headless["RacingGame.Physics.Headless<br/>validation sans Godot"]
 
     Client --> Host
-    Client -. "provisoire" .-> Controls & DI & FFB & Audio
-    Client --> Fmod
-    Host --> Frontend & Controls & DI & AI & Audio & FFB
+    Launcher --> Host
+    Host --> Frontend & Controls & DI & AI & Audio & FFB & Fmod
     Frontend --> Controls
     Controls --> FFB
     DI --> Controls
@@ -107,10 +107,10 @@ flowchart TB
     Fmod --> Audio
     Audio --> Session
     Session --> Physics
-    Headless -. "tous sauf Client et Audio.Fmod" .-> Host
+    Headless -. "tous sauf Client, Launcher et Audio.Fmod" .-> Host
 ```
 
-Les liens en pointillés du client vers `Controls`, `Controls.DirectInput`, `ForceFeedback` et `Audio` sont un héritage en cours de résorption : la cible est que le client ne voie que `RacingGame.Host`. Le tableau exact des références, vérifié automatiquement, est dans [ARCHITECTURE.md, « Modules »](ARCHITECTURE.md#modules).
+Le client et le launcher ne voient que `RacingGame.Host`. Le tableau exact des références, vérifié automatiquement, est dans [ARCHITECTURE.md, « Modules »](ARCHITECTURE.md#modules).
 
 ## Description des composants
 
@@ -146,17 +146,23 @@ Logique d'affichage qui ne dépend d'aucun moteur de rendu : conversion du repè
 
 ### RacingGame.Host : la façade
 
-Le seul interlocuteur du client. `GameHost` compose la session à partir du véhicule et du circuit choisis, gère son cycle de vie et expose trois surfaces :
+Le seul interlocuteur des clients (jeu et launcher). `GameHost` compose la session à partir du véhicule et du circuit choisis, gère son cycle de vie et expose trois surfaces :
 
 - **le chargement** : `SessionInfo`, lu une fois au démarrage (véhicule, circuit, caractéristiques fixes) ;
 - **l'image** : `FrameView` et `HostBuffers`, mis à jour à chaque image (pose interpolée de la voiture, pneus, tableau de bord, météo, dégâts, textures d'eau et de gomme) ;
-- **les entrées** : `HostCommands`, `HostEvents`, `HostSettings`.
+- **les entrées** : `HostCommands`, `HostEvents`, `HostSettings`, `HostControls` et les touches, le focus et la souris transmis (`NotifyKeyPress`, `SetFocused`, `NotifyPointer`).
+
+L'hôte porte aussi le catalogue d'options (`OptionCatalog`), le dossier utilisateur par moteur (`HostUserData`, `EngineSession`), la pause (`PauseArbiter`), les commandes et le réglage du retour de force (`HostControls`, `FfbTuner`) et la composition de FMOD.
 
 Tout calcul dont un autre moteur aurait besoin est fait ici, pas dans le client. [README](../src/RacingGame.Host/README.md)
 
+### RacingGame.Launcher : l'avant-partie
+
+Interface Avalonia (pages Partie, Commandes, Retour de force) qui lit et écrit les options par `Host` et lance le jeu ; aucune règle dans le projet. [README](../src/RacingGame.Launcher/README.md)
+
 ### RacingGame.Client : le jeu Godot
 
-Assemble la scène (`RacingGameRoot`), charge les modèles et les circuits, et applique à chaque image ce que publie `FrameView` : position de la voiture, caméra, HUD, tableau de bord, effets visuels (déformation des pneus, fumée, projections, piste mouillée, essuie-glaces). Il contient aussi les menus, l'interface des commandes et les ressources du jeu :
+Assemble la scène (`RacingGameRoot`), charge les modèles et les circuits, et applique à chaque image ce que publie `FrameView` : position de la voiture, caméra, HUD, tableau de bord, effets visuels (déformation des pneus, fumée, projections, piste mouillée, essuie-glaces). Il n'a ni menu ni écran de réglage ; il contient les ressources du jeu :
 
 - `vehicles/` : un dossier par véhicule (`vehicle.json`, modèle 3D, scène, audio, fiche technique) ; [guide](../src/RacingGame.Client/vehicles/README.md) ;
 - `stages/` : un dossier par circuit (tracé, géométrie physique, terrain, obstacles) ; [guide](../src/RacingGame.Client/stages/README.md) ;
@@ -255,6 +261,7 @@ Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme 
 
 ## Par où commencer
 
+- **Lancer le launcher** : `dotnet run --project src/RacingGame.Launcher`.
 - **Lancer le jeu** : [README, « Lancer le jeu »](../README.md#lancer-le-jeu).
 - **Comprendre la physique** : [PHYSICS.md](PHYSICS.md), puis le [README de la physique](../src/RacingGame.Physics/README.md).
 - **Modifier le rendu ou le HUD** : partir de `RacingGameRoot` et de `FrameView` ; si une donnée manque, l'ajouter à `FrameView` ([procédure](../src/RacingGame.Host/README.md#ajouter-un-champ-à-frameview)) plutôt que de lire la physique depuis le client.

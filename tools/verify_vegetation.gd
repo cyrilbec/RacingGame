@@ -4,6 +4,8 @@ extends SceneTree
 # vegetation.json, aucune surface des materiaux remplaces visible, aucune couronne dans le couloir de l'axe (d - rayon < H).
 # Affiche VEGETATION arbres=<n> lod0=<a> lod1=<b> lod2=<c> imp=<d> caches=<e>.
 
+const Verify := preload("verify_vehicle.gd")
+
 const STAGE := "sebring"
 
 func _initialize() -> void:
@@ -11,7 +13,7 @@ func _initialize() -> void:
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--vegetation" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/vegetation/"):
 		fail("Attendu : --headless --script verify_vegetation.gd -- --vegetation dossier_userdata_isolé")
@@ -20,27 +22,14 @@ func verify() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		fail("vegetation.json est illisible.")
 		return
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.stage": STAGE})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var stages := menu.get_node("%Stages") as OptionButton
-	var index := -1
-	for i in stages.item_count:
-		if stages.get_item_text(i).contains("Sebring"):
-			index = i
-			break
-	if index < 0:
-		fail("Sebring est absent du sélecteur.")
-		return
-	stages.select(index)
-	stages.item_selected.emit(index)
-	menu.get_node("%StartButton").pressed.emit()
 	for i in 12:
 		await process_frame
 	var game := current_scene
-	if game == menu:
+	if game == null:
 		fail("Sebring ne démarre pas.")
 		return
 	var field := game.find_child("VegetationField", true, false)

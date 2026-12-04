@@ -60,7 +60,9 @@ function Invoke-GodotTest {
     param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
 
     $env:APPDATA = (New-Item -ItemType Directory -Force -Path (Join-Path $runDirectory $Name)).FullName
-    $userData = Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame'
+    $userData = Join-Path $env:APPDATA 'RacingGame/godot'
+    # Le dossier de l'hote (HostPaths) vient de .NET, qui ignore APPDATA : sans cette variable, tous les tests partageraient le dossier reel (verrou, reglages de l'utilisateur).
+    $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
     foreach ($mode in $Modes) {
         $log = Join-Path $env:APPDATA ($mode.TrimStart('-') + '.log')
         $displayArguments = @(if (-not $Rendered) { '--headless' })
@@ -120,12 +122,13 @@ function Start-GodotJobMode {
     $mode = $Job.Modes[0]
     $Job.Modes.RemoveAt(0)
     $Job.Mode = $mode
-    $userData = Join-Path $Job.AppData 'Godot/app_userdata/RacingGame'
+    $userData = Join-Path $Job.AppData 'RacingGame/godot'
     $Job.Log = Join-Path $Job.AppData ($mode.TrimStart('-') + '.log')
     $arguments = @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '3600',
         '--log-file', $Job.Log, '--script', (Join-Path $PSScriptRoot $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
     $out = Join-Path $Job.AppData ($mode.TrimStart('-'))
     $env:APPDATA = $Job.AppData
+    $env:RACINGGAME_USERDATA = Join-Path $Job.AppData 'RacingGame'
     $Job.Process = Start-Process $godot -NoNewWindow -PassThru -RedirectStandardOutput "$out.out" -RedirectStandardError "$out.err" `
         -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' })
     $null = $Job.Process.Handle # keeps ExitCode readable once the process has ended
@@ -201,6 +204,7 @@ $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $client 'vehicl
 $headlessProject = 'src/RacingGame.Physics.Headless'
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
+$previousUserData = $env:RACINGGAME_USERDATA
 # RG_ONLY sert a l'iteration : une validation complete l'ignore, sinon elle serait partielle sans le dire.
 $callerOnly = $env:RG_ONLY
 if ($callerOnly) { Write-Host "RG_ONLY=`"$callerOnly`" ignore pour la validation complete." }
@@ -359,10 +363,6 @@ try {
         }
 
         $jobs = [System.Collections.Generic.List[object]]::new()
-        $jobs.Add((New-GodotJob 'controls-ui-test' 'verify_controls_ui.gd' @('write', 'read')))
-        $jobs.Add((New-GodotJob 'controls-simulator-test' 'verify_controls_simulator.gd' @('--controls-simulator')))
-        $jobs.Add((New-GodotJob 'ffb-ui-test' 'verify_ffb_ui.gd' @('write', 'read')))
-        $jobs.Add((New-GodotJob 'tires-ui-test' 'verify_tires_ui.gd' @('--tires-ui')))
         Add-GodotVehicleJobs $jobs 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
         Add-GodotVehicleJobs $jobs 'wiper-test' 'verify_wiper.gd' @('--wiper')
         Add-GodotVehicleJobs $jobs 'tire-deformation-test' 'verify_tire_deformation.gd' @('--tire-deformation')
@@ -408,6 +408,7 @@ try {
         $null = Invoke-Step 'godot replay-cli' {
             # Lancement en ligne de commande (jeu normal, sans script) : godot --path <client> -- --replay <fichier>.
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'replay-cli')).FullName
+            $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
             $cliLog = Join-Path $env:APPDATA 'replay-cli.log'
             $pattern = 'Replay playback: 2024_porsche_992_gt3_r on imola_2024'
             Invoke-Checked $godot @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '240', '--log-file', $cliLog,
@@ -432,6 +433,7 @@ catch {
 }
 finally {
     $env:APPDATA = $previousAppData
+    $env:RACINGGAME_USERDATA = $previousUserData
     $env:RG_ONLY = $callerOnly
     $env:RG_SKIP = $callerSkip
     # Godot de cette passe encore ouverts (fermeture bloquée apres PASS, vu sur rubber-overlay-test) : ils gardent la sortie de

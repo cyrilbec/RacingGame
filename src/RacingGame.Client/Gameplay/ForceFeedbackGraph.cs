@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Godot;
-using RacingGame.ForceFeedback;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Gameplay;
 
@@ -14,7 +14,7 @@ internal partial class ForceFeedbackGraph : Control
     private static readonly Color VerticalColor = new(0.55f, 0.85f, 0.4f);
     private static readonly Color LongitudinalColor = new(0.95f, 0.5f, 0.75f);
     private static readonly Color ClippingColor = new(1f, 0.58f, 0.29f);
-    private ForceFeedbackTelemetry[] _points = [];
+    private HostFfbPoint[] _points = [];
     private int _count;
     private long _now;
     private long _attempt;
@@ -26,7 +26,7 @@ internal partial class ForceFeedbackGraph : Control
     public bool ShowComponents { get; init; }
     public float CommandScale { get; set; }
 
-    public void Present(ForceFeedbackTelemetry[] points, int count, long now, long attempt, float scale)
+    public void Present(HostFfbPoint[] points, int count, long now, long attempt, float scale)
     {
         _points = points;
         _count = count;
@@ -58,7 +58,7 @@ internal partial class ForceFeedbackGraph : Control
         _previousLateral = _previousVertical = _previousLongitudinal = null;
         for (int i = 0; i < _count; i++)
         {
-            ForceFeedbackTelemetry point = _points[i];
+            HostFfbPoint point = _points[i];
             double age = (_now - point.Timestamp) / (double)Stopwatch.Frequency;
             if (point.Attempt != _attempt || age > WindowSeconds || age < 0d) continue;
             float x = plot.End.X - (float)(age / WindowSeconds) * plot.Size.X;
@@ -79,10 +79,10 @@ internal partial class ForceFeedbackGraph : Control
         }
     }
 
-    private Vector2? DrawValue(float? value, Vector2? previous, float x, Rect2 plot, Color color)
+    private Vector2? DrawValue(float value, Vector2? previous, float x, Rect2 plot, Color color)
     {
-        if (!value.HasValue) return null;
-        float y = plot.GetCenter().Y - Math.Clamp(value.Value / _scale, -1f, 1f) * plot.Size.Y * 0.5f;
+        if (float.IsNaN(value)) return null;
+        float y = plot.GetCenter().Y - Math.Clamp(value / _scale, -1f, 1f) * plot.Size.Y * 0.5f;
         Vector2 point = new(x, y);
         if (previous.HasValue)
             DrawLine(previous.Value, point, color, 1.35f, true);
