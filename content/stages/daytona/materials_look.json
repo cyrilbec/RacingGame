@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "hiddenNodes": "^(VIS1ROAD-|1OUT-)",
   "opaque": "(?i)^(veh_[a-z0-9_]+_diff|rgba969da6ff|rgbaffffffff|pitlits|musco_mirror|edges|runoffedges)$",
   "families": [
     { "family": "pneus", "match": "(?i)^co_tire_002_diff$" },

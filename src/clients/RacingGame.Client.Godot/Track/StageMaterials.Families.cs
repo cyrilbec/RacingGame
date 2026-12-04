@@ -22,6 +22,24 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
+    /// Nœuds dont le nom correspond à la clé <c>hiddenNodes</c> de <c>materials_look.json</c> : masqués (visibilité coupée).
+    /// Sans clé, rien ne change. Retourne le nombre de nœuds masqués.
+    /// </summary>
+    internal static int ApplyHiddenNodes(Node3D visual, string packageDirectory)
+    {
+        if (SurfaceFamilies.ReadHiddenNodes(packageDirectory) is not { } match) return 0;
+        int hidden = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (!match.IsMatch(instance.Name) || !instance.Visible) continue;
+            instance.Visible = false;
+            hidden++;
+        }
+        GD.Print($"MASQUES {packageDirectory.TrimEnd('/').GetFile()} noeuds={hidden}");
+        return hidden;
+    }
+
+    /// <summary>
     /// Matériaux à transparence mélangée (<c>Alpha</c>, <c>AlphaDepthPrePass</c>) dont le nom correspond à la clé <c>opaque</c>
     /// de <c>materials_look.json</c> : passés opaques, en place. Sans clé, rien ne change. À appeler avant les autres passes,
     /// qui ne traitent que les matériaux opaques. Retourne le nombre de matériaux rendus opaques.
