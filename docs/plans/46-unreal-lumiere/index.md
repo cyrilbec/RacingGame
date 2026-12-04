@@ -31,11 +31,12 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 ## Acquis
 
 - Prompt 01 : export rg_host_road_frame (18 exports) lié dans FRacingHostApi ; URacingHostSubsystem::RoadFrame copie les valeurs de l'hôte sans conversion.
+- Prompt 02 : imola_2024 110 maillages (95 Nanite, 15 sans) ; sebring 814 (684 Nanite) ; import réussi. Propriétés Nanite : mesh.nanite_settings ; LOD via EditorStaticMeshLibrary (dépréciée, fonctionne).
 
 ## Prompts
 
 - [Prompt 01 — Export natif du repère de route](prompt-01.md) — Fait — validation réduite sur demande : build OK, scénario natif non exécuté)
-- [Prompt 02 — Import : carte sans lumières et Nanite sur le décor](prompt-02.md) — À faire
+- [Prompt 02 — Import : carte sans lumières et Nanite sur le décor](prompt-02.md) — Fait — validation réduite sur demande
 - [Prompt 03 — Réglages du projet et état du rendu](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Environnement : soleil, ciel, brouillard, exposition](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Mode capture du client](prompt-05.md) — À faire — dépend de 01, 04
