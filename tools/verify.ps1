@@ -359,9 +359,7 @@ try {
         }
 
         $jobs = [System.Collections.Generic.List[object]]::new()
-        $jobs.Add((New-GodotJob 'controls-ui-test' 'verify_controls_ui.gd' @('write', 'read')))
         $jobs.Add((New-GodotJob 'controls-simulator-test' 'verify_controls_simulator.gd' @('--controls-simulator')))
-        $jobs.Add((New-GodotJob 'ffb-ui-test' 'verify_ffb_ui.gd' @('write', 'read')))
         $jobs.Add((New-GodotJob 'tires-ui-test' 'verify_tires_ui.gd' @('--tires-ui')))
         Add-GodotVehicleJobs $jobs 'fuel-menu-test' 'verify_fuel_menu.gd' @('--fuel-menu')
         Add-GodotVehicleJobs $jobs 'wiper-test' 'verify_wiper.gd' @('--wiper')

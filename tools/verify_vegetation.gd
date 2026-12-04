@@ -20,27 +20,14 @@ func verify() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		fail("vegetation.json est illisible.")
 		return
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.stage": STAGE})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var stages := menu.get_node("%Stages") as OptionButton
-	var index := -1
-	for i in stages.item_count:
-		if stages.get_item_text(i).contains("Sebring"):
-			index = i
-			break
-	if index < 0:
-		fail("Sebring est absent du sélecteur.")
-		return
-	stages.select(index)
-	stages.item_selected.emit(index)
-	menu.get_node("%StartButton").pressed.emit()
 	for i in 12:
 		await process_frame
 	var game := current_scene
-	if game == menu:
+	if game == null:
 		fail("Sebring ne démarre pas.")
 		return
 	var field := game.find_child("VegetationField", true, false)

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Verify := preload("verify_vehicle.gd")
+
 func _initialize() -> void:
 	call_deferred("verify")
 
@@ -13,14 +15,10 @@ func verify() -> void:
 		fail("Dossier utilisateur de test inattendu : " + user_data)
 		return
 
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if not check(change_scene_to_node(menu) == OK, "Le menu principal ne se charge pas."):
+	var error := Verify.start(root, {})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var start := menu.get_node_or_null("%StartButton") as Button
-	if not check(start != null and not start.disabled, "Le départ de la spéciale n’est pas disponible."):
-		return
-	start.pressed.emit()
 	await scene_changed
 	await process_frame
 	var hud := root.find_child("MinimalHud", true, false)

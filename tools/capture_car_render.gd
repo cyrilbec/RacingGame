@@ -31,18 +31,10 @@ func run() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(output)
 	DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var vehicles := menu.get_node("%Vehicles") as ItemList
-	var index := Verify.index_in(vehicles, vehicle_id)
-	if index < 0:
-		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
-		return
-	vehicles.select(index)
-	menu.get_node("%StartButton").pressed.emit()
 	for i in 90:
 		await process_frame
 	var game := current_scene

@@ -8,7 +8,7 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class OptionsScenarios
 {
-    // Relevé du chemin actuel du menu (VehicleSelectionMenu.StartStage → RacingGameRoot.Prepare), voiture et spéciale par défaut :
+    // Relevé du chemin d'origine de l'ancien menu (retiré au prompt 16 du plan 25) vers RacingGameRoot.Prepare, voiture et spéciale par défaut :
     // carburant et masse du pilote non touchés (null), gomme 0, météo par défaut de WeatherSettings.
     private const string ReferenceVehicle = "2024_porsche_992_gt3_r";
     private const string ReferenceStage = "imola_2024";

@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Verify := preload("verify_vehicle.gd")
+
 # Runs the normal controls screen against separate scriptable peripherals.
 func _initialize() -> void:
 	call_deferred("verify")
@@ -17,13 +19,13 @@ func verify() -> void:
 	var simulator := root.get_node_or_null("ControlsHost/ControlsSimulation")
 	if not check(simulator != null, "Le backend simulé est absent."):
 		return
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if not check(change_scene_to_node(menu) == OK, "Le menu ne se charge pas."):
+	var error := Verify.start(root, {})
+	if not check(error == "", "La partie ne démarre pas : " + error):
 		return
 	await scene_changed
-	menu.get_node("%ControlsButton").pressed.emit()
+	root.find_child("OptionsButton", true, false).pressed.emit()
 	await process_frame
-	var screen := menu.get_node_or_null("ControlsScreen")
+	var screen := root.find_child("ControlsScreen", true, false)
 	if not check(screen != null, "L’écran Commandes est absent."):
 		return
 	button(screen, "Nouveau").pressed.emit()

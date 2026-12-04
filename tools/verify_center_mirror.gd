@@ -26,20 +26,10 @@ func verify() -> void:
 	var expected: String = args[2]
 	var capture: String = args[3] if args.size() > 3 else ""
 
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var vehicles := menu.get_node("%Vehicles") as ItemList
-	var chosen := {}
-	for index in vehicles.item_count:
-		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has(Verify.display_name(vehicle_id)):
-		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
-		return
-	vehicles.select(chosen[Verify.display_name(vehicle_id)])
-	menu.get_node("%StartButton").pressed.emit()
 	for i in 90:
 		await process_frame
 	var car := current_scene.get_node_or_null("Vehicle")

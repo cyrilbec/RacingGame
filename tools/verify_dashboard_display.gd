@@ -26,20 +26,10 @@ func verify() -> void:
 		fail("Attendu : --headless --script verify_dashboard_display.gd -- --dashboard-display dossier_userdata_isolé")
 		return
 
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var vehicles := menu.get_node("%Vehicles") as ItemList
-	var chosen := {}
-	for index in vehicles.item_count:
-		chosen[vehicles.get_item_text(index)] = index
-	if not chosen.has(Verify.display_name(vehicle_id)):
-		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
-		return
-	vehicles.select(chosen[Verify.display_name(vehicle_id)])
-	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
 	var car := current_scene.get_node_or_null("Vehicle")

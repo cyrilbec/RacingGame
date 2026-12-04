@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Verify := preload("verify_vehicle.gd")
+
 func _initialize() -> void:
 	call_deferred("verify")
 
@@ -12,38 +14,18 @@ func verify() -> void:
 		return
 	var porsche := args[0] == "--porsche"
 
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
-		return
-	await scene_changed
+	var options := {"session.stage": "imola_2024"}
 	if porsche:
-		var vehicles := menu.get_node("%Vehicles") as ItemList
-		var porsche_index := -1
-		for index in vehicles.item_count:
-			if vehicles.get_item_text(index) == "Porsche 911 GT3 R (992) 2024":
-				porsche_index = index
-				break
-		if porsche_index < 0:
-			fail("La Porsche est absente du sélecteur.")
-			return
-		vehicles.select(porsche_index)
-	var stages := menu.get_node("%Stages") as OptionButton
-	var imola := -1
-	for index in stages.item_count:
-		if stages.get_item_text(index) == "Imola 2024":
-			imola = index
-			break
-	if imola < 0:
-		fail("Imola 2024 est absent du sélecteur.")
+		options["session.vehicle"] = Verify.REFERENCE
+	var error := Verify.start(root, options)
+	if error != "":
+		fail(error)
 		return
-	stages.select(imola)
 	key(KEY_DOWN, true)
-	menu.get_node("%StartButton").pressed.emit()
 	await process_frame
 	await process_frame
 	var game := current_scene
-	if game == menu or game.get("StagePackageId") != "imola_2024":
+	if game == null or game.get("StagePackageId") != "imola_2024":
 		fail("Le sélecteur ne lance pas le package Imola.")
 		return
 	var track := game.find_child("Object_49", true, false) as MeshInstance3D

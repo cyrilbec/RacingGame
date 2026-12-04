@@ -35,18 +35,10 @@ func verify() -> void:
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/windscreen-gpu-test/"):
 		fail("Attendu : (avec affichage) --script measure_windscreen_gpu.gd -- --windscreen-gpu dossier_userdata_isolé")
 		return
-	var menu: Control = load("res://VehicleSelectionMenu.tscn").instantiate()
-	if change_scene_to_node(menu) != OK:
-		fail("Le sélecteur ne se charge pas.")
+	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	if error != "":
+		fail(error)
 		return
-	await scene_changed
-	var vehicles := menu.get_node("%Vehicles") as ItemList
-	var index := Verify.index_in(vehicles, vehicle_id)
-	if index < 0:
-		fail("Le véhicule %s est absent du sélecteur." % vehicle_id)
-		return
-	vehicles.select(index)
-	menu.get_node("%StartButton").pressed.emit()
 	for i in 20:
 		await process_frame
 	var game := current_scene
