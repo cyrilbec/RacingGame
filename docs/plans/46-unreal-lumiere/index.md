@@ -33,13 +33,14 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 01 : export rg_host_road_frame (18 exports) lié dans FRacingHostApi ; URacingHostSubsystem::RoadFrame copie les valeurs de l'hôte sans conversion.
 - Prompt 02 : imola_2024 110 maillages (95 Nanite, 15 sans) ; sebring 814 (684 Nanite) ; import réussi. Propriétés Nanite : mesh.nanite_settings ; LOD via EditorStaticMeshLibrary (dépréciée, fonctionne).
 - Prompt 03 : RG_RENDER etat ok (rhi=D3D12 gi=1 reflets=1 vsm=1 rt=1 lumen_hwrt=1 nanite=1 aa=4 ecran=0 substrate=0 dlss=-1) ; ecran=0 hors éditeur.
+- Prompt 04 : ARacingEnvironment (Sun, Atmosphere, SkyLight, Fog, Post) créé avant Super::StartPlay ; RG_ENV pret ; test.ps1 4/4.
 
 ## Prompts
 
 - [Prompt 01 — Export natif du repère de route](prompt-01.md) — Fait — validation réduite sur demande : build OK, scénario natif non exécuté)
 - [Prompt 02 — Import : carte sans lumières et Nanite sur le décor](prompt-02.md) — Fait — validation réduite sur demande
 - [Prompt 03 — Réglages du projet et état du rendu](prompt-03.md) — Fait — validation réduite (test Alignment échoué une fois, non reproduit)
-- [Prompt 04 — Environnement : soleil, ciel, brouillard, exposition](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Environnement : soleil, ciel, brouillard, exposition](prompt-04.md) — Fait — essai en jeu restant (Imola)
 - [Prompt 05 — Mode capture du client](prompt-05.md) — À faire — dépend de 01, 04
 - [Prompt 06 — Script de planches, statistiques et comparaison](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Préréglages de qualité](prompt-07.md) — À faire — dépend de 06
