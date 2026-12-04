@@ -27,6 +27,8 @@ Pour ce cas réel (mod Sebring, layout `raceday`, sans réduction de texture), l
 | `-Name` | Nom affiché. Défaut : nom du mod (ui_track.json). |
 | `-Mode` | `auto` (défaut), `loop` ou `point-to-point`. |
 | `-Axis` | CSV `x,y,z` de l'axe de route, pour un mod sans `fast_lane.ai`. |
+| `-Exclude` | Regex sur le nom de fichier des `.kn5` à écarter (contact et visuel), insensible à la casse. Ex. `^(heli_|blimp|plane)`. |
+| `-FollowSlope` | Écrit `"tirePatchFollowsSlope": true` dans `stage.json`. Absent sinon. |
 | `-SurfaceMap` | JSON de correspondance des surfaces AC (voir section 4). |
 | `-MaxTexture` | Côté maximal des textures, en pixels. Défaut 0 : taille d'origine. |
 | `-SkipMaps` | N'exporte pas les cartes de drainage et de gomme. |
@@ -51,7 +53,7 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 ### Cuissons et fichier écrit à la main
 
 - **Coordonnées de route** (`TEXCOORD_1`) : `./tools/content/bake-road-uv.ps1 -Stage <id> [-SkipGodot] [-Store]`, lancée par l'import (étape 6). Elle exporte les repères de route, ajoute les coordonnées de route au GLB, écrit `road_materials.json` et, sans `-SkipGodot`, réimporte les ressources dans Godot ; code de retour non nul en cas d'échec. Détails : [road_uv](../tools/content/road_uv/README.md).
-- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024` et `sebring` (`ValidateSet` du script).
+- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024`, `sebring` et `daytona` (`ValidateSet` du script).
 - **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`.
 
 ## 3. Choisir un layout et lire le rapport

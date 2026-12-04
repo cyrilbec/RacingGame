@@ -109,7 +109,7 @@ def find_layout(track_dir, layout, report):
     return data, base / "ai", models, track_dir / "ui" / layout if layout else track_dir / "ui", layout
 
 
-def model_files(track_dir, models_ini, report):
+def model_files(track_dir, models_ini, report, exclude=None):
     entries = []
     if models_ini.exists():
         ini = read_ini(models_ini)
@@ -123,6 +123,14 @@ def model_files(track_dir, models_ini, report):
                 entries.append((track_dir / file, position))
     else:
         entries = [(p, [0, 0, 0]) for p in sorted(track_dir.glob("*.kn5"))]
+    if exclude:
+        kept = []
+        for path, position in entries:
+            if re.search(exclude, path.name, re.IGNORECASE):
+                report.info(f"{path.name} : écarté (--exclude)")
+            else:
+                kept.append((path, position))
+        entries = kept
     return [(path, position) for path, position in entries if path.exists()]
 
 
@@ -494,6 +502,10 @@ def main():
                         help="côté maximal des textures exportées, en pixels (défaut 0 : taille d'origine)")
     parser.add_argument("--report", type=Path,
                         help="écrit un rapport JSON (mode, avertissements, comptes, durées) après un import réussi")
+    parser.add_argument("--exclude", default="",
+                        help="regex sur le nom de fichier des .kn5 à écarter (contact et visuel), insensible à la casse")
+    parser.add_argument("--tire-follows-slope", action="store_true",
+                        help='écrit "tirePatchFollowsSlope": true dans stage.json (pneu suit la pente)')
     args = parser.parse_args()
     started = time.perf_counter()
 
@@ -511,7 +523,7 @@ def main():
     report = Report()
 
     data_dir, ai_dir, models_ini, ui_dir, layout = find_layout(track, layout, report)
-    models = model_files(track, models_ini, report)
+    models = model_files(track, models_ini, report, args.exclude or None)
     if not models:
         raise SystemExit(f"Aucun .kn5 trouvé via {models_ini.name}.")
     overrides = json.loads(args.surface_map.read_text("utf-8")) if args.surface_map else None
@@ -576,10 +588,13 @@ def main():
         except json.JSONDecodeError:
             report.warn("ui_track.json illisible (JSON non standard).")
     name = args.name or info.get("name") or track.name
-    write_json(destination / "stage.json", {
+    stage = {
         "schemaVersion": 1, "displayName": name, "route": "route.json", "terrain": "terrain.bin",
         "visual": visual, "obstacles": "obstacles.json", "preferEarlierTerrainTriangles": True,
-        "timing": timing})
+        "timing": timing}
+    if args.tire_follows_slope:
+        stage["tirePatchFollowsSlope"] = True
+    write_json(destination / "stage.json", stage)
     write_json(destination / "attribution.json", {
         "title": name, "author": info.get("author", "inconnu"), "source": "Assetto Corsa (mod importé)",
         "license": "À vérifier : conditions de redistribution du mod d'origine",

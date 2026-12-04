@@ -19,6 +19,8 @@ param(
     [ValidateSet('auto', 'loop', 'point-to-point')][string]$Mode = 'auto',
     [string]$Axis,
     [string]$SurfaceMap,
+    [string]$Exclude,
+    [switch]$FollowSlope,
     [int]$MaxTexture = 0,
     [switch]$SkipMaps,
     [switch]$Force,
@@ -104,6 +106,8 @@ Invoke-Etape 'import' {
     if ($Name) { $arguments += @('--name', $Name) }
     if ($Axis) { $arguments += @('--axis', [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $Axis))) }
     if ($SurfaceMap) { $arguments += @('--surface-map', [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $SurfaceMap))) }
+    if ($Exclude) { $arguments += @('--exclude', $Exclude) }
+    if ($FollowSlope) { $arguments += '--tire-follows-slope' }
     $log = Join-Path $outDir 'import.log'
     if ((Invoke-Journal 'python' $arguments $log) -ne 0) { throw "import_ac_track.py en échec (journal : $log)" }
     Select-String -LiteralPath $log -Pattern '^AVERTISSEMENT' | ForEach-Object { Write-Host $_.Line }
