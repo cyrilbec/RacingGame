@@ -11,6 +11,7 @@ uniform vec3 soil_color : source_color = vec3(0.29, 0.23, 0.16);    // terre à 
 global uniform sampler2D rg_grass_damage : filter_linear, repeat_disable;
 global uniform vec4 rg_grass_damage_window;       // origine X, origine Z, taille (m), texel (m)
 global uniform float rg_offroad_wetness;
+#include "res://Track/WetGround.gdshaderinc"
 
 float grass_hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);

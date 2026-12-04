@@ -90,7 +90,7 @@ void fragment() {
 	}
 
 	float wet = rg_offroad_wetness;
-	ALBEDO = col * (1.0 - 0.3 * wet);
+	ALBEDO = wet_ground(col, wet);
 	ROUGHNESS = mix(mix(0.93, 0.55, wet), mix(0.95, 0.18, wet), bare);
 	SPECULAR = 0.2 + 0.25 * wet;
 	vec3 n = normalize(wnormal + vec3(-grad.x, 0.0, -grad.y));

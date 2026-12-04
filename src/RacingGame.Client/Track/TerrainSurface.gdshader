@@ -13,6 +13,7 @@ uniform vec3 alpine_color : source_color = vec3(0.302, 0.357, 0.243);
 uniform vec3 rock_color : source_color = vec3(0.306, 0.337, 0.388);
 uniform vec3 curb_red : source_color = vec3(0.59, 0.15, 0.12);
 global uniform float rg_offroad_wetness;
+#include "res://Track/WetGround.gdshaderinc"
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -85,7 +86,7 @@ void fragment() {
 
 	// Humidité hors piste (uniforme global) : la bande de roulement reçoit la surcouche d'eau de RubberOverlay.
 	float ground_wet = rg_offroad_wetness * (1.0 - road);
-	ALBEDO = mix(mix(terrain, curb_color, curb), tarmac, road) * (1.0 - 0.3 * ground_wet);
+	ALBEDO = wet_ground(mix(mix(terrain, curb_color, curb), tarmac, road), ground_wet);
 	ROUGHNESS = mix(mix(0.94, 0.79, curb), mix(0.87 - wear * 0.2, 0.76, paint), road) * (1.0 - 0.4 * ground_wet);
 	SPECULAR = mix(0.28, 0.39 + 0.10 * wear, road) + 0.12 * ground_wet;
 }

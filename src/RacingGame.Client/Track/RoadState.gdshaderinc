@@ -80,13 +80,9 @@ vec2 road_ripple_gradient(vec2 p, float time, float density) {
 	return grad;
 }
 
-// Gomme, billes, débris puis eau appliqués aux sorties opaques. view_matrix : VIEW_MATRIX du fragment
-// (les fonctions n'y accèdent pas), pour courber la normale en repère vue.
-// kind : 0 route, 1 vibreur (eau stagnante réduite à 30 % sur la peinture).
-void road_state_apply_kind(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
-		inout vec3 normal_view, mat4 view_matrix, float kind) {
+// Gomme, billes, débris.
+void road_rubber_apply(vec2 so, inout vec3 albedo, inout float roughness, inout float specular) {
 	float wetness = rg_road_water_look.y;
-	float reference = max(rg_road_water_look.z, 1e-6);
 	vec3 amounts = road_rubber(so);
 	if (amounts.x + amounts.y + amounts.z > 0.0) {
 		float grains = smoothstep(0.64, 0.88, road_noise(floor(so * 75.0)));
@@ -104,8 +100,14 @@ void road_state_apply_kind(vec2 so, vec3 world_pos, float time, inout vec3 albed
 		roughness = mix(roughness, base_roughness, base_alpha);
 		specular = mix(specular, 0.5, base_alpha);
 	}
+}
 
-	// Eau : w = 1 - exp(-h / H0) ; au-delà de 1 mm, eau stagnante (miroir sombre, rugosité 0,02, ondulations).
+// Eau : w = 1 - exp(-h / H0) ; au-delà de 1 mm, eau stagnante (miroir sombre, rugosité 0,02, ondulations).
+// view_matrix : VIEW_MATRIX du fragment (les fonctions n'y accèdent pas), pour courber la normale en repère vue.
+// kind : 0 route, 1 vibreur (eau stagnante réduite à 30 % sur la peinture).
+void road_water_apply(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
+		inout vec3 normal_view, mat4 view_matrix, float kind) {
+	float reference = max(rg_road_water_look.z, 1e-6);
 	float depth = road_water_depth(so);
 	if (depth > 0.0) {
 		float w = 1.0 - exp(-depth / reference);
@@ -119,6 +121,13 @@ void road_state_apply_kind(vec2 so, vec3 world_pos, float time, inout vec3 albed
 			normal_view = normalize(normal_view + (view_matrix * vec4(g.x, 0.0, g.y, 0.0)).xyz);
 		}
 	}
+}
+
+// Gomme, billes, débris puis eau appliqués aux sorties opaques.
+void road_state_apply_kind(vec2 so, vec3 world_pos, float time, inout vec3 albedo, inout float roughness, inout float specular,
+		inout vec3 normal_view, mat4 view_matrix, float kind) {
+	road_rubber_apply(so, albedo, roughness, specular);
+	road_water_apply(so, world_pos, time, albedo, roughness, specular, normal_view, view_matrix, kind);
 }
 
 // Part d'une surface en dur que la carte d'eau ne couvre pas : 1 au-delà de la bande (fondu sur 1,5 m) ou sans carte.
