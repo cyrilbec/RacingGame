@@ -26,6 +26,12 @@ public partial class ChaseCamera : Camera3D
         set => Send(FreeCameraOp.InteriorFov, value);
     }
 
+    /// <summary>Vertical FOV of the hood view, in degrees (write only; the host applies it at once when that view is active).</summary>
+    public float HoodFovDegrees
+    {
+        set => Send(FreeCameraOp.HoodFov, value);
+    }
+
     /// <summary>Seat offset (m) of the interior view, from the last published frame.</summary>
     public float SeatForwardMeters => _published.SeatForwardMeters;
     public float SeatUpMeters => _published.SeatUpMeters;

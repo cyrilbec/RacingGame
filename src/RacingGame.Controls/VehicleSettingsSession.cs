@@ -104,7 +104,17 @@ public sealed class VehicleSettingsSession
         return Announce(step.Message);
     }
 
-    public void AdjustFov(float deltaDegrees) => SetInteriorFov(Current.InteriorFovDegrees + deltaDegrees);
+    /// <summary>FOV capot quand le manifeste n'en donne pas : la base des pas de réglage et le retour après réinitialisation.</summary>
+    public float DefaultHoodFovDegrees { get; set; } = VehicleUserSettings.DefaultHoodFovDegrees;
+
+    /// <summary>Vrai quand la vue capot est active : les actions de FOV règlent alors le FOV capot, sinon le FOV intérieur.</summary>
+    public Func<bool> HoodViewActive { get; set; } = () => false;
+
+    public void AdjustFov(float deltaDegrees)
+    {
+        if (HoodViewActive()) SetHoodFov((Current.HoodFovDegrees ?? DefaultHoodFovDegrees) + deltaDegrees);
+        else SetInteriorFov(Current.InteriorFovDegrees + deltaDegrees);
+    }
 
     public void SetInteriorFov(float degrees)
     {
@@ -113,9 +123,23 @@ public sealed class VehicleSettingsSession
         Commit(settings, $"FOV {settings.InteriorFovDegrees:0}°");
     }
 
+    public void SetHoodFov(float degrees)
+    {
+        if (_vehicleId.Length == 0) return;
+        var settings = (Current with { HoodFovDegrees = degrees }).Normalized();
+        float shown = settings.HoodFovDegrees ?? DefaultHoodFovDegrees;
+        Commit(settings, $"FOV capot {shown:0}°");
+    }
+
     public void ResetFov()
     {
         if (_vehicleId.Length == 0) return;
+        if (HoodViewActive())
+        {
+            // Sans valeur stockée, le FOV capot revient au défaut du manifeste.
+            Commit(Current with { HoodFovDegrees = null }, $"FOV capot {DefaultHoodFovDegrees:0}°");
+            return;
+        }
         Commit(Current with { InteriorFovDegrees = VehicleUserSettings.DefaultInteriorFovDegrees },
             $"FOV {VehicleUserSettings.DefaultInteriorFovDegrees:0}°");
     }

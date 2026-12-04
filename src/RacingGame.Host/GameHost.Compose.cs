@@ -123,7 +123,6 @@ public sealed partial class GameHost
         if (_definition.Visual.ResolveHoodCamera() is { } hoodCamera)
         {
             _camera.HoodPitchDownDegrees = hoodCamera.PitchDownDegrees;
-            _camera.HoodFovDegrees = hoodCamera.FovDegrees;
             if (hoodCamera.Mount is { } mount && _options.HoodMountProvider?.Invoke() is { } mountPosition)
                 composed.Session.ConfigureHoodMount(mount, mountPosition);
         }
@@ -137,6 +136,9 @@ public sealed partial class GameHost
         controls.Cockpit.CameraFeedback += RaiseNotice;
         controls.SideActionRequested += OnSideAction;
         _camera.FreeCameraNotice += RaiseNotice;
+        // Les actions de FOV suivent la vue active ; sans valeur stockée, le FOV capot est celui du manifeste.
+        controls.Cockpit.HoodViewActive = () => _camera.View == CameraRig.CameraView.Hood;
+        controls.Cockpit.DefaultHoodFovDegrees = _definition.Visual.ResolveHoodCamera()?.FovDegrees ?? CameraRig.BaseFov;
         ApplyCameraSettings();
 
         // 10. Boucle, puis rejeu (ordre de l'inventaire : le directeur lit RequestedAttempt après le démarrage).
@@ -198,6 +200,7 @@ public sealed partial class GameHost
     {
         if (_controls is null) return;
         _camera.ApplySettings(_controls.Cockpit.Current);
+        _camera.HoodFovDegrees = _controls.Cockpit.Current.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
     }
 
     internal void OnSideAction(RacingGame.Controls.ControlActionKind kind)
