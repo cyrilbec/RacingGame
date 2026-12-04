@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private OptionReader? _gamePage;
+    private ControlsPage? _controlsPage;
     private double _last;
 
     public MainWindow()
@@ -21,8 +22,9 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         EngineBox.ItemsSource = new[] { "Godot" };
         EngineBox.SelectedIndex = 0;
-        PageList.ItemsSource = new[] { "Partie" };
+        PageList.ItemsSource = new[] { "Partie", "Commandes" };
         PageList.SelectedIndex = 0;
+        PageList.SelectionChanged += (_, _) => ShowPage();
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
         Activated += (_, _) => _model.SetFocused(true);
@@ -50,9 +52,15 @@ public sealed partial class MainWindow : Window
         _gamePage = data is null
             ? null
             : new OptionReader(data.Options, ["session", "weather", "car", "view", "render", "simulation"]);
-        PageHost.Content = _gamePage is not null
-            ? _gamePage
-            : new TextBlock { Text = _model.OpenError ?? "", Margin = new Avalonia.Thickness(12) };
+        _controlsPage = data is null ? null : new ControlsPage(data.Controls, data.Options);
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
+        Control? page = PageList.SelectedIndex == 1 ? _controlsPage : _gamePage;
+        LaunchBar.IsVisible = PageList.SelectedIndex != 1;
+        PageHost.Content = page ?? new TextBlock { Text = _model.OpenError ?? "", Margin = new Avalonia.Thickness(12) };
     }
 
     private void OnTick(object? sender, EventArgs e)
@@ -61,6 +69,7 @@ public sealed partial class MainWindow : Window
         _model.Update(now - _last);
         _last = now;
         _gamePage?.Tick();
+        if (PageList.SelectedIndex == 1) _controlsPage?.Tick();
         EngineSession? session = _model.Session;
         bool running = session?.State == EngineSessionState.Running;
         StateText.Text = session is null ? "" : running ? "Partie en cours" : "Prêt";
