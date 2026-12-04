@@ -190,6 +190,7 @@ public sealed partial class GameHost : IDisposable
                 int i = s * grid.LateralCells + l;
                 (grid.Rubber[i], grid.Marbles[i], grid.Debris[i]) = byLateralOffset(offset);
             }
+        state.RefreshDebrisPresence();
         state.PublishIfDue(0);
         if (state.Latest is not { } snapshot) return null;
         byte[] pixels = HostTextureFolding.FoldRubber(snapshot.StationCells, snapshot.LateralCells, snapshot.Rg8, snapshot.Debris8, out int width, out int height);

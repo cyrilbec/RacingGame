@@ -79,6 +79,9 @@ internal static class FrontiereGommeScenarios
         Require(ri.Width == RefRubberWidth && ri.Height == RefRubberHeight, $"référence gomme : {ri.Width}x{ri.Height}");
         Require(wi.Width == RefWaterWidth && wi.Height == RefWaterHeight, $"référence eau : {wi.Width}x{wi.Height}");
         Require(host.Buffers.RubberTexture.Length == ri.Width * ri.Height * 3 && host.Buffers.WaterTexture.Length == wi.Width * wi.Height, "tailles des tampons");
+        // Banc de tools/verify_rubber_overlay.gd : des débris peints directement dans la grille doivent être publiés.
+        RubberFixture? painted = host.PaintRubberFixture(offset => (0f, 0f, offset < -4 && offset > -7 ? .9f : 0f));
+        Require(painted is { HasDebris: true }, "PaintRubberFixture : débris peints absents du canal publié");
 
         // Valeurs relevées : bande centrale de gomme, billes à droite, débris à gauche.
         TrackRubberState state = host.Rubber!;

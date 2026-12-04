@@ -148,8 +148,9 @@ func verify_exact(path: String) -> bool:
 	var tick_a: int = controller.get("LatestTick")
 	await create_timer(1.0).timeout
 	var normal_rate: int = controller.get("LatestTick") - tick_a
+	# SetSpeed envoie des commandes à l'hôte : TimeScale suit à l'image suivante (FrameView.Replay).
 	controller.call("SetSpeed", 4)
-	if absf(controller.get("TimeScale") - 4.0) > 0.001:
+	if not await wait_until(func(): return absf(controller.get("TimeScale") - 4.0) <= 0.001, 1.0):
 		fail("SetSpeed(4) doit donner x4.")
 		return false
 	await create_timer(0.2).timeout
@@ -160,7 +161,7 @@ func verify_exact(path: String) -> bool:
 		fail("x4 doit simuler nettement plus de pas par seconde que x1 (%s contre %s)." % [fast_rate, normal_rate])
 		return false
 	controller.call("SetSpeed", 2)
-	if absf(controller.get("TimeScale") - 1.0) > 0.001:
+	if not await wait_until(func(): return absf(controller.get("TimeScale") - 1.0) <= 0.001, 1.0):
 		fail("SetSpeed(2) doit revenir à x1.")
 		return false
 

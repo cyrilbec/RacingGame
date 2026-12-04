@@ -225,6 +225,8 @@ typedef struct rg_weather_view {
     int32_t hud_water_level;
     rg_utf8_text32 tire_compound;
     uint8_t hud_visible;
+    float cloud_cover01;
+    float air_temperature_c;
 } rg_weather_view;
 
 typedef struct rg_replay_view {
@@ -502,7 +504,7 @@ RG_STATIC_ASSERT(offsetof(rg_weather_look_view, adjustment_saturation) == 56, "r
 RG_STATIC_ASSERT(offsetof(rg_weather_look_view, off_road_wetness) == 60, "rg_weather_look_view.off_road_wetness");
 RG_STATIC_ASSERT(sizeof(rg_utf8_text32) == 32, "rg_utf8_text32");
 RG_STATIC_ASSERT(offsetof(rg_utf8_text32, items) == 0, "rg_utf8_text32.items");
-RG_STATIC_ASSERT(sizeof(rg_weather_view) == 120, "rg_weather_view");
+RG_STATIC_ASSERT(sizeof(rg_weather_view) == 128, "rg_weather_view");
 RG_STATIC_ASSERT(offsetof(rg_weather_view, rain01) == 0, "rg_weather_view.rain01");
 RG_STATIC_ASSERT(offsetof(rg_weather_view, rain_rate_mm_per_hour) == 4, "rg_weather_view.rain_rate_mm_per_hour");
 RG_STATIC_ASSERT(offsetof(rg_weather_view, hud_intensity_percent) == 8, "rg_weather_view.hud_intensity_percent");
@@ -511,6 +513,8 @@ RG_STATIC_ASSERT(offsetof(rg_weather_view, hud_trend) == 76, "rg_weather_view.hu
 RG_STATIC_ASSERT(offsetof(rg_weather_view, hud_water_level) == 80, "rg_weather_view.hud_water_level");
 RG_STATIC_ASSERT(offsetof(rg_weather_view, tire_compound) == 84, "rg_weather_view.tire_compound");
 RG_STATIC_ASSERT(offsetof(rg_weather_view, hud_visible) == 116, "rg_weather_view.hud_visible");
+RG_STATIC_ASSERT(offsetof(rg_weather_view, cloud_cover01) == 120, "rg_weather_view.cloud_cover01");
+RG_STATIC_ASSERT(offsetof(rg_weather_view, air_temperature_c) == 124, "rg_weather_view.air_temperature_c");
 RG_STATIC_ASSERT(sizeof(rg_replay_view) == 32, "rg_replay_view");
 RG_STATIC_ASSERT(offsetof(rg_replay_view, active) == 0, "rg_replay_view.active");
 RG_STATIC_ASSERT(offsetof(rg_replay_view, user_paused) == 1, "rg_replay_view.user_paused");
@@ -564,7 +568,7 @@ RG_STATIC_ASSERT(offsetof(rg_spray_puff_view, optical_depth) == 16, "rg_spray_pu
 RG_STATIC_ASSERT(offsetof(rg_spray_puff_view, car) == 20, "rg_spray_puff_view.car");
 RG_STATIC_ASSERT(sizeof(rg_spray_puff_views) == 12288, "rg_spray_puff_views");
 RG_STATIC_ASSERT(offsetof(rg_spray_puff_views, items) == 0, "rg_spray_puff_views.items");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19504, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19512, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -579,16 +583,16 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, damage) == 3016, "rg_frame_view.damage"
 RG_STATIC_ASSERT(offsetof(rg_frame_view, wipers) == 3116, "rg_frame_view.wipers");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, camera) == 3168, "rg_frame_view.camera");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, weather) == 3236, "rg_frame_view.weather");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, replay) == 3356, "rg_frame_view.replay");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, inputs) == 3388, "rg_frame_view.inputs");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, ground) == 3416, "rg_frame_view.ground");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, health) == 3428, "rg_frame_view.health");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponents) == 3440, "rg_frame_view.opponents");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_count) == 5796, "rg_frame_view.opponent_count");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_cars) == 5800, "rg_frame_view.spray_cars");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puffs) == 7208, "rg_frame_view.spray_puffs");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puff_count) == 19496, "rg_frame_view.spray_puff_count");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, windscreen_spray_kg_per_m2_per_s) == 19500, "rg_frame_view.windscreen_spray_kg_per_m2_per_s");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, replay) == 3364, "rg_frame_view.replay");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, inputs) == 3396, "rg_frame_view.inputs");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, ground) == 3424, "rg_frame_view.ground");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, health) == 3436, "rg_frame_view.health");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponents) == 3448, "rg_frame_view.opponents");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_count) == 5804, "rg_frame_view.opponent_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_cars) == 5808, "rg_frame_view.spray_cars");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puffs) == 7216, "rg_frame_view.spray_puffs");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puff_count) == 19504, "rg_frame_view.spray_puff_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, windscreen_spray_kg_per_m2_per_s) == 19508, "rg_frame_view.windscreen_spray_kg_per_m2_per_s");
 RG_STATIC_ASSERT(sizeof(rg_utf8_text64) == 64, "rg_utf8_text64");
 RG_STATIC_ASSERT(offsetof(rg_utf8_text64, items) == 0, "rg_utf8_text64.items");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");

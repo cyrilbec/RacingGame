@@ -282,7 +282,7 @@ internal static class FrontiereClientScenarios
         {
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
-            if (!written && !ZeroAllowed.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
+            if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
             if (written && ZeroAllowed.ContainsKey(leaf.Path)) staleExceptions.Add(leaf.Path + " (écrit : retirer l'exception d'écriture)");
             bool read = leaf.Segments.Length == 1 || IsRead(text, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsRead(text, leaf with { Segments = a.Split('.') })));
             if (!read && !ReadElsewhere.ContainsKey(leaf.Path)) neverRead.Add(leaf.Path);
@@ -294,6 +294,14 @@ internal static class FrontiereClientScenarios
     }
 
     private const string SprayZeroReason = "plan 40 : gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
+
+    // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
+    // (pas de contrôle d'exception périmée). Réservé à un seuil physique que le script ne peut pas franchir nettement.
+    private static readonly Dictionary<string, string> Marginal = new()
+    {
+        ["SprayCars.Wheels.BowKgPerS"] = "plan 40 : vague d'étrave si profondeur × vitesse > drainage des rainures (0,05 m²/s), "
+            + "0 à 1 image sur 600 même sur piste détrempée ; répartition couverte par « gerbe : répartition »",
+    };
     private const string OpponentZeroReason = "adversaires (plan 29) : la session factice est solo ; couverts par « frontière : adversaires »";
 
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.

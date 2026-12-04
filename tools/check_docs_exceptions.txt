@@ -3,6 +3,8 @@
 
 # Chemin hors dépôt versionné (sorties générées dans artifacts/).
 chemin artifacts/
+# Rapport écrit par tools/unreal/import-content.ps1 sous Content/ (ignoré), absent d'un dépôt frais.
+chemin import-report.json
 # Adresse de ressource Godot (user://), pas un chemin de fichier du dépôt.
 chemin user://
 # Forme générique d'un nom de prompt, citée littéralement dans les docs.

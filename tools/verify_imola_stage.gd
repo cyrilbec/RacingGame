@@ -48,13 +48,15 @@ func verify() -> void:
 		return
 	var track := game.find_child("Object_49", true, false) as MeshInstance3D
 	var curb := game.find_child("Object_8", true, false) as MeshInstance3D
-	if track == null or curb == null or track.get_active_material(0).albedo_texture == null:
+	if track == null or curb == null or _albedo(track.get_active_material(0)) == null:
 		fail("Les maillages Imola ou la texture de piste manquent.")
 		return
+	# Route et vibreurs cuits passent aux shaders de route (StageMaterials.ApplyRoad), qui déclarent leur filtre ;
+	# les autres restent des matériaux standard, filtrés par StageMaterials.ApplyAnisotropicFiltering.
 	for mesh in [track, curb]:
-		var material := mesh.get_active_material(0) as BaseMaterial3D
-		if material == null or material.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
-			fail("%s doit être filtré en anisotrope (filtre lu : %s)." % [mesh.name, material.texture_filter if material else "aucun"])
+		var material: Material = mesh.get_active_material(0)
+		if not _anisotropic(material):
+			fail("%s doit être filtré en anisotrope (matériau : %s)." % [mesh.name, material.get_class() if material else "aucun"])
 			return
 	var car := game.get_node_or_null("Vehicle") as Node3D
 	var hud := game.get_node_or_null("MinimalHud")
@@ -291,6 +293,20 @@ func key(code: Key, pressed: bool) -> void:
 	event.physical_keycode = code
 	event.pressed = pressed
 	Input.parse_input_event(event)
+
+func _albedo(material: Material) -> Texture2D:
+	if material is BaseMaterial3D:
+		return material.albedo_texture
+	if material is ShaderMaterial:
+		return material.get_shader_parameter("albedo_tex") as Texture2D
+	return null
+
+func _anisotropic(material: Material) -> bool:
+	if material is BaseMaterial3D:
+		return material.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if material is ShaderMaterial and material.shader != null:
+		return material.shader.code.contains("filter_linear_mipmap_anisotropic")
+	return false
 
 func has_label(node: Node, prefix: String) -> bool:
 	if node is Label and node.text.begins_with(prefix):

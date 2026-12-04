@@ -121,6 +121,9 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
         if (amount > 0f) Volatile.Write(ref _hasDebris, true);
         Grid.Splat(station, edge, 0f, 0f, amount, Settings.DebrisSplatRadiusMeters);
     }
+    /// <summary>Après une écriture directe dans <see cref="Grid"/> (banc de vérification) : le canal de débris suit la grille.</summary>
+    public void RefreshDebrisPresence() => _hasDebris = Grid.Debris.ContainsAnyExcept(0f);
+
     public void PublishIfDue(double simulatedSeconds)
     {
         if (simulatedSeconds - _lastPublished < Settings.PublishIntervalSeconds) return;
