@@ -16,5 +16,5 @@ Contrats à lire : [contrat-camera-capot.md](contrat-camera-capot.md).
   - `VehicleSettingsScenarios.cs` (~l.46-54) : bornes et null ;
   - `FrontiereEntreesScenarios.cs` (~l.159) : aller-retour de `HoodFov` sur le modèle de « FOV intérieur » ;
   - `FrontiereReglagesScenarios.cs` (~l.183-220) : réglage gardé après changement de vue.
-- Scénarios d'itération : `RG_ONLY=réglages|FOV|frontière`.
+- Pas de test pendant le développement : ne lancer ni build, ni RG_ONLY, ni verify-quick, ni Godot. Le code est écrit par lecture du contrat ; l'utilisateur teste en fin de plan (prompt 10).
 - Critère de sortie : scénarios verts ; un FOV capot réglé survit à un redémarrage (scénario de stockage).

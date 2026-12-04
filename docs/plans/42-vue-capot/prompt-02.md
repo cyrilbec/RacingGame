@@ -13,5 +13,5 @@ Contrats à lire : [contrat-manifeste-capot.md](contrat-manifeste-capot.md).
   - créer `src/RacingGame.Physics/Presentation/HoodMountDynamics.cs`, qui ne contient que `HoodMountSettings`.
 - Ne rien ajouter aux trois `vehicle.json` (prompt 07).
 - Scénarios : dans `src/RacingGame.Physics.Headless/VehicleContractScenarios.cs`, un cas qui charge un manifeste avec le bloc complet (valeurs du contrat relues) et un cas hors bornes (`pitchHz: 200` → `InvalidDataException`). Les scénarios qui chargent les trois voitures doivent rester verts.
-- Scénarios d'itération : `RG_ONLY=contrat|manifeste`.
+- Pas de test pendant le développement : ne lancer ni build, ni RG_ONLY, ni verify-quick, ni Godot. Le code est écrit par lecture du contrat ; l'utilisateur teste en fin de plan (prompt 10).
 - Critère de sortie : bloc chargé, validé et documenté (tableau du contrat dans le README).

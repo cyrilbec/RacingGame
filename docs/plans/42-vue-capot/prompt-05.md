@@ -17,5 +17,5 @@ Contrats à lire : [contrat-manifeste-capot.md](contrat-manifeste-capot.md), [co
   - `HoodFovDegrees = 60` → FOV publié 60 ;
   - `HoodPitchDownDegrees = 10` → inclinaison de 10°.
 - Étendre `FrontiereClientScenarios.cs` (~l.236) avec `HoodMountProvider`.
-- Scénarios d'itération : `RG_ONLY=caméra|frontière|support de caméra capot`.
+- Pas de test pendant le développement : ne lancer ni build, ni RG_ONLY, ni verify-quick, ni Godot. Le code est écrit par lecture du contrat ; l'utilisateur teste en fin de plan (prompt 10).
 - Critère de sortie : scénarios verts. Acquis : noms des propriétés `CameraRig` ajoutées.

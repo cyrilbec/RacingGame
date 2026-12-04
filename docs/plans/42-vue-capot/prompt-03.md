@@ -20,5 +20,5 @@ Contrats à lire : [contrat-support-capot.md](contrat-support-capot.md).
   - le sampler : premier appel instantané, moyenne exacte de valeurs connues, changement de tentative, `Steps` non croissant ;
   - l'égalité au bit : deux `PhysicsSession` identiques, l'une avec `ConfigureHoodMount`, donnent le même `VehicleState` après 2 000 pas (reprendre la mise en place d'un scénario de session existant, par exemple dans `WiperSystemScenarios.cs`).
 - Ces scénarios échouent tant que le prompt 04 n'est pas fait, sauf l'égalité au bit : c'est attendu.
-- Scénarios d'itération : `RG_ONLY=support de caméra capot`. La compilation doit passer, et seuls les cas du support échouent.
+- Pas de test pendant le développement : ne lancer ni build, ni RG_ONLY, ni verify-quick, ni Godot. Le code est écrit par lecture du contrat ; l'utilisateur teste en fin de plan (prompt 10).
 - Critère de sortie : fichier de scénarios complet ; liste des cas en échec donnée dans le compte rendu.

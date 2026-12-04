@@ -15,5 +15,5 @@ Contrats à lire : [contrat-support-capot.md](contrat-support-capot.md), [contra
   - la règle de frontière (le client ne calcule rien) ;
   - l'absence d'effet de bord sur la caméra arrière (`RearTilt`).
 - Corriger les erreurs de signe et d'unité, ou les signaler. Ne pas modifier les scénarios du plan ni leurs seuils.
-- Scénarios d'itération : `RG_ONLY=support de caméra capot|caméra|frontière|allocation`.
+- Pas de test pendant le développement : ne lancer ni build, ni RG_ONLY, ni verify-quick, ni Godot. Le code est écrit par lecture du contrat ; l'utilisateur teste en fin de plan (prompt 10).
 - Critère de sortie : compte rendu des points vérifiés, corrections faites ou signalées.

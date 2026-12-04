@@ -4,6 +4,10 @@ Orchestrateur : Haiku, thinking low
 
 Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras embarquées, sur les trois voitures : cadrage, tremblement physique du support (route et vibreurs), insectes et gomme. Le rendu du capot est complété après les captures du prompt 01.
 
+## Mode de cette mise à jour (demande de l'utilisateur)
+
+Tous les développements sont faits sans aucun test : pas de build, pas de RG_ONLY, pas de verify-quick, pas de Godot. L'utilisateur teste en fin de plan ; le prompt 10 valide ensuite, après ses retours. Les captures et le calage sur référence sont reportés après cet essai.
+
 ## Prompt de lancement (à coller dans une nouvelle session)
 
 > /launch-plan 42-vue-capot
