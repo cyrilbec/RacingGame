@@ -49,6 +49,8 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 10 : `HostControls` est dans `Controls/` (cinq partials). `HostUserData.Update` fait la suspension (sonde 0,05 s) puis `HostControls.Update`. Capture, calibration, assistant : stubs (Idle) jusqu'au prompt 11 ; FFB : NotImplemented jusqu'au prompt 12.
 - Prompt 10 : identifiant d'action = nom de `ControlActionKind` (un rapport = `Gear:<n>`) ; périphérique = `<Backend>:<InstanceId>` ; zones mortes en fractions 0 à 0,49. `RefreshSamples` et `UserDataLock.IsAnyHeld` allouent encore à chaque image (règle « aucune allocation » non tenue).
 - Prompt 10 : la suspension libère seulement la sortie FFB ; le `DirectInputWheelService` du launcher reste vivant. Le client Godot n'a pas été compilé (échec de configuration du `.sln`, sans rapport) : à vérifier.
+- Prompt 11 : `CaptureSession` (interne) porte la machine d'états ; `HostControls.Capture.cs` valide, détecte les conflits et écrit. Capture et assistant sont annulés sur perte de focus, suspension, débranchement et Échap.
+- Prompt 11 : délai de choix après mouvement porté de 0,2 à 0,4 s dans les scénarios (mécanique alignée sur l'écran d'origine, 0,32 s). Pas de phase « comportement » ni de bouton « étape précédente » (absents du contrat).
 
 ## Prompts
 
@@ -62,7 +64,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 08 — Pause autonome et reprise en deux temps](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Touches du rejeu et de la caméra libre dans l'hôte](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Commandes dans l'hôte : périphériques, profils, liaisons](prompt-10.md) — Fait — dépend de 09
-- [Prompt 11 — Commandes dans l'hôte : capture, calibration, assistant](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Commandes dans l'hôte : capture, calibration, assistant](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Retour de force : réglage au volant et test d'effet](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Lectures de présentation et télémétrie FFB](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — FMOD composé par l'hôte](prompt-14.md) — À faire — dépend de 13
