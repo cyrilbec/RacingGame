@@ -242,7 +242,7 @@ public partial class VehicleView : Node3D
             BuildWheel(2, false, -1f),
             BuildWheel(3, false, 1f)
         ];
-        HoodCameraPosition = _hoodEye is null ? CalculateHoodCameraPosition() : GlobalTransform.AffineInverse() * _hoodEye.GlobalPosition;
+        HoodCameraPosition = CalculateHoodCameraPosition();
         RearCameraPosition = CalculateRearCameraPosition();
         _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera, _visualNodes?.RearCameraScreen);
         if (_mirrors is not null)
