@@ -41,6 +41,7 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Prompt 06 : arrêté après deux essais (Sonnet medium puis high), critère visuel `gomme` et `humide` non atteint ; travail non validé conservé sur la branche locale `wip/plan49-prompt06` (aussi en stash) ; décision utilisateur attendue (spéculaire de base, vues et seuil du critère).
 - Prompt 06 : sous Substrate, F0 = F0route·(1−Oc) + 0,08·spéc·Os ; route Imola importée : spéculaire 0,1 (0,3 sur asph_old) au lieu de 0,5 supposé par le contrat, rugosité 0,88-0,9, albédo ≈ 0,078.
 - Prompt 06 : même avec spéculaire 0,1 et rugosités 0,88, `depart` ensoleillé ne perd que 1/255 ; juger la gomme sur `ligne`, contre un témoin sans décalques ; `humide` : -20 % d'albédo demanderait un film w ≈ 0,72 (≈ 0,36 mm contre ≈ 0,05 mm).
+- Prompt 08 : ARacingSkidMarks (16 sections de 2 048 quads, TranslucencySortPriority 10) et M_RgSkid ; test RacingGame.Road.Skid vert (11/11) ; rendu, tri et traces issues de la conduite (reliquat du prompt 01) non vus, essai en jeu ; au journal, points et quads sont des cumuls.
 
 ## Prompts
 
@@ -51,6 +52,6 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Gomme et eau : portage des formules et décalques](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Pluie vivante : anneaux, impacts, ruissellement](prompt-07.md) — À faire — dépend de 06 — essai en jeu
-- [Prompt 08 — Traces de pneus](prompt-08.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 08 — Traces de pneus](prompt-08.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 09 — Reflets de l'eau stagnante](prompt-09.md) — À faire — dépend de 07
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 08, 09
