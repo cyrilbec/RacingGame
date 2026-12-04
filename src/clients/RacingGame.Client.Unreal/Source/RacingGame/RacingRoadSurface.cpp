@@ -2,6 +2,8 @@
 #include "RacingRoadMesh.h"
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
+#include "rg_frame_view.h"
+#include "Engine/Texture2D.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -27,13 +29,13 @@ void ARacingRoadSurface::BeginPlay()
 	}
 	Base->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
-	int32 DebugMode = 0;
 	FParse::Value(FCommandLine::Get(), TEXT("rgroaddebug="), DebugMode);
 	for (TObjectPtr<UMaterialInstanceDynamic>* Material : { &MaterialColor, &MaterialSurface, &MaterialNormal })
 	{
 		*Material = UMaterialInstanceDynamic::Create(Base, this);
 		(*Material)->SetScalarParameterValue(TEXT("DebugMode"), static_cast<float>(DebugMode));
 	}
+	BlackTexture = FRacingRoadTextures::CreateBlack();
 }
 
 void ARacingRoadSurface::Tick(float DeltaSeconds)
@@ -41,10 +43,48 @@ void ARacingRoadSurface::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	const UGameInstance* Instance = GetGameInstance();
 	const URacingHostSubsystem* Host = Instance ? Instance->GetSubsystem<URacingHostSubsystem>() : nullptr;
-	rg_road_overlay_info Info;
-	if (!Host || !Host->GetRoadOverlay(Info) || Info.ready != 1) return;
-	Build(Info);
-	SetActorTickEnabled(false);
+	if (!Host) return;
+	if (!bBuilt)
+	{
+		rg_road_overlay_info Info;
+		if (!Host->GetRoadOverlay(Info) || Info.ready != 1) return;
+		Overlay = Info;
+		Build(Info);
+		bBuilt = true;
+	}
+	const rg_frame_view* View = Host->GetLastView();
+	if (!View) return;
+	Textures.Update(*Host, *View, Overlay, DeltaSeconds);
+	if (Textures.Rubber) RubberTexture = Textures.Rubber;
+	if (Textures.Water) WaterTexture = Textures.Water;
+	WriteParameters(*View);
+}
+
+void ARacingRoadSurface::WriteParameters(const rg_frame_view& View)
+{
+	const float Wetness = FMath::Clamp(View.weather.look.off_road_wetness, 0.f, 1.f);
+	const float RainDensity = FMath::Clamp(View.weather.hud_intensity_percent / 100.f, 0.f, 1.f);
+	UTexture2D* Rubber = Textures.bHasRubber && RubberTexture ? RubberTexture.Get() : BlackTexture.Get();
+	UTexture2D* Water = Textures.bHasWater && WaterTexture ? WaterTexture.Get() : BlackTexture.Get();
+	const FLinearColor RubberGrid(static_cast<float>(Overlay.rubber_station_cells), static_cast<float>(Overlay.rubber_lateral_cells),
+		static_cast<float>(Overlay.rubber_width), Overlay.rubber_half_width_m);
+	const FLinearColor WaterGrid(static_cast<float>(Overlay.water_station_cells), static_cast<float>(Overlay.water_lateral_cells),
+		static_cast<float>(Overlay.water_width), Overlay.water_half_width_m);
+	const FLinearColor WaterLook(Overlay.water_wetness_reference_m, Wetness, RainDensity, 0.f);
+	// RippleQuality (w) : posé par le prompt 07 (contrat-pluie.md) ; 0 jusqu'à là.
+	const FLinearColor Flags(Textures.bHasRubber ? 1.f : 0.f, Textures.bHasWater ? 1.f : 0.f, static_cast<float>(DebugMode), 0.f);
+	UMaterialInstanceDynamic* Materials[3] = { MaterialColor, MaterialSurface, MaterialNormal };
+	for (UMaterialInstanceDynamic* Material : Materials)
+	{
+		if (!Material) continue;
+		Material->SetTextureParameterValue(TEXT("RubberTex"), Rubber);
+		Material->SetTextureParameterValue(TEXT("WaterTex"), Water);
+		Material->SetScalarParameterValue(TEXT("RoadLength"), Overlay.road_length_m);
+		Material->SetVectorParameterValue(TEXT("RubberGrid"), RubberGrid);
+		Material->SetVectorParameterValue(TEXT("WaterGrid"), WaterGrid);
+		Material->SetVectorParameterValue(TEXT("WaterLook"), WaterLook);
+		Material->SetVectorParameterValue(TEXT("Flags"), Flags);
+	}
 }
 
 void ARacingRoadSurface::Build(const rg_road_overlay_info& Info)
