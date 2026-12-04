@@ -36,6 +36,8 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - Prompt 05 : modèles d'export Godot 4.7.2 .NET absents de cette machine (`%APPDATA%\Godot\export_templates\` vide) ; export et essai du jeu exporté non lancés, reportés au prompt 07 (attendu : `artifacts/export/godot/RacingGame.exe` et `content/` à côté, code 0).
 - Prompt 06 : documentation alignée sur `content/`, `src/clients/` et `tools/godot|content` (31 documents) ; `check_docs` : 0 erreur (158 avant, dont 42 doublons dus aux jonctions) ; `check_docs.py` ne suit plus les jonctions (modification d'outil hors liste du prompt).
 - Prompt 06 : contrats et prompts du plan 45 non réécrits (chemins d'origine gardés comme historique) ; recherches de fin vides hors de ce plan. `docs/force-feedback.md` cite `verify_ffb_ui.gd`, absent du dépôt (préexistant).
+- Prompt 07 : validation complète non lancée et porte d'essai non passée, décision de l'utilisateur (fusion directe) : ni headless complet, ni `verify-quick -Client all`, ni Godot, ni Unreal, ni export, ni essai en jeu. Plan archivé en l'état.
+- Prompt 07 : restent à faire après fusion : headless complet (attendu : les 4 échecs préexistants seulement), `./tools/verify-quick.ps1 -Client all`, essais en jeu depuis le launcher (Porsche à Imola dans Godot, Mercedes à Imola dans Unreal), modèles d'export puis `tools/godot/export-godot.ps1`, hook `post-checkout` et anciens dossiers de contenu du dépôt principal.
 - Consigne de l'utilisateur pour la suite du plan : ni `verify-quick` ni Godot avant la fin (exception unique : l'essai du prompt 01), ni tests headless à partir du prompt 03 ; seul contrôle : `dotnet build`. Contrôles reportés à décider en finalisation.
 
 ## Prompts
@@ -46,4 +48,4 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - [Prompt 04 — Outils rangés par moteur et vérification par client](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Export Godot : données hors paquet](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Documentation : chemins et arborescence](prompt-06.md) — Fait — dépend de 04
-- [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
+- [Prompt 07 — Finalisation](prompt-07.md) — Fait — dépend de 05, 06 — essai en jeu
