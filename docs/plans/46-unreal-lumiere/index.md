@@ -30,11 +30,11 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : export rg_host_road_frame (18 exports) lié dans FRacingHostApi ; URacingHostSubsystem::RoadFrame copie les valeurs de l'hôte sans conversion.
 
 ## Prompts
 
-- [Prompt 01 — Export natif du repère de route](prompt-01.md) — À faire
+- [Prompt 01 — Export natif du repère de route](prompt-01.md) — Fait — validation réduite sur demande : build OK, scénario natif non exécuté)
 - [Prompt 02 — Import : carte sans lumières et Nanite sur le décor](prompt-02.md) — À faire
 - [Prompt 03 — Réglages du projet et état du rendu](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Environnement : soleil, ciel, brouillard, exposition](prompt-04.md) — À faire — dépend de 03 — essai en jeu
