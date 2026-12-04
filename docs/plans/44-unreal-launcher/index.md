@@ -22,11 +22,13 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `EngineLaunch` est dans `src/RacingGame.Host/Session/EngineSession.cs` ; surcharge de test `FindUnrealEditor(string? unrealVariable, IReadOnlyList<string> epicGamesRoots)` ; exports C# `Exports.SessionResolve`, `NotifyPointer`, `RenderQuality`, `DisplayMode` (stubs `RG_E_INTERNAL`) ; champs `RgHostOptions.OwnsUserData`, `SessionPath`, `LinkName`.
+- Prompt 01 : 6 scénarios `natif :` dans `NativeHostScenarios.Api2.cs` et `options : moteur Unreal`, rouges par leur attendu (étapes suivantes seulement compilées) ; `rg_win_keys.h` doit avoir des entrées `{0xCODE, RG_KEY_X}` (regex), `rg_host.h` des `#define` à valeur entière avec 17 lignes `RG_API`.
+- Prompt 01 : le scénario `lien` lit le hello par un serveur de tube brut ; `Build(s, session, link)` doit mettre `-link="…"` entre guillemets ; « dossier et verrou » crée un hôte dans le dossier Godot réel tant que `user_data_dir` NULL n'est pas câblé.
 
 ## Prompts
 
-- [Prompt 01 — Scénarios « natif : » de l'API 2 et surfaces vides](prompt-01.md) — À faire
+- [Prompt 01 — Scénarios « natif : » de l'API 2 et surfaces vides](prompt-01.md) — Fait
 - [Prompt 02 — API C version 2 : requête, verrou, lien, souris, affichage](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Clavier par positions physiques](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Unreal : démarrage par requête de session](prompt-04.md) — À faire — dépend de 03
