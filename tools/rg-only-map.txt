@@ -2,6 +2,8 @@
 src/RacingGame.Physics/Simulation/**	*
 src/RacingGame.Physics.Headless/Program.cs	*
 src/Directory.Build.props	*
+tools/native/bench/rg_win_keys.h	natif :
+src/RacingGame.Host.Native/include/**	natif :
 src/RacingGame.Host.Native/**	natif :|architecture
 src/RacingGame.Launcher/**	frontière : launcher|architecture
 **/*.csproj	*

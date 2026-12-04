@@ -6,7 +6,7 @@ Set-Location $root
 $vcvars = ([string](& (Join-Path $PSScriptRoot 'find-msvc.ps1'))).Trim()
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrEmpty($vcvars)) { exit 1 }
 $out = Join-Path $root 'artifacts\native\bin'
-$env:PATH = (Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual StudioInstaller") + ";" + $env:PATH
+$env:PATH = (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer') + ';' + $env:PATH
 New-Item -ItemType Directory -Force $out | Out-Null
 $src = 'tools\native\bench\rg_bench.cpp'
 $obj = Join-Path $root 'artifacts\native\rg_bench.obj'

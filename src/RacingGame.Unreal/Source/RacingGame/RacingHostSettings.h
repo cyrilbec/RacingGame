@@ -21,15 +21,16 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
 	FString ContentRoot = TEXT("../RacingGame.Client");
 
+	/** Vide (défaut) : requête de session (-session= ou dernière partie). Non vide avec StageId : essais et automatisation. */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
-	FString VehicleId = TEXT("porsche_992_gt3_cup");
+	FString VehicleId;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
-	FString StageId = TEXT("imola_2024");
+	FString StageId;
 
-	/** Réglages et enregistrements de l'hôte : propres à Unreal, jamais le dossier de Godot (coexistence). */
+	/** Vide : dossier du moteur Unreal choisi par l'hôte (user_data_dir NULL), jamais celui de Godot. */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
-	FString UserDataDir = TEXT("Saved/RacingHost");
+	FString UserDataDir;
 
 	/** Chemin absolu d'une valeur relative au dossier du .uproject. */
 	static FString ResolveProjectPath(const FString& Path);

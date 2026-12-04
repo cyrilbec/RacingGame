@@ -46,7 +46,7 @@ internal static class OptionsScenarios
     public static void Verify()
     {
         Dossier(); Copiees(); ContenuHorsMoteur(); Catalogue(); Ecriture(); EcritureProfil(); Equivalence(); EnPartie();
-        Requete(); Verrou(); LectureSeule(); LancementMoteur(); PartieLancee(); ReglageVolant();
+        Requete(); Verrou(); LectureSeule(); LancementMoteur(); MoteurUnreal(); PartieLancee(); ReglageVolant();
     }
 
     // ---- contrat-session.md ----
@@ -190,6 +190,34 @@ internal static class OptionsScenarios
         Require(refused, "guillemet interne refusé");
         string? root = EngineLaunch.FindRepositoryRoot(Path.Combine(GameHostScenarios.FindClientRoot(), "vehicles"));
         Require(root is not null && File.Exists(Path.Combine(root, "RacingGame.sln")), "racine trouvée depuis un sous-dossier");
+    }
+
+    /// <summary>Plan 44, contrat-natif.md : éditeur Unreal (variable prioritaire, plus haute version, 5.4 ignorée) et arguments <c>-session</c>, <c>-link</c>.</summary>
+    public static void MoteurUnreal()
+    {
+        using Scope scope = new();
+        string Engine(string root, string version)
+        {
+            string exe = Path.Combine(scope.Sub(Path.Combine(root, "UE_" + version, "Engine", "Binaries", "Win64")), "UnrealEditor.exe");
+            File.WriteAllText(exe, "");
+            return exe;
+        }
+        string old = Engine("epic-old", "5.4"), full = Path.Combine(scope.Root, "epic-old");
+        string six = Engine("epic", "5.6"), eight = Engine("epic", "5.8");
+        Engine("epic", "5.4");
+        string epic = Path.Combine(scope.Root, "epic"), other = Path.Combine(scope.Root, "epic-vide");
+        Directory.CreateDirectory(other);
+        string? Find(string? variable, params string[] roots) => EngineLaunch.FindUnrealEditor(variable, roots);
+        Require(Find(null, epic) == eight, "plus haute version (5.8 avant 5.6 et 5.4)");
+        Require(Find(Path.Combine(epic, "UE_5.6"), epic) == six, "RACINGGAME_UNREAL prioritaire sur la plus haute version");
+        Require(Find(Path.Combine(scope.Root, "absent"), epic) == eight, "variable sans éditeur : retour à la recherche");
+        Require(Find(null, full) is null, "5.4 ignorée (5.5 au moins)");
+        Require(Find(null, other) is null && Find(null) is null, "aucun moteur : null");
+        Require(Find(null, other, epic) == eight, "racines parcourues dans l'ordre");
+        Require(old.Length > 0, "arborescence 5.4 écrite");
+        EngineLaunchSettings s = new(HostEngine.Unreal, "UnrealEditor.exe", "-game -session={session} -link={link}", "C:/Mon Dossier/client");
+        (_, string args) = EngineLaunch.Build(s, "C:/Mes Données/session-request.json", "RacingGame.Link.1.1");
+        Require(args == "-game -session=\"C:/Mes Données/session-request.json\" -link=\"RacingGame.Link.1.1\"", "-session et -link entre guillemets : " + args);
     }
 
     public static void PartieLancee()

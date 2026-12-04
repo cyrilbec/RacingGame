@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 #include "../RacingHostSubsystem.h"
+#include "HostTestSettings.h"
 #include "../RacingCarPawn.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Engine/Engine.h"
@@ -21,6 +22,7 @@ bool FRacingHostAlignmentTest::RunTest(const FString& Parameters)
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	if (!TestNotNull(TEXT("monde de l'editeur"), World)) return false;
 
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
 	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
 	TStrongObjectPtr<URacingHostSubsystem> Host(NewObject<URacingHostSubsystem>(Instance.Get()));
 	if (!TestTrue(TEXT("hote cree sans HWND, audio 0"), Host->CreateHost(nullptr, false))) return false;

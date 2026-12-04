@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 1;
+    internal const int ApiVersionValue = 2;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -183,6 +183,62 @@ internal static unsafe class Exports
         {
             return ExportErrors.Fail(e);
         }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_session_resolve", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SessionResolve(RgHostOptions* options, byte* vehicleId, int vehicleCapacity, byte* stageId, int stageCapacity)
+    {
+        try
+        {
+            if (options == null || vehicleId == null || stageId == null) return ExportErrors.Fail(ExportErrors.Argument, "argument nul.");
+            (string vehicle, string stage) = NativeHost.Resolve(options->ToManaged());
+            if (!TryCopy(vehicle, vehicleId, vehicleCapacity) || !TryCopy(stage, stageId, stageCapacity))
+                return ExportErrors.Fail(ExportErrors.Argument, "capacité insuffisante.");
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    private static bool TryCopy(string text, byte* buffer, int capacity)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+        if (capacity < bytes.Length + 1) return false;
+        Marshal.Copy(bytes, 0, (nint)buffer, bytes.Length);
+        buffer[bytes.Length] = 0;
+        return true;
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_notify_pointer", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int NotifyPointer(nint handle, int kind, float x, float y)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (kind is < 0 or > 5) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            host.Host.NotifyPointer((HostPointerEvent)kind, x, y);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_render_quality", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int RenderQuality(nint handle)
+    {
+        try { return (int)Resolve(handle).Host.Settings.RenderQuality; }
+        catch (Exception e) { return ExportErrors.Fail(e); }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_display_mode", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int DisplayMode(nint handle)
+    {
+        try { return (int)Resolve(handle).Host.Settings.DisplayMode; }
+        catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
     /// <summary>Poignée nulle ou libérée : <see cref="ArgumentException"/> (code -1).</summary>

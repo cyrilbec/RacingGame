@@ -8,8 +8,8 @@ internal sealed record NativeHostOptions
     /// <summary>Dossier qui contient <c>vehicles/</c>, <c>stages/</c> et <c>surfaces/</c>.</summary>
     public required string ContentRoot { get; init; }
     public string? UserDataDirectory { get; init; }
-    public required string VehicleId { get; init; }
-    public required string StageId { get; init; }
+    public string? VehicleId { get; init; }
+    public string? StageId { get; init; }
     public string? ReplayPath { get; init; }
     public nint WindowHandle { get; init; }
     public HostEngine Engine { get; init; } = HostEngine.Unreal;
@@ -17,4 +17,8 @@ internal sealed record NativeHostOptions
     public bool Focused { get; init; } = true;
     public Func<int, bool>? IsKeyDown { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
+    /// <summary>Verrou du dossier pris par l'hôte, requête de session et lien du launcher (API 2).</summary>
+    public bool OwnsUserData { get; init; }
+    public string? SessionPath { get; init; }
+    public string? LinkName { get; init; }
 }

@@ -58,6 +58,10 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(SessionInfo, "rg_host_session_info");
 	Resolve(Destroy, "rg_host_destroy");
 	Resolve(LastError, "rg_last_error");
+	Resolve(SessionResolve, "rg_session_resolve");
+	Resolve(NotifyPointer, "rg_host_notify_pointer");
+	Resolve(RenderQuality, "rg_host_render_quality");
+	Resolve(DisplayMode, "rg_host_display_mode");
 	if (bOk && (ApiVersion() != RG_API_VERSION || FrameViewSize() != static_cast<int32>(sizeof(rg_frame_view))))
 	{
 		UE_LOG(LogRacingHost, Error, TEXT("Version ou taille incompatible : api %d (attendu %d), frame_view %d (attendu %d) : %s"),
@@ -83,6 +87,7 @@ void FRacingHostApi::Unload()
 	ApiVersion = nullptr; FrameViewSize = nullptr; Create = nullptr; Start = nullptr; Tick = nullptr;
 	NotifyKey = nullptr; SetFocused = nullptr; SendAction = nullptr; NextEvent = nullptr;
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
+	SessionResolve = nullptr; NotifyPointer = nullptr; RenderQuality = nullptr; DisplayMode = nullptr;
 }
 
 FString FRacingHostApi::GetLastError() const

@@ -77,5 +77,7 @@ private:
 	int64 LastTick = 0;
 	bool bFocused = true;
 	TBitArray<> KeyState;
+	bool bRightDown = false;
+	bool bMiddleDown = false;
 	FDelegateHandle ActivationHandle;
 };

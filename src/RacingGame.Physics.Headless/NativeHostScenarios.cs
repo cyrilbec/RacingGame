@@ -8,7 +8,7 @@ using RacingGame.Host.Native;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>Racine de composition native (plan 38, prompt 01) : composition sans Godot et table des touches.</summary>
-internal static unsafe class NativeHostScenarios
+internal static unsafe partial class NativeHostScenarios
 {
     private const string VehicleId = "porsche_992_gt3_cup";
     private const string StageId = "imola_2024";
@@ -222,7 +222,7 @@ internal static unsafe class NativeHostScenarios
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void LogCallback(int level, byte* message, nint user) => Interlocked.Increment(ref _logLines);
 
-    /// <summary>API C appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
+    /// <summary>API C (version 2) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
     public static void VerifyApi()
     {
         var apiVersion = (delegate* unmanaged[Cdecl]<int>)&Exports.ApiVersion;
@@ -236,7 +236,8 @@ internal static unsafe class NativeHostScenarios
         var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
         var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
 
-        Require(apiVersion() == 1, "rg_api_version != 1");
+        Require(apiVersion() == 2, $"rg_api_version {apiVersion()} (attendu 2)");
+        RequireSeventeenExports();
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
 
         string clientRoot = GameHostScenarios.FindClientRoot();
@@ -301,6 +302,8 @@ internal static unsafe class NativeHostScenarios
             bad.StructSize = 12;
             nint none = 0;
             Require(create(&bad, &none) == -1, "struct_size faux : -1 attendu");
+            bad.StructSize = 88;
+            Require(create(&bad, &none) == -1, "struct_size 88 (version 1) : -1 attendu");
             RgHostOptions missing = Make(unknown);
             code = create(&missing, &none);
             Require(code == -3 && none == 0, $"vehicle_id inconnu : {code} (attendu -3)");

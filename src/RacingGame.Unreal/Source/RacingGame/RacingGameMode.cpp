@@ -10,6 +10,9 @@
 #include "Misc/App.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/SWindow.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -18,6 +21,14 @@ namespace
 		const UWorld* World = Context ? Context->GetWorld() : nullptr;
 		UGameInstance* Instance = World ? World->GetGameInstance() : nullptr;
 		return Instance ? Instance->GetSubsystem<URacingHostSubsystem>() : nullptr;
+	}
+
+	/** Premier mot de l'identifiant du circuit, initiale en capitale (règle de tools/unreal/import_content.py). */
+	FString MapNameForStage(const FString& StageId)
+	{
+		FString Word, Rest;
+		if (!StageId.Split(TEXT("_"), &Word, &Rest)) Word = StageId;
+		return Word.Len() > 0 ? Word.Left(1).ToUpper() + Word.Mid(1).ToLower() : Word;
 	}
 
 	void* FindViewportWindowHandle()
@@ -63,10 +74,30 @@ void ARacingGameMode::StartPlay()
 {
 	if (URacingHostSubsystem* Host = GetHost(this))
 	{
-		const bool bAudio = FApp::CanEverRender();
-		if (Host->CreateHost(FindGameWindowHandle(), bAudio))
+		Host->SetStatusMessage(FString());
+		FString VehicleId, StageId;
+		if (Host->ResolveSession(VehicleId, StageId))
 		{
-			Host->StartHost();
+			const FString MapName = MapNameForStage(StageId);
+			const FString MapPath = FString::Printf(TEXT("/Game/Maps/%s"), *MapName);
+			const FString NodesPath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Imported/Vehicles"), VehicleId, TEXT("nodes.json"));
+			if (!FPackageName::DoesPackageExist(MapPath))
+			{
+				Host->SetStatusMessage(FString::Printf(TEXT("Contenu non importé : %s — tools/unreal/import-content.ps1 -Stage %s -Vehicle %s"), *StageId, *StageId, *VehicleId));
+			}
+			else if (!FPaths::FileExists(NodesPath))
+			{
+				Host->SetStatusMessage(FString::Printf(TEXT("Contenu non importé : %s — tools/unreal/import-content.ps1 -Stage %s -Vehicle %s"), *VehicleId, *StageId, *VehicleId));
+			}
+			else if (!UGameplayStatics::GetCurrentLevelName(this, true).Equals(MapName, ESearchCase::IgnoreCase))
+			{
+				// Autre carte que celle ouverte : l'hôte se crée au StartPlay suivant.
+				UGameplayStatics::OpenLevel(this, FName(*MapPath));
+			}
+			else if (Host->CreateHost(FindGameWindowHandle(), FApp::CanEverRender()) && Host->StartHost() && FApp::CanEverRender())
+			{
+				Host->ApplyDisplaySettings();
+			}
 		}
 	}
 	Super::StartPlay();
