@@ -29,6 +29,11 @@ public sealed partial class GameHost
         if (_controls is null)
         {
             IReadOnlyList<RacingGame.Controls.IControlBackend> backends = _options.ControlBackendsFactory?.Invoke(_options.WindowHandle) ?? [];
+            if (_options.SimulatedControls)
+            {
+                _simulated = new HostSimulatedControls();
+                backends = [.. backends, _simulated.Backend];
+            }
             _controls = new ControlsService(new ControlsServiceOptions
             {
                 UserDataDirectory = userData,

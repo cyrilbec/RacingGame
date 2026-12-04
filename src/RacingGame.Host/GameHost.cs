@@ -348,7 +348,8 @@ public sealed partial class GameHost : IDisposable
     public float ResumeCountdown => _pause?.IsRaised(PauseReason.Countdown) == true ? _resumeRemaining : 0f;
 
     /// <summary>Périphériques simulés (API de vérification) ; null sans <see cref="HostOptions.SimulatedControls"/>.</summary>
-    public HostSimulatedControls? SimulatedControls => throw new NotImplementedException();
+    public HostSimulatedControls? SimulatedControls => _simulated;
+    private HostSimulatedControls? _simulated;
 
     private System.Runtime.GCLatencyMode _previousLatencyMode;
     private bool _latencyModeSet;

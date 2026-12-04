@@ -111,6 +111,8 @@ public sealed partial class ControlsService : IDisposable
     public string? InputStatus => (_feedback.Hardware as DirectInputWheelService)?.InputIssue;
     public bool IsFeedbackTestRunning => _feedback.IsTestRunning;
     public bool IsFocused => _focused;
+    /// <summary>Un jeu tourne : périphériques relâchés (sortie FFB libérée, aucune entrée lue hors clavier).</summary>
+    public bool IsSuspended { get; private set; }
     public bool IsEditing => _editing;
     /// <summary>Dernières commandes du pilote et visibilité du HUD des entrées.</summary>
     public InputHudState InputHud { get; private set; }
@@ -208,6 +210,16 @@ public sealed partial class ControlsService : IDisposable
             Invalidate(releaseHeld: true);
             PublishNeutral();
         }
+    }
+
+    /// <summary>Relâche ou reprend les périphériques (le volant n'est jamais ouvert par deux processus).</summary>
+    internal void SetSuspended(bool suspended)
+    {
+        if (suspended == IsSuspended) return;
+        IsSuspended = suspended;
+        if (suspended) _feedback.Hardware?.ReleaseOutput();
+        RefreshSamples();
+        DetectDeviceChanges();
     }
 
     /// <summary>Appui de touche physique (code propre au moteur, celui de <see cref="ControlsServiceOptions.KeyboardElements"/>).</summary>
@@ -417,14 +429,14 @@ public sealed partial class ControlsService : IDisposable
             foreach (InputElement key in _keyboard.Inputs)
                 values[key.Id] = isKeyDown(key.Code) ? 1f : 0f;
         List<DeviceSample> samples = [new(_keyboard with { IsAvailable = _focused }, values)];
-        if (_feedback.Hardware is DirectInputWheelService native)
+        if (!IsSuspended && _feedback.Hardware is DirectInputWheelService native)
         {
             samples.AddRange(native.ReadDevices());
             while (native.TryReadPress(out var press)) _presses.Add(press);
         }
 
         HashSet<(DeviceIdentity, InputElementId)> held = [];
-        foreach (var backend in _backends)
+        foreach (IControlBackend backend in IsSuspended ? (IReadOnlyList<IControlBackend>)Array.Empty<IControlBackend>() : _backends)
         {
             foreach (var sample in backend.ReadDevices())
             {

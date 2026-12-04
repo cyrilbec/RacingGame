@@ -79,7 +79,7 @@ internal static class ControlsHostScenarios
         }
         using (HostUserData reopened = scope.Open())
             Require(reopened.Controls.Profiles.Any(p => p.Name == "Essai"), "« Essai » présent après réouverture");
-        using UserDataLock? other = UserDataLock.TryAcquire(HostPaths.UserDataDirectory(HostEngine.Unreal));
+        using UserDataLock? other = UserDataLock.TryAcquire(HostPaths.UserDataDirectory(HostEngine.Godot));
         using HostUserData readOnly = scope.Open();
         readOnly.Update(1d);
         Require(readOnly.IsReadOnly && readOnly.Controls.DuplicateProfile("Autre") == HostControlsResult.ReadOnly, "lecture seule → ReadOnly");
