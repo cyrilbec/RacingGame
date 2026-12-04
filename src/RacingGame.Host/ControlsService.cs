@@ -55,6 +55,10 @@ public sealed partial class ControlsService : IDisposable
     private ConfiguredDriver? _driver;
     private readonly FastAxisChannel _fastAxes = new();
     private RealtimePhysicsLoop? _loop;
+
+    /// <summary>Arbitre de pause posé par <see cref="GameHost"/> ; seul chemin vers la pause de la boucle.</summary>
+    internal PauseArbiter? Arbiter { get; set; }
+    internal bool IsKeyHeld(int code) => _isKeyDown?.Invoke(code) == true;
     private readonly ForceFeedbackRuntime _feedback;
     private Action? _reset;
     private Func<int?>? _engagedGear;
@@ -259,7 +263,7 @@ public sealed partial class ControlsService : IDisposable
         _editing = true;
         Invalidate(releaseHeld: true);
         _feedback.SetEditing(true);
-        _loop?.SetPaused(true);
+        Arbiter?.Set(PauseReason.Editing, true);
         PublishNeutral();
     }
 
@@ -274,7 +278,7 @@ public sealed partial class ControlsService : IDisposable
         if (_focused) PublishDriving();
         else PublishNeutral();
         _presses.Clear();
-        _loop?.SetPaused(false);
+        Arbiter?.Set(PauseReason.Editing, false);
     }
 
     public string? Apply(ControlProfile draft)

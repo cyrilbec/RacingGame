@@ -51,6 +51,8 @@ public sealed partial class GameHost : IDisposable
     private readonly OpponentPublisher _opponentPublisher = new();
     private readonly SprayPublisher _sprayPublisher;
     private ReplayDirector? _replayDirector;
+    private PauseArbiter? _pause;
+    private float _resumeRemaining;
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
     private readonly VehicleBodyMotion _bodyMotion = new();
@@ -276,7 +278,46 @@ public sealed partial class GameHost : IDisposable
         }
     }
 
-    public void NotifyKeyPress(int physicalKeyCode, long timestamp) => _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
+    public void NotifyKeyPress(int physicalKeyCode, long timestamp)
+    {
+        if (physicalKeyCode == HostKeys.Escape)
+        {
+            HandleEscape();
+            return;
+        }
+        _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
+    }
+
+    /// <summary>Échap : jamais remis à <see cref="ControlsService"/> (contrat-frontiere.md, « Pause »).</summary>
+    private void HandleEscape()
+    {
+        if (_pause is not { } pause || !_started) return;
+        if (pause.IsRaised(PauseReason.Editing)) return;
+        if (_controls?.IsKeyHeld(HostKeys.Shift) == true || _options.IsKeyDown?.Invoke(HostKeys.Shift) == true)
+        {
+            _events.EnqueueQuitRequested();
+            return;
+        }
+        if (pause.IsRaised(PauseReason.Countdown))
+        {
+            _resumeRemaining = 0f;
+            pause.Set(PauseReason.Countdown, false);
+            pause.Set(PauseReason.User, true);
+        }
+        else if (!pause.IsRaised(PauseReason.User))
+            pause.Set(PauseReason.User, true);
+        else if (_replayDirector is not null)
+            pause.Set(PauseReason.User, false);
+        else
+        {
+            _resumeRemaining = ResumeCountdownSeconds;
+            pause.Set(PauseReason.Countdown, true);
+            pause.Set(PauseReason.User, false);
+        }
+    }
+
+    /// <summary>Durée du décompte de reprise après une pause, en secondes.</summary>
+    public const float ResumeCountdownSeconds = 3f;
 
     public void SetFocused(bool focused) => _controls?.SetFocused(focused);
 
@@ -284,10 +325,14 @@ public sealed partial class GameHost : IDisposable
     public void NotifyPointer(HostPointerEvent kind, float x, float y) => throw new NotImplementedException();
 
     /// <summary>État de pause décidé par l'hôte (Échap, décompte de reprise).</summary>
-    public HostPauseState PauseState => throw new NotImplementedException();
+    public HostPauseState PauseState =>
+        _pause is not { } pause ? HostPauseState.Running
+        : pause.IsRaised(PauseReason.User) ? HostPauseState.Paused
+        : pause.IsRaised(PauseReason.Countdown) ? HostPauseState.Resuming
+        : HostPauseState.Running;
 
     /// <summary>Secondes restantes du décompte de reprise ; 0 hors <see cref="HostPauseState.Resuming"/>.</summary>
-    public float ResumeCountdown => throw new NotImplementedException();
+    public float ResumeCountdown => _pause?.IsRaised(PauseReason.Countdown) == true ? _resumeRemaining : 0f;
 
     /// <summary>Périphériques simulés (API de vérification) ; null sans <see cref="HostOptions.SimulatedControls"/>.</summary>
     public HostSimulatedControls? SimulatedControls => throw new NotImplementedException();
@@ -333,6 +378,7 @@ public sealed partial class GameHost : IDisposable
             controls.Cockpit.CockpitChanged -= RaiseCockpitMessage;
             controls.SideActionRequested -= OnSideAction;
             _camera.FreeCameraNotice -= RaiseNotice;
+            controls.Arbiter = null;
             if (_loop is not null) controls.Detach(_loop);
             if (_ownsControls) controls.Dispose();
         }

@@ -65,6 +65,15 @@ public sealed partial class GameHost
         if (!_started || _disposed) return;
         RealtimePhysicsLoop loop = _loop!;
         double delta = double.IsFinite(realDeltaSeconds) && realDeltaSeconds > 0d ? realDeltaSeconds : 0d;
+        if (_pause is { } pause && pause.IsRaised(PauseReason.Countdown))
+        {
+            _resumeRemaining -= (float)delta;
+            if (_resumeRemaining <= 0f)
+            {
+                _resumeRemaining = 0f;
+                pause.Set(PauseReason.Countdown, false);
+            }
+        }
 
         int skidCount = DrainSkidMarks();
         ReportFailure();
@@ -114,6 +123,8 @@ public sealed partial class GameHost
         _sprayPublisher.Fill(in _interpolator.Previous, in published, in state, _interpolator.Blend, (float)_interpolator.AdvancedSeconds, _coordinates, ref view);
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
+        view.PauseState = (byte)PauseState;
+        view.ResumeCountdown = ResumeCountdown;
         TrackWaterState? water = _composed?.Water;
         _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),

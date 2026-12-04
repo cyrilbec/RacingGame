@@ -80,6 +80,8 @@ public sealed class HostEvents
 
     internal void EnqueueCockpit(string message) => Enqueue(new HostEvent { Kind = (int)HostEventKind.Cockpit, Text = Utf8Text64.From(message) });
 
+    internal void EnqueueQuitRequested() => Enqueue(new HostEvent { Kind = (int)HostEventKind.QuitRequested });
+
     internal void EnqueueSimulationFault(string message) => Enqueue(new HostEvent { Kind = (int)HostEventKind.SimulationFault, Text = Utf8Text64.From(message) });
 
     private void Enqueue(in HostEvent e)

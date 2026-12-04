@@ -73,6 +73,8 @@ public sealed partial class GameHost
         composed.Session.ConfigureSkidMarks(new SkidMarkSettings());
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
+        _pause = new PauseArbiter(_loop);
+        _controls.Arbiter = _pause;
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions);
@@ -148,7 +150,7 @@ public sealed partial class GameHost
         _latencyModeSet = true;
         loop.Start();
         if (_replayFile is { } replay)
-            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, () => controls.IsEditing, RaiseNotice);
+            _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, _pause!, RaiseNotice);
     }
 
     /// <summary>Adversaires de la session : grille derrière la pose de départ du joueur, pilote fourni par la fabrique de la composition.</summary>

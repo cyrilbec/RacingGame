@@ -30,6 +30,7 @@ public partial class RacingGameRoot
             _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
         float appliedSteering = _view.Inputs.SteeringWheelRadians;
         float roadWheel = 0.5f * (_view.Wheels[0].SteerRadians + _view.Wheels[1].SteerRadians);
+        _hud.PresentPause(_view.PauseState, _view.ResumeCountdown);
         _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
         _hud.PresentSuspensionHub(_view.Inputs.SuspensionHubVisible != 0, in _view, delta);
     }

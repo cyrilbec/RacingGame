@@ -235,7 +235,7 @@ public partial class RacingGameRoot : Node3D
     public override void _UnhandledKeyInput(InputEvent @event)
     {
         if (_controls is not { IsEditing: false } ||
-            @event is not InputEventKey { PhysicalKeycode: Key.Escape, Pressed: true, Echo: false })
+            @event is not InputEventKey { PhysicalKeycode: Key.F1, Pressed: true, Echo: false })
             return;
         if (_ffbPanel is { HasOpenPanel: true }) _ffbPanel.ClosePanels();
         else OpenControls();
@@ -357,6 +357,7 @@ public partial class RacingGameRoot : Node3D
     {
         switch ((HostEventKind)e.Kind)
         {
+            case HostEventKind.QuitRequested: GetTree().Quit(); break;
             case HostEventKind.Notice: _hud?.ShowNotice(e.Text.Text()); break;
             case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
             case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;

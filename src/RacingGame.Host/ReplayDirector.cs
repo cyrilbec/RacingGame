@@ -19,7 +19,7 @@ internal sealed class ReplayDirector
     private readonly ReplayFile _file;
     private readonly bool _awaitsConfirmation;
     private readonly Action _queueReset;
-    private readonly Func<bool> _isEditing;
+    private readonly PauseArbiter _pause;
     private readonly Action<string> _notice;
     private int _speedIndex = NormalSpeed;
     private bool _userPaused;
@@ -31,13 +31,13 @@ internal sealed class ReplayDirector
     private bool _hasLatest;
 
     public ReplayDirector(RealtimePhysicsLoop loop, ReplayFile file, bool awaitsConfirmation, Action queueReset,
-        Func<bool> isEditing, Action<string> notice)
+        PauseArbiter pause, Action<string> notice)
     {
         _loop = loop;
         _file = file;
         _awaitsConfirmation = awaitsConfirmation;
         _queueReset = queueReset;
-        _isEditing = isEditing;
+        _pause = pause;
         _notice = notice;
         _attempt = loop.RequestedAttempt;
     }
@@ -80,9 +80,8 @@ internal sealed class ReplayDirector
             }
         }
 
-        bool wanted = IsPaused;
-        // Pendant l'écran des commandes, c'est lui qui suspend et reprend la boucle ; la pause voulue est réappliquée ensuite.
-        if (!_isEditing() && _loop.IsPaused != wanted) _loop.SetPaused(wanted);
+        // La raison « Replay » est levée ou baissée ; l'arbitre combine avec l'écran des commandes et la pause de l'utilisateur.
+        if (_pause.IsRaised(PauseReason.Replay) != IsPaused) _pause.Set(PauseReason.Replay, IsPaused);
     }
 
     public void TogglePause()

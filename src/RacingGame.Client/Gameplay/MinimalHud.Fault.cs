@@ -5,7 +5,7 @@ namespace RacingGame.Client.Gameplay;
 /// <summary>Fixed banner shown when the simulation has stopped on a fault (host event or <c>Health.Faulted</c>).</summary>
 public partial class MinimalHud
 {
-    private const string FaultBannerText = "Simulation arrêtée — retour au menu (Échap)";
+    private const string FaultBannerText = "Simulation arrêtée — Maj+Échap : quitter";
     private Label? _faultBanner;
 
     /// <summary>
@@ -21,8 +21,35 @@ public partial class MinimalHud
         _faultBanner.Show();
     }
 
+    private Label? _pauseBanner;
+    private int _pauseShown = -1;
+
+    /// <summary>Bandeau de pause (<c>FrameView.PauseState</c> : 1 pause, 2 reprise) ; un seul texte par valeur affichée.</summary>
+    internal void PresentPause(byte state, float countdown)
+    {
+        if (_pauseBanner is null) return;
+        int key = state switch { 1 => 1, 2 => 100 + (int)Mathf.Ceil(countdown), _ => 0 };
+        if (key == _pauseShown) return;
+        _pauseShown = key;
+        if (key == 0) { _pauseBanner.Hide(); return; }
+        _pauseBanner.Text = state == 1 ? "Pause — Échap : reprendre · Maj+Échap : quitter" : $"Reprise dans {key - 100}";
+        _pauseBanner.Show();
+    }
+
     private void BuildFaultBanner()
     {
+        _pauseBanner = new Label
+        {
+            Name = "PauseBanner",
+            AnchorLeft = 0.5f, AnchorRight = 0.5f,
+            OffsetLeft = -360f, OffsetRight = 360f, OffsetTop = 160f, OffsetBottom = 220f,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Visible = false
+        };
+        _pauseBanner.AddThemeFontSizeOverride("font_size", 28);
+        _pauseBanner.AddThemeColorOverride("font_outline_color", Colors.Black);
+        _pauseBanner.AddThemeConstantOverride("outline_size", 8);
+        AddChild(_pauseBanner);
         _faultBanner = new Label
         {
             Name = "FaultBanner",

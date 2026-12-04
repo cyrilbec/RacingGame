@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 5
+#define RG_FRAME_VIEW_VERSION 6
 
 #pragma pack(push, 4)
 
@@ -335,6 +335,8 @@ typedef struct rg_frame_view {
     rg_spray_puff_views spray_puffs;
     int32_t spray_puff_count;
     float windscreen_spray_kg_per_m2_per_s;
+    uint8_t pause_state;
+    float resume_countdown;
 } rg_frame_view;
 
 typedef struct rg_utf8_text64 {
@@ -568,7 +570,7 @@ RG_STATIC_ASSERT(offsetof(rg_spray_puff_view, optical_depth) == 16, "rg_spray_pu
 RG_STATIC_ASSERT(offsetof(rg_spray_puff_view, car) == 20, "rg_spray_puff_view.car");
 RG_STATIC_ASSERT(sizeof(rg_spray_puff_views) == 12288, "rg_spray_puff_views");
 RG_STATIC_ASSERT(offsetof(rg_spray_puff_views, items) == 0, "rg_spray_puff_views.items");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19512, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19520, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -593,6 +595,8 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_cars) == 5808, "rg_frame_view.spr
 RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puffs) == 7216, "rg_frame_view.spray_puffs");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puff_count) == 19504, "rg_frame_view.spray_puff_count");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, windscreen_spray_kg_per_m2_per_s) == 19508, "rg_frame_view.windscreen_spray_kg_per_m2_per_s");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, pause_state) == 19512, "rg_frame_view.pause_state");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, resume_countdown) == 19516, "rg_frame_view.resume_countdown");
 RG_STATIC_ASSERT(sizeof(rg_utf8_text64) == 64, "rg_utf8_text64");
 RG_STATIC_ASSERT(offsetof(rg_utf8_text64, items) == 0, "rg_utf8_text64.items");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
