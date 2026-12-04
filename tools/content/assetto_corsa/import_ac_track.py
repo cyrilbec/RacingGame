@@ -504,6 +504,9 @@ def main():
                         help="écrit un rapport JSON (mode, avertissements, comptes, durées) après un import réussi")
     parser.add_argument("--exclude", default="",
                         help="regex sur le nom de fichier des .kn5 à écarter (contact et visuel), insensible à la casse")
+    parser.add_argument("--visual-keep-physical", default="", metavar="REGEX",
+                        help="regex sur le nom des maillages physiques à garder dans le GLB visuel "
+                             "(visibles, matériau autre que NULL), insensible à la casse ; défaut : tous écartés")
     parser.add_argument("--tire-follows-slope", action="store_true",
                         help='écrit "tirePatchFollowsSlope": true dans stage.json (pneu suit la pente)')
     args = parser.parse_args()
@@ -564,7 +567,8 @@ def main():
     elif not args.no_textures:
         visual = f"{stage_id}.glb"
         count = export_textured_glb(models, track, destination / visual,
-                                    lambda name: keep_physical(name, table, mapping), args.max_texture, report)
+                                    lambda name: keep_physical(name, table, mapping), args.max_texture, report,
+                                    args.visual_keep_physical or None)
         if count:
             for stale in (f"{stage_id}_surfaces.glb", f"{stage_id}_surfaces.glb.import"):
                 (destination / stale).unlink(missing_ok=True)

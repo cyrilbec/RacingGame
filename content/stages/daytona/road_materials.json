@@ -816,10 +816,10 @@
       "up": 1.0
     },
     {
-      "name": "ac_ml_1",
+      "name": "ac_ml_3",
       "kind": "road",
-      "vertices": 42188,
-      "onRoad": 0.644,
+      "vertices": 44907,
+      "onRoad": 0.6174,
       "up": 0.9996
     },
     {
@@ -851,6 +851,27 @@
       "up": 1.0
     },
     {
+      "name": "road_dayt_rumbgroovelong_001_diff",
+      "kind": "road",
+      "vertices": 1218,
+      "onRoad": 0.6617,
+      "up": 0.9988
+    },
+    {
+      "name": "road_dayt_rumble_square_001_diff",
+      "kind": "kerb",
+      "vertices": 8940,
+      "onRoad": 0.854,
+      "up": 0.653
+    },
+    {
+      "name": "road_dayt_rumblegroove_001_diff",
+      "kind": "kerb",
+      "vertices": 785,
+      "onRoad": 0.8408,
+      "up": 1.0
+    },
+    {
       "name": "runoffedges",
       "kind": "road",
       "vertices": 2630,
@@ -860,8 +881,15 @@
     {
       "name": "shldr_dayt_crosshatch_001_diff",
       "kind": "road",
-      "vertices": 231,
+      "vertices": 26054,
       "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "shldr_dayt_drymud_002_diff",
+      "kind": "road",
+      "vertices": 423,
+      "onRoad": 0.948,
       "up": 1.0
     }
   ]

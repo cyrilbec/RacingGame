@@ -20,6 +20,7 @@ param(
     [string]$Axis,
     [string]$SurfaceMap,
     [string]$Exclude,
+    [string]$VisualKeepPhysical,
     [switch]$FollowSlope,
     [int]$MaxTexture = 0,
     [switch]$SkipMaps,
@@ -107,6 +108,7 @@ Invoke-Etape 'import' {
     if ($Axis) { $arguments += @('--axis', [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $Axis))) }
     if ($SurfaceMap) { $arguments += @('--surface-map', [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $SurfaceMap))) }
     if ($Exclude) { $arguments += @('--exclude', $Exclude) }
+    if ($VisualKeepPhysical) { $arguments += @('--visual-keep-physical', $VisualKeepPhysical) }
     if ($FollowSlope) { $arguments += '--tire-follows-slope' }
     $log = Join-Path $outDir 'import.log'
     if ((Invoke-Journal 'python' $arguments $log) -ne 0) { throw "import_ac_track.py en échec (journal : $log)" }
