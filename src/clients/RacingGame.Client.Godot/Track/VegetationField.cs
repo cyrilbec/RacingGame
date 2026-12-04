@@ -4,7 +4,7 @@ using Godot;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Arbres 3D d'un circuit (plan 39, contrat-affichage.md) : lit vegetation.json, masque les cartes d'arbres du visuel et
+/// Arbres 3D d'un circuit : lit vegetation.json, masque les cartes d'arbres du visuel et
 /// pose les arbres en <see cref="MultiMeshInstance3D"/> par (essence, variante, niveau). Le niveau (LOD0 à LOD2) est choisi
 /// par le CPU à 10 Hz, ou dès que la caméra a bougé de plus de 4 m ; au-delà de la dernière distance (infinie dans les réglages livrés), l'arbre est caché.
 /// Calque de rendu partagé avec <see cref="GrassBlades"/> : exclu des rétroviseurs. Quatrième niveau : imposteur (quad à 8 vues). Fondu tramé de 0,3 s entre niveaux.

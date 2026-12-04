@@ -5,7 +5,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Collisions entre voitures (plan 29, prompt 06) : choc frontal, sans contact, zéro allocation.</summary>
+/// <summary>Collisions entre voitures : choc frontal, sans contact, zéro allocation.</summary>
 internal static class CollisionsScenarios
 {
     private const int Hz = 400;

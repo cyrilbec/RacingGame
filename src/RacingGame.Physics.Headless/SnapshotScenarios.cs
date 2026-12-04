@@ -100,14 +100,14 @@ internal static class DeepStateComparer
     };
 }
 
-/// <summary>Plan 29, prompt 02 : instantané d'état restaurable au bit près (contrat-instantane.md).</summary>
+/// <summary>Instantané d'état restaurable au bit près.</summary>
 internal static class SnapshotScenarios
 {
     private const int Hz = 1000;
     private const float Dt = 1f / Hz;
     private const int SaveStep = 2000, TailSteps = 1000;
 
-    // Exclusions nommées (Type.champ), recopiées du code avec leur justification. Empreinte de la dernière étape (plan 35, contrat-grappes.md) :
+    // Exclusions nommées (Type.champ), recopiées du code avec leur justification. Empreinte de la dernière étape :
     // réécrite à chaque pas, effacée par ResetVehicle, et non sauvée (VehicleSimulator.Contract.cs : « not part of the snapshot »). Une instance
     // chargée qui n'a pas encore avancé la porte donc vide alors que l'instance sauvée l'a remplie. Les autres champs de l'état sont comparés.
     private static readonly string[] Exclusions =

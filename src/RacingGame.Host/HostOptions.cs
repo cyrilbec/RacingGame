@@ -76,7 +76,6 @@ public sealed record HostOptions
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 
-    // Compléments relevés par le prompt 01.
     public float RubberLevel { get; init; }
     public HostConditions Conditions { get; init; } = HostConditions.Dry;
     internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
@@ -92,7 +91,7 @@ public sealed record HostOptions
     /// <summary>Catalogue des traitements FFB, utilisé quand l'hôte crée lui-même le service ; null → catalogue par défaut.</summary>
     public RacingGame.ForceFeedback.ForceFeedbackProcessorCatalog? ForceFeedbackProcessors { get; init; }
 
-    // Compléments du prompt 10 (la fabrique ControlsService en a besoin hors moteur).
+    // La fabrique ControlsService en a besoin hors moteur.
     /// <summary>État d'une touche physique (code du moteur) ; null = le clavier ne remonte que des appuis (<see cref="GameHost.NotifyKeyPress"/>).</summary>
     public Func<int, bool>? IsKeyDown { get; init; }
     /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
@@ -101,9 +100,9 @@ public sealed record HostOptions
     /// <summary>L'hôte ajoute lui-même le backend de commandes simulé (aucun matériel) : fixtures base, rim, pedals, handbrake, shifter.</summary>
     public bool SimulatedControls { get; init; }
 
-    /// <summary>Le jeu est seul écrivain des réglages de son moteur : <see cref="GameHost.Create"/> prend le verrou du dossier (contrat-session.md).</summary>
+    /// <summary>Le jeu est seul écrivain des réglages de son moteur : <see cref="GameHost.Create"/> prend le verrou du dossier.</summary>
     public bool OwnsUserData { get; init; }
 
-    /// <summary>Nom du tube du launcher (contrat-lien.md) ; nul = mode autonome.</summary>
+    /// <summary>Nom du tube du launcher ; nul = mode autonome.</summary>
     public string? LinkName { get; init; }
 }

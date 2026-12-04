@@ -21,7 +21,7 @@ internal static class ControlsScenarios
         VerifyFreeCamera();
     }
 
-    /// <summary>Plan 27, prompt 10 : 10 000 publications à périphériques constants n'allouent rien, la lecture suit la dernière.</summary>
+    /// <summary>10 000 publications à périphériques constants n'allouent rien, la lecture suit la dernière.</summary>
     public static void VerifySampleBank()
     {
         DeviceSampleBank bank = new();

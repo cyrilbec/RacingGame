@@ -1,4 +1,4 @@
-/* Table position physique -> code RG_KEY_* (contrat-natif.md, « Touches »).
+/* Table position physique -> code RG_KEY_*.
  * Elle designe des POSITIONS de touche, pas des caracteres : scan est le code de balayage (jeu 1) de la touche qui porte
  * ce nom sur un clavier QWERTY americain (0xE000 | code pour une touche etendue). rg_win_vk_from_key le traduit en code
  * virtuel de la disposition active (AZERTY : la position « Q » americaine rend VK_A). Reutilisee par Unreal. */

@@ -6,7 +6,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics;
 
 /// <summary>
-/// Snapshot of the solver state (plan 29, contrat-instantane.md): everything that influences a future step, restorable bit for bit.
+/// Snapshot of the solver state: everything that influences a future step, restorable bit for bit.
 /// The order of the fields follows <see cref="ResetVehicle"/> and the partial files. A load needs an instance built with the same
 /// configuration (specs, setup); the mass properties are rebuilt from the fuel level by the existing path.
 /// <para>Not saved, by design (configuration, equal on any instance built the same way, or rebuilt by the load):

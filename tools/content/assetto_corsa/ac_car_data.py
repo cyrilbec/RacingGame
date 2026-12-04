@@ -5,8 +5,8 @@ Usage :
       --out <fragment.json> [--overrides <json>] [--report <rapport.txt>]
 
 Sortie : fragment {"physics": ..., "aeroTargets": ...} et rapport (une ligne par grandeur : cle, valeur AC,
-valeur convertie, ok / repli / sans equivalent / reel). Contrats : docs/plans/26-porsche-992-cup/
-contrat-repere.md et contrat-physique.md. Les valeurs "reel" viennent d'un fichier d'overrides (option
+valeur convertie, ok / repli / sans equivalent / reel).
+Les valeurs "reel" viennent d'un fichier d'overrides (option
 --overrides), jamais du code, pour que l'outil reste generique. Stdlib seule.
 
 Repere physique du manifeste : X avant depuis le milieu des essieux, Y gauche, Z hauteur au sol.
@@ -24,7 +24,7 @@ SPRING_RANGE = (30000.0, 400000.0)
 DAMPING_RANGE = (1000.0, 30000.0)
 WING_HEIGHT_FRONT_M = 0.07
 WING_HEIGHT_REAR_M = 0.10
-# Cles de la reference non reprises dans le fragment : produites ailleurs (prompt 06) ou absentes par decision.
+# Cles de la reference non reprises dans le fragment : produites ailleurs ou absentes par decision.
 EXCLUDED_REFERENCE_KEYS = ("driverAids", "chassisGroundProbes", "chassisCollisionSpheres", "aerodynamics",
                            "aerodynamicDragKgPerMeter")
 
@@ -220,7 +220,7 @@ def convert(mod_dir, reference_path, overrides=None):
         cockpit.pop("tractionControl", None)
     for k in EXCLUDED_REFERENCE_KEYS:
         if k in ref:
-            rep.add("physics." + k, "-", "non produit ici (prompt 06 / décision)",
+            rep.add("physics." + k, "-", "non produit ici (décision)",
                     "sans équivalent" if k == "driverAids" else "repli")
 
     # --- drivetrain

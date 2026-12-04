@@ -9,7 +9,7 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence de la gomme et de l'eau (plan 22, prompt 11) : sur la spéciale par défaut, les octets de
+/// Équivalence de la gomme et de l'eau : sur la spéciale par défaut, les octets de
 /// <see cref="HostBuffers.RubberTexture"/> et <see cref="HostBuffers.WaterTexture"/> égalent la sortie de
 /// <see cref="RubberOverlayGeometry.FoldRubber"/> et <see cref="RubberOverlayGeometry.FoldWater"/> sur l'instantané publié ; la taille et le format
 /// sont ceux de <see cref="StageInfo"/> ; le maillage est prêt (<see cref="StageInfo.OverlayReady"/>) ; <c>Tick</c> n'alloue rien.
@@ -18,7 +18,7 @@ internal static class FrontiereGommeScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "imola_2024";
-    // Références relevées sur imola_2024 au prompt 11 (repliement du code d'avant migration), puis figées.
+    // Références relevées sur imola_2024, puis figées.
     private const int RefRubberWidth = 9881, RefRubberHeight = 192;
     private const int RefWaterWidth = 9881, RefWaterHeight = 96;
 

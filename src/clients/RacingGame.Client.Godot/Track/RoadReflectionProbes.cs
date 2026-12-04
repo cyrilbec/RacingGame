@@ -7,7 +7,7 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Sondes de reflet de la piste (plan 37, prompt 17) : une sonde de boîte tous les <see cref="RenderQualitySettings.ReflectionProbeSpacing"/> m
+/// Sondes de reflet de la piste : une sonde de boîte tous les <see cref="RenderQualitySettings.ReflectionProbeSpacing"/> m
 /// le long de la route, pour que la route mouillée et les vitres reflètent le décor au loin, et non plus le seul ciel. Créées 4 par image
 /// après le chargement ; rafraîchies une par image (la plus proche de la caméra d'abord) quand la couverture nuageuse ou la pluie a varié
 /// de plus de 0,1 depuis le dernier rafraîchissement. Aucune voiture n'y figure : les sondes ne voient pas les calques des véhicules.
@@ -19,7 +19,7 @@ internal sealed partial class RoadReflectionProbes : Node3D
     private const float BlendDistance = 10f, MaxDistance = 400f, MeshLodThreshold = 4f;
     /// <summary>Calques des véhicules exclus des sondes (même masque que <see cref="VehicleSurfaceMaterials"/>).</summary>
     private const uint CullMask = 0xFFFFFu & ~(VehicleView.PlayerRenderLayer | VehicleView.OpponentRenderLayer);
-    /// <summary>La voiture du joueur garde sa sonde vivante (plan 36) : elle n'est pas reflétée dans les sondes de piste.</summary>
+    /// <summary>La voiture du joueur garde sa sonde vivante : elle n'est pas reflétée dans les sondes de piste.</summary>
     private const uint ReflectionMask = 0xFFFFFu & ~VehicleView.PlayerRenderLayer;
 
     private readonly List<Transform3D> _poses = [];

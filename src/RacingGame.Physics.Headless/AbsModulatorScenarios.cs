@@ -38,7 +38,7 @@ internal static class AbsModulatorScenarios
         BrakeRun low = Brake(specs, 400, 160f, 30f, 2), mid = Brake(specs, 400, 160f, 30f, 8), high = Brake(specs, 400, 160f, 30f, 12);
         Console.WriteLine(string.Create(c,
             $"  niveaux ABS : 2 -> {low.CyclesPerSecondFront:F1} cycles/s, profondeur {low.MeanDepthFront:F2} ; 8 -> {mid.CyclesPerSecondFront:F1}, {mid.MeanDepthFront:F2} ; 12 -> {high.CyclesPerSecondFront:F1}, {high.MeanDepthFront:F2}"));
-        // Plan 31, prompt 19 : l'ordre strict 2 < 8 < 12 vaut pour la Porsche ; sans ordre strict (voiture à biais de freinage arrière), le niveau
+        // L'ordre strict 2 < 8 < 12 vaut pour la Porsche ; sans ordre strict (voiture à biais de freinage arrière), le niveau
         // le plus bas doit seulement cycler moins vite que les deux autres (la cadence haute dépend du couple de frein avant, pas du niveau).
         Require(strictDepthOrder
             ? low.CyclesPerSecondFront < mid.CyclesPerSecondFront && mid.CyclesPerSecondFront < high.CyclesPerSecondFront

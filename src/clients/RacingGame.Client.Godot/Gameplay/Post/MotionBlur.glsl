@@ -1,7 +1,7 @@
 #[compute]
 #version 450
 
-// Flou de mouvement (plan 37, prompt 13, contrat-post.md « Flou de mouvement »). La couche de vitesse de Godot ne contient que le mouvement propre
+// Flou de mouvement. La couche de vitesse de Godot ne contient que le mouvement propre
 // des objets mobiles (voiture, particules) ; ailleurs elle vaut (-1, -1) : le mouvement de la caméra est alors reconstruit en reprojetant la
 // position monde (profondeur) dans la vue de l'image précédente. Le segment (UV écran, précédent moins courant) est centré sur le pixel ;
 // N échantillons de la copie de la couleur, décalés par bruit entrelacé. Deux passes (setup.y) : 1 copie la couleur dans color_copy

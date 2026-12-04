@@ -1,4 +1,4 @@
-# Fragments RG_ONLY d'apres le diff (contrat-diff.md, plan 33).
+# Fragments RG_ONLY d'apres le diff.
 # Sortie : `aucun`, `complet`, ou des fragments joints par `|`.
 # Usage : ./tools/rg-only-from-diff.ps1 [-Base main] [-Check]
 #   -Check : verifie que chaque fragment de la carte existe dans un libelle du banc (Release deja construit) ; code 1 sinon.

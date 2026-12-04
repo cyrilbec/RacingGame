@@ -62,7 +62,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         return ReadStepResult();
     }
 
-    // Footprint of the last step (plan 35, contrat-grappes.md): world contact of each wheel, the road projection its grid accesses
+    // Footprint of the last step: world contact of each wheel, the road projection its grid accesses
     // were made at, and whether the wheel carried a load. Rewritten by every step, cleared by ResetVehicle; not part of the snapshot
     // (the session drops its footprints at Reset and LoadState).
     private readonly Vector2[] _footprintPoint = new Vector2[4];

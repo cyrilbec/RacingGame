@@ -5,7 +5,7 @@ using System.Text;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Un bout du tube (contrat-lien.md) : lecture par une tâche de fond (<c>ReadLineAsync</c>), messages remis au thread appelant par
+/// Un bout du tube : lecture par une tâche de fond (<c>ReadLineAsync</c>), messages remis au thread appelant par
 /// <see cref="Update"/> et <see cref="TryRead"/>, écriture depuis le thread appelant sous verrou. Un tube rompu coupe le lien sans exception.
 /// </summary>
 internal abstract class LinkEndpoint : IDisposable

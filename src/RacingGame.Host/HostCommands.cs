@@ -52,7 +52,7 @@ public enum ReplayCommandKind { TogglePause = 0, SpeedUp = 1, SpeedDown = 2, Set
 public readonly record struct ReplayCommand(ReplayCommandKind Kind, float Value = 0f);
 
 /// <summary>
-/// Entrées ponctuelles du client vers l'hôte (contrat-entrees.md) : façade mince sur <see cref="GameHost"/>, sans règle ni copie de
+/// Entrées ponctuelles du client vers l'hôte : façade mince sur <see cref="GameHost"/>, sans règle ni copie de
 /// logique. Appels depuis le thread du moteur uniquement ; aucune allocation.
 /// </summary>
 public sealed class HostCommands

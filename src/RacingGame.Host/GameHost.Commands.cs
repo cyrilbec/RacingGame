@@ -4,7 +4,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Host;
 
-// Entrées ponctuelles du client (contrat-entrees.md) : les méthodes de HostCommands s'appuient sur celles-ci, sans règle propre.
+// Entrées ponctuelles du client : les méthodes de HostCommands s'appuient sur celles-ci, sans règle propre.
 public sealed partial class GameHost
 {
     /// <summary>Entrées continues de la caméra libre retenues pour la prochaine image (lecture de vérification).</summary>

@@ -1,6 +1,6 @@
 # Références de calibrage
 
-Source unique des bandes : `src/RacingGame.Physics.Headless/targets/*.json` (un fichier par voiture : identifiant, mesure, groupe, bande, unité, confiance, source, note éventuelle ; schéma `targets.schema.json`). Ce fichier ne recopie plus les bandes : il résume ce que les fichiers contiennent et garde les références et la constante d'eau. Contrat d'origine : `docs/plans/archives/20-calibrage-physique/contrat-references.md`. Confiance `sourced` ou `validated` : cible bloquante ; `estimate` : bande estimée, signalée sans bloquer. Aucune URL n'est inventée : les sources sont citées par titre et organisme.
+Source unique des bandes : `src/RacingGame.Physics.Headless/targets/*.json` (un fichier par voiture : identifiant, mesure, groupe, bande, unité, confiance, source, note éventuelle ; schéma `targets.schema.json`). Ce fichier résume ce que les fichiers contiennent et garde les références et la constante d'eau ; les identifiants de cible sont ceux des fichiers. Confiance `sourced` ou `validated` : cible bloquante ; `estimate` : bande estimée, signalée sans bloquer. Aucune URL n'est inventée : les sources sont citées par titre et organisme.
 
 ## Synthèse par voiture
 
@@ -52,24 +52,37 @@ Nombre de cibles par groupe (`dry` sec, `wet` mouillé, `qss` temps théorique, 
 | W15 | pluie sur sec / slick sur sec, lat | 0,75-0,9  | sourced |
 | E6 | masse en ordre de course (pilote compris) | 1222-1298 kg | sourced |
 
-Les bandes restantes sont `estimate` : l'écart à une bande `estimate` est rapporté, jamais bloquant. Cibles contestées (L10, angle de volant à 2·α_pic) : voir la note de chaque fichier de cibles et le journal du plan 31 ; aucune source ne les confirme, bande inchangée. A1 à A4 (aides) : pas de cible (aucune source trouvée).
+Les bandes restantes sont `estimate` : l'écart à une bande `estimate` est rapporté, jamais bloquant. A1 à A4 (aides) : pas de cible (aucune source trouvée).
 
-Prompt 17 (plan 31) : recherche web sur le rapport mouillé / sec d'un slick et d'un pneu pluie de compétition et sur l'aquaplanage (Horne et Dreher ; études sur slicks à 1-3 mm d'eau, par exemple Fichtinger et al., Obuda University) : résultats qualitatifs (le frottement chute avec la hauteur d'eau, vitesse d'aquaplanage en racine de la pression de gonflage), aucun rapport chiffré de compétition ; les bandes W estimées restent `estimate`, aucune modifiée.
+### Sources des cibles bloquantes
+
+- **P1** (GT3 R) : pole LMGT3 de la qualification du WEC à Imola 2024, Hyperpole 1:42,365 (FIA WEC). Le temps QSS théorique reste sous le chrono réel ; bande inchangée.
+- **W8 à W11** : Persson et al. 2005 et Moore 1975 (W8, W9), Horne et Dreher 1963 (W10, W11).
+- **W15** : décote de -10 à -25 % de la pluie sur le sec, décrite dans [vehicle-calibration.md](vehicle-calibration.md).
+- **E6** : masse constructeur selon la BoP, bande de ±3 % : environ 1 250 kg pour la GT3 R (Porsche Motorsport), moins de 1 285 kg pour l'AMG GT3 Evo (24h Series, more-cars.net), environ 1 260 kg pour la Cup (Porsche Motorsport). Les masses BoP par événement n'ont pas été trouvées.
+- **L1, L5, L6, L11** (GT3 R, `validated`) : essai en jeu du 2026-12-02.
+
+### Recherche sur le mouillé et l'aquaplanage
+
+Les sources sur le rapport mouillé / sec d'un slick et d'un pneu pluie de compétition et sur l'aquaplanage (Horne et Dreher ; études sur slicks à 1-3 mm d'eau, par exemple Fichtinger et al., Obuda University) donnent des résultats qualitatifs (le frottement chute avec la hauteur d'eau, vitesse d'aquaplanage en racine de la pression de gonflage) et aucun rapport chiffré de compétition. Les bandes W estimées restent donc `estimate`.
 
 Références citées sans URL vérifiée : Moore, The Friction of Pneumatic Tyres (1975) ; Persson et al., 2005 (frottement du caoutchouc sur surface mouillée) ; Horne et Dreher, NASA, 1963 (aquaplanage) ; Milliken, Race Car Vehicle Dynamics ; ISO 4138, ISO 7401.
 
 ## Constante d'eau `WetnessReferenceMeters` (H0)
 
-Valeur finale : 0,28 mm (0,15 mm avant le plan 20, [0,15 ; 2] mm autorisé). Raison : le balayage de `docs/plans/archives/20-calibrage-physique/mesures-depart.md` (GT3 R, `--wetness-ref-mm`) donne W16 = 0,975 à 0,15 mm (w saturé dès 0,5 mm, perte H4 / H2 nulle) et 0,824 à 0,5 mm ; entre les deux, 0,28 mm garde W16 dans [0,70 ; 0,92] (0,91 après calage) et donne w(H1) = 0,30, nécessaire pour W1 (slick à 0,1 mm, ratio lat 0,872 ≤ 0,88 ; 0,92 à 0,5 mm) avec un rapport pluie / slick mouillé de 1,445 (« pneus pluie » : 1,4 ± 0,05). Ordre de grandeur : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici) ; w = 1 - exp(-h / H0) atteint 63 % à 0,28 mm, 97 % à 1 mm, 100 % à 2,5 mm. H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`).
+Valeur finale : 0,28 mm (défaut de `TrackWaterSettings`, [0,15 ; 2] mm autorisé en essai par `--wetness-ref-mm`). H0 est lue aussi par l'IA (`WetGripField`) et le shader de piste (`RubberOverlay`). w = 1 - exp(-h / H0) atteint 63 % à 0,28 mm, 97 % à 1 mm, 100 % à 2,5 mm.
 
-Plan 31 (prompt 17) : constante laissée à 0,28 mm. Les mesures W du groupe `wet` des trois voitures sont dans leur bande (W16 GT3 R 0,911 pour un plafond de 0,92) et aucune preuve conjointe W16 / W1 ne justifie de la déplacer. La pluie et le slick mouillé n'ont reçu aucune retouche de pneu ; l'écart de W1 de la Cup (0,955 contre 0,95, suite de la retouche du slick sec) a été traité à la fermeture (prompt 19, voir `docs/plans/archives/31-calibrage-reel/tri-controles.md` du plan) ; bande actuelle dans `targets/porsche_992_gt3_cup.json`.
+- **Balayage sur la GT3 R** : W16 = 0,975 à 0,15 mm (w saturé dès 0,5 mm, perte H4 / H2 nulle) et 0,824 à 0,5 mm ; entre les deux, 0,28 mm garde W16 dans [0,70 ; 0,92] (0,91 après calage).
+- **W1** : 0,28 mm donne w(H1) = 0,30, nécessaire pour W1 (slick à 0,1 mm, ratio lat 0,872 ≤ 0,88 ; 0,92 à 0,5 mm), avec un rapport pluie / slick mouillé de 1,445 (« pneus pluie » : 1,4 ± 0,05).
+- **Ordre de grandeur** : la macrotexture de l'asphalte de piste est de 0,3 à 1 mm, l'eau qui la remplit sans la submerger fixe la transition humide / mouillé (Moore 1975, non vérifié ici).
+- **Contrôle** : les mesures W du groupe `wet` des trois voitures sont dans leur bande (W16 GT3 R 0,911 pour un plafond de 0,92) et aucune preuve conjointe W16 / W1 ne justifie de déplacer H0. La bande de W1 de la Cup est dans `targets/porsche_992_gt3_cup.json`.
 
 ## Écarts connus
 
-- L10 (angle de volant à 2·α_pic, [10-60] °, `estimate`) : 134 / 147 / 156 ° (GT3 R / AMG / Cup), hors bande, contestée : aucune source de course trouvée, bande inchangée.
+- L10 (angle de volant à 2·α_pic, [10-60] °, `estimate`) : 134 / 147 / 156 ° (GT3 R / AMG / Cup), hors bande, contestée : aucune source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; rapport 14,2:1 au centre à 11,2:1 de la GT3 routière 992, hors voiture de course), bande inchangée.
 - L9 (couple à a_y max / couple maximal, `estimate`) : GT3 R 0,932 contre [0,40-0,90]. AMG et Cup dans la bande.
 - F1 (couple de colonne à 1 g, `estimate`) : GT3 R 37,8 et AMG 39,6 N·m contre [5-25] ; Cup dans la bande. Aucune assistance de direction dans le manifeste ni le solveur.
 - Tour lancé du pilote à 46-55 % du QSS : écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
 - T10 (vitesse mini Variante Bassa) : non mesurable avec le profil actuel (pas de minimum de vitesse à Bassa).
 
-Valeurs du journal du plan 31 (`docs/plans/archives/31-calibrage-reel/contrat-journal.md`), prises avant la validation complète : à confirmer sur la validation finale.
+Les valeurs mesurées de cette section sont celles de la dernière exécution du banc ; elles se confirment en relançant `--calibrate-real` et `--limit` (voir [le catalogue des scénarios](../src/RacingGame.Physics.Headless/README.md#cibles-de-calibrage-et-banc-de-limite)).

@@ -11,7 +11,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Kinematic suspension in the solver (plan 08, prompt 03). The test corner is a parallelogram: two parallel wishbones and a tie
+/// Kinematic suspension in the solver. The test corner is a parallelogram: two parallel wishbones and a tie
 /// rod of equal length, so the upright translates along a circle of known inclination. The roll-centre height is
 /// <c>half track x tan(inclination)</c> and the slope of the path in side view is the tilt of the pivot axes, both known exactly.
 /// The coil-over stands above the lower ball joint, so the lever ratios are 1 and the manifest rates are the wheel rates.

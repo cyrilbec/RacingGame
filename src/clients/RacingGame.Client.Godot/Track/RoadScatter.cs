@@ -6,7 +6,7 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Billes et débris instanciés (plan 37, prompt 15) : de vrais grains posés sur la route là où la simulation publie des billes
+/// Billes et débris instanciés : de vrais grains posés sur la route là où la simulation publie des billes
 /// (canal G de la gomme) et des débris (canal B), autour de la caméra. Pavés de 8 m le long de la route, un <see cref="MultiMeshInstance3D"/>
 /// par pavé et par sorte, recyclés. Positions : index CPU des triangles de <see cref="StageInfo.OverlayMesh"/> dans l'espace (station, décalage),
 /// construit une fois en tâche de fond. Reconstruction quand la gomme d'un pavé change ou quand la caméra a bougé de plus de 2 m, par tranches

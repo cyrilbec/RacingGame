@@ -5,14 +5,14 @@ using RacingGame.Host.Presentation;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence des simulations de présentation (plan 22, prompt 16) : une trajectoire par simulation (corps du pilote, peluche,
+/// Équivalence des simulations de présentation : une trajectoire par simulation (corps du pilote, peluche,
 /// filet de vitre, eau du pare-brise, voyants du tableau de bord), dont chaque valeur est condensée en un haché FNV-1a des bits
 /// de tous les flottants. Les hachés de référence ont été relevés sur le code d'avant le déplacement vers l'hôte, puis figés ici :
 /// la transcription fait les mêmes opérations dans le même ordre, donc égalité au bit près.
 /// </summary>
 internal static class FrontiereSimulationsScenarios
 {
-    // Références relevées avant déplacement (plan 22, prompt 16), puis figées.
+    // Références relevées avant déplacement, puis figées.
     private const ulong RefDriverBody = 0x86A4D3858A31E268UL, RefKeychain = 0x763D2209440C88BBUL, RefWindowNet = 0x9EF475EB11799164UL,
         RefWindscreenWater = 0xF18CED7A33A6F9B6UL, RefDashboardLights = 0x6860E965204E675BUL;
 

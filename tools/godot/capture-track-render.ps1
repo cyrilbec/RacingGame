@@ -8,7 +8,7 @@ param(
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
-# Captures de rendu de la piste (plan 37, contrat-capture-piste.md). Echoue (code 1) sur code de retour non nul ou erreur dans le journal.
+# Captures de rendu de la piste. Echoue (code 1) sur code de retour non nul ou erreur dans le journal.
 $ErrorActionPreference = 'Stop'
 if (-not $Tag) { Write-Host 'Attendu : -Tag <tag>'; exit 1 }
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

@@ -1,12 +1,12 @@
 # Dégâts
 
-Dégâts permanents et déterministes, issus de l'énergie absorbée aux contacts de caisse. Chantier : `docs/plans/archives/14-degats/`. Chantier terminé (plan 14, archivé dans `docs/plans/archives/14-degats/`) : une section par prompt ci-dessous. Porsche 992 GT3 R et Mercedes-AMG GT3 calibrées ; en `Full`, effets sur le train roulant, la direction, l'aéro, le refroidissement, le moteur et la géométrie de collision.
+Dégâts permanents et déterministes, issus de l'énergie absorbée aux contacts de caisse. Porsche 992 GT3 R et Mercedes-AMG GT3 calibrées ; la Porsche 992 GT3 Cup reprend la section de la R. En `Full`, effets sur le train roulant, la direction, l'aéro, le refroidissement, le moteur et la géométrie de collision.
 
 ## Principe
 
 - Les dégâts sont calculés en fin de pas `n` et lus au pas `n + 1`. L'écrasement est cumulé et permanent jusqu'au reset.
 - Les effets sont des décalages ou des facteurs appliqués aux grandeurs existantes, jamais une recopie des specs.
-- Un véhicule sans section `physics.damage` ne subit aucun dégât, quel que soit le mode (la Mercedes-AMG GT3 en a une depuis le prompt 10).
+- Un véhicule sans section `physics.damage` ne subit aucun dégât, quel que soit le mode (les trois véhicules livrés en ont une).
 
 ## Mode
 
@@ -16,7 +16,7 @@ Dégâts permanents et déterministes, issus de l'énergie absorbée aux contact
 | --- | --- |
 | `Off` | Le modèle n'est jamais appelé ; les empreintes du solveur restent identiques au bit près. |
 | `VisualOnly` | Calculé et publié, sans rien appliquer à la conduite. |
-| `Full` | Effets sur la conduite (prompts 04 à 06). |
+| `Full` | Effets sur la conduite (roues, aéro, refroidissement, moteur, géométrie). |
 
 Le mode est écrit dans l'en-tête du rejeu (format version 3, voir [replay.md](replay.md)) et `SessionComposer` le transmet au solveur : celui du rejeu fait foi, sinon celui de `SessionCompositionRequest.Damage`.
 
@@ -38,9 +38,9 @@ Facultative, validée par `vehicle.schema.json` et par le chargeur (`DamageSpecs
 
 - `eventGapSeconds` : deux contacts d'une zone séparés de moins que cette durée forment un événement.
 - `zones` : par zone, `elasticEnergyJ`, `plateauForceN`, `maxCrushMeters` (loi d'écrasement).
-- `wheels`, `aero`, `cooling`, `engine` : seuils et décalages des prompts 04 et 05.
+- `wheels`, `aero`, `cooling`, `engine` : seuils et décalages des roues, de l'aérodynamique, du refroidissement et du moteur (décrits plus bas).
 
-Les valeurs initiales de la Porsche 992 GT3 R sont dans le `vehicle.json` du véhicule.
+Les défauts de `DamageSpecs` sont les valeurs initiales de la Porsche 992 GT3 R ; le `vehicle.json` de chaque véhicule porte les valeurs retenues (voir les sections de calibration).
 
 ## Énergie et écrasement
 
@@ -49,8 +49,8 @@ Les valeurs initiales de la Porsche 992 GT3 R sont dans le `vehicle.json` du vé
 - **Capture.** Chaque contact de caisse porte sa zone (zone de la sphère, `Floor` pour les sondes de sol). Après la résolution des vitesses d'un collecteur, le solveur calcule l'énergie dissipée par ses impulsions *normales* : `−(s·W₁ + ½·s²·W₂)`, bornée à 0, où `W₁` et `W₂` sont les travaux linéaire et quadratique des impulsions normales (formule de `linearWork`/`quadraticWork`) et `s` le facteur de réduction du collecteur. Cette énergie est répartie sur les contacts au prorata de leur impulsion normale. L'impulsion tangentielle est enregistrée mais jamais comptée : le frottement d'une glissade ne dégrade pas la caisse. Un contact fusionné (même point, même normale) garde la zone du contact le plus profond.
 - **Tampon.** `DamageModel.Record(zone, impulsion normale, impulsion tangentielle, énergie)` cumule par zone sur le pas dans des tableaux préalloués (dix zones) : pas d'allocation, taille indépendante du nombre de contacts et des résolutions successives du pas.
 - **Événement de zone.** Les contacts d'une zone séparés de moins de `eventGapSeconds` forment un événement, dont l'énergie `E` s'accumule de pas en pas. Écrasement de l'événement : `max(0, E − elasticEnergyJ) / plateauForceN`. À chaque pas, seule la variation est ajoutée à l'écrasement cumulé de la zone, qui reste borné par `maxCrushMeters`. `EventCount` augmente quand l'énergie d'un événement dépasse pour la première fois le seuil élastique de sa zone ; `LastEventEnergyJ[zone]` est l'énergie de l'événement en cours ou du dernier ; `TotalAbsorbedEnergyJ` cumule l'énergie de tous les contacts écrasables, sous le seuil élastique comme au-delà.
-- **Publication.** `DamageState` : `VehicleRenderSnapshot.Damage`/`HasDamage` puis `FrameView.Damage` (`DamageView`, plan 22 ; `null` en `Off` ou sans section). Les champs des prompts 04 et 05 valent leur valeur intacte (facteurs à 1) tant que leurs modèles n'existent pas. `Reset` revient à l'état intact. L'interpolateur de la session transmet l'état le plus récent.
-- **Ordre.** Les dégâts sont calculés en fin de pas `n` (`EndStep`, après les sous-pas) ; rien ne les lit encore dans le solveur.
+- **Publication.** `DamageState` : `VehicleRenderSnapshot.Damage`/`HasDamage` puis `FrameView.Damage` (`DamageView` ; poids de zone `ZoneWeight01` calculés par l'hôte ; vide en `Off` ou sans section). `DamageState` porte aussi les décalages de roues, les facteurs d'aéro et de refroidissement et l'état du moteur (sections suivantes). `Reset` revient à l'état intact. L'interpolateur de la session transmet l'état le plus récent.
+- **Ordre.** Les dégâts sont calculés en fin de pas `n` (`EndStep`, après les sous-pas) ; en `Full`, le solveur les lit au pas `n + 1`.
 
 ## Géométrie
 
@@ -58,7 +58,7 @@ En `Full`, une caisse écrasée est réellement plus courte. Les sphères de col
 
 ## Calibration Porsche
 
-Outil : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --damage-report` (tour propre d'Imola, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %) : le `LapDriver` ne termine plus le tour d'Imola dans l'état actuel du solveur (échec préexistant, sortie à 660 m), il n'est donc pas utilisé. Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin).
+Outil : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --damage-report` (tour propre d'Imola, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %), pas par le `LapDriver`, qui ne termine plus le tour d'Imola (sortie à 660 m). Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin). Les mesures datent d'une masse de 1293 kg ; le manifeste donne aujourd'hui 1283 kg (à remesurer avec `--damage-report`).
 
 | Mesure (Porsche, 1293 kg) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
 |---|---|---|---|
@@ -71,7 +71,7 @@ Outil : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ve
 
 Seuils retenus dans `vehicle.json` (marge d'au moins 1,5 sur le tour propre et sur l'atterrissage de 15 cm) :
 
-| Valeur | Initiale | Retenue | Justification |
+| Valeur | Défaut de `DamageSpecs` | Retenue | Justification |
 |---|---|---|---|
 | `elasticEnergyJ` avant, arrière | 1200 | 2000 | 5 km/h (1,25 kJ) ne laisse aucune trace |
 | `elasticEnergyJ` coins avant et arrière | 1000 | 1500 | idem, coin moins rigide que l'axe |
@@ -82,11 +82,11 @@ Seuils retenus dans `vehicle.json` (marge d'au moins 1,5 sur le tour propre et s
 | `slowLeakLoadN`, `burstLoadN` | 38000, 50000 | 20000, 30000 | au-dessus de `bendLoadN`, ordre conservé |
 | `bend*Impulse`, `break*Impulse`, plancher, toit | inchangés | inchangés | impulsion nulle sur un tour propre, 10 à 36 kN·s en choc franc |
 
-Aucun écart à une valeur initiale n'atteint un facteur 2 (le plus grand est 1,8 sur `plateauForceN`). Après ce prompt, `vehicle.json` fait foi ; les valeurs du contrat ne sont pas mises à jour.
+Aucun écart au défaut n'atteint un facteur 2 (le plus grand est 1,8 sur `plateauForceN`). `vehicle.json` fait foi.
 
 ## Calibration Mercedes-AMG GT3
 
-Même outil (`--damage-report` mesure maintenant les deux véhicules), même méthode et mêmes marges que la Porsche. Les 12 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse 1329 kg (Porsche 1293 kg).
+Même outil (`--damage-report` mesure chaque véhicule livré), même méthode et mêmes marges que la Porsche. Les 12 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse mesurée 1329 kg (Porsche 1293 kg) ; le manifeste donne aujourd'hui 1319 kg.
 
 | Mesure (Mercedes) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
 |---|---|---|---|
@@ -99,7 +99,7 @@ Même outil (`--damage-report` mesure maintenant les deux véhicules), même mé
 
 Seuils retenus dans `vehicle.json` : ceux de la Porsche (élastique 2000 / 1500 / 1000 / 6000 J, plateaux 450 / 360 / 270 / 400 kN, `bendLoadN` 16000, `breakLoadN` 28000, fuite 20000 / 30000 N).
 
-- Le tour propre donne une marge 10,9 kN / 7,3 kN soit 2,2 sur `bendLoadN` et l'atterrissage de 15 cm 1,6 (10078 N).
+- Marge sur `bendLoadN` (16000 N) : 2,2 sur le tour propre (7284 N), 1,6 à l'atterrissage de 15 cm (10078 N).
 - Plancher : 143 J en tour, 629 J à l'atterrissage, marge 9,5.
 - Écrasement à 60 km/h de 40 cm, dans 0,20 à 0,45 m.
 - Masse et sphères voisines de celles de la Porsche : les seuils de caisse restent valables, aucun écart supérieur à un facteur 2.
@@ -140,24 +140,21 @@ Mesure : 9 800 tr/min pendant 1 s : 0,004 ; 11 000 tr/min : casse ; eau à 135 �
 
 ## Modèle 3D
 
-GLB de la Porsche retouché par `tools/content/blender/damage_morphs.py` (contrat : `docs/plans/archives/14-degats/contrat-modele-3d.md`). Îlots de triangles de la carrosserie `Object_96` reconnus par leur boîte (splitter : avant, z < 0,5 m ; aileron et supports : arrière, z > 0,7 m) et séparés en nœuds `MAIN_BODY_47/dmg_splitter` et `MAIN_BODY_47/dmg_wing` (matériau d'origine, îlots déjà disjoints : aucune ouverture à reboucher). Formes `dmg_<zone>` (10 zones) sur les 5 maillages de carrosserie (`Object_96`, portières `Object_208`/`Object_242`, `Object_90`, `Object_93`) : déplacement vers l'intérieur de `maxCrushMeters` du manifeste, décroissance sur 0,3 m depuis la face, froissement 70-100 % par bruit de valeur à graine fixe. Aucun chemin de nœud existant ne disparaît (vérifié par comparaison du JSON glTF avant/après).
+GLB de la Porsche retouché par `tools/content/blender/damage_morphs.py`. Îlots de triangles de la carrosserie `Object_96` reconnus par leur boîte (splitter : avant, z < 0,5 m ; aileron et supports : arrière, z > 0,7 m) et séparés en nœuds `MAIN_BODY_47/dmg_splitter` et `MAIN_BODY_47/dmg_wing` (matériau d'origine, îlots déjà disjoints : aucune ouverture à reboucher). Formes `dmg_<zone>` (10 zones) sur les 5 maillages de carrosserie (`Object_96`, portières `Object_208`/`Object_242`, `Object_90`, `Object_93`) : déplacement vers l'intérieur de `maxCrushMeters` du manifeste, décroissance sur 0,3 m depuis la face, froissement 70-100 % par bruit de valeur à graine fixe. Aucun chemin de nœud existant ne disparaît (vérifié par comparaison du JSON glTF avant/après).
 
-Relance : importer l'original dans Blender puis `import damage_morphs; damage_morphs.run(entrée, vehicle.json, sortie, PORSCHE)`, ou `blender --background --python tools/content/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb>`. Autre véhicule (Mercedes) : nouvelle configuration (maillages, prédicats d'îlots). L'original est sauvegardé dans `artifacts/models/2024_porsche_992_gt3_r.orig.glb` (hors projet Godot, qui extrairait ses textures ; non suivi) jusqu'à la validation en jeu. Licence du modèle inconnue : ne pas publier le GLB.
+Relance : importer l'original dans Blender puis `import damage_morphs; damage_morphs.run(entrée, vehicle.json, sortie, PORSCHE)`, ou `blender --background --python tools/content/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb>`. Autre véhicule : nouvelle configuration (maillages, prédicats d'îlots) ; le script en porte trois (`PORSCHE`, `MERCEDES`, `CUP`, voir [tools/README.md](../tools/README.md)). L'original est conservé dans `artifacts/models/2024_porsche_992_gt3_r.orig.glb` (hors projet Godot, qui extrairait ses textures ; non suivi). Licence du modèle inconnue : ne pas publier le GLB.
 
 Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` (original dans `artifacts/models/mercedes_benz_amg_gt3_red_bull.orig.glb`) ; formes `dmg_<zone>` sur 18 maillages extérieurs et nœud `dmg_wing` (aileron, dérives et supports de 4 maillages fusionnés), sans `dmg_splitter` (lèvre avant intégrée au pare-chocs). Licence inconnue : ne pas publier le GLB.
 
 ## Rendu, audio, tableau de bord, réglage
 
-- **Rendu** : `VehicleDamageVisualizer` (`IVehicleVisualExtension`, fabrique `null` sans forme ni pièce `dmg_*`) pose le poids de chaque forme `dmg_<zone>` à `CrushMeters / maxCrushMeters` et masque `dmg_splitter` / `dmg_wing` ; `Reset` remet tout à zéro. Il ne lit que `FrameView.Damage` (`DamageView`, plan 22).
+- **Rendu** : `VehicleDamageVisualizer` (`IVehicleVisualExtension`, fabrique `null` sans forme ni pièce `dmg_*`) pose le poids de chaque forme `dmg_<zone>` à `ZoneWeight01` (`CrushMeters / maxCrushMeters`, calculé par l'hôte) et masque `dmg_splitter` / `dmg_wing` ; `Reset` remet tout à zéro. Il ne lit que `FrameView.Damage` (`DamageView`).
 - **Audio** : la force de l'événement `Impact` vaut `somme(LastEventEnergyJ) / PhysicsSession.ImpactReferenceEnergyJ` (150 kJ, environ un frontal à 60 km/h) quand `Damage` est publié et qu'un événement a absorbé de l'énergie ; sinon impulsion / 120 N·s, seuil 22 N·s inchangé. Aucun nouveau son FMOD (banque non fournie).
 - **Tableau de bord** : `damageWarning` (`DashboardSignal.DamageWarning`) vaut 1 si pièce détachée, roue cassée, fuite de pneu ou `EngineDamage01 > 0,2` ; mêmes conditions de disponibilité que `engineDamage01`. Aucune LED Porsche branchée (pas de nœud libre vérifié) ; configurable dans `dashboardLights` si besoin.
 - **Réglage** : `VehicleUserSettings.DamageMode` (défaut `Full`, par véhicule) → `SessionCompositionRequest.Damage` → `SimulationSetup.Damage` au lancement ; choix dans l'écran des réglages (« Dégâts »). Un rejeu impose le mode de son en-tête.
 
 ## Vérification
 
-Scénarios headless « Dégâts » (`DamageScenarios.cs`, catalogue dans le README de `RacingGame.Physics.Headless`) : calibration Porsche et Mercedes-AMG GT3 (tour propre sans événement, marge 1,5 sur les seuils, écrasement frontal à 60 km/h entre 0,20 et 0,45 m)
+Scénarios headless « Dégâts » (`DamageScenarios.cs`, `RG_ONLY="Dégâts"`) : catalogue détaillé dans le [README de `RacingGame.Physics.Headless`](../src/RacingGame.Physics.Headless/README.md#dégâts). Ils couvrent la configuration, les modes (trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`), les chocs, les roues, l'aéro, le moteur, le tableau de bord, l'audio, le réglage du mode et la calibration des deux véhicules calibrés.
 
-- chargement de la Porsche, zone automatique, manifeste sans section, mode du rejeu
-- choc frontal à 5, 30, 60 et 100 km/h, glissade contre choc perpendiculaire, choc de coin, roues faussées après un frottement (lacet, couple au volant, rupture, fuite lente), trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`
-- aéro, eau sur 60 s, surrégime, casse, moteur serré et signal `engineDamage01`
-- `damageWarning`, force audio par énergie et réglage du mode. Deux chocs frontaux successifs à 30 km/h (géométrie écrasée). En `Full`, la trajectoire du choc frontal s'écarte de `Off` (aéro abîmée, puis sphères reculées) : l'empreinte `choc-frontal-degats` a été régénérée aux prompts 05 et 06 pour cette raison, les autres sont inchangées. La manœuvre `choc-frontal-degats` (60 km/h, `Full`, « Empreinte dégâts ») de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`.
+En `Full`, la trajectoire du choc frontal s'écarte de `Off` (aéro abîmée, puis sphères reculées) : la manœuvre `choc-frontal-degats` (60 km/h, `Full`) de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver.json`, les autres manœuvres restent celles de `Off`.

@@ -21,7 +21,7 @@ Toutes les commandes se lancent depuis la racine du dépôt. Les sorties sont é
 | idem avec `CAL_BALANCE=1` | Virage stabilisé à vitesse tenue (R80, R160, R300) : indique si le virage est tenu, le g latéral, les dérives avant et arrière et le pic de dérive arrière. L’avant doit dériver plus que l’arrière (sous-virage de limite) ; un pic arrière de plusieurs dizaines de degrés est un tête-à-queue. `CAL_BALANCE_DEBUG=160/185` (rayon / vitesse, séparateur décimal local) trace chaque 0,05 s les charges, les taux d’utilisation du grip, l’appui et la dérive. | ~60 s |
 | idem avec `LAP_QSS_ONLY=1` | S’arrête après le temps QSS : écrit le profil, affiche l’enveloppe (accélération / décélération en g tous les 20 km/h) et ne lance pas le pilote. Utile pour itérer. | ~30 s |
 | idem avec `LAP_DEBUG=<fichier.csv>` | Écrit la trace détaillée de chaque essai, sortie de piste comprise : vitesse, cible, gaz, frein, rapport, dérive avant/arrière, glissements arrière, couple de transmission. | |
-| `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --limit <véhicule>` | Banc de limite (contrat-limite.md) : mesures L1-L12 affichées avec leur bande (pneu isolé par essieu à 100 km/h : dérive au pic, chute après le pic, pic et résidu de Mz, charge, glissement longitudinal ; voiture : couple de colonne en R 80 m, plage de volant, freinage en appui, gaz en virage ; retour de force F1 et F2, couple après la chaîne de sortie par défaut, écart L9, volant à 1 g, bruit du couple en ligne droite avec un angle de volant quantifié). Écrit Fy(α), Mz(α), Fx(κ) et couple(a_y) dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (ne lire qu'avec un script qui résume). Avec `--limit-wet <composé>` : L1, L2, L6 et L7 du composé sur `TarmacWet`, à côté du slick sec, sans bande ni CSV. | ~10 s |
+| `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --limit <véhicule>` | Banc de limite ([cibles et banc](../src/RacingGame.Physics.Headless/README.md#cibles-de-calibrage-et-banc-de-limite)) : mesures L1-L12 affichées avec leur bande (pneu isolé par essieu à 100 km/h : dérive au pic, chute après le pic, pic et résidu de Mz, charge, glissement longitudinal ; voiture : couple de colonne en R 80 m, plage de volant, freinage en appui, gaz en virage ; retour de force F1 et F2, couple après la chaîne de sortie par défaut, écart L9, volant à 1 g, bruit du couple en ligne droite avec un angle de volant quantifié). Écrit Fy(α), Mz(α), Fx(κ) et couple(a_y) dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (ne lire qu'avec un script qui résume). Avec `--limit-wet <composé>` : L1, L2, L6 et L7 du composé sur `TarmacWet`, à côté du slick sec, sans bande ni CSV. | ~10 s |
 
 Fichiers produits par `--lap` :
 
@@ -49,7 +49,7 @@ Données publiques : masse et lest (BoP), répartition, dimensions, puissance, r
 
 ### 2. Pneus en ligne droite
 
-- Un slick demande `longitudinalSlipStiffness` ≈ 20–30 et un bloc `tractionSlip` (pic vers 0,10) dans chaque profil de surface utilisé, y compris `TarmacWet`. Sans ce champ, la raideur par défaut de 5,2 fait patiner un slick de plusieurs pourcents à pleine vitesse.
+- Un slick demande `longitudinalSlipStiffness` ≈ 20–30 et un bloc `tractionSlip` (pic de 0,10 à 0,13 ; 0,13 sur la GT3 R) dans chaque profil de surface utilisé, y compris `TarmacWet`. Sans ce champ, la raideur par défaut de 5,2 fait patiner un slick de plusieurs pourcents à pleine vitesse.
 - Indice au banc : un régime moteur au rupteur sous la vitesse de pointe attendue, avec un glissement longitudinal de plusieurs pourcents.
 
 ### 3. Moteur, boîte et traînée
@@ -61,7 +61,7 @@ Données publiques : masse et lest (BoP), répartition, dimensions, puissance, r
 
 ### 3 bis. Forme du pneu (banc de limite)
 
-Avant de régler le grip absolu, mesurer la forme du pneu isolé par essieu avec `--limit <véhicule>` (voir Outils) : dérive au pic (L1), chute après le pic (L2), pic et résidu de Mz (L3, L4), sensibilité à la charge (L5), glissement longitudinal au pic (L6, L7). Leviers du profil de pneu, un à la fois : `peakSlipAngleDegrees`, `lateralSlidingGripFraction`, `tractionSlip.peakSlipRatio`, `pneumaticTrail` (chasse et exposant de décroissance). Chaque valeur reste dans la plage réelle d'un slick de course et sa source ou son raisonnement va au `SPECIFICATIONS.md`. Si une fiche de pneu (`tire_sheet.py`) existe, l'aligner sur le manifeste (`--check` sans écart). Le banc écrit ses courbes dans `artifacts/calibrage-reel/<véhicule>_limit.csv`, à résumer par un script. `--limit-wet <composé>` compare le composé sur `TarmacWet` sans bande. Ne pas régler le grip (étape 4) avant que la forme soit dans ses bandes : le grip dépend de la dérive au pic.
+Avant de régler le grip absolu, mesurer la forme du pneu isolé par essieu avec `--limit <véhicule>` (voir Outils) : dérive au pic (L1), chute après le pic (L2), pic et résidu de Mz (L3, L4), sensibilité à la charge (L5), glissement longitudinal au pic (L6, L7). Leviers du profil de pneu, un à la fois : `peakSlipAngleDegrees`, `lateralSlidingGripFraction`, `tractionSlip.peakSlipRatio`, `pneumaticTrail` (chasse et exposant de décroissance). Chaque valeur reste dans la plage réelle d'un slick de course et sa source ou son raisonnement va au `SPECIFICATIONS.md`. Si une fiche de pneu (`tools/content/tire_sheet.py`) existe, l'aligner sur le manifeste (`--check` sans écart). Le banc écrit ses courbes dans `artifacts/calibrage-reel/<véhicule>_limit.csv`, à résumer par un script. `--limit-wet <composé>` compare le composé sur `TarmacWet` sans bande. Ne pas régler le grip (étape 4) avant que la forme soit dans ses bandes : le grip dépend de la dérive au pic.
 
 ### 4. Grip mécanique puis appui
 
@@ -75,7 +75,7 @@ Avant de régler le grip absolu, mesurer la forme du pneu isolé par essieu avec
 
   part avant ≈ (m·g·r_av + m·a·h/L + appui avant) / (m·g + appui total)
 
-  avec r_av la répartition statique, a la décélération, h la hauteur du centre de gravité et L l’empattement. Pour la GT3 R à 1,6 g : environ 62 % à l’avant. Un arrière surfreiné fait décrocher l’arrière en entrée de virage.
+  avec r_av la répartition statique, a la décélération, h la hauteur du centre de gravité et L l’empattement. Pour la GT3 R à 1,6 g : environ 62 % à l’avant ; le manifeste retient 65 % (2 900 / 1 550 N·m par roue) pour suivre le centre de gravité avancé. Un arrière surfreiné fait décrocher l’arrière en entrée de virage.
 - Le couple avant doit dépasser le grip avant à haute vitesse (appui compris) pour que l’ABS travaille.
 - Banc : distance 200-0 et 250-0 à pédale optimale et à 100 %.
 
@@ -118,7 +118,7 @@ Le module [`RacingGame.AI`](../src/RacingGame.AI/README.md) reprend la méthode 
 À retenir pour la calibration :
 
 - Les principes ci-dessus restent valables : **ne pas caler la voiture sur le chrono optimal**. Il dépend du pilote virtuel, de la règle de limites de piste et du budget de recherche, et il mélange la voiture et le pilote. Il sert à vérifier qu'une voiture calibrée tient un tour rapide sur un circuit, sans sortie de piste ni tête-à-queue.
-- Le QSS de l'enveloppe est un **repère, pas une borne** : le pilote en boucle fermée bat de 1,5 s le profil à la limite sur la spéciale en ligne synthétique, parce que le profil est un modèle simplifié (régime quasi-statique, enveloppe ajustée), pas une limite physique. Imola : régulier 154,05 s, optimal ≈ 128 s, pour un QSS de la ligne retenue de 120,8 s (Porsche 992, `Curbs`).
+- Le QSS de l'enveloppe est un **repère, pas une borne** : le pilote en boucle fermée bat de 1,5 s le profil à la limite sur la spéciale en ligne synthétique, parce que le profil est un modèle simplifié (régime quasi-statique, enveloppe ajustée), pas une limite physique. Imola (Porsche 992, `Curbs`) : le QSS de la ligne retenue vaut 120,8 s ; les chronos régulier et optimal sont dans le tableau « Mesures » du [README de `RacingGame.AI`](../src/RacingGame.AI/README.md).
 - À Imola, la ligne qui minimise le temps du QSS n'est pas suivie telle quelle (tour invalide) ; un mélange à 60 % avec le centre l'est. Si un changement de voiture rend le tour optimal invalide, regarder d'abord `OptimalLapResult.History` (quelle piste, quels tours perdus) et `LapRun.Nodes` (où la voiture glisse).
 - Limite connue du circuit : les limites sont jugées par matériau (asphalte et vibreurs). Une zone d'asphalte à côté de la piste reste roulable : un tour optimal rapide peut couper par une échappatoire asphaltée. Contrôler la ligne retenue (`LineOffsets`) avant de s'en servir comme référence.
 
@@ -126,14 +126,14 @@ Le module [`RacingGame.AI`](../src/RacingGame.AI/README.md) reprend la méthode 
 
 Le pneu pluie (`compounds[wet]`) se cale sur des cibles relatives au slick de la même voiture, mesurées par le scénario `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)) :
 
-- sous intensité 50 à l'équilibre (virage R 30 m, pic d'accélération latérale) : au moins + 25 % sur le slick (Porsche : + 35 % ; μ latéral mouillé × 1,4) ;
+- sous intensité 50 à l'équilibre (virage R 30 m, pic d'accélération latérale) : au moins + 20 % sur le slick (Porsche : + 35 % ; μ latéral mouillé × 1,4) ;
 - sur le sec : entre − 10 % et − 25 % (Porsche : − 18 %, adhérence × 0,80) ;
 - après 120 s d'appui à 94 % de la vitesse limite sur R 100 m (Porsche) : bande avant extérieure du pneu pluie au-dessus de `optimalMaxC` (85 °C pour 75), slick dans sa fenêtre (70 °C pour 65–100) ;
-- aquaplanage sous 1,5 mm : pneu pluie neuf λ < 0,1 à 200 km/h ; usé à 70 %, début d'aquaplanage au moins 15 % plus bas que neuf.
+- aquaplanage sous 1,5 mm : pneu pluie neuf λ < 0,5 à 200 km/h (le slick au moins 0,5) ; usé à 70 %, début d'aquaplanage au moins 5 % plus bas que neuf.
 
 Le QSS mouillé (W12, W13) mesure l'enveloppe avec un pilote qui dose les pédales sur l'eau quand la voiture n'a ni antipatinage ni ABS (Cup) : accélérateur réduit au-delà de 0,10 de glissement de l'essieu moteur, frein réduit au-delà de 0,10 de glissement de freinage ; pied à fond, la Cup patinait en continu (vitesse maximale 25 m/s sur 1 mm d'eau). Le sec et les voitures à aides sont inchangés au bit.
 
-Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`), puis sculptures (`evacuationMm`), puis fenêtre et capacité thermique. La capacité thermique domine la température d'équilibre (`ΔT = P / (C · k)`) : la baisser échauffe davantage à puissance égale. Valeurs estimées, à confirmer sur un tour mouillé (Imola).
+Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`), puis sculptures (`evacuationMm`, 0,4 mm sur les trois véhicules), puis fenêtre et capacité thermique. La capacité thermique domine la température d'équilibre (`ΔT = P / (C · k)`) : la baisser échauffe davantage à puissance égale. Valeurs estimées, à confirmer sur un tour mouillé (Imola).
 
 ## Limites
 
@@ -143,51 +143,58 @@ Ordre de calage : adhérence sèche et mouillée (multiplicateurs de `tarmacWet`
 
 ## Chantier de réglage
 
-Méthode du plan 31 pour recaler les trois voitures sur des références réelles :
+Recaler une voiture sur des références réelles suit quatre règles ; le mécanisme du marqueur est décrit dans le [mode chantier](../src/RacingGame.Physics.Headless/README.md#mode-chantier).
 
-- **Classes de contrôles** : un invariant (déterminisme, contrats, architecture) passe par `Run` et ne change jamais pendant le chantier ; un réglage (nombre ou bande comparé à une mesure d'une voiture livrée, de `surfaces.json` ou d'Imola) passe par `RunTuned`. Détail : `docs/plans/archives/31-calibrage-reel/contrat-tests.md`.
-- **Marqueur** `fingerprints/chantier-calibrage.marker` (commité) : présent, un contrôle `RunTuned` en exception s'affiche `ECART` et ne fait pas échouer ; absent, il se comporte comme `Run`. La validation complète exige l'absence du marqueur ; il est supprimé depuis la fermeture du plan 31.
-- **Cibles en données** : les bandes vivent dans `src/RacingGame.Physics.Headless/targets/<véhicule>.json` (voir `docs/calibration-references.md`), plus dans le code. Un écart à une bande se corrige par un levier du manifeste, jamais en élargissant la bande sans source.
+- **Classes de contrôles** : un invariant (déterminisme, contrats, architecture) passe par `Run` et ne change jamais pendant le chantier ; un réglage (nombre ou bande comparé à une mesure d'une voiture livrée, de `surfaces.json` ou d'Imola) passe par `RunTuned`.
+- **Marqueur** `fingerprints/chantier-calibrage.marker` (commité) : présent, un contrôle `RunTuned` en exception s'affiche `ECART` et ne fait pas échouer ; absent, il se comporte comme `Run`. Il est absent aujourd'hui, et la validation complète exige son absence.
+- **Cibles en données** : les bandes vivent dans `src/RacingGame.Physics.Headless/targets/<véhicule>.json` (voir [calibration-references.md](calibration-references.md)), plus dans le code. Un écart à une bande se corrige par un levier du manifeste, jamais en élargissant la bande sans source.
 - **Confiance** : `sourced` (source publiée) et `validated` (confirmée par un essai en jeu) sont bloquantes ; `estimate` est signalée sans bloquer et ne justifie aucune retouche sans source. Une cible contestée garde sa bande et reçoit une note.
 
 ## Exemple : Porsche 911 GT3 R (992) à Imola
 
+Les valeurs ci-dessous sont celles du manifeste ; le détail de chaque levier et ses sources sont dans [la fiche de la Porsche](../content/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
+
 | Grandeur | Valeur |
 |---|---|
-| Masse roulante | 1293 kg par défaut : véhicule vide 1170 kg (poids BoP de 1250 kg moins le pilote de 80 kg) + pilote 80 kg + demi-plein 43 kg |
-| Répartition / centre de gravité | 0,40 / 0,44 m (estimation) |
-| Pneus slick | raideur longitudinale 25, motricité au pic à 10 %, charges nominales 3100 / 3770 N |
+| Masse roulante | 1283 kg par défaut : voiture 1160 kg (composant `chassis`) + pilote 80 kg + demi-plein 43 kg ; le poids BoP de 1250 kg inclut le pilote et pas l’essence |
+| Répartition / centre de gravité | 0,42 sur l’avant avec pilote et demi-plein ; centre de gravité à 0,44 m (estimation) |
+| Pneus slick | raideur longitudinale 25, motricité au pic à 13 %, charges nominales 3100 / 4000 N |
 | Freins par roue | 2900 / 1550 N·m (65 % à l’avant, centre de gravité avancé) |
-| Banc | SCx 1,03 m², SCz 2,0 m², balance 42,6 % ; 0-200 10,2 s ; vitesse de pointe 267 km/h (limitée par l’étagement) ; 200-0 86 m ; R40 1,63 g ; R160 1,78 g |
-| Imola | QSS 1:41.8 (1:50.4 avant la recalibration) ; référence réelle GT3 1:39.5–1:41 (GTWC 2022) ; tour lancé du pilote 1:52.5 |
+| Banc | SCx de roue libre 1,04 m², SCz 2,0 m², balance 42,6 % ; 0-100 3,82 s ; vitesse de pointe 272 km/h ; 200-0 89 m ; R40 1,67 g |
+| Imola | QSS 100,7 s (bande P1 99-103 s) ; pole LMGT3 réelle 1:42,365 ; tour lancé du pilote 2:27,565 (écart du pilote, pas de la voiture) |
 
 ### Recalibration du grip (2026-11-24)
 
-Avec le modèle de pneus à brosses, le banc donnait R40 1,34 g, R160 1,39 g, 200-0 100,5 m et un QSS Imola de 1:50,4. Seul le levier grip de `TarmacDry` a été modifié (`longitudinalGrip` 1,60 → 1,85, `lateralGrip` 1,70 → 2,20). Résultat : R40 1,54 g, R160 1,69 g, 200-0 89,3 m, 250-0 133,8 m, QSS 1:45,1. Références publiques : puissance 416 kW et 1 250 kg (BoP, Porsche)
+Le grip absolu est le seul levier de cette étape, réglé sur les cercles et le freinage ; la balance, le moteur et les masses ne bougent pas pendant la mesure. Valeurs retenues sur le slick de la Porsche (`compound.front`) : `longitudinalGrip` 1,85, `lateralGrip` 2,20. Effet mesuré au banc à cette étape : R40 1,34 → 1,54 g, R160 1,39 → 1,69 g, 200-0 de 100,5 à 89,3 m, 250-0 133,8 m (les valeurs du banc actuel sont dans le tableau ci-dessus et dans la fiche du véhicule).
 
-- pole LMGT3 WEC Imola 2024 en 1:42,365 (Malykhin, Manthey Porsche). Aucune donnée publique fiable de grip ou d’appui de la GT3 R n’a été trouvée : le 200-0 d’environ 85-90 m est une estimation de classe GT3. Écart restant d’environ 3 s avec le temps réel, à attribuer à l’appui (carte aéro synthétique) et à la motricité en sortie de virage lent. Le pilote de référence sort toujours à 700 m (échec antérieur à ce changement). `--aero verify` échoue déjà sur la balance au freinage (43,32 → 43,83 %), indépendamment du grip.
+Références publiques : puissance 416 kW et 1 250 kg (BoP, Porsche) ; pole LMGT3 WEC Imola 2024 en 1:42,365 (Malykhin, Manthey Porsche). Aucune donnée publique fiable de grip ou d’appui de la GT3 R n’a été trouvée : le 200-0 d’environ 85-90 m est une estimation de classe GT3 (bande D5 82-95 m). Un écart d’environ 3 s avec le temps réel subsistait à cette étape, à attribuer à l’appui (carte aéro synthétique) et à la motricité en sortie de virage lent. Point ouvert : `--aero verify` échoue sur la balance au freinage (43,32 → 43,83 %), indépendamment du grip.
 
 ### Recalage sur télémétrie MoTeC (2026-11-24 et 2026-11-25)
 
 Source : export CSV MoTeC d’un tour lancé à Imola (992 GT3 R, 100,1 s, 200 Hz, 4 862 m, vitesse de pointe 266 km/h), placé dans `motec/`, avec le setup FRI3_992_SPA_RS_20_25_v1.10.3.json joint. Ce setup est un fichier **Assetto Corsa Competizione** (essence 48 L, aile 9, répartition de freinage 26, TC1 4, ABS 3) : la référence est donc un simulateur, pas une voiture réelle. Les canaux sont arrondis à l’entier : `G_LAT` et `G_LON` (m/s²) sont inexploitables (quantifiés à 0,1 g), la vitesse est en m/s entiers. On n’exploite que des moyennes lissées et le profil de vitesse en fonction de la distance intégrée.
 
-Constats et corrections :
-- **Masse (cause de l’accélération trop faible)** : la voiture mesurée accélère environ 9 % plus fort. Le poids BoP de 1 250 kg **inclut le pilote** et pas l’essence. Le manifeste l’avait pris comme véhicule vide avant d’ajouter le pilote de 80 kg, d’où 80 kg de trop. Le composant `chassis` passe de 1 250 à 1 170 kg (inertie propre mise à l’échelle de 0,936) ; masse roulante par défaut 1 293 kg. Une première correction par +7 % de couple et de traînée a été retirée : le moteur est conservé tel quel (416 kW).
-- **Accélération** : après correction, 100-200 km/h en 6,26 s et vitesse de pointe de 268 km/h (mesure : 266). L’enveloppe suit la télémétrie à 0,05 g près de 140 à 260 km/h.
-- **Rapports** : régime / vitesse mesuré 241 / 191,5 / 157,4 / 133,4 / 115,6 tr/min par m/s (rapports 2 à 6) contre 238 / 187 / 152 / 129 / 114 avec le manifeste : écart de 1 à 3,6 %, compatible avec le patinage. Rapports conservés.
-- **Freinage** : décélération mesurée de 1,6 à 1,9 g (médiane 1,73 g à 180-220 km/h, pics à 2,0 g) ; l’enveloppe donne 1,98 à 2,05 g de 160 à 200 km/h, le 200-0 est de 86 m.
-- **Grip** : `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral). Banc : R40 1,63 g, R160 1,78 g. Les vitesses mini en virage sont à 0-9 km/h de la télémétrie.
-- **QSS** : 1:41,8 (1:50,4 au départ) contre 1:40,1 mesuré. La marge de bord de la ligne passe de 0,5 à 0 m (vibreurs utilisables). L’écart moyen de vitesse avec la télémétrie est de 6,8 km/h, surtout à la sortie du dernier virage et dans la chicane vers 1 300 m, où le pilote mesuré prend une trajectoire plus droite que la ligne de courbure minimale.
+Constats et valeurs retenues :
+
+- **Masse (cause de l’accélération trop faible)** : la voiture mesurée accélère environ 9 % plus fort qu’un manifeste qui compte le poids BoP comme véhicule vide. Le poids BoP de 1 250 kg **inclut le pilote** et pas l’essence : le composant `chassis` est à 1 160 kg (inertie propre `[418,9 ; 1201,2 ; 1500]` kg·m²), masse roulante par défaut 1 283 kg. Un défaut de masse ne se compense ni par le couple ni par la traînée : le moteur reste à 416 kW.
+- **Accélération** : 100-200 km/h en 5,97 s et vitesse de pointe de 271,6 km/h (MoTeC : 266 km/h). À la recalibration, l’enveloppe suivait la télémétrie à 0,05 g près de 140 à 260 km/h.
+- **Rapports** : régime / vitesse mesuré 241 / 191,5 / 157,4 / 133,4 / 115,6 tr/min par m/s (rapports 2 à 6) contre 247 / 194 / 158 / 134 / 113 avec le manifeste (écart de 0,4 à 2,5 %, compatible avec le patinage). Rapports conservés.
+- **Freinage** : décélération mesurée de 1,6 à 1,9 g (médiane 1,73 g à 180-220 km/h, pics à 2,0 g) ; l’enveloppe donne 1,98 à 2,05 g de 160 à 200 km/h, le 200-0 est de 89 m.
+- **Grip** : `TarmacDry` 1,85 (longitudinal) / 2,20 (latéral). Les vitesses mini en virage sont à 0-9 km/h de la télémétrie.
+- **QSS** : 100,7 s contre 100,1 s mesuré. La marge de bord de la ligne (`EdgeMargin`) est de 0 m (vibreurs utilisables). L’écart moyen de vitesse avec la télémétrie est de 6,8 km/h, surtout à la sortie du dernier virage et dans la chicane vers 1 300 m, où le pilote mesuré prend une trajectoire plus droite que la ligne de courbure minimale.
 - **Mesure du banc** : le cercle (`Circle`) relève le pic de g sur une rampe de vitesse pendant que les pneus chauffent. Il est bruité de ±0,1 g d’un réglage à l’autre : ne pas déduire une tendance d’un écart plus petit.
-- **Scénarios ajustés** : (1) `FuelScenarios` attend 1 250 kg à vide avec pilote (poids BoP) et 1 336 kg à plein ; (2) le seuil de pic de couple du limiteur de stand (`DashboardScenarios.cs`) passe de 620 à 665 N·m ; (3) le test du plafond FFB sur le tour d’Imola (`ImolaScenarios.cs`) tolère 0,05 % des échantillons au-dessus du plafond de 12 N·m et un pic de 1,15 fois le plafond : au virage le plus lent (plein braquage vers 7 m/s), le couple d’un slick à 2,20 de frottement dépasse brièvement le plafond (13,2 N·m, 26 échantillons sur 132 390).
-- **Aérodynamique** : l’échec « au freinage la plongée doit accroître la balance AV » venait de la masse excessive (la caisse plongeait trop peu) ; il disparaît avec la masse corrigée.
+- **Seuils de scénarios sensibles à la masse et au grip** : `FuelScenarios` dérive les masses à vide, demi-plein et plein des composants du manifeste ; le pic de couple du limiteur de stand (`DashboardScenarios.cs`) est borné à 665 / 490 du couple maximal ; le test du plafond FFB sur le tour d’Imola (`ImolaScenarios.cs`) tolère 0,05 % des échantillons au-dessus du plafond de 12 N·m et un pic de 1,25 fois le plafond (au virage le plus lent, plein braquage vers 7 m/s, le couple d’un slick à 2,20 de frottement dépasse brièvement le plafond).
+- **Aérodynamique** : le contrôle « au freinage la plongée doit accroître la balance AV » exige une masse correcte (avec une masse excessive, la caisse plongeait trop peu).
 
 ### Équilibre dans les virages rapides (2026-11-25)
 
-Constat : en virage stabilisé à vitesse tenue (`CAL_BALANCE=1`), l’arrière saturait avant l’avant. À 185 km/h sur 160 m (1,65 g), le pneu arrière était à 99-100 % de son grip contre 87 % à l’avant, puis la voiture partait en tête-à-queue (dérive arrière de 88°) sans passer par un sous-virage. Le défaut existait déjà avec l’ancien grip (sortie dès 170 km/h sur 160 m) et avec l’ancienne masse. Un conducteur qui corrige tient l’essai de freinage en appui (`CAL_TRAIL_CLOSED=1`), donc il s’agit bien de la voiture.
+Constat de départ : en virage stabilisé à vitesse tenue (`CAL_BALANCE=1`), l’arrière saturait avant l’avant. À 185 km/h sur 160 m (1,65 g), le pneu arrière était à 99-100 % de son grip contre 87 % à l’avant, puis la voiture partait en tête-à-queue (dérive arrière de 88°) sans passer par un sous-virage. Le défaut ne tenait ni au grip ni à la masse, et un conducteur qui corrige tient l’essai de freinage en appui (`CAL_TRAIL_CLOSED=1`) : il s’agit bien de la voiture.
 
-Correctifs : (1) barres anti-roulis `front` 18 000 → 24 000 N/m et `rear` 13 000 → 8 000 N/m, pour répartir davantage le transfert de charge sur l’essieu avant ; (2) centre de gravité avancé : composant `chassis` en X −0,2856 → −0,22 m (environ 42 % de la masse sur l’avant avec pilote et demi-plein) ; (3) freins 2 800 / 1 700 → 2 900 / 1 550 N·m par roue, soit 65 % à l’avant, pour suivre le centre de gravité (200-0 : 88 m). Une seule des deux premières mesures ne suffisait pas : les barres seules réglaient le R80 mais pas le R160 à 185 km/h ; le centre de gravité seul ne suffisait pas non plus. Avancer davantage le centre de gravité (−0,19 m) ne change rien de plus.
+Trois leviers répartissent le transfert de charge et suivent le centre de gravité ; une seule des deux premières mesures ne suffisait pas (les barres seules réglaient le R80 mais pas le R160 à 185 km/h ; le centre de gravité seul non plus), et avancer davantage le centre de gravité (−0,19 m) ne change rien de plus :
 
-Résultat : R80 tenu à 130 km/h (1,65 g, dérive AV 5,3° / AR 4,1°), R160 tenu à 185 km/h (1,68 g, AV 4,6° / AR 3,7°), R300 tenu à 240 km/h (1,44 g). Au-delà de la limite de la voiture (R160 à 195 km/h, 1,84 g requis pour 1,78 g disponibles) l’arrière part encore en tête-à-queue : à étudier si une sortie progressive est souhaitée. Les valeurs de répartition de masse et de barres sont des estimations.
+1. barres anti-roulis (`antiRollRateNPerMeter`) : 33 900 N/m à l’avant, 11 300 N/m à l’arrière ;
+2. centre de gravité avancé : composant `chassis` en X −0,22 m (environ 42 % de la masse sur l’avant avec pilote et demi-plein) ;
+3. freins : 2 900 / 1 550 N·m par roue, soit 65 % à l’avant.
 
-Limites : l’essai de freinage en appui en boucle ouverte à 1,3 g et 0,3 de frein donne encore une dérive arrière de 19° (29° avant le changement de freins) ; le pilote de référence sort toujours à 685 m (dérive arrière sous 0,6 de frein à 190 km/h) alors que la voiture tient avec un conducteur qui corrige. Le seuil de reprise du couple FFB en virage lent sur mouillé (`FfbPhysicsScenarios.cs`) passe de 95 % à 93 % du couple établi (11,60 N·m pour 11,63 N·m attendus).
+Résultat mesuré à la mise au point (barres de 24 000 / 8 000 N/m, à relever à nouveau avec les barres actuelles) : R80 tenu à 130 km/h (1,65 g, dérive AV 5,3° / AR 4,1°), R160 tenu à 185 km/h (1,68 g, AV 4,6° / AR 3,7°), R300 tenu à 240 km/h (1,44 g). Au-delà de la limite de la voiture (R160 à 195 km/h, 1,84 g requis pour 1,78 g disponibles) l’arrière part encore en tête-à-queue : à étudier si une sortie progressive est souhaitée. Les valeurs de répartition de masse et de barres sont des estimations.
+
+Limites : l’essai de freinage en appui en boucle ouverte à 1,3 g et 0,3 de frein donne encore une dérive arrière de 19°. Le seuil de reprise du couple FFB en virage lent sur mouillé (`FfbPhysicsScenarios.cs`) est de 93 % du couple établi.

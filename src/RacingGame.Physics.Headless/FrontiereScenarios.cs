@@ -3,13 +3,13 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 /// <summary>
-/// Client boundary ratchet (docs/plans/22-frameview-unique/contrat-frontiere.md): the client only reaches the host
+/// Client boundary ratchet: the client only reaches the host
 /// through RacingGame.Host. No direct access to the forbidden projects is tolerated (the tolerated list is gone);
 /// the client project references are compared to a constant set.
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references (prompt 21): RacingGame.Host only.
+    // Client project references: RacingGame.Host only.
     private static readonly string[] ExpectedReferences = ["RacingGame.Host"];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
@@ -72,7 +72,7 @@ internal static class FrontiereScenarios
 
     public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
 
-    // Launcher boundary (contrat-launcher.md): no project token, no native call, no process start; Host is the only reference.
+    // Launcher boundary: no project token, no native call, no process start; Host is the only reference.
     private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
 
     private static void VerifyLauncher(string src)
@@ -95,7 +95,7 @@ internal static class FrontiereScenarios
         Require(references.SequenceEqual(["RacingGame.Host"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host]");
     }
 
-    // Client image only (contrat-documentation.md): keys and mouse are read only by Controls/ControlsHost.cs; settings,
+    // Client image only: keys and mouse are read only by Controls/ControlsHost.cs; settings,
     // FMOD and the option catalog are never touched by the client (the catalog only through Assembly/SessionSetup.cs).
     private const string KeyOwner = "Controls/ControlsHost.cs";
     private const string CatalogOwner = "Assembly/SessionSetup.cs";

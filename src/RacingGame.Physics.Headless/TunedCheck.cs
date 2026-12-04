@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Mode chantier (plan 31) : décision de <c>RunTuned</c>, séparée du lanceur pour être testable sans le marqueur réel.
+/// Mode chantier : décision de <c>RunTuned</c>, séparée du lanceur pour être testable sans le marqueur réel.
 /// Marqueur présent : une exception d'un contrôle de réglage est un ECART rapporté, pas un échec. Marqueur absent : un échec.
 /// </summary>
 internal static class TunedCheck

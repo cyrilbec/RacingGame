@@ -26,7 +26,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("asphalt_rough", asphaltRoughness);
     }
 
-    /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2 du prompt 05) et leur espèce.</summary>
+    /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2) et leur espèce.</summary>
     internal static Dictionary<string, bool> ReadRoadMaterials(string packageDirectory)
     {
         Dictionary<string, bool> kinds = [];

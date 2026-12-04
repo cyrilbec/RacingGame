@@ -67,7 +67,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
             Aabb box = (worldToModel * meshes[i].GlobalTransform) * meshes[i].GetAabb();
             bounds = i == 0 ? box : bounds.Merge(box);
         }
-        // Glass frame (contrat-rendu): origin O, x along +X of the model, y up the slope from the low front edge (-Z) to the high rear edge (+Z).
+        // Glass frame: origin O, x along +X of the model, y up the slope from the low front edge (-Z) to the high rear edge (+Z).
         Vector3 slope = new(0f, bounds.Size.Y, bounds.Size.Z);
         float width = bounds.Size.X, height = slope.Length();
         if (width < 1e-4f || height < 1e-4f) return null;

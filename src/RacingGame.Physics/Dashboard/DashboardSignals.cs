@@ -41,9 +41,9 @@ public static class DashboardSignal
     public const string LapDeltaSeconds = "lapDeltaSeconds";
     /// <summary>0 waiting for the start, 1 timing, 2 stage finished.</summary>
     public const string StageState = "stageState";
-    /// <summary>Engine damage in [0, 1] (plan 14). Present only when the damage model runs (<c>Damage</c> mode other than Off, section <c>physics.damage</c>).</summary>
+    /// <summary>Engine damage in [0, 1]. Present only when the damage model runs (<c>Damage</c> mode other than Off, section <c>physics.damage</c>).</summary>
     public const string EngineDamage01 = "engineDamage01";
-    /// <summary>1 when a part is detached, a wheel broken, a tire leaking or <c>EngineDamage01 &gt; 0.2</c> (plan 14). Same availability as <see cref="EngineDamage01"/>.</summary>
+    /// <summary>1 when a part is detached, a wheel broken, a tire leaking or <c>EngineDamage01 &gt; 0.2</c>. Same availability as <see cref="EngineDamage01"/>.</summary>
     public const string DamageWarning = "damageWarning";
 
     private static readonly string[] Names =

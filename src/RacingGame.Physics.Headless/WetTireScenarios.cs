@@ -75,7 +75,7 @@ internal static class WetTireScenarios
         Require(wet.TireCompoundName == "wet" && MathF.Abs(wet.TreadDepthMeters - .003f) < 1e-7f && wet.EvacuationMeters > 0f && wet.EvacuationMeters <= wet.TreadDepthMeters,
             "le pneu pluie porte son nom, ses sculptures et sa capacité d'évacuation");
 
-        // Dry grip about 80 % of the slick; wet lateral mu about 1.4 times the slick one (estimates of the contract).
+        // Dry grip about 80 % of the slick; wet lateral mu about 1.4 times the slick one (estimates).
         float dry = wet.GetSurfaceProfile(SurfaceType.TarmacDry).LateralGrip / viaList.GetSurfaceProfile(SurfaceType.TarmacDry).LateralGrip;
         float wetMu = wet.GetSurfaceProfile(SurfaceType.TarmacWet).LateralGrip / viaList.GetSurfaceProfile(SurfaceType.TarmacWet).LateralGrip;
         float dryLong = wet.GetSurfaceProfile(SurfaceType.TarmacDry).LongitudinalGrip / viaList.GetSurfaceProfile(SurfaceType.TarmacDry).LongitudinalGrip;
@@ -245,13 +245,13 @@ internal static class WetTireScenarios
         float slickLift = MeasureLift(slick, depth, speed), wetLift = MeasureLift(wet, depth, speed);
         Console.WriteLine(string.Create(C, $"    1,5 mm à 200 km/h : λ slick {slickLift:F2}, pluie neuf {wetLift:F2}"));
         Require(slickLift >= .5f, $"le slick doit flotter à 200 km/h sous 1,5 mm ({slickLift:F2})");
-        // Plan 30 (loi graduée, FullLiftDepthMeters 1,9 mm) : le pneu pluie neuf n'est plus un tout-ou-rien à 0,3 mm ; à 1,5 mm il garde λ ≈ 0,44.
+        // Loi graduée (FullLiftDepthMeters 1,9 mm) : le pneu pluie neuf n'est pas un tout-ou-rien ; à 1,5 mm il garde λ ≈ 0,44.
         Require(wetLift < .5f, $"pneu pluie neuf : λ {wetLift:F2} à 200 km/h sous 1,5 mm (< 0,5)");
 
         // Worn to 70 % (0.3 of the tread left): the grooves clear less water, so the speed of the onset falls.
         float fresh = Onset(depth, wet.EvacuationMeters, 1f), worn = Onset(depth, wet.EvacuationMeters, .3f);
         Console.WriteLine(string.Create(C, $"    début d'aquaplanage (λ 0,05, 1,95 bar) : neuf {fresh:F0} km/h, usé à 70 % {worn:F0} km/h ({worn / fresh - 1f:+0%;-0%})"));
-        // Plan 30 : la loi graduée réduit l'effet de l'évacuation (92 contre 98 km/h, -6 %) ; seuil adapté à -5 %.
+        // La loi graduée réduit l'effet de l'évacuation (92 contre 98 km/h, -6 %) ; seuil adapté à -5 %.
         Require(worn <= .95f * fresh, $"usé à 70 %, le début d'aquaplanage doit être au moins 5 % plus bas ({worn:F0} contre {fresh:F0} km/h)");
         Require(Onset(depth, slick.EvacuationMeters, 1f) < fresh, "le slick aquaplane plus tôt que le pneu pluie neuf");
     }

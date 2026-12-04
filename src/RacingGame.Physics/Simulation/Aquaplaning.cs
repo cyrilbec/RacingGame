@@ -2,7 +2,7 @@ namespace RacingGame.Physics.Simulation;
 
 /// <summary>
 /// Dynamic aquaplaning of one tyre (Horne): the speed at which the water wedge lifts the tread falls with the
-/// pressure and rises as the film gets thinner. Initial constants of the contract, to be calibrated.
+/// pressure and rises as the film gets thinner. Initial constants, to be calibrated.
 /// </summary>
 public static class Aquaplaning
 {

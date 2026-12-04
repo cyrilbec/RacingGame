@@ -7,7 +7,7 @@ param(
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
-# Captures de rendu des voitures (plan 36, contrat-capture.md). Echoue (code 1) sur code de retour non nul ou erreur dans le journal.
+# Captures de rendu des voitures. Echoue (code 1) sur code de retour non nul ou erreur dans le journal.
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'

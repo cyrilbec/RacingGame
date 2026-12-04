@@ -2,7 +2,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Host;
 
-/// <summary>Raisons de pause de la boucle temps réel (contrat-frontiere.md, « Pause »).</summary>
+/// <summary>Raisons de pause de la boucle temps réel.</summary>
 internal enum PauseReason { Editing = 0, Replay = 1, User = 2, Countdown = 3 }
 
 /// <summary>

@@ -2,13 +2,13 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Eulerian film step, once per <c>Step</c> call: spray, drying, advection by shear and gravity, beading (contract film).</summary>
+/// <summary>Eulerian film step, once per <c>Step</c> call: spray, drying, advection by shear and gravity, beading.</summary>
 public sealed partial class WindscreenDrops
 {
     private bool[] _beadCandidate = Array.Empty<bool>();
     private const float FilmStepSeconds = 1f / 60f;
     private const float DryingRainLimitMmPerH = .01f;
-    /// <summary>Per-component speed cap of the film advection, in cells per film step (contract film, 2026-11-29).</summary>
+    /// <summary>Per-component speed cap of the film advection, in cells per film step.</summary>
     private const float FilmSpeedCellsPerStep = .25f;
 
     private void InitializeFilmFlow()
@@ -26,7 +26,7 @@ public sealed partial class WindscreenDrops
             }
     }
 
-    /// <summary>Only the excess present at the start of the call may bead; the rest beads at the next call (contract film).</summary>
+    /// <summary>Only the excess present at the start of the call may bead; the rest beads at the next call.</summary>
     private void MarkBeadCandidates()
     {
         float[] c = _film.Cells;

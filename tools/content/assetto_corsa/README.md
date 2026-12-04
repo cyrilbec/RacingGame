@@ -6,9 +6,12 @@ Procédure complète (commande unique, cas particuliers, rangement) : [guide d�
 
 | Fichier | Rôle |
 |---|---|
-| [import_ac_track.py](import_ac_track.py) | Script à lancer. Lit les `.kn5`, `data/`, `ai/`, `ui/` d’un mod et écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel et `attribution.json`. |
+| [import-ac-track.ps1](import-ac-track.ps1) | Commande unique : import, contrôles headless, cartes, cuisson, rangement, import Godot. Paramètres et étapes : [guide d’import](../../../docs/import-circuit-assetto-corsa.md#2-commande-unique). |
+| [import_ac_track.py](import_ac_track.py) | Script d’import seul. Lit les `.kn5`, `data/`, `ai/`, `ui/` d’un mod et écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` et `attribution.json` ; `--report <fichier>` écrit en plus un rapport JSON. |
 | [kn5.py](kn5.py) | Lecteur KN5 : nœuds, matrices, maillages, matériaux, textures embarquées. Réutilisable seul. |
 | [ac_visual.py](ac_visual.py) | Export du décor KN5 en GLB texturé (repère Godot), appelé par l’importeur. |
+| [extract_card_trees.py](extract_card_trees.py) | Extrait les arbres en cartes d’un circuit vers `vegetation.json` : `--stage <dossier du circuit> --config <config.json> [--report <json>] [--sheet <png>]`. La configuration de Sebring est [vegetation/sebring.json](vegetation/sebring.json). Format du fichier produit : [Arbres 3D](../../../content/stages/README.md#arbres-3d). |
+| [ac_track_fixture.py](ac_track_fixture.py) | Mini-mod synthétique construit par `test_import_ac_track.py` (tests de l’importeur ; commande dans le [guide d’import](../../../docs/import-circuit-assetto-corsa.md#7-tests-et-mini-mod)). |
 | [probe_stage_visual.gd](../../godot/probe_stage_visual.gd) | Contrôle un GLB après import Godot : maillages, textures, emprise, répétition des textures. |
 
 ```powershell
@@ -16,18 +19,11 @@ python tools/content/assetto_corsa/import_ac_track.py <dossier_du_mod> --list-la
 python tools/content/assetto_corsa/import_ac_track.py <dossier_du_mod> --layout trackday --id sebring
 dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages content/stages --stage sebring
 Godot_console --headless --path src/clients/RacingGame.Client.Godot --import
-Godot_console --headless --path src/clients/RacingGame.Client.Godot --script ../../tools/godot/probe_stage_visual.gd -- res://stages/sebring/sebring.glb
+Godot_console --headless --path src/clients/RacingGame.Client.Godot --script <chemin absolu de tools/godot/probe_stage_visual.gd> -- res://stages/sebring/sebring.glb
 ```
 
-Types de pistes :
+Options, types de pistes (circuit fermé ou spéciale point à point), correspondances AC → jeu, limites et vérification : section [Importer un circuit Assetto Corsa](../../../content/stages/README.md#importer-un-circuit-assetto-corsa). Cas particuliers (sans `fast_lane.ai`, clé de surface inconnue…) : [guide d’import](../../../docs/import-circuit-assetto-corsa.md#4-cas-particuliers).
 
-- **Circuit fermé** (défaut si l’axe AI se referme) : un tour, départ et arrivée sur `AC_TIME_0`, passages sur les `AC_TIME_n`.
-- **Spéciale point à point** (axe AI ouvert, ou `--mode point-to-point`) : départ sur `AC_TIME_0`, arrivée sur le dernier `AC_TIME_n`.
-- **Sans `fast_lane.ai`** : fournir l’axe avec `--axis axe.csv`.
-- **Surfaces** : `GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK` sont reconnues ; `SNOW` et `ICE` deviennent `DIRT` avec un avertissement. `--surface-map` corrige une correspondance.
+Le mod source reste hors de `src/clients/RacingGame.Client.Godot/` (ou contient un `.gdignore`) : Godot importerait ses textures. Les droits de redistribution du mod restent à vérifier.
 
-Options, correspondances AC → jeu, limites et vérification : section [Importer un circuit Assetto Corsa](../../../content/stages/README.md#importer-un-circuit-assetto-corsa).
-
-Le mod source doit rester hors de `src/clients/RacingGame.Client.Godot/` (ou contenir un `.gdignore`) : Godot importerait ses textures. Les droits de redistribution du mod restent à vérifier.
-
-L’import écrit aussi materials.json et `materials/` (shaders des sols multicouches, `ac_visual.py`) ; le jeu les applique avec `AcMultilayer.gdshader`. Vérification : `tools/godot/verify_stage_materials.gd`.
+Les shaders des sols multicouches (`materials.json` et `materials/`) sont décrits dans [Shaders Assetto Corsa](../../../content/stages/README.md#shaders-assetto-corsa-sols-multicouches) ; leur vérification est `tools/godot/verify_stage_materials.gd`.

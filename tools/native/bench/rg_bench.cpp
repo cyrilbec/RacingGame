@@ -1,4 +1,4 @@
-// Banc C++ de l'hote natif (plan 38, contrat-banc.md) : --diag (empreinte) et --drive (fenetre Win32).
+// Banc C++ de l'hote natif : --diag (empreinte) et --drive (fenetre Win32).
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>

@@ -1,4 +1,4 @@
-// Multilayer car surface (plan 36, contrat-carsurface.md): source material copy, flakes, clearcoat, pearl flip, orange peel.
+// Multilayer car surface: source material copy, flakes, clearcoat, pearl flip, orange peel.
 // Car frame: model positions and normals (X right, Y up, Z back), in metres.
 
 #include "res://Vehicle/CarSurfaceCommon.gdshaderinc"
@@ -33,7 +33,7 @@ uniform vec3 flip_color : source_color = vec3(1.0);
 uniform float flip_amount = 0.0;
 uniform float orange_peel = 0.012;
 
-// Reserved for the next prompts (neutral values).
+// Neutral defaults; set per material by VehicleSurfaceMaterials.
 uniform sampler3D ao_volume : hint_default_white, filter_linear, repeat_disable;
 uniform vec3 ao_min = vec3(0.0);
 uniform vec3 ao_size = vec3(1.0);
@@ -88,7 +88,7 @@ void fragment() {
 	// Pearl flip at grazing angle.
 	vec3 albedo = mix(col.rgb, flip_color, flip_amount * pow(1.0 - clamp(dot(nrm, VIEW), 0.0, 1.0), 2.0));
 
-	// Surface state (prompt 05): dirt, rain, brake dust, scratches. All uniforms are 0 on a clean car.
+	// Surface state: dirt, rain, brake dust, scratches. All uniforms are 0 on a clean car.
 	vec3 pos = v_car_pos;
 	vec3 cn = v_car_nrm;
 	float grain = valeur_bruit3(pos * 6.0).x * 0.6 + valeur_bruit3(pos * 25.0).x * 0.4;
@@ -102,7 +102,7 @@ void fragment() {
 		m *= 1.0 - dirt;
 	}
 
-	// Bugs and rubber specks (plan 42): front-facing paint and carbon only.
+	// Bugs and rubber specks: front-facing paint and carbon only.
 	if (role_paint + role_carbon > 0.0 && bugs + rubber_specks > 0.0) {
 		float bug, rubber, bug_tone;
 		front_specks(pos, cn, bug, rubber, bug_tone);

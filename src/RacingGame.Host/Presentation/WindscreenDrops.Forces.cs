@@ -2,13 +2,13 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Forces on each drop and semi-implicit integration (contract forces).</summary>
+/// <summary>Forces on each drop and semi-implicit integration.</summary>
 public sealed partial class WindscreenDrops
 {
     /// <summary>Volume of a drop of 0,3 mm diameter (m³): below it a sliding drop is emptied into the film.</summary>
     private const float MinTrailDropVolume = 1.413717e-11f;
 
-    /// <summary>Furmidge adhesion with hysteresis, apparent gravity, dynamic friction, viscous damping and pinning (prompt 04).</summary>
+    /// <summary>Furmidge adhesion with hysteresis, apparent gravity, dynamic friction, viscous damping and pinning.</summary>
     private void StepForces(float h, in Vector3 air)
     {
         // Air at the glass height (t(v) = (−v.Y, −v.X cosθ + v.Z sinθ)), then the local airflow per drop.
@@ -67,7 +67,7 @@ public sealed partial class WindscreenDrops
     }
 
     /// <summary>
-    /// Trail of a sliding drop (contract film): the strip is at least one cell wide across the motion, so a cell crossed
+    /// Trail of a sliding drop: the strip is at least one cell wide across the motion, so a cell crossed
     /// keeps TrailThicknessMeters whatever the resolution; below 0,3 mm the drop is emptied into the film.
     /// </summary>
     private void LeaveTrail(int i, float h, float vx, float vy)

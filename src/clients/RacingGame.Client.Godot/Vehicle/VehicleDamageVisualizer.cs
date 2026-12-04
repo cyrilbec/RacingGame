@@ -4,7 +4,7 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Shows the damage published in <c>FrameView.Damage</c> (plan 14, plan 22): blend shapes <c>dmg_&lt;zone&gt;</c> weighted by
+/// Shows the damage published in <c>FrameView.Damage</c>: blend shapes <c>dmg_&lt;zone&gt;</c> weighted by
 /// <c>Damage.ZoneWeight01</c> (computed by the host), and hidden <c>dmg_splitter</c> / <c>dmg_wing</c> parts. No simulation rule lives here.
 /// </summary>
 internal sealed class VehicleDamageVisualizer : IVehicleVisualExtension

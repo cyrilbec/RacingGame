@@ -2,7 +2,7 @@ using RacingGame.Controls.DirectInput;
 
 namespace RacingGame.Host;
 
-// Lien avec le launcher (contrat-lien.md) : connexion dans Start, messages lus et états envoyés dans Tick, sur le thread principal.
+// Lien avec le launcher : connexion dans Start, messages lus et états envoyés dans Tick, sur le thread principal.
 public sealed partial class GameHost
 {
     private const int LinkConnectTimeoutMilliseconds = 5000;

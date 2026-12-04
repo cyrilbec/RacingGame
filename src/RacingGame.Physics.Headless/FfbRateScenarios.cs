@@ -6,7 +6,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Fréquence FFB : <see cref="ForceFeedbackRate"/>, file de lots et lecture décimée du couple (plan 10, prompt 02).</summary>
+/// <summary>Fréquence FFB : <see cref="ForceFeedbackRate"/>, file de lots et lecture décimée du couple.</summary>
 internal static class FfbRateScenarios
 {
     private const int ToneHz = 19;

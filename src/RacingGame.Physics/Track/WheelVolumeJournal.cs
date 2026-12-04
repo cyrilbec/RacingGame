@@ -1,6 +1,6 @@
 namespace RacingGame.Physics.Track;
 
-/// <summary>Per-car journal of the water volumes thrown by the wheels (plan 35). Fixed capacity, no allocation after construction.</summary>
+/// <summary>Per-car journal of the water volumes thrown by the wheels. Fixed capacity, no allocation after construction.</summary>
 public sealed class WheelVolumeJournal
 {
     public const int Capacity = 64;

@@ -14,7 +14,7 @@ internal sealed class GodotContentStore : HostContent
 
     public override string UserDataDirectory => LegacySettingsImporter.SettingsDirectory;
 
-    /// <summary>Données hors moteur : racine de contenu sur le disque (dossier du projet Godot ; <c>content</c> à côté de l'exécutable une fois exporté, plan 45).</summary>
+    /// <summary>Données hors moteur : racine de contenu sur le disque (dossier du projet Godot ; <c>content</c> à côté de l'exécutable une fois exporté).</summary>
     private DirectoryHostContent Disk => _disk ??= new DirectoryHostContent(ContentRoot(), UserDataDirectory, HostEngine.Godot);
     private DirectoryHostContent? _disk;
 

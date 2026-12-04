@@ -7,7 +7,7 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence des dégâts et des essuie-glaces (plan 22, prompt 09) : <see cref="WipersView"/> égale
+/// Équivalence des dégâts et des essuie-glaces : <see cref="WipersView"/> égale
 /// <see cref="VehiclePresentation.Wipers"/> lame par lame ; <see cref="DamageView.ZoneWeight01"/> égale
 /// CrushMeters / borne de la zone (DamageSpecs) ; becquet et aileron inchangés.
 /// </summary>

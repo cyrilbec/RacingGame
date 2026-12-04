@@ -5,7 +5,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Temps quasi-statique d'Imola avec une hauteur d'eau uniforme (contrat-banc.md). Mesure seulement.</summary>
+/// <summary>Temps quasi-statique d'Imola avec une hauteur d'eau uniforme. Mesure seulement.</summary>
 internal static class CalibrationQss
 {
     private static StageSetup? _stage;

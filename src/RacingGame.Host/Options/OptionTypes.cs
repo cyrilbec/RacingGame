@@ -29,7 +29,7 @@ public readonly record struct OptionState(OptionValue Value, bool Visible, bool 
 
 public readonly record struct OptionSetResult(OptionSetStatus Status, OptionValue Value);
 
-/// <summary>Le lecteur du launcher ne connaît que cette interface (contrat-options.md).</summary>
+/// <summary>Le lecteur du launcher ne connaît que cette interface.</summary>
 public interface IOptionCatalog
 {
     IReadOnlyList<string> Groups { get; }

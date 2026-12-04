@@ -7,7 +7,7 @@ using RacingGame.Physics.Weather;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Route plate, eau imposée et simulateur communs aux bancs de calibrage réel (contrat-banc.md, « Commun »). Cadence 1000 Hz.</summary>
+/// <summary>Route plate, eau imposée et simulateur communs aux bancs de calibrage réel. Cadence 1000 Hz.</summary>
 internal static class CalibrationBenchSetup
 {
     public const int Hz = RacingGame.Session.SimulationRate.DefaultFrequencyHz;

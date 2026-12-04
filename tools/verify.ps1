@@ -20,7 +20,7 @@ function Invoke-Checked {
     }
 }
 
-# Ligne DUREE lue par tools/verify-quick.ps1 (contrat-durees.md, plan 33).
+# Ligne DUREE lue par tools/verify-quick.ps1.
 function Write-Duree {
     param([string]$Name, [TimeSpan]$Elapsed)
 
@@ -97,7 +97,7 @@ function Invoke-GodotVehicleTest {
     }
 }
 
-# Tests Godot en parallele (contrat-godot-parallele.md, plan 33) : une tache par test, ses modes s'enchainent dans le meme AppData.
+# Tests Godot en parallele : une tache par test, ses modes s'enchainent dans le meme AppData.
 function New-GodotJob {
     param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
 
@@ -198,10 +198,10 @@ if ($runGodot) {
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 # Donnees communes : lues ici directement (les jonctions du projet Godot n'existent qu'apres link-content.ps1).
 $contentRoot = Join-Path $repository 'content'
-# Mode chantier (plan 31) : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
+# Mode chantier : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
 $chantierMarker = Join-Path $repository 'src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker'
 if (-not $HeadlessOnly -and (Test-Path -LiteralPath $chantierMarker -PathType Leaf)) {
-    throw 'Mode chantier ouvert : validation complete refusee (supprimer fingerprints/chantier-calibrage.marker au prompt 19), -HeadlessOnly seulement.'
+    throw 'Mode chantier ouvert : validation complete refusee (supprimer fingerprints/chantier-calibrage.marker pour clore le chantier), -HeadlessOnly seulement.'
 }
 
 $referenceVehicle = '2024_porsche_992_gt3_r'

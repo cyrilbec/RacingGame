@@ -7,7 +7,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-// FrameView (contrat-frameview.md) : tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation.
+// FrameView : tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation.
 internal static class FrameViewScenarios
 {
     public static void Verify()

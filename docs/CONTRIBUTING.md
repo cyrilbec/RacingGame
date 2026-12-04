@@ -4,24 +4,25 @@
 
 - Documentation et messages utilisateur en français. Identifiants et commentaires de code existants en anglais : suivre le fichier modifié.
 - Modifications ciblées ; ne pas réécrire un fichier entier. Conserver les fins de ligne du fichier.
-- Git ne suit ni modèles (`.glb`), ni banques FMOD (`.bank`), ni ciel (`.hdr`), ni DLL FMOD : ils sont rangés, avec `Godot_exe/`, dans `<dépôt>-ressources`, à côté du dépôt principal (à sauvegarder à part), et reliés à leur place par `./tools/sync-assets.ps1` ; après un export ou une banque reconstruite, `-Collect`. Un nouveau worktree reçoit des copies par le hook git que le script installe. Pas de Git LFS. Les sorties de diagnostic vont dans `artifacts/<nom-de-tâche>/` (ignoré par Git).
+- Git ne suit ni modèles (`.glb`), ni banques FMOD (`.bank`), ni ciel (`.hdr`), ni DLL FMOD : ils sont rangés, avec `Godot_exe/`, dans `<dépôt>-ressources`, à côté du dépôt principal (à sauvegarder à part), et reliés à leur place par `./tools/content/sync-assets.ps1` ; après un export ou une banque reconstruite, `-Collect`. Un nouveau worktree reçoit des copies par le hook git que le script installe. Pas de Git LFS. Les sorties de diagnostic vont dans `artifacts/<nom-de-tâche>/` (ignoré par Git).
 - Architecture : [ARCHITECTURE.md](ARCHITECTURE.md). Physique : [PHYSICS.md](PHYSICS.md).
 
 ## Valider un changement
 
-Le processus complet est dans [`AGENTS.md`](../AGENTS.md). En résumé :
+Le processus complet est dans [`AGENTS.md`](../AGENTS.md) (section « Validation ») et [regles-agents.md](regles-agents.md). En résumé :
 
-1. Préciser le résultat attendu et les comportements existants touchés ; lancer la validation sur l’état de départ.
-2. Pour un correctif, écrire un scénario qui échoue avant et réussit après.
-3. Itérer avec `./tools/verify.ps1 -HeadlessOnly`.
-4. En fin de tâche, lancer `./tools/verify.ps1 -GodotPath '<Godot_mono_win64_console.exe>'` (ou définir `RACINGGAME_GODOT`). Ajouter `-ImportAssets` si des ressources sont à importer.
+1. Préciser le résultat attendu et les comportements existants touchés.
+2. Pour un correctif, écrire un scénario headless qui échoue avant et réussit après.
+3. Itérer avec les contrôles ciblés : `RG_ONLY` (fragments donnés par `./tools/rg-only-from-diff.ps1`) et le programme headless, ou `./tools/verify-quick.ps1 -HeadlessOnly`.
+4. En fin de tâche, `./tools/verify-quick.ps1` depuis la racine (Godot pris dans `Godot_exe/`, sinon `-GodotPath` ou `RACINGGAME_GODOT`) ; `-ImportAssets` si des ressources sont à importer, `-Client unreal|all` pour les contrôles Unreal.
 5. Contrôler en jeu le rendu, la caméra et le retour de force matériel, et signaler ce qui reste à tester.
+6. Mettre la documentation à jour dans le même changement ; `python -I tools/check_docs.py` doit passer.
 
 ## Ajouter un véhicule
 
 1. Créer `content/vehicles/<id>/` avec `vehicle.json`, la scène `model.tscn` (racine `Node3D`, enfant `Asset`, quatre pivots de roue) et le GLB.
-2. Suivre le [guide des véhicules](../content/vehicles/README.md) (import, normalisation, manifeste, fiche `SPECIFICATIONS.md`, validation).
-3. Ajouter le véhicule aux tableaux de documentation (guide des véhicules, [tire-model.md](tire-model.md), README audio) et vérifier que le headless le charge.
+2. Suivre le [guide des véhicules](../content/vehicles/README.md) (import, normalisation, manifeste, fiche `SPECIFICATIONS.md`, validation) ; valider le manifeste avec `tools/content/validate_vehicle_schema.py`.
+3. Ajouter le véhicule aux tableaux de documentation ([README](../README.md#choisir-ou-créer-un-véhicule), guide des véhicules, [tire-model.md](tire-model.md), README audio), compléter les tables `EXPECTED*` des scripts `tools/godot/verify_*.gd` et vérifier que le headless le charge.
 
 ## Ajouter une spéciale
 

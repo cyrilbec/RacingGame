@@ -12,5 +12,6 @@ Client Unreal minimal, lancé par le launcher ou en ligne de commande. Seuls les
   explicite (maillages non cuits, un par nœud), nœuds racines tournés de +90. Les écarts mesurés sont dans `import-report.json`.
 - Hôte : réglages dans `Config/DefaultGame.ini` (`VehicleId`, `StageId` et `UserDataDir` vides par défaut), code dans `Source/RacingGame/`.
   Tests : `./tools/unreal/test.ps1`. La DLL se publie avec `./tools/native/publish-host.ps1`.
-- Dossier utilisateur : `%APPDATA%\RacingGame\unreal` (ou `RACINGGAME_USERDATA\unreal`), jamais celui de Godot. À sa création, les commandes de Godot y sont copiées.
+- Dossier utilisateur : `%APPDATA%\RacingGame\unreal` (ou `RACINGGAME_USERDATA\unreal`), jamais celui de Godot. À sa création, les commandes d'un autre moteur y sont copiées (`UserDataMigration.SeedControls`, Godot d'abord).
 - Coexistence avec Godot : chaque moteur a son dossier utilisateur. Avec une fenêtre, l'hôte verrouille ce dossier (`owns_user_data`) ; un second hôte sur le même dossier est refusé (`RG_E_STATE`).
+- Comportement du client (clavier par positions physiques, focus, souris, pause, affichage, audio) : [portage](../../../docs/portage-moteur.md#client-unreal).

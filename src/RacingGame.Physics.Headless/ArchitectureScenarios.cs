@@ -267,7 +267,7 @@ internal static class ArchitectureScenarios
     }
 
     // AOT: every production project except the client and the headless runner declares the analysis and the
-    // warnings-as-errors list of contrat-projets.md.
+    // warnings-as-errors list below.
     private const string AotWarnings = "$(WarningsAsErrors);IL2026;IL2046;IL2057;IL2067;IL2070;IL2072;IL2075;IL2087;IL2090;IL2091;IL3050;IL3051";
 
     private static void VerifyAot(string src)

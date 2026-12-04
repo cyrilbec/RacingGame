@@ -3,7 +3,7 @@ using System.Globalization;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Catalogue d'options (contrat-options.md) : table statique de descripteurs, lecture et écriture par délégués vers les magasins.
+/// Catalogue d'options : table statique de descripteurs, lecture et écriture par délégués vers les magasins.
 /// Façade mince : les règles sont celles des magasins, les groupes sont dans <c>OptionCatalog.*.cs</c>. Thread de l'interface ou du moteur.
 /// </summary>
 public sealed partial class OptionCatalog : IOptionCatalog
@@ -64,7 +64,7 @@ public sealed partial class OptionCatalog : IOptionCatalog
         RefreshCockpitDescriptors();
     }
 
-    /// <summary>Catalogue hors partie sur le dossier utilisateur du contenu (prompt 04).</summary>
+    /// <summary>Catalogue hors partie sur le dossier utilisateur du contenu.</summary>
     public static OptionCatalog Open(HostContent content) => new(content, null, null);
 
     /// <summary>Catalogue branché sur le <see cref="ControlsService"/> d'un <see cref="HostUserData"/>.</summary>

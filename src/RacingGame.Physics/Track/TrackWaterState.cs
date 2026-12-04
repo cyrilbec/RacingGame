@@ -86,7 +86,7 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     public WaterSnapshot? Latest => Volatile.Read(ref _latest);
     /// <summary>
     /// Largest distance, in road metres, between the projected contact (station, offset) of a wheel and a cell the wheel reads or
-    /// writes in one step (plan 35, contrat-grappes.md). Written from <see cref="ApplyWheelPass"/> and <see cref="DepthMeters"/>:
+    /// writes in one step. Written from <see cref="ApplyWheelPass"/> and <see cref="DepthMeters"/>:
     /// along the road the pass writes the row round(station / step) (at most half a step away) and the bilinear read takes the rows
     /// s and s + 1 (at most one step); across the road the pass writes <c>low - 1 .. high + 1</c>, with low and high within half the
     /// tyre width of the contact (cells rounded inwards), so at most half the widest tyre plus one lateral step away (1.5 steps for a
@@ -131,7 +131,7 @@ public sealed class TrackWaterState : RacingGame.Physics.Contracts.ISimulationSt
     public static float Wetness(float depthMeters, float referenceMeters)
         => depthMeters <= 0f ? 0f : 1f - MathF.Exp(-depthMeters / referenceMeters);
 
-    // Snapshot (plan 29, contrat-instantane.md). Saved: depths, cumulated volumes, off-road depth and the publication counters.
+    // Snapshot. Saved: depths, cumulated volumes, off-road depth and the publication counters.
     // Not saved: _layout, _capacity, _velocity*, _stations... (configuration built by the constructor), _fluxStation/_fluxLateral
     // (rewritten by ComputeFlux before ApplyFlux reads them), _latest/_ring (published images: _latest is dropped by the load and
     // the next PublishIfDue rewrites a ring slot from the restored depths).

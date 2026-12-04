@@ -4,7 +4,7 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Surface de l'hôte (plan 22, prompt 18) : par réflexion, aucun type public ni membre public ou protégé de <c>RacingGame.Host</c> ne porte,
+/// Surface de l'hôte : par réflexion, aucun type public ni membre public ou protégé de <c>RacingGame.Host</c> ne porte,
 /// dans sa signature (champ, propriété, paramètre, retour, base, interface), un type de <c>Physics</c>, <c>Session</c> ou <c>Frontend</c>.
 /// Aucune exception : <c>ControlsService</c> est interne.
 /// </summary>

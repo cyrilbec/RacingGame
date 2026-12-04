@@ -2,7 +2,7 @@ extends SceneTree
 
 const Verify := preload("verify_vehicle.gd")
 
-# Captures de rendu de la piste (plan 37, contrat-capture-piste.md), avec affichage :
+# Captures de rendu de la piste, avec affichage :
 # -- --capture <dossier> --stage <id> --state sec|mouille --quality <q> [--debug <mode>]
 # Ecrit <stage>-<etat>-<vue>.png et ajoute une ligne "<stage> <etat> <qualite> gpu_ms=<x>" a gpu.txt (temps GPU moyen en vue depart).
 
@@ -60,7 +60,7 @@ func run() -> void:
 	hide_interface(game)
 	if state == "mouille":
 		game.call("SetRainForVerification", 0.6)
-	# Reglages optionnels : absents tant que les prompts 02 (qualite), 06 (debug) et 14 (mirage) ne les ont pas ajoutes.
+	# Reglages optionnels : appliques seulement si le jeu expose la methode de verification.
 	if quality != "Haut":
 		if game.has_method("SetQualityForVerification"):
 			game.call("SetQualityForVerification", quality)

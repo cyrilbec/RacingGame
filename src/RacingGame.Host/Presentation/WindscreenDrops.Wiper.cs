@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Blade: bead by radial classes, centrifugal transport, deposit at the end of the stroke, striated residual film (contract blade).</summary>
+/// <summary>Blade: bead by radial classes, centrifugal transport, deposit at the end of the stroke, striated residual film.</summary>
 public sealed partial class WindscreenDrops
 {
     private const int BeadClasses = 16;

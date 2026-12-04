@@ -1,5 +1,5 @@
 // État de la route (gomme, billes, débris, eau) lu dans les uniformes globaux publiés par RoadStateTextures.
-// Contrat : docs/plans/archives/37-rendu-piste/contrat-etat-route.md. Valeur nulle par défaut : sans données, rien ne change.
+// Valeur nulle par défaut : sans données, rien ne change.
 
 global uniform sampler2D rg_road_rubber : filter_nearest, repeat_disable;   // RGB8 gomme, billes, débris
 global uniform sampler2D rg_road_water : filter_nearest, repeat_disable;    // R8 eau

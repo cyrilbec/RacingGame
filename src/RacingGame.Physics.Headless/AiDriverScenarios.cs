@@ -132,7 +132,7 @@ internal static class AiDriverScenarios
         VehicleSpecs heavy = reference;
         heavy.MassKg *= 1.3f;
         LapOutcome loaded = Drive(oval, refId + "+30%", in heavy);
-        // Plan 08 (Porsche guidée par cinématique) : mesuré 31,9 s contre 31,4 s (x1,016) ; seuil précédent x1,02, désormais x1,01.
+        // Porsche guidée par cinématique : mesuré 31,9 s contre 31,4 s (x1,016), seuil x1,01.
         Require(loaded.Finished && loaded.Checkpoints == 4 && loaded.MaxOffLineMeters < 3f && loaded.Seconds > first.Seconds * 1.01,
             $"la même IA doit boucler la variante alourdie, plus lentement ({loaded.Seconds:F1} s contre {first.Seconds:F1} s, écart {loaded.MaxOffLineMeters:F1} m)");
         Console.WriteLine($"  IA ovale {refId} +30 % de masse : {loaded.Seconds:F1} s (référence {first.Seconds:F1} s)");

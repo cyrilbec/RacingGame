@@ -9,7 +9,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Spray plume scenarios (plan 40, contrat-panache): split, puffs, concentration, windscreen intake, determinism.</summary>
+/// <summary>Spray plume scenarios: split, puffs, concentration, windscreen intake, determinism.</summary>
 internal static class SprayPlumeScenarios
 {
     private static void Require(bool condition, string message)
@@ -136,7 +136,7 @@ internal static class SprayPlumeScenarios
         Require(allocated == 0, $"{allocated} octets alloués sur 200 Step");
     }
 
-    /// <summary>Publication (plan 40, contrat-frontiere-gerbe): an opponent at 100 km/h on a 1 mm wet flat track, dry control, zero allocation per Fill.</summary>
+    /// <summary>Publication: an opponent at 100 km/h on a 1 mm wet flat track, dry control, zero allocation per Fill.</summary>
     public static void Publication(VehicleSpecs specs)
     {
         (float maxSpray, int puffs, int wetCars, float jet) = Drive(specs, wet: true);

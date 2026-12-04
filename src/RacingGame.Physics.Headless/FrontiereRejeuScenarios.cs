@@ -11,7 +11,7 @@ using HostVehicleCatalog = RacingGame.Frontend.Content.VehicleCatalog;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence du rejeu et des catalogues (plan 22, prompt 15) : <see cref="HostSettings.Vehicles"/>, <see cref="HostSettings.Stages"/>,
+/// Équivalence du rejeu et des catalogues : <see cref="HostSettings.Vehicles"/>, <see cref="HostSettings.Stages"/>,
 /// <see cref="HostSettings.StageVisual"/> et <see cref="HostCoordinates"/> égalent les catalogues et <see cref="EngineCoordinates"/> que
 /// le client appelait ; <see cref="HostReplays.TryPrepare"/> égale le verdict que calculait <c>ReplayLauncher</c> (cas exact, empreinte
 /// de circuit, version du solveur, fréquence, véhicule absent, identifiant invalide, fichier absent ou illisible). Valeurs relevées

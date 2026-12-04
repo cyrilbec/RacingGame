@@ -87,7 +87,7 @@ internal static class RubberBaselineTool
     private const float TrackingAllowanceMeters = .8f;
 
     /// <summary>
-    /// Plan 34: the axis of an imported circuit (Sebring) passes 1.5 m from a wall and the driver tracks its line 0.5 m wide
+    /// The axis of an imported circuit (Sebring) passes 1.5 m from a wall and the driver tracks its line 0.5 m wide
     /// in a bend: the car centre came within 1 m of the wall, the baseline lap hit it and spun. The flat oval has no such
     /// tracking error, so the wall stands 1 m from the axis (the car half width): a wall that close on the right of the
     /// axis, from the first straight through the bends, must not stop the baseline lap.

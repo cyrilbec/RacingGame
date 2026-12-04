@@ -3,7 +3,7 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Physics;
 
-/// <summary>Contacts with other cars (plan 29): impulses accumulated as velocity changes, applied at the start of the next step.</summary>
+/// <summary>Contacts with other cars: impulses accumulated as velocity changes, applied at the start of the next step.</summary>
 public sealed partial class VehicleSimulator : IChassisCollisionBody
 {
     private Vector3 _pendingLinearVelocity, _pendingAngularVelocity;

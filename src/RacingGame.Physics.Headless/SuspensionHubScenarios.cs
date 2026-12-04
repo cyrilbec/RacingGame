@@ -6,7 +6,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Suspension hub data (plan 08, prompt 07): the pose published in the snapshot is a read-only copy of what the solver computes.
+/// Suspension hub data: the pose published in the snapshot is a read-only copy of what the solver computes.
 /// With <c>kinematics</c> the published axis, rack and lever-free quantities equal the table sample bit for bit; without the
 /// block the wheel slides on the vertical axis and the compressions published are those of the snapshot. Reading the snapshot
 /// every step must not change the simulation (hash of the final state), and it allocates nothing on the client side by design.

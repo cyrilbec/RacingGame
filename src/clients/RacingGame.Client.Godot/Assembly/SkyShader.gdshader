@@ -1,5 +1,5 @@
-// Ciel du plan 37 (prompt 10) : atmosphère de Rayleigh et de Mie (paramètres par défaut du PhysicalSkyMaterial de Godot) et nuages
-// volumétriques en marche de rayons, pilotés par les uniformes globaux rg_cloud_* de CloudField.cs (contrat-nuages.md).
+// Ciel : atmosphère de Rayleigh et de Mie (paramètres par défaut du PhysicalSkyMaterial de Godot) et nuages
+// volumétriques en marche de rayons, pilotés par les uniformes globaux rg_cloud_* de CloudField.cs.
 // Les nuages sont calculés au quart de résolution ; la radiance (reflets, ambiance) en reçoit une version à pas réduits.
 shader_type sky;
 render_mode use_quarter_res_pass;
@@ -32,7 +32,7 @@ const float SUN_ENERGY = 1000.0;
 const float RAYLEIGH_ZENITH = 8.4e3;
 const float MIE_ZENITH = 1.25e3;
 const vec3 UP = vec3(0.0, 1.0, 0.0);
-// Part de l'extinction du contrat appliquée au rayon de vue (la lumière garde sigma entier) : adoucit les bords et le grain des pas.
+// Part de l'extinction appliquée au rayon de vue (la lumière garde sigma entier) : adoucit les bords et le grain des pas.
 const float VIEW_EXTINCTION = 0.4;
 // Dôme des nuages (fractions de l'épaisseur) : sommet = base + hauteur * demi-ellipse de d, avec des bosses et un sommet adouci.
 const float DOME_BASE = 0.08;
@@ -101,10 +101,10 @@ float noise3(vec3 x) {
 		f.z);
 }
 
-// d = clamp((cov - (1 - couverture)) / max(couverture, 0,05), 0, 1) * profil(h) * detail (contrat-nuages.md).
+// d = clamp((cov - (1 - couverture)) / max(couverture, 0,05), 0, 1) * profil(h) * detail.
 // Pour le ciel seul, le nuage est un dôme : la hauteur du sommet suit la racine de d (profil d'une demi-ellipse), donc nulle sur le bord et
 // maximale au coeur ; la hauteur reste de l'ordre de la largeur, sans colonnes verticales. La base reste plate. Les ombres de nuages
-// (prompt 11) utilisent d sans détail ni dôme.
+// utilisent d sans détail ni dôme.
 float cloud_density(vec3 p, bool fine) {
 	float base = rg_cloud_params.w;
 	float thickness = rg_cloud_params_b.x;

@@ -17,7 +17,7 @@ Depuis n'importe quel dossier du dépôt :
 ./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday -Id sebring -Name "Sebring International Raceway"
 ```
 
-Ce cas réel (mod Sebring, layout `raceday`) a été converti sans réduction de texture. Le package obtenu fait une route de 5 843 m, avec un avertissement, et la commande a duré 64 s.
+Pour ce cas réel (mod Sebring, layout `raceday`, sans réduction de texture), le package obtenu a une route de 5 843 m, avec un avertissement, et la commande dure environ 64 s.
 
 | Paramètre | Rôle |
 |---|---|
@@ -38,19 +38,20 @@ Ce cas réel (mod Sebring, layout `raceday`) a été converti sans réduction de
 Chaque étape est chronométrée. La commande s'arrête au premier échec, avec un message qui nomme l'étape et un code de retour 1.
 
 1. **Identifiant** : vérifie qu'un package de même `id` n'existe pas déjà, sauf avec `-Force`.
-2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` et `attribution.json`, puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
+2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` (sols multicouches) et `attribution.json`, puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
 3. **Headless** : compile `src/RacingGame.Physics.Headless`.
 4. **Cartes** (sauf `-SkipMaps`) : construit la carte de drainage, puis la carte de gomme.
 5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.
-6. **Rangement** : voir section 5.
-7. **Godot** (avec `-ImportGodot`) : lance l'import Godot et affiche les erreurs.
-8. **Hauteurs** (avec `-ImportGodot`) : lance `tools/godot/bake-far-height.ps1`, qui écrit `far_height.bin` (champ de hauteur des ombres lointaines, Godot avec affichage) et le contrôle visuel `artifacts/far-height/<id>.png`. Sans `-ImportGodot`, la commande imprime la ligne à lancer après l'import. Fichier suivi par git, comme `rubber.bin`.
-9. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
+6. **Cuisson** : `tools/content/bake-road-uv.ps1 -Stage <id> -SkipGodot` cuit les coordonnées de route dans le GLB et écrit `road_materials.json`, avant le rangement (voir ci-dessous).
+7. **Rangement** : voir section 5.
+8. **Godot** (avec `-ImportGodot`) : lance l'import Godot et affiche les erreurs.
+9. **Hauteurs** (avec `-ImportGodot`) : lance `tools/godot/bake-far-height.ps1`, qui écrit `far_height.bin` (champ de hauteur des ombres lointaines, Godot avec affichage) et le contrôle visuel `artifacts/far-height/<id>.png`. Sans `-ImportGodot`, la commande imprime la ligne à lancer après l'import. Fichier suivi par git, comme `rubber.bin`.
+10. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
 
 ### Cuissons et fichier écrit à la main
 
-- **Coordonnées de route** (`TEXCOORD_1`) : `./tools/bake-road-uv.ps1 -Stage <id>`, lancée par l'import. Elle ajoute les coordonnées de route au GLB ; code de retour non nul en cas d'échec.
-- **Hauteurs des ombres lointaines** : `./tools/bake-far-height.ps1 -Stage <id>`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé.
+- **Coordonnées de route** (`TEXCOORD_1`) : `./tools/content/bake-road-uv.ps1 -Stage <id> [-SkipGodot] [-Store]`, lancée par l'import (étape 6). Elle exporte les repères de route, ajoute les coordonnées de route au GLB, écrit `road_materials.json` et, sans `-SkipGodot`, réimporte les ressources dans Godot ; code de retour non nul en cas d'échec. Détails : [road_uv](../tools/content/road_uv/README.md).
+- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024` et `sebring` (`ValidateSet` du script).
 - **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`.
 
 ## 3. Choisir un layout et lire le rapport
@@ -78,13 +79,13 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 - **Spéciale point à point** : le départ est sur `AC_TIME_0`, l'arrivée sur le `AC_TIME_n` le plus éloigné. Sans porte `AC_TIME_n` d'arrivée, l'arrivée est placée à la fin de l'axe et deux passages sont répartis à parts égales ; les deux cas donnent un avertissement.
 - **KN5 animés ou illisibles** : ignorés avec un avertissement. Le décor de ces fichiers manque dans le GLB.
 - **`ROTATION` d'un objet** : non appliquée, seule `POSITION` l'est. Un avertissement le signale.
-- **Arbres en cartes** : les cartes d'arbres du GLB ne restent pas à plat. `tools/content/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>` écrit `vegetation.json`, lu par le client pour les arbres 3D (essence, échelle, pied au sol). Le script refuse un repère route/visuel incohérent (médiane d'asphalte à 8 m ou plus) ; `--report` et `--sheet` donnent le bilan et une planche.
+- **Arbres en cartes** : les cartes d'arbres du GLB ne restent pas à plat. `tools/content/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>` écrit `vegetation.json`, lu par le client pour les arbres 3D (format : [Arbres 3D](../content/stages/README.md#arbres-3d)). La configuration de Sebring est `tools/content/assetto_corsa/vegetation/sebring.json`. Le script refuse un repère route/visuel incohérent (médiane d'asphalte à 8 m ou plus) ; `--report` et `--sheet` donnent le bilan et une planche.
 - **`ext_config.ini` (CSP)** : ignoré. Les effets de ce fichier n'apparaissent pas dans le package.
 - **Carte de gomme en échec** : la commande s'arrête à l'étape 4 et propose `-SkipMaps`. Relancez avec `-SkipMaps` pour importer sans carte de gomme, ou corrigez la cause d'abord. Le journal est donné dans le message d'échec.
 
 ## 5. Rangement des ressources
 
-- Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials.json`, les `.import` de Godot.
+- Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials.json`, `road_materials.json`, `materials_look.json`, `vegetation.json`, les `.import` de Godot.
 - Le GLB (`*.glb`) et les textures de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/content/sync-assets.ps1`.
 - Dans un worktree, la commande range elle-même les fichiers : le magasin est celui du dépôt principal.
 - Après fusion, lancez `tools/content/sync-assets.ps1` depuis le dépôt principal pour recréer les liens.
@@ -107,7 +108,7 @@ Droits : le mod reste la propriété de son auteur. `attribution.json` garde le 
 Tests de l'outil (depuis la racine) :
 
 ```powershell
-python -I -m unittest discover -s tools/assetto_corsa -p test_import_ac_track.py
+python -I -m unittest discover -s tools/content/assetto_corsa -p test_import_ac_track.py
 ```
 
 Le mini-mod synthétique est construit par `ac_track_fixture.py` pendant les tests. Il couvre les circuits, les layouts, les spéciales, les clés inconnues et les instances. Il n'a pas besoin de fichiers AC réels.

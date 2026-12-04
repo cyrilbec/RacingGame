@@ -133,8 +133,8 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
 
         Console.WriteLine($"  virage rapide : pic demandé à la base {peak:F2} N·m (couple physique brut {rawPeak:F2} N·m) à {peakSpeed:F1} m/s, {clipped} pas au-delà du plafond de {ceiling:F1} N·m, arrêt : {reason}");
         Require(measuredSteps >= 2 * Hz, $"virage rapide non valide : {measuredSteps / (float)Hz:F1} s mesurées après l’établissement ({reason})");
-        // Plan 31, prompt 19 : l'invariant est l'absence d'écrêtage (aucun pas au-delà du plafond, pic sous le plafond). La marge de 10 %
-        // du réglage d'origine dépendait de la voiture (pic de colonne x poids global 0,19) ; sa valeur mesurée est au journal du plan 31 (prompt 18).
+        // L'invariant est l'absence d'écrêtage (aucun pas au-delà du plafond, pic sous le plafond). La marge de 10 %
+        // du réglage d'origine dépendait de la voiture (pic de colonne x poids global 0,19) : elle n'est pas vérifiée.
         Require(clipped == 0 && peak <= ceiling, $"le couple de {peak:F2} N·m dépasse le plafond de {ceiling:F1} N·m (écrêtage)");
     }
 
@@ -359,7 +359,7 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
 
     private sealed class Trial
     {
-        /// <summary>Report mode only (plan 07, Prompt 02): processor settings used by every new trial instead of the shipped defaults.</summary>
+        /// <summary>Report mode only: processor settings used by every new trial instead of the shipped defaults.</summary>
         public static RacingGame.ForceFeedback.ForceFeedbackSettings? SettingsOverride;
         private readonly VehicleSimulator _solver;
         private readonly VehicleSpawn _spawn;

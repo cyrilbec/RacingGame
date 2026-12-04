@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Plume settings; defaults are the contract constants (plan 40).</summary>
+/// <summary>Plume settings; defaults are the contract constants.</summary>
 internal readonly record struct SprayPlumeSettings
 {
     public const float DefaultGrooveDrainageM2PerS = 0.05f, DefaultMistFractionMax = 0.05f;

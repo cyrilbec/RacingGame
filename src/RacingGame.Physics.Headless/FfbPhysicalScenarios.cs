@@ -6,9 +6,8 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Force feedback in pure physics (lot S5 of the tire-physics plan, plan 07): aligning torque Mz(alpha) and spontaneous counter-steer
-/// carried by the physical column torque alone (the synthetic front-saturation and rear-breakaway components were removed in Prompt 06;
-/// the former A/B runs, A with the components and B without, are now the single physical run, the former B).
+/// Force feedback in pure physics: aligning torque Mz(alpha) and spontaneous counter-steer
+/// carried by the physical column torque alone (a single physical run, no synthetic component).
 /// </summary>
 internal sealed partial class FfbPhysicsScenarios
 {
@@ -56,7 +55,7 @@ internal sealed partial class FfbPhysicsScenarios
         return samples;
     }
 
-    // Reference Mz(alpha) of a racing slick, normalized (plan 07, Prompt 04; sources and reading in docs/force-feedback.md, "Courbe de référence Mz(α)"):
+    // Reference Mz(alpha) of a racing slick, normalized (sources and reading in docs/force-feedback.md, "Courbe de référence Mz(α)"):
     // the aligning torque peaks at 0.38 to 0.55 of the slip angle of the lateral force peak, and falls to between -0.10 and 0.35 of its own
     // peak at that angle (the pneumatic trail is spent; it does not stay at its zero-slip value).
     private const float RefMzPeakAngleMin = .38f, RefMzPeakAngleMax = .55f, RefMzAtFyPeakMin = -.10f, RefMzAtFyPeakMax = .40f;

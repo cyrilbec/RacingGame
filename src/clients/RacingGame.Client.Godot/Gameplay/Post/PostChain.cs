@@ -3,9 +3,9 @@ using Godot;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Chaîne de post-traitement (plan 37, contrat-post.md) : un <see cref="Compositor"/> posé sur la caméra de jeu seule (jamais sur les
+/// Chaîne de post-traitement : un <see cref="Compositor"/> posé sur la caméra de jeu seule (jamais sur les
 /// rétroviseurs ni l'environnement), dont les effets sont ajoutés selon <see cref="RenderQualitySettings.Has"/>. Ordre fixe :
-/// 1. <see cref="CloudShadowEffect"/> (ombres de nuages et ombres lointaines) ; 2. mirage (prompt 14) ; 3. flou de mouvement (prompt 13).
+/// 1. <see cref="CloudShadowEffect"/> (ombres de nuages et ombres lointaines) ; 2. mirage ; 3. flou de mouvement.
 /// </summary>
 internal sealed class PostChain
 {

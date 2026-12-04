@@ -12,7 +12,7 @@ using ReplayCommand = RacingGame.Host.ReplayCommand;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence des entrées (plan 22, prompt 13) : <see cref="HostCommands"/> donne le même état d'hôte que les appels directs sur
+/// Équivalence des entrées : <see cref="HostCommands"/> donne le même état d'hôte que les appels directs sur
 /// <see cref="CameraRig"/> et que <c>SendAction</c> ; <see cref="HostEvents"/> restitue dans l'ordre actions, avis et messages de cockpit ;
 /// les DTO jumeaux égalent les originaux par réflexion ; aucune allocation par appel.
 /// </summary>

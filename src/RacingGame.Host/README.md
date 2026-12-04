@@ -19,17 +19,17 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` si la disposition change, et mettre à jour le contrat du plan.
+2. Incrémenter `FrameView.CurrentVersion` (7 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
-4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont listées dans le contrat.
+4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont les tables `ZeroAllowed`, `Marginal` et `ReadElsewhere` de `FrontiereClientScenarios.cs`.
 5. Relancer `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header` et versionner `rg_frame_view.h` (le scénario « natif : en-tête à jour » échoue sinon).
 
 ## Types publics principaux
 
 - `GameHost` : point d'entrée de la composition et de la boucle.
 - `HostOptions` : options de lancement (dont `--replay` et `Opponents`, 31 véhicules adverses au plus, sans effet pendant un rejeu ; l'hôte câble l'IA : un `AiDriver` par adversaire, créé une fois à la composition, à partir de la capacité de conduite fournie par `OpponentCapability` ; sans elle ni fabrique explicite, les adversaires restent immobiles). `RacingGame.Host` référence `RacingGame.AI` ; `Session` ne le référence pas.
-- `FrameView.Opponents` / `OpponentCount` (version 4) et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
-- `FrameView.SprayCars` / `SprayPuffs` / `SprayPuffCount` / `WindscreenSprayKgPerM2PerS` (version 5, plan 40) : gerbes d'eau écrites par `SprayPublisher` (`SprayPlume`), joueur et adversaires.
+- `FrameView.Opponents` / `OpponentCount` et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
+- `FrameView.SprayCars` / `SprayPuffs` / `SprayPuffCount` / `WindscreenSprayKgPerM2PerS` : gerbes d'eau écrites par `SprayPublisher` (`SprayPlume`), joueur et adversaires.
 - `HostAction` : actions envoyées par le client (identifiants stables).
 - `OptionCatalog` (`IOptionCatalog`, `Options/`) : table d'`OptionEntry` (un descripteur par option : borne, défaut, visibilité, écriture) lue par le launcher (`OptionReader`) et par `SessionSetup` du client ; `OptionCatalog.Open(content)` hors partie, `OpenInGame` en partie. `IsReadOnly` quand un jeu tourne.
 - `HostUserData` : dossier utilisateur par moteur (`HostPaths`, `UserDataLock`), migration et copie des commandes, `SessionRequest` (fichier de requête de session) ; `GameHost.Create` prend le verrou, `Dispose` le libère. `EngineSession` lance le jeu depuis le launcher, ouvre le lien ([lien avec le launcher](#lien-avec-le-launcher)).
@@ -54,7 +54,7 @@ UTF-8, un objet JSON par ligne, champ `type` en tête (`LinkMessages.cs`, contex
 |---|---|---|
 | jeu → launcher | `hello` | `version` (1), `engine` (`godot`, `unreal`), `pid`, `window` (poignée de la fenêtre du jeu, 0 sans fenêtre) |
 | launcher → jeu | `welcome` | `version` (1), `pid`, `window` (poignée de la fenêtre du launcher, 0 sans fenêtre) |
-| jeu → launcher | `state` | `revision`, `options` (`id`, `n`, `c`, `v`, `e`, `choices` pour un choix) |
+| jeu → launcher | `state` | `revision`, `options` (`id`, `n`, `c`, `v`, `e`, `choices` pour un choix), `descriptors` (descripteurs du jeu, omis si inchangés) |
 | launcher → jeu | `set` | `seq`, `id`, `n`, `c` |
 | jeu → launcher | `setResult` | `seq`, `status` (`OptionSetStatus`) |
 | jeu → launcher | `paused` | `page` (`session` ou `ffb`) |
@@ -79,7 +79,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 - `resume` (ou Échap dans la fenêtre du jeu) : `resumed` part, puis le décompte de reprise (`ResumeCountdownSeconds`, 3 s) ; `restart` relance l'essai (`QueueReset`) puis reprend.
 - `quit` lève `HostEventKind.QuitRequested` ; `ended` part dans `Dispose`.
 - Lien rompu pendant la pause : retour à `HostPauseState.Paused` (pause autonome), Échap reprend.
-- Le client n'ajoute rien à la pause du plan 25, sauf le bandeau « Pause — réglages dans le launcher » (`MinimalHud.Fault.cs`).
+- Le client n'ajoute rien à la pause liée, sauf le bandeau « Pause — réglages dans le launcher » (`MinimalHud.Fault.cs`).
 
 ### EngineSession
 
@@ -94,13 +94,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT. `tools/native/publish-host.ps1` la publie et contrôle ses 17 exports `rg_*`. L'en-tête est `src/RacingGame.Host.Native/include/rg_host.h` (`RG_API_VERSION` 2).
-
-- **Options** : `rg_host_options` fait 104 octets ; `struct_size` différent → `RG_E_ARGUMENT`. Champs : `content_root`, `user_data_dir` (NULL = dossier du moteur), `vehicle_id` et `stage_id` (les deux NULL = requête de session), `replay_path`, `session_path`, `link_name`, `owns_user_data`, `engine`, `audio`, `focused`, `window_handle`, et les rappels `is_key_down` et `log`.
-- **Traduction seule** : `NativeHost.Create` ne fait que traduire en `HostOptions`. Le choix de la partie (`NativeHost.Choose`) suit l'ordre du contrat : `session_path`, puis dernière partie, puis identifiants. `NativeHost.Resolve` (`rg_session_resolve`) rend les mêmes identifiants sans hôte ni verrou.
-- **Erreurs** : `RG_E_ARGUMENT` (-1), `RG_E_STATE` (-2, verrou déjà tenu), `RG_E_DATA` (-3), `RG_E_INTERNAL` (-4) ; le texte est lu par `rg_last_error`.
-- **Constantes** : `RG_EVENT_*`, `RG_PAUSE_*`, `RG_POINTER_*`, `RG_QUALITY_*` et `RG_DISPLAY_*` ont les valeurs des énumérations de `Host`. Le scénario « natif : constantes » le vérifie.
-- **Touches** : `include/rg_keys.h` reprend `HostKeys` ; `tools/native/bench/rg_win_keys.h` associe chaque touche à son code de balayage (voir [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel)).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (17 exports `rg_*`, `RG_API_VERSION` 2, en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 

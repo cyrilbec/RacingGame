@@ -8,7 +8,7 @@ using RacingGame.Host;
 namespace RacingGame.Launcher;
 
 /// <summary>
-/// Lecteur générique (table « Lecteur » de contrat-options.md) : reçoit un catalogue et des groupes, construit une ligne par option,
+/// Lecteur générique : reçoit un catalogue et des groupes, construit une ligne par option,
 /// affiche <c>GetState</c> et appelle <c>Set</c>. Aucune règle : bornes, visibilité, unités viennent du catalogue.
 /// </summary>
 public sealed class OptionReader : UserControl

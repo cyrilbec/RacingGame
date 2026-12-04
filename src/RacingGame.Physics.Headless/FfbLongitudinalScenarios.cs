@@ -4,7 +4,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 07, Prompt 05. Lock-up, wheelspin, ABS and traction control as the physics gives them: the longitudinal-force moment about the
+/// Lock-up, wheelspin, ABS and traction control as the physics gives them: the longitudinal-force moment about the
 /// front pivots (<c>LongitudinalForcePivotMomentNm</c> x <c>WheelToColumnRatio</c>, the future <c>LongitudinalNm</c>), without any synthetic cue.
 /// The scenario reads the frequency content of that signal and checks it at 400 Hz.
 /// </summary>

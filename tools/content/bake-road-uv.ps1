@@ -3,7 +3,7 @@
 Cuit TEXCOORD_1 (station, décalage de route) dans le GLB d'un circuit : repères, cuisson, rangement, réimport Godot.
 
 .DESCRIPTION
-Plan 37, prompt 05 (contrat-uv-route.md, sections 3 et 4). Code 0 seulement si toutes les étapes ont réussi.
+Code 0 seulement si toutes les étapes ont réussi.
 Le GLB cuit remplace celui du circuit. sync-assets.ps1 copie le magasin <depot>-ressources vers l'arbre : un GLB cuit seulement
 dans l'arbre est signalé DIFFERE. Avec -Store, le GLB cuit est donc aussi rangé dans le magasin (fichier remplacé, jamais écrit en
 place : les liens physiques des autres arbres gardent leur ancien contenu). Sans -Store, le magasin n'est pas touché.

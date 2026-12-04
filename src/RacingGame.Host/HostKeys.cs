@@ -3,7 +3,7 @@ using RacingGame.Controls;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Codes des touches de la frontière (contrat-frontiere.md) : ceux de <c>Godot.Key</c> (Godot 4), lus comme des positions physiques
+/// Codes des touches de la frontière : ceux de <c>Godot.Key</c> (Godot 4), lus comme des positions physiques
 /// (nom de la touche sur un clavier QWERTY américain). C'est l'espace des profils et de <c>rg_keys.h</c>.
 /// </summary>
 public static class HostKeys

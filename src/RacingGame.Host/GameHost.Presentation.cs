@@ -4,7 +4,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Host;
 
-// Lectures de présentation tirées des commandes (plan 25, prompt 13) : transmission, cadences FFB, diagnostic de boîte, télémétrie FFB.
+// Lectures de présentation tirées des commandes : transmission, cadences FFB, diagnostic de boîte, télémétrie FFB.
 public sealed partial class GameHost
 {
     private static readonly long TelemetryIntervalTicks = Stopwatch.Frequency / 20;

@@ -7,7 +7,7 @@ using RacingGame.Host.Native;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Racine de composition native (plan 38, prompt 01) : composition sans Godot et table des touches.</summary>
+/// <summary>Racine de composition native : composition sans Godot et table des touches.</summary>
 internal static unsafe partial class NativeHostScenarios
 {
     private const string VehicleId = "porsche_992_gt3_cup";

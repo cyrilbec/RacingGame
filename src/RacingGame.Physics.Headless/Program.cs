@@ -61,7 +61,7 @@ if (args.Contains("--offtrack-calibration", StringComparer.Ordinal))
     return 0;
 }
 
-// --damage-report : outil de calibration des dégâts (plan 14), retiré des arguments avant l'analyse des options.
+// --damage-report : outil de calibration des dégâts, retiré des arguments avant l'analyse des options.
 bool damageReport = args.Contains("--damage-report", StringComparer.Ordinal);
 if (damageReport) args = args.Where(argument => argument != "--damage-report").ToArray();
 
@@ -89,7 +89,7 @@ string[] onlyFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("R
 string[] skipFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("RG_SKIP"));
 int executed = 0;
 int gaps = 0;
-// Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
+// Mode chantier : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
 bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
 // RG_LIST=1 : écrit « LIST  <libellé> » pour chaque contrôle retenu, sans l'exécuter.
 bool listOnly = Environment.GetEnvironmentVariable("RG_LIST") == "1";
@@ -258,7 +258,7 @@ Run("débris : format et rejeu", () => TrackDebrisScenarios.FormatAndReplay(Load
 RunTuned("sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)", () => SoilScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("sol meuble : texture et chasse du retour de force (Porsche 992)", () => OffTrackFfbScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("surfaces : contamination et bilan de dépôt", OffTrackGripScenarios.Contamination);
-// Plan 08, prompt 05 : les contrôles de surfaces et de carrossage mesurent le modèle de pneu, pas la suspension. Le premier prend un virage de 2,1 g demandé,
+// Les contrôles de surfaces et de carrossage mesurent le modèle de pneu, pas la suspension. Le premier prend un virage de 2,1 g demandé,
 // très au-delà de la limite, où l'issue (maintien ou tête-à-queue) dépend du moindre réglage de la voiture ; le second règle le carrossage par le modèle de pneu.
 // Ils tournent donc sur la Porsche à roue coulissante (LegacyPorsche), la voiture livrée est couverte par les autres contrôles.
 Run("surfaces : freinage, virage, vibreurs et pneus sales (Porsche 992 à roue coulissante)", () => OffTrackGripScenarios.VehicleGrip(LegacyPorsche()));
@@ -307,7 +307,7 @@ Run("options : écriture (groupes session, weather, render, simulation)", Option
 Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);
 Run("options : équivalence magasins (valeur relue par le magasin source)", OptionsScenarios.Equivalence);
 Run("options : application en partie (car.abs et ffb.gain sur l'hôte headless)", OptionsScenarios.EnPartie);
-Run("options : réglage au volant (FfbTune, vert au prompt 12)", OptionsScenarios.ReglageVolant);
+Run("options : réglage au volant (FfbTune)", OptionsScenarios.ReglageVolant);
 Run("options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)", OptionsScenarios.Dossier);
 Run("options : commandes copiées (SeedControls)", OptionsScenarios.Copiees);
 Run("options : contenu hors moteur (DirectoryHostContent sur le client)", OptionsScenarios.ContenuHorsMoteur);
@@ -327,7 +327,7 @@ Run("lien : options à distance (state, Set distant, id inconnu, réglage au vol
 Run("lien : pause (Échap, FfbSettings, resume, couple nul, 0 octet par Tick)", LinkScenarios.Pause);
 Run("lien : recommencer et quitter (restart, quit, ended)", LinkScenarios.RecommencerEtQuitter);
 Run("lien : rupture (launcher détruit en PausedInLauncher)", LinkScenarios.Rupture);
-Run("lien : autonome (sans lien, plan 25 inchangé)", LinkScenarios.Autonome);
+Run("lien : autonome (sans lien)", LinkScenarios.Autonome);
 Run("lien : session liée (EngineSession à démarreur simulé)", LinkScenarios.SessionLiee);
 Run("frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions sans clavier)", InputFrontierScenarios.ClavierHote);
 Run("frontière : rejeu (Espace, PageUp, PageDown, Retour arrière)", InputFrontierScenarios.Rejeu);
@@ -757,7 +757,7 @@ Run("tableau de bord : signaux, point de passage optimal, limiteur de stand, car
     DashboardScenarios.EngineThermal(amgSpecs);
 });
 Run("cockpit : ABS et antipatinage réglables (Porsche 992)", () => CockpitScenarios.Aids(LoadSpecs(porscheConfigPath)));
-RunTuned("cockpit : modulateur ABS à cycles (Porsche 992)", () => AbsModulatorScenarios.Verify(LoadSpecs(porscheConfigPath), porscheConfigPath, cycleRateTolerance: .17f)); // plan 08 (Porsche guidée par cinématique) : mesuré 16,4 %, tolérance précédente ±15 %, désormais ±17 %
+RunTuned("cockpit : modulateur ABS à cycles (Porsche 992)", () => AbsModulatorScenarios.Verify(LoadSpecs(porscheConfigPath), porscheConfigPath, cycleRateTolerance: .17f)); // Porsche guidée par cinématique : mesuré 16,4 %, tolérance ±17 %
 Run("cockpit : répartition de freinage (Porsche 992)", () => CockpitScenarios.BrakeBias(LoadSpecs(porscheConfigPath)));
 Run("cockpit : cartographie de pédale (Porsche 992)", () => CockpitScenarios.ThrottleShape(LoadSpecs(porscheConfigPath)));
 Run("cockpit : cartographies moteur (Porsche 992)", () => CockpitScenarios.EngineMaps(LoadSpecs(porscheConfigPath)));
@@ -870,7 +870,7 @@ bool Skipped(string name)
     return true;
 }
 
-// Contrôle de réglage (plan 31) : même filtre et même répartition que Run ; marqueur présent, l'exception est un ECART, pas un échec.
+// Contrôle de réglage : même filtre et même répartition que Run ; marqueur présent, l'exception est un ECART, pas un échec.
 void RunTuned(string name, Action test)
 {
     if (!CheckFilter.Matches(name, onlyFragments)) return;

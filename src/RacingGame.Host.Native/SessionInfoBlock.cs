@@ -45,7 +45,7 @@ internal unsafe struct RgSessionInfo
 }
 
 /// <summary>
-/// Bloc natif unique de <c>rg_host_session_info</c> (contrat-session-info.md) : structures, puis chaînes UTF-8 terminées par 0 et
+/// Bloc natif unique de <c>rg_host_session_info</c> : structures, puis chaînes UTF-8 terminées par 0 et
 /// tableaux <c>float</c> à la suite. Libéré par <see cref="Dispose"/>.
 /// </summary>
 internal sealed unsafe class SessionInfoBlock : IDisposable

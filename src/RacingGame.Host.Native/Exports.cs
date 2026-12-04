@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace RacingGame.Host.Native;
 
 /// <summary>
-/// API C de l'hôte (contrat-api-c.md). Chaque export attrape toute exception, mémorise son message (<see cref="ExportErrors"/>) et rend
+/// API C de l'hôte. Chaque export attrape toute exception, mémorise son message (<see cref="ExportErrors"/>) et rend
 /// un code ; aucune exception ne traverse la frontière.
 /// </summary>
 internal static unsafe class Exports

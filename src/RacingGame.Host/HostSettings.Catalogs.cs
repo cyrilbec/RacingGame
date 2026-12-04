@@ -21,7 +21,7 @@ public sealed record StageOption(string Id, string DisplayName, bool HasRubberMa
 /// <summary>Où trouver la scène visuelle d'une spéciale : chemin relatif au contenu, dossier du paquet, scène partagée ou non.</summary>
 public readonly record struct StageVisualLocation(string ScenePath, string PackageDirectory, bool Shared);
 
-// Catalogues de véhicules et de spéciales du menu (contrat-entrees.md, HostSettings) : façade des catalogues de Frontend.
+// Catalogues de véhicules et de spéciales du menu (HostSettings) : façade des catalogues de Frontend.
 public sealed partial class HostSettings
 {
     /// <param name="sceneExists">Validation de la scène du véhicule (chemin relatif au contenu) par le moteur.</param>
@@ -48,8 +48,8 @@ public sealed partial class HostSettings
     }
 
     /// <summary>
-    /// Transitoire (prompt 17) : manifeste complet d'un véhicule, pour les écrans de tableau de bord et les essuie-glaces que le
-    /// client lit encore dans <c>VehiclePackageDefinition</c>. <paramref name="manifestPath"/> est relatif au contenu.
+    /// Manifeste complet d'un véhicule, pour les options qui en dépendent (écrans de tableau de bord, essuie-glaces).
+    /// <paramref name="manifestPath"/> est relatif au contenu.
     /// </summary>
     internal static VehiclePackageDefinition ReadVehiclePackage(HostContent content, string manifestPath) =>
         FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition;

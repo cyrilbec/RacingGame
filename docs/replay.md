@@ -10,7 +10,7 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 | `ReplayHeader` | Version du format, identifiants de véhicule et de circuit, empreintes SHA-256 de leur configuration, version du solveur, fréquence de physique, origine (`Player`, `VirtualDriver`, `Other`), mode de dégâts (`Off`, `VisualOnly`, `Full`, réappliqué au solveur au rejeu), paramètres libres du pilote (texte contre texte), résultat d'intégrité facultatif. |
 | `ReplayIntegrity` | Résultat de la course d'origine : chrono, portes franchies, pose finale. `FromStep` le lit sur une `PublishedStep`. |
 | `ReplayRecorder` | Décorateur d'`IDriverCommandSource` : relaie `GetCommand`, `Reset` (qui démarre un nouvel enregistrement), `UsesTarmacAssist` et `SteeringLockExcessRadians`, et mémorise la commande de chaque pas. `ToFile(header, spawn)` fige l'enregistrement. Une session qui n'en reçoit pas ne paie rien. |
-| `ReplaySource` | `IDriverCommandSource` qui sert les commandes pas à pas (`StepNumber` 1 à N). Après la dernière : commande neutre (`Brake` = `NeutralBrake` = 0,2, sans gaz ni braquage, rapport et type d'embrayage de la dernière commande) ; `IsFinished` vaut vrai dès que la dernière commande a été servie ; `Reset()` repart du pas 1. |
+| `ReplaySource` | `IDriverCommandSource` qui sert les commandes pas à pas (`StepNumber` 1 à N). Après la dernière : commande neutre (`Brake` = `NeutralBrake` = 0,2, sans gaz ni braquage, rapport, type d'embrayage et sélection de cockpit de la dernière commande) ; `IsFinished` vaut vrai dès que la dernière commande a été servie ; `Reset()` repart du pas 1. |
 | `ReplayCompatibility` | `Check(header, ReplayEnvironment)` rend un `ReplayVerdict` : `Exact`, `Avertissement` ou `Refus`, avec un message en français. |
 | `ReplayHash` | `Sha256Hex` (octets, flux, texte) et `OfFile(chemin)`, en hexadécimal minuscule (64 caractères). |
 | `ReplayCommand` | `AreIdentical(a, b)` : égalité sur les bits exacts (NaN, -0 et champ de cockpit absent compris). |
@@ -46,13 +46,11 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ## Garanties de déterminisme
 
-La version 2 de RRB1 enregistre aussi les débris de piste. Une annexe version 1 reste lisible, avec une couche de débris initialement nulle ; son empreinte est vérifiée sur l’annexe d’origine. Lors d’une nouvelle sauvegarde elle est écrite en version 2 avec une empreinte actualisée.
+Avec une grille de gomme, les paramètres `rubber.level` et `rubber.sha256` figurent dans l'en-tête ; la grille initiale est jointe au fichier sous le nom `<fichier>.rubber.bin` au format RRB1. L'empreinte est vérifiée au chargement : une annexe absente, invalide ou altérée entraîne un refus. La grille est quantifiée à la précision RRB1 au début de chaque essai pour permettre sa reproduction exacte. La version 2 de RRB1 enregistre aussi les débris de piste ; une annexe de version 1 reste lisible, avec une couche de débris initialement nulle, son empreinte étant vérifiée sur l'annexe d'origine, et une nouvelle sauvegarde l'écrit en version 2 avec une empreinte actualisée.
 
-Avec une grille de gomme, les paramètres `rubber.level` et `rubber.sha256` figurent dans l'en-tête ; la grille initiale est jointe au fichier sous le nom `<fichier>.rubber.bin` au format RRB1. L'empreinte est vérifiée au chargement : une annexe absente, invalide ou altérée entraîne un refus. La grille est quantifiée à la précision RRB1 au début de chaque essai pour permettre sa reproduction exacte.
+Un rejeu sans ces paramètres simule sans gomme, même si le circuit a une carte de référence.
 
-Un ancien rejeu sans ces paramètres conserve la simulation sans gomme, même si le circuit dispose désormais d'une carte de référence.
-
-Météo, état initial de la piste et composé de pneus (`ReplayConditionsCodec`, `ReplayConditions`) sont aussi des paramètres de l'en-tête, sans changer la version du format : `weather.scale` (accélération du temps météo), `weather.key.000`, `weather.key.001`… (une clé par ligne : temps météo en s, intensité, nuages, température de l'air, séparés par des points-virgules, flottants au format aller-retour), `water.initial` (`FromWeather`, `Dry`, `Damp`, `Wet`, `Soaked`) et `tire.compound` (nom du composé). Une session sèche, sur piste sèche et avec le composé par défaut n'ajoute aucun paramètre : le fichier est identique à celui d'avant. Au rejeu, `SessionComposer` impose ces conditions au circuit, quelles que soient celles du menu : un rejeu sans ces champs se relit sec, sans erreur
+Météo, état initial de la piste et composé de pneus (`ReplayConditionsCodec`, `ReplayConditions`) sont aussi des paramètres de l'en-tête, sans changer la version du format : `weather.scale` (accélération du temps météo), `weather.key.000`, `weather.key.001`… (une clé par ligne : temps météo en s, intensité, nuages, température de l'air, séparés par des points-virgules, flottants au format aller-retour), `water.initial` (`FromWeather`, `Dry`, `Damp`, `Wet`, `Soaked`) et `tire.compound` (nom du composé). Une session sèche, sur piste sèche et avec le composé par défaut n'ajoute aucun paramètre. Au rejeu, `SessionComposer` impose ces conditions au circuit, quelles que soient celles du menu : un rejeu sans ces champs se relit sec, sans erreur
 
 - un champ illisible lève `InvalidDataException`, et un composé que le véhicule n'a pas est refusé (`ReplayConditionsCodec.ResolveCompound`, message avec la liste des composés). La chronologie est rejouée par le temps simulé : l'état du solveur et `TrackWaterState.ContentHash` sont identiques au bit près (scénario `météo et rejeu`).
 
@@ -61,7 +59,7 @@ La simulation est déterministe à version identique : mêmes binaires, même v�
 Ce que le replay ne garantit pas :
 
 - un autre solveur, un autre compilateur ou un autre processeur peut changer les arrondis (sinus, racines et fusions multiplication-addition des flottants dépendent du matériel et de la version du runtime) : le rejeu est alors seulement approximatif, ce que l'en-tête ne peut pas détecter ;
-- la version du solveur n'est que la version d'assembly de `RacingGame.Physics` : elle ne change pas à chaque modification du code. Les empreintes SHA-256 des configurations du véhicule et du circuit sont le meilleur garde-fou ;
+- la version du solveur est `SolverRevision.Current`, un entier incrémenté avec toute empreinte de référence modifiée (`fingerprints/solver.json`) : une modification du code qui laisse ces empreintes inchangées ne la change pas. Les empreintes SHA-256 des configurations du véhicule et du circuit sont le second garde-fou ;
 - le replay rejoue les commandes, pas la décision du pilote : une commande appliquée à un état légèrement différent (autre solveur) ne se corrige pas en cours de route et l'écart peut croître d'un virage à l'autre ;
 - la source rejouée ne reproduit ni `UsesTarmacAssist` ni `SteeringLockExcessRadians` (le retour de force de butée logicielle du volant), qui n'influencent pas le solveur.
 
@@ -77,7 +75,7 @@ Le replay ne conserve aucun réglage du client (caméra, FFB, rendu) : seuls com
 | `Avertissement` | Empreinte de configuration du véhicule ou du circuit différente, ou empreinte non vérifiable (absente de l'en-tête ou de l'état courant). Le rejeu est possible, mais le résultat peut différer. |
 | `Exact` | Tout concorde. |
 
-Changement de physique du modulateur ABS à cycles (`driverAids.abs.cycle`, facultatif, activé pour la Porsche 992) : le format (alors en version 1), l’en-tête et les commandes restent identiques. La version du solveur n’a pas changé, car `RacingGame.Physics` ne fixe pas de `<Version>` : **aucun avertissement de solveur ne signale ce changement**. Un replay de Porsche enregistré avant ce changement reçoit en revanche l’avertissement d’empreinte du véhicule (`vehicle.json` modifié), et son résultat peut différer (cycles ABS et freinage). Les replays des autres véhicules ne sont pas touchés par le cycle ABS, mais l’empreinte de leur configuration n’a pas changé non plus.
+Un changement de comportement qui ne modifie ni la révision du solveur ni le `vehicle.json` du véhicule n'est signalé par aucun verdict.
 
 Le format lui-même n'est jamais accepté à moitié : une version inconnue est refusée à la lecture (`InvalidDataException`), avant toute comparaison.
 
@@ -90,11 +88,12 @@ Le format lui-même n'est jamais accepté à moitié : une version inconnue est 
 
 ## Enregistrement des tours du joueur
 
-L'hôte enregistre chaque tour franchi par le joueur (`GameHost.Recording.cs`) :
+L'hôte enregistre les tours du joueur (`GameHost.Recording.cs`) ; ni un pilote injecté ni un rejeu ne produisent de tour du joueur :
 
-- dossier `replays/` sous les données utilisateur ; chaque tour produit un fichier `*.rgreplay` horodaté, visible dans le sélecteur **Rejouer un replay…** ;
+- un essai est écrit s'il franchit l'arrivée ou, sinon, s'il dure au moins 30 s simulées (`MinimumRecordedSeconds`) ; à l'arrêt de l'hôte, l'essai en cours est traité comme s'il se terminait par un reset. L'écriture se fait en tâche de fond ; un échec est un avertissement du journal ;
+- dossier `replays/` sous les données utilisateur ; chaque fichier s'appelle `<aaaammjj-hhmmss>_<véhicule>_<circuit>.rgreplay` (suffixe `-2`, `-3`… si le nom existe) et est visible dans le sélecteur **Rejouer un replay…** ; l'annexe de gomme est écrite à côté (`.rubber.bin`) ;
 - le dossier garde au plus **50 fichiers horodatés** (`MaxTimestampedReplays`) : au-delà, les plus anciens sont supprimés (avec leur `.rubber.bin`) ;
-- `last.rgreplay` est le dernier tour enregistré ; il n'est jamais supprimé par cette rotation.
+- `last.rgreplay` est une copie du dernier tour enregistré (avec son annexe) ; la rotation ne le supprime jamais.
 
 Le rejeu d'un fichier de révision différente est refusé (voir [Compatibilité](#compatibilité)).
 
@@ -107,11 +106,11 @@ Le client refait le tour avec la vraie simulation (même `PhysicsSession` que po
 - En ligne de commande : `godot --path src/clients/RacingGame.Client.Godot -- --replay chemin/vers/tour.rgreplay` (ou l'exécutable exporté avec `-- --replay ...`). Le jeu lance le rejeu directement ; en cas de refus, le message est écrit dans le journal.
 - Depuis le launcher : page **Partie**, choix d'un rejeu (sélecteur de fichier `*.rgreplay`). Le choix du véhicule, du circuit, de l'essence et du poids du pilote est ignoré : l'en-tête désigne le véhicule et le circuit, la masse du pilote et l'essence sont ceux du manifeste (le replay ne les enregistre pas).
 
-**Chargement et compatibilité.** `ReplayLauncher` lit le fichier (`ReplayFile.Load`), retrouve `res://vehicles/<véhicule>/vehicle.json` et `res://stages/<circuit>/stage.json`, calcule leurs empreintes SHA-256 sur les octets des fichiers (comme `--record` du headless) et appelle `ReplayCompatibility.Check`. Le rejeu tourne à la **fréquence du replay**, quel que soit le réglage de fréquence du jeu (400, 800, 1 000 ou 4 000 Hz) ; une autre fréquence n'est refusée que si le client ne la gère pas.
+**Chargement et compatibilité.** `ReplayLauncher` (client) délègue à `HostReplays.TryPrepare` (hôte), qui lit le fichier (`ReplayFile.Load`), vérifie que les identifiants de l'en-tête sont des identifiants de package valides, retrouve `vehicles/<véhicule>/vehicle.json` et `stages/<circuit>/stage.json` dans le contenu, calcule leurs empreintes SHA-256 sur les octets des fichiers (comme `--record` du headless) et appelle `ReplayCompatibility.Check`. Le rejeu tourne à la **fréquence du replay**, quel que soit le réglage de fréquence du jeu ; une fréquence que la simulation ne gère pas (`SimulationRate.SupportedFrequenciesHz`) est comparée à la fréquence par défaut, et le refus la nomme.
 
 | Cas | Comportement |
 | --- | --- |
-| Fichier absent, tronqué, altéré, de version inconnue ; véhicule ou circuit non installé ; fréquence non gérée | Refus : message clair dans le launcher et dans le journal, aucun changement de scène, aucune exception non gérée. |
+| Fichier absent, tronqué, altéré, de version inconnue ; identifiant de véhicule ou de circuit illisible ; véhicule ou circuit non installé ; fréquence non gérée | Refus : message clair dans le launcher et dans le journal, aucun changement de scène, aucune exception non gérée. |
 | Empreinte du véhicule ou du circuit différente, version du solveur différente | Avertissement : le bandeau orange reste affiché pendant tout le rejeu, et la lecture démarre **en pause** au premier pas (Espace pour la lancer). |
 | Tout concorde | Lecture immédiate, sans bandeau d'avertissement. |
 
@@ -141,7 +140,7 @@ Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent
 - Un seul véhicule par replay, une seule tentative (un `Reset` de l'enregistreur recommence l'enregistrement).
 - Le rejeu complet se fait par re-simulation : aller à une date donnée coûte la simulation de tous les pas précédents.
 - Pas de comparaison de tours ni de fantôme : le client rejoue un seul replay à la fois (voir les limites du rejeu dans le client plus haut).
-- Une seule version du format (2) : les fichiers d'une version inconnue sont refusés, sans migration. La version 1 (deux plans de drapeaux, tous attribués) n'est plus lue : le message demande de régénérer le replay (`--ai-lap … --record`) ; `tools/verify.ps1` régénère ses replays à chaque lancement.
+- Une seule version du format (3) : les fichiers d'une version inconnue sont refusés, sans migration. Les versions 1 et 2 ne sont plus lues : le message demande de régénérer le replay (`--ai-lap … --record`) ; `tools/verify.ps1` régénère ses replays à chaque lancement.
 
 ## Vérification
 

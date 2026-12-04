@@ -17,7 +17,7 @@ internal static class TireCompoundScenarios
         string manifest = File.ReadAllText(manifestPath);
         VehicleSpecs shipped = Load(manifest, null);
 
-        // Plan 31, prompt 19 : le profil attendu se déduit du composé slick du manifeste (valeurs de l'avant) et des surfaces qu'il déclare,
+        // Le profil attendu se déduit du composé slick du manifeste (valeurs de l'avant) et des surfaces qu'il déclare,
         // plus de valeurs littérales d'un réglage ; la migration reste vérifiée (le profil résolu égale composé × surface).
         JsonNode slick = JsonNode.Parse(manifest)!["physics"]!["tires"]!["compounds"]!["list"]![0]!;
         SurfacePhysicsProfile legacyDry = Expected(slick, "tarmacDry");

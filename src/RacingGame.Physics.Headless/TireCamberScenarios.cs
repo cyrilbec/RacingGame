@@ -6,7 +6,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Camber of the tyre (lot S3 of the tire-physics plan): thrust, lateral mu around an optimum lean, load across the
+/// <summary>Camber of the tyre: thrust, lateral mu around an optimum lean, load across the
 /// three tread bands. Every parameter at 0 leaves the solver unchanged.</summary>
 internal static class TireCamberScenarios
 {

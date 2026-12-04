@@ -1,6 +1,6 @@
 namespace RacingGame.Host;
 
-/// <summary>Bornes des options aujourd'hui littérales dans les écrans (contrat-options.md), jamais plus larges que les magasins.</summary>
+/// <summary>Bornes des options aujourd'hui littérales dans les écrans, jamais plus larges que les magasins.</summary>
 public static class OptionBounds
 {
     public const double DriverMassMinKg = 40, DriverMassMaxKg = 150;

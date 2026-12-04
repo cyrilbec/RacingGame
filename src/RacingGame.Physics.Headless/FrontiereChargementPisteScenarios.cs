@@ -11,7 +11,7 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence du chargement de la piste (plan 22, prompt 05) : longueur du parcours, points de contrôle, grilles de gomme et d'eau,
+/// Équivalence du chargement de la piste : longueur du parcours, points de contrôle, grilles de gomme et d'eau,
 /// maillage de la superposition, météo programmée et composé de pneu de <see cref="SessionInfo"/> égalent la lecture de
 /// <see cref="StageSetup"/> et <see cref="ReplayConditions"/> ; quelques valeurs d'Imola sont figées en constantes.
 /// </summary>
@@ -20,7 +20,7 @@ internal static class FrontiereChargementPisteScenarios
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "imola_2024";
 
-    // Références relevées sur imola_2024 au prompt 05, puis figées.
+    // Références relevées sur imola_2024, puis figées.
     private const float RefRoadLengthMeters = 4940.3604f;
     private const int RefCheckpointCount = 4;
     private const int RefVertexCount = 367619;

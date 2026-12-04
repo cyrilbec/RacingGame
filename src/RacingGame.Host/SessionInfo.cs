@@ -3,7 +3,7 @@ using System.Numerics;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Données de chargement lues une fois par le client après <see cref="GameHost.Compose"/> (contrat-chargement.md). DTO immuables, SI,
+/// Données de chargement lues une fois par le client après <see cref="GameHost.Compose"/>. DTO immuables, SI,
 /// positions et directions déjà converties par le repère du moteur ; aucun type de Physics, Session, Frontend ou Controls.
 /// </summary>
 public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, ConditionsInfo Conditions)
@@ -50,7 +50,7 @@ public readonly record struct RubberGridInfo(int StationCells, int LateralCells,
 /// <summary>Grille d'eau en coordonnées de route ; lu par Track/RubberOverlay.cs (~111-185).</summary>
 public readonly record struct WaterGridInfo(int StationCells, int LateralCells, float HalfWidthMeters, float WetnessReferenceMeters);
 
-/// <summary>Conditions de la session : météo programmée et composé de pneu (le client lit encore la météo par GameHost.Conditions jusqu'au prompt 10).</summary>
+/// <summary>Conditions de la session : météo programmée et composé de pneu.</summary>
 /// <param name="Weather">Clés de la chronologie météo.</param>
 /// <param name="WeatherTimeScale">Temps météo = temps simulé × cette valeur.</param>
 /// <param name="TireCompound">Composé de pneu ; null = celui de la voiture.</param>
@@ -143,7 +143,7 @@ public sealed record VehicleVisualInfo
     public DashboardDisplayInfo? DashboardDisplay { get; init; }
     /// <summary>Second écran (chrono de spéciale autonome) ; lu par Vehicle/VehicleView.Dashboard.cs.</summary>
     public DashboardDisplayInfo? LapTimerDisplay { get; init; }
-    /// <summary>Caméra capot (<c>visual.hoodCamera</c>) ; absente : pose actuelle, sans vibration. Lu par Vehicle/VehicleView (prompt 05).</summary>
+    /// <summary>Caméra capot (<c>visual.hoodCamera</c>) ; absente : pose actuelle, sans vibration. Lu par Vehicle/VehicleView.</summary>
     public HoodCameraInfo? HoodCamera { get; init; }
 }
 

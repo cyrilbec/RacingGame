@@ -8,7 +8,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence de la caisse, des roues et du mouvement (plan 22, prompt 06) : sur 600 images pilotées (gaz 0,5, braquage sinusoïdal),
+/// Équivalence de la caisse, des roues et du mouvement : sur 600 images pilotées (gaz 0,5, braquage sinusoïdal),
 /// la vitesse angulaire et le carrossage de chaque roue égalent l'ancienne expression de VehicleView.cs, le mouvement de caisse égale
 /// <see cref="VehicleBodyMotion"/> mis à jour sur les mêmes états et pas, et les drapeaux, le centre de masse et le hub sont recopiés.
 /// </summary>

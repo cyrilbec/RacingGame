@@ -1,4 +1,4 @@
-// Détail de surface partagé (plan 37, contrat-familles.md et contrat-asphalte.md).
+// Détail de surface partagé.
 // Toujours : bruit de valeur, anti-crénelage spéculaire (Kaplanyan et Hoffman, 2016) et fondu du détail au loin,
 // repris par AsphaltDetail.gdshaderinc. Avec SURFACE_FAMILY défini avant l'inclusion : projection biplanaire
 // (Quilez, 2020) du détail des familles hors route (béton, métal, pneus), utilisée par TrackSurface.

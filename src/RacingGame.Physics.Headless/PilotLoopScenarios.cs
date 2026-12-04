@@ -12,7 +12,7 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Retard de l'axe de direction entre la lecture du volant et le pas du solveur sur le chemin actuel, où l'axe est capturé
-/// par l'image (<c>ConfiguredDriver.Capture</c> toutes les 16,667 ms). Référence du plan 27 (contrat-axes.md, « Mesure »).
+/// par l'image (<c>ConfiguredDriver.Capture</c> toutes les 16,667 ms). Mesure de référence, sans canal rapide.
 /// </summary>
 internal static class PilotLoopScenarios
 {
@@ -37,8 +37,8 @@ internal static class PilotLoopScenarios
     }
 
     /// <summary>
-    /// Même montage que le prompt 01, plus un producteur à 1 kHz qui publie l'axe par <see cref="FastAxisChannel"/> :
-    /// le retard ne dépend plus de la cadence de l'image, même image bloquée (contrat-axes.md, « Lecture »).
+    /// Même montage que la mesure de référence, plus un producteur à 1 kHz qui publie l'axe par <see cref="FastAxisChannel"/> :
+    /// le retard ne dépend plus de la cadence de l'image, même image bloquée.
     /// </summary>
     public static void AxisDelayThroughFastChannel()
     {
@@ -172,7 +172,7 @@ internal static class PilotLoopScenarios
         }
     }
 
-    /// <summary>Carte compilée des axes rapides : mêmes valeurs que la résolution de l'image, canal sans allocation (contrat-axes.md, « Canaux compilés »).</summary>
+    /// <summary>Carte compilée des axes rapides : mêmes valeurs que la résolution de l'image, canal sans allocation.</summary>
     public static void FastAxesMatchImage()
     {
         DeviceIdentity wheel = new(SimulatedControlBackend.BackendId, "fast-wheel", "wheel", "Volant rapide");
@@ -241,7 +241,7 @@ internal static class PilotLoopScenarios
             source.ReadDevices().Select(sample => sample.Device).ToArray();
     }
 
-    /// <summary>Priorités de la lecture des axes rapides par le pilote (contrat-axes.md, « Lecture »).</summary>
+    /// <summary>Priorités de la lecture des axes rapides par le pilote.</summary>
     public static void FastAxisPriorities()
     {
         const float DeltaSeconds = PhysicsSession.ReferenceStepDeltaSeconds;
@@ -308,7 +308,7 @@ internal static class PilotLoopScenarios
         Require(Bits(command.Brake, .3f) && Bits(command.Clutch, .4f) && Bits(command.Throttle, .6f) && Bits(command.SteeringWheelAngleRad, Angle(.5f)),
             "Valid sans Brake : le frein et l'embrayage capturés doivent rester, la direction et les gaz passer en rapide");
 
-        // Aucun canal attaché (ou canal détaché) : sortie identique au bit à celle d'avant le prompt, sur 2 000 commandes.
+        // Canal détaché : sortie identique au bit à celle d'un pilote sans canal, sur 2 000 commandes.
         ConfiguredDriver plain = NewDriver(null, in captured);
         ConfiguredDriver detached = NewDriver(new FastAxisChannel(), in captured);
         detached.AttachFastAxes(null);

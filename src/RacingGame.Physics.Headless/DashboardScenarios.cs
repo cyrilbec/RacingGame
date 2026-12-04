@@ -659,7 +659,7 @@ internal static class DashboardScenarios
         if (!condition) throw new InvalidOperationException(message);
     }
 
-    /// <summary>Moteur des voyants de l'hôte (plan 22, prompt 16) alimenté par les signaux de <c>Physics</c> et la configuration lue du manifeste.</summary>
+    /// <summary>Moteur des voyants de l'hôte alimenté par les signaux de <c>Physics</c> et la configuration lue du manifeste.</summary>
     private sealed class LightsHarness
     {
         private readonly RacingGame.Host.Presentation.DashboardLightsEngine _engine;

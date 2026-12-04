@@ -3,7 +3,7 @@ using RacingGame.Frontend;
 
 namespace RacingGame.Physics.Headless;
 
-// Préréglages de repère moteur (contrat-repere.md) : cas de référence, rotations, bits Godot et aller-retour.
+// Préréglages de repère moteur : cas de référence, rotations, bits Godot et aller-retour.
 internal static class EngineCoordinatesScenarios
 {
     private const float Epsilon = 1e-6f;

@@ -57,7 +57,7 @@ internal static class FfbProcessingScenarios
             Check(clipped.Saturated, "la saturation est signalée");
         }
 
-        // Components: LateralNm, VerticalNm and LongitudinalNm each have one linear gain (plan 07, Prompt 06). The former synthetic components
+        // Components: LateralNm, VerticalNm and LongitudinalNm each have one linear gain. The former synthetic components
         // (front saturation, rear slip, slip vibration, ABS pulses), their gains and the two bands were removed with their assertions.
         SteeringTorqueSample Components(long tick, float lateral = 0f, float vertical = 0f, float longitudinal = 0f,
             float angle = 0f, float speed = 30f) =>
@@ -134,7 +134,7 @@ internal static class FfbProcessingScenarios
             Check(into < away && into < 0f, "la butée freine le volant qui y entre et retient moins celui qui s’en éloigne");
         }
 
-        // Prompt 07: weight, mechanics gain, detail gain (complementary bands) and optional smoothing.
+        // Weight, mechanics gain, detail gain (complementary bands) and optional smoothing.
         float Run(ForceFeedbackSettings settings, SteeringSystemSpecs? system, Func<long, SteeringTorqueSample> sample, int ticks, out float peakAfterStep)
         {
             SimulatedForceFeedbackOutput output = new();

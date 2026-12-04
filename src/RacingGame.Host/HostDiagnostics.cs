@@ -5,7 +5,7 @@ using RacingGame.Session.Hosting;
 
 namespace RacingGame.Host;
 
-/// <summary>Outils de diagnostic de l'hôte, sans moteur ni périphérique (plan 38, contrat-entete.md).</summary>
+/// <summary>Outils de diagnostic de l'hôte, sans moteur ni périphérique.</summary>
 public static class HostDiagnostics
 {
     private const ulong FnvBasis = 14695981039346656037UL;

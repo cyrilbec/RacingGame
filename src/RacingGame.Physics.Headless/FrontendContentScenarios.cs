@@ -2,7 +2,7 @@ using RacingGame.Frontend.Content;
 
 namespace RacingGame.Physics.Headless;
 
-// Catalogues sans moteur (plan 19, prompt 05) : mêmes identifiants et même ordre que les dossiers du client.
+// Catalogues sans moteur : mêmes identifiants et même ordre que les dossiers du client.
 internal static class FrontendContentScenarios
 {
     public static void Verify()

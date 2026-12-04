@@ -106,7 +106,7 @@ internal static class WetCalibrationBench
     private static float Decel(Run run, int index, float deltaMps)
         => deltaMps / (run.Time[index + 1] - run.Time[index]) / Gravity;
 
-    /// <summary>Pédale constante la plus forte sans blocage (contrat-banc.md) ; NaN si 0,2 bloque déjà. Avec ABS : une passe à fond.</summary>
+    /// <summary>Pédale constante la plus forte sans blocage ; NaN si 0,2 bloque déjà. Avec ABS : une passe à fond.</summary>
     private static (Run Run, float Pedal) Threshold(VehicleSpecs specs, float depth, float startMps, float[] marks, float lockAboveMps)
     {
         if (specs.Abs is not null) return (Pass(specs, depth, startMps, 1f, marks, float.MaxValue), 1f);

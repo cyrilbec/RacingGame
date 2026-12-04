@@ -5,7 +5,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Plan 35, prompt 02: the light step (<see cref="IVehicleStepSource"/>) is bit-identical to Step.</summary>
+/// <summary>The light step (<see cref="IVehicleStepSource"/>) is bit-identical to Step.</summary>
 internal static class PasLegerScenarios
 {
     private const int FramePeriod = 50;
@@ -45,7 +45,7 @@ internal static class PasLegerScenarios
     private const int SessionOpponents = 5;
     private const double SessionSeconds = 3d;
 
-    /// <summary>Enveloppe qui n'expose que <see cref="IVehicleSimulation"/> : la session prend le chemin de repli (comportement d'avant le plan).</summary>
+    /// <summary>Enveloppe qui n'expose que <see cref="IVehicleSimulation"/> : la session prend le chemin de repli.</summary>
     private sealed class FallbackSolver(IVehicleSimulation inner) : IVehicleSimulation
     {
         public VehicleFrame Reset(in VehicleSpawn spawn) => inner.Reset(in spawn);

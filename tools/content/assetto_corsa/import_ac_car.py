@@ -4,7 +4,7 @@ Usage : python -I tools/content/assetto_corsa/import_ac_car.py <dossier_mod> --o
             [--skin <nom>] [--max-texture 2048] [--max-texture-other N] [--map <table.json>]
             [--report <fichier.json>]
 
-Contrat : docs/plans/26-porsche-992-cup/contrat-modele.md. La hiérarchie du kn5 est gardée avec ses
+La hiérarchie du kn5 est gardée avec ses
 matrices locales (les sommets restent en repère local) ; la conversion AC -> GLB (x, y, z) -> (-x, y, -z)
 est une rotation de 180 degrés autour de Y appliquée aux nœuds de premier niveau (pas de miroir).
 Un dummy dont l'unique enfant est un maillage de même nom est fusionné avec lui.

@@ -290,7 +290,7 @@ public sealed partial class GameHost : IDisposable
         _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
     }
 
-    /// <summary>Échap : jamais remis à <see cref="ControlsService"/> (contrat-frontiere.md, « Pause »).</summary>
+    /// <summary>Échap : jamais remis à <see cref="ControlsService"/>.</summary>
     private void HandleEscape()
     {
         if (_pause is not { } pause || !_started) return;
@@ -334,7 +334,7 @@ public sealed partial class GameHost : IDisposable
 
     public void SetFocused(bool focused) => _controls?.SetFocused(focused);
 
-    /// <summary>Souris transmise par le client : déplacement relatif, molette, boutons (contrat-frontiere.md).</summary>
+    /// <summary>Souris transmise par le client : déplacement relatif, molette, boutons.</summary>
     public void NotifyPointer(HostPointerEvent kind, float x, float y)
     {
         if (_started) _router.OnPointer(kind, x, y);

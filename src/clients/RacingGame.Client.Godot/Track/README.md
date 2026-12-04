@@ -2,24 +2,44 @@
 
 ## Gomme visible
 
-Lorsque la session possède un état de gomme, une surcouche transparente est construite en arrière-plan à partir des triangles physiques d'asphalte et de vibreur. Elle utilise les coordonnées de route et ne modifie pas les matériaux importés. Une texture RGB est actualisée au plus quatre fois par seconde depuis les instantanés publiés par la simulation : gomme, billes, puis débris. La gomme s'assombrit et devient plus lisse quand elle est humide ; les billes apparaissent en grains clairs, tandis que les débris forment un dépôt granuleux brun-gris, opaque à 70 % de leur niveau et très rugueux. L'instantané conserve le canal RG8 gomme/billes existant et publie les débris dans un tableau parallèle, absent des anciens lecteurs étant traité comme nul. Essai en jeu restant : sortie dans l'herbe puis retour en piste, pour vérifier la trace de dépôt.
+Lorsque la session possède un état de gomme, une surcouche transparente est construite en arrière-plan à partir des triangles physiques d'asphalte et de vibreur. Elle utilise les coordonnées de route et ne modifie pas les matériaux importés. Une texture RGB est actualisée au plus quatre fois par seconde depuis les instantanés publiés par la simulation : gomme, billes, puis débris. La gomme s'assombrit et devient plus lisse quand elle est humide ; les billes apparaissent en grains clairs, tandis que les débris forment un dépôt granuleux brun-gris, opaque à 70 % de leur niveau et très rugueux. Essai en jeu restant : sortie dans l'herbe puis retour en piste, pour vérifier la trace de dépôt.
 
 ## Piste mouillée
 
-`RubberOverlay` accepte aussi l'état d'eau (`HostBuffers`) : sans état de gomme, la surcouche existe quand même. Une texture R8 (mêmes blocs de 16 384 stations que la gomme) suit la révision `FrameView.Ground.WaterRevision`
+`RubberOverlay` accepte aussi l'état d'eau (`HostBuffers`) : sans état de gomme, la surcouche existe quand même. Une texture R8 (mêmes blocs de 16 384 stations que la gomme) suit la révision `FrameView.Ground.WaterRevision`.
 
-- le shader décode `h = 5 mm · (v/255)²`, interpole `h` entre les quatre cellules, calcule `w = 1 − exp(−h/H0)` puis assombrit (`1 − 0,35 w`), baisse la rugosité (0,05) et, au-delà de 1 mm, trace une eau stagnante (rugosité 0,02, ondulations dont la densité suit l'intensité). La gomme devient plus brillante avec `w`. Hors bande, l'uniforme global `rg_offroad_wetness` (`project.godot`, `[shader_globals]`) assombrit `TerrainSurface`, les sols teintés d'`AcMultilayer`, l'herbe (sol et brins) et la terre par `wet_ground` (`WetGround.gdshaderinc` : teinte × `(1 − 0,5 w)`, saturation × `(1 + 0,25 w)`) ; les surfaces en dur que la carte ne couvre pas (`AcMultilayer` en mode modulate, `RoadSurface` : dégagements, bas-côtés bétonnés, route au-delà de la demi-largeur de la carte, ±12 m à Sebring) reçoivent un film `w = rg_offroad_wetness` (`paved_wet_film`, fondu sur 1,5 m au bord de la bande). Les décalques de route transparents (`road_materials.json`, alpha à prépasse de profondeur : bords, dégagements, joints, lignes de Sebring) passent à `RoadDecal.gdshader` : eau et film, sans gomme ni détail d'asphalte. Un multicouche en mode replace (herbe, terre) n'est jamais traité comme route, même listé (`ac_ml_26`, herbe des bas-côtés de Sebring) : pas de flaques sur l'herbe. `WeatherLook` (Assembly) applique `FrameView.Weather.Look`, calculé par `HostWeatherLook` côté hôte : soleil × `(1 − 0,8 · nuages)`, ambiance plus froide, ciel gris par le brouillard, visibilité de 2 km à 300 m, lissage sur 2 s
-- sans état d'eau, rien n'est écrit. `tools/godot/verify_wet_track.gd` (banc `WetTrackVerifier`) produit les captures `artifacts/pluie/`. Carrosserie : aucun paramètre de vernis n'existe, rien n'est appliqué. Essais en jeu restants : scintillement, alignement des flaques, reflets (les surfaces blendées ne reçoivent pas le SSR), aspect du ciel gris.
+### Eau sur la bande de route
+
+- Le shader décode `h = 5 mm · (v/255)²`, interpole `h` entre les quatre cellules, calcule `w = 1 − exp(−h/H0)` puis assombrit (`1 − 0,35 w`), baisse la rugosité (0,05) et, au-delà de 1 mm, trace une eau stagnante (rugosité 0,02, ondulations dont la densité suit l'intensité). La gomme devient plus brillante avec `w`.
+- Sans état d'eau, rien n'est écrit. `tools/godot/verify_wet_track.gd` (banc `WetTrackVerifier`) produit les captures `artifacts/pluie/`. Carrosserie : aucun paramètre de vernis n'existe, rien n'est appliqué.
+
+### Sols hors piste et surfaces en dur
+
+- Hors bande, l'uniforme `rg_offroad_wetness` (`project.godot`, `[shader_globals]`) assombrit `TerrainSurface`, les sols teintés d'`AcMultilayer`, l'herbe (sol et brins) et la terre par `wet_ground` (`WetGround.gdshaderinc` : teinte × `(1 − 0,5 w)`, saturation × `(1 + 0,25 w)`).
+- Les surfaces en dur que la carte ne couvre pas (`AcMultilayer` en mode modulate, `RoadSurface` : dégagements, bas-côtés bétonnés, route au-delà de la demi-largeur de la carte, ±12 m à Sebring) reçoivent un film `w = rg_offroad_wetness` (`paved_wet_film`, fondu sur 1,5 m au bord de la bande).
+- Un multicouche en mode replace (herbe, terre) n'est jamais traité comme route, même listé (`ac_ml_26`, herbe des bas-côtés de Sebring) : pas de flaques sur l'herbe.
+
+### Décalques de route
+
+Les décalques de route transparents (`road_materials.json`, alpha à prépasse de profondeur : bords, dégagements, joints, lignes de Sebring) passent à `RoadDecal.gdshader` : eau et film, sans gomme ni détail d'asphalte.
+
+### Aspect de la scène
+
+`WeatherLook` (Assembly) applique `FrameView.Weather.Look`, calculé côté hôte (`WeatherLookModel`, `WeatherPublisher`) : soleil × `(1 − 0,8 · nuages)`, ambiance plus froide, ciel gris par le brouillard, visibilité de 2 km à 300 m, lissage sur 2 s.
+
+Essais en jeu restants : scintillement, alignement des flaques, reflets (les surfaces blendées ne reçoivent pas le SSR), aspect du ciel gris.
 
 ## Pluie et pare-brise
 
 `Gameplay/RainParticles.cs` : particules GPU en traînées (shader inclus) dans une boîte de 30 m centrée sur la caméra, `Amount` = 20 000 (`MaxParticles`) et `AmountRatio` = intensité lissée de `FrameView.Weather.Rain01` ; émetteur en repère local, vitesse = chute de 9 m/s moins la vitesse de la caméra, donc les traînées s'inclinent avec l'air relatif ; aucune particule ne se dessine dans la boîte de la carrosserie (`VehicleView.RainRejectBox`). Sans pluie, l'émetteur est arrêté et masqué.
 
-`Vehicle/WindscreenRain.cs` + `WindscreenDrops.gdshader` : `WindscreenWater` avancé à l'heure de présentation (angles des balais de `VehicleWiper.DisplayAnglesRad`, air relatif de la caisse, taux de pluie de la météo) ; le shader est la surcouche matérielle du maillage `visual.nodes.windshield` (un nœud avec plusieurs maillages est accepté). Il lit la couverture par secteur de balai (`coverage[128]`, géométrie `blade_rows`) et `unswept` hors zone, dessine des gouttes procédurales qui réfractent l'écran et glissent selon `FlowDirectionGlass`, et un film flouté. La surcouche est retirée quand la vitre est sèche. Pas de gouttes sur l'objectif en vue extérieure.
+`Vehicle/WindscreenRain.cs` : `WindscreenWater` (`RacingGame.Host.Presentation`, modèle de gouttes et de film) avancé à l'heure de présentation (angles des balais de `VehicleWiper.DisplayAnglesRad`, air relatif de la caisse, force spécifique, taux de pluie `RainRateMmPerH` de la météo et projections `SprayKgPerM2PerS`). `WindscreenRain.Step(dt, air, specificForce)` fait avancer ce modèle ; `VehicleView.SetWind(Vector3)` transmet le vent, mais `WindscreenRain.WindWorldMps` reste à zéro faute de source de vent.
 
-Uniformes poussés par `WindscreenRain.Push` (plan pluie-pare-brise, prompt 03) : `big_offset`, `small_offset`, `big_velocity`, `small_velocity` (cellules par unité de temps), `renew_phase`, `blade_*` (charge et sens des lames), `edge_water` (bord net) et `since_wipe` (temps depuis le passage) ; `time_s` et `flow` sont supprimés. `WindscreenRain.Step(dt, air, specificForce)` avance `WindscreenWater` ; `VehicleView.SetWind(Vector3)` transmet le vent. `WindscreenRain.WindWorldMps` reste à zéro : il n'existe pas encore de source de vent. Le shader (prompt 04) calcule en un seul passage sur les balais : bord net de la lame, bourrelet d'eau poussée devant elle, dépôt en fin de course, traces derrière, et coupe la zone balayée ; deux lectures de `screen_tex`, aucun `discard`. Les gouttes glissent par taille (grosses et petites) selon leurs vitesses.
+- `Vehicle/WindscreenDropRaster.cs` dessine dans un `SubViewport` une carte de hauteur des gouttes, un quad par goutte en `MultiMesh` (`WindscreenDrops.gdshader` : calotte sphérique d'angle de contact 60°, canal R = hauteur en mm, canal G = masque), et publie le film d'eau en texture d'épaisseur (µm).
+- `WindscreenGlass.gdshader` est la surcouche matérielle du maillage `visual.nodes.windshield` (un nœud avec plusieurs maillages est accepté). La pente de la carte de hauteur réfracte l'écran (`refraction`), un assombrissement marque le bord des gouttes et le film flouté la scène (`film_full_um` = 40 µm, `film_blur`).
+- La surcouche est retirée et la carte de hauteur n'est plus dessinée quand la vitre est sèche. Pas de gouttes sur l'objectif en vue extérieure.
 
-Contrôle : `tools/godot/verify_rain_render.gd` (affichage requis, inscrit dans `tools/verify.ps1`) : vue intérieure sous I 60, nombre de particules proportionnel, couverture lue dans les uniformes égale à celle de `WindscreenWater`, balais arrêtés puis rapides ; captures dans `artifacts/pluie/`. Essais en jeu : lisibilité de la piste à travers la vitre, synchronisation du balai et de l'effacement, aspect des traînées, absence de gouttes dans l'habitacle en vue chase.
+Contrôle : `tools/godot/verify_rain_render.gd` (affichage requis, inscrit dans `tools/verify.ps1`) : vue intérieure sous I 60, nombre de particules proportionnel, aucune sans pluie, gouttes de la carte de hauteur égales aux gouttes simulées, secteurs balayés du modèle plus secs que la vitre hors zone une fois les balais rapides, surcoût GPU du calque d'au plus 1,0 ms ; captures dans `artifacts/pluie/`. Essais en jeu : lisibilité de la piste à travers la vitre, synchronisation du balai et de l'effacement, aspect des traînées, absence de gouttes dans l'habitacle en vue chase.
 
 ## Traces de glisse
 
@@ -35,7 +55,7 @@ Les échantillons de session alimentent des rubans par roue, conservés dans 16 
 ### Herbe
 
 - `StageMaterials.ApplyGrass` (après `ApplySoil`) reconnaît les matériaux dont le nom contient `grass`, ou `erba` en début de mot (`TRUCK_TRAILERBACK` n'est pas de l'herbe), ainsi que les multicouches AC dont la première couche active est une texture d'herbe (`ac_ml_8` de Sebring : `Grass_Bermuda.jpg`). Les matériaux opaques passent à `GrassGround.gdshader` : texture d'origine aux UV du maillage, zones sèches ou vertes, touffes, normales fibreuses, assombrissement mouillé. Ceux d'`AcMultilayer.gdshader` gardent leur shader. La teinte moyenne alimente `SoilPalette` (`Grass`).
-- `GrassBlades` : touffes de 8 brins en `MultiMeshInstance3D` sur les triangles d'herbe (grille de 12,5 cm, environ 510 brins/m²), pavés de 6 m recyclés dans un rayon de 28 m, éclaircies au-delà de 9 m (25 % des touffes à 24 m), ombres à moins de 5 m, vent dans `GrassBlades.gdshader`. Calque `GrassBlades.RenderLayer`, exclu des rétroviseurs et du champ de hauteur des projections.
+- `GrassBlades` : touffes de 8 brins en `MultiMeshInstance3D` sur les triangles d'herbe (grille de 12,5 cm, environ 510 brins/m²), pavés de 6 m recyclés dans un rayon de 45 m, éclaircies au-delà de 9 m (25 % des touffes à 40 m) et fondues entre 72 % du rayon (32 m) et 45 m, ombres à moins de 5 m, vent dans `GrassBlades.gdshader`. Calque `GrassBlades.RenderLayer`, exclu des rétroviseurs et du champ de hauteur des projections.
 - `GrassDamageField` : herbe couchée dans le sens du passage, arrachée (terre à nu) quand la roue glisse ; fenêtre de 41 m publiée par les uniformes globaux `rg_grass_damage` et `rg_grass_damage_window`, lus par le sol et les brins (`GrassCommon.gdshaderinc`). Purement visuel.
 - Projections (`VehicleTireEmissions.Grass.cs`, `Vehicle/GrassDebris.gdshader`) : miettes de terre, mottes coiffées de gazon qui rebondissent, lambeaux de brins qui tournoient et retombent lentement, peu de poussière au sec ; au-delà de 0,35 d'humidité hors piste, gerbes de boue, sans poussière et avec peu de rebond.
 - À contrôler en jeu : rendu du sol et des brins sur Imola et Sebring, cadence en vue cockpit (60 i/s), brins qui perceraient un vibreur ou l'asphalte, sillages couchés et arrachés, projections au sec et sous la pluie.
@@ -51,40 +71,52 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 - `RoadState.gdshaderinc` (`road_state_apply`) applique gomme, billes, débris, eau et eau stagnante directement aux matériaux opaques de `RoadSurface.gdshader`, pour que le SSR s'applique ; `RubberOverlay.gdshader` garde le mélange alpha en repli.
 - Les uniformes `rg_road_*` (`project.godot`, `[shader_globals]`) sont valeur nulle par défaut : sans données, rien ne change.
 - `RoadStateTextures.cs` publie les textures et valeurs, au plus toutes les 0,25 s, quand la révision gomme ou eau change.
-- `RoadState.gdshaderinc` : `debug_mode = 1` donne les coordonnées (bandes de 5 m, lignes de 1 m), `2` le classement (route vert, vibreur bleu).
+- `RoadState.gdshaderinc` : `debug_mode = 1` donne les coordonnées (bandes de 5 m, lignes de 1 m), `2` le classement (route vert, vibreur bleu). `tools/godot/capture-track-render.ps1 -Debug coordonnees|classement` les active pour une capture.
 
 ## Asphalte et vibreurs
 
-- Textures Poly Haven CC0 (`asphalt_02` ou premier `asphalt_*` disponible, 2k) dans `assets/textures/asphalt/`, avec `ATTRIBUTION.md`.
+- Textures Poly Haven CC0 (`asphalt_02`, 2k : diffuse, normale, rugosité) dans `assets/textures/asphalt/`, avec `ATTRIBUTION.md`.
 - `AsphaltDetail.gdshaderinc` ajoute le détail d'asphalte aux surfaces de route, vibreurs compris, sans modifier les textures importées.
 - Essai en jeu restant : lecture de l'asphalte sous la pluie et sur les vibreurs à vitesse de course.
 
 ## Billes et débris
 
-- `Track/RoadScatter.cs` instancie de vrais grains (`MultiMeshInstance3D`) là où la simulation publie des billes (canal G de la gomme) et des débris (canal B), en pavés de 8 m autour de la caméra.
+- `Track/RoadScatter.cs` instancie de vrais grains (`MultiMeshInstance3D`) là où la simulation publie des billes (canal G de la gomme) et des débris (canal B), en pavés de 8 m autour de la caméra, dans un rayon `RenderQualitySettings.ScatterRadius` (Moyen 15 m, Haut 30 m, Ultra 45 m ; aucun grain en Bas).
 - Le dépôt visuel de la surcouche reste dans `RoadState.gdshaderinc` ; les grains ne s'ajoutent qu'à proximité.
 - Essai en jeu restant : billes hors trajectoire après quelques tours.
 
 ## Sondes de reflet
 
-- `Track/RoadReflectionProbes.cs` pose une sonde de boîte tous les `RenderQualitySettings.ReflectionProbeSpacing` m le long de la route, créées 4 par image après le chargement.
+- `Track/RoadReflectionProbes.cs` pose une sonde de boîte tous les `RenderQualitySettings.ReflectionProbeSpacing` m le long de la route, créées 4 par image après le chargement (Haut 100 m, Ultra 60 m ; aucune sonde en Bas et Moyen).
 - Une sonde est rafraîchie par image, la plus proche de la caméra d'abord, quand la couverture nuageuse ou la pluie varie : la route mouillée et les vitres reflètent le décor lointain, pas seulement le ciel.
 - Essais en jeu restants : reflets dans l'eau stagnante, absence de voiture figée dans les reflets de la route.
 
 ## Végétation 3D
 
-- Données : `stages/<id>/vegetation.json` (facultatif) liste les arbres en cartes remplacés par des maillages 3D : essence, position, échelle et rotation ; `replacesMaterials` nomme les surfaces de carte retirées du décor.
-- `VegetationField` (C#) crée un `MultiMeshInstance3D` par variante et par niveau (3 variantes × LOD0, LOD1, LOD2) et, au-delà de `D[IMP]`, un quad imposteur (`VegetationImpostor.gdshader`).
-- Shader des maillages : `Vegetation.gdshader`. Fondu CPU de 0,3 s entre le niveau 3D et l'imposteur.
+### Données et nœuds
+
+- Données : `stages/<id>/vegetation.json` (facultatif) liste les arbres en cartes remplacés par des maillages 3D ; `replacesMaterials` nomme les surfaces de carte retirées du décor (un maillage dont toutes les surfaces sont remplacées est caché). Format : [Arbres 3D](../../../../content/stages/README.md#arbres-3d).
+- Échelle d'un arbre : `min(heightM / hauteur du modèle, rMaxM / rayon de couronne du modèle)`, bornée de 0,5 à 1,5. Si la couronne dépasse encore `rMaxM`, l'échelle est réduite jusqu'à 0,3 au minimum ; en dessous, l'arbre reste caché.
+- `VegetationField` (C#) crée un `MultiMeshInstance3D` par essence, par variante et par niveau (LOD0, LOD1, LOD2 et un quad imposteur à 8 vues, `VegetationImpostor.gdshader`). Les modèles sont `<library>/<essence>/<essence>_v<variante>.glb` avec leur atlas d'imposteur.
+- Shader des maillages : `Vegetation.gdshader`. Calque de rendu partagé avec `GrassBlades` : exclu des rétroviseurs.
+
+### Niveaux de détail
+
+- Le niveau est choisi par le CPU à 10 Hz, ou dès que la caméra s'est déplacée de plus de 4 m, avec 5 % d'hystérésis. Fondu tramé de 0,3 s entre deux niveaux, dont le niveau 3D et l'imposteur.
+- Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`), en mètres, LOD0 / LOD1 / LOD2 : Bas 0 / 60 / 150, Moyen 25 / 90 / 200, Haut 40 / 110 / 250, Ultra 60 / 160 / 350. L'imposteur sert au-delà, sans limite de distance (un arbre qui apparaît à l'horizon scintille).
+- Ombres jusqu'à LOD2 (LOD1 en Bas) ; imposteurs sans ombre.
+
+### Stabilité au loin
+
 - Un arbre garde son emplacement dans le tampon MultiMesh de son niveau (`VegetationField.Upload`) : les vecteurs de mouvement de Godot sont calculés par emplacement, et un arbre déplacé papilloterait sous FSR2.
 - Textures de `vegetation/` (feuilles, écorce, atlas d'imposteurs) : importées avec mipmaps (`mipmaps/generate=true`), sans quoi les arbres lointains scintillent. Les mipmaps moyennent l'alpha des feuilles : `Vegetation.gdshader` le regonfle selon le niveau de mipmap (`alpha_mip_scale`, 0,25 par niveau) et resserre sa transition autour du seuil, pour un feuillage plein à toute distance.
-- Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`, Bas, Moyen, Haut, Ultra) ; Haut : LOD0 40 m, LOD1 110 m, LOD2 250 m, imposteur au-delà, sans limite (un arbre qui apparaît à l'horizon scintille). Ombres jusqu'à LOD2 (LOD1 en Bas).
-- Imposteurs sans ombre. Le contrôle `verify_vegetation.gd` échoue si une couronne coupe le couloir de l'axe.
-- Génération : [tools/content/blender/vegetation](../../../../tools/content/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../../tools/content/assetto_corsa/extract_card_trees.py).
+- Le contrôle `verify_vegetation.gd` échoue si les arbres posés ne sont pas ceux de `vegetation.json`, si une surface remplacée reste visible ou si une couronne coupe le couloir de l'axe.
+
+Génération : [tools/content/blender/vegetation](../../../../tools/content/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../../tools/content/assetto_corsa/extract_card_trees.py).
 
 ## Ombres lointaines
 
-- `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/godot/bake-far-height.ps1`, voir `docs/import-circuit-assetto-corsa.md`) ; sans fichier, aucun effet.
+- `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/godot/bake-far-height.ps1 -Stage <id>`, voir [Importer un circuit Assetto Corsa](../../../../docs/import-circuit-assetto-corsa.md#2-commande-unique)) ; sans fichier, aucun effet.
 - Le terme est ajouté dans `CloudShadowEffect` par une marche de `RenderQualitySettings.FarShadowSteps` pas (24 en Haut, 48 en Ultra) vers le soleil, fondue entre 0,8 et 1 fois `DirectionalShadowMaxDistance`.
-- `-Debug lointain` affiche l'occlusion seule (gris, ciel noir) ; le raccord se règle sur la vue `ligne`.
+- `tools/godot/capture-track-render.ps1 -Debug lointain` affiche l'occlusion seule (gris, ciel noir) ; le raccord se règle sur la vue `ligne`.
 - Essai en jeu restant : raccord des ombres vers 325 m (500 m en Ultra).

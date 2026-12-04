@@ -11,7 +11,7 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence des réglages et menus (plan 22, prompt 14) : lecture et écriture par <see cref="HostSettings"/> égalent l'état des magasins
+/// Équivalence des réglages et menus : lecture et écriture par <see cref="HostSettings"/> égalent l'état des magasins
 /// JSON (<c>WeatherSettings</c>, <c>RubberLevelSettingsStore</c>, <c>SimulationSettings</c>, <c>VehicleSettingsStore</c>) et celui de
 /// <c>VehicleSettingsSession</c> ; <see cref="HostConditions"/> donne les mêmes <see cref="ReplayConditions"/> ; jumelles par réflexion.
 /// </summary>

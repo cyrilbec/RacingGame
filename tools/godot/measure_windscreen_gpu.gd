@@ -2,7 +2,7 @@ extends SceneTree
 
 const Verify := preload("verify_vehicle.gd")
 
-# Mesure le surcout GPU du rendu du pare-brise simule (plan 21-pluie-simulee, contrat-rendu.md) : Porsche (ou `--vehicle <id>`), vue interieure, pluie I 60.
+# Mesure le surcout GPU du rendu du pare-brise simule : Porsche (ou `--vehicle <id>`), vue interieure, pluie I 60.
 #   (a) calque retire (reference) ; (b) calque analytique actuel (WindscreenRain.gdshader) ;
 #   (c) pour N gouttes (2 048, 4 096) et TexW (1 024, 2 048) : SubViewport + MultiMeshInstance2D (WindscreenDrops.gdshader), film en ImageTexture,
 #       calque WindscreenGlass.gdshader ; tampon des gouttes et film renvoyes a chaque image comme en jeu.

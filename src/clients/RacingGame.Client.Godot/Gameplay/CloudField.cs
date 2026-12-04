@@ -3,7 +3,7 @@ using Godot;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Couverture nuageuse partagée (plan 37, contrat-nuages.md) : texture R8 de 1024² générée une fois, dérive du vent à l'heure de
+/// Couverture nuageuse partagée : texture R8 de 1024² générée une fois, dérive du vent à l'heure de
 /// présentation, couverture lissée sur 10 s depuis <c>FrameView.Weather.CloudCover01</c>. Publiée par les uniformes globaux
 /// <c>rg_cloud_coverage</c>, <c>rg_cloud_params</c> et <c>rg_cloud_params_b</c>, lus par SkyShader.gdshader et l'effet d'ombres de nuages.
 /// </summary>

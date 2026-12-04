@@ -2,7 +2,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-/// <summary>Réglages d'un moteur côté launcher (contrat-session.md). Un seul <see cref="ControlsService"/> interne, sans boucle.</summary>
+/// <summary>Réglages d'un moteur côté launcher. Un seul <see cref="ControlsService"/> interne, sans boucle.</summary>
 public sealed class HostUserData : IDisposable
 {
     private readonly ControlsService _controls;
@@ -40,7 +40,7 @@ public sealed class HostUserData : IDisposable
     /// <summary>Commandes du launcher, sur le <see cref="ControlsService"/> de ce <see cref="HostUserData"/>.</summary>
     public HostControls Controls => _hostControls;
 
-    /// <summary>Lecture seule quand un jeu de ce moteur tourne : prompt 06.</summary>
+    /// <summary>Lecture seule quand un jeu de ce moteur tourne.</summary>
     public bool IsReadOnly => _readOnly;
 
     /// <summary>Relit le verrou toutes les 0,5 s : <c>Flush</c> au passage en lecture seule, <c>Reload</c> au retour.</summary>

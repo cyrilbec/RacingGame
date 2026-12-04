@@ -6,7 +6,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Carcass of the tyre (lot S4 of the tire-physics plan): longitudinal relaxation and lateral spring-damper in place of the
+/// <summary>Carcass of the tyre: longitudinal relaxation and lateral spring-damper in place of the
 /// first-order filter. Both parameters at 0 leave the solver unchanged.</summary>
 internal static class TireCarcassScenarios
 {

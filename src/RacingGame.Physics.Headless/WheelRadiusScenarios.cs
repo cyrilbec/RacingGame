@@ -10,8 +10,8 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Wheel radius per axle (plan 26, prompt 02): <c>physics.frontWheelRadiusMeters</c> gives the front axle its own radius, the rear
-/// radius (<c>wheelRadiusMeters</c>) staying the reference of the drive axle. Three reference cases of <c>contrat-rayon.md</c>:
+/// Wheel radius per axle: <c>physics.frontWheelRadiusMeters</c> gives the front axle its own radius, the rear
+/// radius (<c>wheelRadiusMeters</c>) staying the reference of the drive axle. Three reference cases:
 /// the hub height at rest, the free-rolling angular speed of each axle (v / (R - tire deflection)), and the bit-identical default without the key.
 /// </summary>
 internal static class WheelRadiusScenarios
@@ -60,7 +60,7 @@ internal static class WheelRadiusScenarios
     }
 
     /// <summary>
-    /// Boundary case of plan 26, prompt 03: GT3 R with a front radius of 0.3175 m. <see cref="SessionInfo"/> carries the front radius
+    /// Boundary case: GT3 R with a front radius of 0.3175 m. <see cref="SessionInfo"/> carries the front radius
     /// (and the imported front radius, defaulting to the imported one), and the angular speed published in <see cref="FrameView"/> after
     /// 1 s of free rolling at 20 m/s is v / (R - tire deflection) per axle within 1 % (same loaded rolling radius as case 2).
     /// </summary>

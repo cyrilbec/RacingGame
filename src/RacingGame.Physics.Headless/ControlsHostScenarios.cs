@@ -4,9 +4,8 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « contrôles : » du plan 25 (contrat-controles.md), écrits avant l'implémentation : rouges par
-/// <see cref="NotImplementedException"/> jusqu'aux prompts 10 à 12. Périphériques simulés (aucun matériel), dossiers temporaires
-/// (<c>RACINGGAME_USERDATA</c>), fenêtre nulle. « présentation » et « télémétrie FFB » sont écrits au prompt 13.
+/// Scénarios « contrôles : ». Périphériques simulés (aucun matériel), dossiers temporaires
+/// (<c>RACINGGAME_USERDATA</c>), fenêtre nulle.
 /// </summary>
 internal static class ControlsHostScenarios
 {

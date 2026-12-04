@@ -10,8 +10,7 @@ using RacingGame.Host.Native;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « natif : » de l'API C version 2 (plan 44, contrat-natif.md), écrits avant l'implémentation : rouges par leur attendu
-/// tant que les exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c> et les en-têtes ne sont pas faits.
+/// Scénarios « natif : » de l'API C version 2 : exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c> et en-têtes.
 /// </summary>
 internal static unsafe partial class NativeHostScenarios
 {

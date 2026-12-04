@@ -36,7 +36,7 @@ Select-String -LiteralPath $log -Pattern '\berror\b|FAIL|^SKIP  |^AVERT  |\bexce
 $passed = @(Select-String -LiteralPath $log -Pattern '^PASS ' -Encoding UTF8).Count
 Write-Output "$passed controle(s) PASS."
 
-# Durees (contrat-durees.md, plan 33) : toutes les lignes DUREE dans durees.txt, puis les etapes et les 5 lancements Godot les plus longs.
+# Durees : toutes les lignes DUREE dans durees.txt, puis les etapes et les 5 lancements Godot les plus longs.
 $dureeLines = @(Select-String -LiteralPath $log -Pattern '^DUREE  ' -Encoding UTF8 | ForEach-Object { $_.Line })
 [IO.File]::WriteAllLines((Join-Path $logDir 'durees.txt'), [string[]]$dureeLines, (New-Object Text.UTF8Encoding $false))
 $dureeLines | Where-Object { $_ -match '^DUREE  \[[\d.]+ s\] [^/]+$' } | ForEach-Object { Write-Output $_ }

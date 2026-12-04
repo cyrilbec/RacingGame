@@ -27,7 +27,7 @@ internal readonly record struct FrameInputs(
 /// <summary>Remplit une <see cref="FrameView"/> depuis la publication interpolée, sans allocation.</summary>
 internal static class FrameViewBuilder
 {
-    // Le contrat cite VehiclePresentation seul ; la caisse (State) est dans VehicleFrame, qui porte aussi VehiclePresentation.
+    // La caisse (State) est dans VehicleFrame, qui porte aussi VehiclePresentation.
     public static void Fill(in VehicleFrame interpolated, in StageStatus status, long tick, uint attemptId,
         double simulatedSeconds, in CameraPose camera, EngineCoordinates coordinates, ref FrameView view,
         in FrameInputs inputs = default)

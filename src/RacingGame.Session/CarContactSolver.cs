@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Session;
 
 /// <summary>
-/// Contacts between cars (plan 29, contrat-adversaires.md). Sphere against sphere, impulses accumulated by the bodies and applied at the
+/// Contacts between cars. Sphere against sphere, impulses accumulated by the bodies and applied at the
 /// start of their next step. No position correction. ISO 8855, SI; the normal goes from body b to body a and the impulse applied to a is +J·n.
 /// </summary>
 internal static class CarContactSolver

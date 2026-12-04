@@ -2,7 +2,7 @@ using RacingGame.Host;
 
 namespace RacingGame.Host.Native;
 
-/// <summary>Réglages de <see cref="NativeHost"/> (contrat-composition-native.md).</summary>
+/// <summary>Réglages de <see cref="NativeHost"/>.</summary>
 internal sealed record NativeHostOptions
 {
     /// <summary>Dossier qui contient <c>vehicles/</c>, <c>stages/</c> et <c>surfaces/</c>.</summary>

@@ -5,14 +5,14 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Session;
 
-/// <summary>Pose and wheel motion of an opponent car at the last completed step (plan 29, contrat-adversaires.md). A wheel value the solver does not publish is zero.</summary>
+/// <summary>Pose and wheel motion of an opponent car at the last completed step. A wheel value the solver does not publish is zero.</summary>
 public readonly record struct OpponentState(
     Vector3 PositionMeters, Quaternion Orientation, Vector3 LinearVelocityMps,
     Vector4 WheelSpeedsRadPerSec, Vector4 WheelSteerRad, Vector4 SuspensionMeters)
 {
-    /// <summary>Water spray rate of each wheel (front left, front right, rear left, rear right), kg/s (plan 40); zero without contact.</summary>
+    /// <summary>Water spray rate of each wheel (front left, front right, rear left, rear right), kg/s; zero without contact.</summary>
     public Vector4 WaterSprayKgPerS { get; init; }
-    /// <summary>Water depth under each wheel, m (plan 40); zero without contact.</summary>
+    /// <summary>Water depth under each wheel, m; zero without contact.</summary>
     public Vector4 WaterDepthMeters { get; init; }
 
     public static OpponentState From(in VehicleFrame frame) => new(

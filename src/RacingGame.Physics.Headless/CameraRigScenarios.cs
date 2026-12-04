@@ -4,7 +4,7 @@ using RacingGame.Frontend;
 
 namespace RacingGame.Physics.Headless;
 
-// CameraRig sans moteur (plan 19, prompt 07) : cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation.
+// CameraRig sans moteur : cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation.
 internal static class CameraRigScenarios
 {
     private const float Dt = 1f / 60f;
@@ -30,7 +30,7 @@ internal static class CameraRigScenarios
         return Step(rig, in frame);
     }
 
-    // Vue capot (plan 42, prompt 05) : support, inclinaison et FOV du manifeste.
+    // Vue capot : support, inclinaison et FOV du manifeste.
     private static void VerifyHoodMount()
     {
         CameraPose rest = HoodPose(NewRig());
@@ -44,7 +44,7 @@ internal static class CameraRigScenarios
         CameraRig rolled = NewRig();
         rolled.HoodMountRollRad = 0.01f;
         Vector3 right = Vector3.Transform(new Vector3(0f, -1f, 0f), HoodPose(rolled).RotationIso);
-        // Contrat (contrat-camera-capot.md) : le roulis s'applique en dernier, autour de l'axe de visée déjà incliné de restDown.
+        // Contrat : le roulis s'applique en dernier, autour de l'axe de visée déjà incliné de restDown.
         float expectedRightZ = -MathF.Sin(0.01f) * MathF.Cos(restDown);
         Require(MathF.Abs(right.Z - expectedRightZ) < 1e-5f, $"capot : roulis du support, composante Z de l'axe droit {right.Z:E4}, attendu {expectedRightZ:E4}");
 

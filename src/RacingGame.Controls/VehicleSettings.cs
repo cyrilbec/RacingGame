@@ -74,7 +74,7 @@ public sealed record VehicleUserSettings
     public bool? MirrorRightCustom { get; init; }
     public bool? MirrorCenterCustom { get; init; }
 
-    /// <summary>Damage computation level at launch (plan 14); a replay imposes the mode of its header.</summary>
+    /// <summary>Damage computation level at launch; a replay imposes the mode of its header.</summary>
     public DamageMode DamageMode { get; set; } = DamageMode.Full;
 
     /// <summary>Fields written by a newer game version, kept so that rewriting the file does not erase them.</summary>

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace RacingGame.Controls.DirectInput;
 
-/// <summary>Premier plan Windows (contrat-lien.md) : le processus qui tient le premier plan y met la fenêtre de l'autre.</summary>
+/// <summary>Premier plan Windows : le processus qui tient le premier plan y met la fenêtre de l'autre.</summary>
 public static partial class WindowFocus
 {
     private const int RestoreCommand = 9;   // SW_RESTORE

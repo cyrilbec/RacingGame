@@ -8,7 +8,7 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence des pneus (plan 22, prompt 07) : sur 600 images pilotées (gaz, braquage sinusoïdal, freinage appuyé), chaque grandeur
+/// Équivalence des pneus : sur 600 images pilotées (gaz, braquage sinusoïdal, freinage appuyé), chaque grandeur
 /// de <see cref="TyresView"/> égale <see cref="VehiclePresentation"/> : les six <c>Vector4</c>, les 96 cellules, le masque de présence, les
 /// émissions cumulées et l'aéro active ; la forme de chaque pneu égale la sortie de <see cref="TireDeformationVisualizer"/> et de
 /// <see cref="TireHudProfile"/> sur les mêmes entrées (une roue sans géométrie reste au repos, géométrie générique).
@@ -91,7 +91,7 @@ internal static class FrontierePneusScenarios
             }
         }
         Require(maxRadial > 1e-4f && shapeFrames > 600, $"la déformation reste au repos (radial max {maxRadial:E2} m, {shapeFrames} formes actives)");
-        // Plan 31, prompt 19 : la suite échauffe (invariant d'équivalence) ; la fumée dépend de la voiture (la GT3 R retouchée ne fume plus sur cette
+        // La suite échauffe (invariant d'équivalence) ; la fumée dépend de la voiture (la GT3 R retouchée ne fume plus sur cette
         // manœuvre : égalité des masses cumulées vérifiée image par image, valeur nulle comprise) ; plus de radial max figé (26,53 mm, valeur du
         // réglage d'avant migration, égalité à la référence vivante déjà exigée par RequireShape) ; les 1 800 formes actives = trois roues x 600 images.
         Require(maxTemperature > 21f, $"la suite n'échauffe pas (température {maxTemperature:F1} C)");

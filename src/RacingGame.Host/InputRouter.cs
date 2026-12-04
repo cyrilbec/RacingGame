@@ -4,8 +4,8 @@ using RacingGame.Frontend;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Décide du sens des touches et de la souris pour le rejeu et la caméra libre (contrat-frontiere.md, « Rejeu et caméra libre ») :
-/// produit les mêmes <see cref="ReplayCommandKind"/> et <see cref="FreeCameraCommand"/> que le client avant le plan launcher. Aucune
+/// Décide du sens des touches et de la souris pour le rejeu et la caméra libre :
+/// produit les <see cref="ReplayCommandKind"/> et <see cref="FreeCameraCommand"/>. Aucune
 /// allocation par image ni par événement.
 /// </summary>
 internal sealed class InputRouter

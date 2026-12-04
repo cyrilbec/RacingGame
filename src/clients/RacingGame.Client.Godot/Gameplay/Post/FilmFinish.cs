@@ -3,7 +3,7 @@ using Godot;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Vignette et grain (plan 37, prompt 22) : calque -1, dessiné après la 3D, FSR2 et le tonemapping, sous le HUD (calque 1).
+/// Vignette et grain : calque -1, dessiné après la 3D, FSR2 et le tonemapping, sous le HUD (calque 1).
 /// Pas de compositeur : un <c>ColorRect</c> plein écran lit l'écran.
 /// </summary>
 internal sealed partial class FilmFinish : CanvasLayer

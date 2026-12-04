@@ -29,7 +29,8 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 « Vérifié » renvoie au contrôle qui échoue en cas d'écart ; `ArchitectureScenarios` est le scénario headless « architecture ».
 
-**Dépendances**
+### Dépendances
+
 - Les références de projet sont exactement celles du tableau (vérifié : `ArchitectureScenarios.Graph`). Ajouter un projet ou une référence modifie la table et ce document dans le même changement.
 - `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `Graph`).
 - Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucune référence binaire ; `PackageReference` seulement dans `Launcher`, noms commençant par `Avalonia` (vérifié). `Launcher` n'a aucun jeton `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio`, `Host.Native`, ni `DllImport`, `LibraryImport`, `Process.Start` (vérifié : scénario « frontière : launcher »).
@@ -37,14 +38,18 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - `InternalsVisibleTo` seulement vers `RacingGame.Physics.Headless` (vérifié). L'API publique du solveur passe par `Physics/Contracts`.
 - Compatibilité AOT : chaque projet hors `Client` et `Physics.Headless` déclare `IsAotCompatible` et la liste d'avertissements IL traités comme erreurs (vérifié).
 
-**Cœur et client**
+### Cœur et client
+
 - `Client` ne contient aucune règle de simulation (physique, chrono, aides) ni composition : il affiche, applique `FrameView` et lit les ressources. `GameHost` (`RacingGame.Host`) compose ; `RacingGameRoot` le crée et assemble la scène Godot.
 - Le client ne compose rien : `SessionComposer`, `RealtimePhysicsLoop`, `StagePackage.Read`, `VehicleConfigLoader` et `new AudioRuntime` n'apparaissent dans aucun .cs de `Client`, commentaires compris (vérifié).
 - `ConfigFile` (.cfg) n'est lu que par `src/clients/RacingGame.Client.Godot/Assembly/LegacySettingsImporter.cs` (vérifié).
 - Repère ISO 8855 (+X avant, +Y gauche, +Z haut) et unités SI dans le cœur ; l'unité en suffixe des noms (`Nm`, `Kph`, `Meters`, `C`). Conversion seulement à la frontière : `EngineCoordinates` porte les préréglages Godot, Unreal et Unity (Godot : `(x, y, z) → (-y, z, -x)`) et `CoordinateConverter` lui délègue. Aucune conversion écrite à la main ailleurs (vérifié : `ArchitectureScenarios`).
 - Le solveur (`RacingGame.Physics`, `Contracts`, `Track`, `Threading`) n'utilise de `Presentation/` et `Dashboard/` que des données (structs, enums) ; la présentation ne lit ni `VehicleSimulator` ni ses types internes (vérifié). Rien n'est renvoyé au solveur.
 
-**Frontière client** (stricte pour tous les projets du cœur, sans liste tolérée)
+### Frontière client
+
+Stricte pour tous les projets du cœur, sans liste tolérée.
+
 - `Client` ne référence que `RacingGame.Host` et ne contient aucun jeton `RacingGame.Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio`, commentaires compris (vérifié : « frontière : accès directs », « frontière : références du client »).
 - Les clients affichent et transmettent : ni menu, ni écran de réglage, ni décision sur une touche, ni audio, ni écriture de réglages, ni composition. Dans `Client`, hors `Controls/ControlsHost.cs`, aucun jeton `InputEventKey`, `InputEventMouse*`, `PhysicalKeycode`, `Input.IsPhysicalKeyPressed`, `Input.IsKeyPressed` ; nulle part `AtomicJsonFile`, `SettingsFile`, `FmodCoreAudioBackend` ; `OptionCatalog` hors `Assembly/SessionSetup.cs` (vérifié : « frontière : client image seule »).
 - Tout le reste est dans `Host` : pause et reprise (`PauseArbiter`, un seul appelant de `RealtimePhysicsLoop.SetPaused`, vérifié : « pause : arbitre » et `ArchitectureScenarios`), touches du rejeu et de la caméra libre (`InputRouter`), clavier composé (`HostKeys`), commandes et retour de force (`HostControls`, `FfbTuner`), FMOD, options (`OptionCatalog`). Le launcher est un client de plus (voir « Launcher »).
@@ -55,17 +60,20 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - **Lien launcher** : le client n'a aucune logique de lien. `RacingGameRoot` lit seulement l'argument `--link` (`ReadLinkName`) et le passe à `HostOptions.LinkName` ; le bandeau de pause lit `FrameView.PauseState` (`HostPauseState.PausedInLauncher`). Le jeu reste seul écrivain de ses réglages et seul propriétaire du volant pendant la pause : le launcher ne fait que demander un réglage par `set`, appliqué par le catalogue du jeu. Liaisons, profils, calibration et test d'effet restent hors partie.
 - Une donnée manquante au client s'ajoute au contrat de frontière, jamais par un accès direct. Ajouter un champ à `FrameView` : procédure dans [RacingGame.Host](../src/RacingGame.Host/README.md#ajouter-un-champ-à-frameview), vérifiée par « frontière : champs consommés ». Un client qui n'utilise que `RacingGame.Host` doit suffire (« frontière : client factice »).
 
-**Solveur**
+### Solveur
+
 - `VehicleSimulator` orchestre ; chaque sous-système est un composant `internal sealed` de `Physics/Simulation/` (`*Model`) qui possède son état, expose `Reset` et des méthodes de pas à entrées explicites, des sorties en lecture seule, et ne référence pas `VehicleSimulator` (vérifié). Les partiels de `VehicleSimulator` gardent la chaîne du pas. [Composants et règles de modification](../src/RacingGame.Physics/README.md#organisation-interne-de-vehiclesimulator)
 - Aucune allocation dans `Step` : objets créés au constructeur ou au `Reset`, tableaux préalloués ; ni interface, ni méthode virtuelle, ni LINQ, ni fermeture dans le pas (vérifié : 0 octet par pas, `SolverFingerprintScenarios`).
 - Déterminisme : à version, véhicule, circuit et fréquence identiques, un même flux de commandes donne le même résultat au bit près (vérifié : `fingerprints/solver.json`, rejeu). Une refactorisation conserve l'ordre des opérations flottantes et les types (`float`/`double`). Un changement de comportement voulu régénère l'empreinte (`--update-fingerprints`) dans un commit qui le justifie.
 - `SolverRevision.Current` s'incrémente avec chaque changement de comportement qui régénère `fingerprints/solver.json` (vérifié : `SolverFingerprintScenarios`, « incrémenter SolverRevision »). Un rejeu enregistré sous une autre révision est refusé (vérifié : `ReplayCompatibility`).
 
-**Threads**
+### Règles de threads
+
 - Chaque état partagé a un seul écrivain. Les échanges entre threads passent par `TripleBuffer` (valeur récente) ou des anneaux SPSC sans verrou.
 - Aucun verrou dans le solveur ni dans le callback DSP. Côté session, seuls des verrous courts, sans allocation, protègent la remise des commandes du thread principal (`ConfiguredDriver`, `WheelDriver`) et les métriques de boucle ; ne pas en ajouter d'autres. La phase des adversaires synchronise par compteurs `Interlocked` et un `ManualResetEventSlim` armé une fois par lot, sans verrou. L'API Godot seulement sur le thread principal.
 
-**Données et code**
+### Données et code
+
 - Contenu commun (véhicules, circuits, surfaces) dans `content/`, jamais dans un projet de client : aucun `vehicle.json` ni `stage.json` sous `src/`, jonctions non suivies (vérifié : « architecture : contenu hors de src »).
 - Une valeur par défaut est définie une seule fois (constante `Default*` ou instance de specs), jamais recopiée entre configuration et specs.
 - Un champ de manifeste touche client et validation : il passe par `vehicle.schema.json` et `tools/content/validate_vehicle_schema.py`.

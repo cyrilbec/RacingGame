@@ -511,7 +511,7 @@
         },
         "steering": {
           "type": "object",
-          "description": "Steering geometry and steering system. The former cues key was removed (plan 07): the loader refuses it.",
+          "description": "Steering geometry and steering system. The former cues key was removed: the loader refuses it.",
           "properties": {
             "front": {
               "description": "Geometry of both front wheels unless frontLeft/frontRight override it.",
@@ -3722,7 +3722,7 @@
     },
     "suspensionKinematics": {
       "type": "object",
-      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height (plan 08). The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link, and the front axle cannot also carry steering geometry slopes until the rack steering.",
+      "description": "Anchor points of a double-wishbone corner, left side, at the static ride height. The solver derives the wheel path, camber, toe, lever ratios and roll centre from them. With it, springRateNPerMeter, dampingNsPerMeter, hydraulicDampers and antiRollRateNPerMeter of the axle are rates at the coil-over and at the bar link, and the front axle cannot also carry steering geometry slopes until the rack steering.",
       "properties": {
         "type": { "const": "doubleWishbone", "default": "doubleWishbone" },
         "upperInner": { "type": "array", "description": "The two chassis pivots of the upper wishbone.", "items": { "$ref": "#/$defs/suspensionPoint" }, "minItems": 2, "maxItems": 2 },
@@ -4415,7 +4415,7 @@
         },
         "rampLsd": {
           "type": "object",
-          "description": "Ramp-type limited-slip differential on this axle (plan 28). Excludes preloadNm, accelerationLockPercent, decelerationLockPercent and axleSpeedDifferenceSensitivity on the same axle; refused on differentials.center.",
+          "description": "Ramp-type limited-slip differential on this axle. Excludes preloadNm, accelerationLockPercent, decelerationLockPercent and axleSpeedDifferenceSensitivity on the same axle; refused on differentials.center.",
           "properties": {
             "preloadNm": {
               "type": "number",

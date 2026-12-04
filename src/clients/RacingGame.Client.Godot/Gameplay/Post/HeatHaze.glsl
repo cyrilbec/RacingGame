@@ -1,7 +1,7 @@
 #[compute]
 #version 450
 
-// Mirage de chaleur (plan 37, prompt 14, contrat-post.md « Mirage ») : au ras de la route, au loin (plus de 40 m de la caméra, moins de 1,5 m au-dessus
+// Mirage de chaleur : au ras de la route, au loin (plus de 40 m de la caméra, moins de 1,5 m au-dessus
 // de la route, direction de vue presque horizontale), la couleur est relue avec un décalage vertical de bruit (ondulation) et mélangée à 60 % avec la
 // couleur lue 4 px plus haut près de l'horizon (reflet du ciel). Deux passes (setup.x) : 1 copie la couleur dans color_copy (TextureCopy n'est pas
 // permis sur la couche de couleur), 0 lit la copie. Position monde reconstruite depuis la profondeur (profondeur inversée de Godot).

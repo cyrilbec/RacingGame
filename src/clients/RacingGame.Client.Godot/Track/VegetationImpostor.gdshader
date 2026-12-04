@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 
-// Imposteur 8 vues d'un arbre de VegetationField (plan 39, contrat-imposteurs.md). Le quad (S x S m, pied au bord bas)
+// Imposteur 8 vues d'un arbre de VegetationField. Le quad (S x S m, pied au bord bas)
 // est tourné autour de Y vers la caméra ; deux vues voisines de l'atlas sont mélangées. Fondu tramé par INSTANCE_CUSTOM
 // (x = progression, y = 1 pour le niveau quitté), complémentaire de celui de Vegetation.gdshader.
 uniform sampler2D atlas_tex : source_color, filter_linear_mipmap, repeat_disable;

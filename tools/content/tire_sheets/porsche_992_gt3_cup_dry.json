@@ -31,7 +31,7 @@
     "slidingTrailFraction": -0.12
   },
   "sources": {
-    "mu": "tyres.ini du mod et calage au temps au tour (prompt 09) : mu de la GT3 R x s, s=0.862",
+    "mu": "tyres.ini du mod et calage au temps au tour : mu de la GT3 R x s, s=0.862",
     "radiusMeters": "tyres.ini [REAR] RADIUS",
     "nominalLoadNewtons": "tyres.ini FZ0",
     "peakSlipAngleLoadExponent": "0,3 et decayExponent 3 : valeurs du manifeste GT3 R (la fiche GT3 R n'a pas suivi)"

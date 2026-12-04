@@ -6,7 +6,7 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence de la caméra et du rejeu (plan 22, prompt 12) : pour chaque vue (poursuite, capot, intérieure, libre en orbite et en vol,
+/// Équivalence de la caméra et du rejeu : pour chaque vue (poursuite, capot, intérieure, libre en orbite et en vol,
 /// regard arrière), <see cref="CameraView"/> égale les valeurs que le client lisait sur <see cref="CameraRig"/> ; <see cref="ReplayView"/>
 /// égale le <see cref="ReplayStatus"/> que lisait <c>ReplayController</c> ; sans rejeu, tout est à 0.
 /// </summary>

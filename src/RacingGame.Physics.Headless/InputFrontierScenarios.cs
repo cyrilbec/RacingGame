@@ -5,8 +5,7 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « frontière : clavier de l'hôte », « frontière : rejeu » et « frontière : caméra libre » du plan 25 (contrat-frontiere.md),
-/// écrits avant l'implémentation : rouges jusqu'aux prompts 07 et 09 (la partie « surface » du clavier échoue tant que les membres existent).
+/// Scénarios « frontière : clavier de l'hôte », « frontière : rejeu » et « frontière : caméra libre ».
 /// </summary>
 internal static class InputFrontierScenarios
 {

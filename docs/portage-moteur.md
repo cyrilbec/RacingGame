@@ -13,15 +13,17 @@ Sources : `docs/ARCHITECTURE.md` (points d'extension, autre client), `src/Racing
 
 Le moteur fournit seulement : fenêtre, rendu, l'affichage de `FrameView` et la transmission des touches, du focus et de la souris. Aucune décision sur une touche, aucun menu, aucun réglage, aucun audio côté moteur.
 
-Adversaires : `FrameView.Opponents` (version 4, 31 au plus) et `SessionInfo.Opponents` portent la pose interpolée au même retard que le joueur et la rotation des roues calculée par l'hôte. Le client les affiche sans lire le solveur ; une cible Unreal ou Unity les affiche de la même façon.
+Adversaires : `FrameView.Opponents` (31 au plus) et `SessionInfo.Opponents` portent la pose interpolée au même retard que le joueur et la rotation des roues calculée par l'hôte. Le client les affiche sans lire le solveur ; une cible Unreal ou Unity les affiche de la même façon.
 
-**Pause liée au launcher** : le moteur obtient le launcher en passant le nom du tube à `HostOptions.LinkName` (Godot : `--link <nom>` ; un autre moteur reçoit le même nom par sa ligne de commande). Sans nom, ou si le launcher ne répond pas, la pause reste autonome. Rien d'autre à écrire : connexion, messages et premier plan sont dans `Host` ([lien](../src/RacingGame.Host/README.md#lien-avec-le-launcher)).
+**Pause liée au launcher** : le moteur obtient le launcher en passant le nom du tube à `HostOptions.LinkName` (Godot : `--link <nom>` ; Unreal : `-link=<nom>` ; le launcher le passe par `{link}` dans les arguments du moteur). Sans nom, ou si le launcher ne répond pas, la pause reste autonome. Rien d'autre à écrire : connexion, messages et premier plan sont dans `Host` ([lien](../src/RacingGame.Host/README.md#lien-avec-le-launcher)).
 
 ## 2. Contrat de rendu
 
-Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffers`, donnée de package, constante ou calcul client) et rôle. Une source inconnue est notée « à identifier ». Les lignes sont celles des déclarations `uniform` (`global` et `instance` inclus) du fichier.
+Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffers`, donnée de package, constante ou calcul client) et rôle. Une source inconnue est notée « à identifier ». Les lignes sont celles des déclarations `uniform` (`global` et `instance` inclus) du fichier. Quand un titre annonce un nombre d'uniformes différent de celui du fichier, le nombre exact est donné sous le titre. Ce contrat ne couvre que les shaders ci-dessous : les autres shaders du client (route, sol, végétation, ciel, carrosserie, filet de vitre, finition filmique) n'y sont pas décrits.
 
-### 2.1 `src/clients/RacingGame.Client.Godot/Track/AcMultilayer.gdshader` (23 uniformes)
+### 2.1 `src/clients/RacingGame.Client.Godot/Track/AcMultilayer.gdshader`
+
+Le fichier déclare 25 uniformes, dont `road_state` et `road_kind`.
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
@@ -48,33 +50,27 @@ Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffer
 | `specular_level` | float | 0 à 1 | constante du shader (0,3) | Niveau spéculaire |
 | `anti_tiling` | float | 0 à 1 | constante du shader (1,0) | Brouillage de la répétition |
 | `rg_offroad_wetness` (global) | float | 0 à 1 | `FrameView.Weather.Look.OffRoadWetness` (calculé par `HostWeatherLook`) | Humidité hors piste |
+| `road_state` | bool | — | donnée de package : vrai pour un matériau de route ou de vibreur listé dans `road_materials.json` qui garde sa base (`replace_base` faux ; `StageMaterials.Road.cs`, `ApplyRoad`) | Applique l'état de route (gomme, eau) lu dans les uniformes globaux `rg_road_*` (section 2.2) |
+| `road_kind` | float | 0 route, 1 vibreur | donnée de package, `road_materials.json` (`StageMaterials.Road.cs`, `ApplyRoad`) | Nature de la surface : détail d'asphalte ou de vibreur, eau stagnante réduite à 30 % sur la peinture du vibreur |
 
-### 2.2 `src/clients/RacingGame.Client.Godot/Track/RubberOverlay.gdshader` (16 uniformes)
+### 2.2 `src/clients/RacingGame.Client.Godot/Track/RubberOverlay.gdshader`
 
-| Uniforme | Type | Unité | Source | Rôle |
+Le shader ne déclare aucun uniforme propre : il lit les six uniformes globaux `rg_road_*` publiés par `RoadStateTextures.cs` et décrits dans `RoadState.gdshaderinc`, que lisent aussi `RoadSurface.gdshader`, `RoadDecal.gdshader` et `AcMultilayer.gdshader` (`road_state`). C'est la surcouche de repli de la route : elle n'est installée que si aucun matériau de route n'applique déjà l'état. Les cartes sont relues dans les tampons de l'hôte quand leur révision change, au plus toutes les 0,25 s.
+
+| Uniforme global | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `rubber_map` | sampler2D | quantités par cellule (R gomme, G marbles, B débris) | `HostBuffers` (état de gomme, `TrackRubberState` côté hôte), révision `FrameView.Ground.RubberRevision` | Dépôts de gomme par station et latérale |
-| `water_map` | sampler2D | octet = 255 × √(h / 5 mm) | `HostBuffers` (état d'eau, `WaterSnapshot`), révision `FrameView.Ground.WaterRevision` | Profondeur d'eau |
-| `has_rubber` | bool | — | présence de la grille de gomme, `SessionInfo.Stage.Rubber` (faux sans grille) | Active la gomme |
-| `has_water` | bool | — | présence de la grille d'eau, `SessionInfo.Stage.Water` (faux sans grille) | Active l'eau |
-| `station_cells` | int | cellules par longueur de route | `SessionInfo` (`RubberGridInfo.StationCells`) | Cellules en station |
-| `lateral_cells` | int | cellules latérales | `SessionInfo` (`RubberGridInfo.LateralCells`) | Cellules en latérale |
-| `texture_width` | int | texels | `SessionInfo` (`RubberTextureInfo.Width`) | Largeur de la texture |
-| `road_length` | float | m | `SessionInfo.Stage.RoadLengthMeters` | Longueur de route (bouclage des stations) |
-| `half_width` | float | m | `SessionInfo` (`RubberGridInfo.HalfWidthMeters`) | Demi-largeur de la surcouche |
-| `water_station_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Cellules en station (eau) |
-| `water_lateral_cells` | int | cellules | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Cellules latérales (eau) |
-| `water_texture_width` | int | texels | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Largeur de la texture d'eau |
-| `water_half_width` | float | m | disposition de l'eau (`RubberOverlay.cs`, `UploadWater`) | Demi-largeur de la nappe |
-| `wetness` | float | 0 à 1 | propriété `RubberOverlay.Wetness` (`RubberOverlay.cs`, `Wetness`) ; à identifier : aucune affectation trouvée dans le client | Humidité de la gomme (rugosité) |
-| `wetness_reference` | float | m (H0) | `TrackWaterSettings.WetnessReferenceMeters` (`RubberOverlay.cs`, `UploadWater`) | w = 1 − exp(−h / H0) |
-| `rain_density` | float | 0 à 1 | intensité d'eau `WaterSnapshot.Intensity / 100` (`RubberOverlay.cs`, `Present`) | Densité des ondulations |
+| `rg_road_rubber` | sampler2D (RGB8) | quantités par cellule (R gomme, G marbles, B débris) | `HostBuffers.RubberTexture` (état de gomme, `TrackRubberState` côté hôte), révision `FrameView.Ground.RubberRevision` | Dépôts de gomme par station et latérale |
+| `rg_road_water` | sampler2D (R8) | octet = 255 × √(h / 5 mm) | `HostBuffers.WaterTexture` (état d'eau, `WaterSnapshot`), révision `FrameView.Ground.WaterRevision` | Profondeur d'eau |
+| `rg_road_grid` | vec4 | cellules, cellules, texels, m | `SessionInfo.Stage.Rubber` (`RubberGridInfo.StationCells`, `LateralCells`), `SessionInfo.Stage.RubberTexture` (`Width`), `SessionInfo.Stage.RoadLengthMeters` | Cellules en station, cellules latérales, largeur de la texture de gomme, longueur de route (bouclage des stations) |
+| `rg_road_grid_b` | vec4 | m, cellules, cellules, texels | `RubberGridInfo.HalfWidthMeters`, `SessionInfo.Stage.Water` (`WaterGridInfo.StationCells`, `LateralCells`), `SessionInfo.Stage.WaterTexture` (`Width`) | Demi-largeur de la surcouche de gomme, cellules en station et latérales de l'eau, largeur de la texture d'eau |
+| `rg_road_water_look` | vec4 | m, 0 à 1, m, 0 à 1 | `WaterGridInfo.HalfWidthMeters` ; `wetness` : propriété `RubberOverlay.Wetness` (à identifier : aucune affectation trouvée dans le client) ; `WaterGridInfo.WetnessReferenceMeters` ; intensité d'eau `FrameView.Weather.HudIntensityPercent / 100` (`RacingGameRoot.cs`) | Demi-largeur de la nappe d'eau, humidité de la gomme (rugosité), H0 de w = 1 − exp(−h / H0), densité des ondulations |
+| `rg_road_flags` | vec4 | — | présence des grilles (faux sans grille de gomme ou d'eau) ; mode de diagnostic `RoadStateTextures.SetDebugMode` | `has_rubber`, `has_water`, `debug_mode` (0 aucun, 1 coordonnées, 2 classement), réservé |
 
-### 2.3 `src/clients/RacingGame.Client.Godot/Track/SkidMark.gdshader` (0 uniforme)
+### 2.3 `src/clients/RacingGame.Client.Godot/Track/SkidMark.gdshader`
 
 Aucun uniforme. Le shader ne reçoit que les sommets (`UV`, `COLOR`) et la distance caméra calculée dans `vertex()`. Les traces sont des maillages produits par `SkidMarkRenderer.cs`.
 
-### 2.4 `src/clients/RacingGame.Client.Godot/Track/TerrainSurface.gdshader` (12 uniformes)
+### 2.4 `src/clients/RacingGame.Client.Godot/Track/TerrainSurface.gdshader`
 
 Le shader n'est chargé par aucun script du client (`GD.Load` absent, seule mention : `Track/README.md`). Les sources des paramètres de géométrie sont donc à identifier.
 
@@ -93,9 +89,9 @@ Le shader n'est chargé par aucun script du client (`GD.Load` absent, seule ment
 | `curb_red` | vec3 (sRGB) | — | constante du shader | Couleur des bordures |
 | `rg_offroad_wetness` (global) | float | 0 à 1 | `FrameView.Weather.Look.OffRoadWetness` | Humidité hors piste |
 
-### 2.5 `src/clients/RacingGame.Client.Godot/Vehicle/TireDeformation.gdshader` (18 uniformes)
+### 2.5 `src/clients/RacingGame.Client.Godot/Vehicle/TireDeformation.gdshader`
 
-Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, ceux de matériau une fois par pneu. La forme vient de `FrameView.Tyres.Shapes` (calculée par l'hôte avec `TireDeformationVisualizer`, `src/RacingGame.Physics/Presentation`) : le moteur la reçoit publiée, sans reproduire ce calcul.
+Le fichier déclare 20 uniformes, dont `tyre_wear01` et `tyre_temp_c`. Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, ceux de matériau une fois par pneu. La forme vient de `FrameView.Tyres.Shapes` (calculée par l'hôte avec `TireDeformationVisualizer`, `src/RacingGame.Physics/Presentation`) : le moteur la reçoit publiée, sans reproduire ce calcul.
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
@@ -106,6 +102,8 @@ Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, c
 | `tire_shape` (instance) | vec4 | m, m, m, rad | `FrameView.Tyres.Shapes` (calculé par l'hôte, `TireDeformationVisualizer`) ; pose dans `VehicleTireDeformation.cs` | Écrasement radial, décalage latéral, longitudinal, inclinaison |
 | `tire_geometry` (instance) | vec4 | m, m, m, sans dimension | géométrie mesurée sur le maillage (`VehicleTireDeformation.cs`, `Apply`) | R, Rb, W, kb |
 | `tire_control` (instance) | vec4 | 0 / 1, sans dimension | activation et `cosInfluence` (`VehicleTireDeformation.cs`, `Apply`) | Active la déformation, cInf |
+| `tyre_wear01` (instance) | float | 0 neuf à 1 usé | `FrameView.Tyres.Wear01` par roue, 0 si l'usure n'est pas publiée (`VehicleTireDeformation.cs`) | Assombrit l'albédo (jusqu'à −15 %) |
+| `tyre_temp_c` (instance) | float | °C (0 = inconnue) | `FrameView.Tyres.TemperatureC` par roue (`VehicleTireDeformation.cs`) | Gomme chaude plus brillante (rugosité × 0,8 entre 60 et 100 °C) |
 | `albedo_color` | vec4 | — | matériau d'origine du GLB (`VehicleTireDeformation.cs`, `Convert`) | Couleur de base |
 | `albedo_texture` | sampler2D | — | matériau d'origine du GLB (`Convert`) | Texture de base |
 | `roughness` | float | 0 à 1 | matériau d'origine (`Convert`) | Rugosité |
@@ -118,7 +116,7 @@ Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, c
 | `uv1_scale` | vec3 | sans dimension | matériau d'origine (`Convert`) | Échelle UV |
 | `uv1_offset` | vec3 | sans dimension | matériau d'origine (`Convert`) | Décalage UV |
 
-### 2.6 `src/clients/RacingGame.Client.Godot/Vehicle/WindscreenGlass.gdshader` (13 uniformes) et `WindscreenDrops.gdshader` (2)
+### 2.6 `src/clients/RacingGame.Client.Godot/Vehicle/WindscreenGlass.gdshader` et `WindscreenDrops.gdshader`
 
 L'exécution se trouve dans `WindscreenRain.cs` et `WindscreenDropRaster.cs` (`WindscreenWater.Drops`, présentation). Les gouttes sont rastérisées dans un `SubViewport` (`WindscreenDrops.gdshader`, un quad par goutte, R hauteur en mm, G masque) que `WindscreenGlass.gdshader` lit comme calque de la vitre.
 
@@ -191,19 +189,40 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 
 ## 3. Intégration Unreal (état réel)
 
-- Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; banc C++ et empreinte AOT par `tools/native/run-bench.ps1`.
-- API C version 2 exportée par `[UnmanagedCallersOnly]` (en-tête `include/rg_host.h`, codes clavier `rg_keys.h`, 17 exports) : cycle de vie (`rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_send_action`, `rg_host_destroy`), informations de session à plat (`rg_host_session_info`), erreurs via `rg_last_error`.
-- Requête de session : `session_path` lit une requête écrite par le launcher ; identifiants NULL sans chemin = dernière partie. `rg_session_resolve` rend les identifiants sans créer d'hôte ni prendre de verrou.
-- Dossier par moteur et verrou : `user_data_dir` NULL = dossier du moteur (`HostPaths.UserDataDirectory`) ; `owns_user_data` prend le verrou. Lien launcher : `link_name`. Souris, qualité et mode d'affichage : `rg_host_notify_pointer`, `rg_host_render_quality`, `rg_host_display_mode`.
-- Client Unreal : `-session=<chemin>` et `-link=<nom>` sur la ligne de commande ; touches transmises par position physique (`rg_win_keys.h`, codes de balayage) ; carte choisie d'après le circuit de la requête, `/Game/Maps/<Circuit>`.
-- Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` (projet texte seul, contenu importé par `tools/unreal/import-content.ps1`, build et tests par `tools/unreal/build.ps1` et `tools/unreal/test.ps1`).
-- Appel par un `UGameInstanceSubsystem` C++ (`RacingHostSubsystem.h`).
-- La DLL garde ses threads (simulation, FFB, DirectInput).
-- Le HWND vient de `GameViewport->GetWindow()->GetNativeWindow()->GetOSWindowHandle()`.
-- Préréglage `EngineAxes.Unreal` (centimètres).
-- Données variables en pointeur et longueur, valables jusqu'au tick suivant.
-- Shaders en Materials (déformation des pneus par World Position Offset), HUD en UMG.
-- Audio : plugin FMOD Unreal piloté par les paramètres, ou FMOD .NET de la DLL (une seule instance FMOD par processus).
+### API C
+
+- Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; construction, banc C++ et empreinte AOT : [tools/native/README.md](../tools/native/README.md). `NativeHost.Create` ne fait que traduire les options C en `HostOptions`.
+- API C version 2 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 17 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
+- Cycle de vie : `rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_destroy`.
+- Entrées : `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_notify_pointer`, `rg_host_send_action`.
+- Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_frame_view_size`.
+- Session et diagnostic : `rg_session_resolve`, `rg_diag_solver_hash` (empreinte du solveur), erreurs par `rg_last_error`.
+- `rg_frame_view` est une structure plate à tableaux de taille fixe, remplie par `rg_host_tick` ; `rg_session_info` porte des pointeurs valables jusqu'à `rg_host_destroy`.
+- Tous les appels d'une poignée viennent du même thread (celui du moteur) ; la DLL garde ses threads (simulation, FFB, DirectInput).
+
+### Options, erreurs et constantes
+
+- `rg_host_options` fait 104 octets ; un `struct_size` différent donne `RG_E_ARGUMENT`. Champs : `content_root`, `user_data_dir` (NULL = dossier du moteur, `HostPaths.UserDataDirectory`), `vehicle_id` et `stage_id` (les deux NULL = requête de session), `replay_path`, `session_path`, `link_name`, `owns_user_data`, `engine` (0 Godot, 1 Unreal, 2 Unity), `audio` (0 aucun, 1 FMOD), `focused`, `window_handle` (HWND), et les rappels `is_key_down` et `log`.
+- Requête de session : `session_path` lit une requête écrite par le launcher ; sans chemin et sans identifiants, la dernière partie ; un seul identifiant est refusé. Ordre de `NativeHost.Choose` : `session_path`, puis dernière partie, puis identifiants. `rg_session_resolve` (`NativeHost.Resolve`) rend les mêmes identifiants sans créer d'hôte, sans prendre de verrou.
+- Dossier par moteur et verrou : `user_data_dir` NULL = dossier du moteur ; `owns_user_data` prend le verrou du dossier (déjà tenu : `RG_E_STATE`). Lien launcher : `link_name`.
+- Erreurs : `RG_E_ARGUMENT` (-1), `RG_E_STATE` (-2), `RG_E_DATA` (-3), `RG_E_INTERNAL` (-4) ; le texte est lu par `rg_last_error`.
+- Constantes : `RG_EVENT_*`, `RG_PAUSE_*`, `RG_POINTER_*`, `RG_QUALITY_*` et `RG_DISPLAY_*` ont les valeurs des énumérations de `Host` (scénario « natif : constantes »).
+- Touches : `RG_KEY_*` désigne une position de touche ; `tools/native/bench/rg_win_keys.h` associe chaque touche à son code de balayage et la traduit en code virtuel par la disposition active.
+- Préréglage de repère `EngineAxes.Unreal` (centimètres), choisi par `engine` = 1.
+
+### Client Unreal
+
+Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/clients/RacingGame.Client.Unreal/README.md)) : projet texte seul, contenu importé par `tools/unreal/import-content.ps1`, construction et tests par `tools/unreal/build.ps1` et `tools/unreal/test.ps1`. Le launcher le lance (moteur « Unreal ») ; en ligne de commande : `-session=<chemin>` et `-link=<nom>`.
+
+- Appel par un `UGameInstanceSubsystem` C++ (`RacingHostSubsystem`), qui possède l'hôte natif. ARacingGameMode le crée au StartPlay ; `ARacingCarPawn::Tick` appelle `rg_host_tick` puis présente l'image.
+- Carte choisie d'après le circuit de la requête : `/Game/Maps/<Circuit>` (premier mot de l'identifiant, initiale en capitale).
+- Le HWND vient de `GameViewport->GetWindow()->GetNativeWindow()->GetOSWindowHandle()` (repli : fenêtre de premier niveau) ; sans fenêtre (`-nullrhi`), ni verrou du dossier ni clavier.
+- Clavier : lu par positions physiques (`RacingKeyboard`, `rg_win_keys.h`). Les touches tenues passent par le rappel `is_key_down` ; les pressions, détectées image par image, par `rg_host_notify_key`. Rien n'est transmis sans le focus.
+- Focus : l'activation de l'application (OnApplicationActivationStateChanged) appelle `rg_host_set_focused`.
+- Souris : déplacement, molette et boutons secondaire et milieu, en valeurs brutes, par `rg_host_notify_pointer` ; le sens est décidé par l'hôte.
+- Pause : décidée par l'hôte. Le client affiche le bandeau d'après `pause_state` et `resume_countdown` de l'image (ARacingHud, un AHUD sur canvas) et quitte sur `RG_EVENT_QUIT_REQUESTED`. Les réglages passent par le launcher.
+- Affichage : `rg_host_display_mode` et `rg_host_render_quality` pilotent UGameUserSettings (plein écran fenêtré, jamais exclusif ; échelle de qualité).
+- Audio : le FMOD de la DLL (`audio` = 1 dès que le rendu est possible) ; une seule instance FMOD par processus.
 
 ## 4. Unity
 
@@ -212,5 +231,5 @@ Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même
 ## 5. Points ouverts
 
 - Processus séparé avec mémoire partagée, `FrameView` comme format.
-- Le client Unreal doit transmettre touches, focus et souris par l'API C (plan 44) ; les réglages passent par le launcher.
+- Le client Unreal n'affiche que la voiture du joueur (pose, roues, caméra de l'hôte) et un HUD de vitesse, de pause et de notices : adversaires, météo, dégâts, déformation des pneus, gerbes et pare-brise ne sont pas repris du contrat de rendu. Cible prévue pour ces éléments : shaders en Materials (déformation des pneus par World Position Offset), HUD en UMG.
 - Sources à identifier : `TerrainSurface.gdshader` (shader non chargé par le client) et `RubberOverlay.wetness` (aucune affectation trouvée).

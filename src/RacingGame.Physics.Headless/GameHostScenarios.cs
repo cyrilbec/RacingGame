@@ -11,7 +11,7 @@ using RacingGame.Session.Replay;
 
 namespace RacingGame.Physics.Headless;
 
-// GameHost (plan 19, prompt 10) : composition, cycle de vie, image, zéro allocation, arrêt des threads et égalité au bit avec
+// GameHost : composition, cycle de vie, image, zéro allocation, arrêt des threads et égalité au bit avec
 // SessionComposer sur les premiers pas.
 internal static class GameHostScenarios
 {

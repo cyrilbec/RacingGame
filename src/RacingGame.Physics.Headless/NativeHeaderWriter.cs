@@ -7,7 +7,7 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Génère <c>rg_frame_view.h</c> par réflexion à partir de <see cref="FrameView"/> et <see cref="HostEvent"/> (plan 38, contrat-entete.md).
+/// Génère <c>rg_frame_view.h</c> par réflexion à partir de <see cref="FrameView"/> et <see cref="HostEvent"/>.
 /// Disposition séquentielle, Pack = 4 ; chaque taille est vérifiée par <see cref="Unsafe.SizeOf{T}"/>.
 /// </summary>
 internal static class NativeHeaderWriter

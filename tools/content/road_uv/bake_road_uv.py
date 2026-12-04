@@ -1,4 +1,4 @@
-"""Cuisson de TEXCOORD_1 (station, décalage de route) dans un GLB. Contrat : docs/plans/archives/37-rendu-piste/contrat-uv-route.md, section 3.
+"""Cuisson de TEXCOORD_1 (station, décalage de route) dans un GLB. Format : tools/content/road_uv/README.md.
 
 python -I tools/content/road_uv/bake_road_uv.py --glb <glb> --frames <road_frames.json> --materials <road_materials.json>
 Codes de retour : 0 réussite, 2 refus (TEXCOORD_1 déjà utilisé par un matériau).

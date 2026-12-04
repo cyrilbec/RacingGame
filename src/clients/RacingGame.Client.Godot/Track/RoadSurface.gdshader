@@ -6,7 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://Track/KerbDetail.gdshaderinc"
 
 // Matériau opaque de route ou de vibreur : reprend le StandardMaterial3D du GLB, puis applique l'état de route
-// (gomme, billes, débris, eau) là où UV2 porte les coordonnées (station, décalage) cuites par le prompt 05.
+// (gomme, billes, débris, eau) là où UV2 porte les coordonnées (station, décalage) cuites par tools/content/bake-road-uv.ps1.
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 albedo_color : source_color = vec4(1.0);

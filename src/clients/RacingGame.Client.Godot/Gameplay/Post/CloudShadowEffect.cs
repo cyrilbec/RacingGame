@@ -5,7 +5,7 @@ using RacingGame.Client.Godot.Track;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Ombres de nuages (plan 37, prompt 11) et ombres lointaines (prompt 21) : effet de compositeur qui assombrit la couleur de chaque pixel hors
+/// Ombres de nuages et ombres lointaines : effet de compositeur qui assombrit la couleur de chaque pixel hors
 /// ciel selon la couverture nuageuse partagée (<see cref="CloudField"/>) projetée vers le soleil, et, au-delà des cascades d'ombre de Godot,
 /// selon une marche vers le soleil dans le champ de hauteur du circuit (<see cref="FarHeightField"/>) (CloudShadow.glsl). Les paramètres sont
 /// poussés depuis le fil principal par <see cref="Present"/> ; aucune allocation par image.

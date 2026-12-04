@@ -39,7 +39,7 @@ public sealed class LauncherSettings
     public EngineLaunchSettings For(HostEngine engine) =>
         Engines.TryGetValue(engine, out EngineLaunchSettings? s) ? s : new EngineLaunchSettings(engine, "", "", "");
 
-    /// <summary>Défauts de développement (contrat-session.md) ; racine introuvable : champs vides.</summary>
+    /// <summary>Défauts de développement ; racine introuvable : champs vides.</summary>
     private static EngineLaunchSettings DevelopmentGodot()
     {
         string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
@@ -50,7 +50,7 @@ public sealed class LauncherSettings
             "--path \"" + client + "\" --fullscreen -- --session {session} --link {link}", Path.Combine(root, "content"));
     }
 
-    /// <summary>Défaut de développement du moteur Unreal (contrat-natif.md) ; éditeur ou racine introuvable : champs vides.</summary>
+    /// <summary>Défaut de développement du moteur Unreal ; éditeur ou racine introuvable : champs vides.</summary>
     private static EngineLaunchSettings DevelopmentUnreal()
     {
         string? editor = EngineLaunch.FindUnrealEditor();

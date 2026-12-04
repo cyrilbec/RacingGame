@@ -1,6 +1,6 @@
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Eulerian water film on the glass (contract api). Skeleton: the film step is empty.</summary>
+/// <summary>Eulerian water film on the glass: grid and fields; the film step is in WindscreenDrops.Film.cs.</summary>
 public sealed class WindscreenFilm
 {
     private readonly float _width, _height;

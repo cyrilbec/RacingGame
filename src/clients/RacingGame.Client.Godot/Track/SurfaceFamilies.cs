@@ -5,7 +5,7 @@ using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Famille de matériaux hors route (contrat-familles.md). L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
+/// <summary>Famille de matériaux hors route. L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
 internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2 }
 
 /// <summary>

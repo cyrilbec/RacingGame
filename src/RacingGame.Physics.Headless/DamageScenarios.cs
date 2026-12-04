@@ -17,12 +17,12 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 14. Prompt 01 : chaîne de configuration des dégâts (manifeste, zones, mode, rejeu). Prompt 02 : énergie et écrasement
+/// Chaîne de configuration des dégâts (manifeste, zones, mode, rejeu) ; énergie et écrasement
 /// par zone sur une barrière droite de test. Aucun effet sur la conduite.
 /// </summary>
 internal static class DamageScenarios
 {
-    // Ordre des 12 sphères de la Porsche (contrat-specs.md).
+    // Ordre des 12 sphères de la Porsche.
     private static readonly DamageZone[] PorscheZones =
     [
         DamageZone.Front, DamageZone.FrontRight, DamageZone.FrontLeft, DamageZone.RearRight, DamageZone.RearLeft,
@@ -117,7 +117,7 @@ internal static class DamageScenarios
         Console.WriteLine("  Dégâts : mode du rejeu v3 aller-retour, version 2 refusée, mode transmis au solveur");
     }
 
-    // ---- prompt 02 : énergie et écrasement -------------------------------------------------------------------------
+    // ---- énergie et écrasement -------------------------------------------------------------------------
 
     private const float Hz = 1000f;
     private static readonly DamageZone[] AllZones = Enum.GetValues<DamageZone>();
@@ -215,7 +215,7 @@ internal static class DamageScenarios
             Require(state.TotalAbsorbedEnergyJ <= kinetic, $"{kph} km/h : énergie dissipée {state.TotalAbsorbedEnergyJ:F0} J au-delà de l'énergie cinétique {kinetic:F0} J");
             foreach (DamageZone zone in AllZones)
                 Require(state.CrushMeters[(int)zone] <= damage.Zone(zone).MaxCrushMeters, $"{kph} km/h : écrasement de {zone} au-delà de sa borne");
-            // Seuil élastique de l'avant calibré au prompt 03 (2 kJ) : 5 km/h (1,25 kJ) ne laisse aucune trace.
+            // Seuil élastique de l'avant calibré à 2 kJ : 5 km/h (1,25 kJ) ne laisse aucune trace.
             if (kph == 5f)
                 Require(crush == 0f, $"5 km/h : aucun écrasement attendu ({Describe(state)})");
             else
@@ -338,7 +338,7 @@ internal static class DamageScenarios
         Console.WriteLine($"  Dégâts : Off sans état, VisualOnly sur la trajectoire de Off au bit près (Full s'en écarte par l'aéro abîmée), reset intact, {bytes} octet alloué sur {steps} pas en Full");
     }
 
-    // ---- prompt 04 : train roulant, direction, crevaisons ---------------------------------------------------------------
+    // ---- train roulant, direction, crevaisons ---------------------------------------------------------------
 
     /// <summary>Bande de frottement à gauche (+Y), entre deux abscisses : le véhicule la frotte puis la dépasse.</summary>
     private sealed class RubStrip(float y, float fromX, float toX) : ITrackCollisionQuery
@@ -435,7 +435,7 @@ internal static class DamageScenarios
         return solver.ReadSnapshot().TirePressureBar;
     }
 
-    // ---- prompt 03 : calibration -----------------------------------------------------------------------------------
+    // ---- calibration -----------------------------------------------------------------------------------
 
     internal sealed record LapPeaks(float[] ZoneEventEnergyJ, float MaxTireLoadN, int EventCount, float AbsorbedEnergyJ, bool Finished, float Seconds, bool WheelsIntact = true);
 
@@ -591,7 +591,7 @@ internal static class DamageScenarios
         finally { File.Delete(path); }
     }
 
-    // ---- prompt 05 : aérodynamique, refroidissement, moteur -----------------------------------------------------------------
+    // ---- aérodynamique, refroidissement, moteur -----------------------------------------------------------------
 
     private static void Inject(VehicleSimulator solver, DamageState state)
     {
@@ -714,7 +714,7 @@ internal static class DamageScenarios
         Console.WriteLine("  Dégâts : aéro, refroidissement, moteur : appui avant et eau mesurés, VisualOnly inchangé, signal engineDamage01");
     }
 
-    /// <summary>Prompt 08 : signal damageWarning, force sonore issue de l'énergie, réglage du mode lu et écrit.</summary>
+    /// <summary>Signal damageWarning, force sonore issue de l'énergie, réglage du mode lu et écrit.</summary>
     public static void WarningAudioSetting(VehicleSpecs specs)
     {
         DriverInputs idle = new() { RequestedGear = 1 };

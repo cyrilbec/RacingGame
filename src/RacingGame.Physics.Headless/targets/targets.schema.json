@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Cibles de réalisme d'un véhicule (contrat-cibles.md)",
+  "title": "Cibles de réalisme d'un véhicule",
   "type": "object",
   "required": ["vehicle", "targets"],
   "properties": {
