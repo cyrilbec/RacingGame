@@ -228,7 +228,8 @@ public sealed partial class PhysicsSession(
 
     /// <summary>
     /// Remembers the hood camera support (presentation only, never read by the solver) and its mount point from the reference point,
-    /// body frame. Skeleton: nothing is advanced or published yet.
+    /// body frame. Advanced after the wipers at every physics step and published in <see cref="VehiclePresentation.HoodMount"/>.
+    /// Call before the loop runs.
     /// </summary>
     public void ConfigureHoodMount(RacingGame.Physics.Presentation.HoodMountSettings settings, System.Numerics.Vector3 mountFromReferenceIso)
     {
@@ -287,6 +288,11 @@ public sealed partial class PhysicsSession(
             _wiperHasPreviousVelocity = false;
             _wiperForce = new(0f, 0f, 9.80665f);
             _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { Wipers = wipersAtReset.Presentation() } };
+        }
+        if (_hoodMount is { } hoodAtReset)
+        {
+            hoodAtReset.Reset();
+            _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { HoodMount = hoodAtReset.Presentation() } };
         }
         SteeringTorqueSample resetSample = new(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f);
         _steering.TryPublish(resetSample);
@@ -366,6 +372,9 @@ public sealed partial class PhysicsSession(
             throw new SimulationFaultException(nextTick, nonFinite);
         if (_opponentCount > 0) { AdvanceOpponents(nextTick); ResolveCarContacts(); }
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
+        if (_hoodMount is { } hoodMount)
+            hoodMount.Step(Rate.StepDeltaSeconds, _hoodMountFromReference, _playerStep.State.Orientation,
+                _playerStep.State.LinearVelocityMps, _playerStep.State.AngularVelocityRadPerSec);
         PhysicsTelemetry? telemetry = ReadTelemetry();
         if (_skidEmitter is { } skidEmitter)
         {
@@ -406,6 +415,8 @@ public sealed partial class PhysicsSession(
         VehicleFrame frame = ReadPlayerFrame();
         if (_wipers is { } publishedWipers)
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
+        if (_hoodMount is { } publishedHood)
+            frame = frame with { Presentation = frame.Presentation with { HoodMount = publishedHood.Presentation() } };
         return new PublishedStep(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),

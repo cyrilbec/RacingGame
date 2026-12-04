@@ -49,6 +49,8 @@ public readonly record struct VehiclePresentation(
     public TireEmissionSet? TireEmissions { get; init; }
     /// <summary>Windscreen wipers of the physics session; null when the vehicle has none. Filled by the session, not by the solver.</summary>
     public RacingGame.Physics.Presentation.WiperPresentation? Wipers { get; init; }
+    /// <summary>Hood camera support (tremor of the view); null when the session has none. Filled by the session, not by the solver; never read by the solver.</summary>
+    public RacingGame.Physics.Presentation.HoodMountPresentation? HoodMount { get; init; }
     /// <summary>Damage state; null when the mode is Off or the vehicle has no <c>physics.damage</c> section.</summary>
     public DamageState? Damage { get; init; }
 }

@@ -694,6 +694,43 @@ internal static class CabinVibrationScenarios
         }
     }
 
+    /// <summary>
+    /// Plan 42, prompt 04: the same Porsche crossing the same Imola kerb with the default hood camera support at the heuristic hood
+    /// position (1.5 m ahead of and 0.5 m above the reference point). The pitch crest must stay within [0.05 deg, 2 deg] at 22 and 45 m/s
+    /// and the roll must not vanish.
+    /// </summary>
+    public static void HoodMountImolaCurb(VehicleSpecs specs, ImportedTrack terrain)
+    {
+        Vector3 start = new(-395.51599f, 285.48383f, 0f);
+        Vector3 heading = Vector3.Normalize(new Vector3(-.922112f, .386923f, 0f));
+        Quaternion orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(heading.Y, heading.X));
+        terrain.TryQuery(in start, out TrackSurfaceSample road);
+        const float ToDegrees = 180f / MathF.PI;
+        foreach (float speed in new[] { 22f, 45f })
+        {
+            VehicleSimulator solver = new(new SimulationSetup(specs, terrain, terrain));
+            PhysicsSession session = new(solver, new Coast(), rate: new SimulationRate(1000));
+            session.ConfigureHoodMount(new RacingGame.Physics.Presentation.HoodMountSettings(), new Vector3(1.5f, 0f, .5f));
+            session.Reset(new VehicleSpawn(start with { Z = road.HeightMeters + specs.CenterOfMassHeightMeters }, orientation, 0));
+            for (int i = 0; i < 300; i++) session.Advance();
+            ChassisContactScenarios.LinearVelocity.SetValue(solver, heading * speed);
+            float pitchCrest = 0f, rollCrest = 0f;
+            double pitchSquares = 0d;
+            for (int i = 0; i < 400; i++)
+            {
+                RacingGame.Physics.Presentation.HoodMountPresentation mount = session.Advance().Vehicle.Presentation.HoodMount
+                    ?? throw new InvalidOperationException("le support de caméra capot n'est pas publié");
+                pitchCrest = MathF.Max(pitchCrest, MathF.Abs(mount.PitchRad));
+                rollCrest = MathF.Max(rollCrest, MathF.Abs(mount.RollRad));
+                pitchSquares += (double)mount.PitchRad * mount.PitchRad;
+            }
+            float pitchDeg = pitchCrest * ToDegrees;
+            Console.WriteLine($"  Imola, vibreur, support capot ({speed:F0} m/s) : crête de tangage {pitchDeg:F3} deg, RMS {Math.Sqrt(pitchSquares / 400d) * ToDegrees:F3} deg, crête de roulis {rollCrest * ToDegrees:F3} deg");
+            Require(pitchDeg >= .05f && pitchDeg <= 2.0001f, $"{speed:F0} m/s : crête de tangage {pitchDeg:F3} deg hors de [0,05 ; 2]");
+            Require(rollCrest > 0f, $"{speed:F0} m/s : roulis nul au vibreur");
+        }
+    }
+
     private sealed class Coast : IDriverCommandSource
     {
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => default;

@@ -214,6 +214,8 @@ if (options.StageId is { } selectedStage)
             TireTargetSheetScenarios.Verify("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage, ReferenceVehicle));
         Run("Imola : vibrations de l’habitacle sur le vibreur rapide", () =>
             CabinVibrationScenarios.ImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage.Terrain, VehicleManifest(ReferenceVehicle)));
+        Run("support de caméra capot : vibreur d'Imola", () =>
+            CabinVibrationScenarios.HoodMountImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), importedStage.Terrain));
     }
     return ExitCode();
 }
@@ -658,6 +660,7 @@ RunIsolated("boucle pilote : retard des axes rapides (mesuré seul, hors lot par
 Run("axes rapides : priorités", PilotLoopScenarios.FastAxisPriorities);
 RunIsolated("temps réel : zéro allocation sur le thread de simulation (session complète, mesuré seul, hors lot parallel)", RealtimeAllocationScenarios.SimulationThread);
 RunIsolated("temps réel : zéro allocation du worker FFB (mesuré seul, hors lot parallel)", RealtimeAllocationScenarios.ForceFeedbackWorker);
+RunIsolated("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount, mesuré seul, hors lot parallel)", () => RealtimeAllocationScenarios.HoodMountSession(LoadSpecs(porscheConfigPath)));
 RunIsolated("temps réel : pire cas du retard à 1 000 Hz (mesuré seul, hors lot parallel)", () => RealtimeAllocationScenarios.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
 RunIsolated("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 RunIsolated("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté (mesuré seul, hors lot parallel)", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
