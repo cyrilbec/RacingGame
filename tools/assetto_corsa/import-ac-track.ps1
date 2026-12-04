@@ -39,8 +39,8 @@ Push-Location $repository
 
 $script:etapes = [ordered]@{}
 $script:headlessDll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
-$script:vehicles = Join-Path $repository 'src/RacingGame.Client/vehicles'
-$script:stages = Join-Path $repository 'src/RacingGame.Client/stages'
+$script:vehicles = Join-Path $repository 'content/vehicles'
+$script:stages = Join-Path $repository 'content/stages'
 
 # Une étape imprime sa durée ; un échec arrête le script avec code 1 en nommant l'étape.
 function Invoke-Etape {

@@ -273,7 +273,7 @@ internal static class FrontiereClientScenarios
     public static void VerifyFields()
     {
         Played played = Play();
-        string clientDirectory = GameHostScenarios.FindClientRoot();
+        string clientDirectory = GameHostScenarios.FindClientSources();
         string[] files = Directory.GetFiles(clientDirectory, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/")).ToArray();
         string text = string.Join('\n', files.Select(File.ReadAllText));

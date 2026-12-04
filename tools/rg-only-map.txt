@@ -35,6 +35,7 @@ src/RacingGame.Host/Options/**	options :|frontière|architecture
 src/RacingGame.Host/Session/**	options :|frontière|architecture
 src/RacingGame.Host/**	host :|frontière|architecture
 src/RacingGame.Session/**	composition de session|adversaires|Replay :
+content/**	options : contenu|frontière|architecture|frontend :
 src/RacingGame.Client/**	frontière|architecture|frontend :
 tools/verify_*.gd	architecture
 tools/*.py	architecture

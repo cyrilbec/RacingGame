@@ -411,8 +411,8 @@ godot-run.*
 /fmod/*.dll
 /sound/
 # Textures d'un circuit importé : règle par chemin (autres images de src/ suivies).
-/src/RacingGame.Client/stages/*/materials/*.png
-/src/RacingGame.Client/stages/*/materials/*.jpg
+/content/stages/*/materials/*.png
+/content/stages/*/materials/*.jpg
 
 # Agents : worktrees et réglages locaux
 .claude/worktrees/
@@ -425,7 +425,12 @@ ac_cars/
 captures/
 
 # Textures d'un circuit importé à la racine de sa spéciale (hors git, comme materials/) et leurs .import Godot
-/src/RacingGame.Client/stages/*/*.png
-/src/RacingGame.Client/stages/*/*.jpg
-/src/RacingGame.Client/stages/*/*.png.import
-/src/RacingGame.Client/stages/*/*.jpg.import
+/content/stages/*/*.png
+/content/stages/*/*.jpg
+/content/stages/*/*.png.import
+/content/stages/*/*.jpg.import
+
+# Jonctions du contenu commun dans le projet Godot (tools/content/link-content.ps1)
+/src/RacingGame.Client/vehicles
+/src/RacingGame.Client/stages
+/src/RacingGame.Client/surfaces

@@ -36,7 +36,7 @@ try {
         try {
             # RunTuned ignore RG_LIST et ne publie aucun libelle : un fragment de repartition sans correspondance l'ecarte (sinon le mode liste l'execute).
             $env:RG_LIST = '1'; $env:RG_ONLY = $null; $env:RG_SHARD = '999999/1000000'
-            $lines = & dotnet $dll --vehicles 'src/RacingGame.Client/vehicles'
+            $lines = & dotnet $dll --vehicles 'content/vehicles'
             if ($LASTEXITCODE -ne 0) { throw "Echec du mode liste ($LASTEXITCODE)" }
         }
         finally { $env:RG_LIST = $saved[0]; $env:RG_ONLY = $saved[1]; $env:RG_SHARD = $saved[2] }

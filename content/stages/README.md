@@ -137,7 +137,7 @@ Dans `stage.json`, le bloc `water` définit `halfWidthMeters` (demi-largeur de l
 ## Vérifier un package
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -- --stages src/RacingGame.Client/stages --stage ma_speciale
+dotnet run --project src/RacingGame.Physics.Headless -- --stages content/stages --stage ma_speciale
 ```
 
 Cette commande valide les données physiques, puis vérifie un rejeu de franchissement des portes. Lancez ensuite la spéciale dans le jeu pour vérifier la circulation, le rendu et le dégagement des collisions.

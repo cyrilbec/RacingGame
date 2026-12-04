@@ -15,10 +15,10 @@ Scénarios ciblés :
 Depuis la racine du dépôt, SDK .NET 10, sans Godot :
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
 ```
 
-Sans `--vehicles`, le dossier des packages est le premier (livré avec le binaire, sinon `src/RacingGame.Client/vehicles`) qui contient un `*/vehicle.json`. La suite exécute le contrat générique (`VehicleContractScenarios`) sur chaque package, puis les calibrations sur la Porsche 992 (`ReferenceVehicle` dans `Program.cs`) et sur Imola 2024 (`--stage imola_2024`, circuit par défaut). Les scénarios sans circuit utilisent une piste plate synthétique (`FlatTrack`). Pas par défaut : 400 Hz (2,5 ms), avec comparaisons à 800 Hz (1,25 ms). Code de sortie : `0` si tout passe, `1` si un contrôle échoue, `2` pour une erreur d’usage ou de chargement.
+Sans `--vehicles`, le dossier des packages est le premier (livré avec le binaire, sinon `content/vehicles`) qui contient un `*/vehicle.json`. La suite exécute le contrat générique (`VehicleContractScenarios`) sur chaque package, puis les calibrations sur la Porsche 992 (`ReferenceVehicle` dans `Program.cs`) et sur Imola 2024 (`--stage imola_2024`, circuit par défaut). Les scénarios sans circuit utilisent une piste plate synthétique (`FlatTrack`). Pas par défaut : 400 Hz (2,5 ms), avec comparaisons à 800 Hz (1,25 ms). Code de sortie : `0` si tout passe, `1` si un contrôle échoue, `2` pour une erreur d’usage ou de chargement.
 
 - **Contrat de véhicule** (`contrat des véhicules`), par package, à 400 Hz sur asphalte plat : manifeste validé ; 10 s au ralenti (vitesse < 0,1 m/s, hauteur stable à 5 mm entre 5 et 10 s) ; plein gaz en 1re pendant 5 s (> 5 m/s, régime ≤ zone rouge + 5 %) ; arrêt depuis 30 m/s en moins de 10 s ; volant à gauche à 15 m/s (lacet positif) ; couple FFB fini et inférieur à 500 N·m ; fichiers de banque présents.
 - **`--check-vehicle <id>`** : validation du package puis fonctions présentes ou absentes. Les marqueurs de `model.tscn` (`DriverEye`, `SteeringWheel`, `WiperPivot`, `Keychain`, phares, feux, `Wheel*`) sont relevés par `\[node name="(\w+)"`. Code non nul si le package est invalide.
@@ -46,7 +46,7 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 
 ```powershell
 $env:DOTNET_TieredCompilation = '0'
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles --aero verify
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --aero verify
 ```
 
 `--aero verify` isole les cas aérodynamiques, qui tournent aussi dans la suite complète. Trois essais : appuis GT3 (rapport de pression à 100 et 200 km/h, moment autour du CoM, couple de colonne) ; effet de sol GT3 (plongée et balance au freinage, perte d’appui en vol, décrochage avec hystérésis) ; DRS de prototype synthétique (rejeu exact, convergence 400/800 Hz, zéro allocation sur 4 000 pas). Guide : [`AeroScenarios`](AeroScenarios.cs) et [guide de calibration](../../docs/aerodynamics.md).

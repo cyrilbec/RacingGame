@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $invariant = [Globalization.CultureInfo]::InvariantCulture
 $repository = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
-$stageDir = Join-Path $repository "src/RacingGame.Client/stages/$Stage"
+$stageDir = Join-Path $repository "content/stages/$Stage"
 $outDir = Join-Path $repository "artifacts/road-uv/$Stage"
 $framesPath = Join-Path $outDir 'road_frames.json'
 $materialsPath = Join-Path $stageDir 'road_materials.json'
@@ -51,7 +51,7 @@ $headlessProject = Join-Path $repository 'src/RacingGame.Physics.Headless'
 $log = Join-Path $outDir 'road-frames.log'
 if ((Invoke-Journal 'dotnet' @('build', $headlessProject, '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { Stop-Echec "compilation du banc headless (journal : $log)" }
 $dll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
-$arguments = @($dll, '--vehicles', (Join-Path $repository 'src/RacingGame.Client/vehicles'), '--stages', (Join-Path $repository 'src/RacingGame.Client/stages'), '--road-frames', $Stage, $framesPath)
+$arguments = @($dll, '--vehicles', (Join-Path $repository 'content/vehicles'), '--stages', (Join-Path $repository 'content/stages'), '--road-frames', $Stage, $framesPath)
 if ((Invoke-Journal 'dotnet' $arguments $log) -ne 0) { Stop-Echec "--road-frames (journal : $log)" }
 $etapes['repères'] = $chrono.Elapsed.TotalSeconds
 

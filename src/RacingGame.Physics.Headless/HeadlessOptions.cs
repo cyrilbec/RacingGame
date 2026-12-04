@@ -162,7 +162,7 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         string bundledPackages = Path.Combine(AppContext.BaseDirectory, "vehicles");
         if (RacingGame.Physics.Headless.VehicleContractScenarios.PackageFolders(bundledPackages).Length > 0) return bundledPackages;
 
-        string repositoryPackages = Path.Combine(Directory.GetCurrentDirectory(), "src", "RacingGame.Client", "vehicles");
+        string repositoryPackages = Path.Combine(Directory.GetCurrentDirectory(), "content", "vehicles");
         return Directory.Exists(repositoryPackages)
             ? repositoryPackages
             : bundledPackages;

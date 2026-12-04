@@ -19,7 +19,7 @@ public:
 
 	/** Dossier de contenu partagé (vehicles/, stages/ ...). */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
-	FString ContentRoot = TEXT("../RacingGame.Client");
+	FString ContentRoot = TEXT("../../content");
 
 	/** Vide (défaut) : requête de session (-session= ou dernière partie). Non vide avec StageId : essais et automatisation. */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")

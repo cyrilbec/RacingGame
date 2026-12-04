@@ -1,6 +1,6 @@
 # Import de circuits Assetto Corsa
 
-Tout ce qui sert à convertir un mod AC (circuit fermé, circuit à layouts, spéciale de rallye point à point) en package `src/RacingGame.Client/stages/<id>/`. Python 3, NumPy et Pillow ; lancer depuis la racine du dépôt.
+Tout ce qui sert à convertir un mod AC (circuit fermé, circuit à layouts, spéciale de rallye point à point) en package `content/stages/<id>/`. Python 3, NumPy et Pillow ; lancer depuis la racine du dépôt.
 
 Procédure complète (commande unique, cas particuliers, rangement) : [guide d’import](../../docs/import-circuit-assetto-corsa.md).
 
@@ -14,7 +14,7 @@ Procédure complète (commande unique, cas particuliers, rangement) : [guide d�
 ```powershell
 python tools/assetto_corsa/import_ac_track.py <dossier_du_mod> --list-layouts
 python tools/assetto_corsa/import_ac_track.py <dossier_du_mod> --layout trackday --id sebring
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages src/RacingGame.Client/stages --stage sebring
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages content/stages --stage sebring
 Godot_console --headless --path src/RacingGame.Client --import
 Godot_console --headless --path src/RacingGame.Client --script ../../tools/assetto_corsa/probe_stage_visual.gd -- res://stages/sebring/sebring.glb
 ```
@@ -26,7 +26,7 @@ Types de pistes :
 - **Sans `fast_lane.ai`** : fournir l’axe avec `--axis axe.csv`.
 - **Surfaces** : `GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK` sont reconnues ; `SNOW` et `ICE` deviennent `DIRT` avec un avertissement. `--surface-map` corrige une correspondance.
 
-Options, correspondances AC → jeu, limites et vérification : section [Importer un circuit Assetto Corsa](../../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa).
+Options, correspondances AC → jeu, limites et vérification : section [Importer un circuit Assetto Corsa](../../content/stages/README.md#importer-un-circuit-assetto-corsa).
 
 Le mod source doit rester hors de `src/RacingGame.Client/` (ou contenir un `.gdignore`) : Godot importerait ses textures. Les droits de redistribution du mod restent à vérifier.
 

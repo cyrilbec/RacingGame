@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $root
 $bin = Join-Path $root 'artifacts\native\bin'
-$content = Join-Path $root 'src\RacingGame.Client'
+$content = Join-Path $root 'content'
 $expected = Join-Path $root 'artifacts\native\expected-hash.txt'
 
 if (-not (Test-Path (Join-Path $bin 'RacingGame.Host.Native.dll'))) {
@@ -15,7 +15,7 @@ if (-not (Test-Path (Join-Path $bin 'RacingGame.Host.Native.dll'))) {
 
 $env:RG_ONLY = 'natif : empreinte du solveur'
 $env:RG_NATIVE_HASH_OUT = $expected
-$null = dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles
+$null = dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
 if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('Scenario headless en echec.'); exit 1 }
 Remove-Item Env:RG_ONLY, Env:RG_NATIVE_HASH_OUT -ErrorAction SilentlyContinue
 $jit = (Get-Content -LiteralPath $expected -Raw).Trim()

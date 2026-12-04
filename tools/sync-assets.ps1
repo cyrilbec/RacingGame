@@ -1,6 +1,6 @@
 # Ressources lourdes (modeles .glb, banques FMOD .bank, ciel .hdr, DLL FMOD) et Godot (Godot_exe/) : hors de git,
 # rangees dans <depot>-ressources, dossier voisin du depot principal et hors de tout arbre de travail, sous le meme
-# chemin relatif que dans le depot. Seuls src/, fmod/ et Godot_exe/ y sont repris : le reste (_archive, sources
+# chemin relatif que dans le depot. Seuls src/, content/, fmod/ et Godot_exe/ y sont repris : le reste (_archive, sources
 # Blender) n'est jamais relie ni copie.
 # Depot principal : liens physiques (aucune copie sur le meme volume ; copie simple sinon).
 # Worktree : vraies copies (un export fait dans le worktree n'y ecrase rien) ; -Collect y est refuse.
@@ -16,8 +16,13 @@ $ErrorActionPreference = 'Stop'
 $root = if ($Target) { (Resolve-Path -LiteralPath $Target).ProviderPath.TrimEnd('\') } else { Split-Path -Parent $PSScriptRoot }
 $extensions = '.glb', '.bank', '.hdr'
 $extraFiles = 'fmod\fmod.dll', 'fmod\fmodstudio.dll'
-# Textures d'un circuit importé : règle par chemin (src\RacingGame.Client\stages\<piste>\materials\*), pas par extension.
-$stageTextures = '^src\\RacingGame\.Client\\stages\\[^\\]+\\materials\\[^\\]+\.(png|jpg)$'
+# Textures d'un circuit importé : règle par chemin (content\stages\<piste>\materials\*), pas par extension.
+$stageTextures = '^content\\stages\\[^\\]+\\materials\\[^\\]+\.(png|jpg)$'
+
+# Anciens chemins du rangement : src\RacingGame.Client\{vehicles,stages,surfaces} -> content\ (le dossier range les garde).
+function ConvertTo-CurrentPath([string]$relative) {
+    return $relative -replace '^src\\RacingGame\.Client\\(vehicles|stages|surfaces)\\', 'content\$1\'
+}
 
 function Test-SameContent($a, $b) {
     $ia = Get-Item -LiteralPath $a; $ib = Get-Item -LiteralPath $b
@@ -78,7 +83,7 @@ if (-not $isWorktree -and -not $Target) { Install-WorktreeHook }
 $collected = 0; $linked = 0; $conflicts = 0
 
 if ($Collect) {
-    $candidates = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Recurse -File |
+    $candidates = @(Get-ChildItem -LiteralPath (Join-Path $root 'src'), (Join-Path $root 'content') -Recurse -File |
         Where-Object {
             ($extensions -contains $_.Extension.ToLower() -or $_.FullName.Substring($root.Length + 1) -match $stageTextures) -and
             $_.FullName -notmatch '\\(bin|obj|\.godot)\\'
@@ -102,8 +107,8 @@ if (-not (Test-Path -LiteralPath $store)) {
 }
 
 foreach ($kept in Get-ChildItem -LiteralPath $store -Recurse -File) {
-    $relative = $kept.FullName.Substring($store.Length + 1)
-    if (($relative -split '[\\/]')[0] -notin 'src', 'fmod', 'Godot_exe') { continue }
+    $relative = ConvertTo-CurrentPath $kept.FullName.Substring($store.Length + 1)
+    if (($relative -split '[\\/]')[0] -notin 'src', 'content', 'fmod', 'Godot_exe') { continue }
     $place = Join-Path $root $relative
     if (-not (Test-Path -LiteralPath $place)) {
         if ($isWorktree) {
@@ -122,4 +127,6 @@ foreach ($kept in Get-ChildItem -LiteralPath $store -Recurse -File) {
 
 $verb = if ($isWorktree) { 'copie(s)' } else { 'relie(s)' }
 Write-Output "$collected range(s), $linked $verb, $conflicts ecart(s)."
+& (Join-Path $PSScriptRoot 'content\link-content.ps1') -Root $root
+if ($LASTEXITCODE -ne 0) { $conflicts++ }
 if ($conflicts -gt 0) { exit 1 }

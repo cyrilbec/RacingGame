@@ -38,7 +38,7 @@ Le clavier est le profil par défaut. Ouvrez la page **Commandes** du launcher p
 
 La voiture calcule un couple de direction. Par défaut, le hub affiche ce couple et la consigne simulée avec le clavier ou un volant. L’envoi à une base DirectInput demande une activation explicite. Le réglage de force globale est sauvegardé dans le profil actif. [Mise en service et essais FFB](docs/force-feedback.md)
 
-À **Imola**, la voiture part 30 m avant la ligne près du portique. Le chrono se déclenche en franchissant cette ligne. Les quatre portes réparties le long de la boucle se valident dans l’ordre, vers l’avant, et empêchent de valider un tour en coupant le tracé. [Manifeste d’Imola](src/RacingGame.Client/stages/imola_2024/stage.json) · [Chronométrage](src/RacingGame.Session/StageTiming.cs)
+À **Imola**, la voiture part 30 m avant la ligne près du portique. Le chrono se déclenche en franchissant cette ligne. Les quatre portes réparties le long de la boucle se valident dans l’ordre, vers l’avant, et empêchent de valider un tour en coupant le tracé. [Manifeste d’Imola](content/stages/imola_2024/stage.json) · [Chronométrage](src/RacingGame.Session/StageTiming.cs)
 
 Le chrono suit le temps simulé. Le HUD affiche la vitesse, le régime, le rapport engagé, le chrono, la progression et les points validés. Une carte pneus en bas à droite présente la température et l’usure de chaque roue par 3 bandes × 8 secteurs, ainsi que les moyennes et fenêtres optimales par essieu
 
@@ -54,18 +54,18 @@ Le launcher découvre les packages dans `res://vehicles/<id>/vehicle.json` et le
 
 | Package | Comportement et rendu |
 |---|---|
-| [`2024_porsche_992_gt3_r`](src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json) | GT3 à propulsion avec carte d’appui, effet de sol et sensibilité à l’assiette. |
-| [`mercedes_amg_gt3`](src/RacingGame.Client/vehicles/mercedes_amg_gt3/vehicle.json) | Mercedes-AMG GT3 Evo 2020 (modèle Sketchfab CC BY 4.0) : GT3 à propulsion, habitacle, essuie-glaces, tableau de bord gabarit `amg`, trois cartographies moteur. |
+| [`2024_porsche_992_gt3_r`](content/vehicles/2024_porsche_992_gt3_r/vehicle.json) | GT3 à propulsion avec carte d’appui, effet de sol et sensibilité à l’assiette. |
+| [`mercedes_amg_gt3`](content/vehicles/mercedes_amg_gt3/vehicle.json) | Mercedes-AMG GT3 Evo 2020 (modèle Sketchfab CC BY 4.0) : GT3 à propulsion, habitacle, essuie-glaces, tableau de bord gabarit `amg`, trois cartographies moteur. |
 
-Dans `vehicle.json`, `physics.drivetrain` sélectionne la traction (`"fwd"`), la propulsion (`"rwd"`) ou la transmission intégrale (`"awd"`). Les anciens manifestes qui omettent ce champ gardent la transmission intégrale. [Réglages de transmission](src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques)
+Dans `vehicle.json`, `physics.drivetrain` sélectionne la traction (`"fwd"`), la propulsion (`"rwd"`) ou la transmission intégrale (`"awd"`). Les anciens manifestes qui omettent ce champ gardent la transmission intégrale. [Réglages de transmission](content/vehicles/README.md#caractéristiques-physiques)
 
-Pour partir d’un fichier **Blender `.blend`**, préparer quatre pivots de roue séparés, exporter en GLB, puis créer la scène Godot et le manifeste dans un nouveau dossier sous `src/RacingGame.Client/vehicles/`. Consigner les mesures, les sources et les estimations dans `SPECIFICATIONS.md`. Une scène de prévisualisation qui instancie `Main.tscn` et renseigne `VehiclePackagePath` permet d’essayer directement le package avec **F6**. [Guide Blender et fiche de spécifications](src/RacingGame.Client/vehicles/README.md)
+Pour partir d’un fichier **Blender `.blend`**, préparer quatre pivots de roue séparés, exporter en GLB, puis créer la scène Godot et le manifeste dans un nouveau dossier sous `content/vehicles/`. Consigner les mesures, les sources et les estimations dans `SPECIFICATIONS.md`. Une scène de prévisualisation qui instancie `Main.tscn` et renseigne `VehiclePackagePath` permet d’essayer directement le package avec **F6**. [Guide Blender et fiche de spécifications](content/vehicles/README.md)
 
-Les packages jouables définissent le centre de masse et les inerties, les suspensions et masses non suspendues par essieu, la raideur radiale des pneus et les courbes de freinage par surface. Chaque carrosserie possède ses volumes de collision et une calibration aérodynamique. [Guide de réglage des véhicules](src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques) · [Système aérodynamique](docs/aerodynamics.md)
+Les packages jouables définissent le centre de masse et les inerties, les suspensions et masses non suspendues par essieu, la raideur radiale des pneus et les courbes de freinage par surface. Chaque carrosserie possède ses volumes de collision et une calibration aérodynamique. [Guide de réglage des véhicules](content/vehicles/README.md#caractéristiques-physiques) · [Système aérodynamique](docs/aerodynamics.md)
 
 ## Spéciales importées
 
-Le launcher découvre les dossiers sous `src/RacingGame.Client/stages/`. Le jeu livre une seule spéciale : **Imola 2024**, un circuit complet à tour chronométré. [Architecture et comportement en jeu](src/RacingGame.Client/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](src/RacingGame.Client/stages/README.md#imola-2024) · [Import Assetto Corsa](src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa)
+Le launcher découvre les dossiers sous `content/stages/`. Le jeu livre une seule spéciale : **Imola 2024**, un circuit complet à tour chronométré. [Architecture et comportement en jeu](content/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](content/stages/README.md#imola-2024) · [Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)
 
 ## Fichiers utilisateur
 
@@ -90,7 +90,7 @@ Le [catalogue des contrôles Headless](src/RacingGame.Physics.Headless/README.md
 Depuis la racine du dépôt, lancer le programme de validation de la physique avec le seul SDK .NET 10.
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless/RacingGame.Physics.Headless.csproj -- --vehicles src/RacingGame.Client/vehicles
+dotnet run --project src/RacingGame.Physics.Headless/RacingGame.Physics.Headless.csproj -- --vehicles content/vehicles
 ```
 
 Les contrôles couvrent la dynamique du véhicule, les manifestes, la conduite, le chrono et le rejeu à plusieurs cadences de lecture. La validation de la spéciale couvre aussi les rayons, les pentes, les faces du maillage, le dégagement des décors, leurs collisions et le départ des quatre véhicules. Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nul en cas d’échec. Le programme headless accepte aussi des modes de diagnostic : `--chassis metrics|cpu|queries`, `--ffb-trace <fichier>`, `--ffb-benchmark cpu|realtime`, `--aero verify`, `--ffb-replay trace.csv traitement.csv`, ainsi que `--calibrate <véhicule>` et `--stage <circuit> --lap <véhicule>` pour le [calibrage](docs/vehicle-calibration.md). `--ai-lap <véhicule> --stage <circuit> --record <fichier.rgreplay>` fait conduire un tour par le pilote virtuel et en écrit le [replay](docs/replay.md) (commandes seules, rejouées par re-simulation), `--replay-info <fichier>` en affiche l’en-tête. Écrire les sorties dans `artifacts/<nom-de-tâche>/`. [Catalogue des contrôles](src/RacingGame.Physics.Headless/README.md)
@@ -103,8 +103,8 @@ Pour une exécution autonome, fournir le dossier `vehicles` à côté de l’ex�
 |---|---|
 | `RacingGame.sln` | Solution de développement de tous les projets. |
 | `src/RacingGame.Client/` | Scène de démarrage, périphériques, caméra, HUD et rendu Godot. |
-| `src/RacingGame.Client/vehicles/` | Véhicules jouables et guide de création. |
-| `src/RacingGame.Client/stages/` | Spéciales importées et guide Blender. |
+| `content/vehicles/` | Véhicules jouables et guide de création. |
+| `content/stages/` | Spéciales importées et guide Blender. |
 | `src/RacingGame.Physics/` | Solveur, contrats, chargement JSON, requêtes du terrain et [documentation de la physique](src/RacingGame.Physics/README.md). |
 | `src/RacingGame.Controls/` | Profils, calibration, résolution, capture et backend de commandes simulé. |
 | `src/RacingGame.Session/` | Session à pas fixe, boucle temps réel, interpolation, aides à la conduite, parcours et chronométrage. |

@@ -45,6 +45,24 @@ internal static class ArchitectureScenarios
     private static readonly Regex HandSwap = new(
         @"\(\s*-\s*(\w+)\s*\.\s*Z\s*,\s*-\s*\1\s*\.\s*X\s*,\s*\1\s*\.\s*Y\s*\)|\(\s*-\s*(\w+)\s*\.\s*Y\s*,\s*\2\s*\.\s*Z\s*,\s*-\s*\2\s*\.\s*X\s*\)");
 
+    // contenu : les données (vehicle.json, stage.json) vivent dans content/ ; sous src/ seules les jonctions (ReparsePoint, non suivies) y mènent.
+    public static void VerifyContentOutsideSrc()
+    {
+        List<string> found = [];
+        void Walk(string directory)
+        {
+            foreach (string file in Directory.GetFiles(directory))
+                if (Path.GetFileName(file) is "vehicle.json" or "stage.json") found.Add(file);
+            foreach (string child in Directory.GetDirectories(directory))
+            {
+                if (IsBuildOutput(child + "/") || new DirectoryInfo(child).Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                Walk(child);
+            }
+        }
+        Walk(SourceRoot());
+        Require(found.Count == 0, "données de jeu sous src/ (à placer dans content/) : " + string.Join(", ", found.Take(5)));
+    }
+
     public static void Verify()
     {
         string src = SourceRoot();

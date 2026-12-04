@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 import ac_car_data as acd  # noqa: E402
 
 MOD = os.path.join(ROOT, "ac_cars", "bny_porsche_992_gt3_cup")
-REF = os.path.join(ROOT, "src", "RacingGame.Client", "vehicles", "2024_porsche_992_gt3_r", "vehicle.json")
+REF = os.path.join(ROOT, "content", "vehicles", "2024_porsche_992_gt3_r", "vehicle.json")
 OVR = os.path.join(HERE, "overrides", "porsche_992_gt3_cup.json")
 TOL = 1e-3
 

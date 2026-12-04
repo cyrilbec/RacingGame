@@ -1,8 +1,8 @@
 # Outils de développement
 
-Carte de gomme de référence : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages src/RacingGame.Client/stages --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` produit `rubber.bin` et calibre le bloc `rubber` de `stage.json`.
+Carte de gomme de référence : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages content/stages --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` produit `rubber.bin` et calibre le bloc `rubber` de `stage.json`.
 
-Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages src/RacingGame.Client/stages --stage <id>` échantillonne le terrain, remplit les cuvettes, écrit `water.bin` (RWB1) et le bloc `water` de `stage.json`, puis n'affiche que taille, durée, cuvettes > 2 mm, capacités p50/p95/max et dévers médian.
+Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages content/stages --stage <id>` échantillonne le terrain, remplit les cuvettes, écrit `water.bin` (RWB1) et le bloc `water` de `stage.json`, puis n'affiche que taille, durée, cuvettes > 2 mm, capacités p50/p95/max et dévers médian.
 
 ## Validation du dépôt
 
@@ -13,14 +13,14 @@ Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Rel
 
 ## Données et véhicules
 
-- **`validate_vehicle_schema.py`** : Valide les `vehicle.json` d'après `src/RacingGame.Client/vehicles/vehicle.schema.json` (paquet Python `jsonschema` requis) : `python -I tools/validate_vehicle_schema.py [vehicle.json ...]`. Sans argument, tous les véhicules. N'affiche que les erreurs.
+- **`validate_vehicle_schema.py`** : Valide les `vehicle.json` d'après `content/vehicles/vehicle.schema.json` (paquet Python `jsonschema` requis) : `python -I tools/validate_vehicle_schema.py [vehicle.json ...]`. Sans argument, tous les véhicules. N'affiche que les erreurs.
 - **`tire_sheet.py` / `tire_sheets/`**
   - *Rôle* : Génère le fragment du composé (`physics.tires.compound.<essieu>`, ancien format : `physics.surfaces.tarmacDry`), les courbes CSV et les chiffres de la fiche JSON ; `--check <vehicle.json> [--axle front
   - rear]` compare le composé de l’essieu du manifeste. Utilise Python standard, sans dépendance.
 - **`assetto_corsa/import-ac-track.ps1`** : Convertit un mod de circuit Assetto Corsa en package complet (commande unique). Procédure : [guide d’import](../docs/import-circuit-assetto-corsa.md).
 - **`capture-car-render.ps1`** : captures de rendu d'une voiture (34 avant, profil, 34 arrière, roue, poursuite, cockpit, puis le relevé GPU) dans `captures/rendu-voiture/<tag>/`. Paramètres : `-Tag`, `-Vehicle <id>` (défaut : la Porsche), `-State propre|sale|pluie|degats` et `-Compare <tag>` pour la planche `<tag>-comparaison.png`. Exige un affichage (pas de headless). Godot : `RACINGGAME_GODOT` ou le chemin par défaut.
 - **`dump_vehicle_materials.gd`** : inventaire des matériaux d'un véhicule (classe, surfaces, chemins de nœuds, albédo, métal, rugosité, transparence, boîte) écrit dans `materiaux-<id>.txt`. Usage : `godot --path src/RacingGame.Client --script tools/dump_vehicle_materials.gd -- --vehicle <id> --out <dossier>`.
-- **`bake_vehicle_ao.gd`** : cuit l'occlusion ambiante d'une voiture dans `vehicles/<id>/ao.res`. Usage : `godot --path src/RacingGame.Client --script tools/bake_vehicle_ao.gd -- --vehicle <id>`. À relancer pour toute nouvelle voiture (voir `src/RacingGame.Client/vehicles/README.md`, section matériaux et occlusion).
+- **`bake_vehicle_ao.gd`** : cuit l'occlusion ambiante d'une voiture dans `vehicles/<id>/ao.res`. Usage : `godot --path src/RacingGame.Client --script tools/bake_vehicle_ao.gd -- --vehicle <id>`. À relancer pour toute nouvelle voiture (voir `content/vehicles/README.md`, section matériaux et occlusion).
 
 ## Calibrage et mesures
 
@@ -48,7 +48,7 @@ Carte de drainage : `dotnet run --project src/RacingGame.Physics.Headless -c Rel
 
 - **`verify_*.gd`**
   - Scénarios Godot lancés par `verify.ps1`. `verify_wiper`, `verify_dashboard_display`, `verify_dashboard_leds`, `verify_tire_deformation`, `verify_center_mirror`, `verify_fuel_menu` et `verify_free_camera` acceptent `--vehicle <id>` en dernier argument (défaut : la Porsche, `2024_porsche_992_gt3_r`)
-  - `verify.ps1` les lance une fois par package de `src/RacingGame.Client/vehicles` (la Porsche d'abord, puis les autres dans un sous-dossier `<test>/<id>`). Les attentes propres à une voiture (gabarit et pages de l'écran, capacité du curseur d'essence) sont des tables `EXPECTED*` en tête des scripts, à compléter pour une nouvelle voiture
+  - `verify.ps1` les lance une fois par package de `content/vehicles` (la Porsche d'abord, puis les autres dans un sous-dossier `<test>/<id>`). Les attentes propres à une voiture (gabarit et pages de l'écran, capacité du curseur d'essence) sont des tables `EXPECTED*` en tête des scripts, à compléter pour une nouvelle voiture
   - les noms de nœuds viennent du `vehicle.json`.
   - `verify_vehicle.gd` est l'aide partagée (analyse de `--vehicle`, lecture du manifeste, index dans le sélecteur).
   - La barre de régime d'une voiture autre que la Porsche est contrôlée d'après `dashboardLights.segmentBar` du manifeste.

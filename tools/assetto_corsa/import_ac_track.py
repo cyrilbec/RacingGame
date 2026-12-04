@@ -9,7 +9,7 @@ Entrées AC utilisées :
   * `ai/fast_lane.ai` (ou data/ideal_line.ai) : axe de la route et sens du tour ;
   * ui/<layout>/ui_track.json : nom, auteur, pays.
 
-Sorties dans src/RacingGame.Client/stages/<id>/ : stage.json, route.json, terrain.bin,
+Sorties dans content/stages/<id>/ : stage.json, route.json, terrain.bin,
 obstacles.json, un GLB visuel texturé (décor des .kn5, voir ac_visual.py), attribution.json.
 `--no-textures` remplace le décor par le maillage physique coloré par surface ; `--visual-glb`
 fournit un GLB exporté ailleurs, dans le repère du jeu.
@@ -37,7 +37,7 @@ from ac_visual import export_textured_glb  # noqa: E402
 from kn5 import Kn5  # noqa: E402
 
 ROOT = HERE.parents[1]
-STAGES = ROOT / "src/RacingGame.Client/stages"
+STAGES = ROOT / "content/stages"
 ASPHALT, CURB, GRASS, GRAVEL, SAND, SNOW, ICE, DIRT = range(8)
 MATERIAL_NAMES = ["Asphalt", "Curb", "Grass", "Gravel", "Sand", "Snow", "Ice", "Dirt"]
 # Couleurs sRGB ; le GLB les reçoit en linéaire (baseColorFactor).

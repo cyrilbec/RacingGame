@@ -1,9 +1,9 @@
-"""Validates vehicle.json files against src/RacingGame.Client/vehicles/vehicle.schema.json.
+"""Validates vehicle.json files against content/vehicles/vehicle.schema.json.
 
 Usage (requires the `jsonschema` package):
     python -I tools/validate_vehicle_schema.py [vehicle.json ...]
 
-Without arguments, every src/RacingGame.Client/vehicles/*/vehicle.json is checked.
+Without arguments, every content/vehicles/*/vehicle.json is checked.
 Prints one line per schema error and exits with 1 if any; prints nothing but "OK <path>" otherwise.
 The schema is stricter than the loader on key names only (unknown keys are rejected); the loader
 (`--check-vehicle <id>` of RacingGame.Physics.Headless) remains the authority on cross-field rules.

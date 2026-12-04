@@ -114,7 +114,7 @@ Après une copie ou un déplacement, vérifier que les références de texture e
 
 ### Importer et contrôler le GLB
 
-1. Copier le fichier fourni dans `src/RacingGame.Client/vehicles/<id>/assets/model.glb`.
+1. Copier le fichier fourni dans `content/vehicles/<id>/assets/model.glb`.
 2. Vérifier l’orientation du véhicule : avant vers `-Z`, haut vers `+Y`, droite vers `+X`. Retirer les socles, décors, caméras et objets de présentation, car leurs maillages fausseraient la mesure automatique.
 3. Vérifier les matériaux et textures. Les textures externes doivent rester dans `assets/` avec leurs noms et chemins relatifs.
 4. Relever les dimensions extérieures de référence en mètres : largeur, hauteur et longueur. Utiliser une source constructeur ou inscrire clairement l’estimation dans `SPECIFICATIONS.md`.

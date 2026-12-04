@@ -37,7 +37,7 @@ Le son vient de la force de suspension de chaque roue (`WheelTelemetry.Suspensio
 
 **Bande passante** : le signal source est échantillonné à la fréquence physique, donc limité à la moitié de celle-ci : 200 Hz à 400 Hz, 400 Hz à 800 Hz, 500 Hz à 1 000 Hz, 2 000 Hz à 4 000 Hz. Les résonances livrées de la Porsche (85, 150, 230 Hz) et son passe-bas à 380 Hz dépassent la limite de 200 Hz à 400 Hz : à cette fréquence la couche « bourdonnement » est vide, et il faut 800 Hz ou plus pour qu'elle s'entende. Aucun bruit synthétique n'ajoute d'aigus. À 400 Hz, l'image du rééchantillonneur cubique d'un sinus à 60 Hz se situe à 340 Hz, à environ −42 dB.
 
-**Paramètres** (`audio.cabinVibration` de `vehicle.json`, lu par `AudioProfile.FromVehicle` via `CabinVibrationSpec.Parse` ; section absente = fonction désactivée ; détail dans [`vehicles/README.md`](../RacingGame.Client/vehicles/README.md#vibrations-de-roues-en-vue-intérieure-cabinvibration)) :
+**Paramètres** (`audio.cabinVibration` de `vehicle.json`, lu par `AudioProfile.FromVehicle` via `CabinVibrationSpec.Parse` ; section absente = fonction désactivée ; détail dans [`vehicles/README.md`](../../content/vehicles/README.md#vibrations-de-roues-en-vue-intérieure-cabinvibration)) :
 
 | Paramètre | Rôle | Unité / bornes | Défaut |
 |---|---|---|---|

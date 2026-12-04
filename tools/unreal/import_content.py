@@ -11,6 +11,7 @@ import re
 import unreal
 
 CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "RacingGame.Client"))
+CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
 
 
 def log(message):
@@ -75,17 +76,18 @@ def import_glb(glb, destination, pipeline=None):
 
 
 def stage_glb(stage):
-    with open(os.path.join(CLIENT, "stages", stage, "stage.json"), encoding="utf-8") as f:
-        return os.path.join(CLIENT, "stages", stage, json.load(f)["visual"])
+    with open(os.path.join(CONTENT, "stages", stage, "stage.json"), encoding="utf-8") as f:
+        return os.path.join(CONTENT, "stages", stage, json.load(f)["visual"])
 
 
 def vehicle_glb(vehicle):
-    folder = os.path.join(CLIENT, "vehicles", vehicle)
+    folder = os.path.join(CONTENT, "vehicles", vehicle)
     with open(os.path.join(folder, "vehicle.json"), encoding="utf-8") as f:
         scene = json.load(f)["visual"]["scene"]
     with open(os.path.join(folder, scene), encoding="utf-8") as f:
         match = re.search(r'path="res://([^"]+\.glb)"', f.read())
-    return os.path.join(CLIENT, match.group(1))
+    relative = match.group(1)
+    return os.path.join(CONTENT if relative.split("/")[0] in ("vehicles", "stages", "surfaces") else CLIENT, relative)
 
 
 def build_map(stage, objects):
