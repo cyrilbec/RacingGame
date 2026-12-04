@@ -74,7 +74,10 @@ public sealed partial class EngineSession : IDisposable
 
     private string Directory => HostPaths.UserDataDirectory(_settings.Engine);
 
-    public EngineSessionState State => _process is not null || UserDataLock.IsHeld(Directory) ? EngineSessionState.Running : EngineSessionState.Ready;
+    public EngineSessionState State =>
+        _process is null && !UserDataLock.IsHeld(Directory) ? EngineSessionState.Ready
+        : _paused && IsLinked ? EngineSessionState.Paused
+        : EngineSessionState.Running;
 
     public bool CanLaunch => State == EngineSessionState.Ready && File.Exists(_settings.ExecutablePath);
 
@@ -94,8 +97,9 @@ public sealed partial class EngineSession : IDisposable
             _data.Flush();
             string sessionPath = Path.Combine(Directory, SessionRequest.FileName);
             _data.Options.BuildRequest().Save(sessionPath);
-            (string file, string arguments) = EngineLaunch.Build(_settings, sessionPath);
-            _process = _start(file, arguments);
+            (string file, string arguments) = StartLink(sessionPath);
+            try { _process = _start(file, arguments); }
+            catch { EndLink(); throw; }
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
@@ -108,11 +112,18 @@ public sealed partial class EngineSession : IDisposable
 
     public void Update()
     {
-        if (_process is { HasExited: true } process)
+        UpdateLink();
+        if (_process is { HasExited: true } || (_quitDeadline != 0 && Stopwatch.GetTimestamp() > _quitDeadline))
         {
-            process.Dispose();
+            _process?.Dispose();
             _process = null;
+            EndLink();
             _data.Reload();
+        }
+        if (_relaunch && State == EngineSessionState.Ready)
+        {
+            _relaunch = false;
+            Launch();
         }
     }
 
@@ -120,5 +131,6 @@ public sealed partial class EngineSession : IDisposable
     {
         _process?.Dispose();
         _process = null;
+        EndLink();
     }
 }
