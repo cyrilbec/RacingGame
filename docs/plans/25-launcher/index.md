@@ -54,6 +54,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 12 : `FfbTuner` (interne, créé à la demande) traite les actions `FfbTune*` et `FfbSettings`, qui n'émet plus `ToggleFfbPanel`. `HostControls.ProfileChanged` appelle `OptionCatalog.Touch()`.
 - Prompt 12 : « test d'effet » attend 900 ms réelles (`Thread.Sleep`) ; « frontière » ne teste plus `FfbSettings` → `ToggleFfbPanel`. Client Godot non compilé.
 - Prompt 13 : `FrameView` passe en version 7 (`Transmission`, bloc `Ffb` = `FfbView`) ; `HostCommands.SetTelemetryVisible` ; en-tête natif régénéré.
+- Prompt 23 : `frontière : client image seule` et `architecture : un seul SetPaused` ajoutés ; `Host.Native` ne référence que `Host` ; lecture clavier du client uniquement dans `ControlsHost.IsKeyDown`. Documents alignés sur le launcher.
 - Prompt 22 : revue sans écart de règle (un seul appelant de `SetPaused`, verrou sur `Create` et `Dispose`, client sans décision de touche, launcher sans jeton interdit). Écart connu : `ControlsService.RefreshSamples` alloue encore à chaque image.
 - Prompt 21 : le client ne référence que `RacingGame.Host` ; `ControlsUi/` supprimé ; `verify_controls_simulator.gd` et `verify_tires_ui.gd` supprimés. `verify_imola_stage.gd` et `verify_dashboard_display.gd` passent désormais par `ControlsHost` → `GameHost`. Natif : commandes composées par l'hôte. À contrôler en jeu : télémétrie FFB (seuil « périmé » 0,25 s).
 - Prompt 20 : page Retour de force (`FeedbackPage`, 3e page) ; `Leave()` coupe le test d'effet au changement de page. Essai Moza R12 validé par l'utilisateur.
@@ -89,5 +90,5 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 20 — Launcher : page Retour de force](prompt-20.md) — Fait — dépend de 19 — essai en jeu
 - [Prompt 21 — Godot réduit à l'image](prompt-21.md) — Fait — dépend de 20
 - [Prompt 22 — Revue du diff](prompt-22.md) — Fait — dépend de 21
-- [Prompt 23 — Documentation et contraintes d'architecture](prompt-23.md) — À faire — dépend de 22
+- [Prompt 23 — Documentation et contraintes d'architecture](prompt-23.md) — Fait — dépend de 22
 - [Prompt 24 — Finalisation](prompt-24.md) — À faire — dépend de 23 — essai en jeu
