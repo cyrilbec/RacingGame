@@ -84,28 +84,6 @@ internal static class SurfaceFamilies
         }
     }
 
-    /// <summary>
-    /// Clé facultative <c>hiddenNodes</c> : expression des noms de nœuds du GLB à masquer (maillages visuels en double).
-    /// Absente ou invalide : null.
-    /// </summary>
-    internal static Regex? ReadHiddenNodes(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("hiddenNodes", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
-                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: hiddenNodes is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
     internal static SurfaceFamily? Classify(IReadOnlyList<(SurfaceFamily Family, Regex Match)> rules, string materialName)
     {
         foreach ((SurfaceFamily family, Regex match) in rules)
