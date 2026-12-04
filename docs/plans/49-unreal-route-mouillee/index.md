@@ -31,12 +31,14 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Prompt 01 : voiture à l'arrêt, le scénario n'a pas de trace réelle : copie au bit près vérifiée avec 3 points écrits dans `HostBuffers` ; traces issues de la conduite à voir au prompt 08.
 - Prompt 02 : liaison Unreal de l'API 3 (GetRoadOverlay, CopyRoadTexture, TakeSkidPoints, file de traces plafonnée à 65 536) ; build et tests RacingGame.* verts (8/8), capture Imola sans erreur de version.
 - Prompt 02 : Content/Imported absent d'un worktree neuf : lancer Import-content.ps1 avant le test Host.Alignment.
+- Prompt 03 : états gomme, humide, mouille et -State route ; ligne ajoutée « Requete de session : <JSON> » (LogRacingHost) pour prouver initialWater 3 et rubberLevel 1 ; planche p03 Moyen verte.
+- Prompt 03 : dans un worktree neuf, lancer build-materials.ps1 avant toute planche (sinon erreurs « materiau absent »).
 
 ## Prompts
 
 - [Prompt 01 — API C version 3 : exports de l'état de route](prompt-01.md) — Fait
 - [Prompt 02 — Liaison Unreal de l'API version 3](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — États de capture de la route](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — États de capture de la route](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Calque de route : blocs et décalque de diagnostic](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Gomme et eau : portage des formules et décalques](prompt-06.md) — À faire — dépend de 05
