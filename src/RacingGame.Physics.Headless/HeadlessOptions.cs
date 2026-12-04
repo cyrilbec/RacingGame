@@ -3,9 +3,9 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
     string? AiLapVehicle = null, string? RecordPath = null, string? ReplayInfoPath = null, string? AiMode = null,
     bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false,
     string? CalibrateRealVehicle = null, string? CalibrateGroup = null, float? WetnessRefMm = null, string? LimitVehicle = null, string? LimitWetCompound = null,
-    string? RoadFramesStage = null, string? RoadFramesPath = null)
+    string? RoadFramesStage = null, string? RoadFramesPath = null, string? BankReportStage = null)
 {
-    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --road-frames id sortie.json | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay | --limit vehicule [--limit-wet composé]]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
+    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --road-frames id sortie.json | --bank-report id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay | --limit vehicule [--limit-wet composé]]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
 
     public static bool TryParse(string[] args, out HeadlessOptions options)
     {
@@ -23,6 +23,14 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
             roadFramesStage = args[roadFramesAt + 1];
             roadFramesPath = args[roadFramesAt + 2];
             args = args.Where((_, index) => index < roadFramesAt || index > roadFramesAt + 2).ToArray();
+        }
+        string? bankReportStage = null;
+        int bankReportAt = Array.IndexOf(args, "--bank-report");
+        if (bankReportAt >= 0)
+        {
+            if (bankReportAt + 1 >= args.Length || !RacingGame.Session.StagePackage.IsId(args[bankReportAt + 1])) return false;
+            bankReportStage = args[bankReportAt + 1];
+            args = args.Where((_, index) => index < bankReportAt || index > bankReportAt + 1).ToArray();
         }
         string? directory = null;
         string? chassisMode = null;
@@ -149,11 +157,14 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         if (roadFramesStage is not null && (stage is not null || buildRubberMap || buildDrainageMap || aiLap is not null || replayInfo is not null ||
             lap is not null || calibrate is not null || check is not null || chassisMode is not null || ffbTrace is not null ||
             ffbBenchmark is not null || aeroOnly || limit is not null || calibrateReal is not null)) return false;
+        if (bankReportStage is not null && (roadFramesStage is not null || stage is not null || buildRubberMap || buildDrainageMap || aiLap is not null ||
+            replayInfo is not null || lap is not null || calibrate is not null || check is not null || chassisMode is not null || ffbTrace is not null ||
+            ffbBenchmark is not null || aeroOnly || limit is not null || calibrateReal is not null)) return false;
         if (limitWet is not null && limit is null) return false;
         if ((group is not null || wetnessRefMm is not null) && calibrateReal is null) return false;
         options = new HeadlessOptions(directory ?? DefaultPackagesDirectory(), chassisMode, stages, stage,
             ffbTrace, ffbBenchmark, aeroOnly, lap, calibrate, decimation, check, aiLap, record, replayInfo, aiMode,
-            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group, wetnessRefMm, limit, limitWet, roadFramesStage, roadFramesPath);
+            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group, wetnessRefMm, limit, limitWet, roadFramesStage, roadFramesPath, bankReportStage);
         return true;
     }
 

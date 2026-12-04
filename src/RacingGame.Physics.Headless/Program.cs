@@ -152,6 +152,9 @@ if (options.BuildDrainageMap && options.StageId is { } drainageStage)
 if (options is { RoadFramesStage: { } framesStage, RoadFramesPath: { } framesPath })
     return RoadFramesTool.Export(LoadStage(framesStage), framesStage, framesPath);
 
+if (options.BankReportStage is { } bankStage)
+    return BankReportTool.Report(LoadStage(bankStage), bankStage);
+
 StageSetup importedStage;
 try
 {
