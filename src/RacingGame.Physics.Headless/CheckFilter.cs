@@ -12,6 +12,10 @@ internal static class CheckFilter
     public static bool Matches(string name, string[] fragments) =>
         fragments.Length == 0 || fragments.Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Exclusion RG_SKIP (même syntaxe) : vrai si un fragment figure dans le libellé ; sans fragment, rien n'est exclu.</summary>
+    public static bool Excluded(string name, string[] fragments) =>
+        fragments.Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Message d'échec si le filtre n'a retenu aucun contrôle ; null sinon. Un lot RG_SHARD peut légitimement être vide.</summary>
     public static string? NoMatchMessage(string[] fragments, int executed, int shardCount) =>
         fragments.Length > 0 && executed == 0 && shardCount == 1
@@ -34,6 +38,8 @@ internal static class CheckFilterScenarios
         Expect(CheckFilter.NoMatchMessage(fragments, 1, 1) is null, "un filtre qui retient un contrôle ne doit pas échouer");
         Expect(CheckFilter.NoMatchMessage(fragments, 0, 3) is null, "un lot RG_SHARD vide ne doit pas échouer");
         Expect(CheckFilter.NoMatchMessage([], 0, 1) is null, "sans filtre, aucun échec de correspondance");
+        Expect(CheckFilter.Excluded("IA : chrono optimal d’Imola", CheckFilter.Parse("IMOLA|ovale")), "RG_SKIP : un fragment exclut, sans tenir compte de la casse");
+        Expect(!CheckFilter.Excluded("gomme : dépôt et rejeu", fragments) && !CheckFilter.Excluded("gomme", []), "RG_SKIP : rien n'est exclu sans fragment correspondant");
     }
 
     static void Expect(bool condition, string message)

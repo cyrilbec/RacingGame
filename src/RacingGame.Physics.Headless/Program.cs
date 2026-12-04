@@ -85,6 +85,8 @@ int failures = 0;
 int runIndex = 0;
 // RG_ONLY="a|b" : itération sur les contrôles dont le libellé contient un des fragments ; aucun contrôle retenu = échec (ExitCode).
 string[] onlyFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("RG_ONLY"));
+// RG_SKIP="a|b" : contrôles exclus (tools/verify.ps1 : les plus longs, gardés par la suite headless complète) ; chacun affiche « SKIP ».
+string[] skipFragments = CheckFilter.Parse(Environment.GetEnvironmentVariable("RG_SKIP"));
 int executed = 0;
 int gaps = 0;
 // Mode chantier (plan 31) : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
@@ -793,7 +795,7 @@ void Run(string name, Action test)
         Console.WriteLine($"LIST  {name}");
         return;
     }
-    if (runIndex++ % shard.Count != shard.Index) return;
+    if (runIndex++ % shard.Count != shard.Index || Skipped(name)) return;
     executed++;
     long start = System.Diagnostics.Stopwatch.GetTimestamp();
     string Elapsed() => $"[{System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F1} s]";
@@ -801,11 +803,19 @@ void Run(string name, Action test)
     catch (Exception exception) { failures++; Console.WriteLine($"FAIL  {Elapsed()} {name}: {exception.Message}"); }
 }
 
+// Exclu par RG_SKIP, après la répartition RG_SHARD (les lots restent ceux d'une passe complète) : une ligne SKIP par contrôle.
+bool Skipped(string name)
+{
+    if (!CheckFilter.Excluded(name, skipFragments)) return false;
+    Console.WriteLine($"SKIP  {name} (RG_SKIP)");
+    return true;
+}
+
 // Contrôle de réglage (plan 31) : même filtre et même répartition que Run ; marqueur présent, l'exception est un ECART, pas un échec.
 void RunTuned(string name, Action test)
 {
     if (!CheckFilter.Matches(name, onlyFragments)) return;
-    if (runIndex++ % shard.Count != shard.Index) return;
+    if (runIndex++ % shard.Count != shard.Index || Skipped(name)) return;
     executed++;
     long start = System.Diagnostics.Stopwatch.GetTimestamp();
     string Elapsed() => $"[{System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds:F1} s]";

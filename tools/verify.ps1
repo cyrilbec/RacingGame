@@ -38,6 +38,24 @@ function Measure-Step {
     }
 }
 
+# Echecs relevés sans arreter la validation : recapitules a la fin (lignes FAIL), code de retour 1.
+$script:stepFailures = [System.Collections.Generic.List[string]]::new()
+function Add-Failure {
+    param([string]$Name, $ErrorRecord)
+
+    $message = if ($ErrorRecord -is [Management.Automation.ErrorRecord]) { $ErrorRecord.Exception.Message } else { [string]$ErrorRecord }
+    $script:stepFailures.Add("$Name : $message")
+    Write-Host "Etape en echec ($Name), la validation continue : $message"
+}
+
+# Etape dont l'echec n'empeche pas les suivantes : mesuree, echec releve, suite de la validation. Retourne $true si elle a reussi.
+function Invoke-Step {
+    param([string]$Name, [scriptblock]$Body)
+
+    try { Measure-Step $Name $Body; return $true }
+    catch { Add-Failure $Name $_; return $false }
+}
+
 function Invoke-GodotTest {
     param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
 
@@ -188,11 +206,14 @@ $callerOnly = $env:RG_ONLY
 if ($callerOnly) { Write-Host "RG_ONLY=`"$callerOnly`" ignore pour la validation complete." }
 $env:RG_ONLY = $null
 $env:RG_LIST = $null
+# Exclus des lots par RG_SKIP (fragments ASCII : ce fichier n'a pas de BOM) ; chacun s'affiche « SKIP ». IA : chrono optimal d'Imola, ~60 s.
+$quickSkip = 'apprentissage en boucle'
+$callerSkip = $env:RG_SKIP
 
 $totalWatch = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $repository
 try {
-    Measure-Step 'documentation' {
+    $null = Invoke-Step 'documentation' {
         Write-Host 'Documentation'
         Invoke-Checked python @('-I', 'tools/check_docs.py')
         Invoke-Checked python @('-I', '-m', 'unittest', 'discover', '-s', 'tools/assetto_corsa', '-p', 'test_import_ac_track.py')
@@ -225,12 +246,14 @@ try {
     }
     if ($releaseFailure) { throw $releaseFailure }
 
-    Measure-Step 'carte diff' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'rg-only-from-diff.ps1'), '-Check') }
+    $null = Invoke-Step 'carte diff' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'rg-only-from-diff.ps1'), '-Check') }
     $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
         '--vehicles', (Join-Path $client 'vehicles'))
 
-    Measure-Step 'headless lots' {
+    $null = Invoke-Step 'headless lots' {
         # Each run is split into shards (RG_SHARD=i/n): separate processes started together, logs printed in order at the end.
+        # RG_SKIP : controles trop longs pour la passe rapide, gardes par la suite headless complete (dotnet run, fin de plan).
+        $env:RG_SKIP = $quickSkip
         $runs = @(@{ Name = 'suite'; Arguments = $scenarios; Shards = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount - 2, 8)) })
         # Shipped stages, then the test-only stages kept with the headless project (three checks each).
         @((Join-Path $client 'stages'), (Join-Path $repository "$headlessProject/fixtures/stages")) |
@@ -253,6 +276,7 @@ try {
             }
         }
         $env:RG_SHARD = $previousShard
+        $env:RG_SKIP = $callerSkip
         $failedShards = @()
         foreach ($shard in $shards) {
             $shard.Process.WaitForExit()
@@ -262,7 +286,7 @@ try {
         if ($failedShards) { throw "Echec des scenarios : $($failedShards -join ', '). Journaux : $shardDirectory" }
     }
 
-    Measure-Step 'headless isoles' {
+    $null = Invoke-Step 'headless isoles' {
         # Controles de duree (RunIsolated) : sautes par les lots ci-dessus, mesurees ici seules, sans autre processus de validation.
         $expectedIsolated = 9 # eau (Step), plats de pneu, retard des axes (boucle pilote : image, puis canal rapide), deux cadences FFB temps reel et trois mesures d'allocation et de pire cas ; a mettre a jour a chaque RunIsolated ajoute dans Program.cs
         $previousOnly = $env:RG_ONLY
@@ -347,15 +371,17 @@ try {
         Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
 
         $packet = @($jobs | Where-Object { -not $_.Rendered -and $sequentialGodot -notcontains $_.Name })
-        Invoke-GodotPacket $packet $godotJobs
-        # Seuls : d'abord $sequentialGodot, puis les tests rendus (meme arguments qu'Invoke-GodotTest).
+        try { Invoke-GodotPacket $packet $godotJobs } catch { Add-Failure 'godot paquet' $_ }
+        # Seuls : d'abord $sequentialGodot, puis les tests rendus (meme arguments qu'Invoke-GodotTest). Un echec n'arrete pas les suivants.
         $alone = @($jobs | Where-Object { $_ -notin $packet -and -not $_.Rendered }) + @($jobs | Where-Object { $_.Rendered })
         foreach ($job in $alone) {
-            Invoke-GodotTest $job.Name $job.Script @($job.Modes) $job.ExtraArguments -Rendered:$job.Rendered
+            try { Invoke-GodotTest $job.Name $job.Script @($job.Modes) $job.ExtraArguments -Rendered:$job.Rendered }
+            catch { Add-Failure "godot $($job.Name)" $_ }
         }
     }
 
-    Measure-Step 'enregistrements' {
+    # Le rejeu lit les trois enregistrements : sans eux, ses tests n'ont pas de sens.
+    $recorded = Invoke-Step 'enregistrements' {
         $failedRecordings = @()
         foreach ($recording in $script:recordingProcesses) {
             $recording.Process.WaitForExit()
@@ -364,26 +390,59 @@ try {
         if ($failedRecordings) { throw "Echec des enregistrements : $($failedRecordings -join ', '). Journaux : $replayDirectory" }
     }
 
-    Measure-Step 'godot replay' {
-        Invoke-GodotTest 'stage-replay-test' 'verify_stage_replay.gd' @('--stage-replay') @(
-            (Join-Path $replayDirectory 'imola.rgreplay'), (Join-Path $replayDirectory 'imola-court.rgreplay'),
-            (Join-Path $replayDirectory 'autre-circuit.rgreplay'))
-
-        # Lancement en ligne de commande (jeu normal, sans script) : godot --path <client> -- --replay <fichier>.
-        $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'replay-cli')).FullName
-        $cliLog = Join-Path $env:APPDATA 'replay-cli.log'
-        Invoke-Checked $godot @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '240', '--log-file', $cliLog,
-            '--', '--replay', (Join-Path $replayDirectory 'imola-court.rgreplay'))
-        if (-not (Select-String -LiteralPath $cliLog -Pattern 'Replay playback: 2024_porsche_992_gt3_r on imola_2024' -Quiet)) {
-            throw "Le lancement --replay n'a pas demarre le rejeu. Journal : $cliLog"
+    if ($recorded) {
+        $null = Invoke-Step 'godot replay' {
+            Invoke-GodotTest 'stage-replay-test' 'verify_stage_replay.gd' @('--stage-replay') @(
+                (Join-Path $replayDirectory 'imola.rgreplay'), (Join-Path $replayDirectory 'imola-court.rgreplay'),
+                (Join-Path $replayDirectory 'autre-circuit.rgreplay'))
         }
+        $null = Invoke-Step 'godot replay-cli' {
+            # Lancement en ligne de commande (jeu normal, sans script) : godot --path <client> -- --replay <fichier>.
+            $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'replay-cli')).FullName
+            $cliLog = Join-Path $env:APPDATA 'replay-cli.log'
+            $pattern = 'Replay playback: 2024_porsche_992_gt3_r on imola_2024'
+            Invoke-Checked $godot @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '240', '--log-file', $cliLog,
+                '--', '--replay', (Join-Path $replayDirectory 'imola-court.rgreplay'))
+            # Le journal peut etre cree apres la sortie du processus Godot : attente bornee (60 s), comme Invoke-GodotTest.
+            $deadline = [DateTime]::UtcNow.AddSeconds(60)
+            while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $cliLog) -and (Select-String -LiteralPath $cliLog -Pattern $pattern -Quiet))) {
+                Start-Sleep -Milliseconds 200
+            }
+            if (-not ((Test-Path -LiteralPath $cliLog) -and (Select-String -LiteralPath $cliLog -Pattern $pattern -Quiet))) {
+                throw "Le lancement --replay n'a pas demarre le rejeu. Journal : $cliLog"
+            }
+        }
+    } else {
+        Add-Failure 'godot replay' 'non lance : enregistrements en echec'
     }
     Write-Host 'Validation automatisee terminee.'
+}
+catch {
+    # Etape bloquante (compilation, import, mode chantier...) : la validation s'arrete, l'echec rejoint le recapitulatif.
+    Add-Failure 'arret' $_
 }
 finally {
     $env:APPDATA = $previousAppData
     $env:RG_ONLY = $callerOnly
+    $env:RG_SKIP = $callerSkip
+    # Godot de cette passe encore ouverts (fermeture bloquée apres PASS, vu sur rubber-overlay-test) : ils gardent la sortie de
+    # l'appelant ouverte. Signales puis arretes ; a corriger a la source si la ligne AVERT revient.
+    if ($runDirectory) {
+        $leftovers = @(Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -and $_.CommandLine.Contains($runDirectory) })
+        foreach ($leftover in $leftovers) {
+            Write-Host "AVERT  Godot reste ouvert apres son test, arrete : $($leftover.CommandLine)"
+            Stop-Process -Id $leftover.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+    }
     Pop-Location
     $totalWatch.Stop()
     Write-Duree 'total' $totalWatch.Elapsed
+    # Recapitulatif : tous les echecs de la passe, une ligne FAIL chacun (affichee par verify-quick.ps1). Ici et non apres le bloc :
+    # le return de -HeadlessOnly sort du script sans executer ce qui suit le finally.
+    if ($script:stepFailures.Count -gt 0) {
+        Write-Host "Echecs de la validation : $($script:stepFailures.Count)"
+        foreach ($failure in $script:stepFailures) { Write-Host "FAIL  $failure" }
+        exit 1
+    }
 }

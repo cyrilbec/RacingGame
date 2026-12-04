@@ -22,6 +22,7 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 - **`--check-vehicle <id>`** : validation du package puis fonctions présentes ou absentes. Les marqueurs de `model.tscn` (`DriverEye`, `SteeringWheel`, `WiperPivot`, `Keychain`, phares, feux, `Wheel*`) sont relevés par `\[node name="(\w+)"`. Code non nul si le package est invalide.
 - **`--stage <id>`** : contrôle de rejeu chronométré avec un solveur de test. **`--chassis metrics|queries|cpu`** : mesures de caisse.
 - **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre vide affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`, sauf dans un lot `RG_SHARD`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs)). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
+- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, après la répartition `RG_SHARD`, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` (donc `verify-quick.ps1`) exclut ainsi « IA : chrono optimal d’Imola » (~60 s) de ses lots ; la suite headless complète (`dotnet run` sans variable, fin de plan) le garde.
 - **Diagnostic d’un `FAIL`** : chercher le libellé dans `Program.cs`, lire le message et l’assertion. Vérifier véhicule, terrain, commandes et unités avant de toucher au solveur ou à un seuil.
 
 ## Véhicules : Porsche 992 et Mercedes-AMG GT3
