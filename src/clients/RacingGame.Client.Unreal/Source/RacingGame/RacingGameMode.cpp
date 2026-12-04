@@ -6,6 +6,7 @@
 #include "RacingRender.h"
 #include "RacingEnvironment.h"
 #include "RacingRoadSurface.h"
+#include "RacingSkidMarks.h"
 #include "RacingCapture.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -117,7 +118,11 @@ void ARacingGameMode::StartPlay()
 	{
 		ARacingEnvironment* Env = World->SpawnActor<ARacingEnvironment>();
 		const URacingHostSubsystem* StartedHost = GetHost(this);
-		if (StartedHost && StartedHost->IsStarted()) World->SpawnActor<ARacingRoadSurface>();
+		if (StartedHost && StartedHost->IsStarted())
+		{
+			World->SpawnActor<ARacingRoadSurface>();
+			World->SpawnActor<ARacingSkidMarks>();
+		}
 		if (HostForCapture)
 		{
 			ARacingCaptureDirector* Director = World->SpawnActor<ARacingCaptureDirector>();
