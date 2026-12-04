@@ -59,6 +59,6 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 11 — Post-traitement](prompt-11.md) — Fait — rendu flou/grain non vu à l'œil
 - [Prompt 12 — Mirage de chaleur](prompt-12.md) — Fait — ondulation à l'œil non confirmée sur ligne/vitesse
 - [Prompt 13 — Substrate](prompt-13.md) — Fait — rendu Substrate non contrôlé à l'œil
-- [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — À faire — dépend de 12 — BLOQUÉ : cadence Bas 128 i/s à 50 % (cible 180) ; image_ms ≫ gpu_ms, goulot hors GPU
+- [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — À faire — dépend de 12 — cible révisée à 60 i/s (dérogation confirmée par l'utilisateur ; 180 i/s reste l'objectif)
 - [Prompt 15 — DLSS](prompt-15.md) — À faire — dépend de 14 — essai en jeu ; plugin NVIDIA à installer avant
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
