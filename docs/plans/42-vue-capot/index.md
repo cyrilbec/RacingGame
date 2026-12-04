@@ -1,0 +1,41 @@
+# Chantier « vue capot » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras embarquées, sur les trois voitures : cadrage, tremblement physique du support (route et vibreurs), insectes et gomme. Le rendu du capot est complété après les captures du prompt 01.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 42-vue-capot
+
+## Règles communes
+
+- Le support de caméra est de la présentation : il ne nourrit jamais le solveur, et la physique reste identique au bit sans `visual.hoodCamera.mount`.
+- Sans bloc `visual.hoodCamera`, la pose de caméra reste identique au bit à aujourd'hui.
+- Images de référence trouvées sur le web : mesures seules, aucune image versée au dépôt.
+- `docs/plans/42-vue-capot/constats-rendu.md` (prompt 01) porte les mesures de référence et les défauts de rendu ; les prompts 07 et 09 le lisent.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : `RG_ONLY` à chaque prompt, suite headless complète et Godot au dernier.
+
+## Contrats figés
+
+- [contrat-manifeste-capot.md](contrat-manifeste-capot.md) : bloc `visual.hoodCamera`, types C#, marqueur `HoodCamera`.
+- [contrat-support-capot.md](contrat-support-capot.md) : équations du support, API, publication, moyenne d'image, cas de référence.
+- [contrat-camera-capot.md](contrat-camera-capot.md) : fournisseur de position, application dans `CameraRig`, FOV capot réglable.
+- [contrat-salissures-avant.md](contrat-salissures-avant.md) : loi d'accumulation des insectes et de la gomme, shader.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Références réelles et captures de la vue capot](prompt-01.md) — À faire
+- [Prompt 02 — Bloc de manifeste visual.hoodCamera](prompt-02.md) — À faire
+- [Prompt 03 — Scénarios du support de caméra (tests d'abord)](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Dynamique du support et pas de la session](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Marqueur, raccordement et application à la caméra](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — FOV capot réglable et mémorisé](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — À faire — dépend de 01, 06 — essai en jeu
+- [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 07, 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
