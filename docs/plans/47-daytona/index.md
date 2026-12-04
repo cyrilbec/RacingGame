@@ -25,12 +25,14 @@ Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (re
 
 - Prompt 01 : `import_ac_track.py` accepte `--exclude REGEX` (filtre sur le nom de fichier, avant contact et visuel) et `--tire-follows-slope` ; `import-ac-track.ps1` expose `-Exclude` et `-FollowSlope`.
 - Prompt 01 : `surface-maps/daytona.json` créé ; `daytona` ajouté aux `ValidateSet` et listes des 4 scripts de cuisson/capture, et à la doc.
+- Prompt 02 : route Daytona 5 736,3 m (mode loop), 1 avertissement (`heli_yellow_idling.kn5`, émis avant le filtre `-Exclude` : à corriger côté importeur), GLB ≈ 500 Mio non suivi, départ : spawn 5 m, porte 35 m.
+- Prompt 02 : pour un worktree neuf, compiler le client C# (`dotnet build` Debug) et copier le HDR ignoré (`assets/sky/`) avant l'import ; sans cela l'import échoue à « godot » ou « Hauteurs ».
 - Prompt 01 : `capture-track-render.ps1` inclut `daytona` dans « tous » sans vues dans `capture_track_views.json` ; un lancement sans `-Stage` échoue tant que le prompt 08 n'a pas ajouté les vues.
 
 ## Prompts
 
 - [Prompt 01 — Options d'import et listes de circuits](prompt-01.md) — Fait
-- [Prompt 02 — Import de Daytona](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 02 — Import de Daytona](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Plomberie et scénarios du dévers](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Patch de pneu suivant la pente](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Activation sur Daytona](prompt-05.md) — À faire — dépend de 04 — essai en jeu
