@@ -1,0 +1,68 @@
+"""Outils de génération de matériaux Unreal par script (exécuté par UnrealEditor-Cmd, pythonscript).
+
+Bâti sur unreal.MaterialEditingLibrary. Journal : lignes préfixées RG_MATERIAL.
+"""
+import unreal
+
+MEL = unreal.MaterialEditingLibrary
+DOSSIER = "/Game/Generated/Materials"
+
+
+def log(message):
+    unreal.log("RG_MATERIAL " + message)
+
+
+def create_material(name, domain):
+    """Recrée /Game/Generated/Materials/<name> (vide l'existant) avec le domaine donné (unreal.MaterialDomain)."""
+    path = f"{DOSSIER}/{name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        material = unreal.EditorAssetLibrary.load_asset(path)
+        MEL.delete_all_material_expressions(material)
+    else:
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, DOSSIER, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("material_domain", domain)
+    return material
+
+
+def add(material, cls, x, y):
+    return MEL.create_material_expression(material, cls, x, y)
+
+
+def connect(a, sortie, b, entree):
+    if not MEL.connect_material_expressions(a, sortie, b, entree):
+        raise RuntimeError(f"connexion impossible : {a.get_name()}.{sortie} -> {b.get_name()}.{entree}")
+
+
+def connect_property(a, sortie, propriete):
+    if not MEL.connect_material_property(a, sortie, propriete):
+        raise RuntimeError(f"propriété impossible : {a.get_name()}.{sortie} -> {propriete}")
+
+
+def custom(material, code, type_de_sortie, entrees, x=0, y=0, includes=()):
+    """Nœud Custom. entrees : liste de (nom, expression, sortie). Les entrées sont connectées dans l'ordre."""
+    node = add(material, unreal.MaterialExpressionCustom, x, y)
+    node.set_editor_property("code", code)
+    node.set_editor_property("output_type", type_de_sortie)
+    node.set_editor_property("include_file_paths", list(includes))
+    liste = []
+    for nom, _, _ in entrees:
+        entree = unreal.CustomInput()
+        entree.set_editor_property("input_name", nom)
+        liste.append(entree)
+    node.set_editor_property("inputs", liste)
+    for nom, expression, sortie in entrees:
+        connect(expression, sortie, node, nom)
+    return node
+
+
+def finish(material):
+    """Recompile et sauvegarde ; journal ok ou erreur."""
+    nom = material.get_name()
+    try:
+        MEL.recompile_material(material)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+        log(f"{nom} ok")
+        return True
+    except Exception as e:  # noqa: BLE001
+        log(f"{nom} erreur : {e}")
+        return False

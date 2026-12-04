@@ -1,0 +1,35 @@
+// Densité des nuages, portée de cloud_density (SkyShader.gdshader, client Godot).
+// P : position monde absolue en cm ; U : altitude normalisée dans la couche (0..1).
+// CloudParams : (décalage X m, décalage Z m, couverture 0..1, 0).
+#pragma once
+
+#define RG_DOME_BASE 0.08
+#define RG_DOME_HEIGHT 0.5
+#define RG_DOME_BUMPS 0.18
+#define RG_DOME_SOFTNESS 0.22
+
+float RgCloudDensity(float3 P, float U, float4 CloudParams,
+	Texture2D Coverage, SamplerState CoverageSampler,
+	Texture3D Noise, SamplerState NoiseSampler)
+{
+	float profile = smoothstep(0.0, 0.15, U) * (1.0 - smoothstep(0.6, 1.0, U));
+	if (profile <= 0.0)
+	{
+		return 0.0;
+	}
+	float coverage = CloudParams.z;
+	float2 pg = float2(P.y, -P.x) * 0.01;
+	float cov = Coverage.SampleLevel(CoverageSampler, (pg + CloudParams.xy) / 12000.0, 0.0).r;
+	float d = saturate((cov - (1.0 - coverage)) / max(coverage, 0.05));
+	if (d <= 0.0)
+	{
+		return 0.0;
+	}
+	float3 q = float3(pg.x + CloudParams.x, P.z * 0.01, pg.y + CloudParams.y);
+	float n = Noise.SampleLevel(NoiseSampler, q / 600.0, 0.0).r;
+	n = 0.65 * n + 0.35 * Noise.SampleLevel(NoiseSampler, q.zyx / 220.0 + float3(7.3, 2.1, 5.9), 0.0).r;
+	float top = RG_DOME_BASE + RG_DOME_HEIGHT * sqrt(d * (2.0 - d)) + (n - 0.5) * RG_DOME_BUMPS;
+	float dome = 1.0 - smoothstep(top - RG_DOME_SOFTNESS, top, U);
+	float detail = 0.65 + 0.35 * n;
+	return d * profile * dome * detail;
+}
