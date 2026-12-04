@@ -192,7 +192,10 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 ## 3. Intégration Unreal (état réel)
 
 - Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; banc C++ et empreinte AOT par `tools/native/run-bench.ps1`.
-- API C exportée par `[UnmanagedCallersOnly]` (en-tête `include/rg_host.h`, codes clavier `rg_keys.h`) : cycle de vie (`rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_send_action`, `rg_host_stop`), informations de session à plat, erreurs via `rg_last_error`.
+- API C version 2 exportée par `[UnmanagedCallersOnly]` (en-tête `include/rg_host.h`, codes clavier `rg_keys.h`, 17 exports) : cycle de vie (`rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_send_action`, `rg_host_destroy`), informations de session à plat (`rg_host_session_info`), erreurs via `rg_last_error`.
+- Requête de session : `session_path` lit une requête écrite par le launcher ; identifiants NULL sans chemin = dernière partie. `rg_session_resolve` rend les identifiants sans créer d'hôte ni prendre de verrou.
+- Dossier par moteur et verrou : `user_data_dir` NULL = dossier du moteur (`HostPaths.UserDataDirectory`) ; `owns_user_data` prend le verrou. Lien launcher : `link_name`. Souris, qualité et mode d'affichage : `rg_host_notify_pointer`, `rg_host_render_quality`, `rg_host_display_mode`.
+- Client Unreal : `-session=<chemin>` et `-link=<nom>` sur la ligne de commande ; touches transmises par position physique (`rg_win_keys.h`, codes de balayage) ; carte choisie d'après le circuit de la requête, `/Game/Maps/<Circuit>`.
 - Client Unreal 5 dans `src/RacingGame.Unreal/` (projet texte seul, contenu importé par `tools/unreal/import-content.ps1`, build et tests par `tools/unreal/build.ps1` et `tools/unreal/test.ps1`).
 - Appel par un `UGameInstanceSubsystem` C++ (`RacingHostSubsystem.h`).
 - La DLL garde ses threads (simulation, FFB, DirectInput).
@@ -204,7 +207,7 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 
 ## 4. Unity
 
-Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`.
+Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 2 et mêmes options que pour Unreal (section 3).
 
 ## 5. Points ouverts
 

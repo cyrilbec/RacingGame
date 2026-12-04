@@ -92,6 +92,16 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 - `NewSession()` : `Quit()`, puis relance dès `Ready` avec la requête courante.
 - Le lien n'est créé que si les arguments contiennent `{link}`. `WindowHandle` (poignée de la fenêtre du launcher) part dans `welcome`.
 
+## Racine native (Host.Native)
+
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT. `tools/native/publish-host.ps1` la publie et contrôle ses 17 exports `rg_*`. L'en-tête est `src/RacingGame.Host.Native/include/rg_host.h` (`RG_API_VERSION` 2).
+
+- **Options** : `rg_host_options` fait 104 octets ; `struct_size` différent → `RG_E_ARGUMENT`. Champs : `content_root`, `user_data_dir` (NULL = dossier du moteur), `vehicle_id` et `stage_id` (les deux NULL = requête de session), `replay_path`, `session_path`, `link_name`, `owns_user_data`, `engine`, `audio`, `focused`, `window_handle`, et les rappels `is_key_down` et `log`.
+- **Traduction seule** : `NativeHost.Create` ne fait que traduire en `HostOptions`. Le choix de la partie (`NativeHost.Choose`) suit l'ordre du contrat : `session_path`, puis dernière partie, puis identifiants. `NativeHost.Resolve` (`rg_session_resolve`) rend les mêmes identifiants sans hôte ni verrou.
+- **Erreurs** : `RG_E_ARGUMENT` (-1), `RG_E_STATE` (-2, verrou déjà tenu), `RG_E_DATA` (-3), `RG_E_INTERNAL` (-4) ; le texte est lu par `rg_last_error`.
+- **Constantes** : `RG_EVENT_*`, `RG_PAUSE_*`, `RG_POINTER_*`, `RG_QUALITY_*` et `RG_DISPLAY_*` ont les valeurs des énumérations de `Host`. Le scénario « natif : constantes » le vérifie.
+- **Touches** : `include/rg_keys.h` reprend `HostKeys` ; `tools/native/bench/rg_win_keys.h` associe chaque touche à son code de balayage (voir [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel)).
+
 ## Règle de dépendance
 
 - Les références de projet sont celles de la table « Modules » de [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#modules), vérifiées par le scénario « architecture ». Ne référence ni Godot ni le client.

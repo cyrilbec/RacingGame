@@ -8,6 +8,7 @@ Scénarios ciblés :
 - `mouvement de caisse` (`VehicleBodyMotionScenarios.RestAndAcceleration`) : force au repos, dérivée d’une accélération constante, reset.
 - `composition de session` ([`SessionCompositionScenarios`](SessionCompositionScenarios.cs)) : spawn, priorité des commandes, refus d’une fabrique sans solveur.
 - Scénarios « lien : » ([`LinkScenarios`](LinkScenarios.cs)) : protocole, dialogue, options à distance, pause liée, recommencer et quitter, rupture, autonome, session liée. Ils ouvrent un vrai tube dans le même processus, sans Godot ni fenêtre ; filtre : `RG_ONLY="lien :"`.
+- Scénarios « natif : » ([`NativeHostScenarios`](NativeHostScenarios.cs), suite complétée dans [`NativeHostScenarios.Api2.cs`](NativeHostScenarios.Api2.cs)) : API C version 2 (cycle, erreurs, requête de session, dossier et verrou, lien, souris et affichage), constantes de `rg_host.h`, touches physiques (`rg_keys.h`, `rg_win_keys.h`). Filtre : `RG_ONLY="natif :"`.
 
 ## Exécuter et diagnostiquer
 
