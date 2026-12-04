@@ -13,7 +13,7 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, Wat
     private const float AccelTimeConstantSeconds = 0.08f;
     private readonly VehicleSurfaceMaterials _materials = materials;
     private readonly WaterFilm? _film = film;
-    private float _spray, _front, _top, _dust, _wet;
+    private float _spray, _front, _top, _dust, _wet, _bugs, _rubber;
     private Vector4 _scratch;
     private bool _frozen;
     private float _prevSpeed = float.NaN;
@@ -26,7 +26,7 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, Wat
         Clear();
         switch (state)
         {
-            case "sale": _spray = 0.8f; _front = 0.6f; _top = 0.5f; _dust = 0.7f; break;
+            case "sale": _spray = 0.8f; _front = 0.6f; _top = 0.5f; _dust = 0.7f; _bugs = 0.6f; _rubber = 0.4f; break;
             case "pluie": _wet = 1f; break;
             case "degats": _scratch = new Vector4(0.8f, 0f, 0.6f, 0f); break;
             case "propre": break;
@@ -37,7 +37,7 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, Wat
 
     private void Clear()
     {
-        _spray = _front = _top = _dust = _wet = 0f;
+        _spray = _front = _top = _dust = _wet = _bugs = _rubber = 0f;
         _scratch = Vector4.Zero;
     }
 
@@ -104,6 +104,9 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, Wat
         _front = Math.Clamp(_front + d / 150000f, 0f, 1f);
         _top = Math.Clamp(_top + d * offShare / 2000f - dt * rain / 600f, 0f, 1f);
         _dust = Math.Clamp(_dust + d / 100000f, 0f, 1f);
+        float signedSpeed = view.Dynamics.SpeedMps;
+        _bugs = IntegrateBugs(_bugs, signedSpeed, dt);
+        _rubber = IntegrateRubberSpecks(_rubber, signedSpeed, dt, off > 0);
 
         float target = Math.Clamp(rain * 1.5f + offShare * wetTrack * 0.5f, 0f, 1f);
         float tau = target > _wet ? 20f : 180f / (1f + speed / 30f);
@@ -119,12 +122,28 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, Wat
         _scratch = new Vector4(front, rear, left, right);
     }
 
+    private const float FrontSpeedThresholdMps = 15f;
+
+    /// <summary>Bugs on front-facing surfaces (plan 42, contrat-salissures-avant.md): level += (1 - level) * v * dt / 150 000 above 15 m/s.</summary>
+    internal static float IntegrateBugs(float level, float speedMps, float dt)
+    {
+        if (!(speedMps > FrontSpeedThresholdMps) || !float.IsFinite(speedMps)) return level;
+        return Math.Clamp(level + (1f - level) * speedMps * dt / 150000f, 0f, 1f);
+    }
+
+    /// <summary>Rubber specks (plan 42): level += (1 - level) * v * dt / 300 000 above 15 m/s with no wheel off the track (<paramref name="anyWheelOff"/>).</summary>
+    internal static float IntegrateRubberSpecks(float level, float speedMps, float dt, bool anyWheelOff)
+    {
+        if (anyWheelOff || !(speedMps > FrontSpeedThresholdMps) || !float.IsFinite(speedMps)) return level;
+        return Math.Clamp(level + (1f - level) * speedMps * dt / 300000f, 0f, 1f);
+    }
+
     /// <summary>Order of <c>DamageZone</c> (simulation), the index of <c>DamageView.CrushMeters</c>.</summary>
     private enum DamageZoneIndex { Front, FrontLeft, FrontRight, Left, Right, RearLeft, RearRight, Rear, Floor, Roof }
 
     private static float Scratch(float a, float b, float c) => Math.Clamp(MathF.Max(a, MathF.Max(b, c)) / CrushForFullScratch, 0f, 1f);
 
-    private void Push(float speed) => _materials.ApplySurfaceState(_spray, _front, _top, _wet, _dust, _scratch, speed, _film?.Texture);
+    private void Push(float speed) => _materials.ApplySurfaceState(_spray, _front, _top, _wet, _dust, _scratch, speed, _film?.Texture, _bugs, _rubber);
 
     private void UpdateDiscs(in TyresView tyres)
     {

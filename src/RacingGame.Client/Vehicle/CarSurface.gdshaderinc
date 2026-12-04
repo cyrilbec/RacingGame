@@ -102,6 +102,24 @@ void fragment() {
 		m *= 1.0 - dirt;
 	}
 
+	// Bugs and rubber specks (plan 42): front-facing paint and carbon only.
+	if (role_paint + role_carbon > 0.0 && bugs + rubber_specks > 0.0) {
+		float bug, rubber, bug_tone;
+		front_specks(pos, cn, bug, rubber, bug_tone);
+		if (bug > 0.0) {
+			albedo = mix(albedo, mix(vec3(0.55, 0.42, 0.22), vec3(0.2, 0.13, 0.07), bug_tone), bug);
+			r = mix(r, 0.6, bug);
+			coat *= 1.0 - 0.8 * bug;
+			m *= 1.0 - bug;
+		}
+		if (rubber > 0.0) {
+			albedo = mix(albedo, vec3(0.025), rubber);
+			r = mix(r, 0.9, rubber);
+			coat *= 1.0 - rubber;
+			m *= 1.0 - rubber;
+		}
+	}
+
 	if (wet > 0.0) {
 		clearcoat_r = mix(clearcoat_r, 0.02, wet);
 		r *= 1.0 - 0.5 * wet * (1.0 - coat);

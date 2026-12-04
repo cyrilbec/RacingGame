@@ -262,10 +262,11 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
 
     private static readonly StringName UniformSpray = "dirt_spray", UniformFront = "dirt_front", UniformTop = "dirt_top", UniformWet = "wet",
         UniformDust = "brake_dust", UniformScratch = "scratch", UniformSpeed = "speed_mps", UniformGlow = "disc_glow",
-        UniformWaterFilm = "water_film", UniformWaterFilmActive = "water_film_active";
+        UniformWaterFilm = "water_film", UniformWaterFilmActive = "water_film_active", UniformBugs = "bugs", UniformRubber = "rubber_specks";
 
     /// <summary>Feeds the dirt, wetness, dust and scratches (no allocation). <paramref name="waterFilm"/> null: no water film on this car.</summary>
-    internal void ApplySurfaceState(float spray, float front, float top, float wetness, float dust, Vector4 scratch, float speedMps, Texture2D? waterFilm)
+    internal void ApplySurfaceState(float spray, float front, float top, float wetness, float dust, Vector4 scratch, float speedMps, Texture2D? waterFilm,
+        float bugs = 0f, float rubberSpecks = 0f)
     {
         for (int i = 0; i < _bodyMaterials.Count; i++)
         {
@@ -273,6 +274,8 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
             material.SetShaderParameter(UniformSpray, spray);
             material.SetShaderParameter(UniformFront, front);
             material.SetShaderParameter(UniformTop, top);
+            material.SetShaderParameter(UniformBugs, bugs);
+            material.SetShaderParameter(UniformRubber, rubberSpecks);
             material.SetShaderParameter(UniformWet, wetness);
             material.SetShaderParameter(UniformSpeed, speedMps);
             material.SetShaderParameter(UniformWaterFilm, waterFilm);
