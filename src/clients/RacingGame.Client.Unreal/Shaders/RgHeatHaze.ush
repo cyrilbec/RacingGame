@@ -1,0 +1,82 @@
+// Mirage de chaleur, portee de HeatHaze.glsl (client Godot). Corps du noeud Custom de M_RgHeatHaze (post-traitement, avant le tonemapping).
+// Entrees : Heat 0..1, RoadZ (cm, route sous la voiture), Time (s). Sortie : couleur de scene (entree de post-traitement 0).
+#pragma once
+
+#define RG_MIN_DISTANCE 4000.0
+#define RG_MAX_HEIGHT 150.0
+#define RG_DISTANCE_RAMP 2000.0
+#define RG_NEAR_TOLERANCE 0.9
+#define RG_MAX_SHIFT_PX 6.0
+#define RG_SKY_SHARE 0.6
+#define RG_SKY_ZONE_SLOPE 0.03
+#define RG_SKY_ROWS 4.0
+#define RG_NOISE_SCALE 0.0035
+#define RG_NOISE_GAIN 1.8
+
+float3 RgHeatHaze(FMaterialPixelParameters Parameters, float Heat, float RoadZ, float Time)
+{
+	float2 invSize = View.BufferSizeAndInvSize.zw;
+	float2 vuv = Parameters.SvPosition.xy * View.ViewSizeAndInvSize.zw;
+	float2 uv = ViewportUVToSceneTextureUV(vuv, 14);
+	float3 baseColor = SceneTextureLookup(uv, 14, false).rgb * ResolvedView.OneOverPreExposure; // la sortie du materiau est reexposee par le moteur
+	float deviceZ = SceneTextureLookup(uv, 1, false).r;
+	if (Heat <= 0.001 || deviceZ <= 0.0)
+	{
+		return baseColor;
+	}
+	float depth = CalcSceneDepth(uv);
+	float3 dir = normalize(-Parameters.CameraVector);
+	float dist = depth / max(dot(dir, ResolvedView.ViewForward), 0.05);
+	float slope = dir.z;
+	float3 camAbs = LWCToFloat(ResolvedView.WorldCameraOrigin);
+	float height = camAbs.z + dir.z * dist - RoadZ;
+	float2 pos = camAbs.xy + dir.xy * dist;
+
+	float mask = smoothstep(RG_MIN_DISTANCE, RG_MIN_DISTANCE + RG_DISTANCE_RAMP, dist)
+		* (1.0 - smoothstep(RG_MAX_HEIGHT - 50.0, RG_MAX_HEIGHT, height))
+		* smoothstep(-RG_MAX_HEIGHT, -RG_MAX_HEIGHT + 50.0, height)
+		* (1.0 - smoothstep(0.03, 0.08, abs(slope)))
+		* Heat;
+	if (mask <= 0.001)
+	{
+		return baseColor;
+	}
+	// Bruit de valeur (hash de HeatHaze.glsl), deux octaves.
+	float2 p1 = pos * RG_NOISE_SCALE + Time * float2(0.8, 1.7);
+	float2 p2 = pos * RG_NOISE_SCALE * 2.3 + Time * float2(0.8, 1.7) * 1.7 + 17.0;
+	float n1 = 0.0, n2 = 0.0;
+	for (int k = 0; k < 2; k++)
+	{
+		float2 p = k == 0 ? p1 : p2;
+		float2 i = floor(p);
+		float2 f = frac(p);
+		f = f * f * (3.0 - 2.0 * f);
+		float4 h;
+		for (int c = 0; c < 4; c++)
+		{
+			float2 q = frac((i + float2(c & 1, c >> 1)) * float2(123.34, 456.21));
+			q += dot(q, q + 45.32);
+			h[c] = frac(q.x * q.y);
+		}
+		float v = lerp(lerp(h.x, h.y, f.x), lerp(h.z, h.w, f.x), f.y) * 2.0 - 1.0;
+		if (k == 0) n1 = v; else n2 = v;
+	}
+	float noise = 0.65 * n1 + 0.35 * n2;
+	float shift = mask * RG_MAX_SHIFT_PX * clamp(noise * RG_NOISE_GAIN, -1.0, 1.0);
+	// Pas de decalage vers un pixel nettement plus proche (carrosserie, bord d'objet).
+	float2 shiftedUv = uv + float2(0.0, shift * invSize.y);
+	float shiftedZ = SceneTextureLookup(shiftedUv, 1, false).r;
+	if (shiftedZ > 0.0 && CalcSceneDepth(shiftedUv) < depth * RG_NEAR_TOLERANCE)
+	{
+		shift = 0.0;
+	}
+	float3 color = SceneTextureLookup(uv + float2(0.0, shift * invSize.y), 14, true).rgb * ResolvedView.OneOverPreExposure;
+	// Reflet du ciel : couleur lue 4 px plus haut sous l'horizon.
+	float zone = saturate(1.0 + slope / RG_SKY_ZONE_SLOPE) * step(slope, 0.0);
+	if (zone > 0.0)
+	{
+		float3 sky = SceneTextureLookup(uv - float2(0.0, RG_SKY_ROWS * invSize.y), 14, true).rgb * ResolvedView.OneOverPreExposure;
+		color = lerp(color, sky, RG_SKY_SHARE * zone * mask);
+	}
+	return color;
+}

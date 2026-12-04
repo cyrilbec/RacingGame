@@ -1,0 +1,73 @@
+#include "RacingRenderQuality.h"
+#include "RacingEnvironment.h"
+#include "RacingRender.h"
+#include "Components/PostProcessComponent.h"
+#include "Engine/Scene.h"
+#include "Components/VolumetricCloudComponent.h"
+
+namespace RacingRender
+{
+	namespace
+	{
+		int32 GQuality = 2;
+
+		struct FQualityRow
+		{
+			int32 TargetFps;                       // 0 = aucune
+			float HardwareRT;
+			ELumenRayLightingModeOverride RayMode;
+			int32 ReflectionBounces;
+			float SceneDetail, FinalGather, ReflectionQuality;
+			float FrontLayer;
+			float ScreenPercentage;
+			float CloudView, CloudShadow;
+			float MotionBlur, Vignette, Grain;
+		};
+
+		const FQualityRow Rows[4] = {
+			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f },
+			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f },
+			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f },
+			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f },
+		};
+	}
+
+	int32 CurrentQuality() { return GQuality; }
+	bool MirageAllowed() { return GQuality >= 2; }
+
+	void ApplyQuality(int32 Quality, ARacingEnvironment* Env)
+	{
+		GQuality = FMath::Clamp(Quality, 0, 3);
+		const FQualityRow& R = Rows[GQuality];
+		SetCVar(TEXT("r.Lumen.HardwareRayTracing"), R.HardwareRT);
+		SetCVar(TEXT("r.Lumen.TranslucencyReflections.FrontLayer.Enable"), R.FrontLayer);
+		SetCVar(TEXT("r.ScreenPercentage"), R.ScreenPercentage);
+		if (Env && Env->Clouds)
+		{
+			Env->Clouds->SetViewSampleCountScale(R.CloudView);
+			Env->Clouds->SetShadowViewSampleCountScale(R.CloudShadow);
+		}
+		if (Env && Env->Post)
+		{
+			FPostProcessSettings& S = Env->Post->Settings;
+			S.bOverride_LumenRayLightingMode = true;
+			S.LumenRayLightingMode = R.RayMode;
+			S.bOverride_LumenMaxReflectionBounces = true;
+			S.LumenMaxReflectionBounces = R.ReflectionBounces;
+			S.bOverride_LumenSceneDetail = true;
+			S.LumenSceneDetail = R.SceneDetail;
+			S.bOverride_LumenFinalGatherQuality = true;
+			S.LumenFinalGatherQuality = R.FinalGather;
+			S.bOverride_LumenReflectionQuality = true;
+			S.LumenReflectionQuality = R.ReflectionQuality;
+			S.bOverride_MotionBlurAmount = true;
+			S.MotionBlurAmount = R.MotionBlur;
+			S.bOverride_VignetteIntensity = true;
+			S.VignetteIntensity = R.Vignette;
+			S.bOverride_FilmGrainIntensity = true;
+			S.FilmGrainIntensity = R.Grain;
+		}
+		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d"), GQuality, R.TargetFps);
+		LogState();
+	}
+}

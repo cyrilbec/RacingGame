@@ -192,10 +192,10 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 ### API C
 
 - Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; construction, banc C++ et empreinte AOT : [tools/native/README.md](../tools/native/README.md). `NativeHost.Create` ne fait que traduire les options C en `HostOptions`.
-- API C version 2 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 17 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
+- API C version 2 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 18 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
 - Cycle de vie : `rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_destroy`.
 - Entrées : `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_notify_pointer`, `rg_host_send_action`.
-- Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_frame_view_size`.
+- Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_host_road_frame` (repère de route à une station), `rg_frame_view_size`.
 - Session et diagnostic : `rg_session_resolve`, `rg_diag_solver_hash` (empreinte du solveur), erreurs par `rg_last_error`.
 - `rg_frame_view` est une structure plate à tableaux de taille fixe, remplie par `rg_host_tick` ; `rg_session_info` porte des pointeurs valables jusqu'à `rg_host_destroy`.
 - Tous les appels d'une poignée viennent du même thread (celui du moteur) ; la DLL garde ses threads (simulation, FFB, DirectInput).

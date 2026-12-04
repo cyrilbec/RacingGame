@@ -1,0 +1,277 @@
+#include "RacingCapture.h"
+#include "RacingCarPawn.h"
+#include "RacingEnvironment.h"
+#include "RacingHostSubsystem.h"
+#include "RacingRender.h"
+#include "RacingRenderQuality.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/GameUserSettings.h"
+#include "GenericPlatform/GenericPlatformMisc.h"
+#include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "RHI.h"
+#include "UnrealClient.h"
+
+namespace RacingCapture
+{
+	FPose ComputePose(const FRoadPoint& Here, const FRoadPoint& Ahead, float OffsetM, float HeightM, float PitchDeg)
+	{
+		const FVector Left = FVector(Here.Forward.Y, -Here.Forward.X, 0.0).GetSafeNormal();
+		FPose Pose;
+		Pose.Location = Here.Center + Left * (OffsetM * 100.0) + FVector(0, 0, HeightM * 100.0);
+		const FVector Target = Ahead.Center + FVector(0, 0, HeightM * 100.0);
+		Pose.Rotation = FRotationMatrix::MakeFromX(Target - Pose.Location).Rotator();
+		Pose.Rotation.Pitch += PitchDeg;
+		return Pose;
+	}
+
+	bool IsRequested(FString* Path)
+	{
+		FString Value;
+		const bool bFound = FParse::Value(FCommandLine::Get(), TEXT("-rgcapture="), Value) && !Value.IsEmpty();
+		if (bFound && Path) *Path = Value;
+		return bFound;
+	}
+}
+
+ARacingCaptureDirector::ARacingCaptureDirector()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+}
+
+bool ARacingCaptureDirector::LoadTask(const FString& Path)
+{
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	{
+		UE_LOG(LogRacingRender, Error, TEXT("RG_CAPTURE tache illisible : %s"), *Path);
+		return false;
+	}
+	Root->TryGetStringField(TEXT("outDir"), OutDir);
+	Root->TryGetStringField(TEXT("prefix"), Prefix);
+	Root->TryGetStringField(TEXT("listCVars"), ListCVars);
+	double N = 0;
+	if (Root->TryGetNumberField(TEXT("quality"), N)) Quality = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("width"), N)) Width = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("height"), N)) Height = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("fovVerticalDeg"), N)) FovVerticalDeg = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("settleFrames"), N)) SettleFrames = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("viewFrames"), N)) ViewFrames = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("gpuFrames"), N)) GpuFrames = FMath::Max(1, static_cast<int32>(N));
+	// null ou absent : pas de forcage (NaN).
+	if (Root->TryGetNumberField(TEXT("cloudCover"), N)) CloudCover = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("rain"), N)) Rain = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("heat"), N)) Heat = static_cast<float>(N);
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	if (Root->TryGetArrayField(TEXT("exec"), List))
+		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
+	if (Root->TryGetArrayField(TEXT("views"), List))
+	{
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject> O = V->AsObject();
+			if (!O.IsValid()) continue;
+			FView View;
+			O->TryGetStringField(TEXT("name"), View.Name);
+			if (O->TryGetNumberField(TEXT("station"), View.StationNumber)) {}
+			else if (O->TryGetStringField(TEXT("station"), View.StationText)) View.bStartStation = View.StationText.Equals(TEXT("StartStation"), ESearchCase::IgnoreCase);
+			double D = 0;
+			if (O->TryGetNumberField(TEXT("offset"), D)) View.Offset = static_cast<float>(D);
+			if (O->TryGetNumberField(TEXT("height"), D)) View.Height = static_cast<float>(D);
+			if (O->TryGetNumberField(TEXT("lookAhead"), D)) View.LookAhead = static_cast<float>(D);
+			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
+			Views.Add(View);
+		}
+	}
+	if (OutDir.IsEmpty() || Prefix.IsEmpty() || Views.Num() == 0)
+	{
+		UE_LOG(LogRacingRender, Error, TEXT("RG_CAPTURE tache incomplete : %s"), *Path);
+		return false;
+	}
+	IFileManager::Get().MakeDirectory(*OutDir, true);
+
+	// Mode capture : pas de limite de cadence ni de synchronisation verticale ; qualite demandee.
+	RacingRender::SetCVar(TEXT("t.MaxFPS"), 0.f);
+	RacingRender::SetCVar(TEXT("r.VSync"), 0.f);
+	if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+	{
+		Settings->SetOverallScalabilityLevel(Quality);
+		Settings->ApplySettings(false);
+	}
+	RacingRender::ApplyQuality(Quality, Env);
+	bTaskOk = true;
+	return true;
+}
+
+URacingHostSubsystem* ARacingCaptureDirector::GetHostSubsystem() const
+{
+	const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	return Instance ? Instance->GetSubsystem<URacingHostSubsystem>() : nullptr;
+}
+
+ARacingCarPawn* ARacingCaptureDirector::FindPawn() const
+{
+	return Cast<ARacingCarPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+}
+
+FString ARacingCaptureDirector::PngPath(const FView& View) const
+{
+	return FPaths::Combine(OutDir, FString::Printf(TEXT("%s-%s.png"), *Prefix, *View.Name));
+}
+
+void ARacingCaptureDirector::Fail(const FString& Why)
+{
+	UE_LOG(LogRacingRender, Error, TEXT("RG_CAPTURE %s echec %s"), ViewIndex < Views.Num() ? *Views[ViewIndex].Name : TEXT("-"), *Why);
+	++Failures;
+}
+
+void ARacingCaptureDirector::Finish()
+{
+	const FString GpuFile = FPaths::Combine(OutDir, TEXT("gpu.txt"));
+	FString Existing;
+	FFileHelper::LoadFileToString(Existing, *GpuFile);
+	for (const FString& Line : GpuLines) Existing += Line + TEXT("\n");
+	FFileHelper::SaveStringToFile(Existing, *GpuFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE fin vues=%d echecs=%d"), Views.Num(), Failures);
+	Stage = EStage::Done;
+	FPlatformMisc::RequestExitWithStatus(false, Failures > 0 ? 1 : 0);
+}
+
+bool ARacingCaptureDirector::PoseView(const FView& View)
+{
+	URacingHostSubsystem* Host = GetHostSubsystem();
+	ARacingCarPawn* Pawn = FindPawn();
+	const rg_session_info* Info = Host ? Host->GetSessionInfo() : nullptr;
+	if (!Host || !Pawn || !Info) { Fail(TEXT("hote ou voiture absents")); return false; }
+	float Station;
+	if (View.bStartStation) Station = Info->stage.start_station_m;
+	else if (View.StationNumber < 1.0) Station = static_cast<float>(View.StationNumber) * Info->stage.road_length_m;
+	else Station = static_cast<float>(View.StationNumber);
+	RacingCapture::FRoadPoint Here, Ahead;
+	if (!Host->RoadFrame(Station, Here.Center, Here.Forward) || !Host->RoadFrame(Station + View.LookAhead, Ahead.Center, Ahead.Forward))
+	{
+		Fail(TEXT("repere de route indisponible"));
+		return false;
+	}
+	const RacingCapture::FPose Pose = RacingCapture::ComputePose(Here, Ahead, View.Offset, View.Height, View.PitchDeg);
+	Pawn->SetCameraOverride(Pose.Location, Pose.Rotation, FovVerticalDeg);
+	return true;
+}
+
+void ARacingCaptureDirector::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bTaskOk || Stage == EStage::Done) return;
+
+	switch (Stage)
+	{
+	case EStage::WaitHost:
+	{
+		const URacingHostSubsystem* Host = GetHostSubsystem();
+		if (Host && Host->GetLastView())
+		{
+			Counter = 0;
+			Stage = EStage::Settle;
+			// Fenetre agrandie par l'echelle DPI du systeme : taille forcee en pixels.
+			FVector2D Size = FVector2D::ZeroVector;
+			if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+			if (GEngine && (FMath::RoundToInt(Size.X) != Width || FMath::RoundToInt(Size.Y) != Height))
+				GEngine->Exec(GetWorld(), *FString::Printf(TEXT("r.SetRes %dx%dw"), Width, Height));
+		}
+		else if (++Counter > 3000)
+		{
+			Fail(TEXT("hote sans image"));
+			Finish();
+		}
+		break;
+	}
+	case EStage::Settle:
+		if (++Counter >= SettleFrames)
+		{
+			for (const FString& Cmd : Exec)
+			{
+				if (GEngine) GEngine->Exec(GetWorld(), *Cmd);
+			}
+			if (!ListCVars.IsEmpty())
+			{
+				IConsoleManager::Get().ForEachConsoleObjectThatStartsWith(FConsoleObjectVisitor::CreateLambda([](const TCHAR* Name, IConsoleObject* Obj)
+				{
+					if (const IConsoleVariable* Var = Obj->AsVariable())
+						UE_LOG(LogRacingRender, Log, TEXT("RG_CVAR %s=%s"), Name, *Var->GetString());
+				}), *ListCVars);
+			}
+			if (Env) Env->SetOverrides(CloudCover, Rain, Heat);
+			ViewIndex = 0;
+			Stage = EStage::Pose;
+		}
+		break;
+	case EStage::Pose:
+		if (ViewIndex >= Views.Num()) { Finish(); break; }
+		if (!PoseView(Views[ViewIndex])) { ++ViewIndex; break; }
+		Counter = 0; Samples = 0; GpuSum = 0.0; ImageSum = 0.0;
+		Stage = EStage::Wait;
+		break;
+	case EStage::Wait:
+		++Counter;
+		if (Counter > ViewFrames - GpuFrames)
+		{
+			GpuSum += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+			ImageSum += FApp::GetDeltaTime() * 1000.0;
+			++Samples;
+		}
+		if (Counter >= ViewFrames && Samples > 0) Stage = EStage::Shot;
+		break;
+	case EStage::Shot:
+	{
+		GpuMs = GpuSum / Samples;
+		ImageMs = ImageSum / Samples;
+		const FString Path = PngPath(Views[ViewIndex]);
+		IFileManager::Get().Delete(*Path, false, true, true);
+		FScreenshotRequest::RequestScreenshot(Path, false, false);
+		Counter = 0;
+		Stage = EStage::WaitFile;
+		break;
+	}
+	case EStage::WaitFile:
+	{
+		const FView& View = Views[ViewIndex];
+		if (!FScreenshotRequest::IsScreenshotRequested() && IFileManager::Get().FileExists(*PngPath(View)) && IFileManager::Get().FileSize(*PngPath(View)) > 0)
+		{
+			FVector2D Size = FVector2D::ZeroVector;
+			if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+			if (FMath::RoundToInt(Size.X) != Width || FMath::RoundToInt(Size.Y) != Height)
+			{
+				UE_LOG(LogRacingRender, Error, TEXT("RG_CAPTURE %s taille du viewport %dx%d au lieu de %dx%d"), *View.Name, FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y), Width, Height);
+				++Failures;
+			}
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s ok gpu_ms=%.3f image_ms=%.3f taille=%dx%d %s"), *View.Name, GpuMs, ImageMs,
+				FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y), Env ? *Env->Describe() : TEXT(""));
+			GpuLines.Add(FString::Printf(TEXT("%s-%s gpu_ms=%.3f image_ms=%.3f"), *Prefix, *View.Name, GpuMs, ImageMs));
+			++ViewIndex;
+			Stage = EStage::Pose;
+		}
+		else if (++Counter > 300)
+		{
+			Fail(TEXT("PNG non ecrit"));
+			++ViewIndex;
+			Stage = EStage::Pose;
+		}
+		break;
+	}
+	default: break;
+	}
+}

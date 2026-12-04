@@ -350,9 +350,15 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		}
 	}
 
-	// Caméra : pose et champ de vision publiés. Godot règle le FOV vertical, Unreal l'horizontal.
-	Camera->SetWorldLocation(ToFVector(View.camera.pose.position));
-	Camera->SetWorldRotation(ToFQuat(View.camera.pose.rotation));
+	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
+	if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
+}
+
+void ARacingCarPawn::ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg)
+{
+	// Godot règle le FOV vertical, Unreal l'horizontal.
+	Camera->SetWorldLocation(Location);
+	Camera->SetWorldRotation(Rotation);
 	float Aspect = 16.f / 9.f;
 	if (GEngine && GEngine->GameViewport)
 	{
@@ -360,8 +366,19 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		GEngine->GameViewport->GetViewportSize(Size);
 		if (Size.Y > 1.0) Aspect = static_cast<float>(Size.X / Size.Y);
 	}
-	const float VerticalFov = FMath::Clamp(View.camera.fov_degrees, 1.f, 170.f);
+	const float VerticalFov = FMath::Clamp(VerticalFovDeg, 1.f, 170.f);
 	Camera->SetFieldOfView(FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(VerticalFov) * 0.5f) * Aspect)));
+}
+
+void ARacingCarPawn::SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg)
+{
+	bCameraOverride = true;
+	if (Camera) ApplyCamera(Location, Rotation.Quaternion(), VerticalFovDeg);
+}
+
+void ARacingCarPawn::ClearCameraOverride()
+{
+	bCameraOverride = false;
 }
 
 FVector ARacingCarPawn::GetWheelCenter(int32 Wheel) const

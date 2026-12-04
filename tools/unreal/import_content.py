@@ -110,21 +110,39 @@ def build_map(stage, objects):
         found = [unreal.EditorAssetLibrary.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Stages/{stage}", recursive=True)]
         meshes = [m for m in found if isinstance(m, unreal.StaticMesh)]
     placed = 0
+    counts = {"nanite": 0, "nonNanite": 0}
     for mesh in meshes:
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        counts["nanite" if configure_stage_mesh(mesh) else "nonNanite"] += 1
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
         actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
         if actor is not None:
             actor.static_mesh_component.set_static_mesh(mesh)
             placed += 1
-    for cls in (unreal.DirectionalLight, unreal.SkyAtmosphere, unreal.SkyLight, unreal.ExponentialHeightFog):
-        actor = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 500))
-        if cls is unreal.SkyLight:
-            actor.get_component_by_class(unreal.SkyLightComponent).set_editor_property("real_time_capture", True)
     level_system.save_current_level()
     log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
+    log(f"RG_IMPORT rendu {stage} : maillages={len(meshes)} nanite={counts['nanite']} sans_nanite={counts['nonNanite']}")
+    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"]}
+
+
+def configure_stage_mesh(mesh):
+    """Nanite (opaque seulement, repli sans réduction) et 32 cartes Lumen ; renvoie True si Nanite est activé."""
+    lib = unreal.EditorStaticMeshLibrary
+    build = lib.get_lod_build_settings(mesh, 0)
+    if isinstance(build, tuple):
+        build = build[-1]
+    build.set_editor_property("max_lumen_mesh_cards", 32)
+    lib.set_lod_build_settings(mesh, 0, build)
+    opaque = all(m is not None and m.get_blend_mode() == unreal.BlendMode.BLEND_OPAQUE for m in (sm.material_interface for sm in mesh.get_editor_property("static_materials"))) and mesh.get_editor_property("static_materials")
+    nanite = mesh.get_editor_property("nanite_settings")
+    nanite.set_editor_property("enabled", bool(opaque))
+    if opaque:
+        nanite.set_editor_property("fallback_percent_triangles", 1.0)
+        nanite.set_editor_property("fallback_relative_error", 0.0)
+    mesh.set_editor_property("nanite_settings", nanite)
+    return bool(opaque)
 
 
 def load_gltf(glb):
@@ -329,13 +347,13 @@ def main():
     parser.add_argument("--vehicle", default="porsche_992_gt3_cup")
     args = parser.parse_args()
     objects = import_glb(stage_glb(args.stage), f"/Game/Imported/Stages/{args.stage}")
-    build_map(args.stage, objects)
+    render = build_map(args.stage, objects)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     car = vehicle_glb(args.vehicle)
     import_glb(car, f"/Game/Imported/Vehicles/{args.vehicle}", object_pipelines())
     out, doc = write_nodes(args.vehicle, car)
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"}, "vehicleNodes": len(out),
-              "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
+              "stageRender": render, "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:
