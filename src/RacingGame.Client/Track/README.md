@@ -76,7 +76,9 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 - Données : `stages/<id>/vegetation.json` (facultatif) liste les arbres en cartes remplacés par des maillages 3D : essence, position, échelle et rotation ; `replacesMaterials` nomme les surfaces de carte retirées du décor.
 - `VegetationField` (C#) crée un `MultiMeshInstance3D` par variante et par niveau (3 variantes × LOD0, LOD1, LOD2) et, au-delà de `D[IMP]`, un quad imposteur (`VegetationImpostor.gdshader`).
 - Shader des maillages : `Vegetation.gdshader`. Fondu CPU de 0,3 s entre le niveau 3D et l'imposteur.
-- Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`, Bas, Moyen, Haut, Ultra) ; Haut : LOD0 40 m, LOD1 110 m, LOD2 250 m, imposteur 1 500 m. Ombres jusqu'à LOD2 (LOD1 en Bas).
+- Un arbre garde son emplacement dans le tampon MultiMesh de son niveau (`VegetationField.Upload`) : les vecteurs de mouvement de Godot sont calculés par emplacement, et un arbre déplacé papilloterait sous FSR2.
+- Textures de `vegetation/` (feuilles, écorce, atlas d'imposteurs) : importées avec mipmaps (`mipmaps/generate=true`), sans quoi les arbres lointains scintillent. Les mipmaps moyennent l'alpha des feuilles : `Vegetation.gdshader` le regonfle selon le niveau de mipmap (`alpha_mip_scale`, 0,25 par niveau) et resserre sa transition autour du seuil, pour un feuillage plein à toute distance.
+- Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`, Bas, Moyen, Haut, Ultra) ; Haut : LOD0 40 m, LOD1 110 m, LOD2 250 m, imposteur au-delà, sans limite (un arbre qui apparaît à l'horizon scintille). Ombres jusqu'à LOD2 (LOD1 en Bas).
 - Imposteurs sans ombre. Le contrôle `verify_vegetation.gd` échoue si une couronne coupe le couloir de l'axe.
 - Génération : [tools/blender/vegetation](../../../tools/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../tools/assetto_corsa/extract_card_trees.py).
 
