@@ -4,9 +4,9 @@ namespace RacingGame.Client.Track;
 
 /// <summary>
 /// Brins d'herbe en 3D autour de la caméra : touffes posées sur les triangles des matériaux d'herbe du circuit, par
-/// pavés de 6 m dans un rayon de 28 m. Les pavés qui sortent du rayon rendent leurs <see cref="MultiMeshInstance3D"/>,
+/// pavés de 6 m dans un rayon de 45 m. Les pavés qui sortent du rayon rendent leurs <see cref="MultiMeshInstance3D"/>,
 /// réutilisés par ceux qui entrent. La disposition ne dépend que de la position : un pavé recréé est identique.
-/// Au-delà de 9 m les touffes s'éclaircissent (instances triées par rang, voir GrassBlades.gdshader) ; seuls les pavés
+/// Au-delà de 9 m les touffes s'éclaircissent jusqu'à 40 m (instances triées par rang, voir GrassBlades.gdshader) ; seuls les pavés
 /// à moins de 5 m portent ombre.
 /// </summary>
 internal sealed partial class GrassBlades : Node3D
@@ -15,8 +15,8 @@ internal sealed partial class GrassBlades : Node3D
     internal const uint RenderLayer = 1u << 11;
 
     internal const string ShaderPath = "res://Track/GrassBlades.gdshader";
-    private const float ChunkMeters = 6f, RadiusMeters = 28f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
-    private const float FullDensityMeters = 9f, ThinDensityMeters = 24f, FarDensity = 0.25f;
+    private const float ChunkMeters = 6f, RadiusMeters = 45f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
+    private const float FullDensityMeters = 9f, ThinDensityMeters = 40f, FarDensity = 0.25f;
     // 48 touffes par côté de pavé (12,5 cm, 64 touffes/m²) × 8 brins : environ 510 brins/m² à pleine densité.
     private const int PointsPerSide = 48, PointsPerChunk = PointsPerSide * PointsPerSide, Stride = 16;
     private const float SpacingMeters = ChunkMeters / PointsPerSide;
