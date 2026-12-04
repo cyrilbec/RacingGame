@@ -142,8 +142,10 @@ public sealed class VehicleConfiguration
 
     /// <summary>Name of the compound used when none is requested.</summary>
     [JsonIgnore]
-    public string DefaultTireCompound => Tires.Compounds?.List is { Count: > 0 } list
-        ? Tires.Compounds.Default ?? list[0].Name ?? "" : LegacyCompoundName;
+    public string DefaultTireCompound => Tires.Compounds?.List is { Count: > 0 } list ? Tires.Compounds.Default ?? list[0].Name ?? "" : LegacyCompoundName;
+
+    /// <summary>Squeal character of a compound (null = the default one); the defaults when the compound declares none. An unknown name throws.</summary>
+    public TireSquealSpecs TireSqueal(string? tireCompound = null) => Tires.Compounds?.Squeal(ResolveCompound(tireCompound).Name) ?? TireSquealSpecs.Default;
 
     internal const string LegacyCompoundName = "slick";
 
@@ -390,6 +392,7 @@ public sealed class VehicleConfiguration
             if (!(variant.TreadDepthMm >= 0f && variant.EvacuationMm >= 0f && variant.EvacuationMm <= variant.TreadDepthMm &&
                   float.IsFinite(variant.TreadDepthMm)))
                 throw new InvalidDataException($"physics.tires.compounds '{variant.Name}': evacuationMm must lie between 0 and treadDepthMm.");
+            variant.Squeal?.Validate(variant.Name);
         }
         if (catalog.Default is { } preferred && !names.Contains(preferred))
             throw new InvalidDataException($"physics.tires.compounds.default '{preferred}' is not in the list.");

@@ -97,13 +97,13 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             engineBrake, available && t.ChassisSoilContact);
     }
 
-    private static AudioWheelState Wheel(bool available, in WheelTelemetry w) => new(available, w.HasContact,
-        FiniteOrZero(w.ContactPositionMeters), Unit(MathF.Abs(w.LongitudinalSlipRatio)),
-        Unit(w.GripUtilization), float.IsFinite(w.NormalLoadNewtons) ? Math.Max(0f, w.NormalLoadNewtons) : 0f, w.Surface,
+    /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>
+    public static AudioWheelState Wheel(bool available, in WheelTelemetry w) => new(available, w.HasContact,
+        FiniteOrZero(w.ContactPositionMeters), float.IsFinite(w.TireSaturation) ? Math.Max(0f, w.TireSaturation) : 0f,
+        float.IsFinite(w.SlideSpeedMps) ? Math.Max(0f, w.SlideSpeedMps) : 0f, float.IsFinite(w.NormalLoadNewtons) ? Math.Max(0f, w.NormalLoadNewtons) : 0f, w.Surface,
         w.SurfaceWeights0To3, w.SurfaceWeights4To6,
         float.IsFinite(w.WaterDepthMeters) ? Math.Max(0f, w.WaterDepthMeters) : 0f,
         float.IsFinite(w.Emission.WaterSprayKgPerS) ? Math.Max(0f, w.Emission.WaterSprayKgPerS) : 0f);
 
     private static Vector3 FiniteOrZero(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z) ? value : Vector3.Zero;
-    private static float Unit(float value) => float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : 0f;
 }

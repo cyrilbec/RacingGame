@@ -406,6 +406,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 StaticTwistMomentNm = forces.StaticTwistMoment,
                 AquaplaningLift01 = forces.AquaplaningLift,
                 WaterDepthMeters = forces.WaterDepth,
+                TireSaturation = forces.Saturation,
+                SlideSpeedMps = forces.SlideSpeed,
                 SteeringPivotMomentNm = steeringPivotMoment,
                 NormalForcePivotMomentNm = steeringEnabled && front ? normalForcePivotMoment : 0f,
                 LongitudinalForcePivotMomentNm = steeringEnabled && front ? longitudinalForcePivotMoment : 0f,

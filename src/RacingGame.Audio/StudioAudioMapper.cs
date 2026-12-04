@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Configuration;
 
 namespace RacingGame.Audio;
 
@@ -33,7 +34,7 @@ public readonly record struct StudioOneShot(StudioRole Role, float Throttle01, f
 /// </summary>
 public sealed class StudioAudioMapper
 {
-    public const float SkidOn = 0.04f, SkidOff = 0.015f, SkidFullAt = 0.45f;
+    public const float SkidOn = 0.04f, SkidOff = 0.015f;
     public const float ViewFadeSeconds = 0.08f;
     public const float LimiterChopHz = 10f;
 
@@ -92,8 +93,7 @@ public sealed class StudioAudioMapper
         _chop += (chopTarget - _chop) * (f.Limiter ? 0.8f : step);
         f.LimiterChop = Math.Clamp(_chop, 0.8f, 1f);
 
-        _speed = Finite(v.VelocityMps.Length());
-        float speedKmh = _speed * 3.6f;
+        float speedKmh = Finite(v.VelocityMps.Length()) * 3.6f;
         f.TransmissionKmh = Math.Clamp(speedKmh, 0f, _transmissionMaxKmh);
         f.TransmissionThrottle01 = f.EngineThrottle01;
         f.WindKmh = Math.Clamp(speedKmh, 0f, _windMaxKmh);
@@ -108,23 +108,28 @@ public sealed class StudioAudioMapper
         f.SkidActive3 = on3;
     }
 
-    /// <summary>Skid loudness in [0,1]: tire slip, or grip use beyond <see cref="AudioProfile.GripStart01"/>, gated by contact, speed and load.</summary>
-    public float RawSkid(AudioWheelState w, float speedMps)
+    /// <summary>
+    /// Squeal loudness in [0,1]. A tyre squeals when its tread slides over the road: the level rises with the brush saturation beyond
+    /// the compound's onset (<see cref="AudioProfile.TireSqueal"/>) and with the sliding speed, in proportion to the wheel load and to
+    /// the paved share of the contact patch. A tyre that still holds (saturation below the onset) is silent whatever the grip it uses.
+    /// </summary>
+    public float RawSkid(AudioWheelState w)
     {
-        if (!w.Available || !w.HasContact || speedMps < _profile.MinTireSpeedMps || w.NormalLoadNewtons < _profile.MinTireLoadNewtons) return 0f;
-        float slip = Math.Max(0f, w.Slip01 - _profile.SlipStart01);
-        float grip = Math.Max(0f, (w.GripUtilization01 - _profile.GripStart01) / Math.Max(1e-3f, 1f - _profile.GripStart01));
-        float raw = Math.Clamp(Math.Max(slip, grip) / SkidFullAt, 0f, 1f);
+        if (!w.Available || !w.HasContact || w.NormalLoadNewtons < _profile.MinTireLoadNewtons) return 0f;
+        TireSquealSpecs squeal = _profile.TireSqueal;
+        float raw = Ramp(w.Saturation, squeal.OnsetSaturation, squeal.FullSaturation) *
+            Ramp(w.SlideSpeedMps, squeal.OnsetSlideSpeedMps, squeal.FullSlideSpeedMps) *
+            Math.Clamp(w.NormalLoadNewtons / Math.Max(1f, _profile.TireReferenceLoadNewtons), 0f, 1f) * w.Paved01;
         // The squeal fades on a wet patch (water film between rubber and road); a dry patch leaves it untouched.
         float wet = w.Wet01;
         return wet > 0f ? raw * (1f - Math.Clamp(_profile.WetSquealAttenuation, 0f, 1f) * wet) : raw;
     }
 
-    private float _speed;
+    private static float Ramp(float value, float from, float to) => float.IsFinite(value) ? Math.Clamp((value - from) / Math.Max(1e-3f, to - from), 0f, 1f) : 0f;
 
     private float Skid(int i, AudioWheelState w, float step, out bool active)
     {
-        float raw = RawSkid(w, _speed);
+        float raw = RawSkid(w);
         _skid[i] += (raw - _skid[i]) * step;
         // Hysteresis keeps the loop from chattering around the threshold.
         _skidOn[i] = _skidOn[i] ? _skid[i] > SkidOff : _skid[i] > SkidOn;

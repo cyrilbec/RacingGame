@@ -129,13 +129,13 @@ public sealed partial class GameHost : IDisposable
         string vehicleDirectory = $"{VehicleCatalog.Root}/{vehicleId}";
         IContentStore store = options.Content.AsContentStore();
         var (definition, _) = VehicleCatalog.ReadManifest(store, vehicleDirectory + "/vehicle.json");
-        AudioProfile audio = AudioProfile.FromVehicle(definition.Audio) with
+        string? compound = ReplayConditionsCodec.ResolveCompound(definition.Physics, conditions.TireCompound);
+        VehicleSpecs specs = definition.Physics.ToVehicleSpecs(options.FuelLoadKg, options.DriverMassKg, compound);
+        AudioProfile audio = AudioProfile.FromVehicle(definition.Audio).WithTires(definition.Physics.TireSqueal(compound), specs.MassKg) with
         {
             IdleRpm = definition.Physics.Engine.IdleRpm,
             RedlineRpm = definition.Physics.Engine.RedlineRpm
         };
-        VehicleSpecs specs = definition.Physics.ToVehicleSpecs(options.FuelLoadKg, options.DriverMassKg,
-            ReplayConditionsCodec.ResolveCompound(definition.Physics, conditions.TireCompound));
         float fuelDensity = definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f;
 
         if (string.IsNullOrEmpty(stageId))

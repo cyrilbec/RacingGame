@@ -1649,6 +1649,7 @@
             "label": "Slicks",
             "treadDepthMm": 0,
             "evacuationMm": 0,
+            "squeal": { "onsetSaturation": 1.15, "fullSaturation": 2.5 },
             "compound": {
               "front": {
                 "longitudinalGrip": 1.5540,
@@ -1711,6 +1712,7 @@
             "label": "Pluie",
             "treadDepthMm": 3,
             "evacuationMm": 0.4,
+            "squeal": { "onsetSaturation": 0.9, "fullSaturation": 2.0 },
             "modelOverrides": {
               "optimalMinC": 40,
               "optimalMaxC": 75,
