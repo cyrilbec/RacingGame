@@ -24,7 +24,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
         ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Host"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Host.Native"] = ["RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.Host"],
+        ["RacingGame.Host.Native"] = ["RacingGame.Host"],
         ["RacingGame.Launcher"] = ["RacingGame.Host"],
         ["RacingGame.Client"] = ["RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
@@ -60,6 +60,22 @@ internal static class ArchitectureScenarios
         VerifyConfigFileOwner(src);
         VerifyGearboxKind(src);
         VerifyAot(src);
+        VerifySinglePauseCaller(src);
+    }
+
+    // pause : RealtimePhysicsLoop.SetPaused has one caller (the host's PauseArbiter); the loop and its own tests are excluded.
+    private static void VerifySinglePauseCaller(string src)
+    {
+        List<string> callers = [];
+        foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
+        {
+            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
+            if (IsBuildOutput(path) || relative.StartsWith("RacingGame.Session/") || relative.StartsWith(Headless + "/")) continue;
+            if (File.ReadAllText(path).Contains(".SetPaused(", StringComparison.Ordinal)) callers.Add(relative);
+        }
+        // AudioRuntime pauses its backend (not the loop): the only other file allowed.
+        callers.Remove("RacingGame.Audio/AudioRuntime.cs");
+        Require(callers.SequenceEqual(["RacingGame.Host/PauseArbiter.cs"]), "SetPaused doit avoir un seul appelant (PauseArbiter), trouvé : " + string.Join(", ", callers));
     }
 
     private static void VerifyProjects(string src)

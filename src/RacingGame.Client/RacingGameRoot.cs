@@ -83,7 +83,7 @@ public partial class RacingGameRoot : Node3D
             VehicleId = VehiclePackagePath.GetBaseDir().GetFile(),
             StageId = StagePackageId,
             WindowHandle = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, (int)DisplayServer.MainWindowId),
-            IsKeyDown = code => Input.IsPhysicalKeyPressed((Key)code),
+            IsKeyDown = ControlsHost.IsKeyDown,
             SimulatedControls = headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal),
             OwnsUserData = true,
             Audio = HostAudio.Fmod,

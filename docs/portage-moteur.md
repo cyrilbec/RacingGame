@@ -6,12 +6,12 @@ Sources : `docs/ARCHITECTURE.md` (points d'extension, autre client), `src/Racing
 
 ## 1. Ce qui se réutilise tel quel
 
-- **Cœur** : simulation, solveur, session, contrôles et audio hors Godot (projets `RacingGame.*`, à l'exception du client Godot `src/RacingGame.Client`).
+- **Tout sauf l'image et la transmission des entrées** : simulation, solveur, session, commandes et retour de force (`HostControls`), pause, options, audio FMOD, dossier utilisateur (projets `RacingGame.*`, à l'exception du client Godot `src/RacingGame.Client`). Le launcher (`RacingGame.Launcher`) règle la partie pour tous les moteurs.
 - **`RacingGame.Frontend`** : calculs purs (repères `EngineCoordinates`, caméras `CameraRig`, météo `WeatherLookModel`, géométrie de gomme `RubberOverlayGeometry`, réglages JSON, catalogues).
-- **`RacingGame.Host`** : `GameHost` (création, composition, `Start`, `Tick`, `SendAction`, `Dispose`), `HostOptions`, `FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings` (surfaces décrites dans [src/RacingGame.Host/README.md](../src/RacingGame.Host/README.md)).
+- **`RacingGame.Host`** : `GameHost` (création, composition, `Start`, `Tick`, `SendAction`, `Dispose`), `HostOptions`, `FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`, `HostControls`, `NotifyKeyPress`, `SetFocused`, `NotifyPointer` (surfaces décrites dans [src/RacingGame.Host/README.md](../src/RacingGame.Host/README.md)).
 - **Données** : `vehicle.json`, `stage.json`, `terrain.bin`, `rubber.bin`, `water.bin`, rejeux (`.rgreplay`), profils et réglages JSON.
 
-Le moteur fournit seulement : fenêtre, rendu, entrée native (périphériques, retour de force), audio (backend FMOD ou équivalent) et l'affichage de `FrameView`.
+Le moteur fournit seulement : fenêtre, rendu, l'affichage de `FrameView` et la transmission des touches, du focus et de la souris. Aucune décision sur une touche, aucun menu, aucun réglage, aucun audio côté moteur.
 
 Adversaires : `FrameView.Opponents` (version 4, 31 au plus) et `SessionInfo.Opponents` portent la pose interpolée au même retard que le joueur et la rotation des roues calculée par l'hôte. Le client les affiche sans lire le solveur ; une cible Unreal ou Unity les affiche de la même façon.
 
@@ -207,4 +207,5 @@ Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`.
 ## 5. Points ouverts
 
 - Processus séparé avec mémoire partagée, `FrameView` comme format.
+- Le client Unreal doit transmettre touches, focus et souris par l'API C (plan 44) ; les réglages passent par le launcher.
 - Sources à identifier : `TerrainSurface.gdshader` (shader non chargé par le client) et `RubberOverlay.wetness` (aucune affectation trouvée).

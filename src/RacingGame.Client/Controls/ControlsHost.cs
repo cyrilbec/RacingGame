@@ -18,6 +18,9 @@ public partial class ControlsHost : Node
 
     public static ControlsHost Get(Node context) => context.GetNode<ControlsHost>("/root/ControlsHost");
 
+    /// <summary>État brut d'une touche physique, transmis à l'hôte (seul endroit du client qui lit le clavier).</summary>
+    internal static bool IsKeyDown(int physicalKeycode) => Input.IsPhysicalKeyPressed((Key)physicalKeycode);
+
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;

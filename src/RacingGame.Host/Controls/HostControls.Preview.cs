@@ -2,7 +2,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-// Aperçu à l'arrêt (ControlsScreen.Preview.cs) : valeurs résolues du profil actif et suivi du rapport demandé.
+// Aperçu à l'arrêt : valeurs résolues du profil actif et suivi du rapport demandé.
 public sealed partial class HostControls
 {
     private HashSet<(ControlAction Action, HostBindingSlot Slot)> _pressed = [], _previousPressed = [];

@@ -104,27 +104,27 @@ Le client refait le tour avec la vraie simulation (même `PhysicsSession` que po
 
 **Lancement.**
 
-- En ligne de commande : `godot --path src/RacingGame.Client -- --replay chemin/vers/tour.rgreplay` (ou l'exécutable exporté avec `-- --replay ...`). Le menu s'ouvre un instant puis lance le rejeu ; en cas de refus, il reste affiché avec le message.
-- Depuis le menu : bouton **Rejouer un replay…** (sélecteur de fichier `*.rgreplay`). Le choix du véhicule, du circuit, de l'essence et du poids du pilote est ignoré : l'en-tête désigne le véhicule et le circuit, la masse du pilote et l'essence sont ceux du manifeste (le replay ne les enregistre pas).
+- En ligne de commande : `godot --path src/RacingGame.Client -- --replay chemin/vers/tour.rgreplay` (ou l'exécutable exporté avec `-- --replay ...`). Le jeu lance le rejeu directement ; en cas de refus, le message est écrit dans le journal.
+- Depuis le launcher : page **Partie**, choix d'un rejeu (sélecteur de fichier `*.rgreplay`). Le choix du véhicule, du circuit, de l'essence et du poids du pilote est ignoré : l'en-tête désigne le véhicule et le circuit, la masse du pilote et l'essence sont ceux du manifeste (le replay ne les enregistre pas).
 
 **Chargement et compatibilité.** `ReplayLauncher` lit le fichier (`ReplayFile.Load`), retrouve `res://vehicles/<véhicule>/vehicle.json` et `res://stages/<circuit>/stage.json`, calcule leurs empreintes SHA-256 sur les octets des fichiers (comme `--record` du headless) et appelle `ReplayCompatibility.Check`. Le rejeu tourne à la **fréquence du replay**, quel que soit le réglage de fréquence du jeu (400, 800, 1 000 ou 4 000 Hz) ; une autre fréquence n'est refusée que si le client ne la gère pas.
 
 | Cas | Comportement |
 | --- | --- |
-| Fichier absent, tronqué, altéré, de version inconnue ; véhicule ou circuit non installé ; fréquence non gérée | Refus : message clair dans le menu et dans le journal, aucun changement de scène, aucune exception non gérée. |
+| Fichier absent, tronqué, altéré, de version inconnue ; véhicule ou circuit non installé ; fréquence non gérée | Refus : message clair dans le launcher et dans le journal, aucun changement de scène, aucune exception non gérée. |
 | Empreinte du véhicule ou du circuit différente, version du solveur différente | Avertissement : le bandeau orange reste affiché pendant tout le rejeu, et la lecture démarre **en pause** au premier pas (Espace pour la lancer). |
 | Tout concorde | Lecture immédiate, sans bandeau d'avertissement. |
 
 L'état initial est le `VehicleSpawn` enregistré dans le fichier, pas celui que le circuit calculerait aujourd'hui.
 
-**Touches** (dédiées au rejeu, `ReplayController` ; elles ne sont pas dans le catalogue de commandes de `RacingGame.Controls` car ce ne sont pas des actions de conduite reconfigurables) :
+**Touches** (dédiées au rejeu, décidées par l'hôte (`InputRouter`) ; elles ne sont pas dans le catalogue de commandes de `RacingGame.Controls` car ce ne sont pas des actions de conduite reconfigurables) :
 
 | Touche | Effet |
 | --- | --- |
 | Espace | Pause / reprise (après la fin du replay, recommence). |
 | Page haut / Page bas | Vitesse suivante / précédente : 0,25×, 0,5×, 1×, 2×, 4×. |
 | Retour arrière, ou la touche « Recommencer » du profil (R par défaut) | Redémarre au pas 1, en lecture. |
-| Échap | Écran des commandes (la simulation s'y arrête ; la pause voulue est réappliquée à la fermeture). |
+| Échap | Pause de l'hôte (`PauseArbiter`, décompte de reprise de 3 s) ; Maj+Échap quitte. |
 
 Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent comme en conduite.
 
@@ -132,9 +132,9 @@ Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent
 
 **Fin.** Quand le dernier pas enregistré est publié, la simulation est mise en pause et le message « Replay terminé » s'affiche (Espace ou Retour arrière pour revoir). La pause est demandée à l'image suivante : quelques pas de commande neutre (frein léger) peuvent s'être exécutés après le dernier pas enregistré.
 
-**Retour de force et périphériques.** Le retour de force est inactif en rejeu (`ControlsHost.Attach(..., forceFeedback: false)` : la boucle n'est pas confiée au FFB) et aucun volant n'est requis. Les barres d'entrées du HUD montrent les pédales **enregistrées** ; le braquage affiché est l'angle réellement appliqué. Les réglages du cockpit (ABS, antipatinage, cartographie…) modifiés pendant le rejeu n'ont aucun effet : les commandes enregistrées font foi.
+**Retour de force et périphériques.** Le retour de force est inactif en rejeu (l’hôte ne confie pas la boucle au FFB en rejeu) et aucun volant n'est requis. Les barres d'entrées du HUD montrent les pédales **enregistrées** ; le braquage affiché est l'angle réellement appliqué. Les réglages du cockpit (ABS, antipatinage, cartographie…) modifiés pendant le rejeu n'ont aucun effet : les commandes enregistrées font foi.
 
-**Limites.** Un seul replay à la fois, pas de saut à une date (aller plus loin = re-simuler depuis le début, ou accélérer), pas de fantôme ni de comparaison, pas de ralenti sélectif par image. La remise en route après l'écran des commandes peut exécuter quelques pas avant que la pause voulue soit réappliquée.
+**Limites.** Un seul replay à la fois, pas de saut à une date (aller plus loin = re-simuler depuis le début, ou accélérer), pas de fantôme ni de comparaison, pas de ralenti sélectif par image. La remise en route après une pause peut exécuter quelques pas avant que la pause voulue soit réappliquée.
 
 ## Limites
 

@@ -2,7 +2,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-// Capture, calibration, assistant (ControlsScreen.Capture.cs et Bindings.cs ~239-265). La machine d'états est CaptureSession.
+// Capture, calibration, assistant. La machine d'états est CaptureSession.
 public sealed partial class HostControls
 {
     private static readonly HostCaptureState IdleCapture = new(HostCapturePhase.Idle, null, "", [], 0, 0, null);
@@ -63,7 +63,7 @@ public sealed partial class HostControls
         { DeviceToReplace = _issueIdentities[issueIndex], Eligible = eligible, DigitalIdentification = new InputCapture(InputKind.Button) });
     }
 
-    /// <summary>Assistant : ordre de ControlsScreen.Bindings.cs (~239-265) ; chaque capture remplace d'office une liaison en conflit.</summary>
+    /// <summary>Assistant : ordre de l’ancien écran ; chaque capture remplace d'office une liaison en conflit.</summary>
     public void StartWizard()
     {
         if (_session is not null || _readOnly() || _service.IsSuspended) return;

@@ -1,4 +1,13 @@
-# Configurer les commandes de conduite
+# Launcher
+
+`RacingGame.Launcher` (Avalonia, `WinExe`) est la seule interface d'avant-partie : un client de `RacingGame.Host` comme un autre, sans règle propre (ne référence que `Host`, paquets NuGet `Avalonia*` seulement, ni code natif ni lancement de processus ; vérifié : « frontière : launcher »). Les bornes, défauts, visibilités, la capture des commandes, le réglage du retour de force et le lancement sont dans `Host` ([contrat de frontière](../../docs/ARCHITECTURE.md#règles)).
+
+- **Lancement** : `dotnet run --project src/RacingGame.Launcher`. Le bouton de la page **Partie** démarre le jeu (`SessionRequest` écrite par l'hôte, verrou de l'hôte).
+- **Pages** : **Partie** (véhicule, spéciale, conditions, météo, rendu, simulation), **Commandes** (4 onglets, `CapturePanel`), **Retour de force** (réglages du profil, test d'effet). Les pages lisent le catalogue par `OptionReader` et se rafraîchissent à chaque révision.
+- **Réglages** : `<UserDataRoot>/launcher/launcher-settings.json` (`LauncherSettings`) ; les réglages du jeu sont ceux du catalogue d'options de l'hôte, un dossier par moteur.
+- **Lecture seule** : tant qu'un jeu tourne, il est seul écrivain de ses réglages ; les pages se grisent et la sortie FFB du launcher est suspendue (le volant n'est jamais ouvert par deux processus).
+
+## Configurer les commandes de conduite
 
 Le launcher (`RacingGame.Launcher`, Avalonia) porte tous les réglages d’avant-partie : pages **Partie**, **Commandes** et **Retour de force**. Le jeu Godot n’affiche que l’image ; en spéciale, **Échap** met en pause (décision de l’hôte) et les réglages de l’hôte sont en lecture seule tant qu’un jeu tourne. Dans **Commandes**, chaque modification est appliquée et enregistrée aussitôt dans le profil actif ; choisissez un profil, créez-en un nouveau ou dupliquez le profil actif. **Échap** annule la capture en cours.
 
@@ -89,7 +98,7 @@ La conversion des appuis en commande (limiteur, essuie-glace, boîte en H, reset
 
 ## Retour de force
 
-Dans l’onglet **Retour de force**, choisissez **Désactivé**, **Simulé** ou **DirectInput**. Sous Windows, sélectionnez la base comme sortie DirectInput et vérifiez l’actionneur indiqué. La direction peut provenir d’un autre appareil. Le gain d’un nouveau profil matériel est de 0 %. Les panneaux **F7/F8** et la page Commandes partagent le gain du profil actif.
+Dans l’onglet **Retour de force**, choisissez **Désactivé**, **Simulé** ou **DirectInput**. Sous Windows, sélectionnez la base comme sortie DirectInput et vérifiez l’actionneur indiqué. La direction peut provenir d’un autre appareil. Le gain d’un nouveau profil matériel est de 0 %. Le réglage en roulant (actions `FfbTune*`, hôte) et la page Commandes partagent le gain du profil actif.
 
 Pour tester la base, placez le jeu dans une fenêtre autonome au premier plan.
 
@@ -97,15 +106,15 @@ Pour tester la base, placez le jeu dans une fenêtre autonome au premier plan.
 - **Arrêter**, la fermeture, la perte de focus et la perte d’acquisition coupent la force.
 - Une interruption exige un nouvel essai volontaire.
 - Les réglages avancés regroupent le sens, le couple maximal de la base (12 N·m pour une Moza R12 V2), le lissage facultatif de la sortie (0 à 100 Hz, 0 = aucun), la fréquence de coupure des détails, le poids de la direction et les autres paramètres de la chaîne.
-- Le panneau **F8** règle en direct, par profil, des gains linéaires qui n'amplifient que des grandeurs calculées par la physique (aucun effet inventé) : **Poids de la direction** (échelle de tout le couple, 0 à 1, 0,19 par défaut), **Efforts latéraux** (forces latérales et moment d'auto-alignement, 0 à 2), **Charge et route** (charge verticale, relief, vibreurs, plat de pneu, 0 à 3), **Freinage et motricité** (efforts longitudinaux, blocage, ABS, 0 à 3), **Mécanique de direction** (inertie, frottement et amortissement propres au véhicule, 0 à 2), **Détails** (partie du couple physique au-dessus de la fréquence de coupure des détails, 0 à 3 ; sans effet sur un couple stable) et **Lissage** (passe-bas facultatif de la sortie, 0 à 100 Hz, 0 = aucun).
+- La page **Retour de force** (et, en roulant, les actions de réglage au volant) règle en direct, par profil, des gains linéaires qui n'amplifient que des grandeurs calculées par la physique (aucun effet inventé) : **Poids de la direction** (échelle de tout le couple, 0 à 1, 0,19 par défaut), **Efforts latéraux** (forces latérales et moment d'auto-alignement, 0 à 2), **Charge et route** (charge verticale, relief, vibreurs, plat de pneu, 0 à 3), **Freinage et motricité** (efforts longitudinaux, blocage, ABS, 0 à 3), **Mécanique de direction** (inertie, frottement et amortissement propres au véhicule, 0 à 2), **Détails** (partie du couple physique au-dessus de la fréquence de coupure des détails, 0 à 3 ; sans effet sur un couple stable) et **Lissage** (passe-bas facultatif de la sortie, 0 à 100 Hz, 0 = aucun).
 - Tous valent 1 (lissage 0) par défaut : la consigne est alors le couple physique pesé.
-- **F7** trace le couple brut, le couple traité et les trois composantes physiques (latérale, verticale, longitudinale), et affiche la cadence physique et FFB mesurée, le retard de réveil, les rattrapages et le délai entre la publication physique et l’envoi à la base.
+- La télémétrie FFB du HUD (`FfbTelemetryHud`, publiée dans `FrameView`) trace le couple brut, le couple traité et les trois composantes physiques (latérale, verticale, longitudinale), et affiche la cadence physique et FFB mesurée, le retard de réveil, les rattrapages et le délai entre la publication physique et l’envoi à la base.
 - Un profil enregistré avant la refonte Direct Drive (filtre, couple de référence de 80 N·m) revient aux réglages par défaut en gardant son sens et sa force globale
 - un profil de révision 1 (gains supprimés : saturation de l'avant, décrochage de l'arrière, ABS, inertie virtuelle, frottement, bande basse) les oublie et garde son sens, son poids et sa force globale. La révision des réglages est 2. Neutralisez dans Pit House les filtres et effets propres à la base, voir le [guide du retour de force](../../docs/force-feedback.md#réglages-de-pit-house-pour-une-base-direct-drive). [Guide du retour de force](../../docs/force-feedback.md)
 
 ## Rejeu
 
-En rejeu (`-- --replay fichier.rgreplay` ou bouton **Rejouer un replay…** du menu), aucune commande de conduite n'est lue : les pédales, le volant et la boîte viennent du fichier, et le retour de force est coupé (un volant n'est pas nécessaire). Les actions de caméra, de FOV, de siège et de HUD du profil restent actives. Touches dédiées, non reconfigurables : **Espace** pause/reprise, **Page haut** / **Page bas** vitesse (0,25×, 0,5×, 1×, 2×, 4×), **Retour arrière** (ou la touche « Recommencer » du profil) redémarrage. [Détails](../../docs/replay.md#rejeu-dans-le-client)
+En rejeu (`-- --replay fichier.rgreplay` ou la page **Partie** du launcher), aucune commande de conduite n'est lue : les pédales, le volant et la boîte viennent du fichier, et le retour de force est coupé (un volant n'est pas nécessaire). Les actions de caméra, de FOV, de siège et de HUD du profil restent actives. Touches dédiées, non reconfigurables : **Espace** pause/reprise, **Page haut** / **Page bas** vitesse (0,25×, 0,5×, 1×, 2×, 4×), **Retour arrière** (ou la touche « Recommencer » du profil) redémarrage. [Détails](../../docs/replay.md#rejeu-dans-le-client)
 
 ## Profils et fichiers
 
@@ -127,8 +136,8 @@ Avec une météo, le HUD ajoute une ligne : intensité (0 à 100), tendance sur 
 
 ## État de piste
 
-Le menu de choix de spéciale propose **Neuve** (0), **Essais** (0,5) et **Course** (1). Le choix est enregistré par circuit dans user://rubber-levels.cfg et réutilisé aux prochaines sessions. Le contrôle est désactivé si le paquet de circuit ne référence pas de carte de gomme.
+La page Partie propose, pour l’état de piste, **Neuve** (0), **Essais** (0,5) et **Course** (1). Le choix est enregistré par circuit dans user://rubber-levels.cfg et réutilisé aux prochaines sessions. Le contrôle est désactivé si le paquet de circuit ne référence pas de carte de gomme.
 
 ## Météo
 
-Le menu propose, sous l'état de piste : **Météo** (Sec, Pluie constante, Averse passagère, Pluie qui s'installe, Séchage, Aléatoire), l'**Intensité** de 1 à 100 (pluie constante seulement), la **Graine** (météo aléatoire seulement), l'**Accélération** du temps météo (×1, ×5, ×20), l'état de la **piste au départ** (Selon la météo, Sec, Humide, Mouillé, Détrempé) et les **Pneus** (composés du véhicule choisi ; `slick` par défaut). Les choix sont enregistrés dans user://weather.cfg et réutilisés aux prochaines sessions. En rejeu, la météo, l'état de piste et le composé viennent du fichier : les choix du menu sont ignorés, et un composé que le véhicule n'a pas est refusé avec un message.
+La page Partie propose, sous l'état de piste : **Météo** (Sec, Pluie constante, Averse passagère, Pluie qui s'installe, Séchage, Aléatoire), l'**Intensité** de 1 à 100 (pluie constante seulement), la **Graine** (météo aléatoire seulement), l'**Accélération** du temps météo (×1, ×5, ×20), l'état de la **piste au départ** (Selon la météo, Sec, Humide, Mouillé, Détrempé) et les **Pneus** (composés du véhicule choisi ; `slick` par défaut). Les choix sont enregistrés dans user://weather.cfg et réutilisés aux prochaines sessions. En rejeu, la météo, l'état de piste et le composé viennent du fichier : les choix du menu sont ignorés, et un composé que le véhicule n'a pas est refusé avec un message.

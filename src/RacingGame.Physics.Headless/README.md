@@ -100,7 +100,8 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 ## Session, commandes et présentation
 
 - **Traces de glisse** : espacement de 5 ± 1 cm au freinage bloqué, un ruban par cycle ABS, aucune trace en roue libre à 50 km/h, file SPSC sans perte sous sa capacité.
-- **Calage moteur** (`EngineStallScenarios.BrakedWithClutchReleased`) : Porsche freinée au point mort, embrayage relâché, sans gaz : `EngineStopped`, régime sous 25 tr/min dès 0,5 s. Fixe le comportement que `tools/verify_controls_simulator.gd` observe dans le HUD.
+- **Préfixes des scénarios de la frontière** : « options : » (catalogue, verrou, lecture seule, dossier utilisateur), « pause : » (arbitre, reprise), « contrôles : » (capture, suspension, télémétrie FFB), « frontière : » (dont « client image seule » et « launcher »), « architecture » (dont un seul appelant de `SetPaused`).
+- **Calage moteur** (`EngineStallScenarios.BrakedWithClutchReleased`) : Porsche freinée au point mort, embrayage relâché, sans gaz : `EngineStopped`, régime sous 25 tr/min dès 0,5 s. Fixe le comportement affiché par le HUD.
 - **Présentation** (`PresentationScenarios`) : interpolation entre publications espacées de quatre pas, rejet d’un état plus ancien, reset au changement d’essai (`AttemptChange`), plat de pneu repris sans interpolation.
 - **Déformations de pneus** :
   - `SolverPublishes` (Porsche) : radial égal à `TireDeflectionMeters` à 1e-6 ; virage à 25 m/s, AVD plus écrasé qu’AVG ; vibreur de 30 mm à 150 km/h. Mesures : latéral AVD +3,6 mm, pic radial AVG 15,4 mm contre 11,3 mm statique, `k_y` effectif ≈ 618 kN/m.

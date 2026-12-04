@@ -6,7 +6,7 @@ internal enum CaptureEvent : byte { None, Listening, Settled, LevelsChanged, Dis
 internal enum MeasureResult : byte { NotReady, NextStep, Complete, Invalid }
 
 /// <summary>
-/// Machine d'états d'une capture (reprise de ControlsScreen.Capture.cs, sans type Godot) : repos de 0,55 s, écoute par
+/// Machine d'états d'une capture (ancien écran des commandes, sans type Godot) : repos de 0,55 s, écoute par
 /// <see cref="InputCapture"/>, choix, mesure en 2 ou 3 points. Avancée par <see cref="Update"/> ; l'écriture du profil reste à <see cref="HostControls"/>.
 /// </summary>
 internal sealed class CaptureSession(InputKind kind)

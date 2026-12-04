@@ -2,7 +2,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-// Profils (ControlsScreen.cs : liste, Nouveau, Dupliquer, Restaurer ; nom du profil).
+// Profils (liste, Nouveau, Dupliquer, Restaurer ; nom du profil).
 public sealed partial class HostControls
 {
     public IReadOnlyList<HostProfileInfo> Profiles =>

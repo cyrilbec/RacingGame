@@ -136,7 +136,7 @@ Pour les essais complets, conduisez en jeu ou rejouez les trajectoires avec le s
 ./tools/verify.ps1 -GodotPath $env:RACINGGAME_GODOT -ImportAssets
 ```
 
-Gardez `-ImportAssets` si le projet ou les ressources modifiées restent à importer. Avec Godot indisponible, lancez `./tools/verify.ps1 -HeadlessOnly` et indiquez les essais client restant à effectuer. Si un échec de départ interrompt la suite, faites les contrôles stage et les autres scripts pertinents séparément. Reportez leurs résultats et le blocage de la suite complète. Lors de l’intégration d’Imola, l’assertion du profil numérique dans `verify_controls_ui.gd` interrompait déjà la validation globale. Les contrôles ciblés d’Imola ont été exécutés séparément, en headless et en mode rendu.
+Gardez `-ImportAssets` si le projet ou les ressources modifiées restent à importer. Avec Godot indisponible, lancez `./tools/verify.ps1 -HeadlessOnly` et indiquez les essais client restant à effectuer. Si un échec de départ interrompt la suite, faites les contrôles stage et les autres scripts pertinents séparément. Reportez leurs résultats et le blocage de la suite complète. Lors de l’intégration d’Imola, une assertion d’un ancien script Godot interrompait déjà la validation globale. Les contrôles ciblés d’Imola ont été exécutés séparément, en headless et en mode rendu.
 
 ## Symptômes fréquents
 

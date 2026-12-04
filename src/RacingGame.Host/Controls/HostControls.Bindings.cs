@@ -2,7 +2,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-// Actions et liaisons (onglet « Affectations », ControlsScreen.Bindings.cs). Identifiant d'action : nom de ControlActionKind ;
+// Actions et liaisons (onglet « Affectations »). Identifiant d'action : nom de ControlActionKind ;
 // un rapport est « Gear:<n> » (n > 0). Zones mortes en fractions de la course (0 à 0,49).
 public sealed partial class HostControls
 {

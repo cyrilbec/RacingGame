@@ -95,6 +95,41 @@ internal static class FrontiereScenarios
         Require(references.SequenceEqual(["RacingGame.Host"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host]");
     }
 
+    // Client image only (contrat-documentation.md): keys and mouse are read only by Controls/ControlsHost.cs; settings,
+    // FMOD and the option catalog are never touched by the client (the catalog only through Assembly/SessionSetup.cs).
+    private const string KeyOwner = "Controls/ControlsHost.cs";
+    private const string CatalogOwner = "Assembly/SessionSetup.cs";
+    private static readonly Regex InputToken = new(@"\b(InputEventKey|InputEventMouse\w*|PhysicalKeycode|Input\.IsPhysicalKeyPressed|Input\.IsKeyPressed)\b");
+    private static readonly Regex WriterToken = new(@"\b(AtomicJsonFile|SettingsFile|FmodCoreAudioBackend)\b");
+    private static readonly Regex CatalogToken = new(@"\bOptionCatalog\b");
+
+    public static void VerifyImageOnly() => VerifyImageOnly(SourceRoot());
+
+    /// <summary>Forbidden tokens of one client file (relative path with forward slashes), as « token » strings.</summary>
+    internal static IEnumerable<string> ImageOnlyHits(string relative, string text)
+    {
+        if (relative != KeyOwner)
+            foreach (Match match in InputToken.Matches(text)) yield return match.Value;
+        foreach (Match match in WriterToken.Matches(text)) yield return match.Value;
+        if (relative != CatalogOwner)
+            foreach (Match match in CatalogToken.Matches(text)) yield return match.Value;
+    }
+
+    private static void VerifyImageOnly(string src)
+    {
+        Require(ImageOnlyHits("Other.cs", "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche hors ControlsHost : échec attendu");
+        Require(!ImageOnlyHits(KeyOwner, "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche dans ControlsHost : succès attendu");
+        string client = Path.Combine(src, "RacingGame.Client");
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(client, "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path)) continue;
+            string relative = Path.GetRelativePath(client, path).Replace('\\', '/');
+            foreach (string token in ImageOnlyHits(relative, File.ReadAllText(path))) hits.Add($"{relative} {token}");
+        }
+        Require(hits.Count == 0, "le client ne fait pas qu'afficher et transmettre : " + string.Join(", ", hits.Distinct()));
+    }
+
     private static bool IsBuildOutput(string path)
     {
         string normalized = path.Replace('\\', '/');
