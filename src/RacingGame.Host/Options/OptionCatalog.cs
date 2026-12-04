@@ -77,6 +77,11 @@ public sealed partial class OptionCatalog : IOptionCatalog
 
     public IReadOnlyList<string> Groups => AllGroups;
 
+    /// <summary>Groupes et libellés : table statique, partagée avec le catalogue à distance.</summary>
+    internal static IReadOnlyList<string> GroupIds => AllGroups;
+
+    internal static string LabelOfGroup(string group) => GroupLabels.TryGetValue(group, out string? label) ? label : group;
+
     public string GroupLabel(string group) => GroupLabels.TryGetValue(group, out string? label) ? label : group;
 
     public IReadOnlyList<OptionDescriptor> Descriptors => _descriptors;

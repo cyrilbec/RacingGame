@@ -117,6 +117,7 @@ public sealed partial class GameHost
         ComposedSession composed = Composed;
         RealtimePhysicsLoop loop = _loop!;
         ControlsService controls = _controls!;
+        ConnectLink();
 
         // 7. Essuie-glaces : les spécifications viennent du modèle visuel, résolues avant le démarrage de la boucle.
         if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)

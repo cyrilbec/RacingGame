@@ -385,6 +385,8 @@ public sealed partial class GameHost : IDisposable
         if (StoppedCleanly) _composed?.Session.Dispose();
         _audio?.Dispose();
         _audio = null;
+        _link?.Dispose();
+        _link = null;
         if (_controls is { } controls)
         {
             controls.Cockpit.CameraSettingsChanged -= ApplyCameraSettings;

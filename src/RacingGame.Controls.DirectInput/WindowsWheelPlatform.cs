@@ -16,13 +16,10 @@ internal static class WindowsWheelPlatform
             ? root : 0;
     }
 
-    public static bool IsForeground(nint window) => window != 0 && GetForegroundWindow() == window;
+    public static bool IsForeground(nint window) => WindowFocus.IsForeground(window);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern nint GetAncestor(nint window, uint flags);
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern nint GetForegroundWindow();
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
