@@ -17,8 +17,14 @@ steering_wheel_group_path = NodePath("Asset/Cockpit/SteeringWheel")
 [node name="WiperPivot" type="Marker3D" parent="Asset/Body"]
 transform = Transform3D(1, 0, 0, 0, 0.855, 0.519, 0, -0.519, 0.855, -0.6749, 0.7339, -0.6713)
 
+[node name="Axis" type="Marker3D" parent="Asset/Body/WiperPivot"]
+transform = Transform3D(0.9465, -0.3228, 0, 0.3153, 0.9245, 0.2143, -0.0692, -0.2028, 0.9768, 0, 0, 0)
+
 [node name="WiperPivot2" type="Marker3D" parent="Asset/Body"]
 transform = Transform3D(1, 0, 0, 0, 0.855, 0.519, 0, -0.519, 0.855, 0.2359, 0.7615, -0.706)
+
+[node name="Axis" type="Marker3D" parent="Asset/Body/WiperPivot2"]
+transform = Transform3D(0.9977, 0.0682, 0, -0.0646, 0.9454, 0.3194, 0.0218, -0.3186, 0.9476, 0, 0, 0)
 
 [node name="WiperMotor" type="Marker3D" parent="Asset/Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.7, -0.7)

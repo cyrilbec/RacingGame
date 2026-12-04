@@ -9,12 +9,17 @@ namespace RacingGame.Client.Vehicle;
 /// Moves the windscreen wipers of the model (1 to 4 blades, <c>visual.wipers</c>). The physics session owns the motion
 /// (the host's wiper system: motor, linkage, lift, yaw); this class only reads the published, interpolated
 /// <see cref="WipersView"/> and turns each blade about its pivot. The `WiperPivot` marker of a blade gives the glass
-/// frame (+Y normal to the glass, +Z along the parked arm, +X to the right) and the arm pivot; the blade node and the marker
-/// share the same parent. The driven angle and the yaw both turn the arm about the glass normal; the lift opens it.
+/// frame of the physics (+Y normal to the glass, +Z along the parked arm, +X to the right) and the arm pivot; the blade node and the marker
+/// share the same parent. The driven angle and the yaw both turn the arm about its spindle: +Y of the optional
+/// <see cref="AxisMarkerName"/> child of the marker (a pivot on a curved glass, where the spindle leans away from the mean normal),
+/// else the glass normal. The lift opens the arm about its hinge, which lies in the glass across the modelled arm.
 /// </summary>
 internal sealed class VehicleWiper : IVehicleVisualExtension
 {
-    private sealed class Blade(Node3D node, Transform3D rest, Transform3D pivot, Basis glassToModel, Transform3D pivotInModel)
+    /// <summary>Optional child of a pivot marker: its +Y is the spindle the arm turns about.</summary>
+    private const string AxisMarkerName = "Axis";
+
+    private sealed class Blade(Node3D node, Transform3D rest, Transform3D pivot, Basis glassToModel, Transform3D pivotInModel, float armAngleRad)
     {
         public readonly Transform3D PivotInModel = pivotInModel;
         public readonly Node3D Node = node;
@@ -22,6 +27,8 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
         public readonly Transform3D Pivot = pivot;
         public readonly Transform3D PivotInverse = pivot.AffineInverse();
         public readonly Basis GlassToModel = glassToModel;
+        public readonly float ArmAngleRad = armAngleRad;
+        public readonly Basis Hinge = new(Vector3.Up, armAngleRad);
     }
 
     private readonly Blade[] _blades;
@@ -62,8 +69,18 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     /// <summary>Effective radius of the blade (m).</summary>
     internal float RadiusMeters(int blade) => _configuration.Blades[blade].RadiusMeters;
 
-    /// <summary>Glass frame of the blade pivot in the model frame (+Y normal to the glass, +Z along the parked arm).</summary>
+    /// <summary>Spindle frame of the blade in the model frame: origin at the pivot, +Y along the spindle.</summary>
     internal Transform3D PivotInModel(int blade) => _blades[blade].PivotInModel;
+
+    /// <summary>
+    /// Direction of the arm in the model frame when the blade is displayed at <paramref name="angleRad"/> (as in <see cref="DisplayAnglesRad"/>).
+    /// Angle 0 is the modelled pose, read on the mesh, so a wiped zone follows the blade whatever the marker's +Z.
+    /// </summary>
+    internal Vector3 ArmDirection(int blade, float angleRad)
+    {
+        (float sin, float cos) = MathF.SinCos(_blades[blade].ArmAngleRad + angleRad);
+        return _blades[blade].PivotInModel.Basis * new Vector3(sin, 0f, cos);
+    }
 
     /// <summary>Null when <paramref name="configuration"/> is absent or a blade does not find its node and marker in the model.</summary>
     public static VehicleWiper? Create(Node3D model, WipersInfo? configuration, Func<WiperGeometry, WiperRehearsal?>? rehearsal = null)
@@ -78,14 +95,44 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
                 GD.PushWarning($"visual.wipers : balai '{declared.Node}' introuvable (nœud ou marqueur '{declared.PivotMarker}'), essuie-glaces désactivés.");
                 return null;
             }
-            Transform3D pivot = parent.GlobalTransform.AffineInverse() * marker.GlobalTransform;
+            Transform3D toParent = parent.GlobalTransform.AffineInverse(), toModel = model.GlobalTransform.AffineInverse();
+            Transform3D pivot = toParent * marker.GlobalTransform;
             Basis glass = pivot.Basis.Orthonormalized();
-            Transform3D inModel = model.GlobalTransform.AffineInverse() * marker.GlobalTransform;
-            blades.Add(new Blade(node, node.Transform, new Transform3D(glass, pivot.Origin), glass,
-                new Transform3D(inModel.Basis.Orthonormalized(), inModel.Origin)));
+            Node3D axis = marker.GetNodeOrNull<Node3D>(AxisMarkerName) ?? marker;
+            Transform3D spindle = new((toParent * axis.GlobalTransform).Basis.Orthonormalized(), pivot.Origin);
+            blades.Add(new Blade(node, node.Transform, spindle, glass,
+                new Transform3D((toModel * axis.GlobalTransform).Basis.Orthonormalized(), (toModel * marker.GlobalTransform).Origin),
+                ArmAngle(node, spindle.AffineInverse() * toParent)));
         }
         Node3D? motor = configuration.MotorMarker is { } name ? model.FindChild(name, true, false) as Node3D : null;
         return new VehicleWiper(model, configuration, [.. blades], motor, rehearsal);
+    }
+
+    /// <summary>Vertices of the meshes of <paramref name="node"/> (itself and its descendants), taken from world space through <paramref name="fromWorld"/>.</summary>
+    private static IEnumerable<Vector3> Vertices(Node3D node, Transform3D fromWorld)
+    {
+        foreach (MeshInstance3D mesh in node.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(node).OfType<MeshInstance3D>())
+        {
+            if (mesh.Mesh is null) continue;
+            Transform3D transform = fromWorld * mesh.GlobalTransform;
+            foreach (Vector3 vertex in mesh.Mesh.GetFaces()) yield return transform * vertex;
+        }
+    }
+
+    /// <summary>
+    /// Angle of the modelled arm about the spindle, from +Z toward +X (rad): the direction of the centroid of the node's vertices.
+    /// 0 (arm along +Z, the marker contract) when the node holds no mesh or its centroid sits on the pivot.
+    /// </summary>
+    private static float ArmAngle(Node3D node, Transform3D spindleFromWorld)
+    {
+        Vector3 sum = Vector3.Zero;
+        int count = 0;
+        foreach (Vector3 vertex in Vertices(node, spindleFromWorld))
+        {
+            sum += vertex;
+            count++;
+        }
+        return count == 0 || new Vector2(sum.X, sum.Z).Length() < 0.01f * count ? 0f : MathF.Atan2(sum.X, sum.Z);
     }
 
     /// <summary>
@@ -130,15 +177,102 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             float yaw = rest + (i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f);
             float lift = i < wipers.BladeCount ? wipers.LiftRad[i] : 0f;
             _displayAngles[i] = yaw;
-            Blade blade = _blades[i];
-            // Lift turns the tip toward +Y (negative rotation about +X for an arm along +Z), then the arm yaws.
-            Basis motion = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, -lift);
-            blade.Node.Transform = blade.Pivot * new Transform3D(motion, Vector3.Zero) * blade.PivotInverse * blade.Rest;
+            _blades[i].Node.Transform = Pose(_blades[i], yaw, lift);
         }
+    }
+
+    /// <summary>Transform of the blade node turned by <paramref name="yaw"/> about its spindle and opened by <paramref name="lift"/>.</summary>
+    private static Transform3D Pose(Blade blade, float yaw, float lift)
+    {
+        // Lift turns the tip toward +Y about the hinge (a negative rotation about +X for an arm along +Z), then the arm yaws.
+        Basis motion = new Basis(Vector3.Up, yaw) * blade.Hinge * new Basis(Vector3.Right, -lift) * blade.Hinge.Inverse();
+        return blade.Pivot * new Transform3D(motion, Vector3.Zero) * blade.PivotInverse * blade.Rest;
     }
 
     // A point 0.8 m up the arm, in the blade's own frame: the tip, to measure the visible motion.
     private static Vector3 TipOffset(Blade blade) => (blade.Rest.AffineInverse() * blade.Pivot) * new Vector3(0f, 0f, 0.8f);
+
+    /// <summary>
+    /// Diagnostics: how well each blade follows the glass over its sweep. <c>Drift</c> is the largest change (m) of the median gap between the
+    /// blade (the vertices of its node beyond 40 % of the tip radius) and the glass, from the modelled pose, over the poses of the sweep where the
+    /// blade is over the glass (97 % of these points face it: a blade that sweeps past the edge of the glass is not judged there); the gap is
+    /// measured along the glass normal of the marker. -1 when fewer than three poses can be judged. <c>Reach</c> is the distance (m) from the
+    /// spindle to the farthest vertex and <c>Tip</c> that vertex in the modelled pose, in the model frame.
+    /// </summary>
+    internal (float Drift, float Reach, Vector3 Tip)[] GlassFit(Node3D windshield)
+    {
+        const int Poses = 16, MaxPoints = 96;
+        Transform3D toModel = _model.GlobalTransform.AffineInverse();
+        Vector3[] glass = [.. Vertices(windshield, toModel)];
+        (float, float, Vector3)[] fit = new (float, float, Vector3)[_blades.Length];
+        List<float> gaps = [];
+        for (int i = 0; i < _blades.Length; i++)
+        {
+            Blade blade = _blades[i];
+            Transform3D fromParent = toModel * ((Node3D)blade.Node.GetParent()).GlobalTransform, toSpindle = blade.PivotInverse * blade.Rest;
+            List<Vector3> local = [.. Vertices(blade.Node, blade.Node.GlobalTransform.AffineInverse())];
+            float reach = 0f;
+            Vector3 tip = default;
+            foreach (Vector3 vertex in local)
+            {
+                Vector3 inSpindle = toSpindle * vertex;
+                float radius = new Vector2(inSpindle.X, inSpindle.Z).Length();
+                if (radius <= reach) continue;
+                reach = radius;
+                tip = vertex;
+            }
+            local.RemoveAll(vertex => { Vector3 p = toSpindle * vertex; return new Vector2(p.X, p.Z).Length() < 0.4f * reach; });
+            int stride = Math.Max(1, local.Count / MaxPoints);
+            List<Vector3> points = [.. local.Where((_, index) => index % stride == 0)];
+            Vector3 normal = (fromParent.Basis * blade.GlassToModel.Y).Normalized();
+            (float reference, float facing) = MedianGap(glass, points, fromParent * Pose(blade, 0f, 0f), normal, gaps);
+            float drift = 0f;
+            int judged = 0;
+            WiperBladeInfo declared = _configuration.Blades[i];
+            for (int pose = 0; facing >= 0.5f && pose <= Poses; pose++)
+            {
+                float yaw = (declared.RestAngleDeg + declared.SweepAngleDeg * pose / Poses) * MathF.PI / 180f;
+                (float median, float over) = MedianGap(glass, points, fromParent * Pose(blade, yaw, 0f), normal, gaps);
+                if (over < 0.97f) continue;
+                drift = MathF.Max(drift, MathF.Abs(median - reference));
+                judged++;
+            }
+            fit[i] = (judged >= 3 ? drift : -1f, reach, fromParent * blade.Rest * tip);
+        }
+        return fit;
+    }
+
+    /// <summary>
+    /// Median, over <paramref name="points"/> placed by <paramref name="toModel"/>, of the signed distance from the glass triangles to the point
+    /// along <paramref name="normal"/> (positive outside), and the share of the points whose normal line meets the glass.
+    /// </summary>
+    private static (float Median, float Facing) MedianGap(Vector3[] glass, List<Vector3> points, Transform3D toModel, Vector3 normal, List<float> gaps)
+    {
+        gaps.Clear();
+        foreach (Vector3 local in points)
+        {
+            Vector3 point = toModel * local;
+            float nearest = float.NaN;
+            for (int t = 0; t + 2 < glass.Length; t += 3)
+            {
+                Vector3 a = glass[t], e1 = glass[t + 1] - a, e2 = glass[t + 2] - a, h = normal.Cross(e2);
+                float det = e1.Dot(h);
+                if (MathF.Abs(det) < 1e-12f) continue;
+                Vector3 s = point - a;
+                float u = s.Dot(h) / det;
+                if (u < 0f || u > 1f) continue;
+                Vector3 q = s.Cross(e1);
+                float v = normal.Dot(q) / det;
+                if (v < 0f || u + v > 1f) continue;
+                float along = e2.Dot(q) / det;
+                if (float.IsNaN(nearest) || MathF.Abs(along) < MathF.Abs(nearest)) nearest = along;
+            }
+            if (!float.IsNaN(nearest)) gaps.Add(-nearest);
+        }
+        if (gaps.Count == 0) return (0f, 0f);
+        gaps.Sort();
+        return (gaps[gaps.Count / 2], (float)gaps.Count / points.Count);
+    }
 
     /// <summary>Diagnostics: runs the passive dynamics of the first blade under constant glass-frame inputs, as if the vehicle had been driven so.</summary>
     public (float YawRad, float LiftRad, float TipDisplacementMeters) Force(Vector3 air, Vector3 specificForce, float seconds)

@@ -210,6 +210,25 @@ public partial class VehicleView
     public Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
         _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
 
+    /// <summary>
+    /// Verification API for tools/verify_wiper.gd: per blade, drift (m: largest change of the gap between the blade and the glass over the sweep,
+    /// -1 when the blade is not over the glass), reach (m: from the spindle to the tip) and zone_error (rad: between the zero direction of the
+    /// zone wiped on the glass and the tip of the modelled blade). Empty without wiper or windscreen.
+    /// </summary>
+    public Godot.Collections.Dictionary WiperGlassFit()
+    {
+        if (_wiper is null || _windscreen is null || _visualNodes?.Windshield is not { } path || _model.GetNodeOrNull<Node3D>(path) is not { } glass) return [];
+        Godot.Collections.Array<double> drift = [], reach = [], zoneError = [];
+        (float Drift, float Reach, Vector3 Tip)[] fit = _wiper.GlassFit(glass);
+        for (int i = 0; i < fit.Length; i++)
+        {
+            drift.Add(fit[i].Drift);
+            reach.Add(fit[i].Reach);
+            zoneError.Add(_windscreen.ZoneErrorRad(i, fit[i].Tip));
+        }
+        return new Godot.Collections.Dictionary { ["drift"] = drift, ["reach"] = reach, ["zone_error"] = zoneError };
+    }
+
     /// <summary>The glass frames, pivots and motor of the wipers resolved on the model (glass frames, pivots, motor); null when the vehicle declares none or the model lacks them.</summary>
     internal WiperGeometry? ResolveWiperGeometry() => _wiper?.ResolveGeometry(_modelAxleMidpoint);
 
