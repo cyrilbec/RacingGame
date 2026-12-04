@@ -1,0 +1,33 @@
+# Chantier « unreal-rejeux-hors-ligne » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : rendre un rejeu image par image dans Unreal, en qualité cinéma (Lumen poussé) ou path tracer, avec caméras TV, poursuite et embarquée, puis l'assembler en vidéo.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 55-unreal-rejeux-hors-ligne
+
+## Règles communes
+
+- Prérequis : plans 49 et 50 fusionnés (API version 4) ; si le prompt 02 s'applique, l'API passe en version 5. Une seule instance d'Unreal à la fois.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : `RG_ONLY` aux prompts 01 et 02 ; `build.ps1`, `test.ps1` et les rendus du prompt ensuite ; suite complète et `verify-quick.ps1 -Client all` au prompt 06.
+- Rien sous `Content/` n'est commité ; images et vidéos hors du dépôt (`captures/` ignoré ou dossier temporaire).
+- Un PNG ne s'ouvre que pour un « contrôle à l'œil ».
+
+## Contrats figés
+
+- [contrat-rejeu.md](contrat-rejeu.md) : mesure, mode hors ligne, caméras, tâche de rendu, script.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure : rejeu à pas fixe](prompt-01.md) — À faire
+- [Prompt 02 — Mode hors ligne à pas fixe (si la mesure échoue)](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Caméras de rejeu](prompt-03.md) — À faire — essai en jeu
+- [Prompt 04 — Rendu image par image](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 05 — Script de rendu et vidéo](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05
