@@ -108,7 +108,7 @@ internal static class SessionInfoBuilder
         Model = visual.Scene,
         ImportedWheelRadiusMeters = visual.ImportedWheelRadiusMeters,
         ImportedFrontWheelRadiusMeters = visual.ResolveImportedFrontWheelRadiusMeters(),
-        Nodes = visual.Nodes is { } n ? new VisualNodesInfo(n.Harness, n.WindowNet, n.CenterMirror, n.Windshield, n.SideMirrors, n.RearCameraScreen) : null,
+        Nodes = visual.Nodes is { } n ? new VisualNodesInfo(n.Harness, n.WindowNet, n.CenterMirror, n.Windshield, n.SideMirrors, n.RearCameraScreen, n.Cabin) : null,
         CenterMirror = new CenterMirrorInfo(visual.CenterMirrorIsCamera, visual.CenterMirrorYawDegrees, visual.CenterMirrorPitchDegrees),
         Keychain = visual.KeychainEnabled ? Keychain(visual.Keychain!) : null,
         TireDeformation = visual.TireDeformation is { Enabled: true, TireMeshes: { } meshes } tires

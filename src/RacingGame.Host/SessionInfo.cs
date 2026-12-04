@@ -153,9 +153,12 @@ public sealed record HoodCameraInfo(float PitchDownDegrees, float FovDegrees, Ho
 /// <summary>Support de la caméra capot (<c>visual.hoodCamera.mount</c>), valeurs résolues ; absent : aucune vibration.</summary>
 public sealed record HoodMountInfo(float PitchHz, float RollHz, float HeaveHz, float Damping, float ArmMeters, float MaxAngleDegrees, float MaxHeaveMeters);
 
-/// <summary>Rôles des nœuds du modèle (chemins relatifs à la racine du modèle).</summary>
+/// <summary>
+/// Rôles des nœuds du modèle (chemins relatifs à la racine du modèle). <c>Cabin</c> : pièces de l'habitacle, seules à recevoir la sonde
+/// sombre de <c>CabinLighting</c> ; absent : toute pièce de la voiture dans la boîte.
+/// </summary>
 public sealed record VisualNodesInfo(string? Harness, string? WindowNet, string? CenterMirror, string? Windshield,
-    IReadOnlyList<string>? SideMirrors, string? RearCameraScreen);
+    IReadOnlyList<string>? SideMirrors, string? RearCameraScreen, IReadOnlyList<string>? Cabin = null);
 
 /// <summary>Rétroviseur central : réflexion ou écran de caméra arrière, et visée en degrés.</summary>
 public readonly record struct CenterMirrorInfo(bool IsCamera, float YawDegrees, float PitchDegrees);

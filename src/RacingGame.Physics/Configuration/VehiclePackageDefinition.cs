@@ -271,6 +271,11 @@ public sealed class VehicleVisualNodes
     public IReadOnlyList<string>? SideMirrors { get; init; }
     /// <summary>Dashboard screen showing a camera at the rear of the body, looking backwards; independent of the interior mirror.</summary>
     public string? RearCameraScreen { get; init; }
+    /// <summary>
+    /// Nodes holding the cabin pieces: only they (and their descendants) receive the dark cabin probe of <c>visual.cabinLighting</c>.
+    /// Absent: the probe applies to every piece of the car inside its box.
+    /// </summary>
+    public IReadOnlyList<string>? Cabin { get; init; }
 
     internal void Validate()
     {
@@ -281,6 +286,9 @@ public sealed class VehicleVisualNodes
         foreach (string path in SideMirrors ?? [])
             if (!VehicleVisualConfiguration.IsRelativePath(path))
                 throw new InvalidDataException("visual.nodes.sideMirrors must be node paths relative to the model root.");
+        foreach (string path in Cabin ?? [])
+            if (!VehicleVisualConfiguration.IsRelativePath(path))
+                throw new InvalidDataException("visual.nodes.cabin must be node paths relative to the model root.");
     }
 }
 

@@ -382,6 +382,13 @@
               "items": {
                 "$ref": "#/$defs/relPath"
               }
+            },
+            "cabin": {
+              "type": "array",
+              "description": "Nodes holding the cabin pieces (dashboard, seats, roll cage, inner door panels): only they and their descendants receive the dark cabin probe of visual.cabinLighting, so the outer body and the glass keep reflecting the surroundings. Absent = the probe applies to every piece of the car inside its box.",
+              "items": {
+                "$ref": "#/$defs/relPath"
+              }
             }
           },
           "additionalProperties": false
