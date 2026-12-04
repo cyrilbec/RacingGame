@@ -9,7 +9,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, world_ver
 
 uniform vec3 eye;                                 // caméra principale (valable aussi pendant la passe d'ombre)
 uniform float radius = 28.0;                      // m
-uniform vec3 thinning = vec3(9.0, 24.0, 0.18);    // pleine densité jusqu'à x, densité z à partir de y (voir GrassBlades)
+uniform vec3 thinning = vec3(9.0, 24.0, 0.25);    // pleine densité jusqu'à x, densité z à partir de y (voir GrassBlades)
 uniform vec2 wind = vec2(0.83, 0.55);
 
 varying vec3 blade_color;
