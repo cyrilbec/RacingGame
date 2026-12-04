@@ -28,6 +28,7 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - Prompt 01 : la vue `capot` est ajoutée à `tools/capture-car-render.ps1` et `tools/capture_car_render.gd` (vue index 1, pose et FOV du jeu, sortie `capot.png`) ; squelette de `constats-rendu.md` posé, aucune mesure de référence encore (recherche web et captures différées).
 - Prompt 02 : bloc `visual.hoodCamera` déclaré et validé (`VehicleHoodCameraConfiguration`), `HoodMountSettings` dans `Presentation/HoodMountDynamics.cs`, marqueur `HoodCamera` documenté, scénario « contrat manifeste » ajouté.
 - Prompt 03 : squelette du support (`HoodMountDynamics`, `HoodMountSampler`, `ConfigureHoodMount`, sans effet) et scénarios « support de caméra capot » écrits ; ils échouent tous sauf l'égalité au bit, attendu jusqu'au prompt 04.
+- Prompt 05 : `CameraRig` reçoit le support (tangage, roulis, ressaut) et le FOV capot (72° par défaut) ; `VehicleView` lit le marqueur `HoodCamera` ; `GameHost` branche le support et publie sa moyenne par image. Sans bloc `hoodCamera`, la pose reste celle d'avant (relecture seule).
 - Prompt 04 : dynamique du support implémentée (`HoodMountDynamics.Step`, `HoodMountSampler`), avancée dans `PhysicsSession` après les essuie-glaces et publiée dans `VehiclePresentation.HoodMount` ; scénarios « vibreur d'Imola » et « zéro allocation » ajoutés, non exécutés.
 
 ## Prompts
@@ -36,7 +37,7 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - [Prompt 02 — Bloc de manifeste visual.hoodCamera](prompt-02.md) — Fait — validation différée
 - [Prompt 03 — Scénarios du support de caméra (tests d'abord)](prompt-03.md) — Fait — validation différée (échecs attendus jusqu'au prompt 04)
 - [Prompt 04 — Dynamique du support et pas de la session](prompt-04.md) — Fait — validation différée
-- [Prompt 05 — Marqueur, raccordement et application à la caméra](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Marqueur, raccordement et application à la caméra](prompt-05.md) — Fait — validation différée
 - [Prompt 06 — FOV capot réglable et mémorisé](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — À faire — dépend de 01, 06 — essai en jeu
 - [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — À faire — dépend de 01 — essai en jeu
