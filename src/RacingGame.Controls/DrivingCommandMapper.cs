@@ -124,7 +124,9 @@ public sealed class DrivingCommandMapper
                         or ControlActionKind.TcDecrease or ControlActionKind.BrakeBiasForward or ControlActionKind.BrakeBiasRearward
                         or ControlActionKind.EngineMapNext or ControlActionKind.EngineMapPrevious
                         or ControlActionKind.ThrottleShapeIncrease or ControlActionKind.ThrottleShapeDecrease
-                        or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious:
+                        or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious
+                        or ControlActionKind.FfbTuneNext or ControlActionKind.FfbTunePrevious
+                        or ControlActionKind.FfbTuneIncrease or ControlActionKind.FfbTuneDecrease:
                         _sideActions.Add(new(row.Action.Kind));
                         break;
                     case ControlActionKind.ToggleInputHud: toggleInputHud = true; break;

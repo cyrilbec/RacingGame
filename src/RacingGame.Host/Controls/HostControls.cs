@@ -52,6 +52,7 @@ public sealed partial class HostControls
         if (DevicesChanged()) { Rebuild(); _revision++; }
         UpdatePreview();
         UpdateCapture(deltaSeconds);
+        if (_testEditing && !_service.IsFeedbackTestRunning) EndFeedbackTest();
     }
 
     internal void SetSuspended(bool suspended)
@@ -63,9 +64,12 @@ public sealed partial class HostControls
         _revision++;
     }
 
+    internal Action? ProfileChanged { get; set; }
+
     private void Changed()
     {
         Rebuild();
+        ProfileChanged?.Invoke();
         ResetPreview();
         _revision++;
     }
@@ -109,11 +113,68 @@ public sealed partial class HostControls
 
     private static bool IsKeyboard(DeviceIdentity device) => device.Backend == ControlDefaults.KeyboardDevice.Backend;
 
-    // Prompt 12 : retour de force.
-    public string FeedbackStatus => throw new NotImplementedException();
-    public IReadOnlyList<HostFfbOutput> FeedbackOutputs => throw new NotImplementedException();
-    public HostControlsResult SelectFeedbackOutput(string deviceId, int actuatorCode) => throw new NotImplementedException();
-    public bool StartFeedbackTest() => throw new NotImplementedException();
-    public void StopFeedbackTest() => throw new NotImplementedException();
-    public bool IsFeedbackTestRunning => throw new NotImplementedException();
+    // Retour de force : le test exige l'état d'édition du service, levé le temps du test.
+    private bool _testEditing;
+    private string? _testRefusal;
+
+    public string FeedbackStatus => _service.IsSuspended ? "Volant utilisé par le jeu." : _testRefusal ?? _service.GetFeedbackStatus(Active);
+
+    public IReadOnlyList<HostFfbOutput> FeedbackOutputs
+    {
+        get
+        {
+            if (_service.IsSuspended) return [];
+            List<HostFfbOutput> outputs = [];
+            ProfileFfb ffb = Active.Ffb;
+            foreach (ControlDevice device in _listed)
+            {
+                if (IsKeyboard(device.Identity)) continue;
+                foreach (FfbActuator actuator in device.Actuators)
+                {
+                    bool selected = ffb.Device == device.Identity && (ffb.ActuatorCode == actuator.Code || (ffb.ActuatorCode is null && device.Actuators.Count == 1));
+                    outputs.Add(new HostFfbOutput(DeviceId(device.Identity), actuator.Code, $"{device.Identity.Name} · {actuator.Name}", selected));
+                }
+            }
+            return outputs;
+        }
+    }
+
+    public HostControlsResult SelectFeedbackOutput(string deviceId, int actuatorCode)
+    {
+        if (_readOnly()) return HostControlsResult.ReadOnly;
+        ControlDevice? device = _listed.FirstOrDefault(d => !IsKeyboard(d.Identity) && DeviceId(d.Identity) == deviceId);
+        if (device is null || !device.Actuators.Any(a => a.Code == actuatorCode)) return Reject("Cette sortie de retour de force n'existe pas.");
+        StopFeedbackTest();
+        ControlProfile draft = Active.Clone();
+        draft.Ffb = draft.Ffb with { Device = device.Identity, ActuatorCode = actuatorCode };
+        return Write(draft);
+    }
+
+    public bool StartFeedbackTest()
+    {
+        _testRefusal = null;
+        if (_readOnly() || _service.IsSuspended) return false;
+        _service.Feedback.SetEditing(true);
+        _testEditing = true;
+        string? refusal = _service.Feedback.StartTest(Active.Ffb);
+        if (refusal is null) return true;
+        _testRefusal = refusal;
+        EndFeedbackTest();
+        return false;
+    }
+
+    public void StopFeedbackTest()
+    {
+        _service.Feedback.StopTest();
+        EndFeedbackTest();
+    }
+
+    public bool IsFeedbackTestRunning => _testEditing && _service.IsFeedbackTestRunning;
+
+    private void EndFeedbackTest()
+    {
+        if (!_testEditing) return;
+        _testEditing = false;
+        _service.Feedback.SetEditing(false);
+    }
 }

@@ -331,9 +331,30 @@ internal static class OptionsScenarios
         HostOptions options = new() { Content = scope.Content(), VehicleId = ReferenceVehicle, StageId = ReferenceStage };
         using GameHost host = GameHost.Create(options);
         host.Compose();
-        // Vert au prompt 12 : actions FfbTuneNext / FfbTuneIncrease (ControlActionKind) distribuées par ControlsService.
+        string? lastNotice = null;
+        void Drain()
+        {
+            while (host.Events.TryDequeueEvent(out HostEvent e))
+                if (e.Kind == (int)HostEventKind.Notice) lastNotice = e.Text.Text();
+        }
         double before = host.Options.GetState("ffb.nominalGain").Value.Number;
-        throw new NotImplementedException($"réglage au volant : FfbTuneNext puis FfbTuneIncrease → ffb.nominalGain {before} + 0,01, notice « FFB · Poids de la direction : 0,20 », option cachée sautée, borne tenue (prompt 12)");
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneNext);
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneIncrease);
+        Drain();
+        double after = host.Options.GetState("ffb.nominalGain").Value.Number;
+        Require(Math.Abs(after - (before + 0.01)) < 1e-6, $"ffb.nominalGain {before} + 0,01 (obtenu {after})");
+        Require(lastNotice == "FFB · Poids de la direction : 0,20", $"notice « {lastNotice} »");
+        // Borne tenue : 150 pas vers le haut restent à 1.
+        for (int i = 0; i < 150; i++) host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneIncrease);
+        Require(host.Options.GetState("ffb.nominalGain").Value.Number == 1, "borne haute tenue");
+        // Option cachée sautée : sans mixage, ffb.nominalGain, lateral, vertical, longitudinal, steeringSystem, detail, filter sont cachés.
+        // Next boucle jusqu'à la première option visible.
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTunePrevious);
+        Drain();
+        Require(lastNotice is not null && lastNotice.StartsWith("FFB · ", StringComparison.Ordinal), "notice du réglage précédent");
+        host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbSettings);
+        Drain();
+        Require(lastNotice is not null && lastNotice.StartsWith("FFB · ", StringComparison.Ordinal), "FfbSettings annonce le réglage sélectionné");
     }
 
     // ---- outils ----

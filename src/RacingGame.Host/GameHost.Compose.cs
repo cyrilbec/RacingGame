@@ -208,6 +208,9 @@ public sealed partial class GameHost
         _camera.HoodFovDegrees = _controls.Cockpit.Current.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
     }
 
+    private FfbTuner? _ffbTunerValue;
+    private FfbTuner _ffbTuner => _ffbTunerValue ??= new FfbTuner(Options, RaiseNotice);
+
     internal void OnSideAction(RacingGame.Controls.ControlActionKind kind)
     {
         switch (kind)
@@ -215,7 +218,10 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.Camera: _camera.ToggleView(); break;
             case RacingGame.Controls.ControlActionKind.FreeCamera: _camera.ToggleFreeCamera(); break;
             case RacingGame.Controls.ControlActionKind.Telemetry: _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
-            case RacingGame.Controls.ControlActionKind.FfbSettings: _events.EnqueueAction(HostAction.ToggleFfbPanel); break;
+            case RacingGame.Controls.ControlActionKind.FfbSettings: _ffbTuner.Announce(); break;
+            case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
+                or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
+                _ffbTuner.Run(kind); break;
             case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
             case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }

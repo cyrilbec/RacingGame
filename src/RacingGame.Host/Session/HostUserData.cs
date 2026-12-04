@@ -19,7 +19,7 @@ public sealed class HostUserData : IDisposable
         _readOnly = UserDataLock.IsHeld(_directory);
         Options = OptionCatalog.Open(content, controls);
         Options.IsReadOnly = _readOnly;
-        _hostControls = new HostControls(controls, () => _readOnly);
+        _hostControls = new HostControls(controls, () => _readOnly) { ProfileChanged = Options.Touch };
     }
 
     public static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown = null) => Open(content, window, isKeyDown, []);

@@ -267,6 +267,8 @@ internal static class ControlsHostScenarios
         Require(controls.SelectFeedbackOutput(Base, 0) == HostControlsResult.Applied, "sortie simulée sélectionnée");
         Require(controls.StartFeedbackTest() && controls.IsFeedbackTestRunning, "StartFeedbackTest vrai");
         Settle(data, 0.9);
+        Thread.Sleep(900);
+        data.Update(0.05);
         Require(!controls.IsFeedbackTestRunning, "arrêt après 0,8 s");
         Require(controls.StartFeedbackTest(), "second test");
         controls.SetFocused(false);

@@ -85,6 +85,9 @@ public sealed partial class OptionCatalog : IOptionCatalog
 
     public long Revision => _revision;
 
+    /// <summary>Le profil actif a changé : les états <c>controls.*</c> et <c>ffb.*</c> sont à relire.</summary>
+    internal void Touch() => _revision++;
+
     public OptionState GetState(string id)
     {
         if (!_byId.TryGetValue(id, out OptionEntry? entry)) return new(default, false, false, NoChoices);
