@@ -12,14 +12,14 @@ def log(message):
     unreal.log("RG_MATERIAL " + message)
 
 
-def create_material(name, domain):
-    """Recrée /Game/Generated/Materials/<name> (vide l'existant) avec le domaine donné (unreal.MaterialDomain)."""
-    path = f"{DOSSIER}/{name}"
+def create_material(name, domain, dossier=DOSSIER):
+    """Recrée <dossier>/<name> (vide l'existant) avec le domaine donné (unreal.MaterialDomain)."""
+    path = f"{dossier}/{name}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         material = unreal.EditorAssetLibrary.load_asset(path)
         MEL.delete_all_material_expressions(material)
     else:
-        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, DOSSIER, unreal.Material, unreal.MaterialFactoryNew())
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, dossier, unreal.Material, unreal.MaterialFactoryNew())
     material.set_editor_property("material_domain", domain)
     if domain == unreal.MaterialDomain.MD_VOLUME:
         material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)  # exigé par le moteur pour un volume

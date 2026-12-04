@@ -5,6 +5,7 @@ import sys
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rg_car_materials as car  # noqa: E402
 import rg_materials as rg  # noqa: E402
 
 NOISE = "/Engine/EngineSky/VolumetricClouds/T_NoiseShape64"
@@ -183,6 +184,7 @@ def verify_skid():
 
 ok = (build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
       and build_road_debug() and verify_road_debug()
-      and build_skid() and verify_skid())
+      and build_skid() and verify_skid()
+      and car.build_all())
 if not ok:
     raise SystemExit(1)
