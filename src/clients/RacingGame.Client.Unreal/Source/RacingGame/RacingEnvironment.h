@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "rg_host.h"
 #include "RacingEnvironment.generated.h"
 
 class UDirectionalLightComponent;
@@ -12,6 +13,14 @@ class UPostProcessComponent;
 class UVolumetricCloudComponent;
 class UMaterialInstanceDynamic;
 class UTexture2D;
+
+/** Etat de meteo lisse, calcule sans rendu (contrat-environnement.md). */
+struct FRacingWeatherState { float Cover = 0.3f; float Excess = 0; float FogDensity = 0.0053f; float Saturation = 1.04f; float Heat = 0; bool bInitialized = false; };
+namespace RacingWeather
+{
+	/** Surcharges NaN = pas de forcage. */
+	void Step(FRacingWeatherState& State, const rg_weather_view& Weather, float CloudOverride, float RainOverride, float HeatOverride, float Dt);
+}
 
 /** Eclairage physique du circuit : soleil, atmosphere, ciel, brouillard, exposition. Valeurs : contrat-environnement.md. */
 UCLASS()
@@ -44,9 +53,7 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CloudMaterial;
 	UPROPERTY() TObjectPtr<UTexture2D> CoverageTexture;
 	FVector2D CloudOffset = FVector2D::ZeroVector;
-	float Cover = 0.f;
+	FRacingWeatherState Weather;
 	float Rain = 0.f;
-	float FogDensity = 0.0053f;
-	float Heat = 0.f;
 };
 
