@@ -36,6 +36,8 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 04 : `OptionCatalog` est une table d'`OptionEntry` (un fichier par groupe). `Open(content, ControlsService)` est interne ; `Controls` est nul hors `HostUserData` ; le prompt 05 ajoute ses groupes par `Add` dans `OptionCatalog.<Groupe>.cs`. `HostUserData.Controls` lève NotImplementedException jusqu'au prompt 10 ; `IsReadOnly` est faux jusqu'au prompt 06.
 - Prompt 04 : `HostSettings` expose `Simulation`, `SetSimulationRate`, `RenderQuality`, `DisplayMode`, `SetRenderQuality`, `SetDisplayMode`, `ImportRenderQuality` (`render-settings.json`). `weather.scale`/`weather.water` ont pour ids l'indice ; `session.rubber` a `new`, `practice`, `race`. `HostJsonContext` est prêt pour `SessionRequest` (prompt 06).
 - Prompt 04 : `session-request.json` n'est pas encore écrit ; les choix véhicule et spéciale ne survivent à une réouverture que s'ils valent le défaut.
+- Prompt 05 : hors partie, `OptionCatalog.Open(content)` crée son `ControlsService` ; `OpenInGame(content, controls, GameBinding)` sert `GameHost.Options`. `BindCockpit` règle `Controls.Cockpit` sur `session.vehicle`.
+- Prompt 05 : `CockpitAdjustments.SetAbs/SetTc/SetBrakeBias/SetThrottle/SetEngineMap` sont la logique unique (appelée par `Adjust` et `VehicleSettingsSession.Set*`) ; `OptionBounds` porte `FfbGain*` et `WheelRange*`.
 
 ## Prompts
 
@@ -43,7 +45,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 02 — Scénarios « pause : », « contrôles : », entrées et surfaces vides](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Dossier utilisateur et contenu hors moteur](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Catalogue : partie, météo, rendu, simulation](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Catalogue : voiture, vue, commandes, retour de force](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Catalogue : voiture, vue, commandes, retour de force](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Requête de session, verrou et lancement](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Entrées transmises et clavier composé par l'hôte](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Pause autonome et reprise en deux temps](prompt-08.md) — À faire — dépend de 07
