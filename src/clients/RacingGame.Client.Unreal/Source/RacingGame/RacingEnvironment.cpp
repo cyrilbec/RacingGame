@@ -184,6 +184,13 @@ void ARacingEnvironment::BeginPlay()
 		Clouds->SetMaterial(CloudMaterial);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_CLOUD pret domaine=%d blend=%d"), (int32)Base->GetMaterial()->MaterialDomain, (int32)Base->GetBlendMode());
 	}
+	// Mirage de chaleur : instance dynamique de M_RgHeatHaze, poids pilote par Tick.
+	if (UMaterialInterface* HazeBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/M_RgHeatHaze.M_RgHeatHaze")))
+	{
+		HazeMaterial = UMaterialInstanceDynamic::Create(HazeBase, this);
+		Post->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(0.f, HazeMaterial));
+	}
+	else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : M_RgHeatHaze (tools/unreal/build-materials.ps1)"));
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
@@ -209,6 +216,26 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	Fog->SetFogDensity(Weather.FogDensity);
 	Post->Settings.bOverride_ColorSaturation = true;
 	Post->Settings.ColorSaturation = FVector4(Weather.Saturation, Weather.Saturation, Weather.Saturation, 1.f);
+
+	if (HazeMaterial && Post->Settings.WeightedBlendables.Array.Num() > 0)
+	{
+		float RoadZ = 0.f;
+		if (UWorld* World = GetWorld())
+			if (UGameInstance* GI = World->GetGameInstance())
+				if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
+				{
+					if (const rg_frame_view* View = Host->GetLastView())
+					{
+						const rg_session_info* Info = Host->GetSessionInfo();
+						// Route sous la voiture : Z du corps moins le rayon de roue (cm).
+						RoadZ = View->body.position.z - (Info ? Info->vehicle.wheel_radius_m * 100.f : 0.f);
+					}
+				}
+		const bool bOn = Weather.Heat > 0.001f && RacingRender::MirageAllowed();
+		Post->Settings.WeightedBlendables.Array[0].Weight = bOn ? 1.f : 0.f;
+		HazeMaterial->SetScalarParameterValue(TEXT("Heat"), Weather.Heat);
+		HazeMaterial->SetScalarParameterValue(TEXT("RoadZ"), RoadZ);
+	}
 
 	// Vent : 6 m/s, azimut 45 deg ; decalage ramene dans [0, 12000[.
 	const float Az = FMath::DegreesToRadians(FRacingCloudField::WindAzimuthDegrees);

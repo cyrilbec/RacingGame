@@ -52,6 +52,7 @@ private:
 	float OverrideHeat = NAN;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CloudMaterial;
 	UPROPERTY() TObjectPtr<UTexture2D> CoverageTexture;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> HazeMaterial;
 	FVector2D CloudOffset = FVector2D::ZeroVector;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;

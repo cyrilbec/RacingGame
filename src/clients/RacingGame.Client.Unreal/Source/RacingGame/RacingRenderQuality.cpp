@@ -33,6 +33,7 @@ namespace RacingRender
 	}
 
 	int32 CurrentQuality() { return GQuality; }
+	bool MirageAllowed() { return GQuality >= 2; }
 
 	void ApplyQuality(int32 Quality, ARacingEnvironment* Env)
 	{
