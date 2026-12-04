@@ -31,12 +31,14 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 01 : références figées de la requête de session : véhicule `2024_porsche_992_gt3_r`, spéciale `imola_2024`, conditions Dry 40 1 1 FromWeather « slick ». Le scénario « réglage au volant » lève NotImplementedException jusqu'au prompt 12.
 - Prompt 02 : `PauseScenarios.Rig` (hôte de vérification, replay 60 s via `WriteReplay`) réutilisable par les prompts 07 à 09. Le prompt 10 remplit `HostUserData.Open(content, 0, null, backends)` (surcharge interne) ; `GameHost.Loop` (interne) sert aux tests de pause et de couple.
 - Prompt 02 : identifiants simulés `simulated:<fixture>` ; `ffb.mode` écrit par `nameof(FfbMode.…)` ; actions = noms de `ControlActionKind`.
+- Prompt 03 : `HostPaths.EngineDirectory(engine)` interne (sans création ni seed) ; `UserDataDirectory` appelle `SeedControls` à chaque fois (sans effet si le fichier existe). `GodotContentStore` lit tout via `DirectoryHostContent` ; `ResPath` reste pour le visuel.
+- Prompt 03 : `verify_ffb_ui.gd`, `verify_stage_replay.gd`, `verify_fuel_menu.gd` lisent encore `user://` (non migrés) ; `render_quality.cfg` reste en `user://` jusqu'au prompt 04.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios « options : » et surfaces vides](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « pause : », « contrôles : », entrées et surfaces vides](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Dossier utilisateur et contenu hors moteur](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Dossier utilisateur et contenu hors moteur](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Catalogue : partie, météo, rendu, simulation](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Catalogue : voiture, vue, commandes, retour de force](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Requête de session, verrou et lancement](prompt-06.md) — À faire — dépend de 05
