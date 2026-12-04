@@ -140,6 +140,34 @@ public sealed partial class HostSettings
         return _rubber.Save(_directory);
     }
 
+    // Simulation (lecture publique et écriture sans ControlsService, pour le catalogue hors partie).
+
+    public SimulationSettingsView Simulation => ViewOf(SimulationSettings.Load(_directory));
+
+    /// <summary>Enregistre la fréquence de simulation (une valeur non prise en charge est refusée) ; faux si le fichier n'a pas pu être écrit.</summary>
+    public bool SetSimulationRate(int frequencyHz) =>
+        RacingGame.Session.SimulationRate.SupportedFrequenciesHz.Contains(frequencyHz)
+        && (SimulationSettings.Load(_directory) with { FrequencyHz = frequencyHz }).Save(_directory);
+
+    // Rendu (render-settings.json).
+
+    public static HostRenderQuality DefaultRenderQuality => HostRenderQuality.High;
+
+    public static HostDisplayMode DefaultDisplayMode => HostDisplayMode.Fullscreen;
+
+    public bool HasRenderFile => File.Exists(Path.Combine(_directory, RenderSettingsFile.FileName));
+
+    public HostRenderQuality RenderQuality => RenderSettingsFile.Load(_directory).QualityValue;
+
+    public HostDisplayMode DisplayMode => RenderSettingsFile.Load(_directory).DisplayValue;
+
+    public bool SetRenderQuality(HostRenderQuality quality) => RenderSettingsFile.Load(_directory).With(quality: quality).Save(_directory);
+
+    public bool SetDisplayMode(HostDisplayMode mode) => RenderSettingsFile.Load(_directory).With(display: mode).Save(_directory);
+
+    /// <summary>Importe le préréglage de qualité de l'ancien <c>render_quality.cfg</c>, sans toucher au mode d'affichage.</summary>
+    public void ImportRenderQuality(HostRenderQuality quality) => SetRenderQuality(quality);
+
     // Importation des anciens réglages (le client lit les .cfg, l'hôte persiste).
 
     public bool HasSimulationFile => File.Exists(Path.Combine(_directory, SimulationSettings.FileName));

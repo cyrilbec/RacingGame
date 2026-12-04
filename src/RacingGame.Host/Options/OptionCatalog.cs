@@ -1,19 +1,113 @@
+using System.Globalization;
+
 namespace RacingGame.Host;
 
-/// <summary>Catalogue d'options (contrat-options.md). Corps au prompt 04 et suivants.</summary>
-public sealed class OptionCatalog : IOptionCatalog
+/// <summary>
+/// Catalogue d'options (contrat-options.md) : table statique de descripteurs, lecture et écriture par délégués vers les magasins.
+/// Façade mince : les règles sont celles des magasins, les groupes sont dans <c>OptionCatalog.*.cs</c>. Thread de l'interface ou du moteur.
+/// </summary>
+public sealed partial class OptionCatalog : IOptionCatalog
 {
-    /// <summary>Catalogue hors partie sur le dossier utilisateur du contenu (prompt 04).</summary>
-    public static OptionCatalog Open(HostContent content) => throw new NotImplementedException();
+    private static readonly string[] AllGroups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
 
-    public IReadOnlyList<string> Groups => throw new NotImplementedException();
-    public string GroupLabel(string group) => throw new NotImplementedException();
-    public IReadOnlyList<OptionDescriptor> Descriptors => throw new NotImplementedException();
-    public OptionState GetState(string id) => throw new NotImplementedException();
-    public OptionSetResult Set(string id, OptionValue value) => throw new NotImplementedException();
-    public bool IsReadOnly => throw new NotImplementedException();
-    public long Revision => throw new NotImplementedException();
-    public void Reload() => throw new NotImplementedException();
-    public SessionRequest BuildRequest() => throw new NotImplementedException();
-    public void Flush() => throw new NotImplementedException();
+    private static readonly Dictionary<string, string> GroupLabels = new()
+    {
+        ["session"] = "Partie", ["weather"] = "Météo", ["car"] = "Voiture", ["controls"] = "Commandes", ["ffb"] = "Retour de force",
+        ["view"] = "Vue", ["render"] = "Rendu", ["simulation"] = "Simulation",
+    };
+
+    private static readonly IReadOnlyList<OptionChoice> NoChoices = [];
+
+    private readonly HostContent _content;
+    private readonly List<OptionEntry> _entries = [];
+    private readonly Dictionary<string, OptionEntry> _byId = new(StringComparer.Ordinal);
+    private OptionDescriptor[] _descriptors = [];
+    private HostSettings _settings;
+    private long _revision;
+
+    private OptionCatalog(HostContent content, ControlsService? controls)
+    {
+        _content = content;
+        Controls = controls;
+        _settings = HostSettings.Open(content.UserDataDirectory);
+        BuildSession();
+        BuildWeather();
+        BuildRender();
+        BuildSimulation();
+        _descriptors = [.. _entries.Select(e => e.Descriptor)];
+    }
+
+    /// <summary>Catalogue hors partie sur le dossier utilisateur du contenu (prompt 04).</summary>
+    public static OptionCatalog Open(HostContent content) => new(content, null);
+
+    /// <summary>Catalogue branché sur le <see cref="ControlsService"/> d'un <see cref="HostUserData"/>.</summary>
+    internal static OptionCatalog Open(HostContent content, ControlsService controls) => new(content, controls);
+
+    internal ControlsService? Controls { get; }
+
+    public IReadOnlyList<string> Groups => AllGroups;
+
+    public string GroupLabel(string group) => GroupLabels.TryGetValue(group, out string? label) ? label : group;
+
+    public IReadOnlyList<OptionDescriptor> Descriptors => _descriptors;
+
+    public bool IsReadOnly => false;
+
+    public long Revision => _revision;
+
+    public OptionState GetState(string id)
+    {
+        if (!_byId.TryGetValue(id, out OptionEntry? entry)) return new(default, false, false, NoChoices);
+        return new(entry.Read(), entry.Visible?.Invoke() ?? true, entry.Enabled?.Invoke() ?? true, entry.Choices?.Invoke() ?? NoChoices);
+    }
+
+    public OptionSetResult Set(string id, OptionValue value)
+    {
+        if (!_byId.TryGetValue(id, out OptionEntry? entry)) return new(OptionSetStatus.Rejected, default);
+        if (IsReadOnly) return new(OptionSetStatus.ReadOnly, entry.Read());
+        OptionState state = GetState(id);
+        if (!state.Visible || !state.Enabled) return new(OptionSetStatus.Rejected, state.Value);
+        OptionDescriptor d = entry.Descriptor;
+        OptionSetStatus status = OptionSetStatus.Applied;
+        switch (d.Kind)
+        {
+            case OptionKind.Toggle:
+                value = OptionValue.Of(value.AsBool);
+                break;
+            case OptionKind.Integer or OptionKind.Real:
+                if (double.IsNaN(value.Number) || double.IsInfinity(value.Number)) return new(OptionSetStatus.Rejected, state.Value);
+                double clamped = Math.Clamp(value.Number, d.Min, d.Max);
+                if (clamped != value.Number) status = OptionSetStatus.Clamped;
+                clamped = Math.Clamp(Math.Round(clamped / d.Step) * d.Step, d.Min, d.Max);
+                value = OptionValue.Of(d.Kind == OptionKind.Integer ? Math.Round(clamped) : Math.Round(clamped, 6));
+                break;
+            case OptionKind.Choice:
+                if (value.Choice is null || !state.Choices.Any(c => c.Id == value.Choice)) return new(OptionSetStatus.Rejected, state.Value);
+                value = OptionValue.Of(value.Choice);
+                break;
+        }
+
+        if (!entry.Write(value)) return new(OptionSetStatus.Rejected, entry.Read());
+        _revision++;
+        return new(status, entry.Read());
+    }
+
+    /// <summary>Relit les magasins (météo, gomme, rendu, simulation).</summary>
+    public void Reload()
+    {
+        _settings = HostSettings.Open(_content.UserDataDirectory);
+        _revision++;
+    }
+
+    /// <summary>Tout est écrit à chaque <c>Set</c> ; l'écriture de <c>session-request.json</c> viendra au prompt 06.</summary>
+    public void Flush() => Controls?.Flush();
+
+    private OptionEntry Add(OptionEntry entry)
+    {
+        _entries.Add(entry);
+        _byId.Add(entry.Descriptor.Id, entry);
+        return entry;
+    }
+
+    private static string Invariant(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

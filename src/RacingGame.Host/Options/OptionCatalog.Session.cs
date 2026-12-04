@@ -1,0 +1,114 @@
+namespace RacingGame.Host;
+
+// Groupe « session » : véhicule, spéciale, composé, carburant, masse, gomme, adversaires. Valeurs tenues en mémoire (requête)
+// ou dans les magasins météo et gomme ; l'écriture de session-request.json est au prompt 06.
+public sealed partial class OptionCatalog
+{
+    private static readonly (string Id, string Label, float Level)[] RubberLevels =
+        [("new", "Neuve", 0f), ("practice", "Essais", 0.5f), ("race", "Course", 1f)];
+
+    private static readonly IReadOnlyList<OptionChoice> RubberChoices = [.. RubberLevels.Select(r => new OptionChoice(r.Id, r.Label))];
+
+    private VehicleOption[] _vehicles = [];
+    private string[] _vehicleIds = [];
+    private StageOption[] _stages = [];
+    private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
+    private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [];
+    private int _vehicleIndex, _stageIndex, _fuelIndex, _opponents;
+    private double? _fuelLiters, _driverKg;
+    private string? _opponentVehicle;
+
+    private VehicleOption Vehicle => _vehicles[_vehicleIndex];
+
+    private string VehicleId => _vehicleIds[_vehicleIndex];
+
+    private StageOption Stage => _stages[_stageIndex];
+
+    private static string IdOf(VehicleOption vehicle) =>
+        Path.GetFileName(Path.GetDirectoryName(vehicle.ManifestPath.Replace('/', Path.DirectorySeparatorChar)))!;
+
+    private static double Density(VehicleOption v) => v.FuelDensityKgPerLiter > 0 ? v.FuelDensityKgPerLiter : 1;
+
+    private static double FuelMaxLiters(VehicleOption v) => Math.Max(1, v.FuelCapacityKg / Density(v));
+
+    private double FuelLiters => Math.Clamp(_fuelLiters ?? Vehicle.DefaultFuelKg / Density(Vehicle), 1, FuelMaxLiters(Vehicle));
+
+    private double DriverKg => Math.Clamp(_driverKg ?? Vehicle.DefaultDriverKg, OptionBounds.DriverMassMinKg, OptionBounds.DriverMassMaxKg);
+
+    private string OpponentVehicleId => _opponentVehicle is { } id && _vehicleIds.Contains(id) ? id : VehicleId;
+
+    private string Compound
+    {
+        get
+        {
+            string saved = _settings.Weather.Compound;
+            return Vehicle.TireCompounds.Any(c => c.Name == saved) ? saved : Vehicle.DefaultTireCompound;
+        }
+    }
+
+    private void BuildSession()
+    {
+        _vehicles = HostSettings.Vehicles(_content);
+        _stages = HostSettings.Stages(_content);
+        if (_vehicles.Length == 0 || _stages.Length == 0) throw new InvalidOperationException("Le contenu ne contient aucun véhicule ou aucune spéciale.");
+        _vehicleIds = [.. _vehicles.Select(IdOf)];
+        _vehicleChoices = [.. _vehicles.Select((v, i) => new OptionChoice(_vehicleIds[i], v.DisplayName))];
+        _stageChoices = [.. _stages.Select(s => new OptionChoice(s.Id, s.DisplayName))];
+        for (int i = 0; i < _vehicles.Length; i++)
+            _compoundChoices[_vehicleIds[i]] = [.. _vehicles[i].TireCompounds.Select(c => new OptionChoice(c.Name, c.Label))];
+
+        Add(new(new("session.vehicle", "session", "Véhicule", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(VehicleId), v => { SetVehicle(Array.IndexOf(_vehicleIds, v.Choice)); return true; })
+        { Choices = () => _vehicleChoices, InRequest = true });
+        Add(new(new("session.stage", "session", "Spéciale", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(Stage.Id), v => { _stageIndex = Array.FindIndex(_stages, s => s.Id == v.Choice); return true; })
+        { Choices = () => _stageChoices, InRequest = true });
+        Add(new(new("session.compound", "session", "Gommes", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(Compound), v => WriteWeather(w => w with { Compound = v.Choice! }))
+        { Choices = () => _compoundChoices[VehicleId], InRequest = true });
+        _fuelIndex = _entries.Count;
+        Add(new(new("session.fuel", "session", "Carburant", OptionKind.Real, OptionApply.NextStart, 1, FuelMaxLiters(Vehicle), 1, "L"),
+            () => OptionValue.Of(FuelLiters), v => { _fuelLiters = v.Number; return true; })
+        { Enabled = () => Vehicle.FuelSimulated, InRequest = true });
+        Add(new(new("session.driverMass", "session", "Masse du pilote", OptionKind.Real, OptionApply.NextStart,
+                OptionBounds.DriverMassMinKg, OptionBounds.DriverMassMaxKg, 1, "kg"),
+            () => OptionValue.Of(DriverKg), v => { _driverKg = v.Number; return true; })
+        { InRequest = true });
+        Add(new(new("session.rubber", "session", "Gomme sur la piste", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(RubberId(_settings.RubberLevel(Stage.Id))),
+            v => _settings.SetRubberLevel(Stage.Id, RubberLevels.First(r => r.Id == v.Choice).Level))
+        { Choices = () => RubberChoices, Enabled = () => Stage.HasRubberMap, InRequest = true });
+        Add(new(new("session.opponents", "session", "Adversaires", OptionKind.Integer, OptionApply.NextStart, 0, OpponentViews.MaxOpponents, 1, ""),
+            () => OptionValue.Of(_opponents), v => { _opponents = (int)v.Number; return true; })
+        { InRequest = true });
+        Add(new(new("session.opponentVehicle", "session", "Véhicule des adversaires", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(OpponentVehicleId), v => { _opponentVehicle = v.Choice; return true; })
+        { Choices = () => _vehicleChoices, Visible = () => _opponents > 0, InRequest = true });
+    }
+
+    private static string RubberId(float level) => RubberLevels.MinBy(r => Math.Abs(r.Level - level)).Id;
+
+    /// <summary>Change de véhicule : composé, carburant et masse reprennent les défauts du nouveau véhicule ; les listes sont en cache.</summary>
+    private void SetVehicle(int index)
+    {
+        _vehicleIndex = index;
+        _fuelLiters = null;
+        _driverKg = null;
+        if (_settings.Weather.Compound != Compound) WriteWeather(w => w with { Compound = Compound });
+        OptionEntry fuel = _entries[_fuelIndex];
+        fuel.Descriptor = fuel.Descriptor with { Max = FuelMaxLiters(Vehicle) };
+        if (_fuelIndex < _descriptors.Length) _descriptors[_fuelIndex] = fuel.Descriptor;
+    }
+
+    /// <summary>Requête de session issue des valeurs en cours ; l'écriture sur disque est au prompt 06.</summary>
+    public SessionRequest BuildRequest() => new()
+    {
+        VehicleId = VehicleId,
+        StageId = Stage.Id,
+        FuelLoadKg = Vehicle.FuelSimulated ? (float)(FuelLiters * Density(Vehicle)) : null,
+        DriverMassKg = (float)DriverKg,
+        RubberLevel = _settings.RubberLevel(Stage.Id),
+        Opponents = [.. Enumerable.Repeat(OpponentVehicleId, _opponents)],
+        Conditions = _settings.Conditions(Compound),
+    };
+}
