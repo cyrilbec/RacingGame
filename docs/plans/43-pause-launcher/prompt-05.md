@@ -5,7 +5,7 @@ Modèle : Sonnet, thinking medium
 Contrats à lire : [contrat-lien.md](contrat-lien.md).
 
 - Objectif et périmètre : section « Côté launcher » du contrat. Toute la séquence est dans `EngineSession` (`Host`) ; la fenêtre ne fait qu'obéir à `State` et `PausedPage`.
-  - `EngineSession` : `Launch` crée le `LauncherLink` et passe `{link}` ; `Update` lit le lien (`paused`, `resumed`, `ended`, `state`) ; `Options`, `IsLinked`, `PausedPage` ; `Resume`, `Restart`, `Quit`, `NewSession` dans l'ordre du contrat (`WindowFocus.Allow` avant l'envoi) ; lien rompu ou jeu sorti : retour au comportement du plan 25. Fichier scindé en `EngineSession.Link.cs` s'il dépasse 300 lignes.
+  - `EngineSession` : `Launch` crée le `LauncherLink` et passe `{link}` ; `Update` lit le lien (`paused`, `resumed`, `ended`, `state`) ; `Options`, `IsLinked`, `PausedPage` ; `Resume`, `Restart`, `Quit`, `NewSession` dans l'ordre du contrat (`WindowFocus.BringToFront(GameWindow)` avant l'envoi) ; lien rompu ou jeu sorti : retour au comportement du plan 25. Fichier scindé en `EngineSession.Link.cs` s'il dépasse 300 lignes.
   - Arguments par défaut de Godot : `-- --session {session} --link {link}` ; réglages enregistrés sans `{link}` : laissés tels quels (partie non liée).
   - Launcher : pages Partie et Retour de force liées à `EngineSession.Options` au lieu de `data.Options` (un seul point de liaison, repris quand `State` change) ; mention par `OptionDescriptor.Apply` ; page Commandes, test d'effet et sortie FFB inactifs hors `Ready` ; en `Paused` : fenêtre et boutons du contrat, page de `PausedPage` ; `resumed` : fenêtre rendue selon la variante du prompt 01.
   - Aucune règle dans le launcher : pas de type du lien, pas de `Process`, pas de P/Invoke (« frontière : launcher »).
