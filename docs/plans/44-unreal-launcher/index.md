@@ -42,6 +42,9 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - Prompt 07 : revue du diff sans défaut de frontière ; `ApplyDisplaySettings` borne la qualité par `RG_QUALITY_LOW` et `RG_QUALITY_ULTRA` ; `build-bench.ps1` corrigé (chemin vswhere), `run-bench.ps1` : empreintes JIT = AOT.
 - Prompt 07 : à surveiller en finalisation : « natif : empreinte du solveur » a échoué une fois au premier `run-bench.ps1` (cause non identifiée), puis réussi seul et dans `run-bench.ps1` relancé, sans modification.
 - Prompt 07 : non traité, HUD Unreal : une `FString` copiée par image pendant notice ou pause (sans effet mesurable).
+- Prompt 08 : docs mises à jour (portage-moteur §3-4, ARCHITECTURE, Host README « Racine native », README Unreal et Launcher, scénarios natif dans Physics.Headless README, tools/native README, README racine) ; dossier Unreal = `%APPDATA%\RacingGame\unreal`.
+- Prompt 08 : README Unreal corrigé (`UserDataDir` est vide dans `DefaultGame.ini`, la mention `Saved/RacingHost` était fausse) ; la phrase d'accès exclusif au volant a été retirée, aucun code ne la confirme.
+- Prompt 08 : avertissement de `check_docs.py` restant, ARCHITECTURE « Règles » 1212 mots (préexistant, hors périmètre).
 
 ## Prompts
 
@@ -52,5 +55,5 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - [Prompt 05 — Unreal : clavier, souris, pause et sortie](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Revue du diff](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Documentation](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Documentation](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
