@@ -20,7 +20,7 @@ internal static class SkidMarkScenarios
         {
             WheelTelemetry wheel = new(Contact, SurfaceType.TarmacDry, 4000f, Sliding ? 4000f : 0f,
                 0f, Sliding ? -1f : 0f, 0f, 0f, 0f, 0f, 0f)
-                { ContactPositionMeters = new Vector3(Tick * Speed / 400f, 0f, 0f) };
+                { ContactPositionMeters = new Vector3(Tick * Speed / 400f, 0f, 0f), TireSaturation = Sliding ? 6f : 0f };
             telemetry = new PhysicsTelemetry { SpeedMps = Speed, FrontLeft = wheel };
             return true;
         }
@@ -35,10 +35,66 @@ internal static class SkidMarkScenarios
     private static void Require(bool condition, string message)
     { if (!condition) throw new InvalidOperationException(message); }
 
+    private static WheelTelemetry Wheel(float saturation, float watts, bool contact = true) =>
+        new(contact, SurfaceType.TarmacDry, 4000f, watts / 40f, 0f, -1f, 0f, 0f, 0f, 0f, 0f) { TireSaturation = saturation };
+
+    /// <summary>Intensity law on synthetic wheels at 40 m/s: both the saturation past the peak and the friction power are required.</summary>
+    private static void Mapping()
+    {
+        SkidMarkSettings s = new();
+        float strong = 2f * s.FullWatts, far = 2f * s.FullSaturation;
+        float At(float saturation, float watts, bool contact = true) => s.Intensity(Wheel(saturation, watts, contact), 40f);
+        Require(s.OnsetSaturation >= 1f, $"un pneu ne marque pas avant le glissement de toute son empreinte (départ {s.OnsetSaturation:F2})");
+        Require(At(1f, strong) == 0f && At(s.OnsetSaturation, strong) == 0f, "pneu au pic d'adhérence : aucune trace, quelle que soit la puissance");
+        Require(At(far, s.StartWatts) == 0f, "glissement lent (manœuvre) : aucune trace");
+        Require(At(far, strong) == 1f, "glissement complet et puissant : trace pleine");
+        float middle = At(.5f * (s.OnsetSaturation + s.FullSaturation), strong);
+        Require(middle is > .4f and < .6f && At(.5f * (s.OnsetSaturation + s.FullSaturation), .5f * (s.StartWatts + s.FullWatts)) < middle,
+            $"trace graduée entre les seuils ({middle:F2})");
+        Require(At(far, strong, false) == 0f && At(float.NaN, strong) == 0f && At(far, float.NaN) == 0f, "sans contact ou entrées non finies : aucune trace");
+    }
+
+    private static float Strongest(SkidMarkSettings s, in PhysicsTelemetry t) =>
+        MathF.Max(MathF.Max(s.Intensity(t.FrontLeft, t.SpeedMps), s.Intensity(t.FrontRight, t.SpeedMps)),
+            MathF.Max(s.Intensity(t.RearLeft, t.SpeedMps), s.Intensity(t.RearRight, t.SpeedMps)));
+
+    /// <summary>Constant-radius corner: no mark while the tyres hold near the limit, marks once the car runs wide.</summary>
+    private static void Cornering(VehicleSpecs specs)
+    {
+        const float Radius = 100f, Share = .94f;
+        SkidMarkSettings settings = new();
+        float wide = 0f;
+        float limit = WetTireScenarios.Circle(specs, SurfaceType.TarmacDry, null, Radius, null, 70f, .8f,
+            (t, _) => wide = MathF.Max(wide, Strongest(settings, t))).PeakSpeed;
+        SkidMarkQueue queue = new();
+        SkidMarkEmitter emitter = new(settings, queue, null);
+        int tick = 0, points = 0;
+        float saturation = 0f, watts = 0f;
+        float heldG = WetTireScenarios.Circle(specs, SurfaceType.TarmacDry, null, Radius, Share * limit, 25f, observe: (t, speed) =>
+        {
+            if (++tick <= 10 * 400) return;
+            emitter.Process(1, in t);
+            while (queue.TryDequeue(out _)) points++;
+            foreach (WheelTelemetry w in (ReadOnlySpan<WheelTelemetry>)[t.FrontLeft, t.FrontRight, t.RearLeft, t.RearRight])
+            {
+                saturation = MathF.Max(saturation, w.TireSaturation);
+                watts = MathF.Max(watts, SkidMarkSettings.SlipPowerWatts(in w, t.SpeedMps));
+            }
+        }).MeanG;
+        Console.WriteLine($"  traces en appui, R {Radius:F0} m : limite {limit:F1} m/s ; tenu à {Share * limit:F1} m/s ({heldG:F2} g) saturation {saturation:F2}, {watts / 1000f:F1} kW de glissement, {points} points ; sortie large intensité {wide:F2}");
+        Require(watts > settings.StartWatts, $"l'appui tenu doit dissiper plus que le seuil de puissance pour éprouver le critère de saturation ({watts:F0} W)");
+        Require(points == 0, $"appui tenu à {Share:P0} de la vitesse limite : des pneus qui tiennent ne marquent pas ({points} points)");
+        Require(wide > 0f, "voiture qui sort large : les pneus qui glissent marquent");
+    }
+
     public static void Verify(VehicleSpecs specs)
     {
-        Braking(specs, false);
-        // In this speed range, ABS pressure release can take slip power below the default trace threshold.
+        Mapping();
+        Cornering(specs);
+        int locked = Braking(specs, false);
+        int regulated = Braking(specs, true);
+        Require(regulated * 50 <= locked, $"freinage ABS : {regulated} points contre {locked} roue bloquée (2 % au plus)");
+        // Low speed: the first bite may overshoot the peak before the ABS releases the pressure.
         Braking(specs, true, 45f, 22f);
         NormalDriving(specs);
         Probe probe = new();
@@ -101,7 +157,8 @@ internal static class SkidMarkScenarios
         for (int i = 0; i < 400; i++) session.Advance();
         Require(!session.SkidMarks.TryDequeue(out _), "roulage réel à 50 km/h sans trace");
     }
-    private static void Braking(VehicleSpecs specs, bool abs, float startKph = 160f, float endKph = 30f)
+    /// <summary>Full braking on dry tarmac; returns the number of points left by the front-left wheel.</summary>
+    private static int Braking(VehicleSpecs specs, bool abs, float startKph = 160f, float endKph = 30f)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         VehicleSimulator solver = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, 400);
@@ -110,6 +167,7 @@ internal static class SkidMarkScenarios
         session.ConfigureSkidMarks(new SkidMarkSettings());
         session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
         int starts = 0, count = 0, intense = 0;
+        float peakSaturation = 0f, peakIntensity = 0f;
         Vector3 previous = default;
         bool havePrevious = false;
         PhysicsTelemetry last = default;
@@ -117,6 +175,7 @@ internal static class SkidMarkScenarios
         {
             PublishedStep step = session.Advance();
             last = step.Telemetry.GetValueOrDefault();
+            peakSaturation = MathF.Max(peakSaturation, last.FrontLeft.TireSaturation);
             while (session.SkidMarks.TryDequeue(out SkidMarkSample sample))
             {
                 if (sample.Wheel != 0) continue;
@@ -125,16 +184,23 @@ internal static class SkidMarkScenarios
                     Require(MathF.Abs(Vector3.Distance(previous, sample.PositionMeters) - .05f) < .01f, "espacement au freinage");
                 previous = sample.PositionMeters; havePrevious = true; count++;
                 if (sample.Intensity01 > .8f) intense++;
+                peakIntensity = MathF.Max(peakIntensity, sample.Intensity01);
             }
             if (step.Vehicle.State.LinearVelocityMps.X <= endKph / 3.6f) break;
         }
         if (abs)
         {
             int cycles = (int)last.AbsModulator.CycleCount.X;
-            Require(cycles > 4 && Math.Abs(starts - cycles) <= 1, $"rubans ABS {starts}, cycles {cycles}");
-            Console.WriteLine($"  traces ABS {startKph:F0}–{endKph:F0} km/h : {starts} rubans pour {cycles} cycles");
+            // An ABS that regulates keeps the tyre near its peak: no solid mark, whatever the number of cycles.
+            Require(cycles > 4 && intense == 0, $"freinage ABS {startKph:F0}–{endKph:F0} km/h : {cycles} cycles, {intense} points intenses");
+            Console.WriteLine($"  traces ABS {startKph:F0}–{endKph:F0} km/h : {count} points en {starts} rubans pour {cycles} cycles, saturation max {peakSaturation:F2}, intensité max {peakIntensity:F2}");
         }
-        else Require(count > 10 && starts == 1 && intense > count * .8f, $"freinage bloqué : {count} points, {starts} rubans, {intense} intenses");
+        else
+        {
+            Require(count > 10 && starts == 1 && intense > count * .8f, $"freinage bloqué : {count} points, {starts} rubans, {intense} intenses");
+            Console.WriteLine($"  traces roue bloquée {startKph:F0}–{endKph:F0} km/h : {count} points en un ruban, saturation max {peakSaturation:F2}");
+        }
+        return count;
     }
     private static void Queue()
     {

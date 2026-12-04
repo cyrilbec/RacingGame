@@ -101,7 +101,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 
 ## Session, commandes et présentation
 
-- **Traces de glisse** : espacement de 5 ± 1 cm au freinage bloqué, un ruban par cycle ABS, aucune trace en roue libre à 50 km/h, file SPSC sans perte sous sa capacité.
+- **Traces de glisse** : espacement de 5 ± 1 cm au freinage bloqué ; aucune trace tant que le pneu tient (pic d'adhérence compris, appui tenu à 94 % de la vitesse limite sur un cercle de 100 m) ni en glissement lent, trace dès que la voiture sort large ; sous ABS, aucun point intense et 2 % au plus des points d'une roue bloquée sur le même freinage ; aucune trace en roue libre à 50 km/h, file SPSC sans perte sous sa capacité.
 - **Préfixes des scénarios de la frontière** : « options : » (catalogue, verrou, lecture seule, dossier utilisateur), « pause : » (arbitre, reprise), « contrôles : » (capture, suspension, télémétrie FFB), « frontière : » (dont « client image seule » et « launcher »), « architecture » (dont un seul appelant de `SetPaused`).
 - **Calage moteur** (`EngineStallScenarios.BrakedWithClutchReleased`) : Porsche freinée au point mort, embrayage relâché, sans gaz : `EngineStopped`, régime sous 25 tr/min dès 0,5 s. Fixe le comportement affiché par le HUD.
 - **Présentation** (`PresentationScenarios`) : interpolation entre publications espacées de quatre pas, rejet d’un état plus ancien, reset au changement d’essai (`AttemptChange`), plat de pneu repris sans interpolation.

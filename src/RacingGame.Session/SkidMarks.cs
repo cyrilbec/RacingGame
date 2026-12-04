@@ -40,10 +40,32 @@ public sealed class SkidMarkQueue
 public sealed record SkidMarkSettings
 {
     public float SpacingMeters { get; init; } = 0.05f;
+    /// <summary>Brush saturation (<c>WheelTelemetry.TireSaturation</c>, 1 = the whole patch slides) at which a mark starts.</summary>
+    public float OnsetSaturation { get; init; } = 1.2f;
+    /// <summary>Brush saturation of a full mark.</summary>
+    public float FullSaturation { get; init; } = 2.5f;
+    /// <summary>Friction power of the tread (W) at which a sliding tyre starts to mark, then marks fully.</summary>
     public float StartWatts { get; init; } = 4_000f;
     public float FullWatts { get; init; } = 30_000f;
     public float FrontWidthMeters { get; init; } = 0.30f;
     public float RearWidthMeters { get; init; } = 0.33f;
+
+    /// <summary>Friction power of the tread over the road (W): slip force times sliding speed on each axis.</summary>
+    public static float SlipPowerWatts(in WheelTelemetry w, float speedMps) =>
+        (MathF.Abs(w.LongitudinalForceNewtons) * MathF.Abs(w.LongitudinalSlipRatio) +
+            MathF.Abs(w.LateralForceNewtons) * MathF.Abs(MathF.Tan(w.SlipAngleRadians))) * MathF.Abs(speedMps);
+
+    /// <summary>
+    /// Mark intensity in [0,1]. A tyre marks the road once it slides past its peak: the intensity rises with the brush saturation
+    /// beyond the onset and with the friction power. A tyre that still holds leaves nothing, whatever the grip it uses.
+    /// </summary>
+    public float Intensity(in WheelTelemetry w, float speedMps)
+    {
+        if (!w.HasContact) return 0f;
+        float intensity = Math.Clamp((w.TireSaturation - OnsetSaturation) / (FullSaturation - OnsetSaturation), 0f, 1f) *
+            Math.Clamp((SlipPowerWatts(in w, speedMps) - StartWatts) / (FullWatts - StartWatts), 0f, 1f);
+        return float.IsFinite(intensity) ? intensity : 0f;
+    }
 }
 
 internal sealed class SkidMarkEmitter
@@ -58,6 +80,8 @@ internal sealed class SkidMarkEmitter
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (!float.IsFinite(settings.SpacingMeters) || settings.SpacingMeters <= 0f ||
+            !float.IsFinite(settings.OnsetSaturation) || settings.OnsetSaturation < 0f ||
+            !float.IsFinite(settings.FullSaturation) || settings.FullSaturation <= settings.OnsetSaturation ||
             !float.IsFinite(settings.StartWatts) || settings.StartWatts < 0f ||
             !float.IsFinite(settings.FullWatts) || settings.FullWatts <= settings.StartWatts ||
             !float.IsFinite(settings.FrontWidthMeters) || settings.FrontWidthMeters <= 0f ||
@@ -76,10 +100,8 @@ internal sealed class SkidMarkEmitter
     private void ProcessWheel(long attempt, int wheel, in WheelTelemetry w, float speed)
     {
         ref WheelState state = ref _wheels[wheel];
-        float power = (MathF.Abs(w.LongitudinalForceNewtons) * MathF.Abs(w.LongitudinalSlipRatio) +
-            MathF.Abs(w.LateralForceNewtons) * MathF.Abs(MathF.Tan(w.SlipAngleRadians))) * MathF.Abs(speed);
-        float intensity = Math.Clamp((power - _settings.StartWatts) / (_settings.FullWatts - _settings.StartWatts), 0f, 1f);
-        if (!w.HasContact || !float.IsFinite(intensity) || intensity <= 0f) { state = default; return; }
+        float intensity = _settings.Intensity(in w, speed);
+        if (intensity <= 0f) { state = default; return; }
         Vector3 position = w.ContactPositionMeters;
         if (!state.Active) { state.Active = true; state.StartsStrip = true; state.Previous = position; return; }
         Vector3 delta = position - state.Previous;
