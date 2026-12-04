@@ -17,6 +17,9 @@ public static class EngineLaunch
         return (s.ExecutablePath, arguments);
     }
 
+    /// <summary>Comme <see cref="Build(EngineLaunchSettings, string)"/>, et remplace aussi <c>{link}</c> par le nom du tube.</summary>
+    public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath, string linkName) => throw new NotImplementedException();
+
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
     public static string? FindRepositoryRoot(string startDirectory)
     {
@@ -26,7 +29,7 @@ public static class EngineLaunch
     }
 }
 
-public enum EngineSessionState : byte { Ready = 0, Running = 1 }
+public enum EngineSessionState : byte { Ready = 0, Running = 1, Paused = 2 }
 
 /// <summary>Processus d'un moteur lancé ; remplaçable dans les scénarios.</summary>
 internal interface IEngineProcess : IDisposable
@@ -40,7 +43,7 @@ internal sealed class SystemEngineProcess(Process process) : IEngineProcess
     public void Dispose() => process.Dispose();
 }
 
-public sealed class EngineSession : IDisposable
+public sealed partial class EngineSession : IDisposable
 {
     private readonly HostUserData _data;
     private readonly EngineLaunchSettings _settings;

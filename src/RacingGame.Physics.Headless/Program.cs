@@ -319,6 +319,14 @@ Run("pause : arbitre (raisons Editing, Replay, User dans tous les ordres)", Paus
 Run("pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)", PauseScenarios.Echap);
 Run("pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)", PauseScenarios.Reprise);
 Run("pause : couple (nul en Paused et Resuming, gain repart de 0, 0 octet par Tick)", PauseScenarios.Couple);
+Run("lien : protocole (aller-retour JSON, ligne inconnue ignorée, version 2 refusée)", LinkScenarios.Protocole);
+Run("lien : dialogue (hello, welcome, pid et poignées de fenêtre)", LinkScenarios.Dialogue);
+Run("lien : options à distance (state, Set distant, id inconnu, réglage au volant)", LinkScenarios.OptionsADistance);
+Run("lien : pause (Échap, FfbSettings, resume, couple nul, 0 octet par Tick)", LinkScenarios.Pause);
+Run("lien : recommencer et quitter (restart, quit, ended)", LinkScenarios.RecommencerEtQuitter);
+Run("lien : rupture (launcher détruit en PausedInLauncher)", LinkScenarios.Rupture);
+Run("lien : autonome (sans lien, plan 25 inchangé)", LinkScenarios.Autonome);
+Run("lien : session liée (EngineSession à démarreur simulé)", LinkScenarios.SessionLiee);
 Run("frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions sans clavier)", InputFrontierScenarios.ClavierHote);
 Run("frontière : rejeu (Espace, PageUp, PageDown, Retour arrière)", InputFrontierScenarios.Rejeu);
 Run("frontière : caméra libre (W, Tab, bouton secondaire)", InputFrontierScenarios.CameraLibre);

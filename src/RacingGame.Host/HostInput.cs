@@ -4,7 +4,7 @@ namespace RacingGame.Host;
 public enum HostPointerEvent : byte { Move = 0, Wheel = 1, SecondaryDown = 2, SecondaryUp = 3, MiddleDown = 4, MiddleUp = 5 }
 
 /// <summary>Pause décidée par l'hôte (le plan 43 ajoute PausedInLauncher = 3).</summary>
-public enum HostPauseState : byte { Running = 0, Paused = 1, Resuming = 2 }
+public enum HostPauseState : byte { Running = 0, Paused = 1, Resuming = 2, PausedInLauncher = 3 }
 
 /// <summary>Périphériques simulés pilotables par une vérification (fixtures : base, rim, pedals, handbrake, shifter).</summary>
 public sealed class HostSimulatedControls
