@@ -214,9 +214,23 @@ public partial class VehicleView
     internal WiperGeometry? ResolveWiperGeometry() => _wiper?.ResolveGeometry(_modelAxleMidpoint);
 
     /// <summary>
+    /// Blend distance of the cabin probe (m). Godot's default (1 m) exceeds the half-size of the box: the probe would only have its full
+    /// weight at the very centre, and the sky reflections of the larger probes (body, road) would fill the rest of the cabin.
+    /// </summary>
+    private const float CabinProbeBlendDistance = 0.1f;
+
+    /// <summary>
+    /// Layer of the cabin pieces (<c>visual.nodes.cabin</c>), added to <see cref="PlayerRenderLayer"/>. It lies outside the 20 layers of
+    /// the cull masks, so no camera or probe renders anything more or less: it only selects what the cabin probe lights.
+    /// </summary>
+    private const uint CabinPieceLayer = 1u << 20;
+
+    /// <summary>
     /// Interior reflection probe (<c>visual.cabinLighting</c>): inside its box the ambient light is a dark flat colour and the reflections
     /// come from the cabin instead of the sky. Child of the view, so it follows the car; <c>Once</c> captures a single time (the cabin is
     /// fixed in the vehicle frame), so there is no per-frame cost. No probe without the section or without the <c>DriverEye</c> marker.
+    /// With <c>visual.nodes.cabin</c> the probe only lights those pieces (the smaller probe wins over the body probe on them); without
+    /// it, every piece of the car inside the box, outer body and glass included.
     /// </summary>
     private void CreateCabinProbe()
     {
@@ -228,10 +242,13 @@ public partial class VehicleView
         _cabinProbe = new ReflectionProbe
         {
             Name = "CabinProbe",
-            Interior = true,
+            // Not an interior probe: the capture keeps the sky, seen through the windows only, so the cabin reflects its openings.
+            Interior = false,
             BoxProjection = true,
             Size = new Vector3(size[0], size[1], size[2]),
-            OriginOffset = Vector3.Zero,
+            BlendDistance = CabinProbeBlendDistance,
+            // Captured at eye height (free air between the seats), wherever the box is centred vertically.
+            OriginOffset = new Vector3(0f, Mathf.Clamp(-center[1], -size[1] * 0.45f, size[1] * 0.45f), 0f),
             AmbientMode = ReflectionProbe.AmbientModeEnum.Color,
             AmbientColor = new Color(r, g, b),
             AmbientColorEnergy = cabin.AmbientEnergy,
@@ -239,7 +256,33 @@ public partial class VehicleView
             UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
             Position = eye + new Vector3(center[0], center[1], center[2])
         };
+        if (TagCabinPieces()) _cabinProbe.ReflectionMask = CabinPieceLayer;
         AddChild(_cabinProbe);
+    }
+
+    /// <summary>Adds <see cref="CabinPieceLayer"/> to the visuals under the nodes of <c>visual.nodes.cabin</c>; false when none is found.</summary>
+    private bool TagCabinPieces()
+    {
+        if (_visualNodes?.Cabin is not { Count: > 0 } paths) return false;
+        bool any = false;
+        List<string> missing = [];
+        foreach (string path in paths)
+        {
+            if (_model.GetNodeOrNull(path) is not { } holder)
+            {
+                missing.Add(path);
+                continue;
+            }
+            foreach (Node node in holder.FindChildren("*", nameof(VisualInstance3D), owned: false).Prepend(holder))
+            {
+                // Mirror quads keep their own layer.
+                if (node is not VisualInstance3D visual || (visual.Layers & PlayerRenderLayer) == 0) continue;
+                visual.Layers |= CabinPieceLayer;
+                any = true;
+            }
+        }
+        if (missing.Count > 0) GD.PushWarning($"Cabin nodes not found in the model: {string.Join(", ", missing)}");
+        return any;
     }
 
     /// <summary>The cabin reflection probe, or null when the vehicle has no <c>visual.cabinLighting</c>.</summary>

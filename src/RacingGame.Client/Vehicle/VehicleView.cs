@@ -272,8 +272,9 @@ public partial class VehicleView : Node3D
         _startHoodCamera = HoodCameraPosition;
         _startRearCamera = RearCameraPosition;
         _startInteriorCamera = InteriorCameraPosition;
-        CreateCabinProbe();
+        // The body probe first: it puts every piece on the player's layer, to which the cabin probe adds its own layer.
         CreateReflectionProbe();
+        CreateCabinProbe();
     }
 
     private VehicleSurfaceState? _surfaceState;

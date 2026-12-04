@@ -102,7 +102,8 @@ internal static class FrontiereChargementScenarios
         Require((v.Visual.Nodes is null) == (visual.Nodes is null) && v.Visual.Nodes?.CenterMirror == visual.Nodes?.CenterMirror
             && v.Visual.Nodes?.Windshield == visual.Nodes?.Windshield && v.Visual.Nodes?.Harness == visual.Nodes?.Harness
             && v.Visual.Nodes?.WindowNet == visual.Nodes?.WindowNet && v.Visual.Nodes?.RearCameraScreen == visual.Nodes?.RearCameraScreen
-            && (v.Visual.Nodes?.SideMirrors ?? []).SequenceEqual(visual.Nodes?.SideMirrors ?? []), "Visual.Nodes");
+            && (v.Visual.Nodes?.SideMirrors ?? []).SequenceEqual(visual.Nodes?.SideMirrors ?? [])
+            && (v.Visual.Nodes?.Cabin ?? []).SequenceEqual(visual.Nodes?.Cabin ?? []), "Visual.Nodes");
         Require((v.Visual.Keychain is not null) == visual.KeychainEnabled, "Keychain activé");
         if (v.Visual.Keychain is { } k)
         {
