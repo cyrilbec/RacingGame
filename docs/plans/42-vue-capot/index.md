@@ -46,4 +46,4 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — Fait — validation différée, essai en jeu
 - [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — Fait — validation différée, essai en jeu
 - [Prompt 09 — Revue du diff](prompt-09.md) — Fait — revue par relecture
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — validation différée, plan non archivé
