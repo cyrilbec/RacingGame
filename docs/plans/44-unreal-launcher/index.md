@@ -45,6 +45,9 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - Prompt 08 : docs mises à jour (portage-moteur §3-4, ARCHITECTURE, Host README « Racine native », README Unreal et Launcher, scénarios natif dans Physics.Headless README, tools/native README, README racine) ; dossier Unreal = `%APPDATA%\RacingGame\unreal`.
 - Prompt 08 : README Unreal corrigé (`UserDataDir` est vide dans `DefaultGame.ini`, la mention `Saved/RacingHost` était fausse) ; la phrase d'accès exclusif au volant a été retirée, aucun code ne la confirme.
 - Prompt 08 : avertissement de `check_docs.py` restant, ARCHITECTURE « Règles » 1212 mots (préexistant, hors périmètre).
+- Prompt 09 : validation complète (suite headless complète, `verify-quick`) non relancée, décision de l'utilisateur. Contrôles faits après fusion de `main` dans la branche (`77bd42d`) : scénarios ciblés (`natif :`, options, launcher, frontière, architecture, lien, crissement) 71 verts, 1 rouge préexistant sur `main` (architecture : `VehiclePackageDefinition.cs` 501 lignes > 500, non corrigé) ; `publish-host.ps1` 17 exports ; build Unreal réussi, 3 tests Unreal verts.
+- Prompt 09 : essai en jeu depuis le launcher (moteur Unreal, Imola) validé par l'utilisateur, sans détail par geste. Un véhicule non importé dans Unreal donne un monde sans piste ni voiture avec le message « Contenu non importé » ; `tools/unreal/import-content.ps1 -Vehicle <id>` le règle (911 GT3 R importée pendant l'essai, Mercedes-AMG GT3 et Sebring non importés).
+- Prompt 09 : restes : avertissement FMOD au démarrage sous Unreal ; `Content/` et le build Unreal ne sont pas suivis par git, à refaire dans le dépôt principal après fusion (`publish-host.ps1`, `tools/unreal/build.ps1`, `import-content.ps1`).
 
 ## Prompts
 
@@ -56,4 +59,4 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Revue du diff](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Documentation](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
+- [Prompt 09 — Finalisation](prompt-09.md) — Fait — dépend de 08 — essai en jeu
