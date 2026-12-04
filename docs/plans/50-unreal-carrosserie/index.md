@@ -26,12 +26,15 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 01 : RG_ONLY=architecture en échec signalé préexistant : VehiclePackageDefinition.cs 501 lignes > 500.
 - Prompt 02 : GetVehicleVisual et rg_host_vehicle_visual liés ; capture-track-render.ps1 -Views car (imola_2024 seul), vues avant34, profil, arriere34 cadrées à l'œil (captures/rendu-unreal/p02) ; RoadApiTest passé en version 4.
 - Prompt 02 : forçages discC et dirt lus mais non appliqués (prompt 06) ; sens du lacet (90 = côté gauche) non comparé à Godot.
+- Prompt 03 : brillance Substrate 5.8 = entrées du Slab « Glint Density » (1 = aucune paillette) et « Glint UVs » ; couche verticale Top, Bottom, Top Thickness ; GBuffer adaptatif actif (ProjectGBufferFormat=1, Glints=1).
+- Prompt 03 : paramètres BaseColor, MetallicFactor, RoughnessFactor, EmissiveFactor, EmissiveStrength, FlakeSize 0,1 (à régler), BrakeDust, GlowColor, GlowEnergy, Tint, Opacity ; film projeté vue de dessus (2,1 × 4,8 m) via CarOrigin, CarForward, CarRight, CarUp, à alimenter aux prompts 05/06.
+- Prompt 03 : build-materials.ps1 reçoit -AllowCommandletRendering (70 à 130 s) : révèle M_RgRoadDebug (plan 49) en échec de compilation ; 8/8 maîtres compilés, non encore vus à l'écran.
 
 ## Prompts
 
 - [Prompt 01 — API C version 4 : visuel du véhicule](prompt-01.md) — Fait
 - [Prompt 02 — Liaison Unreal de la version 4 et vues de la voiture](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Maîtres de matériaux par rôle](prompt-03.md) — À faire
+- [Prompt 03 — Maîtres de matériaux par rôle](prompt-03.md) — Fait
 - [Prompt 04 — Re-parentage des matériaux de la voiture à l'import](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
 - [Prompt 05 — État de surface : saleté, mouillé, poussière, incandescence](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Film d'eau de la carrosserie](prompt-06.md) — À faire — dépend de 05 — essai en jeu
