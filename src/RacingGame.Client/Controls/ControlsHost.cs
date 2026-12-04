@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Godot;
-using RacingGame.Client.Assembly;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Host;
@@ -8,8 +7,8 @@ using RacingGame.Host;
 namespace RacingGame.Client.Controls;
 
 /// <summary>
-/// Autoload Godot de la commande : relaie fenêtre, focus, touches et image vers <see cref="ControlsService"/> (qui porte profils,
-/// périphériques, retour de force et pilotage), créé une fois et emprunté par <c>GameHost</c>. Raccord temporaire : les membres
+/// Autoload Godot de la commande : relaie focus, touches, souris et image vers le <see cref="ControlsService"/> composé par
+/// <c>GameHost</c> (profils, périphériques, retour de force, pilotage). Le client n'en crée plus. Raccord temporaire : les membres
 /// ci-dessous servent encore l'interface (écran des commandes, panneau FFB) et les scripts de vérification.
 /// </summary>
 public partial class ControlsHost : Node
@@ -22,8 +21,8 @@ public partial class ControlsHost : Node
 
     public static ControlsHost Get(Node context) => context.GetNode<ControlsHost>("/root/ControlsHost");
 
-    /// <summary>Service partagé : profils, sources de commande, retour de force. Valable après <c>_Ready</c>.</summary>
-    internal ControlsService Service { get; private set; } = null!;
+    /// <summary>Service de la partie en cours (celui que <c>GameHost</c> compose) ; lève une exception sans partie composée.</summary>
+    internal ControlsService Service => Game?.Controls ?? throw new InvalidOperationException("Aucune partie en cours.");
 
     /// <summary>Per-vehicle cockpit, seat, FOV and mirror settings.</summary>
     public VehicleSettingsSession Cockpit => Service.Cockpit;
@@ -53,48 +52,27 @@ public partial class ControlsHost : Node
     {
         ProcessMode = ProcessModeEnum.Always;
         Window window = GetWindow();
-        bool headless = DisplayServer.GetName() == "headless";
-        nint handle = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(
-            DisplayServer.HandleType.WindowHandle, window.GetWindowId());
-        Service = new ControlsService(new ControlsServiceOptions
-        {
-            UserDataDirectory = LegacySettingsImporter.SettingsDirectory,
-            WindowHandle = handle,
-            IsKeyDown = code => Input.IsPhysicalKeyPressed((Key)code),
-            Focused = headless || window.HasFocus()
-        });
-        if (headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal))
-        {
-            ControlsSimulation simulation = new() { Name = "ControlsSimulation" };
-            Service.AddBackend(simulation.Backend);
-            AddChild(simulation);
-        }
         window.FocusEntered += OnFocusEntered;
         window.FocusExited += OnFocusExited;
     }
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest) Service?.Flush();
+        if (what == NotificationWMCloseRequest) Game?.Controls.Flush();
     }
 
     public override void _ExitTree()
     {
-        if (Service is null) return;
         GetWindow().FocusEntered -= OnFocusEntered;
         GetWindow().FocusExited -= OnFocusExited;
-        Service.Dispose();
     }
 
     public override void _Input(InputEvent @event)
     {
-        if (Service is not null && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: not Key.None } key)
-        {
-            int code = (int)key.PhysicalKeycode;
-            if (Game is { } game) game.NotifyKeyPress(code, Stopwatch.GetTimestamp());
-            else Service.NotifyKeyPress(code, Stopwatch.GetTimestamp());
-        }
-        else if (Game is { } host) ForwardPointer(host, @event);
+        if (Game is not { } host) return;
+        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: not Key.None } key)
+            host.NotifyKeyPress((int)key.PhysicalKeycode, Stopwatch.GetTimestamp());
+        else ForwardPointer(host, @event);
     }
 
     private void ForwardPointer(GameHost host, InputEvent @event)
@@ -122,16 +100,12 @@ public partial class ControlsHost : Node
         }
     }
 
-    public override void _Process(double delta) => Service?.Update(delta);
+    public override void _Process(double delta) => Game?.Controls.Update(delta);
 
     private void OnFocusEntered() => SetFocused(true);
     private void OnFocusExited() => SetFocused(false);
 
-    private void SetFocused(bool focused)
-    {
-        if (Game is { } game) game.SetFocused(focused);
-        else Service.SetFocused(focused);
-    }
+    private void SetFocused(bool focused) => Game?.SetFocused(focused);
 
     public void BeginEditing() => Service.BeginEditing();
     public void EndEditing() => Service.EndEditing();
