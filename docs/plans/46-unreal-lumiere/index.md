@@ -43,6 +43,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 11 : post-traitement posé (AutoExposureBias 0,0 ; brûlé 0 ; luma sec 0,447 / couvert 0,449 / pluie 0,453).
 - Prompt 12 : M_RgHeatHaze (BL_SceneColorAfterDOF) ; coût mirage sur ligne +0,22 ms ; poids nul +0,8 %.
 - Prompt 13 : r.Substrate=True ; gpu_ms inchangés (ligne 3,440) ; luma sec max 0,012.
+- Plan clos à la demande de l'utilisateur : prompts 14 (non validé), 15 et 16 non lancés. Corrections non commitées (RacingCapture.cpp, DefaultEngine.ini) exclues.
 
 ## Prompts
 
@@ -59,6 +60,6 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 11 — Post-traitement](prompt-11.md) — Fait — rendu flou/grain non vu à l'œil
 - [Prompt 12 — Mirage de chaleur](prompt-12.md) — Fait — ondulation à l'œil non confirmée sur ligne/vitesse
 - [Prompt 13 — Substrate](prompt-13.md) — Fait — rendu Substrate non contrôlé à l'œil
-- [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — À faire — dépend de 12 — cible révisée à 60 i/s (dérogation confirmée par l'utilisateur ; 180 i/s reste l'objectif)
+- [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — À faire — mesure de cadence non faite (résolution 1536×864 : écran distant ; ignorée sur décision de l'utilisateur)
 - [Prompt 15 — DLSS](prompt-15.md) — À faire — dépend de 14 — essai en jeu ; plugin NVIDIA à installer avant
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
