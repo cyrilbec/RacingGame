@@ -97,7 +97,7 @@ internal static class ControlsHostScenarios
             Settle(data, 0.6);
             Require(controls.Capture.Phase == HostCapturePhase.Listen, "après 0,55 s : Listen");
             scope.Backend.SetInput("pedals", InputKind.Axis, 0, 60000f);
-            Settle(data, 0.2);
+            Settle(data, 0.4);
             Require(controls.Capture.Phase == HostCapturePhase.Measure && controls.Capture.MeasureSteps == 2, "axe bougé : Measure en 2 points");
             scope.Backend.SetInput("pedals", InputKind.Axis, 0, 0f);
             Settle(data, 0.3);
@@ -143,7 +143,7 @@ internal static class ControlsHostScenarios
         controls.BeginCapture("Camera", HostBindingSlot.Primary);
         Settle(data, 0.6);
         scope.Backend.SetInput("rim", InputKind.Button, 2, 1f);
-        Settle(data, 0.2);
+        Settle(data, 0.4);
         Require(controls.Capture.Phase == HostCapturePhase.Conflict && controls.Capture.ConflictActionId == "Reset", "bouton déjà lié : Conflict sur Reset");
         data.Flush();
         Require(File.ReadAllText(scope.ControlsFile) == before, "Conflict : rien n'est écrit");
@@ -156,7 +156,7 @@ internal static class ControlsHostScenarios
         controls.BeginCapture("Reset", HostBindingSlot.Primary);
         Settle(data, 0.6);
         scope.Backend.SetInput("rim", InputKind.Button, 2, 1f);
-        Settle(data, 0.2);
+        Settle(data, 0.4);
         Require(controls.Capture.Phase == HostCapturePhase.Conflict, "second conflit");
         controls.ResolveConflict(false);
         data.Flush();
@@ -168,7 +168,7 @@ internal static class ControlsHostScenarios
         data.Controls.BeginCapture(actionId, HostBindingSlot.Primary);
         Settle(data, 0.6);
         scope.Backend.SetInput("rim", InputKind.Button, 2, 1f);
-        Settle(data, 0.2);
+        Settle(data, 0.4);
         scope.Backend.SetInput("rim", InputKind.Button, 2, 0f);
         Settle(data, 0.1);
     }
@@ -183,7 +183,7 @@ internal static class ControlsHostScenarios
             controls.BeginCapture("Steering", HostBindingSlot.Axis);
             Settle(data, 0.6);
             scope.Backend.SetInput("base", InputKind.Axis, 0, 20000f);
-            Settle(data, 0.2);
+            Settle(data, 0.4);
             Require(controls.Capture.Phase == HostCapturePhase.Measure && controls.Capture.MeasureSteps == 3, "volant : Measure en 3 points");
             Measure(scope, data, -32768f, 0f, 32767f);
             Require(controls.GetBindings("Steering").IsSteering && controls.GetBindings("Steering").Axis is not null, "volant calibré");

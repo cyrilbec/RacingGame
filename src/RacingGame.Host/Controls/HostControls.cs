@@ -25,7 +25,7 @@ public readonly record struct HostDrivingPreview(float Steering, float Throttle,
 /// Commandes côté hôte, hors partie (contrat-controles.md) : périphériques, profils, liaisons, aperçu. Partage le
 /// <see cref="ControlsService"/> de <see cref="HostUserData"/>. Édition immédiate : chaque écriture clone le profil actif, le valide,
 /// puis l'écrit par <see cref="ControlsService.Apply"/> ; refus → <see cref="HostControlsResult.Rejected"/>, rien n'est écrit.
-/// La capture, la calibration et l'assistant (prompt 11), le retour de force (prompt 12) ne sont pas encore branchés.
+/// Capture, calibration et assistant : HostControls.Capture.cs ; le retour de force (prompt 12) n'est pas encore branché.
 /// </summary>
 public sealed partial class HostControls
 {
@@ -45,20 +45,19 @@ public sealed partial class HostControls
     public bool IsSuspended => _service.IsSuspended;
     public IReadOnlyList<string> Messages => _messages;
 
-    public void NotifyKeyPress(int code) { }   // capture : prompt 11
-    public void SetFocused(bool focused) => _service.SetFocused(focused);
-
     /// <summary>Une image : échantillons, détection de périphériques, aperçu. Appelé par <see cref="HostUserData.Update"/>.</summary>
     internal void Update(double deltaSeconds)
     {
         _service.Update(deltaSeconds);
         if (DevicesChanged()) { Rebuild(); _revision++; }
         UpdatePreview();
+        UpdateCapture(deltaSeconds);
     }
 
     internal void SetSuspended(bool suspended)
     {
         if (suspended == _service.IsSuspended) return;
+        if (suspended) Abort(null);
         _service.SetSuspended(suspended);
         Rebuild();
         _revision++;
@@ -110,17 +109,7 @@ public sealed partial class HostControls
 
     private static bool IsKeyboard(DeviceIdentity device) => device.Backend == ControlDefaults.KeyboardDevice.Backend;
 
-    // Prompts 11 et 12 : capture, calibration, assistant, retour de force.
-    public void BeginIdentification(int issueIndex) { }
-    public void BeginCapture(string actionId, HostBindingSlot slot) { }
-    public void BeginCalibration(string actionId) { }
-    public void StartWizard() { }
-    public HostCaptureState Capture { get; } = new(HostCapturePhase.Idle, null, "", [], 0, 0, null);
-    public void ChooseCandidate(int index, bool held) { }
-    public void ConfirmMeasure() { }
-    public HostControlsResult ResolveConflict(bool replace) => HostControlsResult.Rejected;
-    public void CancelCapture() { }
-
+    // Prompt 12 : retour de force.
     public string FeedbackStatus => throw new NotImplementedException();
     public IReadOnlyList<HostFfbOutput> FeedbackOutputs => throw new NotImplementedException();
     public HostControlsResult SelectFeedbackOutput(string deviceId, int actuatorCode) => throw new NotImplementedException();
