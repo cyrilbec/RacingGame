@@ -10,7 +10,7 @@ Contrats à lire : [contrat-salissures-avant.md](contrat-salissures-avant.md).
   - `src/RacingGame.Client/Vehicle/VehicleSurfaceMaterials.cs` (~l.263-280) ;
   - shaders `src/RacingGame.Client/Vehicle/CarSurfaceCommon.gdshaderinc` (~l.8-10, ~l.49-98) et `CarSurface.gdshaderinc` (~l.97-103).
 - Scénario : chercher `VehicleSurfaceState` dans `src/RacingGame.Physics.Headless`. S'il y est testé, y ajouter le cas de référence du contrat (6 km à 50 m/s). Sinon, vérifier la loi par un test du même calcul extrait dans une méthode statique pure, appelée par l'état.
-- Capture : l'état `sale` de `tools/capture-car-render.ps1` / `capture_car_render.gd` règle aussi `bugs = 0,6` et `rubber_specks = 0,4`. Capturer la vue `capot` et la vue `34avant` de la 911 Cup en `propre` et en `sale`, puis regarder les images : les taches doivent rester discrètes, à l'échelle du millimètre, sans motif répété visible.
-- Scénarios d'itération : `RG_ONLY=surface|salissure` (ou le fragment des scénarios trouvés).
+- Capture reportée après l'essai utilisateur (non lancée) : le compte rendu indique les chemins à regarder.
+- Pas de test pendant le développement : ne lancer ni build, ni RG_ONLY, ni verify-quick, ni Godot. Le code est écrit par lecture du contrat ; l'utilisateur teste en fin de plan (prompt 10).
 - Essai en jeu restant : 10 tours de Sebring ; les insectes apparaissent sur le bord avant du capot.
 - Critère de sortie : loi vérifiée, captures regardées et chemins donnés dans le compte rendu.
