@@ -821,6 +821,11 @@ bool Skipped(string name)
 void RunTuned(string name, Action test)
 {
     if (!CheckFilter.Matches(name, onlyFragments)) return;
+    if (listOnly)
+    {
+        Console.WriteLine($"LIST  {name}");
+        return;
+    }
     if (runIndex++ % shard.Count != shard.Index || Skipped(name)) return;
     executed++;
     long start = System.Diagnostics.Stopwatch.GetTimestamp();

@@ -252,15 +252,21 @@ try {
 
     $null = Invoke-Step 'headless lots' {
         # Each run is split into shards (RG_SHARD=i/n): separate processes started together, logs printed in order at the end.
-        # RG_SKIP : controles trop longs pour la passe rapide, gardes par la suite headless complete (dotnet run, fin de plan).
-        $env:RG_SKIP = $quickSkip
-        $runs = @(@{ Name = 'suite'; Arguments = $scenarios; Shards = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount - 2, 8)) })
+        # RG_SKIP : controles trop longs pour la passe rapide ($quickSkip), gardes par la suite headless complete (dotnet run, fin de plan).
+        # Controles longs (70 a 90 s chacun) : un processus chacun (RG_ONLY), exclus des lots de la suite, qu'ils allongeaient
+        # au hasard de la repartition modulo (lots de 180 s contre 60 s). Fragments ASCII uniques (RG_LIST=1 pour verifier).
+        $heavyChecks = @('identiques au bit', 'IA mouill', 'gt3_cup : wet', 'pneus pluie : compos')
+        $runs = @(@{ Name = 'suite'; Arguments = $scenarios; Shards = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount - 2, 8))
+            Skip = (@($quickSkip) + $heavyChecks) -join '|' })
+        for ($h = 0; $h -lt $heavyChecks.Count; $h++) {
+            $runs += @{ Name = "long$($h + 1)"; Arguments = $scenarios; Shards = 1; Only = $heavyChecks[$h]; Skip = $quickSkip }
+        }
         # Shipped stages, then the test-only stages kept with the headless project (three checks each).
         @((Join-Path $client 'stages'), (Join-Path $repository "$headlessProject/fixtures/stages")) |
             Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
             ForEach-Object { Get-ChildItem -Directory -LiteralPath $_ } | ForEach-Object {
             if (Test-Path -LiteralPath (Join-Path $_.FullName 'stage.json') -PathType Leaf) {
-                $runs += @{ Name = $_.Name; Arguments = $scenarios + @('--stage', $_.Name); Shards = 3 }
+                $runs += @{ Name = $_.Name; Arguments = $scenarios + @('--stage', $_.Name); Shards = 3; Skip = $quickSkip }
             }
         }
         $shardDirectory = (New-Item -ItemType Directory -Path "artifacts/verification/headless-$([guid]::NewGuid())" -Force).FullName
@@ -268,6 +274,8 @@ try {
         $shards = foreach ($run in $runs) {
             for ($i = 0; $i -lt $run.Shards; $i++) {
                 $env:RG_SHARD = "$i/$($run.Shards)"
+                $env:RG_SKIP = $run.Skip
+                $env:RG_ONLY = $run.Only
                 $log = Join-Path $shardDirectory "$($run.Name)-$i"
                 $process = Start-Process dotnet -NoNewWindow -PassThru -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" `
                     -ArgumentList ($run.Arguments | ForEach-Object { '"' + $_ + '"' })
@@ -277,11 +285,12 @@ try {
         }
         $env:RG_SHARD = $previousShard
         $env:RG_SKIP = $callerSkip
+        $env:RG_ONLY = $null
         $failedShards = @()
         foreach ($shard in $shards) {
             $shard.Process.WaitForExit()
             Get-Content -LiteralPath "$($shard.Log).out", "$($shard.Log).err" -Encoding UTF8 | ForEach-Object { Write-Host $_ }
-            if ($shard.Process.ExitCode -ne 0) { $failedShards += $shard.Label }
+            if ($shard.Process.ExitCode -ne 0) { $failedShards += "$($shard.Label) (code $($shard.Process.ExitCode))" }
         }
         if ($failedShards) { throw "Echec des scenarios : $($failedShards -join ', '). Journaux : $shardDirectory" }
     }
