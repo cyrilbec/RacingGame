@@ -50,6 +50,14 @@ public sealed class UserDataLock : IDisposable
         return false;
     }
 
+    /// <summary>Variante sans allocation de dossier : <paramref name="directories"/> préparés une fois par l'appelant.</summary>
+    internal static bool IsAnyHeld(string[] directories)
+    {
+        foreach (string directory in directories)
+            if (IsHeld(directory)) return true;
+        return false;
+    }
+
     public void Dispose()
     {
         _stream?.Dispose();

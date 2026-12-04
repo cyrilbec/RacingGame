@@ -11,6 +11,7 @@ public sealed class HostUserData : IDisposable
     private bool _readOnly;
     private double _sinceCheck, _sinceSuspendCheck;
     private readonly HostControls _hostControls;
+    private readonly string[] _engineDirectories = Array.ConvertAll(Enum.GetValues<HostEngine>(), HostPaths.EngineDirectory);
 
     private HostUserData(HostContent content, ControlsService controls)
     {
@@ -49,7 +50,7 @@ public sealed class HostUserData : IDisposable
         if ((_sinceSuspendCheck += deltaSeconds) >= 0.05)
         {
             _sinceSuspendCheck = 0;
-            _hostControls.SetSuspended(UserDataLock.IsAnyHeld());
+            _hostControls.SetSuspended(UserDataLock.IsAnyHeld(_engineDirectories));
         }
         _hostControls.Update(deltaSeconds);
         _sinceCheck += deltaSeconds;
