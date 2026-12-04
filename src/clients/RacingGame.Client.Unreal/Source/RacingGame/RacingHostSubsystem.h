@@ -39,6 +39,8 @@ public:
 	void ApplyDisplaySettings();
 	/** Repère de route à une station (m) : centre (cm, repère du moteur) et direction horizontale unitaire. Faux sans hôte ou sur erreur de l'export. */
 	bool RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const;
+	/** Visuel du véhicule (0 = joueur, 1..n = adversaires) : pointeur valable jusqu'à DestroyHost. Nul sans hôte ou sur erreur (journal LogRacingHost, une fois). */
+	const rg_vehicle_visual_info* GetVehicleVisual(int32 Vehicle) const;
 	/** Maillage et grilles de la superposition de route (pointeurs valables jusqu'à DestroyHost). Faux sans hôte ou sur erreur (journal LogRacingHost, une fois) ; ready = 0 rend vrai, l'appelant réessaie à une image suivante. */
 	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
 	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */

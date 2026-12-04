@@ -26,6 +26,20 @@
 
 namespace RacingCapture
 {
+	FPose ComputeCarPose(const FVector& Centre, const FVector& Forward, float YawDeg, float DistanceM, float HeightM, float PitchDeg)
+	{
+		// Gauche de la voiture : meme convention que ComputePose (lacet 90 = cote gauche, sens trigonometrique vu de dessus).
+		const FVector Left = FVector(Forward.Y, -Forward.X, 0.0).GetSafeNormal();
+		const float Yaw = FMath::DegreesToRadians(YawDeg);
+		const FVector Direction = Forward * FMath::Cos(Yaw) + Left * FMath::Sin(Yaw);
+		FPose Pose;
+		Pose.Location = Centre + Direction * (DistanceM * 100.0) + FVector(0, 0, HeightM * 100.0);
+		const FVector Target = Centre + FVector(0, 0, 40.0);
+		Pose.Rotation = FRotationMatrix::MakeFromX(Target - Pose.Location).Rotator();
+		Pose.Rotation.Pitch += PitchDeg;
+		return Pose;
+	}
+
 	FPose ComputePose(const FRoadPoint& Here, const FRoadPoint& Ahead, float OffsetM, float HeightM, float PitchDeg)
 	{
 		const FVector Left = FVector(Here.Forward.Y, -Here.Forward.X, 0.0).GetSafeNormal();
@@ -76,6 +90,8 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("cloudCover"), N)) CloudCover = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("rain"), N)) Rain = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("heat"), N)) Heat = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("discC"), N)) DiscTempC = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("dirt"), N)) DirtForce = static_cast<float>(N);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("exec"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
@@ -94,6 +110,15 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 			if (O->TryGetNumberField(TEXT("height"), D)) View.Height = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("lookAhead"), D)) View.LookAhead = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
+			const TSharedPtr<FJsonObject>* Car = nullptr;
+			if (O->TryGetObjectField(TEXT("car"), Car) && Car->IsValid())
+			{
+				View.bCar = true;
+				if ((*Car)->TryGetNumberField(TEXT("yawDeg"), D)) View.CarYaw = static_cast<float>(D);
+				if ((*Car)->TryGetNumberField(TEXT("distanceM"), D)) View.CarDistance = static_cast<float>(D);
+				if ((*Car)->TryGetNumberField(TEXT("heightM"), D)) View.CarHeight = static_cast<float>(D);
+				if ((*Car)->TryGetNumberField(TEXT("pitchDeg"), D)) View.CarPitch = static_cast<float>(D);
+			}
 			Views.Add(View);
 		}
 	}
@@ -157,6 +182,13 @@ bool ARacingCaptureDirector::PoseView(const FView& View)
 	ARacingCarPawn* Pawn = FindPawn();
 	const rg_session_info* Info = Host ? Host->GetSessionInfo() : nullptr;
 	if (!Host || !Pawn || !Info) { Fail(TEXT("hote ou voiture absents")); return false; }
+	if (View.bCar)
+	{
+		const FVector Forward = FVector(Pawn->GetActorForwardVector().X, Pawn->GetActorForwardVector().Y, 0.0).GetSafeNormal();
+		const RacingCapture::FPose Pose = RacingCapture::ComputeCarPose(Pawn->GetActorLocation(), Forward, View.CarYaw, View.CarDistance, View.CarHeight, View.CarPitch);
+		Pawn->SetCameraOverride(Pose.Location, Pose.Rotation, FovVerticalDeg);
+		return true;
+	}
 	float Station;
 	if (View.bStartStation) Station = Info->stage.start_station_m;
 	else if (View.StationNumber < 1.0) Station = static_cast<float>(View.StationNumber) * Info->stage.road_length_m;

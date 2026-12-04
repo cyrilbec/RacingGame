@@ -274,6 +274,24 @@ int32 URacingHostSubsystem::CopyRoadTexture(int32 Kind, TArray<uint8>& Out) cons
 	return Out.Num();
 }
 
+const rg_vehicle_visual_info* URacingHostSubsystem::GetVehicleVisual(int32 Vehicle) const
+{
+	if (!Host || !Api.VehicleVisual) return nullptr;
+	const rg_vehicle_visual_info* Visual = nullptr;
+	const int32 Rc = Api.VehicleVisual(Host, Vehicle, &Visual);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_vehicle_visual (%d) a echoue (%d) : %s"), Vehicle, Rc, *Api.GetLastError());
+		}
+		return nullptr;
+	}
+	return Visual;
+}
+
 void URacingHostSubsystem::TakeSkidPoints(TArray<rg_skid_point>& Out)
 {
 	Out = MoveTemp(PendingSkidPoints);

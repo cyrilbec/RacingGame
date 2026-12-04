@@ -26,6 +26,9 @@ namespace RacingCapture
 	/** Pose d'une vue (contrat-capture.md, « Pose d'une vue ») ; offset et height en mètres, pitchDeg négatif = vers le bas. */
 	RACINGGAME_API FPose ComputePose(const FRoadPoint& Here, const FRoadPoint& Ahead, float OffsetM, float HeightM, float PitchDeg);
 
+	/** Pose d'une vue « car » : lacet depuis l'avant de la voiture (sens trigonometrique vu de dessus, 90 = gauche), distance et hauteur en metres, vise Centre + 40 cm. Forward horizontal unitaire. */
+	RACINGGAME_API FPose ComputeCarPose(const FVector& Centre, const FVector& Forward, float YawDeg, float DistanceM, float HeightM, float PitchDeg);
+
 	/** La ligne de commande porte -rgcapture=. Remplit Path si non nul. */
 	RACINGGAME_API bool IsRequested(FString* Path = nullptr);
 }
@@ -52,6 +55,9 @@ private:
 		double StationNumber = 0.0;
 		bool bStartStation = false;
 		float Offset = 0.f, Height = 1.f, LookAhead = 0.f, PitchDeg = 0.f;
+		// Vue « car » (champ JSON car) : posee relativement a la voiture.
+		bool bCar = false;
+		float CarYaw = 0.f, CarDistance = 0.f, CarHeight = 0.f, CarPitch = 0.f;
 	};
 	enum class EStage : uint8 { WaitHost, Settle, Pose, Wait, Shot, WaitFile, Done };
 
@@ -68,6 +74,8 @@ private:
 	float FovVerticalDeg = 72.f;
 	int32 SettleFrames = 120, ViewFrames = 90, GpuFrames = 60;
 	float CloudCover = NAN, Rain = NAN, Heat = NAN;
+	// Forcages de carrosserie (lus ici, appliques au prompt 06) : NaN = pas de forcage.
+	float DiscTempC = NAN, DirtForce = NAN;
 	TArray<FString> Exec;
 	TArray<FView> Views;
 

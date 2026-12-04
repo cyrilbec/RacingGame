@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [ValidateSet('imola_2024', 'sebring')][string]$Stage = 'imola_2024',
+    [ValidateSet('track', 'car')][string]$Views = 'track',
     [ValidateSet('sec', 'couvert', 'pluie', 'gomme', 'humide', 'mouille', 'route', 'tous')][string]$State = 'sec',
     [ValidateSet(0, 1)][int]$RoadDebug = 0,
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
@@ -21,7 +22,8 @@ $client = Join-Path $repository 'src/clients/RacingGame.Client.Unreal'
 $uproject = Join-Path $client 'RacingGame.uproject'
 $root = Join-Path $repository 'captures/rendu-unreal'
 $folder = Join-Path $root $Tag
-$viewsFile = Join-Path (Join-Path $repository 'tools/godot') 'capture_track_views.json'
+# Vues « track » (tools/godot, contrat-capture) ou « car » (tools/unreal, contrat-carrosserie).
+$viewsFile = if ($Views -eq 'car') { Join-Path (Join-Path $repository 'tools/unreal') 'capture_car_views.json' } else { Join-Path (Join-Path $repository 'tools/godot') 'capture_track_views.json' }
 $viewsByStage = Get-Content -LiteralPath $viewsFile -Raw | ConvertFrom-Json
 $inv = [Globalization.CultureInfo]::InvariantCulture
 
@@ -106,6 +108,7 @@ try {
     $editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor.exe'
     if (-not (Test-Path -LiteralPath $editeur)) { throw "Editeur absent : $editeur" }
     $vues = @($viewsByStage.$Stage)
+    if ($vues.Count -eq 0) { throw "Aucune vue '$Views' pour l'etape $Stage." }
 
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
     New-Item -ItemType Directory -Path $folder | Out-Null
@@ -130,7 +133,7 @@ try {
         $task = [ordered]@{
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
             settleFrames = 120; viewFrames = 90; gpuFrames = 60
-            cloudCover = $null; rain = $null; heat = $null
+            cloudCover = $null; rain = $null; heat = $null; discC = $null; dirt = $null
             exec = if ($Exec) { @($Exec) } else { @() }
             listCVars = $ListCVars
             views = $vues
