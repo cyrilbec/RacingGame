@@ -12,7 +12,33 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 1
+#define RG_API_VERSION 2
+
+#define RG_EVENT_ACTION            0
+#define RG_EVENT_NOTICE            1
+#define RG_EVENT_COCKPIT           2
+#define RG_EVENT_SIMULATION_FAULT  3
+#define RG_EVENT_QUIT_REQUESTED    4
+
+#define RG_PAUSE_RUNNING           0
+#define RG_PAUSE_PAUSED            1
+#define RG_PAUSE_RESUMING          2
+#define RG_PAUSE_IN_LAUNCHER       3
+
+#define RG_POINTER_MOVE            0
+#define RG_POINTER_WHEEL           1
+#define RG_POINTER_SECONDARY_DOWN  2
+#define RG_POINTER_SECONDARY_UP    3
+#define RG_POINTER_MIDDLE_DOWN     4
+#define RG_POINTER_MIDDLE_UP       5
+
+#define RG_QUALITY_LOW             0
+#define RG_QUALITY_MEDIUM          1
+#define RG_QUALITY_HIGH            2
+#define RG_QUALITY_ULTRA           3
+
+#define RG_DISPLAY_WINDOWED        0
+#define RG_DISPLAY_FULLSCREEN      1
 
 #define RG_E_ARGUMENT (-1)
 #define RG_E_STATE    (-2)
@@ -32,20 +58,22 @@ extern "C" {
 typedef struct rg_host rg_host;
 
 typedef struct rg_host_options {
-    uint32_t struct_size;            /* sizeof(rg_host_options) ; autre valeur -> RG_E_ARGUMENT */
+    uint32_t struct_size;            /* sizeof(rg_host_options) = 104 ; autre valeur -> RG_E_ARGUMENT */
     const char* content_root;        /* requis */
-    const char* user_data_dir;       /* NULL -> dossier Godot (reglages partages) */
-    const char* vehicle_id;          /* requis, ex. "porsche_992_gt3_cup" */
-    const char* stage_id;            /* requis, ex. "imola_2024" */
-    const char* replay_path;         /* NULL = conduite */
+    const char* user_data_dir;       /* NULL -> dossier du moteur (HostPaths.UserDataDirectory(engine)) */
+    const char* vehicle_id;          /* NULL avec stage_id NULL -> requete de session ; ex. "porsche_992_gt3_cup" */
+    const char* stage_id;            /* ex. "imola_2024" */
+    const char* replay_path;         /* NULL = celui de la requete, sinon conduite ; non NULL : prioritaire */
     void* window_handle;             /* HWND ; NULL = sans peripherique exclusif */
     uint8_t engine;                  /* HostEngine : 0 Godot, 1 Unreal, 2 Unity */
     uint8_t audio;                   /* 0 aucun, 1 FMOD */
     uint8_t focused;                 /* 0 ou 1 */
-    uint8_t reserved0;
+    uint8_t owns_user_data;          /* 1 = verrou du dossier pris par l'hote (deja tenu -> RG_E_STATE) */
     int32_t (*is_key_down)(int32_t key_code, void* user);               /* NULL = aucune touche */
     void (*log)(int32_t level, const char* message_utf8, void* user);   /* NULL = rien ; level = HostLogLevel (0 info, 1 warning, 2 error) */
     void* user;
+    const char* session_path;        /* requete de session ; NULL -> derniere partie si vehicle_id et stage_id sont NULL */
+    const char* link_name;           /* tube du launcher ; NULL = partie non liee */
 } rg_host_options;
 
 RG_API int32_t rg_api_version(void);
@@ -101,6 +129,12 @@ RG_API int32_t rg_host_send_action(rg_host* h, int32_t action);
 RG_API int32_t rg_host_next_event(rg_host* h, rg_host_event* out); /* 1 = evenement sorti, 0 = file vide */
 RG_API int32_t rg_host_session_info(rg_host* h, const rg_session_info** out); /* meme pointeur a chaque appel, valable jusqu'a rg_host_destroy */
 RG_API void rg_host_destroy(rg_host* h);                           /* NULL accepte */
+RG_API int32_t rg_diag_solver_hash(const char* content_root, const char* vehicle_id, const char* stage_id, int32_t steps, uint64_t* out); /* diagnostic : empreinte du solveur */
+RG_API int32_t rg_session_resolve(const rg_host_options* o, char* vehicle_id, int32_t vehicle_capacity,
+                                  char* stage_id, int32_t stage_capacity);   /* sans hote, sans verrou, sans thread */
+RG_API int32_t rg_host_notify_pointer(rg_host* h, int32_t kind, float x, float y);   /* kind = RG_POINTER_* */
+RG_API int32_t rg_host_render_quality(rg_host* h);   /* RG_QUALITY_*, 0 a 3 ; negatif = erreur */
+RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif = erreur */
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus

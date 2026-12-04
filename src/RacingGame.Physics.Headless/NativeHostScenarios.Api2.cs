@@ -246,7 +246,7 @@ internal static unsafe partial class NativeHostScenarios
 
         // hello : le moteur annoncé est « unreal » (serveur brut, pour lire la ligne).
         string rawName = $"RacingGame.Link.Test.{Environment.ProcessId}.native-raw";
-        using (NamedPipeServerStream raw = new(rawName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
+        using (NamedPipeServerStream raw = new(rawName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096))
         {
             Task connected = raw.WaitForConnectionAsync();
             RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId);
@@ -278,6 +278,7 @@ internal static unsafe partial class NativeHostScenarios
             Require(start(host) == 0, "rg_host_start");
             FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
             viewBlock = view;
+            bool stateSeen = false;
             bool Pump(Func<bool> done, string what)
             {
                 System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
@@ -285,13 +286,13 @@ internal static unsafe partial class NativeHostScenarios
                 {
                     Require(tick(host, 0.008, view) == 0, "rg_host_tick");
                     link.Update();
-                    while (link.TryRead(out _)) { }
+                    while (link.TryRead(out ILinkMessage message)) stateSeen |= message is StateMessage;
                     if (done()) return true;
                     Thread.Sleep(1);
                 }
                 throw new InvalidOperationException("délai de 2 s dépassé : " + what);
             }
-            Pump(() => link.IsConnected && link.GamePid == Environment.ProcessId, "hello reçu par le launcher");
+            Pump(() => link.IsConnected && link.GamePid == Environment.ProcessId && stateSeen, "hello reçu par le launcher, premier state");
             Require(notifyKey(host, HostKeys.Escape) == 0, "rg_host_notify_key Échap");
             Pump(() => view->PauseState == (byte)HostPauseState.PausedInLauncher, "pause_state 3 après Échap lié");
             link.Send(new ResumeMessage());
@@ -348,6 +349,7 @@ internal static unsafe partial class NativeHostScenarios
                     Thread.Sleep(2);
                 }
             }
+            Frames(60);   // la caméra n'a une pose qu'après les premiers échantillons de la physique (temps réel)
             Require(sendAction(handle, (int)HostAction.ToggleFreeCamera) == 0, "ToggleFreeCamera natif");
             reference.Host.Commands.Send(HostAction.ToggleFreeCamera);
             Frames(5);
@@ -367,7 +369,7 @@ internal static unsafe partial class NativeHostScenarios
             reference.Host.NotifyPointer(HostPointerEvent.SecondaryUp, 0f, 0f);
             Frames(2);
             System.Numerics.Quaternion a = viewA->Camera.Pose.Rotation, b = viewB.Camera.Pose.Rotation;
-            Require(viewA->Camera.FreeActive == 1 && viewB.Camera.FreeActive == 1, "caméra libre active des deux côtés");
+            Require(viewA->Camera.FreeActive == 1 && viewB.Camera.FreeActive == 1, $"caméra libre active des deux côtés (natif {viewA->Camera.FreeActive}, référence {viewB.Camera.FreeActive})");
             Require(a != before, "les gestes natifs n'ont pas orienté la caméra");
             Require(MathF.Abs(a.X - b.X) < 1e-3f && MathF.Abs(a.Y - b.Y) < 1e-3f && MathF.Abs(a.Z - b.Z) < 1e-3f && MathF.Abs(a.W - b.W) < 1e-3f,
                 $"orientation native {a} différente de celle de GameHost.NotifyPointer {b}");

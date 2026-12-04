@@ -37,8 +37,8 @@ internal unsafe struct RgHostOptions
         {
             ContentRoot = Required(ContentRoot, "content_root"),
             UserDataDirectory = Optional(UserDataDir),
-            VehicleId = Required(VehicleId, "vehicle_id"),
-            StageId = Required(StageId, "stage_id"),
+            VehicleId = Optional(VehicleId),
+            StageId = Optional(StageId),
             ReplayPath = Optional(ReplayPath),
             WindowHandle = WindowHandle,
             Engine = (HostEngine)Engine,
