@@ -260,7 +260,7 @@ internal static class LinkScenarios
             (_, args) =>
             {
                 const string marker = "--link ";
-                string name = args[(args.IndexOf(marker, StringComparison.Ordinal) + marker.Length)..].Trim();
+                string name = args[(args.IndexOf(marker, StringComparison.Ordinal) + marker.Length)..].Trim().Trim((char)34);
                 game = GameLink.TryConnect(name, "godot", 0x2222, 2000) ?? throw new InvalidOperationException("tube injoignable");
                 return process;
             });

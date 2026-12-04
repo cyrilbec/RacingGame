@@ -22,13 +22,32 @@ public static class EngineLaunch
     {
         (string fileName, string arguments) = Build(s, sessionPath);
         if (linkName.Contains('"')) throw new ArgumentException("Guillemet interdit dans un nom de tube.");
-        return (fileName, arguments.Replace("{link}", linkName, StringComparison.Ordinal));
+        return (fileName, arguments.Replace("{link}", "\"" + linkName + "\"", StringComparison.Ordinal));
     }
 
     /// <summary>Éditeur Unreal (variable <c>RACINGGAME_UNREAL</c>, sinon plus haute version 5.5 au moins sous <c>Epic Games</c>) ; null si absent.</summary>
-    public static string? FindUnrealEditor() => throw new NotImplementedException();
+    public static string? FindUnrealEditor() => FindUnrealEditor(
+        Environment.GetEnvironmentVariable("RACINGGAME_UNREAL"),
+        [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Epic Games"),
+         Path.Combine(Environment.GetEnvironmentVariable("USERPROFILE") ?? "", "Epic Games")]);
 
-    internal static string? FindUnrealEditor(string? unrealVariable, IReadOnlyList<string> epicGamesRoots) => throw new NotImplementedException();
+    internal static string? FindUnrealEditor(string? unrealVariable, IReadOnlyList<string> epicGamesRoots)
+    {
+        static string Exe(string root) => Path.Combine(root, "Engine", "Binaries", "Win64", "UnrealEditor.exe");
+        if (!string.IsNullOrWhiteSpace(unrealVariable) && File.Exists(Exe(unrealVariable))) return Exe(unrealVariable);
+        foreach (string root in epicGamesRoots)
+        {
+            if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
+            List<(Version Version, string Path)> found = [];
+            foreach (string dir in Directory.EnumerateDirectories(root, "UE_5.*"))
+            {
+                string name = System.IO.Path.GetFileName(dir)[3..];
+                if (Version.TryParse(name, out Version? v) && v >= new Version(5, 5) && File.Exists(Exe(dir))) found.Add((v, dir));
+            }
+            if (found.Count > 0) return Exe(found.OrderByDescending(f => f.Version).First().Path);
+        }
+        return null;
+    }
 
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
     public static string? FindRepositoryRoot(string startDirectory)

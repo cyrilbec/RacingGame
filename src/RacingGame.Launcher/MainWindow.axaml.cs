@@ -26,8 +26,9 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        EngineBox.ItemsSource = new[] { "Godot" };
+        EngineBox.ItemsSource = new[] { "Godot", "Unreal" };
         EngineBox.SelectedIndex = 0;
+        EngineBox.SelectionChanged += OnEngineChanged;
         PageList.ItemsSource = new[] { "Partie", "Commandes", "Retour de force" };
         PageList.SelectedIndex = 0;
         PageList.SelectionChanged += (_, _) => ShowPage();
@@ -50,10 +51,25 @@ public sealed partial class MainWindow : Window
     private void OnOpened(object? sender, EventArgs e)
     {
         _model.Open(TryGetPlatformHandle()?.Handle ?? 0);
+        EngineBox.SelectedIndex = _model.Engine == HostEngine.Unreal ? 1 : 0;
         ExecutableBox.Text = _model.ExecutablePath;
         BuildPages();
         _last = _clock.Elapsed.TotalSeconds;
         _timer.Start();
+    }
+
+    private void OnEngineChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        HostEngine engine = EngineBox.SelectedIndex == 1 ? HostEngine.Unreal : HostEngine.Godot;
+        if (engine == _model.Engine || _model.Data is null) return;
+        if (_model.Session is { State: not EngineSessionState.Ready })
+        {
+            EngineBox.SelectedIndex = _model.Engine == HostEngine.Unreal ? 1 : 0;
+            return;
+        }
+        _model.OpenEngine(engine);
+        ExecutableBox.Text = _model.ExecutablePath;
+        BuildPages();
     }
 
     private void Launch()
@@ -121,6 +137,7 @@ public sealed partial class MainWindow : Window
         ErrorText.Text = session?.Error ?? _model.OpenError ?? "";
         ExecutableBox.IsEnabled = session is not null && !running;
         BrowseButton.IsEnabled = ExecutableBox.IsEnabled;
+        EngineBox.IsEnabled = !running;
     }
 
     /// <summary>Plein écran dès que la partie tourne, laissé derrière le jeu (jamais réduit, jamais au premier plan de force) ; rendu à la fin.</summary>

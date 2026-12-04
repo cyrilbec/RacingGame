@@ -25,6 +25,8 @@ public sealed class LauncherSettings
             settings = new();
         }
         if (!settings.Engines.ContainsKey(HostEngine.Godot)) settings.Engines[HostEngine.Godot] = DevelopmentGodot();
+        if (!settings.Engines.TryGetValue(HostEngine.Unreal, out EngineLaunchSettings? unreal) || unreal.ExecutablePath.Length == 0)
+            settings.Engines[HostEngine.Unreal] = DevelopmentUnreal();
         return settings;
     }
 
@@ -46,5 +48,16 @@ public sealed class LauncherSettings
         return new EngineLaunchSettings(HostEngine.Godot,
             Path.Combine(root, "Godot_exe", "Godot_v4.7.2-stable_mono_win64_console.exe"),
             "--path \"" + client + "\" --fullscreen -- --session {session} --link {link}", client);
+    }
+
+    /// <summary>Défaut de développement du moteur Unreal (contrat-natif.md) ; éditeur ou racine introuvable : champs vides.</summary>
+    private static EngineLaunchSettings DevelopmentUnreal()
+    {
+        string? editor = EngineLaunch.FindUnrealEditor();
+        string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
+        if (editor is null || root is null) return new EngineLaunchSettings(HostEngine.Unreal, "", "", "");
+        return new EngineLaunchSettings(HostEngine.Unreal, editor,
+            "\"" + Path.Combine(root, "src", "RacingGame.Unreal", "RacingGame.uproject") + "\" -game -session={session} -link={link}",
+            Path.Combine(root, "src", "RacingGame.Client"));
     }
 }
