@@ -30,6 +30,10 @@ public:
 	int32 (*SessionInfo)(rg_host*, const rg_session_info**) = nullptr;
 	void (*Destroy)(rg_host*) = nullptr;
 	int32 (*LastError)(char*, int32) = nullptr;
+	int32 (*SessionResolve)(const rg_host_options*, char*, int32, char*, int32) = nullptr;
+	int32 (*NotifyPointer)(rg_host*, int32, float, float) = nullptr;
+	int32 (*RenderQuality)(rg_host*) = nullptr;
+	int32 (*DisplayMode)(rg_host*) = nullptr;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

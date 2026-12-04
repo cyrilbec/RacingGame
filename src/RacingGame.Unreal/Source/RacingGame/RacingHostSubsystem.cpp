@@ -2,6 +2,10 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
 
 void URacingHostSubsystem::Deinitialize()
 {
@@ -38,6 +42,83 @@ void URacingHostSubsystem::FlushLog()
 	}
 }
 
+struct URacingHostSubsystem::FOptionStrings
+{
+	// Chaîne UTF-8 terminée par 0 ; vide = NULL pour l'hôte.
+	struct FUtf8
+	{
+		TArray<ANSICHAR> Data;
+		void Set(const FString& Text)
+		{
+			Data.Reset();
+			if (Text.IsEmpty()) return;
+			const FTCHARToUTF8 Converted(*Text);
+			Data.Append(Converted.Get(), Converted.Length());
+			Data.Add('\0');
+		}
+		const char* Get() const { return Data.Num() > 0 ? Data.GetData() : nullptr; }
+	};
+	FUtf8 Content, UserData, Vehicle, Stage, Session, Link;
+};
+
+void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options& Options, void* Hwnd, bool bAudio) const
+{
+	const URacingHostSettings* Settings = GetDefault<URacingHostSettings>();
+	FString SessionPath, LinkName;
+	FParse::Value(FCommandLine::Get(), TEXT("-session="), SessionPath);
+	FParse::Value(FCommandLine::Get(), TEXT("-link="), LinkName);
+
+	Strings.Content.Set(URacingHostSettings::ResolveProjectPath(Settings->ContentRoot));
+	if (!Settings->UserDataDir.IsEmpty()) Strings.UserData.Set(URacingHostSettings::ResolveProjectPath(Settings->UserDataDir));
+	Strings.Vehicle.Set(Settings->VehicleId);
+	Strings.Stage.Set(Settings->StageId);
+	Strings.Session.Set(SessionPath);
+	Strings.Link.Set(LinkName);
+
+	Options = {};
+	Options.struct_size = sizeof(Options);
+	Options.content_root = Strings.Content.Get();
+	Options.user_data_dir = Strings.UserData.Get();   // NULL : dossier du moteur Unreal
+	Options.vehicle_id = Strings.Vehicle.Get();
+	Options.stage_id = Strings.Stage.Get();
+	Options.session_path = Strings.Session.Get();
+	Options.link_name = Strings.Link.Get();
+	Options.window_handle = Hwnd;
+	Options.engine = 1;
+	Options.audio = bAudio ? 1 : 0;
+	Options.focused = 1;
+	Options.owns_user_data = Hwnd ? 1 : 0;   // verrou du dossier seulement avec une fenetre (essais : 0)
+	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
+	Options.log = &URacingHostSubsystem::HostLog;
+	Options.user = const_cast<URacingHostSubsystem*>(this);
+}
+
+bool URacingHostSubsystem::ResolveSession(FString& OutVehicleId, FString& OutStageId)
+{
+	const URacingHostSettings* Settings = GetDefault<URacingHostSettings>();
+	if (!Api.IsLoaded() && !Api.Load(URacingHostSettings::ResolveProjectPath(Settings->HostDll)))
+	{
+		StatusMessage = TEXT("Hote natif introuvable ou incompatible (voir le journal)");
+		return false;
+	}
+	FOptionStrings Strings;
+	rg_host_options Options;
+	FillOptions(Strings, Options, nullptr, false);
+	char Vehicle[256] = {};
+	char Stage[256] = {};
+	const int32 Rc = Api.SessionResolve(&Options, Vehicle, sizeof Vehicle, Stage, sizeof Stage);
+	FlushLog();
+	if (Rc < 0)
+	{
+		StatusMessage = Api.GetLastError();
+		UE_LOG(LogRacingHost, Error, TEXT("rg_session_resolve a echoue (%d) : %s"), Rc, *StatusMessage);
+		return false;
+	}
+	OutVehicleId = FString(UTF8_TO_TCHAR(Vehicle));
+	OutStageId = FString(UTF8_TO_TCHAR(Stage));
+	return true;
+}
+
 bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 {
 	if (Host)
@@ -51,30 +132,16 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 		return false;
 	}
 
-	const FTCHARToUTF8 Content(*URacingHostSettings::ResolveProjectPath(Settings->ContentRoot));
-	const FTCHARToUTF8 UserData(*URacingHostSettings::ResolveProjectPath(Settings->UserDataDir));
-	const FTCHARToUTF8 Vehicle(*Settings->VehicleId);
-	const FTCHARToUTF8 Stage(*Settings->StageId);
-
-	rg_host_options Options = {};
-	Options.struct_size = sizeof(Options);
-	Options.content_root = Content.Get();
-	Options.user_data_dir = UserData.Get();   // jamais NULL : NULL = dossier de Godot (reglages partages)
-	Options.vehicle_id = Vehicle.Get();
-	Options.stage_id = Stage.Get();
-	Options.window_handle = Hwnd;
-	Options.engine = 1;
-	Options.audio = bAudio ? 1 : 0;
-	Options.focused = 1;
-	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
-	Options.log = &URacingHostSubsystem::HostLog;
-	Options.user = this;
+	FOptionStrings Strings;
+	rg_host_options Options;
+	FillOptions(Strings, Options, Hwnd, bAudio);
 
 	const int32 Rc = Api.Create(&Options, &Host);
 	FlushLog();
 	if (Rc < 0)
 	{
-		UE_LOG(LogRacingHost, Error, TEXT("rg_host_create a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		StatusMessage = Api.GetLastError();   // verrou refuse (RG_E_STATE) compris : affiche par le HUD
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_create a echoue (%d) : %s"), Rc, *StatusMessage);
 		Host = nullptr;
 		return false;
 	}
@@ -82,8 +149,7 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 	bFocused = true;
 	View = MakeUnique<rg_frame_view>();
 	FMemory::Memzero(*View);
-	UE_LOG(LogRacingHost, Log, TEXT("Hote cree (vehicule %s, piste %s, audio %d, hwnd %s)"),
-		*Settings->VehicleId, *Settings->StageId, Options.audio, Hwnd ? TEXT("oui") : TEXT("non"));
+	UE_LOG(LogRacingHost, Log, TEXT("Hote cree (audio %d, hwnd %s)"), Options.audio, Hwnd ? TEXT("oui") : TEXT("non"));
 	return true;
 }
 
@@ -124,6 +190,23 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 	}
 	FlushLog();
 	return View.Get();
+}
+
+void URacingHostSubsystem::ApplyDisplaySettings()
+{
+	UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!Host || !bStarted || !User) return;
+	const int32 Mode = Api.DisplayMode(Host);
+	const int32 Quality = Api.RenderQuality(Host);
+	if (Mode < 0 || Quality < 0)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("Affichage de l'hote illisible : mode %d, qualite %d"), Mode, Quality);
+		return;
+	}
+	User->SetFullscreenMode(Mode == RG_DISPLAY_FULLSCREEN ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);   // jamais Fullscreen
+	User->SetOverallScalabilityLevel(FMath::Clamp(Quality, 0, 3));
+	User->ApplySettings(false);
+	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d"), Mode, Quality);
 }
 
 void URacingHostSubsystem::NotifyKey(int32 KeyCode)

@@ -1,5 +1,6 @@
 #include "Misc/AutomationTest.h"
 #include "../RacingHostSubsystem.h"
+#include "HostTestSettings.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -11,6 +12,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingHostLifecycleTest, "RacingGame.Host.Life
 
 bool FRacingHostLifecycleTest::RunTest(const FString& Parameters)
 {
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
 	// Un sous-système exige une GameInstance comme Outer.
 	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
 	TStrongObjectPtr<URacingHostSubsystem> Host(NewObject<URacingHostSubsystem>(Instance.Get()));

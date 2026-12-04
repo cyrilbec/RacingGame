@@ -15,6 +15,8 @@ class RACINGGAME_API URacingHostSubsystem : public UGameInstanceSubsystem
 public:
 	virtual void Deinitialize() override;
 
+	/** Choix de la partie sans hôte ni verrou (rg_session_resolve, mêmes options que CreateHost : -session=, identifiants des réglages). */
+	bool ResolveSession(FString& OutVehicleId, FString& OutStageId);
 	/** Hwnd nul : aucun périphérique exclusif. Rend false (et journalise) en cas d'échec ; la partie continue sans hôte. */
 	bool CreateHost(void* Hwnd, bool bAudio);
 	bool StartHost();
@@ -27,6 +29,11 @@ public:
 	/** Clavier lu par l'hôte (is_key_down) : actif par défaut seulement si une fenêtre existe. À appeler après CreateHost. */
 	bool IsKeyboardEnabled() const { return bKeyboardEnabled; }
 	void SetKeyboardEnabled(bool bEnabled) { bKeyboardEnabled = bEnabled; }
+	/** Mode d'affichage et qualité publiés par l'hôte -> UGameUserSettings. À appeler après StartHost, avec une fenêtre. */
+	void ApplyDisplaySettings();
+	/** Message à l'écran (ARacingHud) : contenu non importé, verrou refusé, session illisible. Vide = aucun. */
+	const FString& GetStatusMessage() const { return StatusMessage; }
+	void SetStatusMessage(const FString& Message) { StatusMessage = Message; }
 	/** Idempotent. */
 	void DestroyHost();
 
@@ -37,12 +44,15 @@ private:
 	static void HostLog(int32 Level, const char* Message, void* User);
 	static int32 HostIsKeyDown(int32 KeyCode, void* User);
 	void FlushLog();
+	struct FOptionStrings;
+	void FillOptions(FOptionStrings& Strings, rg_host_options& Options, void* Hwnd, bool bAudio) const;
 
 	FRacingHostApi Api;
 	rg_host* Host = nullptr;
 	bool bStarted = false;
 	bool bFocused = true;
 	bool bKeyboardEnabled = false;
+	FString StatusMessage;
 	int64 TickCount = 0;
 	const rg_session_info* SessionInfo = nullptr;
 	TUniquePtr<rg_frame_view> View;
