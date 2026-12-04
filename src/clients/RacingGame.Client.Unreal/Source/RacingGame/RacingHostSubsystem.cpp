@@ -205,7 +205,69 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 	}
 	FlushLog();
 	bHasView = true;
+	if (View->ground.skid_point_count > 0 && Api.SkidPoints)
+	{
+		const int32 Available = Api.SkidPoints(Host, nullptr, 0);
+		if (Available > 0)
+		{
+			const int32 Start = PendingSkidPoints.AddUninitialized(Available);
+			const int32 Copied = Api.SkidPoints(Host, PendingSkidPoints.GetData() + Start, Available);
+			PendingSkidPoints.SetNum(Start + FMath::Max(Copied, 0));
+			constexpr int32 MaxPendingSkidPoints = 65536;
+			if (PendingSkidPoints.Num() > MaxPendingSkidPoints)
+			{
+				PendingSkidPoints.RemoveAt(0, PendingSkidPoints.Num() - MaxPendingSkidPoints);
+			}
+		}
+	}
 	return View.Get();
+}
+
+bool URacingHostSubsystem::GetRoadOverlay(rg_road_overlay_info& Out) const
+{
+	if (!Host || !Api.RoadOverlay) return false;
+	Out = rg_road_overlay_info{};
+	Out.struct_size = sizeof(rg_road_overlay_info);
+	const int32 Rc = Api.RoadOverlay(Host, &Out);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_road_overlay a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+int32 URacingHostSubsystem::CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.CopyRoadTexture) return 0;
+	const int32 Size = Api.CopyRoadTexture(Host, Kind, nullptr, 0);
+	if (Size <= 0)
+	{
+		if (Size < 0) UE_LOG(LogRacingHost, Error, TEXT("rg_host_copy_road_texture (taille, %d) a echoue : %s"), Kind, *Api.GetLastError());
+		return Size;
+	}
+	Out.SetNumUninitialized(Size);
+	const int32 Written = Api.CopyRoadTexture(Host, Kind, Out.GetData(), Size);
+	if (Written < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_copy_road_texture (copie, %d) a echoue : %s"), Kind, *Api.GetLastError());
+		Out.Reset();
+		return Written;
+	}
+	Out.SetNum(FMath::Min(Written, Size));
+	return Out.Num();
+}
+
+void URacingHostSubsystem::TakeSkidPoints(TArray<rg_skid_point>& Out)
+{
+	Out = MoveTemp(PendingSkidPoints);
+	PendingSkidPoints.Reset();
 }
 
 void URacingHostSubsystem::ApplyDisplaySettings()
@@ -265,6 +327,7 @@ void URacingHostSubsystem::DestroyHost()
 	bStarted = false;
 	bHasView = false;
 	SessionInfo = nullptr;
+	PendingSkidPoints.Reset();
 	Api.Destroy(H);
 	FlushLog();
 	UE_LOG(LogRacingHost, Log, TEXT("Hote detruit"));

@@ -39,6 +39,12 @@ public:
 	void ApplyDisplaySettings();
 	/** Repère de route à une station (m) : centre (cm, repère du moteur) et direction horizontale unitaire. Faux sans hôte ou sur erreur de l'export. */
 	bool RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const;
+	/** Maillage et grilles de la superposition de route (pointeurs valables jusqu'à DestroyHost). Faux sans hôte ou sur erreur (journal LogRacingHost, une fois) ; ready = 0 rend vrai, l'appelant réessaie à une image suivante. */
+	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
+	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */
+	int32 CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const;
+	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
+	void TakeSkidPoints(TArray<rg_skid_point>& Out);
 	/** Message à l'écran (ARacingHud) : contenu non importé, verrou refusé, session illisible. Vide = aucun. */
 	const FString& GetStatusMessage() const { return StatusMessage; }
 	void SetStatusMessage(const FString& Message) { StatusMessage = Message; }
@@ -67,6 +73,8 @@ private:
 	double NoticeUntilSeconds = 0.0;
 	const rg_session_info* SessionInfo = nullptr;
 	TUniquePtr<rg_frame_view> View;
+	// Points de traces en attente de TakeSkidPoints (plafonnés à 65 536 : les plus anciens sont retirés).
+	TArray<rg_skid_point> PendingSkidPoints;
 	// Rappel de journal possible depuis un autre thread : file multi-producteurs, vidée sur le thread du jeu.
 	TQueue<TPair<int32, FString>, EQueueMode::Mpsc> LogQueue;
 	// Chaînes d'options : valables pendant rg_host_create seulement (copiées par l'hôte).

@@ -63,6 +63,9 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(RenderQuality, "rg_host_render_quality");
 	Resolve(DisplayMode, "rg_host_display_mode");
 	Resolve(RoadFrame, "rg_host_road_frame");
+	Resolve(RoadOverlay, "rg_host_road_overlay");
+	Resolve(CopyRoadTexture, "rg_host_copy_road_texture");
+	Resolve(SkidPoints, "rg_host_skid_points");
 	if (bOk && (ApiVersion() != RG_API_VERSION || FrameViewSize() != static_cast<int32>(sizeof(rg_frame_view))))
 	{
 		UE_LOG(LogRacingHost, Error, TEXT("Version ou taille incompatible : api %d (attendu %d), frame_view %d (attendu %d) : %s"),
@@ -89,6 +92,7 @@ void FRacingHostApi::Unload()
 	NotifyKey = nullptr; SetFocused = nullptr; SendAction = nullptr; NextEvent = nullptr;
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
 	SessionResolve = nullptr; NotifyPointer = nullptr; RenderQuality = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
+	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr;
 }
 
 FString FRacingHostApi::GetLastError() const
