@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 3
+#define RG_API_VERSION 4
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -157,6 +157,49 @@ typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
     uint32_t ribbon_id;              /* compteur * 4 + roue ; un nouveau ruban commence quand il change */
 } rg_skid_point;
 
+typedef struct rg_wiper_blade_info {
+    const char* node;                /* WiperBladeInfo.Node */
+    const char* pivot_marker;
+    float sweep_angle_deg, rest_angle_deg, phase_deg, radius_m;
+} rg_wiper_blade_info;
+
+typedef struct rg_display_info {     /* DashboardDisplayInfo ; node NULL = absent */
+    const char* node;
+    int32_t width_px, height_px;
+    float uv_origin[2], uv_size[2];
+    int32_t uv_transposed;
+    const char* layout;
+    int32_t page_count;
+    const char* const* pages;
+    const char* first_page;          /* NULL si absent */
+} rg_display_info;
+
+typedef struct rg_vehicle_visual_info {
+    uint32_t struct_size;            /* sizeof, rempli par l'hote */
+    float imported_wheel_radius_m, imported_front_wheel_radius_m;
+    const char* harness;             /* VisualNodesInfo ; NULL si absent */
+    const char* window_net;
+    const char* center_mirror;
+    const char* windshield;
+    const char* rear_camera_screen;
+    int32_t side_mirror_count;
+    const char* const* side_mirrors;
+    int32_t cabin_count;
+    const char* const* cabin;
+    int32_t center_mirror_is_camera;
+    float center_mirror_yaw_deg, center_mirror_pitch_deg;
+    int32_t damage_zone_count;
+    const char* const* damage_zone_names;   /* ordre de l'enumeration, = indices de rg_damage_view */
+    int32_t wiper_count;                     /* 0 = pas de balais */
+    const rg_wiper_blade_info* wipers;
+    const char* wiper_motor_marker;
+    rg_display_info dashboard;
+    rg_display_info lap_timer;
+    const char* rain_light_node;
+    int32_t rain_light_blink;
+    float rain_light_hz;
+} rg_vehicle_visual_info;
+
 #if INTPTR_MAX == INT64_MAX
 #  ifdef __cplusplus
 static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
@@ -172,6 +215,19 @@ _Static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay
 _Static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
 _Static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
 _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_overlay_info.water_format");
+#  endif
+#endif
+
+/* Tailles relevees par le scenario « natif : visuel du vehicule ». */
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
+static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 296, "rg_vehicle_visual_info");
+#  else
+_Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
+_Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 296, "rg_vehicle_visual_info");
 #  endif
 #endif
 
@@ -199,6 +255,9 @@ RG_API int32_t rg_host_copy_road_texture(rg_host* h, int32_t kind, uint8_t* dst,
 /* Copie les points de traces du dernier rg_host_tick (vides a chaque tick : appeler apres chaque tick).
    dst NULL et capacity 0 : renvoie le nombre disponible. Renvoie le nombre copie = min(capacity, disponible). */
 RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
+/* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).
+   Meme pointeur a chaque appel, valable jusqu'a rg_host_destroy. Hors bornes : RG_E_ARGUMENT. */
+RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehicle_visual_info** out);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus

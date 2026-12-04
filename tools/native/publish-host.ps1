@@ -1,4 +1,4 @@
-# Publie RacingGame.Host.Native en NativeAOT (DLL avec 21 exports) dans artifacts/native/bin.
+# Publie RacingGame.Host.Native en NativeAOT (DLL avec 22 exports) dans artifacts/native/bin.
 # Lancer depuis la racine du depot. Code 0 seulement si la publication et le controle des exports passent.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -10,7 +10,7 @@ $expectedExports = @(
     'rg_host_send_action', 'rg_host_next_event', 'rg_host_destroy',
     'rg_last_error', 'rg_host_session_info', 'rg_diag_solver_hash',
     'rg_session_resolve', 'rg_host_notify_pointer', 'rg_host_render_quality', 'rg_host_display_mode', 'rg_host_road_frame',
-    'rg_host_road_overlay', 'rg_host_copy_road_texture', 'rg_host_skid_points')
+    'rg_host_road_overlay', 'rg_host_copy_road_texture', 'rg_host_skid_points', 'rg_host_vehicle_visual')
 
 $out = Join-Path $root 'artifacts\native\bin'
 $project = 'src\RacingGame.Host.Native'

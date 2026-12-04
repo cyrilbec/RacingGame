@@ -10,7 +10,7 @@ using RacingGame.Host.Native;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « natif : » de l'API C versions 2 et 3 : exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c>, état de route et en-têtes.
+/// Scénarios « natif : » de l'API C versions 2 à 4 : exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c>, état de route, visuel du véhicule et en-têtes.
 /// </summary>
 internal static unsafe partial class NativeHostScenarios
 {
@@ -282,24 +282,24 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 21 exports, dont ceux de la version 2, le repère de route et les trois de la version 3.</summary>
-    private static void RequireTwentyOneExports()
+    /// <summary>Contrat : 22 exports, dont ceux de la version 2, le repère de route, les trois de la version 3 et celui de la version 4.</summary>
+    private static void RequireTwentyTwoExports()
     {
         string[] names =
         [
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 21, $"{names.Length} exports (attendu 21)");
+        Require(names.Length == 22, $"{names.Length} exports (attendu 22)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
-            "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points",
+            "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_vehicle_visual",
         })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 21, $"rg_host.h déclare {declared} fonctions (attendu 21)");
+        Require(declared == 22, $"rg_host.h déclare {declared} fonctions (attendu 22)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -557,7 +557,7 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 3),
+        ("RG_API_VERSION", 4),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_TEXTURE_R8", (int)HostTextureFormat.R8), ("RG_TEXTURE_RGB8", (int)HostTextureFormat.Rgb8),
         ("RG_EVENT_ACTION", (int)HostEventKind.Action), ("RG_EVENT_NOTICE", (int)HostEventKind.Notice), ("RG_EVENT_COCKPIT", (int)HostEventKind.Cockpit),

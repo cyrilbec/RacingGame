@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 3;
+    internal const int ApiVersionValue = 4;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -353,6 +353,22 @@ internal static unsafe class Exports
             int count = Math.Min(capacity, points.Length);
             points[..count].CopyTo(new Span<SkidPointView>(destination, capacity));
             return count;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_vehicle_visual", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int VehicleVisual(nint handle, int vehicle, RgVehicleVisualInfo** output)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
+            *output = host.VehicleVisual(vehicle);
+            return ExportErrors.Ok;
         }
         catch (Exception e)
         {

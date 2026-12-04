@@ -9,6 +9,7 @@ internal sealed class NativeHost : IDisposable
     private bool _disposed;
     private SessionInfoBlock? _sessionInfo;
     private RoadMeshBlock? _roadMesh;
+    private VehicleVisualBlock?[]? _visuals;
 
     private NativeHost(GameHost host) => Host = host;
 
@@ -77,6 +78,19 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Bloc natif des informations de session, construit au premier appel puis réutilisé (libéré par <see cref="Dispose"/>).</summary>
     public unsafe RgSessionInfo* SessionInfo => (_sessionInfo ??= SessionInfoBlock.Build(Host.Info)).Info;
 
+    /// <summary>
+    /// Bloc natif du visuel d'un véhicule (0 = joueur, 1..n = adversaires), construit au premier appel puis réutilisé (libéré par
+    /// <see cref="Dispose"/>). Hors bornes : <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public unsafe RgVehicleVisualInfo* VehicleVisual(int vehicle)
+    {
+        SessionInfo info = Host.Info;
+        if (vehicle < 0 || vehicle > info.Opponents.Count)
+            throw new ArgumentOutOfRangeException(nameof(vehicle), $"véhicule {vehicle} hors bornes (0 à {info.Opponents.Count}).");
+        _visuals ??= new VehicleVisualBlock?[info.Opponents.Count + 1];
+        return (_visuals[vehicle] ??= VehicleVisualBlock.Build((vehicle == 0 ? info.Vehicle : info.Opponents[vehicle - 1]).Visual)).Info;
+    }
+
     /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>
     public RoadMeshBlock RoadMesh(OverlayMeshInfo mesh) => _roadMesh ??= RoadMeshBlock.Build(mesh);
 
@@ -98,6 +112,7 @@ internal sealed class NativeHost : IDisposable
         _disposed = true;
         _sessionInfo?.Dispose();
         _roadMesh?.Dispose();
+        foreach (VehicleVisualBlock? visual in _visuals ?? []) visual?.Dispose();
         // Flush des contrôles, puis l'hôte (qui libère les commandes et arrête le retour de force : volant sans couple résiduel).
         try { Host.FlushControls(); }
         finally { Host.Dispose(); }
