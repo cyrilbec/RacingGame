@@ -111,14 +111,15 @@ void ARacingEnvironment::BeginPlay()
 	}
 	for (AActor* A : ToDestroy) if (A != this) A->Destroy();
 
-	// Z du depart : repere du moteur (y haut, m) -> Unreal cm.
+	// Z du depart : spawn_position est deja dans le repere du moteur (Unreal : cm, z haut). Une hauteur de reference fausse
+	// (25 km au-dessus de la piste avec 100 * y) rend le brouillard opaque vers le ciel et masque les nuages.
 	if (UGameInstance* GI = World->GetGameInstance())
 	{
 		if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 		{
 			if (const rg_session_info* Info = Host->GetSessionInfo())
 			{
-				Fog->SetWorldLocation(FVector(0.f, 0.f, 100.f * Info->vehicle.spawn_position.y));
+				Fog->SetWorldLocation(FVector(0.f, 0.f, Info->vehicle.spawn_position.z));
 			}
 		}
 	}
@@ -137,6 +138,7 @@ void ARacingEnvironment::BeginPlay()
 		CloudMaterial = UMaterialInstanceDynamic::Create(Base, this);
 		CloudMaterial->SetTextureParameterValue(TEXT("Coverage"), CoverageTexture);
 		CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor(0.f, 0.f, 0.3f, 0.f));
+		CloudMaterial->SetScalarParameterValue(TEXT("ExtinctionScale"), FRacingCloudField::ExtinctionScale);
 		Clouds->SetMaterial(CloudMaterial);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_CLOUD pret domaine=%d blend=%d"), (int32)Base->GetMaterial()->MaterialDomain, (int32)Base->GetBlendMode());
 	}
