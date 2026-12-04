@@ -35,6 +35,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 03 : RG_RENDER etat ok (rhi=D3D12 gi=1 reflets=1 vsm=1 rt=1 lumen_hwrt=1 nanite=1 aa=4 ecran=0 substrate=0 dlss=-1) ; ecran=0 hors éditeur.
 - Prompt 04 : ARacingEnvironment (Sun, Atmosphere, SkyLight, Fog, Post) créé avant Super::StartPlay ; RG_ENV pret ; test.ps1 4/4.
 - Prompt 05 : capture 1280x720 OK (2 PNG, gpu_ms ≈ 2,8 à 3,3). Mode capture via -rgcapture=. Le DPI 120 % agrandit la fenêtre : r.SetRes requis.
+- Prompt 06 : planche p06 imola_2024 sec OK (9 vues, 22 s) ; noir max 0,016 ; script tools/unreal/capture-track-render.ps1.
 
 ## Prompts
 
@@ -43,7 +44,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 03 — Réglages du projet et état du rendu](prompt-03.md) — Fait — validation réduite (test Alignment échoué une fois, non reproduit)
 - [Prompt 04 — Environnement : soleil, ciel, brouillard, exposition](prompt-04.md) — Fait — essai en jeu restant (Imola)
 - [Prompt 05 — Mode capture du client](prompt-05.md) — Fait
-- [Prompt 06 — Script de planches, statistiques et comparaison](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Script de planches, statistiques et comparaison](prompt-06.md) — Fait — -Compare non testé (pas de dossier Godot)
 - [Prompt 07 — Préréglages de qualité](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Matériaux par script et matériau de nuage](prompt-08.md) — À faire — dépend de 03
 - [Prompt 09 — Nuages : champ de couverture, composant et ombres](prompt-09.md) — À faire — dépend de 07, 08 — essai en jeu
