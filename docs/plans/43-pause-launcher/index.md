@@ -34,6 +34,9 @@ Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait pas
 - Prompt 04 : `PausedInLauncher` = drapeau `_pausedInLauncher` posé sur la raison `User`, retombé en `Paused` quand le lien n'est plus utilisable (vérifié à chaque `PumpLink`) ; `TryPauseInLauncher(page)` partagé par Échap et `FfbSettings`, avec `WindowFocus.BringToFront` avant `paused`.
 - Prompt 04 : sans lien utilisable, en rejeu ou en édition : comportement du plan 25. `ended` part dans `DisposeCore` ; `--link <nom>` lu dans `RacingGameRoot.ReadLinkName` ; bandeau dans `MinimalHud.Fault.cs`.
 - Prompt 04 : à vérifier en jeu (prompt 05 ou 08) : `restart` rejoue `QueueReset` puis le décompte, `quit` sort par `QuitRequested`.
+- Prompt 05 : `EngineSession` porte toute la séquence : lien créé seulement si les arguments contiennent `{link}`, `Resume`/`Restart` appellent `BringToFront(GameWindow)` avant l'envoi, `Quit` rend `Ready` à la sortie ou après 10 s, `NewSession` relance dès `Ready` ; hors lien ou lien rompu, `Options` est un `ReadOnlyOptionCatalog`.
+- Prompt 05 : fenêtre du launcher en `FullScreen` dès que `State` n'est plus `Ready`, état d'avant rendu au retour en `Ready` ; pages reliées par `BindOptions` ; arguments Godot par défaut : `--path <client> --fullscreen -- --session {session} --link {link}`.
+- Prompt 05 : essai en jeu validé par l'utilisateur. Limite connue, hors plan : des réglages du launcher déjà enregistrés gardent leurs anciens chemins et arguments (sans `{link}` : partie non liée).
 
 ## Prompts
 
@@ -41,7 +44,7 @@ Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait pas
 - [Prompt 02 — Scénarios « lien : » et surfaces vides](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Lien : tube, messages et options à distance](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Pause liée dans l'hôte](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Launcher : pause en jeu](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Launcher : pause en jeu](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Documentation](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
