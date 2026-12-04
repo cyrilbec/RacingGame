@@ -206,6 +206,10 @@ Sans FMOD (`StudioAudioScenarios`) : `StudioAudioMapper` borne `rpms` (20 000 ex
 
 `StudioAudioScenarios.VerifyPackages` contrôle pour chaque package ses deux Master banks, les onze rôles de `studioEvents` et un fichier réel (pas un pointeur Git LFS non tiré). Chargement réel : `tools/fmod_bank_inspect --instances`.
 
+## Support de caméra capot
+
+`HoodMountScenarios` (plan 42) couvre `HoodMountDynamics` et `HoodMountSampler` : réponse et signes du tangage, du roulis et du ressaut, bras de levier, moyenne sur 1/60 s d'une excitation à 300 Hz (< 1 % de l'amplitude), robustesse (valeurs non finies, remise à zéro), **égalité au bit** de la physique avec et sans `visual.hoodCamera.mount`. `CameraRigScenarios.VerifyHoodMount` vérifie la pose appliquée (inclinaison, FOV du manifeste). `FrontiereClientScenarios` contrôle la publication à la frontière client, `CabinVibrationScenarios.HoodMountImolaCurb` le vibreur d'Imola.
+
 ## Vibrations des roues dans l’habitacle
 
 `CabinVibrationScenarios` couvre, avec un producteur cadencé par lots de 1 ms et des blocs audio de 10 ms à 48 kHz :
