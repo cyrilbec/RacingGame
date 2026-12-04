@@ -63,7 +63,7 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_KEYDOWN:
         if (!(l & (1 << 30)) && g_host) {   // pas de repetition
-            if (int32_t k = rg_win_key_from_vk((int)w)) p_notify_key(g_host, k);
+            if (int32_t k = rg_win_key_from_lparam(l)) p_notify_key(g_host, k);
         }
         if (w == VK_ESCAPE) g_quit = true;
         return 0;
