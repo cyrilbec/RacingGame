@@ -44,6 +44,8 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 12 : M_RgHeatHaze (BL_SceneColorAfterDOF) ; coût mirage sur ligne +0,22 ms ; poids nul +0,8 %.
 - Prompt 13 : r.Substrate=True ; gpu_ms inchangés (ligne 3,440) ; luma sec max 0,012.
 - Prompt 14 : validé sur décision de l'utilisateur ; cadence non mesurée en 3440×1440 (résolution 1536×864), à refaire.
+- Prompt 15 : plugin DLSS 8.9.0 présent ; repli sans plugin (dlss=-1) vérifié ; dlss=1 avec plugin. Reconstruction de rayons coupée (DenoiserMode=0).
+- Prompt 16 : documentation de finalisation faite (README Unreal, portage-moteur). Validations non lancées sur décision.
 - Plan clos à la demande de l'utilisateur : prompts 14 (non validé), 15 et 16 non lancés. Corrections non commitées (RacingCapture.cpp, DefaultEngine.ini) exclues.
 
 ## Prompts
@@ -62,5 +64,5 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - [Prompt 12 — Mirage de chaleur](prompt-12.md) — Fait — ondulation à l'œil non confirmée sur ligne/vitesse
 - [Prompt 13 — Substrate](prompt-13.md) — Fait — rendu Substrate non contrôlé à l'œil
 - [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — Fait — validé sur décision de l'utilisateur ; mesure de cadence invalide (résolution 1536×864), à refaire
-- [Prompt 15 — DLSS](prompt-15.md) — À faire — dépend de 14 — essai en jeu ; plugin NVIDIA à installer avant
-- [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
+- [Prompt 15 — DLSS](prompt-15.md) — Fait — validé sur décision de l'utilisateur ; cadences DLSS en 3440×1440 non mesurées (résolution)
+- [Prompt 16 — Finalisation](prompt-16.md) — Fait — validé sur décision de l'utilisateur ; documentation faite, suite headless, verify-quick et planche Godot non lancées
