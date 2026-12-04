@@ -106,6 +106,48 @@ def verify_heat_haze():
     return "Heat" in noms and "RoadZ" in noms
 
 
-ok = build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
+def build_road_debug():
+    """Decalque de diagnostic du calque de route (contrat-calque.md) : bandes de 5 m, lignes de 1 m."""
+    m = rg.create_material("M_RgRoadDebug", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    # Les canaux DBuffer ecrits se deduisent des broches connectees (ici couleur et rugosite).
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    base = rg.add(m, unreal.MaterialExpressionScalarParameter, -900, -200)
+    base.set_editor_property("parameter_name", "BaseStation")
+    base.set_editor_property("default_value", 0.0)
+    base.set_editor_property("use_custom_primitive_data", True)
+    base.set_editor_property("primitive_data_index", 0)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    mode = rg.add(m, unreal.MaterialExpressionScalarParameter, -900, 300)
+    mode.set_editor_property("parameter_name", "DebugMode")
+    mode.set_editor_property("default_value", 0.0)
+    couleur = rg.custom(m, """float station = BaseStation + UV.x;
+float bande = fmod(floor(station / 5.0), 2.0);
+float3 c = lerp(float3(0.9, 0.35, 0.1), float3(0.95, 0.9, 0.2), bande);
+float ligne = step(abs(frac(UV.y + 0.5) - 0.5), 0.03);
+return lerp(c, float3(0.02, 0.02, 0.02), ligne);""", unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                        [("BaseStation", base, ""), ("UV", uv, ""), ], x=-400, y=-100)
+    opacite = rg.custom(m, "return step(0.5, DebugMode);", unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                        [("DebugMode", mode, "")], x=-400, y=300)
+    rugosite = rg.add(m, unreal.MaterialExpressionConstant, -400, 500)
+    rugosite.set_editor_property("r", 1.0)
+    rg.connect_property(couleur, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(opacite, "", unreal.MaterialProperty.MP_OPACITY)
+    rg.connect_property(rugosite, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    return rg.finish(m)
+
+
+def verify_road_debug():
+    m = unreal.EditorAssetLibrary.load_asset("/Game/Generated/Materials/M_RgRoadDebug")
+    if m is None:
+        rg.log("M_RgRoadDebug erreur : introuvable au rechargement")
+        return False
+    noms = {str(n) for n in unreal.MaterialEditingLibrary.get_scalar_parameter_names(m)}
+    rg.log("M_RgRoadDebug parametres=" + ",".join(n for n in ("BaseStation", "DebugMode") if n in noms))
+    return "BaseStation" in noms and "DebugMode" in noms
+
+
+ok = (build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
+      and build_road_debug() and verify_road_debug())
 if not ok:
     raise SystemExit(1)
