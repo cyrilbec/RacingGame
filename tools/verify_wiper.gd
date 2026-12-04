@@ -75,6 +75,25 @@ func verify() -> void:
 	if not bool(low["parked"]):
 		fail("Repassé en Off, le moteur doit s'arrêter au parking : %s" % [low])
 		return
+	# Géométrie du balayage : le balai suit la vitre, et la zone essuyée sous la pluie part de la pose du balai.
+	var glass_drift := 0.0
+	if Verify.manifest(vehicle_id).get("visual", {}).get("nodes", {}).has("windshield"):
+		var fit: Dictionary = car.call("WiperGlassFit")
+		if fit.is_empty():
+			fail("Le pare-brise de %s n'est pas résolu (visual.nodes.windshield) : balayage non mesurable." % vehicle_id)
+			return
+		for i in blades:
+			var drift := float((fit["drift"] as Array)[i])
+			var zone := rad_to_deg(float((fit["zone_error"] as Array)[i]))
+			# Limite relative à la longueur du bras : un axe de rotation penché de plus de 4° environ sur la normale locale de la vitre.
+			var limit := 0.075 * float((fit["reach"] as Array)[i])
+			if drift < 0.0 or drift > limit:
+				fail("Le balai %d s'écarte de la vitre pendant le balayage : %.0f mm de plus ou de moins qu'à la pose du modèle (limite %.0f mm, -1 mm = balai hors vitre) : %s" % [i, drift * 1000.0, limit * 1000.0, fit])
+				return
+			if zone > 15.0:
+				fail("La zone essuyée du balai %d ne part pas du balai : %.0f° d'écart avec sa pointe (limite 15°) : %s" % [i, zone, fit])
+				return
+			glass_drift = maxf(glass_drift, drift)
 	var once: Dictionary = car.call("SimulateWipers", 0, 0.5, true, 3.0)  # un balayage depuis Off
 	if float((once["max_angle"] as Array)[0]) < float((once["limit"] as Array)[0]) * 0.98 or not bool(once["parked"]):
 		fail("Un balayage depuis Off doit parcourir l'amplitude puis se garer : %s" % [once])
@@ -138,8 +157,8 @@ func verify() -> void:
 	if bool(car.call("HasKeychain")):
 		fail("Un modèle sans marqueur Keychain ne doit pas avoir de peluche.")
 		return
-	print("PASS  [%s] essuie-glace résolu, immobile à l'arrêt, plaqué à 300 km/h et au freinage, dévié en dérapage (%.1f°)" % [
-		vehicle_id, rad_to_deg(float(slide["yaw"]))])
+	print("PASS  [%s] essuie-glace résolu, immobile à l'arrêt, plaqué à 300 km/h et au freinage, dévié en dérapage (%.1f°), balayage à %.0f mm près de la vitre" % [
+		vehicle_id, rad_to_deg(float(slide["yaw"])), glass_drift * 1000.0])
 	quit(0)
 
 func fail(message: String) -> void:

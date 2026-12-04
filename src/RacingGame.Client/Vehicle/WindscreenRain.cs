@@ -29,6 +29,8 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     private readonly int _blades, _sectors;
     private readonly float[] _bladeAngle = new float[MaxBlades], _noAngles = [0f];
     private bool _overlayDisabled, _overlayOn;
+    private readonly WindscreenGlass _glass;
+    private Vector3 _glassOrigin, _glassY;
 
     /// <summary>Rain rate received by the glass (mm/h), set by the owner of the weather before each presentation.</summary>
     internal float RainRateMmPerH { get; set; }
@@ -41,6 +43,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     {
         _panes = panes;
         _wiper = wiper;
+        _glass = glass;
         _blades = Math.Clamp(wiper?.BladeCount ?? 0, 0, MaxBlades);
         _sectors = specs.SectorsPerBlade;
         _water = new WindscreenWater(specs, Math.Max(_blades, 1), glass, dropSpecs);
@@ -75,9 +78,9 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         WindscreenBladeGeometry[] geometry = new WindscreenBladeGeometry[blades];
         for (int i = 0; i < blades; i++)
         {
-            Transform3D pivot = wiper!.PivotInModel(i);
-            NVector2 p = ToGlass(pivot.Origin), q0 = ToGlass(pivot * new Vector3(0f, 0f, 1f)),
-                q1 = ToGlass(pivot * new Vector3(MathF.Sin(0.1f), 0f, MathF.Cos(0.1f)));
+            // Angle 0 of the zone is the modelled pose of the arm, not the marker's +Z: the two differ when a blade is modelled parked across the glass.
+            Vector3 pivot = wiper!.PivotInModel(i).Origin;
+            NVector2 p = ToGlass(pivot), q0 = ToGlass(pivot + wiper.ArmDirection(i, 0f)), q1 = ToGlass(pivot + wiper.ArmDirection(i, 0.1f));
             NVector2 zero = NVector2.Normalize(q0 - p), toQ1 = q1 - p;
             float outer = wiper.RadiusMeters(i);
             geometry[i] = new WindscreenBladeGeometry(p, zero, zero.X * toQ1.Y - zero.Y * toQ1.X >= 0f ? 1f : -1f, 0.25f * outer, outer);
@@ -94,7 +97,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
             material.SetShaderParameter(UniformGlassSize, new Vector2(width, height));
             panes.Add((mesh, material));
         }
-        WindscreenRain rain = new(panes, wiper, specs, glass, new WindscreenDropSpecs(), model);
+        WindscreenRain rain = new(panes, wiper, specs, glass, new WindscreenDropSpecs(), model) { _glassOrigin = origin, _glassY = ey };
         foreach ((_, ShaderMaterial material) in panes)
         {
             material.SetShaderParameter(UniformDropTex, rain._raster.DropTexture);
@@ -121,6 +124,18 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     internal int DropCount => _water.Drops!.Count;
     internal int RenderedDrops => _raster.InstanceCount;
     internal double FilmVolume => _water.Drops!.Film.Volume();
+
+    /// <summary>
+    /// Verification API: angle (rad) in the glass frame between the zero direction of the zone wiped by <paramref name="blade"/> and the direction
+    /// from its pivot to <paramref name="modelPoint"/> (model frame).
+    /// </summary>
+    internal float ZoneErrorRad(int blade, Vector3 modelPoint)
+    {
+        WindscreenBladeGeometry geometry = _glass.Blades[blade];
+        Vector3 d = modelPoint - _glassOrigin;
+        NVector2 toPoint = new NVector2(d.X, d.Dot(_glassY)) - geometry.PivotGlassMeters, zero = geometry.ZeroDirectionGlass;
+        return MathF.Abs(MathF.Atan2(zero.X * toPoint.Y - zero.Y * toPoint.X, NVector2.Dot(zero, toPoint)));
+    }
 
     /// <summary>Verification API: removes the glass overlay and stops the height map (false), or restores them as the wetness dictates (true).</summary>
     internal void SetOverlayForVerification(bool enabled)
