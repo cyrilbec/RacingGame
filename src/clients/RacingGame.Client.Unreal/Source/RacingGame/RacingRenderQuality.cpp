@@ -21,13 +21,14 @@ namespace RacingRender
 			float FrontLayer;
 			float ScreenPercentage;
 			float CloudView, CloudShadow;
+			float MotionBlur, Vignette, Grain;
 		};
 
 		const FQualityRow Rows[4] = {
-			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f },
-			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f },
-			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f },
-			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f },
+			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f },
+			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f },
+			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f },
+			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f },
 		};
 	}
 
@@ -58,6 +59,12 @@ namespace RacingRender
 			S.LumenFinalGatherQuality = R.FinalGather;
 			S.bOverride_LumenReflectionQuality = true;
 			S.LumenReflectionQuality = R.ReflectionQuality;
+			S.bOverride_MotionBlurAmount = true;
+			S.MotionBlurAmount = R.MotionBlur;
+			S.bOverride_VignetteIntensity = true;
+			S.VignetteIntensity = R.Vignette;
+			S.bOverride_FilmGrainIntensity = true;
+			S.FilmGrainIntensity = R.Grain;
 		}
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d"), GQuality, R.TargetFps);
 		LogState();

@@ -94,6 +94,29 @@ ARacingEnvironment::ARacingEnvironment()
 	S.AutoExposureSpeedUp = 3.f;
 	S.bOverride_AutoExposureSpeedDown = true;
 	S.AutoExposureSpeedDown = 1.5f;
+	// Post-traitement fixe (contrat-post.md, section « Réglages fixes »). Saturation : Tick. Flou et grain : ApplyQuality.
+	S.bOverride_BloomIntensity = true;
+	S.BloomIntensity = 0.35f;
+	S.bOverride_LocalExposureHighlightContrastScale = true;
+	S.LocalExposureHighlightContrastScale = 0.8f;
+	S.bOverride_LocalExposureShadowContrastScale = true;
+	S.LocalExposureShadowContrastScale = 0.8f;
+	S.bOverride_LocalExposureDetailStrength = true;
+	S.LocalExposureDetailStrength = 1.f;
+	S.bOverride_ColorContrast = true;
+	S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.f);
+	S.bOverride_ColorGainShadows = true;
+	S.ColorGainShadows = FVector4(0.98f, 1.00f, 1.03f, 1.f);
+	S.bOverride_ColorGainHighlights = true;
+	S.ColorGainHighlights = FVector4(1.03f, 1.00f, 0.97f, 1.f);
+	S.bOverride_MotionBlurMax = true;
+	S.MotionBlurMax = 1.7f;
+	S.bOverride_MotionBlurTargetFPS = true;
+	S.MotionBlurTargetFPS = 0;
+	S.bOverride_SceneFringeIntensity = true;
+	S.SceneFringeIntensity = 0.f;
+	S.bOverride_LensFlareIntensity = true;
+	S.LensFlareIntensity = 0.f;
 
 	Clouds = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Clouds"));
 	Clouds->SetupAttachment(Sun);
