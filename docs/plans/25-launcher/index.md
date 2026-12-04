@@ -54,6 +54,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 12 : `FfbTuner` (interne, créé à la demande) traite les actions `FfbTune*` et `FfbSettings`, qui n'émet plus `ToggleFfbPanel`. `HostControls.ProfileChanged` appelle `OptionCatalog.Touch()`.
 - Prompt 12 : « test d'effet » attend 900 ms réelles (`Thread.Sleep`) ; « frontière » ne teste plus `FfbSettings` → `ToggleFfbPanel`. Client Godot non compilé.
 - Prompt 13 : `FrameView` passe en version 7 (`Transmission`, bloc `Ffb` = `FfbView`) ; `HostCommands.SetTelemetryVisible` ; en-tête natif régénéré.
+- Prompt 21 : le client ne référence que `RacingGame.Host` ; `ControlsUi/` supprimé ; `verify_controls_simulator.gd` et `verify_tires_ui.gd` supprimés. `verify_imola_stage.gd` et `verify_dashboard_display.gd` passent désormais par `ControlsHost` → `GameHost`. Natif : commandes composées par l'hôte. À contrôler en jeu : télémétrie FFB (seuil « périmé » 0,25 s).
 - Prompt 20 : page Retour de force (`FeedbackPage`, 3e page) ; `Leave()` coupe le test d'effet au changement de page. Essai Moza R12 validé par l'utilisateur.
 - Prompt 19 : page Commandes en 4 onglets (`ControlsPage`) et `CapturePanel` dans `RacingGame.Launcher` ; pages rafraîchies par `HostControls.Revision` et `Tick`. Scénarios `contrôles|frontière|architecture` et `dotnet build RacingGame.sln` à lancer en fin de plan ; launcher à ouvrir une fois. Zones mortes sans borne côté launcher (refus affichés via `Messages`).
 - Prompt 18 : `OptionReader(IOptionCatalog, groupes)` lit le catalogue (relu à chaque `Revision` ou `IsReadOnly`) ; `LauncherModel` porte réglages, moteur et touches tenues ; `LauncherSettings` lit `<UserDataRoot>/launcher/launcher-settings.json`. Page Partie : lancement, grisage en lecture seule, Maj+Échap à vérifier à l'écran. Pages Commandes et Retour de force à ajouter (prompts 19, 20).
@@ -85,7 +86,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 18 — Launcher : page Partie et lancement](prompt-18.md) — Fait — dépend de 17
 - [Prompt 19 — Launcher : page Commandes](prompt-19.md) — Fait — dépend de 18
 - [Prompt 20 — Launcher : page Retour de force](prompt-20.md) — Fait — dépend de 19 — essai en jeu
-- [Prompt 21 — Godot réduit à l'image](prompt-21.md) — À faire — dépend de 20
+- [Prompt 21 — Godot réduit à l'image](prompt-21.md) — Fait — dépend de 20
 - [Prompt 22 — Revue du diff](prompt-22.md) — À faire — dépend de 21
 - [Prompt 23 — Documentation et contraintes d'architecture](prompt-23.md) — À faire — dépend de 22
 - [Prompt 24 — Finalisation](prompt-24.md) — À faire — dépend de 23 — essai en jeu
