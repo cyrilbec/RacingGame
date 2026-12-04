@@ -1,28 +1,32 @@
 extends SceneTree
 
-# Verifie les arbres 3D de Sebring : VegetationField present, autant d'arbres que
+# Verifie les arbres 3D d'un circuit (Sebring par defaut, --stage <id> pour un autre) : VegetationField present, autant d'arbres que
 # vegetation.json, aucune surface des materiaux remplaces visible, aucune couronne dans le couloir de l'axe (d - rayon < H).
 # Affiche VEGETATION arbres=<n> lod0=<a> lod1=<b> lod2=<c> imp=<d> caches=<e>.
 
 const Verify := preload("verify_vehicle.gd")
 
-const STAGE := "sebring"
+const DEFAULT_STAGE := "sebring"
 
 func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
+	var stage_id := DEFAULT_STAGE
+	if args.size() == 4 and args[2] == "--stage":
+		stage_id = args[3]
+		args = args.slice(0, 2)
 	var user_data := Verify.user_data_dir()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--vegetation" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/vegetation/"):
-		fail("Attendu : --headless --script verify_vegetation.gd -- --vegetation dossier_userdata_isolé")
+		fail("Attendu : --headless --script verify_vegetation.gd -- --vegetation dossier_userdata_isolé [--stage identifiant]")
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/vegetation.json" % STAGE))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/vegetation.json" % stage_id))
 	if typeof(data) != TYPE_DICTIONARY:
 		fail("vegetation.json est illisible.")
 		return
-	var error := Verify.start(root, {"session.stage": STAGE})
+	var error := Verify.start(root, {"session.stage": stage_id})
 	if error != "":
 		fail(error)
 		return
@@ -30,11 +34,11 @@ func verify() -> void:
 		await process_frame
 	var game := current_scene
 	if game == null:
-		fail("Sebring ne démarre pas.")
+		fail("%s ne démarre pas." % stage_id)
 		return
 	var field := game.find_child("VegetationField", true, false)
 	if field == null:
-		fail("VegetationField absent du décor de Sebring.")
+		fail("VegetationField absent du décor de %s." % stage_id)
 		return
 	var stats: Dictionary = field.call("Stats")
 	var expected: int = (data["trees"] as Array).size()
@@ -51,8 +55,8 @@ func verify() -> void:
 		return
 
 	# Couloir : axe de route.json (ISO -> Godot : (-y, z, -x)), demi-largeur de stage.json.
-	var route = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/route.json" % STAGE))
-	var stage = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/stage.json" % STAGE))
+	var route = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/route.json" % stage_id))
+	var stage = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/stage.json" % stage_id))
 	var half: float = float(stage["rubber"]["halfWidthMeters"])
 	var cells := {}
 	for frame in route["frames"]:
