@@ -334,6 +334,7 @@ Run("contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octe
 Run("contrôles : présentation (Transmission, GearDiagnostic, cadences)", ControlsHostScenarios.Presentation);
 Run("frontière : accès directs du client (jetons interdits contre frontiere-acces.txt, comparaison pure)", FrontiereScenarios.VerifyAccess);
 Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
+Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique ; exception « plan 23 » : ControlsService)", FrontiereSurfaceScenarios.Verify);
 Run("frontière : champs consommés (chaque champ feuille de FrameView écrit par l'hôte et lu par le client, chemin depuis le bloc ; session de 10 s)", FrontiereClientScenarios.VerifyFields);
 Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheConfigPath)));

@@ -25,6 +25,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Host"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Host.Native"] = ["RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.Host"],
+        ["RacingGame.Launcher"] = ["RacingGame.Host"],
         ["RacingGame.Client"] = ["RacingGame.Controls", "RacingGame.Controls.DirectInput",
             "RacingGame.ForceFeedback", "RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
@@ -49,7 +50,7 @@ internal static class ArchitectureScenarios
     {
         string src = SourceRoot();
         VerifyProjects(src);
-        List<Assembly> assemblies = Graph.Keys.Where(name => name is not "RacingGame.Client" and not "RacingGame.Audio.Fmod")
+        List<Assembly> assemblies = Graph.Keys.Where(name => name is not "RacingGame.Client" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher")
             .Select(name => Assembly.Load(new AssemblyName(name))).ToList();
         VerifyNativeCalls(assemblies);
         VerifyInternalsVisibleTo(assemblies);
@@ -78,8 +79,10 @@ internal static class ArchitectureScenarios
             string sdk = (string?)project.Root!.Attribute("Sdk") ?? "";
             Require(name == "RacingGame.Client" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
                 $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client, Microsoft.NET.Sdk ailleurs");
-            Require(!project.Descendants("PackageReference").Any() && !project.Descendants("Reference").Any(),
-                $"{name} déclare un paquet ou une référence binaire : aucune dépendance externe hors règle");
+            bool avalonia = name == "RacingGame.Launcher";
+            Require(project.Descendants("PackageReference").All(p => avalonia && ((string?)p.Attribute("Include") ?? "").StartsWith("Avalonia", StringComparison.Ordinal))
+                && !project.Descendants("Reference").Any(),
+                $"{name} déclare un paquet ou une référence binaire : PackageReference permis seulement dans RacingGame.Launcher (noms Avalonia*)");
             foreach (string friend in project.Descendants("InternalsVisibleTo").Select(i => (string)i.Attribute("Include")!))
                 Require(friend == Headless, $"{name} ouvre ses types internes à {friend} : seul {Headless} y a droit");
         }
@@ -240,7 +243,7 @@ internal static class ArchitectureScenarios
         foreach (string path in Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories))
         {
             string name = Path.GetFileNameWithoutExtension(path);
-            if (IsBuildOutput(path) || name is "RacingGame.Client" or Headless) continue;
+            if (IsBuildOutput(path) || name is "RacingGame.Client" or "RacingGame.Launcher" or Headless) continue;
             XDocument project = XDocument.Load(path);
             bool aot = project.Descendants("IsAotCompatible").Any(e => (string)e == "true");
             bool warnings = project.Descendants("WarningsAsErrors").Any(e => (string)e == AotWarnings);

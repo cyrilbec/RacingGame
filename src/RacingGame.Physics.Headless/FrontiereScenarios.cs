@@ -82,6 +82,31 @@ internal static class FrontiereScenarios
             $"références du client [{string.Join(", ", references)}], attendu [{string.Join(", ", ExpectedReferences)}]");
     }
 
+    public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
+
+    // Launcher boundary (contrat-launcher.md): no project token, no native call, no process start; Host is the only reference.
+    private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
+
+    private static void VerifyLauncher(string src)
+    {
+        string launcher = Path.Combine(src, "RacingGame.Launcher");
+        Require(Directory.Exists(launcher), "src/RacingGame.Launcher absent");
+        List<string> hits = [];
+        foreach (string path in Directory.GetFiles(launcher, "*.*", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path) || Path.GetExtension(path) is not (".cs" or ".axaml")) continue;
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++)
+                foreach (Match match in LauncherToken.Matches(lines[i]))
+                    hits.Add($"{Path.GetRelativePath(launcher, path).Replace('\\', '/')}:{i + 1} {match.Value}");
+        }
+        Require(hits.Count == 0, "jetons interdits dans le launcher : " + string.Join(", ", hits));
+        XDocument project = XDocument.Load(Path.Combine(launcher, "RacingGame.Launcher.csproj"));
+        string[] references = project.Descendants("ProjectReference")
+            .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).ToArray();
+        Require(references.SequenceEqual(["RacingGame.Host"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host]");
+    }
+
     private static bool IsBuildOutput(string path)
     {
         string normalized = path.Replace('\\', '/');

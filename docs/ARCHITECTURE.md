@@ -20,7 +20,8 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Host` | Façade `GameHost` : composition, cycle de vie, surfaces client (`FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`). Câble l'IA : fournit à la composition la fabrique d'`AiDriver` des adversaires (`OpponentDriverFactory`), créés une fois à la composition. Compose le backend FMOD (`HostOptions.Audio`) ; `Controls.DirectInput` reste référencé (cliquet). | AI, Audio, Audio.Fmod, Controls, Controls.DirectInput, ForceFeedback, Frontend, Physics, Session |
 | `RacingGame.Host.Native` | Racine de composition native : DLL NativeAOT et API C pour un client non .NET (Unreal). | Controls, Controls.DirectInput, Host |
 | `RacingGame.Client` | Godot : assemblage (`RacingGameRoot`), chargement des ressources, caméra, HUD, rendu. | Controls, Controls.DirectInput, ForceFeedback, Host |
-| `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client et Audio.Fmod |
+| `RacingGame.Launcher` | Launcher Avalonia (`WinExe`) : seule interface d'avant-partie (partie, options, commandes, retour de force), client de `Host` comme un autre ; aucune règle dans le projet. Seul projet avec des paquets NuGet (`Avalonia*`). | Host |
+| `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client, Launcher et Audio.Fmod |
 
 Le manifeste commun (`vehicle.json`) décrit la physique et référence le modèle visuel par un chemin relatif au package ; chaque client choisit les formats qu'il sait charger. Le headless lit les manifestes de `Client/vehicles` comme données d'exécution. `StagePackage` lit le parcours et la géométrie physique importés, `StageSetup` fournit parcours et pose de départ au solveur.
 
@@ -31,7 +32,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 **Dépendances**
 - Les références de projet sont exactement celles du tableau (vérifié : `ArchitectureScenarios.Graph`). Ajouter un projet ou une référence modifie la table et ce document dans le même changement.
 - `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `Graph`).
-- Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucun paquet NuGet ni référence binaire (vérifié).
+- Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucune référence binaire ; `PackageReference` seulement dans `Launcher`, noms commençant par `Avalonia` (vérifié). `Launcher` n'a aucun jeton `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio`, `Host.Native`, ni `DllImport`, `LibraryImport`, `Process.Start` (vérifié : scénario « frontière : launcher »).
 - Code natif (P/Invoke) seulement dans `Session` (minuteries, affinité), `Audio.Fmod` et `Controls.DirectInput` (vérifié).
 - `InternalsVisibleTo` seulement vers `RacingGame.Physics.Headless` (vérifié). L'API publique du solveur passe par `Physics/Contracts`.
 - Compatibilité AOT : chaque projet hors `Client` et `Physics.Headless` déclare `IsAotCompatible` et la liste d'avertissements IL traités comme erreurs (vérifié).
