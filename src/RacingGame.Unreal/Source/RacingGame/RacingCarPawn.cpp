@@ -9,6 +9,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -374,6 +376,21 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 	if (bFocused && HostSubsystem->HasHost() && HostSubsystem->IsKeyboardEnabled())
 	{
 		RacingKeyboard::PollPressed(KeyState, [this](int32 RgKey) { HostSubsystem->NotifyKey(RgKey); });
+		// Souris : valeurs brutes, le sens est décidé par l'hôte.
+		if (APlayerController* Pc = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+		{
+			float Dx = 0.f, Dy = 0.f;
+			Pc->GetInputMouseDelta(Dx, Dy);
+			if (Dx != 0.f || Dy != 0.f) HostSubsystem->NotifyPointer(RG_POINTER_MOVE, Dx, Dy);
+			const float Wheel = Pc->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
+			if (Wheel != 0.f) HostSubsystem->NotifyPointer(RG_POINTER_WHEEL, 0.f, Wheel);
+			const bool bRight = Pc->IsInputKeyDown(EKeys::RightMouseButton);
+			if (bRight != bRightDown) HostSubsystem->NotifyPointer(bRight ? RG_POINTER_SECONDARY_DOWN : RG_POINTER_SECONDARY_UP, 0.f, 0.f);
+			bRightDown = bRight;
+			const bool bMiddle = Pc->IsInputKeyDown(EKeys::MiddleMouseButton);
+			if (bMiddle != bMiddleDown) HostSubsystem->NotifyPointer(bMiddle ? RG_POINTER_MIDDLE_DOWN : RG_POINTER_MIDDLE_UP, 0.f, 0.f);
+			bMiddleDown = bMiddle;
+		}
 	}
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))
 	{

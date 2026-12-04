@@ -186,9 +186,24 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 	rg_host_event Event;
 	while (Api.NextEvent(Host, &Event) == 1)
 	{
-		UE_LOG(LogRacingHost, Log, TEXT("Evenement hote : kind=%d action=%d value=%f"), (int32)Event.kind, (int32)Event.action, (double)Event.value);
+		if (Event.kind == RG_EVENT_QUIT_REQUESTED)
+		{
+			UE_LOG(LogRacingHost, Log, TEXT("Sortie demandee par l'hote"));
+			FPlatformMisc::RequestExit(false);
+		}
+		else if (Event.kind == RG_EVENT_NOTICE)
+		{
+			Event.text.items[sizeof(Event.text.items) - 1] = 0;
+			Notice = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items)));
+			NoticeUntilSeconds = FPlatformTime::Seconds() + 2.0;
+		}
+		else
+		{
+			UE_LOG(LogRacingHost, Log, TEXT("Evenement hote : kind=%d action=%d value=%f"), (int32)Event.kind, (int32)Event.action, (double)Event.value);
+		}
 	}
 	FlushLog();
+	bHasView = true;
 	return View.Get();
 }
 
@@ -214,6 +229,16 @@ void URacingHostSubsystem::NotifyKey(int32 KeyCode)
 	if (Host && bStarted) Api.NotifyKey(Host, KeyCode);
 }
 
+void URacingHostSubsystem::NotifyPointer(int32 Kind, float X, float Y)
+{
+	if (Host && bStarted && Api.NotifyPointer) Api.NotifyPointer(Host, Kind, X, Y);
+}
+
+FString URacingHostSubsystem::GetNotice() const
+{
+	return FPlatformTime::Seconds() < NoticeUntilSeconds ? Notice : FString();
+}
+
 void URacingHostSubsystem::SetFocused(bool bInFocus)
 {
 	bFocused = bInFocus;
@@ -226,6 +251,7 @@ void URacingHostSubsystem::DestroyHost()
 	rg_host* H = Host;
 	Host = nullptr;
 	bStarted = false;
+	bHasView = false;
 	SessionInfo = nullptr;
 	Api.Destroy(H);
 	FlushLog();

@@ -24,6 +24,12 @@ public:
 	const rg_frame_view* TickHost(float Dt);
 	const rg_session_info* GetSessionInfo() const { return SessionInfo; }
 	void NotifyKey(int32 KeyCode);
+	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */
+	void NotifyPointer(int32 Kind, float X, float Y);
+	/** Dernière image publiée (pause_state, resume_countdown) ; nullptr avant le premier tick. */
+	const rg_frame_view* GetLastView() const { return bHasView ? View.Get() : nullptr; }
+	/** Notice de l'hôte, gardée 2 s ; vide ensuite. */
+	FString GetNotice() const;
 	void SetFocused(bool bInFocus);
 	bool IsFocused() const { return bFocused; }
 	/** Clavier lu par l'hôte (is_key_down) : actif par défaut seulement si une fenêtre existe. À appeler après CreateHost. */
@@ -54,6 +60,9 @@ private:
 	bool bKeyboardEnabled = false;
 	FString StatusMessage;
 	int64 TickCount = 0;
+	bool bHasView = false;
+	FString Notice;
+	double NoticeUntilSeconds = 0.0;
 	const rg_session_info* SessionInfo = nullptr;
 	TUniquePtr<rg_frame_view> View;
 	// Rappel de journal possible depuis un autre thread : file multi-producteurs, vidée sur le thread du jeu.
