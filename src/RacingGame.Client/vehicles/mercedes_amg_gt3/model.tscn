@@ -60,5 +60,8 @@ position = Vector3(0.0, 0.28, 2.26)
 [node name="DriverEye" type="Marker3D" parent="."]
 position = Vector3(-0.4, 0.93, 0.55)
 
+[node name="HoodCamera" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.78, -1.5)
+
 [node name="SteeringWheel" type="Node3D" parent="."]
 position = Vector3(-0.3984, 0.7098, 0.2057)

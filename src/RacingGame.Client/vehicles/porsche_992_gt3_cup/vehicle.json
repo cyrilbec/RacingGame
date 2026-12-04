@@ -15,6 +15,11 @@
       "trim": ["EXT_Carpaint_Rubber", "EXT_Mechanics_Plastic", "INT_Dash", "INT_Seat", "INT_SW_Plastic", "INT_Steer", "INT_SW_Handles", "EXT_Wheelhouse"]
     },
     "scene": "model.tscn",
+    "hoodCamera": {
+      "pitchDownDegrees": 6,
+      "fovDegrees": 72,
+      "mount": { "pitchHz": 18, "rollHz": 22, "heaveHz": 30, "damping": 0.08, "armMeters": 0.12, "maxAngleDegrees": 2, "maxHeaveMeters": 0.02 }
+    },
     "importedWheelRadiusMeters": 0.354,
     "importedFrontWheelRadiusMeters": 0.325,
     "centerMirrorMode": "mirror",
