@@ -9,7 +9,7 @@ using RacingGame.Session.Replay;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Enregistrement des tours du joueur (plan 27, prompt 08) : tour rejoué à l'identique, zéro allocation par pas, réserve vide.</summary>
+/// <summary>Enregistrement des tours du joueur : tour rejoué à l'identique, zéro allocation par pas, réserve vide.</summary>
 internal static class RecordingScenarios
 {
     private const int Hz = 400, Steps = 3000;

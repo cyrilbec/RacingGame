@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Pure functions and constants of the drop model (contracts impacts and forces). Skeleton: the functions are filled by the later prompts.</summary>
+/// <summary>Pure functions and constants of the drop model (impacts and forces).</summary>
 public static class WindscreenDropPhysics
 {
     public const float WaterDensity = 1000f;
@@ -45,7 +45,7 @@ public static class WindscreenDropPhysics
     /// <summary>Air drag (N, glass vector) on a drop: ½ ρ_air C_d k_f a² |U| U.</summary>
     public static Vector2 DragForceN(float contactRadius, Vector2 relativeAirMps, float dragCoefficient, float frontalFactor) =>
         (.5f * AirDensity * dragCoefficient * frontalFactor * contactRadius * contactRadius * relativeAirMps.Length()) * relativeAirMps;
-    /// <summary>Airflow map factors (m_x, m_y) of the glass (contract forces).</summary>
+    /// <summary>Airflow map factors (m_x, m_y) of the glass.</summary>
     public static Vector2 AirflowFactors(float x, float y, float width, float height, float parkLine)
     {
         float xi = 2f * x / width - 1f, eta = y / height;

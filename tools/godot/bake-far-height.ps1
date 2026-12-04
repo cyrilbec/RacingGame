@@ -4,7 +4,7 @@ param(
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
-# Cuisson de stages/<id>/far_height.bin (plan 37, contrat-ombres-lointaines.md). Godot est lance avec affichage.
+# Cuisson de stages/<id>/far_height.bin. Godot est lance avec affichage.
 # Ecrit artifacts/far-height/<id>.png, imprime la ligne FARHEIGHT du journal. Code 1 sur erreur, code de retour non nul ou controle de lecture en echec.
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

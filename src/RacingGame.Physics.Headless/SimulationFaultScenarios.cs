@@ -8,7 +8,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Défaut de simulation (plan 27, prompt 06) : une sortie non finie du solveur arrête la boucle sans rien publier de non fini.</summary>
+/// <summary>Défaut de simulation : une sortie non finie du solveur arrête la boucle sans rien publier de non fini.</summary>
 internal static class SimulationFaultScenarios
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);

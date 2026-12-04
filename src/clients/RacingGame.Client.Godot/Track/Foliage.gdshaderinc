@@ -1,5 +1,5 @@
 // Corps commun de Foliage.gdshader (une face) et FoliageTwoSided.gdshader (double face, comme les plans d'arbres des GLB).
-// Arbres en plans d'AC (plan 37, prompt 19) : reprend le BaseMaterial3D du GLB (albedo, couleur, UV, normale, rugosité),
+// Arbres en plans d'AC : reprend le BaseMaterial3D du GLB (albedo, couleur, UV, normale, rugosité),
 // alpha haché, lumière traversante (BACKLIGHT) et mouvement au vent : frémissement le long de la normale, balancement
 // dans la direction du vent (celui des nuages), pondéré par l'ancrage.
 

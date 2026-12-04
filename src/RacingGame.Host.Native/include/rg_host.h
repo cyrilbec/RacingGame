@@ -1,5 +1,5 @@
 /*
- * API C de l'hote RacingGame (plan 38, contrat-api-c.md).
+ * API C de l'hote RacingGame.
  * Tous les appels d'une poignee viennent d'un meme thread (celui du moteur), sauf rg_last_error (thread appelant).
  * Le rappel `log` est appele depuis le thread qui journalise, pas seulement celui du moteur : il doit etre reentrant.
  * Chaines : UTF-8 terminees par 0.

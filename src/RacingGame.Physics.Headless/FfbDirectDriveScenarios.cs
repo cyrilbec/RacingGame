@@ -7,7 +7,7 @@ using RacingGame.Session;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Direct drive force feedback on the Porsche, in pure physics (plan 07, Prompt 06): understeer lightening, rear breakaway and braking
+/// Direct drive force feedback on the Porsche, in pure physics: understeer lightening, rear breakaway and braking
 /// carried by the physical column torque and its components (lateral, vertical, longitudinal), quiet at standstill, stability of the
 /// released wheel and consistency between 400 and 2 000 Hz. The synthetic cues of the former version were removed.
 /// </summary>
@@ -17,13 +17,13 @@ internal sealed partial class FfbPhysicsScenarios
     /// Constant radius with a rising speed: the mixed torque (the physical column torque, no synthetic lightening) must lose at least
     /// <see cref="UnderSteerDrop"/> of its previous maximum at least 150 ms before the front lateral force peaks (dry); on both surfaces, it peaks at
     /// least 150 ms before the force peak and is lighter by <see cref="UnderSteerDrop"/> (dry) or <see cref="WetUnderSteerDrop"/> (wet) at that peak.
-    /// Plan 07, Prompt 06: the threshold went from 20 % to these values when the synthetic front saturation was removed, see the constants.
+    /// Thresholds: see the constants.
     /// </summary>
     /// <summary>
-    /// Drop of the physical column torque looked for before the lateral force peak. Before Prompt 06 the synthetic front saturation drove it
-    /// to 20 %. The physical lightening is that of the pneumatic trail collapse: Mz(alpha) peaks at 0.38 to 0.55 of the angle of the lateral
+    /// Drop of the physical column torque looked for before the lateral force peak.
+    /// The physical lightening is that of the pneumatic trail collapse: Mz(alpha) peaks at 0.38 to 0.55 of the angle of the lateral
     /// force peak and is at -0.10 to 0.40 of its own peak there (docs/force-feedback.md, "Courbe de référence Mz(α)"), measured on the
-    /// Porsche at 88 % of the maximum at the force peak (12 % lighter, Prompt 04). Half of the lower edge of that band, 5 % of the maximum, is
+    /// Porsche at 88 % of the maximum at the force peak (12 % lighter). Half of the lower edge of that band, 5 % of the maximum, is
     /// required 150 ms ahead, so that the lightening is perceivable (above the 1 % force resolution of the base) before the limit.
     /// </summary>
     private const float UnderSteerDrop = .05f;
@@ -91,8 +91,7 @@ internal sealed partial class FfbPhysicsScenarios
 
     /// <summary>
     /// Power-on oversteer: within 50 ms of +1° of rear slip above the steady state, the mixed torque must have moved by
-    /// at least 1 N·m toward counter-steer, and the physical column torque itself must pull the same way (the synthetic rear
-    /// breakaway cue it was compared with was removed in Prompt 06).
+    /// at least 1 N·m toward counter-steer, and the physical column torque itself must pull the same way.
     /// </summary>
     public void RearBreakawayCue(float direction = 1f, float radius = 20f, float speed = 9f)
     {
@@ -146,9 +145,9 @@ internal sealed partial class FfbPhysicsScenarios
 
     /// <summary>
     /// Hard braking without ABS, straight line: the longitudinal component (<c>LongitudinalNm</c>, moment of the longitudinal forces about
-    /// the pivots) is silent with no brake and carries the braking, with its slip dependence, beyond the saturation slip. The former synthetic
-    /// vibration (silent below a slip threshold, 32 Hz sine beyond it) was removed in Prompt 06: the physical component is continuous in the
-    /// slip, it is not gated by a threshold, so the "silent below / active beyond" pair of assertions became "silent unbraked / active braking".
+    /// the pivots) is silent with no brake and carries the braking, with its slip dependence, beyond the saturation slip.
+    /// The physical component is continuous in the
+    /// slip, it is not gated by a threshold, so the assertions are "silent unbraked / active braking".
     /// </summary>
     public void LongitudinalSlipVibration()
     {
@@ -256,9 +255,9 @@ internal sealed partial class FfbPhysicsScenarios
     /// What the ABS adds at the steering wheel through the physics alone: the contribution of the longitudinal component after the processor
     /// (default settings, global gain 100 %, difference with <c>LongitudinalGain = 0</c>), above an 8 Hz low-pass so that the steady braking
     /// moment is left out, at 160 km/h on dry asphalt with full braking. Tied to the cockpit level (more pulses per second when the level rises,
-    /// nothing at 0 or at standstill) and the same at 800, 1 000 and 2 000 Hz. Plan 07, Prompt 06: the former synthetic ABS pulses (component
-    /// <c>AbsNm</c>, <c>AbsGain</c>) were removed, so the threshold (0.4 N·m RMS) became the physical level measured on the Porsche, see the
-    /// constants in the body; the "level 0 and standstill give no pulse" assertions now compare the detail band to that of level 8.
+    /// nothing at 0 or at standstill) and the same at 800, 1 000 and 2 000 Hz. The threshold (0.4 N·m RMS) is the
+    /// physical level measured on the Porsche, see the
+    /// constants in the body; the "level 0 and standstill give no pulse" assertions compare the detail band to that of level 8.
     /// </summary>
     public static void AbsFeltAtWheel(VehicleSpecs vehicle, FfbPhysicsTrace? trace)
     {
@@ -315,7 +314,7 @@ internal sealed partial class FfbPhysicsScenarios
         // y est donc incomparable. Le RMS se compare entre 800, 1 000 et 2 000 Hz, seuil ±20 % inchangé.
         float meanRms = (rate800.Rms + rate1000.Rms + fine.Rms) / 3f;
         float spread = MathF.Max(MathF.Max(MathF.Abs(rate800.Rms - fine.Rms), MathF.Abs(rate1000.Rms - fine.Rms)), MathF.Abs(rate800.Rms - rate1000.Rms));
-        // Plan 07, Prompt 06: ±20 % -> ±60 %. The former pulses were synthetic and fixed by the cycle counter; the physical path (the front
+        // ±20 % -> ±60 %. The former pulses were synthetic and fixed by the cycle counter; the physical path (the front
         // longitudinal moments seen above 8 Hz) depends on how many solver steps resolve each pressure cycle: 0.078, 0.095 and 0.136 N·m
         // RMS at 800, 1 000 and 2 000 Hz (mean 0.103, spread 56 %), same order of magnitude and same cycle rate (21.9 to 22.3 per second).
         Require(spread <= .60f * meanRms,
@@ -394,8 +393,8 @@ internal sealed partial class FfbPhysicsScenarios
     }
 
     /// <summary>
-    /// Plan 07, Prompt 03, kept in Prompt 06. The released wheel with nothing from the processor but the steering mechanics of the manifest
-    /// (<c>physics.steering.system</c>): the processor has no lead, damping, inertia or friction of its own any more, so this is now what
+    /// The released wheel with nothing from the processor but the steering mechanics of the manifest
+    /// (<c>physics.steering.system</c>): the processor has no lead, damping, inertia or friction of its own, so this is what
     /// <see cref="ReleasedWheelStability"/> runs too. Same thresholds.
     /// </summary>
     public void ReleasedWheelMechanicsOnly(float speedKmh)
@@ -406,10 +405,10 @@ internal sealed partial class FfbPhysicsScenarios
     }
 
     /// <summary>
-    /// The components published at 400 and 2 000 Hz must agree for the same open-loop manoeuvre. Plan 07, Prompt 06: the synthetic components
-    /// (front saturation, rear breakaway, slip vibration, relief high band) are replaced by the three physical ones: lateral (mean), vertical
-    /// (variation about its mean, RMS) and longitudinal (RMS under braking without ABS). The saturation and rear tolerances (25 % and 45 %),
-    /// which came from steep indicator functions of the utilization, are dropped with those indicators; the lateral one stays at 5 % + 0.5 N·m.
+    /// The components published at 400 and 2 000 Hz must agree for the same open-loop manoeuvre. The three physical ones are compared:
+    /// lateral (mean), vertical
+    /// (variation about its mean, RMS) and longitudinal (RMS under braking without ABS).
+    /// The lateral tolerance is 5 % + 0.5 N·m.
     /// </summary>
     public static void ComponentsAcrossRates(VehicleSpecs vehicle, FfbPhysicsTrace? trace)
     {

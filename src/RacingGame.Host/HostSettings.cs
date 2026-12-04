@@ -56,7 +56,7 @@ public sealed record SimulationSettingsView(int FrequencyHz, int ForceFeedbackHz
 public sealed record UserSettingsView
 {
     public float InteriorFovDegrees { get; init; }
-    /// <summary>FOV de la vue capot choisi par l'utilisateur ; null = celui du manifeste (plan 42).</summary>
+    /// <summary>FOV de la vue capot choisi par l'utilisateur ; null = celui du manifeste.</summary>
     public float? HoodFovDegrees { get; init; }
     public float ViewMotionPercent { get; init; }
     public SeatView Seat { get; init; }
@@ -75,7 +75,7 @@ public sealed record UserSettingsView
 }
 
 /// <summary>
-/// Réglages et menus (contrat-entrees.md) : façade mince sur <c>VehicleSettingsSession</c> (réglages par véhicule) et sur les magasins
+/// Réglages et menus : façade mince sur <c>VehicleSettingsSession</c> (réglages par véhicule) et sur les magasins
 /// JSON de <c>RacingGame.Frontend.Settings</c> (météo, gomme, simulation). Aucune règle propre ; thread du moteur uniquement.
 /// <see cref="Open"/> donne l'accès aux seuls magasins JSON (menu, avant toute session) ; <see cref="GameHost.Settings"/> y ajoute les
 /// réglages du véhicule chargé.

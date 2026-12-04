@@ -47,7 +47,7 @@ public struct HostEvent
 }
 
 /// <summary>
-/// File des événements de l'hôte vers le client (contrat-entrees.md) : actions des panneaux et du tableau de bord, avis (caméra,
+/// File des événements de l'hôte vers le client : actions des panneaux et du tableau de bord, avis (caméra,
 /// réglages, rejeu) et messages du cockpit, dans l'ordre de production. Les durées d'affichage restent dans le client. Tampon fixe :
 /// au-delà de <see cref="Capacity"/> événements non lus, le plus ancien est perdu. Thread du moteur uniquement ; aucune allocation.
 /// </summary>

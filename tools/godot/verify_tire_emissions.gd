@@ -81,7 +81,7 @@ func verify() -> void:
 			fail("Émission à la première image après un reset sur la roue %d." % wheel)
 			return
 
-	# 6. Gerbes d'eau (plan 40) : la vue existe et ne dessine aucune brume au sec.
+	# 6. Gerbes d'eau : la vue existe et ne dessine aucune brume au sec.
 	var spray: Dictionary = current_scene.call("SprayState")
 	if not bool(spray["exists"]) or int(spray["visible_puffs"]) != 0:
 		fail("SprayView doit exister et ne dessiner aucune brume au sec : %s." % str(spray))

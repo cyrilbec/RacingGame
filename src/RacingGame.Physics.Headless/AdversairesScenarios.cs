@@ -12,7 +12,7 @@ using RacingGame.Session.Hosting;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Adversaires dans la session (plan 29, prompt 05) : solo inchangé, voitures indépendantes, eau, coût, instantané.</summary>
+/// <summary>Adversaires dans la session : solo inchangé, voitures indépendantes, eau, coût, instantané.</summary>
 internal static class AdversairesScenarios
 {
     private const int Hz = 400;

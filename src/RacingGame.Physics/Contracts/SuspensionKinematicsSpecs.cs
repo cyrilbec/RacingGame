@@ -6,7 +6,7 @@ namespace RacingGame.Physics.Contracts;
 /// <summary>
 /// Anchor points of one double-wishbone corner (<c>physics.suspension.front|rear.kinematics</c>), left side, vehicle geometric
 /// frame (ISO 8855, origin at the axle midpoint on the nominal ground plane), in metres, at the rest pose (static ride height).
-/// The solver derives the wheel path, the wheel orientation and the lever ratios from them (plan 08).
+/// The solver derives the wheel path, the wheel orientation and the lever ratios from them.
 /// With this block the spring, damper (including the hydraulic stops) and anti-roll rates of the axle are rates at the
 /// coil-over and at the bar link, and the wheel travel they act on is the static ride height plus the table travel.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed record SuspensionKinematicsSpecs
     public Vector3 SpringInner { get; init; }
     public Vector3 SpringOuter { get; init; }
     public Vector3 AntiRollOuter { get; init; }
-    /// <summary>Rack travel per radian of steering wheel (m/rad); used by the steering of plan 08, prompt 04.</summary>
+    /// <summary>Rack travel per radian of steering wheel (m/rad); used by the rack steering.</summary>
     public float RackTravelPerSteeringRadian { get; init; }
     /// <summary>Rack stop (m, each side); 0 = fixed rack.</summary>
     public float RackTravelLimitMeters { get; init; }

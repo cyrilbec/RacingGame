@@ -11,7 +11,7 @@ public record struct SteeringSpecs
     public float AckermannFraction { get; set; } = 1f;
     /// <summary>Inertia, friction, damping and rack stop of the steering system, applied by the force feedback processor.</summary>
     public SteeringSystemSpecs System { get; set; } = new();
-    // The synthetic cues (front saturation, rear breakaway, slip vibration, ABS pulses, road share) were removed in plan 07 (prompt 06).
+    // No synthetic cue: the key is read only so that the loader can refuse a manifest that still carries it.
     [global::System.Text.Json.Serialization.JsonPropertyName("cues")]
     public global::System.Text.Json.JsonElement? RemovedCues { get; init; }
     // The assistance imitation and the column friction were removed: the column is a pure aligning torque.

@@ -37,7 +37,7 @@ public static class DamageZoneRules
     }
 }
 
-/// <summary>Crush law of one body zone (contrat-specs.md).</summary>
+/// <summary>Crush law of one body zone.</summary>
 public sealed record DamageZoneSpec
 {
     /// <summary>Energy an event absorbs elastically before any permanent crush, in joules.</summary>

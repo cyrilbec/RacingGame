@@ -22,9 +22,9 @@ public struct WheelView
     public float SteerRadians;
     /// <summary>VehiclePresentation.CompressionMeters[i].</summary>
     public float SuspensionMeters;
-    /// <summary>Vitesse angulaire de la roue (prompt 06 ; 0 d'ici là).</summary>
+    /// <summary>Vitesse angulaire de la roue.</summary>
     public float AngularSpeedRadPerSec;
-    /// <summary>Carrossage signé (prompt 06 ; 0 d'ici là).</summary>
+    /// <summary>Carrossage signé.</summary>
     public float CamberRad;
 }
 
@@ -56,7 +56,7 @@ public struct DamageView
     public byte EngineSeized;
     /// <summary>Signal de tableau de bord damageWarning (0/1) ; 0 s'il n'est pas publié.</summary>
     public byte DamageWarning;
-    /// <summary>Poids de chaque zone, 0 à 1 : CrushMeters[z] / borne d'écrasement de la zone (DamageSpecs), calculé par l'hôte ; ajouté au prompt 09.</summary>
+    /// <summary>Poids de chaque zone, 0 à 1 : CrushMeters[z] / borne d'écrasement de la zone (DamageSpecs), calculé par l'hôte.</summary>
     public DamageWeights10 ZoneWeight01;
 }
 
@@ -114,7 +114,7 @@ public struct OpponentViews
     private OpponentView _element0;
 }
 
-/// <summary>Débits d'eau soulevés par une roue (plan 40) : vague d'étrave et jet, kg/s.</summary>
+/// <summary>Débits d'eau soulevés par une roue : vague d'étrave et jet, kg/s.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct SprayWheelView
 {
@@ -161,11 +161,11 @@ public struct SprayPuffViews
     private SprayPuffView _element0;
 }
 
-/// <summary>Image présentée au moteur : structure plate sans référence managée (contrat-frameview.md).</summary>
+/// <summary>Image présentée au moteur : structure plate sans référence managée.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct FrameView
 {
-    /// <summary>Version de la disposition. Le contrat nomme la constante « Version » ; le champ du même nom l'interdit en C#.</summary>
+    /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
     public const uint CurrentVersion = 7;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
@@ -197,7 +197,7 @@ public struct FrameView
     public OpponentViews Opponents;
     /// <summary>Nombre d'adversaires écrits dans <see cref="Opponents"/>.</summary>
     public byte OpponentCount;
-    /// <summary>Nombre de voitures de <see cref="SprayCars"/> (plan 40, version 5) : le joueur puis les adversaires.</summary>
+    /// <summary>Nombre de voitures de <see cref="SprayCars"/> : le joueur puis les adversaires.</summary>
     public const int MaxSprayCars = 32;
     /// <summary>Nombre maximal de bouffées de traîne publiées par image.</summary>
     public const int MaxSprayPuffs = 512;
@@ -207,11 +207,11 @@ public struct FrameView
     public int SprayPuffCount;
     /// <summary>Eau reçue par le pare-brise du joueur d'une voiture qui le précède, kg/m²/s.</summary>
     public float WindscreenSprayKgPerM2PerS;
-    /// <summary><see cref="HostPauseState"/> décidé par l'hôte (plan 25, prompt 08).</summary>
+    /// <summary><see cref="HostPauseState"/> décidé par l'hôte.</summary>
     public byte PauseState;
     /// <summary>Secondes restantes du décompte de reprise ; 0 hors <c>Resuming</c>.</summary>
     public float ResumeCountdown;
-    /// <summary>Mode de transmission du profil actif (<c>TransmissionMode</c>), plan 25 prompt 13 (version 7).</summary>
+    /// <summary>Mode de transmission du profil actif (<c>TransmissionMode</c>), version 7.</summary>
     public byte Transmission;
     /// <summary>Cadences et mesures de la boucle, pour le HUD de télémétrie FFB (version 7).</summary>
     public FfbView Ffb;

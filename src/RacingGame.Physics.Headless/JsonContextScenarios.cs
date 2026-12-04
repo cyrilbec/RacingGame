@@ -13,7 +13,7 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// json : configuration. Empreinte canonique de ce que lisent les chargeurs JSON (véhicules, catalogue de surfaces, spéciales) :
-/// elle doit rester identique avant et après le passage du JSON par réflexion au JSON généré (plan 19, prompt 03).
+/// elle doit rester identique avant et après le passage du JSON par réflexion au JSON généré.
 /// </summary>
 internal static class JsonContextScenarios
 {

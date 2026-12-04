@@ -2,7 +2,7 @@
 
 Usage : python -I tools/content/assetto_corsa/ac_car_inventory.py <dossier_mod> [--fmod-json <inventaire.json>]
 
-Sections (contrat docs/plans/26-porsche-992-cup/contrat-inventaire.md) : nœuds utiles, nœuds animés,
+Sections : nœuds utiles, nœuds animés,
 LED et écran, textures et skins, son. Les binaires ne sont lus qu'en flux ; rien n'est écrit.
 """
 import argparse

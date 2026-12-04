@@ -4,7 +4,7 @@ using RacingGame.Physics.Suspension;
 
 namespace RacingGame.Physics;
 
-/// <summary>Wheels guided by a kinematic double wishbone (plan 08): the hub follows the wheel path of the tables, the wheel takes
+/// <summary>Wheels guided by a kinematic double wishbone: the hub follows the wheel path of the tables, the wheel takes
 /// their orientation, and the forces reach the chassis through the virtual work of the linkage. An axle without
 /// <c>kinematics</c> keeps the wheel sliding on the vertical axis of the chassis (see VehicleSimulator.Suspension.cs).</summary>
 public sealed partial class VehicleSimulator

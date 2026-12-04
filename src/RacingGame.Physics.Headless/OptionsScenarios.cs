@@ -3,19 +3,18 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « options : » des plans 25 (contrat-options.md, contrat-session.md), écrits avant l'implémentation : rouges par
-/// <see cref="NotImplementedException"/> jusqu'aux prompts 03 à 12. Dossiers sous <see cref="Path.GetTempPath"/>, jamais %APPDATA%.
+/// Scénarios « options : ». Dossiers sous <see cref="Path.GetTempPath"/>, jamais %APPDATA%.
 /// </summary>
 internal static class OptionsScenarios
 {
-    // Relevé du chemin d'origine de l'ancien menu (retiré au prompt 16 du plan 25) vers RacingGameRoot.Prepare, voiture et spéciale par défaut :
+    // Session de référence (RacingGameRoot.Prepare), voiture et spéciale par défaut :
     // carburant et masse du pilote non touchés (null), gomme 0, météo par défaut de WeatherSettings.
     private const string ReferenceVehicle = "2024_porsche_992_gt3_r";
     private const string ReferenceStage = "imola_2024";
     private const string ReferenceCompound = "slick";
     private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
 
-    // Ordre du contrat (options groupes et identifiants), `view.mirror.*` développés.
+    // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
     private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
 
     private static readonly string[] ExpectedIds =
@@ -35,7 +34,7 @@ internal static class OptionsScenarios
         "render.quality", "render.display", "simulation.rate",
     ];
 
-    // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques (contrat-options.md).
+    // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.
     private static readonly (string Id, double Max)[] FfbMaxima =
     [
         ("ffb.gain", 100), ("ffb.outputLimit", 100), ("ffb.referenceTorque", 10_000), ("ffb.nominalGain", 1), ("ffb.lateral", 2),
@@ -49,7 +48,7 @@ internal static class OptionsScenarios
         Requete(); Verrou(); LectureSeule(); LancementMoteur(); MoteurUnreal(); PartieLancee(); ReglageVolant();
     }
 
-    // ---- contrat-session.md ----
+    // ---- requête de session ----
 
     public static void Dossier()
     {
@@ -114,7 +113,7 @@ internal static class OptionsScenarios
         Require(back.VehicleId == request.VehicleId && back.StageId == request.StageId && back.FuelLoadKg == 55.5f && back.DriverMassKg == 82f
             && back.RubberLevel == .5f && back.Opponents.SequenceEqual(request.Opponents) && back.Conditions == ReferenceConditions && back.Version == 1,
             "aller-retour JSON exact");
-        // Défauts du catalogue (contrat-options.md) : premier véhicule et première spéciale, carburant et masse du pilote du véhicule, gomme 0, conditions par défaut.
+        // Défauts du catalogue : premier véhicule et première spéciale, carburant et masse du pilote du véhicule, gomme 0, conditions par défaut.
         SessionRequest defaults = SessionRequest.LoadLast(content);
         VehicleOption firstVehicle = HostSettings.Vehicles(content)[0];
         float defaultFuelKg = firstVehicle.FuelSimulated ? firstVehicle.DefaultFuelKg : float.NaN;
@@ -192,7 +191,7 @@ internal static class OptionsScenarios
         Require(root is not null && File.Exists(Path.Combine(root, "RacingGame.sln")), "racine trouvée depuis un sous-dossier");
     }
 
-    /// <summary>Plan 44, contrat-natif.md : éditeur Unreal (variable prioritaire, plus haute version, 5.4 ignorée) et arguments <c>-session</c>, <c>-link</c>.</summary>
+    /// <summary>Éditeur Unreal (variable prioritaire, plus haute version, 5.4 ignorée) et arguments <c>-session</c>, <c>-link</c>.</summary>
     public static void MoteurUnreal()
     {
         using Scope scope = new();
@@ -243,16 +242,16 @@ internal static class OptionsScenarios
         Require(!session.CanLaunch, "exécutable absent → CanLaunch faux");
     }
 
-    // ---- contrat-options.md ----
+    // ---- catalogue d'options ----
 
     public static void Catalogue()
     {
         using Scope scope = new();
         OptionCatalog catalog = OptionCatalog.Open(scope.Content());
-        Require(catalog.Groups.SequenceEqual(Groups), "groupes dans l'ordre du contrat");
+        Require(catalog.Groups.SequenceEqual(Groups), "groupes dans l'ordre attendu");
         string[] ids = [.. catalog.Descriptors.Select(d => d.Id)];
         Require(ids.Distinct().Count() == ids.Length, "identifiants uniques");
-        Require(ids.SequenceEqual(ExpectedIds), "identifiants dans l'ordre du contrat : " + string.Join(", ", ExpectedIds.Except(ids).Concat(ids.Except(ExpectedIds))));
+        Require(ids.SequenceEqual(ExpectedIds), "identifiants dans l'ordre attendu : " + string.Join(", ", ExpectedIds.Except(ids).Concat(ids.Except(ExpectedIds))));
         foreach (OptionDescriptor d in catalog.Descriptors)
         {
             Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");

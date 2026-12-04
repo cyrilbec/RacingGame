@@ -1,4 +1,4 @@
-"""Tests de extract_card_trees.py sur un GLB synthétique (contrat docs/plans/archives/39-arbres-3d-sebring/contrat-vegetation-json.md).
+"""Tests de extract_card_trees.py sur un GLB synthétique.
 
 Lancer : python -m unittest test_extract_card_trees  (depuis tools/assetto_corsa)
 """

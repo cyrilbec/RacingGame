@@ -7,7 +7,7 @@ using NVector4 = System.Numerics.Vector4;
 namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>
-/// Schematic drawing of the suspension fed by the pose the solver publishes (plan 08, contract "dessin du Hub de suspension"):
+/// Schematic drawing of the suspension fed by the pose the solver publishes:
 /// rear view of the front axle, top view and side view, without text. Nothing is computed here beyond the projection of the
 /// published points: the linkage, the steering and the compression come from the snapshot. Hidden by default; while hidden no
 /// state is read and nothing is drawn. No allocation per frame (fixed buffers).

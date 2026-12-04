@@ -11,7 +11,7 @@ public interface IVehicleStepSource
     /// <summary>Pure: bit-identical to the <see cref="VehicleFrame"/> that Step would have returned at the same step.</summary>
     VehicleFrame ReadFrame();
 
-    /// <summary>Contact points of the four wheels after the last step, for the opponent clustering (plan 35). Allocation-free.</summary>
+    /// <summary>Contact points of the four wheels after the last step, for the opponent clustering. Allocation-free.</summary>
     void ReadFootprint(out WheelFootprint footprint);
 }
 
@@ -28,9 +28,9 @@ public readonly record struct VehicleStepResult(
     Vector4? CompressionMeters, bool? BackfireActive,
     ForceFeedbackOutput? ForceFeedback, GearChangeTelemetry? GearChange)
 {
-    /// <summary>Water spray rate of each wheel (front left, front right, rear left, rear right), kg/s; zero without contact or without a solver that publishes it (plan 40).</summary>
+    /// <summary>Water spray rate of each wheel (front left, front right, rear left, rear right), kg/s; zero without contact or without a solver that publishes it.</summary>
     public Vector4 WaterSprayKgPerS { get; init; }
-    /// <summary>Water depth under each wheel (same order), m; zero without contact (plan 40).</summary>
+    /// <summary>Water depth under each wheel (same order), m; zero without contact.</summary>
     public Vector4 WaterDepthMeters { get; init; }
 
     /// <summary>Fallback for a solver without <see cref="IVehicleStepSource"/>: field-by-field copy of the frame.</summary>

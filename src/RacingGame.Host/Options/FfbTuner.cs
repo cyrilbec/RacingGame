@@ -4,7 +4,7 @@ using RacingGame.Controls;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Réglage du retour de force au volant (contrat-options.md) : sélectionne une option <c>ffb.*</c> de la liste, la modifie par le
+/// Réglage du retour de force au volant : sélectionne une option <c>ffb.*</c> de la liste, la modifie par le
 /// catalogue et annonce la valeur par une notice. Interne à <c>Host</c>.
 /// </summary>
 internal sealed class FfbTuner(OptionCatalog options, Action<string> notice)

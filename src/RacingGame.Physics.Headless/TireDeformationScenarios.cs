@@ -335,7 +335,7 @@ internal static class TireDeformationScenarios
         Require(full.Enabled && full.TireMeshes?.FrontLeft == "GEO_TIRE_LF_12" && full.TireMeshes.RearRight == "GEO_TIRE_RR_12" &&
             full.RadialGain == 1f && full.LateralGain == 1f && full.LongitudinalGain == 1f && full.BulgeFactor == .6f &&
             full.InfluenceAngleDegrees == 70f && full.MaxDeflectionFraction == .45f && full.SmoothingSeconds == .015f,
-            "le bloc minimal doit prendre les valeurs par défaut du prompt");
+            "le bloc minimal doit prendre les valeurs par défaut");
         TireDeformationVisualSettings settings = full.ToSettings();
         Require(settings.BulgeFactor == .6f && MathF.Abs(settings.InfluenceAngleRad - 70f * MathF.PI / 180f) < 1e-6f && settings.SmoothingSeconds == .015f,
             "ToSettings doit convertir l’angle en radians");

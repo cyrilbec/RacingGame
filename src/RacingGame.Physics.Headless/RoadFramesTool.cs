@@ -7,7 +7,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Exports the road frames, the GLB-to-ISO matrix and 200 projection checks (contrat-uv-route.md, section 1).</summary>
+/// <summary>Exports the road frames, the GLB-to-ISO matrix and 200 projection checks.</summary>
 internal static class RoadFramesTool
 {
     private const int CheckCount = 200;

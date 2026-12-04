@@ -10,6 +10,6 @@ internal sealed class OptionEntry(OptionDescriptor descriptor, Func<OptionValue>
     public Func<bool>? Visible { get; init; }
     public Func<bool>? Enabled { get; init; }
     public Func<IReadOnlyList<OptionChoice>>? Choices { get; init; }
-    /// <summary>Option de la requête de session : un <c>Set</c> accepté la marque modifiée (écriture au prompt 06).</summary>
+    /// <summary>Option de la requête de session : un <c>Set</c> accepté la marque modifiée.</summary>
     public bool InRequest { get; init; }
 }

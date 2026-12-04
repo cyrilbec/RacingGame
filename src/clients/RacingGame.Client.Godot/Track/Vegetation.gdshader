@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 
-// Arbres 3D de VegetationField (plan 39) : feuillage (Leaves, Moss) en alpha haché ou à seuil, écorce (Bark) opaque.
+// Arbres 3D de VegetationField : feuillage (Leaves, Moss) en alpha haché ou à seuil, écorce (Bark) opaque.
 // COLOR porte l'occlusion cuite dans le modèle. Fondu entre niveaux : rejet tramé par INSTANCE_CUSTOM.x (1 = plein).
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;

@@ -1,4 +1,4 @@
-﻿"""Tests de import_ac_track.py sur un mini-mod synthÃ©tique (contrat docs/plans/archives/34-import-circuits-ac/contrat-fixture.md).
+﻿"""Tests de import_ac_track.py sur un mini-mod synthÃ©tique.
 
 Lancer : python -I -m unittest discover -s tools/assetto_corsa -p "test_import_ac_track.py" -v
 """

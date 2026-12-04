@@ -1,6 +1,6 @@
 namespace RacingGame.Physics;
 
-/// <summary>Carcass dynamics of the tyre in rolling coordinates (lot S4 of the tire-physics plan): longitudinal relaxation and
+/// <summary>Carcass dynamics of the tyre in rolling coordinates: longitudinal relaxation and
 /// lateral spring-damper. Pure and allocation-free; exact for a target held constant over the step, so the response does not
 /// depend on the step size.</summary>
 internal static class TireCarcass

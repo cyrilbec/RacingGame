@@ -7,7 +7,7 @@ using RacingGame.Session;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Hood camera support (plan 42, prompt 03): response, signs, lever arm, per-frame average and robustness of
+/// Hood camera support: response, signs, lever arm, per-frame average and robustness of
 /// <see cref="HoodMountDynamics"/> and <see cref="HoodMountSampler"/>, and bit equality of the physics with the support configured.
 /// Written before the code: every failing check is collected and reported together.
 /// </summary>

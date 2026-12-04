@@ -4,7 +4,7 @@ using RacingGame.Physics.Simulation;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 30: the lift λ must grade with the water depth between 0.1 and 2.5 mm (new tyre, 200 kPa, 150 km/h, 0.4 mm of grooves),
+/// The lift λ must grade with the water depth between 0.1 and 2.5 mm (new tyre, 200 kPa, 150 km/h, 0.4 mm of grooves),
 /// instead of saturating as soon as the effective film passes <c>FullLiftDepthMeters</c>.
 /// </summary>
 internal static class AquaplaningDepthScenarios

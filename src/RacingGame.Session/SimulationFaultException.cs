@@ -3,7 +3,7 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Session;
 
-/// <summary>Levée par la session quand le solveur rend une valeur non finie ; arrête la boucle temps réel (contrat-defaut.md).</summary>
+/// <summary>Levée par la session quand le solveur rend une valeur non finie ; arrête la boucle temps réel.</summary>
 public sealed class SimulationFaultException(long tick, string field)
     : Exception($"Simulation arrêtée au pas {tick} : {field} non fini")
 {

@@ -7,8 +7,8 @@ using RacingGame.Session;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Écrit <see cref="FrameView.SprayCars"/>, <see cref="FrameView.SprayPuffs"/> et <see cref="FrameView.WindscreenSprayKgPerM2PerS"/> (plan 40,
-/// contrat-frontiere-gerbe.md) : fait tourner <see cref="SprayPlume"/> sur les débits d'eau publiés par le solveur du joueur et des adversaires.
+/// Écrit <see cref="FrameView.SprayCars"/>, <see cref="FrameView.SprayPuffs"/> et <see cref="FrameView.WindscreenSprayKgPerM2PerS"/> :
+/// fait tourner <see cref="SprayPlume"/> sur les débits d'eau publiés par le solveur du joueur et des adversaires.
 /// Tableaux préalloués, aucune allocation par image.
 /// </summary>
 internal sealed class SprayPublisher

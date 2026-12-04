@@ -3,7 +3,7 @@ using Godot;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Étalonnage (plan 37, prompt 22) : LUT 32³ calculée au démarrage et posée dans <c>Environment.AdjustmentColorCorrection</c>.
+/// Étalonnage : LUT 32³ calculée au démarrage et posée dans <c>Environment.AdjustmentColorCorrection</c>.
 /// Entrée et sortie en valeurs d'affichage (après le tonemapping) ; identité = coordonnées du texel.
 /// </summary>
 internal static class ColorGrade
@@ -15,7 +15,7 @@ internal static class ColorGrade
 
     private const float ContrastPivot = 0.45f;
 
-    /// <summary>Réglage retenu (contrat, prompt 22 : valeurs initiales, aucune retouche sur planche).</summary>
+    /// <summary>Réglage retenu.</summary>
     internal static readonly Parameters Retained = new(1.06f, 1.04f, new Vector3(0.98f, 1.00f, 1.03f), new Vector3(1.03f, 1.00f, 0.97f));
 
     internal static readonly Parameters Neutral = new(1f, 1f, Vector3.One, Vector3.One);

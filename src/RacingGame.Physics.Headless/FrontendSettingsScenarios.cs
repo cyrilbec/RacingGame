@@ -2,7 +2,7 @@ using RacingGame.Frontend.Settings;
 
 namespace RacingGame.Physics.Headless;
 
-// Réglages JSON (plan 19, prompt 06) : aller-retour, fichier absent et JSON corrompu ramenés aux défauts, bornes.
+// Réglages JSON : aller-retour, fichier absent et JSON corrompu ramenés aux défauts, bornes.
 internal static class FrontendSettingsScenarios
 {
     public static void Verify()

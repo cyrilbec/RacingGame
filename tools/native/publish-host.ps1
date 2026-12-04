@@ -36,7 +36,7 @@ foreach ($name in 'fmod.dll', 'fmodstudio.dll') {
     Copy-Item -LiteralPath $src -Destination $out -Force
 }
 
-# 4. Controle des exports : exactement les 17 de contrat-natif.md
+# 4. Controle des exports : exactement ceux de $expectedExports
 $dump = cmd /c "call `"$vcvars`" && dumpbin /exports `"$dll`""
 if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('dumpbin a echoue.'); exit 1 }
 $all = @()

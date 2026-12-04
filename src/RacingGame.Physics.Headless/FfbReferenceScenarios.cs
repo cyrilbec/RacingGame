@@ -6,10 +6,9 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 07, Prompt 02, updated in Prompt 06. Report mode (no assertion except finite values): the shipped force feedback (A: with
+/// Report mode (no assertion except finite values): the shipped force feedback (A: with
 /// the steering mechanics of the manifest, <c>physics.steering.system</c>) against the pure column torque (B: no steering mechanics), per
-/// manoeuvre. The synthetic components, the processor damping, inertia, friction and lead of the former A were removed from the code in
-/// Prompt 06, so A and B now differ only by the steering mechanics of the vehicle. It fixes the targets of Prompts 03 to 05.
+/// manoeuvre. A and B differ only by the steering mechanics of the vehicle.
 /// Results go to the console and to artifacts/ffb-physique-pure/reference-rapport.txt.
 /// </summary>
 internal sealed partial class FfbPhysicsScenarios
@@ -163,7 +162,7 @@ internal sealed partial class FfbPhysicsScenarios
         }
 
         // 7. Corner entry: step of the steering wheel at 30 m/s, time for the front tyre aligning moment Mz to reach 90 % of its value
-        //    at 1 s, and its overshoot (plan 07, Prompt 09: effect of the lateral carcass and of the camber on the rise of Mz).
+        //    at 1 s, and its overshoot (effect of the lateral carcass and of the camber on the rise of Mz).
         foreach (bool pure in new[] { false, true })
         {
             (float Rise, float Overshoot) r = Variant(pure, CornerEntryRise);

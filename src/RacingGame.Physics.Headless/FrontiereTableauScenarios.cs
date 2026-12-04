@@ -11,7 +11,7 @@ using RacingGame.Session;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence du tableau de bord, du chrono et des entrées (plan 22, prompt 08) : sur 600 images pilotées, les 29 valeurs et le masque de
+/// Équivalence du tableau de bord, du chrono et des entrées : sur 600 images pilotées, les 29 valeurs et le masque de
 /// <see cref="DashboardView"/> égalent <see cref="DashboardSignals"/> (plus l'état de la spéciale et l'écart que le client y écrivait) ;
 /// <see cref="DashboardSignalId"/> jumelle <see cref="DashboardSignal"/> par réflexion ; <see cref="StageView"/> égale
 /// <see cref="StageStatus"/> ; <see cref="InputsView"/> égale <see cref="InputHudState"/> pour une suite de commandes scriptée.

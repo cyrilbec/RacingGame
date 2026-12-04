@@ -6,9 +6,9 @@ using RacingGame.Physics.Threading;
 namespace RacingGame.Physics.Simulation;
 
 /// <summary>
-/// Energy and crush of each body zone (plan 14, docs/degats.md). The solver records, per chassis contact, the zone, the
+/// Energy and crush of each body zone (docs/degats.md). The solver records, per chassis contact, the zone, the
 /// impulses and the energy it dissipated during the step; <see cref="EndStep"/> then groups the contacts of a zone into
-/// events and cumulates the permanent crush. The state is published, never read back by the solver in this prompt.
+/// events and cumulates the permanent crush.
 /// </summary>
 internal sealed class DamageModel
 {
@@ -27,7 +27,7 @@ internal sealed class DamageModel
     private readonly float[] _sinceContactSeconds = new float[Zones];
     private readonly bool[] _eventActive = new bool[Zones];
     private readonly bool[] _eventCounted = new bool[Zones];
-    // Wheels (prompt 04): impulse of the corner contacts of the step and of the current event of each wheel.
+    // Wheels: impulse of the corner contacts of the step and of the current event of each wheel.
     private readonly DamageWheelSpecs _wheelSpecs;
     private readonly float[] _stepWheelImpulse = new float[4];
     private readonly float[] _stepWheelLateral = new float[4];

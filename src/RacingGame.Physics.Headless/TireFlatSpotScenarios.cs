@@ -447,7 +447,7 @@ internal static class TireFlatSpotScenarios
             np = Run(false, false, null, out _, out float fn);
         float dt = fp.BatchSeconds;
         float Tone(List<float> x, float hertz) => ToneAmplitude(x.ToArray(), dt, hertz);
-        // Plan 07, Prompt 06: the published components are the exact partition of the physical torque (LateralNm, VerticalNm, LongitudinalNm).
+        // The published components are the exact partition of the physical torque (LateralNm, VerticalNm, LongitudinalNm).
         // "road" below is VerticalNm (it was the high-passed vertical moment plus the longitudinal share of the cues, both removed): the tone at the
         // wheel frequency is the same whatever the high-pass, the longitudinal moment now has its own component.
         float road = Tone(fp.Road, f), lateralTone = Tone(fp.Alignment, f), longitudinalTone = Tone(fp.Longitudinal, f), pure = Tone(fp.Pure, f);
@@ -462,14 +462,13 @@ internal static class TireFlatSpotScenarios
         Console.WriteLine($"  livré : consigne à f {amp:F4} N·m pour {input:F4} en entrée (rapport {amp / MathF.Max(1e-9f, input):F2}), " +
             $"crête {fp.Command.Max(MathF.Abs):F2} N·m, plafond {fp.CeilingNm:F1} N·m");
 
-        // Plan 07, Prompt 05: the manifest no longer carries a gain on the flat spot (was cues.roadFlatSpotGain = 56, which asked for 0.12 to 0.2 N·m per mm
-        // at the wheel). The signal is the physical one: the load removed by the deficit acts through the normal-force lever arm about the pivot (scrub
+        // The manifest carries no gain on the flat spot. The signal is the physical one: the load removed by the deficit acts through the normal-force lever arm about the pivot (scrub
         // radius 12 mm on the Porsche, an estimation), about 0.003 N·m/mm at the column. The check binds that physical level (>= 0.0015 N·m/mm,
-        // 20 times the signal without flat spot, 10 times since Prompt 06: the longitudinal share that was added to the road signal by cues.roadLongitudinalShare is now the separate LongitudinalNm, measured 15 times here); making it felt is the user's "Charge et route" slider (0 to 3), see docs/force-feedback.md.
-        // Plan 08, Prompt 05: with the kinematic front axle the vertical moments of the two front wheels are antisymmetric (the caster and kingpin jacking
+        // 10 times the signal without flat spot, measured 15 times here; the longitudinal share is the separate LongitudinalNm); making it felt is the user's "Charge et route" slider (0 to 3), see docs/force-feedback.md.
+        // With the kinematic front axle the vertical moments of the two front wheels are antisymmetric (the caster and kingpin jacking
         // lever changes sign with the side), so two flat spots of the same depth cancel in VerticalNm at the column unless they are out of phase; the
         // signal is then carried by the longitudinal moment (the load deficit also changes the braking force of the wheel, through the scrub lever). The check
-        // binds the larger of the two shares: "felt" = max(vertical, longitudinal), 0.0041 N·m here for 0.0034 / 0.0038 N·m before the plan.
+        // binds the larger of the two shares: "felt" = max(vertical, longitudinal), 0.0041 N·m here.
         float roadNone = Tone(np.Road, fn), feltNone = MathF.Max(roadNone, Tone(np.Longitudinal, fn));
         float felt = MathF.Max(road, longitudinalTone), roadRearFelt = MathF.Max(roadRear, Tone(rp.Longitudinal, fr));
         float depthMm = fc.Depths.Max() * 1e3f;
@@ -482,10 +481,8 @@ internal static class TireFlatSpotScenarios
         Require(amp <= 1.5f * MathF.Max(expected, 1e-6f) + .002f, $"consigne à f amplifiée de plus de 1,5 fois + 2 mN·m ({amp:F4} pour {expected:F4})");
         float verticalShare = (Math.Abs(road) + Math.Abs(longitudinalTone)) / MathF.Max(1e-9f, Math.Abs(road) + Math.Abs(longitudinalTone) + Math.Abs(lateralTone));
         Console.WriteLine($"  part des composantes verticale et longitudinale dans (verticale + longitudinale + latérale) à f : {verticalShare:P0}");
-        // 70 % -> 30 % (Prompt 06): the 70 % bound was on a high band (vertical + longitudinal share) against the low band; the physical partition splits the
-        // wheel-frequency tone among the three components (measured 42 % vertical, the rest through the lateral and longitudinal forces of the same load variation).
-        // Prompt 05 of plan 08: vertical + longitudinal (the two forces of the load variation) carry at least half of it (76 % measured, 91 % before the plan; the
-        // rest is the lateral component, the tyre aligning moment of the load variation).
+        // The physical partition splits the wheel-frequency tone among the three components: vertical + longitudinal (the two forces of the
+        // load variation) carry at least half of it (76 % measured; the rest is the lateral component, the tyre aligning moment of the load variation).
         Require(verticalShare >= .5f, $"les composantes verticale et longitudinale doivent porter au moins 50 % de la composante à f ({verticalShare:P0})");
         Require(fp.Command.Max(MathF.Abs) <= fp.CeilingNm + 1e-3f && float.IsFinite(amp), "la consigne dépasse le plafond");
         Require(cabinFront * cabinFront >= 5f * cabinNone * cabinNone, $"habitacle : énergie à f {cabinFront:F1} N contre {cabinNone:F2} N sans plat (attendu 5 fois l’énergie)");

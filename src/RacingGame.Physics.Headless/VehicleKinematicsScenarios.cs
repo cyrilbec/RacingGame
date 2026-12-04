@@ -8,8 +8,8 @@ using RacingGame.Physics.Suspension;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Anchor points of the shipped cars (plan 08, prompt 05): the Porsche 992 GT3 R and the Mercedes-AMG GT3 Evo run on the kinematic
-/// double wishbone. The same manifest with the <c>kinematics</c> blocks removed and the slope-based settings of the plan-07 era
+/// Anchor points of the shipped cars: the Porsche 992 GT3 R and the Mercedes-AMG GT3 Evo run on the kinematic
+/// double wishbone. The same manifest with the <c>kinematics</c> blocks removed and the former slope-based settings
 /// put back (<see cref="Legacy"/>) is the reference: wheel rates, ride height, heave period, roll, dive, squat, column torque and
 /// the steering angles must stay near it, and every gap is printed. The rates of the manifest are coil-over rates, so that the
 /// wheel rates (rate times the lever ratio squared) keep the body frequencies of the sliding wheel.

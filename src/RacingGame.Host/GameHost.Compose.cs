@@ -11,7 +11,7 @@ using RacingGame.Session.Hosting;
 
 namespace RacingGame.Host;
 
-// Composition (séquence _ready de l'inventaire du contrat) : Compose assemble la session, Start la branche et la lance.
+// Composition : Compose assemble la session, Start la branche et la lance.
 public sealed partial class GameHost
 {
     /// <summary>

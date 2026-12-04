@@ -1,7 +1,7 @@
 using System.Numerics;
 using RacingGame.Host;
 
-// Client factice (plan 22, prompt 18) : ne connaît que l'espace de noms RacingGame.Host. Il construit son modèle de la voiture depuis
+// Client factice : ne connaît que l'espace de noms RacingGame.Host. Il construit son modèle de la voiture depuis
 // SessionInfo, applique chaque FrameView et HostBuffers sans allocation et lit les événements. Le scénario « frontière : client factice »
 // vérifie que ce fichier ne contient aucun jeton interdit du contrat de frontière. Espace de noms global : le nom du projet de scénarios
 // contiendrait lui-même un jeton interdit.

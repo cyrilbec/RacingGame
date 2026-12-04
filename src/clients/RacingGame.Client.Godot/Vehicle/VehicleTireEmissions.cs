@@ -16,7 +16,7 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// </summary>
 internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
 {
-    // Mass per particle (kg) of the rubber and water emitters (see docs/plans/13-fumee-pneus/contrat-publication.md).
+    // Mass per particle (kg) of the rubber and water emitters.
     private const double RubberSmokeParticleKg = 0.00015, SteamParticleKg = 0.002, SoilDustParticleKg = 0.002;
     private const uint EmitFlags = (uint)(GpuParticles3D.EmitFlags.Position | GpuParticles3D.EmitFlags.Velocity | GpuParticles3D.EmitFlags.Color);
     private const uint ClodFlags = EmitFlags | (uint)GpuParticles3D.EmitFlags.RotationScale;

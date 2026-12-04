@@ -1,4 +1,4 @@
-// Détail d'asphalte (contrat-asphalte.md) : scan CC0 Poly Haven en pavage hexagonal (Mikkelsen, JCGT 11(2), 2022),
+// Détail d'asphalte : scan CC0 Poly Haven en pavage hexagonal (Mikkelsen, JCGT 11(2), 2022),
 // variations larges et réparations. Appelé entre la base du matériau et road_state_apply.
 // L'anti-crénelage spéculaire, le fondu au loin et le bruit de valeur viennent de SurfaceDetail.gdshaderinc.
 

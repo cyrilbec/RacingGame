@@ -9,7 +9,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Plan 28, prompt 01 : scénarios de l'autobloquant à rampes (contrat-rampes.md). Ils échouent tant que les prompts 02 et 03 ne sont pas faits.</summary>
+/// <summary>Scénarios de l'autobloquant à rampes.</summary>
 internal static class RampLsdScenarios
 {
     private const float Dt = 1f / 400f;

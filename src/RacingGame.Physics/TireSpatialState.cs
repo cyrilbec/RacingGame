@@ -14,7 +14,7 @@ public sealed class TireSpatialState
     private readonly float[] _wear = new float[4 * CellsPerWheel];
     private readonly float[] _pressureBar = new float[4];
     private readonly float[] _rotationPhase = new float[4];
-    // Plan 14: air mass left in each tyre (1 = sealed) and its leak rate. Pressure follows the carcass temperature (ideal gas)
+    // Air mass left in each tyre (1 = sealed) and its leak rate. Pressure follows the carcass temperature (ideal gas)
     // on the gauge excess over the atmosphere, scaled by the air mass; an intact tyre never leaves the original formula.
     public const float AtmosphericPressureBar = 1.01325f;
     private readonly float[] _airMass = new float[4];

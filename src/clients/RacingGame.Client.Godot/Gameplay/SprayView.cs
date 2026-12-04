@@ -5,7 +5,7 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Water thrown by every car in the rain (plan 40, contrat-rendu-gerbe.md): a bow wave and a jet of GPU particles shared by all cars, and the
+/// Water thrown by every car in the rain: a bow wave and a jet of GPU particles shared by all cars, and the
 /// trailing mist as a billboard <see cref="MultiMeshInstance3D"/>. It applies <see cref="FrameView.SprayCars"/> (mass flow per wheel, velocity)
 /// and <see cref="FrameView.SprayPuffs"/> as the host publishes them; no mass or physics is computed here, nothing is allocated per frame.
 /// </summary>

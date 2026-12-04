@@ -4,7 +4,7 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Dirt, wetness, brake dust, scratches and glowing discs of the player's car (plan 36, contrat-etat-surface.md): integrates the
+/// Dirt, wetness, brake dust, scratches and glowing discs of the player's car: integrates the
 /// frame data over time and feeds <see cref="VehicleSurfaceMaterials"/>. Nothing is allocated while presenting.
 /// </summary>
 internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, WaterFilm? film) : IVehicleVisualExtension
@@ -124,14 +124,14 @@ internal sealed class VehicleSurfaceState(VehicleSurfaceMaterials materials, Wat
 
     private const float FrontSpeedThresholdMps = 15f;
 
-    /// <summary>Bugs on front-facing surfaces (plan 42, contrat-salissures-avant.md): level += (1 - level) * v * dt / 150 000 above 15 m/s.</summary>
+    /// <summary>Bugs on front-facing surfaces: level += (1 - level) * v * dt / 150 000 above 15 m/s.</summary>
     internal static float IntegrateBugs(float level, float speedMps, float dt)
     {
         if (!(speedMps > FrontSpeedThresholdMps) || !float.IsFinite(speedMps)) return level;
         return Math.Clamp(level + (1f - level) * speedMps * dt / 150000f, 0f, 1f);
     }
 
-    /// <summary>Rubber specks (plan 42): level += (1 - level) * v * dt / 300 000 above 15 m/s with no wheel off the track (<paramref name="anyWheelOff"/>).</summary>
+    /// <summary>Rubber specks: level += (1 - level) * v * dt / 300 000 above 15 m/s with no wheel off the track (<paramref name="anyWheelOff"/>).</summary>
     internal static float IntegrateRubberSpecks(float level, float speedMps, float dt, bool anyWheelOff)
     {
         if (anyWheelOff || !(speedMps > FrontSpeedThresholdMps) || !float.IsFinite(speedMps)) return level;

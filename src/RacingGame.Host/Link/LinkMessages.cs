@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace RacingGame.Host;
 
-// Messages du lien jeu <-> launcher (contrat-lien.md, tableau « Tube »). Une ligne JSON par message, champ <c>type</c> en tête (polymorphisme source-generated, sans réflexion).
+// Messages du lien jeu <-> launcher (tableau « Tube »). Une ligne JSON par message, champ <c>type</c> en tête (polymorphisme source-generated, sans réflexion).
 
 /// <summary>Un message du tube ; <see cref="LinkProtocol"/> le (dé)sérialise.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]

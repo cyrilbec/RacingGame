@@ -3,7 +3,7 @@ using System.Numerics;
 namespace RacingGame.Host.Presentation;
 
 /// <summary>
-/// One blade in the glass frame (contract api): direction at angle φ is <c>Rot(Sense·φ)·ZeroDirectionGlass</c>.
+/// One blade in the glass frame: direction at angle φ is <c>Rot(Sense·φ)·ZeroDirectionGlass</c>.
 /// </summary>
 public readonly record struct WindscreenBladeGeometry(Vector2 PivotGlassMeters, Vector2 ZeroDirectionGlass, float Sense,
     float InnerRadiusMeters, float OuterRadiusMeters);
@@ -21,7 +21,7 @@ public sealed record WindscreenGlass
     public WindscreenBladeGeometry[] Blades { get; init; } = [];
 }
 
-/// <summary>Tuning of the simulated drops. Defaults from the plan contracts (Capacity = prompt 01 result).</summary>
+/// <summary>Tuning of the simulated drops.</summary>
 public sealed record WindscreenDropSpecs
 {
     public int Capacity { get; init; } = 4096;
@@ -38,9 +38,9 @@ public sealed record WindscreenDropSpecs
     public float SplashWetA { get; init; } = 1320f;
     public float SplashDepositFraction { get; init; } = .5f;
     public float MaxContactRadiusMeters { get; init; } = .008f;
-    /// <summary>Film thickness left by a sliding drop (m); 8e-6 since 2026-11-29 (filet, contract film).</summary>
+    /// <summary>Film thickness left by a sliding drop (m).</summary>
     public float TrailThicknessMeters { get; init; } = 8e-6f;
-    // Grille du film : 128 × 64 depuis la décision « grille du film plus grossière » (2026-11-29, contrat-film).
+    // Grille du film : 128 × 64.
     public int FilmCellsX { get; init; } = 128;
     public int FilmCellsY { get; init; } = 64;
     public float BeadUpThicknessMeters { get; init; } = 40e-6f;

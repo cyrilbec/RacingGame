@@ -6,11 +6,11 @@ using RacingGame.Physics.Suspension;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Steering by the rack (plan 08, prompt 04). The test corner is the one of the suspension scenarios with a very long tie rod, so
+/// Steering by the rack. The test corner is the one of the suspension scenarios with a very long tie rod, so
 /// the rack moves the tie-rod end along the lateral axis and the wheel turns about the kingpin of its ball joints: the same car
 /// with the slope-based steering built from the caster, inclination, scrub, camber and toe of that corner must give the same
 /// column torque. Then the Ackermann geometry that emerges from the tie-rod position, the rack stop, the exact closing of the
-/// partition of plan 07 and the absence of allocation.
+/// torque partition (lateral, vertical, longitudinal) and the absence of allocation.
 /// </summary>
 internal static class SteeringRackScenarios
 {
@@ -142,7 +142,7 @@ internal static class SteeringRackScenarios
             Require(r.YawLeft > 0f && r.YawRight > 0f && MathF.Abs(r.YawLeft - road) < .1f * road && MathF.Abs(r.YawRight - road) < .1f * road,
                 $"{name} : un angle de volant positif doit braquer les deux roues à gauche d'environ {road * Deg:F2} deg ({r.YawLeft * Deg:F3} / {r.YawRight * Deg:F3})");
             Require(gap < tolerance, $"{name} : couple au volant {r.Torque:F2} N·m par la crémaillère contre {p.Torque:F2} N·m au pivot équivalent (écart {gap * 100:F1} % > {tolerance * 100:F0} %)");
-            // The partition of plan 07 is exact: lateral is the remainder, and the torque is the sum of the wheel moments times their ratio.
+            // The torque partition is exact: lateral is the remainder, and the torque is the sum of the wheel moments times their ratio.
             Require(r.Residual <= 1e-4f, $"{name} : la partition ne referme pas le couple ({r.Residual:E2} N·m)");
             Require(r.ColumnGap <= 1e-3f, $"{name} : le couple diffère de la somme des moments de roue par leur rapport ({r.ColumnGap:E2} N·m)");
         }

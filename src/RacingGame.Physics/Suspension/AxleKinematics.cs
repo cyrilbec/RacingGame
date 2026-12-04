@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Physics.Suspension;
 
 /// <summary>
-/// Kinematic tables of one axle with what the solver derives from them at configuration (plan 08, prompt 03): the static ride
+/// Kinematic tables of one axle with what the solver derives from them at configuration: the static ride
 /// height, which is the zero of the table travel, and the spring, damper and bar laws seen at the wheel by their lever ratios.
 /// The wheel compression of the solver (0 at full droop, <see cref="AxleSuspensionSpecs.TravelMeters"/> at the stop) equals the
 /// reference compression plus the table travel. Rates of the manifest are rates at the coil-over and at the bar link.

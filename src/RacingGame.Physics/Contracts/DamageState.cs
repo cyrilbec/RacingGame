@@ -12,8 +12,8 @@ public struct DamageZoneValues
 }
 
 /// <summary>
-/// Published damage state (plan 14, contrat-etat.md). Computed at the end of step n, read during step n + 1.
-/// Fields of later prompts hold their intact value until the matching model exists; prefer <see cref="Intact"/> over <c>default</c>.
+/// Published damage state. Computed at the end of step n, read during step n + 1.
+/// A field without its model holds its intact value; prefer <see cref="Intact"/> over <c>default</c>.
 /// </summary>
 public struct DamageState
 {

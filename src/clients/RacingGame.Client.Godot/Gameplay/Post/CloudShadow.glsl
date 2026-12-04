@@ -1,9 +1,9 @@
 #[compute]
 #version 450
 
-// Ombres de nuages (plan 37, prompt 11, contrat-nuages.md « Ombres de nuages ») : pour chaque pixel hors ciel, position monde reconstruite
+// Ombres de nuages : pour chaque pixel hors ciel, position monde reconstruite
 // depuis la profondeur (profondeur inversée de Godot), projetée vers le soleil sur le plan médian de la couche, puis couverture lue dans
-// rg_cloud_coverage (densité sans détail ni dôme). Ombres lointaines (prompt 21, contrat-ombres-lointaines.md) : au-delà du début du fondu des
+// rg_cloud_coverage (densité sans détail ni dôme). Ombres lointaines : au-delà du début du fondu des
 // cascades d'ombre de Godot, marche vers le soleil dans le champ de hauteur du circuit (far_height.bin) ; l'occlusion est pondérée par le
 // complément du fondu des cascades. Ombre totale = max(nuages, k * occ * w), puis couleur *= 1 - ombre_totale * part_soleil.
 

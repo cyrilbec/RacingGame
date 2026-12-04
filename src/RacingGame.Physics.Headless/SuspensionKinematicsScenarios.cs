@@ -4,7 +4,7 @@ using RacingGame.Physics.Suspension;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Pure kinematic solver of the double wishbone (plan 08, prompt 02): invariants of the linkage compared with analytic
+/// <summary>Pure kinematic solver of the double wishbone: invariants of the linkage compared with analytic
 /// constructions (parallelogram, static angles, planar steering trapezoid, instant centre, lever ratios), derivatives against
 /// finite differences, continuity of the tables, no allocation when reading.</summary>
 internal static class SuspensionKinematicsScenarios

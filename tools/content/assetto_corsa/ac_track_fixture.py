@@ -1,6 +1,6 @@
 ﻿"""Mini-mod Assetto Corsa synthÃ©tique pour les tests de import_ac_track.py.
 
-Contrat : docs/plans/archives/34-import-circuits-ac/contrat-fixture.md. CoordonnÃ©es AC : mÃ¨tres, Y vers le haut.
+CoordonnÃ©es AC : mÃ¨tres, Y vers le haut.
 `write_kn5` est l'inverse exact de `kn5.Kn5` (version 5).
 """
 import io

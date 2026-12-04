@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Rain impacts on the glass: Marshall-Palmer classes, deterministic count, splash and deposit (contract impacts).</summary>
+/// <summary>Rain impacts on the glass: Marshall-Palmer classes, deterministic count, splash and deposit.</summary>
 public sealed partial class WindscreenDrops
 {
     private const int RainClasses = 16;

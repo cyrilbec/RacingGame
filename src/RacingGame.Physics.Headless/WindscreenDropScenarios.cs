@@ -6,8 +6,7 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Simulated drops on the windscreen (plan 21). The reference values come from the contracts of
-/// docs/plans/archives/21-pluie-simulee; a scenario fails until the prompt that fills its concept is done.
+/// Simulated drops on the windscreen.
 /// </summary>
 internal static class WindscreenDropScenarios
 {
@@ -48,7 +47,7 @@ internal static class WindscreenDropScenarios
         return drops;
     }
 
-    // Volumes of the contracts (m³).
+    // Reference volumes (m³).
     private const float V16 = 4.127401e-9f, V30 = 2.720699e-8f, V40 = 6.449064e-8f, V70 = 3.456296e-7f, V2MM = 4.188790e-9f;
 
     private static WindscreenDrops Rain(float rate, Vector3 air, int calls, WindscreenDropSpecs? specs = null)
@@ -58,7 +57,7 @@ internal static class WindscreenDropScenarios
         return drops;
     }
 
-    /// <summary>Marshall-Palmer flux, Weber and splash, deposit, pool full, determinism (contract impacts).</summary>
+    /// <summary>Marshall-Palmer flux, Weber and splash, deposit, pool full, determinism.</summary>
     public static void Impacts()
     {
         foreach ((float d, double v) in new[] { (0.5f, 2.019572), (1f, 3.997240), (2f, 6.547700), (5f, 9.137193) })
@@ -101,7 +100,7 @@ internal static class WindscreenDropScenarios
             full.ImpactVolume, 1e-3);
     }
 
-    /// <summary>Furmidge adhesion, wet factor, pinning and sliding under gravity (contract forces).</summary>
+    /// <summary>Furmidge adhesion, wet factor, pinning and sliding under gravity.</summary>
     public static void AdhesionAndGravity()
     {
         Near("adhérence a = 1,6 mm", WindscreenDropPhysics.AdhesionForceN(1.6e-3f, 70f * Deg, 40f * Deg, 1f), 9.769520e-5, 1e-4);
@@ -126,7 +125,7 @@ internal static class WindscreenDropScenarios
         Require(.5f - wet.Y[0] > .001f, $"vitre mouillée, a = 3 mm : descente {.5f - wet.Y[0]:G4} m en 120 appels (> 1 mm attendu)");
     }
 
-    /// <summary>Frontal area, drag, airflow map, blow-off and stagnation (contract forces).</summary>
+    /// <summary>Frontal area, drag, airflow map, blow-off and stagnation.</summary>
     public static void DragAndFlow()
     {
         Near("FrontalAreaFactor(60°)", WindscreenDropPhysics.FrontalAreaFactor(MathF.PI / 3f), .818913, 1e-4);
@@ -168,7 +167,7 @@ internal static class WindscreenDropScenarios
         Require(low.Pinned[0] && low.VelocityX[0] == 0f && low.VelocityY[0] == 0f, "y = 0,0125 m : immobile (stagnation)");
     }
 
-    /// <summary>Braking, acceleration, turn, capped load and vibrations (contract forces).</summary>
+    /// <summary>Braking, acceleration, turn, capped load and vibrations.</summary>
     public static void InertiaAndVibrations()
     {
         WindscreenDrops brake = One(V30, .7f, .4f);
@@ -203,7 +202,7 @@ internal static class WindscreenDropScenarios
             $"force constante : ΔY = {steady.Y[0] - .4f:G4} m, vibration {steady.VibrationMps2:G4} (0 attendu)");
     }
 
-    /// <summary>Merging by overlap, mass-weighted, chain passes, cap (contract coalescence).</summary>
+    /// <summary>Merging by overlap, mass-weighted, chain passes, cap.</summary>
     public static void Coalescence()
     {
         WindscreenDrops pair = Make();
@@ -246,7 +245,7 @@ internal static class WindscreenDropScenarios
         Require(cap.Count == 1, $"plafond : Count {cap.Count} (1 attendu)");
         Near("rayon plafonné", cap.ContactRadius[0], 8e-3, 0, 1e-7);
         Require(cap.Film.Volume() > 0, "plafond : l'excédent va au film");
-        // Amendement 2026-11-29 (décision utilisateur) : la perte par séchage à pluie nulle est comptée (même modèle).
+        // La perte par séchage à pluie nulle est comptée (même modèle).
         Near("conservation du volume au plafond", cap.VolumeOnGlass() + cap.DryingLostVolume, before, 1e-6);
     }
 
@@ -292,7 +291,7 @@ internal static class WindscreenDropScenarios
         Require(milliseconds <= 2.5, $"budget : {milliseconds:F3} ms par appel (≤ 2,5 attendu)");
     }
 
-    /// <summary>Film cell holding the glass point (x ; y), from the film grid (no grid value hard-coded; contract film 2026-11-29).</summary>
+    /// <summary>Film cell holding the glass point (x ; y), from the film grid (no grid value hard-coded).</summary>
     private static int CellAt(WindscreenDrops d, float x, float y)
     {
         int nx = d.Film.CellsX, ny = d.Film.CellsY;
@@ -303,7 +302,7 @@ internal static class WindscreenDropScenarios
     private static float CentreX(WindscreenDrops d, int k) => (k % d.Film.CellsX + .5f) * Glass.WidthMeters / d.Film.CellsX;
     private static float CentreY(WindscreenDrops d, int k) => (k / d.Film.CellsX + .5f) * Glass.HeightMeters / d.Film.CellsY;
 
-    /// <summary>Spray, drying, beading, advection, trails, rivulets and volume balance (contract film).</summary>
+    /// <summary>Spray, drying, beading, advection, trails, rivulets and volume balance.</summary>
     public static void FilmAndTrails()
     {
         WindscreenDrops spray = Make();
@@ -360,7 +359,7 @@ internal static class WindscreenDropScenarios
         double total = trail.VolumeOnGlass();
         StepN(trail, 120, Vector3.Zero, Rest);
         Require(trail.Film.Volume() > 0, "sillage : le film reste vide");
-        // Amendement 2026-11-29 (décision utilisateur) : la perte par séchage à pluie nulle est comptée (même modèle).
+        // La perte par séchage à pluie nulle est comptée (même modèle).
         Near("sillage : volume conservé", trail.VolumeOnGlass() + trail.DryingLostVolume, total, 1e-6);
         Require(trail.Film.ThicknessAt(.701f, .6f) > 1e-7f, $"sillage : cellule (0,701 ; 0,6) = {trail.Film.ThicknessAt(.701f, .6f):G4} (> 1e-7 attendu)");
         Require(trail.Film.ThicknessAt(.75f, .6f) == 0f, $"sillage : cellule (0,75 ; 0,6) = {trail.Film.ThicknessAt(.75f, .6f):G4} (0 attendu)");
@@ -380,7 +379,7 @@ internal static class WindscreenDropScenarios
     };
     private static readonly Vector2 Pivot = new(.4f, .05f);
 
-    // Polar of the contract: r = |p - P|, phi = atan2(cross(d0, p - P), dot(d0, p - P)) with d0 = (1 ; 0), Sense +1.
+    // Polar of the blade: r = |p - P|, phi = atan2(cross(d0, p - P), dot(d0, p - P)) with d0 = (1 ; 0), Sense +1.
     private static Vector2 Polar(float x, float y)
     {
         Vector2 rel = new Vector2(x, y) - Pivot;
@@ -408,7 +407,7 @@ internal static class WindscreenDropScenarios
         return weighted / sum;
     }
 
-    /// <summary>Spray received without rain (plan 40, prompt 05): the water on the glass grows during the spray and is 0 without spray.</summary>
+    /// <summary>Spray received without rain: the water on the glass grows during the spray and is 0 without spray.</summary>
     public static void SprayReceived()
     {
         static double Water(WindscreenWater water) => water.Drops!.VolumeOnGlass() + water.Drops.EdgeLostVolume;
@@ -433,7 +432,7 @@ internal static class WindscreenDropScenarios
         Require(double.IsFinite(afterSpray) && afterSpray >= 0, $"gerbe : eau après la gerbe {afterSpray:G4}");
     }
 
-    /// <summary>Blade bead, hand-over at a reversal or stop, film residue, streaks, centrifugal transport (contract blade).</summary>
+    /// <summary>Blade bead, hand-over at a reversal or stop, film residue, streaks, centrifugal transport.</summary>
     public static void Blade()
     {
         WindscreenDrops d = new(BladeGlass, Dynamic);

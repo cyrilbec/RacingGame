@@ -101,7 +101,7 @@ internal sealed partial class PowertrainModel
     public float UpdateEngineCombustion(in VehicleSpecs specs, in DriverInputs inputs, float throttle, bool hasFuel,
         EngineMapSpecs? map, float dt, float shiftScale, float damageTorqueScale = 1f, bool seized = false)
     {
-        // Seized engine (plan 14): it stops and stays stopped until the reset.
+        // Seized engine: it stops and stays stopped until the reset.
         _engineSeized = seized;
         if (seized) _engineRunning = false;
         bool antiLag = _engineRunning && specs.Turbo.AntiLagEnabled && inputs.AntiLagEnabled &&

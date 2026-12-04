@@ -78,7 +78,7 @@ public sealed class AxleSuspensionConfiguration
     public HydraulicDamperSpecs? HydraulicDampers { get; init; }
     public UnsprungWheelSpecs? UnsprungWheel { get; init; }
     public float AntiRollRateNPerMeter { get; init; }
-    /// <summary>Anchor points of the suspension (plan 08); absent = wheel sliding on the vertical axis of the chassis.</summary>
+    /// <summary>Anchor points of the suspension; absent = wheel sliding on the vertical axis of the chassis.</summary>
     public SuspensionKinematicsConfiguration? Kinematics { get; init; }
 
     internal AxleSuspensionSpecs ToSpec(SuspensionConfiguration shared) => new(
@@ -120,12 +120,12 @@ public sealed class DifferentialConfiguration
     public float AxleSpeedDifferenceSensitivity { get; init; }
     public float HandbrakeDisengageThreshold { get; init; }
     public float ViscousCouplingNmPerRadPerSec { get; init; }
-    /// <summary>Autobloquant à rampes de l'essieu (plan 28) ; exclusif de preloadNm, des verrouillages et de la sensibilité au régime.</summary>
+    /// <summary>Autobloquant à rampes de l'essieu ; exclusif de preloadNm, des verrouillages et de la sensibilité au régime.</summary>
     public RampLsdConfiguration? RampLsd { get; init; }
     public ActiveDiffConfig ToSpec() => new(PreloadNm, AccelerationLockPercent, DecelerationLockPercent,
         ThrottleSensitivity, BrakeSensitivity, SteeringSensitivity, AxleSpeedDifferenceSensitivity, RampLsd?.ToSpec());
 }
-/// <summary>Bloc <c>rampLsd</c> du manifeste (contrat-rampes.md). Toutes les bornes sont dans <see cref="RampLimitedSlipSpecs"/>.</summary>
+/// <summary>Bloc <c>rampLsd</c> du manifeste. Toutes les bornes sont dans <see cref="RampLimitedSlipSpecs"/>.</summary>
 public sealed class RampLsdConfiguration
 {
     public float PreloadNm { get; init; }

@@ -136,7 +136,7 @@ def load_gltf(glb):
 
 
 def to_unreal(p):
-    """Point glTF (x, y, z) en mètres -> Unreal 100 * (-z, x, y) en cm (contrat-unreal.md)."""
+    """Point glTF (x, y, z) en mètres -> Unreal 100 * (-z, x, y) en cm."""
     return (-100 * p[2], 100 * p[0], 100 * p[1])
 
 

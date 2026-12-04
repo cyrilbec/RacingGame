@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Verifie les arbres 3D de Sebring (plan 39, contrat-affichage.md) : VegetationField present, autant d'arbres que
+# Verifie les arbres 3D de Sebring : VegetationField present, autant d'arbres que
 # vegetation.json, aucune surface des materiaux remplaces visible, aucune couronne dans le couloir de l'axe (d - rayon < H).
 # Affiche VEGETATION arbres=<n> lod0=<a> lod1=<b> lod2=<c> imp=<d> caches=<e>.
 

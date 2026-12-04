@@ -8,8 +8,7 @@ using RacingGame.Host;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « lien : » du plan 43 (contrat-lien.md), écrits avant l'implémentation : rouges par
-/// <see cref="NotImplementedException"/> tant que le lien, la pause liée et <see cref="EngineSession"/> manquent.
+/// Scénarios « lien : » : lien, pause liée et <see cref="EngineSession"/>.
 /// Les deux bouts du tube vivent dans le même processus ; chaque attente est une boucle bornée (2 s) qui appelle
 /// <c>Tick</c> ou <c>Update</c> à chaque tour.
 /// </summary>
@@ -20,7 +19,7 @@ internal static class LinkScenarios
 
     private static string PipeName() => $"RacingGame.Link.Test.{Environment.ProcessId}.{Interlocked.Increment(ref _counter)}";
 
-    // ---- protocole (vert au prompt 03) ----
+    // ---- protocole ----
 
     public static void Protocole()
     {
@@ -68,7 +67,7 @@ internal static class LinkScenarios
         Require(read.Result == 0 && !link.IsConnected && link.GamePid == 0, "version 2 : lien fermé, aucun welcome");
     }
 
-    // ---- dialogue (vert au prompt 03) ----
+    // ---- dialogue ----
 
     public static void Dialogue()
     {
@@ -90,7 +89,7 @@ internal static class LinkScenarios
         Require(!WindowFocus.BringToFront(0) && !WindowFocus.IsForeground(0), "WindowFocus : poignée nulle rend false");
     }
 
-    // ---- options à distance (vert au prompt 03) ----
+    // ---- options à distance ----
 
     public static void OptionsADistance()
     {
@@ -120,7 +119,7 @@ internal static class LinkScenarios
         SameState(remote.GetState("ffb.nominalGain"), host.Options.GetState("ffb.nominalGain"), "ffb.nominalGain après réglage au volant");
     }
 
-    // ---- pause (vert au prompt 04) ----
+    // ---- pause ----
 
     public static void Pause()
     {
@@ -166,7 +165,7 @@ internal static class LinkScenarios
         Require(host.PauseState == HostPauseState.Running, "reprise terminée : Running");
     }
 
-    // ---- recommencer et quitter (vert au prompt 04) ----
+    // ---- recommencer et quitter ----
 
     public static void RecommencerEtQuitter()
     {
@@ -202,7 +201,7 @@ internal static class LinkScenarios
         Require(bench.Inbox.OfType<EndedMessage>().First().Reason == "quit", "ended : raison quit");
     }
 
-    // ---- rupture (vert au prompt 04) ----
+    // ---- rupture ----
 
     public static void Rupture()
     {
@@ -223,7 +222,7 @@ internal static class LinkScenarios
         Require(host.PauseState == HostPauseState.Running, "reprise terminée : Running");
     }
 
-    // ---- autonome (vert au prompt 04) ----
+    // ---- autonome ----
 
     public static void Autonome()
     {
@@ -245,7 +244,7 @@ internal static class LinkScenarios
         Require(notice is not null && notice.StartsWith("FFB · ", StringComparison.Ordinal), $"sans lien : FfbSettings → notice « {notice} »");
     }
 
-    // ---- session liée (vert au prompt 05) ----
+    // ---- session liée ----
 
     public static void SessionLiee()
     {

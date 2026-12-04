@@ -7,7 +7,7 @@ using RacingGame.Physics.Weather;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence de la météo (plan 22, prompt 10) : sur trois chronologies (sèche, pluie montante, pluie décroissante) et 20 s simulées,
+/// Équivalence de la météo : sur trois chronologies (sèche, pluie montante, pluie décroissante) et 20 s simulées,
 /// <see cref="WeatherView"/> égale la sortie lissée de <see cref="WeatherLookModel"/> (mêmes pas), le débit de <see cref="RainIntensity"/>,
 /// la tendance et l'état de piste de <see cref="RainHudStatus"/> à la position de la voiture (en piste et hors piste).
 /// </summary>
@@ -129,7 +129,7 @@ internal static class FrontiereMeteoScenarios
         Console.WriteLine($"  météo : 3 chronologies x {Frames} images, {inTrack} cas en piste, {offTrack} hors piste, égaux au bit près, 0 octet");
     }
 
-    /// <summary>Météo publiée (prompt 09) : nuages et température interpolés à t = 50 s ; 0,2 et 20 sans chronologie.</summary>
+    /// <summary>Météo publiée : nuages et température interpolés à t = 50 s ; 0,2 et 20 sans chronologie.</summary>
     public static void VerifyPublished()
     {
         WeatherTimeline timeline = new([new WeatherKey(0, 0, 0.1f, 15f), new WeatherKey(100, 0, 0.9f, 25f)]);

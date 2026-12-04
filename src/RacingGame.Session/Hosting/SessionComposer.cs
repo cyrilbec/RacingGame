@@ -15,7 +15,7 @@ public sealed record SessionCompositionRequest(
     IReadOnlyList<OpponentRequest>? Opponents = null,
     Func<int, IDriverCommandSource>? OpponentDriverFactory = null);
 
-/// <summary>An opponent car of the session (plan 29). A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
+/// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
 public sealed record OpponentRequest(VehicleConfiguration Configuration, VehicleSpecs Specs, VehicleSpawn Spawn, IDriverCommandSource? Driver);
 

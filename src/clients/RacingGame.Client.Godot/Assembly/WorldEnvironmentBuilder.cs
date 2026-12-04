@@ -37,7 +37,7 @@ internal static class WorldEnvironmentBuilder
             FogSkyAffect = 0.22f,
             TonemapMode = global::Godot.Environment.ToneMapper.Agx,
             TonemapExposure = 1.3f,
-            // Étalonnage (prompt 22) : LUT posée ici, activée par WeatherLook.Apply.
+            // Étalonnage : LUT posée ici, activée par WeatherLook.Apply.
             AdjustmentColorCorrection = RenderQualitySettings.Has(RenderFeature.ColorGrade) ? ColorGrade.Lut : null,
             SsaoEnabled = true,
             SsaoRadius = 1.0f,
@@ -54,7 +54,7 @@ internal static class WorldEnvironmentBuilder
             SsilIntensity = 0.6f,
             SsaoPower = 1.0f,
             SsaoLightAffect = 0.08f,
-            // SDFGI et brouillard volumétrique (prompt 12) : rebond sous les ponts, rayons dans la brume.
+            // SDFGI et brouillard volumétrique : rebond sous les ponts, rayons dans la brume.
             SdfgiEnabled = RenderQualitySettings.Has(RenderFeature.Sdfgi),
             SdfgiCascades = 6,
             SdfgiMinCellSize = 0.25f,
@@ -70,7 +70,7 @@ internal static class WorldEnvironmentBuilder
             VolumetricFogSkyAffect = 0.3f,
             VolumetricFogTemporalReprojectionEnabled = true
         };
-        // Exposition automatique (prompt 03) : éclaircit le dessous des ponts sans délaver le ciel. Réglée sur la vue pont.
+        // Exposition automatique : éclaircit le dessous des ponts sans délaver le ciel. Réglée sur la vue pont.
         CameraAttributesPractical exposure = new()
         {
             AutoExposureEnabled = RenderQualitySettings.Has(RenderFeature.AutoExposure),
@@ -116,7 +116,7 @@ internal static class WorldEnvironmentBuilder
     private static ShaderMaterial? _skyShaderMaterial;
 
     /// <summary>
-    /// Ciel du préréglage (ligne « Ciel » de contrat-qualite.md) : panorama en Bas, SkyShader sans nuages en Moyen, avec nuages volumétriques
+    /// Ciel du préréglage : panorama en Bas, SkyShader sans nuages en Moyen, avec nuages volumétriques
     /// (32 pas, 6 de lumière) en Haut et (64, 8) en Ultra. Appelé par <see cref="RenderQualitySettings.Apply"/>.
     /// </summary>
     internal static void ApplySky(global::Godot.Environment environment)

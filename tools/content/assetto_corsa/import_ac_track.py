@@ -331,7 +331,7 @@ def build_route(line, markers, ground, report, mode="auto"):
             report.warn("Aucune porte d'arrivée AC_TIME_n : arrivée placée à la fin de l'axe AI.")
             checkpoints = []
         total = finish - lead_in
-        # Porte d'arrivée présente sans porte intermédiaire : aucun passage (contrat rapport).
+        # Porte d'arrivée présente sans porte intermédiaire : aucun passage.
         fallback = [] if ahead else [round(lead_in + total * f, 4) for f in (1 / 3, 2 / 3)]
     if not checkpoints and fallback:
         report.warn("Aucun AC_TIME_n intermédiaire : passages répartis également.")

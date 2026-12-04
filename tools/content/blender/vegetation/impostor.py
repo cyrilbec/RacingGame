@@ -1,4 +1,4 @@
-"""Cuisson des imposteurs 8 vues (contrat-imposteurs.md) : atlas albédo+alpha et normales, 2048x1024.
+"""Cuisson des imposteurs 8 vues : atlas albédo+alpha et normales, 2048x1024.
 
 Matériaux remplacés temporairement par des matériaux en émission seule (restaurés ensuite), monde noir,
 film transparent, caméra orthographique. Assemblage et débordement de couleur avec numpy.

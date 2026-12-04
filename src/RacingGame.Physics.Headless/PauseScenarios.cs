@@ -5,8 +5,7 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « pause : » du plan 25 (contrat-frontiere.md), écrits avant l'implémentation : rouges par
-/// <see cref="NotImplementedException"/> jusqu'au prompt 08. Lisent <see cref="GameHost.PauseState"/> et
+/// Scénarios « pause : ». Lisent <see cref="GameHost.PauseState"/> et
 /// <see cref="GameHost.ResumeCountdown"/>, jamais <see cref="FrameView"/>.
 /// </summary>
 internal static class PauseScenarios

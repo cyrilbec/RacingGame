@@ -1,4 +1,4 @@
-// Shared by CarSurface and CarGlass (plan 36): car frame, surface state uniforms, noise, dirt and rain droplets.
+// Shared by CarSurface and CarGlass: car frame, surface state uniforms, noise, dirt and rain droplets.
 // Car frame: model positions and normals (X right, Y up, Z back), in metres.
 
 uniform mat4 car_world_to_local = mat4(1.0);
@@ -66,7 +66,7 @@ float surface_dirt(vec3 pos, vec3 cn, float grain) {
 			smoothstep(1.0 - dirt_top, 1.25 - dirt_top, e_top * k));
 }
 
-// Bugs and rubber specks on front-facing surfaces (plan 42, contrat-salissures-avant.md). One random spot per cell of the car frame
+// Bugs and rubber specks on front-facing surfaces. One random spot per cell of the car frame
 // (12 mm cells for bugs, spots of 2 to 6 mm; 6 mm cells for rubber, spots of 1 to 3 mm), faded out when a pixel covers several cells.
 // `bug` and `rubber` are coverage in [0, 1]; `bug_tone` goes from light ochre (0) to brown (1). All zero on a clean car.
 void front_specks(vec3 pos, vec3 cn, out float bug, out float rubber, out float bug_tone) {

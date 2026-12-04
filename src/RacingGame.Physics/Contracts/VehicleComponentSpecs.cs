@@ -93,7 +93,7 @@ public readonly record struct ActiveDiffConfig(
     internal bool HasValidPreload => float.IsFinite(PreloadNm) && PreloadNm >= 0f;
 }
 
-/// <summary>Ramp-type limited-slip differential (plan 28, contrat-rampes.md). Fractions of axle torque locked in power and coast.</summary>
+/// <summary>Ramp-type limited-slip differential. Fractions of axle torque locked in power and coast.</summary>
 public readonly record struct RampLimitedSlipSpecs(float PreloadNm, float PowerLockFraction, float CoastLockFraction)
 {
     /// <summary>Bornes du bloc <c>rampLsd</c> du manifeste ; le chargeur les reprend, elles ne s'écrivent qu'ici.</summary>

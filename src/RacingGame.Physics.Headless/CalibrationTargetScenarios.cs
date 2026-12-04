@@ -4,7 +4,7 @@ using RacingGame.Physics.Configuration;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Scénario « calibrage réel » : un contrôle par bande de <see cref="CalibrationTargets.For"/> du groupe (plan 20, prompt 05).</summary>
+/// <summary>Scénario « calibrage réel » : un contrôle par bande de <see cref="CalibrationTargets.For"/> du groupe.</summary>
 internal static class CalibrationTargetScenarios
 {
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
@@ -26,7 +26,7 @@ internal static class CalibrationTargetScenarios
             {
                 if (id != band.Id && !id.StartsWith(band.Id + " ", StringComparison.Ordinal)) continue;
                 found = true;
-                // Contrat-cibles : seule l'estimation sans source n'est pas bloquante (HORS(est) affiché par le banc, pas d'échec).
+                // Seule l'estimation sans source n'est pas bloquante (HORS(est) affiché par le banc, pas d'échec).
                 if (band.Blocking && !band.Contains(value))
                     failures.Add(string.Create(C, $"REF {id} : {value.ToString("G3", C)} hors [{band.Min:G3} ; {band.Max:G3}]"));
             }

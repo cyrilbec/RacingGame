@@ -7,7 +7,7 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence du chargement véhicule (plan 22, prompt 04) : chaque nombre de <see cref="VehicleInfo"/> égale la valeur que le client
+/// Équivalence du chargement véhicule : chaque nombre de <see cref="VehicleInfo"/> égale la valeur que le client
 /// lisait dans <see cref="VehicleSpecs"/> (égalité exacte), la pose de départ est convertie par le préréglage Godot, et quelques valeurs
 /// de la voiture par défaut sont figées en constantes.
 /// </summary>
@@ -16,7 +16,7 @@ internal static class FrontiereChargementScenarios
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "imola_2024";
 
-    // Références relevées sur la Porsche 992 GT3 R au prompt 04, puis figées.
+    // Références relevées sur la Porsche 992 GT3 R, puis figées.
     private const float RefWheelbaseMeters = 2.507f;
     private const float RefWheelRadiusMeters = 0.3475f;
     private const float RefFuelCapacityKg = 86f;

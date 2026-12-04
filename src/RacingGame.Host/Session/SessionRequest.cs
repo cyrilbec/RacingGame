@@ -3,7 +3,7 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-/// <summary>Requête de session écrite par le launcher, lue par le jeu (contrat-session.md).</summary>
+/// <summary>Requête de session écrite par le launcher, lue par le jeu.</summary>
 public sealed record SessionRequest
 {
     public const string FileName = "session-request.json";

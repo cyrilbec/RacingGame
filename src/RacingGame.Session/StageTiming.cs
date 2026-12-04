@@ -29,7 +29,7 @@ public sealed class StageTiming(StageCourse course) : RacingGame.Physics.Contrac
     private int _recordedBin;
     private bool _commitReference;
 
-    // Snapshot (plan 29, contrat-instantane.md). Saved: every field above; `course` is configuration. The reference is written as a
+    // Snapshot. Saved: every field above; `course` is configuration. The reference is written as a
     // flag plus its fixed-length array (zeros when absent) so that the size does not depend on the content.
     private static readonly float[] NoReference = new float[ReferenceBins + 1];
 

@@ -12,7 +12,7 @@ using RacingGame.Session;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Client factice et champs consommés (plan 22, prompt 18). Une session de 10 s pilotée par un script (pluie progressive, essuie-glaces,
+/// Client factice et champs consommés. Une session de 10 s pilotée par un script (pluie progressive, essuie-glaces,
 /// sortie de piste contre un obstacle, reset) est jouée par <see cref="ProbeClient"/>, qui ne connaît que <c>RacingGame.Host</c> ; chaque image
 /// est conservée pour que « champs consommés » établisse quels champs de <see cref="FrameView"/> l'hôte écrit.
 /// </summary>
@@ -294,26 +294,26 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
-    private const string PauseZeroReason = "plan 25 prompt 08 : la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
-    private const string SprayZeroReason = "plan 40 : gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
+    private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
+    private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
     // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
     // (pas de contrôle d'exception périmée). Réservé à un seuil physique que le script ne peut pas franchir nettement.
     private static readonly Dictionary<string, string> Marginal = new()
     {
-        ["Ffb.LoopState"] = "plan 25 prompt 13 : mesure de la boucle (0 à 2), fenêtre complète après 1 s de simulation",
-        ["Ffb.RequestedHz"] = "plan 25 prompt 13 : boucle de la session factice", ["Ffb.AchievedHz"] = "plan 25 prompt 13 : mesure de la boucle",
-        ["Ffb.AchievedBatchHz"] = "plan 25 prompt 13 : mesure de la boucle", ["Ffb.AverageCalculationMs"] = "plan 25 prompt 13 : mesure de la boucle",
-        ["Ffb.MaxCalculationMs"] = "plan 25 prompt 13 : mesure de la boucle", ["Ffb.AverageLatenessMs"] = "plan 25 prompt 13 : mesure de la boucle",
-        ["Ffb.MaxLatenessMs"] = "plan 25 prompt 13 : mesure de la boucle", ["Ffb.PublishToSendAverageMs"] = "plan 25 prompt 13 : délai publication vers envoi, nul sans sortie FFB",
-        ["Ffb.PublishToSendMaxMs"] = "plan 25 prompt 13 : délai publication vers envoi, nul sans sortie FFB",
-        ["Ffb.OverBudgetBatches"] = "plan 25 prompt 13 : compteur, nul si la charge est tenue", ["Ffb.CatchUpBatches"] = "plan 25 prompt 13 : compteur, nul si la charge est tenue",
-        ["Ffb.DroppedBatches"] = "plan 25 prompt 13 : compteur, nul si la charge est tenue",
-        ["Transmission"] = "plan 25 prompt 13 : 0 = automatique par défaut ; le scénario « contrôles : présentation » le compare au profil",
-        ["SprayCars.Wheels.BowKgPerS"] = "plan 40 : vague d'étrave si profondeur × vitesse > drainage des rainures (0,05 m²/s), "
+        ["Ffb.LoopState"] = "mesure de la boucle (0 à 2), fenêtre complète après 1 s de simulation",
+        ["Ffb.RequestedHz"] = "boucle de la session factice", ["Ffb.AchievedHz"] = "mesure de la boucle",
+        ["Ffb.AchievedBatchHz"] = "mesure de la boucle", ["Ffb.AverageCalculationMs"] = "mesure de la boucle",
+        ["Ffb.MaxCalculationMs"] = "mesure de la boucle", ["Ffb.AverageLatenessMs"] = "mesure de la boucle",
+        ["Ffb.MaxLatenessMs"] = "mesure de la boucle", ["Ffb.PublishToSendAverageMs"] = "délai publication vers envoi, nul sans sortie FFB",
+        ["Ffb.PublishToSendMaxMs"] = "délai publication vers envoi, nul sans sortie FFB",
+        ["Ffb.OverBudgetBatches"] = "compteur, nul si la charge est tenue", ["Ffb.CatchUpBatches"] = "compteur, nul si la charge est tenue",
+        ["Ffb.DroppedBatches"] = "compteur, nul si la charge est tenue",
+        ["Transmission"] = "0 = automatique par défaut ; le scénario « contrôles : présentation » le compare au profil",
+        ["SprayCars.Wheels.BowKgPerS"] = "vague d'étrave si profondeur × vitesse > drainage des rainures (0,05 m²/s), "
             + "0 à 1 image sur 600 même sur piste détrempée ; répartition couverte par « gerbe : répartition »",
     };
-    private const string OpponentZeroReason = "adversaires (plan 29) : la session factice est solo ; couverts par « frontière : adversaires »";
+    private const string OpponentZeroReason = "adversaires : la session factice est solo ; couverts par « frontière : adversaires »";
 
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
     private static readonly Dictionary<string, string[]> Accessors = new()
@@ -322,9 +322,9 @@ internal static class FrontiereClientScenarios
         ["Stage.DeltaSeconds"] = ["Stage.Delta"], ["Stage.BestSeconds"] = ["Stage.Best"],
     };
 
-    private const string DamageReason = "bloc Damage du plan 19 pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
+    private const string DamageReason = "bloc Damage pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
 
-    // Champs lus hors du client (contrat-frameview.md, « Exceptions ») : chemin depuis le bloc, raison.
+    // Champs lus hors du client : chemin depuis le bloc, raison.
     private static readonly Dictionary<string, string> ReadElsewhere = new()
     {
         ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
@@ -338,8 +338,8 @@ internal static class FrontiereClientScenarios
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
-        ["Tyres.Emissions.WaterSprayKg"] = "plan 40 : le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
-        ["SprayPuffs.Car"] = "plan 40 : indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
+        ["Tyres.Emissions.WaterSprayKg"] = "le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
+        ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
     };
 

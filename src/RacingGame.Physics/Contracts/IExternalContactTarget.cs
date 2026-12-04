@@ -3,7 +3,7 @@ using System.Numerics;
 namespace RacingGame.Physics.Contracts;
 
 /// <summary>
-/// Optional capability of a solver (plan 29, contrat-adversaires.md): receives impulses from outside its own step, here the contacts
+/// Optional capability of a solver: receives impulses from outside its own step, here the contacts
 /// between cars resolved by the session. ISO 8855 world coordinates, SI units.
 /// </summary>
 public interface IExternalContactTarget

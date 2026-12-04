@@ -19,7 +19,7 @@ public sealed partial class VehicleSimulator
 
     // Null in DamageMode.Off and for a vehicle without a physics.damage section: nothing is then recorded.
     private DamageModel? _damage;
-    // Full mode only: the damage state of the previous step changes the wheel geometry and the tyre leaks (prompt 04).
+    // Full mode only: the damage state of the previous step changes the wheel geometry and the tyre leaks.
     private bool _damageFull;
 
     private void ClearChassisStep()

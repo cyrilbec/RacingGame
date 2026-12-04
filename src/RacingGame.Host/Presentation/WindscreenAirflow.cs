@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Airflow map (65 x 33 nodes) of the glass, precomputed at construction (contract forces).</summary>
+/// <summary>Airflow map (65 x 33 nodes) of the glass, precomputed at construction.</summary>
 internal sealed class WindscreenAirflow
 {
     public const int NodesX = 65, NodesY = 33;

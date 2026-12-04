@@ -6,7 +6,7 @@ namespace RacingGame.Client.Godot;
 
 internal enum RenderQuality { Bas = 0, Moyen = 1, Haut = 2, Ultra = 3 }
 
-/// <summary>Une valeur par ligne booléenne de la table de contrat-qualite.md (plan 37).</summary>
+/// <summary>Effets activables selon le préréglage.</summary>
 internal enum RenderFeature
 {
     AlphaHash, AutoExposure, VolumetricClouds, CloudShadows, Sdfgi, VolumetricFog, MotionBlur, HeatHaze,
@@ -38,7 +38,7 @@ internal static class RenderQualitySettings
 
     internal static void Save(RenderQuality quality) => LegacySettingsImporter.Settings.SetRenderQuality((HostRenderQuality)(int)quality);
 
-    /// <summary>Lignes booléennes de la table déjà remplies (prompt 03) ; les autres restent à faux jusqu'à leur prompt.</summary>
+    /// <summary>Effet actif dans le préréglage courant.</summary>
     internal static bool Has(RenderFeature feature) => feature switch
     {
         RenderFeature.AlphaHash or RenderFeature.AutoExposure => Current != RenderQuality.Bas,
@@ -91,7 +91,7 @@ internal static class RenderQualitySettings
     /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
     internal static int VegetationShadowLod => Current == RenderQuality.Bas ? 1 : 2;
 
-    /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs du plan 36 (project.godot et WorldEnvironmentBuilder).</summary>
+    /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs de project.godot et de WorldEnvironmentBuilder.</summary>
     internal static void Apply(Viewport viewport, WeatherLook look)
     {
         RenderQuality q = Current;

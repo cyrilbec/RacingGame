@@ -12,7 +12,7 @@ public readonly record struct PublishedStep(
     long Attempt, long Tick, double SimulationTimeSeconds, VehicleFrame Vehicle, StageStatus Stage)
 {
     public PhysicsTelemetry? Telemetry { get; init; }
-    /// <summary>Opponent cars at this step, indices below <see cref="OpponentCount"/> (plan 29); the others are zero.</summary>
+    /// <summary>Opponent cars at this step, indices below <see cref="OpponentCount"/>; the others are zero.</summary>
     public OpponentStates Opponents { get; init; }
     public byte OpponentCount { get; init; }
     public float Throttle01 { get; init; }
@@ -65,20 +65,20 @@ public sealed partial class PhysicsSession(
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
     public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
 
-    /// <summary>Maximum number of opponent cars (plan 29).</summary>
+    /// <summary>Maximum number of opponent cars.</summary>
     public const int MaxOpponents = 31;
 
-    // Opponents (plan 29, contrat-adversaires.md): arrays allocated by the first AddOpponent (composition), never per step.
+    // Opponents: arrays allocated by the first AddOpponent (composition), never per step.
     private IVehicleSimulation[] _opponentSolvers = [];
     private IDriverCommandSource[] _opponentSources = [];
     private VehicleSpawn[] _opponentSpawns = [];
     private VehicleStepResult[] _opponentResults = [];
     private IVehicleStepSource?[] _opponentStepSources = [];
     private int _opponentCount;
-    // Light step (plan 35, contrat-pas-leger.md): detected once; a solver without the interface goes through Step.
+    // Light step: detected once; a solver without the interface goes through Step.
     private readonly IVehicleStepSource? _stepSource = solver as IVehicleStepSource;
     private VehicleStepResult _playerStep;
-    // Contacts between cars (plan 29, prompt 06): index 0 is the player, then the opponents; null for a solver without chassis spheres.
+    // Contacts between cars: index 0 is the player, then the opponents; null for a solver without chassis spheres.
     private IChassisCollisionBody?[] _bodies = [];
     private Vector3[] _boundCenters = [];
     private float[] _boundRadii = [];
@@ -118,7 +118,7 @@ public sealed partial class PhysicsSession(
         _opponentCount++;
     }
 
-    // Snapshot (plan 29, contrat-instantane.md). Order: player solver, opponent solvers by index, water, rubber, timing. A part that is
+    // Snapshot. Order: player solver, opponent solvers by index, water, rubber, timing. A part that is
     // absent or does not implement the contract writes nothing. Not saved: the session counters (_tick, _lastGear...), the
     // published queues, which belong to the run, not to the simulated world, and the state of the opponents' command sources.
     private TrackWaterState? _trackWater;

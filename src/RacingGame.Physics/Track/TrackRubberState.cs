@@ -40,7 +40,7 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     public RubberSnapshot? Latest => Volatile.Read(ref _latest);
     /// <summary>
     /// Largest distance, in road metres, between the projected contact (station, offset) of a wheel and a cell the wheel reads or
-    /// writes in one step (plan 35, contrat-grappes.md); the larger of the two axes, cells taken at their node.
+    /// writes in one step; the larger of the two axes, cells taken at their node.
     /// Along the road: <see cref="DepositFromWheel"/> writes the row of the contact (under one cell); <see cref="RubberGrid.Splat"/>
     /// (debris laid or thrown) writes rows s - sr .. s + sr with sr = ceil(radius / cell), so up to (sr + 1) cells; the bilinear
     /// <see cref="GripFactor"/> read takes rows s and s + 1 (under two cells).
@@ -197,7 +197,7 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     }
 
     private static byte Quantize(float value) => (byte)MathF.Round(Math.Clamp(value, 0f, 1f) * 255f);
-    // Snapshot (plan 29, contrat-instantane.md). Saved: the three grids, the debris flag and the publication counters.
+    // Snapshot. Saved: the three grids, the debris flag and the publication counters.
     // Not saved: Road, Settings (configuration), DepositObserved (calibration tap), _latest/_ring (published images: _latest is dropped
     // by the load and the next PublishIfDue rewrites a ring slot from the restored grids).
     public int StateSizeBytes { get { StateWriter measure = StateWriter.Measuring(); Save(ref measure); return measure.Position; } }

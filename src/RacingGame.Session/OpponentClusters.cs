@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Session;
 
 /// <summary>
-/// Opponent clustering of plan 35 (contrat-grappes.md). Two opponents share a cluster when a pair of their wheel contacts is closer
+/// Opponent clustering. Two opponents share a cluster when a pair of their wheel contacts is closer
 /// than <c>D = 2R·K + 2(|vi| + |vj|)·dt + 1 m</c>, transitively; the clusters then share no grid cell, so their steps do not interact.
 /// </summary>
 internal static class OpponentClusters

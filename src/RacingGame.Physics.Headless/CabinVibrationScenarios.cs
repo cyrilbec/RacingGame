@@ -695,7 +695,7 @@ internal static class CabinVibrationScenarios
     }
 
     /// <summary>
-    /// Plan 42, prompt 04: the same Porsche crossing the same Imola kerb with the default hood camera support at the heuristic hood
+    /// The same Porsche crossing the same Imola kerb with the default hood camera support at the heuristic hood
     /// position (1.5 m ahead of and 0.5 m above the reference point). The pitch crest must stay within [0.05 deg, 2 deg] at 22 and 45 m/s
     /// and the roll must not vanish.
     /// </summary>

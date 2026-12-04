@@ -4,7 +4,7 @@ using Godot.Collections;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Flou de mouvement (plan 37, prompt 13) : effet de compositeur (MotionBlur.glsl). Callback PostTransparent : la couche de vitesse de FSR2
+/// Flou de mouvement : effet de compositeur (MotionBlur.glsl). Callback PostTransparent : la couche de vitesse de FSR2
 /// (<c>GetVelocityLayer</c>, UV écran, précédent moins courant) est alors à la taille interne, avant l'upscaler, mais elle ne porte que le mouvement
 /// des objets mobiles ; le mouvement de la caméra est reconstruit depuis la profondeur et la matrice projection * vue de l'image précédente, conservée ici et poussée par un tampon.
 /// Obturateur à 180° corrigé par le temps d'image, segment limité à 32 px, pixel immobile intact. La couleur est copiée par un premier passage

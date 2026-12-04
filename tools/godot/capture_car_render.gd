@@ -2,7 +2,7 @@ extends SceneTree
 
 const Verify := preload("verify_vehicle.gd")
 
-# Captures de rendu d'une voiture (plan 36, contrat-capture.md), avec affichage :
+# Captures de rendu d'une voiture, avec affichage :
 # -- --capture <dossier> --vehicle <id> --state propre|sale|pluie|degats
 # Ecrit <vue>.png (34avant, profil, 34arriere, roue, poursuite, capot, cockpit) et gpu.txt (temps GPU moyen en vue poursuite).
 # Les 4 vues exterieures utilisent une Camera3D dediee, placee exactement dans le repere du modele (la camera libre de ChaseCamera
@@ -106,7 +106,7 @@ func run() -> void:
 	var file := FileAccess.open(output.path_join("gpu.txt"), FileAccess.WRITE)
 	file.store_string("gpu_ms=%.3f\nvehicule=%s\netat=%s\n" % [gpu, vehicle_id, state])
 	file.close()
-	# Vue capot (plan 42) : pose et FOV du jeu (index 1 de ChaseCamera), sans reproduire la pose a la main.
+	# Vue capot : pose et FOV du jeu (index 1 de ChaseCamera), sans reproduire la pose a la main.
 	while int(cam.get("ViewIndex")) != 1 and guard < 16:
 		cam.call("ToggleView")
 		await process_frame

@@ -3,18 +3,18 @@ using System.Text.Json.Nodes;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Bandes de référence du plan 20 (contrat-references.md). Source « est. » = estimation non sourcée.</summary>
+/// <summary>Bandes de référence. Source « est. » = estimation non sourcée.</summary>
 internal static class CalibrationTargets
 {
     internal readonly record struct Band(string Id, string Label, float Min, float Max, string Unit, string Source, string Group, string Confidence, string Note = "")
     {
         public bool Contains(float v) => v >= Min && v <= Max;
 
-        /// <summary>Seule l'estimation sans source n'est pas bloquante (contrat-cibles.md).</summary>
+        /// <summary>Seule l'estimation sans source n'est pas bloquante.</summary>
         public bool Blocking => Confidence != "estimate";
     }
 
-    /// <summary>Une bande listée ici est affichée mais n'est plus exigée par le scénario (prompt 09).</summary>
+    /// <summary>Une bande listée ici est affichée mais n'est plus exigée par le scénario.</summary>
     internal static readonly HashSet<(string Vehicle, string Id)> Informative = new();
 
     internal static string ClassOf(string vehicleFolder) => vehicleFolder switch
@@ -27,7 +27,7 @@ internal static class CalibrationTargets
     private static readonly Dictionary<string, IReadOnlyList<Band>> Cache = new();
     private static readonly object CacheLock = new();
 
-    /// <summary>Bandes du fichier <c>targets/&lt;véhicule&gt;.json</c>, lu une fois (contrat-cibles.md).</summary>
+    /// <summary>Bandes du fichier <c>targets/&lt;véhicule&gt;.json</c>, lu une fois.</summary>
     internal static IReadOnlyList<Band> For(string vehicleFolder)
     {
         _ = ClassOf(vehicleFolder);

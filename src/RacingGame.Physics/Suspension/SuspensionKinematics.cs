@@ -3,7 +3,7 @@ using System.Numerics;
 namespace RacingGame.Physics.Suspension;
 
 /// <summary>
-/// Pure kinematics of one double-wishbone corner (plan 08). Built once per vehicle and axle: the geometry is solved at every
+/// Pure kinematics of one double-wishbone corner. Built once per vehicle and axle: the geometry is solved at every
 /// node of a grid (travel x rack travel) and the poses, with their derivatives by implicit differentiation, are stored.
 /// Reading is a bilinear interpolation without allocation. The chassis is the fixed frame; wishbones and tie rod are massless
 /// rigid links with perfect joints, the upright is a rigid body (see <c>SuspensionKinematics.Solver.cs</c>).

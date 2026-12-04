@@ -14,7 +14,7 @@ internal sealed record FarHeightResult(int Width, int Height, float OriginX, flo
 }
 
 /// <summary>
-/// Plan 37, prompt 20 (contrat-ombres-lointaines.md) : champ de hauteur du décor vu du dessus, écrit dans <c>far_height.bin</c>.
+/// Champ de hauteur du décor vu du dessus, écrit dans <c>far_height.bin</c>.
 /// Rastérisation CPU des triangles des <c>MeshInstance3D</c> de la scène de jeu chargée (positions monde) ; le GLB n'est jamais modifié.
 /// Nécessite un serveur de rendu réel : le serveur factice du mode headless ne garde pas les tableaux de maillage.
 /// </summary>

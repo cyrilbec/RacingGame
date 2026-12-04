@@ -1,7 +1,7 @@
 namespace RacingGame.Host;
 
 // Groupe « session » : véhicule, spéciale, composé, carburant, masse, gomme, adversaires. Valeurs tenues en mémoire (requête)
-// ou dans les magasins météo et gomme ; l'écriture de session-request.json est au prompt 06.
+// ou dans les magasins météo et gomme.
 public sealed partial class OptionCatalog
 {
     private static readonly (string Id, string Label, float Level)[] RubberLevels =
@@ -98,7 +98,7 @@ public sealed partial class OptionCatalog
         BindCockpit();
     }
 
-    /// <summary>Requête de session issue des valeurs en cours ; l'écriture sur disque est au prompt 06.</summary>
+    /// <summary>Requête de session issue des valeurs en cours.</summary>
     public SessionRequest BuildRequest() => new()
     {
         VehicleId = VehicleId,

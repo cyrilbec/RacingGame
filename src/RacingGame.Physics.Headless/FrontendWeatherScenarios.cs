@@ -5,7 +5,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
 
-// Météo et gomme sans moteur (plan 19, prompt 08) : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
+// Météo et gomme sans moteur : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
 internal static class FrontendWeatherScenarios
 {
     public static void Verify()

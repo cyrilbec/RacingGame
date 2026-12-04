@@ -4,7 +4,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Session.Hosting;
 
-/// <summary>Poses de grille des adversaires (plan 29, prompt 07).</summary>
+/// <summary>Poses de grille des adversaires.</summary>
 public static class GridSpawns
 {
     public const float RowSpacingMeters = 8f;

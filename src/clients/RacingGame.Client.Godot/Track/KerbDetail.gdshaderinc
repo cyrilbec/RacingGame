@@ -1,4 +1,4 @@
-// Détail de vibreur (prompt 08) : relief de peinture, usure par la gomme (béton gris), appelé entre asphalt_detail et
+// Détail de vibreur : relief de peinture, usure par la gomme (béton gris), appelé entre asphalt_detail et
 // road_state_apply. Nécessite RoadState.gdshaderinc et AsphaltDetail.gdshaderinc (bruit de valeur).
 
 const float KERB_PAINT_HEIGHT = 0.002;   // m : relief de 2 mm

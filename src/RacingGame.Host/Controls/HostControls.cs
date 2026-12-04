@@ -22,10 +22,10 @@ public readonly record struct HostDrivingPreview(float Steering, float Throttle,
     int? HPatternPosition, int? RequestedGear, int? EngagedGear, string? GearDiagnostic, bool GearConfirmationRequired);
 
 /// <summary>
-/// Commandes côté hôte, hors partie (contrat-controles.md) : périphériques, profils, liaisons, aperçu. Partage le
+/// Commandes côté hôte, hors partie : périphériques, profils, liaisons, aperçu. Partage le
 /// <see cref="ControlsService"/> de <see cref="HostUserData"/>. Édition immédiate : chaque écriture clone le profil actif, le valide,
 /// puis l'écrit par <see cref="ControlsService.Apply"/> ; refus → <see cref="HostControlsResult.Rejected"/>, rien n'est écrit.
-/// Capture, calibration et assistant : HostControls.Capture.cs ; le retour de force (prompt 12) n'est pas encore branché.
+/// Capture, calibration et assistant : HostControls.Capture.cs.
 /// </summary>
 public sealed partial class HostControls
 {

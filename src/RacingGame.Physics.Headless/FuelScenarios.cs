@@ -76,7 +76,7 @@ internal static class FuelScenarios
 
     public static void Porsche(VehicleConfiguration porsche)
     {
-        // Plan 31, prompt 19 : masses dérivées du manifeste (composants hors essence = voiture et pilote à vide), plus de littéral de réglage.
+        // Masses dérivées du manifeste (composants hors essence = voiture et pilote à vide), plus de littéral de réglage.
         // Le niveau de masse réel est une cible sourcée (E6, targets/*.json).
         Combination(porsche, "Porsche");
         VehicleSpecs dry = porsche.ToVehicleSpecs(0f), full = porsche.ToVehicleSpecs(porsche.FuelCapacityKg);

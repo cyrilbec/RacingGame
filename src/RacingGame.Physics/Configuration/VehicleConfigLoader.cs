@@ -337,7 +337,7 @@ public sealed class VehicleConfiguration
         return node.Deserialize(PhysicsJsonContext.Vehicle.TireModelSettings);
     }
 
-    /// <summary>Bloc <c>rampLsd</c> (plan 28, contrat-rampes.md) : refusé au centre, exclusif des champs du modèle précédent, bornes de <see cref="RampLimitedSlipSpecs"/>.</summary>
+    /// <summary>Bloc <c>rampLsd</c> : refusé au centre, exclusif des champs du modèle précédent, bornes de <see cref="RampLimitedSlipSpecs"/>.</summary>
     private void ValidateRampLsd()
     {
         if (Differentials.Center.RampLsd is not null)

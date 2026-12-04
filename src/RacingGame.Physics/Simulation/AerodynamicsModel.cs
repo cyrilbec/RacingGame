@@ -23,7 +23,7 @@ internal readonly record struct AirFlow(Vector3 Direction, float Pressure, float
     }
 }
 
-/// <summary>Damage factors of the aerodynamics (plan 14): 1 and 0 are the intact vehicle, so the loads stay bit-identical.</summary>
+/// <summary>Damage factors of the aerodynamics: 1 and 0 are the intact vehicle, so the loads stay bit-identical.</summary>
 internal readonly record struct AeroDamageFactors(float FrontDownforceScale, float RearDownforceScale, float DragScale,
     float BalanceShift, float DuctScale)
 {

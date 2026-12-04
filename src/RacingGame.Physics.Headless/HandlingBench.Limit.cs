@@ -6,12 +6,12 @@ using static RacingGame.Physics.Headless.CalibrationBenchSetup;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Mesures L1 à L7 d'un essieu (contrat-limite.md). Courbes au signe du solveur : Fy négatif pour une dérive positive, Mz positif.</summary>
+/// <summary>Mesures L1 à L7 d'un essieu. Courbes au signe du solveur : Fy négatif pour une dérive positive, Mz positif.</summary>
 internal readonly record struct TireLimitResult(
     float PeakSlipDeg, float LateralDrop, float MzPeakRatio, float MzResidual, float LoadSensitivity, float PeakSlipRatio, float LongitudinalDrop,
     float[] AlphaDeg, float[] FyNewtons, float[] MzNewtonMeters, float[] Kappa, float[] FxNewtons);
 
-/// <summary>Mesures L8 à L12 de la voiture (contrat-limite.md) et la courbe couple de colonne (lissé 0,5 s) en fonction de a_y.</summary>
+/// <summary>Mesures L8 à L12 de la voiture et la courbe couple de colonne (lissé 0,5 s) en fonction de a_y.</summary>
 internal readonly record struct VehicleLimitResult(
     float AyAtTorquePeakRatio, float TorqueAtAyPeakRatio, float SteerWindowDeg, float TrailBrakeRearSlipDeg, float PowerRearSlipDeg,
     float PeakLateralG, float PeakTorqueNm, bool SteerWindowReached, bool PowerSpun, bool TorqueOpposesSteering, float[] CurveLateralG, float[] CurveTorqueNm,
@@ -168,7 +168,7 @@ internal static partial class HandlingBench
         return float.NaN;
     }
 
-    /// <summary>Bruit du couple en ligne droite (prompt 18) : couple de colonne physique, et couple demandé à la base quand le volant mesuré par la base oscille de ±1 pas du codeur.</summary>
+    /// <summary>Bruit du couple en ligne droite : couple de colonne physique, et couple demandé à la base quand le volant mesuré par la base oscille de ±1 pas du codeur.</summary>
     internal readonly record struct StraightNoiseResult(float ColumnMeanNm, float ColumnRmsNm, float ColumnPeakNm, float BaseCleanRmsNm, float BaseJitterRmsNm, float BaseJitterPeakNm, float MechanicsJitterRmsNm, float FrictionRmsNm, float DampingRmsNm, float InertiaRmsNm);
 
     /// <summary>

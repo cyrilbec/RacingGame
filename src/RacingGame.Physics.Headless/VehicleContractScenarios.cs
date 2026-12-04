@@ -271,7 +271,7 @@ internal static partial class VehicleContractScenarios
         Require(LoadText(disabled.ToJsonString()).Visual.CabinLighting is { Enabled: false }, "enabled: false doit être lu");
     }
 
-    /// <summary>The <c>visual.hoodCamera</c> block of the contract (values as written in <c>contrat-manifeste-capot.md</c>).</summary>
+    /// <summary>The <c>visual.hoodCamera</c> block used as the reference case.</summary>
     private const string HoodCameraBlock = """
         {
           "pitchDownDegrees": 6, "fovDegrees": 72,
@@ -284,7 +284,7 @@ internal static partial class VehicleContractScenarios
     public static void HoodCamera(string manifestPath)
     {
         string text = File.ReadAllText(manifestPath);
-        // Les manifestes du dépôt portent le bloc depuis le prompt 07 du plan 42 : le cas « absent » le retire.
+        // Les manifestes du dépôt portent le bloc : le cas « absent » le retire.
         JsonNode absent = JsonNode.Parse(text)!;
         absent["visual"]!.AsObject().Remove("hoodCamera");
         Require(LoadText(absent.ToJsonString()).Visual.ResolveHoodCamera() is null, "sans visual.hoodCamera, pas de bloc capot");

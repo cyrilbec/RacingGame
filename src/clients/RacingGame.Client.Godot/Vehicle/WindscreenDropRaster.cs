@@ -4,7 +4,7 @@ using RacingGame.Host.Presentation;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Height map of the simulated drops and thickness texture of the film (contract: docs/plans/archives/21-pluie-simulee/contrat-rendu.md). A
+/// Height map of the simulated drops and thickness texture of the film. A
 /// <see cref="SubViewport"/> draws one quad per drop (<c>WindscreenDrops.gdshader</c>, MultiMesh); the film is an <see cref="ImageTexture"/>.
 /// Everything is allocated once; <see cref="Upload"/> allocates nothing managed.
 /// </summary>

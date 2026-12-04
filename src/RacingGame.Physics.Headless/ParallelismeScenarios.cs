@@ -11,8 +11,8 @@ using RacingGame.Session.Hosting;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 35, prompt 05 (contrat-scenarios-parallelisme.md) : règle de grappe, portée d'accès des grilles, adversaires parallèles
-/// identiques au bit à la série, zéro allocation, défaillance au plus petit indice. Les prompts 06 et 07 les font passer.
+/// Règle de grappe, portée d'accès des grilles, adversaires parallèles
+/// identiques au bit à la série, zéro allocation, défaillance au plus petit indice.
 /// </summary>
 internal static class ParallelismeScenarios
 {

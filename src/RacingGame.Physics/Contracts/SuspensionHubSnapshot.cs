@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace RacingGame.Physics.Contracts;
 
 /// <summary>Pose of one suspension corner in the chassis frame (X forward, Y left, Z up, metres), read-only copy of what the solver
-/// computes, for the suspension hub drawing (plan 08). Without a <c>kinematics</c> block (<see cref="Guided"/> false) the wheel slides
+/// computes, for the suspension hub drawing. Without a <c>kinematics</c> block (<see cref="Guided"/> false) the wheel slides
 /// on the vertical axis of the chassis and only the wheel, the contact and the spring top are filled.</summary>
 public struct SuspensionHubWheel
 {

@@ -3,7 +3,7 @@ using Godot;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Baked ambient occlusion of a car (plan 36, contrat-ao.md): a R8 volume in the model frame and a R8 contact-shadow mask on the ground.
+/// Baked ambient occlusion of a car: a R8 volume in the model frame and a R8 contact-shadow mask on the ground.
 /// Saved as <c>vehicles/&lt;id&gt;/ao.res</c> by <see cref="VehicleAoBaker"/>; absent file = neutral occlusion.
 /// </summary>
 [GlobalClass]

@@ -6,9 +6,9 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Behavioural target sheet of the car (steady lateral g, braking, lap time). The TARGETS are public-source ESTIMATES for a GT3
-/// car on slicks (docs/plans/archives/06-pneu-physique.md), not measurements: the scenario prints the gap to them and never asserts them.
+/// car on slicks, not measurements: the scenario prints the gap to them and never asserts them.
 /// What it asserts are regression GUARDS around the values measured on the Porsche 992 when the sheet was introduced, so that
-/// the tyre work of the plan cannot move the behaviour unnoticed; a guard is tightened or moved only deliberately, together
+/// tyre work cannot move the behaviour unnoticed; a guard is tightened or moved only deliberately, together
 /// with the sheet. Set RACINGGAME_TIRE_TARGET_REPORT=1 to print the measures without asserting (report mode).
 /// </summary>
 internal static class TireTargetSheetScenarios

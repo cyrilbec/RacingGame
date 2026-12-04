@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
-// Car glass and lamp lenses (plan 36, contrat-materiaux.md): tinted by the source albedo, more opaque and reflective at grazing angle,
+// Car glass and lamp lenses: tinted by the source albedo, more opaque and reflective at grazing angle,
 // dirt and rain droplets from the shared surface functions. `lens` = 1 for the lamp lenses (alpha x 0.6, never dirty).
 
 #include "res://Vehicle/CarSurfaceCommon.gdshaderinc"

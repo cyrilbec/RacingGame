@@ -3,7 +3,7 @@
 Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contrôles headless, cartes, rangement des ressources.
 
 .DESCRIPTION
-Plan 34, prompt 06 (contrat-commande.md). Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
+Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
 Code 0 seulement si toutes les étapes demandées ont réussi.
 Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures sont des liens vers le magasin, qu'un écrasement modifierait.
 
@@ -134,7 +134,7 @@ Invoke-Etape 'controle' {
     if ((Invoke-Headless @('--stage', $Id) $log) -ne 0) { throw "contrôle headless en échec (journal : $log)" }
 }
 
-# Plan 37 : TEXCOORD_1 (station, décalage de route) cuit dans le GLB avant son rangement (le magasin reçoit le GLB cuit, que sync-assets.ps1 ne contredit donc pas) ; le réimport Godot suit.
+# TEXCOORD_1 (station, décalage de route) cuit dans le GLB avant son rangement (le magasin reçoit le GLB cuit, que sync-assets.ps1 ne contredit donc pas) ; le réimport Godot suit.
 Invoke-Etape 'cuisson' {
     $log = Join-Path $outDir 'cuisson.log'
     $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/bake-road-uv.ps1'), '-Stage', $Id, '-SkipGodot') $log
@@ -184,7 +184,7 @@ if ($ImportGodot) {
     }
 }
 
-# Plan 37, prompt 20 : champ de hauteur des ombres lointaines (Godot avec affichage, après l'import des ressources).
+# Champ de hauteur des ombres lointaines (Godot avec affichage, après l'import des ressources).
 if ($ImportGodot) {
     Invoke-Etape 'Hauteurs' {
         $log = Join-Path $outDir 'hauteurs.log'

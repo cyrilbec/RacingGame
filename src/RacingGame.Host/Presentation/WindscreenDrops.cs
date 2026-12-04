@@ -4,7 +4,7 @@ namespace RacingGame.Host.Presentation;
 
 /// <summary>
 /// Persistent drops on the windscreen (Lagrangian) over an Eulerian film. Pure, no Godot, no allocation per step.
-/// Skeleton: pool, RNG, substeps, order of the stages, removal and compaction; the stages themselves are empty.
+/// This file: pool, RNG, substeps, order of the stages, removal and compaction; the stages are in the other partial files.
 /// </summary>
 public sealed partial class WindscreenDrops
 {
@@ -88,9 +88,9 @@ public sealed partial class WindscreenDrops
     public double ImpactVolume { get; private set; }
     public double SplashLostVolume { get; private set; }
     public double EdgeLostVolume { get; private set; }
-    /// <summary>Volume evaporated by drying (m³, cumulated since Reset; decision 2026-11-29).</summary>
+    /// <summary>Volume evaporated by drying (m³, cumulated since Reset).</summary>
     public double DryingLostVolume { get; private set; }
-    /// <summary>Normal vibration level of the glass (m/s²), filled with the inertia prompt.</summary>
+    /// <summary>Normal vibration level of the glass (m/s²).</summary>
     internal float VibrationMps2 => _vibration;
 
     public double VolumeOnGlass()
@@ -160,7 +160,7 @@ public sealed partial class WindscreenDrops
 
     private static bool Finite(in Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 
-    /// <summary>Apparent gravity on the glass (capped load) and vibrations (prompt 07).</summary>
+    /// <summary>Apparent gravity on the glass (capped load) and vibrations.</summary>
     private void ApplyGlassInputs(float h, in Vector3 specificForce)
     {
         Vector3 load = -specificForce;
@@ -170,7 +170,7 @@ public sealed partial class WindscreenDrops
         StepVibration(h, specificForce);
     }
 
-    /// <summary>Normal vibrations: high-passed specific force (0,05 s), envelope with a 0,2 s decay (contract forces).</summary>
+    /// <summary>Normal vibrations: high-passed specific force (0,05 s), envelope with a 0,2 s decay.</summary>
     private void StepVibration(float h, in Vector3 specificForce)
     {
         if (!_forceLowReady)

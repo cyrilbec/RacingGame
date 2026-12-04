@@ -110,7 +110,7 @@
    "unit": "-",
    "confidence": "estimate",
    "source": "Carrera Cup D 2024 / GTWC Europe",
-   "note": "Rétrogradée en plan 31 prompt 05 : source citée (Carrera Cup D 2024 / GTWC Europe) non reconsultée ; Carrera Cup Italia 1:43.313 (2024) et GT3 R WEC 1:42.365 viennent de meetings différents, aucun rapport dérivé valide."
+   "note": "Rétrogradée : source citée (Carrera Cup D 2024 / GTWC Europe) non reconsultée ; Carrera Cup Italia 1:43.313 (2024) et GT3 R WEC 1:42.365 viennent de meetings différents, aucun rapport dérivé valide."
   },
   {
    "id": "C2",
@@ -362,7 +362,7 @@
    "max": 9,
    "unit": "°",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L2",
@@ -372,7 +372,7 @@
    "max": 0.98,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L3",
@@ -382,7 +382,7 @@
    "max": 0.65,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L4",
@@ -392,7 +392,7 @@
    "max": 0.45,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L5",
@@ -402,7 +402,7 @@
    "max": 0.97,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L6",
@@ -412,7 +412,7 @@
    "max": 0.14,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L7",
@@ -422,7 +422,7 @@
    "max": 0.97,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L8",
@@ -432,7 +432,7 @@
    "max": 0.95,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L9",
@@ -442,7 +442,7 @@
    "max": 0.9,
    "unit": "-",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L10",
@@ -452,8 +452,8 @@
    "max": 60,
    "unit": "°",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)",
-   "note": "Contestée (journal du plan 31, « Cibles contestées ») : recherche web du prompt 19 sans source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; fiche Porsche de la GT3 routière 992, rapport 14,2:1 au centre à 11,2:1, hors voiture de course). Bande inchangée, reste estimate donc non bloquante."
+   "source": "est. (bande initiale ; aucune source trouvée)",
+   "note": "Contestée : recherche web sans source de course (rapport de direction et pic de dérive d'une GT3 : fiches de simulateurs et forums seulement, non retenus ; fiche Porsche de la GT3 routière 992, rapport 14,2:1 au centre à 11,2:1, hors voiture de course). Bande inchangée, reste estimate donc non bloquante."
   },
   {
    "id": "L11",
@@ -463,7 +463,7 @@
    "max": 8,
    "unit": "°",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "L12",
@@ -473,7 +473,7 @@
    "max": 15,
    "unit": "°",
    "confidence": "estimate",
-   "source": "est. (bande initiale contrat-limite.md ; aucune source trouvée)"
+   "source": "est. (bande initiale ; aucune source trouvée)"
   },
   {
    "id": "T1",

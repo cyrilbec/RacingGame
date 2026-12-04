@@ -5,7 +5,7 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>Role (<c>paint</c>, <c>carbon</c>, <c>metal</c>, <c>trim</c>...) to exact material names, read from <c>visual.materials</c> of the manifest.</summary>
 internal sealed record VehicleMaterialRoles(IReadOnlyDictionary<string, string[]> Names);
 
-/// <summary>Paint settings of the <c>paint</c> role (<c>visual.paint</c>), defaults of the contract.</summary>
+/// <summary>Paint settings of the <c>paint</c> role (<c>visual.paint</c>).</summary>
 internal sealed record VehiclePaintSettings(float FlakeAmount, Vector3 FlipColor, float FlipAmount, float Clearcoat)
 {
     public static readonly VehiclePaintSettings Default = new(0.6f, Vector3.One, 0f, 1f);

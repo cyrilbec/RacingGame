@@ -75,7 +75,7 @@ internal static class SolverFingerprintScenarios
                 RequestedGear = 1, Throttle = .4f, Clutch = MathF.Max(0f, 1f - (t - 5f) * .5f), ManualClutch = true, ManualGate = true
             }
         }),
-        // Plan 14, prompt 02 ("Empreinte dégâts"): lancé à 60 km/h sur une barrière à 4 m, modèle de dégâts complet.
+        // Lancé à 60 km/h sur une barrière à 4 m, modèle de dégâts complet.
         new("choc-frontal-degats", 4f, (_, _) => new DriverInputs(), Barrier: true,
             Damage: DamageMode.Full, LaunchKph: 60f, WallDistance: 4f)
     ];

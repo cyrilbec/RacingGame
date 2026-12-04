@@ -66,7 +66,7 @@ public partial class RacingGameRoot
     private float _heatHazeOverride = -1f;
 
     /// <summary>
-    /// Heat haze (plan 37, prompt 14, contrat-post.md): hot, sunny and dry weather, 0 to 1.
+    /// Heat haze: hot, sunny and dry weather, 0 to 1.
     /// (AirTemperatureC - 18) / 17 x SunEnergy / 1.4 x (1 - OffRoadWetness) x (1 - Rain01), each factor clamped.
     /// </summary>
     private float HeatHaze01(in WeatherView weather)
@@ -191,7 +191,7 @@ public partial class RacingGameRoot
     }
 
     /// <summary>
-    /// Verification API for tools/godot/bake_far_height.gd (plan 37, prompt 20): bakes far_height.bin of the loaded stage into <paramref name="packageDirectory"/>
+    /// Verification API for tools/godot/bake_far_height.gd: bakes far_height.bin of the loaded stage into <paramref name="packageDirectory"/>
     /// (absolute), re-reads it and checks the height at the start station against the road. Returns "ok" or "echec", the FARHEIGHT journal line
     /// and the check detail.
     /// </summary>

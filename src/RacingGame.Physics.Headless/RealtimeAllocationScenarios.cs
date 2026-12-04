@@ -10,7 +10,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Plan 27, prompt 09 : allocations des threads réels et pire cas du retard (mesures, seuils du contrat-allocations).</summary>
+/// <summary>Allocations des threads réels et pire cas du retard (mesures et seuils).</summary>
 internal static class RealtimeAllocationScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
@@ -74,7 +74,7 @@ internal static class RealtimeAllocationScenarios
         }
     }
 
-    /// <summary>Plan 42, prompt 04 : session avec <c>ConfigureHoodMount</c> ; 2 000 pas n'allouent pas plus que la même session sans support.</summary>
+    /// <summary>Session avec <c>ConfigureHoodMount</c> ; 2 000 pas n'allouent pas plus que la même session sans support.</summary>
     public static void HoodMountSession(VehicleSpecs specs)
     {
         float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;

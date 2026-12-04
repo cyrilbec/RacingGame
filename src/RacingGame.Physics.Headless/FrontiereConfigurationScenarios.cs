@@ -8,7 +8,7 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Équivalence de la configuration et du tableau de bord (plan 22, prompt 17) : <see cref="WipersInfo"/> et <see cref="DashboardDisplayInfo"/>
+/// Équivalence de la configuration et du tableau de bord : <see cref="WipersInfo"/> et <see cref="DashboardDisplayInfo"/>
 /// égalent les sections du manifeste de la Porsche 992 GT3 R et de l'AMG GT3 (valeurs relevées avant migration, puis figées) ; les noms de pages et
 /// de mises en page jumellent <see cref="DashboardPage"/> et <see cref="DashboardLayout"/> par réflexion ; les essuie-glaces résolus par l'hôte
 /// égalent <see cref="VehicleWipersConfiguration.ToSpecs"/> plus les repères du modèle ; <see cref="WiperRehearsal"/> égale

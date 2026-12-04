@@ -6,7 +6,7 @@ using RacingGame.Session.Replay;
 
 namespace RacingGame.Host;
 
-// Enregistrement des tours du joueur (plan 27, contrat-enregistrement.md) : le thread principal réapprovisionne l'enregistreur,
+// Enregistrement des tours du joueur : le thread principal réapprovisionne l'enregistreur,
 // reprend les essais finis et écrit les tours utiles en tâche de fond ; la simulation ne fait aucune allocation.
 public sealed partial class GameHost
 {

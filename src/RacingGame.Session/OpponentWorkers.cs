@@ -4,13 +4,13 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Session;
 
-/// <summary>Opponent workers of plan 35 (contrat-travailleurs.md, contrat-grappes.md): clusters, execution order, water journal and worker threads.</summary>
+/// <summary>Opponent workers: clusters, execution order, water journal and worker threads.</summary>
 public sealed partial class PhysicsSession
 {
     private int _opponentWorkers;
     private long _parallelOpponentSteps, _serialOpponentSteps;
 
-    // Clusters (contrat-grappes.md). Buffers allocated by the first AddOpponent; R and K derived once by the Configure* calls.
+    // Clusters. Buffers allocated by the first AddOpponent; R and K derived once by the Configure* calls.
     private WheelFootprint[] _footprints = [];
     private float[] _opponentSpeeds = [];
     // _clusterEnd[c] = end, in _opponentOrder, of cluster c; cluster c starts where cluster c - 1 ends.
@@ -121,7 +121,7 @@ public sealed partial class PhysicsSession
     {
         DriverStep step = new(tick, Rate.StepDeltaSeconds, Attempt);
         bool byIndex = BuildOpponentOrder();
-        // The water volumes thrown by the opponents go to one journal per car, replayed by index after them (contrat-grappes.md):
+        // The water volumes thrown by the opponents go to one journal per car, replayed by index after them:
         // the order of the additions to the cumulated volume stays player, opponent 0, 1, ... whatever the execution order.
         bool journaled = _trackWater is not null;
         if (!byIndex && _opponentWorkers > 0 && _workerThreads.Length > 0)
@@ -184,7 +184,7 @@ public sealed partial class PhysicsSession
         return SimulationHealth.FirstNonFinite(in _opponentResults[i]);
     }
 
-    // ---- Workers (contrat-travailleurs.md): dedicated threads, no lock, 0 byte per step -----------------------------------
+    // ---- Workers: dedicated threads, no lock, 0 byte per step -----------------------------------
     // Phase state, written by the simulation thread before it publishes _claim (release) and stable until every cluster is done:
     // _phaseStep, _phaseJournaled, _opponentOrder, _clusterEnd, _clusterCount.
     // _claim packs (generation << 16) | (clusters << 8) | next cluster to take: one read tells a worker whether a cluster is left in

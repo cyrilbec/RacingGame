@@ -3,7 +3,7 @@ using System.Text;
 
 namespace RacingGame.Host.Native;
 
-/// <summary>Codes de retour de l'API C et dernier message d'erreur du thread appelant (contrat-api-c.md).</summary>
+/// <summary>Codes de retour de l'API C et dernier message d'erreur du thread appelant.</summary>
 internal static class ExportErrors
 {
     internal const int Ok = 0, Argument = -1, State = -2, Data = -3, Internal = -4;

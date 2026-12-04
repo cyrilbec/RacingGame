@@ -12,7 +12,7 @@ public sealed class SurfaceCatalog
     private readonly TireContaminationSpec _contamination;
 
     // Estimations initiales : sable et limon sableux d'après Wong, Theory of Ground Vehicles ;
-    // gravier, herbe, texture et constantes temporelles estimés, à calibrer au prompt 06.
+    // gravier, herbe, texture et constantes temporelles estimés, à calibrer.
     private static SurfaceCatalog Fallback() => new(
         new(.50f, .60f, 4f, .12f, 9f, .50f, .03f, .7f, 5000f, 1500000f, 15f, .1f, .2f, .3f, 1500f, .35f, .82f, .05f, .5f),
         new(.60f, .90f, 4f, .25f, 18f, .95f, .25f, 1f, 0f, 600000f, 25f, .1f, .2f, 70f, 1700f, .60f, .78f, .08f, .4f, .15f),

@@ -1,4 +1,4 @@
-"""Tests de import_ac_car.py (contrat docs/plans/26-porsche-992-cup/contrat-modele.md).
+"""Tests de import_ac_car.py.
 
 Lancer : python -I -m unittest discover -s tools/assetto_corsa -p test_import_ac_car.py
 Les contrôles sur la GLB importent le mod une fois (environ une minute : décodage des textures).

@@ -6,7 +6,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Banc de limite (plan 31, contrat-limite.md) : contrôle des bandes L1-L12, invariants du banc et rapport <c>--limit</c>.</summary>
+/// <summary>Banc de limite : contrôle des bandes L1-L12, invariants du banc et rapport <c>--limit</c>.</summary>
 internal static class LimitBenchScenarios
 {
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
@@ -42,7 +42,7 @@ internal static class LimitBenchScenarios
         yield return ("F2", "", m.Car.PeakTorqueNm);
     }
 
-    /// <summary>Retour de force (prompt 18) : couple de colonne et couple demandé à la base (chaîne par défaut, base de 12 N·m) sur l'essai R 80 m.</summary>
+    /// <summary>Retour de force : couple de colonne et couple demandé à la base (chaîne par défaut, base de 12 N·m) sur l'essai R 80 m.</summary>
     private static void PrintChain(VehicleLimitResult car)
     {
         float reference = new RacingGame.ForceFeedback.ForceFeedbackSettings().ReferenceTorqueNm;

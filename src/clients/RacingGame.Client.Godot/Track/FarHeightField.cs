@@ -5,7 +5,7 @@ using FileAccess = global::Godot.FileAccess;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Plan 37, prompt 21 (contrat-ombres-lointaines.md) : champ de hauteur lointain du circuit, lu dans <c>far_height.bin</c> (écrit par
+/// Champ de hauteur lointain du circuit, lu dans <c>far_height.bin</c> (écrit par
 /// <see cref="FarHeightBaker"/>) et exposé en texture half-float à <see cref="CloudShadowEffect"/>. Fichier absent ou invalide : aucun champ, aucun effet.
 /// </summary>
 internal sealed class FarHeightField

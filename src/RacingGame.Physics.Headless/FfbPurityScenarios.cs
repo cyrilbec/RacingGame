@@ -7,7 +7,7 @@ using RacingGame.ForceFeedback;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Purity guard of the force feedback (plan 07, assertive): with all gains at 1 and no smoothing (gain 100 %, no ramp) the
+/// Purity guard of the force feedback (assertive): with all gains at 1 and no smoothing (gain 100 %, no ramp) the
 /// setpoint must equal <c>NominalGain × T + SteeringSystemNm</c> (steering mechanics outside the weight) within 1e-3 N·m; the
 /// partition lateral + vertical + longitudinal must close on <c>T</c> (1e-4 N·m); a still wheel with no physical torque gets a null
 /// setpoint; every slider is linear. Reports the RMS of each component. Vibreurs (kerbs) are not part of this trace.

@@ -4,7 +4,7 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// État de la route (gomme, billes, débris, eau) publié en uniformes globaux <c>rg_road_*</c> (contrat-etat-route.md), lus par
+/// État de la route (gomme, billes, débris, eau) publié en uniformes globaux <c>rg_road_*</c>, lus par
 /// <c>RoadState.gdshaderinc</c>. Cartes relues dans les tampons de l'hôte quand leur révision change, au plus toutes les 0,25 s.
 /// Les ressources Godot ne sont créées que sur le fil de scène.
 /// </summary>
