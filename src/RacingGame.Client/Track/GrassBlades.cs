@@ -16,13 +16,14 @@ internal sealed partial class GrassBlades : Node3D
 
     internal const string ShaderPath = "res://Track/GrassBlades.gdshader";
     private const float ChunkMeters = 6f, RadiusMeters = 28f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
-    private const float FullDensityMeters = 9f, ThinDensityMeters = 24f, FarDensity = 0.18f;
-    private const int PointsPerSide = 36, PointsPerChunk = PointsPerSide * PointsPerSide, Stride = 16;
+    private const float FullDensityMeters = 9f, ThinDensityMeters = 24f, FarDensity = 0.25f;
+    // 48 touffes par côté de pavé (12,5 cm, 64 touffes/m²) × 8 brins : environ 510 brins/m² à pleine densité.
+    private const int PointsPerSide = 48, PointsPerChunk = PointsPerSide * PointsPerSide, Stride = 16;
     private const float SpacingMeters = ChunkMeters / PointsPerSide;
     /// <summary>Pavés créés par image en roulant ; au-delà de <see cref="JumpChunks"/> manquants (départ, replacement), tous.</summary>
     private const int ChunksPerFrame = 3, JumpChunks = 24;
     private const float MinUpNormal = 0.5f;
-    private const int BladesPerTuft = 7;
+    private const int BladesPerTuft = 8;
 
     private readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector2 UvA, Vector2 UvB, Vector2 UvC, int Material);
 

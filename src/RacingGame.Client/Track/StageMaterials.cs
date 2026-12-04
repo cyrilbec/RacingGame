@@ -195,7 +195,7 @@ internal static partial class StageMaterials
         new("grass|(?<![a-z])erba", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
-    /// Herbe des matériaux reconnus à leur nom : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
+    /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
     /// par AcMultilayer.gdshader gardent leur shader ; tous reçoivent des brins (<see cref="GrassBlades"/>, ajouté à
     /// <paramref name="visual"/>). Enregistre la teinte moyenne de l'herbe dans <see cref="SoilPalette"/> : à appeler après
     /// <see cref="ApplySoil"/>, qui la vide. Retourne le nombre de surfaces couvertes de brins.
@@ -213,7 +213,7 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
-                if (source is null || !GrassName.IsMatch(source.ResourceName)) continue;
+                if (source is null || !IsGrass(source)) continue;
                 if (!converted.TryGetValue(source, out (int Index, ShaderMaterial? Ground) grass))
                 {
                     ShaderMaterial blade = new() { Shader = bladeShader, ResourceName = source.ResourceName };
@@ -360,6 +360,15 @@ internal static partial class StageMaterials
         SetAsphaltTextures(road);
         return road;
     }
+
+    /// <summary>
+    /// Herbe : nom du matériau, ou, pour un multicouche AC aux noms génériques (<c>ac_ml_8</c> à Sebring), nom du fichier
+    /// de sa première couche active (<c>Grass_Bermuda.jpg</c>).
+    /// </summary>
+    private static bool IsGrass(Material material) =>
+        GrassName.IsMatch(material.ResourceName)
+        || material is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
+            && FirstLayer(multilayer) is { } layer && GrassName.IsMatch(layer.Texture.ResourcePath.GetFile());
 
     private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
     {
