@@ -6,7 +6,7 @@ namespace RacingGame.Client.Track;
 /// <summary>
 /// Arbres 3D d'un circuit (plan 39, contrat-affichage.md) : lit vegetation.json, masque les cartes d'arbres du visuel et
 /// pose les arbres en <see cref="MultiMeshInstance3D"/> par (essence, variante, niveau). Le niveau (LOD0 à LOD2) est choisi
-/// par le CPU à 10 Hz, ou dès que la caméra a bougé de plus de 4 m ; au-delà de la dernière distance, l'arbre est caché.
+/// par le CPU à 10 Hz, ou dès que la caméra a bougé de plus de 4 m ; au-delà de la dernière distance (infinie dans les réglages livrés), l'arbre est caché.
 /// Calque de rendu partagé avec <see cref="GrassBlades"/> : exclu des rétroviseurs. Quatrième niveau : imposteur (quad à 8 vues). Fondu tramé de 0,3 s entre niveaux.
 /// </summary>
 internal sealed partial class VegetationField : Node3D
@@ -16,6 +16,8 @@ internal sealed partial class VegetationField : Node3D
     private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, MinScale = 0.5f, MaxScale = 1.5f, MinHardScale = 0.3f, FadeSeconds = 0.3f;
     private const int Levels = 4, Stride = 16, Impostor = 3;
     private const int Hidden = -1;
+    // Emplacement libre d'un tampon : arbre de taille nulle, sous le sol (fini, pour le balancement du shader).
+    private const float HoleScale = 1e-6f, HoleY = -1000f;
 
     private static readonly string[] LevelNames = ["LOD0", "LOD1", "LOD2", "IMP"];
 
@@ -35,6 +37,8 @@ internal sealed partial class VegetationField : Node3D
         public required MultiMeshInstance3D[] Nodes;
         public required float[][] Buffers;
         public required int[] Counts;
+        public required int[][] Slots;
+        public required bool[][] Used;
         public required bool[] Dirty;
         public required int[] Level;
         public required int[] Previous;
@@ -146,7 +150,7 @@ internal sealed partial class VegetationField : Node3D
             Group group = new()
             {
                 Model = model, Trees = list, Nodes = new MultiMeshInstance3D[Levels], Buffers = new float[Levels][],
-                Counts = new int[Levels], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray(),
+                Counts = new int[Levels], Slots = new int[Levels][], Used = new bool[Levels][], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray(),
                 Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray()
             };
             for (int level = 0; level < Levels; level++)
@@ -157,6 +161,8 @@ internal sealed partial class VegetationField : Node3D
                     Mesh = model.Meshes[level], InstanceCount = list.Count, VisibleInstanceCount = 0
                 };
                 group.Buffers[level] = new float[list.Count * Stride];
+                group.Slots[level] = Enumerable.Repeat(-1, list.Count).ToArray();
+                group.Used[level] = new bool[list.Count];
                 multimesh.Buffer = group.Buffers[level];
                 multimesh.VisibleInstanceCount = 0;
                 MultiMeshInstance3D node = new()
@@ -328,24 +334,51 @@ internal sealed partial class VegetationField : Node3D
                 _counts[level < 0 ? "caches" : LevelNames[level].ToLowerInvariant()]++;
     }
 
+    /// <summary>
+    /// Un arbre garde son emplacement dans le tampon tant qu'il reste dans le niveau : Godot calcule les vecteurs de
+    /// mouvement par emplacement, et un arbre déplacé recevrait pendant une image le déplacement d'un voisin (FSR2 et flou
+    /// de mouvement faussés, arbres qui papillotent). Un arbre qui sort laisse un trou, repris par le prochain entrant ;
+    /// celui-ci arrive avec un fondu à 0, donc sans pixel affiché pendant l'image où son emplacement change de contenu.
+    /// </summary>
     private static void Upload(Group group, int level)
     {
         float[] buffer = group.Buffers[level];
-        int n = 0;
+        int[] slots = group.Slots[level];
+        bool[] used = group.Used[level];
+        int free = 0;
         for (int i = 0; i < group.Trees.Count; i++)
         {
             bool entering = group.Level[i] == level, leaving = group.Previous[i] == level && group.Fade[i] < 1f;
-            if (!entering && !leaving) continue;
+            int slot = slots[i];
+            if (!entering && !leaving)
+            {
+                if (slot < 0) continue;
+                int hole = slot * Stride;
+                Array.Clear(buffer, hole, Stride);
+                buffer[hole] = buffer[hole + 5] = buffer[hole + 10] = HoleScale;
+                buffer[hole + 7] = HoleY;
+                used[slot] = false;
+                slots[i] = -1;
+                continue;
+            }
+            if (slot < 0)
+            {
+                while (used[free]) free++;
+                slots[i] = slot = free;
+                used[slot] = true;
+            }
             TreeData tree = group.Trees[i];
             float c = MathF.Cos(tree.YawRad) * tree.Scale, s = MathF.Sin(tree.YawRad) * tree.Scale;
-            int o = n * Stride;
+            int o = slot * Stride;
             buffer[o] = c; buffer[o + 1] = 0f; buffer[o + 2] = s; buffer[o + 3] = tree.Foot.X;
             buffer[o + 4] = 0f; buffer[o + 5] = tree.Scale; buffer[o + 6] = 0f; buffer[o + 7] = tree.Foot.Y;
             buffer[o + 8] = -s; buffer[o + 9] = 0f; buffer[o + 10] = c; buffer[o + 11] = tree.Foot.Z;
             // x = progression du fondu du nouveau niveau, y = 1 pour le niveau quitté (tramage complémentaire).
             buffer[o + 12] = group.Fade[i]; buffer[o + 13] = leaving && !entering ? 1f : 0f; buffer[o + 14] = 0f; buffer[o + 15] = 0f;
-            n++;
         }
+        // Les trous de fin de tampon ne sont pas dessinés ; ceux du milieu attendent un entrant.
+        int n = used.Length;
+        while (n > 0 && !used[n - 1]) n--;
         group.Counts[level] = n;
         MultiMesh multimesh = group.Nodes[level].Multimesh;
         multimesh.Buffer = buffer;

@@ -32,4 +32,5 @@ Triangles par niveau, imposés par `common.py` (`BUDGETS`) : LOD0 32 000, LOD1 5
 2. Ajouter l'identifiant dans `SPECIES` de `build.py`, qui fixe aussi la graine : ne pas renommer ni réordonner les entrées existantes.
 3. Ajouter l'identifiant dans `$known` de `build-vegetation.ps1`.
 4. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
-5. Référencer l'essence dans `vegetation.json` de la spéciale ([extract_card_trees.py](../../assetto_corsa/extract_card_trees.py) ou à la main).
+5. Après le premier import Godot, passer `mipmaps/generate` à `true` dans chaque `.png.import` de l'essence, puis réimporter : Godot les crée sans mipmaps, et les arbres lointains scintillent.
+6. Référencer l'essence dans `vegetation.json` de la spéciale ([extract_card_trees.py](../../assetto_corsa/extract_card_trees.py) ou à la main).
