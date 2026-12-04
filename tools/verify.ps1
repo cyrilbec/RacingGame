@@ -60,7 +60,7 @@ function Invoke-GodotTest {
     param([string]$Name, [string]$Script, [string[]]$Modes, [string[]]$ExtraArguments = @(), [switch]$Rendered)
 
     $env:APPDATA = (New-Item -ItemType Directory -Force -Path (Join-Path $runDirectory $Name)).FullName
-    $userData = Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame'
+    $userData = Join-Path $env:APPDATA 'RacingGame/godot'
     foreach ($mode in $Modes) {
         $log = Join-Path $env:APPDATA ($mode.TrimStart('-') + '.log')
         $displayArguments = @(if (-not $Rendered) { '--headless' })
@@ -120,7 +120,7 @@ function Start-GodotJobMode {
     $mode = $Job.Modes[0]
     $Job.Modes.RemoveAt(0)
     $Job.Mode = $mode
-    $userData = Join-Path $Job.AppData 'Godot/app_userdata/RacingGame'
+    $userData = Join-Path $Job.AppData 'RacingGame/godot'
     $Job.Log = Join-Path $Job.AppData ($mode.TrimStart('-') + '.log')
     $arguments = @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '3600',
         '--log-file', $Job.Log, '--script', (Join-Path $PSScriptRoot $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments

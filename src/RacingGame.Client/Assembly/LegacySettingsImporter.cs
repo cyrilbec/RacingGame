@@ -17,6 +17,7 @@ internal static class LegacySettingsImporter
 
     private static bool s_done;
     private static HostSettings? s_settings;
+    private static string? s_directory;
 
     /// <summary>Magasins JSON du dossier utilisateur (météo, gomme) ; la migration des .cfg a eu lieu avant la première lecture.</summary>
     public static HostSettings Settings
@@ -34,7 +35,7 @@ internal static class LegacySettingsImporter
         get
         {
             Run();
-            return ProjectSettings.GlobalizePath("user://");
+            return s_directory!;
         }
     }
 
@@ -43,7 +44,9 @@ internal static class LegacySettingsImporter
     {
         if (s_done) return;
         s_done = true;
-        string directory = ProjectSettings.GlobalizePath("user://");
+        string directory = HostPaths.UserDataDirectory(HostEngine.Godot);
+        s_directory = directory;
+        UserDataMigration.CopyMissing(ProjectSettings.GlobalizePath("user://"), directory);
         s_settings = HostSettings.Open(directory);
         if (!s_settings.HasSimulationFile) ImportSimulation(s_settings);
         if (!s_settings.HasWeatherFile) ImportWeather(s_settings);

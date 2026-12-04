@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using FileAccess = Godot.FileAccess;
 
 namespace RacingGame.Client.Assembly;
 
@@ -15,21 +14,19 @@ internal sealed class GodotContentStore : HostContent
 
     public override string UserDataDirectory => LegacySettingsImporter.SettingsDirectory;
 
-    public override bool Exists(string path) => FileAccess.FileExists(ResPath(path));
+    /// <summary>Données hors moteur : racine de contenu sur le disque (dossier du projet Godot ; <c>content</c> à côté de l'exécutable une fois exporté, plan 45).</summary>
+    private DirectoryHostContent Disk => _disk ??= new DirectoryHostContent(ContentRoot(), UserDataDirectory, HostEngine.Godot);
+    private DirectoryHostContent? _disk;
 
-    public override byte[] ReadBytes(string path)
-    {
-        string resource = ResPath(path);
-        if (!FileAccess.FileExists(resource)) throw new FileNotFoundException($"Cannot find '{resource}'.", resource);
-        using FileAccess file = FileAccess.Open(resource, FileAccess.ModeFlags.Read)
-            ?? throw new IOException($"Cannot open '{resource}': {FileAccess.GetOpenError()}.");
-        return file.GetBuffer((long)file.GetLength());
-    }
+    private static string ContentRoot() => HostPaths.ResolveContentRoot(null) is { } root && OS.HasFeature("template")
+        ? root
+        : ProjectSettings.GlobalizePath("res://");
 
-    public override IReadOnlyList<string> ListDirectories(string path)
-    {
-        string[] names = DirAccess.GetDirectoriesAt(ResPath(path)) ?? [];
-        Array.Sort(names, StringComparer.Ordinal);
-        return names;
-    }
+    public override bool Exists(string path) => Disk.Exists(path);
+
+    public override byte[] ReadBytes(string path) => Disk.ReadBytes(path);
+
+    public override IReadOnlyList<string> ListDirectories(string path) => Disk.ListDirectories(path);
+
+    public override bool TryGetDiskPath(string path, out string diskPath) => Disk.TryGetDiskPath(path, out diskPath);
 }
