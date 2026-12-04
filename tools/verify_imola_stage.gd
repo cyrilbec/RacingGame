@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if args.size() < 2 or args[0] not in ["--imola", "--porsche"] \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/imola-stage-test/"):
 		fail("Attendu : --imola ou --porsche et un dossier utilisateur Imola isolé.")

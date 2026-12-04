@@ -4,6 +4,8 @@ extends SceneTree
 # vegetation.json, aucune surface des materiaux remplaces visible, aucune couronne dans le couloir de l'axe (d - rayon < H).
 # Affiche VEGETATION arbres=<n> lod0=<a> lod1=<b> lod2=<c> imp=<d> caches=<e>.
 
+const Verify := preload("verify_vehicle.gd")
+
 const STAGE := "sebring"
 
 func _initialize() -> void:
@@ -11,7 +13,7 @@ func _initialize() -> void:
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--vegetation" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/vegetation/"):
 		fail("Attendu : --headless --script verify_vegetation.gd -- --vegetation dossier_userdata_isolé")

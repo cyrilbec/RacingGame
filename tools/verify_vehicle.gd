@@ -27,11 +27,15 @@ static func manifest(id: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
+# Dossier utilisateur du jeu Godot (HostPaths) : <APPDATA>/RacingGame/godot, celui que verify.ps1 isole par test.
+static func user_data_dir() -> String:
+	return OS.get_data_dir().path_join("RacingGame/godot").replace("\\", "/").simplify_path()
+
 # Lance une partie par SessionSetup (le chemin du launcher) : pose les options {identifiant: valeur}, puis StartSession.
-# Rend "" si la scene de course est entree, sinon le message d'erreur.
-static func start(tree: SceneTree, options: Dictionary) -> String:
+# `parent` : la fenetre racine (`root` d'un script SceneTree). Rend "" si la scene de course est entree, sinon le message d'erreur.
+static func start(parent: Node, options: Dictionary) -> String:
 	var setup = load("res://Assembly/SessionSetup.cs").new()
-	tree.root.add_child(setup)
+	parent.add_child(setup)
 	for id in options:
 		setup.SetOption(id, options[id])
 	if setup.StartSession():

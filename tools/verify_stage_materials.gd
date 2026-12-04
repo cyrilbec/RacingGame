@@ -3,12 +3,14 @@ extends SceneTree
 # Verifie les shaders Assetto Corsa des circuits : AcMultilayer.gdshader se compile avec ses uniforms, et
 # chaque stages/*/materials.json ne reference que des textures existantes et des parametres coherents.
 
+const Verify := preload("verify_vehicle.gd")
+
 func _initialize() -> void:
 	call_deferred("verify")
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--stage-materials" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/stage-materials-test/"):
 		fail("Attendu : --headless --script verify_stage_materials.gd -- --stage-materials dossier_userdata_isolé")

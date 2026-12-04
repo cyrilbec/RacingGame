@@ -48,6 +48,8 @@ public sealed partial class GameHost
         // Le mode de dégâts est celui des réglages de cette voiture : l'identifiant est donc posé avant la lecture (contrat : Create lit
         // VehicleUserSettings.DamageMode).
         _controls.Cockpit.VehicleId = _vehicleId;
+        // Les réglages de cockpit (ABS, antipatinage…) sont utilisables dès Compose, par GameHost.Options.
+        _controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
 
         // 2. Fréquence : en-tête du rejeu, sinon réglage.
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
@@ -135,7 +137,6 @@ public sealed partial class GameHost
         // 9. Commandes : le retour de force reste coupé pendant un rejeu (rien n'est conduit).
         controls.Attach(loop, composed.Driver, loop.QueueReset,
             () => _displayedAttempt == loop.RequestedAttempt ? _engagedGear : null, forceFeedback: _replayFile is null);
-        controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
         controls.Cockpit.CockpitChanged += RaiseCockpitMessage;
         controls.Cockpit.CameraSettingsChanged += ApplyCameraSettings;
         controls.Cockpit.CameraFeedback += RaiseNotice;

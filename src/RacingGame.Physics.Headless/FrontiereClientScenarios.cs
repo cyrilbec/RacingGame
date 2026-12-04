@@ -294,6 +294,7 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
+    private const string PauseZeroReason = "plan 25 prompt 08 : la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "plan 40 : gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
     // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
@@ -360,6 +361,7 @@ internal static class FrontiereClientScenarios
         ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
         ["Replay.TimeScale"] = "rejeu : la session factice n'en joue pas", ["Replay.LatestTick"] = "rejeu : la session factice n'en joue pas",
         ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
+        ["PauseState"] = PauseZeroReason, ["ResumeCountdown"] = PauseZeroReason,
         ["SprayPuffs.Car"] = SprayZeroReason, ["WindscreenSprayKgPerM2PerS"] = SprayZeroReason,
 
         ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",

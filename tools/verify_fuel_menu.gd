@@ -9,7 +9,7 @@ func verify() -> void:
 	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
 	var args: PackedStringArray = parsed["args"]
 	var vehicle_id: String = parsed["vehicle"]
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--fuel-menu":
 		fail("Attendu : --headless --script verify_fuel_menu.gd -- --fuel-menu dossier_userdata_isolé")
 		return

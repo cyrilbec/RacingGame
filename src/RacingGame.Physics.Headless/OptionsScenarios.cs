@@ -114,16 +114,23 @@ internal static class OptionsScenarios
         Require(back.VehicleId == request.VehicleId && back.StageId == request.StageId && back.FuelLoadKg == 55.5f && back.DriverMassKg == 82f
             && back.RubberLevel == .5f && back.Opponents.SequenceEqual(request.Opponents) && back.Conditions == ReferenceConditions && back.Version == 1,
             "aller-retour JSON exact");
-        // Valeurs de référence du menu : carburant et masse null, gomme 0, conditions par défaut.
+        // Défauts du catalogue (contrat-options.md) : premier véhicule et première spéciale, carburant et masse du pilote du véhicule, gomme 0, conditions par défaut.
         SessionRequest defaults = SessionRequest.LoadLast(content);
-        Require(defaults.VehicleId == ReferenceVehicle && defaults.StageId == ReferenceStage && defaults.FuelLoadKg is null && defaults.DriverMassKg is null
+        VehicleOption firstVehicle = HostSettings.Vehicles(content)[0];
+        float defaultFuelKg = firstVehicle.FuelSimulated ? firstVehicle.DefaultFuelKg : float.NaN;
+        Require(defaults.VehicleId == Path.GetFileName(Path.GetDirectoryName(firstVehicle.ManifestPath)) && defaults.StageId == HostSettings.Stages(content)[0].Id
+            && (firstVehicle.FuelSimulated ? defaults.FuelLoadKg is { } fuel && MathF.Abs(fuel - defaultFuelKg) < 0.01f : defaults.FuelLoadKg is null)
+            && defaults.DriverMassKg == firstVehicle.DefaultDriverKg
             && defaults.RubberLevel == 0f && defaults.Opponents.Count == 0 && defaults.Conditions == ReferenceConditions,
-            "LoadLast sans fichier = défauts du catalogue (voiture et spéciale par défaut du menu)");
-        HostOptions applied = defaults.ApplyTo(new HostOptions { Content = content, VehicleId = "x", StageId = "y" });
-        Require(applied.VehicleId == ReferenceVehicle && applied.StageId == ReferenceStage && applied.FuelLoadKg is null && applied.DriverMassKg is null
-            && applied.RubberLevel == 0f && applied.Conditions == ReferenceConditions && applied.Opponents.Count == 0, "ApplyTo = valeurs de référence");
+            "LoadLast sans fichier = défauts du catalogue (premier véhicule et première spéciale, carburant et masse du véhicule)");
+        HostOptions applied = request.ApplyTo(new HostOptions { Content = content, VehicleId = "x", StageId = "y" });
+        Require(applied.VehicleId == ReferenceVehicle && applied.StageId == ReferenceStage && applied.FuelLoadKg == 55.5f && applied.DriverMassKg == 82f
+            && applied.RubberLevel == .5f && applied.Conditions == ReferenceConditions && applied.Opponents.SequenceEqual(request.Opponents), "ApplyTo = valeurs de référence");
         string future = Path.Combine(scope.Sub("req"), "v2.json");
-        File.WriteAllText(future, File.ReadAllText(path).Replace("\"Version\": 1", "\"Version\": 2").Replace("\"Version\":1", "\"Version\":2"));
+        string written = File.ReadAllText(path);
+        string bumped = System.Text.RegularExpressions.Regex.Replace(written, @"""version""\s*:\s*1", "\"version\": 2", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Require(bumped != written, "le fichier de requête porte sa version");
+        File.WriteAllText(future, bumped);
         bool refused = false;
         try { SessionRequest.Load(future); } catch (InvalidDataException) { refused = true; }
         Require(refused, "version 2 refusée (InvalidDataException)");
@@ -297,6 +304,7 @@ internal static class OptionsScenarios
         using Scope scope = new();
         DirectoryHostContent content = scope.Content();
         OptionCatalog catalog = OptionCatalog.Open(content);
+        catalog.Set("weather.preset", OptionValue.Of(nameof(HostWeatherPreset.Constant)));
         catalog.Set("weather.intensity", OptionValue.Of(66));
         catalog.Set("session.rubber", OptionValue.Of("practice"));
         catalog.Set("view.motion", OptionValue.Of(35));

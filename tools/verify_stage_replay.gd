@@ -5,6 +5,8 @@ extends SceneTree
 # Arguments : --stage-replay, dossier utilisateur isolé, replay exact (Imola, tour complet), replay à avertissement
 # (circuit Imola raccourci : empreinte de stage.json différente, 12 s), replay d'un circuit absent du jeu.
 
+const Verify := preload("verify_vehicle.gd")
+
 var setup
 var pending_error := ""
 
@@ -13,7 +15,7 @@ func _initialize() -> void:
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	if args.size() != 5 or args[0] != "--stage-replay" or user_data != args[1].replace("\\", "/").simplify_path() \
 			or not user_data.contains("/stage-replay-test/"):
 		fail("Attendu : --stage-replay, un dossier utilisateur isolé et trois fichiers .rgreplay.")

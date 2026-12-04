@@ -26,21 +26,35 @@ internal static class ControlsHostScenarios
             Root = Path.Combine(Path.GetTempPath(), "rg-controles-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
-            Backend = new SimulatedControlBackend();
-            Add("base", "Base de direction simulée", [Axis(0, "Direction", -32768, 32767)], [new FfbActuator(0, "Direction")]);
-            Add("rim", "Palettes et boutons simulés", [Button(0, "Palette +"), Button(1, "Palette −"), Button(2, "Bouton"), Button(3, "Démarreur")], []);
-            Add("pedals", "Pédalier simulé", [Axis(0, "Accélérateur"), Axis(1, "Frein"), Axis(2, "Embrayage")], []);
-            Backend.SetInput("base", InputKind.Axis, 0, 0f);
+            Backend = NewBackend();
+        }
+
+        private bool _opened;
+
+        /// <summary>Fermer un <see cref="HostUserData"/> libère son backend (liste des périphériques vidée) : une réouverture reçoit des périphériques neufs.</summary>
+        private SimulatedControlBackend NewBackend()
+        {
+            SimulatedControlBackend backend = new();
+            Add(backend, "base", "Base de direction simulée", [Axis(0, "Direction", -32768, 32767)], [new FfbActuator(0, "Direction")]);
+            Add(backend, "rim", "Palettes et boutons simulés", [Button(0, "Palette +"), Button(1, "Palette −"), Button(2, "Bouton"), Button(3, "Démarreur")], []);
+            Add(backend, "pedals", "Pédalier simulé", [Axis(0, "Accélérateur"), Axis(1, "Frein"), Axis(2, "Embrayage")], []);
+            backend.SetInput("base", InputKind.Axis, 0, 0f);
+            return backend;
         }
 
         public string Root { get; }
-        public SimulatedControlBackend Backend { get; }
+        public SimulatedControlBackend Backend { get; private set; }
         public DirectoryHostContent Content() => new(GameHostScenarios.FindClientRoot(), Directory.CreateDirectory(Path.Combine(Root, "godot")).FullName);
         public string ControlsFile => Path.Combine(HostPaths.UserDataDirectory(HostEngine.Godot), "controls", ProfileStore.FileName);
-        public HostUserData Open() => HostUserData.Open(Content(), 0, null, [Backend]);
+        public HostUserData Open()
+        {
+            if (_opened) Backend = NewBackend();
+            _opened = true;
+            return HostUserData.Open(Content(), 0, null, [Backend]);
+        }
 
-        private void Add(string id, string name, InputElement[] inputs, FfbActuator[] actuators) =>
-            Backend.Connect(new ControlDevice(new DeviceIdentity(SimulatedControlBackend.BackendId, id, id, name), inputs, actuators));
+        private static void Add(SimulatedControlBackend backend, string id, string name, InputElement[] inputs, FfbActuator[] actuators) =>
+            backend.Connect(new ControlDevice(new DeviceIdentity(SimulatedControlBackend.BackendId, id, id, name), inputs, actuators));
 
         private static InputElement Axis(int code, string name, float min = 0, float max = 65535) => new(InputKind.Axis, code, name, min, max);
         private static InputElement Button(int code, string name) => new(InputKind.Button, code, name, 0, 1);
@@ -229,12 +243,12 @@ internal static class ControlsHostScenarios
         }
         using ControlsService service = new(new ControlsServiceOptions { UserDataDirectory = reference, KeyboardElements = [], Backends = [scope.Backend] });
         ControlProfile draft = service.ActiveProfile.Clone();
-        draft.Bindings = draft.Bindings.Select(b => b.Action.Kind switch
+        // Comme l'écran d'origine : une liaison vidée est retirée du profil (ControlProfile.SetBindings), pas conservée vide.
+        foreach (ControlActionKind kind in new[] { ControlActionKind.Throttle, ControlActionKind.Reset, ControlActionKind.Camera })
         {
-            ControlActionKind.Throttle => b with { Axis = null },
-            ControlActionKind.Reset or ControlActionKind.Camera => b with { Primary = null },
-            _ => b,
-        }).ToList();
+            ActionBindings bindings = draft.Bindings.First(b => b.Action.Kind == kind);
+            draft.SetBindings(kind == ControlActionKind.Throttle ? bindings with { Axis = null } : bindings with { Primary = null });
+        }
         Require(service.Apply(draft) is null, "ControlsService.Apply refuse le profil de référence");
         service.Flush();
         Require(File.ReadAllText(scope.ControlsFile) == File.ReadAllText(Path.Combine(reference, "controls", ProfileStore.FileName)),

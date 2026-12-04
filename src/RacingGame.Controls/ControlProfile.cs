@@ -182,7 +182,17 @@ public sealed class ProfileLibrary
     public int Version { get; set; } = CurrentVersion;
     public Guid ActiveProfileId { get; set; }
     public List<ControlProfile> Profiles { get; set; } = [];
-    public ControlProfile ActiveProfile => Profiles.First(profile => profile.Id == ActiveProfileId);
+    /// <summary>Profil actif, sans allocation (lu à chaque image par l'hôte).</summary>
+    public ControlProfile ActiveProfile
+    {
+        get
+        {
+            List<ControlProfile> profiles = Profiles;
+            for (int i = 0; i < profiles.Count; i++)
+                if (profiles[i].Id == ActiveProfileId) return profiles[i];
+            throw new InvalidOperationException("Sequence contains no matching element");
+        }
+    }
 
     public ProfileLibrary Clone() => new()
     {

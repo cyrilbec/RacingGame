@@ -16,7 +16,7 @@ func verify() -> void:
 	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
 	var args: PackedStringArray = parsed["args"]
 	var vehicle_id: String = parsed["vehicle"]
-	var user_data := OS.get_user_data_dir().replace("\\", "/").simplify_path()
+	var user_data := Verify.user_data_dir()
 	var headless := DisplayServer.get_name() == "headless"
 	if args.size() < 3 or args[0] != "--center-mirror" or not ["mirror", "camera"].has(args[2]) \
 			or (headless and (user_data != args[1].replace("\\", "/").simplify_path() \
