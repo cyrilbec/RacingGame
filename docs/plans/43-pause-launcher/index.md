@@ -22,11 +22,13 @@ Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait pas
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : essai confirmé par l'utilisateur avec le **passage direct** : le processus qui tient le premier plan y met lui-même la fenêtre de l'autre (`SetForegroundWindow` sur la poignée échangée dans `hello`/`welcome`), le jeu à Échap avant `paused`, le launcher à « Reprendre » avant `resume`.
+- Prompt 01 : Godot en `--fullscreen` ; fenêtre du launcher en `FullScreen` dès le lancement, laissée derrière le jeu, jamais réduite ni `Topmost`. Contrat et prompt 05 mis à jour en conséquence.
+- Prompt 01 : écartés, ne pas y revenir : `AllowSetForegroundWindow` puis `Activate()` (échoue au premier Échap), `SW_RESTORE`, `Hide()`, `AttachThreadInput`, `Topmost` sans activation, Godot fenêtré sans bordure.
 
 ## Prompts
 
-- [Prompt 01 — Essai matériel : premier plan et retour](prompt-01.md) — À faire — essai en jeu
+- [Prompt 01 — Essai matériel : premier plan et retour](prompt-01.md) — Fait — essai en jeu
 - [Prompt 02 — Scénarios « lien : » et surfaces vides](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Lien : tube, messages et options à distance](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Pause liée dans l'hôte](prompt-04.md) — À faire — dépend de 03
