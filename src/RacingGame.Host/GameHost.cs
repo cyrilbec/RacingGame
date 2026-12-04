@@ -229,6 +229,9 @@ public sealed partial class GameHost : IDisposable
 
     internal ComposedSession ComposedSession => Composed;
 
+    /// <summary>Boucle temps réel (lecture de vérification : pause, couple).</summary>
+    internal RealtimePhysicsLoop? Loop => _loop;
+
     private ComposedSession Composed => _composed ?? throw new InvalidOperationException("Call Compose or Start first.");
 
     internal void SendAction(HostAction action)
@@ -251,6 +254,18 @@ public sealed partial class GameHost : IDisposable
     public void NotifyKeyPress(int physicalKeyCode, long timestamp) => _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
 
     public void SetFocused(bool focused) => _controls?.SetFocused(focused);
+
+    /// <summary>Souris transmise par le client : déplacement relatif, molette, boutons (contrat-frontiere.md).</summary>
+    public void NotifyPointer(HostPointerEvent kind, float x, float y) => throw new NotImplementedException();
+
+    /// <summary>État de pause décidé par l'hôte (Échap, décompte de reprise).</summary>
+    public HostPauseState PauseState => throw new NotImplementedException();
+
+    /// <summary>Secondes restantes du décompte de reprise ; 0 hors <see cref="HostPauseState.Resuming"/>.</summary>
+    public float ResumeCountdown => throw new NotImplementedException();
+
+    /// <summary>Périphériques simulés (API de vérification) ; null sans <see cref="HostOptions.SimulatedControls"/>.</summary>
+    public HostSimulatedControls? SimulatedControls => throw new NotImplementedException();
 
     private System.Runtime.GCLatencyMode _previousLatencyMode;
     private bool _latencyModeSet;

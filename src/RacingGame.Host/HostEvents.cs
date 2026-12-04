@@ -35,7 +35,7 @@ public struct Utf8Text64
     }
 }
 
-public enum HostEventKind { Action = 0, Notice = 1, Cockpit = 2, SimulationFault = 3 }
+public enum HostEventKind { Action = 0, Notice = 1, Cockpit = 2, SimulationFault = 3, QuitRequested = 4 }
 
 /// <summary>Événement plat de l'hôte vers le client : action sortante (<see cref="Action"/>), avis ou message de cockpit (<see cref="Text"/>).</summary>
 public struct HostEvent

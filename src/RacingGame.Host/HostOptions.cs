@@ -100,6 +100,9 @@ public sealed record HostOptions
     /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
     public bool ReplayStartsPaused { get; init; }
 
+    /// <summary>L'hôte ajoute lui-même le backend de commandes simulé (aucun matériel) : fixtures base, rim, pedals, handbrake, shifter.</summary>
+    public bool SimulatedControls { get; init; }
+
     /// <summary>Le jeu est seul écrivain des réglages de son moteur : <see cref="GameHost.Create"/> prend le verrou du dossier (contrat-session.md).</summary>
     public bool OwnsUserData { get; init; }
 }

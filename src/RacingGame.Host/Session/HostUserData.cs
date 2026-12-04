@@ -4,6 +4,8 @@ namespace RacingGame.Host;
 public sealed class HostUserData : IDisposable
 {
     public static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown = null) => throw new NotImplementedException();
+    /// <summary>Variante de vérification : backends de commandes fournis (périphériques simulés), sans matériel.</summary>
+    internal static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown, IReadOnlyList<RacingGame.Controls.IControlBackend> backends) => throw new NotImplementedException();
     public OptionCatalog Options => throw new NotImplementedException();
     public HostControls Controls => throw new NotImplementedException();
     public bool IsReadOnly => throw new NotImplementedException();
