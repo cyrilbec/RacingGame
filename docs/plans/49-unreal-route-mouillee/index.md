@@ -36,6 +36,8 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Prompt 04 : forme retenue sans repli : UProceduralMeshComponent + décalque DBuffer sous Substrate (MD_DeferredDecal, BLEND_Translucent, TwoSided) ; en 5.8 DecalBlendMode obsolète, canaux DBuffer déduits des broches connectées.
 - Prompt 04 : Imola : 78 blocs, 367 619 sommets, 122 585 triangles, station_max 4989,5 m ; M_RgRoadDebug connecte couleur, opacité, rugosité ; triangles ignorés journalisés par l'acteur (RG_ROAD triangles ignores=).
 - Prompt 04 : planche p04 en 1536×864 (bureau à distance) ; des marques au sol du modèle importé (flèches de grille) restent visibles par-dessus le calque.
+- Prompt 05 : textures gomme (BGRA) et eau (G8) envoyées par révision (≥ 0,25 s) par RacingRoadTextures ; RacingRoadSurface garde le Tick actif ; RippleQuality laissé à 0 (prompt 07).
+- Prompt 05 : planche p05 en 1536×864 ; gomme 9881×192 rev 39→47, eau 9881×96 rev 39→53 (humide, mouillé) ; test.ps1 10/10.
 
 ## Prompts
 
@@ -43,7 +45,7 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - [Prompt 02 — Liaison Unreal de l'API version 3](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — États de capture de la route](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Calque de route : blocs et décalque de diagnostic](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Gomme et eau : portage des formules et décalques](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Pluie vivante : anneaux, impacts, ruissellement](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Traces de pneus](prompt-08.md) — À faire — dépend de 04 — essai en jeu
