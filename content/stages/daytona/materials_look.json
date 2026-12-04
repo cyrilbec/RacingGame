@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "opaque": "(?i)^(veh_[a-z0-9_]+_diff|rgba969da6ff|rgbaffffffff|pitlits|musco_mirror)$",
+  "opaque": "(?i)^(veh_[a-z0-9_]+_diff|rgba969da6ff|rgbaffffffff|pitlits|musco_mirror|edges|runoffedges)$",
   "families": [
     { "family": "pneus", "match": "(?i)^co_tire_002_diff$" },
     { "family": "metal", "match": "(?i)^(barr_dayt_guardrail_[a-z0-9_]+|metal_galvanized(_002)?_diff|bldg_dayt_galvanizedmetal_comn_001_diff)$" },
