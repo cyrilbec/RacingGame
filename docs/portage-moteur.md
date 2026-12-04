@@ -15,6 +15,8 @@ Le moteur fournit seulement : fenêtre, rendu, l'affichage de `FrameView` et la 
 
 Adversaires : `FrameView.Opponents` (version 4, 31 au plus) et `SessionInfo.Opponents` portent la pose interpolée au même retard que le joueur et la rotation des roues calculée par l'hôte. Le client les affiche sans lire le solveur ; une cible Unreal ou Unity les affiche de la même façon.
 
+**Pause liée au launcher** : le moteur obtient le launcher en passant le nom du tube à `HostOptions.LinkName` (Godot : `--link <nom>` ; un autre moteur reçoit le même nom par sa ligne de commande). Sans nom, ou si le launcher ne répond pas, la pause reste autonome. Rien d'autre à écrire : connexion, messages et premier plan sont dans `Host` ([lien](../src/RacingGame.Host/README.md#lien-avec-le-launcher)).
+
 ## 2. Contrat de rendu
 
 Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffers`, donnée de package, constante ou calcul client) et rôle. Une source inconnue est notée « à identifier ». Les lignes sont celles des déclarations `uniform` (`global` et `instance` inclus) du fichier.

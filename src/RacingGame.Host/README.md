@@ -32,7 +32,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `FrameView.SprayCars` / `SprayPuffs` / `SprayPuffCount` / `WindscreenSprayKgPerM2PerS` (version 5, plan 40) : gerbes d'eau écrites par `SprayPublisher` (`SprayPlume`), joueur et adversaires.
 - `HostAction` : actions envoyées par le client (identifiants stables).
 - `OptionCatalog` (`IOptionCatalog`, `Options/`) : table d'`OptionEntry` (un descripteur par option : borne, défaut, visibilité, écriture) lue par le launcher (`OptionReader`) et par `SessionSetup` du client ; `OptionCatalog.Open(content)` hors partie, `OpenInGame` en partie. `IsReadOnly` quand un jeu tourne.
-- `HostUserData` : dossier utilisateur par moteur (`HostPaths`, `UserDataLock`), migration et copie des commandes, `SessionRequest` (fichier de requête de session) ; `GameHost.Create` prend le verrou, `Dispose` le libère. `EngineSession` lance le jeu depuis le launcher.
+- `HostUserData` : dossier utilisateur par moteur (`HostPaths`, `UserDataLock`), migration et copie des commandes, `SessionRequest` (fichier de requête de session) ; `GameHost.Create` prend le verrou, `Dispose` le libère. `EngineSession` lance le jeu depuis le launcher, ouvre le lien ([lien avec le launcher](#lien-avec-le-launcher)).
 - `HostControls` (`Controls/`) : périphériques, profils, liaisons, capture, calibration, assistant et réglage du retour de force (`FfbTuner`) ; `ControlsService` reste interne.
 - `PauseArbiter` : seul appelant de `RealtimePhysicsLoop.SetPaused` (raisons Editing, Replay, User, Countdown) ; Échap en pause, Maj+Échap quitte, reprise en deux temps (décompte de 3 s) ; `InputRouter` traite les touches du rejeu et de la caméra libre.
 - FMOD : `HostOptions.Audio = HostAudio.Fmod` fait créer le backend par l'hôte (`Host` référence `Audio.Fmod`).
@@ -41,6 +41,56 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
 - `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
+
+## Lien avec le launcher
+
+Le lien relie le jeu et le launcher par un tube nommé (`src/RacingGame.Host/Link/`). Il ne s'ouvre que si `HostOptions.LinkName` est renseigné : le jeu s'y connecte dans `GameHost.Start` (délai de 5 s). Sans nom, ou en cas d'échec, la partie est autonome ; un nom refusé ou injoignable journalise un avertissement. Le launcher crée le tube avant de lancer le jeu, avec le nom `RacingGame.Link.<pid du launcher>.<compteur>`, et le passe par `{link}` dans les arguments (`EngineLaunch.Build`). Un autre moteur obtient le lien en passant ce nom à `HostOptions.LinkName` : [portage](../../docs/portage-moteur.md).
+
+### Messages
+
+UTF-8, un objet JSON par ligne, champ `type` en tête (`LinkMessages.cs`, contexte JSON source-generated). Lecture sur une tâche de fond ; les messages sont traités sur le thread principal (`GameHost.Tick`, `EngineSession.Update`). Version différente : lien fermé, partie autonome. Ligne inconnue : ignorée.
+
+| Sens | `type` | Champs |
+|---|---|---|
+| jeu → launcher | `hello` | `version` (1), `engine` (`godot`, `unreal`), `pid`, `window` (poignée de la fenêtre du jeu, 0 sans fenêtre) |
+| launcher → jeu | `welcome` | `version` (1), `pid`, `window` (poignée de la fenêtre du launcher, 0 sans fenêtre) |
+| jeu → launcher | `state` | `revision`, `options` (`id`, `n`, `c`, `v`, `e`, `choices` pour un choix) |
+| launcher → jeu | `set` | `seq`, `id`, `n`, `c` |
+| jeu → launcher | `setResult` | `seq`, `status` (`OptionSetStatus`) |
+| jeu → launcher | `paused` | `page` (`session` ou `ffb`) |
+| jeu → launcher | `resumed` | — |
+| jeu → launcher | `ended` | `reason` (`quit`) |
+| launcher → jeu | `resume`, `restart`, `quit` | — |
+
+### Options à distance
+
+Le jeu envoie un `state` après `welcome`, après chaque `set` traité, et chaque fois que `GameHost.Options.Revision` change (réglage au volant, touche cockpit) : c'est toujours l'instantané complet, avec les descripteurs. Le launcher applique le dernier reçu.
+
+- Côté launcher, `RemoteOptionCatalog` est le `IOptionCatalog` d'`EngineSession.Options` pendant une partie liée : `GetState` lit le dernier `state`, `Revision` avance à chaque `state`, `IsReadOnly` vaut faux tant que le lien est connecté.
+- `Set` envoie `set` et rend `Pending` avec la valeur demandée ; le jeu applique par son propre catalogue (`GameHost.Options.Set`), donc par le chemin des touches cockpit, et répond par `setResult`.
+- Le jeu reste seul écrivain de ses réglages et seul propriétaire du volant (verrou jamais passé). Liaisons, profils, calibration et test d'effet restent hors partie.
+
+### Pause liée
+
+Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`GameHost.Link.cs`) :
+
+- Échap hors pause, ou pendant le décompte (hors rejeu et hors édition, lien utilisable) : la raison `User` est levée, `WindowFocus.BringToFront` met le launcher devant par ce processus, puis `paused` part avec `page` = `session` ; l'état est `HostPauseState.PausedInLauncher` (couple nul, comme la pause autonome).
+- L'action `FfbSettings` fait la même chose avec `page` = `ffb`. Sans lien utilisable, elle reste une notice (`FfbTuner`).
+- `resume` (ou Échap dans la fenêtre du jeu) : `resumed` part, puis le décompte de reprise (`ResumeCountdownSeconds`, 3 s) ; `restart` relance l'essai (`QueueReset`) puis reprend.
+- `quit` lève `HostEventKind.QuitRequested` ; `ended` part dans `Dispose`.
+- Lien rompu pendant la pause : retour à `HostPauseState.Paused` (pause autonome), Échap reprend.
+- Le client n'ajoute rien à la pause du plan 25, sauf le bandeau « Pause — réglages dans le launcher » (`MinimalHud.Fault.cs`).
+
+### EngineSession
+
+`EngineSession` (launcher) porte toute la séquence :
+
+- États `EngineSessionState` : `Ready` (aucun jeu), `Running`, `Paused` ; `PausedPage` vaut `session` ou `ffb` en `Paused`. `IsLinked` vaut vrai quand le jeu a ouvert le lien.
+- `Options` : catalogue distant si la partie est liée, sinon `ReadOnlyOptionCatalog` sur les options du dossier utilisateur (lecture seule, quel que soit le verrou).
+- `Resume()` et `Restart()` (en `Paused`) : `WindowFocus.BringToFront(GameWindow)`, puis envoi de `resume` ou `restart`.
+- `Quit()` : envoi de `quit` ; `Ready` à la sortie du processus, ou après 10 s.
+- `NewSession()` : `Quit()`, puis relance dès `Ready` avec la requête courante.
+- Le lien n'est créé que si les arguments contiennent `{link}`. `WindowHandle` (poignée de la fenêtre du launcher) part dans `welcome`.
 
 ## Règle de dépendance
 

@@ -5,7 +5,16 @@
 - **Lancement** : `dotnet run --project src/RacingGame.Launcher`. Le bouton de la page **Partie** démarre le jeu (`SessionRequest` écrite par l'hôte, verrou de l'hôte).
 - **Pages** : **Partie** (véhicule, spéciale, conditions, météo, rendu, simulation), **Commandes** (4 onglets, `CapturePanel`), **Retour de force** (réglages du profil, test d'effet). Les pages lisent le catalogue par `OptionReader` et se rafraîchissent à chaque révision.
 - **Réglages** : `<UserDataRoot>/launcher/launcher-settings.json` (`LauncherSettings`) ; les réglages du jeu sont ceux du catalogue d'options de l'hôte, un dossier par moteur.
-- **Lecture seule** : tant qu'un jeu tourne, il est seul écrivain de ses réglages ; les pages se grisent et la sortie FFB du launcher est suspendue (le volant n'est jamais ouvert par deux processus).
+- **Lecture seule** : tant qu'un jeu tourne, il est seul écrivain de ses réglages. Partie liée, les réglages passent par lui ([pause en jeu](#pause-en-jeu)) ; hors lien, les pages se grisent. La page **Commandes** est inactive pendant qu'un jeu tourne, et la sortie FFB du launcher est suspendue (le volant n'est jamais ouvert par deux processus).
+
+## Pause en jeu
+
+Pour une partie lancée par ce launcher, Échap (ou l'action de réglage FFB du volant) fait passer le launcher devant le jeu, sur la page demandée : **Partie** pour Échap, **Retour de force** pour le volant. La fenêtre du launcher reste en plein écran, derrière le jeu après la reprise. Le jeu reste en pause, couple nul, et garde son volant.
+
+- **Réglable** : les pages **Partie** et **Retour de force** règlent les options du jeu à distance. Quand une valeur ne prend effet que plus tard, sa ligne le dit : « au prochain essai », « au prochain départ » ou « au prochain lancement ».
+- **Hors partie** : **Commandes** (liaisons, profils, calibration), le test d'effet et la sortie FFB restent inactifs tant qu'un jeu tourne.
+- **Boutons** : **Reprendre** (le jeu revient devant, puis décompte de 3 s), **Recommencer** (nouvel essai), **Nouvelle partie** (quitte le jeu, puis le relance avec la requête courante), **Quitter le jeu**.
+- Sans lien (jeu lancé hors du launcher, ou lien rompu), le jeu garde sa pause autonome.
 
 ## Configurer les commandes de conduite
 

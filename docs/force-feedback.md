@@ -1,6 +1,6 @@
 # Retour de force du volant
 
-La voiture et les quatre manifestes de test fournissent un couple de direction. Le mode simulé est le réglage livré et fonctionne aussi au clavier. Les réglages (mode, gains, test d'effet) sont dans la page **Retour de force** du launcher ; en roulant, des actions de réglage au volant (`FfbTune*`, décidées par l'hôte, `FfbTuner`) ajustent le gain, avec une rampe à la remise en route et le décompte de reprise de 3 s après une pause. **F7** affiche la télémétrie du HUD. Le passage à une sortie matérielle se configure explicitement.
+La voiture et les quatre manifestes de test fournissent un couple de direction. Le mode simulé est le réglage livré et fonctionne aussi au clavier. Les réglages (mode, gains, test d'effet) sont dans la page **Retour de force** du launcher ; en roulant, des actions de réglage au volant (`FfbTune*`, décidées par l'hôte, `FfbTuner`) ajustent le gain, avec une rampe à la remise en route et le décompte de reprise de 3 s après une pause. Lancé par le launcher, le jeu met sa pause dans le launcher : Échap, ou l'action de réglage FFB du volant (`FfbSettings`), ouvre la page **Retour de force** du launcher en pause, et « Reprendre » rend la main avec le même décompte ; le volant reste tenu par le jeu. **F7** affiche la télémétrie du HUD. Le passage à une sortie matérielle se configure explicitement.
 
 ## Principe : physique pure
 
