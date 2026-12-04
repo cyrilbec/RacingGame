@@ -1,12 +1,11 @@
-# Prompt 14 — Scripts Godot sur SessionSetup et retrait de l'ancien menu
+# Prompt 14 — FMOD composé par l'hôte
 
-Modèle : Haiku, thinking medium
+Modèle : Sonnet, thinking low
 
-- Objectif et périmètre : migrer vers `SessionSetup` (`SetOption`, `GetOptionValue`, `StartSession`, prompt 13) tous les scripts `tools/*.gd` qui instancient `VehicleSelectionMenu.tscn` (liste et nœuds dans « Acquis » du prompt 02 ; dont `capture_track_render`, `capture_car_render`, `bake_far_height`, `measure_windscreen_gpu`), avec les mêmes véhicule, spéciale, conditions et qualité qu'avant ; puis supprimer `src/RacingGame.Client/Vehicle/VehicleSelectionMenu.cs`, `VehicleSelectionMenu.tscn` et leurs lignes éventuelles de `frontiere-acces.txt`.
-  - Correspondances : `%Vehicles` → `SetOption("session.vehicle", id)` ; `%Stages` → `session.stage` ; `%StartButton` → `StartSession()` ; carburant → `session.fuel` (litres) ; météo → `weather.*` ; gomme → `session.rubber` ; `%RenderQuality` → `render.quality`. Une assertion qui lisait un nœud du menu appelle `GetOptionValue(id)`.
-  - `tools/verify.ps1` : `RACINGGAME_USERDATA` pointé vers un dossier temporaire neuf pour chaque tâche Godot (aucun script n'écrit les réglages de l'utilisateur), supprimé ensuite.
-  - `--quality` passé par les lanceurs `.ps1` reste prioritaire et inchangé.
-- Fichiers de départ : `tools/verify_fuel_menu.gd` (~26, ~125), `tools/verify_imola_stage.gd` (~15-42), `tools/verify_wiper.gd` (~23-36), `tools/verify.ps1` (`New-GodotJob` ~329-367), `src/RacingGame.Client/Assembly/SessionSetup.cs`.
-- Exécuter chaque script migré une fois (une instance de Godot à la fois) ; un script déjà rouge avant migration (`git stash`) est signalé, pas corrigé.
-- Scénarios d'itération : aucun headless ; `RG_ONLY=frontière|architecture` en fin de prompt.
-- Critère de sortie : plus aucune occurrence de `VehicleSelectionMenu` dans `tools/` ni `src/` ; scripts migrés verts.
+- Objectif et périmètre : `RacingGame.Host` référence `RacingGame.Audio.Fmod` et compose le backend : `HostOptions.Audio` (`HostAudio { None = 0, Fmod = 1 }`, défaut `None`) ; `AudioBackendFactory` (~63) et `AudioBackendContextFactory` (~85) deviennent `internal` (essais headless). Godot (`RacingGameRoot.cs` ~84) passe `Audio = HostAudio.Fmod` ; `NativeHost.cs` (~46) passe `HostAudio.Fmod` si `o.Audio` et retire sa référence à `Audio.Fmod`.
+  - `ArchitectureScenarios.Graph` (~15-32) : `Host` gagne `Audio.Fmod` ; `Host.Native` perd `Audio.Fmod` ; références du client Godot : `RacingGame.Audio` et `RacingGame.Audio.Fmod` retirées si plus aucun usage (`FrontiereScenarios.ExpectedReferences` ~13-17, ligne `RacingGameRoot.cs|Audio` de `frontiere-acces.txt`).
+  - Table « Modules » et règle « Host ne référence pas Audio.Fmod » de `docs/ARCHITECTURE.md` (~20) mises à jour dans le même commit (règle « Dépendances »).
+  - Résultat attendu : son moteur, vibreurs et essuie-glaces identiques ; headless toujours sans FMOD chargé.
+- Fichiers de départ : `src/RacingGame.Host/HostOptions.cs`, `GameHost.Compose.cs`, `RacingGame.Host.csproj`, `src/RacingGame.Host.Native/NativeHost.cs`, `RacingGame.Host.Native.csproj`, `src/RacingGame.Client/RacingGameRoot.cs`, `RacingGame.Client.csproj`, `src/RacingGame.Physics.Headless/ArchitectureScenarios.cs`, `FrontiereScenarios.cs`.
+- Scénarios d'itération : `RG_ONLY=architecture|frontière|natif|audio` ; fin de prompt : mêmes scénarios, build du client.
+- Critère de sortie : scénarios verts ; son à vérifier à la porte d'essai du prompt 15 (le dire dans le compte rendu).

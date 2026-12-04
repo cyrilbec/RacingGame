@@ -1,13 +1,15 @@
-# Prompt 11 — Retour de force et lectures de présentation par l'hôte
+# Prompt 11 — Commandes dans l'hôte : capture, calibration, assistant
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-controles.md](contrat-controles.md), [contrat-options.md](contrat-options.md).
+Contrats à lire : [contrat-controles.md](contrat-controles.md).
 
-- Objectif et périmètre : test d'effet de `HostControls` ; groupe `ffb` du catalogue branché sur le profil actif de `HostControls` (changement de profil → `Revision`) ; `HostBuffers.FfbTelemetry` et `FfbTelemetryCount` ; champs de `FrameView` pour chaque lecture de présentation relevée au prompt 02 (procédure « Ajouter un champ à FrameView », `rg_frame_view.h` régénéré).
-  - Client Godot : `RacingGameRoot.Presentation.cs` lit ces champs au lieu de `ControlsService` (sa ligne de `frontiere-acces.txt` retirée) ; `ForceFeedbackGraph` lit `HostBuffers.FfbTelemetry` (ligne retirée). `ForceFeedbackPanel` garde sa partie réglages jusqu'au prompt 20.
-  - Résultat attendu : HUD de télémétrie FFB et HUD d'entrées identiques à avant.
-- Fichiers de départ : `src/RacingGame.Host/ControlsService.cs` (~106-123, ~325-377), `ControlsService.Driving.cs`, `HostBuffers.cs`, `FrameView.cs`, `FrameViewBuilder.cs`, `src/RacingGame.Client/RacingGameRoot.Presentation.cs`, `Gameplay/ForceFeedbackGraph.cs`, `Gameplay/ForceFeedbackPanel.cs` (~12).
-- Ne pas modifier les fichiers de scénarios ni leurs valeurs ; un attendu faux = `Bloqué (échec : …)`.
-- Scénarios d'itération : `RG_ONLY=contrôles|options : catalogue|frontière|natif : en-tête|architecture` ; fin de prompt : mêmes scénarios, build du client.
-- Critère de sortie : « contrôles : » tous verts ; « frontière : champs consommés » vert.
+- Objectif et périmètre : section « Capture » du contrat et les membres `BeginCapture`, `BeginCalibration`, `StartWizard`, `Capture`, `ChooseCandidate`, `ConfirmMeasure`, `ResolveConflict`, `CancelCapture`, `BeginIdentification`, `NotifyKeyPress`, `SetFocused` de `HostControls`.
+  - `Controls/CaptureSession.cs` (interne) : la machine d'états de `ControlsScreen.Capture.cs` portée sans type Godot, avancée par `HostUserData.Update(deltaSeconds)` : mêmes phases, délais (0,55 s), seuils (`InputCapture.Observe`), médiane, points de mesure, annulations d'office.
+  - Différence voulue avec l'écran : la validation se fait à la fin de chaque capture ; conflit → phase `Conflict`, `ResolveConflict(true)` écrit les deux changements en une fois. L'assistant (ordre de `ControlsScreen.Bindings.cs` ~239-265) remplace d'office.
+  - `Prompt` : textes de consigne de l'écran d'origine, repris tels quels.
+  - Aucune allocation dans `Update` hors changement de phase.
+- Fichiers de départ : `src/RacingGame.Host/Controls/` (prompt 10), `src/RacingGame.Client/ControlsUi/ControlsScreen.Capture.cs` (~8-399), `ControlsScreen.Bindings.cs` (~239-265, ~334), `ControlsScreen.cs` (~170-179), `src/RacingGame.Controls/InputCapture.cs` (~45-51), `AxisCalibration.cs` (~6-7), `BindingResolver.cs` (~33), `ControlDevices.cs` (`DeviceMatcher` ~66-99), `SimulatedControlBackend.cs`.
+- Scénarios : valeurs et seuils intouchables (attendu faux = `Bloqué (échec : …)`) ; mécanique corrigeable (règle commune).
+- Scénarios d'itération : `RG_ONLY=contrôles : capture|contrôles : conflit|contrôles : calibration|contrôles : profils|frontière|architecture` ; fin de prompt : mêmes scénarios, build du client.
+- Critère de sortie : ces scénarios verts ; 500 lignes par fichier.

@@ -1,12 +1,14 @@
-# Prompt 15 — Projet launcher et règles
+# Prompt 15 — Godot : démarrage sans menu
 
-Modèle : Sonnet, thinking low
+Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-launcher.md](contrat-launcher.md).
+Contrats à lire : [contrat-session.md](contrat-session.md), [contrat-options.md](contrat-options.md), [contrat-frontiere.md](contrat-frontiere.md).
 
-- Objectif et périmètre : créer `src/RacingGame.Launcher` (section « Projet ») avec une fenêtre vide titrée « RacingGame » ; l'ajouter à `RacingGame.sln` et à `tools/rg-only-map.txt` ; appliquer les « Règles d'architecture » dans `ArchitectureScenarios` et le scénario « frontière : launcher » dans `FrontiereScenarios`.
-  - Résultat attendu : `dotnet run --project src/RacingGame.Launcher` ouvre une fenêtre ; « architecture » et « frontière » verts ; un jeton `RacingGame.Physics` ajouté pour essai dans le launcher fait échouer « frontière : launcher » (essai non commité).
-- Fichiers de départ : `src/RacingGame.Physics.Headless/ArchitectureScenarios.cs` (`Graph` ~15, NuGet ~79-81, `IsAotCompatible` ~218-245), `FrontiereScenarios.cs`, `RacingGame.sln`, `src/Directory.Build.props`, `tools/rg-only-map.txt`.
-- Table « Modules » et règle NuGet de `docs/ARCHITECTURE.md` dans le même commit (règle « Dépendances »).
-- Scénarios d'itération : `RG_ONLY=architecture|frontière` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
-- Critère de sortie : scénarios verts, solution compilée, fenêtre ouverte.
+- Objectif et périmètre : le jeu Godot n'a plus de menu. Scène principale (`project.godot` `run/main_scene` ~14) = scène de course (`Main.tscn`) : elle démarre la `SessionRequest` de `--session`, sinon `SessionRequest.LoadLast(content)`, puis `ApplyTo` → hôte, avec `OwnsUserData = true`. Le client ne crée plus de `ControlsService` : `GameHost` le compose (l'écran provisoire F1 lit `GameHost.Controls` ; `--controls-simulator` → `HostOptions.SimulatedControls`). Mode d'affichage au démarrage (`HostSettings.DisplayMode` → `DisplayServer.WindowSetMode`, jamais `ExclusiveFullscreen`) ; qualité comme aujourd'hui (`--quality` prioritaire). Verrou déjà tenu : message d'erreur à l'écran puis sortie.
+  - `Assembly/SessionSetup.cs` : nœud sans interface pour les scripts : `SetOption(string id, Variant value)`, `GetOptionValue(string id)`, `StartSession()`, `StartReplay(string path)`, `Status` (texte de la dernière erreur de démarrage). Seul point du client qui lit le catalogue (`HostUserData.Open`).
+  - `VehicleSelectionMenu` reste dans le dépôt pour les scripts jusqu'au prompt 16, mais n'est plus atteignable en jeu. Bandeau de défaut : « Simulation arrêtée — Maj+Échap : quitter ».
+  - Comportements touchés : `RacingGameRoot.EnterWithPackages` (~61-71), `Prepare` (~74-96), `ReadOpponentIds` (~302, prioritaire), `--replay` (prioritaire, inchangé), création du `ControlsService` (`ControlsHost.cs` ~58-67).
+- Fichiers de départ : `src/RacingGame.Client/project.godot`, `RacingGameRoot.cs`, `Main.tscn`, `Vehicle/VehicleSelectionMenu.cs` (`StartStage` ~308-337, `StartReplay` ~277, modèles), `Gameplay/ReplayLauncher.cs` (~20-31), `Assembly/RenderQualitySettings.cs`, `Controls/ControlsHost.cs`.
+- Scénarios d'itération : `RG_ONLY=options|pause|frontière` ; fin de prompt : mêmes scénarios, build du client.
+- Porte d'essai (règle commune) : sans argument (dernière partie) puis `-- --session x.json` (Mercedes-AMG GT3, Sebring, 2 adversaires) ; plein écran sans bordure ; son moteur et vibreurs ; bouton du volant affecté à « Réglage FFB + » par l'écran F1, valeur affichée au HUD en roulant et sentie au volant ; Échap, décompte, reprise (couple qui remonte) ; Maj+Échap.
+- Critère de sortie : essai confirmé par l'utilisateur ; scénarios verts.

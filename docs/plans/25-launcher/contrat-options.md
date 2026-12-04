@@ -1,18 +1,18 @@
 # Contrat — catalogue d'options
 
-Lu par les prompts 02, 03, 06, 10, 11, 16, 18, 19. Fichiers : `src/RacingGame.Host/Options/*.cs`, `GameHost.Options.cs`. Un prompt peut ajouter, pas renommer. Noms de l'hôte recalés le 2026-12-03 : façade `HostSettings` (`HostSettings.cs` ~81, `HostSettings.Catalogs.cs`), catalogues `HostSettings.Vehicles(content)` ~29 → `VehicleOption` ~14 et `HostSettings.Stages(content)` ~38 → `StageOption` ~19, vues `WeatherSettingsView` ~44, `RubberSettingsView` ~47, `SimulationSettingsView` ~53, `UserSettingsView` ~56. Le catalogue est ouvert sur le dossier de réglages d'un moteur (`HostContent.UserDataDirectory`, contrat-session.md) : un catalogue par moteur, aucun fichier partagé.
+Lu par les prompts 01, 04, 05, 12, 15, 18, 20. Fichiers : `src/RacingGame.Host/Options/*.cs`, `GameHost.Options.cs`. Un prompt peut ajouter, pas renommer. Sources relevées le 2026-12-04 (lignes `~n` approximatives).
 
 ## Règles
 
-- Toute règle (bornes, défaut, visibilité, activation, conversion d'unité, persistance) est dans `OptionCatalog`. Le seul lecteur est le launcher : il affiche `Descriptors` et `GetState`, et appelle `Set`. Aucun moteur ne lit le catalogue pour l'afficher (Godot : `SessionSetup` des scripts de vérification seulement).
-- Bornes et défauts : référence aux constantes existantes (`Default*`, `Min*`, `Max*`, `Normalized`), jamais une copie de valeur.
-- Persistance : par les magasins existants, au travers de `HostSettings` quand il couvre le réglage ; sinon membre ajouté à `HostSettings` (« à créer » dans la colonne « Source »). Fichiers nouveaux : `session-request.json` (contrat-session.md) pour véhicule, spéciale, carburant, masse du pilote, adversaires ; `render-settings.json` pour la qualité de rendu.
-- Thread du moteur ou de l'interface seulement ; aucun verrou ; aucune allocation par image (`GetState` rend un struct, listes de choix mises en cache).
+- Toute règle (bornes, défaut, visibilité, activation, conversion d'unité, persistance) est dans le catalogue. Le launcher affiche `Descriptors` et `GetState` et appelle `Set`. Aucun moteur ne lit le catalogue pour l'afficher (Godot : `SessionSetup` des scripts de vérification seulement).
+- Bornes et défauts : référence aux constantes existantes, jamais une copie. Borne aujourd'hui littérale dans un écran : constante créée dans `Host` (`Options/OptionBounds.cs`), jamais plus large que la validation du magasin (`ForceFeedbackSettings.Validate` ~50-59, `VehicleUserSettings`).
+- Persistance : par les magasins existants (colonne « Source »). Fichiers nouveaux : `session-request.json` (contrat-session.md) et `render-settings.json`.
+- Thread du moteur ou de l'interface seulement ; aucune allocation par image (`GetState` rend un struct, listes de choix en cache).
 
 ## Types (`namespace RacingGame.Host`)
 
 ```csharp
-public enum OptionKind : byte { Toggle = 0, Integer = 1, Real = 2, Choice = 3 }
+public enum OptionKind : byte { Toggle = 0, Integer = 1, Real = 2, Choice = 3, Command = 4 }
 public enum OptionApply : byte { Immediate = 0, NextAttempt = 1, NextStart = 2, NextLaunch = 3 }
 public enum OptionSetStatus : byte { Applied = 0, Pending = 1, Clamped = 2, Rejected = 3, ReadOnly = 4 }
 public readonly record struct OptionValue(double Number, string? Choice)
@@ -25,38 +25,38 @@ public readonly record struct OptionState(OptionValue Value, bool Visible, bool 
     IReadOnlyList<OptionChoice> Choices);   // Choices vide hors Choice
 public readonly record struct OptionSetResult(OptionSetStatus Status, OptionValue Value);
 
-public sealed class OptionCatalog
-{   public static OptionCatalog Open(HostContent content, bool owner);   // owner : prend session.lock (contrat-session.md)
-    public bool IsOwner { get; }
-    public bool TryTakeOwnership();       // prend le verrou s'il est libre, puis Reload ; vrai si propriétaire
-    public void ReleaseOwnership();       // Flush, puis libère le verrou ; sans effet si non propriétaire
-    public IReadOnlyList<string> Groups { get; }                         // ordre d'affichage
-    public IReadOnlyList<OptionDescriptor> Descriptors { get; }          // ordre d'affichage
-    public OptionState GetState(string id);
-    public OptionSetResult Set(string id, OptionValue value);
-    public bool IsReadOnly { get; }        // non propriétaire et UserDataLock.IsHeld
-    public long Revision { get; }          // +1 à chaque Set accepté et à chaque Reload
-    public void Reload();                  // relit les magasins
+public interface IOptionCatalog            // le lecteur du launcher ne connaît que cette interface
+{   IReadOnlyList<string> Groups { get; }                    // ordre d'affichage
+    string GroupLabel(string group);
+    IReadOnlyList<OptionDescriptor> Descriptors { get; }     // ordre d'affichage
+    OptionState GetState(string id);
+    OptionSetResult Set(string id, OptionValue value);
+    bool IsReadOnly { get; }
+    long Revision { get; } }                                 // +1 à chaque Set accepté, Reload, changement de profil
+
+public sealed class OptionCatalog : IOptionCatalog
+{   public void Reload();                  // relit les magasins
     public SessionRequest BuildRequest();
-    public void Flush();
-    public void ApplyImmediate(); }       // catalogue de GameHost.Options seulement : applique les options Immediate à la session
+    public void Flush(); }
 ```
 
-- `Set` : identifiant inconnu ou choix absent de `Choices` → `Rejected`, rien n'est écrit. Valeur hors bornes → bornée, écrite, `Clamped`. `Integer` arrondi au `Step`. Option non visible ou non active → `Rejected`. `IsReadOnly` → `ReadOnly`. Toujours `Applied` quand la valeur est écrite. Application en jeu : à la reprise après une pause (contrat-lien.md), l'hôte appelle `GameHost.Options.Reload()` puis `ApplyImmediate()` (options `Immediate` appliquées à la session) ; `NextAttempt`, `NextStart`, `NextLaunch` attendent leur moment. Le launcher affiche « à la reprise », « au prochain essai », « au prochain départ », « au prochain lancement » selon `Apply` quand une partie du moteur est en pause.
-- `GameHost.Options` rend le catalogue de la session (propriétaire du verrou tant que le jeu a la main) ; `ApplyImmediate()` passe par le même chemin que les touches cockpit et les réglages FFB de `HostControls`.
+- Création : jamais par le client. Hors partie : `HostUserData.Options` (contrat-session.md). En partie : `GameHost.Options`, branché sur le `ControlsService` et le `VehicleSettingsSession` de la session.
+- `Set` : identifiant inconnu ou choix absent de `Choices` → `Rejected`. Hors bornes → borné, écrit, `Clamped`. `Integer` et `Real` arrondis au `Step`. Option non visible ou non active → `Rejected`. `IsReadOnly` → `ReadOnly`. `Command` : exécute, `Applied`. `Pending` : réservé au catalogue à distance du plan 43.
+- **En partie**, `Set` d'une option `Immediate` agit aussitôt par le chemin existant (`VehicleSettingsSession` pour `car.*` et `view.*`, `ControlsService.SetGain`/`SetFeedbackSettings`/`SetFeedbackProcessor` pour `ffb.*`) et persiste ; les autres sont écrites et attendent leur moment. Hors partie, `Set` persiste seulement.
+- `IsReadOnly` : catalogue hors partie quand `UserDataLock.IsHeld` (un jeu de ce moteur tourne). Le catalogue de la partie n'est jamais en lecture seule.
 
 ## Groupes et options
 
-Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` « Voiture », `ffb` « Retour de force », `view` « Vue », `render` « Rendu », `simulation` « Simulation ». Bornes : constante citée ; `R` = relevé au prompt 01 ; « à créer » = membre absent de `HostSettings`, ajouté au prompt 04 sur le magasin d'origine. `requête` = `session-request.json`. `Météo` = `HostSettings.Weather`/`SetWeather` ; `Défaut` = `HostSettings.DefaultWeather` ; `Vue` = `HostSettings.Vehicle` (`UserSettingsView`).
+Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` « Voiture », `controls` « Commandes », `ffb` « Retour de force », `view` « Vue », `render` « Rendu », `simulation` « Simulation ». `requête` = `session-request.json`. `Météo` = `HostSettings.Weather`/`SetWeather` ; `Défaut` = `HostSettings.DefaultWeather`. `Réglages véhicule` = `VehicleSettingsSession` (`ControlsService.Cockpit` ~101, fichier `vehicle-settings.json`), lu par `UserSettingsView`. `Cockpit` = `CockpitSpecs` du manifeste (`src/RacingGame.Physics/Contracts/CockpitSpecs.cs`), lu par `Host` en interne. `Profil` = profil de commandes actif (`controls/controls-profiles.json`). `S` = `ForceFeedbackSettings` du profil (`ProfileFfb.Settings`), écrit par `SetFeedbackSettings` (~353).
 
 | Id | Type | Application | Bornes, choix, défaut | Visible / actif | Source |
 |---|---|---|---|---|---|
-| `session.vehicle` | Choice | NextStart | `HostSettings.Vehicles` : id = dossier de `ManifestPath` (comme `RacingGameRoot.Prepare` ~77), libellé `DisplayName` ; défaut : premier | toujours | requête |
+| `session.vehicle` | Choice | NextStart | `HostSettings.Vehicles` : id = dossier de `ManifestPath`, libellé `DisplayName` ; défaut : premier | toujours | requête |
 | `session.stage` | Choice | NextStart | `HostSettings.Stages` (`Id`, `DisplayName`) ; défaut : premier | toujours | requête |
-| `session.compound` | Choice | NextStart | `VehicleOption.TireCompounds` (`Name`, `Label`) ; défaut `Défaut.Compound` | toujours | `Météo` (`Compound`) |
+| `session.compound` | Choice | NextStart | `VehicleOption.TireCompounds` (`Name`, `Label`) ; défaut `DefaultTireCompound` | toujours | `Météo` (`Compound`) |
 | `session.fuel` | Real, `L` | NextStart | 1 à `FuelCapacityKg ÷ FuelDensityKgPerLiter`, pas 1 ; défaut `DefaultFuelKg ÷ densité` | actif si `FuelSimulated` | requête (`FuelLoadKg`) |
-| `session.driverMass` | Real, `kg` | NextStart | 40 à 150 (bornes du `.tscn`, constantes à créer dans Host) ; défaut `VehicleOption.DefaultDriverKg` | toujours | requête |
-| `session.rubber` | Choice | NextStart | `new` 0, `practice` 0,5, `race` 1 ; par spéciale | actif si `StageOption.HasRubberMap` | `RubberLevel`/`SetRubberLevel` |
+| `session.driverMass` | Real, `kg` | NextStart | 40 à 150, pas 1 (bornes du `.tscn` ~228-232 : constantes à créer) ; défaut `VehicleOption.DefaultDriverKg` | toujours | requête |
+| `session.rubber` | Choice | NextStart | `new` 0, `practice` 0,5, `race` 1 ; par spéciale | actif si `StageOption.HasRubberMap` | `RubberLevel`/`SetRubberLevel` (`rubber-levels.json`) |
 | `session.opponents` | Integer | NextStart | 0 à `FrameView.MaxOpponents` ; défaut 0 | toujours | requête (`Opponents`) |
 | `session.opponentVehicle` | Choice | NextStart | catalogue des véhicules ; défaut : `session.vehicle` | visible si `session.opponents` > 0 | requête : `Opponents` = N fois cet id |
 | `weather.preset` | Choice | NextStart | `HostWeatherPreset` (6) ; défaut `Défaut.Preset` | toujours | `Météo` |
@@ -64,25 +64,55 @@ Groupes, dans l'ordre : `session` « Partie », `weather` « Météo », `car` �
 | `weather.seed` | Integer | NextStart | 0 à 999 999 ; défaut `Défaut.Seed` | visible si `Random` | `Météo` |
 | `weather.scale` | Choice | NextStart | `HostSettings.WeatherScales` ; défaut `Défaut.ScaleIndex` | toujours | `Météo` |
 | `weather.water` | Choice | NextStart | `HostInitialWater` (`InitialWaterCount`) ; défaut `Défaut.InitialIndex` | toujours | `Météo` |
-| `car.abs`, `car.tc` | Integer | Immediate | 0 à niveaux du véhicule (≤ 32, R) | si le véhicule a l'aide | `Vue.AbsLevel`/`TcLevel` ; écriture à créer (R) |
-| `car.brakeBias` | Real, `%` | Immediate | ± 30 autour de la valeur du véhicule, affiché en % avant | toujours | `Vue.BrakeBiasOffsetPercent` ; écriture à créer (R) |
-| `car.engineMap` | Choice | Immediate | cartes du véhicule (`SessionInfo.EngineMapNames` en partie ; hors partie R) | si plus d'une carte | `Vue.EngineMap` ; écriture à créer (R) |
-| `car.damage` | Choice | R | `HostDamageMode` : `Full` « Complets », `VisualOnly` « Visuels seulement », `Off` « Désactivés » | toujours | `Vue.DamageMode`/`SetDamageMode` |
-| `ffb.gain` | Integer, `%` | Immediate | bornes R (`ControlsService.SetGain` ~325) | toujours | profil de commandes actif (R) |
-| `ffb.processor` | Choice | Immediate | `ControlsService.FeedbackProcessors` (~336 : `Id`, `DisplayName`) | toujours | profil actif (`SetFeedbackProcessor` ~340) |
-| `ffb.<champ>` | R | Immediate | un descripteur par champ de `ForceFeedbackSettings` réglé aujourd'hui par `ControlsScreen.Feedback.cs` ou `ForceFeedbackPanel` (liste, bornes et libellés : R) | visible si `UsesMixSettings` du processeur quand le champ en dépend (R) | profil actif (`SetFeedbackSettings` ~353) |
-| `ffb.rate` | Choice | NextLaunch | fréquences supportées R ; défaut : fréquence FFB par défaut du moteur temps réel (360 Hz, impérative) | toujours | `SetForceFeedbackRate` ~137 (magasin R) |
-| `view.motion` | Integer, `%` | Immediate | 0 à 200 ; défaut 100 (constantes R) | toujours | `Vue.ViewMotionPercent`/`SetViewMotion` |
-| `view.fov` | Integer, `°` | Immediate | 10 à 100 ; défaut 49 (intérieur, constantes R) | toujours | `Vue.InteriorFovDegrees`/`SetInteriorFov` |
-| `render.quality` | Choice | NextStart | `HostRenderQuality` : `Low` « Bas », `Medium` « Moyen », `High` « Haut », `Ultra` « Ultra » ; défaut `HostSettings.DefaultRenderQuality` (`High`) | toujours | à créer : `HostSettings.RenderQuality` / `SetRenderQuality(HostRenderQuality)`, fichier `render-settings.json`, `HostSettings.ImportRenderQuality(HostRenderQuality)` pour l'import de `user://render_quality.cfg` (`LegacySettingsImporter` ~16, ~53-65) |
-| `render.display` | Choice | NextStart | `HostDisplayMode` : `Windowed` « Fenêtré », `Fullscreen` « Plein écran » (sans bordure, jamais exclusif) ; défaut `Fullscreen` | toujours | à créer : `HostSettings.DisplayMode` / `SetDisplayMode(HostDisplayMode)`, même fichier `render-settings.json` |
-| `simulation.rate` | Choice | NextLaunch | `SimulationRate.SupportedFrequenciesHz` ; défaut `HostSettings.DefaultSimulation.FrequencyHz` | toujours | `SimulationSettingsView.FrequencyHz` ; lecture et écriture à créer (seul `ImportSimulation` existe) |
+| `car.abs`, `car.tc` | Integer | Immediate | niveaux de `Cockpit.Abs` / `Cockpit.TractionControl` (`AidLevelSpecs.Levels`, défaut `DefaultLevel`) ; plage admise par `CockpitAdjustments.Adjust` (~34-38) | visible si le véhicule a l'aide | `Réglages véhicule` (`AbsLevel`, `TcLevel`) ; écriture à créer : `HostSettings.SetAbsLevel(int)`, `SetTcLevel(int)` |
+| `car.brakeBias` | Real, `%` | Immediate | `BrakeBiasSpecs.MinimumOffsetPercent` à `MaximumOffsetPercent`, pas `StepPercent` ; défaut 0 | toujours | `BrakeBiasOffsetPercent` ; écriture à créer : `SetBrakeBiasOffset(float)` |
+| `car.throttle` | Integer | Immediate | niveaux de la forme d'accélérateur du `Cockpit` (plage de `CockpitAdjustments`, actions `ThrottleShape*`) | visible si le véhicule en a | `ThrottleLevel` ; écriture à créer : `SetThrottleLevel(int)` |
+| `car.engineMap` | Choice | Immediate | `Cockpit.EngineMaps[].Name` (id = indice) ; défaut `DefaultEngineMap` | visible si plus d'une carte | `EngineMap` ; écriture à créer : `SetEngineMap(int)` |
+| `car.damage` | Choice | NextStart | `HostDamageMode` : `Full` « Complets », `VisualOnly` « Visuels seulement », `Off` « Désactivés » ; défaut `Full` | toujours | `DamageMode`/`SetDamageMode` (~194 ; lu à la composition, `GameHost.Compose.cs` ~54) |
+| `controls.transmission` | Choice | NextStart | `TransmissionMode` : `Automatic` « Automatique », `Sequential` « Séquentielle », `HPattern` « Boîte en H » | toujours | `Profil.Transmission` |
+| `controls.clutch` | Choice | NextStart | `ClutchMode` : `Assisted` « Assisté », `Manual` « Manuel » | toujours | `Profil.Clutch` |
+| `controls.wheelRange` | Integer, `°` | NextStart | 180 à 2880, pas 10 (littéraux de `ControlsScreen.cs` ~246) ; défaut 900 | toujours | `Profil.WheelRotationRangeDegrees` |
+| `controls.inputHud`, `controls.suspensionHub` | Toggle | Immediate | — | toujours | `Profil.InputHudEnabled`, `SuspensionHubEnabled` (chemins de `ToggleInputHud`, `ToggleSuspensionHub`) |
+| `ffb.mode` | Choice | NextStart | valeurs de `ProfileFfb.Mode`, libellés de `ControlsScreen.Feedback.cs` ~29 (« Désactivé », « Simulé », « DirectInput ») | toujours | `Profil.Ffb.Mode` |
+| `ffb.gain` | Integer, `%` | Immediate | 0 à 100, pas 1 (littéraux de `SetGain` ~325 : constantes à créer, référencées par `SetGain`) | toujours | `Profil.Ffb.Gain`, `SetGain` |
+| `ffb.processor` | Choice | Immediate | `FeedbackProcessors` (~336 : `Id`, `DisplayName`) ; défaut `ForceFeedbackProcessorCatalog.DefaultId` | toujours | `SetFeedbackProcessor` (~340) |
+| `ffb.outputLimit` | Integer, `%` | Immediate | 0 à 100 (valeur ÷ 100 → `OutputLimit`) ; défaut 100 | toujours | `S.OutputLimit` |
+| `ffb.lowForceTest` | Toggle | Immediate | défaut vrai | toujours | `Profil.Ffb.LowForceTest` |
+| `ffb.sign` | Choice | Immediate | `normal` (+1) « Normal », `inverse` (−1) « Inversé » | toujours | `S.Sign` |
+| `ffb.referenceTorque` | Real, `N·m` | Immediate | 0,01 à 10 000, pas 0,01 ; défaut 12 | toujours | `S.ReferenceTorqueNm` |
+| `ffb.nominalGain` | Real | Immediate | 0 à 1, pas 0,01 ; défaut 0,19 ; libellé « Poids de la direction » | toujours | `S.NominalGain` |
+| `ffb.lateral` | Real | Immediate | 0 à 2, pas 0,05 ; « Efforts latéraux » | visible si `UsesMixSettings` | `S.LateralGain` |
+| `ffb.vertical` | Real | Immediate | 0 à 3, pas 0,05 ; « Charge et route » | visible si `UsesMixSettings` | `S.VerticalGain` |
+| `ffb.longitudinal` | Real | Immediate | 0 à 3, pas 0,05 ; « Freinage et motricité » | visible si `UsesMixSettings` | `S.LongitudinalGain` |
+| `ffb.steeringSystem` | Real | Immediate | 0 à 2, pas 0,05 ; « Mécanique de direction » | visible si `UsesMixSettings` | `S.SteeringSystemGain` |
+| `ffb.detail` | Real | Immediate | 0 à 3, pas 0,05 ; « Détails (bande haute) » | visible si `UsesMixSettings` | `S.DetailGain` |
+| `ffb.filter` | Real, `Hz` | Immediate | 0 à 100, pas 0,1 ; « Lissage » | toujours | `S.FilterHertz` |
+| `ffb.detailCutoff` | Real, `Hz` | Immediate | 1 à 500, pas 0,5 ; défaut 20 | toujours | `S.DetailCutoffHertz` |
+| `ffb.maxSampleAge` | Integer, `ms` | Immediate | 5 à 100 (valeur ÷ 1000 → secondes) ; défaut 35 | toujours | `S.MaxSampleAgeSeconds` |
+| `ffb.gainRamp` | Integer, `ms` | Immediate | 0 à 5 000 (÷ 1000) ; défaut 140 | toujours | `S.GainRampSeconds` |
+| `ffb.rate` | Choice | NextLaunch | `ForceFeedbackRate` (`src/RacingGame.Session/ForceFeedbackRate.cs` ~10-11 : 360, 500, 1000 ; défaut 360, impératif) | toujours | `simulation-settings.json` (`ForceFeedbackHz`), `SetForceFeedbackRate` (~137) |
+| `view.fov` | Integer, `°` | Immediate | `VehicleUserSettings.MinInteriorFovDegrees` à `MaxInteriorFovDegrees` ; défaut `DefaultInteriorFovDegrees` | toujours | `InteriorFovDegrees`/`SetInteriorFov` |
+| `view.hoodFov` | Integer, `°` | Immediate | `MinHoodFovDegrees` à `MaxHoodFovDegrees` ; défaut `DefaultHoodFovDegrees` | toujours | `VehicleSettingsSession.SetHoodFov` (~126) ; membre de `HostSettings` à créer s'il manque |
+| `view.motion` | Integer, `%` | Immediate | 0 à `MaxViewMotionPercent` ; défaut `DefaultViewMotionPercent` | toujours | `ViewMotionPercent`/`SetViewMotion` |
+| `view.mirror.<left\|right\|center>.yaw`, `.pitch` | Real, `°` | Immediate | bornes de `VehicleSettingsSession.SetMirror` (constantes de `VehicleUserSettings`) | toujours | `MirrorLeft`/`MirrorRight`/`MirrorCenter`, `SetMirror` (~196) |
+| `view.mirror.<left\|right>.custom` | Toggle | Immediate | « réglé » (`ControlsScreen.cs` ~298-325) | toujours | `MirrorLeftCustom`/`MirrorRightCustom`, `SetMirrorCustom` (~198) |
+| `view.resetFov`, `view.resetSeat`, `view.resetMirrors` | Command | Immediate | — | toujours | `ResetFov` (~188), `ResetSeat` (~190), `ResetMirrors` (~200) |
+| `render.quality` | Choice | NextStart | `HostRenderQuality` : `Low` « Bas », `Medium` « Moyen », `High` « Haut », `Ultra` « Ultra » ; défaut `HostSettings.DefaultRenderQuality` (`High`) | toujours | à créer : `HostSettings.RenderQuality` / `SetRenderQuality`, fichier `render-settings.json`, `ImportRenderQuality(HostRenderQuality)` pour l'import de `user://render_quality.cfg` (`LegacySettingsImporter` ~54-65) |
+| `render.display` | Choice | NextStart | `HostDisplayMode` : `Windowed` « Fenêtré », `Fullscreen` « Plein écran » (sans bordure, jamais exclusif) ; défaut `Fullscreen` | toujours | à créer : `HostSettings.DisplayMode` / `SetDisplayMode`, même fichier |
+| `simulation.rate` | Choice | NextLaunch | `SimulationRate.SupportedFrequenciesHz` (400, 800, 1000, 2000) ; défaut `HostSettings.DefaultSimulation.FrequencyHz` (1000, impératif) | toujours | `simulation-settings.json` (`FrequencyHz`), `SetSimulationRate` (~129) |
 
-Les options `car.*` et `view.*` portent sur `session.vehicle` (réglages par véhicule). `--opponents` sur la ligne de commande reste prioritaire sur `session.opponents` (contrat-session.md). `--quality` reste prioritaire sur `render.quality` dans Godot (`RenderQualitySettings`), sans écrire le réglage.
+- Les options `car.*` et `view.*` portent sur `session.vehicle` : changer de véhicule recalcule leurs états. Les options `controls.*` et `ffb.*` portent sur le profil actif : changer de profil (`HostControls.SelectProfile`) recalcule leurs états et incrémente `Revision`.
+- `--opponents` sur la ligne de commande reste prioritaire sur `session.opponents` (contrat-session.md). `--quality` reste prioritaire sur `render.quality` dans Godot, sans écrire le réglage.
+- `enum HostDisplayMode : byte { Windowed = 0, Fullscreen = 1 }` ; Godot : `DisplayServer.WindowSetMode(Windowed | Fullscreen)`.
+- `enum HostRenderQuality : byte { Low = 0, Medium = 1, High = 2, Ultra = 3 }` ; Godot : `Bas`, `Moyen`, `Haut`, `Ultra` de `RenderQualitySettings` (~6).
 
-`HostDisplayMode` (`namespace RacingGame.Host`) : `enum HostDisplayMode : byte { Windowed = 0, Fullscreen = 1 }`. Godot : `DisplayServer.WindowSetMode(Windowed | Fullscreen)` ; Unreal : `EWindowMode::Windowed | WindowedFullscreen` (contrat-natif.md).
+## Réglage au volant (`FfbTuner`, interne à `Host`, prompt 12)
 
-`HostRenderQuality` (`namespace RacingGame.Host`) : `enum HostRenderQuality : byte { Low = 0, Medium = 1, High = 2, Ultra = 3 }`. Godot : `Low`→Bas, `Medium`→Moyen, `High`→Haut, `Ultra`→Ultra de `RenderQualitySettings`. Unreal : niveau de `Scalability` égal à la valeur (0 à 3), contrat-natif.md.
+- Quatre valeurs ajoutées **à la fin** de `ControlActionKind` (`ControlCatalog.cs`) : `FfbTuneNext` « Réglage FFB suivant », `FfbTunePrevious` « Réglage FFB précédent », `FfbTuneIncrease` « Réglage FFB + », `FfbTuneDecrease` « Réglage FFB − » ; mêmes modes et même groupe que `FfbSettings` (~68) ; aucune liaison par défaut.
+- Liste parcourue, dans l'ordre, options non visibles sautées : `ffb.gain`, `ffb.nominalGain`, `ffb.lateral`, `ffb.vertical`, `ffb.longitudinal`, `ffb.steeringSystem`, `ffb.detail`, `ffb.filter`. Sélection initiale : `ffb.gain`. `Next`/`Previous` bouclent.
+- `Increase`/`Decrease` : `GameHost.Options.Set(id, valeur ± Step)` ; une valeur bornée reste à la borne.
+- Chaque action, et l'action `FfbSettings`, émet une notice (`GameHost.RaiseNotice` ~305) : `FFB · <Label> : <valeur> <Unit>` (valeur au format du `Step`). `FfbSettings` n'émet plus `HostAction.ToggleFfbPanel` (valeur conservée dans l'énumération).
+- Distribution : `ControlsService.Driving.cs` (`RunSideAction` ~85-101), comme les réglages de cockpit.
 
 ## Lecteur (launcher)
 
@@ -91,7 +121,18 @@ Les options `car.*` et `view.*` portent sur `session.vehicle` (réglages par vé
 | Toggle | `ToggleSwitch` |
 | Integer, Real | `Slider` + `NumericUpDown`, unité affichée |
 | Choice | `ComboBox` |
+| Command | `Button` |
 
-- Ligne cachée si `!Visible`, grisée si `!Enabled` ou `IsReadOnly`. Mentions d'application : section « Règles ».
-- Rafraîchissement quand `Revision` change (après `Set`, `Reload` ou un changement de profil de commandes).
-- Les options `ffb.*` portent sur le profil de commandes actif de `HostControls` (contrat-controles.md) : changer de profil recalcule leurs valeurs.
+- Ligne cachée si `!Visible`, grisée si `!Enabled` ou `IsReadOnly`. Mention selon `Apply` : aucune (`Immediate`), « au prochain essai », « au prochain départ », « au prochain lancement ».
+- Rafraîchissement quand `Revision` change.
+
+## Scénarios (préfixe « options : »)
+
+| Nom | Vert au prompt | Vérifie |
+|---|---|---|
+| `catalogue` | 05 | ids uniques dans l'ordre du contrat, groupes, cohérence `Kind`/bornes/`Choices`, défauts égaux aux constantes citées ; bornes `ffb.*` contenues dans `ForceFeedbackSettings.Validate` |
+| `écriture` | 04 | dossier temporaire, groupes `session`, `weather`, `render`, `simulation` : `Set` puis réouverture = même valeur ; hors bornes → `Clamped` ; choix ou id inconnu, option cachée → `Rejected` ; visibilité de `weather.intensity` et `weather.seed` |
+| `écriture du profil` | 05 | groupes `car`, `view`, `controls`, `ffb` : `Set` puis réouverture = même valeur ; `ffb.lateral` caché sans `UsesMixSettings` ; `Command` exécutée (`view.resetFov` → défaut) |
+| `équivalence magasins` | 05 | valeur relue par le magasin source = valeur écrite, pour une option de chaque source |
+| `application en partie` | 05 | hôte headless : `GameHost.Options.Set("car.abs", n)` → sélection du solveur changée comme par `AbsIncrease` ; `Set("ffb.gain", 40)` → gain du profil actif 40 |
+| `réglage au volant` | 12 | `FfbTuneNext` puis `FfbTuneIncrease` → `ffb.nominalGain` + 0,01 et notice `FFB · Poids de la direction : 0,20` ; option cachée sautée ; borne tenue |

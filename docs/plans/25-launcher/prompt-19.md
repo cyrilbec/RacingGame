@@ -1,12 +1,18 @@
-# Prompt 19 — Launcher : pause en jeu
+# Prompt 19 — Launcher : page Commandes
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-lien.md](contrat-lien.md).
+Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-controles.md](contrat-controles.md).
 
-- Objectif et périmètre : section « Lancer et pause » du contrat : traitement de `paused` (prise du verrou du catalogue et de `HostControls`, page demandée, plein écran, `Topmost`, `Activate`), boutons « Reprendre », « Recommencer », « Nouvelle partie », « Quitter le jeu », fin de processus et tube rompu ; deux parties simultanées (un `LauncherLink` par partie). Messages lus sur le thread de l'interface (minuterie de 50 ms, `TryRead`).
-  - Résultat attendu : en course dans Godot, Échap → launcher plein écran sur la page Partie ; ABS +1 et gain FFB −10 % ; Reprendre → Godot au premier plan, volant repris, ABS et gain appliqués. Action `FfbSettings` au volant → page Retour de force.
-- Fichiers de départ : `src/RacingGame.Launcher/` (prompts 15-18), `src/RacingGame.Host/Link/LauncherLink.cs`, `src/RacingGame.Host/HostWindow.cs`.
+- Objectif et périmètre : page Commandes sur `HostUserData.Controls`, en quatre volets (contrat-launcher.md) :
+  - « Affectations » : groupe `controls` par le lecteur générique ; assistant ; liste des actions par groupe ; détail d'une action (liaisons axe, principale, secondaire ; effacer ; momentané ou cran maintenu ; zones mortes et inversion ; restaurer) ; fenêtre de capture qui affiche `HostCaptureState` (consigne, candidats et leurs jauges, étapes de mesure, conflit avec « Remplacer » et « Abandonner ») ;
+  - « Périphériques » : inventaire, valeurs en direct, problèmes d'association (identifier, transférer) ;
+  - « Profils » : liste, nouveau, dupliquer, renommer, restaurer ; `Messages` affiché quand une écriture est refusée ;
+  - « Aperçu » : barres de direction et de pédales, position de la boîte en H, rapports, diagnostic, confirmation de position.
+  - Touches et focus transmis comme un client (`LauncherKeys`, `NotifyKeyPress`, `SetFocused`, `isKeyDown`).
+  - Aucune règle dans les modèles de vue : états et résultats de `HostControls` affichés tels quels ; aucune minuterie de capture dans le launcher.
+  - Résultat attendu : tout ce que faisait l'écran Godot se fait ici ; un profil modifié ici est celui que Godot charge au lancement suivant.
+- Fichiers de départ : `src/RacingGame.Launcher/` (prompt 18), `src/RacingGame.Host/Controls/HostControls.cs`, `HostKeys.cs`, `src/RacingGame.Client/ControlsUi/ControlsScreen*.cs` (disposition et libellés à reprendre, aucune règle), `src/RacingGame.Client/controls.md`.
 - 500 lignes par fichier ; aucun jeton interdit.
-- Scénarios d'itération : `RG_ONLY=lien|options|contrôles|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
-- Critère de sortie : essai en jeu ci-dessus (Moza R12, Porsche 911 GT3 Cup, Imola), plus Recommencer, Nouvelle partie (Sebring) et Quitter ; launcher fermé de force pendant une pause → Godot en pause autonome, Échap reprend.
+- Scénarios d'itération : `RG_ONLY=contrôles|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`, launcher lancé une fois.
+- Critère de sortie : build vert, page ouverte sans erreur ; essai matériel à la porte du prompt 20.

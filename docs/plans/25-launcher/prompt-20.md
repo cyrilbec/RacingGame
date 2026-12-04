@@ -1,14 +1,17 @@
-# Prompt 20 — Godot réduit à l'image
+# Prompt 20 — Launcher : page Retour de force
 
-Modèle : Sonnet, thinking medium
+Modèle : Sonnet, thinking low
 
-Contrats à lire : [contrat-controles.md](contrat-controles.md).
+Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-controles.md](contrat-controles.md), [contrat-options.md](contrat-options.md).
 
-- Objectif et périmètre : supprimer du client Godot `ControlsUi/` (et son `README.md`), la partie réglages de `ForceFeedbackPanel` (le graphe de télémétrie reste un élément du HUD), l'ouverture provisoire par F1 et `Controls/ControlsSimulation.cs` (le simulateur devient `HostOptions.SimulatedControls`, argument `--controls-simulator` conservé et lu par le client) ; `ControlsHost.cs` ne garde que la remise de la fenêtre.
-  - Hôte : `ControlsService` et `ControlsServiceOptions` `internal` ; exception `Plan23` supprimée de `FrontiereSurfaceScenarios.cs` (~9, ~14, ~22).
-  - Frontière : `frontiere-acces.txt` vidé puis supprimé, sa lecture retirée de `FrontiereScenarios` (règle stricte pour tous les jetons) ; `ExpectedReferences` (~13-17) = `RacingGame.Host` seul ; `RacingGame.Client.csproj` ne référence que `RacingGame.Host`.
-  - Scripts : `verify_controls_ui.gd`, `verify_ffb_ui.gd`, `verify_tires_ui.gd` supprimés (leurs contrôles sont dans « contrôles : ») et retirés de `verify.ps1` (~329-332) ; `verify_controls_simulator.gd` adapté à `SimulatedControls`.
-  - `controls.md` du client : contenu utile déplacé vers `src/RacingGame.Launcher/README.md` (créé s'il manque), puis supprimé.
-- Fichiers de départ : `src/RacingGame.Client/ControlsUi/`, `Gameplay/ForceFeedbackPanel.cs`, `Controls/ControlsHost.cs`, `Controls/ControlsSimulation.cs`, `RacingGameRoot.cs`, `RacingGame.Client.csproj`, `src/RacingGame.Host/ControlsService.cs`, `HostOptions.cs`, `src/RacingGame.Physics.Headless/FrontiereScenarios.cs`, `FrontiereSurfaceScenarios.cs`, `tools/verify.ps1`.
-- Scénarios d'itération : `RG_ONLY=frontière|architecture|contrôles|entrées` ; fin de prompt : headless complet (`AGENTS.md`), build du client, `verify_controls_simulator.gd`.
-- Critère de sortie : client Godot sans aucun écran de réglage ; essai en jeu : partie lancée du launcher, HUD et télémétrie FFB affichés, Échap → launcher.
+- Objectif et périmètre : page Retour de force : groupe `ffb` par le lecteur générique, état du volant (`FeedbackStatus`), sortie et actionneur (`FeedbackOutputs`, `SelectFeedbackOutput`), test d'effet (`StartFeedbackTest`, `StopFeedbackTest`, arrêté en quittant la page). Les options suivent le profil actif de la page Commandes (`Revision`).
+  - Résultat attendu : ce que réglaient `ControlsScreen.Feedback.cs` et la partie réglages de `ForceFeedbackPanel` se règle ici, avec les bornes du catalogue.
+- Fichiers de départ : `src/RacingGame.Launcher/` (prompts 17 à 19), `src/RacingGame.Host/Controls/HostControls.cs`, `src/RacingGame.Client/ControlsUi/ControlsScreen.Feedback.cs`, `Gameplay/ForceFeedbackPanel.cs` (libellés et disposition seulement).
+- 500 lignes par fichier ; aucun jeton interdit.
+- Scénarios d'itération : `RG_ONLY=contrôles|options : catalogue|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
+- Porte d'essai (règle commune), launcher complet, Moza R12, **avant** la suppression de l'écran Godot au prompt 21 :
+  - Partie : Porsche 911 GT3 Cup, Imola, pluie, 40 L, 2 adversaires, Lancer ; launcher grisé pendant la partie ; Maj+Échap → launcher de nouveau modifiable.
+  - Commandes : Moza R12 listé, axes visibles ; frein recapturé sur le pédalier ; embrayage recalibré ; un bouton affecté à « Réglage FFB + » puis réaffecté à une action déjà liée (conflit, « Remplacer ») ; profil dupliqué ; assistant mené au bout.
+  - Retour de force : gain et traitement changés, test d'effet senti, valeurs retrouvées après redémarrage du launcher ; partie relancée : volant et FFB actifs dans Godot sans action, profil dupliqué chargé ; de retour dans le launcher, le volant y est de nouveau listé.
+  - Comparer avec l'écran Godot (F1) : rien ne manque.
+- Critère de sortie : essai confirmé par l'utilisateur ; manques éventuels corrigés ici ou listés.

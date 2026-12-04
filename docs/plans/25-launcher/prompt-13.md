@@ -1,14 +1,16 @@
-# Prompt 13 — Godot : démarrage sans menu
+# Prompt 13 — Lectures de présentation et télémétrie FFB
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-session.md](contrat-session.md), [contrat-lien.md](contrat-lien.md).
+Contrats à lire : [contrat-controles.md](contrat-controles.md).
 
-- Objectif et périmètre : le jeu Godot n'a plus de menu. Scène principale (`project.godot` `run/main_scene` ~14) = scène de course (`Main.tscn`) : elle démarre la `SessionRequest` de `--session`, sinon la dernière partie (`OptionCatalog.Open(content, owner: true).BuildRequest()`), puis `ApplyTo` → hôte. `--link <nom>` → `HostOptions.LinkName`. Mode d'affichage appliqué au démarrage (`HostSettings.DisplayMode` → `DisplayServer.WindowSetMode`, jamais `ExclusiveFullscreen`) ; qualité comme aujourd'hui (`--quality` prioritaire).
-  - `Assembly/SessionSetup.cs` : nœud sans interface pour les scripts de vérification : `SetOption(string id, Variant value)` (nombre, booléen ou id de choix, via le catalogue), `GetOptionValue(string id)`, `StartSession()` (requête → scène de course). Seul point du client qui écrit dans le catalogue.
-  - `VehicleSelectionMenu` reste dans le dépôt pour les scripts jusqu'au prompt 14, mais n'est plus atteignable en jeu.
-  - Comportements touchés : `RacingGameRoot.EnterWithPackages` (~60), `Prepare` (~73-111), `ReadOpponentIds` (~295, prioritaire), `--replay` (prioritaire, inchangé).
-  - Résultat attendu : F5 dans l'éditeur ou console sans argument → dernière partie ; `-- --session x.json` → la requête ; Échap : pause autonome.
-- Fichiers de départ : `src/RacingGame.Client/project.godot`, `RacingGameRoot.cs`, `Main.tscn`, `Vehicle/VehicleSelectionMenu.cs` (`StartStage` ~308, modèle de démarrage), `Gameplay/ReplayLauncher.cs` (~20-31), `Assembly/RenderQualitySettings.cs`.
-- Scénarios d'itération : `RG_ONLY=options|lien|frontière` ; fin de prompt : mêmes scénarios, build du client.
-- Critère de sortie : essai en jeu (commandes dans le compte rendu) : sans argument puis avec `--session` (Mercedes-AMG GT3, Sebring, 2 adversaires), plein écran sans bordure, Échap, Maj+Échap.
+- Objectif et périmètre : section « Lectures de présentation » du contrat. D'abord les scénarios « contrôles : télémétrie FFB » et « contrôles : présentation » (vus rouges), puis :
+  - champs de `FrameView` (`Transmission`, bloc `Ffb`, et les lectures du tableau qui manquent) par la procédure « Ajouter un champ à FrameView » du README de `Host`, `rg_frame_view.h` régénéré ;
+  - `HostBuffers.GearDiagnostic`, `FfbStatus`, `FfbTelemetry`, `FfbTelemetryCount` ; `HostFfbPoint` rempli depuis `ForceFeedbackHistory.CopyLatest` quand le HUD de télémétrie est visible, toutes les 0,05 s ;
+  - client Godot : `RacingGameRoot.Presentation.cs` lit ces champs au lieu de `ControlsService` (sa ligne de `frontiere-acces.txt` retirée) ; `ForceFeedbackGraph` et la partie télémétrie de `ForceFeedbackPanel` lisent `HostBuffers` et `FrameView` (ligne `ForceFeedbackGraph.cs|ForceFeedback` retirée). `ForceFeedbackPanel` garde sa partie réglages jusqu'au prompt 21.
+  - Résultat attendu : HUD de télémétrie FFB, HUD d'entrées et libellé de transmission identiques à avant.
+  - Aucune allocation par `Tick`.
+- Fichiers de départ : `src/RacingGame.Host/ControlsService.cs` (~98-123), `ControlsService.Driving.cs` (~11-49), `HostBuffers.cs`, `FrameView.cs`, `FrameViewBuilder.cs`, `GameHost.Tick.cs`, `src/RacingGame.ForceFeedback/ForceFeedbackTelemetry.cs` (~3-37), `src/RacingGame.Client/RacingGameRoot.Presentation.cs`, `Controls/ControlsHost.cs` (~25-46, ~112-118), `Gameplay/ForceFeedbackGraph.cs`, `Gameplay/ForceFeedbackPanel.cs` (~12, ~84-129, ~241, ~280), `src/RacingGame.Physics.Headless/ControlsHostScenarios.cs`.
+- Scénarios : ceux des autres prompts intouchables ; les deux écrits ici suivent le tableau du contrat.
+- Scénarios d'itération : `RG_ONLY=contrôles|frontière|natif : en-tête|architecture` ; fin de prompt : mêmes scénarios, build du client.
+- Critère de sortie : « contrôles : » tous verts ; « frontière : champs consommés » vert.

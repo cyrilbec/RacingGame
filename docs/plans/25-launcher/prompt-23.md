@@ -1,12 +1,12 @@
-# Prompt 23 — Contenu commun dans content/
+# Prompt 23 — Documentation et contraintes d'architecture
 
 Modèle : Sonnet, thinking low
 
-Contrats à lire : [contrat-rangement.md](contrat-rangement.md).
+Contrats à lire : [contrat-documentation.md](contrat-documentation.md).
 
-- Objectif et périmètre : section « Contenu » du contrat : commit de `git mv` pur ; `tools/content/link-content.ps1` (ou, si « Acquis » du prompt 01 dit « jonction refusée », copie par `sync-assets.ps1` vers le projet Godot, ignorée par git) ; puis commit des corrections de chemins (liste du contrat), vérifié par `rg` sur `RacingGame.Client/vehicles`, `RacingGame.Client/stages`, `RacingGame.Client/surfaces`, `RacingGame.Client\\vehicles` (aucun résultat hors `docs/`, traité au prompt 27).
-  - `HostPaths.ResolveContentRoot` : en développement `<racine>/content` (racine trouvée par `RacingGame.sln`) ; Godot et Unreal pointent dessus ; le launcher passe ce dossier dans `{content}`.
-  - Résultat attendu : rien ne change en jeu ; headless, Godot et Unreal lisent `content/`.
-- Fichiers de départ : ceux de la liste du contrat.
-- Scénarios d'itération : `RG_ONLY=options : contenu|architecture|frontière` ; fin de prompt : headless complet (`--vehicles content/vehicles`), build du client, `tools/verify_vehicle.gd` sur un véhicule, `./tools/unreal/import-content.ps1` si Unreal est présent.
-- Critère de sortie : aucune donnée de jeu sous `src/` hors jonctions ; contrôles verts.
+- Objectif et périmètre : tout le contrat : règles de `docs/ARCHITECTURE.md` réécrites avec leur contrôle ; nouveaux contrôles (« frontière : client image seule » dans `FrontiereScenarios.cs` ; un seul appelant de `SetPaused` dans `ArchitectureScenarios.cs`) ; puis mise à jour de chaque document de la liste.
+  - Un nouveau contrôle doit échouer sur un essai volontaire (jeton `Input.IsKeyPressed` ajouté dans un fichier du client hors `ControlsHost.cs` ; second appel à `SetPaused` dans `Host` ; essais non commités) puis réussir.
+  - Aucun changement de comportement du jeu.
+- Fichiers de départ : `docs/ARCHITECTURE.md` (« Modules » ~5, « Règles » ~27, « Frontière client » ~46, « Flux d'une commande » ~69, « Threads » ~84, « Chemins de présentation » ~94, « Points d'extension » ~109, « Couplages à surveiller » ~120), `src/RacingGame.Physics.Headless/FrontiereScenarios.cs`, `ArchitectureScenarios.cs`, puis les documents du contrat (titres par grep).
+- Scénarios d'itération : `RG_ONLY=frontière|architecture` ; fin de prompt : `python -I tools/check_docs.py`, `RG_ONLY=frontière|architecture`, recherches de la section « Contrôles de fin de prompt » du contrat.
+- Critère de sortie : contrôles verts et recherches vides ; liste des documents modifiés dans le compte rendu.

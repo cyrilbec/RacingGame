@@ -1,12 +1,7 @@
-# Prompt 24 — Clients déplacés et renommés
+# Prompt 24 — Finalisation
 
-Modèle : Sonnet, thinking low
+Modèle : Haiku, thinking low
 
-Contrats à lire : [contrat-rangement.md](contrat-rangement.md).
-
-- Objectif et périmètre : section « Clients » du contrat : deux commits de `git mv` purs (Godot, Unreal), puis un commit de renommage (projet, solution Godot, `assembly_name`, espaces de noms `RacingGame.Client` → `RacingGame.Client.Godot`) et de corrections de chemins (liste du contrat). Les fichiers `.uid` et `.import` suivent leur fichier.
-  - `ArchitectureScenarios` et `FrontiereScenarios` : nom `RacingGame.Client.Godot`, dossier `src/clients/…` ; aucune règle assouplie.
-  - Cache Godot (`.godot/`) reconstruit : `--headless --import` avant la première vérification.
-- Fichiers de départ : ceux de la liste du contrat ; `src/RacingGame.Client/project.godot` (~23).
-- Scénarios d'itération : `RG_ONLY=architecture|frontière` ; fin de prompt : headless complet, `dotnet build RacingGame.sln`, build du client Godot, `verify_imola_stage.gd`, `./tools/unreal/build.ps1` si Unreal est présent.
-- Critère de sortie : plus aucune occurrence de `src/RacingGame.Client` ni `src/RacingGame.Unreal` hors `docs/` (prompt 27) et archives ; contrôles verts.
+- Objectif et périmètre : finalisation seulement (pas de fonctionnalité). Validation complète (`AGENTS.md`) : suite headless complète puis `./tools/verify-quick.ps1` complet ; `./tools/native/publish-host.ps1` et `./tools/unreal/build.ps1` si Unreal est présent (l'API C n'a pas changé : le client Unreal doit encore compiler ; absent : validation partielle signalée) ; corrections éventuelles (code délicat : sous-agent `sonnet` demandé explicitement) ; archivage du plan (`docs/plans/README.md`, « Fin de prompt et fin de plan »).
+- Porte d'essai (règle commune) : depuis le launcher, Porsche 911 GT3 Cup, Imola, pluie, lancer Godot ; aucun menu ni écran de réglage dans Godot ; gain FFB changé en roulant par les boutons du volant, valeur affichée au HUD ; Échap : pause ; Échap : décompte puis reprise ; Maj+Échap : quitter ; de retour dans le launcher, le gain est celui réglé en roulant. Puis Godot seul (F5) : dernière partie, même pause. Puis un rejeu : Espace, Page haut, Retour arrière, caméra libre (F9, souris).
+- Critère de sortie : validation complète verte, essai confirmé, plan archivé, essais restants listés dans le compte rendu.

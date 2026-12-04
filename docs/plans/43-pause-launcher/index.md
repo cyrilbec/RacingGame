@@ -1,0 +1,36 @@
+# Chantier « Pause dans le launcher » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait passer le launcher devant le jeu ; les options s'y règlent à distance, appliquées par le jeu, puis « Reprendre » rend la main avec le décompte. Suites : plans 44 (Unreal), 45 (rangement).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 43-pause-launcher
+
+## Règles communes
+
+- Préalable : plan 25 fusionné dans `main` ; branche `feature/pause-launcher` tirée de `main` à jour. Noms de l'hôte : ceux du contrat, jamais réinventés.
+- Le jeu reste seul écrivain de ses réglages et seul à tenir le volant ; le launcher règle par `set` ; lien, pause et séquence de fenêtre sont dans `Host`, jamais dans le launcher ni dans le client.
+- Scénarios écrits d'abord (prompt 02) : valeurs attendues et seuils intouchables ; un prompt d'implémentation peut corriger la mécanique d'un scénario (préparation, délai, ordre d'appel) qui contredit le contrat, et le dit dans son compte rendu.
+- Porte d'essai (prompts marqués « essai en jeu ») : le sous-agent prépare l'essai puis rend `Bloqué (information manquante : essai — commandes et attendus)` sans commit ; relancé avec la réponse de l'utilisateur, il corrige ou conclut. Prompt 01 en échec : le plan s'arrête.
+- Validation : scénarios ciblés de chaque prompt ; prompt 01 validé par son essai, sans scénario ni commit.
+
+## Contrats figés
+
+- [contrat-lien.md](contrat-lien.md) : tube et messages, types, premier plan, pause liée, côté launcher, scénarios « lien : ».
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Essai matériel : premier plan et retour](prompt-01.md) — À faire — essai en jeu
+- [Prompt 02 — Scénarios « lien : » et surfaces vides](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Lien : tube, messages et options à distance](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Pause liée dans l'hôte](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Launcher : pause en jeu](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Revue du diff](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Documentation](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
