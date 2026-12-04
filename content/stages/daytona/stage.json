@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Daytona International Speedway",
+  "route": "route.json",
+  "terrain": "terrain.bin",
+  "visual": "daytona.glb",
+  "obstacles": "obstacles.json",
+  "preferEarlierTerrainTriangles": true,
+  "timing": {
+    "spawnStationMeters": 5,
+    "startStationMeters": 35.0,
+    "checkpointsMeters": [
+      1780.2431,
+      3822.7635
+    ],
+    "finishStationMeters": 5736.3036,
+    "gateHalfWidthMeters": 39,
+    "gateHalfHeightMeters": 4
+  },
+  "water": {
+    "map": "water.bin",
+    "halfWidthMeters": 12
+  },
+  "rubber": {
+    "map": "rubber.bin",
+    "halfWidthMeters": 12,
+    "depositPerJoule": 2.7874594E-06,
+    "marblesPerJoule": 1.9156691E-06
+  }
+}

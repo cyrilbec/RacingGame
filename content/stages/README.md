@@ -74,6 +74,18 @@ Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu char
 
 Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py), voir [Importer un circuit Assetto Corsa](#importer-un-circuit-assetto-corsa). La route fait 5 843 m. Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 2 197 m et 4 386 m et l’arrivée à 5 843 m ; la demi-largeur des portes est de 24 m. Le package contient `materials.json` et `materials/` (sols multicouches), `road_materials.json`, `materials_look.json`, `vegetation.json` (3 099 arbres 3D) et `far_height.bin`. Les droits de redistribution du mod restent à vérifier : [attribution.json](sebring/attribution.json) le rappelle.
 
+## Daytona International Speedway
+
+Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin` et `materials.json` (sols multicouches). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
+
+Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
+
+```powershell
+./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona -Layout sportscar -Id daytona -Name "Daytona International Speedway" -Exclude "^(heli_|blimp|plane|audiosources)" -SurfaceMap tools/content/assetto_corsa/surface-maps/daytona.json -ImportGodot
+```
+
+Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ignorée`. Ce fichier est écarté par `-Exclude` et ne fait pas partie de la piste ; l’avertissement est émis avant le filtre, il est donc sans effet sur le package. Aucune clé de surface inconnue et aucun maillage abandonné.
+
 ## Importer un circuit Assetto Corsa
 
 [tools/content/assetto_corsa/import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py) convertit le dossier d’un mod AC, circuit fermé ou spéciale point à point, en package ci-dessus (Python 3, NumPy et Pillow ; [README de l’outil](../../tools/content/assetto_corsa/README.md)). Placez le mod **hors** de `src/clients/RacingGame.Client.Godot/` (Godot importerait les textures et les `.kn5`) ou ajoutez un fichier `.gdignore` dans son dossier. Procédure pas à pas : [guide d’import](../../docs/import-circuit-assetto-corsa.md).
