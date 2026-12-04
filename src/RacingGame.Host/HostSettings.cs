@@ -56,6 +56,8 @@ public sealed record SimulationSettingsView(int FrequencyHz, int ForceFeedbackHz
 public sealed record UserSettingsView
 {
     public float InteriorFovDegrees { get; init; }
+    /// <summary>FOV de la vue capot choisi par l'utilisateur ; null = celui du manifeste (plan 42).</summary>
+    public float? HoodFovDegrees { get; init; }
     public float ViewMotionPercent { get; init; }
     public SeatView Seat { get; init; }
     public int? AbsLevel { get; init; }
@@ -212,6 +214,7 @@ public sealed partial class HostSettings
     private static UserSettingsView ViewOf(VehicleUserSettings s) => new()
     {
         InteriorFovDegrees = s.InteriorFovDegrees,
+        HoodFovDegrees = s.HoodFovDegrees,
         ViewMotionPercent = s.ViewMotionPercent,
         Seat = new SeatView(s.Seat.ForwardMeters, s.Seat.UpMeters, s.Seat.PitchDegrees),
         AbsLevel = s.AbsLevel,

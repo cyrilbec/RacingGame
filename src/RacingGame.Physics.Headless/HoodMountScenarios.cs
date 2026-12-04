@@ -148,9 +148,12 @@ internal static class HoodMountScenarios
         }
         HoodMountPresentation end = d.Presentation();
         Check(end.Steps - at.Steps == n && end.Steps == 500 + n, $"somme : pas comptés {end.Steps - at.Steps} au lieu de {n}");
-        Check(Math.Abs(end.PitchSum - at.PitchSum - n * (double)end.PitchRad) < 1e-9, "somme : PitchSum = N · tangage à 1e-9 près");
-        Check(Math.Abs(end.RollSum - at.RollSum - n * (double)end.RollRad) < 1e-9, "somme : RollSum = N · roulis à 1e-9 près");
-        Check(Math.Abs(end.HeaveSum - at.HeaveSum - n * (double)end.HeaveMeters) < 1e-9, "somme : HeaveSum = N · pompage à 1e-9 près");
+        // Les sommes cumulent l'état double ; PitchRad, RollRad et HeaveMeters en sont l'arrondi float (demi-ulp relatif 2^-24) :
+        // N fois cet arrondi s'ajoute à la tolérance de 1e-9 (butée angulaire = degrés × π / 180, non représentable en float).
+        static double Tolerance(int count, float value) => 1e-9 + count * Math.Abs((double)value) * Math.Pow(2, -24);
+        Check(Math.Abs(end.PitchSum - at.PitchSum - n * (double)end.PitchRad) < Tolerance(n, end.PitchRad), "somme : PitchSum = N · tangage (arrondi float compris)");
+        Check(Math.Abs(end.RollSum - at.RollSum - n * (double)end.RollRad) < Tolerance(n, end.RollRad), "somme : RollSum = N · roulis (arrondi float compris)");
+        Check(Math.Abs(end.HeaveSum - at.HeaveSum - n * (double)end.HeaveMeters) < Tolerance(n, end.HeaveMeters), "somme : HeaveSum = N · pompage (arrondi float compris)");
     }
 
     private static void Sampler()

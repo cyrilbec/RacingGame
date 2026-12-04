@@ -47,4 +47,4 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — Fait — validation différée, essai en jeu
 - [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — Fait — validation différée, essai en jeu
 - [Prompt 09 — Revue du diff](prompt-09.md) — Fait — revue par relecture
-- [Prompt 10 — Finalisation](prompt-10.md) — Fait — validation différée, plan non archivé
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — validé et archivé le 2026-12-04 hors plan : six échecs de la validation complète corrigés (HoodMountSampler interne, HoodFovDegrees dans UserSettingsView, VehicleHoodCameraConfiguration et ControlsScreen.View sortis des fichiers de plus de 500 lignes, attentes de test alignées sur le contrat : roulis autour de l'axe de visée, sommes à l'arrondi float, manifeste sans bloc construit)

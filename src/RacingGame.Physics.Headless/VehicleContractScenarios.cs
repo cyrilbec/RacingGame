@@ -284,7 +284,10 @@ internal static partial class VehicleContractScenarios
     public static void HoodCamera(string manifestPath)
     {
         string text = File.ReadAllText(manifestPath);
-        Require(LoadText(text).Visual.ResolveHoodCamera() is null, "sans visual.hoodCamera, pas de bloc capot");
+        // Les manifestes du dépôt portent le bloc depuis le prompt 07 du plan 42 : le cas « absent » le retire.
+        JsonNode absent = JsonNode.Parse(text)!;
+        absent["visual"]!.AsObject().Remove("hoodCamera");
+        Require(LoadText(absent.ToJsonString()).Visual.ResolveHoodCamera() is null, "sans visual.hoodCamera, pas de bloc capot");
 
         JsonObject FullBlock() => JsonNode.Parse(HoodCameraBlock)!.AsObject();
 

@@ -6,7 +6,7 @@ namespace RacingGame.Host.Presentation;
 /// <summary>
 /// Per-frame average of the hood camera support: (pitch, roll, heave) = (Sum - previous Sum) / (Steps - previous Steps).
 /// </summary>
-public sealed class HoodMountSampler
+internal sealed class HoodMountSampler
 {
     private bool _has;
     private long _attempt, _steps;

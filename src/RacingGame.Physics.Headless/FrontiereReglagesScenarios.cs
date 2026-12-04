@@ -263,6 +263,7 @@ internal static class FrontiereReglagesScenarios
     private static UserSettingsView ViewOf(VehicleUserSettings s) => new()
     {
         InteriorFovDegrees = s.InteriorFovDegrees,
+        HoodFovDegrees = s.HoodFovDegrees,
         ViewMotionPercent = s.ViewMotionPercent,
         Seat = new SeatView(s.Seat.ForwardMeters, s.Seat.UpMeters, s.Seat.PitchDegrees),
         AbsLevel = s.AbsLevel,
