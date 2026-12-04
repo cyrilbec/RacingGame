@@ -25,6 +25,11 @@ public static class EngineLaunch
         return (fileName, arguments.Replace("{link}", linkName, StringComparison.Ordinal));
     }
 
+    /// <summary>Éditeur Unreal (variable <c>RACINGGAME_UNREAL</c>, sinon plus haute version 5.5 au moins sous <c>Epic Games</c>) ; null si absent.</summary>
+    public static string? FindUnrealEditor() => throw new NotImplementedException();
+
+    internal static string? FindUnrealEditor(string? unrealVariable, IReadOnlyList<string> epicGamesRoots) => throw new NotImplementedException();
+
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
     public static string? FindRepositoryRoot(string startDirectory)
     {

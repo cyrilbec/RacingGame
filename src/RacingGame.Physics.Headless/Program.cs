@@ -314,6 +314,7 @@ Run("options : requête de session (JSON, ApplyTo, version, LoadLast)", OptionsS
 Run("options : verrou (TryAcquire, IsHeld, OwnsUserData)", OptionsScenarios.Verrou);
 Run("options : lecture seule (verrou tiers)", OptionsScenarios.LectureSeule);
 Run("options : lancement moteur (substitution des arguments)", OptionsScenarios.LancementMoteur);
+Run("options : moteur Unreal (FindUnrealEditor, arguments -session et -link)", OptionsScenarios.MoteurUnreal);
 Run("options : partie lancée (EngineSession simulée)", OptionsScenarios.PartieLancee);
 Run("pause : arbitre (raisons Editing, Replay, User dans tous les ordres)", PauseScenarios.Arbitre);
 Run("pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)", PauseScenarios.Echap);
@@ -372,6 +373,12 @@ Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier pa
 Run("natif : informations de session (rg_host_session_info, égalités au bit près)", NativeHostScenarios.VerifySessionInfo);
 Run("natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)", NativeHostScenarios.VerifyHeader);
 Run("natif : empreinte du solveur (Porsche 992 Cup, Imola, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
+Run("natif : requête de session (session_path, dernière partie, identifiants seuls, rg_session_resolve)", NativeHostScenarios.VerifySessionRequest);
+Run("natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_data)", NativeHostScenarios.VerifyUserDataLock);
+Run("natif : lien (link_name, hello unreal, pause_state 3, resume)", NativeHostScenarios.VerifyLink);
+Run("natif : souris et affichage (rg_host_notify_pointer, qualité, mode)", NativeHostScenarios.VerifyPointerAndDisplay);
+Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
+Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>

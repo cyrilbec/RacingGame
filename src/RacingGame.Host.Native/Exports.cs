@@ -185,6 +185,20 @@ internal static unsafe class Exports
         }
     }
 
+    [UnmanagedCallersOnly(EntryPoint = "rg_session_resolve", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SessionResolve(RgHostOptions* options, byte* vehicleId, int vehicleCapacity, byte* stageId, int stageCapacity) =>
+        ExportErrors.Fail(ExportErrors.Internal, "non implémenté");
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_notify_pointer", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int NotifyPointer(nint handle, int kind, float x, float y) =>
+        ExportErrors.Fail(ExportErrors.Internal, "non implémenté");
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_render_quality", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int RenderQuality(nint handle) => ExportErrors.Fail(ExportErrors.Internal, "non implémenté");
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_display_mode", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int DisplayMode(nint handle) => ExportErrors.Fail(ExportErrors.Internal, "non implémenté");
+
     /// <summary>Poignée nulle ou libérée : <see cref="ArgumentException"/> (code -1).</summary>
     private static NativeHost Resolve(nint handle)
     {

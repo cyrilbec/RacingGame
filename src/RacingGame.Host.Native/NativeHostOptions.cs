@@ -17,4 +17,8 @@ internal sealed record NativeHostOptions
     public bool Focused { get; init; } = true;
     public Func<int, bool>? IsKeyDown { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
+    /// <summary>Lus depuis <c>rg_host_options</c> (API 2), pas encore utilisés.</summary>
+    public bool OwnsUserData { get; init; }
+    public string? SessionPath { get; init; }
+    public string? LinkName { get; init; }
 }

@@ -1,0 +1,452 @@
+using System.IO.Pipes;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using RacingGame.Controls;
+using RacingGame.Host;
+using RacingGame.Host.Native;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>
+/// Scénarios « natif : » de l'API C version 2 (plan 44, contrat-natif.md), écrits avant l'implémentation : rouges par leur attendu
+/// tant que les exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c> et les en-têtes ne sont pas faits.
+/// </summary>
+internal static unsafe partial class NativeHostScenarios
+{
+    private sealed class Utf8 : IDisposable
+    {
+        private readonly List<nint> _blocks = [];
+
+        public byte* Of(string? text)
+        {
+            if (text is null) return null;
+            nint block = Marshal.StringToCoTaskMemUTF8(text);
+            _blocks.Add(block);
+            return (byte*)block;
+        }
+
+        public void Dispose()
+        {
+            foreach (nint block in _blocks) Marshal.FreeCoTaskMem(block);
+        }
+    }
+
+    /// <summary>RACINGGAME_USERDATA pointe sur un dossier temporaire jusqu'à la fin du scénario.</summary>
+    private sealed class UserScope : IDisposable
+    {
+        private readonly string? _previous = Environment.GetEnvironmentVariable(HostPaths.UserDataVariable);
+
+        public UserScope()
+        {
+            Root = Path.Combine(Path.GetTempPath(), "rg-native2-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Root);
+            Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
+        }
+
+        public string Root { get; }
+
+        public string Sub(string name) => Directory.CreateDirectory(Path.Combine(Root, name)).FullName;
+
+        public void Dispose()
+        {
+            Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, _previous);
+            try { Directory.Delete(Root, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static RgHostOptions Make(Utf8 s, string clientRoot, string? userData, string? vehicle, string? stage, byte engine = 1) => new()
+    {
+        StructSize = (uint)sizeof(RgHostOptions),
+        ContentRoot = s.Of(clientRoot),
+        UserDataDir = s.Of(userData),
+        VehicleId = s.Of(vehicle),
+        StageId = s.Of(stage),
+        Engine = engine,
+        Focused = 1,
+    };
+
+    private static int CreateHost(RgHostOptions* o, out nint handle)
+    {
+        var create = (delegate* unmanaged[Cdecl]<RgHostOptions*, nint*, int>)&Exports.Create;
+        nint h = 0;
+        int code = create(o, &h);
+        handle = h;
+        return code;
+    }
+
+    private static void DestroyHost(nint handle)
+    {
+        var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
+        if (handle != 0) destroy(handle);
+    }
+
+    private static string LastError()
+    {
+        var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
+        byte* buffer = stackalloc byte[512];
+        return lastError(buffer, 512) > 0 ? Str(buffer) ?? "" : "";
+    }
+
+    /// <summary>Véhicule et circuit du catalogue autres que les défauts de « options : requête de session ».</summary>
+    private static (string Vehicle, string Stage) NonDefaultPair(string clientRoot)
+    {
+        DirectoryHostContent content = new(clientRoot, Path.Combine(Path.GetTempPath(), "rg-native2-catalog"));
+        VehicleOption[] vehicles = HostSettings.Vehicles(content);
+        StageOption[] stages = HostSettings.Stages(content);
+        Require(vehicles.Length > 1 && stages.Length > 1, "le contenu du client offre au moins deux véhicules et deux circuits");
+        return (Path.GetFileName(Path.GetDirectoryName(vehicles[1].ManifestPath))!, stages[1].Id);
+    }
+
+    private static SessionRequest RequestOf(string vehicle, string stage) => new()
+    {
+        VehicleId = vehicle, StageId = stage, Conditions = HostConditions.Dry,
+    };
+
+    private static (string? Vehicle, string? Stage) SessionOf(nint handle)
+    {
+        var sessionInfo = (delegate* unmanaged[Cdecl]<nint, RgSessionInfo**, int>)&Exports.SessionInfoExport;
+        RgSessionInfo* info = null;
+        Require(sessionInfo(handle, &info) == 0 && info != null, "rg_host_session_info");
+        return (Str(info->Vehicle.Id), Str(info->Stage.Id));
+    }
+
+    /// <summary>Contrat : 17 exports, dont les quatre de la version 2.</summary>
+    private static void RequireSeventeenExports()
+    {
+        string[] names =
+        [
+            .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+                .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
+        ];
+        Require(names.Length == 17, $"{names.Length} exports (attendu 17)");
+        foreach (string added in new[] { "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode" })
+            Require(names.Contains(added), $"export {added} absent");
+        string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
+        int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
+        Require(declared == 17, $"rg_host.h déclare {declared} fonctions (attendu 17)");
+    }
+
+    /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
+    public static void VerifySessionRequest()
+    {
+        var sessionResolve = (delegate* unmanaged[Cdecl]<RgHostOptions*, byte*, int, byte*, int, int>)&Exports.SessionResolve;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        (string vehicle, string stage) = NonDefaultPair(clientRoot);
+        using UserScope scope = new();
+        using Utf8 s = new();
+        string userData = scope.Sub("user"), requestPath = Path.Combine(scope.Sub("req"), "demande.json");
+        RequestOf(vehicle, stage).Save(requestPath);
+        byte* pathBytes = s.Of(requestPath);
+
+        RgHostOptions byPath = Make(s, clientRoot, userData, null, null);
+        byPath.SessionPath = pathBytes;
+        int code = CreateHost(&byPath, out nint handle);
+        try
+        {
+            Require(code == 0 && handle != 0, $"session_path : {code} (attendu 0) {LastError()}");
+            (string? v, string? st) = SessionOf(handle);
+            Require(v == vehicle && st == stage, $"session_path : {v} / {st} (attendu {vehicle} / {stage})");
+        }
+        finally { DestroyHost(handle); }
+
+        // Sans chemin ni identifiants : dernière partie (session-request.json du dossier utilisateur).
+        RequestOf(vehicle, stage).Save(Path.Combine(userData, SessionRequest.FileName));
+        RgHostOptions last = Make(s, clientRoot, userData, null, null);
+        code = CreateHost(&last, out handle);
+        try
+        {
+            Require(code == 0 && handle != 0, $"dernière partie : {code} (attendu 0) {LastError()}");
+            (string? v, string? st) = SessionOf(handle);
+            Require(v == vehicle && st == stage, $"dernière partie : {v} / {st} (attendu {vehicle} / {stage})");
+        }
+        finally { DestroyHost(handle); }
+
+        RgHostOptions onlyVehicle = Make(s, clientRoot, userData, vehicle, null);
+        Require(CreateHost(&onlyVehicle, out handle) == -1 && handle == 0, "véhicule sans circuit : -1 attendu");
+        RgHostOptions onlyStage = Make(s, clientRoot, userData, null, stage);
+        Require(CreateHost(&onlyStage, out handle) == -1 && handle == 0, "circuit sans véhicule : -1 attendu");
+        RgHostOptions missing = Make(s, clientRoot, userData, null, null);
+        missing.SessionPath = s.Of(Path.Combine(scope.Root, "absent.json"));
+        code = CreateHost(&missing, out handle);
+        DestroyHost(handle);
+        Require(code == -3, $"fichier de requête absent : {code} (attendu -3)");
+
+        // rg_session_resolve : mêmes identifiants, sans verrou ni thread résiduel.
+        byte* vehicleOut = stackalloc byte[128];
+        byte* stageOut = stackalloc byte[128];
+        int threadsBefore = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
+        byPath.OwnsUserData = 1;
+        code = sessionResolve(&byPath, vehicleOut, 128, stageOut, 128);
+        Require(code == 0, $"rg_session_resolve : {code} (attendu 0) {LastError()}");
+        Require(Str(vehicleOut) == vehicle && Str(stageOut) == stage, $"rg_session_resolve : {Str(vehicleOut)} / {Str(stageOut)}");
+        Require(!UserDataLock.IsHeld(userData), "rg_session_resolve ne prend aucun verrou");
+        RgHostOptions viaLast = Make(s, clientRoot, userData, null, null);
+        Require(sessionResolve(&viaLast, vehicleOut, 128, stageOut, 128) == 0 && Str(vehicleOut) == vehicle && Str(stageOut) == stage,
+            "rg_session_resolve sans chemin : dernière partie");
+        Require(sessionResolve(&byPath, vehicleOut, 1, stageOut, 128) == -1, "capacité de 1 octet : -1 attendu");
+        int threadsAfter = threadsBefore;
+        for (int i = 0; i < 20; i++)
+        {
+            threadsAfter = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
+            if (Math.Abs(threadsAfter - threadsBefore) <= 1) break;
+            Thread.Sleep(100);
+        }
+        Require(Math.Abs(threadsAfter - threadsBefore) <= 1, $"rg_session_resolve : threads {threadsBefore} -> {threadsAfter}");
+        Console.WriteLine($"    requête de session : {vehicle} / {stage} par chemin et par dernière partie, 3 erreurs, résolution sans hôte");
+    }
+
+    /// <summary>Dossier du moteur sous RACINGGAME_USERDATA, commandes de Godot copiées, verrou pris par l'hôte.</summary>
+    public static void VerifyUserDataLock()
+    {
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        using UserScope scope = new();
+        using Utf8 s = new();
+        string godotControls = Path.Combine(HostPaths.EngineDirectory(HostEngine.Godot), "controls", "controls-profiles.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(godotControls)!);
+        File.WriteAllText(godotControls, "{\"p\":1}");
+        RgHostOptions o = Make(s, clientRoot, null, VehicleId, StageId);
+        o.OwnsUserData = 1;
+        int code = CreateHost(&o, out nint first);
+        nint second = 0, third = 0;
+        try
+        {
+            Require(code == 0 && first != 0, $"création avec user_data_dir NULL : {code} (attendu 0) {LastError()}");
+            string unrealDir = Path.Combine(scope.Root, "unreal");
+            Require(Directory.Exists(unrealDir), $"dossier Unreal {unrealDir} absent");
+            Require(File.Exists(Path.Combine(unrealDir, "controls", "controls-profiles.json")), "commandes de Godot non copiées dans le dossier Unreal");
+            code = CreateHost(&o, out second);
+            Require(code == -2 && second == 0, $"seconde création avec verrou : {code} (attendu -2)");
+            Require(LastError().Length > 0, "rg_last_error vide après le refus du verrou");
+            DestroyHost(first);
+            first = 0;
+            code = CreateHost(&o, out third);
+            Require(code == 0 && third != 0, $"création après rg_host_destroy : {code} (attendu 0) {LastError()}");
+        }
+        finally
+        {
+            DestroyHost(first); DestroyHost(second); DestroyHost(third);
+        }
+        Console.WriteLine("    dossier et verrou : dossier Unreal, commandes copiées, -2 puis 0 après destruction");
+    }
+
+    /// <summary>link_name : hello d'Unreal, Échap lié → pause_state 3, resume → 2 puis 0.</summary>
+    public static void VerifyLink()
+    {
+        var start = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.Start;
+        var tick = (delegate* unmanaged[Cdecl]<nint, double, FrameView*, int>)&Exports.Tick;
+        var notifyKey = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.NotifyKey;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        using UserScope scope = new();
+        using Utf8 s = new();
+        string userData = scope.Sub("user");
+
+        // hello : le moteur annoncé est « unreal » (serveur brut, pour lire la ligne).
+        string rawName = $"RacingGame.Link.Test.{Environment.ProcessId}.native-raw";
+        using (NamedPipeServerStream raw = new(rawName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
+        {
+            Task connected = raw.WaitForConnectionAsync();
+            RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId);
+            o.LinkName = s.Of(rawName);
+            int code = CreateHost(&o, out nint handle);
+            try
+            {
+                Require(code == 0 && handle != 0, $"link_name : {code} (attendu 0) {LastError()}");
+                Require(start(handle) == 0, "rg_host_start avec lien");
+                Require(connected.Wait(2000), "le jeu ne s'est pas connecté au tube");
+                byte[] buffer = new byte[512];
+                Task<int> read = raw.ReadAsync(buffer, 0, buffer.Length);
+                Require(read.Wait(2000), "aucune ligne hello reçue");
+                string line = Encoding.UTF8.GetString(buffer, 0, read.Result).Split('\n')[0];
+                Require(LinkProtocol.Parse(line) is HelloMessage { Engine: "unreal" } hello && hello.Pid == Environment.ProcessId,
+                    $"hello attendu avec le moteur « unreal » : {line}");
+            }
+            finally { DestroyHost(handle); }
+        }
+
+        using LauncherLink link = LauncherLink.Create($"RacingGame.Link.Test.{Environment.ProcessId}.native", 0);
+        RgHostOptions linked = Make(s, clientRoot, userData, VehicleId, StageId);
+        linked.LinkName = s.Of(link.Name);
+        int created = CreateHost(&linked, out nint host);
+        FrameView* viewBlock = null;
+        try
+        {
+            Require(created == 0 && host != 0, $"création liée : {created} (attendu 0) {LastError()}");
+            Require(start(host) == 0, "rg_host_start");
+            FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
+            viewBlock = view;
+            bool Pump(Func<bool> done, string what)
+            {
+                System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.Elapsed.TotalSeconds < 2)
+                {
+                    Require(tick(host, 0.008, view) == 0, "rg_host_tick");
+                    link.Update();
+                    while (link.TryRead(out _)) { }
+                    if (done()) return true;
+                    Thread.Sleep(1);
+                }
+                throw new InvalidOperationException("délai de 2 s dépassé : " + what);
+            }
+            Pump(() => link.IsConnected && link.GamePid == Environment.ProcessId, "hello reçu par le launcher");
+            Require(notifyKey(host, HostKeys.Escape) == 0, "rg_host_notify_key Échap");
+            Pump(() => view->PauseState == (byte)HostPauseState.PausedInLauncher, "pause_state 3 après Échap lié");
+            link.Send(new ResumeMessage());
+            Pump(() => view->PauseState == (byte)HostPauseState.Resuming, "pause_state 2 après resume");
+            for (int i = 0; i < 8; i++) Require(tick(host, 0.5, view) == 0, "rg_host_tick (décompte)");
+            for (int i = 0; i < 10; i++) Require(tick(host, 0.008, view) == 0, "rg_host_tick (reprise)");
+            Require(view->PauseState == (byte)HostPauseState.Running, $"pause_state {view->PauseState} après le décompte (attendu 0)");
+        }
+        finally
+        {
+            DestroyHost(host);
+            NativeMemory.Free(viewBlock);
+        }
+        Console.WriteLine("    lien natif : hello unreal, pause_state 3 puis 2 puis 0");
+    }
+
+    /// <summary>Souris : kind hors plage refusé, même caméra libre que GameHost.NotifyPointer, qualité et mode lus dans les réglages.</summary>
+    public static void VerifyPointerAndDisplay()
+    {
+        var start = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.Start;
+        var tick = (delegate* unmanaged[Cdecl]<nint, double, FrameView*, int>)&Exports.Tick;
+        var sendAction = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.SendAction;
+        var notifyPointer = (delegate* unmanaged[Cdecl]<nint, int, float, float, int>)&Exports.NotifyPointer;
+        var renderQuality = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderQuality;
+        var displayMode = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.DisplayMode;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        using UserScope scope = new();
+        using Utf8 s = new();
+        string userData = scope.Sub("user");
+        Require(RenderSettingsFile.Load(userData).With(quality: HostRenderQuality.Medium, display: HostDisplayMode.Windowed).Save(userData),
+            "réglages de rendu non écrits");
+        RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId);
+        int code = CreateHost(&o, out nint handle);
+        NativeHost reference = NativeHost.Create(o.ToManaged());
+        FrameView* viewA = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
+        FrameView viewB = default;
+        try
+        {
+            Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
+            Require(start(handle) == 0, "rg_host_start");
+            reference.Start();
+            Require(notifyPointer(handle, 6, 0f, 0f) == -1, "kind 6 : -1 attendu");
+            Require(notifyPointer(handle, -1, 0f, 0f) == -1, "kind -1 : -1 attendu");
+            Require(renderQuality(0) < 0 && displayMode(0) < 0, "poignée nulle : valeur négative attendue");
+            Require(renderQuality(handle) == (int)HostRenderQuality.Medium, $"rg_host_render_quality : {renderQuality(handle)} (attendu 1)");
+            Require(displayMode(handle) == (int)HostDisplayMode.Windowed, $"rg_host_display_mode : {displayMode(handle)} (attendu 0)");
+
+            void Frames(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Require(tick(handle, 1d / 60d, viewA) == 0, "rg_host_tick");
+                    reference.Tick(1d / 60d, ref viewB);
+                    Thread.Sleep(2);
+                }
+            }
+            Require(sendAction(handle, (int)HostAction.ToggleFreeCamera) == 0, "ToggleFreeCamera natif");
+            reference.Host.Commands.Send(HostAction.ToggleFreeCamera);
+            Frames(5);
+            System.Numerics.Quaternion before = viewA->Camera.Pose.Rotation;
+            (int Kind, float X, float Y)[] gestures =
+            [
+                ((int)HostPointerEvent.SecondaryDown, 0f, 0f), ((int)HostPointerEvent.Move, 60f, 10f),
+                ((int)HostPointerEvent.Wheel, 0f, 2f), ((int)HostPointerEvent.Move, -15f, 5f),
+            ];
+            foreach ((int kind, float x, float y) in gestures)
+            {
+                Require(notifyPointer(handle, kind, x, y) == 0, $"rg_host_notify_pointer {kind}");
+                reference.Host.NotifyPointer((HostPointerEvent)kind, x, y);
+            }
+            Frames(3);
+            Require(notifyPointer(handle, (int)HostPointerEvent.SecondaryUp, 0f, 0f) == 0, "rg_host_notify_pointer SecondaryUp");
+            reference.Host.NotifyPointer(HostPointerEvent.SecondaryUp, 0f, 0f);
+            Frames(2);
+            System.Numerics.Quaternion a = viewA->Camera.Pose.Rotation, b = viewB.Camera.Pose.Rotation;
+            Require(viewA->Camera.FreeActive == 1 && viewB.Camera.FreeActive == 1, "caméra libre active des deux côtés");
+            Require(a != before, "les gestes natifs n'ont pas orienté la caméra");
+            Require(MathF.Abs(a.X - b.X) < 1e-3f && MathF.Abs(a.Y - b.Y) < 1e-3f && MathF.Abs(a.Z - b.Z) < 1e-3f && MathF.Abs(a.W - b.W) < 1e-3f,
+                $"orientation native {a} différente de celle de GameHost.NotifyPointer {b}");
+        }
+        finally
+        {
+            reference.Dispose();
+            DestroyHost(handle);
+            NativeMemory.Free(viewA);
+        }
+        Console.WriteLine("    souris et affichage : kind 6 refusé, caméra libre identique, qualité 1 et fenêtre lues");
+    }
+
+    private static readonly (string Name, int Value)[] HeaderConstants =
+    [
+        ("RG_API_VERSION", 2),
+        ("RG_EVENT_ACTION", (int)HostEventKind.Action), ("RG_EVENT_NOTICE", (int)HostEventKind.Notice), ("RG_EVENT_COCKPIT", (int)HostEventKind.Cockpit),
+        ("RG_EVENT_SIMULATION_FAULT", (int)HostEventKind.SimulationFault), ("RG_EVENT_QUIT_REQUESTED", (int)HostEventKind.QuitRequested),
+        ("RG_PAUSE_RUNNING", (int)HostPauseState.Running), ("RG_PAUSE_PAUSED", (int)HostPauseState.Paused),
+        ("RG_PAUSE_RESUMING", (int)HostPauseState.Resuming), ("RG_PAUSE_IN_LAUNCHER", (int)HostPauseState.PausedInLauncher),
+        ("RG_POINTER_MOVE", (int)HostPointerEvent.Move), ("RG_POINTER_WHEEL", (int)HostPointerEvent.Wheel),
+        ("RG_POINTER_SECONDARY_DOWN", (int)HostPointerEvent.SecondaryDown), ("RG_POINTER_SECONDARY_UP", (int)HostPointerEvent.SecondaryUp),
+        ("RG_POINTER_MIDDLE_DOWN", (int)HostPointerEvent.MiddleDown), ("RG_POINTER_MIDDLE_UP", (int)HostPointerEvent.MiddleUp),
+        ("RG_QUALITY_LOW", (int)HostRenderQuality.Low), ("RG_QUALITY_MEDIUM", (int)HostRenderQuality.Medium),
+        ("RG_QUALITY_HIGH", (int)HostRenderQuality.High), ("RG_QUALITY_ULTRA", (int)HostRenderQuality.Ultra),
+        ("RG_DISPLAY_WINDOWED", (int)HostDisplayMode.Windowed), ("RG_DISPLAY_FULLSCREEN", (int)HostDisplayMode.Fullscreen),
+    ];
+
+    /// <summary>Chaque constante de rg_host.h (lu comme un texte) vaut l'énumération de Host.</summary>
+    public static void VerifyConstants()
+    {
+        string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
+        foreach ((string name, int expected) in HeaderConstants)
+        {
+            Match m = Regex.Match(header, @"^#define\s+" + name + @"\s+\(?(-?\d+)\)?", RegexOptions.Multiline);
+            Require(m.Success, $"{name} absent de rg_host.h");
+            Require(int.Parse(m.Groups[1].Value) == expected, $"{name} = {m.Groups[1].Value} (attendu {expected})");
+        }
+        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;"),
+            "rg_host_options : owns_user_data, session_path et link_name absents");
+        Console.WriteLine($"    constantes : {HeaderConstants.Length} valeurs égales aux énumérations de Host");
+    }
+
+    private static string KeyMacro(string name) =>
+        "RG_KEY_" + (name.StartsWith("Digit", StringComparison.Ordinal) ? name[5..] : Regex.Replace(name, "(?<=[a-z])(?=[A-Z])", "_").ToUpperInvariant());
+
+    /// <summary>rg_keys.h = HostKeys ; rg_win_keys.h : une entrée {0xCODE, RG_KEY_*} par touche, codes de balayage uniques.</summary>
+    public static void VerifyPhysicalPositions()
+    {
+        string include = Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!;
+        string keys = File.ReadAllText(Path.Combine(include, "rg_keys.h"));
+        (string Macro, int Value)[] constants =
+        [
+            .. typeof(HostKeys).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(int)).Select(f => (KeyMacro(f.Name), (int)f.GetRawConstantValue()!)),
+        ];
+        Require(constants.Length == 66, $"{constants.Length} constantes de HostKeys (attendu 66)");
+        MatchCollection defined = Regex.Matches(keys, @"^#define\s+(RG_KEY_\w+)\s+(\d+)", RegexOptions.Multiline);
+        Require(defined.Count == 66, $"rg_keys.h : {defined.Count} lignes RG_KEY_ (attendu 66)");
+        Dictionary<string, int> inHeader = defined.ToDictionary(m => m.Groups[1].Value, m => int.Parse(m.Groups[2].Value));
+        foreach ((string macro, int value) in constants)
+            Require(inHeader.TryGetValue(macro, out int actual) && actual == value, $"{macro} : {(inHeader.TryGetValue(macro, out int a) ? a : -1)} (attendu {value})");
+
+        string table = File.ReadAllText(Path.GetFullPath(Path.Combine(include, "..", "..", "..", "tools", "native", "bench", "rg_win_keys.h")));
+        MatchCollection entries = Regex.Matches(table, @"\{\s*(0x[0-9A-Fa-f]+)\s*,\s*(RG_KEY_\w+)\s*\}");
+        Require(entries.Count == 66, $"rg_win_keys.h : {entries.Count} entrées {{code de balayage, RG_KEY_*}} (attendu 66)");
+        Dictionary<string, int> scan = [];
+        foreach (Match m in entries)
+            Require(scan.TryAdd(m.Groups[2].Value, Convert.ToInt32(m.Groups[1].Value, 16)), $"{m.Groups[2].Value} en double");
+        Require(scan.Values.Distinct().Count() == 66, "code de balayage en double dans rg_win_keys.h");
+        foreach ((string macro, _) in constants) Require(scan.ContainsKey(macro), $"{macro} absent de rg_win_keys.h");
+        (string Macro, int Scan)[] references =
+        [
+            ("RG_KEY_A", 0x1E), ("RG_KEY_Q", 0x10), ("RG_KEY_W", 0x11), ("RG_KEY_Z", 0x2C), ("RG_KEY_M", 0x32), ("RG_KEY_SPACE", 0x39),
+            ("RG_KEY_ESCAPE", 0x01), ("RG_KEY_F1", 0x3B), ("RG_KEY_UP", 0xE048), ("RG_KEY_HOME", 0xE047), ("RG_KEY_PAGE_UP", 0xE049),
+            ("RG_KEY_END", 0xE04F), ("RG_KEY_PAGE_DOWN", 0xE051),
+        ];
+        foreach ((string macro, int code) in references)
+            Require(scan.TryGetValue(macro, out int actual) && actual == code, $"{macro} : 0x{(scan.TryGetValue(macro, out int a) ? a : 0):X} (attendu 0x{code:X})");
+        Console.WriteLine("    positions physiques : 66 touches, codes de balayage uniques, 13 références");
+    }
+}

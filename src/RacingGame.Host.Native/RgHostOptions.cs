@@ -17,10 +17,12 @@ internal unsafe struct RgHostOptions
     public byte Engine;
     public byte Audio;
     public byte Focused;
-    public byte Reserved0;
+    public byte OwnsUserData;
     public delegate* unmanaged[Cdecl]<int, nint, int> IsKeyDown;
     public delegate* unmanaged[Cdecl]<int, byte*, nint, void> Log;
     public nint User;
+    public byte* SessionPath;
+    public byte* LinkName;
 
     /// <summary>Copie les chaînes et enveloppe les rappels ; <see cref="ArgumentException"/> si la structure est invalide.</summary>
     internal readonly NativeHostOptions ToManaged()
@@ -44,6 +46,9 @@ internal unsafe struct RgHostOptions
             Focused = Focused != 0,
             IsKeyDown = isKeyDown == null ? null : key => isKeyDown(key, user) != 0,
             Log = log == null ? null : (level, message) => Invoke(log, (int)level, message, user),
+            OwnsUserData = OwnsUserData != 0,
+            SessionPath = Optional(SessionPath),
+            LinkName = Optional(LinkName),
         };
     }
 
