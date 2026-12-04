@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using RacingGame.Audio.Fmod;
 using RacingGame.Host;
 
 namespace RacingGame.Host.Native;
@@ -40,7 +39,7 @@ internal sealed class NativeHost : IDisposable
                 VehicleId = o.VehicleId,
                 StageId = o.StageId,
                 Controls = controls,
-                AudioBackendContextFactory = o.Audio ? (c => new FmodCoreAudioBackend(c.Profile, c.Banks, c.Warn)) : null,
+                Audio = o.Audio ? HostAudio.Fmod : HostAudio.None,
                 ReplayPath = o.ReplayPath,
                 Log = o.Log
             });

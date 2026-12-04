@@ -1,5 +1,4 @@
 using Godot;
-using RacingGame.Audio.Fmod;
 using RacingGame.Client.Assembly;
 using RacingGame.Client.Controls;
 using RacingGame.Client.ControlsUi;
@@ -82,7 +81,7 @@ public partial class RacingGameRoot : Node3D
             VehicleId = VehiclePackagePath.GetBaseDir().GetFile(),
             StageId = StagePackageId,
             Controls = controls.Service,
-            AudioBackendContextFactory = context => new FmodCoreAudioBackend(context.Profile, context.Banks, context.Warn),
+            Audio = HostAudio.Fmod,
             ReplayPath = Replay?.FilePath,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
             FuelLoadKg = FuelLoadKg,

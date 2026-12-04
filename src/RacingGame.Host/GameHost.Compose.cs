@@ -198,7 +198,14 @@ public sealed partial class GameHost
             StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
             return contextFactory(new AudioBackendContext(_audioProfile, banks, warn));
         }
-        return _options.AudioBackendFactory?.Invoke() ?? new NullAudioBackend();
+        if (_options.AudioBackendFactory is { } factory) return factory();
+        if (_options.Audio == HostAudio.Fmod)
+        {
+            Action<string> warn = message => Report(HostLogLevel.Warning, message);
+            StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn);
+        }
+        return new NullAudioBackend();
     }
 
     private void ApplyCameraSettings()

@@ -49,6 +49,9 @@ public readonly record struct CameraAnchors(Vector3 Hood, Vector3? Interior, Vec
 public readonly record struct ReplayStatus(bool UserPaused, bool Ended, double TimeScale, double SimulationSeconds,
     double DurationSeconds, int StepCount, long LatestTick, float StageProgress, bool AwaitingStart);
 
+/// <summary>Backend audio composé par l'hôte.</summary>
+public enum HostAudio { None = 0, Fmod = 1 }
+
 /// <summary>Tout ce que <see cref="GameHost"/> reçoit du moteur ; aucun type du moteur, aucun chemin « res:// ».</summary>
 public sealed record HostOptions
 {
@@ -57,7 +60,7 @@ public sealed record HostOptions
     public required string VehicleId { get; init; }
     public required string StageId { get; init; }
     public nint WindowHandle { get; init; }                         // 0 = pas de périphérique exclusif
-    public Func<IAudioBackend>? AudioBackendFactory { get; init; }  // null → NullAudioBackend
+    internal Func<IAudioBackend>? AudioBackendFactory { get; init; }  // null → NullAudioBackend
     public Func<nint, IReadOnlyList<IControlBackend>>? ControlBackendsFactory { get; init; } // reçoit WindowHandle
     internal IDriverCommandSource? DriverOverride { get; init; }      // IA, script ; null → périphériques
     /// <summary>Identifiants des véhicules adverses (31 au plus), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide = solo. Ignorés pendant un rejeu.</summary>
@@ -78,7 +81,9 @@ public sealed record HostOptions
     public HostConditions Conditions { get; init; } = HostConditions.Dry;
     internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
     internal RealtimeLoopOptions? LoopOptions { get; init; }
-    public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
+    internal Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
+    /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core + Studio.</summary>
+    public HostAudio Audio { get; init; } = HostAudio.None;
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     /// <summary>Position de l'œil de la caméra capot en repère caisse ISO (marqueur <c>HoodCamera</c> ou position heuristique) ; nul si indisponible.</summary>
     public Func<System.Numerics.Vector3?>? HoodMountProvider { get; init; }

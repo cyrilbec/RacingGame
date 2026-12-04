@@ -13,7 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
-    <ProjectReference Include="..\RacingGame.Audio.Fmod\RacingGame.Audio.Fmod.csproj" />
     <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
     <ProjectReference Include="..\RacingGame.Controls.DirectInput\RacingGame.Controls.DirectInput.csproj" />
   </ItemGroup>

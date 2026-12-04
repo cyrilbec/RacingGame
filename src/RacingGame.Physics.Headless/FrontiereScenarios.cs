@@ -9,10 +9,10 @@ using System.Xml.Linq;
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references (prompt 18): Physics, Session and Frontend are gone; Controls, ForceFeedback and Audio stay until plan 23.
+    // Client project references (prompt 18): Physics, Session and Frontend are gone; Controls and ForceFeedback stay until plan 23.
     private static readonly string[] ExpectedReferences =
     [
-        "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
+        "RacingGame.Controls", "RacingGame.Controls.DirectInput",
         "RacingGame.ForceFeedback", "RacingGame.Host",
     ];
 
