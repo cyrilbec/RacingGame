@@ -32,14 +32,17 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 02 : `PauseScenarios.Rig` (hôte de vérification, replay 60 s via `WriteReplay`) réutilisable par les prompts 07 à 09. Le prompt 10 remplit `HostUserData.Open(content, 0, null, backends)` (surcharge interne) ; `GameHost.Loop` (interne) sert aux tests de pause et de couple.
 - Prompt 02 : identifiants simulés `simulated:<fixture>` ; `ffb.mode` écrit par `nameof(FfbMode.…)` ; actions = noms de `ControlActionKind`.
 - Prompt 03 : `HostPaths.EngineDirectory(engine)` interne (sans création ni seed) ; `UserDataDirectory` appelle `SeedControls` à chaque fois (sans effet si le fichier existe). `GodotContentStore` lit tout via `DirectoryHostContent` ; `ResPath` reste pour le visuel.
-- Prompt 03 : `verify_ffb_ui.gd`, `verify_stage_replay.gd`, `verify_fuel_menu.gd` lisent encore `user://` (non migrés) ; `render_quality.cfg` reste en `user://` jusqu'au prompt 04.
+- Prompt 03 : `verify_ffb_ui.gd`, `verify_stage_replay.gd`, `verify_fuel_menu.gd` lisent encore `user://` (non migrés).
+- Prompt 04 : `OptionCatalog` est une table d'`OptionEntry` (un fichier par groupe). `Open(content, ControlsService)` est interne ; `Controls` est nul hors `HostUserData` ; le prompt 05 ajoute ses groupes par `Add` dans `OptionCatalog.<Groupe>.cs`. `HostUserData.Controls` lève NotImplementedException jusqu'au prompt 10 ; `IsReadOnly` est faux jusqu'au prompt 06.
+- Prompt 04 : `HostSettings` expose `Simulation`, `SetSimulationRate`, `RenderQuality`, `DisplayMode`, `SetRenderQuality`, `SetDisplayMode`, `ImportRenderQuality` (`render-settings.json`). `weather.scale`/`weather.water` ont pour ids l'indice ; `session.rubber` a `new`, `practice`, `race`. `HostJsonContext` est prêt pour `SessionRequest` (prompt 06).
+- Prompt 04 : `session-request.json` n'est pas encore écrit ; les choix véhicule et spéciale ne survivent à une réouverture que s'ils valent le défaut.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios « options : » et surfaces vides](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « pause : », « contrôles : », entrées et surfaces vides](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Dossier utilisateur et contenu hors moteur](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Catalogue : partie, météo, rendu, simulation](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Catalogue : partie, météo, rendu, simulation](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Catalogue : voiture, vue, commandes, retour de force](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Requête de session, verrou et lancement](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Entrées transmises et clavier composé par l'hôte](prompt-07.md) — À faire — dépend de 06
