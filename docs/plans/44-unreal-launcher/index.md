@@ -30,13 +30,16 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - Prompt 02 : le client Unreal ne compile plus contre `rg_host.h` (attendu jusqu'au prompt 04) ; `rg_win_keys.h` et `rg_keys.h` (62 lignes au lieu de 66) restent à faire au prompt 03, seul rouge restant : `natif : positions physiques`.
 - Prompt 03 : `rg_win_keys.h` a la table `{scan, RG_KEY_*}` (66 entrées, étendues `0xE000|code`, Shift/Ctrl/Alt = codes gauche), `rg_win_vk_from_key` (MapVirtualKeyW VSC_TO_VK_EX), `rg_win_vk_at(index)` et `rg_win_key_count` ; le client Unreal (prompt 05) doit les utiliser.
 - Prompt 03 : `rg_win_key_from_vk` est supprimée, remplacée par `rg_win_key_from_lparam(LPARAM)` (balayage + bit étendu de WM_KEYDOWN) ; `rg_bench.cpp` adapté ; `rg_keys.h` a 66 lignes, tous les scénarios `natif :` sont verts.
+- Prompt 04 : `URacingHostSubsystem::ResolveSession` et `FillOptions` (privé) portent `-session=`, `-link=` et les identifiants vides → NULL. `owns_user_data` = 1 seulement avec une fenêtre. `GetStatusMessage` / `SetStatusMessage` alimentent le HUD (contenu non importé, verrou refusé). `ApplyDisplaySettings()` est appelée par `ARacingGameMode::StartPlay` après `StartHost`.
+- Prompt 04 : les tests Unreal passent leurs identifiants par `Tests/HostTestSettings.h` (`FScopedHostSettings`, dossier temporaire) ; 3 tests verts (Lifecycle, Alignment, SessionPath). `Content/` est ignoré par git : `import-content.ps1` est un préalable local à `RacingGame.Host.Alignment` (déjà lancé dans ce worktree).
+- Prompt 04 : `RacingKeyboard.cpp` déjà adapté à `rg_win_keys.h` (`PollPressed` lit `rg_win_vk_at(i)`) pour compiler ; le reste du prompt 05 (souris, événements, HUD de pause) n'est pas fait. Fenêtre, verrou, `OpenLevel` et affichage non contrôlés en jeu.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios « natif : » de l'API 2 et surfaces vides](prompt-01.md) — Fait
 - [Prompt 02 — API C version 2 : requête, verrou, lien, souris, affichage](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Clavier par positions physiques](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Unreal : démarrage par requête de session](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Unreal : démarrage par requête de session](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Unreal : clavier, souris, pause et sortie](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Revue du diff](prompt-07.md) — À faire — dépend de 06
