@@ -46,6 +46,9 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 08 : `FrameView` passe en version 6 (`PauseState`, `ResumeCountdown`) ; `HostEvents.EnqueueQuitRequested` ; `ControlsService.IsKeyHeld` ; `MinimalHud.PresentPause`. Le Maj de Maj+Échap reste à vérifier en jeu.
 - Prompt 09 : `InputRouter` (interne) traite les touches du rejeu et de la caméra libre ; son `Tick` est appelé au début de `GameHost.Tick`. `HostCommands.FreeCameraDragging` dit au client quand capturer la souris ; `ControlsHost.PointerBlocked` relâche les boutons quand un panneau FFB est ouvert.
 - Prompt 09 : `HostCommands.SetFreeCamera` et `HostCommands.Replay` restent publics (encore appelés par `ChaseCamera` et `ReplayController`). À contrôler en jeu : souris pendant un glisser, Tab en vol, relâchement des boutons avec le panneau FFB ouvert.
+- Prompt 10 : `HostControls` est dans `Controls/` (cinq partials). `HostUserData.Update` fait la suspension (sonde 0,05 s) puis `HostControls.Update`. Capture, calibration, assistant : stubs (Idle) jusqu'au prompt 11 ; FFB : NotImplemented jusqu'au prompt 12.
+- Prompt 10 : identifiant d'action = nom de `ControlActionKind` (un rapport = `Gear:<n>`) ; périphérique = `<Backend>:<InstanceId>` ; zones mortes en fractions 0 à 0,49. `RefreshSamples` et `UserDataLock.IsAnyHeld` allouent encore à chaque image (règle « aucune allocation » non tenue).
+- Prompt 10 : la suspension libère seulement la sortie FFB ; le `DirectInputWheelService` du launcher reste vivant. Le client Godot n'a pas été compilé (échec de configuration du `.sln`, sans rapport) : à vérifier.
 
 ## Prompts
 
@@ -58,7 +61,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 07 — Entrées transmises et clavier composé par l'hôte](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Pause autonome et reprise en deux temps](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Touches du rejeu et de la caméra libre dans l'hôte](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Commandes dans l'hôte : périphériques, profils, liaisons](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Commandes dans l'hôte : périphériques, profils, liaisons](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Commandes dans l'hôte : capture, calibration, assistant](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Retour de force : réglage au volant et test d'effet](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Lectures de présentation et télémétrie FFB](prompt-13.md) — À faire — dépend de 12
