@@ -347,7 +347,10 @@ public partial class VehicleView
             OriginOffset = Vector3.Zero,
             Position = bounds.GetCenter(),
             MaxDistance = 300f,
-            CullMask = 0xFFFFFu & ~PlayerRenderLayer
+            CullMask = 0xFFFFFu & ~PlayerRenderLayer,
+            // Only the car receives this probe: without the mask, the road inside the box (2 m around the car) reflected it
+            // instead of the road probes and the sky, a visible rectangle on a wet track.
+            ReflectionMask = PlayerRenderLayer
         };
         AddChild(_bodyProbe);
     }
