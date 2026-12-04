@@ -1,6 +1,7 @@
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
+#include "RacingRenderQuality.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -221,6 +222,7 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	User->SetFullscreenMode(Mode == RG_DISPLAY_FULLSCREEN ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);   // jamais Fullscreen
 	User->SetOverallScalabilityLevel(FMath::Clamp(Quality, (int32)RG_QUALITY_LOW, (int32)RG_QUALITY_ULTRA));
 	User->ApplySettings(false);
+	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d"), Mode, Quality);
 }
 

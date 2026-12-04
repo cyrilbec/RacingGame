@@ -3,6 +3,7 @@
 #include "RacingEnvironment.h"
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
+#include "RacingRenderQuality.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -111,6 +112,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 		Settings->SetOverallScalabilityLevel(Quality);
 		Settings->ApplySettings(false);
 	}
+	RacingRender::ApplyQuality(Quality, Env);
 	bTaskOk = true;
 	return true;
 }

@@ -12,6 +12,7 @@
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "RacingRender.h"
+#include "RacingRenderQuality.h"
 #include "rg_host.h"
 
 ARacingEnvironment::ARacingEnvironment()
@@ -99,6 +100,7 @@ void ARacingEnvironment::BeginPlay()
 			}
 		}
 	}
+	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
 
