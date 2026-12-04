@@ -14,7 +14,7 @@ public sealed partial class OptionCatalog
     private StageOption[] _stages = [];
     private IReadOnlyList<OptionChoice> _vehicleChoices = NoChoices, _stageChoices = NoChoices;
     private Dictionary<string, IReadOnlyList<OptionChoice>> _compoundChoices = [];
-    private int _vehicleIndex, _stageIndex, _fuelIndex, _opponents;
+    private int _vehicleIndex, _stageIndex, _opponents;
     private double? _fuelLiters, _driverKg;
     private string? _opponentVehicle;
 
@@ -66,7 +66,6 @@ public sealed partial class OptionCatalog
         Add(new(new("session.compound", "session", "Gommes", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(Compound), v => WriteWeather(w => w with { Compound = v.Choice! }))
         { Choices = () => _compoundChoices[VehicleId], InRequest = true });
-        _fuelIndex = _entries.Count;
         Add(new(new("session.fuel", "session", "Carburant", OptionKind.Real, OptionApply.NextStart, 1, FuelMaxLiters(Vehicle), 1, "L"),
             () => OptionValue.Of(FuelLiters), v => { _fuelLiters = v.Number; return true; })
         { Enabled = () => Vehicle.FuelSimulated, InRequest = true });
@@ -95,9 +94,8 @@ public sealed partial class OptionCatalog
         _fuelLiters = null;
         _driverKg = null;
         if (_settings.Weather.Compound != Compound) WriteWeather(w => w with { Compound = Compound });
-        OptionEntry fuel = _entries[_fuelIndex];
-        fuel.Descriptor = fuel.Descriptor with { Max = FuelMaxLiters(Vehicle) };
-        if (_fuelIndex < _descriptors.Length) _descriptors[_fuelIndex] = fuel.Descriptor;
+        RefreshVehicleDescriptors();
+        BindCockpit();
     }
 
     /// <summary>Requête de session issue des valeurs en cours ; l'écriture sur disque est au prompt 06.</summary>

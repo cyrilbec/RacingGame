@@ -327,7 +327,7 @@ public sealed partial class ControlsService : IDisposable
         if (_editing || gain == ActiveProfile.Ffb.Gain) return;
         var candidate = Library.Clone();
         _gainBeforeChange ??= candidate.ActiveProfile.Ffb;
-        candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Gain = Math.Clamp(gain, 0, 100) };
+        candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Gain = Math.Clamp(gain, OptionBounds.FfbGainMin, OptionBounds.FfbGainMax) };
         Library = candidate;
         _feedback.Configure(ActiveProfile.Ffb);
         _gainSaveRemaining = 0.25;

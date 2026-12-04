@@ -219,6 +219,19 @@ public sealed partial class HostSettings
 
     public void ResetSeat() => Cockpit.ResetSeat();
 
+    public void SetHoodFov(float degrees) => Cockpit.SetHoodFov(degrees);
+
+    /// <summary>Niveaux de réglage de la cabine : mêmes valeurs, même magasin et même annonce que <c>CockpitAdjustments.Adjust</c>.</summary>
+    public void SetAbsLevel(int level) => Cockpit.SetAbsLevel(level);
+
+    public void SetTcLevel(int level) => Cockpit.SetTcLevel(level);
+
+    public void SetBrakeBiasOffset(float offsetPercent) => Cockpit.SetBrakeBiasOffset(offsetPercent);
+
+    public void SetThrottleLevel(int level) => Cockpit.SetThrottleLevel(level);
+
+    public void SetEngineMap(int index) => Cockpit.SetEngineMap(index);
+
     public void SetViewMotion(float percent) => Cockpit.SetViewMotion(percent);
 
     public void SetDamageMode(HostDamageMode mode) => Cockpit.SetDamageMode((DamageMode)mode);

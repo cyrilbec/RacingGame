@@ -27,46 +27,66 @@ public static class CockpitAdjustments
     public static CockpitStep Adjust(CockpitSpecs? cockpit, VehicleUserSettings current, ControlActionKind kind,
         float defaultFrontBrakePercent)
     {
-        VehicleUserSettings updated = current;
-        string message;
         switch (kind)
         {
             case ControlActionKind.AbsIncrease or ControlActionKind.AbsDecrease:
-                if (cockpit?.Abs is not { } abs) return Fixed(current, "ABS non réglable sur ce véhicule");
-                int absLevel = abs.Clamp((current.AbsLevel ?? abs.DefaultLevel) + (kind == ControlActionKind.AbsIncrease ? 1 : -1));
-                updated = current with { AbsLevel = absLevel == abs.DefaultLevel ? null : absLevel };
-                message = absLevel == 0 ? "ABS coupé" : $"ABS {absLevel}";
-                break;
+                return SetAbs(cockpit, current, (current.AbsLevel ?? cockpit?.Abs?.DefaultLevel ?? 0) + (kind == ControlActionKind.AbsIncrease ? 1 : -1));
             case ControlActionKind.TcIncrease or ControlActionKind.TcDecrease:
-                if (cockpit?.TractionControl is not { } tc) return Fixed(current, "Antipatinage non réglable sur ce véhicule");
-                int tcLevel = tc.Clamp((current.TcLevel ?? tc.DefaultLevel) + (kind == ControlActionKind.TcIncrease ? 1 : -1));
-                updated = current with { TcLevel = tcLevel == tc.DefaultLevel ? null : tcLevel };
-                message = tcLevel == 0 ? "Antipatinage coupé" : $"Antipatinage {tcLevel}";
-                break;
+                return SetTc(cockpit, current, (current.TcLevel ?? cockpit?.TractionControl?.DefaultLevel ?? 0) + (kind == ControlActionKind.TcIncrease ? 1 : -1));
             case ControlActionKind.BrakeBiasForward or ControlActionKind.BrakeBiasRearward:
-                if (cockpit?.BrakeBias is not { } bias) return Fixed(current, "Répartition de freinage non réglable sur ce véhicule");
-                float step = bias.StepPercent;
-                float offset = (current.BrakeBiasOffsetPercent ?? 0f) + (kind == ControlActionKind.BrakeBiasForward ? step : -step);
-                // Rounding to the step keeps repeated presses from drifting.
-                offset = bias.Clamp(MathF.Round(offset / step) * step);
-                updated = current with { BrakeBiasOffsetPercent = MathF.Abs(offset) < 1e-4f ? null : offset };
-                message = $"Répartition {defaultFrontBrakePercent + offset:0.0} % AV";
-                break;
+                float step = cockpit?.BrakeBias?.StepPercent ?? 0f;
+                return SetBrakeBias(cockpit, current, (current.BrakeBiasOffsetPercent ?? 0f) + (kind == ControlActionKind.BrakeBiasForward ? step : -step),
+                    defaultFrontBrakePercent);
             case ControlActionKind.ThrottleShapeIncrease or ControlActionKind.ThrottleShapeDecrease:
-                if (cockpit?.ThrottleShape is not { } shape) return Fixed(current, "Cartographie de pédale non réglable sur ce véhicule");
-                int throttleLevel = shape.Clamp((current.ThrottleLevel ?? shape.DefaultLevel) + (kind == ControlActionKind.ThrottleShapeIncrease ? 1 : -1));
-                updated = current with { ThrottleLevel = throttleLevel == shape.DefaultLevel ? null : throttleLevel };
-                message = $"Pédale THR {throttleLevel}";
-                break;
+                return SetThrottle(cockpit, current, (current.ThrottleLevel ?? cockpit?.ThrottleShape?.DefaultLevel ?? 0)
+                    + (kind == ControlActionKind.ThrottleShapeIncrease ? 1 : -1));
             default:
                 if (cockpit?.EngineMaps is not { Length: > 1 } maps) return Fixed(current, "Cartographie moteur non réglable sur ce véhicule");
                 int index = Math.Clamp(current.EngineMap ?? cockpit.DefaultEngineMap, 0, maps.Length - 1);
-                index = (index + (kind == ControlActionKind.EngineMapNext ? 1 : maps.Length - 1)) % maps.Length;
-                updated = current with { EngineMap = index == cockpit.DefaultEngineMap ? null : index };
-                message = maps[index].Name.Length > 0 ? $"Cartographie {index + 1} · {maps[index].Name}" : $"Cartographie {index + 1}";
-                break;
+                return SetEngineMap(cockpit, current, (index + (kind == ControlActionKind.EngineMapNext ? 1 : maps.Length - 1)) % maps.Length);
         }
-        return new(updated.Normalized(), message, true);
+    }
+
+    /// <summary>Sets the ABS level (bounded by the vehicle's levels); the default level is stored as null.</summary>
+    public static CockpitStep SetAbs(CockpitSpecs? cockpit, VehicleUserSettings current, int level)
+    {
+        if (cockpit?.Abs is not { } abs) return Fixed(current, "ABS non réglable sur ce véhicule");
+        int absLevel = abs.Clamp(level);
+        return new((current with { AbsLevel = absLevel == abs.DefaultLevel ? null : absLevel }).Normalized(),
+            absLevel == 0 ? "ABS coupé" : $"ABS {absLevel}", true);
+    }
+
+    public static CockpitStep SetTc(CockpitSpecs? cockpit, VehicleUserSettings current, int level)
+    {
+        if (cockpit?.TractionControl is not { } tc) return Fixed(current, "Antipatinage non réglable sur ce véhicule");
+        int tcLevel = tc.Clamp(level);
+        return new((current with { TcLevel = tcLevel == tc.DefaultLevel ? null : tcLevel }).Normalized(),
+            tcLevel == 0 ? "Antipatinage coupé" : $"Antipatinage {tcLevel}", true);
+    }
+
+    /// <summary>Sets the front brake share offset; rounding to the step keeps repeated presses from drifting.</summary>
+    public static CockpitStep SetBrakeBias(CockpitSpecs? cockpit, VehicleUserSettings current, float offsetPercent, float defaultFrontBrakePercent)
+    {
+        if (cockpit?.BrakeBias is not { } bias) return Fixed(current, "Répartition de freinage non réglable sur ce véhicule");
+        float offset = bias.Clamp(MathF.Round(offsetPercent / bias.StepPercent) * bias.StepPercent);
+        return new((current with { BrakeBiasOffsetPercent = MathF.Abs(offset) < 1e-4f ? null : offset }).Normalized(),
+            $"Répartition {defaultFrontBrakePercent + offset:0.0} % AV", true);
+    }
+
+    public static CockpitStep SetThrottle(CockpitSpecs? cockpit, VehicleUserSettings current, int level)
+    {
+        if (cockpit?.ThrottleShape is not { } shape) return Fixed(current, "Cartographie de pédale non réglable sur ce véhicule");
+        int throttleLevel = shape.Clamp(level);
+        return new((current with { ThrottleLevel = throttleLevel == shape.DefaultLevel ? null : throttleLevel }).Normalized(),
+            $"Pédale THR {throttleLevel}", true);
+    }
+
+    public static CockpitStep SetEngineMap(CockpitSpecs? cockpit, VehicleUserSettings current, int index)
+    {
+        if (cockpit?.EngineMaps is not { Length: > 1 } maps) return Fixed(current, "Cartographie moteur non réglable sur ce véhicule");
+        index = Math.Clamp(index, 0, maps.Length - 1);
+        return new((current with { EngineMap = index == cockpit.DefaultEngineMap ? null : index }).Normalized(),
+            maps[index].Name.Length > 0 ? $"Cartographie {index + 1} · {maps[index].Name}" : $"Cartographie {index + 1}", true);
     }
 
     private static CockpitStep Fixed(VehicleUserSettings current, string message) => new(current, message, false);

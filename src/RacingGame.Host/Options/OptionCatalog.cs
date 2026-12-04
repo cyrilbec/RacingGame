@@ -25,25 +25,55 @@ public sealed partial class OptionCatalog : IOptionCatalog
     private HostSettings _settings;
     private long _revision;
 
-    private OptionCatalog(HostContent content, ControlsService? controls)
+    private OptionCatalog(HostContent content, ControlsService? controls, GameBinding? game)
     {
         _content = content;
-        Controls = controls;
-        _settings = HostSettings.Open(content.UserDataDirectory);
+        _game = game;
+        // Hors partie sans HostUserData : service de commandes propre au catalogue (sans boucle, sans périphérique).
+        Controls = controls ?? new ControlsService(new ControlsServiceOptions { UserDataDirectory = content.UserDataDirectory });
+        _settings = OpenSettings();
         BuildSession();
+        if (game is not null) _vehicleIndex = Math.Max(0, Array.IndexOf(_vehicleIds, game.VehicleId));
         BuildWeather();
+        BuildCar();
+        BuildControls();
+        BuildFfb();
+        BuildView();
         BuildRender();
         BuildSimulation();
         _descriptors = [.. _entries.Select(e => e.Descriptor)];
+        RefreshVehicleDescriptors();
+        BindCockpit();
+    }
+
+    private readonly GameBinding? _game;
+
+    private HostSettings OpenSettings() => new(_content.UserDataDirectory, Controls.Cockpit);
+
+    private void UpdateDescriptor(string id, Func<OptionDescriptor, OptionDescriptor> change)
+    {
+        int index = _entries.FindIndex(e => e.Descriptor.Id == id);
+        _entries[index].Descriptor = change(_entries[index].Descriptor);
+        if (index < _descriptors.Length) _descriptors[index] = _entries[index].Descriptor;
+    }
+
+    /// <summary>Bornes qui dépendent du véhicule : carburant et niveaux du cockpit.</summary>
+    private void RefreshVehicleDescriptors()
+    {
+        UpdateDescriptor("session.fuel", d => d with { Max = FuelMaxLiters(Vehicle) });
+        RefreshCockpitDescriptors();
     }
 
     /// <summary>Catalogue hors partie sur le dossier utilisateur du contenu (prompt 04).</summary>
-    public static OptionCatalog Open(HostContent content) => new(content, null);
+    public static OptionCatalog Open(HostContent content) => new(content, null, null);
 
     /// <summary>Catalogue branché sur le <see cref="ControlsService"/> d'un <see cref="HostUserData"/>.</summary>
-    internal static OptionCatalog Open(HostContent content, ControlsService controls) => new(content, controls);
+    internal static OptionCatalog Open(HostContent content, ControlsService controls) => new(content, controls, null);
 
-    internal ControlsService? Controls { get; }
+    /// <summary>Catalogue de la partie : les réglages du véhicule et du profil sont ceux de la session.</summary>
+    internal static OptionCatalog OpenInGame(HostContent content, ControlsService controls, GameBinding game) => new(content, controls, game);
+
+    internal ControlsService Controls { get; }
 
     public IReadOnlyList<string> Groups => AllGroups;
 
@@ -95,12 +125,12 @@ public sealed partial class OptionCatalog : IOptionCatalog
     /// <summary>Relit les magasins (météo, gomme, rendu, simulation).</summary>
     public void Reload()
     {
-        _settings = HostSettings.Open(_content.UserDataDirectory);
+        _settings = OpenSettings();
         _revision++;
     }
 
     /// <summary>Tout est écrit à chaque <c>Set</c> ; l'écriture de <c>session-request.json</c> viendra au prompt 06.</summary>
-    public void Flush() => Controls?.Flush();
+    public void Flush() => Controls.Flush();
 
     private OptionEntry Add(OptionEntry entry)
     {

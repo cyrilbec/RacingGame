@@ -5,5 +5,7 @@ public static class OptionBounds
 {
     public const double DriverMassMinKg = 40, DriverMassMaxKg = 150;
     public const double WeatherIntensityMin = 1, WeatherIntensityMax = 100;
+    public const int FfbGainMin = 0, FfbGainMax = 100;
+    public const double WheelRangeMinDegrees = 180, WheelRangeMaxDegrees = 2880, WheelRangeStepDegrees = 10;
     public const double WeatherSeedMin = 0, WeatherSeedMax = 999_999;
 }
