@@ -5,6 +5,7 @@
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/FileHelper.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 
@@ -136,6 +137,15 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 	FOptionStrings Strings;
 	rg_host_options Options;
 	FillOptions(Strings, Options, Hwnd, bAudio);
+
+	// Requete de session journalisee telle quelle (conditions, eau initiale, gomme) : preuve des planches.
+	FString SessionJson;
+	if (Options.session_path && FFileHelper::LoadFileToString(SessionJson, UTF8_TO_TCHAR(Options.session_path)))
+	{
+		SessionJson.ReplaceInline(TEXT("\r"), TEXT(""));
+		SessionJson.ReplaceInline(TEXT("\n"), TEXT(" "));
+		UE_LOG(LogRacingHost, Log, TEXT("Requete de session : %s"), *SessionJson);
+	}
 
 	const int32 Rc = Api.Create(&Options, &Host);
 	FlushLog();

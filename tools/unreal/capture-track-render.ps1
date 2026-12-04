@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [ValidateSet('imola_2024', 'sebring')][string]$Stage = 'imola_2024',
-    [ValidateSet('sec', 'couvert', 'pluie', 'tous')][string]$State = 'sec',
+    [ValidateSet('sec', 'couvert', 'pluie', 'gomme', 'humide', 'mouille', 'route', 'tous')][string]$State = 'sec',
+    [ValidateSet(0, 1)][int]$RoadDebug = 0,
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Resolution = '1920x1080',
     [string]$Vehicle = 'porsche_992_gt3_cup',
@@ -26,13 +27,20 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 
 $resX, $resY = @($Resolution -split 'x' | ForEach-Object { [int]$_ })
 $qualityLevel = @{ Bas = 0; Moyen = 1; Haut = 2; Ultra = 3 }[$Quality]
-$states = if ($State -eq 'tous') { @('sec', 'couvert', 'pluie') } else { @($State) }
+$states = switch ($State) {
+    'tous' { @('sec', 'couvert', 'pluie') }
+    'route' { @('gomme', 'humide', 'mouille') }
+    default { @($State) }
+}
 
-# Conditions de session et forcages par etat (contrat-capture.md, tableau des etats).
+# Conditions de session et forcages par etat (contrat-capture-route.md, tableau des etats).
 $etats = @{
-    sec     = @{ preset = 0; intensity = 0;  forcage = 'heat';       valeur = 1.0 }
-    couvert = @{ preset = 0; intensity = 0;  forcage = 'cloudCover'; valeur = 0.9 }
-    pluie   = @{ preset = 1; intensity = 30; forcage = 'rain';       valeur = 0.6 }
+    sec     = @{ preset = 0; intensity = 0;  forcage = 'heat';       valeur = 1.0; initialWater = 4; rubberLevel = 0 }
+    couvert = @{ preset = 0; intensity = 0;  forcage = 'cloudCover'; valeur = 0.9; initialWater = 4; rubberLevel = 0 }
+    pluie   = @{ preset = 1; intensity = 30; forcage = 'rain';       valeur = 0.6; initialWater = 4; rubberLevel = 0 }
+    gomme   = @{ preset = 0; intensity = 0;  forcage = 'rain';       valeur = 0.0; initialWater = 0; rubberLevel = 1 }
+    humide  = @{ preset = 0; intensity = 0;  forcage = 'rain';       valeur = 0.0; initialWater = 1; rubberLevel = 1 }
+    mouille = @{ preset = 1; intensity = 60; forcage = 'rain';       valeur = 1.0; initialWater = 3; rubberLevel = 1 }
 }
 
 function Get-Statistiques([string]$chemin) {
@@ -112,8 +120,8 @@ try {
         # Requete de session (fichier temporaire).
         $session = Join-Path $temp "rg-session-$([guid]::NewGuid()).json"
         $requete = [ordered]@{
-            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = 0; opponents = @()
-            conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = 4; tireCompound = $null }
+            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = $cond.rubberLevel; opponents = @()
+            conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = $cond.initialWater; tireCompound = $null }
         }
         $requete | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $session -Encoding ascii
 
@@ -130,7 +138,7 @@ try {
         $task[$cond.forcage] = $cond.valeur
         $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii
 
-        $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -unattended -nosplash -nosound -log -abslog=`"$journal`""
+        $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -rgroaddebug=$RoadDebug -unattended -nosplash -nosound -log -abslog=`"$journal`""
         $processus = Start-Process -FilePath $editeur -ArgumentList $arguments -PassThru
         if (-not $processus.WaitForExit(30 * 60 * 1000)) {
             $processus.Kill()
