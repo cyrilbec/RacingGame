@@ -382,6 +382,13 @@
               "items": {
                 "$ref": "#/$defs/relPath"
               }
+            },
+            "cabin": {
+              "type": "array",
+              "description": "Nodes holding the cabin pieces (dashboard, seats, roll cage, inner door panels): only they and their descendants receive the dark cabin probe of visual.cabinLighting, so the outer body and the glass keep reflecting the surroundings. Absent = the probe applies to every piece of the car inside its box.",
+              "items": {
+                "$ref": "#/$defs/relPath"
+              }
             }
           },
           "additionalProperties": false
@@ -2452,6 +2459,17 @@
                         "type": "object",
                         "description": "Fields of frontModel/rearModel replaced for both axles (e.g. optimalMinC, optimalMaxC, hotGripLoss, wearRate, heatCapacityJPerC); every other field keeps its value.",
                         "minProperties": 1
+                      },
+                      "squeal": {
+                        "type": "object",
+                        "description": "Squeal character of this compound. Saturation is that of the tyre's brush model: 1 = the whole contact patch slides (the tyre's own peak slip angle or slip ratio). Absent fields keep the defaults of a racing slick.",
+                        "properties": {
+                          "onsetSaturation": { "type": "number", "minimum": 0.2, "maximum": 5, "default": 1.15, "description": "Saturation at which the squeal starts (0.2 to 5)." },
+                          "fullSaturation": { "type": "number", "exclusiveMinimum": 0.2, "maximum": 10, "default": 2.5, "description": "Saturation of the full squeal (above onsetSaturation, at most 10)." },
+                          "onsetSlideSpeedMps": { "type": "number", "minimum": 0, "maximum": 20, "default": 1.5, "description": "Tread sliding speed at which the squeal starts (m/s, 0 to 20)." },
+                          "fullSlideSpeedMps": { "type": "number", "exclusiveMinimum": 0, "maximum": 60, "default": 8, "description": "Tread sliding speed of the full squeal (m/s, above onsetSlideSpeedMps, at most 60)." }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "required": ["name", "compound", "surfaces"],
@@ -2835,24 +2853,6 @@
           "type": "string",
           "description": "FMOD event path (event:/..., no '..').",
           "pattern": "^event:/(?!.*\\.\\.).*$"
-        },
-        "slipStart01": {
-          "type": "number",
-          "description": "Skid start slip (0 to 0.8).",
-          "minimum": 0,
-          "maximum": 0.8
-        },
-        "gripStart01": {
-          "type": "number",
-          "description": "Grip start (0.1 to 1).",
-          "minimum": 0.1,
-          "maximum": 1
-        },
-        "minTireSpeedMps": {
-          "type": "number",
-          "description": "Minimum tire speed (m/s, 0 to 20).",
-          "minimum": 0,
-          "maximum": 20
         },
         "minTireLoadNewtons": {
           "type": "number",

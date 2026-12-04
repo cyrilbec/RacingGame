@@ -23,10 +23,10 @@
     "importedWheelRadiusMeters": 0.3475,
     "centerMirrorMode": "mirror",
     "cabinLighting": {
-      "centerFromEyeMeters": [0.4, -0.05, -0.2],
-      "sizeMeters": [1.4, 1.0, 1.7],
-      "ambientColor": "#2A2C30",
-      "ambientEnergy": 0.35,
+      "centerFromEyeMeters": [0.4, -0.275, -0.055],
+      "sizeMeters": [2.1, 1.35, 2.8],
+      "ambientColor": "#8A8E96",
+      "ambientEnergy": 0.6,
       "reflectionIntensity": 0.35
     },
     "keychain": {
@@ -83,6 +83,10 @@
       "sideMirrors": [
         "Asset/Body/MirrorLeft",
         "Asset/Body/MirrorRight"
+      ],
+      "cabin": [
+        "Asset/Cockpit", "Asset/Cabin", "SteeringWheel", "Asset/Body/Object_10", "Asset/Body/Object_28", "Asset/Body/Object_37", "Asset/Body/Object_40", "Asset/Body/Object_55", "Asset/Body/Object_58",
+        "Asset/Body/Object_88", "Asset/Body/Object_91", "Asset/Body/Object_94", "Asset/Body/Object_97", "Asset/Body/Object_100", "Asset/Body/Object_106", "Asset/Body/Object_109", "Asset/Body/Object_112"
       ]
     }
   },
@@ -1422,6 +1426,7 @@
         "list": [
           {
             "name": "slick", "label": "Slicks", "treadDepthMm": 0, "evacuationMm": 0,
+            "squeal": { "onsetSaturation": 1.15, "fullSaturation": 2.5 },
             "compound": {
               "front": {
                 "longitudinalGrip": 1.85,
@@ -1481,6 +1486,7 @@
           },
           {
             "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 0.4,
+            "squeal": { "onsetSaturation": 0.9, "fullSaturation": 2.0 },
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "hotGripLoss": 0.45, "wearRate": 0.006, "heatCapacityJPerC": 6500 },
             "compound": {
               "front": {

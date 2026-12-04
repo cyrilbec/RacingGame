@@ -51,9 +51,6 @@ public sealed class VehicleAudioConfiguration
     public string? TireEvent { get; init; }
     public string? ShiftEvent { get; init; }
     public string? BackfireEvent { get; init; }
-    public float? SlipStart01 { get; init; }
-    public float? GripStart01 { get; init; }
-    public float? MinTireSpeedMps { get; init; }
     public float? MinTireLoadNewtons { get; init; }
     public float? SmoothingSeconds { get; init; }
     public float? MinDistanceMeters { get; init; }
@@ -82,8 +79,7 @@ public sealed class VehicleAudioConfiguration
                 throw new InvalidDataException("Audio event identifiers must be FMOD event:/ paths without '..'.");
         float effectiveMinDistance = MinDistanceMeters ?? 2f;
         float effectiveMaxDistance = MaxDistanceMeters ?? 80f;
-        if (!ValidRange(SlipStart01, 0f, .8f) || !ValidRange(GripStart01, .1f, 1f) ||
-            !ValidRange(MinTireSpeedMps, 0f, 20f) || !ValidRange(MinTireLoadNewtons, 0f, 2000f) ||
+        if (!ValidRange(MinTireLoadNewtons, 0f, 2000f) ||
             !ValidRange(SmoothingSeconds, .005f, 1f) ||
             MinDistanceMeters is { } min && (!float.IsFinite(min) || min <= 0f) ||
             MaxDistanceMeters is { } max && (!float.IsFinite(max) || max <= 0f) ||
@@ -271,6 +267,11 @@ public sealed class VehicleVisualNodes
     public IReadOnlyList<string>? SideMirrors { get; init; }
     /// <summary>Dashboard screen showing a camera at the rear of the body, looking backwards; independent of the interior mirror.</summary>
     public string? RearCameraScreen { get; init; }
+    /// <summary>
+    /// Nodes holding the cabin pieces: only they (and their descendants) receive the dark cabin probe of <c>visual.cabinLighting</c>.
+    /// Absent: the probe applies to every piece of the car inside its box.
+    /// </summary>
+    public IReadOnlyList<string>? Cabin { get; init; }
 
     internal void Validate()
     {
@@ -281,6 +282,9 @@ public sealed class VehicleVisualNodes
         foreach (string path in SideMirrors ?? [])
             if (!VehicleVisualConfiguration.IsRelativePath(path))
                 throw new InvalidDataException("visual.nodes.sideMirrors must be node paths relative to the model root.");
+        foreach (string path in Cabin ?? [])
+            if (!VehicleVisualConfiguration.IsRelativePath(path))
+                throw new InvalidDataException("visual.nodes.cabin must be node paths relative to the model root.");
     }
 }
 

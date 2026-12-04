@@ -159,6 +159,10 @@ public sealed class TireCompoundCatalogConfiguration
     /// <summary>Name of the compound used when none is requested; null = the first of the list.</summary>
     public string? Default { get; init; }
     public List<TireCompoundVariantConfiguration>? List { get; init; }
+
+    /// <summary>Squeal character of the named compound; the defaults when it declares none.</summary>
+    internal TireSquealSpecs Squeal(string name) =>
+        List?.FirstOrDefault(variant => string.Equals(variant.Name, name, StringComparison.OrdinalIgnoreCase))?.Squeal?.ToSpecs() ?? TireSquealSpecs.Default;
 }
 
 /// <summary>One fitted compound: rubber, surface multipliers, tread, and the tire-model fields that differ from
@@ -175,6 +179,47 @@ public sealed class TireCompoundVariantConfiguration
     public float EvacuationMm { get; init; }
     /// <summary>Tire-model fields (names of <c>frontModel</c>) replaced for both axles; the other fields are kept.</summary>
     public Dictionary<string, JsonElement>? ModelOverrides { get; init; }
+    /// <summary>Squeal character of this compound; null = <see cref="TireSquealSpecs.Default"/> (racing slick).</summary>
+    public TireSquealConfiguration? Squeal { get; init; }
+}
+
+/// <summary><c>squeal</c> of a compound entry; an absent field keeps its value of <see cref="TireSquealSpecs.Default"/>.</summary>
+public sealed class TireSquealConfiguration
+{
+    public float? OnsetSaturation { get; init; }
+    public float? FullSaturation { get; init; }
+    public float? OnsetSlideSpeedMps { get; init; }
+    public float? FullSlideSpeedMps { get; init; }
+
+    internal void Validate(string compound)
+    {
+        if (!ToSpecs().IsValid)
+            throw new InvalidDataException($"physics.tires.compounds '{compound}': squeal requires onsetSaturation in [0.2, 5] below fullSaturation (at most 10) and onsetSlideSpeedMps in [0, 20] below fullSlideSpeedMps (at most 60).");
+    }
+
+    internal TireSquealSpecs ToSpecs()
+    {
+        TireSquealSpecs defaults = TireSquealSpecs.Default;
+        return new(OnsetSaturation ?? defaults.OnsetSaturation, FullSaturation ?? defaults.FullSaturation,
+            OnsetSlideSpeedMps ?? defaults.OnsetSlideSpeedMps, FullSlideSpeedMps ?? defaults.FullSlideSpeedMps);
+    }
+}
+
+/// <summary>
+/// Squeal character of a compound. The level rises with the brush saturation of the tyre (<c>WheelTelemetry.TireSaturation</c>:
+/// 1 = the whole contact patch slides, i.e. the tyre's own peak slip angle or slip ratio) and with the speed of the tread over the road.
+/// </summary>
+/// <param name="OnsetSaturation">Saturation at which the squeal starts (0.2 to 5).</param>
+/// <param name="FullSaturation">Saturation of the full squeal (above the onset, at most 10).</param>
+/// <param name="OnsetSlideSpeedMps">Tread sliding speed at which the squeal starts (m/s, 0 to 20).</param>
+/// <param name="FullSlideSpeedMps">Tread sliding speed of the full squeal (m/s, above the onset, at most 60).</param>
+public readonly record struct TireSquealSpecs(float OnsetSaturation, float FullSaturation, float OnsetSlideSpeedMps, float FullSlideSpeedMps)
+{
+    /// <summary>A racing slick: quiet until its whole contact patch slides. A treaded or harder tyre starts earlier.</summary>
+    public static TireSquealSpecs Default => new(1.15f, 2.5f, 1.5f, 8f);
+
+    public bool IsValid => OnsetSaturation is >= .2f and <= 5f && FullSaturation > OnsetSaturation && FullSaturation <= 10f &&
+        OnsetSlideSpeedMps is >= 0f and <= 20f && FullSlideSpeedMps > OnsetSlideSpeedMps && FullSlideSpeedMps <= 60f;
 }
 
 /// <summary>Compound of one axle. Units and meaning follow <see cref="SurfacePhysicsProfile"/>; 0 = unset.</summary>

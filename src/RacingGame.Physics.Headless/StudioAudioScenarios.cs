@@ -26,8 +26,9 @@ internal static class StudioAudioScenarios
         VerifyPackages(Path.GetDirectoryName(Path.GetDirectoryName(porscheManifestPath)!)!);
     }
 
-    private static AudioWheelState Wheel(float slip, float grip = 0f, bool contact = true) =>
-        new(true, contact, Vector3.Zero, slip, grip, 3000f, SurfaceType.TarmacWet);
+    /// <summary>Wheel at the reference load of the default profile, on a paved patch without water.</summary>
+    private static AudioWheelState Wheel(float saturation, float slideSpeedMps = 0f, bool contact = true) =>
+        new(true, contact, Vector3.Zero, saturation, slideSpeedMps, 3000f, SurfaceType.TarmacWet);
 
     private static AudioVehicleState Vehicle(float rpm = 5000f, float speedMps = 30f, bool limiter = false, AudioWheelState? wheel = null)
     {
@@ -94,16 +95,17 @@ internal static class StudioAudioScenarios
     private static void SkidThreshold(AudioProfile profile)
     {
         StudioAudioMapper m = new(profile);
-        StudioFrame f = Frame(m, Vehicle(wheel: Wheel(.02f, .3f)), steps: 20);
-        Require(!f.SkidActive0 && !f.SkidActive3, "Grip below the threshold must not start the skid loop.");
-        AudioVehicleState sliding = Vehicle(wheel: Wheel(.5f, .95f)) with { RearLeft = Wheel(.02f, .3f) };
+        // Holding tyre: half its saturation, tread creeping at 3 m/s. Sliding tyre: three times its saturation at 10 m/s.
+        StudioFrame f = Frame(m, Vehicle(wheel: Wheel(.5f, 3f)), steps: 20);
+        Require(!f.SkidActive0 && !f.SkidActive3, "A tyre that holds must not start the skid loop.");
+        AudioVehicleState sliding = Vehicle(wheel: Wheel(3f, 10f)) with { RearLeft = Wheel(.5f, 3f) };
         f = Frame(m, sliding, steps: 20);
         Require(f.SkidActive0 && f.SkidActive1 && f.Skid0 > .5f, "Front wheels sliding above the threshold start their skid loops.");
         Require(!f.SkidActive2 && f.SkidActive3, "Skid is per wheel: the gripping rear-left stays silent.");
-        f = Frame(m, Vehicle(wheel: Wheel(.5f, .95f, contact: false)), steps: 40);
+        f = Frame(m, Vehicle(wheel: Wheel(3f, 10f, contact: false)), steps: 40);
         Require(!f.SkidActive0, "A wheel without contact must not skid.");
-        f = Frame(m, Vehicle(speedMps: .1f, wheel: Wheel(.5f, .95f)), steps: 40);
-        Require(!f.SkidActive0, "A nearly stopped car must not skid.");
+        f = Frame(m, Vehicle(speedMps: .1f, wheel: Wheel(3f, .1f)), steps: 40);
+        Require(!f.SkidActive0, "A tread that barely moves over the road must not skid.");
     }
 
     private static void CameraSwitchChangesVariant(AudioProfile profile)

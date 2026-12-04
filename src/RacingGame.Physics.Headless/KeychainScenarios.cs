@@ -187,6 +187,13 @@ internal static class KeychainScenarios
         JsonNode badSides = JsonNode.Parse(text)!;
         badSides["visual"]!["nodes"]!["sideMirrors"] = new JsonArray("Asset/MIRROR_L", "");
         RejectsPath(badSides.ToJsonString(), "visual.nodes.sideMirrors");
+        Require(nodes.Cabin is { Count: > 0 }, "la Porsche doit déclarer visual.nodes.cabin (pièces de l'habitacle)");
+        JsonNode badCabin = JsonNode.Parse(text)!;
+        badCabin["visual"]!["nodes"]!["cabin"] = new JsonArray("Asset/COCKPIT", "../Asset");
+        RejectsPath(badCabin.ToJsonString(), "visual.nodes.cabin");
+        JsonNode noCabin = JsonNode.Parse(text)!;
+        noCabin["visual"]!["nodes"]!.AsObject().Remove("cabin");
+        Require(Load(noCabin.ToJsonString()).Visual.Nodes?.Cabin is null, "visual.nodes.cabin absent : la sonde d'habitacle n'est pas restreinte");
         JsonNode unknown = JsonNode.Parse(text)!;
         unknown["visual"]!["nodes"]!["wiper"] = "Asset/WIPER_329";
         try

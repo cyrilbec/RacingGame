@@ -9,8 +9,10 @@ namespace RacingGame.Audio;
 public enum AudioEventKind : byte { GearShift, Backfire, Impact }
 public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength);
 public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forward, Vector3 Up, Vector3 VelocityMps);
+/// <param name="Saturation">Brush saturation of the tyre (<c>WheelTelemetry.TireSaturation</c>): 1 = the whole contact patch slides.</param>
+/// <param name="SlideSpeedMps">Speed of the tread over the road (m/s).</param>
 public readonly record struct AudioWheelState(bool Available, bool HasContact, Vector3 PositionMeters,
-    float Slip01, float GripUtilization01, float NormalLoadNewtons, SurfaceType Surface,
+    float Saturation, float SlideSpeedMps, float NormalLoadNewtons, SurfaceType Surface,
     // Poids : sec, mouillé, herbe, gravier ; sable, terre, vibreur.
     Vector4 SurfaceWeights0To3 = default, Vector3 SurfaceWeights4To6 = default,
     // Eau sous la bande de roulement (m) et gerbe projetée (kg/s) ; nuls sans eau sur la piste.
@@ -19,6 +21,16 @@ public readonly record struct AudioWheelState(bool Available, bool HasContact, V
     /// <summary>Part of the contact patch that is wet, in [0, 1]: the wet surface weight or the water depth over <see cref="FullyWetDepthMeters"/>, the larger.</summary>
     public float Wet01 => Math.Max(Clamp01(SurfaceWeights0To3.Y), Clamp01(WaterDepthMeters / FullyWetDepthMeters));
     public const float FullyWetDepthMeters = .001f;
+    /// <summary>Share of the contact patch on a paved surface (dry or wet tarmac, kerb), in [0, 1]; without patch weights, that of <see cref="Surface"/>.</summary>
+    public float Paved01
+    {
+        get
+        {
+            float paved = SurfaceWeights0To3.X + SurfaceWeights0To3.Y + SurfaceWeights4To6.Z;
+            float total = paved + SurfaceWeights0To3.Z + SurfaceWeights0To3.W + SurfaceWeights4To6.X + SurfaceWeights4To6.Y;
+            return total > 0f ? Clamp01(paved / total) : Surface is SurfaceType.TarmacDry or SurfaceType.TarmacWet or SurfaceType.Curb ? 1f : 0f;
+        }
+    }
     private static float Clamp01(float v) => float.IsFinite(v) ? Math.Clamp(v, 0f, 1f) : 0f;
 }
 public readonly record struct AudioVehicleState(long Attempt, long Tick, bool TelemetryAvailable,
@@ -86,6 +98,10 @@ public sealed record AudioProfile
     public RainAudioSpec Rain { get; init; } = new();
     /// <summary>Share of the tyre squeal removed on a fully wet contact patch, in [0, 1]; 0 on a dry patch whatever the value.</summary>
     public float WetSquealAttenuation { get; init; } = .6f;
+    /// <summary>Squeal character of the fitted compound (<c>squeal</c> of the compound entry); the defaults are a racing slick.</summary>
+    public TireSquealSpecs TireSqueal { get; init; } = TireSquealSpecs.Default;
+    /// <summary>Wheel load of the full squeal (N): the static load of one wheel. A lighter wheel squeals in proportion.</summary>
+    public float TireReferenceLoadNewtons { get; init; } = 3000f;
     public string EngineEvent { get; init; } = "event:/Vehicles/Generic/Engine";
     public string TurboEvent { get; init; } = "event:/Vehicles/Generic/Turbo";
     public string TireEvent { get; init; } = "event:/Vehicles/Generic/Tire";
@@ -93,9 +109,6 @@ public sealed record AudioProfile
     public string BackfireEvent { get; init; } = "event:/Vehicles/Generic/Backfire";
     public float IdleRpm { get; init; } = 850f;
     public float RedlineRpm { get; init; } = 7000f;
-    public float SlipStart01 { get; init; } = 0.08f;
-    public float GripStart01 { get; init; } = 0.72f;
-    public float MinTireSpeedMps { get; init; } = 0.5f;
     public float MinTireLoadNewtons { get; init; } = 150f;
     public float MinDistanceMeters { get; init; } = 2f;
     public float MaxDistanceMeters { get; init; } = 80f;
@@ -119,15 +132,19 @@ public sealed record AudioProfile
             TireEvent = value.TireEvent ?? defaults.TireEvent,
             ShiftEvent = value.ShiftEvent ?? defaults.ShiftEvent,
             BackfireEvent = value.BackfireEvent ?? defaults.BackfireEvent,
-            SlipStart01 = value.SlipStart01 ?? defaults.SlipStart01,
-            GripStart01 = value.GripStart01 ?? defaults.GripStart01,
-            MinTireSpeedMps = value.MinTireSpeedMps ?? defaults.MinTireSpeedMps,
             MinTireLoadNewtons = value.MinTireLoadNewtons ?? defaults.MinTireLoadNewtons,
             SmoothingSeconds = value.SmoothingSeconds ?? defaults.SmoothingSeconds,
             MinDistanceMeters = value.MinDistanceMeters ?? defaults.MinDistanceMeters,
             MaxDistanceMeters = value.MaxDistanceMeters ?? defaults.MaxDistanceMeters
         };
     }
+
+    /// <summary>The profile with the squeal character of the fitted compound and the static wheel load of a car of <paramref name="vehicleMassKg"/>.</summary>
+    public AudioProfile WithTires(TireSquealSpecs squeal, float vehicleMassKg) => this with
+    {
+        TireSqueal = squeal,
+        TireReferenceLoadNewtons = float.IsFinite(vehicleMassKg) && vehicleMassKg > 0f ? vehicleMassKg * 9.80665f / 4f : TireReferenceLoadNewtons
+    };
 }
 
 public interface IAudioBackend : IDisposable

@@ -157,15 +157,16 @@ internal static class RainAudioScenarios
     {
         AudioProfile profile = new();
         StudioAudioMapper mapper = new(profile);
-        AudioWheelState sliding = new(true, true, Vector3.Zero, .3f, .95f, 4000f, SurfaceType.TarmacDry);
-        float dry = mapper.RawSkid(sliding, 30f);
-        float zeroDepth = mapper.RawSkid(sliding with { WaterDepthMeters = 0f, WaterSprayKgPerS = 3f }, 30f);
-        float wet = mapper.RawSkid(sliding with { WaterDepthMeters = .001f }, 30f);
-        float half = mapper.RawSkid(sliding with { WaterDepthMeters = .0005f }, 30f);
+        // Three times the saturation of the tyre, tread sliding at 10 m/s.
+        AudioWheelState sliding = new(true, true, Vector3.Zero, 3f, 10f, 4000f, SurfaceType.TarmacDry);
+        float dry = mapper.RawSkid(sliding);
+        float zeroDepth = mapper.RawSkid(sliding with { WaterDepthMeters = 0f, WaterSprayKgPerS = 3f });
+        float wet = mapper.RawSkid(sliding with { WaterDepthMeters = .001f });
+        float half = mapper.RawSkid(sliding with { WaterDepthMeters = .0005f });
         Require(dry > .2f, $"crissement sec audible ({dry:F2})");
         Require(BitConverter.SingleToInt32Bits(dry) == BitConverter.SingleToInt32Bits(zeroDepth), "sans eau le crissement est identique au bit près");
         Require(wet < dry * .5f && half < dry && half > wet, $"crissement atténué avec la part mouillée : sec {dry:F2}, moitié {half:F2}, mouillé {wet:F2}");
-        float tarmacWet = mapper.RawSkid(sliding with { SurfaceWeights0To3 = new Vector4(0f, 1f, 0f, 0f) }, 30f);
+        float tarmacWet = mapper.RawSkid(sliding with { SurfaceWeights0To3 = new Vector4(0f, 1f, 0f, 0f) });
         Require(tarmacWet < dry * .5f, "une empreinte entièrement sur asphalte mouillé atténue aussi le crissement");
     }
 

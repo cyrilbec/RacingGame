@@ -20,7 +20,7 @@ src/RacingGame.Physics/Contracts/**	frontière|architecture|json
 src/RacingGame.Physics/Threading/**	cadence|temps réel|Fréquence FFB
 src/RacingGame.AI/**	IA :|Replay :|adversaires
 src/RacingGame.Audio.Fmod/**	audio FMOD Studio|conditionnement audio
-src/RacingGame.Audio/**	conditionnement audio|pluie : son|essuie-glaces : son
+src/RacingGame.Audio/**	conditionnement audio|pluie : son|essuie-glaces : son|crissement des pneus
 src/RacingGame.Controls.DirectInput/**	runtime DirectInput|profils, affectations
 src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
 src/RacingGame.ForceFeedback/**	retour de force|FFB :

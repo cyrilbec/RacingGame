@@ -22,7 +22,7 @@
     },
     "importedWheelRadiusMeters": 0.3355,
     "centerMirrorMode": "mirror",
-    "cabinLighting": { "centerFromEyeMeters": [0.3, -0.05, -0.2], "sizeMeters": [1.3, 1.0, 1.7], "ambientColor": "#2A2C30", "ambientEnergy": 0.35, "reflectionIntensity": 0.35 },
+    "cabinLighting": { "centerFromEyeMeters": [0.29, -0.26, -0.07], "sizeMeters": [1.96, 1.35, 3.0], "ambientColor": "#8A8E96", "ambientEnergy": 0.6, "reflectionIntensity": 0.35 },
     "keychain": { "enabled": true, "model": "props/capybara_plush.glb" },
     "tireDeformation": { "tireMeshes": { "frontLeft": "GEO_TIRE_LF_12", "frontRight": "GEO_TIRE_RF_45", "rearLeft": "GEO_TIRE_LR_23", "rearRight": "GEO_TIRE_RR_34" } },
     "wipers": {
@@ -37,7 +37,12 @@
       "windowNet": "Asset/CINTURE_ON_106/porsche_992_gt3_r_net_107",
       "centerMirror": "Asset/COCKPIT_HR_185/MIRROR_C_327",
       "windshield": "Asset/COCKPIT_HR_185/INT_Windshield_227",
-      "sideMirrors": ["Asset/DOOR_L_143/MIRROR_L_160", "Asset/DOOR_R_164/MIRROR_R_179"]
+      "sideMirrors": ["Asset/DOOR_L_143/MIRROR_L_160", "Asset/DOOR_R_164/MIRROR_R_179"],
+      "cabin": [
+        "Asset/COCKPIT_HR_185", "Asset/CINTURE_ON_106", "SteeringWheel",
+        "Asset/DOOR_L_143/GEO_CARBON_DOOR_L_158", "Asset/DOOR_L_143/GEO_INT_PARTS_DOOR_L_150", "Asset/DOOR_L_143/GEO_INT_REBITS_DOOR_L_152", "Asset/DOOR_L_143/GEO_TRAV_DOOR_L_156",
+        "Asset/DOOR_R_164/GEO_CARBON_DOOR_R_165", "Asset/DOOR_R_164/GEO_INT_PARTS_DOOR_R_173", "Asset/DOOR_R_164/GEO_INT_REBITS_DOOR_R_175", "Asset/DOOR_R_164/GEO_TRAV_DOOR_R_181"
+      ]
     }
   },
   "physics": {
@@ -359,6 +364,7 @@
         "list": [
           {
             "name": "slick", "label": "Slicks", "treadDepthMm": 0, "evacuationMm": 0,
+            "squeal": { "onsetSaturation": 1.15, "fullSaturation": 2.5 },
             "compound": {
               "front": {
                 "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0.3,
@@ -385,6 +391,7 @@
           },
           {
             "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 0.4,
+            "squeal": { "onsetSaturation": 0.9, "fullSaturation": 2.0 },
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "hotGripLoss": 0.45, "wearRate": 0.006, "heatCapacityJPerC": 6500 },
             "compound": {
               "front": {

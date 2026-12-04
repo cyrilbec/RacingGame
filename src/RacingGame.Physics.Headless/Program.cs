@@ -645,6 +645,10 @@ Run("essuie-glaces : session physique (mode de la commande, balais publiés, fil
 Run("essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(ReferenceVehicle)));
 Run("pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)", RainAudioScenarios.Verify);
+Run("crissement des pneus : silence en appui tenu, crissement en sortie large, composés, mappage, bloc squeal refusé (Porsche 992 GT3 R)", () =>
+    TireSquealScenarios.Verify(VehicleManifest(ReferenceVehicle)));
+Run("crissement des pneus : silence en appui tenu, crissement en sortie large, composés (Mercedes-AMG GT3)", () =>
+    TireSquealScenarios.Verify(VehicleManifest(SecondVehicle), shared: false));
 Run("essuie-glaces : audio.wipers du vehicle.json (Mercedes-AMG GT3, absente = silence, valeurs physiques exclues)", () =>
     WiperAudioScenarios.Verify(VehicleManifest(SecondVehicle), shared: false));
 Run("essuie-glaces : visual.wipers du vehicle.json (Porsche, absente, 0 et 5 balais, champs inconnus, ancienne forme)", () =>
