@@ -63,7 +63,7 @@ void fragment() {
 	// Les deux faces d'un brin s'éclairent comme le sol : on annule l'inversion de normale des faces arrière.
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	float wet = rg_offroad_wetness;
-	ALBEDO = blade_color * (1.0 - 0.3 * wet);
+	ALBEDO = wet_ground(blade_color, wet);
 	ROUGHNESS = mix(0.8, 0.35, wet);
 	SPECULAR = 0.15 + 0.2 * wet;
 	BACKLIGHT = ALBEDO * 0.4;

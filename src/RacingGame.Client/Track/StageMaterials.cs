@@ -263,6 +263,7 @@ internal static partial class StageMaterials
     /// <summary>Métadonnée posée sur le décor quand <see cref="ApplyRoad"/> a reconnu des matériaux : la surcouche de repli devient inutile.</summary>
     public const string RoadStateMeta = "road_state_applied";
     private const string RoadSurfaceShaderPath = "res://Track/RoadSurface.gdshader";
+    private const string RoadDecalShaderPath = "res://Track/RoadDecal.gdshader";
     private const string AsphaltDirectory = "res://assets/textures/asphalt/";
     private static Texture2D? asphaltDiffuse, asphaltNormal, asphaltRoughness;
 
@@ -301,7 +302,8 @@ internal static partial class StageMaterials
 
     /// <summary>
     /// Route et vibreurs cuits (<c>road_materials.json</c>) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
-    /// passent à RoadSurface.gdshader ; tous appliquent alors l'état de route (gomme, eau). À appeler après <see cref="ApplyGrass"/>.
+    /// passent à RoadSurface.gdshader, les décalques (alpha à prépasse de profondeur : bords, dégagements, joints) à RoadDecal.gdshader
+    /// (eau seulement) ; tous appliquent alors l'état de route. À appeler après <see cref="ApplyGrass"/>.
     /// Retourne le nombre de surfaces reconnues ; 0 (fichier absent, aucun matériau reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
     /// </summary>
     internal static int ApplyRoad(Node3D visual, string packageDirectory)
@@ -309,6 +311,7 @@ internal static partial class StageMaterials
         Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
         if (kinds.Count == 0) return 0;
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
+        Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
         int recognised = 0;
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
@@ -320,6 +323,9 @@ internal static partial class StageMaterials
                 if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
                 if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
                 {
+                    // Sol teinté (herbe, terre : mode replace) : jamais route, même proche de l'axe (ac_ml_26 de Sebring,
+                    // herbe des bas-côtés classée route par la cuisson) ; il garde l'humidité hors piste, sans flaques.
+                    if (multilayer.GetShaderParameter("replace_base").AsBool()) continue;
                     multilayer.SetShaderParameter("road_state", true);
                     multilayer.SetShaderParameter("road_kind", kerb ? 1f : 0f);
                     SetAsphaltTextures(multilayer);
@@ -329,6 +335,13 @@ internal static partial class StageMaterials
                 {
                     if (!converted.TryGetValue(original, out ShaderMaterial? road))
                         converted[original] = road = RoadSurface(shader, original, kerb);
+                    instance.SetSurfaceOverrideMaterial(surface, road);
+                    recognised++;
+                }
+                else if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass } decal)
+                {
+                    if (!converted.TryGetValue(decal, out ShaderMaterial? road))
+                        converted[decal] = road = RoadDecal(decalShader ??= GD.Load<Shader>(RoadDecalShaderPath), decal, kerb);
                     instance.SetSurfaceOverrideMaterial(surface, road);
                     recognised++;
                 }
@@ -369,6 +382,20 @@ internal static partial class StageMaterials
         GrassName.IsMatch(material.ResourceName)
         || material is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
             && FirstLayer(multilayer) is { } layer && GrassName.IsMatch(layer.Texture.ResourcePath.GetFile());
+
+    /// <summary>Décalque de route (alpha à prépasse de profondeur) : RoadDecal.gdshader, pour qu'il reçoive l'eau de la route qu'il recouvre.</summary>
+    private static ShaderMaterial RoadDecal(Shader shader, BaseMaterial3D original, bool kerb)
+    {
+        ShaderMaterial decal = new() { Shader = shader, ResourceName = original.ResourceName, RenderPriority = original.RenderPriority };
+        if (original.AlbedoTexture is { } albedo) decal.SetShaderParameter("albedo_tex", albedo);
+        decal.SetShaderParameter("albedo_color", original.AlbedoColor);
+        decal.SetShaderParameter("uv1_scale", original.Uv1Scale);
+        decal.SetShaderParameter("uv1_offset", original.Uv1Offset);
+        decal.SetShaderParameter("roughness_value", original.Roughness);
+        decal.SetShaderParameter("metallic_value", original.Metallic);
+        decal.SetShaderParameter("road_kind", kerb ? 1f : 0f);
+        return decal;
+    }
 
     private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
     {

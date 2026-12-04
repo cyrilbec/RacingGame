@@ -21,6 +21,7 @@ uniform float pom_fade_distance = 20.0;
 global uniform sampler2D rg_soil_ruts : filter_linear, repeat_disable;
 global uniform vec4 rg_soil_ruts_window;          // origine X, origine Z, taille (m), texel (m)
 global uniform float rg_offroad_wetness;
+#include "res://Track/WetGround.gdshaderinc"
 
 const float RUT_ZERO = 191.0 / 255.0;             // octet 191 : hauteur nulle (voir SoilRutField)
 const float RUT_RANGE = 0.2;                      // m couverts par 0..1 : -0,15 à +0,05
@@ -156,7 +157,7 @@ void fragment() {
 	col = mix(col, col * mix(vec3(1.0), sand_wet / sand_light, 0.6), disturbed);
 
 	float wet = rg_offroad_wetness;
-	ALBEDO = col * (1.0 - 0.3 * wet);
+	ALBEDO = wet_ground(col, wet);
 	ROUGHNESS = mix(mix(0.96, 0.86, disturbed), 0.2, glint) * (1.0 - 0.4 * wet);
 	SPECULAR = mix(0.3, 0.9, glint) + 0.12 * wet;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
