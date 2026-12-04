@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 6
+#define RG_FRAME_VIEW_VERSION 7
 
 #pragma pack(push, 4)
 
@@ -310,6 +310,25 @@ typedef struct rg_spray_puff_views {
     rg_spray_puff_view items[512];
 } rg_spray_puff_views;
 
+typedef struct rg_ffb_view {
+    int32_t simulation_hz;
+    int32_t feedback_hz;
+    int32_t effective_feedback_hz;
+    uint8_t loop_state;
+    int32_t requested_hz;
+    float achieved_hz;
+    float achieved_batch_hz;
+    float average_calculation_ms;
+    float max_calculation_ms;
+    float average_lateness_ms;
+    float max_lateness_ms;
+    float publish_to_send_average_ms;
+    float publish_to_send_max_ms;
+    int32_t over_budget_batches;
+    int32_t catch_up_batches;
+    int32_t dropped_batches;
+} rg_ffb_view;
+
 typedef struct rg_frame_view {
     uint32_t version;
     uint32_t attempt_id;
@@ -337,6 +356,8 @@ typedef struct rg_frame_view {
     float windscreen_spray_kg_per_m2_per_s;
     uint8_t pause_state;
     float resume_countdown;
+    uint8_t transmission;
+    rg_ffb_view ffb;
 } rg_frame_view;
 
 typedef struct rg_utf8_text64 {
@@ -570,7 +591,24 @@ RG_STATIC_ASSERT(offsetof(rg_spray_puff_view, optical_depth) == 16, "rg_spray_pu
 RG_STATIC_ASSERT(offsetof(rg_spray_puff_view, car) == 20, "rg_spray_puff_view.car");
 RG_STATIC_ASSERT(sizeof(rg_spray_puff_views) == 12288, "rg_spray_puff_views");
 RG_STATIC_ASSERT(offsetof(rg_spray_puff_views, items) == 0, "rg_spray_puff_views.items");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19520, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_ffb_view) == 64, "rg_ffb_view");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, simulation_hz) == 0, "rg_ffb_view.simulation_hz");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, feedback_hz) == 4, "rg_ffb_view.feedback_hz");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, effective_feedback_hz) == 8, "rg_ffb_view.effective_feedback_hz");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, loop_state) == 12, "rg_ffb_view.loop_state");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, requested_hz) == 16, "rg_ffb_view.requested_hz");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, achieved_hz) == 20, "rg_ffb_view.achieved_hz");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, achieved_batch_hz) == 24, "rg_ffb_view.achieved_batch_hz");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, average_calculation_ms) == 28, "rg_ffb_view.average_calculation_ms");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, max_calculation_ms) == 32, "rg_ffb_view.max_calculation_ms");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, average_lateness_ms) == 36, "rg_ffb_view.average_lateness_ms");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, max_lateness_ms) == 40, "rg_ffb_view.max_lateness_ms");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, publish_to_send_average_ms) == 44, "rg_ffb_view.publish_to_send_average_ms");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, publish_to_send_max_ms) == 48, "rg_ffb_view.publish_to_send_max_ms");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, over_budget_batches) == 52, "rg_ffb_view.over_budget_batches");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, catch_up_batches) == 56, "rg_ffb_view.catch_up_batches");
+RG_STATIC_ASSERT(offsetof(rg_ffb_view, dropped_batches) == 60, "rg_ffb_view.dropped_batches");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19588, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -597,6 +635,8 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puff_count) == 19504, "rg_frame_v
 RG_STATIC_ASSERT(offsetof(rg_frame_view, windscreen_spray_kg_per_m2_per_s) == 19508, "rg_frame_view.windscreen_spray_kg_per_m2_per_s");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, pause_state) == 19512, "rg_frame_view.pause_state");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, resume_countdown) == 19516, "rg_frame_view.resume_countdown");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, transmission) == 19520, "rg_frame_view.transmission");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, ffb) == 19524, "rg_frame_view.ffb");
 RG_STATIC_ASSERT(sizeof(rg_utf8_text64) == 64, "rg_utf8_text64");
 RG_STATIC_ASSERT(offsetof(rg_utf8_text64, items) == 0, "rg_utf8_text64.items");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");

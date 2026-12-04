@@ -18,13 +18,13 @@ public partial class RacingGameRoot
 
     private void PresentHud(double delta)
     {
-        string transmission = _controls!.ActiveProfile.Transmission switch
+        string transmission = _view.Transmission switch
         {
-            RacingGame.Controls.TransmissionMode.Sequential => "Séquentielle",
-            RacingGame.Controls.TransmissionMode.HPattern => "Boîte en H",
+            1 => "Séquentielle",
+            2 => "Boîte en H",
             _ => "Automatique"
         };
-        _hud.Present(in _view, transmission, _controls.GearDiagnostic);
+        _hud.Present(in _view, transmission, _host!.Buffers.GearDiagnostic);
         PresentWeatherHud(in _view.Weather);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);

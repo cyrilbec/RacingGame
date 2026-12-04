@@ -14,7 +14,7 @@ internal static class ControlsHostScenarios
 
     public static void Verify()
     {
-        Profils(); Capture(); Conflit(); Calibration(); EquivalenceEcran(); Suspension(); TestEffet(); FfbParCatalogue();
+        Profils(); Capture(); Conflit(); Calibration(); EquivalenceEcran(); Suspension(); TestEffet(); FfbParCatalogue(); TelemetrieFfb(); Presentation();
     }
 
     private sealed class Scope : IDisposable
@@ -295,5 +295,50 @@ internal static class ControlsHostScenarios
         Require(data.Options.GetState("ffb.gain").Value.Number == 55, "après SelectProfile, ffb.gain suit le profil (55)");
         controls.SelectProfile(second);
         Require(data.Options.GetState("ffb.gain").Value.Number == 30, "ffb.gain du second profil (30)");
+    }
+
+    /// <summary>HUD de télémétrie actif : <c>FfbTelemetryCount</c> croît ; inactif : 0 ; aucun octet alloué par <c>Tick</c>.</summary>
+    public static void TelemetrieFfb()
+    {
+        using PauseScenarios.Rig rig = new(replay: false);
+        GameHost host = rig.Host;
+        FrameView view = default;
+        rig.Frames(10);
+        Require(host.Buffers.FfbTelemetryCount == 0, "HUD inactif : aucun point publié");
+        host.Commands.SetTelemetryVisible(true);
+        int previous = 0;
+        for (int i = 0; i < 40; i++)
+        {
+            host.Tick(1d / 60d, ref view);
+            Thread.Sleep(20);
+        }
+        int count = host.Buffers.FfbTelemetryCount;
+        Require(count > previous, $"HUD actif : FfbTelemetryCount croît (obtenu {count})");
+        Require(host.Buffers.FfbTelemetry.Length == count, "FfbTelemetry et FfbTelemetryCount concordent");
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 30; i++) host.Tick(1d / 60d, ref view);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Require(allocated == 0, $"0 octet par Tick avec le HUD actif (obtenu {allocated})");
+        host.Commands.SetTelemetryVisible(false);
+        host.Tick(1d / 60d, ref view);
+        Require(host.Buffers.FfbTelemetryCount == 0, "HUD masqué : plus de point publié");
+    }
+
+    /// <summary>La transmission de l'image suit le profil actif ; le diagnostic de boîte est celui du service.</summary>
+    public static void Presentation()
+    {
+        using PauseScenarios.Rig rig = new(replay: false);
+        GameHost host = rig.Host;
+        FrameView view = default;
+        for (int i = 0; i < 10; i++)
+        {
+            host.Tick(1d / 60d, ref view);
+            Thread.Sleep(5);
+        }
+        Require(view.Version != 0, "image remplie");
+        Require(view.Transmission == (byte)host.Controls.ActiveProfile.Transmission, "FrameView.Transmission = profil actif");
+        Require(ReferenceEquals(host.Buffers.GearDiagnostic, host.Controls.GearDiagnostic) || host.Buffers.GearDiagnostic == host.Controls.GearDiagnostic,
+            "HostBuffers.GearDiagnostic = valeur de ControlsService");
+        Require(view.Ffb.SimulationHz == host.Controls.SimulationRate.FrequencyHz && view.Ffb.EffectiveFeedbackHz > 0, "FrameView.Ffb : cadences");
     }
 }

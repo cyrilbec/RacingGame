@@ -330,6 +330,8 @@ Run("contrôles : équivalence écran (fichier égal à ControlsService.Apply)",
 Run("contrôles : suspension (verrou d'un autre moteur)", ControlsHostScenarios.Suspension);
 Run("contrôles : test d'effet (sortie simulée, arrêt, mode désactivé)", ControlsHostScenarios.TestEffet);
 Run("contrôles : ffb par catalogue (ffb.gain suit le profil actif)", ControlsHostScenarios.FfbParCatalogue);
+Run("contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)", ControlsHostScenarios.TelemetrieFfb);
+Run("contrôles : présentation (Transmission, GearDiagnostic, cadences)", ControlsHostScenarios.Presentation);
 Run("frontière : accès directs du client (jetons interdits contre frontiere-acces.txt, comparaison pure)", FrontiereScenarios.VerifyAccess);
 Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique ; exception « plan 23 » : ControlsService)", FrontiereSurfaceScenarios.Verify);

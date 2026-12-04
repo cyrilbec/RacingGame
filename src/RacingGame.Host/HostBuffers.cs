@@ -20,6 +20,21 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
     private readonly byte[] _water = new byte[waterTextureBytes];
     private int _skidCount;
+    private readonly HostFfbPoint[] _ffb = new HostFfbPoint[FfbTelemetryCapacity];
+    private int _ffbCount;
+
+    public const int FfbTelemetryCapacity = 1200;
+    /// <summary>Texte de refus de changement de rapport ; même référence tant que le texte ne change pas.</summary>
+    public string? GearDiagnostic { get; internal set; }
+    /// <summary>État de la sortie FFB.</summary>
+    public string FfbStatus { get; internal set; } = "";
+    /// <summary>Derniers points de télémétrie FFB (ordre du temps), rafraîchis toutes les 0,05 s tant que le HUD de télémétrie est visible.</summary>
+    public ReadOnlySpan<HostFfbPoint> FfbTelemetry => _ffb.AsSpan(0, _ffbCount);
+    public int FfbTelemetryCount => _ffbCount;
+    /// <summary>Libellé d'un <see cref="HostFfbPoint.Status"/>.</summary>
+    public static string DescribeFfbStatus(byte status) => RacingGame.Controls.ForceFeedbackRuntime.Describe((RacingGame.ForceFeedback.ForceFeedbackStatus)status);
+    internal Span<HostFfbPoint> FfbWriteArea => _ffb;
+    internal void CommitFfb(int count) => _ffbCount = Math.Clamp(count, 0, _ffb.Length);
 
     public ReadOnlySpan<SkidPointView> SkidPoints => _skid.AsSpan(0, _skidCount);
     /// <summary>Texture de gomme prête (RGB8 : gomme RG, débris B), format dans <see cref="StageInfo.RubberTexture"/> ; vide sans état de gomme.</summary>

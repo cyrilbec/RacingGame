@@ -64,6 +64,9 @@ public sealed class HostCommands
 
     public void Send(HostAction action) => _host.SendAction(action);
 
+    /// <summary>Le HUD de télémétrie FFB est affiché : l'hôte remplit <see cref="HostBuffers.FfbTelemetry"/>.</summary>
+    public void SetTelemetryVisible(bool visible) => _host.TelemetryVisible = visible;
+
     public void SetFocused(bool focused) => _host.SetFocused(focused);
 
     public void NotifyKey(int physicalKeyCode, long timestamp) => _host.NotifyKeyPress(physicalKeyCode, timestamp);

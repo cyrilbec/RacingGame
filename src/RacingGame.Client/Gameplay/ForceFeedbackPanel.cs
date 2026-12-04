@@ -9,7 +9,7 @@ namespace RacingGame.Client.Gameplay;
 
 internal partial class ForceFeedbackPanel : CanvasLayer
 {
-    private readonly ForceFeedbackTelemetry[] _points = new ForceFeedbackTelemetry[1200];
+    private readonly HostFfbPoint[] _points = new HostFfbPoint[HostBuffers.FfbTelemetryCapacity];
     private ControlsHost _host = null!;
     private ForceFeedbackRuntime Runtime => _host.Feedback;
     private Label _outputDescription = null!;
@@ -110,6 +110,7 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         DisplaySettings();
     }
 
+    public bool HubVisible => _hub.Visible;
     public bool HasOpenPanel => _hub.Visible || _wheel.Visible;
     public void ToggleHub() => Toggle(_hub, _wheel);
     public void ToggleWheel() => Toggle(_wheel, _hub);
@@ -123,11 +124,13 @@ internal partial class ForceFeedbackPanel : CanvasLayer
     public override void _Process(double delta)
     {
         if (_displayed != Runtime.Settings) DisplaySettings();
+    }
+
+    /// <summary>Partie télémétrie : lit l'image et les tampons de l'hôte, jamais le service de commandes.</summary>
+    public void PresentTelemetry(in FrameView view, HostBuffers buffers)
+    {
         if (!_hub.Visible) return;
-        _refreshTimer -= delta;
-        if (_refreshTimer > 0) return;
-        _refreshTimer = 0.05;
-        PresentHistory();
+        PresentHistory(in view, buffers);
     }
 
     private void Toggle(PanelContainer panel, PanelContainer other)
@@ -235,17 +238,18 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         _outputGraph.CommandScale = MathF.Max(5f, MathF.Ceiling(settings.OutputLimit * 20f) * 5f);
     }
 
-    private void PresentHistory()
+    private void PresentHistory(in FrameView view, HostBuffers buffers)
     {
         long now = Stopwatch.GetTimestamp();
-        int count = Runtime.History.CopyLatest(_points);
+        int count = buffers.FfbTelemetryCount;
+        buffers.FfbTelemetry.CopyTo(_points);
         if (count == 0)
         {
             _status.Text = "En attente du premier échantillon";
             return;
         }
 
-        ForceFeedbackTelemetry last = _points[count - 1];
+        HostFfbPoint last = _points[count - 1];
         double silence = (now - last.Timestamp) / (double)Stopwatch.Frequency;
         bool outdated = silence > Runtime.Settings.Settings.MaxSampleAgeSeconds;
         float rawPeak = 0f;
@@ -257,17 +261,17 @@ internal partial class ForceFeedbackPanel : CanvasLayer
         long lastSend = 0;
         for (int i = 0; i < count; i++)
         {
-            ForceFeedbackTelemetry point = _points[i];
+            HostFfbPoint point = _points[i];
             double age = (now - point.Timestamp) / (double)Stopwatch.Frequency;
             if (point.Attempt != last.Attempt || age > ForceFeedbackGraph.WindowSeconds) continue;
-            if (point.RawTorqueNm is { } raw)
+            if (!float.IsNaN(point.RawTorqueNm))
             {
-                rawPeak = MathF.Max(rawPeak, MathF.Abs(raw));
-                processedPeak = MathF.Max(processedPeak, MathF.Abs(point.ProcessedTorqueNm.GetValueOrDefault()));
+                rawPeak = MathF.Max(rawPeak, MathF.Abs(point.RawTorqueNm));
+                processedPeak = MathF.Max(processedPeak, float.IsNaN(point.ProcessedTorqueNm) ? 0f : MathF.Abs(point.ProcessedTorqueNm));
                 valid++;
                 if (point.Saturated) clipping++;
             }
-            if (age <= 1d && point.SentNormalized.HasValue)
+            if (age <= 1d && !float.IsNaN(point.SentNormalized))
             {
                 if (sends == 0) firstSend = point.Timestamp;
                 lastSend = point.Timestamp;
@@ -275,25 +279,25 @@ internal partial class ForceFeedbackPanel : CanvasLayer
             }
         }
 
-        float hz = !outdated && last.SentNormalized.HasValue && lastSend > firstSend
+        float hz = !outdated && !float.IsNaN(last.SentNormalized) && lastSend > firstSend
             ? (float)((sends - 1) * (double)Stopwatch.Frequency / (lastSend - firstSend)) : 0f;
-        var metrics = _host.Service.LoopMetrics;
-        string cadence = metrics switch
+        FfbView m = view.Ffb;
+        string cadence = m.LoopState switch
         {
-            { WindowComplete: true } m => $"Physique {m.AchievedHz:0}/{m.RequestedHz} Hz · lots {m.AchievedBatchHz:0} Hz · calcul {m.AverageCalculationMs:0.00} ms (max {m.MaxCalculationMs:0.00}, hors budget {m.OverBudgetBatches}) · retard de réveil moy. {m.AverageLatenessMs:0.000} / max {m.MaxLatenessMs:0.00} ms · rattrapages {m.CatchUpBatches} · lots abandonnés {m.DroppedBatches} · publication→envoi {m.PublishToSendAverageMs:0.000} / max {m.PublishToSendMaxMs:0.00} ms",
-            { } m => $"Physique {m.RequestedHz} Hz · mesure en cours",
-            _ => "Sim arrêtée"
+            2 => $"Physique {m.AchievedHz:0}/{m.RequestedHz} Hz · lots {m.AchievedBatchHz:0} Hz · calcul {m.AverageCalculationMs:0.00} ms (max {m.MaxCalculationMs:0.00}, hors budget {m.OverBudgetBatches}) · retard de réveil moy. {m.AverageLatenessMs:0.000} / max {m.MaxLatenessMs:0.00} ms · rattrapages {m.CatchUpBatches} · lots abandonnés {m.DroppedBatches} · publication→envoi {m.PublishToSendAverageMs:0.000} / max {m.PublishToSendMaxMs:0.00} ms",
+            1 => $"Physique {m.RequestedHz} Hz · mesure en cours",
+            _ => $"Sim arrêtée ({m.SimulationHz} Hz, FFB {m.FeedbackHz} Hz)"
         };
-        _status.Text = $"{(outdated ? "Diagnostic périmé" : ForceFeedbackRuntime.Describe(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {Runtime.EffectiveFrequencyHz})   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}";
+        _status.Text = $"{(outdated ? "Diagnostic périmé" : HostBuffers.DescribeFfbStatus(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {m.EffectiveFeedbackHz})   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}";
         _statistics.Text = valid > 0
             ? $"Pics  {rawPeak:0.00} brut / {processedPeak:0.00} traité N·m   ·   Saturation  {clipping / (float)valid:P1}"
             : "Pics et saturation en attente d’un couple valide";
         string commandLabel = Runtime.Settings.Mode == FfbMode.Simulated ? "Consigne simulée" : "Consigne envoyée";
-        _command.Text = !outdated && last.SentNormalized is { } sent
-            ? $"{commandLabel}  {sent * 100f:+0.0;-0.0;0.0} %"
+        _command.Text = !outdated && !float.IsNaN(last.SentNormalized)
+            ? $"{commandLabel}  {last.SentNormalized * 100f:+0.0;-0.0;0.0} %"
             : $"{commandLabel}  —  (indisponible ou périmée)";
-        _measuredTorque.Text = !outdated && last.MeasuredTorqueNm is { } measured
-            ? $"Couple mesuré à la base  {measured:+0.00;-0.00;0.00} N·m"
+        _measuredTorque.Text = !outdated && !float.IsNaN(last.MeasuredTorqueNm)
+            ? $"Couple mesuré à la base  {last.MeasuredTorqueNm:+0.00;-0.00;0.00} N·m"
             : "Couple réel à la base indisponible avec cette sortie.";
         _torqueGraph.Present(_points, count, now, last.Attempt, MathF.Max(1f, MathF.Ceiling(MathF.Max(rawPeak, processedPeak))));
         _outputGraph.Present(_points, count, now, last.Attempt, _outputGraph.CommandScale);

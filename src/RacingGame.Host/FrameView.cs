@@ -166,7 +166,7 @@ public struct SprayPuffViews
 public struct FrameView
 {
     /// <summary>Version de la disposition. Le contrat nomme la constante « Version » ; le champ du même nom l'interdit en C#.</summary>
-    public const uint CurrentVersion = 6;
+    public const uint CurrentVersion = 7;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -211,4 +211,8 @@ public struct FrameView
     public byte PauseState;
     /// <summary>Secondes restantes du décompte de reprise ; 0 hors <c>Resuming</c>.</summary>
     public float ResumeCountdown;
+    /// <summary>Mode de transmission du profil actif (<c>TransmissionMode</c>), plan 25 prompt 13 (version 7).</summary>
+    public byte Transmission;
+    /// <summary>Cadences et mesures de la boucle, pour le HUD de télémétrie FFB (version 7).</summary>
+    public FfbView Ffb;
 }

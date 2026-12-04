@@ -259,6 +259,11 @@ public partial class RacingGameRoot : Node3D
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
         _skidMarks?.Drain(host.Buffers.SkidPoints);
+        if (_ffbPanel is { } ffbPanel)
+        {
+            host.Commands.SetTelemetryVisible(ffbPanel.HubVisible);
+            if (_view.Version != 0) ffbPanel.PresentTelemetry(in _view, host.Buffers);
+        }
         if (_roadState is { } roadState)
         {
             if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) roadState.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;

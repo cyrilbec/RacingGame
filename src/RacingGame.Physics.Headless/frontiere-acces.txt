@@ -9,8 +9,6 @@ ControlsUi/ControlsScreen.Feedback.cs|ForceFeedback
 ControlsUi/ControlsScreen.Preview.cs|Controls
 ControlsUi/ControlsScreen.View.cs|Controls
 ControlsUi/ControlsScreen.cs|Controls
-Gameplay/ForceFeedbackGraph.cs|ForceFeedback
 Gameplay/ForceFeedbackPanel.cs|Controls
 Gameplay/ForceFeedbackPanel.cs|ForceFeedback
-RacingGameRoot.Presentation.cs|Controls
 RacingGameRoot.cs|Audio
