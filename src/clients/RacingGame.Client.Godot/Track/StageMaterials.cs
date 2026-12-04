@@ -6,7 +6,7 @@ namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Remplace, après le chargement du GLB d'un circuit, les matériaux listés dans <c>materials.json</c>
-/// (écrit par tools/assetto_corsa/ac_visual.py) par les shaders Godot qui reproduisent ceux d'Assetto Corsa.
+/// (écrit par tools/content/assetto_corsa/ac_visual.py) par les shaders Godot qui reproduisent ceux d'Assetto Corsa.
 /// Sans fichier, ou pour un matériau inconnu, le matériau PBR du GLB reste en place.
 /// </summary>
 internal static partial class StageMaterials

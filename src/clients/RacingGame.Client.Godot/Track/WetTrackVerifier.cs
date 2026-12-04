@@ -4,7 +4,7 @@ using RacingGame.Client.Godot.Assembly;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Scene fixture used by tools/verify_wet_track.gd: Imola in three imposed states (dry, I 30 at equilibrium, I 100 with full basins).</summary>
+/// <summary>Scene fixture used by tools/godot/verify_wet_track.gd: Imola in three imposed states (dry, I 30 at equilibrium, I 100 with full basins).</summary>
 public partial class WetTrackVerifier : Node3D
 {
     private GameHost? _host;

@@ -1,6 +1,6 @@
 """Convertit un circuit Assetto Corsa (dossier du mod) en package de spéciale RacingGame.
 
-    python tools/assetto_corsa/import_ac_track.py <dossier_circuit_AC> [--layout trackday] [--id sebring]
+    python tools/content/assetto_corsa/import_ac_track.py <dossier_circuit_AC> [--layout trackday] [--id sebring]
 
 Entrées AC utilisées :
   * les maillages physiques des .kn5 listés par models[_layout].ini : noms `1ROAD_x`, `1GRASS`,
@@ -31,12 +31,12 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent))  # tools/ : glb_geometry
+sys.path.insert(0, str(HERE.parent))  # tools/content/ : glb_geometry
 from glb_geometry import SurfaceIndex  # noqa: E402
 from ac_visual import export_textured_glb  # noqa: E402
 from kn5 import Kn5  # noqa: E402
 
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 STAGES = ROOT / "content/stages"
 ASPHALT, CURB, GRASS, GRAVEL, SAND, SNOW, ICE, DIRT = range(8)
 MATERIAL_NAMES = ["Asphalt", "Curb", "Grass", "Gravel", "Sand", "Snow", "Ice", "Dirt"]

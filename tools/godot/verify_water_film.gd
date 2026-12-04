@@ -170,7 +170,7 @@ func _metrics(img: Image) -> Dictionary:
 	return {"mass": mass, "u": cu, "v": cv, "peak": peak, "lo": lo, "hi": hi}
 
 func _save_capture(img: Image) -> bool:
-	var root_dir := ProjectSettings.globalize_path("res://").path_join("../../artifacts/gouttes-carrosserie").simplify_path()
+	var root_dir := ProjectSettings.globalize_path("res://").path_join("../../../artifacts/gouttes-carrosserie").simplify_path()
 	var err := DirAccess.make_dir_recursive_absolute(root_dir)
 	if err != OK:
 		fail("Dossier de capture impossible : %s (erreur %d)." % [root_dir, err])

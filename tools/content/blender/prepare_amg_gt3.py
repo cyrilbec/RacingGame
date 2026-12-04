@@ -1,6 +1,6 @@
 """Prépare le GLB Sketchfab de la Mercedes-AMG GT3 Evo pour RacingGame (Blender, arrière-plan).
 
-Usage : blender --background --python tools/blender/prepare_amg_gt3.py -- <source.glb> <sortie.glb> [<sortie.blend>]
+Usage : blender --background --python tools/content/blender/prepare_amg_gt3.py -- <source.glb> <sortie.glb> [<sortie.blend>]
 (chemins absolus conseillés)
 
 1. Importe le GLB brut, supprime la chaîne de matrices Sketchfab, oriente le véhicule (avant +Y, haut +Z dans

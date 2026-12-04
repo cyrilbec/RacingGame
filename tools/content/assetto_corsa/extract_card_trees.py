@@ -2,7 +2,7 @@
 
 Contrat : docs/plans/archives/39-arbres-3d-sebring/contrat-vegetation-json.md
 
-python -I tools/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>
+python -I tools/content/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>
        [--report <json>] [--sheet <png>]
 """
 import argparse

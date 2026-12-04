@@ -35,7 +35,7 @@ public partial class VehicleView
     internal void StepDisplayPage(int delta) => _display?.StepPage(delta);
     internal void NotifyDisplay(string text, double timeSeconds) => _display?.Notify(text, timeSeconds);
 
-    // Verification API for tools/verify_dashboard_display.gd.
+    // Verification API for tools/godot/verify_dashboard_display.gd.
     public bool DashboardDisplayResolved() => _display is { SurfaceCount: > 0 };
     public int DashboardDisplaySurfaceCount() => _display?.SurfaceCount ?? 0;
     public global::Godot.Collections.Array<string> DashboardDisplayPages() => [.. _display?.Pages ?? []];
@@ -53,7 +53,7 @@ public partial class VehicleView
 
     private bool _dashboardForced;
 
-    // Verification API for tools/verify_dashboard_leds.gd: GDScript cannot call internal members or pass structs.
+    // Verification API for tools/godot/verify_dashboard_leds.gd: GDScript cannot call internal members or pass structs.
     public int DashboardLedCount() => _dashboardLights?.LedCount ?? 0;
 
     public global::Godot.Collections.Array<string> DashboardMissingNodes() => [.. _dashboardLights?.MissingNodes ?? []];

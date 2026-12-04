@@ -11,7 +11,7 @@ param(
 # Captures de rendu de la piste (plan 37, contrat-capture-piste.md). Echoue (code 1) sur code de retour non nul ou erreur dans le journal.
 $ErrorActionPreference = 'Stop'
 if (-not $Tag) { Write-Host 'Attendu : -Tag <tag>'; exit 1 }
-$repository = Split-Path -Parent $PSScriptRoot
+$repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $root = Join-Path $repository 'captures/rendu-piste'
 $folder = Join-Path $root $Tag

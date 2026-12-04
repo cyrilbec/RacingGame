@@ -20,7 +20,7 @@ func verify() -> void:
 		fail("Gomme incorrecte : triangles %s / %s, surcouche visible %s, canal de débris %s." % [fixture.OverlayTriangles(),
 			fixture.ExpectedTriangles(), fixture.OverlayVisible(), fixture.DebrisChannelPresent()])
 		return
-	var output := ProjectSettings.globalize_path("res://../../artifacts/gomme-piste")
+	var output := ProjectSettings.globalize_path("res://../../../artifacts/gomme-piste")
 	DirAccess.make_dir_recursive_absolute(output)
 	for view in 2:
 		fixture.SetView(view)

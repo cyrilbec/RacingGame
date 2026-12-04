@@ -1,7 +1,7 @@
 """Convertisseur des donnees physiques d'un mod voiture Assetto Corsa (data/ en clair) vers le manifeste.
 
 Usage :
-  python -I tools/assetto_corsa/ac_car_data.py <dossier_mod> --reference <vehicle.json de reference>
+  python -I tools/content/assetto_corsa/ac_car_data.py <dossier_mod> --reference <vehicle.json de reference>
       --out <fragment.json> [--overrides <json>] [--report <rapport.txt>]
 
 Sortie : fragment {"physics": ..., "aeroTargets": ...} et rapport (une ligne par grandeur : cle, valeur AC,

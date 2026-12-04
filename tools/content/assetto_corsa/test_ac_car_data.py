@@ -1,6 +1,6 @@
 """Tests de ac_car_data.py (cas chiffres des contrats repere et physique, tolerance 1e-3).
 
-Lancer : python -I -m unittest tools/assetto_corsa/test_ac_car_data.py
+Lancer : python -I -m unittest tools/content/assetto_corsa/test_ac_car_data.py
 """
 import json
 import math

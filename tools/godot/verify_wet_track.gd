@@ -17,7 +17,7 @@ func verify() -> void:
 	var fixture = fixture_script.new()
 	root.add_child(fixture)
 	await process_frame
-	var output := ProjectSettings.globalize_path("res://../../artifacts/pluie")
+	var output := ProjectSettings.globalize_path("res://../../../artifacts/pluie")
 	DirAccess.make_dir_recursive_absolute(output)
 	for state in 3:
 		fixture.SetState(state)

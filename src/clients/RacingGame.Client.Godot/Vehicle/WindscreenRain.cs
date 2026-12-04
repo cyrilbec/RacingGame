@@ -114,7 +114,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         }
     }
 
-    /// <summary>Coverage (0..1) of a sector as the analytic model computes it; for tools/verify_rain_render.gd.</summary>
+    /// <summary>Coverage (0..1) of a sector as the analytic model computes it; for tools/godot/verify_rain_render.gd.</summary>
     internal float ModelCoverage(int blade, int sector) => _water.Coverage(blade)[sector];
     internal float ModelUnswept => _water.UnsweptCoverage;
     internal int Sectors => _sectors;

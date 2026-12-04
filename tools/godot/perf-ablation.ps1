@@ -8,10 +8,10 @@ param(
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
-# Mesure le cout de chaque poste de rendu (tools/perf_ablation.gd) : plein ecran, sans synchro verticale, dossier utilisateur isole.
+# Mesure le cout de chaque poste de rendu (tools/godot/perf_ablation.gd) : plein ecran, sans synchro verticale, dossier utilisateur isole.
 # Affiche les lignes INFO, PERF et PASS ; rapport dans artifacts/perf-ablation/<stage>-<etat>-<qualite>.txt. Code 1 en cas d'echec.
 $ErrorActionPreference = 'Stop'
-$repository = Split-Path -Parent $PSScriptRoot
+$repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $output = Join-Path $repository 'artifacts/perf-ablation'
 

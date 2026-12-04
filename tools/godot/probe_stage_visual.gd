@@ -1,7 +1,7 @@
 # Sonde d'un visuel de spéciale importé par Godot : nombre de maillages, surfaces texturées,
 # emprise (repère Godot) et matériaux dont les textures sont répétées (uv1_scale > 1).
 #
-#   Godot_console --headless --path src/clients/RacingGame.Client.Godot --script ../../tools/assetto_corsa/probe_stage_visual.gd -- res://stages/sebring/sebring.glb
+#   Godot_console --headless --path src/clients/RacingGame.Client.Godot --script ../../tools/content/assetto_corsa/probe_stage_visual.gd -- res://stages/sebring/sebring.glb
 #
 # Le GLB doit déjà être importé (Godot --headless --path src/clients/RacingGame.Client.Godot --import).
 extends SceneTree

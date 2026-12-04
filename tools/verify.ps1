@@ -3,7 +3,9 @@ param(
     [string]$GodotPath = $env:RACINGGAME_GODOT,
     [switch]$HeadlessOnly,
     [switch]$ImportAssets,
-    [int]$GodotJobs = 0
+    [int]$GodotJobs = 0,
+    [ValidateSet('godot', 'unreal', 'all')]
+    [string]$Client = 'godot'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,7 +71,7 @@ function Invoke-GodotTest {
         $lancement = [Diagnostics.Stopwatch]::StartNew()
         Invoke-Checked $godot ($displayArguments + @(
             '--path', $client, '--max-fps', '60', '--quit-after', '3600',
-            '--log-file', $log, '--script', (Join-Path $PSScriptRoot $Script), '--', $mode, $userData
+            '--log-file', $log, '--script', (Join-Path (Join-Path $PSScriptRoot 'godot') $Script), '--', $mode, $userData
         ) + $ExtraArguments)
         # Le journal peut etre cree et rempli apres la sortie du processus Godot : attente bornee (60 s) de la confirmation ou de l'echec.
         $deadline = [DateTime]::UtcNow.AddSeconds(60)
@@ -125,7 +127,7 @@ function Start-GodotJobMode {
     $userData = Join-Path $Job.AppData 'RacingGame/godot'
     $Job.Log = Join-Path $Job.AppData ($mode.TrimStart('-') + '.log')
     $arguments = @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '3600',
-        '--log-file', $Job.Log, '--script', (Join-Path $PSScriptRoot $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
+        '--log-file', $Job.Log, '--script', (Join-Path (Join-Path $PSScriptRoot 'godot') $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
     $out = Join-Path $Job.AppData ($mode.TrimStart('-'))
     $env:APPDATA = $Job.AppData
     $env:RACINGGAME_USERDATA = Join-Path $Job.AppData 'RacingGame'
@@ -173,11 +175,14 @@ function Invoke-GodotPacket {
     if ($failures) { throw "Echec des tests Godot : $($failures -join ', '). Journaux : $runDirectory" }
 }
 
-if ($HeadlessOnly -and $ImportAssets) {
+# -Client : Godot (defaut), Unreal, ou les deux. -HeadlessOnly ne lance ni l'un ni l'autre ; la validation C# reste commune.
+$runGodot = (-not $HeadlessOnly) -and ($Client -ne 'unreal')
+$runUnreal = (-not $HeadlessOnly) -and ($Client -in 'unreal', 'all')
+if ($ImportAssets -and -not $runGodot) {
     throw '-ImportAssets requiert les controles Godot.'
 }
 
-if (-not $HeadlessOnly) {
+if ($runGodot) {
     if (-not $GodotPath) {
         throw 'Indiquer le chemin de Godot .NET avec -GodotPath ou RACINGGAME_GODOT.'
     }
@@ -191,6 +196,8 @@ if (-not $HeadlessOnly) {
 }
 
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
+# Donnees communes : lues ici directement (les jonctions du projet Godot n'existent qu'apres link-content.ps1).
+$contentRoot = Join-Path $repository 'content'
 # Mode chantier (plan 31) : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
 $chantierMarker = Join-Path $repository 'src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker'
 if (-not $HeadlessOnly -and (Test-Path -LiteralPath $chantierMarker -PathType Leaf)) {
@@ -198,7 +205,7 @@ if (-not $HeadlessOnly -and (Test-Path -LiteralPath $chantierMarker -PathType Le
 }
 
 $referenceVehicle = '2024_porsche_992_gt3_r'
-$vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $client 'vehicles') |
+$vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'vehicles') |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
     Sort-Object { $_.Name -ne $referenceVehicle }, Name | ForEach-Object { $_.Name })
 $headlessProject = 'src/RacingGame.Physics.Headless'
@@ -220,7 +227,7 @@ try {
     $null = Invoke-Step 'documentation' {
         Write-Host 'Documentation'
         Invoke-Checked python @('-I', 'tools/check_docs.py')
-        Invoke-Checked python @('-I', '-m', 'unittest', 'discover', '-s', 'tools/assetto_corsa', '-p', 'test_import_ac_track.py')
+        Invoke-Checked python @('-I', '-m', 'unittest', 'discover', '-s', 'tools/content/assetto_corsa', '-p', 'test_import_ac_track.py')
     }
     Write-Host 'Compilation et scenarios C#'
     # Run complet : un seul restore de la solution, puis Debug du Client (Godot) et Release du banc en parallele.
@@ -228,6 +235,8 @@ try {
     $debugProcess = $null
     if (-not $HeadlessOnly) {
         Invoke-Checked dotnet @('restore', 'RacingGame.sln', '--nologo')
+    }
+    if ($runGodot) {
         $debugLog = Join-Path ([IO.Path]::GetTempPath()) "rg-build-debug-$PID.log"
         $debugArguments = @('build', 'src/clients/RacingGame.Client.Godot', '-c', 'Debug', '--no-restore') + $buildOptions
         $debugWatch = [Diagnostics.Stopwatch]::StartNew()
@@ -252,7 +261,7 @@ try {
 
     $null = Invoke-Step 'carte diff' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'rg-only-from-diff.ps1'), '-Check') }
     $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
-        '--vehicles', (Join-Path $client 'vehicles'))
+        '--vehicles', (Join-Path $contentRoot 'vehicles'))
 
     $null = Invoke-Step 'headless lots' {
         # Each run is split into shards (RG_SHARD=i/n): separate processes started together, logs printed in order at the end.
@@ -266,7 +275,7 @@ try {
             $runs += @{ Name = "long$($h + 1)"; Arguments = $scenarios; Shards = 1; Only = $heavyChecks[$h]; Skip = $quickSkip }
         }
         # Shipped stages, then the test-only stages kept with the headless project (three checks each).
-        @((Join-Path $client 'stages'), (Join-Path $repository "$headlessProject/fixtures/stages")) |
+        @((Join-Path $contentRoot 'stages'), (Join-Path $repository "$headlessProject/fixtures/stages")) |
             Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
             ForEach-Object { Get-ChildItem -Directory -LiteralPath $_ } | ForEach-Object {
             if (Test-Path -LiteralPath (Join-Path $_.FullName 'stage.json') -PathType Leaf) {
@@ -312,14 +321,32 @@ try {
         } finally { $env:RG_ONLY = $previousOnly }
     }
 
-    if ($HeadlessOnly) {
-        Write-Host 'Validation C# terminee. Les controles Godot restent a executer.'
+    if ($runUnreal) {
+        # Unreal absent : validation partielle signalee (AVERT), sans echec.
+        $findUnreal = Join-Path (Join-Path $PSScriptRoot 'unreal') 'find-unreal.ps1'
+        $LASTEXITCODE = 0
+        $unrealRoot = @(& $findUnreal 2>$null | Select-Object -First 1)
+        $unrealFound = ($LASTEXITCODE -eq 0) -and [bool]$unrealRoot
+        if (-not $unrealFound) {
+            Write-Host 'AVERT  Unreal Engine 5.5 introuvable : validation Unreal partielle (publication du Host, build et tests Unreal non lances).'
+        }
+        else {
+            $null = Invoke-Step 'unreal host' { Invoke-Checked powershell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path (Join-Path $PSScriptRoot 'native') 'publish-host.ps1')) }
+            $null = Invoke-Step 'unreal build' { Invoke-Checked powershell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path (Join-Path $PSScriptRoot 'unreal') 'build.ps1')) }
+            $null = Invoke-Step 'unreal test' { Invoke-Checked powershell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path (Join-Path $PSScriptRoot 'unreal') 'test.ps1')) }
+        }
+    }
+
+    if (-not $runGodot) {
+        Write-Host $(if ($HeadlessOnly) { 'Validation C# terminee. Les controles Godot restent a executer.' } else { 'Controles Godot non demandes (-Client unreal).' })
         return
     }
 
     $runDirectory = (New-Item -ItemType Directory -Path "artifacts/verification/$([guid]::NewGuid())" -Force).FullName
     $replayDirectory = Join-Path $runDirectory 'replays'
     Write-Host "Tests Godot. Journaux : $runDirectory"
+    # Jonctions du contenu commun dans le projet Godot : avant tout lancement Godot.
+    Invoke-Checked powershell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path (Join-Path $PSScriptRoot 'content') 'link-content.ps1'))
     if ($ImportAssets) {
         Measure-Step 'godot import' {
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'import')).FullName
@@ -337,7 +364,7 @@ try {
         # Replays produits par le headless : un tour complet d'Imola (empreintes identiques), un tour d'Imola raccourci dont
         # stage.json diffère (avertissement, 12 s) et un circuit absent du jeu (refus). Aucun n'est conservé hors artifacts/.
         $null = New-Item -ItemType Directory -Path $replayDirectory
-        $imolaPackage = Join-Path $client 'stages/imola_2024'
+        $imolaPackage = Join-Path $contentRoot 'stages/imola_2024'
         foreach ($variant in @(@{ Stage = 'imola_2024'; Directory = 'stages_short'; Finish = 335.0 },
                                @{ Stage = 'imola_other'; Directory = 'stages_other'; Finish = 335.0 })) {
             $package = (New-Item -ItemType Directory -Path (Join-Path $replayDirectory "$($variant.Directory)/$($variant.Stage)")).FullName
@@ -347,9 +374,9 @@ try {
             $stage.timing.finishStationMeters = $variant.Finish
             [IO.File]::WriteAllText((Join-Path $package 'stage.json'), ($stage | ConvertTo-Json -Depth 8), (New-Object Text.UTF8Encoding $false))
         }
-        $vehicles = Join-Path $client 'vehicles'
+        $vehicles = Join-Path $contentRoot 'vehicles'
         $recordings = @(
-            @{ File = 'imola.rgreplay'; Stage = 'imola_2024'; Stages = (Join-Path $client 'stages') },
+            @{ File = 'imola.rgreplay'; Stage = 'imola_2024'; Stages = (Join-Path $contentRoot 'stages') },
             @{ File = 'imola-court.rgreplay'; Stage = 'imola_2024'; Stages = (Join-Path $replayDirectory 'stages_short') },
             @{ File = 'autre-circuit.rgreplay'; Stage = 'imola_other'; Stages = (Join-Path $replayDirectory 'stages_other') })
         foreach ($recording in $recordings) {

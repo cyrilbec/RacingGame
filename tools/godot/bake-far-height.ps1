@@ -7,7 +7,7 @@ param(
 # Cuisson de stages/<id>/far_height.bin (plan 37, contrat-ombres-lointaines.md). Godot est lance avec affichage.
 # Ecrit artifacts/far-height/<id>.png, imprime la ligne FARHEIGHT du journal. Code 1 sur erreur, code de retour non nul ou controle de lecture en echec.
 $ErrorActionPreference = 'Stop'
-$repository = Split-Path -Parent $PSScriptRoot
+$repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $preview = Join-Path $repository "artifacts/far-height/$Stage.png"
 

@@ -18,7 +18,7 @@ func verify() -> void:
 		fail("Nombre de quads incorrect : %s au lieu de 75." % fixture.QuadCount())
 		return
 	await RenderingServer.frame_post_draw
-	var output := ProjectSettings.globalize_path("res://../../artifacts/gomme-piste")
+	var output := ProjectSettings.globalize_path("res://../../../artifacts/gomme-piste")
 	DirAccess.make_dir_recursive_absolute(output)
 	if root.get_texture().get_image().save_png(output.path_join("skidmarks.png")) != OK:
 		fail("Impossible d'enregistrer la capture des traces.")

@@ -44,7 +44,7 @@ func verify() -> void:
 	if int(cam.get("ViewIndex")) != 2:
 		fail("La vue intérieure est indisponible.")
 		return
-	var output := ProjectSettings.globalize_path("res://../../artifacts/pluie")
+	var output := ProjectSettings.globalize_path("res://../../../artifacts/pluie")
 	DirAccess.make_dir_recursive_absolute(output)
 
 	# Sans pluie : aucune particule.

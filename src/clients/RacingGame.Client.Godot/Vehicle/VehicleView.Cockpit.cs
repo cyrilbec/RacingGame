@@ -54,7 +54,7 @@ public partial class VehicleView
     /// <summary>Driver's eye in the vehicle frame, or null when the model has no `DriverEye` marker.</summary>
     internal Vector3? InteriorCameraPosition { get; private set; }
 
-    /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no wiper.</summary>
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no wiper.</summary>
     public bool HasWiper() => _wiper is not null;
 
     /// <summary>Rain rate received by the windscreen (mm/h); set each frame by the owner of the weather. Without a windshield node it is ignored.</summary>
@@ -88,7 +88,7 @@ public partial class VehicleView
     }
 
     /// <summary>
-    /// Verification API for tools/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
+    /// Verification API for tools/godot/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
     /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed, the number of drops
     /// and of height-map instances, the film volume and whether the overlay is on. Empty without windscreen.
     /// </summary>
@@ -118,19 +118,19 @@ public partial class VehicleView
         };
     }
 
-    /// <summary>Verification API for tools/verify_rain_render.gd: removes (false) or restores (true) the glass overlay to measure its GPU cost.</summary>
+    /// <summary>Verification API for tools/godot/verify_rain_render.gd: removes (false) or restores (true) the glass overlay to measure its GPU cost.</summary>
     public void SetWindscreenOverlay(bool enabled) => _windscreen?.SetOverlayForVerification(enabled);
 
-    /// <summary>Verification API for tools/verify_rain_render.gd: viewport of the drops height map (its GPU time counts in the overlay cost).</summary>
+    /// <summary>Verification API for tools/godot/verify_rain_render.gd: viewport of the drops height map (its GPU time counts in the overlay cost).</summary>
     public Rid WindscreenViewportRid() => _windscreen?.HeightMapViewport ?? default;
 
-    /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no harness.</summary>
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no harness.</summary>
     public bool HasHarness() => _driverMotion.Harness is not null;
 
-    /// <summary>Verification API for tools/verify_wiper.gd: false when the model has no plush or the option is off.</summary>
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no plush or the option is off.</summary>
     public bool HasKeychain() => _keychain is not null;
 
-    /// <summary>Verification API for tools/verify_center_mirror.gd: "mirror", "camera", or "none" without a central mirror.</summary>
+    /// <summary>Verification API for tools/godot/verify_center_mirror.gd: "mirror", "camera", or "none" without a central mirror.</summary>
     public string CenterMirrorKind() => _mirrors?.CenterKind ?? "none";
 
     /// <summary>Verification API: number of mirror meshes (central + door) and whether the rig is rendering.</summary>
@@ -200,18 +200,18 @@ public partial class VehicleView
         return new global::Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
     }
 
-    /// <summary>Verification API for tools/verify_wiper.gd: number of blades of the model.</summary>
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: number of blades of the model.</summary>
     public int WiperBladeCount() => _wiper?.BladeCount ?? 0;
 
     /// <summary>
-    /// Verification API for tools/verify_wiper.gd: runs the wiper system of the model in <paramref name="mode"/> (0 Off, 1 Intermittent,
+    /// Verification API for tools/godot/verify_wiper.gd: runs the wiper system of the model in <paramref name="mode"/> (0 Off, 1 Intermittent,
     /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
     /// </summary>
     public global::Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
         _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
 
     /// <summary>
-    /// Verification API for tools/verify_wiper.gd: per blade, drift (m: largest change of the gap between the blade and the glass over the sweep,
+    /// Verification API for tools/godot/verify_wiper.gd: per blade, drift (m: largest change of the gap between the blade and the glass over the sweep,
     /// -1 when the blade is not over the glass), reach (m: from the spindle to the tip) and zone_error (rad: between the zero direction of the
     /// zone wiped on the glass and the tip of the modelled blade). Empty without wiper or windscreen.
     /// </summary>

@@ -10,7 +10,7 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>Wheels, tire deformation, centre of mass and exterior lights of the view.</summary>
 public partial class VehicleView
 {
-    /// <summary>Verification API for tools/verify_tire_deformation.gd: number of tire meshes drawn with the deformation shader.</summary>
+    /// <summary>Verification API for tools/godot/verify_tire_deformation.gd: number of tire meshes drawn with the deformation shader.</summary>
     public int TireDeformationMeshCount() => _tireDeformation?.ShadedMeshCount ?? 0;
 
     /// <summary>Verification API: tire geometry measured on the mesh (metres): x = outer radius, y = rim radius, z = half width; zero when the wheel is not deformed.</summary>
@@ -69,7 +69,7 @@ public partial class VehicleView
             _cabinProbe.Position = eye + new Vector3(cabin.Center[0], cabin.Center[1], cabin.Center[2]);
     }
 
-    /// <summary>Verification API for tools/verify_tire_emissions.gd: wheels with their four emitters.</summary>
+    /// <summary>Verification API for tools/godot/verify_tire_emissions.gd: wheels with their four emitters.</summary>
     /// <summary>World position of the contact point of a wheel (centre minus the radius along the body's vertical axis); zero for an unknown wheel.</summary>
     internal Vector3 WheelContactPosition(int wheel)
     {

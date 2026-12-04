@@ -4,16 +4,16 @@
 # Blender) n'est jamais relie ni copie.
 # Depot principal : liens physiques (aucune copie sur le meme volume ; copie simple sinon).
 # Worktree : vraies copies (un export fait dans le worktree n'y ecrase rien) ; -Collect y est refuse.
-# Usage : ./tools/sync-assets.ps1            met chaque fichier range a sa place dans le depot
-#         ./tools/sync-assets.ps1 -Collect   range d'abord les fichiers lourds nouveaux ou modifies du depot
+# Usage : ./tools/content/sync-assets.ps1            met chaque fichier range a sa place dans le depot
+#         ./tools/content/sync-assets.ps1 -Collect   range d'abord les fichiers lourds nouveaux ou modifies du depot
 #                                            (export Blender, banque reconstruite), puis relie
-#         ./tools/sync-assets.ps1 -Target <worktree>   remplit un autre arbre de travail
+#         ./tools/content/sync-assets.ps1 -Target <worktree>   remplit un autre arbre de travail
 # Lance depuis le depot principal, le script installe un hook git post-checkout qui le rejoue a la creation de
 # chaque worktree (git worktree add).
 param([switch]$Collect, [string]$Target)
 
 $ErrorActionPreference = 'Stop'
-$root = if ($Target) { (Resolve-Path -LiteralPath $Target).ProviderPath.TrimEnd('\') } else { Split-Path -Parent $PSScriptRoot }
+$root = if ($Target) { (Resolve-Path -LiteralPath $Target).ProviderPath.TrimEnd('\') } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $extensions = '.glb', '.bank', '.hdr'
 $extraFiles = 'fmod\fmod.dll', 'fmod\fmodstudio.dll'
 # Textures d'un circuit importé : règle par chemin (content\stages\<piste>\materials\*), pas par extension.
@@ -54,8 +54,8 @@ function Install-WorktreeHook {
 # >>> sync-assets
 if [ "$1" = "0000000000000000000000000000000000000000" ]; then
     main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-    if [ -f "$main/tools/sync-assets.ps1" ]; then
-        powershell -NoProfile -ExecutionPolicy Bypass -File "$main/tools/sync-assets.ps1" -Target "$(git rev-parse --show-toplevel)" ||
+    if [ -f "$main/tools/content/sync-assets.ps1" ]; then
+        powershell -NoProfile -ExecutionPolicy Bypass -File "$main/tools/content/sync-assets.ps1" -Target "$(git rev-parse --show-toplevel)" ||
             echo "sync-assets : ressources non copiees dans le worktree." >&2
     fi
 fi
@@ -127,6 +127,6 @@ foreach ($kept in Get-ChildItem -LiteralPath $store -Recurse -File) {
 
 $verb = if ($isWorktree) { 'copie(s)' } else { 'relie(s)' }
 Write-Output "$collected range(s), $linked $verb, $conflicts ecart(s)."
-& (Join-Path $PSScriptRoot 'content\link-content.ps1') -Root $root
+& (Join-Path $PSScriptRoot 'link-content.ps1') -Root $root
 if ($LASTEXITCODE -ne 0) { $conflicts++ }
 if ($conflicts -gt 0) { exit 1 }

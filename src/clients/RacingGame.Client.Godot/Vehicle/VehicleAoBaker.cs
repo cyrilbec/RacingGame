@@ -5,7 +5,7 @@ using Godot;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Offline tool (plan 36, contrat-ao.md), driven by <c>tools/bake_vehicle_ao.gd</c> with a display: renders the car alone from 128 directions
+/// Offline tool (plan 36, contrat-ao.md), driven by <c>tools/godot/bake_vehicle_ao.gd</c> with a display: renders the car alone from 128 directions
 /// (orthographic depth maps), accumulates a visibility volume and a contact-shadow mask, and saves <c>ao.res</c> next to the manifest.
 /// </summary>
 public partial class VehicleAoBaker : Node

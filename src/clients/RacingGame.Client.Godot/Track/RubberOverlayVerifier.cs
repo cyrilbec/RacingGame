@@ -3,7 +3,7 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Scene fixture used by tools/verify_rubber_overlay.gd.</summary>
+/// <summary>Scene fixture used by tools/godot/verify_rubber_overlay.gd.</summary>
 public partial class RubberOverlayVerifier : Node3D
 {
     private RubberOverlay _overlay = null!;

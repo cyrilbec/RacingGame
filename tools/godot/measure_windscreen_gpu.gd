@@ -117,7 +117,7 @@ func capture(file_name: String) -> void:
 	root.get_texture().get_image().save_png(output_directory().path_join(file_name))
 
 func output_directory() -> String:
-	var path := ProjectSettings.globalize_path("res://../../artifacts/pluie-simulee")
+	var path := ProjectSettings.globalize_path("res://../../../artifacts/pluie-simulee")
 	DirAccess.make_dir_recursive_absolute(path)
 	return path
 

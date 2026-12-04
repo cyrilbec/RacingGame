@@ -1,6 +1,6 @@
 """Import d'une voiture Assetto Corsa (.kn5 + skin) vers un GLB texturé en repère GLB/Godot.
 
-Usage : python -I tools/assetto_corsa/import_ac_car.py <dossier_mod> --out <fichier.glb>
+Usage : python -I tools/content/assetto_corsa/import_ac_car.py <dossier_mod> --out <fichier.glb>
             [--skin <nom>] [--max-texture 2048] [--max-texture-other N] [--map <table.json>]
             [--report <fichier.json>]
 

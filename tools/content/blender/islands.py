@@ -1,6 +1,6 @@
 """Utilitaires Blender : îlots de triangles (sommets de même position regroupés) et séparation par îlots.
 
-Module importé par les scripts de `tools/blender/` ; exécuté dans Blender (`bpy`).
+Module importé par les scripts de `tools/content/blender/` ; exécuté dans Blender (`bpy`).
 """
 import bmesh
 import bpy

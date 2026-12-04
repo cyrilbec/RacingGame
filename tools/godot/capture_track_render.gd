@@ -30,7 +30,7 @@ func run() -> void:
 	if output == "" or DisplayServer.get_name() == "headless" or not STAGE_NAMES.has(stage):
 		fail("Attendu (avec affichage) : -- --capture <dossier> --stage <id> --state <etat> --quality <q> [--debug <mode>]")
 		return
-	var views_file := FileAccess.open(ProjectSettings.globalize_path("res://../../tools/capture_track_views.json"), FileAccess.READ)
+	var views_file := FileAccess.open(ProjectSettings.globalize_path("res://../../../tools/godot/capture_track_views.json"), FileAccess.READ)
 	if views_file == null:
 		fail("capture_track_views.json introuvable.")
 		return

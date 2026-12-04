@@ -10,7 +10,7 @@ place : les liens physiques des autres arbres gardent leur ancien contenu). Sans
 import-ac-track.ps1 cuit avant son rangement : le magasin reçoit alors le GLB cuit.
 
 .EXAMPLE
-./tools/bake-road-uv.ps1 -Stage sebring
+./tools/content/bake-road-uv.ps1 -Stage sebring
 #>
 [CmdletBinding()]
 param(
@@ -21,7 +21,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $invariant = [Globalization.CultureInfo]::InvariantCulture
-$repository = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$repository = [IO.Path]::GetFullPath((Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
 $stageDir = Join-Path $repository "content/stages/$Stage"
 $outDir = Join-Path $repository "artifacts/road-uv/$Stage"
 $framesPath = Join-Path $outDir 'road_frames.json'
@@ -58,7 +58,7 @@ $etapes['repères'] = $chrono.Elapsed.TotalSeconds
 # 2. Cuisson.
 $chrono.Restart()
 $log = Join-Path $outDir 'bake.log'
-$code = Invoke-Journal 'python' @('-I', (Join-Path $repository 'tools/road_uv/bake_road_uv.py'), '--glb', $glb, '--frames', $framesPath, '--materials', $materialsPath) $log
+$code = Invoke-Journal 'python' @('-I', (Join-Path $repository 'tools/content/road_uv/bake_road_uv.py'), '--glb', $glb, '--frames', $framesPath, '--materials', $materialsPath) $log
 $resume = @(Get-Content -LiteralPath $log -Encoding UTF8)
 if ($code -ne 0) { $resume | Select-Object -Last 5 | ForEach-Object { Write-Host $_ }; Stop-Echec "cuisson (code $code, journal : $log)" }
 $etapes['cuisson'] = $chrono.Elapsed.TotalSeconds
@@ -83,9 +83,9 @@ if (-not $isWorktree) {
     try { New-Item -ItemType HardLink -Path $glb -Target $kept | Out-Null } catch { Copy-Item -LiteralPath $kept -Destination $glb }
 }
 $log = Join-Path $outDir 'sync.log'
-if ((Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/sync-assets.ps1')) $log) -ne 0) {
+if ((Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/sync-assets.ps1')) $log) -ne 0) {
     Get-Content -LiteralPath $log | Select-Object -Last 5 | ForEach-Object { Write-Host $_ }
-    Stop-Echec "tools/sync-assets.ps1 signale un écart après cuisson (journal : $log)"
+    Stop-Echec "tools/content/sync-assets.ps1 signale un écart après cuisson (journal : $log)"
 }
 $etapes['rangement'] = $chrono.Elapsed.TotalSeconds
 } else { Write-Host 'rangement : ignoré (sans -Store) ; sync-assets.ps1 signalerait DIFFERE tant que le magasin n''a pas le GLB cuit.' }

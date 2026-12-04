@@ -4,7 +4,7 @@ const Verify := preload("verify_vehicle.gd")
 
 # Cuisson du champ de hauteur des ombres lointaines (plan 37, contrat-ombres-lointaines.md), avec affichage :
 # -- --bake-far-height <id> [--preview <png>]
-# Lance la scène de jeu comme tools/capture_track_render.gd, puis ecrit stages/<id>/far_height.bin et le journal FARHEIGHT.
+# Lance la scène de jeu comme tools/godot/capture_track_render.gd, puis ecrit stages/<id>/far_height.bin et le journal FARHEIGHT.
 
 const VEHICLE := "2024_porsche_992_gt3_r"
 const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring"}

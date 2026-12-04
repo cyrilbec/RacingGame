@@ -1,7 +1,7 @@
 """Modèle endommageable (plan 14, contrat-modele-3d.md) : pièces dmg_splitter / dmg_wing et formes dmg_<zone>.
 
 Exécuté dans Blender 5.3 sur le GLB importé (scène vide + import) :
-    blender --background --python tools/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb> [porsche|mercedes|cup]
+    blender --background --python tools/content/blender/damage_morphs.py -- <entrée.glb> <vehicle.json> <sortie.glb> [porsche|mercedes|cup]
 ou, via MCP, `import damage_morphs; damage_morphs.run(entrée, manifeste, sortie, PORSCHE)`.
 Pour un autre véhicule : nouvelle configuration (mêmes clés que PORSCHE). Déterministe (graine fixe).
 """

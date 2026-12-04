@@ -60,7 +60,7 @@ public partial class RacingGameRoot
         _rain.Present(position, velocity, intensity, carFromWorld, center, half);
     }
 
-    /// <summary>Verification API for tools/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
+    /// <summary>Verification API for tools/godot/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
     public void SetRainForVerification(float intensity01) => _host?.SetRainOverride(intensity01);
 
     private float _heatHazeOverride = -1f;
@@ -78,13 +78,13 @@ public partial class RacingGameRoot
             * (1f - Mathf.Clamp(weather.Rain01, 0f, 1f));
     }
 
-    /// <summary>Verification API for tools/capture_track_render.gd: imposes the heat haze (0 to 1) in place of the computed one; a negative value follows the weather again.</summary>
+    /// <summary>Verification API for tools/godot/capture_track_render.gd: imposes the heat haze (0 to 1) in place of the computed one; a negative value follows the weather again.</summary>
     public void SetHeatHazeForVerification(float heat) => _heatHazeOverride = heat;
 
-    /// <summary>Verification API for tools/capture_track_render.gd: the compositor of the game camera, to share it with the capture camera (null without effects).</summary>
+    /// <summary>Verification API for tools/godot/capture_track_render.gd: the compositor of the game camera, to share it with the capture camera (null without effects).</summary>
     public Compositor? PostCompositorForVerification() => _postChain?.Compositor;
 
-    /// <summary>Verification API for tools/capture_track_render.gd: imposes a quality preset (Bas, Moyen, Haut, Ultra) and applies it.</summary>
+    /// <summary>Verification API for tools/godot/capture_track_render.gd: imposes a quality preset (Bas, Moyen, Haut, Ultra) and applies it.</summary>
     public void SetQualityForVerification(string name)
     {
         if (!RenderQualitySettings.TryParse(name, out RenderQuality quality) || _weatherLook is null) return;
@@ -94,7 +94,7 @@ public partial class RacingGameRoot
     }
 
     /// <summary>
-    /// Verification API for tools/capture_track_render.gd: diagnostic of the road state, "coordonnees" (stripes of the road coordinates, plus the
+    /// Verification API for tools/godot/capture_track_render.gd: diagnostic of the road state, "coordonnees" (stripes of the road coordinates, plus the
     /// numeric check of UV2) or "classement" (road green, kerbs blue), anything else switches it off.
     /// </summary>
     public void SetRenderDebugForVerification(string mode)
@@ -167,11 +167,11 @@ public partial class RacingGameRoot
             GD.PushError($"ROADUV: p95 above {RoadUvToleranceMeters} m (UV2 compression or glbToIso).");
     }
 
-    /// <summary>Verification API for tools/capture_track_render.gd: road length (x) and start station (y) of the stage, in metres.</summary>
+    /// <summary>Verification API for tools/godot/capture_track_render.gd: road length (x) and start station (y) of the stage, in metres.</summary>
     public Vector2 StageRangeForVerification() => _host is { } host ? new Vector2(host.Info.Stage.RoadLengthMeters, host.Info.Stage.StartStation) : Vector2.Zero;
 
     /// <summary>
-    /// Verification API for tools/capture_track_render.gd: camera pose over the road. Station in metres (a fraction of the road length if below 1),
+    /// Verification API for tools/godot/capture_track_render.gd: camera pose over the road. Station in metres (a fraction of the road length if below 1),
     /// offset in metres (positive to the left), height above the road centre, look-ahead distance and added pitch (negative looks down).
     /// </summary>
     public Transform3D RoadViewForVerification(float station, float offset, float height, float lookAhead, float pitchDeg)
@@ -191,7 +191,7 @@ public partial class RacingGameRoot
     }
 
     /// <summary>
-    /// Verification API for tools/bake_far_height.gd (plan 37, prompt 20): bakes far_height.bin of the loaded stage into <paramref name="packageDirectory"/>
+    /// Verification API for tools/godot/bake_far_height.gd (plan 37, prompt 20): bakes far_height.bin of the loaded stage into <paramref name="packageDirectory"/>
     /// (absolute), re-reads it and checks the height at the start station against the road. Returns "ok" or "echec", the FARHEIGHT journal line
     /// and the check detail.
     /// </summary>
@@ -224,7 +224,7 @@ public partial class RacingGameRoot
         ["intensity"] = _rain?.Intensity01 ?? 0f, ["direction"] = _rain?.StreakDirection ?? Vector3.Zero
     };
 
-    /// <summary>Verification API for tools/verify_tire_emissions.gd: mist instances drawn and bow/jet particles emitted by the spray view.</summary>
+    /// <summary>Verification API for tools/godot/verify_tire_emissions.gd: mist instances drawn and bow/jet particles emitted by the spray view.</summary>
     public global::Godot.Collections.Dictionary SprayState() => new()
     {
         ["exists"] = _spray is not null, ["visible_puffs"] = _spray?.VisiblePuffs ?? 0, ["emitted"] = _spray?.EmittedCount ?? 0

@@ -1,7 +1,7 @@
 """Validates vehicle.json files against content/vehicles/vehicle.schema.json.
 
 Usage (requires the `jsonschema` package):
-    python -I tools/validate_vehicle_schema.py [vehicle.json ...]
+    python -I tools/content/validate_vehicle_schema.py [vehicle.json ...]
 
 Without arguments, every content/vehicles/*/vehicle.json is checked.
 Prints one line per schema error and exits with 1 if any; prints nothing but "OK <path>" otherwise.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-VEHICLES = Path(__file__).resolve().parent.parent / "content" / "vehicles"
+VEHICLES = Path(__file__).resolve().parents[2] / "content" / "vehicles"
 
 
 def main(paths):

@@ -8,7 +8,7 @@ Code 0 seulement si toutes les étapes demandées ont réussi.
 Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures sont des liens vers le magasin, qu'un écrasement modifierait.
 
 .EXAMPLE
-./tools/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday
+./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday
 #>
 [CmdletBinding()]
 param(
@@ -98,7 +98,7 @@ Invoke-Etape 'import' {
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     # Avec -Force, stages/<id> disparaît avant l'import : ses fichiers sont des liens vers le magasin, qu'un écrasement modifierait.
     if ($Force -and (Test-Path -LiteralPath $stageDir)) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
-    $arguments = @('-I', 'tools/assetto_corsa/import_ac_track.py', $trackFull, '--id', $Id,
+    $arguments = @('-I', 'tools/content/assetto_corsa/import_ac_track.py', $trackFull, '--id', $Id,
         '--mode', $Mode, '--max-texture', [string]$MaxTexture, '--report', "artifacts/ac-import/$Id/report.json")
     if ($Layout) { $arguments += @('--layout', $Layout) }
     if ($Name) { $arguments += @('--name', $Name) }
@@ -137,8 +137,8 @@ Invoke-Etape 'controle' {
 # Plan 37 : TEXCOORD_1 (station, décalage de route) cuit dans le GLB avant son rangement (le magasin reçoit le GLB cuit, que sync-assets.ps1 ne contredit donc pas) ; le réimport Godot suit.
 Invoke-Etape 'cuisson' {
     $log = Join-Path $outDir 'cuisson.log'
-    $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/bake-road-uv.ps1'), '-Stage', $Id, '-SkipGodot') $log
-    if ($code -ne 0) { throw "tools/bake-road-uv.ps1 en échec (journal : $log)" }
+    $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/bake-road-uv.ps1'), '-Stage', $Id, '-SkipGodot') $log
+    if ($code -ne 0) { throw "tools/content/bake-road-uv.ps1 en échec (journal : $log)" }
     Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object { Write-Host $_ }
 }
 
@@ -164,8 +164,8 @@ Invoke-Etape 'rangement' {
     }
 
     $log = Join-Path $outDir 'rangement.log'
-    $sync = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/sync-assets.ps1')) $log
-    if ($sync -ne 0) { throw "tools/sync-assets.ps1 en échec (journal : $log)" }
+    $sync = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/sync-assets.ps1')) $log
+    if ($sync -ne 0) { throw "tools/content/sync-assets.ps1 en échec (journal : $log)" }
     foreach ($path in $paths) {
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "fichier absent après rangement : $path" }
     }
@@ -188,12 +188,12 @@ if ($ImportGodot) {
 if ($ImportGodot) {
     Invoke-Etape 'Hauteurs' {
         $log = Join-Path $outDir 'hauteurs.log'
-        $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/bake-far-height.ps1'), '-Stage', $Id) $log
-        if ($code -ne 0) { throw "tools/bake-far-height.ps1 en échec (journal : $log)" }
+        $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/godot/bake-far-height.ps1'), '-Stage', $Id) $log
+        if ($code -ne 0) { throw "tools/godot/bake-far-height.ps1 en échec (journal : $log)" }
         Select-String -LiteralPath $log -Pattern '^FARHEIGHT ' | Select-Object -First 1 | ForEach-Object { Write-Host $_.Line }
     }
 }
-else { Write-Host "hauteurs : à cuire après l'import Godot : ./tools/bake-far-height.ps1 -Stage $Id" }
+else { Write-Host "hauteurs : à cuire après l'import Godot : ./tools/godot/bake-far-height.ps1 -Stage $Id" }
 
 # Résumé, lu dans report.json.
 $report = Get-Content -LiteralPath $reportPath -Raw -Encoding UTF8 | ConvertFrom-Json
