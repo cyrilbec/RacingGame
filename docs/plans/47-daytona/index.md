@@ -25,6 +25,8 @@ Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (re
 
 - Prompt 01 : `import_ac_track.py` accepte `--exclude REGEX` (filtre sur le nom de fichier, avant contact et visuel) et `--tire-follows-slope` ; `import-ac-track.ps1` expose `-Exclude` et `-FollowSlope`.
 - Prompt 01 : `surface-maps/daytona.json` créé ; `daytona` ajouté aux `ValidateSet` et listes des 4 scripts de cuisson/capture, et à la doc.
+- Prompt 06 : critère retenu par décision de l'utilisateur : centile 99 du dévers (décalages 0 et ±3 m) ; daytona 31,1° (dans 28-33°), sebring 4,8°. Maximum brut daytona 51,7° à 981,5 m (pic d'une station, non retenu).
+- Prompt 06 : différence seconde p99 sebring 21,79 mm ; daytona 5,64 mm hors dévers, 3,97 mm dans les plages > 20°. À essayer en jeu : daytona 2423-3173 m et 4286-5036 m (dévers), 3985 m (89 mm), 695 m, 612 m et 1039 m ; sebring 1863 m et 2933 m.
 - Prompt 05 : `"tirePatchFollowsSlope": true` ajouté dans `content/stages/daytona/stage.json` ; Imola et Sebring intacts. Essai en jeu 911 Cup à faire (virage 1, à fond puis mi-vitesse).
 - Prompt 04 : algorithme posé dans `TrySampleTireContact` (plan tangent sur l'échantillon 0 si le drapeau est actif et `n.Z > 0.5`, puis `slopeRise` soustrait) ; sans drapeau, le calcul est inchangé. Cas A à E et json verts.
 - Prompt 03 : hauteurs mesurées, cas A arrière 0,051207 / avant 0,049138 ; cas C1 arrière 0,045711 / avant 0,044319. Sans algorithme, B et C2 rendent les mêmes hauteurs que A et C1 (échec attendu).
@@ -40,7 +42,7 @@ Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (re
 - [Prompt 03 — Plomberie et scénarios du dévers](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Patch de pneu suivant la pente](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Activation sur Daytona](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Relevé des dévers et du maillage](prompt-06.md) — À faire — dépend de 02
+- [Prompt 06 — Relevé des dévers et du maillage](prompt-06.md) — Fait — dépend de 02
 - [Prompt 07 — Palmiers 3D](prompt-07.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 08 — Matériaux et planche de rendu](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 05, 06, 07, 08
