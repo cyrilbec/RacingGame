@@ -39,6 +39,9 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - Prompt 06 : `FindUnrealEditor` (variable prioritaire sans contrôle de version, sinon plus haute UE_5.x ≥ 5.5 sous les racines Epic) ; `Build(s, session, link)` met `{link}` entre guillemets, y compris pour Godot ; `LinkScenarios.cs` lit le nom du tube avec `Trim` des guillemets.
 - Prompt 06 : `LauncherSettings.Load` ajoute l'entrée Unreal (`DevelopmentUnreal`, champs vides si éditeur introuvable, recalculée tant que l'exécutable est vide) ; entrée Godot intacte ; le launcher bascule de moteur par `LauncherModel.OpenEngine` (ComboBox inactif en partie).
 - Prompt 06 : partie Unreal lancée depuis le launcher non essayée (reste à faire au prompt 09).
+- Prompt 07 : revue du diff sans défaut de frontière ; `ApplyDisplaySettings` borne la qualité par `RG_QUALITY_LOW` et `RG_QUALITY_ULTRA` ; `build-bench.ps1` corrigé (chemin vswhere), `run-bench.ps1` : empreintes JIT = AOT.
+- Prompt 07 : à surveiller en finalisation : « natif : empreinte du solveur » a échoué une fois au premier `run-bench.ps1` (cause non identifiée), puis réussi seul et dans `run-bench.ps1` relancé, sans modification.
+- Prompt 07 : non traité, HUD Unreal : une `FString` copiée par image pendant notice ou pause (sans effet mesurable).
 
 ## Prompts
 
@@ -48,6 +51,6 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - [Prompt 04 — Unreal : démarrage par requête de session](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Unreal : clavier, souris, pause et sortie](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Revue du diff](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Revue du diff](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Documentation](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
