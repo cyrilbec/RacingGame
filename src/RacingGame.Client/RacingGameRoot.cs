@@ -206,7 +206,7 @@ public partial class RacingGameRoot : Node3D
         _ffbPanel = new ForceFeedbackPanel { Name = "ForceFeedbackPanel" };
         _ffbPanel.Bind(controls);
         AddChild(_ffbPanel);
-        _camera.InputBlocked = () => controls.IsEditing || _ffbPanel.HasOpenPanel;
+        controls.PointerBlocked = () => _ffbPanel.HasOpenPanel;
         host.Settings.VehicleChanged += ApplyCameraSettings;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.

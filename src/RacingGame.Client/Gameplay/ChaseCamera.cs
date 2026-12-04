@@ -52,9 +52,7 @@ public partial class ChaseCamera : Camera3D
 
     public void ToggleView()
     {
-        bool wasFree = FreeCameraActive;
         Send(FreeCameraOp.ToggleView);
-        if (wasFree) EndDrag();
     }
 
     /// <summary>True while the rear-of-car camera is shown.</summary>

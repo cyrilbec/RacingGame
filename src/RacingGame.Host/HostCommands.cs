@@ -68,6 +68,9 @@ public sealed class HostCommands
 
     public void NotifyKey(int physicalKeyCode, long timestamp) => _host.NotifyKeyPress(physicalKeyCode, timestamp);
 
+    /// <summary>Vrai pendant un glisser de la caméra libre (le client capture la souris).</summary>
+    public bool FreeCameraDragging => _host.FreeCameraDragging;
+
     public void SetFreeCamera(in FreeCameraCommand command) => _host.ApplyFreeCamera(in command);
 
     public void SetViewer(in ViewerCommand command) => _host.SetViewerPose(new ViewerPose(command.Position, command.Forward, command.Up));

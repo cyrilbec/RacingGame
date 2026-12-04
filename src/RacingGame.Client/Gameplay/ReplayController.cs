@@ -78,7 +78,7 @@ internal partial class ReplayController : CanvasLayer
         _warning.CustomMinimumSize = new Vector2(560f, 0f);
         _warning.Visible = _playback.Info.Verdict == HostReplayVerdict.Avertissement;
         AddLabel(rows, "Help", 12, new Color(.80f, .83f, .82f)).Text =
-            "Espace pause · Page haut / bas vitesse · Retour arrière ou R : début · Échap : options";
+            "Espace pause · Page haut / bas vitesse · Retour arrière : début · Échap : options";
 
         _endLabel = new Label
         {
@@ -111,20 +111,6 @@ internal partial class ReplayController : CanvasLayer
     {
         if (view.Version != 0 && view.Replay.Active != 0) _status = view.Replay;
         Refresh();
-    }
-
-    public override void _UnhandledKeyInput(InputEvent @event)
-    {
-        if (_host.Controls.IsEditing || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
-        switch (key.PhysicalKeycode)
-        {
-            case Key.Space: TogglePause(); break;
-            case Key.Pageup: _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedUp)); break;
-            case Key.Pagedown: _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.SpeedDown)); break;
-            case Key.Backspace: Restart(); break;
-            default: return;
-        }
-        GetViewport().SetInputAsHandled();
     }
 
     public void TogglePause() => _host.Commands.Replay(new HostReplayCommand(ReplayCommandKind.TogglePause));

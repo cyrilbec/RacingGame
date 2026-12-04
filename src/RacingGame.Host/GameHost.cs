@@ -64,6 +64,7 @@ public sealed partial class GameHost : IDisposable
         AudioProfile audioProfile, float fuelDensityKgPerLiter, ReplayFile? replayFile, ReplayConditions conditions,
         string vehicleId, string stageId, string vehicleDirectory, IReadOnlyList<OpponentVehicle> opponents)
     {
+        _router = new InputRouter(this);
         _opponentVehicles = opponents;
         _sprayPublisher = new SprayPublisher(specs, opponents.Select(o => o.Specs).ToArray());
         _options = options;
@@ -285,6 +286,7 @@ public sealed partial class GameHost : IDisposable
             HandleEscape();
             return;
         }
+        if (_started && _router.OnKey(physicalKeyCode)) return;
         _controls?.NotifyKeyPress(physicalKeyCode, timestamp);
     }
 
@@ -322,7 +324,18 @@ public sealed partial class GameHost : IDisposable
     public void SetFocused(bool focused) => _controls?.SetFocused(focused);
 
     /// <summary>Souris transmise par le client : déplacement relatif, molette, boutons (contrat-frontiere.md).</summary>
-    public void NotifyPointer(HostPointerEvent kind, float x, float y) => throw new NotImplementedException();
+    public void NotifyPointer(HostPointerEvent kind, float x, float y)
+    {
+        if (_started) _router.OnPointer(kind, x, y);
+    }
+
+    private readonly InputRouter _router;
+    internal bool HasReplay => _replayDirector is not null;
+    internal bool IsEditingInput => _pause?.IsRaised(PauseReason.Editing) == true;
+    internal bool IsKeyHeld(int code) => _controls?.IsKeyHeld(code) == true || _options.IsKeyDown?.Invoke(code) == true;
+    internal void SetFreeInput(in FreeCameraInput input) => _freeInput = input;
+    /// <summary>Vrai pendant un glisser de la caméra libre (le client capture alors la souris).</summary>
+    internal bool FreeCameraDragging => _router.Dragging;
 
     /// <summary>État de pause décidé par l'hôte (Échap, décompte de reprise).</summary>
     public HostPauseState PauseState =>

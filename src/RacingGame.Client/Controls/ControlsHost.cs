@@ -17,6 +17,9 @@ public partial class ControlsHost : Node
     /// <summary>Partie en cours : touches et focus passent par elle ; sans partie, directement par le service.</summary>
     internal GameHost? Game { get; set; }
 
+    /// <summary>Vrai quand un panneau d'interface du client a le focus : la souris n'est alors pas transmise (les boutons sont relâchés).</summary>
+    internal Func<bool>? PointerBlocked { get; set; }
+
     public static ControlsHost Get(Node context) => context.GetNode<ControlsHost>("/root/ControlsHost");
 
     /// <summary>Service partagé : profils, sources de commande, retour de force. Valable après <c>_Ready</c>.</summary>
@@ -90,6 +93,32 @@ public partial class ControlsHost : Node
             int code = (int)key.PhysicalKeycode;
             if (Game is { } game) game.NotifyKeyPress(code, Stopwatch.GetTimestamp());
             else Service.NotifyKeyPress(code, Stopwatch.GetTimestamp());
+        }
+        else if (Game is { } host) ForwardPointer(host, @event);
+    }
+
+    private void ForwardPointer(GameHost host, InputEvent @event)
+    {
+        if (PointerBlocked?.Invoke() == true)
+        {
+            host.NotifyPointer(HostPointerEvent.SecondaryUp, 0f, 0f);
+            host.NotifyPointer(HostPointerEvent.MiddleUp, 0f, 0f);
+            return;
+        }
+        switch (@event)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right } right:
+                host.NotifyPointer(right.Pressed ? HostPointerEvent.SecondaryDown : HostPointerEvent.SecondaryUp, 0f, 0f);
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle:
+                host.NotifyPointer(middle.Pressed ? HostPointerEvent.MiddleDown : HostPointerEvent.MiddleUp, 0f, 0f);
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
+                host.NotifyPointer(HostPointerEvent.Wheel, 0f, (wheel.ButtonIndex == MouseButton.WheelUp ? 1f : -1f) * Math.Max(1f, wheel.Factor));
+                break;
+            case InputEventMouseMotion motion:
+                host.NotifyPointer(HostPointerEvent.Move, motion.Relative.X, motion.Relative.Y);
+                break;
         }
     }
 
