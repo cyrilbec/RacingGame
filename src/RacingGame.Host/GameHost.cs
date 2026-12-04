@@ -300,6 +300,15 @@ public sealed partial class GameHost : IDisposable
             _events.EnqueueQuitRequested();
             return;
         }
+        if (_pausedInLauncher)
+        {
+            if (LinkUsable) { ResumeFromLauncher(); return; }
+            _pausedInLauncher = false;
+        }
+        if (!pause.IsRaised(PauseReason.User) || pause.IsRaised(PauseReason.Countdown))
+        {
+            if (TryPauseInLauncher("session")) return;
+        }
         if (pause.IsRaised(PauseReason.Countdown))
         {
             _resumeRemaining = 0f;
@@ -310,12 +319,14 @@ public sealed partial class GameHost : IDisposable
             pause.Set(PauseReason.User, true);
         else if (_replayDirector is not null)
             pause.Set(PauseReason.User, false);
-        else
-        {
-            _resumeRemaining = ResumeCountdownSeconds;
-            pause.Set(PauseReason.Countdown, true);
-            pause.Set(PauseReason.User, false);
-        }
+        else StartResumeCountdown(pause);
+    }
+
+    private void StartResumeCountdown(PauseArbiter pause)
+    {
+        _resumeRemaining = ResumeCountdownSeconds;
+        pause.Set(PauseReason.Countdown, true);
+        pause.Set(PauseReason.User, false);
     }
 
     /// <summary>Durée du décompte de reprise après une pause, en secondes.</summary>
@@ -340,7 +351,7 @@ public sealed partial class GameHost : IDisposable
     /// <summary>État de pause décidé par l'hôte (Échap, décompte de reprise).</summary>
     public HostPauseState PauseState =>
         _pause is not { } pause ? HostPauseState.Running
-        : pause.IsRaised(PauseReason.User) ? HostPauseState.Paused
+        : pause.IsRaised(PauseReason.User) ? (_pausedInLauncher ? HostPauseState.PausedInLauncher : HostPauseState.Paused)
         : pause.IsRaised(PauseReason.Countdown) ? HostPauseState.Resuming
         : HostPauseState.Running;
 
@@ -385,6 +396,7 @@ public sealed partial class GameHost : IDisposable
         if (StoppedCleanly) _composed?.Session.Dispose();
         _audio?.Dispose();
         _audio = null;
+        _link?.Send(new EndedMessage("quit"));
         _link?.Dispose();
         _link = null;
         if (_controls is { } controls)

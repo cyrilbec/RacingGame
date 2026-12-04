@@ -18,7 +18,12 @@ public static class EngineLaunch
     }
 
     /// <summary>Comme <see cref="Build(EngineLaunchSettings, string)"/>, et remplace aussi <c>{link}</c> par le nom du tube.</summary>
-    public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath, string linkName) => throw new NotImplementedException();
+    public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath, string linkName)
+    {
+        (string fileName, string arguments) = Build(s, sessionPath);
+        if (linkName.Contains('"')) throw new ArgumentException("Guillemet interdit dans un nom de tube.");
+        return (fileName, arguments.Replace("{link}", linkName, StringComparison.Ordinal));
+    }
 
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
     public static string? FindRepositoryRoot(string startDirectory)

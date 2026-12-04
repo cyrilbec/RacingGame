@@ -94,6 +94,7 @@ public partial class RacingGameRoot : Node3D
             Conditions = Conditions,
             WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
             HoodMountProvider = () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null,
+            LinkName = ReadLinkName(),
             Log = Log
         };
         if (_request is { } request) options = request.ApplyTo(options);
@@ -385,6 +386,18 @@ public partial class RacingGameRoot : Node3D
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);
         PresentHud(delta);
+    }
+
+    /// <summary>Pipe name of <c>--link name</c> (Godot command line, after <c>--</c>, launcher link); null without the argument (standalone mode).</summary>
+    private static string? ReadLinkName()
+    {
+        string[] args = OS.GetCmdlineUserArgs();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--link") return i + 1 < args.Length ? args[i + 1] : null;
+            if (args[i].StartsWith("--link=", StringComparison.Ordinal)) return args[i]["--link=".Length..];
+        }
+        return null;
     }
 
     /// <summary>Opponent ids of <c>--opponents id1,id2,…</c> (Godot command line, after <c>--</c>), 31 at most; null without the argument (the session request decides).</summary>
