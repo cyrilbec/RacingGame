@@ -1,12 +1,14 @@
-# Prompt 18 — Launcher : page Retour de force
+# Prompt 18 — Launcher : page Partie et lancement
 
-Modèle : Sonnet, thinking low
+Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-controles.md](contrat-controles.md), [contrat-options.md](contrat-options.md).
+Contrats à lire : [contrat-launcher.md](contrat-launcher.md), [contrat-options.md](contrat-options.md), [contrat-session.md](contrat-session.md).
 
-- Objectif et périmètre : page Retour de force : groupe `ffb` du catalogue (lecteur générique de la page Partie, réutilisé), état du volant (`FeedbackStatus`), test d'effet (`StartFeedbackTest`, `StopFeedbackTest`, arrêté en quittant la page ou en perdant le focus). Les options suivent le profil actif de la page Commandes.
-  - Résultat attendu : ce que réglaient `ControlsScreen.Feedback.cs` et la partie réglages de `ForceFeedbackPanel` se règle ici, avec les mêmes bornes.
-- Fichiers de départ : `src/RacingGame.Launcher/`, `src/RacingGame.Host/Controls/HostControls.cs`, `src/RacingGame.Client/ControlsUi/ControlsScreen.Feedback.cs`, `Gameplay/ForceFeedbackPanel.cs` (libellés et disposition seulement).
-- 500 lignes par fichier ; aucun jeton interdit.
-- Scénarios d'itération : `RG_ONLY=contrôles|options : catalogue|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`.
-- Critère de sortie : essai en jeu : gain et processeur changés, test d'effet senti sur le Moza, valeurs retrouvées après redémarrage du launcher.
+- Objectif et périmètre : `MainWindow` (section « Fenêtre » du contrat) : choix du moteur (Godot seul), état de la partie, page Partie par le lecteur générique (table « Lecteur » de contrat-options.md, sur `IOptionCatalog`), réglages du launcher, bouton « Lancer » sur `EngineSession`, minuterie d'interface (`HostUserData.Update`, `EngineSession.Update`), pages grisées en lecture seule.
+  - Le lecteur générique est un contrôle réutilisable : il reçoit un `IOptionCatalog` et une liste de groupes (les pages Commandes et Retour de force s'en servent aux prompts 19 et 20).
+  - Aucune règle ni séquence dans les modèles de vue : bornes, visibilité, unités et mentions viennent du catalogue ; le lancement est `EngineSession.Launch`.
+  - Résultat attendu : Porsche 911 GT3 Cup, Imola, pluie, 40 L, 2 adversaires Mercedes-AMG GT3, Lancer → Godot démarre la spéciale sans menu, le launcher passe en lecture seule ; Maj+Échap dans le jeu → le launcher repasse en écriture et relit les réglages (ABS changé en jeu visible dans la page).
+- Fichiers de départ : `src/RacingGame.Launcher/` (prompt 17), `src/RacingGame.Host/Options/IOptionCatalog.cs`, `Session/HostUserData.cs`, `Session/EngineSession.cs`, `Session/EngineLaunch.cs`, `Session/HostPaths.cs`.
+- 500 lignes par fichier ; aucun jeton interdit (« frontière : launcher »).
+- Scénarios d'itération : `RG_ONLY=options|frontière|architecture` ; fin de prompt : mêmes scénarios, `dotnet build RacingGame.sln`, launcher lancé une fois et partie démarrée (commandes dans le compte rendu).
+- Critère de sortie : build vert ; partie Godot démarrée depuis le launcher par le sous-agent (journal du jeu : spéciale chargée) ; essai complet à la porte du prompt 20.

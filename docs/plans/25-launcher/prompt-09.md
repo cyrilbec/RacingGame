@@ -1,14 +1,16 @@
-# Prompt 09 — Clavier et focus lus par l'hôte
+# Prompt 09 — Touches du rejeu et de la caméra libre dans l'hôte
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-entrees.md](contrat-entrees.md).
+Contrats à lire : [contrat-frontiere.md](contrat-frontiere.md).
 
-- Objectif et périmètre : `WindowsKeyTable` (port fidèle de `tools/native/bench/rg_win_keys.h`), `KeyboardPoller`, branchement dans `GameHost.Tick` (fronts → `NotifyKeyPress`, Échap → `HandleEscape`, focus → `SetFocused`), composition par l'hôte des éléments clavier (libellés de `NativeKeys` déplacés dans `Host`) et du clavier par défaut (valeurs de `DefaultKeyboardKeys`), retrait de `KeyboardElements`, `DefaultKeyboard`, `IsKeyDown`, `EscapeKeyCode` de la surface de `HostOptions`.
-  - Client Godot dans le même prompt (sinon il ne compile plus) : suppression de `Controls/DefaultKeyboardKeys.cs` et de sa ligne de `frontiere-acces.txt` ; `ControlsHost.cs` ne transmet plus ni touches ni focus (`_Input` ~91-95, `IsKeyDown` ~64, focus ~74-75, ~99-100) ; `ControlsScreen` s'ouvre par F1 (provisoire, retiré au prompt 20).
-  - Hôte natif : `is_key_down`, `rg_host_notify_key`, `rg_host_set_focused` ignorés (sans effet, retirés au prompt 21).
-  - Résultat attendu : en jeu, clavier et volant répondent comme avant, uniquement quand la fenêtre a le focus ; Échap met en pause.
-- Fichiers de départ : `tools/native/bench/rg_win_keys.h`, `src/RacingGame.Host.Native/NativeKeys.cs` (~8-10), `src/RacingGame.Host/HostOptions.cs` (~55-97), `ControlsService.cs` (~189-212, ~287, ~474), `GameHost.Tick.cs`, `src/RacingGame.Client/Controls/ControlsHost.cs`, `Controls/DefaultKeyboardKeys.cs`.
-- Ne pas modifier les fichiers de scénarios ni leurs valeurs ; un attendu faux = `Bloqué (échec : …)`.
-- Scénarios d'itération : `RG_ONLY=entrées|lien|natif|frontière|architecture` ; fin de prompt : mêmes scénarios, build du client, `tools/verify_controls_ui.gd` une fois.
-- Critère de sortie : « entrées : » verts ; essai clavier dans Godot décrit dans le compte rendu.
+- Objectif et périmètre : section « Rejeu et caméra libre » du contrat : `GameHost.NotifyPointer`, `InputRouter` (interne) appelé par `GameHost.NotifyKeyPress`, `NotifyPointer` et `Tick` (touches tenues lues par `HostOptions.IsKeyDown`), qui produit les mêmes `ReplayCommandKind` et `FreeCameraCommand` que le client aujourd'hui.
+  - Reprendre à l'identique les gains, sensibilités et conditions de `ChaseCamera.Free.cs` (~58-113) : vol, regard, panoramique, zoom, champ de vision, vitesse de vol.
+  - Client Godot : `ControlsHost._Input` transmet aussi la souris (`NotifyPointer`) ; `ReplayController.cs` (~116-128) et `ChaseCamera.Free.cs` ne lisent plus ni touche ni souris ; bandeau du rejeu corrigé (« Retour arrière : début »).
+  - `HostCommands.SetFreeCamera` et `HostCommands.Replay` : internes si plus aucun client ni script ne les appelle ; sinon laissés publics et signalés.
+  - Résultat attendu : rejeu et caméra libre se commandent comme avant, sans une ligne de décision de touche dans le client.
+  - Aucune allocation par `Tick` ni par événement de souris.
+- Fichiers de départ : `src/RacingGame.Host/InputRouter.cs` (à créer), `GameHost.cs` (~239-252), `GameHost.Commands.cs` (~19-62), `HostCommands.cs` (~9, ~36-37, ~67-77), `src/RacingGame.Frontend/Camera/CameraRig.cs` (~275-356), `src/RacingGame.Client/Gameplay/ChaseCamera.cs` (~42), `ChaseCamera.Free.cs`, `ReplayController.cs` (~57-142), `Controls/ControlsHost.cs` (~91-95), `tools/verify_free_camera.gd` (~139-145), `tools/verify_stage_replay.gd` (~256-259).
+- Scénarios : valeurs et seuils intouchables (attendu faux = `Bloqué (échec : …)`) ; mécanique corrigeable (règle commune).
+- Scénarios d'itération : `RG_ONLY=frontière|rejeu|pause|architecture` ; fin de prompt : mêmes scénarios, build du client, `tools/verify_free_camera.gd` et `tools/verify_stage_replay.gd` une fois chacun.
+- Critère de sortie : « frontière : rejeu » et « frontière : caméra libre » verts ; les deux scripts verts.
