@@ -36,6 +36,9 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - Prompt 05 : `RacingKeyboard` met en cache les codes virtuels (`rg_win_vk_at`), recalculés sur changement de `GetKeyboardLayout(0)` (contrôle 1 fois par seconde). `URacingHostSubsystem` expose `NotifyPointer`, `GetLastView`, `GetNotice` (2 s). `TickHost` gère `QUIT_REQUESTED` (`RequestExit`) et `NOTICE`.
 - Prompt 05 : la souris (delta, molette, fronts droit/milieu) est transmise dans `ARacingCarPawn::Tick` sous focus, et `ARacingHud` affiche notice, pause, décompte et pause launcher. Essai en jeu validé par l'utilisateur (911 Cup, Imola) : sortie propre, physique ~1000 Hz, ~180 images/s ; `bThrottleCPUWhenNotForeground` inchangé.
 - Prompt 05 : avertissement au démarrage sous Unreal, non traité : « FMOD Core audio is unavailable; continuing silently: getSoftwareFormat failed: ERR_INVALID_HANDLE ».
+- Prompt 06 : `FindUnrealEditor` (variable prioritaire sans contrôle de version, sinon plus haute UE_5.x ≥ 5.5 sous les racines Epic) ; `Build(s, session, link)` met `{link}` entre guillemets, y compris pour Godot ; `LinkScenarios.cs` lit le nom du tube avec `Trim` des guillemets.
+- Prompt 06 : `LauncherSettings.Load` ajoute l'entrée Unreal (`DevelopmentUnreal`, champs vides si éditeur introuvable, recalculée tant que l'exécutable est vide) ; entrée Godot intacte ; le launcher bascule de moteur par `LauncherModel.OpenEngine` (ComboBox inactif en partie).
+- Prompt 06 : partie Unreal lancée depuis le launcher non essayée (reste à faire au prompt 09).
 
 ## Prompts
 
@@ -44,7 +47,7 @@ Objectif : le client Unreal démarre la partie préparée par le launcher, sur s
 - [Prompt 03 — Clavier par positions physiques](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Unreal : démarrage par requête de session](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Unreal : clavier, souris, pause et sortie](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Launcher : moteur Unreal](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Revue du diff](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Documentation](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — essai en jeu
