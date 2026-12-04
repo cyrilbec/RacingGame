@@ -13,7 +13,7 @@ namespace RacingGame.Host;
 public readonly record struct InputHudState(float Steering, float Throttle, float Brake, float Clutch, float Handbrake, bool Visible);
 
 /// <summary>Réglages de construction de <see cref="ControlsService"/> (voir <see cref="HostOptions"/> pour le sens de chacun).</summary>
-public sealed record ControlsServiceOptions
+internal sealed record ControlsServiceOptions
 {
     public required string UserDataDirectory { get; init; }
     public nint WindowHandle { get; init; }
@@ -31,7 +31,7 @@ public sealed record ControlsServiceOptions
 /// <see cref="GameHost"/> (il survit aux changements de voiture) ; l'hôte ne le libère que s'il l'a créé. Appelé sur le thread
 /// du moteur uniquement : <see cref="Update"/> avant <see cref="GameHost.Tick"/> à chaque image.
 /// </summary>
-public sealed partial class ControlsService : IDisposable
+internal sealed partial class ControlsService : IDisposable
 {
     private readonly ControlDevice _keyboard;
     private readonly Func<int, bool>? _isKeyDown;

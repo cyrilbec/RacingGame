@@ -3,33 +3,21 @@ using RacingGame.Host;
 
 namespace RacingGame.Host.Native;
 
-/// <summary>Racine de composition sans moteur : assemble <see cref="ControlsService"/> et <see cref="GameHost"/> comme le client Godot.</summary>
+/// <summary>Racine de composition sans moteur : assemble <see cref="GameHost"/> comme le client Godot ; l'hôte compose lui-même les commandes.</summary>
 internal sealed class NativeHost : IDisposable
 {
     private bool _disposed;
     private SessionInfoBlock? _sessionInfo;
 
-    private NativeHost(GameHost host, ControlsService controls)
-    {
-        Host = host;
-        Controls = controls;
-    }
+    private NativeHost(GameHost host) => Host = host;
 
     public GameHost Host { get; }
-    public ControlsService Controls { get; }
 
     public static NativeHost Create(NativeHostOptions o)
     {
         ArgumentNullException.ThrowIfNull(o);
         string dir = o.UserDataDirectory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Godot", "app_userdata", "RacingGame");
-        ControlsService controls = new(new ControlsServiceOptions
-        {
-            UserDataDirectory = dir,
-            WindowHandle = o.WindowHandle,
-            IsKeyDown = o.IsKeyDown ?? (_ => false),
-            Focused = o.Focused
-        });
         GameHost? host = null;
         try
         {
@@ -38,18 +26,19 @@ internal sealed class NativeHost : IDisposable
                 Content = new DirectoryHostContent(o.ContentRoot, dir, o.Engine),
                 VehicleId = o.VehicleId,
                 StageId = o.StageId,
-                Controls = controls,
+                WindowHandle = o.WindowHandle,
+                IsKeyDown = o.IsKeyDown ?? (_ => false),
                 Audio = o.Audio ? HostAudio.Fmod : HostAudio.None,
                 ReplayPath = o.ReplayPath,
                 Log = o.Log
             });
             host.Compose();
-            return new NativeHost(host, controls);
+            host.SetFocused(o.Focused);
+            return new NativeHost(host);
         }
         catch
         {
-            try { host?.Dispose(); }
-            finally { controls.Dispose(); }
+            host?.Dispose();
             throw;
         }
     }
@@ -61,26 +50,21 @@ internal sealed class NativeHost : IDisposable
 
     public void Tick(double dt, ref FrameView view)
     {
-        Controls.Update(dt);
+        Host.UpdateControls(dt);
         Host.Tick(dt, ref view);
     }
 
-    public void NotifyKey(int code) => Controls.NotifyKeyPress(code, Stopwatch.GetTimestamp());
+    public void NotifyKey(int code) => Host.NotifyKeyPress(code, Stopwatch.GetTimestamp());
 
-    public void SetFocused(bool focused) => Controls.SetFocused(focused);
+    public void SetFocused(bool focused) => Host.SetFocused(focused);
 
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         _sessionInfo?.Dispose();
-        // Ordre du client Godot : Flush des contrôles, hôte, contrôles. Un échec d'une étape ne doit pas empêcher les suivantes :
-        // Controls.Dispose arrête le retour de force (volant sans couple résiduel).
-        try { Controls.Flush(); }
-        finally
-        {
-            try { Host.Dispose(); }
-            finally { Controls.Dispose(); }
-        }
+        // Flush des contrôles, puis l'hôte (qui libère les commandes et arrête le retour de force : volant sans couple résiduel).
+        try { Host.FlushControls(); }
+        finally { Host.Dispose(); }
     }
 }

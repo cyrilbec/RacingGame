@@ -28,4 +28,4 @@ Un backend implémente `IControlBackend` et publie des `DeviceSample` avec l’i
 
 Le backend simulé fournit des relevés et une sortie FFB de test. Le lanceur [RacingGame.Physics.Headless](../RacingGame.Physics.Headless/README.md) vérifie la calibration asymétrique, les axes bruités, les conflits, la reconnexion et la récupération des profils.
 
-Le client Godot peut raccorder une source `IControlBackend` à son service de commandes. Son banc sous `--headless -- --controls-simulator` injecte cinq périphériques et exécute l’assistant et la conduite par les mêmes points d’entrée que DirectInput. [Vérification de l’écran Godot](../RacingGame.Client/ControlsUi/README.md)
+Le client Godot peut raccorder une source `IControlBackend` à son service de commandes. L’hôte ajoute lui-même ce banc (`HostOptions.SimulatedControls`, `GameHost.SimulatedControls`) : cinq périphériques simulés, mêmes points d’entrée que DirectInput.

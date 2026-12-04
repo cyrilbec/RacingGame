@@ -4,25 +4,18 @@ using System.Xml.Linq;
 
 /// <summary>
 /// Client boundary ratchet (docs/plans/22-frameview-unique/contrat-frontiere.md): the client only reaches the host
-/// through RacingGame.Host. Direct accesses to the forbidden projects are tolerated only when listed in
-/// frontiere-acces.txt, a list that only shrinks; the client project references are compared to a constant set.
+/// through RacingGame.Host. No direct access to the forbidden projects is tolerated (the tolerated list is gone);
+/// the client project references are compared to a constant set.
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references (prompt 18): Physics, Session and Frontend are gone; Controls and ForceFeedback stay until plan 23.
-    private static readonly string[] ExpectedReferences =
-    [
-        "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-        "RacingGame.ForceFeedback", "RacingGame.Host",
-    ];
+    // Client project references (prompt 21): RacingGame.Host only.
+    private static readonly string[] ExpectedReferences = ["RacingGame.Host"];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
     private static readonly Regex Token = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");
 
-    // Tokens refused even when listed (prompt 18): the strict projects.
-    private static readonly string[] Strict = ["Physics", "Session", "Frontend"];
-
-    private const string AccessFile = "frontiere-acces.txt";
+    private static readonly IReadOnlySet<string> NoAccess = new HashSet<string>(StringComparer.Ordinal);
 
     public static void VerifyAccess()
     {
@@ -32,13 +25,13 @@ internal static class FrontiereScenarios
 
     public static void VerifyReferences() => VerifyReferences(SourceRoot());
 
-    /// <summary>Pure comparison of the measured accesses against the tolerated list: any difference is a failure.</summary>
+    /// <summary>Pure comparison of the measured accesses against the tolerated set: any difference is a failure.</summary>
     internal static string? Compare(IReadOnlySet<string> actual, IReadOnlySet<string> allowed)
     {
         string[] added = actual.Where(line => !allowed.Contains(line)).Order(StringComparer.Ordinal).ToArray();
         if (added.Length > 0) return $"nouvelle adhérence : {string.Join(", ", added)}";
         string[] stale = allowed.Where(line => !actual.Contains(line)).Order(StringComparer.Ordinal).ToArray();
-        if (stale.Length > 0) return $"retirer la ligne de {AccessFile} : {string.Join(", ", stale)}";
+        if (stale.Length > 0) return $"retirer la ligne de la liste tolérée : {string.Join(", ", stale)}";
         return null;
     }
 
@@ -64,12 +57,7 @@ internal static class FrontiereScenarios
             foreach (Match match in Token.Matches(File.ReadAllText(path)))
                 actual.Add($"{relative}|{match.Groups[1].Value}");
         }
-        string listPath = Path.Combine(src, "RacingGame.Physics.Headless", AccessFile);
-        Require(File.Exists(listPath), $"{AccessFile} absent ({listPath})");
-        HashSet<string> allowed = File.ReadAllLines(listPath).Select(line => line.Trim()).Where(line => line.Length > 0).ToHashSet(StringComparer.Ordinal);
-        string[] strict = actual.Concat(allowed).Where(line => Strict.Contains(line[(line.LastIndexOf('|') + 1)..])).Distinct().Order(StringComparer.Ordinal).ToArray();
-        Require(strict.Length == 0, $"accès directs du client à Physics, Session ou Frontend (refusés même listés) : {string.Join(", ", strict)}");
-        string? failure = Compare(actual, allowed);
+        string? failure = Compare(actual, NoAccess);
         Require(failure is null, $"accès directs du client : {failure}");
     }
 

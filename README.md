@@ -13,7 +13,7 @@ Le client utilise le moteur de rendu **Forward+** pour la spéciale : SSAO (qual
 
 ## Conduire la spéciale
 
-Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le menu ou pendant une spéciale pour affecter et calibrer un volant, des pédales, un frein à main ou une boîte en H. Les profils s’appliquent à chaud. [Guide des commandes](src/RacingGame.Client/controls.md)
+Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le menu ou pendant une spéciale pour affecter et calibrer un volant, des pédales, un frein à main ou une boîte en H. Les profils s’appliquent à chaud. [Guide des commandes](src/RacingGame.Launcher/README.md)
 
 | Touche | Action |
 |---|---|
@@ -23,7 +23,7 @@ Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le m
 | **Espace** | Actionner le frein à main sur les roues arrière. |
 | **I** | Démarrer le moteur après un calage en boîte manuelle. Mettre la boîte au point mort ou enfoncer la pédale d’embrayage. |
 | **V** | Maintenir pour demander l’aéro active sur les véhicules équipés. Touche du profil clavier neuf, modifiable dans Commandes. |
-| **Cockpit (Porsche et Mercedes-AMG GT3)** | Aucune touche par défaut : ABS ±, antipatinage (TC) ±, répartition de freinage avant/arrière, cartographie de pédale (THR) ±, cartographie moteur suivante/précédente et page suivante/précédente de l’écran du tableau de bord s’affectent dans Options → Commandes (voir [controls.md](src/RacingGame.Client/controls.md#réglages-du-cockpit-et-écran-du-tableau-de-bord)). Le choix est mémorisé par véhicule. |
+| **Cockpit (Porsche et Mercedes-AMG GT3)** | Aucune touche par défaut : ABS ±, antipatinage (TC) ±, répartition de freinage avant/arrière, cartographie de pédale (THR) ±, cartographie moteur suivante/précédente et page suivante/précédente de l’écran du tableau de bord s’affectent dans Options → Commandes (voir [controls.md](src/RacingGame.Launcher/README.md#réglages-du-cockpit-et-écran-du-tableau-de-bord)). Le choix est mémorisé par véhicule. |
 | **Limiteur de stand** | Aucune touche par défaut : l’action **Limiteur de vitesse de stand · basculer** s’affecte dans Options → Commandes. Une notice du HUD annonce l’état ; **R** le coupe. |
 | **Essuie-glaces** | Aucune touche par défaut : **Essuie-glace : mode suivant / précédent** (`Off` → `Intermittent` → `Low` → `High`, sans bouclage) et **Essuie-glace : un balayage** (un cycle depuis le repos) s’affectent dans Options → Commandes ; le HUD annonce le mode. Le mode est conservé à la réinitialisation (**R**), l’IA et les fantômes restent en `Off`, un replay reproduit mouvement et son. Sans section `visual.wipers`, l’action est sans effet. |
 | **Échap** | Ouvrir Options → Commandes, ou fermer d’abord les panneaux de retour de force ouverts (F7, F8). |
@@ -32,7 +32,7 @@ Le clavier est le profil par défaut. Ouvrez **Options → Commandes** dans le m
 | **R** | Replacer la voiture sous l’arche de départ et réinitialiser la tentative. Le meilleur temps de la session est conservé. |
 | **F7** | Afficher ou masquer la télémétrie du retour de force. |
 | **F8** | Afficher ou masquer les réglages du volant et le curseur de force globale. |
-| **F10** | Afficher ou masquer le hub de suspension (vues arrière, dessus et profil de la pose publiée par le solveur ; masqué par défaut, choix mémorisé au profil). [Commandes](src/RacingGame.Client/controls.md#hub-de-suspension) |
+| **F10** | Afficher ou masquer le hub de suspension (vues arrière, dessus et profil de la pose publiée par le solveur ; masqué par défaut, choix mémorisé au profil). [Commandes](src/RacingGame.Launcher/README.md#hub-de-suspension) |
 
 La voiture du menu calcule un couple de direction. Par défaut, le hub affiche ce couple et la consigne simulée avec le clavier ou un volant. L’envoi à une base DirectInput demande une activation explicite. **F7** et **F8** partagent le réglage de force globale sauvegardé entre les démarrages. [Mise en service et essais FFB](docs/force-feedback.md)
 
@@ -42,7 +42,7 @@ Le chrono suit le temps simulé. Le HUD affiche la vitesse, le régime, le rappo
 
 - le dessin de chaque pneu reprend la forme du pneu 3D (écrasement, déport de l’empreinte, inclinaison du sol), grossie pour rester lisible. À l’arrivée, le HUD affiche le temps de la tentative et le meilleur temps gardé en mémoire pour la session. La caméra de poursuite est active au départ. Elle s’écarte latéralement en dérive et élargit son champ avec la vitesse. La vue capot suit les mouvements de la carrosserie et cadre la route vers l’avant. En vue intérieure, les rétroviseurs de portière du modèle (maillages `MIRROR_L/R`) sont de vrais miroirs rendus en temps réel et l’écran central (`MIRROR_C`) affiche une caméra placée à l’arrière de la carrosserie
 - les commandes à maintenir **Regarder à gauche / à droite / derrière** (à affecter dans Options → Commandes) tournent la tête ou passent à une caméra arrière. Une **caméra libre** (action « Caméra libre · basculer », F9 par défaut pour un nouveau profil clavier) permet d’inspecter la voiture à l’arrêt ou en roulant : orbite (clic droit + souris, molette, clic du milieu), vol libre (Tab, W/A/S/D physiques + clic droit), Fin (repère), Home (pose 3/4), Ctrl + molette (FOV)
-- détail dans [controls.md](src/RacingGame.Client/controls.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
+- détail dans [controls.md](src/RacingGame.Launcher/README.md). [HUD](src/RacingGame.Client/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md) · [Caméra](src/RacingGame.Client/Gameplay/ChaseCamera.cs)
 
 ## Choisir ou créer un véhicule
 
@@ -67,7 +67,7 @@ Le menu découvre les dossiers sous `src/RacingGame.Client/stages/`. Le jeu livr
 
 ## Fichiers utilisateur
 
-Les profils de commandes sont dans `user://controls/controls-profiles.json`. Le FOV intérieur et le siège de chaque voiture sont dans `user://vehicle-settings.json`, indépendants du profil actif (détails dans [controls.md](src/RacingGame.Client/controls.md)).
+Les profils de commandes sont dans `user://controls/controls-profiles.json`. Le FOV intérieur et le siège de chaque voiture sont dans `user://vehicle-settings.json`, indépendants du profil actif (détails dans [controls.md](src/RacingGame.Launcher/README.md)).
 
 ## Architecture
 

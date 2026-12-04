@@ -1,7 +1,6 @@
 using Godot;
 using RacingGame.Client.Assembly;
 using RacingGame.Client.Controls;
-using RacingGame.Client.ControlsUi;
 using RacingGame.Client.Gameplay;
 using RacingGame.Client.Track;
 using RacingGame.Client.Vehicle;
@@ -44,7 +43,7 @@ public partial class RacingGameRoot : Node3D
     private ChaseCamera _camera = null!;
     private uint _presentedAttempt;
     private MinimalHud _hud = null!;
-    private ForceFeedbackPanel? _ffbPanel;
+    private FfbTelemetryHud? _ffbPanel;
     private ReplayController? _replayController;
     private SkidMarkRenderer? _skidMarks;
     private RoadReflectionProbes? _reflectionProbes;
@@ -214,10 +213,8 @@ public partial class RacingGameRoot : Node3D
         if (_cloudField is not null) _postChain = new PostChain(_camera, _cloudField, look.Sun);
         if (RenderQualitySettings.Has(RenderFeature.FilmFinish)) AddChild(new FilmFinish());
         _hud = new MinimalHud { Name = "MinimalHud" };
-        _hud.OptionsRequested += OpenControls;
         AddChild(_hud);
-        _ffbPanel = new ForceFeedbackPanel { Name = "ForceFeedbackPanel" };
-        _ffbPanel.Bind(controls);
+        _ffbPanel = new FfbTelemetryHud { Name = "FfbTelemetryHud" };
         AddChild(_ffbPanel);
         controls.PointerBlocked = () => _ffbPanel.HasOpenPanel;
         host.Settings.VehicleChanged += ApplyCameraSettings;
@@ -226,7 +223,7 @@ public partial class RacingGameRoot : Node3D
         host.Commands.SetAnchors(ReadAnchors());
         host.Start();
         ApplyCameraSettings();
-        _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, controls.Service.InputHudVisible);
+        _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, false);
         if (Replay is { } playback)
         {
             GD.Print($"Replay playback: {playback.Info.VehicleId} on {playback.Info.StageId} " +
@@ -331,23 +328,6 @@ public partial class RacingGameRoot : Node3D
         _roadState?.Clear();
         if (_controls is not null) _controls.Game = null;
         host.Dispose();
-    }
-
-    public override void _UnhandledKeyInput(InputEvent @event)
-    {
-        if (_controls is not { IsEditing: false } ||
-            @event is not InputEventKey { PhysicalKeycode: Key.F1, Pressed: true, Echo: false })
-            return;
-        if (_ffbPanel is { HasOpenPanel: true }) _ffbPanel.ClosePanels();
-        else OpenControls();
-        GetViewport().SetInputAsHandled();
-    }
-
-    private void OpenControls()
-    {
-        if (_controls is not { IsEditing: false } controls || _host is null) return;
-        _ffbPanel?.ClosePanels();
-        ControlsScreen.Open(this, controls, _host.Info.Vehicle.Dynamics.ForwardGearCount, _host.Commands.Send);
     }
 
     /// <summary>Verification API (tools/verify_imola_stage.gd): asks for a new attempt, as the reset command does.</summary>
@@ -471,7 +451,6 @@ public partial class RacingGameRoot : Node3D
                 switch ((HostAction)e.Action)
                 {
                     case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-                    case HostAction.ToggleFfbPanel: _ffbPanel?.ToggleWheel(); break;
                     case HostAction.DashboardPageNext: car.StepDisplayPage(1); break;
                     case HostAction.DashboardPagePrevious: car.StepDisplayPage(-1); break;
                 }

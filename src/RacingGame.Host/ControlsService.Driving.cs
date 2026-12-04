@@ -6,7 +6,7 @@ using RacingGame.Session.Driving;
 namespace RacingGame.Host;
 
 // Driving command: turns the resolved bindings and key presses into one captured command per frame.
-public sealed partial class ControlsService
+internal sealed partial class ControlsService
 {
     public string? GearDiagnostic => _driver?.Transmission.Refusal switch
     {

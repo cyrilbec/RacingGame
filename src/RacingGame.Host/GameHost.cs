@@ -177,7 +177,7 @@ public sealed partial class GameHost : IDisposable
     /// <summary>File des événements vers le client (actions sortantes, avis, messages de cockpit).</summary>
     public HostEvents Events => _events;
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
-    public ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
+    internal ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
     /// <summary>Réglages et menus (véhicule chargé, météo, gomme) ; valable après <see cref="Compose"/>.</summary>
     public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit);
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
