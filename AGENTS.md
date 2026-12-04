@@ -27,6 +27,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 ## Validation
 
 Seulement après modification, jamais deux fois à l'identique.
+- `./tools/verify-quick.ps1` (complet ou `-HeadlessOnly`) est facultatif partout où il est cité ci-dessous : les contrôles ciblés suffisent (`RG_ONLY`, script `verify_*.gd` concerné). Non lancé : l'indiquer dans le compte rendu.
 - Itération : prompt de plan → `$env:RG_ONLY="<fragment>|<autre fragment>"` puis `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles` (aucun contrôle retenu = échec) ; fragments non donnés par le prompt : `./tools/rg-only-from-diff.ps1` (`complet` → `-HeadlessOnly`, `aucun` → rien) ; sinon `./tools/verify-quick.ps1 -HeadlessOnly`.
 - Fin de prompt d'un plan : scénarios ciblés seulement (`RG_ONLY` ou `rg-only-from-diff.ps1`), sans la suite headless complète. Fin de modification hors plan : `./tools/verify-quick.ps1 -HeadlessOnly` (sortie déjà réduite aux échecs). Une régression se corrige dans le prompt qui l'a causée. Godot complet : dernier prompt seulement.
 - Dernier prompt d'un plan : uniquement finalisation, validations et corrections éventuelles (pas de nouvelle fonctionnalité). Il lance la suite headless complète et `./tools/verify-quick.ps1` complet depuis la racine ; en cas d'échec, corriger (escalade bornée dans `.claude/skills/launch-plan/SKILL.md`). `-ImportAssets` si des ressources restent à importer.
