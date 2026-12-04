@@ -62,6 +62,7 @@ public partial class VehicleView : Node3D
     private VehicleDashboardDisplay? _timer;
     private Node3D? _steeringWheel;
     private Node3D? _driverEye;
+    private Node3D? _hoodEye;
     private CabinLightingInfo? _cabinLighting;
     private RainLightInfo? _rainLightConfiguration;
     private readonly List<StandardMaterial3D> _rainLamps = [];
@@ -108,6 +109,7 @@ public partial class VehicleView : Node3D
             _model = model;
             _steeringWheel = model.GetNodeOrNull<Node3D>("SteeringWheel");
             _driverEye = model.GetNodeOrNull<Node3D>("DriverEye");
+            _hoodEye = model.GetNodeOrNull<Node3D>("HoodCamera");
             _wheelNodes = wheels;
             _modelTrackMeters = (frontTrack + rearTrack) * 0.5f;
             _modelWheelbaseMeters = wheelbase;
@@ -240,8 +242,7 @@ public partial class VehicleView : Node3D
             BuildWheel(2, false, -1f),
             BuildWheel(3, false, 1f)
         ];
-        HoodCameraPosition = CalculateHoodCameraPosition();
-        RearCameraPosition = CalculateRearCameraPosition();
+        HoodCameraPosition = _hoodEye is null ? CalculateHoodCameraPosition() : GlobalTransform.AffineInverse() * _hoodEye.GlobalPosition;        RearCameraPosition = CalculateRearCameraPosition();
         _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera, _visualNodes?.RearCameraScreen);
         if (_mirrors is not null)
         {

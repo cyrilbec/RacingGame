@@ -84,6 +84,8 @@ public sealed record HostOptions
     internal RealtimeLoopOptions? LoopOptions { get; init; }
     public Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
+    /// <summary>Position de l'œil de la caméra capot en repère caisse ISO (marqueur <c>HoodCamera</c> ou position heuristique) ; nul si indisponible.</summary>
+    public Func<System.Numerics.Vector3?>? HoodMountProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
     public ControlsService? Controls { get; init; }
     /// <summary>Catalogue des traitements FFB, utilisé quand l'hôte crée lui-même le service ; null → catalogue par défaut.</summary>

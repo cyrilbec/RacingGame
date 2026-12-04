@@ -32,7 +32,7 @@ public sealed class CameraRig
     private static readonly Vector3 UpAxis = Vector3.UnitZ;
     private static readonly Vector3 BackAxis = new(-1f, 0f, 0f);
 
-    private static readonly Quaternion HoodTilt = Rotation(RightAxis, DegToRad(-6f));
+    private static readonly Quaternion RearTilt = Rotation(RightAxis, DegToRad(-6f));
     private static readonly Quaternion InteriorTilt = Rotation(RightAxis, DegToRad(-4f));
 
     private static readonly EngineCoordinates Godot = new(EngineAxes.Godot);
@@ -81,6 +81,32 @@ public sealed class CameraRig
         }
     }
 
+    private float _hoodFovDegrees = BaseFov;
+
+    /// <summary>Downward tilt of the hood view, in degrees (default 6). Non-finite values give 6.</summary>
+    public float HoodPitchDownDegrees
+    {
+        get => _hoodPitchDownDegrees;
+        set => _hoodPitchDownDegrees = float.IsFinite(value) ? value : 6f;
+    }
+    private float _hoodPitchDownDegrees = 6f;
+
+    /// <summary>Vertical FOV of the hood view, in degrees (default 72, bounded to [10, 100]; non-finite gives 72). Applied at once when that view is active.</summary>
+    public float HoodFovDegrees
+    {
+        get => _hoodFovDegrees;
+        set
+        {
+            _hoodFovDegrees = float.IsFinite(value) ? Math.Clamp(value, 10f, 100f) : BaseFov;
+            if (_view == CameraView.Hood && !_lookBack) _fov = _hoodFovDegrees;
+        }
+    }
+
+    /// <summary>Hood camera support offsets (frame average, set before each <see cref="Update"/>): pitch (nose down positive) and roll (right side down positive) in radians, heave in metres (up positive). Default 0.</summary>
+    public float HoodMountPitchRad { get; set; }
+    public float HoodMountRollRad { get; set; }
+    public float HoodMountHeaveMeters { get; set; }
+
     /// <summary>Seat offset applied to the interior view only.</summary>
     public SeatAdjustment Seat { get => _seat; set => _seat = value.Clamped(); }
 
@@ -124,7 +150,7 @@ public sealed class CameraRig
             CameraView.Hood => _interiorAvailable ? CameraView.Interior : CameraView.Chase,
             _ => CameraView.Chase
         };
-        _fov = _view == CameraView.Interior ? _interiorFovDegrees : BaseFov;
+        _fov = _view == CameraView.Interior ? _interiorFovDegrees : _view == CameraView.Hood ? HoodFovDegrees : BaseFov;
         ResetPresentation();
     }
 
@@ -172,7 +198,7 @@ public sealed class CameraRig
             ResetPresentation();
         }
         if (_lookBack)
-            return Mounted(Rotation(UpAxis, MathF.PI) * HoodTilt, frame.RearPositionIso, _fov);
+            return Mounted(Rotation(UpAxis, MathF.PI) * RearTilt, frame.RearPositionIso, _fov);
 
         _interiorAvailable = frame.InteriorPositionIso.HasValue;
         if (_view == CameraView.Interior && !frame.InteriorPositionIso.HasValue)
@@ -191,8 +217,10 @@ public sealed class CameraRig
 
         if (_view == CameraView.Hood)
         {
-            _fov = BaseFov;
-            return Mounted(Rotation(UpAxis, _lookYaw) * Rotation(RightAxis, _lookPitch) * HoodTilt, frame.HoodPositionIso, _fov);
+            _fov = HoodFovDegrees;
+            Quaternion hoodTilt = Rotation(UpAxis, _lookYaw) * Rotation(RightAxis, _lookPitch) * Rotation(RightAxis, DegToRad(-HoodPitchDownDegrees))
+                * Rotation(RightAxis, -HoodMountPitchRad) * Rotation(BackAxis, -HoodMountRollRad);
+            return Mounted(hoodTilt, frame.HoodPositionIso + new Vector3(0f, 0f, HoodMountHeaveMeters), _fov);
         }
 
         float dt = (float)Math.Clamp(delta, 0.0, 0.1);

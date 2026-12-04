@@ -119,6 +119,15 @@ public sealed partial class GameHost
             _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }
 
+        // Support de la caméra capot : présentation seule, jamais lu par le solveur.
+        if (_definition.Visual.ResolveHoodCamera() is { } hoodCamera)
+        {
+            _camera.HoodPitchDownDegrees = hoodCamera.PitchDownDegrees;
+            _camera.HoodFovDegrees = hoodCamera.FovDegrees;
+            if (hoodCamera.Mount is { } mount && _options.HoodMountProvider?.Invoke() is { } mountPosition)
+                composed.Session.ConfigureHoodMount(mount, mountPosition);
+        }
+
         // 9. Commandes : le retour de force reste coupé pendant un rejeu (rien n'est conduit).
         controls.Attach(loop, composed.Driver, loop.QueueReset,
             () => _displayedAttempt == loop.RequestedAttempt ? _engagedGear : null, forceFeedback: _replayFile is null);
