@@ -564,6 +564,7 @@ Run("rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)"
     VehicleContractScenarios.CenterMirrorMode(VehicleManifest(SecondVehicle)));
 Run("habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)", () =>
     VehicleContractScenarios.CabinLighting(VehicleManifest(SecondVehicle)));
+Run("support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse", HoodMountScenarios.Verify);
 Run("peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)", () =>
     KeychainScenarios.Configuration(VehicleManifest(SecondVehicle)));
 Run("essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations", () =>

@@ -187,6 +187,8 @@ public sealed partial class PhysicsSession(
     private WiperAudioQueue? _wiperAudio;
     private System.Numerics.Vector3 _wiperPreviousVelocity, _wiperForce = new(0f, 0f, 9.80665f);
     private bool _wiperHasPreviousVelocity;
+    private RacingGame.Physics.Presentation.HoodMountDynamics? _hoodMount;
+    private System.Numerics.Vector3 _hoodMountFromReference;
 
     public long Attempt { get; private set; }
     private TrackRubberState? _trackRubber;
@@ -222,6 +224,16 @@ public sealed partial class PhysicsSession(
     {
         _wipers = new WiperSystem(specs);
         _wiperAudio = audio ? new WiperAudioQueue(WiperAudioQueue.CapacityFor(Rate.FrequencyHz), Rate.FrequencyHz) : null;
+    }
+
+    /// <summary>
+    /// Remembers the hood camera support (presentation only, never read by the solver) and its mount point from the reference point,
+    /// body frame. Skeleton: nothing is advanced or published yet.
+    /// </summary>
+    public void ConfigureHoodMount(RacingGame.Physics.Presentation.HoodMountSettings settings, System.Numerics.Vector3 mountFromReferenceIso)
+    {
+        _hoodMount = new RacingGame.Physics.Presentation.HoodMountDynamics(settings);
+        _hoodMountFromReference = mountFromReferenceIso;
     }
 
     /// <summary>Steering mechanics of the loaded vehicle for the force feedback processor; null when none was configured.</summary>

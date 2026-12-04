@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace RacingGame.Physics.Presentation;
 
 /// <summary>
@@ -21,4 +23,25 @@ public sealed record HoodMountSettings
     public float MaxAngleDegrees { get; set; } = 2f;
     /// <summary>Vertical stop (m, [0.001, 0.1]). Default 0.02.</summary>
     public float MaxHeaveMeters { get; set; } = .02f;
+}
+
+/// <summary>Pitch, roll and heave of the hood camera's support with the running sums used for the per-frame average (see the support contract).</summary>
+public readonly record struct HoodMountPresentation(float PitchRad, float RollRad, float HeaveMeters,
+    double PitchSum, double RollSum, double HeaveSum, long Steps);
+
+/// <summary>
+/// Spring-damper support of the hood camera (presentation only, never read by the solver). Skeleton: <see cref="Step"/> does nothing yet.
+/// </summary>
+public sealed class HoodMountDynamics(HoodMountSettings settings)
+{
+    private readonly HoodMountSettings _settings = settings;
+
+    /// <summary>State, sums and step count back to 0.</summary>
+    public void Reset() { }
+
+    /// <summary>Advances the support by one physics step.</summary>
+    public void Step(float dt, Vector3 mountFromReference, Quaternion orientation, Vector3 velocityWorld, Vector3 angularVelocity) { }
+
+    /// <summary>Current state and sums.</summary>
+    public HoodMountPresentation Presentation() => default;
 }
