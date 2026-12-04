@@ -1,0 +1,39 @@
+# Chantier « daytona » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (relevés à 31° corrects, palmiers 3D).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 47-daytona
+
+## Règles communes
+
+- Le mod `C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona` est en lecture seule ; GLB et textures vont au magasin, jamais dans git.
+- Worktree neuf : `./tools/content/sync-assets.ps1` avant tout contrôle ; Godot : `RACINGGAME_GODOT` = console du dépôt principal (`C:\Projets\RacingGame\Godot_exe\`).
+- Sans la clé `tirePatchFollowsSlope`, physique identique au bit ; Imola et Sebring ne changent pas.
+- Échec « json » sur une clé `vehicle:*` : dépend de fichiers locaux ignorés par git ; le signaler, ne jamais la recaler.
+- Validation : chaque prompt se limite à ses contrôles ciblés ; suite complète et Godot au prompt 10.
+
+## Contrats figés
+
+- [contrat-import.md](contrat-import.md) : options de l'importeur, correspondance des surfaces, commande et résultat attendu.
+- [contrat-contact-pente.md](contrat-contact-pente.md) : interface, algorithme et cas numériques du patch sur dévers.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Options d'import et listes de circuits](prompt-01.md) — À faire
+- [Prompt 02 — Import de Daytona](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 03 — Plomberie et scénarios du dévers](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Patch de pneu suivant la pente](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Activation sur Daytona](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Relevé des dévers et du maillage](prompt-06.md) — À faire — dépend de 02
+- [Prompt 07 — Palmiers 3D](prompt-07.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 08 — Matériaux et planche de rendu](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 05, 06, 07, 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
