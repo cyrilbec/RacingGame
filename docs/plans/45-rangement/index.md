@@ -29,6 +29,9 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - Prompt 02 : pour le prompt 06, liens relatifs des README déplacés dans `content/` et liens de `docs/` vers les anciens dossiers à corriger. Après fusion, dans le dépôt principal : retirer les vrais dossiers `src/RacingGame.Client/{vehicles,stages,surfaces}` restants (fichiers ignorés) avant de relancer `sync-assets.ps1`.
 - Prompt 03 : clients dans `src/clients/RacingGame.Client.{Godot,Unreal}` ; l'espace de noms `RacingGame.Client.Godot` masque `Godot` : tout `Godot.X` qualifié s'écrit `global::Godot.X`. `dotnet build RacingGame.sln -c Release` : 0 erreur. `tools/*` portent déjà les nouveaux chemins du client.
 - Prompt 03 : reportés en finalisation : headless complet (attendu : les 4 échecs connus seulement), import Godot (cache `.godot/` déplacé avec le dossier), `verify_imola_stage.gd`, build Godot, `tools/unreal/build.ps1` (chemins relatifs Unreal rallongés d'un niveau, non essayés).
+- Prompt 04 : `tools/` rangé (`tools/godot` : scripts `.gd`, lanceurs ; `tools/content` : `sync-assets.ps1`, `link-content.ps1`, Blender, surfaces, scripts Python) ; chemins `res://` des `.gd` corrigés d'un niveau. Contrôles : build de la solution, analyse syntaxique de 10 `.ps1` et de 12 `.py`, sans exécution.
+- Prompt 04 : `verify.ps1` et `verify-quick.ps1` acceptent `-Client godot|unreal|all` (défaut `godot`, Unreal absent = avertissement et code 0) ; `verify.ps1` appelle `tools/content/link-content.ps1` avant Godot et lit `content/` directement. Aucun mode essayé en réel : à lancer en finalisation.
+- Prompt 04 : le hook local `.git/hooks/post-checkout` du dépôt principal (hors dépôt, partagé par les worktrees) appelle encore `tools/sync-assets.ps1` : à passer à `tools/content/sync-assets.ps1` après fusion.
 - Consigne de l'utilisateur pour la suite du plan : ni `verify-quick` ni Godot avant la fin (exception unique : l'essai du prompt 01), ni tests headless à partir du prompt 03 ; seul contrôle : `dotnet build`. Contrôles reportés à décider en finalisation.
 
 ## Prompts
@@ -36,7 +39,7 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - [Prompt 01 — Essai de jonction](prompt-01.md) — Fait
 - [Prompt 02 — Contenu commun dans content/](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Clients déplacés et renommés](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Outils rangés par moteur et vérification par client](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Outils rangés par moteur et vérification par client](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Export Godot : données hors paquet](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Documentation : chemins et arborescence](prompt-06.md) — À faire — dépend de 04
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
