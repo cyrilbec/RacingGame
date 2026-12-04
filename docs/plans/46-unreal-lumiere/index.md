@@ -43,6 +43,7 @@ Objectif : donner au client Unreal son socle de rendu (import, réglages, planch
 - Prompt 11 : post-traitement posé (AutoExposureBias 0,0 ; brûlé 0 ; luma sec 0,447 / couvert 0,449 / pluie 0,453).
 - Prompt 12 : M_RgHeatHaze (BL_SceneColorAfterDOF) ; coût mirage sur ligne +0,22 ms ; poids nul +0,8 %.
 - Prompt 13 : r.Substrate=True ; gpu_ms inchangés (ligne 3,440) ; luma sec max 0,012.
+- Prompt 14 : validé sur décision de l'utilisateur ; cadence non mesurée en 3440×1440 (résolution 1536×864), à refaire.
 - Plan clos à la demande de l'utilisateur : prompts 14 (non validé), 15 et 16 non lancés. Corrections non commitées (RacingCapture.cpp, DefaultEngine.ini) exclues.
 
 ## Prompts
