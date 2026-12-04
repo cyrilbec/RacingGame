@@ -1,5 +1,6 @@
 using RacingGame.AI;
 using RacingGame.Audio;
+using RacingGame.Frontend;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Track;
 using RacingGame.Physics.Contracts;
