@@ -34,6 +34,8 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - Prompt 04 : le hook local `.git/hooks/post-checkout` du dépôt principal (hors dépôt, partagé par les worktrees) appelle encore `tools/sync-assets.ps1` : à passer à `tools/content/sync-assets.ps1` après fusion.
 - Prompt 05 : `tools/godot/export-godot.ps1` (export puis copie de `content/`, contrôle de la présence des `vehicle.json`, `stage.json` et `surfaces.json`) ; préréglage d'export sans données (`include_filter` réduit à `assets/sky/*,stages/*.tscn`). Profil launcher du jeu exporté : `RacingGame.exe`, arguments `--fullscreen -- --session {session} --link {link}` (sans `--path`).
 - Prompt 05 : modèles d'export Godot 4.7.2 .NET absents de cette machine (`%APPDATA%\Godot\export_templates\` vide) ; export et essai du jeu exporté non lancés, reportés au prompt 07 (attendu : `artifacts/export/godot/RacingGame.exe` et `content/` à côté, code 0).
+- Prompt 06 : documentation alignée sur `content/`, `src/clients/` et `tools/godot|content` (31 documents) ; `check_docs` : 0 erreur (158 avant, dont 42 doublons dus aux jonctions) ; `check_docs.py` ne suit plus les jonctions (modification d'outil hors liste du prompt).
+- Prompt 06 : contrats et prompts du plan 45 non réécrits (chemins d'origine gardés comme historique) ; recherches de fin vides hors de ce plan. `docs/force-feedback.md` cite `verify_ffb_ui.gd`, absent du dépôt (préexistant).
 - Consigne de l'utilisateur pour la suite du plan : ni `verify-quick` ni Godot avant la fin (exception unique : l'essai du prompt 01), ni tests headless à partir du prompt 03 ; seul contrôle : `dotnet build`. Contrôles reportés à décider en finalisation.
 
 ## Prompts
@@ -43,5 +45,5 @@ Objectif : contenu commun dans `content/`, clients dans `src/clients/`, outils r
 - [Prompt 03 — Clients déplacés et renommés](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Outils rangés par moteur et vérification par client](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Export Godot : données hors paquet](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Documentation : chemins et arborescence](prompt-06.md) — À faire — dépend de 04
+- [Prompt 06 — Documentation : chemins et arborescence](prompt-06.md) — Fait — dépend de 04
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
