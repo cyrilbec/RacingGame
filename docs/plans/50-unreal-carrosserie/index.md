@@ -24,11 +24,13 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 01 : API C 4 publiée (rg_host_vehicle_visual, 22 exports, tailles 32/72/296) ; Tests/RoadApiTest.cpp attend encore RG_API_VERSION 3 : à passer à 4 au prompt 02.
 - Prompt 01 : la Porsche 992 Cup n'a ni lap_timer ni feu de pluie (node NULL) ; 1 balai, 2 rétroviseurs latéraux, tableau de bord à 3 pages.
 - Prompt 01 : RG_ONLY=architecture en échec signalé préexistant : VehiclePackageDefinition.cs 501 lignes > 500.
+- Prompt 02 : GetVehicleVisual et rg_host_vehicle_visual liés ; capture-track-render.ps1 -Views car (imola_2024 seul), vues avant34, profil, arriere34 cadrées à l'œil (captures/rendu-unreal/p02) ; RoadApiTest passé en version 4.
+- Prompt 02 : forçages discC et dirt lus mais non appliqués (prompt 06) ; sens du lacet (90 = côté gauche) non comparé à Godot.
 
 ## Prompts
 
 - [Prompt 01 — API C version 4 : visuel du véhicule](prompt-01.md) — Fait
-- [Prompt 02 — Liaison Unreal de la version 4 et vues de la voiture](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Liaison Unreal de la version 4 et vues de la voiture](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Maîtres de matériaux par rôle](prompt-03.md) — À faire
 - [Prompt 04 — Re-parentage des matériaux de la voiture à l'import](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
 - [Prompt 05 — État de surface : saleté, mouillé, poussière, incandescence](prompt-05.md) — À faire — dépend de 04 — essai en jeu
