@@ -25,11 +25,11 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : la vue `capot` est ajoutée à `tools/capture-car-render.ps1` et `tools/capture_car_render.gd` (vue index 1, pose et FOV du jeu, sortie `capot.png`) ; squelette de `constats-rendu.md` posé, aucune mesure de référence encore (recherche web et captures différées).
 
 ## Prompts
 
-- [Prompt 01 — Références réelles et captures de la vue capot](prompt-01.md) — À faire
+- [Prompt 01 — Références réelles et captures de la vue capot](prompt-01.md) — Fait (validation différée)
 - [Prompt 02 — Bloc de manifeste visual.hoodCamera](prompt-02.md) — À faire
 - [Prompt 03 — Scénarios du support de caméra (tests d'abord)](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Dynamique du support et pas de la session](prompt-04.md) — À faire — dépend de 03
