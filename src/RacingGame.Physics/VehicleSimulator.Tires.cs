@@ -70,7 +70,8 @@ public sealed partial class VehicleSimulator
     private readonly record struct TireForces(float Longitudinal, float Lateral, float Slip, float SlipAngle,
         float EffectiveSlipAngle, float GripUtilization, float StaticWeight, float PneumaticTrail,
         float AligningMoment, float StaticTwistMoment,
-        float LongitudinalCarcassStiffness = 0f, float LateralCarcassStiffness = 0f, float AquaplaningLift = 0f, float WaterDepth = 0f);
+        float LongitudinalCarcassStiffness = 0f, float LateralCarcassStiffness = 0f, float AquaplaningLift = 0f, float WaterDepth = 0f,
+        float Saturation = 0f, float SlideSpeed = 0f);
 
     private readonly record struct TireSupport(Vector3 Arm, float TreadWeight);
 
@@ -492,6 +493,7 @@ public sealed partial class VehicleSimulator
         float lateralCarcass = cornering / (relaxationLength > 0f ? relaxationLength : BrushTireDeformation.FallbackRelaxationLengthMeters);
         float longitudinalCarcass = longitudinalSlope / MathF.Max(_specs.ContactPatchHalfLengthMeters, 0.05f);
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
-            pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters);
+            pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters,
+            saturation, slideSpeed);
     }
 }

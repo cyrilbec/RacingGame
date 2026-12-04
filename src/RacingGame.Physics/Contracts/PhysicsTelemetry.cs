@@ -79,6 +79,10 @@ public readonly record struct WheelTelemetry(
     public float AquaplaningLift01 { get; init; }
     /// <summary>Mean water depth under the tread (m), from the water state or the track sample.</summary>
     public float WaterDepthMeters { get; init; }
+    /// <summary>Brush saturation of the tyre: 0 at rest, 1 when the whole contact patch slides (peak force), above 1 past the peak; zero without contact.</summary>
+    public float TireSaturation { get; init; }
+    /// <summary>Speed of the tread over the road (m/s), longitudinal and lateral slip combined; zero without contact.</summary>
+    public float SlideSpeedMps { get; init; }
     public float SteeringPivotMomentNm { get; init; }
     public float NormalForcePivotMomentNm { get; init; }
     public float LongitudinalForcePivotMomentNm { get; init; }

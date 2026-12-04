@@ -150,9 +150,10 @@ internal static class WetTireScenarios
     // ---------------------------------------------------------------------------------------------------- circle
 
     /// <summary>Constant-radius left turn. With <paramref name="hold"/> null the target speed ramps up (peak search);
-    /// else the speed is held for <paramref name="seconds"/>. Returns the peak lateral acceleration (g) and the last snapshot.</summary>
-    private static (float PeakG, float MeanG, VehicleSimulator Sim, float PeakSpeed) Circle(VehicleSpecs specs, SurfaceType surface, TrackWaterState? water,
-        float radius, float? hold, float seconds, float ramp = .5f)
+    /// else the speed is held for <paramref name="seconds"/>. Returns the peak lateral acceleration (g) and the last snapshot.
+    /// <paramref name="observe"/> receives the telemetry and the speed (m/s) of every step of the turn.</summary>
+    internal static (float PeakG, float MeanG, VehicleSimulator Sim, float PeakSpeed) Circle(VehicleSpecs specs, SurfaceType surface, TrackWaterState? water,
+        float radius, float? hold, float seconds, float ramp = .5f, Action<PhysicsTelemetry, float>? observe = null)
     {
         VehicleSimulator sim = Sim(specs, surface, water);
         sim.SetDriverInputs(new DriverInputs { RequestedGear = 2, Throttle = 1 });
@@ -183,7 +184,9 @@ internal static class WetTireScenarios
             sim.Step(Dt);
             snapshot = sim.ReadSnapshot();
             Vector3 lateral = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, snapshot.LinearVelocityMps));
-            float g = MathF.Abs(Vector3.Dot(sim.ReadTelemetry().TotalForceNewtons, lateral)) / (specs.MassKg * 9.80665f);
+            PhysicsTelemetry telemetry = sim.ReadTelemetry();
+            observe?.Invoke(telemetry, snapshot.LinearVelocityMps.Length());
+            float g = MathF.Abs(Vector3.Dot(telemetry.TotalForceNewtons, lateral)) / (specs.MassKg * 9.80665f);
             if (g > peak) { peak = g; peakSpeed = speed; }
             if (hold is not null && tick >= ticks - 10 * Hz) { sum += g; counted++; }
         }
