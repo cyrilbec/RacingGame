@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "families": [
+    { "family": "pneus", "match": "(?i)^co_tire_002_diff$" },
+    { "family": "metal", "match": "(?i)^(barr_dayt_guardrail_[a-z0-9_]+|metal_galvanized(_002)?_diff|bldg_dayt_galvanizedmetal_comn_001_diff)$" },
+    { "family": "beton", "match": "(?i)^(barr_dayt_(cement_001|concreteblock_001|impact_cement_002)_diff|barr_jersey_default_001_diff4|barr_twall_new_001_diff|concrete_diff)$" }
+  ]
+}

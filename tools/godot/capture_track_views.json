@@ -158,5 +158,47 @@
       "lookAhead": 400,
       "pitchDeg": 0
     }
+  ],
+  "daytona": [
+    {
+      "name": "depart",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "releve-entree",
+      "station": 2423,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "releve-milieu",
+      "station": 2798,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "chicane-arriere",
+      "station": 3985,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 60,
+      "pitchDeg": 0
+    },
+    {
+      "name": "infield",
+      "station": 695,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 25,
+      "pitchDeg": 0
+    }
   ]
 }
