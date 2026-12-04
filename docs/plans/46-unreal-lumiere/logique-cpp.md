@@ -5,3 +5,4 @@ Liste tenue par l'orchestrateur à partir des comptes rendus des prompts. Chaque
 ## Par prompt
 
 - Prompt 01 : aucune (repère de route copié tel quel depuis l'hôte).
+- Prompt 05 : pose de caméra de capture (RacingCapture::ComputePose, contrat-capture.md) et séquencement des vues du directeur.
