@@ -29,11 +29,13 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 
 - Prompt 01 : API C 3 publiée (21 exports) ; sur Imola (992 Cup) maillage de 367 619 sommets et 367 755 indices, gomme 9881×192 RGB8, eau 9881×96 R8.
 - Prompt 01 : voiture à l'arrêt, le scénario n'a pas de trace réelle : copie au bit près vérifiée avec 3 points écrits dans `HostBuffers` ; traces issues de la conduite à voir au prompt 08.
+- Prompt 02 : liaison Unreal de l'API 3 (GetRoadOverlay, CopyRoadTexture, TakeSkidPoints, file de traces plafonnée à 65 536) ; build et tests RacingGame.* verts (8/8), capture Imola sans erreur de version.
+- Prompt 02 : Content/Imported absent d'un worktree neuf : lancer Import-content.ps1 avant le test Host.Alignment.
 
 ## Prompts
 
 - [Prompt 01 — API C version 3 : exports de l'état de route](prompt-01.md) — Fait
-- [Prompt 02 — Liaison Unreal de l'API version 3](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Liaison Unreal de l'API version 3](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — États de capture de la route](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Calque de route : blocs et décalque de diagnostic](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — À faire — dépend de 04
