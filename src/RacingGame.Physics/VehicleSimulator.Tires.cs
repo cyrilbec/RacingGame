@@ -199,6 +199,8 @@ public sealed partial class VehicleSimulator
         Span<TrackSurfaceSample> samples = stackalloc TrackSurfaceSample[5];
         Span<float> heights = stackalloc float[5];
         float highest = float.NegativeInfinity;
+        bool tangent = false;
+        Vector3 tangentNormal = default;
         for (int i = 0; i < offsets.Length; i++)
         {
             Vector3 point = center + offsets[i];
@@ -207,7 +209,18 @@ public sealed partial class VehicleSimulator
             heights[i] = float.NegativeInfinity;
             if ((i == 0 || offsets[i] != Vector3.Zero) && _track!.TryQuery(in point, out samples[i]))
             {
-                heights[i] = samples[i].HeightMeters - (i == 0 ? 0f : rise);
+                if (i == 0 && _tirePatchFollowsSlope && samples[0].Normal.LengthSquared() > 1e-12f)
+                {
+                    Vector3 n = Vector3.Normalize(samples[0].Normal);
+                    if (n.Z > 0.5f) { tangent = true; tangentNormal = n; }
+                }
+                if (i == 0) heights[i] = samples[i].HeightMeters;
+                else if (tangent)
+                {
+                    float slopeRise = -(tangentNormal.X * offsets[i].X + tangentNormal.Y * offsets[i].Y) / tangentNormal.Z;
+                    heights[i] = samples[i].HeightMeters - rise - slopeRise;
+                }
+                else heights[i] = samples[i].HeightMeters - rise;
                 highest = MathF.Max(highest, heights[i]);
             }
         }
