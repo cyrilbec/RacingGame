@@ -141,6 +141,10 @@ func run() -> void:
 			aerial = view
 			aerial_ms = Time.get_ticks_msec()
 		if view["name"] == "depart":
+			var vegetation := game.find_child("VegetationField", true, false)
+			if vegetation != null:
+				var counts: Dictionary = vegetation.call("Stats")
+				print("VEGETATION depart lod0=%d lod1=%d lod2=%d imp=%d caches=%d noeuds=%d" % [counts["lod0"], counts["lod1"], counts["lod2"], counts["imp"], counts["caches"], counts["noeuds"]])
 			var gpu := await gpu_ms(60)
 			gpu_line = "%s %s %s gpu_ms=%.3f\n" % [stage, state, quality, gpu]
 	# Seconde image aerienne 20 s apres la premiere : montre la derive des nuages et de leurs ombres.

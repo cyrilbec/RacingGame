@@ -75,6 +75,18 @@ internal static class RenderQualitySettings
     /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
     internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };
 
+    /// <summary>Distances (m) de changement de niveau des arbres 3D : LOD0, LOD1, LOD2, imposteur (table de contrat-affichage.md, plan 39).</summary>
+    internal static float[] VegetationLodDistances => Current switch
+    {
+        RenderQuality.Bas => [0f, 60f, 150f, 800f],
+        RenderQuality.Moyen => [25f, 90f, 200f, 1200f],
+        RenderQuality.Ultra => [60f, 160f, 350f, 2500f],
+        _ => [40f, 110f, 250f, 1500f]
+    };
+
+    /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
+    internal static int VegetationShadowLod => Current == RenderQuality.Bas ? 1 : 2;
+
     /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs du plan 36 (project.godot et WorldEnvironmentBuilder).</summary>
     internal static void Apply(Viewport viewport, WeatherLook look)
     {

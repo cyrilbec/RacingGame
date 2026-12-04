@@ -37,7 +37,7 @@ Lu par les prompts 02, 03, 04 et 05. Le prompt 02 crée la bibliothèque, les su
 
 | Niveau | Bois | Feuillage | Budget |
 |---|---|---|---|
-| LOD0 | tronc 12, charpentières 8, branches 5 (3) côtés | toutes les touffes, 7 cartes par touffe (6 si le budget l'exige) | ≤ 25 000 |
+| LOD0 | tronc 12, charpentières 8, branches 5 (3) côtés | toutes les touffes, 10 cartes par touffe (moins si le budget l'exige) | ≤ 32 000 |
 | LOD1 | 6 / 5 / 3 côtés, branches de rayon < 0,04 m supprimées | 3 cartes par touffe, taille × 1,5 | ≤ 5 000 |
 | LOD2 | tronc et charpentières à 4 côtés | 1 carte pour 3 touffes, taille × 2,2, 300 cartes au plus | ≤ 1 200 |
 

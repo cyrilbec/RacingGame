@@ -71,6 +71,15 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 - Une sonde est rafraîchie par image, la plus proche de la caméra d'abord, quand la couverture nuageuse ou la pluie varie : la route mouillée et les vitres reflètent le décor lointain, pas seulement le ciel.
 - Essais en jeu restants : reflets dans l'eau stagnante, absence de voiture figée dans les reflets de la route.
 
+## Végétation 3D
+
+- Données : `stages/<id>/vegetation.json` (facultatif) liste les arbres en cartes remplacés par des maillages 3D : essence, position, échelle et rotation ; `replacesMaterials` nomme les surfaces de carte retirées du décor.
+- `VegetationField` (C#) crée un `MultiMeshInstance3D` par variante et par niveau (3 variantes × LOD0, LOD1, LOD2) et, au-delà de `D[IMP]`, un quad imposteur (`VegetationImpostor.gdshader`).
+- Shader des maillages : `Vegetation.gdshader`. Fondu CPU de 0,3 s entre le niveau 3D et l'imposteur.
+- Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`, Bas, Moyen, Haut, Ultra) ; Haut : LOD0 40 m, LOD1 110 m, LOD2 250 m, imposteur 1 500 m. Ombres jusqu'à LOD2 (LOD1 en Bas).
+- Imposteurs sans ombre. Le contrôle `verify_vegetation.gd` échoue si une couronne coupe le couloir de l'axe.
+- Génération : [tools/blender/vegetation](../../../tools/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../tools/assetto_corsa/extract_card_trees.py).
+
 ## Ombres lointaines
 
 - `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/bake-far-height.ps1`, voir `docs/import-circuit-assetto-corsa.md`) ; sans fichier, aucun effet.

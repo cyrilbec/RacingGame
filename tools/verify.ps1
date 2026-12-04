@@ -337,6 +337,7 @@ try {
         Add-GodotVehicleJobs $jobs 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
         $jobs.Add((New-GodotJob 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered))
         $jobs.Add((New-GodotJob 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')))
+        $jobs.Add((New-GodotJob 'vegetation' 'verify_vegetation.gd' @('--vegetation')))
         $jobs.Add((New-GodotJob 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered))
         $jobs.Add((New-GodotJob 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered))
         $jobs.Add((New-GodotJob 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered))

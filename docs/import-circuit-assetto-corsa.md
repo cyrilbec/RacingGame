@@ -78,6 +78,7 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 - **Spéciale point à point** : le départ est sur `AC_TIME_0`, l'arrivée sur le `AC_TIME_n` le plus éloigné. Sans porte `AC_TIME_n` d'arrivée, l'arrivée est placée à la fin de l'axe et deux passages sont répartis à parts égales ; les deux cas donnent un avertissement.
 - **KN5 animés ou illisibles** : ignorés avec un avertissement. Le décor de ces fichiers manque dans le GLB.
 - **`ROTATION` d'un objet** : non appliquée, seule `POSITION` l'est. Un avertissement le signale.
+- **Arbres en cartes** : les cartes d'arbres du GLB ne restent pas à plat. `tools/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>` écrit `vegetation.json`, lu par le client pour les arbres 3D (essence, échelle, pied au sol). Le script refuse un repère route/visuel incohérent (médiane d'asphalte à 8 m ou plus) ; `--report` et `--sheet` donnent le bilan et une planche.
 - **`ext_config.ini` (CSP)** : ignoré. Les effets de ce fichier n'apparaissent pas dans le package.
 - **Carte de gomme en échec** : la commande s'arrête à l'étape 4 et propose `-SkipMaps`. Relancez avec `-SkipMaps` pour importer sans carte de gomme, ou corrigez la cause d'abord. Le journal est donné dans le message d'échec.
 

@@ -141,6 +141,22 @@
       "pitchDeg": 0,
       "speed": 55,
       "frames": 30
+    },
+    {
+      "name": "arbres",
+      "station": 2730,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "arbres-loin",
+      "station": 2730,
+      "offset": 0,
+      "height": 3,
+      "lookAhead": 400,
+      "pitchDeg": 0
     }
   ]
 }
