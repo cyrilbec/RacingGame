@@ -1,6 +1,6 @@
 """Extrait les arbres en cartes d'un circuit (GLB) vers vegetation.json.
 
-Contrat : docs/plans/39-arbres-3d-sebring/contrat-vegetation-json.md
+Contrat : docs/plans/archives/39-arbres-3d-sebring/contrat-vegetation-json.md
 
 python -I tools/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>
        [--report <json>] [--sheet <png>]

@@ -41,6 +41,7 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 - Prompt 07 : 4e niveau `IMP` (quad `impostorSizeM`, `VegetationImpostor.gdshader`, 8 vues, verrou vertical) ; fondu CPU de 0,3 s ; pas d'imposteur dans les ombres.
 - Prompt 07 : `gpu_ms` Haut 5,670 (+0,21 vs 5,459), Ultra 7,331 (+0,43 vs 6,905) ; à ramener sous budget au prompt 08. Vue `depart` Ultra : imp=3036, lod2=58, lod1=3.
 - Prompt 08 : clôturé sur décision de l'utilisateur, sans mesure GPU finale. Budget GPU et réglage des distances non atteints : le prompt 07 reste à Haut +0,21 ms et Ultra +0,43 ms par rapport à la référence. Budgets CPU abandonnés. Essais non commités, mis de côté dans le stash (`prompt 08 : essais GPU abandonnés`).
+- Prompt 09 : clôture avec réserves. `verify-quick` complet rouge sur 2 erreurs du client Unreal (`src/RacingGame.Unreal/README.md` l. 9 et 12, `Content/Imported/import-report.json` absent). Cause : module C++ Unreal non compilé (`Binaries` absent) ; compilation non lancée. Accepté comme dépendant de l'environnement, sur décision de l'utilisateur. Suite headless complète : 0 échec. Mesure GPU finale et essai en jeu non faits.
 - Prompt 01 : atlas 4096², v négatif replié (+1). Certains rectangles UV regroupent plusieurs arbres (classés par aspect, approximatif).
 
 ## Prompts
@@ -53,4 +54,4 @@ Objectif : remplacer les arbres en cartes de Sebring et les palmiers du pont par
 - [Prompt 06 — Arbres 3D dans Godot](prompt-06.md) — Fait — dépend de 01, 05 — capture
 - [Prompt 07 — Imposteurs, fondus et préréglages](prompt-07.md) — Fait — dépend de 06 — capture
 - [Prompt 08 — Budget GPU et réglage des distances](prompt-08.md) — Fait — dépend de 07 — capture
-- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08 — capture, essai en jeu
+- [Prompt 09 — Finalisation](prompt-09.md) — Fait — dépend de 08 — capture, essai en jeu
