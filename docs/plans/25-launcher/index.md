@@ -42,6 +42,8 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - Prompt 06 : `GameHost.Create` = verrou puis `CreateCore` ; `Dispose` = `DisposeCore` puis libération du verrou. `EngineSession` a un constructeur interne à démarreur `Func<string,string,IEngineProcess>`.
 - Prompt 07 : `HostKeys.Elements` et `HostKeys.DefaultKeyboard` sont publics ; les options du service sont nullables (absent = valeurs de `HostKeys`, `[]` = clavier vide).
 - Prompt 07 : `ControlsHost.Game` (interne) est posé par `RacingGameRoot` ; en partie, touches et focus passent par `GameHost.NotifyKeyPress` et `SetFocused`.
+- Prompt 08 : `PauseArbiter` (interne, raisons Editing/Replay/User/Countdown) est créé dans `Compose` et posé sur `ControlsService.Arbiter` ; `ResumeCountdownSeconds` = 3 ; `HandleEscape` traite Échap avant `ControlsService`.
+- Prompt 08 : `FrameView` passe en version 6 (`PauseState`, `ResumeCountdown`) ; `HostEvents.EnqueueQuitRequested` ; `ControlsService.IsKeyHeld` ; `MinimalHud.PresentPause`. Le Maj de Maj+Échap reste à vérifier en jeu.
 
 ## Prompts
 
@@ -52,7 +54,7 @@ Objectif : toute l'interface d'avant-partie (partie, options, commandes, retour 
 - [Prompt 05 — Catalogue : voiture, vue, commandes, retour de force](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Requête de session, verrou et lancement](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Entrées transmises et clavier composé par l'hôte](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Pause autonome et reprise en deux temps](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Pause autonome et reprise en deux temps](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Touches du rejeu et de la caméra libre dans l'hôte](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Commandes dans l'hôte : périphériques, profils, liaisons](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Commandes dans l'hôte : capture, calibration, assistant](prompt-11.md) — À faire — dépend de 10
