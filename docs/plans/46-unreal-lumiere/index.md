@@ -1,0 +1,52 @@
+# Chantier « unreal-lumiere » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : donner au client Unreal son socle de rendu (import, réglages, planches, préréglages) et un éclairage physique piloté par la météo du jeu (Lumen, Virtual Shadow Maps, atmosphère, nuages volumétriques, post-traitement, DLSS), aux cadences plancher 180, 120 et 60 i/s en 3440×1440.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 46-unreal-lumiere
+
+## Règles communes
+
+- Une seule instance d'Unreal à la fois : aucun prompt en parallèle, pas de lancement pendant un build.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : chaque prompt lance `tools/unreal/build.ps1`, `tools/unreal/test.ps1` et ses planches ; headless ciblé (`RG_ONLY="natif"`) au prompt 01 seulement ; headless complet et `verify-quick.ps1` au prompt 16.
+- Rien sous `Content/` n'est commité : assets produits par script ou créés en C++.
+- Valeur « initiale » d'un contrat : réglable sur planche par le prompt qui la pose, puis reportée dans le contrat. Aucun seuil de critère n'est élargi.
+- Un PNG ne s'ouvre que si le prompt demande un « contrôle à l'œil ».
+
+## Contrats figés
+
+- [contrat-outils.md](contrat-outils.md) : commandes, règles du client Unreal, critères d'une planche.
+- [contrat-export.md](contrat-export.md) : export `rg_host_road_frame` et son scénario.
+- [contrat-import.md](contrat-import.md) : carte sans lumières, Nanite et cartes Lumen du décor.
+- [contrat-projet.md](contrat-projet.md) : réglages de `DefaultEngine.ini`, `RacingRender`, ligne `RG_RENDER etat`.
+- [contrat-environnement.md](contrat-environnement.md) : `ARacingEnvironment`, valeurs, formules de météo, forçages.
+- [contrat-capture.md](contrat-capture.md) : tâche de capture, directeur, pose des vues, script de planches.
+- [contrat-qualite.md](contrat-qualite.md) : table des quatre préréglages, échelle de calage.
+- [contrat-nuages.md](contrat-nuages.md) : matériaux générés, `M_RgCloud`, champ de couverture, composant.
+- [contrat-post.md](contrat-post.md) : réglages de post-traitement, mirage.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Export natif du repère de route](prompt-01.md) — À faire
+- [Prompt 02 — Import : carte sans lumières et Nanite sur le décor](prompt-02.md) — À faire
+- [Prompt 03 — Réglages du projet et état du rendu](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Environnement : soleil, ciel, brouillard, exposition](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 05 — Mode capture du client](prompt-05.md) — À faire — dépend de 01, 04
+- [Prompt 06 — Script de planches, statistiques et comparaison](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Préréglages de qualité](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Matériaux par script et matériau de nuage](prompt-08.md) — À faire — dépend de 03
+- [Prompt 09 — Nuages : champ de couverture, composant et ombres](prompt-09.md) — À faire — dépend de 07, 08 — essai en jeu
+- [Prompt 10 — Météo : couverture, pluie et brouillard](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 11 — Post-traitement](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 12 — Mirage de chaleur](prompt-12.md) — À faire — dépend de 08, 11
+- [Prompt 13 — Substrate](prompt-13.md) — À faire — dépend de 12
+- [Prompt 14 — Calage des cadences en 3440×1440](prompt-14.md) — À faire — dépend de 12
+- [Prompt 15 — DLSS](prompt-15.md) — À faire — dépend de 14 — essai en jeu ; plugin NVIDIA à installer avant
+- [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
