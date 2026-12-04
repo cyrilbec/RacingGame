@@ -23,11 +23,13 @@ Objectif : Daytona, tracé routier `sportscar`, jouable au niveau de Sebring (re
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `import_ac_track.py` accepte `--exclude REGEX` (filtre sur le nom de fichier, avant contact et visuel) et `--tire-follows-slope` ; `import-ac-track.ps1` expose `-Exclude` et `-FollowSlope`.
+- Prompt 01 : `surface-maps/daytona.json` créé ; `daytona` ajouté aux `ValidateSet` et listes des 4 scripts de cuisson/capture, et à la doc.
+- Prompt 01 : `capture-track-render.ps1` inclut `daytona` dans « tous » sans vues dans `capture_track_views.json` ; un lancement sans `-Stage` échoue tant que le prompt 08 n'a pas ajouté les vues.
 
 ## Prompts
 
-- [Prompt 01 — Options d'import et listes de circuits](prompt-01.md) — À faire
+- [Prompt 01 — Options d'import et listes de circuits](prompt-01.md) — Fait
 - [Prompt 02 — Import de Daytona](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Plomberie et scénarios du dévers](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Patch de pneu suivant la pente](prompt-04.md) — À faire — dépend de 03
