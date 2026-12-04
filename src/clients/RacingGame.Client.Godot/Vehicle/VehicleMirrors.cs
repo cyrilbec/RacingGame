@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Working mirrors for a vehicle model. Every mesh under the nodes named by <c>visual.nodes.centerMirror</c> (interior mirror)

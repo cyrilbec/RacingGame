@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Track;
+using RacingGame.Client.Godot.Track;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Herbe : passage des roues dans <see cref="GrassDamageField"/> (brins couchés, arrachés quand la roue patine), mottes de

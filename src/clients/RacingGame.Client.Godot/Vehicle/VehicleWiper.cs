@@ -3,7 +3,7 @@ using RacingGame.Host;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Moves the windscreen wipers of the model (1 to 4 blades, <c>visual.wipers</c>). The physics session owns the motion
@@ -294,7 +294,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     /// angle covered (parked angle included), the final driven angle relative to the parked one and the largest displacement of its tip from the parked pose.
     /// The parked driven angle is not zero when <c>phaseDeg</c> parks the crank mid-stroke (the rest angle then brings the blade back to the modelled pose).
     /// </summary>
-    public Godot.Collections.Dictionary Simulate(int mode, double seconds, bool sweepFirst, double settleSeconds)
+    public global::Godot.Collections.Dictionary Simulate(int mode, double seconds, bool sweepFirst, double settleSeconds)
     {
         if (CreateRehearsal() is not { } system) return [];
         Apply(system.View());
@@ -316,7 +316,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
                 peakTip[i] = Math.Max(peakTip[i], (_blades[i].Node.Transform * TipOffset(_blades[i]) - before[i]).Length());
             }
         }
-        Godot.Collections.Array<double> maxAngle = [], finalAngle = [], maxTip = [], limit = [];
+        global::Godot.Collections.Array<double> maxAngle = [], finalAngle = [], maxTip = [], limit = [];
         for (int i = 0; i < _blades.Length; i++)
         {
             maxAngle.Add(highest[i] - lowest[i]);
@@ -325,7 +325,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             limit.Add(Math.Abs(_configuration.Blades[i].SweepAngleDeg) * Math.PI / 180d);
         }
         Apply(default);
-        return new Godot.Collections.Dictionary
+        return new global::Godot.Collections.Dictionary
         {
             ["max_angle"] = maxAngle, ["final_angle"] = finalAngle, ["max_tip"] = maxTip, ["limit"] = limit,
             ["parked"] = system.IsParked

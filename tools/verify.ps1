@@ -190,7 +190,7 @@ if (-not $HeadlessOnly) {
     }
 }
 
-$client = Join-Path $repository 'src/RacingGame.Client'
+$client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 # Mode chantier (plan 31) : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
 $chantierMarker = Join-Path $repository 'src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker'
 if (-not $HeadlessOnly -and (Test-Path -LiteralPath $chantierMarker -PathType Leaf)) {
@@ -229,7 +229,7 @@ try {
     if (-not $HeadlessOnly) {
         Invoke-Checked dotnet @('restore', 'RacingGame.sln', '--nologo')
         $debugLog = Join-Path ([IO.Path]::GetTempPath()) "rg-build-debug-$PID.log"
-        $debugArguments = @('build', 'src/RacingGame.Client', '-c', 'Debug', '--no-restore') + $buildOptions
+        $debugArguments = @('build', 'src/clients/RacingGame.Client.Godot', '-c', 'Debug', '--no-restore') + $buildOptions
         $debugWatch = [Diagnostics.Stopwatch]::StartNew()
         $debugProcess = Start-Process dotnet -ArgumentList $debugArguments -NoNewWindow -PassThru -RedirectStandardOutput $debugLog
         $null = $debugProcess.Handle

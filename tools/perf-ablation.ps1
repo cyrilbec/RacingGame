@@ -12,7 +12,7 @@ param(
 # Affiche les lignes INFO, PERF et PASS ; rapport dans artifacts/perf-ablation/<stage>-<etat>-<qualite>.txt. Code 1 en cas d'echec.
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
-$client = Join-Path $repository 'src/RacingGame.Client'
+$client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $output = Join-Path $repository 'artifacts/perf-ablation'
 
 Push-Location $repository

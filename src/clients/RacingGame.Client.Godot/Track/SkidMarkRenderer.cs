@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Session-local, bounded skid ribbon meshes, updated on the scene thread.</summary>
 public partial class SkidMarkRenderer : Node3D
@@ -108,7 +108,7 @@ public partial class SkidMarkRenderer : Node3D
 
     private static void Upload(Chunk chunk)
     {
-        Godot.Collections.Array arrays = [];
+        global::Godot.Collections.Array arrays = [];
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = chunk.Vertices.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = chunk.Normals.ToArray();

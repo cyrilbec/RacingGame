@@ -7,7 +7,7 @@ const Verify := preload("verify_vehicle.gd")
 # interieure. Avec un chemin PNG en 3e argument et un affichage reel (sans --headless), enregistre aussi une capture
 # de la vue interieure (artifacts/center-mirror/).
 # Usage : tools/verify.ps1 (mode --center-mirror, dossier userdata isole, "mirror") ou, a la main avec une fenetre :
-# godot --path src/RacingGame.Client --script tools/verify_center_mirror.gd -- --center-mirror ignore <mirror|camera> [capture.png]
+# godot --path src/clients/RacingGame.Client.Godot --script tools/verify_center_mirror.gd -- --center-mirror ignore <mirror|camera> [capture.png]
 
 func _initialize() -> void:
 	call_deferred("verify")

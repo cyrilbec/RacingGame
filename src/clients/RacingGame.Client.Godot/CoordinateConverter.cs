@@ -1,10 +1,10 @@
 using System.Numerics;
 using RacingGame.Host;
-using GVector3 = Godot.Vector3;
-using GQuaternion = Godot.Quaternion;
-using GBasis = Godot.Basis;
+using GVector3 = global::Godot.Vector3;
+using GQuaternion = global::Godot.Quaternion;
+using GBasis = global::Godot.Basis;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>Converts ISO 8855 coordinates (X forward, Y left, Z up) to Godot (X right, Y up, -Z forward).</summary>
 public static class CoordinateConverter

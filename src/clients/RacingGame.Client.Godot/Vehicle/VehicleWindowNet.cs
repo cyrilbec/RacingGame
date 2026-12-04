@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host.Presentation;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Makes the window net sway. Its edges are bolted to the frame; a vertex shader moves the rest of the mesh with a

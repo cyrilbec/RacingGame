@@ -14,7 +14,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-VEHICLES = Path(__file__).resolve().parent.parent / "src" / "RacingGame.Client" / "vehicles"
+VEHICLES = Path(__file__).resolve().parent.parent / "content" / "vehicles"
 
 
 def main(paths):

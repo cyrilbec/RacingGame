@@ -4,7 +4,7 @@ using NQuaternion = System.Numerics.Quaternion;
 using NVector2 = System.Numerics.Vector2;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Water on the windscreen: advances a <see cref="WindscreenWater"/> at the presentation time (the wipers' angles come from

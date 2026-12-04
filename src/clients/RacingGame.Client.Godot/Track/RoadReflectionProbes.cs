@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
 using Godot;
-using RacingGame.Client.Vehicle;
+using RacingGame.Client.Godot.Vehicle;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Sondes de reflet de la piste (plan 37, prompt 17) : une sonde de boîte tous les <see cref="RenderQualitySettings.ReflectionProbeSpacing"/> m

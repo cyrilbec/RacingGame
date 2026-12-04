@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host.Presentation;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Plush hung by a string from the interior mirror. The model's `Keychain` marker is the attachment point (under the stem of the

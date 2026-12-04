@@ -48,7 +48,7 @@ internal static class FrontiereScenarios
 
     private static void VerifyAccess(string src)
     {
-        string client = Path.Combine(src, "RacingGame.Client");
+        string client = Path.Combine(src, "clients", "RacingGame.Client.Godot");
         HashSet<string> actual = new(StringComparer.Ordinal);
         foreach (string path in Directory.GetFiles(client, "*.cs", SearchOption.AllDirectories))
         {
@@ -63,7 +63,7 @@ internal static class FrontiereScenarios
 
     private static void VerifyReferences(string src)
     {
-        XDocument project = XDocument.Load(Path.Combine(src, "RacingGame.Client", "RacingGame.Client.csproj"));
+        XDocument project = XDocument.Load(Path.Combine(src, "clients", "RacingGame.Client.Godot", "RacingGame.Client.Godot.csproj"));
         string[] references = project.Descendants("ProjectReference")
             .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).Order(StringComparer.Ordinal).ToArray();
         Require(references.SequenceEqual(ExpectedReferences.Order(StringComparer.Ordinal)),
@@ -119,7 +119,7 @@ internal static class FrontiereScenarios
     {
         Require(ImageOnlyHits("Other.cs", "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche hors ControlsHost : échec attendu");
         Require(!ImageOnlyHits(KeyOwner, "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche dans ControlsHost : succès attendu");
-        string client = Path.Combine(src, "RacingGame.Client");
+        string client = Path.Combine(src, "clients", "RacingGame.Client.Godot");
         List<string> hits = [];
         foreach (string path in Directory.GetFiles(client, "*.cs", SearchOption.AllDirectories))
         {

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 internal static class VehiclePackageLoader
 {
@@ -25,7 +25,7 @@ internal static class VehiclePackageLoader
     {
         try
         {
-            using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString(manifestPath));
+            using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(global::Godot.FileAccess.GetFileAsString(manifestPath));
             if (!document.RootElement.TryGetProperty("visual", out System.Text.Json.JsonElement visual)
                 || !visual.TryGetProperty("materials", out System.Text.Json.JsonElement materials)) return null;
             Dictionary<string, string[]> names = [];

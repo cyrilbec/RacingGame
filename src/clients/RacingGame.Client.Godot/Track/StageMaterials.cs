@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Godot;
-using FileAccess = Godot.FileAccess;
+using FileAccess = global::Godot.FileAccess;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Remplace, après le chargement du GLB d'un circuit, les matériaux listés dans <c>materials.json</c>

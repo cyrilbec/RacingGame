@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Godot;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Arbres 3D d'un circuit (plan 39, contrat-affichage.md) : lit vegetation.json, masque les cartes d'arbres du visuel et
@@ -60,11 +60,11 @@ internal sealed partial class VegetationField : Node3D
     public static VegetationField? TryAttach(Node3D visual, string packageDirectory)
     {
         string path = packageDirectory.PathJoin(FileName);
-        if (!Godot.FileAccess.FileExists(path)) return null;
+        if (!global::Godot.FileAccess.FileExists(path)) return null;
         JsonElement root;
         try
         {
-            using Godot.FileAccess file = Godot.FileAccess.Open(path, Godot.FileAccess.ModeFlags.Read);
+            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
             root = JsonDocument.Parse(file.GetAsText()).RootElement.Clone();
         }
         catch (JsonException ex)
@@ -354,17 +354,17 @@ internal sealed partial class VegetationField : Node3D
     }
 
     /// <summary>Pour le contrôle : comptes par niveau (<c>lod0</c>, <c>lod1</c>, <c>lod2</c>, <c>imp</c>, <c>caches</c>), <c>arbres</c> et <c>noeuds</c>.</summary>
-    public Godot.Collections.Dictionary Stats()
+    public global::Godot.Collections.Dictionary Stats()
     {
-        Godot.Collections.Dictionary stats = new() { ["arbres"] = TreeCount, ["noeuds"] = MultiMeshCount };
+        global::Godot.Collections.Dictionary stats = new() { ["arbres"] = TreeCount, ["noeuds"] = MultiMeshCount };
         foreach ((string key, int value) in _counts) stats[key] = value;
         return stats;
     }
 
     /// <summary>Pour le contrôle : un <c>Vector3(x, rayon, z)</c> par arbre posé (rayon de couronne mis à l'échelle).</summary>
-    public Godot.Collections.Array<Vector3> Crowns()
+    public global::Godot.Collections.Array<Vector3> Crowns()
     {
-        Godot.Collections.Array<Vector3> crowns = [];
+        global::Godot.Collections.Array<Vector3> crowns = [];
         foreach (Group group in _groups)
             foreach (TreeData tree in group.Trees) crowns.Add(new Vector3(tree.Foot.X, tree.CrownRadius, tree.Foot.Z));
         return crowns;

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Cuit TEXCOORD_1 (station, décalage de route) dans le GLB d'un circuit : repères, cuisson, rangement, réimport Godot.
 
@@ -96,7 +96,7 @@ if (-not $SkipGodot) {
     $godot = if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { Join-Path $repository 'Godot_exe/Godot_v4.7.2-stable_mono_win64_console.exe' }
     if (-not (Test-Path -LiteralPath $godot -PathType Leaf)) { Stop-Echec "Godot introuvable : $godot" }
     $log = Join-Path $outDir 'godot.log'
-    $code = Invoke-Journal $godot @('--headless', '--path', (Join-Path $repository 'src/RacingGame.Client'), '--import') $log
+    $code = Invoke-Journal $godot @('--headless', '--path', (Join-Path $repository 'src/clients/RacingGame.Client.Godot'), '--import') $log
     Select-String -LiteralPath $log -Pattern 'ERROR' | Select-Object -First 10 | ForEach-Object { Write-Host $_.Line }
     if ($code -ne 0) { Stop-Echec "import Godot (code $code, journal : $log)" }
     $etapes['godot'] = $chrono.Elapsed.TotalSeconds

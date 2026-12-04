@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>
 /// HUD de télémétrie du retour de force : graphes, statut, cadence, pics et saturation. Lit l'image et les tampons de l'hôte ;

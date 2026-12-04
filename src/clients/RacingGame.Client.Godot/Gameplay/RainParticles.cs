@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Rain falling around the camera: GPU particles drawn as streaks in a box of <see cref="BoxMeters"/> centred on the camera, their number

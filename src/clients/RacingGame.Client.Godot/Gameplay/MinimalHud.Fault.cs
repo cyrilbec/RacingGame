@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Fixed banner shown when the simulation has stopped on a fault (host event or <c>Health.Faulted</c>).</summary>
 public partial class MinimalHud

@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Assembly;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Adaptateur : catalogue de l'hôte, chemins res:// et validation des scènes par Godot.</summary>
 internal static class VehicleCatalog

@@ -1,8 +1,8 @@
 using Godot;
 using Godot.Collections;
-using RacingGame.Client.Track;
+using RacingGame.Client.Godot.Track;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Ombres de nuages (plan 37, prompt 11) et ombres lointaines (prompt 21) : effet de compositeur qui assombrit la couleur de chaque pixel hors

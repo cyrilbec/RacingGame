@@ -10,7 +10,7 @@ param(
 # Captures de rendu des voitures (plan 36, contrat-capture.md). Echoue (code 1) sur code de retour non nul ou erreur dans le journal.
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
-$client = Join-Path $repository 'src/RacingGame.Client'
+$client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $views = @('34avant', 'profil', '34arriere', 'roue', 'poursuite', 'capot', 'cockpit')
 $root = Join-Path $repository 'captures/rendu-voiture'
 $folder = Join-Path $root $Tag

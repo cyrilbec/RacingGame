@@ -8,6 +8,6 @@
     <None Update="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\..\RacingGame.Host\RacingGame.Host.csproj" />
   </ItemGroup>
 </Project>

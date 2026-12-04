@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Godot;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Offline tool (plan 36, contrat-ao.md), driven by <c>tools/bake_vehicle_ao.gd</c> with a display: renders the car alone from 128 directions
@@ -54,7 +54,7 @@ public partial class VehicleAoBaker : Node
     private async Task<string> BakeAsync(string manifestPath)
     {
         Stopwatch clock = Stopwatch.StartNew();
-        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(Godot.FileAccess.GetFileAsString(manifestPath));
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(global::Godot.FileAccess.GetFileAsString(manifestPath));
         System.Text.Json.JsonElement visual = document.RootElement.GetProperty("visual");
         float rearRadius = visual.GetProperty("importedWheelRadiusMeters").GetSingle();
         float frontRadius = visual.TryGetProperty("importedFrontWheelRadiusMeters", out System.Text.Json.JsonElement front) ? front.GetSingle() : rearRadius;
@@ -139,7 +139,7 @@ public partial class VehicleAoBaker : Node
         for (int i = 0; i < mask.Length; i++) groundBytes[i] = (byte)Mathf.RoundToInt(Mathf.Clamp(mask[i], 0f, 1f) * 255f);
 
         // Resource.
-        Godot.Collections.Array<Image> slices = [];
+        global::Godot.Collections.Array<Image> slices = [];
         for (int z = 0; z < GridZ; z++)
         {
             byte[] slice = new byte[GridX * GridY];
@@ -161,7 +161,7 @@ public partial class VehicleAoBaker : Node
         string output = manifestPath.GetBaseDir().PathJoin("ao.res");
         Error error = ResourceSaver.Save(bake, output);
         if (error != Error.Ok) throw new IOException($"Cannot save '{output}': {error}.");
-        long size = (long)Godot.FileAccess.GetFileAsBytes(output).Length;
+        long size = (long)global::Godot.FileAccess.GetFileAsBytes(output).Length;
         return $"{output} : {size / 1024} Ko, grille {GridX}x{GridY}x{GridZ}, sol {groundY:F3} m, {clock.Elapsed.TotalSeconds:F1} s";
     }
 
@@ -177,12 +177,12 @@ public partial class VehicleAoBaker : Node
             ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled,
             World3D = new World3D
             {
-                Environment = new Godot.Environment
+                Environment = new global::Godot.Environment
                 {
-                    BackgroundMode = Godot.Environment.BGMode.Color,
+                    BackgroundMode = global::Godot.Environment.BGMode.Color,
                     BackgroundColor = new Color(1f, 0f, 0f),
-                    AmbientLightSource = Godot.Environment.AmbientSource.Disabled,
-                    TonemapMode = Godot.Environment.ToneMapper.Linear
+                    AmbientLightSource = global::Godot.Environment.AmbientSource.Disabled,
+                    TonemapMode = global::Godot.Environment.ToneMapper.Linear
                 }
             }
         };

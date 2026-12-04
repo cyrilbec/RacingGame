@@ -3,7 +3,7 @@ extends SceneTree
 # Inventaire des materiaux d'un vehicule (plan 36, prompt 01) : instancie le model.tscn du paquet et ecrit
 # captures/rendu-voiture/materiaux-<id>.txt (par nom de materiau : classe, surfaces, chemins de noeuds, albedo, textures, metal, rugosite,
 # transparence, culling, AABB cumulee dans le repere du modele).
-# Usage : godot --path src/RacingGame.Client --script tools/dump_vehicle_materials.gd -- --vehicle <id> --out <dossier>
+# Usage : godot --path src/clients/RacingGame.Client.Godot --script tools/dump_vehicle_materials.gd -- --vehicle <id> --out <dossier>
 
 const Verify := preload("verify_vehicle.gd")
 

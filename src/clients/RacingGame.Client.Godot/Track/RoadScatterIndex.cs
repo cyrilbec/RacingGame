@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Index des triangles de la surcouche dans l'espace (station, décalage), en cases de 2 m × 1 m (rangées contiguës, sans allocation à la

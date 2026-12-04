@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Route-coordinate overlay. Godot resources are created only on the scene thread.</summary>
 public partial class RubberOverlay : MeshInstance3D
@@ -78,14 +78,14 @@ public partial class RubberOverlay : MeshInstance3D
             normals[i] = new(data.Normals[i].X, data.Normals[i].Y, data.Normals[i].Z);
             uvs[i] = new(data.Uvs[i].X, data.Uvs[i].Y);
         }
-        Godot.Collections.Array arrays = [];
-        arrays.Resize((int)Godot.Mesh.ArrayType.Max);
-        arrays[(int)Godot.Mesh.ArrayType.Vertex] = positions;
-        arrays[(int)Godot.Mesh.ArrayType.Normal] = normals;
-        arrays[(int)Godot.Mesh.ArrayType.TexUV] = uvs;
-        arrays[(int)Godot.Mesh.ArrayType.Index] = data.Indices;
+        global::Godot.Collections.Array arrays = [];
+        arrays.Resize((int)global::Godot.Mesh.ArrayType.Max);
+        arrays[(int)global::Godot.Mesh.ArrayType.Vertex] = positions;
+        arrays[(int)global::Godot.Mesh.ArrayType.Normal] = normals;
+        arrays[(int)global::Godot.Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)global::Godot.Mesh.ArrayType.Index] = data.Indices;
         ArrayMesh mesh = new();
-        if (data.Indices.Length > 0) mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
+        if (data.Indices.Length > 0) mesh.AddSurfaceFromArrays(global::Godot.Mesh.PrimitiveType.Triangles, arrays);
         Mesh = mesh;
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Track/RubberOverlay.gdshader") };
         MaterialOverride = _material;

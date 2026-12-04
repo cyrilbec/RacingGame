@@ -5,7 +5,7 @@ using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Wheels, tire deformation, centre of mass and exterior lights of the view.</summary>
 public partial class VehicleView
@@ -37,7 +37,7 @@ public partial class VehicleView
     /// Verification API: applies a deformation at once (no smoothing) to one wheel and returns what the shader receives:
     /// <c>meshes</c>, <c>shape</c>, <c>control</c>, <c>geometry</c> (instance uniforms of the first tire mesh) and the local frame (<c>axle</c>, <c>forward</c>, <c>down</c>).
     /// </summary>
-    public Godot.Collections.Dictionary ForceTireDeformation(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
+    public global::Godot.Collections.Dictionary ForceTireDeformation(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
         _tireDeformation?.Force(wheel, radial, lateral, longitudinal, inclinationRad) ?? [];
 
     /// <summary>

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Vignette et grain (plan 37, prompt 22) : calque -1, dessiné après la 3D, FSR2 et le tonemapping, sous le HUD (calque 1).

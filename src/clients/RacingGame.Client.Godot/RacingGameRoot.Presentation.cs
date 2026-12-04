@@ -1,10 +1,10 @@
 using Godot;
-using RacingGame.Client.Gameplay;
-using RacingGame.Client.Track;
-using RacingGame.Client.Vehicle;
+using RacingGame.Client.Godot.Gameplay;
+using RacingGame.Client.Godot.Track;
+using RacingGame.Client.Godot.Vehicle;
 using RacingGame.Host;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 // HUD, weather line, rain and verification API: what the scene shows of the frame, apart from the nodes driven by the host.
 public partial class RacingGameRoot
@@ -133,9 +133,9 @@ public partial class RacingGameRoot
                 Material? material = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (material is not ShaderMaterial shader
                     || !(shader.Shader?.ResourcePath.EndsWith("RoadSurface.gdshader") == true || shader.GetShaderParameter("road_state").AsBool())) continue;
-                Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
-                if (arrays[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array() is not { Length: > 0 } positions
-                    || arrays[(int)Godot.Mesh.ArrayType.TexUV2].AsVector2Array() is not { } uv2 || uv2.Length != positions.Length) continue;
+                global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+                if (arrays[(int)global::Godot.Mesh.ArrayType.Vertex].AsVector3Array() is not { Length: > 0 } positions
+                    || arrays[(int)global::Godot.Mesh.ArrayType.TexUV2].AsVector2Array() is not { } uv2 || uv2.Length != positions.Length) continue;
                 Transform3D toWorld = instance.GlobalTransform;
                 for (int i = 0; i < positions.Length; i++)
                     if (uv2[i].Y < 500f && (uv2[i].X != 0f || uv2[i].Y != 0f)) vertices.Add((toWorld * positions[i], uv2[i].X));
@@ -195,9 +195,9 @@ public partial class RacingGameRoot
     /// (absolute), re-reads it and checks the height at the start station against the road. Returns "ok" or "echec", the FARHEIGHT journal line
     /// and the check detail.
     /// </summary>
-    public Godot.Collections.Dictionary BakeFarHeightForVerification(string packageDirectory, string previewPath)
+    public global::Godot.Collections.Dictionary BakeFarHeightForVerification(string packageDirectory, string previewPath)
     {
-        Godot.Collections.Dictionary result = new() { ["ok"] = false, ["line"] = "", ["detail"] = "" };
+        global::Godot.Collections.Dictionary result = new() { ["ok"] = false, ["line"] = "", ["detail"] = "" };
         if (_host is not { } host) { result["detail"] = "hôte absent"; return result; }
         try
         {
@@ -218,14 +218,14 @@ public partial class RacingGameRoot
     }
 
     /// <summary>Verification API: state of the rain particles (visible, count, streak direction).</summary>
-    public Godot.Collections.Dictionary RainState() => new()
+    public global::Godot.Collections.Dictionary RainState() => new()
     {
         ["raining"] = _rain?.Raining ?? false, ["particles"] = _rain?.ActiveParticles ?? 0, ["max"] = _rain?.MaxParticles ?? 0,
         ["intensity"] = _rain?.Intensity01 ?? 0f, ["direction"] = _rain?.StreakDirection ?? Vector3.Zero
     };
 
     /// <summary>Verification API for tools/verify_tire_emissions.gd: mist instances drawn and bow/jet particles emitted by the spray view.</summary>
-    public Godot.Collections.Dictionary SprayState() => new()
+    public global::Godot.Collections.Dictionary SprayState() => new()
     {
         ["exists"] = _spray is not null, ["visible_puffs"] = _spray?.VisiblePuffs ?? 0, ["emitted"] = _spray?.EmittedCount ?? 0
     };

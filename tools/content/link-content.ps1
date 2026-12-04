@@ -7,7 +7,7 @@ param([string]$Root)
 $ErrorActionPreference = 'Stop'
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath.TrimEnd('\')
-$godotProject = Join-Path $Root 'src\RacingGame.Client'
+$godotProject = Join-Path $Root 'src\clients\RacingGame.Client.Godot'
 $failed = 0
 
 foreach ($name in 'vehicles', 'stages', 'surfaces') {

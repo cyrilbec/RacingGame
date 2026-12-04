@@ -1,8 +1,8 @@
 using System.Text;
 using Godot;
-using FileAccess = Godot.FileAccess;
+using FileAccess = global::Godot.FileAccess;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Plan 37, prompt 21 (contrat-ombres-lointaines.md) : champ de hauteur lointain du circuit, lu dans <c>far_height.bin</c> (écrit par

@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// The dashboard screen of a model: a <see cref="DashboardScreen"/> drawn in a <see cref="SubViewport"/> and shown on

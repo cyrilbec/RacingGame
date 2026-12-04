@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Assembly;
+namespace RacingGame.Client.Godot.Assembly;
 
 /// <summary>
 /// Migration des anciens réglages <c>ConfigFile</c> (.cfg) vers les JSON du dossier utilisateur, appelée au démarrage avant

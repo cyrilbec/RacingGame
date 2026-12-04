@@ -1,9 +1,9 @@
 using Godot;
-using RacingGame.Client.Assembly;
-using RacingGame.Client.Vehicle;
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Client.Godot.Vehicle;
 using RacingGame.Host;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>Builds the Godot view of a vehicle package (visual, dashboard LEDs and screens); data and specs come from the host.</summary>
 internal static class VehicleAssembler

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Controls;
+namespace RacingGame.Client.Godot.Controls;
 
 /// <summary>Relais des scripts de vérification vers les périphériques simulés de l'hôte (<c>GameHost.SimulatedControls</c>).</summary>
 public partial class ControlsSimulation : Node

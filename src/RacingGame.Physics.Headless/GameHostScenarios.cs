@@ -176,7 +176,7 @@ internal static class GameHostScenarios
     }
 
     /// <summary>Sources du client Godot (lecture de code, pas de données).</summary>
-    internal static string FindClientSources() => Path.Combine(Path.GetDirectoryName(FindClientRoot())!, "src", "RacingGame.Client");
+    internal static string FindClientSources() => Path.Combine(Path.GetDirectoryName(FindClientRoot())!, "src", "clients", "RacingGame.Client.Godot");
 
     /// <summary>Dossier <c>content/</c> du dépôt (données communes).</summary>
     internal static string FindClientRoot()

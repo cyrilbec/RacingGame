@@ -5,7 +5,7 @@ using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Animates a vehicle package's model from interpolated physics snapshots.</summary>
 public partial class VehicleView : Node3D

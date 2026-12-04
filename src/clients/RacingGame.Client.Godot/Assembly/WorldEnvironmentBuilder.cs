@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>Sky, ambient light, post-processing and sun of the driving scene.</summary>
 internal static class WorldEnvironmentBuilder
@@ -21,11 +21,11 @@ internal static class WorldEnvironmentBuilder
                 UseDebanding = true
             };
         _hdriMaterial = skyMaterial;
-        Godot.Environment environment = new()
+        global::Godot.Environment environment = new()
         {
-            BackgroundMode = Godot.Environment.BGMode.Sky,
+            BackgroundMode = global::Godot.Environment.BGMode.Sky,
             Sky = new Sky { SkyMaterial = skyMaterial },
-            AmbientLightSource = Godot.Environment.AmbientSource.Sky,
+            AmbientLightSource = global::Godot.Environment.AmbientSource.Sky,
             AmbientLightSkyContribution = 0.55f,
             AmbientLightColor = new Color(0.78f, 0.79f, 0.75f),
             AmbientLightEnergy = 0.94f,
@@ -35,7 +35,7 @@ internal static class WorldEnvironmentBuilder
             FogSunScatter = 0.12f,
             FogAerialPerspective = 0.33f,
             FogSkyAffect = 0.22f,
-            TonemapMode = Godot.Environment.ToneMapper.Agx,
+            TonemapMode = global::Godot.Environment.ToneMapper.Agx,
             TonemapExposure = 1.3f,
             // Étalonnage (prompt 22) : LUT posée ici, activée par WeatherLook.Apply.
             AdjustmentColorCorrection = RenderQualitySettings.Has(RenderFeature.ColorGrade) ? ColorGrade.Lut : null,
@@ -58,7 +58,7 @@ internal static class WorldEnvironmentBuilder
             SdfgiEnabled = RenderQualitySettings.Has(RenderFeature.Sdfgi),
             SdfgiCascades = 6,
             SdfgiMinCellSize = 0.25f,
-            SdfgiYScale = Godot.Environment.SdfgiyScale.Scale75Percent,
+            SdfgiYScale = global::Godot.Environment.SdfgiyScale.Scale75Percent,
             SdfgiUseOcclusion = true,
             SdfgiBounceFeedback = 0.5f,
             SdfgiEnergy = 1f,
@@ -119,7 +119,7 @@ internal static class WorldEnvironmentBuilder
     /// Ciel du préréglage (ligne « Ciel » de contrat-qualite.md) : panorama en Bas, SkyShader sans nuages en Moyen, avec nuages volumétriques
     /// (32 pas, 6 de lumière) en Haut et (64, 8) en Ultra. Appelé par <see cref="RenderQualitySettings.Apply"/>.
     /// </summary>
-    internal static void ApplySky(Godot.Environment environment)
+    internal static void ApplySky(global::Godot.Environment environment)
     {
         Sky sky = environment.Sky;
         if (RenderQualitySettings.Current == RenderQuality.Bas || ResourceLoader.Load<Shader>(SkyShaderPath) is not { } shader)

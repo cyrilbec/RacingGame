@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Brins d'herbe en 3D autour de la caméra : touffes posées sur les triangles des matériaux d'herbe du circuit, par
@@ -64,7 +64,7 @@ internal sealed partial class GrassBlades : Node3D
     /// <summary>Ajoute les triangles proches de l'horizontale d'une surface, exprimés dans le repère de ce nœud.</summary>
     internal void AddSurface(Mesh mesh, int surface, Transform3D toLocal, int material)
     {
-        Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+        global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
         Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
         Variant uvArray = arrays[(int)Mesh.ArrayType.TexUV], indexArray = arrays[(int)Mesh.ArrayType.Index];
         Vector2[] uvs = uvArray.VariantType == Variant.Type.Nil ? [] : uvArray.AsVector2Array();
@@ -277,7 +277,7 @@ internal sealed partial class GrassBlades : Node3D
             Add(root + bend * lean + Vector3.Up * height, 0f, 1f);
             indices.AddRange([first, first + 1, first + 2, first + 1, first + 3, first + 2, first + 2, first + 3, first + 4]);
         }
-        Godot.Collections.Array arrays = [];
+        global::Godot.Collections.Array arrays = [];
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();

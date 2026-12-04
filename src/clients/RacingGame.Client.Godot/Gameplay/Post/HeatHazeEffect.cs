@@ -1,7 +1,7 @@
 using Godot;
 using Godot.Collections;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Mirage de chaleur (plan 37, prompt 14) : effet de compositeur (HeatHaze.glsl), deuxiÃ¨me de <see cref="PostChain"/>. Au ras de la route au loin,

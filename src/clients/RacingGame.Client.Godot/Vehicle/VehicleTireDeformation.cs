@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Tire geometry measured on the mesh (m), in the wheel frame.</summary>
 internal readonly record struct TireMeters(float OuterRadius, float RimRadius, float HalfWidth);
@@ -115,14 +115,14 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     }
 
     /// <summary>Applies a deformation at once (no smoothing) and returns the uniforms of the first tire mesh; empty when the wheel is not deformed.</summary>
-    internal Godot.Collections.Dictionary Force(int wheel, float radial, float lateral, float longitudinal, float inclinationRad)
+    internal global::Godot.Collections.Dictionary Force(int wheel, float radial, float lateral, float longitudinal, float inclinationRad)
     {
         if ((uint)wheel >= Wheels || _tires[wheel] is not { Active: true } tire || _host is null) return [];
         _shapes[wheel] = _host.Force(wheel, radial, lateral, longitudinal, inclinationRad);
         Apply(tire, in _shapes[wheel]);
         if (!tire.Active) return [];
         MeshInstance3D mesh = tire.Meshes[0];
-        return new Godot.Collections.Dictionary
+        return new global::Godot.Collections.Dictionary
         {
             ["meshes"] = tire.Meshes.Count,
             ["shape"] = mesh.GetInstanceShaderParameter(UniformShape),

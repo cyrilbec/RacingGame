@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Layout that works for any vehicle: five pages (race, tyres, engine, timing, setup) built only from signals.

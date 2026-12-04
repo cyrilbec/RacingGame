@@ -3,7 +3,7 @@ using System.Globalization;
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Billes et débris instanciés (plan 37, prompt 15) : de vrais grains posés sur la route là où la simulation publie des billes

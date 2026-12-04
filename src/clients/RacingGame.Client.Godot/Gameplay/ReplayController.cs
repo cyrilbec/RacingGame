@@ -3,7 +3,7 @@ using Godot;
 using RacingGame.Host;
 using HostReplayCommand = RacingGame.Host.ReplayCommand;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>
 /// Bandeau et touches du mode rejeu : pause et reprise, vitesse de lecture, redémarrage, fin de lecture. La logique (boucle

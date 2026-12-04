@@ -12,7 +12,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not $Tag) { Write-Host 'Attendu : -Tag <tag>'; exit 1 }
 $repository = Split-Path -Parent $PSScriptRoot
-$client = Join-Path $repository 'src/RacingGame.Client'
+$client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $root = Join-Path $repository 'captures/rendu-piste'
 $folder = Join-Path $root $Tag
 $viewsByStage = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'capture_track_views.json') -Raw | ConvertFrom-Json

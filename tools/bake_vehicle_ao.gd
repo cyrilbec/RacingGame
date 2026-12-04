@@ -3,7 +3,7 @@ extends SceneTree
 const Verify := preload("verify_vehicle.gd")
 
 # Cuisson de l'AO d'une voiture (plan 36, contrat-ao.md), avec affichage :
-# godot --path src/RacingGame.Client --script <racine>/tools/bake_vehicle_ao.gd -- --vehicle <id>
+# godot --path src/clients/RacingGame.Client.Godot --script <racine>/tools/bake_vehicle_ao.gd -- --vehicle <id>
 # Ecrit vehicles/<id>/ao.res (voir Vehicle/VehicleAoBaker.cs).
 
 func _initialize() -> void:

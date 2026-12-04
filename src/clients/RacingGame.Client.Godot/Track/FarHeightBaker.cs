@@ -3,7 +3,7 @@ using System.Text;
 using Godot;
 using FileAccess = System.IO.FileAccess;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Résultat d'une cuisson : dimensions de la grille, volume traité et durée (journal <c>FARHEIGHT</c>).</summary>
 internal sealed record FarHeightResult(int Width, int Height, float OriginX, float OriginZ, float Cell, float BaseY, float MaxY,
@@ -54,7 +54,7 @@ internal static class FarHeightBaker
             {
                 if (instance.GetActiveMaterial(index) is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Alpha }) continue;
                 if (mesh is ArrayMesh array && array.SurfaceGetPrimitiveType(index) != Mesh.PrimitiveType.Triangles) continue;
-                Godot.Collections.Array arrays = mesh.SurfaceGetArrays(index);
+                global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(index);
                 Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                 if (vertices.Length < 3) continue;
                 for (int v = 0; v < vertices.Length; v++)

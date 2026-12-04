@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// The stand-alone stage timer unit (Racelogic style box on the dash): the live stage time in large digits, the

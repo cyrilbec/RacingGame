@@ -1,7 +1,7 @@
 using Godot;
-using RacingGame.Client.Assembly;
+using RacingGame.Client.Godot.Assembly;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Persists the selected track rubber state independently for each stage (<c>rubber-levels.json</c>, through the host).</summary>
 internal static class RubberLevelSettings

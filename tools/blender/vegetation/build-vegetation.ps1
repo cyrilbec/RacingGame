@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Construit les arbres 3D (Blender sans interface) : GLB, textures et planche d'aperçu.
 .EXAMPLE
@@ -19,7 +19,7 @@ $list = if ($Species -eq "tous") { $known | Where-Object { Test-Path (Join-Path 
 Set-Location $root
 foreach ($id in $list) {
     $argv = @("-b", "--factory-startup", "--python-exit-code", "1", "--python", "tools/blender/vegetation/build.py", "--",
-        "--species", $id, "--variants", $Variants, "--out", "src/RacingGame.Client/vegetation")
+        "--species", $id, "--variants", $Variants, "--out", "src/clients/RacingGame.Client.Godot/vegetation")
     if (-not $NoPreview) { $argv += @("--preview", "artifacts/vegetation") }
     if ($NoImpostor) { $argv += "--no-impostor" }
     $ErrorActionPreference = "Continue"

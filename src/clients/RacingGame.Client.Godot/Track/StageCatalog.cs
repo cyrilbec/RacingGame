@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Assembly;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 internal static class StageCatalog
 {

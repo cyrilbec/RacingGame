@@ -1,7 +1,7 @@
 using Godot;
 using Godot.Collections;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Flou de mouvement (plan 37, prompt 13) : effet de compositeur (MotionBlur.glsl). Callback PostTransparent : la couche de vitesse de FSR2

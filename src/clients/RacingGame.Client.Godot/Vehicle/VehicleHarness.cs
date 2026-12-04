@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Moves the racing harness with the driver's torso. The model's belts are one mesh: its lower part (lap belt, buckle,

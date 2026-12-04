@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host.Presentation;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Motion of the driver's body (<see cref="DriverBodyDynamics"/>) under the specific force of the car. It always exists: the

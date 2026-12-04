@@ -431,6 +431,6 @@ captures/
 /content/stages/*/*.jpg.import
 
 # Jonctions du contenu commun dans le projet Godot (tools/content/link-content.ps1)
-/src/RacingGame.Client/vehicles
-/src/RacingGame.Client/stages
-/src/RacingGame.Client/surfaces
+/src/clients/RacingGame.Client.Godot/vehicles
+/src/clients/RacingGame.Client.Godot/stages
+/src/clients/RacingGame.Client.Godot/surfaces

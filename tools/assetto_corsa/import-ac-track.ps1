@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
 Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contrôles headless, cartes, rangement des ressources.
 
@@ -176,7 +176,7 @@ if ($ImportGodot) {
         $godot = if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { Join-Path $repository 'Godot_exe/Godot_v4.7.2-stable_mono_win64_console.exe' }
         if (-not (Test-Path -LiteralPath $godot -PathType Leaf)) { throw "Godot introuvable : $godot" }
         $log = Join-Path $outDir 'godot.log'
-        $code = Invoke-Journal $godot @('--headless', '--path', (Join-Path $repository 'src/RacingGame.Client'), '--import') $log
+        $code = Invoke-Journal $godot @('--headless', '--path', (Join-Path $repository 'src/clients/RacingGame.Client.Godot'), '--import') $log
         if (Test-Path -LiteralPath $log) {
             Select-String -LiteralPath $log -Pattern 'ERROR' | Select-Object -First 10 | ForEach-Object { Write-Host $_.Line }
         }

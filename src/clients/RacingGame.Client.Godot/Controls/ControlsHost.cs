@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Controls;
+namespace RacingGame.Client.Godot.Controls;
 
 /// <summary>
 /// Autoload Godot : transmet à l'hôte la fenêtre (focus), les touches, la souris et la mise à jour des commandes.
@@ -93,7 +93,7 @@ public partial class ControlsHost : Node
     }
 
     /// <summary>Selection sent to the solver, for GDScript checks: -1 (or NaN for the bias) means the vehicle's default.</summary>
-    public Godot.Collections.Dictionary DescribeCockpit()
+    public global::Godot.Collections.Dictionary DescribeCockpit()
     {
         UserSettingsView selection = Game!.Settings.Vehicle;
         return new()

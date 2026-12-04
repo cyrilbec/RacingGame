@@ -4,7 +4,7 @@ using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>
 /// Schematic drawing of the suspension fed by the pose the solver publishes (plan 08, contract "dessin du Hub de suspension"):
@@ -62,7 +62,7 @@ internal partial class SuspensionHubView : Control
         _hub = view.Dynamics.Hub;
         _hasData = true;
         _attitude = AmplifiedAttitude(in view.Dynamics.Hub.OrientationIso);
-        float spinDt = RacingGame.Client.Vehicle.VehicleView.SpinSeconds(in view.Replay, (float)Math.Clamp(delta, 0.0, 0.1));
+        float spinDt = RacingGame.Client.Godot.Vehicle.VehicleView.SpinSeconds(in view.Replay, (float)Math.Clamp(delta, 0.0, 0.1));
         if (view.Dynamics.HasWheelSpeeds != 0)
             for (int wheel = 0; wheel < 4; wheel++)
                 _spin[wheel] = (_spin[wheel] + view.Wheels[wheel].AngularSpeedRadPerSec * spinDt) % MathF.Tau;

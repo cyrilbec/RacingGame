@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Vehicle;
+using RacingGame.Client.Godot.Vehicle;
 using RacingGame.Host;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Water thrown by every car in the rain (plan 40, contrat-rendu-gerbe.md): a bow wave and a jet of GPU particles shared by all cars, and the

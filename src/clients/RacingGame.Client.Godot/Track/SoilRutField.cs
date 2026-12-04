@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Ornières des sols meubles : une carte de hauteur (m, relative au sol) creusée par les roues, conservée par tuiles

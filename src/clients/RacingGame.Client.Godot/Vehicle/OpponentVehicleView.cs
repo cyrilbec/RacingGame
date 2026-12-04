@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Opponent car: the package model with its four wheels, no cockpit, dashboard, mirrors, HUD or visual extension. It applies

@@ -5,7 +5,7 @@ using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Cockpit of the view: mirrors, wiper, plush, window net, driver motion and cabin probe.</summary>
 public partial class VehicleView
@@ -92,7 +92,7 @@ public partial class VehicleView
     /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed, the number of drops
     /// and of height-map instances, the film volume and whether the overlay is on. Empty without windscreen.
     /// </summary>
-    public Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
+    public global::Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
     {
         if (_windscreen is not { } screen) return [];
         WiperRehearsal? system = _wiper?.CreateRehearsal();
@@ -111,7 +111,7 @@ public partial class VehicleView
         int count = screen.BladeCount * screen.Sectors;
         for (int b = 0; b < screen.BladeCount; b++)
             for (int s = 0; s < screen.Sectors; s++) modelSwept += screen.ModelCoverage(b, s);
-        return new Godot.Collections.Dictionary
+        return new global::Godot.Collections.Dictionary
         {
             ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["model_unswept"] = screen.ModelUnswept,
             ["drops"] = screen.DropCount, ["instances"] = screen.RenderedDrops, ["film_volume"] = screen.FilmVolume, ["overlay"] = screen.OverlayActive
@@ -134,7 +134,7 @@ public partial class VehicleView
     public string CenterMirrorKind() => _mirrors?.CenterKind ?? "none";
 
     /// <summary>Verification API: number of mirror meshes (central + door) and whether the rig is rendering.</summary>
-    public Godot.Collections.Dictionary MirrorState() => new()
+    public global::Godot.Collections.Dictionary MirrorState() => new()
     {
         ["count"] = _mirrors?.Count ?? 0,
         ["active"] = _mirrors?.IsActive ?? false,
@@ -155,13 +155,13 @@ public partial class VehicleView
     }
 
     /// <summary>Verification API: settles the plush under a constant specific force (model axes: X right, Y up, Z back); returns its position from the pivot (m), the string length and the twist (rad).</summary>
-    public Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
+    public global::Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
     {
         if (_keychain is null) return [];
         _keychain.Reset();
         for (int i = 0; i < (int)(seconds * 120.0); i++) _keychain.Step(1f / 120f, ToNumerics(specificForce));
         _keychain.Present();
-        return new Godot.Collections.Dictionary
+        return new global::Godot.Collections.Dictionary
         {
             ["position"] = ToGodot(_keychain.Dynamics.PositionMeters), ["distance"] = _keychain.Dynamics.DistanceMeters,
             ["twist"] = _keychain.Dynamics.TwistRad
@@ -193,11 +193,11 @@ public partial class VehicleView
     public void SetViewMotionScale(float scale) => ViewMotionScale = scale;
 
     /// <summary>Settles the wiper under constant glass-frame air velocity and specific force; returns yaw, lift (rad) and tip displacement (m).</summary>
-    public Godot.Collections.Dictionary ForceWiper(Vector3 air, Vector3 specificForce, double seconds)
+    public global::Godot.Collections.Dictionary ForceWiper(Vector3 air, Vector3 specificForce, double seconds)
     {
         if (_wiper is null) return [];
         var (yaw, lift, tip) = _wiper.Force(air, specificForce, (float)seconds);
-        return new Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
+        return new global::Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
     }
 
     /// <summary>Verification API for tools/verify_wiper.gd: number of blades of the model.</summary>
@@ -207,7 +207,7 @@ public partial class VehicleView
     /// Verification API for tools/verify_wiper.gd: runs the wiper system of the model in <paramref name="mode"/> (0 Off, 1 Intermittent,
     /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
     /// </summary>
-    public Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
+    public global::Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
         _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
 
     /// <summary>
@@ -215,10 +215,10 @@ public partial class VehicleView
     /// -1 when the blade is not over the glass), reach (m: from the spindle to the tip) and zone_error (rad: between the zero direction of the
     /// zone wiped on the glass and the tip of the modelled blade). Empty without wiper or windscreen.
     /// </summary>
-    public Godot.Collections.Dictionary WiperGlassFit()
+    public global::Godot.Collections.Dictionary WiperGlassFit()
     {
         if (_wiper is null || _windscreen is null || _visualNodes?.Windshield is not { } path || _model.GetNodeOrNull<Node3D>(path) is not { } glass) return [];
-        Godot.Collections.Array<double> drift = [], reach = [], zoneError = [];
+        global::Godot.Collections.Array<double> drift = [], reach = [], zoneError = [];
         (float Drift, float Reach, Vector3 Tip)[] fit = _wiper.GlassFit(glass);
         for (int i = 0; i < fit.Length; i++)
         {
@@ -226,7 +226,7 @@ public partial class VehicleView
             reach.Add(fit[i].Reach);
             zoneError.Add(_windscreen.ZoneErrorRad(i, fit[i].Tip));
         }
-        return new Godot.Collections.Dictionary { ["drift"] = drift, ["reach"] = reach, ["zone_error"] = zoneError };
+        return new global::Godot.Collections.Dictionary { ["drift"] = drift, ["reach"] = reach, ["zone_error"] = zoneError };
     }
 
     /// <summary>The glass frames, pivots and motor of the wipers resolved on the model (glass frames, pivots, motor); null when the vehicle declares none or the model lacks them.</summary>

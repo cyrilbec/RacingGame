@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 internal partial class ForceFeedbackGraph : Control
 {

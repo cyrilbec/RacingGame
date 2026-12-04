@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// The "amg" layout (Mercedes-AMG GT3 Evo, imitating its Bosch display): a status strip on top (ABS, TC, MAP, brake bias, with

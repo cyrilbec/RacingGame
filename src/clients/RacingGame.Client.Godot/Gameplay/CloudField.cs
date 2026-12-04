@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Couverture nuageuse partagée (plan 37, contrat-nuages.md) : texture R8 de 1024² générée une fois, dérive du vent à l'heure de

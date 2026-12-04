@@ -1,7 +1,7 @@
 """Point d'entrée sans interface : construit une essence (variantes, 3 niveaux, textures, planche).
 
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/vegetation/build.py -- \
-        --species live_oak --variants 3 --out src/RacingGame.Client/vegetation [--preview artifacts/vegetation]
+        --species live_oak --variants 3 --out src/clients/RacingGame.Client.Godot/vegetation [--preview artifacts/vegetation]
 
 Code de sortie non nul si une exception survient ou si un budget de triangles est dépassé.
 """

@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Scene fixture for the skid mark rendering check.</summary>
 public partial class SkidMarkVerifier : Node3D

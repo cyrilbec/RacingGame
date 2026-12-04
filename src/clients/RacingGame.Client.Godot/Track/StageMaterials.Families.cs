@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Familles hors route (béton, métal, pneus) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials

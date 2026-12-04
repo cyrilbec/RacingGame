@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Nœud <see cref="Camera3D"/> de la caméra de vue : lit les nœuds du véhicule et les entrées de la caméra libre, et
 /// applique la pose de <see cref="FrameView"/> calculée par l'hôte (cycle des vues, poursuite, regard, FOV) ; il lui envoie ses

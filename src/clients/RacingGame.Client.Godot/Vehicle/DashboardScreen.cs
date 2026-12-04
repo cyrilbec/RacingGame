@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Per-frame data the dashboard screen draws. Wheel values are ordered front left, front right, rear left, rear right.</summary>
 internal readonly record struct DashboardScreenData(

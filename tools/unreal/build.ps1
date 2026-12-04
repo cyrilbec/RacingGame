@@ -2,6 +2,6 @@
 $ErrorActionPreference = 'Stop'
 $racine = & (Join-Path $PSScriptRoot 'find-unreal.ps1')
 if ($LASTEXITCODE -ne 0) { exit 1 }
-$uproject = (Resolve-Path (Join-Path $PSScriptRoot '..\..\src\RacingGame.Unreal\RacingGame.uproject')).Path
+$uproject = (Resolve-Path (Join-Path $PSScriptRoot '..\..\src\clients\RacingGame.Client.Unreal\RacingGame.uproject')).Path
 & (Join-Path $racine 'Engine\Build\BatchFiles\Build.bat') RacingGameEditor Win64 Development "-Project=$uproject" -WaitMutex
 exit $LASTEXITCODE

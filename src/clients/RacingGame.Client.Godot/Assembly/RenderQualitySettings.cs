@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Assembly;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 internal enum RenderQuality { Bas = 0, Moyen = 1, Haut = 2, Ultra = 3 }
 
@@ -100,7 +100,7 @@ internal static class RenderQualitySettings
         RenderingServer.DirectionalShadowAtlasSetSize(bas ? 4096 : 8192, false);
         look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 200f, RenderQuality.Ultra => 500f, _ => 325f };
 
-        Godot.Environment env = look.Environment;
+        global::Godot.Environment env = look.Environment;
         env.SsaoEnabled = true;
         env.SsilEnabled = q >= RenderQuality.Haut;
         env.SsrEnabled = !bas;

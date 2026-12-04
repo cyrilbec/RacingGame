@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Herbe abîmée par les roues : couchée dans le sens du passage, ou arrachée (terre à nu) par une roue qui patine.

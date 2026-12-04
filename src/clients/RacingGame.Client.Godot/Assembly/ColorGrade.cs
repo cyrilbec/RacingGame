@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Étalonnage (plan 37, prompt 22) : LUT 32³ calculée au démarrage et posée dans <c>Environment.AdjustmentColorCorrection</c>.
@@ -59,7 +59,7 @@ internal static class ColorGrade
 
     private static Texture3D Build(Parameters p)
     {
-        Godot.Collections.Array<Image> slices = [];
+        global::Godot.Collections.Array<Image> slices = [];
         for (int z = 0; z < Size; z++)
         {
             Image img = Image.CreateEmpty(Size, Size, false, Image.Format.Rgb8);

@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Godot;
-using FileAccess = Godot.FileAccess;
+using FileAccess = global::Godot.FileAccess;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Route et vibreurs cuits (<c>road_materials.json</c>) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials

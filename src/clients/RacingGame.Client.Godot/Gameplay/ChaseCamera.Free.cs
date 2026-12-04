@@ -3,7 +3,7 @@ using RacingGame.Host;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Caméra libre d'inspection : partie moteur seulement (capture du curseur). Toute la logique est dans
 /// l'hôte (<see cref="HostCommands"/>), sans dépendance Godot.</summary>

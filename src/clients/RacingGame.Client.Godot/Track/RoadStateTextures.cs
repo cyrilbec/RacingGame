@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// État de la route (gomme, billes, débris, eau) publié en uniformes globaux <c>rg_road_*</c> (contrat-etat-route.md), lus par

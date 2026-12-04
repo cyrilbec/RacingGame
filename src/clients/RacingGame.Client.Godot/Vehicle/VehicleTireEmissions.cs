@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Track;
+using RacingGame.Client.Godot.Track;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Draws the tire emissions of each wheel from the published cumulative masses only: the solver decides what is emitted

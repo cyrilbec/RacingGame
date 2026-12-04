@@ -5,7 +5,7 @@ using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Dashboard of the view: LEDs and screens, with their verification API.</summary>
 public partial class VehicleView
@@ -38,7 +38,7 @@ public partial class VehicleView
     // Verification API for tools/verify_dashboard_display.gd.
     public bool DashboardDisplayResolved() => _display is { SurfaceCount: > 0 };
     public int DashboardDisplaySurfaceCount() => _display?.SurfaceCount ?? 0;
-    public Godot.Collections.Array<string> DashboardDisplayPages() => [.. _display?.Pages ?? []];
+    public global::Godot.Collections.Array<string> DashboardDisplayPages() => [.. _display?.Pages ?? []];
     public string DashboardDisplayPage() => _display?.CurrentPage ?? "";
     public bool ShowDashboardDisplayPage(string page) => _display?.ShowPage(page) ?? false;
     public void StepDashboardDisplayPage(int delta) => _display?.StepPage(delta);
@@ -56,10 +56,10 @@ public partial class VehicleView
     // Verification API for tools/verify_dashboard_leds.gd: GDScript cannot call internal members or pass structs.
     public int DashboardLedCount() => _dashboardLights?.LedCount ?? 0;
 
-    public Godot.Collections.Array<string> DashboardMissingNodes() => [.. _dashboardLights?.MissingNodes ?? []];
+    public global::Godot.Collections.Array<string> DashboardMissingNodes() => [.. _dashboardLights?.MissingNodes ?? []];
 
     /// <summary>Freezes the live LEDs and drives them from named signals (an empty dictionary releases them).</summary>
-    public void ForceDashboardSignals(Godot.Collections.Dictionary values, double timeSeconds)
+    public void ForceDashboardSignals(global::Godot.Collections.Dictionary values, double timeSeconds)
     {
         _dashboardForced = values.Count > 0;
         if (!_dashboardForced) return;
@@ -105,9 +105,9 @@ public partial class VehicleView
     private static System.Numerics.Vector4 ToNumerics(Vector4 v) => new(v.X, v.Y, v.Z, v.W);
 
     /// <summary>Emission of the LED at a model node path: material count, color and energy.</summary>
-    public Godot.Collections.Dictionary DescribeDashboardLed(string nodePath)
+    public global::Godot.Collections.Dictionary DescribeDashboardLed(string nodePath)
     {
-        Godot.Collections.Dictionary result = [];
+        global::Godot.Collections.Dictionary result = [];
         if (_dashboardLights is null) return result;
         int index = _dashboardLights.Nodes.ToList().IndexOf(nodePath);
         if (index < 0) return result;

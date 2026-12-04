@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Gameplay;
+using RacingGame.Client.Godot.Gameplay;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Assembly;
+namespace RacingGame.Client.Godot.Assembly;
 
 /// <summary>
 /// Nœud sans interface pour les scripts : règle les options du catalogue, lance une partie ou un rejeu. Seul point du client qui lit

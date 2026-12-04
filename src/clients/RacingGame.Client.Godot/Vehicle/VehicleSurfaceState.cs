@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Dirt, wetness, brake dust, scratches and glowing discs of the player's car (plan 36, contrat-etat-surface.md): integrates the

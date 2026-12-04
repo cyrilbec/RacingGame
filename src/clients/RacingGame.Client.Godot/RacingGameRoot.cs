@@ -1,13 +1,13 @@
 using Godot;
-using RacingGame.Client.Assembly;
-using RacingGame.Client.Controls;
-using RacingGame.Client.Gameplay;
-using RacingGame.Client.Track;
-using RacingGame.Client.Vehicle;
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Client.Godot.Controls;
+using RacingGame.Client.Godot.Gameplay;
+using RacingGame.Client.Godot.Track;
+using RacingGame.Client.Godot.Vehicle;
 using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Builds the driving scene around a <see cref="GameHost"/> (data, solver, audio, commands, threads) and applies its

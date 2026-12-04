@@ -2,7 +2,7 @@ using Godot;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Writes the emission of a model's dashboard LEDs from the pure <see cref="DashboardLightsEngine"/>.

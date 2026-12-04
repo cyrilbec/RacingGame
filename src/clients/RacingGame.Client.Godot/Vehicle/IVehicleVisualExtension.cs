@@ -3,7 +3,7 @@ using RacingGame.Host;
 using RacingGame.Host.Presentation;
 using NVector3 = System.Numerics.Vector3;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>Velocity and specific force of the body, in the body frame (ISO: X forward, Y left, Z up), as published by the host.</summary>
 internal readonly struct VehicleMotion(NVector3 specificForce, NVector3 velocity, bool isValid)

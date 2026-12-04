@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Assembly;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Persisted weather choices of the menu (<c>weather-settings.json</c>, through the host): preset, intensity, seed, acceleration, initial track water, tire compound.</summary>
 internal static class WeatherMenuSettings

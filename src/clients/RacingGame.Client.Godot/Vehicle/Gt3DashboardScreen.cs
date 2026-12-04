@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// The "gt3" layout (used by the Porsche 911 GT3 R (992), after the iRacing user manual, Dash Pages): left columns of engine,

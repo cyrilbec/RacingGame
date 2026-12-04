@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Godot;
-using FileAccess = Godot.FileAccess;
+using FileAccess = global::Godot.FileAccess;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Famille de matériaux hors route (contrat-familles.md). L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
 internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2 }

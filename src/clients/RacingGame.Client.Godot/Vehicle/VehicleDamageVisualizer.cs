@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Shows the damage published in <c>FrameView.Damage</c> (plan 14, plan 22): blend shapes <c>dmg_&lt;zone&gt;</c> weighted by

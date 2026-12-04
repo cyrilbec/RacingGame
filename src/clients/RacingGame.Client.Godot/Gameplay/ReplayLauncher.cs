@@ -1,8 +1,8 @@
 using Godot;
-using RacingGame.Client.Assembly;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Replay lu et accepté : l'en-tête et le verdict de l'hôte, et le manifeste du véhicule qu'il désigne.</summary>
 internal sealed record ReplayPlayback(HostReplayPlayback Info, string ManifestPath)

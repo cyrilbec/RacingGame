@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Water film simulated on the GPU in the body UV space: two <see cref="SubViewport"/> in ping-pong, each running

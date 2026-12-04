@@ -1,7 +1,7 @@
 using Godot;
 using System.Text.RegularExpressions;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Feuillage animé (plan 37, prompt 19) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials

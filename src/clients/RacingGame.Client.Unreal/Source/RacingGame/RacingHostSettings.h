@@ -15,11 +15,11 @@ class RACINGGAME_API URacingHostSettings : public UDeveloperSettings
 public:
 	/** DLL NativeAOT de l'hôte. */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
-	FString HostDll = TEXT("../../artifacts/native/bin/RacingGame.Host.Native.dll");
+	FString HostDll = TEXT("../../../artifacts/native/bin/RacingGame.Host.Native.dll");
 
 	/** Dossier de contenu partagé (vehicles/, stages/ ...). */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")
-	FString ContentRoot = TEXT("../../content");
+	FString ContentRoot = TEXT("../../../content");
 
 	/** Vide (défaut) : requête de session (-session= ou dernière partie). Non vide avec StageId : essais et automatisation. */
 	UPROPERTY(Config, EditAnywhere, Category = "Host")

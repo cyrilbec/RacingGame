@@ -20,7 +20,7 @@ ControlsHost="*res://Controls/ControlsHost.cs"
 
 [dotnet]
 
-project/assembly_name="RacingGame.Client"
+project/assembly_name="RacingGame.Client.Godot"
 
 [rendering]
 

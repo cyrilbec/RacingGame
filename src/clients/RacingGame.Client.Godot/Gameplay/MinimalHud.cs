@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Gameplay;
+namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Small in-game speed, RPM, gear and controls display.</summary>
 public partial class MinimalHud : CanvasLayer

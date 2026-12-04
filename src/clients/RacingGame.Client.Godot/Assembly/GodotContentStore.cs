@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Assembly;
+namespace RacingGame.Client.Godot.Assembly;
 
 /// <summary>Contenu du projet Godot : seul endroit qui préfixe "res://" les chemins de contenu.</summary>
 internal sealed class GodotContentStore : HostContent

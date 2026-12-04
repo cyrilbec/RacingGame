@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Sky, sun, ambient light and fog following the look the host publishes (<see cref="WeatherLookView"/>: cloud cover and rain,
@@ -14,13 +14,13 @@ internal sealed partial class WeatherLook : Node
     /// <summary>Dernière humidité hors piste appliquée (0..1) : la valeur du paramètre global, relue sans interroger le rendu.</summary>
     internal static float OffRoadWetness { get; private set; }
 
-    private readonly Godot.Environment _environment;
+    private readonly global::Godot.Environment _environment;
     private readonly DirectionalLight3D _sun;
     private readonly WeatherBaseCommand _dry;
     private bool _applied;
     private WeatherLookView _last;
 
-    internal WeatherLook(Godot.Environment environment, DirectionalLight3D sun)
+    internal WeatherLook(global::Godot.Environment environment, DirectionalLight3D sun)
     {
         Name = "WeatherLook";
         _environment = environment; _sun = sun;
@@ -28,7 +28,7 @@ internal sealed partial class WeatherLook : Node
             ToVector4(environment.AmbientLightColor), ToVector4(environment.FogLightColor));
     }
 
-    internal Godot.Environment Environment => _environment;
+    internal global::Godot.Environment Environment => _environment;
 
     internal DirectionalLight3D Sun => _sun;
 

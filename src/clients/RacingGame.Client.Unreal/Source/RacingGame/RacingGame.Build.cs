@@ -10,7 +10,7 @@ public class RacingGame : ModuleRules
 		if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("UnrealEd");   // test d'alignement : chargement de la carte
 
 		// Entêtes de l'hôte natif et du banc C++ ; aucune bibliothèque liée : la DLL est chargée à l'exécution.
-		PublicIncludePaths.Add(Path.GetFullPath(Path.Combine(ModuleDirectory, "../../../RacingGame.Host.Native/include")));
-		PublicIncludePaths.Add(Path.GetFullPath(Path.Combine(ModuleDirectory, "../../../../tools/native/bench")));
+		PublicIncludePaths.Add(Path.GetFullPath(Path.Combine(ModuleDirectory, "../../../../RacingGame.Host.Native/include")));
+		PublicIncludePaths.Add(Path.GetFullPath(Path.Combine(ModuleDirectory, "../../../../../tools/native/bench")));
 	}
 }

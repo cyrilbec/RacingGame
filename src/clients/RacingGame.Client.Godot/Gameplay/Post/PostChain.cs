@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RacingGame.Client;
+namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Chaîne de post-traitement (plan 37, contrat-post.md) : un <see cref="Compositor"/> posé sur la caméra de jeu seule (jamais sur les
@@ -29,7 +29,7 @@ internal sealed class PostChain
     /// <summary>(Re)crée la chaîne selon la qualité courante ; un effet désactivé n'est pas ajouté.</summary>
     internal void Install()
     {
-        Godot.Collections.Array<CompositorEffect> effects = [];
+        global::Godot.Collections.Array<CompositorEffect> effects = [];
         _cloudShadows = null;
         _heatHaze = null;
         // Ombres de nuages et ombres lointaines partagent un seul effet (une reconstruction de position, pas de double assombrissement).

@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host;
 
-namespace RacingGame.Client.Track;
+namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Teinte des sols meubles du circuit chargé, mesurée sur ses textures (<see cref="StageMaterials.ApplySoil"/>) :

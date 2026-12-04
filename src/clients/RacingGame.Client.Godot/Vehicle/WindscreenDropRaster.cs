@@ -1,7 +1,7 @@
 using Godot;
 using RacingGame.Host.Presentation;
 
-namespace RacingGame.Client.Vehicle;
+namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Height map of the simulated drops and thickness texture of the film (contract: docs/plans/archives/21-pluie-simulee/contrat-rendu.md). A
