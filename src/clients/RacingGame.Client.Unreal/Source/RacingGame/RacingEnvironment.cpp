@@ -13,6 +13,11 @@
 #include "EngineUtils.h"
 #include "RacingRender.h"
 #include "RacingRenderQuality.h"
+#include "RacingCloudField.h"
+#include "ShaderCompiler.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/Texture2D.h"
 #include "rg_host.h"
 
 ARacingEnvironment::ARacingEnvironment()
@@ -70,6 +75,23 @@ ARacingEnvironment::ARacingEnvironment()
 	S.AutoExposureSpeedUp = 3.f;
 	S.bOverride_AutoExposureSpeedDown = true;
 	S.AutoExposureSpeedDown = 1.5f;
+
+	Clouds = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Clouds"));
+	Clouds->SetupAttachment(Sun);
+	Clouds->SetLayerBottomAltitude(1.2f);
+	Clouds->SetLayerHeight(1.0f);
+	Clouds->TracingMaxDistanceMode = EVolumetricCloudTracingMaxDistanceMode::DistanceFromPointOfView;
+	Clouds->SetTracingMaxDistance(50.f);
+	Clouds->SetbUsePerSampleAtmosphericLightTransmittance(true);
+
+	Sun->bCastCloudShadows = true;
+	Sun->CloudShadowStrength = 1.f;
+	Sun->CloudShadowOnSurfaceStrength = 1.f;
+	Sun->CloudShadowOnAtmosphereStrength = 1.f;
+	Sun->CloudShadowExtent = 20.f;
+	Sun->CloudShadowMapResolutionScale = 2.f;
+	Sun->bCastShadowsOnClouds = true;
+	Sun->bCastShadowsOnAtmosphere = true;
 }
 
 void ARacingEnvironment::BeginPlay()
@@ -100,8 +122,55 @@ void ARacingEnvironment::BeginPlay()
 			}
 		}
 	}
+	// Nuages : matiere dynamique de M_RgCloud et texture de couverture transitoire.
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/M_RgCloud.M_RgCloud"));
+	if (!Base)
+	{
+		UE_LOG(LogRacingRender, Error, TEXT("RG_CLOUD materiau absent : lancer tools/unreal/build-materials.ps1"));
+		Clouds->SetVisibility(false);
+	}
+	else
+	{
+		Base->EnsureIsComplete();
+		if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();   // le rendu des nuages exige un materiau Volume compile (sinon repli sur le materiau par defaut)
+		CoverageTexture = FRacingCloudField::CreateTexture();
+		CloudMaterial = UMaterialInstanceDynamic::Create(Base, this);
+		CloudMaterial->SetTextureParameterValue(TEXT("Coverage"), CoverageTexture);
+		CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor(0.f, 0.f, 0.3f, 0.f));
+		Clouds->SetMaterial(CloudMaterial);
+		UE_LOG(LogRacingRender, Log, TEXT("RG_CLOUD pret domaine=%d blend=%d"), (int32)Base->GetMaterial()->MaterialDomain, (int32)Base->GetBlendMode());
+	}
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
+}
+
+void ARacingEnvironment::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// Couverture : valeur forcee, sinon cloud_cover01 brut de l'hote, sinon 0,3 (lissage au prompt 10).
+	float Target = 0.3f;
+	if (!FMath::IsNaN(OverrideCover)) Target = OverrideCover;
+	else if (UWorld* World = GetWorld())
+	{
+		if (UGameInstance* GI = World->GetGameInstance())
+		{
+			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
+			{
+				if (const rg_frame_view* View = Host->GetLastView())
+				{
+					if (!FMath::IsNaN(View->weather.cloud_cover01)) Target = View->weather.cloud_cover01;
+				}
+			}
+		}
+	}
+	Cover = FMath::Clamp(Target, 0.f, 1.f);
+
+	// Vent : 6 m/s, azimut 45 deg ; decalage ramene dans [0, 12000[.
+	const float Az = FMath::DegreesToRadians(FRacingCloudField::WindAzimuthDegrees);
+	CloudOffset += FVector2D(-FMath::Sin(Az), FMath::Cos(Az)) * (FRacingCloudField::WindSpeed * DeltaSeconds);
+	CloudOffset.X = FMath::Fmod(FMath::Fmod(CloudOffset.X, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
+	CloudOffset.Y = FMath::Fmod(FMath::Fmod(CloudOffset.Y, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
+	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor((float)CloudOffset.X, (float)CloudOffset.Y, Cover, 0.f));
 }
 
 void ARacingEnvironment::SetOverrides(float CloudCover01, float Rain01, float Heat01)
@@ -115,3 +184,4 @@ FString ARacingEnvironment::Describe() const
 {
 	return FString::Printf(TEXT("couverture=%.3f pluie=%.3f brouillard=%.3f chaleur=%.3f"), Cover, Rain, FogDensity, Heat);
 }
+

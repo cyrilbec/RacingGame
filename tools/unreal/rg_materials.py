@@ -21,6 +21,9 @@ def create_material(name, domain):
     else:
         material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, DOSSIER, unreal.Material, unreal.MaterialFactoryNew())
     material.set_editor_property("material_domain", domain)
+    if domain == unreal.MaterialDomain.MD_VOLUME:
+        material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)  # exigé par le moteur pour un volume
+        material.set_editor_property("used_with_volumetric_cloud", True)  # sans ce drapeau, les shaders de nuages ne sont pas compiles (repli sur le materiau par defaut)
     return material
 
 

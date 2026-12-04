@@ -31,11 +31,18 @@ def build_cloud():
     albedo.set_editor_property("default_value", unreal.LinearColor(1, 1, 1, 1))
     pos = rg.add(m, unreal.MaterialExpressionWorldPosition, -900, 600)
     sample = rg.add(m, unreal.MaterialExpressionCloudSampleAttribute, -900, 800)
-    code = ('#include "/Project/RgCloud.ush"\n'
-            "return RgCloudDensity(P, U, Params, Cov, CovSampler, Noise, NoiseSampler);")
+    # Un nœud Custom est déjà le corps d'une fonction : on y colle le corps de RgCloudDensity (RgCloud.ush) et ses #define,
+    # sans définition de fonction imbriquée. Entrées nommées comme les paramètres de la fonction.
+    ush = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                        "..", "..", "src", "clients", "RacingGame.Client.Unreal", "Shaders", "RgCloud.ush"))
+    with open(ush, encoding="utf-8") as f:
+        texte = f.read()
+    defines = "".join(l + "\n" for l in texte.splitlines() if l.startswith("#define"))
+    corps = texte[texte.index("{", texte.index("float RgCloudDensity")) + 1:texte.rindex("}")]
+    code = defines + corps
     dens = rg.custom(m, code, unreal.CustomMaterialOutputType.CMOT_FLOAT1,
-                     [("P", pos, ""), ("U", sample, ALT_OUT), ("Params", params, ""),
-                      ("Cov", coverage, ""), ("Noise", noise, "")], x=-300, y=0)
+                     [("P", pos, ""), ("U", sample, ALT_OUT), ("CloudParams", params, ""),
+                      ("Coverage", coverage, ""), ("Noise", noise, "")], x=-300, y=0)
     mult = rg.add(m, unreal.MaterialExpressionMultiply, 100, 300)
     rg.connect(dens, "", mult, "A")
     rg.connect(scale, "", mult, "B")
