@@ -237,7 +237,7 @@ internal static unsafe partial class NativeHostScenarios
         var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
 
         Require(apiVersion() == 2, $"rg_api_version {apiVersion()} (attendu 2)");
-        RequireSeventeenExports();
+        RequireEighteenExports();
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
 
         string clientRoot = GameHostScenarios.FindClientRoot();

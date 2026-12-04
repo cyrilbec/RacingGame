@@ -224,6 +224,16 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d"), Mode, Quality);
 }
 
+bool URacingHostSubsystem::RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const
+{
+	if (!Host || !Api.RoadFrame) return false;
+	rg_vec3 Center{}, Forward{};
+	if (Api.RoadFrame(Host, StationM, &Center, &Forward) != 0) return false;
+	OutCenterCm = FVector(Center.x, Center.y, Center.z);
+	OutForward = FVector(Forward.x, Forward.y, Forward.z);
+	return true;
+}
+
 void URacingHostSubsystem::NotifyKey(int32 KeyCode)
 {
 	if (Host && bStarted) Api.NotifyKey(Host, KeyCode);

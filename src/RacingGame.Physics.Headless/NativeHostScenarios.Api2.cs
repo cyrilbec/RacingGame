@@ -113,20 +113,60 @@ internal static unsafe partial class NativeHostScenarios
         return (Str(info->Vehicle.Id), Str(info->Stage.Id));
     }
 
-    /// <summary>Contrat : 17 exports, dont les quatre de la version 2.</summary>
-    private static void RequireSeventeenExports()
+    /// <summary>Repère de route : égal à Info.Stage.RoadFrameAt (centre 1e-3, direction 1e-6), direction unitaire, arguments invalides refusés.</summary>
+    public static void VerifyRoadFrame()
+    {
+        var roadFrame = (delegate* unmanaged[Cdecl]<nint, float, System.Numerics.Vector3*, System.Numerics.Vector3*, int>)&Exports.RoadFrame;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        using UserScope scope = new();
+        using Utf8 s = new();
+        RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), VehicleId, "imola_2024");
+        int code = CreateHost(&o, out nint handle);
+        NativeHost reference = NativeHost.Create(o.ToManaged());
+        try
+        {
+            Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
+            StageInfo stage = reference.Host.Info.Stage;
+            float length = stage.RoadLengthMeters;
+            foreach (float station in new[] { 0f, 0.25f * length, 0.5f * length, length + 100f })
+            {
+                System.Numerics.Vector3 center = default, forward = default;
+                Require(roadFrame(handle, station, &center, &forward) == 0, $"rg_host_road_frame({station}) : {LastError()}");
+                RoadFrameInfo expected = stage.RoadFrameAt(station);
+                Require(MathF.Abs(center.X - expected.Center.X) <= 1e-3f && MathF.Abs(center.Y - expected.Center.Y) <= 1e-3f
+                    && MathF.Abs(center.Z - expected.Center.Z) <= 1e-3f, $"centre à {station} : {center} (attendu {expected.Center})");
+                Require(MathF.Abs(forward.X - expected.Forward.X) <= 1e-6f && MathF.Abs(forward.Y - expected.Forward.Y) <= 1e-6f
+                    && MathF.Abs(forward.Z - expected.Forward.Z) <= 1e-6f, $"direction à {station} : {forward} (attendu {expected.Forward})");
+                Require(MathF.Abs(forward.Length() - 1f) <= 1e-5f, $"|forward| = {forward.Length()} à {station}");
+            }
+            System.Numerics.Vector3 c = default, f = default;
+            Require(roadFrame(handle, 0f, null, &f) == -1, "center NULL : -1 attendu");
+            Require(roadFrame(handle, 0f, &c, null) == -1, "forward NULL : -1 attendu");
+            Require(roadFrame(handle, float.NaN, &c, &f) == -1, "station NaN : -1 attendu");
+            Require(roadFrame(0, 0f, &c, &f) == -1, "poignée nulle : -1 attendu");
+        }
+        finally
+        {
+            DestroyHost(handle);
+            reference.Dispose();
+        }
+        Console.WriteLine("    repère de route natif : 4 stations égales à RoadFrameAt, arguments invalides refusés");
+    }
+
+    /// <summary>Contrat : 18 exports, dont les quatre de la version 2 et le repère de route.</summary>
+    private static void RequireEighteenExports()
     {
         string[] names =
         [
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 17, $"{names.Length} exports (attendu 17)");
-        foreach (string added in new[] { "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode" })
+        Require(names.Length == 18, $"{names.Length} exports (attendu 18)");
+        foreach (string added in new[] { "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame" })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 17, $"rg_host.h déclare {declared} fonctions (attendu 17)");
+        Require(declared == 18, $"rg_host.h déclare {declared} fonctions (attendu 18)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
