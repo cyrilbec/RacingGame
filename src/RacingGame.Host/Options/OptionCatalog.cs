@@ -81,7 +81,7 @@ public sealed partial class OptionCatalog : IOptionCatalog
 
     public IReadOnlyList<OptionDescriptor> Descriptors => _descriptors;
 
-    public bool IsReadOnly => false;
+    public bool IsReadOnly { get; internal set; }
 
     public long Revision => _revision;
 
@@ -119,6 +119,7 @@ public sealed partial class OptionCatalog : IOptionCatalog
 
         if (!entry.Write(value)) return new(OptionSetStatus.Rejected, entry.Read());
         _revision++;
+        if (entry.InRequest || id.StartsWith("session.", StringComparison.Ordinal) || id.StartsWith("weather.", StringComparison.Ordinal)) SaveRequest();
         return new(status, entry.Read());
     }
 
@@ -129,7 +130,13 @@ public sealed partial class OptionCatalog : IOptionCatalog
         _revision++;
     }
 
-    /// <summary>Tout est écrit à chaque <c>Set</c> ; l'écriture de <c>session-request.json</c> viendra au prompt 06.</summary>
+    private void SaveRequest()
+    {
+        try { BuildRequest().Save(Path.Combine(_content.UserDataDirectory, SessionRequest.FileName)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Tout est écrit à chaque <c>Set</c>, <c>session-request.json</c> compris.</summary>
     public void Flush() => Controls.Flush();
 
     private OptionEntry Add(OptionEntry entry)

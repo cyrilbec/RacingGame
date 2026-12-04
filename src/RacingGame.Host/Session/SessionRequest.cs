@@ -1,3 +1,6 @@
+using System.Text.Json;
+using RacingGame.Controls;
+
 namespace RacingGame.Host;
 
 /// <summary>Requête de session écrite par le launcher, lue par le jeu (contrat-session.md).</summary>
@@ -16,9 +19,67 @@ public sealed record SessionRequest
     public IReadOnlyList<string> Opponents { get; init; } = [];
     public required HostConditions Conditions { get; init; }
 
-    public static SessionRequest Load(string path) => throw new NotImplementedException();
-    public static SessionRequest LoadLast(HostContent content) => throw new NotImplementedException();
-    public void Save(string path) => throw new NotImplementedException();
-    public HostOptions ApplyTo(HostOptions options) => throw new NotImplementedException();
-    public static bool TryFromCommandLine(IReadOnlyList<string> args, out string? path) => throw new NotImplementedException();
+    public const string Argument = "--session";
+
+    public static SessionRequest Load(string path)
+    {
+        if (AtomicJsonFile.IsNewerVersion(path, CurrentVersion))
+            throw new InvalidDataException($"Requête de session d'une version plus récente : {path}");
+        using FileStream input = File.OpenRead(path);
+        try
+        {
+            return JsonSerializer.Deserialize(input, HostJsonContext.Default.SessionRequest)
+                ?? throw new InvalidDataException($"Requête de session vide : {path}");
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"Requête de session illisible : {path}", e);
+        }
+    }
+
+    public static SessionRequest LoadLast(HostContent content)
+    {
+        string path = Path.Combine(content.UserDataDirectory, FileName);
+        if (File.Exists(path))
+        {
+            try { return Load(path); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { }
+        }
+
+        return OptionCatalog.Open(content).BuildRequest();
+    }
+
+    public void Save(string path)
+    {
+        string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (directory is not null) Directory.CreateDirectory(directory);
+        AtomicJsonFile.Write(path, null, output => JsonSerializer.Serialize(output, this, HostJsonContext.Default.SessionRequest));
+    }
+
+    public HostOptions ApplyTo(HostOptions options) => options with
+    {
+        VehicleId = VehicleId,
+        StageId = StageId,
+        ReplayPath = ReplayPath,
+        FuelLoadKg = FuelLoadKg,
+        DriverMassKg = DriverMassKg,
+        RubberLevel = RubberLevel,
+        Opponents = Opponents,
+        Conditions = Conditions,
+    };
+
+    /// <summary>Cherche <c>--session &lt;chemin&gt;</c> dans les arguments utilisateur.</summary>
+    public static bool TryFromCommandLine(IReadOnlyList<string> args, out string? path)
+    {
+        path = null;
+        for (int i = 0; i < args.Count; i++)
+        {
+            if (args[i] != Argument) continue;
+            if (i + 1 >= args.Count || args[i + 1].Length == 0) return false;
+            path = args[i + 1];
+            return true;
+        }
+
+        return false;
+    }
 }

@@ -53,6 +53,7 @@ internal sealed record RenderSettingsFile
 /// <summary>Métadonnées JSON générées (sans réflexion) des fichiers propres à l'hôte, options Web.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, GenerationMode = JsonSourceGenerationMode.Metadata, WriteIndented = true)]
 [JsonSerializable(typeof(RenderSettingsFile))]
+[JsonSerializable(typeof(SessionRequest))]
 internal sealed partial class HostJsonContext : JsonSerializerContext
 {
 }

@@ -6,12 +6,18 @@ namespace RacingGame.Host;
 public sealed class HostUserData : IDisposable
 {
     private readonly ControlsService _controls;
+    private readonly string _directory;
     private bool _disposed;
+    private bool _readOnly;
+    private double _sinceCheck;
 
     private HostUserData(HostContent content, ControlsService controls)
     {
         _controls = controls;
+        _directory = content.UserDataDirectory;
+        _readOnly = UserDataLock.IsHeld(_directory);
         Options = OptionCatalog.Open(content, controls);
+        Options.IsReadOnly = _readOnly;
     }
 
     public static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown = null) => Open(content, window, isKeyDown, []);
@@ -32,9 +38,21 @@ public sealed class HostUserData : IDisposable
     public HostControls Controls => throw new NotImplementedException();
 
     /// <summary>Lecture seule quand un jeu de ce moteur tourne : prompt 06.</summary>
-    public bool IsReadOnly => false;
+    public bool IsReadOnly => _readOnly;
 
-    public void Update(double deltaSeconds) { }
+    /// <summary>Relit le verrou toutes les 0,5 s : <c>Flush</c> au passage en lecture seule, <c>Reload</c> au retour.</summary>
+    public void Update(double deltaSeconds)
+    {
+        _sinceCheck += deltaSeconds;
+        if (_sinceCheck < 0.5) return;
+        _sinceCheck = 0;
+        bool held = UserDataLock.IsHeld(_directory);
+        if (held == _readOnly) return;
+        if (held) Flush();
+        _readOnly = held;
+        Options.IsReadOnly = held;
+        if (!held) Reload();
+    }
 
     public void Reload() => Options.Reload();
 

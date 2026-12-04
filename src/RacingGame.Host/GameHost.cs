@@ -91,6 +91,31 @@ public sealed partial class GameHost : IDisposable
     public static GameHost Create(HostOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        UserDataLock? userLock = null;
+        if (options.OwnsUserData)
+        {
+            string directory = options.Content.UserDataDirectory;
+            userLock = UserDataLock.TryAcquire(directory)
+                ?? throw new InvalidOperationException($"réglages déjà utilisés par une autre partie : {directory}");
+        }
+
+        try
+        {
+            GameHost host = CreateCore(options);
+            host._userLock = userLock;
+            return host;
+        }
+        catch
+        {
+            userLock?.Dispose();
+            throw;
+        }
+    }
+
+    private UserDataLock? _userLock;
+
+    private static GameHost CreateCore(HostOptions options)
+    {
         ReplayFile? replay = options.ReplayPath is { } path ? ReplayFile.Load(path) : null;
         // Le rejeu fait foi : véhicule, spéciale et conditions viennent de son en-tête.
         string vehicleId = replay?.Header.VehicleId ?? options.VehicleId;
@@ -274,6 +299,16 @@ public sealed partial class GameHost : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        try { DisposeCore(); }
+        finally
+        {
+            _userLock?.Dispose();
+            _userLock = null;
+        }
+    }
+
+    private void DisposeCore()
+    {
         if (_latencyModeSet)
         {
             System.Runtime.GCSettings.LatencyMode = _previousLatencyMode;
