@@ -166,7 +166,7 @@ internal static class GameHostScenarios
     /// <summary>Critère de sortie : aucun verrou dans RacingGame.Host.</summary>
     private static void VerifyNoLock(string clientRoot)
     {
-        string host = Path.Combine(Path.GetDirectoryName(clientRoot)!, "RacingGame.Host");
+        string host = Path.Combine(Path.GetDirectoryName(clientRoot)!, "src", "RacingGame.Host");
         foreach (string file in Directory.GetFiles(host, "*.cs", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") ||
@@ -175,14 +175,18 @@ internal static class GameHostScenarios
         }
     }
 
+    /// <summary>Sources du client Godot (lecture de code, pas de données).</summary>
+    internal static string FindClientSources() => Path.Combine(Path.GetDirectoryName(FindClientRoot())!, "src", "clients", "RacingGame.Client.Godot");
+
+    /// <summary>Dossier <c>content/</c> du dépôt (données communes).</summary>
     internal static string FindClientRoot()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            string candidate = Path.Combine(dir.FullName, "src", "RacingGame.Client");
+            string candidate = Path.Combine(dir.FullName, "content");
             if (Directory.Exists(Path.Combine(candidate, "vehicles"))) return candidate;
         }
-        throw new DirectoryNotFoundException("RacingGame.Client introuvable depuis " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("content/ introuvable depuis " + AppContext.BaseDirectory);
     }
 
     private static void Require(bool condition, string message)

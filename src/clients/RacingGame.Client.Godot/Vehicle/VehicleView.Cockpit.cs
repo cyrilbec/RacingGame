@@ -1,0 +1,357 @@
+using Godot;
+using RacingGame.Host;
+using RacingGame.Host.Presentation;
+using NQuaternion = System.Numerics.Quaternion;
+using NVector3 = System.Numerics.Vector3;
+using NVector4 = System.Numerics.Vector4;
+
+namespace RacingGame.Client.Godot.Vehicle;
+
+/// <summary>Cockpit of the view: mirrors, wiper, plush, window net, driver motion and cabin probe.</summary>
+public partial class VehicleView
+{
+    /// <summary>Renders the model's mirrors for the viewer's eye (world space); off, they keep the model's own material.</summary>
+    /// <param name="restingEye">Driver's eye in the vehicle frame (seat included, no head motion): the door mirrors are aimed from it.</param>
+    internal void PresentMirrors(Vector3 eye, bool active, Vector3? restingEye = null)
+    {
+        // The interior screen shows a camera at the rear of the body, looking backwards.
+        Transform3D rear = GlobalTransform * new Transform3D(
+            new Basis(Vector3.Up, Mathf.Pi) * new Basis(Vector3.Right, Mathf.DegToRad(-6f)), RearCameraPosition);
+        _mirrors?.Present(eye, active, rear, restingEye is { } local ? GlobalTransform * local : null);
+    }
+
+    /// <summary>
+    /// Turn of each mirror from its default aim, in degrees (positive yaw shows the right, positive pitch higher). A mirror in
+    /// default mode (<c>Custom</c> false) ignores its values; the central one only matters for a reflection.
+    /// </summary>
+    internal void SetMirrorAdjustments((bool Custom, float Yaw, float Pitch) left, (bool Custom, float Yaw, float Pitch) right,
+        (bool Custom, float Yaw, float Pitch) center)
+    {
+        _mirrorLeft = left.Custom ? (left.Yaw, left.Pitch) : (0f, 0f);
+        _mirrorRight = right.Custom ? (right.Yaw, right.Pitch) : (0f, 0f);
+        _mirrorCenter = center.Custom ? (center.Yaw, center.Pitch) : (0f, 0f);
+        ApplyMirrorAdjustments();
+    }
+
+    private void ApplyMirrorAdjustments()
+    {
+        if (_mirrors is null) return;
+        _mirrors.LeftAdjustment = _mirrorLeft;
+        _mirrors.RightAdjustment = _mirrorRight;
+        // Default aim + the vehicle's fixed offset + the user's turn.
+        _mirrors.CenterAdjustment = (Math.Clamp(_centerMirrorAim.Yaw + _mirrorCenter.Yaw, -MaxMirrorTotalDegrees, MaxMirrorTotalDegrees),
+            Math.Clamp(_centerMirrorAim.Pitch + _mirrorCenter.Pitch, -MaxMirrorTotalDegrees, MaxMirrorTotalDegrees));
+    }
+
+    private const float MaxMirrorTotalDegrees = 45f;
+    private (float Yaw, float Pitch) _mirrorLeft, _mirrorRight, _mirrorCenter;
+
+    /// <summary>True when the model has a central mirror drawn as a reflection (the only kind the user can aim).</summary>
+    internal bool HasCenterReflectionMirror => _mirrors?.CenterKind == "mirror";
+
+    /// <summary>Centres of the left and right door mirrors in the vehicle frame, or null when the model has none.</summary>
+    internal (Vector3 Left, Vector3 Right)? SideMirrorCenters => _mirrors?.SideMirrorCenters(GlobalTransform.AffineInverse());
+    /// <summary>Driver's eye in the vehicle frame, or null when the model has no `DriverEye` marker.</summary>
+    internal Vector3? InteriorCameraPosition { get; private set; }
+
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no wiper.</summary>
+    public bool HasWiper() => _wiper is not null;
+
+    /// <summary>Rain rate received by the windscreen (mm/h); set each frame by the owner of the weather. Without a windshield node it is ignored.</summary>
+    internal void SetRainRate(float millimetersPerHour)
+    {
+        if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
+    }
+
+    /// <summary>Spray received by the windscreen (kg/m²/s, 1 kg/m² = 1 mm); set each frame from the host. Without a windshield node it is ignored.</summary>
+    internal void SetWindscreenSpray(float kgPerM2PerS)
+    {
+        if (_windscreen is not null) _windscreen.SprayKgPerM2PerS = kgPerM2PerS;
+    }
+
+    /// <summary>Wind in the world frame (ISO, m/s) seen by the windscreen; zero by default. Without a windshield node it is ignored.</summary>
+    internal void SetWind(System.Numerics.Vector3 windWorldMps)
+    {
+        if (_windscreen is not null) _windscreen.WindWorldMps = windWorldMps;
+    }
+
+    /// <summary>
+    /// Box of the car body in which no raindrop is drawn (the cabin and the bodywork): world-to-car transform, centre and half extents in the car frame.
+    /// </summary>
+    internal (Transform3D CarFromWorld, Vector3 Center, Vector3 Half) RainRejectBox()
+    {
+        float axleMidpoint = (_specs.FrontAxleOffsetMeters + _specs.RearAxleOffsetMeters) * 0.5f;
+        float width = MathF.Max(_specs.FrontTrackMeters, _specs.RearTrackMeters);
+        return (GlobalTransform.AffineInverse(),
+            new Vector3(_specs.CenterOfMassLateralOffsetMeters, 0.65f - _specs.CenterOfMassHeightMeters, -axleMidpoint),
+            new Vector3(width * 0.5f + 0.3f, 0.7f, _specs.WheelbaseMeters * 0.5f + 0.9f));
+    }
+
+    /// <summary>
+    /// Verification API for tools/godot/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
+    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed, the number of drops
+    /// and of height-map instances, the film volume and whether the overlay is on. Empty without windscreen.
+    /// </summary>
+    public global::Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
+    {
+        if (_windscreen is not { } screen) return [];
+        WiperRehearsal? system = _wiper?.CreateRehearsal();
+        NVector3 gravity = new(0f, 0f, 9.80665f);
+        screen.RainRateMmPerH = rainMmPerH;
+        for (int step = 0; step < (int)(seconds * 120d); step++)
+        {
+            if (system is not null)
+            {
+                system.Step(1f / 120f, mode, false, NVector3.Zero, gravity);
+                _wiper!.Apply(system.View());
+            }
+            screen.Step(1f / 120f, NVector3.Zero, gravity);
+        }
+        double modelSwept = 0d;
+        int count = screen.BladeCount * screen.Sectors;
+        for (int b = 0; b < screen.BladeCount; b++)
+            for (int s = 0; s < screen.Sectors; s++) modelSwept += screen.ModelCoverage(b, s);
+        return new global::Godot.Collections.Dictionary
+        {
+            ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["model_unswept"] = screen.ModelUnswept,
+            ["drops"] = screen.DropCount, ["instances"] = screen.RenderedDrops, ["film_volume"] = screen.FilmVolume, ["overlay"] = screen.OverlayActive
+        };
+    }
+
+    /// <summary>Verification API for tools/godot/verify_rain_render.gd: removes (false) or restores (true) the glass overlay to measure its GPU cost.</summary>
+    public void SetWindscreenOverlay(bool enabled) => _windscreen?.SetOverlayForVerification(enabled);
+
+    /// <summary>Verification API for tools/godot/verify_rain_render.gd: viewport of the drops height map (its GPU time counts in the overlay cost).</summary>
+    public Rid WindscreenViewportRid() => _windscreen?.HeightMapViewport ?? default;
+
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no harness.</summary>
+    public bool HasHarness() => _driverMotion.Harness is not null;
+
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no plush or the option is off.</summary>
+    public bool HasKeychain() => _keychain is not null;
+
+    /// <summary>Verification API for tools/godot/verify_center_mirror.gd: "mirror", "camera", or "none" without a central mirror.</summary>
+    public string CenterMirrorKind() => _mirrors?.CenterKind ?? "none";
+
+    /// <summary>Verification API: number of mirror meshes (central + door) and whether the rig is rendering.</summary>
+    public global::Godot.Collections.Dictionary MirrorState() => new()
+    {
+        ["count"] = _mirrors?.Count ?? 0,
+        ["active"] = _mirrors?.IsActive ?? false,
+        ["doors"] = SideMirrorCenters is not null
+    };
+
+    /// <summary>Verification API: rebuilds the plush as if <c>visual.keychain.enabled</c> had this value (off frees its nodes).</summary>
+    public void RebuildKeychain(bool enabled)
+    {
+        if (_keychain is not null)
+        {
+            _extensions.Remove(_keychain);
+            _keychain.Free();
+            _keychain = null;
+        }
+        _keychainSettings = enabled ? _keychainSettings ?? new KeychainPendulumSettings() : null;
+        CreateKeychain();
+    }
+
+    /// <summary>Verification API: settles the plush under a constant specific force (model axes: X right, Y up, Z back); returns its position from the pivot (m), the string length and the twist (rad).</summary>
+    public global::Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
+    {
+        if (_keychain is null) return [];
+        _keychain.Reset();
+        for (int i = 0; i < (int)(seconds * 120.0); i++) _keychain.Step(1f / 120f, ToNumerics(specificForce));
+        _keychain.Present();
+        return new global::Godot.Collections.Dictionary
+        {
+            ["position"] = ToGodot(_keychain.Dynamics.PositionMeters), ["distance"] = _keychain.Dynamics.DistanceMeters,
+            ["twist"] = _keychain.Dynamics.TwistRad
+        };
+    }
+
+    private void CreateKeychain() =>
+        _keychain = Register(_keychainSettings is { } settings
+            ? VehicleKeychain.Create(_model, settings, _keychainModelPath, _visualNodes?.CenterMirror, _visualNodes?.Windshield)
+            : null);
+
+    /// <summary>Adds an effect to the list driven by <see cref="Present"/>; null (the model lacks what it needs) is ignored.</summary>
+    private T? Register<T>(T? extension) where T : class, IVehicleVisualExtension
+    {
+        if (extension is not null) _extensions.Add(extension);
+        return extension;
+    }
+
+    /// <summary>Verification API: false when the model has no window net.</summary>
+    public bool HasWindowNet() => _windowNet is not null;
+
+    /// <summary>Settles the driver's head under a constant specific force (model axes: X right, Y up, Z back); returns its offset, scaled by the user intensity.</summary>
+    public Vector3 ForceDriver(Vector3 specificForce, double seconds)
+    {
+        _driverMotion.Force(ToNumerics(specificForce), seconds, ViewMotionScale);
+        return HeadOffset;
+    }
+
+    public void SetViewMotionScale(float scale) => ViewMotionScale = scale;
+
+    /// <summary>Settles the wiper under constant glass-frame air velocity and specific force; returns yaw, lift (rad) and tip displacement (m).</summary>
+    public global::Godot.Collections.Dictionary ForceWiper(Vector3 air, Vector3 specificForce, double seconds)
+    {
+        if (_wiper is null) return [];
+        var (yaw, lift, tip) = _wiper.Force(air, specificForce, (float)seconds);
+        return new global::Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
+    }
+
+    /// <summary>Verification API for tools/godot/verify_wiper.gd: number of blades of the model.</summary>
+    public int WiperBladeCount() => _wiper?.BladeCount ?? 0;
+
+    /// <summary>
+    /// Verification API for tools/godot/verify_wiper.gd: runs the wiper system of the model in <paramref name="mode"/> (0 Off, 1 Intermittent,
+    /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
+    /// </summary>
+    public global::Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
+        _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
+
+    /// <summary>
+    /// Verification API for tools/godot/verify_wiper.gd: per blade, drift (m: largest change of the gap between the blade and the glass over the sweep,
+    /// -1 when the blade is not over the glass), reach (m: from the spindle to the tip) and zone_error (rad: between the zero direction of the
+    /// zone wiped on the glass and the tip of the modelled blade). Empty without wiper or windscreen.
+    /// </summary>
+    public global::Godot.Collections.Dictionary WiperGlassFit()
+    {
+        if (_wiper is null || _windscreen is null || _visualNodes?.Windshield is not { } path || _model.GetNodeOrNull<Node3D>(path) is not { } glass) return [];
+        global::Godot.Collections.Array<double> drift = [], reach = [], zoneError = [];
+        (float Drift, float Reach, Vector3 Tip)[] fit = _wiper.GlassFit(glass);
+        for (int i = 0; i < fit.Length; i++)
+        {
+            drift.Add(fit[i].Drift);
+            reach.Add(fit[i].Reach);
+            zoneError.Add(_windscreen.ZoneErrorRad(i, fit[i].Tip));
+        }
+        return new global::Godot.Collections.Dictionary { ["drift"] = drift, ["reach"] = reach, ["zone_error"] = zoneError };
+    }
+
+    /// <summary>The glass frames, pivots and motor of the wipers resolved on the model (glass frames, pivots, motor); null when the vehicle declares none or the model lacks them.</summary>
+    internal WiperGeometry? ResolveWiperGeometry() => _wiper?.ResolveGeometry(_modelAxleMidpoint);
+
+    /// <summary>
+    /// Blend distance of the cabin probe (m). Godot's default (1 m) exceeds the half-size of the box: the probe would only have its full
+    /// weight at the very centre, and the sky reflections of the larger probes (body, road) would fill the rest of the cabin.
+    /// </summary>
+    private const float CabinProbeBlendDistance = 0.1f;
+
+    /// <summary>
+    /// Layer of the cabin pieces (<c>visual.nodes.cabin</c>), added to <see cref="PlayerRenderLayer"/>. It lies outside the 20 layers of
+    /// the cull masks, so no camera or probe renders anything more or less: it only selects what the cabin probe lights.
+    /// </summary>
+    private const uint CabinPieceLayer = 1u << 20;
+
+    /// <summary>
+    /// Interior reflection probe (<c>visual.cabinLighting</c>): inside its box the ambient light is a dark flat colour and the reflections
+    /// come from the cabin instead of the sky. Child of the view, so it follows the car; <c>Once</c> captures a single time (the cabin is
+    /// fixed in the vehicle frame), so there is no per-frame cost. No probe without the section or without the <c>DriverEye</c> marker.
+    /// With <c>visual.nodes.cabin</c> the probe only lights those pieces (the smaller probe wins over the body probe on them); without
+    /// it, every piece of the car inside the box, outer body and glass included.
+    /// </summary>
+    private void CreateCabinProbe()
+    {
+        _cabinProbe?.QueueFree();
+        _cabinProbe = null;
+        if (_cabinLighting is not { } cabin || InteriorCameraPosition is not { } eye) return;
+        IReadOnlyList<float> center = cabin.Center, size = cabin.Size;
+        (float r, float g, float b) = (cabin.AmbientR, cabin.AmbientG, cabin.AmbientB);
+        _cabinProbe = new ReflectionProbe
+        {
+            Name = "CabinProbe",
+            // Not an interior probe: the capture keeps the sky, seen through the windows only, so the cabin reflects its openings.
+            Interior = false,
+            BoxProjection = true,
+            Size = new Vector3(size[0], size[1], size[2]),
+            BlendDistance = CabinProbeBlendDistance,
+            // Captured at eye height (free air between the seats), wherever the box is centred vertically.
+            OriginOffset = new Vector3(0f, Mathf.Clamp(-center[1], -size[1] * 0.45f, size[1] * 0.45f), 0f),
+            AmbientMode = ReflectionProbe.AmbientModeEnum.Color,
+            AmbientColor = new Color(r, g, b),
+            AmbientColorEnergy = cabin.AmbientEnergy,
+            Intensity = cabin.ReflectionIntensity,
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+            Position = eye + new Vector3(center[0], center[1], center[2])
+        };
+        if (TagCabinPieces()) _cabinProbe.ReflectionMask = CabinPieceLayer;
+        AddChild(_cabinProbe);
+    }
+
+    /// <summary>Adds <see cref="CabinPieceLayer"/> to the visuals under the nodes of <c>visual.nodes.cabin</c>; false when none is found.</summary>
+    private bool TagCabinPieces()
+    {
+        if (_visualNodes?.Cabin is not { Count: > 0 } paths) return false;
+        bool any = false;
+        List<string> missing = [];
+        foreach (string path in paths)
+        {
+            if (_model.GetNodeOrNull(path) is not { } holder)
+            {
+                missing.Add(path);
+                continue;
+            }
+            foreach (Node node in holder.FindChildren("*", nameof(VisualInstance3D), owned: false).Prepend(holder))
+            {
+                // Mirror quads keep their own layer.
+                if (node is not VisualInstance3D visual || (visual.Layers & PlayerRenderLayer) == 0) continue;
+                visual.Layers |= CabinPieceLayer;
+                any = true;
+            }
+        }
+        if (missing.Count > 0) GD.PushWarning($"Cabin nodes not found in the model: {string.Join(", ", missing)}");
+        return any;
+    }
+
+    /// <summary>The cabin reflection probe, or null when the vehicle has no <c>visual.cabinLighting</c>.</summary>
+    public ReflectionProbe? CabinProbe() => _cabinProbe;
+
+    /// <summary>Render layer of the player's car (reflection layer 11); opponents use <see cref="OpponentRenderLayer"/>.</summary>
+    internal const uint PlayerRenderLayer = 1u << 10;
+    internal const uint OpponentRenderLayer = 1u << 11;
+    private const uint MirrorQuadLayer = 1u << 1;
+
+    /// <summary>
+    /// Puts every visual of the car on <see cref="PlayerRenderLayer"/> (mirror quads keep theirs) and adds the live reflection probe
+    /// of the body: it renders everything but the car itself, so the paint reflects the track and its surroundings.
+    /// </summary>
+    private void CreateReflectionProbe()
+    {
+        _bodyProbe?.QueueFree();
+        _bodyProbe = null;
+        Transform3D worldToCar = GlobalTransform.AffineInverse();
+        Aabb bounds = default;
+        bool any = false;
+        foreach (Node node in FindChildren("*", nameof(VisualInstance3D), owned: false))
+        {
+            if (node is not VisualInstance3D visual) continue;
+            if (visual.Layers == MirrorQuadLayer) continue;
+            visual.Layers = PlayerRenderLayer;
+            if (visual is MeshInstance3D { Mesh: not null } mesh && mesh.IsVisibleInTree())
+            {
+                Aabb box = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
+                bounds = any ? bounds.Merge(box) : box;
+                any = true;
+            }
+        }
+        if (!any) return;
+        _bodyProbe = new ReflectionProbe
+        {
+            Name = "BodyProbe",
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Always,
+            BoxProjection = false,
+            Interior = false,
+            AmbientMode = ReflectionProbe.AmbientModeEnum.Disabled,
+            Size = bounds.Size + new Vector3(4f, 3f, 4f),
+            OriginOffset = Vector3.Zero,
+            Position = bounds.GetCenter(),
+            MaxDistance = 300f,
+            CullMask = 0xFFFFFu & ~PlayerRenderLayer,
+            // Only the car receives this probe: without the mask, the road inside the box (2 m around the car) reflected it
+            // instead of the road probes and the sky, a visible rectangle on a wet track.
+            ReflectionMask = PlayerRenderLayer
+        };
+        AddChild(_bodyProbe);
+    }
+}

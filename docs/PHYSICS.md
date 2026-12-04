@@ -22,7 +22,7 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 | Méthode de calibrage d’un véhicule (banc, ligne, temps quasi-statique, pilote de référence) | [vehicle-calibration.md](vehicle-calibration.md) |
 | Pneus : empreinte, courbe de force, thermique, usure | [tire-model.md](tire-model.md) |
 | Châssis, masses, inertie, contacts de caisse | [Physique § Châssis](../src/RacingGame.Physics/README.md#châssis-et-répartition-des-masses) |
-| Essence : charge de départ, consommation, panne sèche (à 0 kg le moteur s’arrête et ne redémarre pas), masse variable par paliers de 0,25 kg | [Guide des véhicules § fuel](../src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques) |
+| Essence : charge de départ, consommation, panne sèche (à 0 kg le moteur s’arrête et ne redémarre pas), masse variable par paliers de 0,25 kg | [Guide des véhicules § fuel](../content/vehicles/README.md#caractéristiques-physiques) |
 | Suspension et terrain | [Physique § Terrain](../src/RacingGame.Physics/README.md#terrain-empreinte-des-pneus-et-suspension) |
 | Transmission, différentiels, boîte | [Physique § Transmission](../src/RacingGame.Physics/README.md#transmission) |
 | Météo : chronologie, intensité de pluie, préréglages | [Physique § Météo](../src/RacingGame.Physics/README.md#météo) |
@@ -30,7 +30,7 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 
 ## Champs du manifeste
 
-Le manifeste `vehicle.json` (bloc `physics`) est lu par le client et par le headless. Champs principaux : `massComponents` (obligatoire : véhicule vide, `driver`, `fuel`, `ballast`), `fuel` (dont `capacityKg`), `wheelbaseMeters`, `drivetrain`, `suspension`, `tires` (`frontModel` / `rearModel`), `steering`, `aerodynamics`, `engine`, `gearbox`, `differentials`, `surfaces`. La description champ par champ est dans le [guide des véhicules](../src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques).
+Le manifeste `vehicle.json` (bloc `physics`) est lu par le client et par le headless. Champs principaux : `massComponents` (obligatoire : véhicule vide, `driver`, `fuel`, `ballast`), `fuel` (dont `capacityKg`), `wheelbaseMeters`, `drivetrain`, `suspension`, `tires` (`frontModel` / `rearModel`), `steering`, `aerodynamics`, `engine`, `gearbox`, `differentials`, `surfaces`. La description champ par champ est dans le [guide des véhicules](../content/vehicles/README.md#caractéristiques-physiques).
 
 Point d’attention : `tires.frontModel.inertiaKgM2` et `rearModel.inertiaKgM2` ne servent qu’à la rotation de chaque roue et à la thermique des freins. Les autres calculs utilisent l’inertie de roue du solveur, réglable par véhicule avec `tires.wheelInertiaKgM2` (ci-dessous).
 
@@ -40,11 +40,11 @@ Les débris apportés par les pneus forment une couche de piste persistante, bal
 
 Les pneus utilisent les courbes du catalogue et les facteurs facultatifs par essieu `offTrackGrip`. Les vibreurs restent rigides et reprennent le profil d'asphalte sec ou mouillé avec leurs facteurs propres. La contamination de chaque roue est publiée en télémétrie et réduit temporairement l'adhérence sur les surfaces dures ; voir [modèle de pneus](tire-model.md#modèle-defforts-à-brosses).
 
-Le catalogue partagé [surfaces.json](../src/RacingGame.Client/surfaces/surfaces.json) décrit herbe, gravier, sable et terre indépendamment du véhicule. Les coefficients de pic initiaux sont respectivement 0,50, 0,60, 0,53 et 0,70 ; ce sont des estimations à calibrer. Les paramètres de sable et de limon sableux s’appuient sur J. Y. Wong, *Theory of Ground Vehicles* ; ceux de gravier et d’herbe sont estimés. Le scénario « surfaces : catalogue » couvre chargement, bornes, matériaux et refus des anciens profils de véhicule.
+Le catalogue partagé [surfaces.json](../content/surfaces/surfaces.json) décrit herbe, gravier, sable et terre indépendamment du véhicule. Les coefficients de pic initiaux sont respectivement 0,50, 0,60, 0,53 et 0,70 ; ce sont des estimations à calibrer. Les paramètres de sable et de limon sableux s’appuient sur J. Y. Wong, *Theory of Ground Vehicles* ; ceux de gravier et d’herbe sont estimés. Le scénario « surfaces : catalogue » couvre chargement, bornes, matériaux et refus des anciens profils de véhicule.
 
 #### Références de calibrage hors piste
 
-Le tableau donne les cibles actuellement explicites dans les scénarios. Les mesures de la Porsche 992 GT3 R sont produites par `python -I tools/surfaces/calibrate_offtrack.py` : roue libre initialisée à 150 km/h pour la décélération, l’arrêt et l’enfoncement; cercle constant à 60 km/h pour le g latéral; essais freinage et cercle vibreur sec/mouillé (à 80 km/h dans le scénario, pour saturer l'adhérence au sec); vérification des facteurs déclarés aux deux essieux. Le script n’a pas été exécuté pour établir ce tableau de références; ses valeurs mesurées restent à relever durant la validation finale. « — » indique qu’aucun seuil n’est fixé par les contrats ou scénarios actuels.
+Le tableau donne les cibles actuellement explicites dans les scénarios. Les mesures de la Porsche 992 GT3 R sont produites par `python -I tools/content/surfaces/calibrate_offtrack.py` : roue libre initialisée à 150 km/h pour la décélération, l’arrêt et l’enfoncement; cercle constant à 60 km/h pour le g latéral; essais freinage et cercle vibreur sec/mouillé (à 80 km/h dans le scénario, pour saturer l'adhérence au sec); vérification des facteurs déclarés aux deux essieux. Le script n’a pas été exécuté pour établir ce tableau de références; ses valeurs mesurées restent à relever durant la validation finale. « — » indique qu’aucun seuil n’est fixé par les contrats ou scénarios actuels.
 
 | Surface / essai | Décélération (g) | Distance d’arrêt (m) | g latéral | Enfoncement maximal (m) |
 |---|---:|---:|---:|---:|

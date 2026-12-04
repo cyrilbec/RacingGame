@@ -36,7 +36,7 @@ public sealed class SurfaceCatalog
     private static SurfaceCatalog LoadDefault()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "surfaces", "surfaces.json");
-        if (!File.Exists(path)) path = Path.Combine("src", "RacingGame.Client", "surfaces", "surfaces.json");
+        if (!File.Exists(path)) path = Path.Combine("content", "surfaces", "surfaces.json");
         return File.Exists(path) ? Load(path) : Fallback();
     }
 

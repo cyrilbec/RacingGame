@@ -1,0 +1,71 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Godot;
+using FileAccess = global::Godot.FileAccess;
+
+namespace RacingGame.Client.Godot.Track;
+
+/// <summary>Famille de matériaux hors route (contrat-familles.md). L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
+internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2 }
+
+/// <summary>
+/// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et lecture de <c>stages/&lt;id&gt;/materials_look.json</c>,
+/// qui classe les matériaux du GLB d'un circuit par expression régulière. Fichier absent : aucune famille.
+/// </summary>
+internal static class SurfaceFamilies
+{
+    public const string FileName = "materials_look.json";
+
+    internal sealed record Definition(
+        SurfaceFamily Family, string Name, string? TextureDirectory, string? TextureId,
+        float TileMeters, float Strength, float Porosity, Vector4 RoughnessCurve);
+
+    /// <summary>Rugosité de base = clamp(a - b * lum, lo, hi), dans l'ordre (a, b, lo, hi).</summary>
+    internal static readonly Definition[] All =
+    [
+        new(SurfaceFamily.Beton, "beton", "res://assets/textures/beton/", "concrete_wall_001", 2.0f, 0.7f, 1.0f, new Vector4(0.95f, 0.35f, 0.55f, 0.95f)),
+        new(SurfaceFamily.Metal, "metal", "res://assets/textures/metal/", "painted_metal_shutter", 1.5f, 0.5f, 0.2f, new Vector4(0.75f, 0.3f, 0.35f, 0.75f)),
+        new(SurfaceFamily.Pneus, "pneus", null, null, 0.6f, 0.4f, 0.4f, new Vector4(0.85f, 0f, 0.85f, 0.85f))
+    ];
+
+    internal static Definition Of(SurfaceFamily family) => All[(int)family];
+
+    /// <summary>Familles du circuit dans l'ordre du fichier : la première dont l'expression trouve le nom l'emporte.</summary>
+    internal static List<(SurfaceFamily Family, Regex Match)> Read(string packageDirectory)
+    {
+        List<(SurfaceFamily, Regex)> rules = [];
+        string path = packageDirectory.PathJoin(FileName);
+        if (!FileAccess.FileExists(path)) return rules;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            if (!root.TryGetProperty("families", out JsonElement entries)) return rules;
+            foreach (JsonElement entry in entries.EnumerateArray())
+            {
+                string? name = entry.TryGetProperty("family", out JsonElement f) ? f.GetString() : null;
+                string? pattern = entry.TryGetProperty("match", out JsonElement m) ? m.GetString() : null;
+                Definition? definition = All.FirstOrDefault(d => d.Name == name);
+                if (definition is null || string.IsNullOrEmpty(pattern))
+                {
+                    GD.PushWarning($"{path}: famille ou expression invalide ({name}).");
+                    continue;
+                }
+                rules.Add((definition.Family, new Regex(pattern, RegexOptions.CultureInvariant)));
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        {
+            GD.PushWarning($"{path} is unreadable: {ex.Message}");
+            rules.Clear();
+        }
+        return rules;
+    }
+
+    internal static SurfaceFamily? Classify(IReadOnlyList<(SurfaceFamily Family, Regex Match)> rules, string materialName)
+    {
+        foreach ((SurfaceFamily family, Regex match) in rules)
+            if (match.IsMatch(materialName)) return family;
+        return null;
+    }
+}

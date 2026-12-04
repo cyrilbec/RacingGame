@@ -273,7 +273,7 @@ internal static class FrontiereClientScenarios
     public static void VerifyFields()
     {
         Played played = Play();
-        string clientDirectory = GameHostScenarios.FindClientRoot();
+        string clientDirectory = GameHostScenarios.FindClientSources();
         string[] files = Directory.GetFiles(clientDirectory, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/")).ToArray();
         string text = string.Join('\n', files.Select(File.ReadAllText));
@@ -332,8 +332,8 @@ internal static class FrontiereClientScenarios
         ["Wheels.Hub"] = "client Unreal (VerifyUnrealReference) : Godot place les roues par les nœuds de son modèle",
         ["Dashboard.Values"] = "manifeste dashboardLights : n'importe lequel des 29 signaux peut être lu",
         ["Dashboard.AvailableMask"] = "manifeste dashboardLights",
-        ["Camera.FreeDistanceMeters"] = "tools/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/verify_free_camera.gd par ChaseCamera",
-        ["Camera.FreePivot"] = "tools/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/verify_free_camera.gd par ChaseCamera",
+        ["Camera.FreeDistanceMeters"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
+        ["Camera.FreePivot"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
         ["Replay.Active"] = "le client sait déjà s'il rejoue ; le client factice le lit",
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,

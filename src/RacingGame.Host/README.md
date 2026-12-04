@@ -106,7 +106,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 - Les références de projet sont celles de la table « Modules » de [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#modules), vérifiées par le scénario « architecture ». Ne référence ni Godot ni le client.
 - Compatible AOT (`IsAotCompatible`), comme `RacingGame.Frontend`.
-- Le client (`RacingGame.Client`) dépend de cette façade, jamais l'inverse.
+- Le client (`RacingGame.Client.Godot`) dépend de cette façade, jamais l'inverse.
 
 ## Présentation (Host/Presentation)
 

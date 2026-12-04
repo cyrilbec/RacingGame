@@ -29,7 +29,11 @@ public static class HostPaths
         string? variable = Environment.GetEnvironmentVariable(ContentVariable);
         if (!string.IsNullOrWhiteSpace(variable)) return variable;
         string bundled = Path.Combine(AppContext.BaseDirectory, "content");
-        return Directory.Exists(Path.Combine(bundled, "vehicles")) ? bundled : null;
+        if (Directory.Exists(Path.Combine(bundled, "vehicles"))) return bundled;
+        // Développement : <racine du dépôt>/content, racine trouvée depuis l'exécutable.
+        string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
+        string repository = root is null ? "" : Path.Combine(root, "content");
+        return Directory.Exists(Path.Combine(repository, "vehicles")) ? repository : null;
     }
 }
 

@@ -27,7 +27,7 @@ Le bloc facultatif `physics.aerodynamics` du manifeste v1 ajoute une carrosserie
 
 La carte interpole chaque coefficient par produit de deux cubiques monotones `3t² − 2t³`. Cette interpolation bicubique est bornée par les cellules voisines et C¹ sur les frontières, y compris aux limites du domaine où la valeur est prolongée. La pente est nulle aux nœuds. Placer davantage de mesures autour d’un coude important limite l’effet de ce choix. À vitesse identique aux quatre coins, les charges aux essieux respectent exactement la balance réglée. Les vitesses locales et leurs incidences modifient cette balance en rotation.
 
-L’activation `driver` suit la commande **Aéro active · maintenir** dans **Options → Commandes**. Le profil clavier neuf utilise **V**. Pour un profil enregistré, affecter la commande à la touche ou au bouton souhaité. Le freinage au-delà de `brakeThreshold`, le relâchement, la vitesse sous `minSpeedMps`, le manque de gaz sous `minThrottle` ou l’accélération latérale au-delà de `maxLateralAccelerationMps2` ferment un dispositif commandé. L’accélération est lue au sous-pas précédent. En mode `brake`, le freinage devient la demande d’ouverture. En mode `automatic`, le dispositif s’ouvre dès que les conditions sont remplies. Le HUD affiche les pourcentages dans l’ordre du manifeste. [Carte GT3](../src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/vehicle.json)
+L’activation `driver` suit la commande **Aéro active · maintenir** dans **Options → Commandes**. Le profil clavier neuf utilise **V**. Pour un profil enregistré, affecter la commande à la touche ou au bouton souhaité. Le freinage au-delà de `brakeThreshold`, le relâchement, la vitesse sous `minSpeedMps`, le manque de gaz sous `minThrottle` ou l’accélération latérale au-delà de `maxLateralAccelerationMps2` ferment un dispositif commandé. L’accélération est lue au sous-pas précédent. En mode `brake`, le freinage devient la demande d’ouverture. En mode `automatic`, le dispositif s’ouvre dès que les conditions sont remplies. Le HUD affiche les pourcentages dans l’ordre du manifeste. [Carte GT3](../content/vehicles/2024_porsche_992_gt3_r/vehicle.json)
 
 ## Facteurs de dégâts
 
@@ -45,14 +45,14 @@ Relever les dimensions, la puissance avec son régime, les rapports, la vitesse 
 
 ### Méthode 1 — Mesurer dans le GLB
 
-1. Vérifier que l’export a **−Z devant** et **+Y en haut** dans Godot. L’outil réutilise les transformations de nœud de `tools/glb_geometry.py` et convertit les triangles en ISO. Récupérer les pivots des roues pour repérer le mi-empattement.
+1. Vérifier que l’export a **−Z devant** et **+Y en haut** dans Godot. L’outil réutilise les transformations de nœud de `tools/content/glb_geometry.py` et convertit les triangles en ISO. Récupérer les pivots des roues pour repérer le mi-empattement.
 2. Reproduire l’échelle appliquée par `VehicleModelNormalizer.gd` avec `--length`. Diviser l’empattement et la voie du manifeste par ceux du modèle normalisé pour trouver `--longitudinal-scale` et `--lateral-scale`. Utiliser `--axle-midpoint` pour retrancher la coordonnée X du mi-empattement après ces échelles. Omettre `--length` pour un modèle déjà métrique. Un `.scn` peut être exporté en métrique avec `GLTFDocument.append_from_scene` puis `write_to_filesystem`.
 3. Rasteriser l’union des triangles dans le plan YZ avec NumPy et Pillow. La silhouette inclut les pneus et compte chaque pixel une fois. Vérifier la stabilité en divisant `--pixel-meters` par deux. Exclure les géométries décoratives hors silhouette utile avec `--exclude` si nécessaire.
 4. Utiliser `--list-nodes` pour relever les noms. `--wheel-pattern` identifie les nœuds de roue et leurs descendants pour la mesure de garde au sol de carrosserie. `--wing-pattern` identifie un aileron nommé. Lorsque l’export a fusionné les maillages, `--wing-region MAX_X MIN_Z` isole une zone haute et arrière. Contrôler visuellement la zone. La boîte résultante donne la position géométrique et l’envergure.
 5. Prélever des régions autour du splitter et du diffuseur dans Blender ou exporter ces éléments avec des noms propres. Utiliser la garde au sol de ces surfaces près des essieux comme références de carte. Pour chaque dispositif, partir du centre de sa surface projetée, repérer ses distances aux essieux et calculer le bras relatif au CoM suspendu. Pour une force selon −Z, la conversion en part avant vaut `(x − xAR) / empattement`. Le centre de pression réel peut se déplacer et demande une mesure de moment.
 
 ```powershell
-python tools/analyze_vehicle_aero.py src/RacingGame.Client/vehicles/2024_porsche_992_gt3_r/2024_porsche_992_gt3_r.glb --length 4.619 --wheelbase 2.507 --longitudinal-scale 1.0283 --axle-midpoint 0.0428 --wing-region -1.64 0.92
+python tools/content/analyze_vehicle_aero.py content/vehicles/2024_porsche_992_gt3_r/2024_porsche_992_gt3_r.glb --length 4.619 --wheelbase 2.507 --longitudinal-scale 1.0283 --axle-midpoint 0.0428 --wing-region -1.64 0.92
 ```
 
 ### Méthode 2 — Retrouver le produit S Cx par la Vmax

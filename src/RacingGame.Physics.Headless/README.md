@@ -15,10 +15,10 @@ Scénarios ciblés :
 Depuis la racine du dépôt, SDK .NET 10, sans Godot :
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
 ```
 
-Sans `--vehicles`, le dossier des packages est le premier (livré avec le binaire, sinon `src/RacingGame.Client/vehicles`) qui contient un `*/vehicle.json`. La suite exécute le contrat générique (`VehicleContractScenarios`) sur chaque package, puis les calibrations sur la Porsche 992 (`ReferenceVehicle` dans `Program.cs`) et sur Imola 2024 (`--stage imola_2024`, circuit par défaut). Les scénarios sans circuit utilisent une piste plate synthétique (`FlatTrack`). Pas par défaut : 400 Hz (2,5 ms), avec comparaisons à 800 Hz (1,25 ms). Code de sortie : `0` si tout passe, `1` si un contrôle échoue, `2` pour une erreur d’usage ou de chargement.
+Sans `--vehicles`, le dossier des packages est le premier (livré avec le binaire, sinon `content/vehicles`) qui contient un `*/vehicle.json`. La suite exécute le contrat générique (`VehicleContractScenarios`) sur chaque package, puis les calibrations sur la Porsche 992 (`ReferenceVehicle` dans `Program.cs`) et sur Imola 2024 (`--stage imola_2024`, circuit par défaut). Les scénarios sans circuit utilisent une piste plate synthétique (`FlatTrack`). Pas par défaut : 400 Hz (2,5 ms), avec comparaisons à 800 Hz (1,25 ms). Code de sortie : `0` si tout passe, `1` si un contrôle échoue, `2` pour une erreur d’usage ou de chargement.
 
 - **Contrat de véhicule** (`contrat des véhicules`), par package, à 400 Hz sur asphalte plat : manifeste validé ; 10 s au ralenti (vitesse < 0,1 m/s, hauteur stable à 5 mm entre 5 et 10 s) ; plein gaz en 1re pendant 5 s (> 5 m/s, régime ≤ zone rouge + 5 %) ; arrêt depuis 30 m/s en moins de 10 s ; volant à gauche à 15 m/s (lacet positif) ; couple FFB fini et inférieur à 500 N·m ; fichiers de banque présents.
 - **`--check-vehicle <id>`** : validation du package puis fonctions présentes ou absentes. Les marqueurs de `model.tscn` (`DriverEye`, `SteeringWheel`, `WiperPivot`, `Keychain`, phares, feux, `Wheel*`) sont relevés par `\[node name="(\w+)"`. Code non nul si le package est invalide.
@@ -46,7 +46,7 @@ Sans `--vehicles`, le dossier des packages est le premier (livré avec le binair
 
 ```powershell
 $env:DOTNET_TieredCompilation = '0'
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles src/RacingGame.Client/vehicles --aero verify
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --aero verify
 ```
 
 `--aero verify` isole les cas aérodynamiques, qui tournent aussi dans la suite complète. Trois essais : appuis GT3 (rapport de pression à 100 et 200 km/h, moment autour du CoM, couple de colonne) ; effet de sol GT3 (plongée et balance au freinage, perte d’appui en vol, décrochage avec hystérésis) ; DRS de prototype synthétique (rejeu exact, convergence 400/800 Hz, zéro allocation sur 4 000 pas). Guide : [`AeroScenarios`](AeroScenarios.cs) et [guide de calibration](../../docs/aerodynamics.md).
@@ -122,7 +122,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Moteur et tringlerie** (`WiperSystemScenarios.MotorAndLinkage`) : cycle nominal à ≤ 2 % à 400, 800, 1 000 et 4 000 Hz ; plus lent sous frottement ×1,6, plus rapide sans frottement (ressort affaibli, balai décollé) ; `Off` en milieu de cycle → retour au parking, un seul événement `Park` ; 4 balais admis, 5 refusés.
 - **Frottement** (`WiperSystemScenarios.Friction`) : annulé à 252 km/h quand la portance dépasse la précharge, présent à 36 km/h ; aucune allocation par pas.
 - **Moteur, session et manifeste** (`MotorData`, `Session`, `Manifest`) : rotor à vide à 3 000 tr/min ; même flux de commandes à 400 et 4 000 Hz donne le même mouvement ; ancienne forme `visual.nodes.wiper` rejetée.
-- **Lame aérodynamique** (`WiperScenarios`) : immobile à l’arrêt ; aucun soulèvement jusqu’à 340 km/h, contact seulement allégé avec la vitesse. `tools/verify_wiper.gd` contrôle la résolution du balai de la Porsche.
+- **Lame aérodynamique** (`WiperScenarios`) : immobile à l’arrêt ; aucun soulèvement jusqu’à 340 km/h, contact seulement allégé avec la vitesse. `tools/godot/verify_wiper.gd` contrôle la résolution du balai de la Porsche.
 - **Pare-brise mouillé** (`WindscreenScenarios.Verify`) : à 20 mm/h à l’arrêt, les balais arrêtés dépassent 0,8 de couverture après 60 s ; décrochage au-delà de 25 m/s ; couple moyen ≤ 70 % du sec ; 0 octet par pas.
 - **Gouttes** (`WindscreenScenarios.VerifyDrops`) : à l’arrêt, les grosses gouttes descendent et les petites restent ; freinage à 1 g, descente plus de 3 fois celle à l’arrêt ; virage à 1,5 g, glissement latéral > 0,1 m/s.
 - **Eau poussée** (`WindscreenScenarios.VerifyBlades`) : charge de la lame > 0,3 à mi-course aller, < 0,05 au retour ; bords < 0,05 après 30 s sans balayage.
@@ -195,7 +195,7 @@ Options du lanceur, sans lancer la suite :
 
 - **LED** (`DashboardLightsEngine`) : seuils relatifs à `upshiftRpm`, hystérésis (aucun scintillement à ±30 tr/min), clignotement à 8 Hz, maintien ABS de 0,2 s, tout éteint contact coupé.
 - **Mercedes** (`AmgPackage`) : écran en gabarit `amg`, chrono, 10 LED `Led_00…09`, barre verte puis rouge puis bleue.
-- **Porsche** : 17 LED dans l’ordre de la carte ; écran `DISPLAY_243` à trois pages (RACE 1, RACE 2, QUAL). `tools/verify_dashboard_display.gd` et `tools/verify_dashboard_leds.gd` complètent.
+- **Porsche** : 17 LED dans l’ordre de la carte ; écran `DISPLAY_243` à trois pages (RACE 1, RACE 2, QUAL). `tools/godot/verify_dashboard_display.gd` et `tools/godot/verify_dashboard_leds.gd` complètent.
 - **Signaux et point de passage** : la frame porte ses signaux ; ABS et TC restent actifs après le pas qui les déclenche ; le point de passage optimal (`UpshiftRpmCalculator`) égale le croisement des poussées.
 - **Limiteur de stand** : 60 km/h stabilisé sans oscillation à pleine charge, retour de puissance progressif.
 - **Carburant** (`FuelScenarios`) : demi-plein par défaut ; `lowFuel` et `fuelFraction` (`ToVehicleSpecs(fuelLoadKg: 5.5f)`) ; la masse suit le carburant à 0,25 kg près ; Porsche 1 330 kg à vide de carburant, 1 416 kg à plein.

@@ -80,7 +80,7 @@ internal static class RampLsdScenarios
         try
         {
             File.WriteAllText(path, valid.ToJsonString());
-            ProcessStartInfo info = new("python", ["-I", "tools/validate_vehicle_schema.py", path])
+            ProcessStartInfo info = new("python", ["-I", "tools/content/validate_vehicle_schema.py", path])
             {
                 RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = RepositoryRoot(),
             };
@@ -209,7 +209,7 @@ internal static class RampLsdScenarios
     private static string RepositoryRoot()
     {
         string? directory = AppContext.BaseDirectory;
-        while (directory is not null && !File.Exists(Path.Combine(directory, "tools", "validate_vehicle_schema.py")))
+        while (directory is not null && !File.Exists(Path.Combine(directory, "tools", "content", "validate_vehicle_schema.py")))
             directory = Path.GetDirectoryName(directory);
         return directory ?? throw new DirectoryNotFoundException("racine du dépôt introuvable");
     }

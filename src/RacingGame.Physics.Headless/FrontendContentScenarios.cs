@@ -36,10 +36,10 @@ internal static class FrontendContentScenarios
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            string candidate = Path.Combine(dir.FullName, "src", "RacingGame.Client");
+            string candidate = Path.Combine(dir.FullName, "content");
             if (Directory.Exists(Path.Combine(candidate, "vehicles"))) return candidate;
         }
-        throw new DirectoryNotFoundException("RacingGame.Client introuvable depuis " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("content/ introuvable depuis " + AppContext.BaseDirectory);
     }
 
     private static void Require(bool condition, string message)

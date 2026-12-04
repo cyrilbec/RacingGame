@@ -1,8 +1,8 @@
 # Toolkit d’intégration d’un circuit GLB dans RacingGame
 
-Ce guide couvre les circuits dont le rendu et le sol proviennent d’un GLB. Il prend **Imola 2024** comme exemple reproductible. Un agent peut avancer par étapes en conservant dans `artifacts/<id>/` un relevé court des nœuds retenus, des coordonnées de contrôle et des résultats. Le [format des stages](../src/RacingGame.Client/stages/README.md) reste la référence pour les fichiers du package.
+Ce guide couvre les circuits dont le rendu et le sol proviennent d’un GLB. Il prend **Imola 2024** comme exemple reproductible. Un agent peut avancer par étapes en conservant dans `artifacts/<id>/` un relevé court des nœuds retenus, des coordonnées de contrôle et des résultats. Le [format des stages](../content/stages/README.md) reste la référence pour les fichiers du package.
 
-> Circuit issu d’un mod Assetto Corsa : n’utilisez pas ce toolkit. [tools/assetto_corsa/import_ac_track.py](../tools/assetto_corsa/import_ac_track.py) fait la conversion complète, voir le [guide d’import](import-circuit-assetto-corsa.md) et [Importer un circuit Assetto Corsa](../src/RacingGame.Client/stages/README.md#importer-un-circuit-assetto-corsa).
+> Circuit issu d’un mod Assetto Corsa : n’utilisez pas ce toolkit. [tools/content/assetto_corsa/import_ac_track.py](../tools/content/assetto_corsa/import_ac_track.py) fait la conversion complète, voir le [guide d’import](import-circuit-assetto-corsa.md) et [Importer un circuit Assetto Corsa](../content/stages/README.md#importer-un-circuit-assetto-corsa).
 
 ## 1. Établir l’état de départ
 
@@ -24,7 +24,7 @@ Laissez les modifications de l’utilisateur en place. Un import Godot peut ré�
 
 ## 2. Inventorier la géométrie dans le repère du jeu
 
-Lisez le GLB avec le [lecteur partagé](../tools/glb_geometry.py) (Python 3 et NumPy), qui applique les transformations des parents et travaille en mètres dans le repère physique ISO. Utilisez les noms de nœuds et de matériaux du fichier pour identifier chaque source, relevez les bornes pour recadrer une vue de dessus, isolez les éléments disjoints d’un même nœud (ligne, pont, muret), comptez les arêtes communes entre deux maillages pour savoir s’ils se raccordent, puis vérifiez par des coupes en travers les hauteurs, y compris les faces inférieures et les couches décoratives. Une absence de résultat ne signifie un trou que si les nœuds sélectionnés couvrent la zone attendue.
+Lisez le GLB avec le [lecteur partagé](../tools/content/glb_geometry.py) (Python 3 et NumPy), qui applique les transformations des parents et travaille en mètres dans le repère physique ISO. Utilisez les noms de nœuds et de matériaux du fichier pour identifier chaque source, relevez les bornes pour recadrer une vue de dessus, isolez les éléments disjoints d’un même nœud (ligne, pont, muret), comptez les arêtes communes entre deux maillages pour savoir s’ils se raccordent, puis vérifiez par des coupes en travers les hauteurs, y compris les faces inférieures et les couches décoratives. Une absence de résultat ne signifie un trou que si les nœuds sélectionnés couvrent la zone attendue.
 
 Le repère physique ISO est `(-Z, -X, Y)` à partir des coordonnées monde du GLB et de Godot. Après import dans Blender, convertissez `(X, Y, Z)` en `(Y, -X, Z)`. Appliquez les matrices des parents avant la conversion. Comparez une même position mesurée à un point visible dans le client. À Imola, interpréter la hauteur ou le sens directement dans les coordonnées locales du maillage inversait certains constats.
 
@@ -44,7 +44,7 @@ Pour un autre circuit, préparez une table courte `nœud / matériau / rôle / p
 
 ## 3. Construire le contact et les obstacles
 
-Pour un circuit Assetto Corsa, l’importeur de [tools/assetto_corsa/](../tools/assetto_corsa/README.md) produit le package. Pour un GLB qui sépare déjà les surfaces par nœud, le [lecteur partagé](../tools/glb_geometry.py) suffit pour vérifier les matériaux ; le format terrain `RST1` est décrit dans le README des stages. Renseignez le contact et les obstacles d’après l’inventaire, et remplacez les repères de la ligne de chrono et les paramètres du chrono par les mesures du nouveau circuit.
+Pour un circuit Assetto Corsa, l’importeur de [tools/content/assetto_corsa/](../tools/content/assetto_corsa/README.md) produit le package. Pour un GLB qui sépare déjà les surfaces par nœud, le [lecteur partagé](../tools/content/glb_geometry.py) suffit pour vérifier les matériaux ; le format terrain `RST1` est décrit dans le README des stages. Renseignez le contact et les obstacles d’après l’inventaire, et remplacez les repères de la ligne de chrono et les paramètres du chrono par les mesures du nouveau circuit.
 
 La gomme visible est produite automatiquement à partir des triangles physiques d’asphalte et de vibreur lorsqu’un état de gomme est actif : aucun matériau ni maillage supplémentaire n’est nécessaire par circuit.
 
@@ -71,19 +71,19 @@ Si un axe fiable existe dans la scène, échantillonnez-le et mesurez la hauteur
 
 ## 5. Assembler et reproduire le package
 
-Créez `src/RacingGame.Client/stages/<id>/`. L’identifiant est le nom du dossier, en minuscules ASCII avec chiffres, tirets ou tirets bas. Fournissez `stage.json`, `route.json`, `terrain.bin`, le visuel référencé et, si nécessaire, `obstacles.json`. Référencez le GLB directement si aucun habillage de scène n’est nécessaire. Conservez la source, l’auteur, la licence et les modifications apportées aux données dérivées. Pour Imola, `attribution.json` reprend les métadonnées `asset.extras` et le README indique la dérivation.
+Créez `content/stages/<id>/`. L’identifiant est le nom du dossier, en minuscules ASCII avec chiffres, tirets ou tirets bas. Fournissez `stage.json`, `route.json`, `terrain.bin`, le visuel référencé et, si nécessaire, `obstacles.json`. Référencez le GLB directement si aucun habillage de scène n’est nécessaire. Conservez la source, l’auteur, la licence et les modifications apportées aux données dérivées. Pour Imola, `attribution.json` reprend les métadonnées `asset.extras` et le README indique la dérivation.
 
-Le [sélecteur](../src/RacingGame.Client/Track/StageCatalog.cs) découvre les dossiers à partir des manifestes valides et des ressources disponibles. Si un modèle texturé est autonome, utilisez l’option Godot d’intégration des images adaptée au projet et vérifiez le rendu importé. Imola garde ses textures dans le GLB avec `gltf/embedded_image_handling=3` dans le fichier `.glb.import` livré avec le stage.
+Le [sélecteur](../src/clients/RacingGame.Client.Godot/Track/StageCatalog.cs) découvre les dossiers à partir des manifestes valides et des ressources disponibles. Si un modèle texturé est autonome, utilisez l’option Godot d’intégration des images adaptée au projet et vérifiez le rendu importé. Imola garde ses textures dans le GLB avec `gltf/embedded_image_handling=3` dans le fichier `.glb.import` livré avec le stage.
 
 ### Carte de gomme de référence
 
-Après avoir assemblé la route et le terrain, générez la carte de fin de week-end avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages src/RacingGame.Client/stages --stage <id>`. L'outil simule un tour IA, accumule les dépôts avant saturation, puis répète la grille sur `--car-laps` tours avec une marche aléatoire latérale corrélée sur 50 m (`--spread`, `--seed`). Il crée `rubber.bin` et renseigne les coefficients dans `stage.json`.
+Après avoir assemblé la route et le terrain, générez la carte de fin de week-end avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages content/stages --stage <id>`. L'outil simule un tour IA, accumule les dépôts avant saturation, puis répète la grille sur `--car-laps` tours avec une marche aléatoire latérale corrélée sur 50 m (`--spread`, `--seed`). Il crée `rubber.bin` et renseigne les coefficients dans `stage.json`.
 
 La carte normalise le 95e centile des cellules non nulles à 1 pour la gomme fine et à 0,6 pour les billes. Une courbe en racine carrée représente la saturation progressive de la couverture de gomme. Livrez `rubber.bin` avec le manifeste pour activer le choix de l'état de piste dans le menu.
 
 ### Carte de drainage
 
-Après la carte de gomme, générez la carte de drainage avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages src/RacingGame.Client/stages --stage <id>`. L'outil échantillonne le contact du circuit au centre de chaque cellule de la grille route (0,5 m le long de la route, 0,25 m en travers, ±12 m), remplit les cuvettes par inondation prioritaire et calcule les pentes de la surface remplie. Il crée `water.bin` (RWB1 : capacité de cuvette, pentes longitudinale et latérale, matériau) et le bloc `water` de `stage.json`, sans aucune retouche manuelle. Il affiche la taille, la durée, le nombre de cuvettes de plus de 2 mm, les capacités p50/p95/max et le dévers médian (asphalte et vibreurs). Sans bloc `water`, le jeu retombe sur un dévers uniforme de 2 % sans cuvette.
+Après la carte de gomme, générez la carte de drainage avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages content/stages --stage <id>`. L'outil échantillonne le contact du circuit au centre de chaque cellule de la grille route (0,5 m le long de la route, 0,25 m en travers, ±12 m), remplit les cuvettes par inondation prioritaire et calcule les pentes de la surface remplie. Il crée `water.bin` (RWB1 : capacité de cuvette, pentes longitudinale et latérale, matériau) et le bloc `water` de `stage.json`, sans aucune retouche manuelle. Il affiche la taille, la durée, le nombre de cuvettes de plus de 2 mm, les capacités p50/p95/max et le dévers médian (asphalte et vibreurs). Sans bloc `water`, le jeu retombe sur un dévers uniforme de 2 % sans cuvette.
 
 ## 6. Valider du sol au client graphique
 
@@ -100,7 +100,7 @@ Réutilisez [ImolaScenarios.cs](../src/RacingGame.Physics.Headless/ImolaScenario
 | Roulage complet | Trajectoire proche de l’axe avec le vrai solveur à 400 Hz, quatre portes et arrivée pour Imola. |
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -- --vehicles src/RacingGame.Client/vehicles --stage imola_2024
+dotnet run --project src/RacingGame.Physics.Headless -- --vehicles content/vehicles --stage imola_2024
 ```
 
 À Imola, `CabinVibrationScenarios.ImolaCurb` fait franchir les vibreurs à la Porsche 992. Le test de réception du soubassement sur un flanc de vibreur à plus de 60° ont été retirés avec les voitures de test. [Scénario de régression](../src/RacingGame.Physics.Headless/CabinVibrationScenarios.cs) · [Règle de contact de caisse](../src/RacingGame.Physics/README.md#contacts-de-caisse)
@@ -109,16 +109,16 @@ Pour un correctif de recouvrement, reproduisez le défaut sur une copie des donn
 
 ### Sélecteur, rendu et chrono en jeu
 
-Adaptez [verify_imola_stage.gd](../tools/verify_imola_stage.gd) au nom affiché, à l’identifiant, à un maillage texturé attendu et aux coordonnées de spawn du nouveau stage. Ce test ouvre le vrai sélecteur, lance le stage, vérifie le véhicule et fait franchir la ligne avec une commande d’accélération. Utilisez un répertoire utilisateur Godot isolé. Pour reproduire l’essai rendu d’Imola après compilation et import, exécutez depuis la racine.
+Adaptez [verify_imola_stage.gd](../tools/godot/verify_imola_stage.gd) au nom affiché, à l’identifiant, à un maillage texturé attendu et aux coordonnées de spawn du nouveau stage. Ce test ouvre le vrai sélecteur, lance le stage, vérifie le véhicule et fait franchir la ligne avec une commande d’accélération. Utilisez un répertoire utilisateur Godot isolé. Pour reproduire l’essai rendu d’Imola après compilation et import, exécutez depuis la racine.
 
-Pour préparer cet essai seul, compilez avec `dotnet build src/RacingGame.Client -c Debug`, puis importez si nécessaire avec `& $env:RACINGGAME_GODOT --headless --path src/RacingGame.Client --import`.
+Pour préparer cet essai seul, compilez avec `dotnet build src/clients/RacingGame.Client.Godot -c Debug`, puis importez si nécessaire avec `& $env:RACINGGAME_GODOT --headless --path src/clients/RacingGame.Client.Godot --import`.
 
 ```powershell
 $previousAppData = $env:APPDATA
 $run = (New-Item -ItemType Directory -Force "artifacts/toolkit/$([guid]::NewGuid())/imola-stage-test").FullName
 try {
     $env:APPDATA = $run
-    & $env:RACINGGAME_GODOT --path src/RacingGame.Client --resolution 960x540 --max-fps 60 --quit-after 1800 --log-file "$run/render.log" --script (Resolve-Path tools/verify_imola_stage.gd).Path -- --imola "$run/Godot/app_userdata/RacingGame" "$run/spawn.png"
+    & $env:RACINGGAME_GODOT --path src/clients/RacingGame.Client.Godot --resolution 960x540 --max-fps 60 --quit-after 1800 --log-file "$run/render.log" --script (Resolve-Path tools/godot/verify_imola_stage.gd).Path -- --imola "$run/Godot/app_userdata/RacingGame" "$run/spawn.png"
     if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath "$run/render.log" -Pattern '^PASS  ' -Quiet)) {
         throw "Le test rendu a échoué. Voir $run/render.log"
     }

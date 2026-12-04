@@ -49,7 +49,7 @@ if (args.Contains("--offtrack-calibration", StringComparer.Ordinal))
 {
     int vehiclesIndex = Array.IndexOf(args, "--vehicles");
     string packages = vehiclesIndex >= 0 && vehiclesIndex + 1 < args.Length
-        ? args[vehiclesIndex + 1] : Path.Combine("src", "RacingGame.Client", "vehicles");
+        ? args[vehiclesIndex + 1] : Path.Combine("content", "vehicles");
     string manifest = Path.Combine(packages, ReferenceVehicle, "vehicle.json");
     if (!File.Exists(manifest))
     {
@@ -301,6 +301,7 @@ Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ra
 Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);
 Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)", GameHostScenarios.Verify);
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
+Run("architecture : contenu hors de src", ArchitectureScenarios.VerifyContentOutsideSrc);
 Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Catalogue);
 Run("options : écriture (groupes session, weather, render, simulation)", OptionsScenarios.Ecriture);
 Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);

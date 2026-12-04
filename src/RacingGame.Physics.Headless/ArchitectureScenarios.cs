@@ -26,7 +26,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Host"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Host.Native"] = ["RacingGame.Host"],
         ["RacingGame.Launcher"] = ["RacingGame.Host"],
-        ["RacingGame.Client"] = ["RacingGame.Host"],
+        ["RacingGame.Client.Godot"] = ["RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
             "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host", "RacingGame.Host.Native"],
     };
@@ -45,11 +45,29 @@ internal static class ArchitectureScenarios
     private static readonly Regex HandSwap = new(
         @"\(\s*-\s*(\w+)\s*\.\s*Z\s*,\s*-\s*\1\s*\.\s*X\s*,\s*\1\s*\.\s*Y\s*\)|\(\s*-\s*(\w+)\s*\.\s*Y\s*,\s*\2\s*\.\s*Z\s*,\s*-\s*\2\s*\.\s*X\s*\)");
 
+    // contenu : les données (vehicle.json, stage.json) vivent dans content/ ; sous src/ seules les jonctions (ReparsePoint, non suivies) y mènent.
+    public static void VerifyContentOutsideSrc()
+    {
+        List<string> found = [];
+        void Walk(string directory)
+        {
+            foreach (string file in Directory.GetFiles(directory))
+                if (Path.GetFileName(file) is "vehicle.json" or "stage.json") found.Add(file);
+            foreach (string child in Directory.GetDirectories(directory))
+            {
+                if (IsBuildOutput(child + "/") || new DirectoryInfo(child).Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                Walk(child);
+            }
+        }
+        Walk(SourceRoot());
+        Require(found.Count == 0, "données de jeu sous src/ (à placer dans content/) : " + string.Join(", ", found.Take(5)));
+    }
+
     public static void Verify()
     {
         string src = SourceRoot();
         VerifyProjects(src);
-        List<Assembly> assemblies = Graph.Keys.Where(name => name is not "RacingGame.Client" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher")
+        List<Assembly> assemblies = Graph.Keys.Where(name => name is not "RacingGame.Client.Godot" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher")
             .Select(name => Assembly.Load(new AssemblyName(name))).ToList();
         VerifyNativeCalls(assemblies);
         VerifyInternalsVisibleTo(assemblies);
@@ -92,8 +110,8 @@ internal static class ArchitectureScenarios
             Require(references.SequenceEqual(Graph[name].Order()),
                 $"{name} référence [{string.Join(", ", references)}], attendu [{string.Join(", ", Graph[name])}]");
             string sdk = (string?)project.Root!.Attribute("Sdk") ?? "";
-            Require(name == "RacingGame.Client" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
-                $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client, Microsoft.NET.Sdk ailleurs");
+            Require(name == "RacingGame.Client.Godot" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
+                $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client.Godot, Microsoft.NET.Sdk ailleurs");
             bool avalonia = name == "RacingGame.Launcher";
             Require(project.Descendants("PackageReference").All(p => avalonia && ((string?)p.Attribute("Include") ?? "").StartsWith("Avalonia", StringComparison.Ordinal))
                 && !project.Descendants("Reference").Any(),
@@ -176,12 +194,12 @@ internal static class ArchitectureScenarios
 
     // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter (client) and EngineCoordinates (frontend
     // presets); other client and frontend files call them.
-    private static readonly string[] ConversionOwners = ["RacingGame.Client/CoordinateConverter.cs", "RacingGame.Frontend/EngineCoordinates.cs"];
+    private static readonly string[] ConversionOwners = ["clients/RacingGame.Client.Godot/CoordinateConverter.cs", "RacingGame.Frontend/EngineCoordinates.cs"];
 
     private static void VerifyCoordinateConversions(string src)
     {
         List<string> hits = [];
-        foreach (string root in new[] { "RacingGame.Client", "RacingGame.Frontend" })
+        foreach (string root in new[] { "clients/RacingGame.Client.Godot", "RacingGame.Frontend" })
         foreach (string path in Directory.GetFiles(Path.Combine(src, root), "*.cs", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
@@ -200,7 +218,7 @@ internal static class ArchitectureScenarios
     private static void VerifyClientComposition(string src)
     {
         List<string> hits = [];
-        foreach (string path in Directory.GetFiles(Path.Combine(src, "RacingGame.Client"), "*.cs", SearchOption.AllDirectories))
+        foreach (string path in Directory.GetFiles(Path.Combine(src, "clients", "RacingGame.Client.Godot"), "*.cs", SearchOption.AllDirectories))
         {
             if (IsBuildOutput(path)) continue;
             string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
@@ -214,7 +232,7 @@ internal static class ArchitectureScenarios
 
     // ConfigFile (Godot .cfg) is read only by the legacy settings importer; the rest of src/ (headless excluded,
     // it names the type in its own messages) must not touch it.
-    private const string ConfigFileOwner = "RacingGame.Client/Assembly/LegacySettingsImporter.cs";
+    private const string ConfigFileOwner = "clients/RacingGame.Client.Godot/Assembly/LegacySettingsImporter.cs";
     private static readonly Regex ConfigFileType = new(@"\bConfigFile\b");
 
     // boîte : GearboxKind seulement dans GearboxBehavior. The step (Simulation/, VehicleSimulator*.cs) reads named fields.
@@ -258,7 +276,7 @@ internal static class ArchitectureScenarios
         foreach (string path in Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories))
         {
             string name = Path.GetFileNameWithoutExtension(path);
-            if (IsBuildOutput(path) || name is "RacingGame.Client" or "RacingGame.Launcher" or Headless) continue;
+            if (IsBuildOutput(path) || name is "RacingGame.Client.Godot" or "RacingGame.Launcher" or Headless) continue;
             XDocument project = XDocument.Load(path);
             bool aot = project.Descendants("IsAotCompatible").Any(e => (string)e == "true");
             bool warnings = project.Descendants("WarningsAsErrors").Any(e => (string)e == AotWarnings);

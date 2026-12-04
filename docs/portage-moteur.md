@@ -2,11 +2,11 @@
 
 Guide pour un client Unreal ou Unity qui reprend la frontière `GameHost` (`RacingGame.Host`). Le cœur, la logique pure (`RacingGame.Frontend`) et la façade (`RacingGame.Host`) ne référencent pas Godot. Ce qui suit décrit ce qui se réutilise, le contrat de rendu des shaders Godot à réécrire, les dégâts visuels, puis les cibles prévues et les points ouverts.
 
-Sources : `docs/ARCHITECTURE.md` (points d'extension, autre client), `src/RacingGame.Host/FrameView.cs`, `src/RacingGame.Client/` (shaders et scripts qui les alimentent).
+Sources : `docs/ARCHITECTURE.md` (points d'extension, autre client), `src/RacingGame.Host/FrameView.cs`, `src/clients/RacingGame.Client.Godot/` (shaders et scripts qui les alimentent).
 
 ## 1. Ce qui se réutilise tel quel
 
-- **Tout sauf l'image et la transmission des entrées** : simulation, solveur, session, commandes et retour de force (`HostControls`), pause, options, audio FMOD, dossier utilisateur (projets `RacingGame.*`, à l'exception du client Godot `src/RacingGame.Client`). Le launcher (`RacingGame.Launcher`) règle la partie pour tous les moteurs.
+- **Tout sauf l'image et la transmission des entrées** : simulation, solveur, session, commandes et retour de force (`HostControls`), pause, options, audio FMOD, dossier utilisateur (projets `RacingGame.*`, à l'exception du client Godot `src/clients/RacingGame.Client.Godot`). Le launcher (`RacingGame.Launcher`) règle la partie pour tous les moteurs.
 - **`RacingGame.Frontend`** : calculs purs (repères `EngineCoordinates`, caméras `CameraRig`, météo `WeatherLookModel`, géométrie de gomme `RubberOverlayGeometry`, réglages JSON, catalogues).
 - **`RacingGame.Host`** : `GameHost` (création, composition, `Start`, `Tick`, `SendAction`, `Dispose`), `HostOptions`, `FrameView`, `HostBuffers`, `SessionInfo`, `HostCommands`, `HostEvents`, `HostSettings`, `HostControls`, `NotifyKeyPress`, `SetFocused`, `NotifyPointer` (surfaces décrites dans [src/RacingGame.Host/README.md](../src/RacingGame.Host/README.md)).
 - **Données** : `vehicle.json`, `stage.json`, `terrain.bin`, `rubber.bin`, `water.bin`, rejeux (`.rgreplay`), profils et réglages JSON.
@@ -21,7 +21,7 @@ Adversaires : `FrameView.Opponents` (version 4, 31 au plus) et `SessionInfo.Oppo
 
 Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffers`, donnée de package, constante ou calcul client) et rôle. Une source inconnue est notée « à identifier ». Les lignes sont celles des déclarations `uniform` (`global` et `instance` inclus) du fichier.
 
-### 2.1 `src/RacingGame.Client/Track/AcMultilayer.gdshader` (23 uniformes)
+### 2.1 `src/clients/RacingGame.Client.Godot/Track/AcMultilayer.gdshader` (23 uniformes)
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffer
 | `anti_tiling` | float | 0 à 1 | constante du shader (1,0) | Brouillage de la répétition |
 | `rg_offroad_wetness` (global) | float | 0 à 1 | `FrameView.Weather.Look.OffRoadWetness` (calculé par `HostWeatherLook`) | Humidité hors piste |
 
-### 2.2 `src/RacingGame.Client/Track/RubberOverlay.gdshader` (16 uniformes)
+### 2.2 `src/clients/RacingGame.Client.Godot/Track/RubberOverlay.gdshader` (16 uniformes)
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
@@ -70,11 +70,11 @@ Pour chaque uniforme : type, unité, source (champ de `FrameView` ou `HostBuffer
 | `wetness_reference` | float | m (H0) | `TrackWaterSettings.WetnessReferenceMeters` (`RubberOverlay.cs`, `UploadWater`) | w = 1 − exp(−h / H0) |
 | `rain_density` | float | 0 à 1 | intensité d'eau `WaterSnapshot.Intensity / 100` (`RubberOverlay.cs`, `Present`) | Densité des ondulations |
 
-### 2.3 `src/RacingGame.Client/Track/SkidMark.gdshader` (0 uniforme)
+### 2.3 `src/clients/RacingGame.Client.Godot/Track/SkidMark.gdshader` (0 uniforme)
 
 Aucun uniforme. Le shader ne reçoit que les sommets (`UV`, `COLOR`) et la distance caméra calculée dans `vertex()`. Les traces sont des maillages produits par `SkidMarkRenderer.cs`.
 
-### 2.4 `src/RacingGame.Client/Track/TerrainSurface.gdshader` (12 uniformes)
+### 2.4 `src/clients/RacingGame.Client.Godot/Track/TerrainSurface.gdshader` (12 uniformes)
 
 Le shader n'est chargé par aucun script du client (`GD.Load` absent, seule mention : `Track/README.md`). Les sources des paramètres de géométrie sont donc à identifier.
 
@@ -93,7 +93,7 @@ Le shader n'est chargé par aucun script du client (`GD.Load` absent, seule ment
 | `curb_red` | vec3 (sRGB) | — | constante du shader | Couleur des bordures |
 | `rg_offroad_wetness` (global) | float | 0 à 1 | `FrameView.Weather.Look.OffRoadWetness` | Humidité hors piste |
 
-### 2.5 `src/RacingGame.Client/Vehicle/TireDeformation.gdshader` (18 uniformes)
+### 2.5 `src/clients/RacingGame.Client.Godot/Vehicle/TireDeformation.gdshader` (18 uniformes)
 
 Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, ceux de matériau une fois par pneu. La forme vient de `FrameView.Tyres.Shapes` (calculée par l'hôte avec `TireDeformationVisualizer`, `src/RacingGame.Physics/Presentation`) : le moteur la reçoit publiée, sans reproduire ce calcul.
 
@@ -118,7 +118,7 @@ Les uniformes `instance` sont posés par `VehicleTireDeformation.cs` par roue, c
 | `uv1_scale` | vec3 | sans dimension | matériau d'origine (`Convert`) | Échelle UV |
 | `uv1_offset` | vec3 | sans dimension | matériau d'origine (`Convert`) | Décalage UV |
 
-### 2.6 `src/RacingGame.Client/Vehicle/WindscreenGlass.gdshader` (13 uniformes) et `WindscreenDrops.gdshader` (2)
+### 2.6 `src/clients/RacingGame.Client.Godot/Vehicle/WindscreenGlass.gdshader` (13 uniformes) et `WindscreenDrops.gdshader` (2)
 
 L'exécution se trouve dans `WindscreenRain.cs` et `WindscreenDropRaster.cs` (`WindscreenWater.Drops`, présentation). Les gouttes sont rastérisées dans un `SubViewport` (`WindscreenDrops.gdshader`, un quad par goutte, R hauteur en mm, G masque) que `WindscreenGlass.gdshader` lit comme calque de la vitre.
 
@@ -196,7 +196,7 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 - Requête de session : `session_path` lit une requête écrite par le launcher ; identifiants NULL sans chemin = dernière partie. `rg_session_resolve` rend les identifiants sans créer d'hôte ni prendre de verrou.
 - Dossier par moteur et verrou : `user_data_dir` NULL = dossier du moteur (`HostPaths.UserDataDirectory`) ; `owns_user_data` prend le verrou. Lien launcher : `link_name`. Souris, qualité et mode d'affichage : `rg_host_notify_pointer`, `rg_host_render_quality`, `rg_host_display_mode`.
 - Client Unreal : `-session=<chemin>` et `-link=<nom>` sur la ligne de commande ; touches transmises par position physique (`rg_win_keys.h`, codes de balayage) ; carte choisie d'après le circuit de la requête, `/Game/Maps/<Circuit>`.
-- Client Unreal 5 dans `src/RacingGame.Unreal/` (projet texte seul, contenu importé par `tools/unreal/import-content.ps1`, build et tests par `tools/unreal/build.ps1` et `tools/unreal/test.ps1`).
+- Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` (projet texte seul, contenu importé par `tools/unreal/import-content.ps1`, build et tests par `tools/unreal/build.ps1` et `tools/unreal/test.ps1`).
 - Appel par un `UGameInstanceSubsystem` C++ (`RacingHostSubsystem.h`).
 - La DLL garde ses threads (simulation, FFB, DirectInput).
 - Le HWND vient de `GameViewport->GetWindow()->GetNativeWindow()->GetOSWindowHandle()`.

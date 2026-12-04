@@ -1,6 +1,6 @@
 # Calibrer un véhicule
 
-Méthode pour régler un véhicule afin qu’il se comporte et chronomètre comme la voiture réelle. Elle a été établie sur la Porsche 911 GT3 R (992) à Imola. Les champs du manifeste sont décrits dans le [guide des véhicules](../src/RacingGame.Client/vehicles/README.md#caractéristiques-physiques) et les constantes du solveur dans [PHYSICS.md](PHYSICS.md).
+Méthode pour régler un véhicule afin qu’il se comporte et chronomètre comme la voiture réelle. Elle a été établie sur la Porsche 911 GT3 R (992) à Imola. Les champs du manifeste sont décrits dans le [guide des véhicules](../content/vehicles/README.md#caractéristiques-physiques) et les constantes du solveur dans [PHYSICS.md](PHYSICS.md).
 
 ## Principes
 
@@ -44,7 +44,7 @@ Données publiques : masse et lest (BoP), répartition, dimensions, puissance, r
 - La masse se décrit par composants (`physics.massComponents`) : la masse totale roulante est la somme des composants. Le chargeur en déduit la masse, le centre de gravité et le tenseur d’inertie complet.
 - La répartition avant et la hauteur du centre de gravité se règlent par les positions des composants (X depuis le milieu des essieux, Z au-dessus du sol) ; l’inertie se règle par les inerties propres et l’éloignement des composants.
 - Les composants mécaniques décrivent le **véhicule vide** (fluides compris, sans essence ni pilote). Pour l’obtenir depuis les données publiées : masse en ordre de marche réservoir plein compris → retirer le plein ; masse à sec → ajouter les fluides (huile, eau, environ 20 à 30 kg) ; masse réglementaire (BoP, poids minimal) → vérifier si elle inclut le pilote et l’essence, et retirer ce qui est compté.
-- Les masses se calibrent à la charge par défaut du composant `fuel` (demi-plein) et au pilote de 80 kg ; le menu permet d’autres charges. Le pilote (`driver`, 80 kg) et l’essence (`fuel`, demi-plein par défaut) sont des composants à part ; le lest éventuel aussi (`ballast`). Voir la [convention de masse](../src/RacingGame.Client/vehicles/README.md#convention-de-masse).
+- Les masses se calibrent à la charge par défaut du composant `fuel` (demi-plein) et au pilote de 80 kg ; le menu permet d’autres charges. Le pilote (`driver`, 80 kg) et l’essence (`fuel`, demi-plein par défaut) sont des composants à part ; le lest éventuel aussi (`ballast`). Voir la [convention de masse](../content/vehicles/README.md#convention-de-masse).
 - Les voies viennent des moyeux du GLB ; les garder pour rester cohérent avec le visuel.
 
 ### 2. Pneus en ligne droite

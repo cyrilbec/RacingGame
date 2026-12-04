@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $racine = & (Join-Path $PSScriptRoot 'find-unreal.ps1')
 if ($LASTEXITCODE -ne 0) { exit 1 }
-$uproject = (Resolve-Path (Join-Path $PSScriptRoot '..\..\src\RacingGame.Unreal\RacingGame.uproject')).Path
+$uproject = (Resolve-Path (Join-Path $PSScriptRoot '..\..\src\clients\RacingGame.Client.Unreal\RacingGame.uproject')).Path
 $journal = Join-Path ([System.IO.Path]::GetTempPath()) 'racinggame-unreal-test.log'
 & (Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') $uproject `
     '-ExecCmds=Automation RunTests RacingGame; Quit' -unattended -nullrhi -nosplash -log "-abslog=$journal" | Out-Null

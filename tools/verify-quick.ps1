@@ -1,11 +1,13 @@
 # Lance tools/verify.ps1 dans un processus enfant (evite le stderr fatal de PowerShell 5.1)
 # et n'affiche que les echecs et le nombre de PASS. Journal complet : artifacts/verification/quick.log
-# Usage : ./tools/verify-quick.ps1 [-HeadlessOnly] [-ImportAssets] [-GodotPath <chemin>] [-GodotJobs <n>]
+# Usage : ./tools/verify-quick.ps1 [-HeadlessOnly] [-ImportAssets] [-GodotPath <chemin>] [-GodotJobs <n>] [-Client godot|unreal|all]
 param(
     [string]$GodotPath,
     [switch]$HeadlessOnly,
     [switch]$ImportAssets,
-    [int]$GodotJobs = 0
+    [int]$GodotJobs = 0,
+    [ValidateSet('godot', 'unreal', 'all')]
+    [string]$Client = 'godot'
 )
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -23,6 +25,7 @@ $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools\verify.ps1
 if ($HeadlessOnly) { $args += '-HeadlessOnly' } else { $args += @('-GodotPath', $GodotPath) }
 if ($ImportAssets) { $args += '-ImportAssets' }
 if ($GodotJobs -gt 0) { $args += @('-GodotJobs', $GodotJobs) }
+$args += @('-Client', $Client)
 
 cmd /c ("powershell " + ($args -join ' ') + " > `"$log`" 2>&1")
 $code = $LASTEXITCODE
