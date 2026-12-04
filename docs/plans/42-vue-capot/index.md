@@ -33,6 +33,7 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - Prompt 07 : marqueur `HoodCamera` et bloc `visual.hoodCamera` posés sur les 3 voitures, en repli (milieu du capot, 6°, 72°) faute de référence mesurée ; positions estimées, non capturées.
 - Prompt 08 : insectes et gomme sur les surfaces avant (`VehicleSurfaceState`, shader `front_specks`) ; loi d'accumulation calculée à la main, non couverte par un scénario Physics.Headless (le projet ne référence pas le Client).
 - Prompt 09 : revue du diff par relecture ; une correction (deux instructions collées dans `VehicleView.cs`, commit 2c0b448), signes et unités vérifiés sur un cas recalculé à la main.
+- Prompt 10 : finalisation documentaire (`ARCHITECTURE.md`, README headless) ; aucun test lancé, plan non archivé.
 - Prompt 04 : dynamique du support implémentée (`HoodMountDynamics.Step`, `HoodMountSampler`), avancée dans `PhysicsSession` après les essuie-glaces et publiée dans `VehiclePresentation.HoodMount` ; scénarios « vibreur d'Imola » et « zéro allocation » ajoutés, non exécutés.
 
 ## Prompts
