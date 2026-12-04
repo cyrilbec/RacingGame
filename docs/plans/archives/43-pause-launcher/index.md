@@ -41,6 +41,8 @@ Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait pas
 - Prompt 06 : limite connue, hors plan : à l'expiration des 10 s de `Quit`, `EngineSession` libère le processus sans le tuer.
 - Prompt 07 : lien, pause liée et `EngineSession` documentés dans les README de Host, Launcher, Client (créé) et Physics.Headless, `ARCHITECTURE.md`, `portage-moteur.md`, `force-feedback.md` et le README racine ; `check_docs` sans erreur.
 - Prompt 07 : reste hors plan : section « Règles » d'`ARCHITECTURE.md` à découper (1187 mots, avertissement préexistant aggravé).
+- Prompt 08 : essai final validé par l'utilisateur (depuis le launcher, puis Godot seul : pause autonome du plan 25) ; plan archivé.
+- Prompt 08 : écart : suite headless complète, `verify-quick` complet, `publish-host` et build Unreal non relancés, décision de l'utilisateur.
 
 ## Prompts
 
@@ -51,4 +53,4 @@ Objectif : en partie, Échap ou le bouton « réglages FFB » du volant fait pas
 - [Prompt 05 — Launcher : pause en jeu](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue du diff](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Documentation](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 07 — essai en jeu
