@@ -99,4 +99,7 @@ public sealed record HostOptions
     public int EscapeKeyCode { get; init; } = GodotEscapeKeyCode;
     /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
     public bool ReplayStartsPaused { get; init; }
+
+    /// <summary>Le jeu est seul écrivain des réglages de son moteur : <see cref="GameHost.Create"/> prend le verrou du dossier (contrat-session.md).</summary>
+    public bool OwnsUserData { get; init; }
 }

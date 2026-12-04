@@ -22,6 +22,8 @@ src/RacingGame.Controls.DirectInput/**	runtime DirectInput|profils, affectations
 src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
 src/RacingGame.ForceFeedback/**	retour de force|FFB :
 src/RacingGame.Frontend/**	frontend :|réglages utilisateur
+src/RacingGame.Host/Options/**	options :|frontière|architecture
+src/RacingGame.Host/Session/**	options :|frontière|architecture
 src/RacingGame.Host/**	host :|frontière|architecture
 src/RacingGame.Session/**	composition de session|adversaires|Replay :
 src/RacingGame.Client/**	frontière|architecture|frontend :
