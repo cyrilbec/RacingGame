@@ -30,6 +30,7 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - Prompt 03 : squelette du support (`HoodMountDynamics`, `HoodMountSampler`, `ConfigureHoodMount`, sans effet) et scénarios « support de caméra capot » écrits ; ils échouent tous sauf l'égalité au bit, attendu jusqu'au prompt 04.
 - Prompt 05 : `CameraRig` reçoit le support (tangage, roulis, ressaut) et le FOV capot (72° par défaut) ; `VehicleView` lit le marqueur `HoodCamera` ; `GameHost` branche le support et publie sa moyenne par image. Sans bloc `hoodCamera`, la pose reste celle d'avant (relecture seule).
 - Prompt 06 : FOV capot réglable (10–100°) et mémorisé dans `VehicleUserSettings.HoodFovDegrees`, action `FreeCameraOp.HoodFov` et SpinBox des contrôles ; `controls.md` à jour, scénarios non exécutés.
+- Prompt 07 : marqueur `HoodCamera` et bloc `visual.hoodCamera` posés sur les 3 voitures, en repli (milieu du capot, 6°, 72°) faute de référence mesurée ; positions estimées, non capturées.
 - Prompt 04 : dynamique du support implémentée (`HoodMountDynamics.Step`, `HoodMountSampler`), avancée dans `PhysicsSession` après les essuie-glaces et publiée dans `VehiclePresentation.HoodMount` ; scénarios « vibreur d'Imola » et « zéro allocation » ajoutés, non exécutés.
 
 ## Prompts
@@ -40,7 +41,7 @@ Objectif : vue capot réaliste pour conduire, calée sur de vraies caméras emba
 - [Prompt 04 — Dynamique du support et pas de la session](prompt-04.md) — Fait — validation différée
 - [Prompt 05 — Marqueur, raccordement et application à la caméra](prompt-05.md) — Fait — validation différée
 - [Prompt 06 — FOV capot réglable et mémorisé](prompt-06.md) — Fait — validation différée
-- [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — À faire — dépend de 01, 06 — essai en jeu
+- [Prompt 07 — Calage des trois voitures sur les références](prompt-07.md) — Fait — validation différée, essai en jeu
 - [Prompt 08 — Insectes et gomme sur l'avant](prompt-08.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 07, 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
