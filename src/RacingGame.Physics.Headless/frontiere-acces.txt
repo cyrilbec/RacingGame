@@ -1,7 +1,6 @@
 Controls/ControlsHost.cs|Controls
 Controls/ControlsHost.cs|ForceFeedback
 Controls/ControlsSimulation.cs|Controls
-Controls/DefaultKeyboardKeys.cs|Controls
 ControlsUi/ControlsScreen.Bindings.cs|Controls
 ControlsUi/ControlsScreen.Capture.cs|Controls
 ControlsUi/ControlsScreen.Devices.cs|Controls

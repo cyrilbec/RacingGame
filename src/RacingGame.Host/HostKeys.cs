@@ -1,3 +1,5 @@
+using RacingGame.Controls;
+
 namespace RacingGame.Host;
 
 /// <summary>
@@ -18,4 +20,35 @@ public static class HostKeys
     public const int F1 = 4194332, F2 = 4194333, F3 = 4194334, F4 = 4194335, F5 = 4194336, F6 = 4194337, F7 = 4194338, F8 = 4194339,
         F9 = 4194340, F10 = 4194341, F11 = 4194342, F12 = 4194343;
     public const int KpSubtract = 4194435, KpAdd = 4194437;
+
+    /// <summary>Éléments du clavier composés par l'hôte (62 touches).</summary>
+    public static IReadOnlyList<InputElement> Elements { get; } = BuildElements();
+
+    /// <summary>Touches du profil clavier créé au premier lancement.</summary>
+    public static KeyboardBindings DefaultKeyboard { get; } = new(Left, Right, Up, Down, Space, R, C, F7, F8, I, V, KpAdd, KpSubtract, F9, F10);
+
+    private static InputElement[] BuildElements()
+    {
+        List<InputElement> list = [];
+        for (char c = 'A'; c <= 'Z'; c++) Add(list, c, c.ToString());
+        for (char c = '0'; c <= '9'; c++) Add(list, c, c.ToString());
+        for (int i = 0; i < 12; i++) Add(list, F1 + i, "F" + (i + 1));
+        Add(list, Space, "Space");
+        Add(list, Escape, "Escape");
+        Add(list, Tab, "Tab");
+        Add(list, Backspace, "Backspace");
+        Add(list, Enter, "Enter");
+        Add(list, Left, "Left");
+        Add(list, Right, "Right");
+        Add(list, Up, "Up");
+        Add(list, Down, "Down");
+        Add(list, Shift, "Shift");
+        Add(list, Ctrl, "Ctrl");
+        Add(list, Alt, "Alt");
+        Add(list, KpAdd, "KpAdd");
+        Add(list, KpSubtract, "KpSubtract");
+        return [.. list];
+    }
+
+    private static void Add(List<InputElement> list, int code, string name) => list.Add(new InputElement(InputKind.Key, code, name, 0, 1));
 }

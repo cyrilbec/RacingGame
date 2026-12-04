@@ -17,10 +17,10 @@ public sealed record ControlsServiceOptions
 {
     public required string UserDataDirectory { get; init; }
     public nint WindowHandle { get; init; }
-    public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
-    public KeyboardBindings DefaultKeyboard { get; init; }
+    public IReadOnlyList<InputElement>? KeyboardElements { get; init; }
+    public KeyboardBindings? DefaultKeyboard { get; init; }
     public Func<int, bool>? IsKeyDown { get; init; }
-    public int EscapeKeyCode { get; init; } = HostOptions.GodotEscapeKeyCode;
+    public int? EscapeKeyCode { get; init; }
     public IReadOnlyList<IControlBackend> Backends { get; init; } = [];
     public bool Focused { get; init; } = true;
     public ForceFeedbackProcessorCatalog? Processors { get; init; }
@@ -64,8 +64,8 @@ public sealed partial class ControlsService : IDisposable
         _mapper = new(_gates);
         _userData = options.UserDataDirectory;
         _isKeyDown = options.IsKeyDown;
-        _escapeKeyCode = options.EscapeKeyCode;
-        _keyboard = new(ControlDefaults.KeyboardDevice, options.KeyboardElements, []);
+        _escapeKeyCode = options.EscapeKeyCode ?? HostKeys.Escape;
+        _keyboard = new(ControlDefaults.KeyboardDevice, options.KeyboardElements ?? HostKeys.Elements, []);
         _store = new(Path.Combine(_userData, "controls"));
         var loaded = _store.Load();
         ProfileNotice = loaded.Warning;
@@ -73,7 +73,7 @@ public sealed partial class ControlsService : IDisposable
             Library = library;
         else
         {
-            ControlProfile profile = ControlDefaults.Keyboard("Clavier", options.DefaultKeyboard);
+            ControlProfile profile = ControlDefaults.Keyboard("Clavier", options.DefaultKeyboard ?? HostKeys.DefaultKeyboard);
             Library = new ProfileLibrary { ActiveProfileId = profile.Id, Profiles = [profile] };
             if (loaded.Warning is null)
             {

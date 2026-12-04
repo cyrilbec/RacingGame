@@ -94,6 +94,7 @@ public partial class RacingGameRoot : Node3D
             HoodMountProvider = () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null,
             Log = Log
         });
+        controls.Game = _host;
         try
         {
             _host.Compose();
@@ -122,6 +123,7 @@ public partial class RacingGameRoot : Node3D
         if (_stageVisual is { } stage && !stage.IsInsideTree()) stage.Free();
         _car = null;
         _stageVisual = null;
+        if (_controls is not null) _controls.Game = null;
         _host?.Dispose();
         _host = null;
     }
@@ -226,6 +228,7 @@ public partial class RacingGameRoot : Node3D
         if (_host is not { } host) return;
         host.Settings.VehicleChanged -= ApplyCameraSettings;
         _roadState?.Clear();
+        if (_controls is not null) _controls.Game = null;
         host.Dispose();
     }
 

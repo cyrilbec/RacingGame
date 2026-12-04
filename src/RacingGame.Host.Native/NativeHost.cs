@@ -28,10 +28,7 @@ internal sealed class NativeHost : IDisposable
         {
             UserDataDirectory = dir,
             WindowHandle = o.WindowHandle,
-            KeyboardElements = NativeKeys.Elements,
-            DefaultKeyboard = NativeKeys.DefaultKeyboard,
             IsKeyDown = o.IsKeyDown ?? (_ => false),
-            EscapeKeyCode = HostOptions.GodotEscapeKeyCode,
             Focused = o.Focused
         });
         GameHost? host = null;

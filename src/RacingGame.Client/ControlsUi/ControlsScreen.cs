@@ -14,7 +14,7 @@ internal sealed partial class ControlsScreen : CanvasLayer
     private static readonly Color Muted = new(0.67f, 0.75f, 0.77f);
     private static readonly Color Accent = new(0.69f, 0.89f, 0.77f);
     private static readonly Color Warning = new(1f, 0.76f, 0.59f);
-    private static readonly ControlProfile Defaults = ControlDefaults.Keyboard("Clavier", DefaultKeyboardKeys.Keys);
+    private static readonly ControlProfile Defaults = ControlDefaults.Keyboard("Clavier", RacingGame.Host.HostKeys.DefaultKeyboard);
     private const int BindingsTab = 0;
     private const int DevicesTab = 1;
     private const int FeedbackTab = 2;

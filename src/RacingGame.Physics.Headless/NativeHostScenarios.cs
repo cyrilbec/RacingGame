@@ -65,7 +65,7 @@ internal static unsafe class NativeHostScenarios
     /// <summary>62 éléments clavier aux codes de Godot 4 et profil par défaut identique à celui du client Godot.</summary>
     public static void VerifyKeys()
     {
-        InputElement[] elements = NativeKeys.Elements;
+        InputElement[] elements = [.. HostKeys.Elements];
         Require(elements.Length == 62, $"{elements.Length} éléments clavier (attendu 62)");
         Require(elements.All(e => e.Kind == InputKind.Key), "tous les éléments doivent être des touches");
         Require(elements.Select(e => e.Code).Distinct().Count() == 62, "codes en double");
@@ -85,7 +85,7 @@ internal static unsafe class NativeHostScenarios
         // Godot.Key : Left, Right, Up, Down, Space, R, C, F7, F8, I, V, KpAdd, KpSubtract, F9, F10 (DefaultKeyboardKeys.Keys).
         KeyboardBindings expected = new(4194319, 4194321, 4194320, 4194322, 32, 82, 67, 4194338, 4194339, 73, 86,
             4194437, 4194435, 4194340, 4194341);
-        Require(NativeKeys.DefaultKeyboard == expected, $"DefaultKeyboard {NativeKeys.DefaultKeyboard} différent de {expected}");
+        Require(HostKeys.DefaultKeyboard == expected, $"DefaultKeyboard {HostKeys.DefaultKeyboard} différent de {expected}");
         Console.WriteLine("    touches natives : 62 éléments, profil clavier par défaut identique à DefaultKeyboardKeys");
     }
 

@@ -33,10 +33,7 @@ public sealed partial class GameHost
             {
                 UserDataDirectory = userData,
                 WindowHandle = _options.WindowHandle,
-                KeyboardElements = _options.KeyboardElements,
-                DefaultKeyboard = _options.DefaultKeyboard,
                 IsKeyDown = _options.IsKeyDown,
-                EscapeKeyCode = _options.EscapeKeyCode,
                 Backends = backends,
                 Processors = _options.ForceFeedbackProcessors,
             });

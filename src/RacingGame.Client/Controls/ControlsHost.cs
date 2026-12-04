@@ -14,10 +14,8 @@ namespace RacingGame.Client.Controls;
 /// </summary>
 public partial class ControlsHost : Node
 {
-    private static readonly InputElement[] Keys = Enum.GetValues<Key>()
-        .Where(key => key is not (Key.None or Key.Special or Key.Unknown))
-        .Distinct().Select(key => new InputElement(InputKind.Key, (int)key, OS.GetKeycodeString(key), 0, 1))
-        .ToArray();
+    /// <summary>Partie en cours : touches et focus passent par elle ; sans partie, directement par le service.</summary>
+    internal GameHost? Game { get; set; }
 
     public static ControlsHost Get(Node context) => context.GetNode<ControlsHost>("/root/ControlsHost");
 
@@ -59,10 +57,7 @@ public partial class ControlsHost : Node
         {
             UserDataDirectory = LegacySettingsImporter.SettingsDirectory,
             WindowHandle = handle,
-            KeyboardElements = Keys,
-            DefaultKeyboard = DefaultKeyboardKeys.Keys,
             IsKeyDown = code => Input.IsPhysicalKeyPressed((Key)code),
-            EscapeKeyCode = (int)Key.Escape,
             Focused = headless || window.HasFocus()
         });
         if (headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal))
@@ -91,13 +86,23 @@ public partial class ControlsHost : Node
     public override void _Input(InputEvent @event)
     {
         if (Service is not null && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: not Key.None } key)
-            Service.NotifyKeyPress((int)key.PhysicalKeycode, Stopwatch.GetTimestamp());
+        {
+            int code = (int)key.PhysicalKeycode;
+            if (Game is { } game) game.NotifyKeyPress(code, Stopwatch.GetTimestamp());
+            else Service.NotifyKeyPress(code, Stopwatch.GetTimestamp());
+        }
     }
 
     public override void _Process(double delta) => Service?.Update(delta);
 
-    private void OnFocusEntered() => Service.SetFocused(true);
-    private void OnFocusExited() => Service.SetFocused(false);
+    private void OnFocusEntered() => SetFocused(true);
+    private void OnFocusExited() => SetFocused(false);
+
+    private void SetFocused(bool focused)
+    {
+        if (Game is { } game) game.SetFocused(focused);
+        else Service.SetFocused(focused);
+    }
 
     public void BeginEditing() => Service.BeginEditing();
     public void EndEditing() => Service.EndEditing();

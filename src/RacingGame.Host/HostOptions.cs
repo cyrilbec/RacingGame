@@ -52,9 +52,6 @@ public readonly record struct ReplayStatus(bool UserPaused, bool Ended, double T
 /// <summary>Tout ce que <see cref="GameHost"/> reçoit du moteur ; aucun type du moteur, aucun chemin « res:// ».</summary>
 public sealed record HostOptions
 {
-    /// <summary>Code de la touche Échap du moteur Godot, réservée à la navigation (valeur par défaut de <see cref="EscapeKeyCode"/>).</summary>
-    public const int GodotEscapeKeyCode = 4194305;
-
     /// <summary>Contenu, dossier utilisateur et moteur (repère des positions publiées).</summary>
     public required HostContent Content { get; init; }
     public required string VehicleId { get; init; }
@@ -77,7 +74,6 @@ public sealed record HostOptions
     public float? DriverMassKg { get; init; }
 
     // Compléments relevés par le prompt 01.
-    public IReadOnlyList<InputElement> KeyboardElements { get; init; } = [];
     public float RubberLevel { get; init; }
     public HostConditions Conditions { get; init; } = HostConditions.Dry;
     internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
@@ -92,11 +88,8 @@ public sealed record HostOptions
     public RacingGame.ForceFeedback.ForceFeedbackProcessorCatalog? ForceFeedbackProcessors { get; init; }
 
     // Compléments du prompt 10 (la fabrique ControlsService en a besoin hors moteur).
-    /// <summary>Touches du profil clavier créé au premier lancement (codes du moteur) ; sans valeur, touches non assignées.</summary>
-    public KeyboardBindings DefaultKeyboard { get; init; }
     /// <summary>État d'une touche physique (code du moteur) ; null = le clavier ne remonte que des appuis (<see cref="GameHost.NotifyKeyPress"/>).</summary>
     public Func<int, bool>? IsKeyDown { get; init; }
-    public int EscapeKeyCode { get; init; } = GodotEscapeKeyCode;
     /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
     public bool ReplayStartsPaused { get; init; }
 
