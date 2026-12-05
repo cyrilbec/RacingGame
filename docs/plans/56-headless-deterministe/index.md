@@ -31,11 +31,13 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Prompt 01 : lanceur `SuiteRunner` (un processus par contrôle, `RG_JOBS`/`RG_ORDER`/`RG_RESULTS`/`RG_CULTURE`, empreintes, `--bench`, `--run-check`), registre `CheckRegistry` (`Run`/`RunTuned`/`Bench`), `HeadlessEnvironment` (`Apply`, `Guard`, `Until`) ; suite complète 204,4 s (référence séquentielle 950,4 s ; répartition de `verify.ps1` 187,7 s sans le chrono d'Imola), 421 bloquants + 11 au banc, 7 échecs préexistants inchangés.
 - Prompt 01 : horloges `VirtualClock`, `SteppingClock` ; injection `RealtimeLoopOptions.Clock`, `RealtimePhysicsLoop.IsParked`, `PhysicsSession.Clock`, `ConfiguredDriver.Clock`, `OptimalLapOptions.Clock`, `IDeadlineWaiter` ; `RealtimeLoopScenarios` et `OptimalLapScenarios` en temps virtuel, empreintes identiques en ordre mélangé et en `fr-FR`.
 - Prompt 01 : `RG_SHARD` n'existe plus : `tools/verify.ps1` (donc `verify-quick.ps1`) est inutilisable jusqu'au prompt 08, placé en tête pour cette raison ; passes de référence au repos n° 2 et sous charge non faites (remplacées par la preuve).
+- Prompt 08 : `verify.ps1` lance `headless suite` puis `headless banc` (`-Bench` ou diff concerné, sinon AVERT) ; `compare-headless.ps1` et `headless-proof.ps1` (`-Quick`, `-Passes`, `-OutputDirectory`) ; `CheckFilter.NoMatchMessage` sans `shardCount` ; `verify-quick -HeadlessOnly` : suite 153 s, banc 69 s, total 233 s ; `check_docs.py` : 6 erreurs préexistantes.
+- Prompt 08 : preuve rapide (`artifacts/headless-proof/20261205-061100/`) : repos 151 et 148 s, charge 303 s, mélange 179 s ; mêmes 27 libellés en écart d'empreinte (solveur, calibrage réel, adversaires, émissions coût, pare-brise, cinématique, natif, hôte et frontière, enregistrement, aéro active, température pneu, vibrations habitacle) ; `pare-brise simulé : budget` échoue sous charge (prompts 05 et 09).
 
 ## Prompts
 
 - [Prompt 01 — Référence, audit, conception, lanceur et premiers contrôles en temps virtuel](prompt-01.md) — Fait
-- [Prompt 08 — Scripts : validation, comparaison, preuve](prompt-08.md) — À faire — dépend de 01
+- [Prompt 08 — Scripts : validation, comparaison, preuve](prompt-08.md) — Fait — dépend de 01
 - [Prompt 02 — Temps virtuel : boucle, FFB, pilote](prompt-02.md) — À faire — dépend de 08
 - [Prompt 03 — Temps virtuel : hôte et frontière](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — À faire — dépend de 03
