@@ -42,6 +42,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 07 : famille `grillage` active dès Haut (3 matériaux, 10 surfaces) ; gpu_ms tour06 17,15, lot-pneus 19,76, sans hausse mesurable. `verify_stage_materials.gd` PASS. Essais en jeu restants : scintillement de la maille, ombres ajourées au soleil bas, barreaux METALBARS.
 - Prompt 08 : `SlabJointField` (9 valeurs du contrat, 0 octet alloué sur 10 000 requêtes), chargé si `slabs.json` existe ; rien branché au solveur. `RG_ONLY` dalles, dents et frontière passent.
 - Prompt 08 : `json` échoue sur `stage:daytona`, préexistant (vérifié par `git stash` par l'agent). Aucun essai en jeu restant.
+- Prompt 09 : relevé de Sebring, 625 joints sur 4 matériaux (`slabs.json`, 625 rubans `joint`) ; pas ≤ 0,99 m ; saut médian 0,48 mm, marches non portées par le maillage. Alignement texture 0,37 cm. `test_build_slabs.py` 3/3 et `RG_ONLY="dalles :"` 4/4 passent.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -54,7 +55,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — Fait — dépend de 04, 05 — essai en jeu
 - [Prompt 07 — Grillages et câbles](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Champ des joints de dalles](prompt-08.md) — Fait
-- [Prompt 09 — Relevé des joints de Sebring](prompt-09.md) — À faire — dépend de 04, 08
+- [Prompt 09 — Relevé des joints de Sebring](prompt-09.md) — Fait — dépend de 04, 08
 - [Prompt 10 — Joints dans le solveur](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 - [Prompt 11 — Aspect du béton et rubans](prompt-11.md) — À faire — dépend de 01, 09
 - [Prompt 12 — Gomme déposée et traces de freinage](prompt-12.md) — À faire — dépend de 11
