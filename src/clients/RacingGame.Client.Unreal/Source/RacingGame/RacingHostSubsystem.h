@@ -53,6 +53,8 @@ public:
 	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
 	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */
 	int32 CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const;
+	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */
+	void TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps);
 	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
 	void TakeSkidPoints(TArray<rg_skid_point>& Out);
 	/** Message à l'écran (ARacingHud) : contenu non importé, verrou refusé, session illisible. Vide = aucun. */
@@ -88,6 +90,9 @@ private:
 	TUniquePtr<rg_frame_view> View;
 	// Points de traces en attente de TakeSkidPoints (plafonnés à 65 536 : les plus anciens sont retirés).
 	TArray<rg_skid_point> PendingSkidPoints;
+	// Événements des écrans de bord en attente de TakeDashboardEvents (8 messages au plus).
+	TArray<FString> PendingCockpitMessages;
+	int32 PendingPageSteps = 0;
 	// Rappel de journal possible depuis un autre thread : file multi-producteurs, vidée sur le thread du jeu.
 	TQueue<TPair<int32, FString>, EQueueMode::Mpsc> LogQueue;
 	// Chaînes d'options : valables pendant rg_host_create seulement (copiées par l'hôte).

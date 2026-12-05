@@ -19,20 +19,20 @@ internal static unsafe partial class NativeHostScenarios
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
-            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 344,
+            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 384,
                 $"tailles : rg_wiper_blade_info {sizeof(RgWiperBladeInfo)} (32), rg_display_info {sizeof(RgDisplayInfo)} (72), " +
-                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (344)");
+                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (384)");
             SessionInfo session = reference.Host.Info;
             RgVehicleVisualInfo* info = null;
             Require(vehicleVisual(handle, 0, &info) == 0 && info != null, $"rg_host_vehicle_visual : {LastError()}");
             RgVehicleVisualInfo* again = null;
             Require(vehicleVisual(handle, 0, &again) == 0 && again == info, "second appel : même pointeur attendu");
-            CheckVisual(info, session.Vehicle.Visual);
+            CheckVisual(info, session.Vehicle.Visual, session.Vehicle.Dynamics);
             for (int i = 0; i < session.Opponents.Count; i++)
             {
                 RgVehicleVisualInfo* opponent = null;
                 Require(vehicleVisual(handle, i + 1, &opponent) == 0 && opponent != null, $"adversaire {i + 1} : {LastError()}");
-                CheckVisual(opponent, session.Opponents[i].Visual);
+                CheckVisual(opponent, session.Opponents[i].Visual, session.Opponents[i].Dynamics);
             }
             RgVehicleVisualInfo* none = null;
             Require(session.Opponents.Count == 0, "session sans adversaire attendue");
@@ -49,7 +49,8 @@ internal static unsafe partial class NativeHostScenarios
                 LapTimerDisplay = new DashboardDisplayInfo("chrono", 320, 160, [0.1f, 0.2f], [0.3f, 0.4f], true, "mise en page", ["p1", "p2"], "p2"),
                 RainLight = new RainLightInfo("feu", true, 4f),
             };
-            using (VehicleVisualBlock block = VehicleVisualBlock.Build(full)) CheckVisual(block.Info, full);
+            VehicleDynamicsInfo dynamics = session.Vehicle.Dynamics with { EngineMapNames = ["pluie", "course"] };
+            using (VehicleVisualBlock block = VehicleVisualBlock.Build(full, dynamics)) CheckVisual(block.Info, full, dynamics);
             Console.WriteLine($"    visuel du véhicule : sizeof {sizeof(RgVehicleVisualInfo)}, {info->SideMirrorCount} rétroviseurs latéraux, " +
                 $"{info->CabinCount} pièces d'habitacle, {info->DamageZoneCount} zones, {info->WiperCount} balais, " +
                 $"écrans '{Str(info->Dashboard.Node)}' ({info->Dashboard.PageCount} pages) et '{Str(info->LapTimer.Node)}', feu '{Str(info->RainLightNode)}'");
@@ -61,8 +62,16 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    private static void CheckVisual(RgVehicleVisualInfo* v, VehicleVisualInfo e)
+    private static void CheckVisual(RgVehicleVisualInfo* v, VehicleVisualInfo e, VehicleDynamicsInfo d)
     {
+        RequireBits(v->IdleRpm, d.EngineIdleRpm, "idle_rpm");
+        RequireBits(v->RedlineRpm, d.EngineRedlineRpm, "redline_rpm");
+        RequireBits(v->WaterAlarmC, d.WaterAlarmC, "water_alarm_c");
+        RequireBits(v->OilAlarmC, d.OilAlarmC, "oil_alarm_c");
+        RequireBits(v->FuelCapacityKg, d.FuelCapacityKg, "fuel_capacity_kg");
+        RequireBits(v->FuelDensityKgPerL, d.FuelDensityKgPerLiter, "fuel_density_kg_per_l");
+        RequireBits(v->PitLimitKph, d.PitLimitKph, "pit_limit_kph");
+        RequireStrings(v->EngineMapNames, v->EngineMapCount, d.EngineMapNames, "engine_map_names");
         Require(v->StructSize == (uint)sizeof(RgVehicleVisualInfo), $"struct_size {v->StructSize}");
         RequireBits(v->ImportedWheelRadiusM, e.ImportedWheelRadiusMeters, "imported_wheel_radius_m");
         RequireBits(v->ImportedFrontWheelRadiusM, e.ImportedFrontWheelRadiusMeters, "imported_front_wheel_radius_m");

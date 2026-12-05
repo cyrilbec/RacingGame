@@ -12,13 +12,16 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 7
+#define RG_API_VERSION 8
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
 #define RG_EVENT_COCKPIT           2
 #define RG_EVENT_SIMULATION_FAULT  3
 #define RG_EVENT_QUIT_REQUESTED    4
+
+#define RG_ACTION_DASHBOARD_PAGE_NEXT     7   /* rg_host_event.action (kind RG_EVENT_ACTION) = HostAction */
+#define RG_ACTION_DASHBOARD_PAGE_PREVIOUS 8
 
 #define RG_PAUSE_RUNNING           0
 #define RG_PAUSE_PAUSED            1
@@ -204,6 +207,11 @@ typedef struct rg_vehicle_visual_info {
     float cabin_size_m[3];
     float cabin_ambient_rgb[3];              /* couleur ambiante 0 a 1 (sRGB, comme le manifeste) */
     float cabin_ambient_energy, cabin_reflection_intensity;
+    /* Limites du vehicule lues par les ecrans de bord (VehicleDynamicsInfo, = DashboardScreenLimits de Godot) ; API v8. */
+    float idle_rpm, redline_rpm, water_alarm_c, oil_alarm_c;
+    float fuel_capacity_kg, fuel_density_kg_per_l, pit_limit_kph;
+    int32_t engine_map_count;                /* 0 = aucune cartographie nommee */
+    const char* const* engine_map_names;
 } rg_vehicle_visual_info;
 
 #if INTPTR_MAX == INT64_MAX
@@ -229,11 +237,11 @@ _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_ove
 #  ifdef __cplusplus
 static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-static_assert(sizeof(rg_vehicle_visual_info) == 344, "rg_vehicle_visual_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 384, "rg_vehicle_visual_info");
 #  else
 _Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 _Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-_Static_assert(sizeof(rg_vehicle_visual_info) == 344, "rg_vehicle_visual_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 384, "rg_vehicle_visual_info");
 #  endif
 #endif
 

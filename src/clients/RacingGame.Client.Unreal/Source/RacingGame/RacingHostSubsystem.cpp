@@ -232,6 +232,16 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 			Notice = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items)));
 			NoticeUntilSeconds = FPlatformTime::Seconds() + 2.0;
 		}
+		else if (Event.kind == RG_EVENT_COCKPIT)
+		{
+			Event.text.items[sizeof(Event.text.items) - 1] = 0;
+			if (PendingCockpitMessages.Num() >= 8) PendingCockpitMessages.RemoveAt(0);
+			PendingCockpitMessages.Add(FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items))));
+		}
+		else if (Event.kind == RG_EVENT_ACTION && (Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT || Event.action == RG_ACTION_DASHBOARD_PAGE_PREVIOUS))
+		{
+			PendingPageSteps += Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT ? 1 : -1;
+		}
 		else
 		{
 			UE_LOG(LogRacingHost, Log, TEXT("Evenement hote : kind=%d action=%d value=%f"), (int32)Event.kind, (int32)Event.action, (double)Event.value);
@@ -314,6 +324,14 @@ const rg_vehicle_visual_info* URacingHostSubsystem::GetVehicleVisual(int32 Vehic
 		return nullptr;
 	}
 	return Visual;
+}
+
+void URacingHostSubsystem::TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps)
+{
+	OutMessages = MoveTemp(PendingCockpitMessages);
+	PendingCockpitMessages.Reset();
+	OutPageSteps = PendingPageSteps;
+	PendingPageSteps = 0;
 }
 
 void URacingHostSubsystem::TakeSkidPoints(TArray<rg_skid_point>& Out)
@@ -428,6 +446,8 @@ void URacingHostSubsystem::DestroyHost()
 	Host = nullptr;
 	bStarted = false;
 	bHasView = false;
+	PendingCockpitMessages.Reset();
+	PendingPageSteps = 0;
 	SessionInfo = nullptr;
 	PendingSkidPoints.Reset();
 	Api.Destroy(H);

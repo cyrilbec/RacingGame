@@ -537,9 +537,50 @@ return max(Texture2DSampleLevel(Tex, TexSampler, uv, 0).rgb, 0.0) * Luminance * 
     return not manquants and instructions > 0
 
 
+def build_dash_screen():
+    """Écran de bord (plan 53, contrat-habitacle.md, « Écrans ») : la toile (sRGB écrit tel quel dans une cible à gamma 1) est
+    émise à Nits cd/m², sans reflet (écran « unshaded » de Godot). UV du maillage échangées si Transposed, puis
+    (uv - UvOrigin) / UvSize ; noir hors de [0, 1]."""
+    nom = "M_RgDashScreen"
+    m = rg.create_material(nom, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
+    m.set_editor_property("two_sided", True)
+    try:
+        m.set_editor_property("has_pixel_animation", True)   # TSR : l'image change sur une surface immobile
+    except Exception as e:  # noqa: BLE001
+        rg.log(f"{nom} sans has_pixel_animation : {e}")
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1700, 0)
+    origin = vector(m, "UvOrigin", (0, 0, 0), 200)
+    size = vector(m, "UvSize", (1, 1, 0), 400)
+    transposed = scalar(m, "Transposed", 0.0, 600)
+    nits = scalar(m, "Nits", 250.0, 800)
+    tex = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1400, 1000)
+    tex.set_editor_property("parameter_name", "ScreenTex")
+    tex.set_editor_property("texture", unreal.load_asset(NOIR))
+    color = rg.custom(m, """float2 uv = Transposed > 0.5 ? UV.yx : UV;
+float2 p = (uv - O) / S;
+float2 s = saturate(p);
+float3 c = Texture2DSample(Tex, TexSampler, s).rgb;
+c = lerp(c / 12.92, pow(max(c + 0.055, 0.0) / 1.055, 2.4), step(0.04045, c));
+return all(p == s) ? c * Nits : float3(0.0, 0.0, 0.0);""", FLOAT3,
+                      [("UV", uv, ""), ("O", origin, ""), ("S", size, ""), ("Transposed", transposed, ""), ("Tex", tex, ""),
+                       ("Nits", nits, "")], x=-900, y=0)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    rg.connect_property(constant(m, 0.0, 600), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(constant(m, 0.0, 700), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(constant(m, 1.0, 800), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    if not rg.finish(m):
+        return False
+    noms = {str(n) for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)) for n in lst}
+    manquants = [n for n in ("ScreenTex", "UvOrigin", "UvSize", "Transposed", "Nits") if n not in noms]
+    instructions = MEL.get_statistics(m).num_pixel_shader_instructions
+    rg.log(f"{nom} instructions={instructions} manquants={','.join(manquants) or 'aucun'}")
+    return not manquants and instructions > 0
+
+
 def build_all():
     ok = build_water_film_step()
     ok = build_mirror() and ok
+    ok = build_dash_screen() and ok
     ok = build_windscreen_drop() and ok
     ok = build_windscreen() and ok
     for name, build, attendus in MAITRES:

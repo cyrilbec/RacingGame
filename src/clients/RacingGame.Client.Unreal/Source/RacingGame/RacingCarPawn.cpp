@@ -1,4 +1,5 @@
 #include "RacingCarPawn.h"
+#include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
@@ -374,6 +375,13 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;
 		});
+		Dashboard = NewObject<URacingDashboard>(this, TEXT("Dashboard"));
+		Dashboard->RegisterComponent();
+		Dashboard->Build(*VisualInfo, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
 	}
 
 	// Ancrages comme VehicleView (Godot) : boîtes des maillages dans le repère du modèle, la carrosserie sans les roues.
@@ -742,6 +750,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	}
 	else if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
 	PresentMirrors(View);
+	PresentDashboard(View);
 }
 
 void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
@@ -756,6 +765,18 @@ void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
 			+ FVector(View.camera.seat_forward_meters * 100.0, 0.0, View.camera.seat_up_meters * 100.0);
 	Frame.RearCameraBody = RearCameraBodyCm;
 	Mirrors->Present(Frame);
+}
+
+void ARacingCarPawn::PresentDashboard(const rg_frame_view& View)
+{
+	if (!Dashboard) return;
+	TArray<FString> Messages;
+	int32 PageSteps = 0;
+	if (HostSubsystem) HostSubsystem->TakeDashboardEvents(Messages, PageSteps);
+	if (PageSteps != 0) Dashboard->StepPage(PageSteps);
+	if (Messages.Num() > 0) Dashboard->Notify(Messages.Last());
+	// Comme Godot (ShowsInterior) : les écrans ne sont redessinés qu'en vue intérieure.
+	Dashboard->Present(View, View.camera.view_index == 2 && View.camera.free_active == 0);
 }
 
 bool ARacingCarPawn::SetCenterMirrorView(float VerticalFovDeg)

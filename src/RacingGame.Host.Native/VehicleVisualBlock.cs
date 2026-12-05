@@ -54,6 +54,9 @@ internal unsafe struct RgVehicleVisualInfo
     public fixed float CabinSizeM[3];
     public fixed float CabinAmbientRgb[3];
     public float CabinAmbientEnergy, CabinReflectionIntensity;
+    public float IdleRpm, RedlineRpm, WaterAlarmC, OilAlarmC, FuelCapacityKg, FuelDensityKgPerL, PitLimitKph;
+    public int EngineMapCount;
+    public byte** EngineMapNames;
 }
 
 /// <summary>
@@ -69,15 +72,16 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     /// <summary>Pointeur de la structure ; valable jusqu'à <see cref="Dispose"/>.</summary>
     public RgVehicleVisualInfo* Info => (RgVehicleVisualInfo*)_block;
 
-    public static VehicleVisualBlock Build(VehicleVisualInfo visual)
+    public static VehicleVisualBlock Build(VehicleVisualInfo visual, VehicleDynamicsInfo dynamics)
     {
         ArgumentNullException.ThrowIfNull(visual);
-        nuint size = Write(visual, null);
+        ArgumentNullException.ThrowIfNull(dynamics);
+        nuint size = Write(visual, dynamics, null);
         byte* block = (byte*)NativeMemory.AlignedAlloc(size, 16);
         try
         {
             NativeMemory.Clear(block, size);
-            Write(visual, block);
+            Write(visual, dynamics, block);
         }
         catch
         {
@@ -88,7 +92,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     }
 
     /// <summary>Écrit dans <paramref name="block"/> (ou compte seulement s'il est nul) et rend la taille totale.</summary>
-    private static nuint Write(VehicleVisualInfo v, byte* block)
+    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, byte* block)
     {
         nuint pos = 0;
         byte* Alloc(nuint size, nuint align)
@@ -179,6 +183,15 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             RainLightNode = Str(v.RainLight?.Node),
             RainLightBlink = v.RainLight?.Blink == true ? 1 : 0,
             RainLightHz = v.RainLight?.FrequencyHz ?? 0f,
+            IdleRpm = d.EngineIdleRpm,
+            RedlineRpm = d.EngineRedlineRpm,
+            WaterAlarmC = d.WaterAlarmC,
+            OilAlarmC = d.OilAlarmC,
+            FuelCapacityKg = d.FuelCapacityKg,
+            FuelDensityKgPerL = d.FuelDensityKgPerLiter,
+            PitLimitKph = d.PitLimitKph,
+            EngineMapCount = d.EngineMapNames.Count,
+            EngineMapNames = Strings(d.EngineMapNames),
         };
         if (v.CabinLighting is { } cabin)
         {

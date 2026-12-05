@@ -98,7 +98,8 @@ internal sealed class NativeHost : IDisposable
         if (vehicle < 0 || vehicle > info.Opponents.Count)
             throw new ArgumentOutOfRangeException(nameof(vehicle), $"véhicule {vehicle} hors bornes (0 à {info.Opponents.Count}).");
         _visuals ??= new VehicleVisualBlock?[info.Opponents.Count + 1];
-        return (_visuals[vehicle] ??= VehicleVisualBlock.Build((vehicle == 0 ? info.Vehicle : info.Opponents[vehicle - 1]).Visual)).Info;
+        VehicleInfo source = vehicle == 0 ? info.Vehicle : info.Opponents[vehicle - 1];
+        return (_visuals[vehicle] ??= VehicleVisualBlock.Build(source.Visual, source.Dynamics)).Info;
     }
 
     /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>

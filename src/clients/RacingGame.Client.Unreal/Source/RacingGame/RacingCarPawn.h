@@ -11,6 +11,7 @@
 
 class UCameraComponent;
 class UMaterialInstanceDynamic;
+class URacingDashboard;
 class URacingMirrors;
 class URacingHostSubsystem;
 
@@ -95,6 +96,8 @@ private:
 	void PushSurfaceState();
 	/** Rétroviseurs : actifs en vue intérieure de l'hôte, sans caméra libre, regard arrière ni pose forcée. */
 	void PresentMirrors(const rg_frame_view& View);
+	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
+	void PresentDashboard(const rg_frame_view& View);
 	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
 	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
@@ -104,6 +107,7 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
 	UPROPERTY() TObjectPtr<URacingMirrors> Mirrors;
+	UPROPERTY() TObjectPtr<URacingDashboard> Dashboard;
 	/** Ancrage de caméra arrière, repère de la caisse (cm). */
 	FVector RearCameraBodyCm = FVector::ZeroVector;
 	/** Champ vertical de la vue « retro » (0 : inactive). */

@@ -558,12 +558,13 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 7), ("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 8), ("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_TEXTURE_R8", (int)HostTextureFormat.R8), ("RG_TEXTURE_RGB8", (int)HostTextureFormat.Rgb8),
         ("RG_EVENT_ACTION", (int)HostEventKind.Action), ("RG_EVENT_NOTICE", (int)HostEventKind.Notice), ("RG_EVENT_COCKPIT", (int)HostEventKind.Cockpit),
         ("RG_EVENT_SIMULATION_FAULT", (int)HostEventKind.SimulationFault), ("RG_EVENT_QUIT_REQUESTED", (int)HostEventKind.QuitRequested),
+        ("RG_ACTION_DASHBOARD_PAGE_NEXT", (int)HostAction.DashboardPageNext), ("RG_ACTION_DASHBOARD_PAGE_PREVIOUS", (int)HostAction.DashboardPagePrevious),
         ("RG_PAUSE_RUNNING", (int)HostPauseState.Running), ("RG_PAUSE_PAUSED", (int)HostPauseState.Paused),
         ("RG_PAUSE_RESUMING", (int)HostPauseState.Resuming), ("RG_PAUSE_IN_LAUNCHER", (int)HostPauseState.PausedInLauncher),
         ("RG_POINTER_MOVE", (int)HostPointerEvent.Move), ("RG_POINTER_WHEEL", (int)HostPointerEvent.Wheel),
