@@ -19,12 +19,12 @@ Objectif : donner au décor Unreal des sols à couches qui se mouillent, de l'he
 - [contrat-sols.md](contrat-sols.md) : humidité globale, maîtres de sol, re-parentage, arbres, herbe.
 
 ## Acquis
-
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : MPC_RgWeather (OffRoadWetness) et MF_RgWetGround générés ; ARacingEnvironment::Tick écrit look.off_road_wetness et journalise RG_ENV mouille (0,129 → 0,990 sous pluie).
+- Prompt 01 : rugosité bornée après le facteur (contrat, appliqué) alors que Godot borne avant ; MF_RgWetGround à brancher au prompt 02.
 
 ## Prompts
 
-- [Prompt 01 — Humidité globale du sol](prompt-01.md) — À faire
+- [Prompt 01 — Humidité globale du sol](prompt-01.md) — Fait
 - [Prompt 02 — Maîtres de sol et re-parentage](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Arbres de Sebring](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Herbe en brins](prompt-04.md) — À faire — dépend de 02 — essai en jeu
