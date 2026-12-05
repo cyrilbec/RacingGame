@@ -10,6 +10,7 @@ Clés existantes : `families` (`family`, `match` ; première gagnante), `opaque`
 |---|---|
 | `"familiesMinQuality":"Haut"` | familles actives dès Haut (défaut : Ultra seul) |
 | `"grass":{"style":2}` | nouvelle herbe et bordure de terre |
+| `"grass":{"style":2,"tint":0.3}` | `tint` (0 à 0,5) : plages de teinte du sol de plusieurs centaines de mètres, sèches ou vertes (global `rg_ground_tint`, remis à 0 sans clé) |
 | `"slabs":{"tint":0.08,"cells":{"ac_ml_7":[4,8]}}` | teinte propre à chaque dalle de béton (cellules de joints par tuile UV, par matériau multicouche) |
 | `"look":{"exposure":1.3,"ssaoIntensity":…,"contactShadows":…}` | réglages de lumière propres au circuit |
 

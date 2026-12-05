@@ -70,6 +70,10 @@ rg_verge_window={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+rg_ground_tint={
+"type": "float",
+"value": 0.0
+}
 rg_offroad_wetness={
 "type": "float",
 "value": 0.0

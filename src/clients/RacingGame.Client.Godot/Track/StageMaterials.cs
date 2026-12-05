@@ -208,6 +208,7 @@ internal static partial class StageMaterials
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         int style = ReadGrassStyle(packageDirectory);
+        RenderingServer.GlobalShaderParameterSet("rg_ground_tint", ReadGrassTint(packageDirectory));
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
         List<ShaderMaterial> blades = [];
         List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
@@ -283,6 +284,25 @@ internal static partial class StageMaterials
                     field.AddRoad(mesh, surface, ToRoot(instance, visual));
                 }
             }
+        }
+    }
+
+    /// <summary>Clé <c>grass.tint</c> de <c>materials_look.json</c> : amplitude des plages de teinte du sol, 0 à 0,5. Absente : 0 (rien ne change).</summary>
+    private static float ReadGrassTint(string packageDirectory)
+    {
+        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
+        if (!FileAccess.FileExists(path)) return 0f;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            return root.TryGetProperty("grass", out JsonElement grass) && grass.TryGetProperty("tint", out JsonElement tint)
+                ? Math.Clamp(tint.GetSingle(), 0f, 0.5f) : 0f;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            GD.PushWarning($"{path}: grass tint is unreadable: {ex.Message}");
+            return 0f;
         }
     }
 
