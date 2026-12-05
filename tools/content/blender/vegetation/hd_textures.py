@@ -64,6 +64,18 @@ TOP_W = [0.25, 0.37, 0.27, 0.11]
 UNDER = [_s(103, 115, 87), _s(120, 131, 101), _s(138, 147, 117)]
 TWIG = _s(84, 71, 57)
 
+# réglages du chêne de Virginie ; une essence les remplace par les clés de PARAMS["textures"]
+TEX = {
+    "top": TOP, "top_w": TOP_W, "under": UNDER, "twig": TWIG,
+    "rib_top": _s(128, 140, 76), "rib_under": _s(160, 164, 122),
+    "leaf_length": (64, 98), "leaf_aspect": (0.38, 0.50), "leaf_shape": (2.2, 0.13),  # exposant du bord, obovale
+    "under_share": (0.07, 0.14, 0.20, 0.62),  # part de revers de chacun des quatre rameaux
+    "bark_cells": ((15, 4), (19, 22)),  # crêtes verticales, fentes transversales
+    "bark_stops": (0.0, 0.22, 0.5, 0.75, 1.0),
+    "bark_colors": ((34, 29, 25), (49, 43, 37), (66, 59, 52), (82, 76, 68), (104, 99, 91)),
+    "bark_warm": (0.025, 0.010, -0.003), "bark_lichen": (0.50, 0.53, 0.43),
+}
+
 
 class Canvas:
     def __init__(self, size):
@@ -111,7 +123,7 @@ class Canvas:
         rgb = col * (0.75 + 0.35 * nz)[..., None]
         self.over(sl, cov, rgb, nrm)
 
-    def leaf(self, cx, cy, ang, length, width, col, rib, tilt, cup, light):
+    def leaf(self, cx, cy, ang, length, width, col, rib, tilt, cup, light, shape=(2.2, 0.13)):
         half = length * 0.5
         c, s = math.cos(ang), math.sin(ang)
         off = 7.0  # ombre portée sur les feuilles du dessous
@@ -126,7 +138,7 @@ class Canvas:
             return
         sl, dx, dy = win
         u, v = (dx * c + dy * s) / half, -dx * s + dy * c
-        w = width * 0.5 * np.sqrt(np.clip(1 - np.abs(u) ** 2.2, 0, 1)) * (1 + 0.13 * u)  # elliptique, un peu obovale
+        w = width * 0.5 * np.sqrt(np.clip(1 - np.abs(u) ** shape[0], 0, 1)) * (1 + shape[1] * u)  # elliptique, un peu obovale
         cov = np.clip(w - np.abs(v) + 0.5, 0, 1) * np.clip((1 - np.abs(u)) * half + 0.5, 0, 1)
         if not cov.any():
             return
@@ -145,7 +157,7 @@ class Canvas:
         self.over(sl, cov, rgb, nrm)
 
 
-def _spray(rng, under_share):
+def _spray(rng, under_share, tex=TEX):
     """Un rameau : axe, ramilles alternes, feuilles par bouquets, bouquet terminal."""
     S = CELL
     can = Canvas(S)
@@ -166,8 +178,8 @@ def _spray(rng, under_share):
         return e <= lim
 
     def add_leaf(p, ang, depth):
-        length = rng.uniform(64, 98)
-        width = length * rng.uniform(0.38, 0.50)
+        length = rng.uniform(*tex["leaf_length"])
+        width = length * rng.uniform(*tex["leaf_aspect"])
         c = p + np.array([math.cos(ang), math.sin(ang)]) * (length * 0.5 + rng.uniform(5, 14))
         tip = c + np.array([math.cos(ang), math.sin(ang)]) * length * 0.52
         side = np.array([-math.sin(ang), math.cos(ang)]) * width * 0.55
@@ -218,23 +230,23 @@ def _spray(rng, under_share):
                 twig(pts[m], ang + rng.choice([-1, 1]) * rng.uniform(0.5, 1.0), S * rng.uniform(0.09, 0.19), 3.5, 2,
                      depth + rng.uniform(-0.2, 0.2))
     for p0, p1, r0, r1 in twigs:
-        can.segment(p0, p1, r0, r1, TWIG)
+        can.segment(p0, p1, r0, r1, tex["twig"])
     leaves.sort(key=lambda e: e[0])
     lo, hi = leaves[0][0], leaves[-1][0]
     for depth, p, c, ang, length, width in leaves:
         z = (depth - lo) / (hi - lo)
         under = rng.random() < under_share
         if under:
-            col = UNDER[int(rng.integers(len(UNDER)))] * rng.uniform(0.92, 1.06)
-            rib, cup = _s(160, 164, 122), -0.30
+            col = tex["under"][int(rng.integers(len(tex["under"])))] * rng.uniform(0.92, 1.06)
+            rib, cup = tex["rib_under"], -0.30
         else:
-            col = TOP[int(rng.choice(4, p=TOP_W))] * rng.uniform(0.9, 1.12)
-            rib, cup = _s(128, 140, 76), 0.34
+            col = tex["top"][int(rng.choice(len(tex["top"]), p=tex["top_w"]))] * rng.uniform(0.9, 1.12)
+            rib, cup = tex["rib_top"], 0.34
         if rng.random() < 0.012:
             col, rib = _s(138, 118, 52), _s(160, 140, 80)  # feuille jaunie
-        can.segment(p, c - np.array([math.cos(ang), math.sin(ang)]) * length * 0.42, 1.8, 1.4, TWIG * 1.25)
+        can.segment(p, c - np.array([math.cos(ang), math.sin(ang)]) * length * 0.42, 1.8, 1.4, tex["twig"] * 1.25)
         tilt = (rng.normal(0, 0.30), rng.normal(0, 0.34))
-        can.leaf(c[0], c[1], ang, length, width, col, rib, tilt, cup, 0.66 + 0.46 * z)
+        can.leaf(c[0], c[1], ang, length, width, col, rib, tilt, cup, 0.66 + 0.46 * z, tex["leaf_shape"])
     return can, len(leaves)
 
 
@@ -288,14 +300,14 @@ def _fit_hexagon(alpha):
     return [(float(u), float(v)) for u, v in poly], float(left[0] + right[0])
 
 
-def foliage_atlas(seed, out_dir):
+def foliage_atlas(seed, out_dir, tex=TEX):
     """Atlas 2x2 : trois rameaux vus de dessus, le quatrième montrant surtout le revers gris-vert."""
     rng = np.random.default_rng(seed)
     color = np.zeros((ATLAS, ATLAS, 4), np.float32)
     normal = np.zeros((ATLAS, ATLAS, 3), np.float32)
     polys, stats = [], []
-    for i, under in enumerate((0.07, 0.14, 0.20, 0.62)):
-        can, n_leaves = _spray(rng, under)
+    for i, under in enumerate(tex["under_share"]):
+        can, n_leaves = _spray(rng, under, tex)
         cx, cy = i % 2, i // 2
         sl = (slice(cy * CELL, (cy + 1) * CELL), slice(cx * CELL, (cx + 1) * CELL))
         poly, area = _fit_hexagon(can.a)
@@ -345,13 +357,14 @@ def _smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def bark_textures(seed, out_dir, w=1024, h=2048):
+def bark_textures(seed, out_dir, w=1024, h=2048, tex=TEX):
     """Écorce gris-brun foncé à crêtes verticales et sillons profonds. 1,2 m x 2,4 m, raccordable."""
     rng = np.random.default_rng(seed + 1)
     wx = periodic_noise(rng, h, w, 0.008, 0.004) * 11 + periodic_noise(rng, h, w, 0.05, 0.025) * 4.5
     wy = periodic_noise(rng, h, w, 0.012, 0.012) * 12
-    edge, ident = _cells(w, h, 15, 4, rng, wx, wy)      # longues crêtes verticales (8 cm x 60 cm)
-    edge2, _ = _cells(w, h, 19, 22, rng, wx * 1.2, wy)  # fentes transversales
+    (ax, ay), (bx, by) = tex["bark_cells"]
+    edge, ident = _cells(w, h, ax, ay, rng, wx, wy)      # longues crêtes verticales (8 cm x 60 cm)
+    edge2, _ = _cells(w, h, bx, by, rng, wx * 1.2, wy)  # fentes transversales
     ridge = _smooth(0.01, 0.34, edge)
     cross = _smooth(0.0, 0.10, edge2)
     fine = periodic_noise(rng, h, w, 0.20, 0.025)
@@ -360,14 +373,14 @@ def bark_textures(seed, out_dir, w=1024, h=2048):
     height = ridge * lift * (0.80 + 0.20 * cross) + 0.090 * fine * (0.4 + ridge) + 0.030 * grain
     height = (height - height.min()) / (height.max() - height.min())
     tone = rng.uniform(-1, 1, ident.max() + 1).astype(np.float32)[ident]
-    stops = np.array([0.0, 0.22, 0.5, 0.75, 1.0])
-    cols = np.array([(34, 29, 25), (49, 43, 37), (66, 59, 52), (82, 76, 68), (104, 99, 91)], np.float32) / 255
+    stops = np.array(tex["bark_stops"])
+    cols = np.array(tex["bark_colors"], np.float32) / 255
     rgb = np.stack([np.interp(height, stops, cols[:, k]) for k in range(3)], -1).astype(np.float32)
     rgb *= (1 + 0.05 * tone * ridge + 0.05 * grain)[..., None]
     warm = periodic_noise(rng, h, w, 0.006, 0.004)
-    rgb *= 1 + np.clip(warm, -2, 2)[..., None] * np.array((0.025, 0.010, -0.003), np.float32)
+    rgb *= 1 + np.clip(warm, -2, 2)[..., None] * np.array(tex["bark_warm"], np.float32)
     lichen = _smooth(1.5, 2.5, periodic_noise(rng, h, w, 0.010, 0.006) + 0.40 * grain) * _smooth(0.4, 0.8, height)
-    rgb = rgb * (1 - 0.6 * lichen[..., None]) + np.array((0.50, 0.53, 0.43), np.float32) * 0.6 * lichen[..., None]
+    rgb = rgb * (1 - 0.6 * lichen[..., None]) + np.array(tex["bark_lichen"], np.float32) * 0.6 * lichen[..., None]
     gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
     gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
     s = 22.0
@@ -444,8 +457,10 @@ def moss_texture(seed, out_dir, size=1024):
     return widths
 
 
-def generate(seed, out_dir):
-    polys = foliage_atlas(seed, out_dir)
-    height = bark_textures(seed, out_dir)
-    widths = moss_texture(seed, out_dir)
+def generate(seed, out_dir, params=None, use_moss=True):
+    """Textures de l'essence ; `params["textures"]` remplace des clés de TEX ; sans mousse, pas de `moss.png`."""
+    tex = {**TEX, **(params or {}).get("textures", {})}
+    polys = foliage_atlas(seed, out_dir, tex)
+    height = bark_textures(seed, out_dir, tex=tex)
+    widths = moss_texture(seed, out_dir) if use_moss else []
     return {"polys": polys, "moss": widths, "barkHeight": height}

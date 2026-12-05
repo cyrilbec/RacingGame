@@ -38,12 +38,11 @@ def main():
     idx = SPECIES.index(args.species)
     out_dir = os.path.join(os.path.abspath(args.out), args.species)
     t0 = time.time()
-    if hasattr(module, "build_parts") != (KINDS[args.species] == "palm"):
+    # palmier : géométrie construite par l'essence sur hd_palm.py (`H`)
+    is_palm = getattr(getattr(module, "H", None), "__name__", "") == "hd_palm"
+    if is_palm != (KINDS[args.species] == "palm"):
         raise ValueError(f"{args.species} : type {KINDS[args.species]} de species.json incohérent avec son module")
-    if KINDS[args.species] == "palm":
-        import palm
-        mats, seam = palm.make_materials(args.species, idx, out_dir, module.PARAMS)
-    elif hasattr(module, "make_materials"):
+    if hasattr(module, "make_materials"):
         mats, seam = module.make_materials(args.species, idx, out_dir)
     else:
         mats, seam = C.make_materials(args.species, idx, out_dir, module.PARAMS)

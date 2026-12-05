@@ -1,53 +1,62 @@
-"""Chêne laurier : tronc droit et dégagé jusqu'à 4 m, 5 à 6 charpentières à 50-65°, dôme rond plus
-haut que large, sans branches rampantes ni mousse, feuilles étroites et claires."""
-import math
+﻿"""Chêne laurier (Quercus laurifolia). Morphologie d'après les photos de l'utilisateur :
+- Port : dôme dense, rond, plus haut que large, houppier compact sur un fût élevé ; pas de branche basse ni rampante.
+- Tronc : droit, cylindrique, dégagé jusqu'à 4-5 m, léger évasement à la base.
+- Charpente : 6 charpentières montantes (55-68°) à partir de 4 m, en éventail, un axe central ; fourches hautes, branchage fin.
+- Feuille : lancéolée étroite, 3 à 4 fois plus longue que large, vert foncé luisant, revers pâle, nervure claire.
+- Écorce : gris clair verdâtre, lisse à fines crêtes peu profondes, plaques de lichen vert-de-gris ; sans mousse espagnole.
+Données seules : voir hd_tree.py."""
+import hd_textures as T
+import hd_tree as H
 
-from mathutils import Vector
+s = T._s
 
-import common as C
+# (azimut, rayon à la base, rayon en bout, points (distance à l'axe, hauteur, dérive d'azimut), rampante)
+PRIMARIES = [
+    (20, 0.25, 0.05, [(0.15, 4.2, 0), (1.3, 6.4, 6), (2.7, 9.0, -3), (4.3, 11.4, 8), (5.8, 13.4, 0), (7.0, 15.0, -5)], False),
+    (82, 0.24, 0.05, [(0.15, 4.4, 0), (1.2, 6.7, -6), (2.5, 9.4, 4), (3.9, 11.6, -7), (5.3, 13.5, 3), (6.5, 14.8, 0)], False),
+    (143, 0.26, 0.05, [(0.15, 4.0, 0), (1.4, 6.1, 8), (3.0, 8.6, -2), (4.8, 10.6, 6), (6.4, 12.4, -4), (7.5, 13.6, 2)], False),
+    (203, 0.23, 0.05, [(0.15, 4.6, 0), (1.1, 6.9, -7), (2.3, 9.7, 3), (3.6, 12.2, -5), (4.9, 14.4, 6), (5.8, 16.0, 0)], False),
+    (262, 0.25, 0.05, [(0.15, 4.3, 0), (1.3, 6.5, 7), (2.8, 8.9, -4), (4.5, 10.9, 5), (6.0, 12.8, -6), (7.2, 14.2, 0)], False),
+    (322, 0.24, 0.05, [(0.15, 4.1, 0), (1.2, 6.4, -8), (2.6, 9.2, 2), (4.1, 11.9, -6), (5.5, 14.0, 5), (6.6, 15.4, 0)], False),
+    (110, 0.23, 0.045, [(0.05, 4.0, 0), (0.35, 7.2, 0), (0.30, 10.4, 90), (0.70, 13.4, 130), (0.55, 16.0, 190)], False),
+]
 
-# 15 % plus claire et plus jaune que le chêne de Virginie (teinte multipliée sur la palette de base)
+# trouées : (distance à l'axe, azimut, hauteur, rayon)
+HOLES = [(4.8, 240, 10.5, 0.9), (3.6, 160, 14.0, 0.8)]
+
 PARAMS = {
-    "height": 18.0, "spread": 6.5, "moss": False,
-    "under": (4.0, 1.2, 7.0), "clump_radius": (1.2, 2.3), "core_skip": 0.6, "gap": (0.3, 0.5),
-    "leaf": {"aspect": 0.30, "tint": (1.28, 1.17, 0.80), "size_mul": 1.1},
+    "seed": 12, "primaries": PRIMARIES, "holes": HOLES, "clumps": 150, "moss_tufts": 0, "trunk_radius": 0.38,
+    "trunk_straight": (0.42, 0.30, 4.4), "trunk_noise": 0.10,
+    "sinuate": (0.20, 0.22), "fork_elev": (30, 62), "limb_zcap": 16.5,
+    "dome": {"rx": 6.2, "ry": 6.0, "z0": 10.6, "rz_up": 7.2, "rz_down": 5.4, "zmax": 17.0, "rmax": 7.0,
+             "floor": (5.4, 1.4, 2.5, 7.0, 0.8), "clump_r": (0.95, 1.35), "tip_r": (0.9, 1.15)},
+    "crown_centre": 10.6, "crown_radii": (8.2, 8.0, 8.6),
+    "lichen": (0.16, 0.0, 0.26),
+    "textures": {
+        "top": [s(30, 52, 27), s(42, 68, 33), s(56, 86, 41), s(78, 110, 56)],
+        "top_w": [0.28, 0.38, 0.24, 0.10],
+        "under": [s(118, 138, 104), s(134, 152, 118), s(150, 165, 130)],
+        "twig": s(92, 72, 56),
+        "rib_top": s(150, 160, 96), "rib_under": s(176, 182, 140),
+        "leaf_length": (66, 100), "leaf_aspect": (0.24, 0.33), "leaf_shape": (2.0, 0.06),
+        "under_share": (0.06, 0.12, 0.18, 0.60),
+        "bark_cells": ((13, 3), (16, 18)),
+        "bark_colors": ((36, 34, 30), (58, 57, 50), (82, 82, 73), (106, 108, 97), (134, 138, 124)),
+        "bark_warm": (0.02, 0.01, -0.004), "bark_lichen": (0.56, 0.64, 0.52),
+    },
+    "budgets": (15000, 4500, 950),
+    "variants": [
+        {},
+        {"mirror": True, "radius": 0.94, "height": 1.05},
+        {"rotate": 70.0, "radius": 0.96, "height": 0.96, "drop": (5,)},
+    ],
 }
+PREVIEW = {"dist": 40.0}
 
 
-def direction(az, elev):
-    return Vector((math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev)))
+def make_materials(species_id, species_index, out_dir):
+    return H.make_materials(out_dir, PARAMS)
 
 
-def skeleton(rnd, p):
-    height, spread = p["height"], p["spread"]
-    trunk_h = rnd.uniform(4.0, 4.6)
-    lean = Vector((rnd.uniform(-0.04, 0.04), rnd.uniform(-0.04, 0.04), 1)).normalized()
-    trunk = C._grow(rnd, Vector((0, 0, -0.3)), lean, trunk_h + 0.3, 0.42, 0.30, 0, 0.25, 0.015, lambda t: 0)
-    trunk.rads = [r + 0.18 * math.exp(-max(q.z, 0) / 0.4) for r, q in zip(trunk.rads, trunk.pts)]
-    wood = [trunk]
-    limbs = []
-    n = rnd.randint(5, 6)
-    az0 = rnd.uniform(0, math.tau)
-    for k in range(n):
-        az = az0 + k * math.tau / n + rnd.uniform(-0.35, 0.35)
-        start = trunk.pts[-1].lerp(trunk.pts[-4], rnd.uniform(0, 1))
-        length = rnd.uniform(0.38, 0.52) * math.hypot(spread, height - trunk_h)
-        limb = C._grow(rnd, start, direction(az, math.radians(rnd.uniform(55, 68))), length,
-                       rnd.uniform(0.26, 0.32), 0.05, 1, 0.3, 0.1, lambda t: 0.03, taper=1.2)
-        limbs.append(limb)
-        i = int(len(limb.pts) * rnd.uniform(0.35, 0.55))  # fourche haute
-        fd = C._deviate(limb.dirs[i], math.radians(rnd.uniform(25, 40)), rnd.uniform(0, math.tau))
-        fd = Vector((fd.x, fd.y, abs(fd.z))).normalized()
-        limbs.append(C._grow(rnd, limb.pts[i] - fd * limb.rads[i] * 0.5, fd, length * rnd.uniform(0.5, 0.65),
-                             limb.rads[i] * 0.7, 0.04, 1, 0.3, 0.1, lambda t: 0.01, taper=1.2))
-    wood += limbs
-    branches = []
-    for limb in limbs:
-        branches += C._children(rnd, limb, 2, 0.5, 0.2, lambda t: rnd.uniform(2.0, 3.6) * (1 - 0.35 * t),
-                                (30, 60), 0.35, 0.5, 0.02, 0.35, 0.09, lambda t: 0.02)
-    branches += C._fill_dome(rnd, limbs + branches, trunk_h, height, spread, hmul=1.0, min_z=4.2, zc_off=5.0)
-    twigs = []
-    for br in branches:
-        twigs += C._children(rnd, br, 3, 0.4, 0.2, lambda t: rnd.uniform(0.8, 1.5), (30, 70), 0.2,
-                             0.6, 0.008, 0.3, 0.12, lambda t: 0.02)
-    return trunk_h, wood, branches, twigs
+def build_variant(species_index, variant, materials):
+    return H.build_variant(PARAMS, variant, materials)
