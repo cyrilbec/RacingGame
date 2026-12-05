@@ -40,6 +40,8 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 06 : lot `objects` 56 489 instances (pneus 45 388, glissières 8 660, poteaux 1 258 + 1 183) ; 1,4 M triangles retirés ; GLB déterministe ; gpu_ms lot-pneus 19,65, tour06 16,99. `verify_trackside.gd` et `verify_vegetation.gd` passent.
 - Prompt 06 à arbitrer : glissières de tour06 désormais gris clair uniforme (teinte `armco_rail` au plancher 0,25) ; accepter, ou un asset `armco_rail` à bandes. Essais en jeu restants : continuité sur tout le tour, teinte des glissières.
 - Prompt 07 : famille `grillage` active dès Haut (3 matériaux, 10 surfaces) ; gpu_ms tour06 17,15, lot-pneus 19,76, sans hausse mesurable. `verify_stage_materials.gd` PASS. Essais en jeu restants : scintillement de la maille, ombres ajourées au soleil bas, barreaux METALBARS.
+- Prompt 08 : `SlabJointField` (9 valeurs du contrat, 0 octet alloué sur 10 000 requêtes), chargé si `slabs.json` existe ; rien branché au solveur. `RG_ONLY` dalles, dents et frontière passent.
+- Prompt 08 : `json` échoue sur `stage:daytona`, préexistant (vérifié par `git stash` par l'agent). Aucun essai en jeu restant.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -51,7 +53,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 05 — Niveau lointain par pile de pneus](prompt-05.md) — Fait — dépend de 02
 - [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — Fait — dépend de 04, 05 — essai en jeu
 - [Prompt 07 — Grillages et câbles](prompt-07.md) — Fait — dépend de 02
-- [Prompt 08 — Champ des joints de dalles](prompt-08.md) — À faire
+- [Prompt 08 — Champ des joints de dalles](prompt-08.md) — Fait
 - [Prompt 09 — Relevé des joints de Sebring](prompt-09.md) — À faire — dépend de 04, 08
 - [Prompt 10 — Joints dans le solveur](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 - [Prompt 11 — Aspect du béton et rubans](prompt-11.md) — À faire — dépend de 01, 09
