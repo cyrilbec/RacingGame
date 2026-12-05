@@ -26,6 +26,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 
 - Prompt 01 : base 3f4efc0a (`racinggame-github/main`, plan 60 inclus) ; inventaire écrit (`inventory_glb.py`, colonnes dans contrat-outils.md) ; dossier `fragments/` créé.
 - Prompt 01 : Long Beach n'a ni `lots/long_beach.json` (prompt 09) ni clé `trackside` dans sa recette (fichier du prompt 03) ; ni kerbs, trackside, ribbons, dressing ; `materials_look.json` sans `familiesMinQuality`.
+- Prompt 10 : famille `tyres` retenue pour l'image TIRES (stations 500 à 2850 m) ; wheel_004 et marques Tyres_*/tyres_add2 écartés ; piles irrégulières gardées par le code.
 
 ## Prompts
 
@@ -36,7 +37,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 07 — Grillages et bannières](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Chaussée de ville](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
-- [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Façades et vitrages](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Marina et fontaine](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 14 — Parcs et sols](prompt-14.md) — À faire — dépend de 01 — vague 1, parallélisable
