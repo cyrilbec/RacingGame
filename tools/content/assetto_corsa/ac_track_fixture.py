@@ -140,7 +140,7 @@ def write_axis_csv(path):
 
 
 def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=False, rotation=None,
-              keep_visual=False):
+              keep_visual=False, missing_model=False):
     mod = Path(root) / "fixture_ring"
     mod.mkdir(parents=True, exist_ok=True)
     png = _png_4x4()
@@ -170,6 +170,8 @@ def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=F
     entries = [("track.kn5", None)]
     if instances:
         entries += [("deco.kn5", "0,0,0"), ("deco.kn5", "500,0,0")]
+    if missing_model:  # entrée vers un fichier absent du disque
+        entries.append(("absent.kn5", None))
     rotated = "deco.kn5" if instances else "track.kn5"
     lines = []
     for index, (file, position) in enumerate(entries):

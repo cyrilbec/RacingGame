@@ -131,7 +131,13 @@ def model_files(track_dir, models_ini, report, exclude=None):
             else:
                 kept.append((path, position))
         entries = kept
-    return [(path, position) for path, position in entries if path.exists()]
+    present = []
+    for path, position in entries:
+        if path.exists():
+            present.append((path, position))
+        else:
+            report.info(f"{path.name} : absent du mod, ignoré")
+    return present
 
 
 def load_surfaces(data_dir, overrides, report):

@@ -198,6 +198,12 @@ class TestImport(ImportCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(visual_names(), {"asphalt_visual", "1KERB_0"})
 
+    def test_missing_model_file(self):
+        mod = fixture.build_mod(self.tmp, missing_model=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertIn("absent.kn5 : absent du mod, ignoré", output)
+
     def test_tire_follows_slope(self):
         self.imported(report=False)
         self.assertNotIn("tirePatchFollowsSlope", self.stage())

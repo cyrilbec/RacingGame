@@ -7,7 +7,7 @@ const Verify := preload("verify_vehicle.gd")
 # Lance la scène de jeu comme tools/godot/capture_track_render.gd, puis ecrit stages/<id>/far_height.bin et le journal FARHEIGHT.
 
 const VEHICLE := "2024_porsche_992_gt3_r"
-const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring", "daytona": "Daytona"}
+const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring", "daytona": "Daytona", "long_beach": "Long Beach"}
 
 func _initialize() -> void:
 	call_deferred("run")

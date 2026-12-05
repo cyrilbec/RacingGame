@@ -1,7 +1,7 @@
 param(
     [string]$Tag,
     [string]$Compare,
-    [ValidateSet('imola_2024', 'sebring', 'daytona', 'tous')][string]$Stage = 'tous',
+    [ValidateSet('imola_2024', 'sebring', 'daytona', 'long_beach', 'tous')][string]$Stage = 'tous',
     [ValidateSet('sec', 'mouille', 'tous')][string]$State = 'tous',
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Debug,
@@ -17,7 +17,7 @@ $root = Join-Path $repository 'captures/rendu-piste'
 $folder = Join-Path $root $Tag
 $viewsByStage = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'capture_track_views.json') -Raw | ConvertFrom-Json
 
-$stages = if ($Stage -eq 'tous') { @('imola_2024', 'sebring', 'daytona') } else { @($Stage) }
+$stages = if ($Stage -eq 'tous') { @('imola_2024', 'sebring', 'daytona', 'long_beach') } else { @($Stage) }
 $states = if ($State -eq 'tous') { @('sec', 'mouille') } else { @($State) }
 $stages = @($stages | Where-Object {
     $present = $_ -ne 'sebring' -or (Test-Path -LiteralPath (Join-Path $client 'stages/sebring/stage.json'))
