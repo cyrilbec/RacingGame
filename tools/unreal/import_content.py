@@ -419,7 +419,8 @@ def check_stage(stage, glb):
     et retient le plus proche ; un écart nul prouve le repère."""
     doc = load_gltf(glb)
     world = world_matrices(doc)
-    expected = [gltf_corners(doc, i, world) for i, n in enumerate(doc["nodes"]) if "mesh" in n]
+    expected = [gltf_corners(doc, i, world) for i, n in enumerate(doc["nodes"])
+                if "mesh" in n and doc["meshes"][n["mesh"]]["primitives"]]
     folder = mesh_asset_folder(f"/Game/Imported/Stages/{stage}")
     assets = unreal.EditorAssetLibrary.list_assets(folder + "/StaticMeshes", recursive=False, include_folder=False)[:24]
     worst, first = 0.0, None
