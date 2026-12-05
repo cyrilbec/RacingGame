@@ -37,6 +37,7 @@ internal static class StageCatalog
                 StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyAlphaHash(visual);
                 StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplyFlags(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 VegetationField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 RoadRibbons.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));

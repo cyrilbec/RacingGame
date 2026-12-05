@@ -40,6 +40,27 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
+    /// Drapeaux du GLB (nœuds dont le nom correspond à la clé <c>flagNodes</c> de <c>materials_look.json</c>), statiques à l'import :
+    /// animés par le shader de <see cref="TracksideFlag"/> (<see cref="TracksideFlag.Animate"/>). Sans clé, rien ne change.
+    /// Retourne le nombre de nœuds animés.
+    /// </summary>
+    internal static int ApplyFlags(Node3D visual, string packageDirectory)
+    {
+        if (SurfaceFamilies.ReadFlagNodes(packageDirectory) is not { } match) return 0;
+        int animated = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (!match.IsMatch(instance.Name)) continue;
+            Transform3D parentToVisual = Transform3D.Identity;
+            for (Node? parent = instance.GetParent(); parent is not null && parent != visual; parent = parent.GetParent())
+                if (parent is Node3D node) parentToVisual = node.Transform * parentToVisual;
+            if (TracksideFlag.Animate(instance, parentToVisual)) animated++;
+        }
+        GD.Print($"DRAPEAUX {packageDirectory.TrimEnd('/').GetFile()} noeuds={animated}");
+        return animated;
+    }
+
+    /// <summary>
     /// Matériaux à transparence mélangée (<c>Alpha</c>, <c>AlphaDepthPrePass</c>) dont le nom correspond à la clé <c>opaque</c>
     /// de <c>materials_look.json</c> : passés opaques, en place. Sans clé, rien ne change. À appeler avant les autres passes,
     /// qui ne traitent que les matériaux opaques. Retourne le nombre de matériaux rendus opaques.

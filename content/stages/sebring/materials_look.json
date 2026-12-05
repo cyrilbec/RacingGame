@@ -1,6 +1,7 @@
 {
   "version": 1,
   "familiesMinQuality": "Haut",
+  "flagNodes": "(?i)flags_waving",
   "families": [
     { "family": "pneus", "match": "(?i)^SEBRING_(TYREBARRIERFRONT|TYRESTACKS)_" },
     { "family": "metal", "match": "(?i)^SEBRING_ARMCO(POSTS)?_" },

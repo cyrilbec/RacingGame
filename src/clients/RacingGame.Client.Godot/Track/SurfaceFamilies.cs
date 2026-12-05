@@ -139,6 +139,28 @@ internal static class SurfaceFamilies
     }
 
     /// <summary>
+    /// Clé facultative <c>flagNodes</c> : expression des noms de nœuds du GLB qui sont des drapeaux (tissu statique à l'import),
+    /// animés par <see cref="StageMaterials.ApplyFlags"/>. Absente ou invalide : null.
+    /// </summary>
+    internal static Regex? ReadFlagNodes(string packageDirectory)
+    {
+        string path = packageDirectory.PathJoin(FileName);
+        if (!FileAccess.FileExists(path)) return null;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            return root.TryGetProperty("flagNodes", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
+                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
+        {
+            GD.PushWarning($"{path}: flagNodes is unreadable: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Clé facultative <c>familiesMinQuality</c> (<c>"Haut"</c>) : préréglage à partir duquel toutes les familles du circuit sont
     /// actives (défaut : Ultra seul). Absente ou invalide : null.
     /// </summary>
