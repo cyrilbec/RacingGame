@@ -10,6 +10,7 @@
 #include "RacingCapture.h"
 #include "RacingParticleTest.h"
 #include "RacingRain.h"
+#include "RacingSpray.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -125,6 +126,7 @@ void ARacingGameMode::StartPlay()
 			World->SpawnActor<ARacingRoadSurface>();
 			World->SpawnActor<ARacingSkidMarks>();
 			if (ARacingRain* RainActor = World->SpawnActor<ARacingRain>()) RainActor->SetEnvironment(Env);
+			World->SpawnActor<ARacingSpray>();
 		}
 		if (ARacingParticleTest::IsRequested()) World->SpawnActor<ARacingParticleTest>();
 		if (HostForCapture)

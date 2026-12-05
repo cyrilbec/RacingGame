@@ -18,4 +18,7 @@ namespace RacingRender
 	int32 RoadEffects();
 	/** Nombre maximal de gouttes de pluie (plan 51, contrat-particules.md). */
 	int32 MaxRainDrops();
+	/** Nombres maximaux de particules de gerbes (toutes roues) et de bouffées de brume du préréglage courant. */
+	int32 MaxSprayParticles();
+	int32 MaxMistPuffs();
 }

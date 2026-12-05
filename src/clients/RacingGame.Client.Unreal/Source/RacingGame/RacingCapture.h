@@ -78,6 +78,8 @@ private:
 	float CloudCover = NAN, Rain = NAN, Heat = NAN;
 	// Forcages de carrosserie (disques en degres C, salete 0-1) : NaN = pas de forcage.
 	float DiscTempC = NAN, DirtForce = NAN;
+	// Forçage des gerbes (kg/s par roue, arc et jet) : NaN = débits de l'hôte.
+	float SprayKgPerS = NAN;
 	TArray<FString> Exec;
 	TArray<FView> Views;
 

@@ -55,6 +55,7 @@ public:
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
 	FVector GetWheelCenter(int32 Wheel) const;
 	float GetWheelRadiusCm() const { return WheelRadiusCm; }
+	float GetCenterOfMassHeightCm() const { return static_cast<float>(CenterOfMassM.Z * 100.0); }
 	float GetSpeedKmh() const { return SpeedKmh; }
 	int64 GetLastTick() const { return LastTick; }
 

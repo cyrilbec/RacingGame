@@ -13,6 +13,8 @@ param(
     # Forcages de carrosserie (contrat-carrosserie) : temperature des disques (degres C) et salete 0-1.
     [Nullable[double]]$DiscC = $null,
     [Nullable[double]]$Dirt = $null,
+    # Forcage des gerbes : debit d'arc et de jet de chaque roue (kg/s), a une vitesse fictive de 30 m/s (plan 51).
+    [Nullable[double]]$Spray = $null,
     [string]$ListCVars = '',
     # Arguments ajoutes a la ligne de commande du client (ex. -rgparticletest=1).
     [string]$Extra = '',
@@ -138,7 +140,7 @@ try {
         $task = [ordered]@{
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
             settleFrames = 120; viewFrames = 90; gpuFrames = 60
-            cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt
+            cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt; spray = $Spray
             exec = @(if ($Exec) { $Exec })   # @() autour du if : un seul ordre reste un tableau JSON
             listCVars = $ListCVars
             views = $vues

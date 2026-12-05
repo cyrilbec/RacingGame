@@ -1,5 +1,6 @@
 """Particules sans état (docs/plans/51-unreal-pluie/contrat-particules.md) : quad SM_RgQuad, fonction MF_RgParticle
-(miroir de RacingParticles::Position), matériau d'essai M_RgParticleDebug et gouttes M_RgRain. build_all est appelé par build_materials.py.
+(miroir de RacingParticles::Position), matériau d'essai M_RgParticleDebug, gouttes M_RgRain, gerbes M_RgSpray et brume
+M_RgSprayMist. build_all est appelé par build_materials.py.
 """
 import unreal
 
@@ -249,5 +250,151 @@ return Opacity * Thin * across * along * Visible;""", FLOAT1,
     return rg.finish(m)
 
 
+# Silhouette et grain de la bouffée de Godot (VehicleTireEmissions.CreatePuffTexture), bruit de valeur calculé dans le pixel.
+NOISE = """struct FPuffNoise
+{
+    float Hash(float3 p)
+    {
+        p = frac(p * 0.1031);
+        p += dot(p, p.zyx + 31.32);
+        return frac((p.x + p.y) * p.z);
+    }
+    float Value(float3 p)
+    {
+        float3 i = floor(p), f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(lerp(Hash(i), Hash(i + float3(1, 0, 0)), f.x), lerp(Hash(i + float3(0, 1, 0)), Hash(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x), lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y), f.z)
+            * 2.0 - 1.0;
+    }
+    // Environ -0,7 à 0,7, comme le bruit de Godot.
+    float Fractal(float3 p) { return 0.8 * (Value(p) + 0.5 * Value(p * 2.03) + 0.25 * Value(p * 4.11)) / 1.25; }
+};
+FPuffNoise N;
+"""
+
+
+def cabin_clip(m, source, y):
+    """Vue intérieure : rien n'est dessiné dans la boîte de la carrosserie du joueur (paramètres posés par ARacingSpray ;
+    demi-tailles nulles en vue extérieure). Test par pixel : une bouffée à cheval sur la caisse reste visible dehors."""
+    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1400, 1500)
+    position.set_editor_property("world_position_shader_offset",
+                                 unreal.WorldPositionIncludedOffsets.WPT_DEFAULT)
+    inputs = [("Opacity", source, ""), ("WorldCm", position, "")]
+    for order, (name, default) in enumerate((("CarOrigin", (0, 0, 0, 0)), ("CarForward", (1, 0, 0, 0)), ("CarRight", (0, 1, 0, 0)),
+                                             ("CarUp", (0, 0, 1, 0)), ("CarHalf", (0, 0, 0, 0)))):
+        inputs.append((name, vector_param(m, name, default, 1650 + 150 * order), ""))
+    return rg.custom(m, """float3 d = WorldCm - CarOrigin.xyz;
+float3 inCar = float3(dot(d, CarForward.xyz), dot(d, CarRight.xyz), dot(d, CarUp.xyz));
+return all(abs(inCar) < CarHalf.xyz) ? 0.0 : Opacity;""", FLOAT1, inputs, x=-300, y=y)
+
+
+def lit_puff_material(name):
+    """Matériau translucide éclairé en volume, sans reflet : couleur d'eau pulvérisée (0,92 0,96 1 en sRGB, albédo linéaire)."""
+    m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    color = rg.add(m, unreal.MaterialExpressionConstant3Vector, -500, -300)
+    color.set_editor_property("constant", unreal.LinearColor(0.828, 0.912, 1.0, 1.0))
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    specular = rg.add(m, unreal.MaterialExpressionConstant, -500, -200)
+    specular.set_editor_property("r", 0.0)
+    rg.connect_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
+    return m
+
+
+def depth_fade(m, source, distance_cm, y):
+    """Atténuation à l'approche de la géométrie (ProximityFadeDistance de Godot)."""
+    node = rg.add(m, unreal.MaterialExpressionDepthFade, -200, y)
+    node.set_editor_property("fade_distance_default", distance_cm)
+    rg.connect(source, "", node, "Opacity")
+    return node
+
+
+def instance_data(m, index, y):
+    node = rg.add(m, unreal.MaterialExpressionPerInstanceCustomData, -1400, y)
+    node.set_editor_property("data_index", index)
+    return node
+
+
+def interpolated(m, source, y):
+    node = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, y)
+    rg.connect(source, "", node, "")
+    return node
+
+
+def build_spray():
+    """M_RgSpray (contrat-effets.md, « Gerbes ») : bouffée face caméra des particules sans état. Taille : quad de 1 m à
+    l'échelle tirée entre TailleMinCm et TailleMaxCm, grossie 0,6 -> 1,3 (à 40 % de la vie) -> 1,9 ; opacité 0 -> Opacite (10 %)
+    -> 0,6 Opacite (40 %) -> 0 (SprayView.cs). Motif tourné au hasard ; atténuation en profondeur de 30 cm."""
+    m = lit_puff_material("M_RgSpray")
+    call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -600, 500)
+    if not call.set_material_function(unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MF_RgParticle")):
+        rg.log("M_RgSpray erreur : MF_RgParticle non appelable")
+        return False
+    velocity = [(name, instance_data(m, 3 + k, 200 + 100 * k), "") for k, name in enumerate(("Vx", "Vy", "Vz"))]
+    seed = rg.custom(m, "return frac(sin(dot(float3(Vx, Vy, Vz), float3(0.1271, 0.3117, 0.0747))) * 43758.5453);", FLOAT1,
+                     velocity, x=-1000, y=200)
+    time = rg.add(m, unreal.MaterialExpressionTime, -1400, 900)
+    size = rg.custom(m, """float age = saturate((Time - Birth) / max(Life, 1e-4));
+float grow = age < 0.4 ? lerp(0.6, 1.3, smoothstep(0.0, 0.4, age)) : lerp(1.3, 1.9, smoothstep(0.4, 1.0, age));
+return (lerp(SizeMin, SizeMax, frac(Seed * 7.13)) * grow).xx;""", unreal.CustomMaterialOutputType.CMOT_FLOAT2,
+                     [("Time", time, ""), ("Birth", instance_data(m, 6, 1000), ""), ("Life", instance_data(m, 7, 1100), ""),
+                      ("Seed", seed, ""), ("SizeMin", scalar(m, "TailleMinCm", 35.0, 1200), ""),
+                      ("SizeMax", scalar(m, "TailleMaxCm", 70.0, 1300), "")], x=-1000, y=900)
+    rg.connect(size, "", call, "Taille")
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -600, 100)
+    opacity = rg.custom(m, NOISE + """float2 q = UV * 2.0 - 1.0;
+float angle = Seed * 6.2831853;
+float2 turned = float2(q.x * cos(angle) - q.y * sin(angle), q.x * sin(angle) + q.y * cos(angle));
+float3 at = float3(turned * 2.4, Seed * 61.0);
+float swirls = N.Fractal(at);
+float detail = N.Fractal(at * 2.8 + float3(41.0, 0.0, 0.0));
+float radius = length(q);
+float silhouette = 1.0 - smoothstep(0.22, 0.89, radius - swirls * 0.44);
+float edges = 1.0 - smoothstep(0.78, 1.0, radius);
+float density = saturate(0.67 + swirls * 0.62 + detail * 0.23);
+float ramp = Age < 0.1 ? Age / 0.1 : Age < 0.4 ? lerp(1.0, 0.6, (Age - 0.1) / 0.3) : lerp(0.6, 0.0, (Age - 0.4) / 0.6);
+return Opacity * ramp * silhouette * edges * density * Visible;""", FLOAT1,
+                        [("UV", uv, ""), ("Seed", interpolated(m, seed, 200), ""), ("Age", call, "AgeRelatif"),
+                         ("Opacity", scalar(m, "Opacite", 0.45, 0), ""), ("Visible", call, "Visible")], x=-400, y=100)
+    rg.connect_property(depth_fade(m, cabin_clip(m, opacity, 100), 30.0, 100), "", unreal.MaterialProperty.MP_OPACITY)
+    rg.connect_property(call, "Decalage", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    return rg.finish(m)
+
+
+def build_mist():
+    """M_RgSprayMist (contrat-effets.md, « Brume ») : sphère imposteur d'une bouffée publiée. Données d'instance : centre
+    (0-2, cm, monde), diamètre (3, cm), opacité (4). Densité décroissante du centre au bord, déchirée par un bruit animé pris dans le
+    monde (une bouffée change d'emplacement d'instance quand la plus vieille disparaît) ; atténuation en profondeur de 1 m."""
+    m = lit_puff_material("M_RgSprayMist")
+    data = [instance_data(m, k, 200 + 100 * k) for k in range(5)]
+    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1400, 800)
+    position.set_editor_property("world_position_shader_offset",
+                                 unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1400, 950)
+    offset = rg.custom(m, """float3 centre = float3(Cx, Cy, Cz);
+return centre + ResolvedView.ViewRight * ((UV.x - 0.5) * Diameter) + ResolvedView.ViewUp * ((0.5 - UV.y) * Diameter) - PositionCm;""",
+                       FLOAT3, [("Cx", data[0], ""), ("Cy", data[1], ""), ("Cz", data[2], ""), ("Diameter", data[3], ""),
+                                ("PositionCm", position, ""), ("UV", uv, "")], x=-600, y=500)
+    pixel = rg.add(m, unreal.MaterialExpressionWorldPosition, -1400, 1100)
+    time = rg.add(m, unreal.MaterialExpressionTime, -1400, 1200)
+    opacity = rg.custom(m, NOISE + """float2 q = UV * 2.0 - 1.0;
+float3 at = WorldCm / 130.0 + float3(0.31, 0.17, -0.23) * Time;
+float swirls = N.Fractal(at);
+// Corde au carré, bord déchiré : une corde simple (racine) dessine le contour du disque sur les grosses bouffées.
+float radius = saturate(length(q) - swirls * 0.3);
+float chord = 1.0 - radius * radius;
+float edges = 1.0 - smoothstep(0.6, 1.0, length(q));
+return Alpha * chord * edges * saturate(0.85 + swirls * 0.9);""", FLOAT1,
+                        [("UV", uv, ""), ("WorldCm", pixel, ""), ("Time", time, ""),
+                         ("Alpha", interpolated(m, data[4], 600), "")], x=-400, y=100)
+    rg.connect_property(depth_fade(m, cabin_clip(m, opacity, 100), 100.0, 100), "", unreal.MaterialProperty.MP_OPACITY)
+    rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    return rg.finish(m)
+
+
 def build_all():
-    return build_quad() and build_function() and build_debug() and build_rain()
+    return build_quad() and build_function() and build_debug() and build_rain() and build_spray() and build_mist()
