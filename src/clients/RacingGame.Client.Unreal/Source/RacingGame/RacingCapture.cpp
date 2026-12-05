@@ -98,6 +98,8 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("spray"), N)) SprayKgPerS = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("tireSmoke"), N)) TireSmokeKgPerS = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("wiper"), N)) WiperSweep = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("damage"), N)) DamageWeight = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("detach"), N)) DamageDetach = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("wiperPresses"), N)) WiperPresses = static_cast<int32>(N);
 	if (Root->TryGetNumberField(TEXT("wiperKey"), N)) WiperKey = static_cast<int32>(N);
 	if (Root->TryGetNumberField(TEXT("opponents"), N)) Opponents = static_cast<int32>(N);
@@ -282,6 +284,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 			if (Env) Env->SetOverrides(CloudCover, Rain, Heat);
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetSurfaceOverrides(DiscTempC, DirtForce);
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetWiperOverride(WiperSweep);
+			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetDamageOverride(DamageWeight, DamageDetach);
 			if (ARacingSpray* Spray = Cast<ARacingSpray>(UGameplayStatics::GetActorOfClass(this, ARacingSpray::StaticClass()))) Spray->SetForcedFlow(SprayKgPerS);
 			if (ARacingTireEmissions* Tire = Cast<ARacingTireEmissions>(UGameplayStatics::GetActorOfClass(this, ARacingTireEmissions::StaticClass())))
 				Tire->SetForcedSmoke(TireSmokeKgPerS);

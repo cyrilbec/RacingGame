@@ -86,6 +86,8 @@ private:
 	float TireSmokeKgPerS = NAN;
 	// Forçage des balais (part du balayage, 0 = repos, 1 = fin de course) : NaN = pose publiée par l'hôte.
 	float WiperSweep = NAN;
+	// Forçages des dégâts (poids de toutes les zones 0-1, détachement lame et aileron) : NaN = données de l'hôte.
+	float DamageWeight = NAN, DamageDetach = NAN;
 	// Mise en marche des balais par la touche liée à « changer de mode » : nombre d'appuis (1 intermittent, 2 lent, 3 rapide) et code RG.
 	int32 WiperPresses = 0, WiperKey = 0;
 	// Adversaires attendus (la requête de session les porte) : 0 = aucun contrôle.

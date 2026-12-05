@@ -1,4 +1,5 @@
 #include "RacingCarPawn.h"
+#include "RacingCarDamage.h"
 #include "RacingCarModel.h"
 #include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
@@ -275,6 +276,20 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	if (CabinMissing > 0)
 		UE_LOG(LogRacingHost, Log, TEXT("RG_CAR habitacle : %d noeud(s) de visual.nodes.cabin absents de nodes.json"), CabinMissing);
 	CreateSurfaceMaterials(CabinRoots, VisualInfo);
+	// Dégâts (VehicleDamageVisualizer) : zones de visual.damage_zone_names ; nœuds de nodes.json pour dmg_splitter et dmg_wing.
+	if (VisualInfo && VisualInfo->damage_zone_count > 0 && VisualInfo->damage_zone_names)
+	{
+		TArray<FString> Zones;
+		for (int32 i = 0; i < VisualInfo->damage_zone_count; ++i)
+			Zones.Add(UTF8_TO_TCHAR(VisualInfo->damage_zone_names[i] ? VisualInfo->damage_zone_names[i] : ""));
+		Damage = NewObject<URacingCarDamage>(this, TEXT("Damage"));
+		Damage->RegisterComponent();
+		Damage->Bind(NodeComponents, Zones, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found != Nodes.end() ? Found->second.Component : nullptr;
+		});
+	}
 	// Retroviseur central (visual.nodes.centerMirror) : dernier segment du chemin, comme les pieces d'habitacle.
 	CenterMirrorNode = nullptr;
 	if (VisualInfo && VisualInfo->center_mirror && *VisualInfo->center_mirror)
@@ -522,6 +537,11 @@ void ARacingCarPawn::CreateSoftParts(const rg_vehicle_visual_info* Visual, doubl
 	}
 }
 
+void ARacingCarPawn::SetDamageOverride(float Weight, float Detach)
+{
+	if (Damage) Damage->SetOverrides(Weight, Detach);
+}
+
 void ARacingCarPawn::PushSurfaceState()
 {
 	static const FName DirtName(TEXT("Dirt")), WetName(TEXT("Wet")), DustName(TEXT("BrakeDust")), ColorName(TEXT("GlowColor")), EnergyName(TEXT("GlowEnergy"));
@@ -681,6 +701,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 
 	Wipers.Present(View.wipers);
 	SoftParts.Present(View, Dt, Model->GetComponentTransform());
+	if (Damage) Damage->Present(View.damage);
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
 	Surface.Step(View, Dt);
 	WaterFilm.Step(this, View, Dt);

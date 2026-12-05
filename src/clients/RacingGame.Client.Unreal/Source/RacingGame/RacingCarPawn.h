@@ -12,6 +12,7 @@
 
 class UCameraComponent;
 class UMaterialInstanceDynamic;
+class URacingCarDamage;
 class URacingDashboard;
 class URacingMirrors;
 class URacingHostSubsystem;
@@ -64,6 +65,8 @@ public:
 	void SetSurfaceOverrides(float DiscTempC, float Dirt);
 	/** Forçage de capture des balais : part du balayage 0-1 ; NaN = pose publiée par l'hôte. */
 	void SetWiperOverride(float SweepFraction) { Wipers.SetForcedSweep(SweepFraction); }
+	/** Forçages de capture des dégâts : poids 0-1 de toutes les zones, détachement (>= 0,5) ; NaN = pas de forçage. */
+	void SetDamageOverride(float Weight, float Detach);
 
 	bool IsBuilt() const { return bBuilt; }
 	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
@@ -113,6 +116,8 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
 	UPROPERTY() TObjectPtr<URacingMirrors> Mirrors;
 	UPROPERTY() TObjectPtr<URacingDashboard> Dashboard;
+	/** Dégâts visibles (cibles dmg_<zone>, pièces détachables) ; nul si le véhicule n'a pas de zones de dégâts. */
+	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
 	/** Ancrage de caméra arrière, repère de la caisse (cm). */
 	FVector RearCameraBodyCm = FVector::ZeroVector;
 	/** Champ vertical de la vue « retro » (0 : inactive). */

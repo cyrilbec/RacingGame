@@ -22,6 +22,9 @@ param(
     [Nullable[double]]$TireSmoke = $null,
     # Forcage des balais : part du balayage, 0 = angle de repos, 1 = fin de course (plan 51, prompt 05).
     [Nullable[double]]$Wiper = $null,
+    # Forcages des degats (plan 54, prompt 04) : poids 0-1 de toutes les zones dmg_<zone>, et detachement (1 = lame et aileron absents).
+    [Nullable[double]]$Damage = $null,
+    [Nullable[double]]$Detach = $null,
     # Mise en marche reelle des balais (1 intermittent, 2 lent, 3 rapide) : profil de commandes temporaire liant la touche H a
     # « changer de mode », dans un dossier utilisateur temporaire (RACINGGAME_USERDATA) ; le dossier du joueur n'est pas touche.
     [ValidateRange(0, 3)][int]$WiperMode = 0,
@@ -175,6 +178,7 @@ try {
             listCVars = $ListCVars
             views = $vues
             opponents = $Opponents
+            damage = $Damage; detach = $Detach
         }
         $task[$cond.forcage] = $cond.valeur
         $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii
