@@ -42,6 +42,8 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Prompt 06 : sous Substrate, F0 = F0route·(1−Oc) + 0,08·spéc·Os ; route Imola importée : spéculaire 0,1 (0,3 sur asph_old) au lieu de 0,5 supposé par le contrat, rugosité 0,88-0,9, albédo ≈ 0,078.
 - Prompt 06 : même avec spéculaire 0,1 et rugosités 0,88, `depart` ensoleillé ne perd que 1/255 ; juger la gomme sur `ligne`, contre un témoin sans décalques ; `humide` : -20 % d'albédo demanderait un film w ≈ 0,72 (≈ 0,36 mm contre ≈ 0,05 mm).
 - Prompt 08 : ARacingSkidMarks (16 sections de 2 048 quads, TranslucencySortPriority 10) et M_RgSkid ; test RacingGame.Road.Skid vert (11/11) ; rendu, tri et traces issues de la conduite (reliquat du prompt 01) non vus, essai en jeu ; au journal, points et quads sont des cumuls.
+- Prompt 06 : troisième analyse (Opus) : textures gomme et eau correctes (planche p06-g-diag) ; route importée à specularFactor 0,2 contre 0,5 forcé par Godot `RoadSurface` ; avec 0,5, contre témoin : `gomme` −0,5 à +2/255, `humide` +2 à +10/255 ; la spéculaire domine aux vues de capture et la référence Godot ne montre pas de bande sur `depart`.
+- Prompt 06 : travail à jour (dont la spéculaire de route proposée dans rg_ground_import.py) sur la branche locale `wip/plan49-prompt06-opus` ; décisions attendues : spéculaire de route 0,5 ; juger la gomme sur `ligne` contre témoin ou adoucir sa rugosité ; `humide` en initialWater 2 ou film à peine visible accepté.
 
 ## Prompts
 
