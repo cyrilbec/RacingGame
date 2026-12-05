@@ -29,12 +29,14 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 - Prompt 02 : `physics_road_surface.kn5` à 578,1 m sous la route, exclu ; `OFFTRACK` ajouté au contrat (Asphalt) ; `json` sur `stage:daytona` en échec préexistant (à recaler) ; import Godot planté 2 fois sur worktree neuf avant de passer.
 - Prompt 03 : règle R2 (escalade Opus) : cartes seules remplacées (682 arbres), palmiers et pins 3D du mod gardés, `clearanceM` 2 m ; liste CSP abandonnée (placement indépendant, repère juste) ; `kn5Groups` 2330, `cardGroups` 772, `groups3D` 694, `cspMatched` 96/328.
 - Prompt 03 : clés `weldCards`, `cardSpecies` à `null`, `clearanceM` à coder au prompt 04 ; extraction Daytona en échec préexistant (`roadCheck` `ac_ml_1`).
+- Prompt 04 : 682 arbres (washingtonia 337, laurel_oak 195, sabal 69, slender_oak 65, live_oak 16), 0 retiré, 0 basculé, 16 avec `rMaxM` < 2,5 m, asphalte 2,24 m, hauteurs p10/p50/p90 6,75/13,53/17,68 m.
+- Prompt 04 : `verify_vegetation` PASS (Sebring 3099, Long Beach 682), 0 couronne dans le couloir, dégagement minimal 1,50 m ; essai visuel en jeu à faire.
 
 ## Prompts
 
 - [Prompt 01 — Base, surfaces et listes de circuits](prompt-01.md) — Fait
 - [Prompt 02 — Import de Long Beach](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Inventaire des arbres](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Arbres 3D](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Arbres 3D](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Matériaux et planche de rendu](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
