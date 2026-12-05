@@ -21,4 +21,6 @@ namespace RacingRender
 	/** Nombres maximaux de particules de gerbes (toutes roues) et de bouffées de brume du préréglage courant. */
 	int32 MaxSprayParticles();
 	int32 MaxMistPuffs();
+	/** Nombre maximal d'émissions des pneus (fumée, vapeur, poussière, débris ; toutes roues) du préréglage courant. */
+	int32 MaxTireEmissions();
 }

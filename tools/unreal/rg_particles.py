@@ -396,5 +396,91 @@ return Alpha * chord * edges * saturate(0.85 + swirls * 0.9);""", FLOAT1,
     return rg.finish(m)
 
 
+def build_tire_emitter(name, lit, rgb, expansion, peak, sizes, drag, gravity):
+    """Émission d'un pneu (contrat-effets.md, « Émissions des pneus » ; valeurs de VehicleTireEmissions.cs) : bouffée sans
+    état, face caméra. expansion = (début, milieu à 35 % de la vie, fin) de la courbe d'échelle ; peak = opacité au plateau
+    (ColorRamp Fade) ; sizes = (min, max) cm du quad ; drag = traînée 1/s ; gravity = facteur de g (négatif : monte).
+    lit : éclairé en volume (poussière) ; sinon non éclairé (fumée, vapeur)."""
+    m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    if lit:
+        m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    else:
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -800, 500)
+    if not call.set_material_function(unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MF_RgParticle")):
+        rg.log(f"{name} erreur : MF_RgParticle non appelable")
+        return False
+    drag_node = rg.add(m, unreal.MaterialExpressionConstant, -1100, 220)
+    drag_node.set_editor_property("r", drag)
+    rg.connect(drag_node, "", call, "Trainee")
+    gravity_node = rg.add(m, unreal.MaterialExpressionConstant, -1100, 160)
+    gravity_node.set_editor_property("r", gravity)
+    rg.connect(gravity_node, "", call, "Gravite")
+    velocity = [(axis, instance_data(m, 3 + k, 200 + 100 * k), "") for k, axis in enumerate(("Vx", "Vy", "Vz"))]
+    seed = rg.custom(m, "return frac(sin(dot(float3(Vx, Vy, Vz), float3(0.1271, 0.3117, 0.0747))) * 43758.5453);", FLOAT1,
+                     velocity, x=-1000, y=200)
+    # Taille : base tirée entre les bornes, puis échelle de Godot (début, milieu à 35 %, fin).
+    s0, s1, s2 = expansion
+    size = rg.custom(m, f"""float a = saturate((Time - Birth) / max(Life, 1e-4));
+float grow = a < 0.35 ? lerp({s0}, {s1}, a / 0.35) : lerp({s1}, {s2}, (a - 0.35) / 0.65);
+return (lerp(SizeMin, SizeMax, frac(Seed * 7.13)) * grow).xx;""", unreal.CustomMaterialOutputType.CMOT_FLOAT2,
+                     [("Time", rg.add(m, unreal.MaterialExpressionTime, -1400, 900), ""), ("Birth", instance_data(m, 6, 1000), ""),
+                      ("Life", instance_data(m, 7, 1100), ""), ("Seed", seed, ""),
+                      ("SizeMin", scalar(m, "TailleMinCm", float(sizes[0]), 1200), ""),
+                      ("SizeMax", scalar(m, "TailleMaxCm", float(sizes[1]), 1300), "")], x=-1000, y=900)
+    rg.connect(size, "", call, "Taille")
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -600, 100)
+    # Silhouette de bouffée (même forme que M_RgSpray) ; plateau d'opacité et rampe Fade de Godot (0, 10 %, 35 %, 70 %, 100 %).
+    opacity = rg.custom(m, NOISE + """float2 q = UV * 2.0 - 1.0;
+float angle = Seed * 6.2831853;
+float2 turned = float2(q.x * cos(angle) - q.y * sin(angle), q.x * sin(angle) + q.y * cos(angle));
+float3 at = float3(turned * 2.4, Seed * 61.0);
+float swirls = N.Fractal(at);
+float detail = N.Fractal(at * 2.8 + float3(41.0, 0.0, 0.0));
+float radius = length(q);
+float silhouette = 1.0 - smoothstep(0.22, 0.89, radius - swirls * 0.44);
+float edges = 1.0 - smoothstep(0.78, 1.0, radius);
+float density = saturate(0.67 + swirls * 0.62 + detail * 0.23);
+float a = Age;
+float ramp = a < 0.1 ? Opacity * a / 0.1
+    : a < 0.35 ? lerp(Opacity, 0.7 * Opacity, (a - 0.1) / 0.25)
+    : a < 0.7 ? lerp(0.7 * Opacity, 0.27 * Opacity, (a - 0.35) / 0.35)
+    : lerp(0.27 * Opacity, 0.0, saturate((a - 0.7) / 0.3));
+return ramp * silhouette * edges * density * Visible;""", FLOAT1,
+                        [("UV", uv, ""), ("Seed", interpolated(m, seed, 200), ""), ("Age", call, "AgeRelatif"),
+                         ("Opacity", scalar(m, "Opacite", peak, 0), ""), ("Visible", call, "Visible")], x=-400, y=100)
+    rg.connect_property(depth_fade(m, cabin_clip(m, opacity, 100), 30.0, 100), "", unreal.MaterialProperty.MP_OPACITY)
+    rg.connect_property(call, "Decalage", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    if lit:
+        color = rg.add(m, unreal.MaterialExpressionConstant3Vector, -500, -300)
+        color.set_editor_property("constant", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+        rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        specular = rg.add(m, unreal.MaterialExpressionConstant, -500, -200)
+        specular.set_editor_property("r", 0.0)
+        rg.connect_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
+    else:
+        # Émission / exposition de l'œil, comme M_RgRain : sans cela la couleur constante est écrasée par l'exposition
+        # automatique et la fumée apparaît noire.
+        exposure = rg.add(m, unreal.MaterialExpressionEyeAdaptation, -800, -100)
+        color = rg.custom(m, f"return float3({rgb[0]}, {rgb[1]}, {rgb[2]}) * Luminance / max(Exposure, 1e-8);", FLOAT3,
+                          [("Luminance", scalar(m, "Luminance", 1.0, -300), ""), ("Exposure", exposure, "")], x=-500, y=-200)
+        rg.connect_property(color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    return rg.finish(m)
+
+
+def build_tire_emitters():
+    """M_RgTireSmoke (fumée grise qui grossit, Godot : 0,4 -> 1,6 -> 3,2), M_RgTireSteam (vapeur blanche courte), M_RgTireDust
+    (poussière ocre éclairée) et M_RgTireDebris (grains : mêmes formes, petits, sans grossir). Couleurs en linéaire."""
+    ochre = (0.26, 0.17, 0.08)
+    return (build_tire_emitter("M_RgTireSmoke", False, (0.57, 0.57, 0.57), (0.4, 1.6, 3.2), 0.8, (50, 90), 1.2, -0.0714)
+            and build_tire_emitter("M_RgTireSteam", False, (0.89, 0.93, 1.0), (0.4, 1.3, 2.2), 0.3, (40, 70), 1.6, -0.1224)
+            and build_tire_emitter("M_RgTireDust", True, ochre, (0.25, 1.5, 3.6), 0.28, (35, 80), 1.8, -0.0153)
+            and build_tire_emitter("M_RgTireDebris", True, ochre, (1.0, 1.0, 1.0), 1.0, (2, 5), 0.5, 1.0))
+
+
 def build_all():
-    return build_quad() and build_function() and build_debug() and build_rain() and build_spray() and build_mist()
+    return (build_quad() and build_function() and build_debug() and build_rain() and build_spray() and build_mist()
+            and build_tire_emitters())

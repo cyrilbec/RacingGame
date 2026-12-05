@@ -80,6 +80,8 @@ private:
 	float DiscTempC = NAN, DirtForce = NAN;
 	// Forçage des gerbes (kg/s par roue, arc et jet) : NaN = débits de l'hôte.
 	float SprayKgPerS = NAN;
+	// Forçage de la fumée des pneus (kg/s par roue, à l'arrêt) : NaN = émissions de l'hôte.
+	float TireSmokeKgPerS = NAN;
 	TArray<FString> Exec;
 	TArray<FView> Views;
 

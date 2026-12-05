@@ -31,13 +31,14 @@ namespace RacingRender
 			int32 RainDrops;                       // contrat-particules.md (plan 51), « Préréglages »
 			int32 SprayParticles;                  // gerbes, toutes roues
 			int32 MistPuffs;                       // brume
+			int32 TireEmissions;                   // émissions des pneus, toutes roues (contrat-particules.md, « Préréglages »)
 		};
 
 		const FQualityRow Rows[4] = {
-			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 2000, 128 },
-			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 4000, 256 },
-			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f, 1.f,  1, 1, 16000, 7000, 512 },
-			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f, 1.5f, 2, 1, 32000, 14000, 512 },
+			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 2000, 128, 300 },
+			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 4000, 256, 600 },
+			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f, 1.f,  1, 1, 16000, 7000, 512, 1200 },
+			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f, 1.5f, 2, 1, 32000, 14000, 512, 2400 },
 		};
 	}
 
@@ -49,6 +50,7 @@ namespace RacingRender
 	int32 MaxRainDrops() { return Rows[GQuality].RainDrops; }
 	int32 MaxSprayParticles() { return Rows[GQuality].SprayParticles; }
 	int32 MaxMistPuffs() { return Rows[GQuality].MistPuffs; }
+	int32 MaxTireEmissions() { return Rows[GQuality].TireEmissions; }
 
 	void ApplyQuality(int32 Quality, ARacingEnvironment* Env)
 	{
