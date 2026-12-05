@@ -1,7 +1,8 @@
 # Magasin des ressources lourdes (<depot>-ressources, voisin du depot principal) : resolution, comparaison et rangement,
 # communs a sync-assets.ps1, bake-road-uv.ps1 et import-ac-track.ps1.
 # Regle unique : un fichier du magasin est toujours remplace (supprime puis recopie), jamais ecrit en place, et on ne range
-# que depuis le depot principal (sinon un essai de branche deviendrait la version de tous les arbres).
+# un fichier deja range que depuis le depot principal (sinon un essai de branche deviendrait la version de tous les arbres) ;
+# un worktree peut ajouter des fichiers nouveaux (circuit ou vehicule importe en parallele).
 
 function Get-AssetContext {
     param([Parameter(Mandatory = $true)][string]$Root)
@@ -43,16 +44,32 @@ function Copy-AssetFile {
     (Get-Item -LiteralPath $Place).LastWriteTimeUtc = (Get-Item -LiteralPath $Kept).LastWriteTimeUtc
 }
 
-# Range un fichier de l'arbre dans le magasin (meme chemin relatif) ; l'arbre garde son fichier. Refuse depuis un worktree.
-function Save-Asset {
+function Get-KeptPath {
     param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path)
-    if ($Context.IsWorktree) {
-        throw "rangement refuse depuis un worktree ($($Context.Root)) : ranger depuis le depot principal apres fusion (sync-assets.ps1 -Collect)"
-    }
-    if (-not (Test-Path -LiteralPath $Context.Store -PathType Container)) { throw "magasin de ressources absent : $($Context.Store)" }
     $Path = [IO.Path]::GetFullPath($Path)
     if (-not $Path.StartsWith($Context.Root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "hors de l'arbre de travail : $Path" }
-    $kept = Join-Path $Context.Store $Path.Substring($Context.Root.Length + 1)
+    return Join-Path $Context.Store $Path.Substring($Context.Root.Length + 1)
+}
+
+# Vrai si ranger ce fichier remplacerait une autre version deja rangee (interdit depuis un worktree).
+function Test-AssetReplaces {
+    param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path)
+    $kept = Get-KeptPath $Context $Path
+    return (Test-Path -LiteralPath $kept) -and -not (Test-SameAsset $Path $kept)
+}
+
+# Range un fichier de l'arbre dans le magasin (meme chemin relatif) ; l'arbre garde son fichier. Depuis un worktree :
+# fichier nouveau seulement (remplacer une version rangee se fait depuis le depot principal apres fusion).
+function Save-Asset {
+    param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Context.Store -PathType Container)) { throw "magasin de ressources absent : $($Context.Store)" }
+    $kept = Get-KeptPath $Context $Path
+    if (Test-Path -LiteralPath $kept) {
+        if (Test-SameAsset $Path $kept) { return $kept }
+        if ($Context.IsWorktree) {
+            throw "remplacement refuse depuis un worktree : $($kept.Substring($Context.Store.Length + 1)) est deja range ; remplacer depuis le depot principal apres fusion (sync-assets.ps1 -Collect)"
+        }
+    }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $kept) | Out-Null
     # Remplace : les autres arbres gardent leur copie (signalee DIFFERE par sync-assets).
     if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Force }
@@ -61,4 +78,4 @@ function Save-Asset {
     return $kept
 }
 
-Export-ModuleMember -Function Get-AssetContext, Test-SameAsset, Copy-AssetFile, Save-Asset
+Export-ModuleMember -Function Get-AssetContext, Test-SameAsset, Copy-AssetFile, Test-AssetReplaces, Save-Asset

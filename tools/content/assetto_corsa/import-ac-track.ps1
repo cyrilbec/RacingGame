@@ -6,7 +6,7 @@ Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contr�
 Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
 Code 0 seulement si toutes les étapes demandées ont réussi.
 Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures (copies du magasin) sont remplacés par ceux du nouvel import.
-Dans un worktree, le rangement dans le magasin commun est sauté (sync-assets.ps1 -Collect depuis le dépôt principal après fusion).
+Dans un worktree, le rangement n'ajoute que des fichiers nouveaux au magasin commun : réimporter un circuit déjà rangé se fait depuis le dépôt principal.
 
 .EXAMPLE
 ./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday
@@ -152,11 +152,6 @@ Invoke-Etape 'cuisson' {
 Invoke-Etape 'rangement' {
     Import-Module (Join-Path $repository 'tools/content/AssetStore.psm1') -Force
     $context = Get-AssetContext $repository
-    if ($context.IsWorktree) {
-        Write-Host 'rangement : ignoré dans un worktree (ressources laissées dans l''arbre ; sync-assets.ps1 -Collect depuis le dépôt principal après fusion).'
-        return
-    }
-
     $files = @(Get-ChildItem -LiteralPath $stageDir -Filter '*.glb' -File)
     if ($files.Count -eq 0) { throw "aucun .glb dans stages/$Id" }
     # Textures posées à la racine de la spéciale (hors git comme celles de materials/).
@@ -166,6 +161,11 @@ Invoke-Etape 'rangement' {
         $files += @(Get-ChildItem -LiteralPath $materialsDir -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
     }
     $paths = @($files | ForEach-Object { $_.FullName })
+    # Worktree : rien n'est rangé si un seul fichier remplacerait une version déjà rangée (magasin commun à tous les arbres).
+    if ($context.IsWorktree) {
+        $taken = @($paths | Where-Object { Test-AssetReplaces $context $_ })
+        if ($taken.Count -gt 0) { throw "$($taken.Count) fichier(s) déjà rangé(s) dans une autre version (ex. $($taken[0])) : réimporter depuis le dépôt principal" }
+    }
     # Fichier du magasin remplacé, jamais écrit en place (AssetStore.psm1).
     foreach ($path in $paths) { Save-Asset $context $path | Out-Null }
 
