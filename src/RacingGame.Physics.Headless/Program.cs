@@ -325,6 +325,7 @@ Run("options : verrou (TryAcquire, IsHeld, OwnsUserData)", OptionsScenarios.Verr
 Run("options : lecture seule (verrou tiers)", OptionsScenarios.LectureSeule);
 Run("options : lancement moteur (substitution des arguments)", OptionsScenarios.LancementMoteur);
 Run("options : moteur Unreal (FindUnrealEditor, arguments -session et -link)", OptionsScenarios.MoteurUnreal);
+Run("options : réglages du launcher ramenés au dépôt courant", OptionsScenarios.ReglagesLauncher);
 Run("options : partie lancée (EngineSession simulée)", OptionsScenarios.PartieLancee);
 Run("pause : arbitre (raisons Editing, Replay, User dans tous les ordres)", PauseScenarios.Arbitre);
 Run("pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)", PauseScenarios.Echap);
