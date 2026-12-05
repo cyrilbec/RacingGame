@@ -6,6 +6,12 @@ Mod : `C:\Projets\RacingGame-ressources\ac_tracks\jr_road_atlanta_2022`. Plan g�
 
 Chaque décision prise sans l'utilisateur : choix, mesure, retour arrière possible.
 
+- Prompt 01, mod : auteur JohnR ; `ui_track.json` annonce 4088 m, sens horaire ; `fast_lane.ai` mesure 4053 m (écart 0,9 %), extrémités à 3,4 m ; 3 paires de portes `AC_TIME`.
+- Prompt 01, layout : `full` (premier du classement) ; écartés : `full_left`, `short`, `short_left`, `drift`. Retour : `layout` de la recette.
+- Prompt 01, nom : « Michelin Raceway Road Atlanta » (description de `ui_track.json`).
+- Prompt 01, fichiers écartés : `ratl_marshals_looking.kn5` et `ratl_marshals_talking.kn5` (personnages animés, illisibles, R04). `ratl_crew`, `ratl_crowd`, `ratl_traffic` (véhicules à l'arrêt) et les autres sont lisibles, sans avion ni son : gardés. Retour : `exclude`.
+- Prompt 01, surfaces : `PITS` Asphalt 1 (`1PITS-LANE`, `PITS-LANE` mu 0,95, stands), `PATCH` Asphalt 2 (`1PATCH`, mu 1,02), `T` Asphalt 2 (`1T5PATCH`, `T5PATCH` mu 1,05), `TURN` Asphalt 2 (`1TURN10A`, mu 0,97), `NOCUT` Grass 6 (`1NOCUT`, mu 0,5, `grass.wav`) ; précédent R10, à confirmer par C04 et V3. Retour : `surface-maps/road_atlanta.json`.
+
 ## Défauts parqués
 
 Aucun.

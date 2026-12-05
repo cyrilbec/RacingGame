@@ -1,0 +1,8 @@
+{
+  "id": "road_atlanta",
+  "track": "jr_road_atlanta_2022",
+  "layout": "full",
+  "name": "Michelin Raceway Road Atlanta",
+  "exclude": "^(ratl_marshals_looking\\.kn5|ratl_marshals_talking\\.kn5)$",
+  "surfaceMap": "surface-maps/road_atlanta.json"
+}
