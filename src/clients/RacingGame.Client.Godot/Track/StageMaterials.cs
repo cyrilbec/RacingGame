@@ -207,6 +207,7 @@ internal static partial class StageMaterials
     internal static int ApplyGrass(Node3D visual, string packageDirectory)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
+        int style = ReadGrassStyle(packageDirectory);
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
         List<ShaderMaterial> blades = [];
         List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
@@ -238,6 +239,7 @@ internal static partial class StageMaterials
                     {
                         texture = layer.Texture;
                         GrassLook(blade, texture, Vector2.One * layer.Tile, Vector2.Zero, tint);
+                        if (style >= 2) multilayer.SetShaderParameter("grass_ground", true);
                     }
                     else continue;
                     // La mesure d'un matériau opaque prime sur celle d'une couche de détail.
@@ -254,7 +256,7 @@ internal static partial class StageMaterials
             }
         }
         if (surfaces.Count == 0) return 0;
-        GrassBlades field = new(blades);
+        GrassBlades field = new(blades, style);
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
         AddKerbCovers(field, visual, packageDirectory);
         visual.AddChild(field);
@@ -269,9 +271,36 @@ internal static partial class StageMaterials
             if (!instance.Visible || instance.Mesh is not { } mesh) continue;
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
-                if (mesh.SurfaceGetMaterial(surface) is not { } source || !kinds.TryGetValue(source.ResourceName, out bool kerb) || !kerb) continue;
-                field.AddCover(mesh, surface, ToRoot(instance, visual));
+                if (mesh.SurfaceGetMaterial(surface) is not { } source || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
+                // Sol teinté ou herbe (classés route par la cuisson, matériau posé sur l'instance) : jamais du bitume.
+                Material shown = instance.GetSurfaceOverrideMaterial(surface) ?? source;
+                if (IsGrass(shown) || shown is ShaderMaterial { } soil && soil.Shader?.ResourcePath == MultilayerShaderPath
+                    && soil.GetShaderParameter("replace_base").AsBool()) continue;
+                if (!kerb) field.AddRoad(mesh, surface, ToRoot(instance, visual));
+                else
+                {
+                    field.AddCover(mesh, surface, ToRoot(instance, visual));
+                    field.AddRoad(mesh, surface, ToRoot(instance, visual));
+                }
             }
+        }
+    }
+
+    /// <summary>Clé <c>grass.style</c> de <c>materials_look.json</c> : 2 = nouvelle herbe et bordure de terre. Absente : 0 (rien ne change).</summary>
+    private static int ReadGrassStyle(string packageDirectory)
+    {
+        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
+        if (!FileAccess.FileExists(path)) return 0;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            return root.TryGetProperty("grass", out JsonElement grass) && grass.TryGetProperty("style", out JsonElement style) ? style.GetInt32() : 0;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            GD.PushWarning($"{path}: grass is unreadable: {ex.Message}");
+            return 0;
         }
     }
 

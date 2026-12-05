@@ -6,5 +6,6 @@
     { "family": "beton", "match": "(?i)^(SEBRING_CONCBARRIERS(_ADVERTS)?_|CONCBARRENDS$)" },
     { "family": "grillage", "match": "(?i)^(SEBRING_5WIREFENCE_|SEBRING_OUTERFENCE_LOW_|SEBRING_METALBARS_)" }
   ],
+  "grass": { "style": 2 },
   "slabs": { "tint": 0.08, "cells": { "ac_ml_7": [4, 8], "ac_ml_11": [6, 3], "ac_ml_19": [6, 3], "ac_ml_28": [4, 8] } }
 }

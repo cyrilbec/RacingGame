@@ -6,6 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 // couchée et terre à nu lues dans le champ global rg_grass_damage (GrassDamageField).
 
 #include "res://Track/GrassCommon.gdshaderinc"
+#include "res://Track/Verge.gdshaderinc"
 
 uniform float fibre_relief = 0.0045;              // m
 uniform float tuft_relief = 0.018;                // m
@@ -41,6 +42,8 @@ void fragment() {
 	float crush = damage.x * (1.0 - bare);
 	vec2 dir = damage.zw;
 	vec3 col = grass_variation(grass_base(UV, world), world);
+	float verge_soil_weight = 0.0;
+	if (verge_on()) col = verge_ground(grass_base(UV, world), world, verge_soil_weight);
 
 	// Fibres : trois familles de bruit étiré à angles fixes, dosées par un bruit large (aucune rotation dépendant de la
 	// position, qui déformerait le motif loin de l'origine). L'herbe couchée privilégie la famille la plus proche du passage.
@@ -89,9 +92,10 @@ void fragment() {
 		grad = mix(grad, soil_grad, bare);
 	}
 
+	if (verge_soil_weight > 0.0) grad = mix(grad, grass_noised(world * 45.0).yz * 45.0 * 0.007 * (1.0 - smoothstep(0.006, 0.03, fw)), verge_soil_weight);
 	float wet = rg_offroad_wetness;
 	ALBEDO = wet_ground(col, wet);
-	ROUGHNESS = mix(mix(0.93, 0.55, wet), mix(0.95, 0.18, wet), bare);
+	ROUGHNESS = mix(mix(0.93, 0.55, wet), mix(0.95, 0.18, wet), max(bare, verge_soil_weight));
 	SPECULAR = 0.2 + 0.25 * wet;
 	vec3 n = normalize(wnormal + vec3(-grad.x, 0.0, -grad.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);

@@ -39,6 +39,8 @@ uniform bool road_state = false;        // route ou vibreur cuit (UV2) : appliqu
 uniform float road_kind = 0.0;          // 0 route, 1 vibreur
 uniform vec2 slab_cells = vec2(0.0);    // dalles par tuile UV (béton) ; 0 : teinte par dalle inactive
 uniform float slab_tint : hint_range(0.0, 0.3) = 0.0;
+uniform bool grass_ground = false;      // herbe du circuit à bord de piste (grass.style 2) : variations sèches/vertes, bande de terre
+#include "res://Track/Verge.gdshaderinc"
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -109,6 +111,8 @@ void fragment() {
 		float h2 = hash(cell + vec2(19.3, 1.9));
 		albedo *= (1.0 + slab_tint * (h1 - 0.5) * 2.0) * vec3(1.0 + 0.35 * slab_tint * (h2 - 0.5), 1.0, 1.0 - 0.5 * slab_tint * (h2 - 0.5));
 	}
+	float verge_soil_weight = 0.0;
+	if (grass_ground && replace_base && verge_on()) albedo = verge_ground(albedo, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, verge_soil_weight);
 	// Humidité hors piste : sols teintés (herbe, terre) ; les surfaces en dur (mode modulate) reçoivent la carte d'eau ou,
 	// hors carte, le film paved_wet_film.
 	bool paved = use_base && !replace_base;
