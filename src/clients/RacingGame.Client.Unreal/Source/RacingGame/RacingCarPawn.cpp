@@ -16,6 +16,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "RacingReplayCameras.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Misc/FileHelper.h"
@@ -122,6 +123,11 @@ void ARacingCarPawn::BeginPlay()
 	if (HostSubsystem && HostSubsystem->GetSessionInfo())
 	{
 		BuildCar(*HostSubsystem->GetSessionInfo());
+		if (RacingReplayCameras::IsRequested())
+		{
+			ReplayCameras = NewObject<URacingReplayCameras>(this);
+			ReplayCameras->RegisterComponent();
+		}
 	}
 	else
 	{
@@ -795,6 +801,13 @@ void ARacingCarPawn::ClearCameraOverride()
 	MirrorViewFovDeg = 0.f;
 }
 
+float ARacingCarPawn::GetHeightCm() const
+{
+	if (!Model || !BodyBoxModelCm.IsValid) return 130.f;
+	const double Ground = WheelRestCm[0].Z - WheelRadiusCm;
+	return static_cast<float>(BodyBoxModelCm.TransformBy(Model->GetRelativeTransform()).Max.Z - Ground);
+}
+
 void ARacingCarPawn::GetRainRejectBox(FVector& Center, FVector& HalfExtent) const
 {
 	// Milieu des essieux d'après les roues au repos ; 0,65 m au-dessus du sol.
@@ -836,6 +849,8 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))
 	{
+		// Avant Present : la caméra forcée (ou rendue à l'hôte) vaut pour cette image.
+		if (ReplayCameras) ReplayCameras->Update(*this, *HostSubsystem, *View);
 		Present(*View, DeltaSeconds);
 	}
 }

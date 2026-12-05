@@ -15,6 +15,7 @@ class UMaterialInstanceDynamic;
 class URacingCarDamage;
 class URacingDashboard;
 class URacingMirrors;
+class URacingReplayCameras;
 class URacingHostSubsystem;
 
 /**
@@ -69,6 +70,8 @@ public:
 	void SetDamageOverride(float Weight, float Detach);
 
 	bool IsBuilt() const { return bBuilt; }
+	/** Hauteur hors tout (cm) : sol sous les roues au repos -> haut de la carrosserie ; 130 sans modèle. */
+	float GetHeightCm() const;
 	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
 	bool HasInterior() const { return bHasEye; }
 	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
@@ -118,6 +121,8 @@ private:
 	UPROPERTY() TObjectPtr<URacingDashboard> Dashboard;
 	/** Dégâts visibles (cibles dmg_<zone>, pièces détachables) ; nul si le véhicule n'a pas de zones de dégâts. */
 	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
+	/** Caméras de rejeu (-rgreplaycams=1) ; nul sinon. */
+	UPROPERTY() TObjectPtr<URacingReplayCameras> ReplayCameras;
 	/** Ancrage de caméra arrière, repère de la caisse (cm). */
 	FVector RearCameraBodyCm = FVector::ZeroVector;
 	/** Champ vertical de la vue « retro » (0 : inactive). */
