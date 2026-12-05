@@ -36,6 +36,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - Prompt 06 : `build-trackside-library.ps1` génère `content/trackside/` en 5 s (textures procédurales, aucune source téléchargée). Triangles LOD0 : pneu 792, armco_rail 428, armco_post 168, fence_post 192 (budgets respectés). Les GLB sont gitignorés : `sync-assets.ps1 -Collect` à lancer depuis le dépôt principal.
 - Prompt 07 : `trackside.json` 7 012 instances (pneus 6 043, armco_rail 765, armco_post 113, fence_post 91) ; 133 348 triangles d'origine retirés. Écart d'emprise p95 : pneus 0 m, glissières 0,002 m, poteaux 0 m. TYREBARRIERFRONTS et 18 bouts de glissière restent d'origine. `road_materials.json` modifié par le bake, non commité.
 - Prompt 08 : `TracksideField` crée 195 MultiMesh pour 7 012 instances (un par objet, cellule 25 m, LOD). `verify_trackside.gd` PASS. GPU 3440×1440 : lot-vibreur 12,79, lot-pneus 20,62, lot-glissiere 13,16 ms (réf. 12,77 / 20,34 / 12,88). Essai en jeu : pneus et glissières à moins de 30 m, transitions LOD, rétroviseurs.
+- Prompt 09 : étape `bord` dans `import-ac-track.ps1` (après `controle`, avant `cuisson`) ; `kerbs.json` et `trackside.json` conservés au réimport. Réimport réel de Sebring non lancé : à confirmer au premier réimport.
 - Prompt 03 : échec « host : gamehost » (`lock (` dans `LinkEndpoint.cs`, fichier non modifié) accepté comme préexistant par l'utilisateur, non vérifié par `git stash`.
 
 ## Prompts
@@ -48,7 +49,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - [Prompt 06 — Bibliothèque d'objets de bord de piste](prompt-06.md) — Fait
 - [Prompt 07 — Placement des objets et retrait des originaux](prompt-07.md) — Fait — dépend de 05, 06
 - [Prompt 08 — Affichage Godot des objets](prompt-08.md) — Fait — dépend de 07 — essai en jeu
-- [Prompt 09 — Rejeu après réimport](prompt-09.md) — À faire — dépend de 07
+- [Prompt 09 — Rejeu après réimport](prompt-09.md) — Fait — dépend de 07
 - [Prompt 10 — Preuves et réglages du lot](prompt-10.md) — À faire — dépend de 03, 08, 09
 - [Prompt 11 — Revue](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Finalisation et essai en jeu](prompt-12.md) — À faire — dépend de 11
