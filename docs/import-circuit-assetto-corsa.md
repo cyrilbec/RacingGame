@@ -138,7 +138,7 @@ Tests de l'outil (depuis la racine) :
 python -I -m unittest discover -s tools/content/assetto_corsa -p "test_*.py"
 ```
 
-Le mini-mod synthétique est construit par `ac_track_fixture.py` pendant les tests. Il couvre les circuits, les layouts, les spéciales, les clés inconnues, les instances, l'audit et l'inventaire. Il n'a pas besoin de fichiers AC réels.
+Le mini-mod synthétique est construit par `ac_track_fixture.py` pendant les tests. Il couvre les circuits, les layouts, les spéciales, les clés inconnues, les instances, l'audit, l'inventaire et l'inscription. Il n'a pas besoin de fichiers AC réels.
 
 Contrôle headless d'un package :
 
@@ -154,9 +154,12 @@ Les mêmes outils servent à la main :
 
 ```powershell
 python -I tools/content/assetto_corsa/inventory_ac_track.py <dossier_du_mod> --id <id>
+python -I tools/content/assetto_corsa/register_stage.py <id>
 ./tools/content/assetto_corsa/validate-ac-track.ps1 -Stage <id> -Godot -Capture -Recipes
 python -I tools/content/assetto_corsa/audit_stage.py <id> --locate=<x>,<y>
 python -I tools/content/assetto_corsa/check_recipes.py [<id> ...] [--visual]
 ```
+
+`register_stage.py` inscrit un circuit neuf dans les listes du dépôt (porte C14) : référence des spéciales de `FrontiereRejeuScenarios`, empreinte de `JsonContextScenarios` (relevée en lançant le scénario « json », ou lue dans `--log <sortie>`), section dans `content/stages/README.md`. Il ajoute seulement.
 
 `validate-ac-track.ps1` enchaîne V1 audit des données (`audit_stage.py` : route, contact, obstacles, décor sous le contact, fichiers de livraison), V2 chrono et rejeu, V3 tours d'IA des trois voitures, V4 à V6 import Godot, rejeu d'un tour dans le client et arbres 3D, V7 captures du tour et planche, V8 non-régression de l'importeur sur les recettes. Rapport dans `artifacts/ac-validation/<id>/`. Seuils et limites : [portes.md](../.claude/skills/import-circuit/portes.md). V3 échoue sur Sebring (préexistant : [retours R21](../tools/content/assetto_corsa/retours.md#roulage-automatique)).

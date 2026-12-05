@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Michelin Raceway Road Atlanta",
+  "route": "route.json",
+  "terrain": "terrain.bin",
+  "visual": "road_atlanta.glb",
+  "obstacles": "obstacles.json",
+  "preferEarlierTerrainTriangles": true,
+  "timing": {
+    "spawnStationMeters": 5,
+    "startStationMeters": 35.0,
+    "checkpointsMeters": [
+      1357.142,
+      3272.1908
+    ],
+    "finishStationMeters": 4086.0757,
+    "gateHalfWidthMeters": 21,
+    "gateHalfHeightMeters": 4
+  },
+  "water": {
+    "map": "water.bin",
+    "halfWidthMeters": 12
+  },
+  "rubber": {
+    "map": "rubber.bin",
+    "halfWidthMeters": 12,
+    "depositPerJoule": 2.4170058E-06,
+    "marblesPerJoule": 2.2631327E-06
+  }
+}

@@ -51,13 +51,15 @@ internal static partial class StageMaterials
     /// <summary>
     /// Route et vibreurs cuits (<c>road_materials.json</c>) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
     /// passent à RoadSurface.gdshader, les décalques (alpha à prépasse de profondeur : bords, dégagements, joints) à RoadDecal.gdshader
-    /// (eau seulement) ; tous appliquent alors l'état de route. À appeler après <see cref="ApplyGrass"/>.
+    /// (eau seulement) ; tous appliquent alors l'état de route. La clé <c>road</c> de <c>materials_look.json</c> ajoute des
+    /// matériaux en dur que la cuisson n'a pas classés. À appeler après <see cref="ApplyGrass"/>.
     /// Retourne le nombre de surfaces reconnues ; 0 (fichier absent, aucun matériau reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
     /// </summary>
     internal static int ApplyRoad(Node3D visual, string packageDirectory)
     {
         Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
         if (kinds.Count == 0) return 0;
+        System.Text.RegularExpressions.Regex? added = SurfaceFamilies.ReadRoad(packageDirectory);
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
         Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
@@ -68,7 +70,7 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
-                if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
+                if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb) && added?.IsMatch(source.ResourceName) != true) continue;
                 if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
                 {
                     // Sol teinté (herbe, terre : mode replace) : jamais route, même proche de l'axe (ac_ml_26 de Sebring,

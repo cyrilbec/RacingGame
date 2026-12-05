@@ -13,7 +13,8 @@ uniform float backlight_scale = 0.45;
 
 varying float fade;
 varying float outgoing;
-varying float view0;
+// Plat et lu en entier : interpolé, il vaudrait k ± epsilon d'un pixel à l'autre.
+varying flat float view0;
 varying float blend;
 varying vec3 axis_x;
 varying vec3 axis_z;
@@ -53,7 +54,10 @@ void vertex() {
 }
 
 vec2 cell_uv(float k, vec2 uv) {
-	vec2 cell = vec2(mod(k, 4.0), floor(k / 4.0));
+	// Case en entiers : mod et floor en flottant basculent de case à k = 4 ou 8, les dérivées d'UV explosent, le mipmap le
+	// plus grossier est lu et son alpha moyen trace des rectangles pointillés (alpha haché) dans le ciel.
+	int view = int(k + 0.5) % 8;
+	vec2 cell = vec2(float(view % 4), float(view / 4));
 	// Marge d'un demi-texel pour ne pas mordre sur la case voisine.
 	vec2 inner = clamp(uv, vec2(0.5 / 512.0), vec2(1.0 - 0.5 / 512.0));
 	return (cell + inner) / vec2(4.0, 2.0);

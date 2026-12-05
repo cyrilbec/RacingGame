@@ -318,6 +318,27 @@ class TestExtractCardTrees(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return json.loads((stage / "vegetation.json").read_text("utf-8"))
 
+    def test_snap_to_ground(self):
+        stage = build_stage(self.tmp / "snap")
+        glb = GlbBuilder()
+        glb.image()
+        card = glb.material("card", textured=True)
+        asphalt = glb.material("ac_ml_27")
+        grass = glb.material("grass")
+        for x in (30.0, 60.0, 90.0):  # pieds des cartes à y = 5
+            glb.mesh(card, *crossed_cards(x, -50.0, 5.0, 13.0, 3.0, RECTS["live_oak"]))
+        glb.mesh(asphalt, [(-5, 0, 0), (5, 0, 0), (5, 0, -200), (-5, 0, -200)], [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)])
+        # sol à 1 m sous le premier arbre, à 4,6 m sous le deuxième (sous le seuil : inchangé), rien sous le troisième
+        for x, y in ((30.0, 1.0), (60.0, 4.6)):
+            glb.mesh(grass, [(x - 4, y, -46), (x + 4, y, -46), (x + 4, y, -54), (x - 4, y, -54)], [(0, 0)] * 4,
+                     [(0, 1, 2), (0, 2, 3)])
+        glb.save(stage / "stage.glb")
+        config = {"cards": ["card"], "cardSpecies": {"card": "sabal"}, "roadCheck": "ac_ml_27"}
+        self.assertEqual([t["y"] for t in self.run_config(stage, config)["trees"]], [4.8, 4.8, 4.8])
+        data = self.run_config(stage, dict(config, snapToGroundM=0.5))
+        self.assertEqual([t["y"] for t in data["trees"]], [0.8, 4.8, 4.8])
+        self.assertEqual({t["heightM"] for t in data["trees"]}, {8.0})
+
     def test_weld_cards_config(self):
         stage = build_stage(self.tmp / "star")
         glb = GlbBuilder()
