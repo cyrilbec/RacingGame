@@ -411,22 +411,49 @@ def tube(geo, rnd, limb, keep, shade, pointed=True, side_scale=1.0):
     geo.smooth_normals(first_v, first_f)
 
 
-def trunk(geo, rnd, shade, shape, lod=0):
-    """Tronc court et massif : cannelures, contreforts évasés, départ des charpentières noyé."""
-    lobes = [(math.radians(shape.az(a) + rnd.uniform(-9, 9)), amp) for a, amp in
-             ((12, 0.50), (76, 0.34), (143, 0.46), (200, 0.62), (258, 0.40), (318, 0.55))]
-    zs = [-0.3, 0.0, 0.12, 0.30, 0.55, 0.90, 1.35, 1.80, 2.25, 2.70, 3.05]
-    rs = [1.62, 1.50, 1.37, 1.23, 1.13, 1.08, 1.07, 1.10, 0.98, 0.64, 0.20]
-    ns = [26, 26, 26, 24, 22, 20, 20, 18, 16, 12, 8]
+# valeurs du chêne de Virginie ; une essence les remplace par les clés `trunk_*` de PARAMS
+TRUNK_RINGS = ((-0.3, 1.62, 26), (0.0, 1.50, 26), (0.12, 1.37, 26), (0.30, 1.23, 24), (0.55, 1.13, 22),
+               (0.90, 1.08, 20), (1.35, 1.07, 20), (1.80, 1.10, 18), (2.25, 0.98, 16), (2.70, 0.64, 12),
+               (3.05, 0.20, 8))
+TRUNK_LOD2_ROWS = (0, 3, 6, 9, 10)
+TRUNK_LOBES = ((12, 0.50), (76, 0.34), (143, 0.46), (200, 0.62), (258, 0.40), (318, 0.55))
+TRUNK_ROOTS = {"min_amp": (0.38, 0.45), "rads": (0.42, 0.28, 0.15, 0.05)}
+
+
+def trunk_plan(params):
+    """Anneaux (hauteur, rayon, côtés), contreforts, racines, inclinaison, sommet et gonflement du tronc.
+    `trunk_straight` = (rayon à la base, rayon en haut, hauteur) : tronc droit et dégagé, sans contrefort ni racine."""
+    straight = params.get("trunk_straight")
+    if straight:
+        r0, r1, h = straight
+        zs = [h * k / 7 for k in range(8)]
+        rings = [(-0.3, r0 * 1.04, 14)] + [(z, r0 + (r1 - r0) * z / h, 14) for z in zs]
+        return {"rings": rings, "lod2": (0, 2, 4, 6, 8), "lobes": (), "roots": None, "lean": (0.0, 0.0),
+                "top": (0.0, 0.0, h + 0.15), "flare": (0.0, 0.34, 0.0), "noise": params.get("trunk_noise", 0.10)}
+    custom = "trunk_rings" in params
+    rings = params.get("trunk_rings", TRUNK_RINGS)
+    return {"rings": rings,
+            "lod2": params.get("trunk_lod2", (0, len(rings) // 4, len(rings) // 2, 3 * len(rings) // 4, len(rings) - 1)
+                               if custom else TRUNK_LOD2_ROWS),
+            "lobes": params.get("trunk_lobes", TRUNK_LOBES), "roots": params.get("trunk_roots", TRUNK_ROOTS),
+            "lean": params.get("trunk_lean", (0.07, -0.03)), "top": params.get("trunk_top", (0.2, -0.09, 3.2)),
+            "flare": params.get("trunk_flare", (0.95, 0.34, 0.11)), "noise": params.get("trunk_noise", 0.22)}
+
+
+def trunk(geo, rnd, shade, shape, lod=0, params=None):
+    """Tronc : cannelures, contreforts évasés, départ des charpentières noyé (défauts : chêne de Virginie)."""
+    plan = trunk_plan(params or {})
+    lobes = [(math.radians(shape.az(a) + rnd.uniform(-9, 9)), amp) for a, amp in plan["lobes"]]
     seed = Vector((rnd.uniform(0, 20), rnd.uniform(0, 20), 0))
     first_v, first_f = len(geo.v), len(geo.f)
     prev = None
     rep = 5
-    rows = list(zip(zs, rs, ns))
+    rows = list(plan["rings"])
     if lod == 1:
         rows = [(z, r, max(8, n // 2)) for z, r, n in rows[::2]]
     elif lod == 2:
-        rows = [(rows[i][0], rows[i][1], 7) for i in (0, 3, 6, 9, 10)]
+        rows = [(rows[i][0], rows[i][1], 7) for i in plan["lod2"]]
+    lean, (f_amp, f_len, f_base) = plan["lean"], plan["flare"]
     for z, r, n in rows:
         ring, us = [], []
         for k in range(n + 1):
@@ -435,9 +462,9 @@ def trunk(geo, rnd, shade, shape, lod=0):
             for la, amp in lobes:
                 da = math.atan2(math.sin(a - la - 0.12 * z), math.cos(a - la - 0.12 * z))
                 flare += amp * math.exp(-(da / 0.24) ** 2)
-            f = 1 + flare * (0.95 * math.exp(-max(z, 0) / 0.34) + 0.11)
-            f *= 1 + 0.22 * noise.noise(Vector((math.cos(a) * 2.3, math.sin(a) * 2.3, z * 0.9)) + seed)
-            centre = Vector((0.07 * z, -0.03 * z, z))
+            f = 1 + flare * (f_amp * math.exp(-max(z, 0) / f_len) + f_base)
+            f *= 1 + plan["noise"] * noise.noise(Vector((math.cos(a) * 2.3, math.sin(a) * 2.3, z * 0.9)) + seed)
+            centre = Vector((lean[0] * z, lean[1] * z, z))
             out = Vector((math.cos(a), math.sin(a), 0))
             p = centre + out * r * f
             if z < 0:
@@ -448,14 +475,18 @@ def trunk(geo, rnd, shade, shape, lod=0):
         if prev is not None:
             stitch(geo, prev[0], prev[1], prev[2], ring, us, v)
         prev = (ring, us, v)
-    top = geo.vert((0.2, -0.09, 3.2), UP, shade(Vector((0, 0, 3.2)), UP, 0.3))
+    tx, ty, tz = plan["top"]
+    top = geo.vert((tx, ty, tz), UP, shade(Vector((0, 0, tz)), UP, 0.3))
     ring, us = prev[0], prev[1]
     for k in range(len(ring) - 1):
         geo.tri((ring[k], ring[k + 1], top), ((us[k], prev[2]), (us[k + 1], prev[2]), ((us[k] + us[k + 1]) / 2, prev[2] + 0.1)))
     geo.smooth_normals(first_v, first_f)
+    roots = plan["roots"]
+    if not roots:
+        return
     # racines : prolongent les plus gros contreforts et plongent dans le sol
     for la, amp in lobes:
-        if lod == 2 or amp < (0.38 if lod == 0 else 0.45):
+        if lod == 2 or amp < roots["min_amp"][0 if lod == 0 else 1]:
             continue
         a = la + rnd.uniform(-0.1, 0.1)
         out = Vector((math.cos(a), math.sin(a), 0))
@@ -463,7 +494,7 @@ def trunk(geo, rnd, shade, shape, lod=0):
         pts = [out * 1.10 + UP * 0.52, out * 1.85 + UP * 0.18 + side * 0.4, out * 2.6 + UP * 0.03 + side,
                out * 3.4 - UP * 0.18 + side * 1.3]
         root = Limb(pts, 0)
-        root.rads = [0.42, 0.28, 0.15, 0.05]
+        root.rads = list(roots["rads"])
         tube(geo, rnd, root, [0, 1, 2, 3] if lod == 0 else [0, 2, 3], shade, side_scale=0.72 if lod == 0 else 0.45)
 
 
@@ -491,9 +522,12 @@ def sky_visibility(rnd, points, clumps, strength=0.55):
 
 # ------------------------------------------------------------------ feuillage
 class Crown:
-    def __init__(self, shape):
-        self.centre = Vector((0.0, 0.0, 5.6 * shape.zs))
-        self.radii = Vector((12.4 * shape.rs, 11.6 * shape.rs, 8.8 * shape.zs))
+    def __init__(self, shape, params=None):
+        params = params or {}
+        cz = params.get("crown_centre", 5.6)
+        rx, ry, rz = params.get("crown_radii", (12.4, 11.6, 8.8))
+        self.centre = Vector((0.0, 0.0, cz * shape.zs))
+        self.radii = Vector((rx * shape.rs, ry * shape.rs, rz * shape.zs))
 
     def depth_normal(self, p):
         d, r = p - self.centre, self.radii
@@ -618,23 +652,25 @@ def clump_twigs(geo, rnd, clumps, shade):
 
 
 # ------------------------------------------------------------------ mousse espagnole
-def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts):
+def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts, band=(2.1, 9.5, 0.35, 3.0, 11.0)):
+    """`band` : hauteur mini d'une charpente, hauteur maxi d'une touffe, garde au sol, début et fin de l'atténuation."""
+    z_limb, z_clump, z_ground, fade0, fade1 = band
     seed = Vector((rnd.uniform(0, 40), rnd.uniform(0, 40), rnd.uniform(0, 40)))
     cand = []
     for limb in wood + branches:
         ls = limb.lengths()
         for i in range(2, len(limb.pts) - 1, 3):
-            if limb.pts[i].z > 2.1 and ls[i] > 0.5:
+            if limb.pts[i].z > z_limb and ls[i] > 0.5:
                 cand.append((limb.pts[i] - UP * limb.rads[i] * 0.75, 1.35))
     for cl in clumps:
-        if cl.c.z < 9.5:
+        if cl.c.z < z_clump:
             for _ in range(2):
                 cand.append((cl.c + Vector((rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), -cl.r * 0.38)), 0.75))
     w = []
     for p, bias in cand:
         field = smooth(-0.10, 0.40, noise.noise(p * 0.17 + seed))  # inégal : paquets et zones nues
         front = 1.0 + 0.5 * smooth(3.0, -6.0, p.y)
-        w.append(bias * front * (0.018 + field ** 2.1) * (1.45 - 0.9 * smooth(3.0, 11.0, p.z)))
+        w.append(bias * front * (0.018 + field ** 2.1) * (1.45 - 0.9 * smooth(fade0, fade1, p.z)))
     order = sorted(range(len(cand)), key=lambda i: rnd.random() ** (1.0 / max(w[i], 1e-6)), reverse=True)
     chosen = []
     for i in order:
@@ -650,7 +686,7 @@ def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts):
         for k in range(rnd.randint(3, 4)):
             top = p + Vector((rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), rnd.uniform(-0.04, 0.08)))
             length = rnd.uniform(0.55, 1.15) + rnd.uniform(0.3, 1.25) * field * (1.0 if k == 0 else 0.45)
-            length = min(length, top.z - 0.35)
+            length = min(length, top.z - z_ground)
             if length < 0.3:
                 continue
             strip = rnd.randrange(4)
@@ -773,18 +809,28 @@ def material(name, color_path, normal_path=None, alpha=False, roughness=0.9, spe
     return mat
 
 
+MATERIALS = {
+    "Bark": {"roughness": 0.92, "specular": 0.2, "normal_strength": 1.2},
+    "Leaves": {"roughness": 0.60, "specular": 0.12, "glow": 0.15, "normal_strength": 0.8},
+    "Moss": {"roughness": 0.95, "specular": 0.05, "glow": 0.07},
+}
+
+
 def make_materials(out_dir, params):
-    """Écrit les textures de l'essence dans `out_dir` et crée les trois matériaux, aux noms lus par le jeu."""
-    meta = T.generate(params["seed"], out_dir)
+    """Écrit les textures de l'essence dans `out_dir` et crée les matériaux, aux noms lus par le jeu.
+    `params["materials"]` remplace les réglages d'un matériau ; sans mousse (`moss_tufts` à 0), pas de `Moss`."""
+    use_moss = params.get("moss_tufts", 0) > 0
+    meta = T.generate(params["seed"], out_dir, params, use_moss)
     ratio = C.seam_ratio(meta.pop("barkHeight"))
     if ratio > 1.6:
         raise C.BudgetError(f"écorce non raccordable (rapport {ratio:.2f})")
     p = lambda n: os.path.join(out_dir, n + ".png")
+    over = params.get("materials", {})
+    cfg = lambda name: {**MATERIALS[name], **over.get(name, {})}
     return {
-        "Bark": material("Bark", p("bark"), p("bark_n"), roughness=0.92, specular=0.2, normal_strength=1.2),
-        "Leaves": material("Leaves", p("leaves"), p("leaves_n"), alpha=True, roughness=0.60, specular=0.12,
-                           glow=0.15, normal_strength=0.8),
-        "Moss": material("Moss", p("moss"), alpha=True, roughness=0.95, specular=0.05, glow=0.07),
+        "Bark": material("Bark", p("bark"), p("bark_n"), **cfg("Bark")),
+        "Leaves": material("Leaves", p("leaves"), p("leaves_n"), alpha=True, **cfg("Leaves")),
+        "Moss": material("Moss", p("moss"), alpha=True, **cfg("Moss")) if use_moss else None,
         "meta": meta,
     }, ratio
 
@@ -837,6 +883,7 @@ def build_variant(params, variant, materials):
         cl.tint = tuple(b * (0.93 * (1 - k) + t * k) for t in tint)
 
     cache = {}
+    lichen = params.get("lichen", (0.30, -0.06, 0.48))  # part retirée à chaque canal sur les plaques
 
     def shade(p, out, r):
         key = (round(p.x * 1.2), round(p.y * 1.2), round(p.z * 1.2))
@@ -847,20 +894,23 @@ def build_variant(params, variant, materials):
         col = [ao, ao, ao]
         # fougères et lichen sur le dos des grosses branches, par plaques
         green = smooth(0.35, 0.85, out.z) * smooth(0.10, 0.28, r) * smooth(-0.1, 0.35, noise.noise(p * 0.85))
-        col[0] *= 1 - 0.30 * green
-        col[1] *= 1 + 0.06 * green
-        col[2] *= 1 - 0.48 * green
+        col[0] *= 1 - lichen[0] * green
+        col[1] *= 1 - lichen[1] * green
+        col[2] *= 1 - lichen[2] * green
         return tuple(min(c, 1.0) for c in col)
 
     meta, budgets = materials["meta"], params["budgets"]
-    ribbons = moss_ribbons(sub(8), wood, branches, clumps, meta["moss"],
-                           lambda pts: sky_visibility(random.Random(4), pts, clumps, 0.35), params["moss_tufts"])
-    crown = Crown(shape)
+    ribbons = []
+    if params.get("moss_tufts", 0) > 0:
+        ribbons = moss_ribbons(sub(8), wood, branches, clumps, meta["moss"],
+                               lambda pts: sky_visibility(random.Random(4), pts, clumps, 0.35), params["moss_tufts"],
+                               params.get("moss_band", (2.1, 9.5, 0.35, 3.0, 11.0)))
+    crown = Crown(shape, params)
 
     def wood_geo(lod):
         rb = sub(6)
         geo = Geo()
-        trunk(geo, rb, shade, shape, lod)
+        trunk(geo, rb, shade, shape, lod, params)
         for limb in wood:
             low = limb.level == 1 and limb.low
             if lod == 0:
@@ -895,6 +945,7 @@ def build_variant(params, variant, materials):
         for s in cards:
             emit_card(lg, crown, meta["polys"], s, scale, quad=lod > 0)
         parts = [(wg, materials["Bark"]), (lg, materials["Leaves"]), (mg, materials["Moss"])]
+        parts = [p for p in parts if p[1] is not None]
         lods.append([p for p in parts if p[0].f])
         plans.append({"bois": len(wg.f), "cartes": len(cards), "agrandissement": round(scale, 2), "mousse": len(mg.f)})
 

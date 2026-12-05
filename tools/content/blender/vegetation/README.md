@@ -31,7 +31,9 @@ Triangles par niveau, imposés par `common.py` (`BUDGETS`) : LOD0 32 000, LOD1 5
 
 `hd_tree.py` construit un feuillu à partir d'une charpente dessinée à la main : une branche par touffe, rameaux en cartes hexagonales pliées au contour ajusté, normales de touffe et de couronne, occlusion et teinte par touffe en couleur de sommet, mèches de mousse vrillées. `hd_textures.py` calcule les textures (aucune image tierce), avec une graine fixe.
 
-L'essence ne fournit que des données (`species/live_oak.py`) : table des charpentières, trouées, variantes (miroir, rotation, échelle, suppression d'une charpentière), budgets. Elle délègue à `hd_tree` par `make_materials` et `build_variant`, que `build.py` et `common.py` appellent quand le module les définit. Textures de feuillage et mousse sont propres au chêne de Virginie.
+L'essence ne fournit que des données (`species/live_oak.py`) : table des charpentières, trouées, variantes (miroir, rotation, échelle, suppression d'une charpentière), budgets. Elle délègue à `hd_tree` par `make_materials` et `build_variant`, que `build.py` et `common.py` appellent quand le module les définit. Toute valeur propre au chêne est une clé facultative de `PARAMS` (`trunk_*`, `trunk_straight` pour un tronc droit, `crown_*`, `materials`, `textures`, `lichen`, `moss_band`) dont le défaut est la valeur du chêne ; `moss_tufts` à 0 n'écrit ni `moss.png` ni matériau `Moss`.
+
+Contrôle des arbres sur les circuits (Godot importé, solution compilée) : `./tools/godot/verify-vegetation.ps1` (sebring, daytona, long_beach, road_atlanta ; processus fils isolés, lignes `VEGETATION`, `PASS`, `FAIL`, `ERROR` seulement).
 
 ## Ajouter une essence
 
