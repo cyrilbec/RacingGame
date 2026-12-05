@@ -1,5 +1,7 @@
 using System.Numerics;
+using System.Text.Json;
 using RacingGame.Physics.Track;
+using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
@@ -47,6 +49,32 @@ internal static class SlabJointScenarios
         Refused("longueur nulle", 2f, .004f, [[0f, 0f], [0f, 0f]]);
         _ = new SlabJointField(new(1, .5f, [Joint("min", .02f)]));
         _ = new SlabJointField(new(1, 5f, [Joint("max", -.02f)]));
+    }
+
+    /// <summary>Paquet Sebring : champ chargé, et à chaque joint un contact au milieu et une réponse au pied du joint (|hauteur| ou pente non nuls).</summary>
+    public static void Sebring(string stagesDirectory)
+    {
+        string directory = Path.Combine(stagesDirectory, "sebring");
+        Stream Open(string name) => File.OpenRead(Path.Combine(directory, name));
+        StageSetup stage = StagePackage.Read(Open).Load(Open);
+        SlabJointField? field = stage.Terrain.SlabJoints;
+        Require(field is not null, "Sebring : champ de joints attendu.");
+        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "slabs.json")));
+        JsonElement joints = json.RootElement.GetProperty("joints");
+        Require(joints.GetArrayLength() >= 50, "Sebring : au moins 50 joints attendus.");
+        foreach (JsonElement joint in joints.EnumerateArray())
+        {
+            JsonElement points = joint.GetProperty("points");
+            int middle = (points.GetArrayLength() - 1) / 2;
+            Vector2 a = new(points[middle][0].GetSingle(), points[middle][1].GetSingle());
+            Vector2 q = new(points[middle + 1][0].GetSingle(), points[middle + 1][1].GetSingle());
+            Vector2 p = (a + q) / 2f, t = Vector2.Normalize(q - a), n = new(-t.Y, t.X); // milieu d'un segment, hors sommet
+            string id = joint.GetProperty("id").GetString()!;
+            Require(stage.Terrain.TryQuery(new Vector3(p, 1000f), out _), $"Sebring {id} : pas de contact au milieu du joint {p}.");
+            // Cap le long de la normale, point juste devant le joint : la hauteur vaut environ Δ.
+            Require(field!.TrySample(p + n * .05f, n, .10f, .12f, out SlabJointSample s) && (MathF.Abs(s.HeightMeters) > 1e-4f || s.SlopeXY != Vector2.Zero),
+                $"Sebring {id} : aucune réponse du champ en {p}.");
+        }
     }
 
     public static void Allocation()

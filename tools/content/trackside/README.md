@@ -10,9 +10,10 @@ Vibreurs à dents et objets de bord (pneus, glissières, poteaux) d'un lot de ci
 | `./tools/content/build-trackside.ps1 -Stage <id> [-SkipGodot] [-Restore]` | Ramène le GLB à son état d'origine, applique le lot (vibreurs, objets, retraits), puis recuit `TEXCOORD_1` (`bake-road-uv.ps1`). `-Restore` annule seulement. Sans lot : code 0, rien de modifié. |
 | `python -I tools/content/trackside/build_trackside.py --stage content/stages/<id> --lot <lot> --frames <road_frames.json> [--restore]` | Étape du précédent : modifications du GLB. |
 | `python -I tools/content/trackside/place_objects.py` | Placement des objets (appelé par `build_trackside.py`) : écrit `trackside.json`. |
+| `python -I tools/content/trackside/build_slabs.py --stage content/stages/<id> --frames <road_frames.json>` | Relevé des joints de dalles béton (`ac_ml_7/11/19/28`) : écrit `slabs.json` et les rubans `joint` de `ribbons.json` (graine 20261205). Lit le GLB d'origine, jamais modifié. |
 | `./tools/content/blender/trackside/build-trackside-library.ps1` | Génère `content/trackside/` (GLB et textures procéduraux, 5 s). |
 
-Les tests unitaires sont `test_build_kerbs.py`, `test_glb_edit.py` et `test_place_objects.py`, lancés par `python -I`.
+Les tests unitaires sont `test_build_kerbs.py`, `test_build_slabs.py`, `test_glb_edit.py` et `test_place_objects.py`, lancés par `python -I`.
 
 `-Store` n'est jamais utilisé depuis un worktree. Le réimport complet d'un circuit enchaîne ces étapes (`import-ac-track.ps1 -Recipe <id>`, étape `bord`).
 
