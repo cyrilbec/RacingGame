@@ -45,6 +45,8 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 09 : relevé de Sebring, 625 joints sur 4 matériaux (`slabs.json`, 625 rubans `joint`) ; pas ≤ 0,99 m ; saut médian 0,48 mm, marches non portées par le maillage. Alignement texture 0,37 cm. `test_build_slabs.py` 3/3 et `RG_ONLY="dalles :"` 4/4 passent.
 - Prompt 10 : joints dans le solveur (`SolverRevision` 8 → 9) ; raie 7,00 Hz, amplitude 4,6 % de la charge, cap 0,66° ; coût du pas +1 µs ; banc `--bench` 10 contrôles PASS. `RG_ONLY="dalles :|dents :|pneu|dévers|empreinte|Replay :"` vert.
 - Prompt 10 à vérifier : `host : gamehost` (verrou LinkEndpoint.cs) apparu avec le filtre « empreinte », non vérifié par `git stash` ; `architecture` taille des fichiers échoue (préexistant). Essai en jeu restant : sensation des joints au volant sur Sebring, coût du pas avec ~625 joints.
+- Prompt 11 : 788 rubans (joints 625, patchs 73, taches 90), écart au sol 0,7 mm ; gpu_ms tour06 17,38 (réf. 17,2), lot-pneus 20,11. `verify_ribbons.gd` et `verify_wet_track.gd` PASS. `architecture` échoue sur la taille de fichiers (préexistant).
+- Prompt 11 à regarder : réparations trop visibles (aplats sombres jusqu'à 7 m, réglable dans `build_patches.py`) ; scintillement des joints en roulant. Essais en jeu restants : sec et mouillé en mouvement.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -59,7 +61,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 08 — Champ des joints de dalles](prompt-08.md) — Fait
 - [Prompt 09 — Relevé des joints de Sebring](prompt-09.md) — Fait — dépend de 04, 08
 - [Prompt 10 — Joints dans le solveur](prompt-10.md) — Fait — dépend de 09 — essai en jeu
-- [Prompt 11 — Aspect du béton et rubans](prompt-11.md) — À faire — dépend de 01, 09
+- [Prompt 11 — Aspect du béton et rubans](prompt-11.md) — Fait — dépend de 01, 09
 - [Prompt 12 — Gomme déposée et traces de freinage](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Sols de bord de piste et herbe](prompt-13.md) — À faire — dépend de 01, 04
 - [Prompt 14 — Familles de matériaux dès Haut](prompt-14.md) — À faire — dépend de 07
