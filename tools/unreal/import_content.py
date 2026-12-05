@@ -7,8 +7,12 @@ import json
 import math
 import os
 import re
+import sys
 
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rg_ground_import as ground  # noqa: E402
 
 CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
 CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
@@ -410,7 +414,11 @@ def main():
     parser.add_argument("--stage", default="imola_2024")
     parser.add_argument("--vehicle", default="porsche_992_gt3_cup")
     args = parser.parse_args()
-    objects = import_glb(stage_glb(args.stage), f"/Game/Imported/Stages/{args.stage}")
+    glb = stage_glb(args.stage)
+    objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
+    # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
+    sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
+                                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"))
     render = build_map(args.stage, objects)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     car = vehicle_glb(args.vehicle)
@@ -418,7 +426,7 @@ def main():
     out, doc = write_nodes(args.vehicle, car)
     reparent_car_materials(args.vehicle, doc)
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"}, "vehicleNodes": len(out),
-              "stageRender": render, "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
+              "stageRender": render, "stageGround": sols, "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:

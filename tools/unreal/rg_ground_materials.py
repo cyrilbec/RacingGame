@@ -1,0 +1,257 @@
+"""Maîtres des sols et du feuillage (docs/plans/52-unreal-sols-vegetation/contrat-sols.md, « Maîtres de sol »). Journal : lignes RG_MATERIAL.
+
+M_RgMultilayer porte AcMultilayer.gdshader (hors état de route, laissé au calque de route) ; M_RgGroundSimple garde couleur,
+rugosité et normale du glTF ; M_RgFoliage porte la couleur de Foliage.gdshaderinc. Les sols finissent par MF_RgWetGround.
+"""
+import unreal
+
+import rg_materials as rg
+
+MEL = unreal.MaterialEditingLibrary
+DOSSIER = "/Game/Generated/Materials/Ground"
+
+BLANC = "/Engine/EngineResources/WhiteSquareTexture"
+NOIR = "/Engine/EngineResources/Black"
+NORMALE = "/Engine/EngineMaterials/DefaultNormal"
+
+FLOAT1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+FLOAT3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+FLOAT4 = unreal.CustomMaterialOutputType.CMOT_FLOAT4
+
+
+def sampler_type(path):
+    if path == NORMALE:
+        return unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
+    if unreal.load_asset(path).get_editor_property("srgb"):
+        return unreal.MaterialSamplerType.SAMPLERTYPE_COLOR
+    return unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
+
+
+def texture_object(m, name, path, y):
+    node = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1700, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("texture", unreal.load_asset(path))
+    node.set_editor_property("sampler_type", sampler_type(path))
+    return node
+
+
+def scalar(m, name, value, y):
+    node = rg.add(m, unreal.MaterialExpressionScalarParameter, -1700, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("default_value", value)
+    return node
+
+
+def vector3(m, name, value, y):
+    node = rg.add(m, unreal.MaterialExpressionVectorParameter, -1700, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("default_value", unreal.LinearColor(*value))
+    return node
+
+
+def vector4(m, name, value, y):
+    """Paramètre vectoriel et ses quatre composantes : la sortie par défaut ne rend que RGB."""
+    node = vector3(m, name, value, y)
+    append = rg.add(m, unreal.MaterialExpressionAppendVector, -1500, y)
+    rg.connect(node, "", append, "A")
+    rg.connect(node, "A", append, "B")
+    return append
+
+
+def wet(m, color, rough, w, y):
+    """Appel de MF_RgWetGround ; renvoie le nœud (sorties CouleurHumide et RugositeHumide)."""
+    call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -300, y)
+    call.set_editor_property("material_function", unreal.load_asset(f"{rg.DOSSIER}/MF_RgWetGround"))
+    rg.connect(color, "", call, "Couleur")
+    rg.connect(rough, "", call, "Rugosite")
+    rg.connect(w, "", call, "W")
+    return call
+
+
+def offroad_wetness(m, y):
+    node = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, y)
+    node.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWeather"))
+    node.set_editor_property("parameter_name", "OffRoadWetness")
+    return node
+
+
+def constant(m, value, y):
+    node = rg.add(m, unreal.MaterialExpressionConstant, -300, y)
+    node.set_editor_property("r", value)
+    return node
+
+
+# AcMultilayer.gdshader : hash, value_noise, detail_sample (deux lectures mélangées par un bruit large).
+DETAIL_HLSL = """struct FRgDetail
+{
+    float Hash(float2 p)
+    {
+        float3 q = frac(p.xyx * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return frac((q.x + q.y) * q.z);
+    }
+    float Noise(float2 p)
+    {
+        float2 i = floor(p);
+        float2 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y);
+    }
+    float3 Sample(Texture2D T, SamplerState S, float2 uv, float anti)
+    {
+        float3 a = Texture2DSample(T, S, uv).rgb;
+        float2 rotated = float2(uv.x * 0.8 - uv.y * 0.6, uv.x * 0.6 + uv.y * 0.8) * 0.37 + float2(0.31, 0.57);
+        float3 b = Texture2DSample(T, S, rotated).rgb;
+        float k = smoothstep(0.3, 0.7, Noise(uv * 0.11));
+        return lerp(a, b, k * 0.5 * anti);
+    }
+} rg;
+float4 weight = Texture2DSample(Mask, MaskSampler, UV) * LayerEnabled;
+float total = weight.x + weight.y + weight.z + weight.w;
+float4 first = float4(0.0, 0.0, 0.0, 0.0);
+if (LayerEnabled.x > 0.5) first.x = 1.0;
+else if (LayerEnabled.y > 0.5) first.y = 1.0;
+else if (LayerEnabled.z > 0.5) first.z = 1.0;
+else first.w = 1.0;
+weight += first * saturate(1.0 - total);
+weight /= max(weight.x + weight.y + weight.z + weight.w, 1e-4);
+float3 detail = weight.x * rg.Sample(LayerR, LayerRSampler, UV * LayerTile.x, AntiTiling)
+    + weight.y * rg.Sample(LayerG, LayerGSampler, UV * LayerTile.y, AntiTiling)
+    + weight.z * rg.Sample(LayerB, LayerBSampler, UV * LayerTile.z, AntiTiling)
+    + weight.w * rg.Sample(LayerA, LayerASampler, UV * LayerTile.w, AntiTiling);
+if (UseBase < 0.5 || ReplaceBase > 0.5) return detail;
+float grain = dot(detail, float3(0.299, 0.587, 0.114)) / max(DetailMean, 0.02);
+return Texture2DSample(BaseTex, BaseTexSampler, UV).rgb * lerp(1.0, clamp(grain, 0.5, 1.6), DetailStrength);"""
+
+
+def build_multilayer(m):
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1700, -1400)
+    textures = [(name, texture_object(m, name, path, -1200 + 150 * i)) for i, (name, path) in enumerate(
+        (("Mask", NOIR), ("LayerR", BLANC), ("LayerG", BLANC), ("LayerB", BLANC), ("LayerA", BLANC), ("BaseTex", BLANC)))]
+    enabled = vector4(m, "LayerEnabled", (1, 0, 0, 0), -200)
+    tile = vector4(m, "LayerTile", (1, 1, 1, 1), 0)
+    use_base = scalar(m, "UseBase", 0.0, 200)
+    replace_base = scalar(m, "ReplaceBase", 1.0, 300)
+    inputs = [("UV", uv, "")] + [(name, node, "") for name, node in textures]
+    inputs += [("LayerEnabled", enabled, ""), ("LayerTile", tile, ""), ("UseBase", use_base, ""), ("ReplaceBase", replace_base, ""),
+               ("DetailMean", scalar(m, "DetailMean", 0.5, 400), ""), ("DetailStrength", scalar(m, "DetailStrength", 0.8, 500), ""),
+               ("AntiTiling", scalar(m, "AntiTiling", 1.0, 600), "")]
+    albedo = rg.custom(m, DETAIL_HLSL, FLOAT3, inputs, x=-900, y=-900)
+
+    # Sols teintés seulement : les surfaces en dur (base conservée) reçoivent la carte d'eau de la route.
+    w = rg.custom(m, "return (UseBase > 0.5 && ReplaceBase < 0.5) ? 0.0 : Wetness;", FLOAT1,
+                  [("UseBase", use_base, ""), ("ReplaceBase", replace_base, ""), ("Wetness", offroad_wetness(m, 700), "")], x=-900, y=0)
+    normal_ws = rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1700, 800)
+    view = rg.add(m, unreal.MaterialExpressionCameraVectorWS, -1700, 900)
+    rough = rg.custom(m, "return Base - FresnelC * pow(1.0 - saturate(dot(normalize(N), V)), FresnelExp);", FLOAT1,
+                      [("Base", scalar(m, "RoughnessBase", 0.9, 1000), ""), ("FresnelC", scalar(m, "FresnelC", 0.0, 1100), ""),
+                       ("FresnelExp", scalar(m, "FresnelExp", 6.0, 1200), ""), ("N", normal_ws, ""), ("V", view, "")], x=-900, y=300)
+    humide = wet(m, albedo, rough, w, 0)
+    # Même F0 que Godot (0,16 s²) : spéculaire Unreal (F0 = 0,08 s) = 2 s².
+    specular = rg.custom(m, "float s = min(1.0, Level + 0.12 * W); return 2.0 * s * s;", FLOAT1,
+                         [("Level", scalar(m, "SpecularLevel", 0.3, 1300), ""), ("W", w, "")], x=-300, y=400)
+    normal = rg.custom(m, """if (UseNormal < 0.5) return float3(0.0, 0.0, 1.0);
+float3 n = UnpackNormalMap(Texture2DSample(DetailNormal, DetailNormalSampler, UV * NormalTile));
+n.xy *= NormalStrength;
+return normalize(n);""", FLOAT3,
+                       [("UV", uv, ""), ("DetailNormal", texture_object(m, "DetailNormal", NORMALE, 1400), ""),
+                        ("UseNormal", scalar(m, "UseNormal", 0.0, 1500), ""), ("NormalTile", scalar(m, "NormalTile", 8.0, 1600), ""),
+                        ("NormalStrength", scalar(m, "NormalStrength", 0.6, 1700), "")], x=-900, y=700)
+    rg.connect_property(humide, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(humide, "RugositeHumide", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
+
+
+def imported_inputs(m):
+    """Paramètres communs repris du glTF : couleur (texture · facteur), normale et UV (KHR_texture_transform)."""
+    coord = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1700, -1100)
+    transform = vector4(m, "UvScaleOffset", (1, 1, 0, 0), -950)
+    uv = rg.custom(m, "return UV * T.xy + T.zw;", unreal.CustomMaterialOutputType.CMOT_FLOAT2,
+                   [("UV", coord, ""), ("T", transform, "")], x=-1300, y=-1000)
+
+    def sample(name, path, y):
+        node = rg.add(m, unreal.MaterialExpressionTextureSampleParameter2D, -1000, y)
+        node.set_editor_property("parameter_name", name)
+        node.set_editor_property("texture", unreal.load_asset(path))
+        node.set_editor_property("sampler_type", sampler_type(path))
+        rg.connect(uv, "", node, "UVs")
+        return node
+
+    base = sample("BaseColorTexture", BLANC, -800)
+    color = rg.custom(m, "return T * F;", FLOAT3, [("T", base, "RGB"), ("F", vector3(m, "BaseColor", (1, 1, 1, 1), -600), "")], x=-650, y=-700)
+    normal = rg.custom(m, "float3 n = N; n.xy *= S; return normalize(n);", FLOAT3,
+                       [("N", sample("NormalTexture", NORMALE, -400), "RGB"), ("S", scalar(m, "NormalScale", 1.0, -300), "")], x=-650, y=-400)
+    rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
+    return sample, base, color
+
+
+def build_ground_simple(m):
+    sample, _, color = imported_inputs(m)
+    metal_rough = sample("MetallicRoughnessTexture", BLANC, 0)
+    rough = rg.custom(m, "return T * F;", FLOAT1, [("T", metal_rough, "G"), ("F", scalar(m, "RoughnessFactor", 0.9, 200), "")], x=-650, y=0)
+    humide = wet(m, color, rough, offroad_wetness(m, 400), 0)
+    rg.connect_property(humide, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(humide, "RugositeHumide", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(scalar(m, "Specular", 0.5, 500), "", unreal.MaterialProperty.MP_SPECULAR)
+
+
+def build_foliage(m):
+    """Masqué, deux faces ; le modèle feuillage deux faces devient une surface fine à sous-surface sous Substrate."""
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("opacity_mask_clip_value", 0.4)
+    _, base, color = imported_inputs(m)
+    mask = rg.custom(m, "return A;", FLOAT1, [("A", base, "A")], x=-300, y=-800)
+    # BACKLIGHT de Godot : base · 0,45.
+    through = rg.custom(m, "return C * S;", FLOAT3, [("C", color, ""), ("S", scalar(m, "BacklightScale", 0.45, 0), "")], x=-300, y=-400)
+    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1000, 400)
+    position.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    # Vent léger : 3 cm le long de la normale, 0,6 Hz, phase variable dans l'espace.
+    wind = rg.custom(m, """float2 p = P.xy * 0.01;
+float3 q = frac(floor(p / 6.0).xyx * 0.1031);
+q += dot(q, q.yzx + 33.33);
+float phase = 6.2831853 * frac((q.x + q.y) * q.z) + dot(p, float2(0.7, 0.9));
+return N * 3.0 * sin(6.2831853 * 0.6 * Time + phase);""", FLOAT3,
+                     [("P", position, ""), ("N", rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1000, 600), ""),
+                      ("Time", rg.add(m, unreal.MaterialExpressionTime, -1000, 700), "")], x=-650, y=500)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    rg.connect_property(through, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    rg.connect_property(scalar(m, "RoughnessFactor", 0.9, 100), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(scalar(m, "Specular", 0.5, 200), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(wind, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+
+
+MAITRES = (
+    ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile")),
+    ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor")),
+    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale")),
+)
+
+
+def verify(name, attendus):
+    m = unreal.EditorAssetLibrary.load_asset(f"{DOSSIER}/{name}")
+    if m is None:
+        rg.log(f"{name} erreur : introuvable au rechargement")
+        return False
+    noms = set()
+    for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)):
+        noms.update(str(n) for n in lst)
+    manquants = [n for n in attendus if n not in noms]
+    # recompile_material ne lève pas d'exception : zéro instruction signale des shaders absents.
+    instructions = MEL.get_statistics(m).num_pixel_shader_instructions
+    rg.log(f"{name} instructions={instructions} manquants={','.join(manquants) or 'aucun'}")
+    return not manquants and instructions > 0
+
+
+def build_all():
+    ok = True
+    for name, build, attendus in MAITRES:
+        m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
+        m.set_editor_property("used_with_nanite", True)
+        m.set_editor_property("used_with_instanced_static_meshes", True)
+        build(m)
+        ok = rg.finish(m) and verify(name, attendus) and ok
+    return ok
