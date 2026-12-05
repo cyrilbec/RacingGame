@@ -21,6 +21,7 @@
   "streaks": {"strength": 0.22, "match": "^(BARR_variaton[1-5]|clean|Concrete_wall)$"},
   "look": {"exposure": 0.95, "shadowAtlasHaut": 4096},
   "grass": {"style": 2, "tint": 0.3},
+  "fullDetail": "^(ROAD_Longbeach__flower|HedgeTopper)$",
   "vegetation": {"alphaFloor": 0.25, "haut": {"lodMeters": [25, 70, 180], "shadowLod": 1}},
   "multilayer": {
     "ac_ml_1": {"layerTile": [3.0, 3.0, 3.0, 3.0], "detailStrength": 1.6},
