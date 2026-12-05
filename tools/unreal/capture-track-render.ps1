@@ -19,6 +19,11 @@ param(
     [Nullable[double]]$TireSmoke = $null,
     # Forcage des balais : part du balayage, 0 = angle de repos, 1 = fin de course (plan 51, prompt 05).
     [Nullable[double]]$Wiper = $null,
+    # Mise en marche reelle des balais (1 intermittent, 2 lent, 3 rapide) : profil de commandes temporaire liant la touche H a
+    # « changer de mode », dans un dossier utilisateur temporaire (RACINGGAME_USERDATA) ; le dossier du joueur n'est pas touche.
+    [ValidateRange(0, 3)][int]$WiperMode = 0,
+    # Images entre la pose d'une vue et sa capture (le faire varier montre les balais a un autre instant).
+    [ValidateRange(61, 2000)][int]$ViewFrames = 90,
     [string]$ListCVars = '',
     # Arguments ajoutes a la ligne de commande du client (ex. -rgparticletest=1).
     [string]$Extra = '',
@@ -28,6 +33,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $debut = Get-Date
+$userDataAvant = $env:RACINGGAME_USERDATA
+$userDataEssai = $null
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Unreal'
 $uproject = Join-Path $client 'RacingGame.uproject'
@@ -126,6 +133,19 @@ try {
     $outDir = $folder.Replace('\', '/')
     $temp = [IO.Path]::GetTempPath()
 
+    if ($WiperMode -gt 0) {
+        $userDataEssai = Join-Path $temp "rg-userdata-$([guid]::NewGuid())"
+        $controles = Join-Path $userDataEssai 'unreal\controls'
+        New-Item -ItemType Directory -Force $controles | Out-Null
+        $idProfil = [guid]::NewGuid().ToString()
+        $clavier = [ordered]@{ backend = 'keyboard'; instanceId = 'physical'; productId = ''; name = 'Clavier' }
+        $liaison = [ordered]@{ action = [ordered]@{ kind = 'WiperModeCycle'; gear = 0 }; primary = [ordered]@{ device = $clavier; code = 72; behavior = 'Momentary' } }
+        $profil = [ordered]@{ version = 1; id = $idProfil; name = 'Capture'; transmission = 'Automatic'; clutch = 'Assisted'; bindings = @($liaison) }
+        [ordered]@{ version = 1; activeProfileId = $idProfil; profiles = @($profil) } | ConvertTo-Json -Depth 8 |
+            Set-Content -LiteralPath (Join-Path $controles 'controls-profiles.json') -Encoding ascii
+        $env:RACINGGAME_USERDATA = $userDataEssai
+    }
+
     foreach ($etatId in $states) {
         $cond = $etats[$etatId]
         $prefix = "$Stage-$etatId"
@@ -143,8 +163,9 @@ try {
         $tache = Join-Path $temp "rg-tache-$([guid]::NewGuid()).json"
         $task = [ordered]@{
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
-            settleFrames = 120; viewFrames = 90; gpuFrames = 60
+            settleFrames = 120; viewFrames = $ViewFrames; gpuFrames = 60
             cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt; spray = $Spray; tireSmoke = $TireSmoke; wiper = $Wiper
+            wiperPresses = $WiperMode; wiperKey = 72
             exec = @(if ($Exec) { $Exec })   # @() autour du if : un seul ordre reste un tableau JSON
             listCVars = $ListCVars
             views = $vues
@@ -193,4 +214,8 @@ try {
 catch {
     Write-Host $_.Exception.Message
     exit 1
+}
+finally {
+    $env:RACINGGAME_USERDATA = $userDataAvant
+    if ($userDataEssai) { Remove-Item -LiteralPath $userDataEssai -Recurse -Force -ErrorAction SilentlyContinue }
 }

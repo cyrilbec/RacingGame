@@ -97,6 +97,8 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("spray"), N)) SprayKgPerS = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("tireSmoke"), N)) TireSmokeKgPerS = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("wiper"), N)) WiperSweep = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("wiperPresses"), N)) WiperPresses = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("wiperKey"), N)) WiperKey = static_cast<int32>(N);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("exec"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
@@ -243,6 +245,9 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		break;
 	}
 	case EStage::Settle:
+		// Un appui toutes les 10 images, comme le joueur : l'hôte voit autant de fronts.
+		if ((Counter + 1) % 10 == 0 && (Counter + 1) / 10 <= WiperPresses)
+			if (URacingHostSubsystem* Host = GetHostSubsystem()) Host->NotifyKey(WiperKey);
 		if (++Counter >= SettleFrames)
 		{
 			for (const FString& Cmd : Exec)
@@ -314,6 +319,12 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		const FString Path = PngPath(Views[ViewIndex]);
 		IFileManager::Get().Delete(*Path, false, true, true);
 		FScreenshotRequest::RequestScreenshot(Path, false, false);
+		// Balais à l'image capturée (le fichier s'écrit quelques images plus tard).
+		const URacingHostSubsystem* Host = GetHostSubsystem();
+		if (const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr)
+			if (Last->wipers.blade_count > 0)
+				UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s balais=%d angle mene=%.1f deg"), *Views[ViewIndex].Name, Last->wipers.blade_count,
+					FMath::RadiansToDegrees(Last->wipers.drive_angles_rad.x));
 		Counter = 0;
 		Stage = EStage::WaitFile;
 		break;

@@ -108,6 +108,57 @@ namespace
 	}
 
 	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
+
+	/** model.tscn du véhicule sous la racine de contenu. */
+	FString ModelScenePath(const rg_vehicle_info& Vehicle, const FString& VehicleId)
+	{
+		const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
+		const FString ModelFile = UTF8_TO_TCHAR(Vehicle.model && *Vehicle.model ? Vehicle.model : "model.tscn");
+		return FPaths::IsRelative(ModelFile) ? FPaths::Combine(ContentRoot, TEXT("vehicles"), VehicleId, ModelFile) : ModelFile;
+	}
+
+	/**
+	 * Repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré, point le plus bas au sol) d'après
+	 * la boîte de tous les maillages dans le repère du modèle importé. Faux si model.tscn ou la boîte manque.
+	 */
+	bool ReadNormalizedScene(const FString& TscnPath, const FBox& AllBox, RacingTscn::FScene& Scene, double& Factor, FVector& Origin)
+	{
+		if (!AllBox.IsValid || !(AllBox.GetSize().X > 1.0) || !RacingTscn::Read(TscnPath, Scene)) return false;
+		Factor = Scene.Dimensions.Z * 100.0 / AllBox.GetSize().X;
+		Origin = FVector(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z);
+		return true;
+	}
+}
+
+bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out)
+{
+	if (Visual.wiper_count <= 0) return false;
+	FNodeMap Nodes;
+	TArray<FString> Order;
+	const FString VehicleId = UTF8_TO_TCHAR(Vehicle.id ? Vehicle.id : "");
+	if (!LoadNodes(VehicleId, Nodes, Order)) return false;
+	FBox AllBox(ForceInit);
+	for (const FString& Name : Order)
+	{
+		const FString& MeshPath = Nodes[Key(Name)].MeshPath;
+		const UStaticMesh* Mesh = MeshPath.IsEmpty() ? nullptr : LoadObject<UStaticMesh>(nullptr, *MeshPath);
+		if (Mesh) AllBox += Mesh->GetBoundingBox().TransformBy(ModelTransform(Nodes, Name));
+	}
+	RacingTscn::FScene Scene;
+	double Factor = 0.0;
+	FVector Origin;
+	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
+	if (!ReadNormalizedScene(TscnPath, AllBox, Scene, Factor, Origin))
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : model.tscn illisible ou sans dimensions : %s (aucun balai)"), *TscnPath);
+		return false;
+	}
+	return FRacingCarWipers::ReadGeometry(Visual, Scene, Factor, Origin, [&Nodes](const FString& Name, FTransform& Node)
+	{
+		if (Nodes.find(Key(Name)) == Nodes.end()) return false;
+		Node = ModelTransform(Nodes, Name);
+		return true;
+	}, Out);
 }
 
 ARacingCarPawn::ARacingCarPawn()
@@ -327,14 +378,12 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	// Marqueurs de model.tscn : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
 	// point le plus bas au sol), ramené au repère du modèle importé : p = (-z, x, y) * 100 / facteur + (centre x, centre y, bas).
 	bHasEye = false;
-	const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
-	const FString ModelFile = UTF8_TO_TCHAR(Vehicle.model && *Vehicle.model ? Vehicle.model : "model.tscn");
-	const FString TscnPath = FPaths::IsRelative(ModelFile) ? FPaths::Combine(ContentRoot, TEXT("vehicles"), VehicleId, ModelFile) : ModelFile;
+	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
 	RacingTscn::FScene Tscn;
-	if (AllBox.IsValid && AllBox.GetSize().X > 1.0 && RacingTscn::Read(TscnPath, Tscn))
+	double Factor = 0.0;
+	FVector Origin;
+	if (ReadNormalizedScene(TscnPath, AllBox, Tscn, Factor, Origin))
 	{
-		const double Factor = Tscn.Dimensions.Z * 100.0 / AllBox.GetSize().X;
-		const FVector Origin(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z);
 		auto ToModel = [&](const FVector& Q) { return FVector(-Q.Z, Q.X, Q.Y) * (100.0 / Factor) + Origin; };
 		Wipers.Create(VisualInfo, Tscn, Model, [&Nodes](const FString& Name) -> USceneComponent*
 		{

@@ -44,6 +44,103 @@ namespace
 	}
 }
 
+bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const RacingTscn::FScene& Scene, double Factor,
+	const FVector& OriginCm, TFunctionRef<bool(const FString&, FTransform&)> NodeToModel, rg_wiper_geometry& Out)
+{
+	Out = {};
+	Out.struct_size = sizeof(rg_wiper_geometry);
+	if (Visual.wiper_count <= 0 || Visual.wiper_count > RG_MAX_WIPER_BLADES || !Visual.wipers || !(Factor > 0.0)) return false;
+
+	// Milieu des essieux au sol : pivots de roue déclarés par model.tscn (VehicleView.SetModel), repère Godot de la racine.
+	static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
+	FVector Mid = FVector::ZeroVector;
+	for (const TCHAR* Name : PivotNames)
+	{
+		const FVector* Pivot = Scene.Position(Name);
+		if (!Pivot)
+		{
+			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : pivot de roue '%s' absent de model.tscn, aucun balai."), Name);
+			return false;
+		}
+		Mid += *Pivot * 0.25;
+	}
+	Mid.Y = 0.0;
+
+	// Point et direction d'un nœud de model.tscn (repère glTF de son parent) vers le repère Godot de la racine du modèle.
+	auto ToRoot = [&](const FString& Parent, const FVector& Local, bool bPoint, FVector& Result)
+	{
+		if (Parent.IsEmpty()) { Result = Local; return true; }   // marqueur directement sous la racine
+		FVector Model;   // repère du modèle importé (cm, ou direction)
+		FString Dir, Leaf;
+		if (!Parent.Split(TEXT("/"), &Dir, &Leaf, ESearchCase::CaseSensitive, ESearchDir::FromEnd))
+		{
+			Model = FVector(-Local.Z, Local.X, Local.Y) * 100.0;   // « Asset » : racine du GLB
+		}
+		else
+		{
+			FTransform Node;
+			if (!NodeToModel(Leaf, Node)) return false;
+			const FVector InNode = FVector(Local.X, Local.Z, Local.Y) * 100.0;
+			Model = bPoint ? Node.TransformPosition(InNode) : Node.TransformVector(InNode);
+		}
+		if (bPoint) Model -= OriginCm;
+		const FVector Godot(Model.Y, Model.Z, -Model.X);
+		Result = bPoint ? Godot * (Factor / 100.0) : Godot.GetSafeNormal();
+		return true;
+	};
+	// CoordinateConverter.ToIsoPosition : Godot (x droite, y haut, z arrière) vers ISO (x avant, y gauche, z haut).
+	auto ToIso = [&Mid](const FVector& Root)
+	{
+		const FVector P = Root - Mid;
+		return rg_vec3{ static_cast<float>(-P.Z), static_cast<float>(-P.X), static_cast<float>(P.Y) };
+	};
+
+	for (int32 i = 0; i < Visual.wiper_count; ++i)
+	{
+		const rg_wiper_blade_info& Info = Visual.wipers[i];
+		const FString NodePath = UTF8_TO_TCHAR(Info.node ? Info.node : "");
+		FString Dir, Leaf;
+		if (!NodePath.Split(TEXT("/"), &Dir, &Leaf, ESearchCase::CaseSensitive, ESearchDir::FromEnd)) Dir.Empty();
+		const FString MarkerName = UTF8_TO_TCHAR(Info.pivot_marker ? Info.pivot_marker : "");
+		const RacingTscn::FXform* Marker = Scene.Nodes.Find(Dir.IsEmpty() ? MarkerName : Dir + TEXT("/") + MarkerName);
+		FVector Pivot, X, Y, Z;
+		if (!Marker || !ToRoot(Dir, Marker->O, true, Pivot) || !ToRoot(Dir, Marker->X, false, X) || !ToRoot(Dir, Marker->Y, false, Y)
+			|| !ToRoot(Dir, Marker->Z, false, Z))
+		{
+			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : marqueur '%s' du balai '%s' introuvable, aucun balai."), *MarkerName, *NodePath);
+			return false;
+		}
+		// Basis.Orthonormalized (Godot) : Gram-Schmidt sur les images des axes X, Y, Z.
+		X.Normalize();
+		Y = (Y - X * FVector::DotProduct(X, Y)).GetSafeNormal();
+		Z = (Z - X * FVector::DotProduct(X, Z) - Y * FVector::DotProduct(Y, Z)).GetSafeNormal();
+		// glassᵀ * IsoAxesInGodot : images des axes ISO du corps (X = -z Godot, Y = -x, Z = +y) dans les axes de la vitre.
+		const FMatrix GlassFromBody(FVector(-X.Z, -Y.Z, -Z.Z), FVector(-X.X, -Y.X, -Z.X), FVector(X.Y, Y.Y, Z.Y), FVector::ZeroVector);
+		FQuat Q(GlassFromBody);
+		Q.Normalize();
+		Out.blades[i].glass_from_body = rg_quat{ static_cast<float>(Q.X), static_cast<float>(Q.Y), static_cast<float>(Q.Z), static_cast<float>(Q.W) };
+		Out.blades[i].pivot_body_m = ToIso(Pivot);
+	}
+	Out.blade_count = Visual.wiper_count;
+
+	// Moteur : marqueur cherché par son nom dans toute la scène ; sinon la broche du premier balai.
+	Out.motor_body_m = Out.blades[0].pivot_body_m;
+	const FString MotorName = UTF8_TO_TCHAR(Visual.wiper_motor_marker ? Visual.wiper_motor_marker : "");
+	if (!MotorName.IsEmpty())
+		for (const TPair<FString, RacingTscn::FXform>& Entry : Scene.Nodes)
+		{
+			FString Dir, Leaf;
+			if (!Entry.Key.Split(TEXT("/"), &Dir, &Leaf, ESearchCase::CaseSensitive, ESearchDir::FromEnd)) Leaf = Entry.Key;
+			FVector Motor;
+			if (Leaf.Equals(MotorName, ESearchCase::CaseSensitive) && ToRoot(Dir, Entry.Value.O, true, Motor))
+			{
+				Out.motor_body_m = ToIso(Motor);
+				break;
+			}
+		}
+	return true;
+}
+
 void FRacingCarWipers::Create(const rg_vehicle_visual_info* Visual, const RacingTscn::FScene& Scene, const USceneComponent* Model,
 	TFunctionRef<USceneComponent*(const FString&)> FindNode)
 {
@@ -90,6 +187,11 @@ void FRacingCarWipers::Create(const rg_vehicle_visual_info* Visual, const Racing
 			FMath::RadiansToDegrees(Blade.ArmRad), Centroid.Size(), *Blade.Spindle.GetLocation().ToString());
 		Blades.Add(Blade);
 	}
+}
+
+FTransform FRacingCarWipers::Pose(int32 Index) const
+{
+	return Blades.IsValidIndex(Index) && Blades[Index].Node ? Blades[Index].Node->GetRelativeTransform() : FTransform::Identity;
 }
 
 void FRacingCarWipers::Present(const rg_wipers_view& View)

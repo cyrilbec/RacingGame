@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using RacingGame.Host;
 
 namespace RacingGame.Host.Native;
@@ -10,8 +11,15 @@ internal sealed class NativeHost : IDisposable
     private SessionInfoBlock? _sessionInfo;
     private RoadMeshBlock? _roadMesh;
     private VehicleVisualBlock?[]? _visuals;
+    // Lue par l'hôte au départ (HostOptions.WiperGeometryProvider) ; écrite par rg_host_set_wiper_geometry avant lui.
+    private readonly StrongBox<WiperGeometry?> _wipers;
+    private bool _started;
 
-    private NativeHost(GameHost host) => Host = host;
+    private NativeHost(GameHost host, StrongBox<WiperGeometry?> wipers)
+    {
+        Host = host;
+        _wipers = wipers;
+    }
 
     public GameHost Host { get; }
 
@@ -21,10 +29,11 @@ internal sealed class NativeHost : IDisposable
         GameHost? host = null;
         try
         {
-            host = GameHost.Create(BuildOptions(o));
+            StrongBox<WiperGeometry?> wipers = new();
+            host = GameHost.Create(BuildOptions(o) with { WiperGeometryProvider = () => wipers.Value });
             host.Compose();
             host.SetFocused(o.Focused);
-            return new NativeHost(host);
+            return new NativeHost(host, wipers);
         }
         catch
         {
@@ -94,7 +103,21 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>
     public RoadMeshBlock RoadMesh(OverlayMeshInfo mesh) => _roadMesh ??= RoadMeshBlock.Build(mesh);
 
-    public void Start() => Host.Start();
+    public void Start()
+    {
+        Host.Start();
+        _started = true;
+    }
+
+    /// <summary>
+    /// Géométrie des balais lue par le client sur son modèle, prise au départ. Après lui : <see cref="InvalidOperationException"/> ;
+    /// bloc invalide : <see cref="ArgumentException"/>.
+    /// </summary>
+    public void SetWiperGeometry(in RgWiperGeometry geometry)
+    {
+        if (_started) throw new InvalidOperationException("la géométrie des balais se transmet avant rg_host_start.");
+        _wipers.Value = geometry.ToGeometry(Host.Info.Vehicle.Visual.Wipers?.Blades.Count ?? 0);
+    }
 
     public void Tick(double dt, ref FrameView view)
     {

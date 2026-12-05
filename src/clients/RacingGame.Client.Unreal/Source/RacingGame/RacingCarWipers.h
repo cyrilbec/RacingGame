@@ -15,6 +15,15 @@ class FRacingCarWipers
 {
 public:
 	/**
+	 * Géométrie à transmettre à l'hôte (rg_host_set_wiper_geometry), comme VehicleWiper.ResolveGeometry : vitre et broche de
+	 * chaque marqueur, moteur, en ISO 8855 (m) depuis le milieu des essieux au sol. Factor et OriginCm : repère de
+	 * VehicleModelNormalizer (p importé = repère Godot de la racine ramené par ce facteur et cette origine) ; NodeToModel :
+	 * pose d'un nœud du GLB dans le repère du modèle importé. Faux (journalisé) si un marqueur ou un pivot de roue manque.
+	 */
+	static bool ReadGeometry(const rg_vehicle_visual_info& Visual, const RacingTscn::FScene& Scene, double Factor, const FVector& OriginCm,
+		TFunctionRef<bool(const FString&, FTransform&)> NodeToModel, rg_wiper_geometry& Out);
+
+	/**
 	 * Balais de visual.wipers. Marqueur : frère du balai dans model.tscn ; broche : axe Y de son enfant « Axis », sinon du marqueur.
 	 * Aucun balai (journalisé) si l'un d'eux ne trouve pas son nœud ou son marqueur. Model : parent des nœuds racines du GLB.
 	 */
@@ -28,6 +37,8 @@ public:
 	void SetForcedSweep(float Fraction) { ForcedSweep = Fraction; }
 
 	int32 Num() const { return Blades.Num(); }
+	/** Pose relative du nœud du balai ; identité hors bornes. */
+	FTransform Pose(int32 Index) const;
 
 private:
 	struct FBlade

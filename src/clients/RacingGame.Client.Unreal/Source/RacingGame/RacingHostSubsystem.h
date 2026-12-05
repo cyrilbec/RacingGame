@@ -64,6 +64,8 @@ private:
 	static void HostLog(int32 Level, const char* Message, void* User);
 	static int32 HostIsKeyDown(int32 KeyCode, void* User);
 	void FlushLog();
+	/** Balais du joueur : géométrie lue sur le modèle et transmise avant le départ (sans elle, l'hôte n'en publie aucun). */
+	void SendWiperGeometry();
 	struct FOptionStrings;
 	void FillOptions(FOptionStrings& Strings, rg_host_options& Options, void* Hwnd, bool bAudio) const;
 

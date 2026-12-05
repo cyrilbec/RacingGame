@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 5;
+    internal const int ApiVersionValue = 6;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -386,6 +386,24 @@ internal static unsafe class Exports
             if (anchors->StructSize != (uint)sizeof(RgCameraAnchors))
                 return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {anchors->StructSize} (attendu {sizeof(RgCameraAnchors)}).");
             host.Host.Commands.SetAnchors(anchors->ToCommand());
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_wiper_geometry", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetWiperGeometry(nint handle, RgWiperGeometry* geometry)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (geometry == null) return ExportErrors.Fail(ExportErrors.Argument, "géométrie nulle.");
+            if (geometry->StructSize != (uint)sizeof(RgWiperGeometry))
+                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {geometry->StructSize} (attendu {sizeof(RgWiperGeometry)}).");
+            host.SetWiperGeometry(in *geometry);
             return ExportErrors.Ok;
         }
         catch (Exception e)

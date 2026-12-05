@@ -29,6 +29,12 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	/**
+	 * Géométrie des balais du joueur lue sur le modèle (nodes.json, maillages importés, model.tscn), sans voiture construite :
+	 * l'hôte la prend avant son départ. Faux si le véhicule n'a pas de balais ou si le modèle ne les place pas (journalisé).
+	 */
+	static bool ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out);
+
 	/** Hôte à utiliser (sinon celui de la GameInstance au BeginPlay). */
 	void BindHost(URacingHostSubsystem* InHost) { HostSubsystem = InHost; }
 	/** Faux : le pawn ne tique pas l'hôte (tests, qui appellent Present eux-mêmes). */
@@ -53,6 +59,10 @@ public:
 	bool HasInterior() const { return bHasEye; }
 	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
 	const rg_camera_anchors& GetAnchors() const { return Anchors; }
+	/** Balais construits sur le modèle (0 : véhicule sans balais ou modèle incomplet). */
+	int32 GetWiperCount() const { return Wipers.Num(); }
+	/** Pose relative du nœud du balai Index (essais). */
+	FTransform GetWiperPose(int32 Index) const { return Wipers.Pose(Index); }
 	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
 	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */

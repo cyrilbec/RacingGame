@@ -1,4 +1,5 @@
 #include "RacingHostSubsystem.h"
+#include "RacingCarPawn.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
@@ -167,6 +168,7 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 bool URacingHostSubsystem::StartHost()
 {
 	if (!Host || bStarted) return false;
+	SendWiperGeometry();
 	const int32 Rc = Api.Start(Host);
 	FlushLog();
 	if (Rc < 0)
@@ -178,6 +180,28 @@ bool URacingHostSubsystem::StartHost()
 	Api.SessionInfo(Host, &SessionInfo);
 	UE_LOG(LogRacingHost, Log, TEXT("Hote demarre"));
 	return true;
+}
+
+void URacingHostSubsystem::SendWiperGeometry()
+{
+	const rg_session_info* Info = nullptr;
+	if (!Api.SetWiperGeometry || Api.SessionInfo(Host, &Info) < 0 || !Info) return;
+	const rg_vehicle_visual_info* Visual = GetVehicleVisual(0);
+	rg_wiper_geometry Geometry;
+	if (!Visual || !ARacingCarPawn::ReadWiperGeometry(Info->vehicle, *Visual, Geometry)) return;
+	const int32 Rc = Api.SetWiperGeometry(Host, &Geometry);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_wiper_geometry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return;
+	}
+	for (int32 i = 0; i < Geometry.blade_count; ++i)
+	{
+		const rg_wiper_blade_geometry& Blade = Geometry.blades[i];
+		UE_LOG(LogRacingHost, Log, TEXT("RG_WIPERS balai %d pivot ISO=(%.3f, %.3f, %.3f) m vitre=(%.4f, %.4f, %.4f, %.4f) moteur=(%.3f, %.3f, %.3f)"), i,
+			Blade.pivot_body_m.x, Blade.pivot_body_m.y, Blade.pivot_body_m.z, Blade.glass_from_body.x, Blade.glass_from_body.y,
+			Blade.glass_from_body.z, Blade.glass_from_body.w, Geometry.motor_body_m.x, Geometry.motor_body_m.y, Geometry.motor_body_m.z);
+	}
 }
 
 const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)

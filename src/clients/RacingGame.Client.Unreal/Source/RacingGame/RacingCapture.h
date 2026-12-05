@@ -84,6 +84,8 @@ private:
 	float TireSmokeKgPerS = NAN;
 	// Forçage des balais (part du balayage, 0 = repos, 1 = fin de course) : NaN = pose publiée par l'hôte.
 	float WiperSweep = NAN;
+	// Mise en marche des balais par la touche liée à « changer de mode » : nombre d'appuis (1 intermittent, 2 lent, 3 rapide) et code RG.
+	int32 WiperPresses = 0, WiperKey = 0;
 	TArray<FString> Exec;
 	TArray<FView> Views;
 

@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 5
+#define RG_API_VERSION 6
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -261,6 +261,32 @@ _Static_assert(sizeof(rg_camera_anchors) == 88, "rg_camera_anchors");
 #  endif
 #endif
 
+#define RG_MAX_WIPER_BLADES 4
+
+/* Geometrie des balais lue par le client sur son modele (= WiperGeometry de l'hote).
+   Repere ISO 8855 de la caisse (x avant, y gauche, z haut), metres ; positions depuis le milieu des essieux au sol du modele. */
+typedef struct rg_wiper_blade_geometry {
+    rg_quat glass_from_body;         /* rotation du repere de la caisse vers la vitre (+y normale, +z bras du marqueur) ; unitaire */
+    rg_vec3 pivot_body_m;            /* broche du balai */
+} rg_wiper_blade_geometry;
+
+typedef struct rg_wiper_geometry {
+    uint32_t struct_size;            /* sizeof(rg_wiper_geometry) = 132, a remplir par l'appelant ; autre valeur -> RG_E_ARGUMENT */
+    int32_t blade_count;             /* = rg_vehicle_visual_info.wiper_count du joueur, meme ordre */
+    rg_wiper_blade_geometry blades[RG_MAX_WIPER_BLADES];
+    rg_vec3 motor_body_m;            /* moteur (marqueur wiper_motor_marker) */
+} rg_wiper_geometry;
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_wiper_blade_geometry) == 28, "rg_wiper_blade_geometry");
+static_assert(sizeof(rg_wiper_geometry) == 132, "rg_wiper_geometry");
+#  else
+_Static_assert(sizeof(rg_wiper_blade_geometry) == 28, "rg_wiper_blade_geometry");
+_Static_assert(sizeof(rg_wiper_geometry) == 132, "rg_wiper_geometry");
+#  endif
+#endif
+
 RG_API int32_t rg_host_tick(rg_host* h, double real_dt, rg_frame_view* view);
 RG_API int32_t rg_host_notify_key(rg_host* h, int32_t key_code);
 RG_API int32_t rg_host_set_focused(rg_host* h, int32_t focused);
@@ -291,6 +317,9 @@ RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehi
 /* Ancrages de camera du joueur, pris en compte a l'image suivante ; a rappeler quand ils changent (centre de masse, tete).
    Valeur non finie parmi les champs lus : RG_E_ARGUMENT, ancrages inchanges. Sans appel : capot et arriere par defaut, pas d'habitacle. */
 RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors);
+/* Geometrie des balais du joueur, entre rg_host_create et rg_host_start (apres : RG_E_STATE). Vehicule sans balais, blade_count
+   different, valeur non finie ou quaternion non unitaire : RG_E_ARGUMENT. Sans appel : aucun balai (rg_wipers_view.blade_count = 0). */
+RG_API int32_t rg_host_set_wiper_geometry(rg_host* h, const rg_wiper_geometry* geometry);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus
