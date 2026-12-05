@@ -4,13 +4,15 @@ using Godot;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Objets de bord de piste (pneus, glissières, poteaux) : lit trackside.json et pose les instances en
+/// Objets de bord de piste (pneus, glissières, poteaux) : lit trackside.json et dressing.json et pose les instances en
 /// <see cref="MultiMeshInstance3D"/> par (objet, cellule de 25 m, niveau). Le niveau est choisi par la plage de visibilité
 /// (LOD0 de 0 à 30 m, LOD1 de 30 à 90 m, LOD2 au-delà, sans ombre). La teinte de chaque instance multiplie l'albédo.
 /// </summary>
 internal sealed partial class TracksideField : Node3D
 {
     internal const string FileName = "trackside.json";
+    /// <summary>Habillage (camping, panneaux, postes, écrans) : même schéma, généré par place_dressing.py.</summary>
+    internal const string DressingFileName = "dressing.json";
     /// <summary>Bibliothèque commune : content/trackside, reliée au projet par une jonction.</summary>
     internal const string Library = "res://trackside";
     private const float CellMeters = 25f, Lod0End = 30f, Lod1End = 90f;
@@ -43,36 +45,42 @@ internal sealed partial class TracksideField : Node3D
 
     internal TracksideField() => Name = "TracksideField";
 
-    /// <summary>Sans trackside.json : null et aucun effet. Appelé après la végétation.</summary>
+    /// <summary>Sans trackside.json ni dressing.json : null et aucun effet. Appelé après la végétation.</summary>
     public static TracksideField? TryAttach(Node3D visual, string packageDirectory)
     {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!global::Godot.FileAccess.FileExists(path)) return null;
-        JsonElement root;
-        try
+        List<JsonElement> instances = [];
+        bool found = false;
+        foreach (string name in new[] { FileName, DressingFileName })
         {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            root = JsonDocument.Parse(file.GetAsText()).RootElement.Clone();
+            string path = packageDirectory.PathJoin(name);
+            if (!global::Godot.FileAccess.FileExists(path)) continue;
+            try
+            {
+                using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
+                JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement.Clone();
+                instances.AddRange(root.GetProperty("instances").EnumerateArray());
+                found = true;
+            }
+            catch (JsonException ex)
+            {
+                GD.PushWarning($"{path} is unreadable: {ex.Message}");
+            }
         }
-        catch (JsonException ex)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            return null;
-        }
+        if (!found) return null;
         TracksideField field = new();
         field.ReadLodMeters();
-        field.Build(root.GetProperty("instances"));
+        field.Build(instances);
         visual.AddChild(field);
         GD.Print($"TRACKSIDE {packageDirectory.TrimEnd('/').GetFile()} instances={field.InstanceCount} noeuds={field.MultiMeshCount}");
         return field;
     }
 
-    private void Build(JsonElement instances)
+    private void Build(List<JsonElement> instances)
     {
         Dictionary<(string Asset, int CellX, int CellZ), List<Instance>> cells = [];
         List<Instance> tyres = [];
         bool stacks = Models(TyreAsset, out _) && Models(StackAsset, out _);
-        foreach (JsonElement item in instances.EnumerateArray())
+        foreach (JsonElement item in instances)
         {
             string asset = item.GetProperty("asset").GetString() ?? "";
             if (!Models(asset, out _)) continue;

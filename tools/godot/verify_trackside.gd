@@ -1,12 +1,15 @@
 ﻿extends SceneTree
 
 # Verifie les objets de bord de piste d'un circuit (Sebring par defaut, --stage <id> pour un autre) : TracksideField present,
-# autant d'instances que trackside.json, chaque objet a son fichier dans la bibliotheque, aucun noeud MultiMesh sans maillage.
+# autant d'instances que trackside.json et dressing.json (habillage) ensemble, aucun objet d'habillage a moins de 4 m du bord de piste, chaque objet a son fichier dans la bibliotheque, aucun noeud MultiMesh sans maillage.
 # Affiche TRACKSIDE instances=<n> noeuds=<m>.
 
 const Verify := preload("verify_vehicle.gd")
 
 const DEFAULT_STAGE := "sebring"
+# Demi-largeur de piste (road_frames.json) et marge exigee entre le bord et un objet d'habillage (contrat-bord.md).
+const ROAD_HALF_WIDTH := 12.0
+const DRESSING_EDGE_MARGIN := 4.0
 
 func _initialize() -> void:
 	call_deferred("verify")
@@ -27,10 +30,18 @@ func verify() -> void:
 	if typeof(data) != TYPE_DICTIONARY or typeof(library) != TYPE_DICTIONARY:
 		fail("trackside.json ou res://trackside/assets.json est illisible.")
 		return
+	var dressing: Array = []
+	var dressing_path := "res://stages/%s/dressing.json" % stage_id
+	if FileAccess.file_exists(dressing_path):
+		var dressing_data = JSON.parse_string(FileAccess.get_file_as_string(dressing_path))
+		if typeof(dressing_data) != TYPE_DICTIONARY or typeof(dressing_data.get("instances")) != TYPE_ARRAY:
+			fail("dressing.json est illisible.")
+			return
+		dressing = dressing_data["instances"]
 	var files := {}
 	for asset in library["assets"]:
 		files[asset["id"]] = asset["file"]
-	for instance in data["instances"]:
+	for instance in (data["instances"] as Array) + dressing:
 		if not files.has(instance["asset"]):
 			fail("Objet %s absent de assets.json." % instance["asset"])
 			return
@@ -53,10 +64,10 @@ func verify() -> void:
 		fail("TracksideField absent du dÃ©cor de %s." % stage_id)
 		return
 	var stats: Dictionary = field.call("Stats")
-	var expected: int = (data["instances"] as Array).size()
+	var expected: int = (data["instances"] as Array).size() + dressing.size()
 	print("TRACKSIDE instances=%d noeuds=%d" % [stats["instances"], stats["noeuds"]])
 	if stats["instances"] != expected:
-		fail("instances=%d, trackside.json en compte %d." % [stats["instances"], expected])
+		fail("instances=%d, trackside.json et dressing.json en comptent %d." % [stats["instances"], expected])
 		return
 	var total := 0
 	for node in field.get_children():
@@ -67,13 +78,17 @@ func verify() -> void:
 		if node.name.ends_with("_LOD0"):
 			total += multimesh.instance_count
 	if total != expected:
-		fail("Les noeuds LOD0 portent %d instances, trackside.json en compte %d." % [total, expected])
+		fail("Les noeuds LOD0 portent %d instances, trackside.json et dressing.json en comptent %d." % [total, expected])
 		return
 	var error_pile := check_piles(field, data["instances"])
 	if error_pile != "":
 		fail(error_pile)
 		return
-	var error_lod := check_lod_meters(field, library["assets"], data["instances"])
+	var error_dressing := check_dressing(stage_id, dressing)
+	if error_dressing != "":
+		fail(error_dressing)
+		return
+	var error_lod := check_lod_meters(field, library["assets"], (data["instances"] as Array) + dressing)
 	if error_lod != "":
 		fail(error_lod)
 		return
@@ -115,6 +130,35 @@ func check_piles(field: Node, instances: Array) -> String:
 		if not covered:
 			return "Pneu de pile (%.2f, %.2f) sans colonne tyre_stack." % [item["x"], item["z"]]
 	print("TRACKSIDE piles : %d pneus couverts par %d colonnes" % [piles, columns.size()])
+	return ""
+
+# Habillage (dressing.json) : aucun objet a moins de 4 m du bord de piste (distance plane a l'axe de route.json, demi-largeur 12 m).
+# route.json : repere ISO (x, y) ; Godot (x, z) -> ISO (-z, -x).
+func check_dressing(stage_id: String, dressing: Array) -> String:
+	if dressing.is_empty():
+		return ""
+	var route = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/route.json" % stage_id))
+	if typeof(route) != TYPE_DICTIONARY:
+		return "route.json est illisible."
+	var points := PackedVector2Array()
+	for frame in route["frames"]:
+		points.append(Vector2(frame["center"]["x"], frame["center"]["y"]))
+	var closest := INF
+	var worst := ""
+	for item in dressing:
+		var p := Vector2(-float(item["z"]), -float(item["x"]))
+		var best := INF
+		for i in range(points.size() - 1):
+			var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, points[i], points[i + 1]))
+			if d < best:
+				best = d
+		if best < closest:
+			closest = best
+			worst = "%s (%.2f, %.2f)" % [item["asset"], item["x"], item["z"]]
+	var limit := ROAD_HALF_WIDTH + DRESSING_EDGE_MARGIN
+	print("TRACKSIDE habillage : %d objets, distance minimale a l'axe %.2f m (limite %.1f m)" % [dressing.size(), closest, limit])
+	if closest < limit:
+		return "Objet d'habillage %s a %.2f m de l'axe, moins que %.1f m (bord + 4 m)." % [worst, closest, limit]
 	return ""
 
 # Objet avec lodMeters dans assets.json (hotel_t7) : ses noeuds LOD1 et LOD2 commencent aux distances annoncees (fin du LOD0, fin du LOD1).
