@@ -23,11 +23,13 @@ Objectif : donner au client Unreal le HUD de Godot, l'affichage des adversaires 
 - Prompt 02 : `ARacingOpponentPawn`, `RacingCarModel`, `capture-track-render.ps1 -Opponents N`, API v10 (prochaine libre v11) ; sans habitacle animé ni état de surface propre ; adversaires vérifiés en `-Views car`, hors cadre sur `depart` (grille devant le joueur).
 - Prompt 02 : échec `GearDiagnostic` corrigé (bbc46e8, scénario « frontière : refus de rapport ») ; à corriger en finalisation : motif tronqué à 63 octets côté Unreal (`Utf8Text64`, élargir demande une version d'API).
 - Prompt 03 : nœuds à cibles en maillage squelettique à un os (`nodes.json` `"format": 2` + `"kind"`, `RacingCarModel::{MeshBox,ComponentMeshBox,NewMeshComponent}`), `morph_threshold_position` 1e-5 ; AMG et 2024 R non comparées à l'œil avant/après.
+- Prompt 04 : `URacingCarDamage`, forçages `damage` / `detach` ; adversaires sans dégâts (non publiés par l'hôte).
+- Prompt 04 : Toit enfoncé sous l'arceau et trous sombres à l'avant et à l'arrière : viennent des cibles du contenu (`damage_morphs.py`), mêmes géométries sous Godot ; ombrage non comparé.
 
 ## Prompts
 
 - [Prompt 01 — HUD](prompt-01.md) — Fait — essai en jeu
 - [Prompt 02 — Adversaires](prompt-02.md) — Fait — essai en jeu
 - [Prompt 03 — Import des cibles de dégâts](prompt-03.md) — Fait
-- [Prompt 04 — Dégâts à l'exécution](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Dégâts à l'exécution](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 01, 02, 04
