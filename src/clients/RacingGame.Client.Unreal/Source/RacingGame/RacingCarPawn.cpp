@@ -2,6 +2,7 @@
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
+#include "RacingMirrors.h"
 #include "RacingTscn.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -364,6 +365,16 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
 	}
 	WaterFilm.Create(this);
+	if (VisualInfo)
+	{
+		Mirrors = NewObject<URacingMirrors>(this, TEXT("Mirrors"));
+		Mirrors->RegisterComponent();
+		Mirrors->Build(*VisualInfo, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+	}
 
 	// Ancrages comme VehicleView (Godot) : boîtes des maillages dans le repère du modèle, la carrosserie sans les roues.
 	auto UnderWheel = [&](const FString& Name)
@@ -641,6 +652,7 @@ void ARacingCarPawn::UpdateAnchors()
 		Hood = FVector(WheelRestCm[0].X - 12.0 * WheelbaseM, Lateral, FMath::Max(Floor, Box.Max.Z - 10.0));
 		Rear = FVector(Box.Min.X - 5.0, Lateral, FMath::Max(Floor, Box.Max.Z) - 15.0);
 	}
+	RearCameraBodyCm = Rear;
 	Anchors = {};
 	Anchors.struct_size = sizeof(rg_camera_anchors);
 	Anchors.flags = (bHasEye ? RG_ANCHOR_INTERIOR : 0) | (bHasMirrors ? RG_ANCHOR_SIDE_MIRRORS : 0);
@@ -729,6 +741,21 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		ApplyCamera(Eye, (Mirror.GetCenter() - Eye).Rotation().Quaternion(), MirrorViewFovDeg);
 	}
 	else if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
+	PresentMirrors(View);
+}
+
+void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
+{
+	if (!Mirrors) return;
+	FRacingMirrorFrame Frame;
+	Frame.bActive = !bCameraOverride && View.camera.view_index == 2 && View.camera.free_active == 0 && View.camera.looking_back == 0;
+	Frame.EyeWorld = ToFVector(View.camera.pose.position);
+	Frame.bHasRestingEye = bHasEye;
+	if (bHasEye)
+		Frame.RestingEyeBody = Model->GetRelativeTransform().TransformPosition(EyeModelCm)
+			+ FVector(View.camera.seat_forward_meters * 100.0, 0.0, View.camera.seat_up_meters * 100.0);
+	Frame.RearCameraBody = RearCameraBodyCm;
+	Mirrors->Present(Frame);
 }
 
 bool ARacingCarPawn::SetCenterMirrorView(float VerticalFovDeg)

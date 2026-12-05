@@ -483,8 +483,63 @@ return max(W.z, 0.6 * W.w);""", FLOAT1, [("W", water, ""), ("UV", uv, ""), ("Deb
     return not manquants and instructions > 0
 
 
+def build_mirror():
+    """Rétroviseur (plan 53, contrat-habitacle.md) : la cible de capture est émise (ramenée à la luminance de scène), glace noire
+    de rugosité 0, légère vignette. UV reprojetés depuis la position locale du maillage : reflet (Screen = 0) par la perspective de
+    la caméra à l'œil réfléchi (EyeLocal, axes M^T, Bounds à la profondeur 1), le retournement du miroir en découle ; écran de caméra
+    arrière (Screen = 1) : projection plane autour du centre de la glace, image retournée (portage de ScreenShader)."""
+    nom = "M_RgMirror"
+    m = rg.create_material(nom, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
+    m.set_editor_property("two_sided", True)
+    try:
+        m.set_editor_property("has_pixel_animation", True)   # TSR : l'image bouge sur une surface immobile
+    except Exception as e:  # noqa: BLE001
+        rg.log(f"{nom} sans has_pixel_animation : {e}")
+    world = rg.add(m, unreal.MaterialExpressionWorldPosition, -1900, 0)
+    world.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    local = rg.add(m, unreal.MaterialExpressionTransformPosition, -1700, 0)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    rg.connect(world, "", local, "")
+    eye = vector(m, "EyeLocal", (0, 0, 0), 200)
+    right = vector(m, "AxisRight", (0, 1, 0), 400)
+    up = vector(m, "AxisUp", (0, 0, 1), 600)
+    forward = vector(m, "AxisForward", (1, 0, 0), 800)
+    bounds = vector(m, "Bounds", (-1, 1, -1), 1000)
+    screen = scalar(m, "Screen", 0.0, 1200)
+    luminance = scalar(m, "Luminance", 1.0, 1500)   # luminance de scène par unité de la cible (exposition manuelle de la capture)
+    tex = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1400, 1300)
+    tex.set_editor_property("parameter_name", "MirrorTex")
+    tex.set_editor_property("texture", unreal.load_asset(NOIR))
+    color = rg.custom(m, """float3 v = P - Eye;
+float2 uv;
+if (Screen < 0.5)
+{
+    float d = max(dot(v, F), 1e-4);
+    uv = float2((dot(v, R) / d - B.x) / max(B.y - B.x, 1e-6), (Bw - dot(v, U) / d) / max(Bw - B.z, 1e-6));
+}
+else uv = float2(0.5 - 0.5 * dot(v, R), 0.5 - 0.5 * dot(v, U));
+uv = saturate(uv);
+float vignette = 1.0 - 0.25 * smoothstep(0.7, 1.4, length(uv * 2.0 - 1.0));
+return max(Texture2DSampleLevel(Tex, TexSampler, uv, 0).rgb, 0.0) * Luminance * vignette;""", FLOAT3,
+                      [("P", local, ""), ("Eye", eye, ""), ("R", right, ""), ("U", up, ""), ("F", forward, ""), ("B", bounds, ""),
+                       ("Bw", bounds, "A"), ("Screen", screen, ""), ("Tex", tex, ""), ("Luminance", luminance, "")], x=-900, y=0)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    rg.connect_property(constant(m, 0.0, 600), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(constant(m, 0.0, 700), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(constant(m, 0.0, 800), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    if not rg.finish(m):
+        return False
+    noms = {str(n) for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)) for n in lst}
+    manquants = [n for n in ("MirrorTex", "EyeLocal", "AxisRight", "AxisUp", "AxisForward", "Bounds", "Screen", "Luminance") if n not in noms]
+    instructions = MEL.get_statistics(m).num_pixel_shader_instructions
+    rg.log(f"{nom} instructions={instructions} manquants={','.join(manquants) or 'aucun'}")
+    return not manquants and instructions > 0
+
+
 def build_all():
     ok = build_water_film_step()
+    ok = build_mirror() and ok
     ok = build_windscreen_drop() and ok
     ok = build_windscreen() and ok
     for name, build, attendus in MAITRES:
