@@ -16,10 +16,11 @@ internal static class PauseScenarios
 
     public static void Verify() { Arbitre(); Echap(); Reprise(); Couple(); }
 
-    /// <summary>Hôte de vérification : touche Maj pilotable, horodatage croissant, replay de 60 s optionnel.</summary>
+    /// <summary>Hôte de vérification, cadencé en temps virtuel : touche Maj pilotable, horodatage croissant, replay de 60 s optionnel.</summary>
     internal sealed class Rig : IDisposable
     {
         private readonly string _root;
+        private readonly SteppedHost _pace = new();
         private long _stamp;
         public bool ShiftDown;
         public HashSet<int> Held { get; } = [];
@@ -33,6 +34,7 @@ internal static class PauseScenarios
             if (replay) path = WriteReplay(_root);
             Host = GameHost.Create(new HostOptions
             {
+                LoopOptions = _pace.LoopOptions,
                 Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(_root, "user"), HostEngine.Godot),
                 VehicleId = VehicleId,
                 StageId = StageId,
@@ -40,7 +42,7 @@ internal static class PauseScenarios
                 LinkName = linkName,
                 IsKeyDown = code => (code == HostKeys.Shift && ShiftDown) || Held.Contains(code),
             });
-            Host.Start();
+            _pace.Start(Host);
         }
 
         public void Press(int code) => Host.NotifyKeyPress(code, ++_stamp);
@@ -48,15 +50,15 @@ internal static class PauseScenarios
         public void Frames(int count, double dt = Dt)
         {
             FrameView view = default;
-            for (int i = 0; i < count; i++)
-            {
-                Host.Tick(dt, ref view);
-                Thread.Sleep(2);
-            }
+            for (int i = 0; i < count; i++) Frame(ref view, dt);
         }
+
+        /// <summary>Une image du client suivie de la simulation due pendant sa durée.</summary>
+        public void Frame(ref FrameView view, double dt = Dt) => _pace.Image(dt, ref view);
 
         public void Dispose()
         {
+            _pace.Dispose();
             Host.Dispose();
             try { Directory.Delete(_root, recursive: true); }
             catch (IOException) { }
@@ -216,6 +218,13 @@ internal static class PauseScenarios
         rig.Press(HostKeys.Escape);
         rig.Frames(2, 0.5);
         Require(host.PauseState == HostPauseState.Resuming && !host.Loop.TryReadSteeringTorque(out _), "Resuming : couple nul");
+        // Le travailleur FFB reste cadencé en temps réel : on attend qu'il ait publié le gain nul de la pause.
+        RacingGame.ForceFeedback.ForceFeedbackTelemetry[] points = new RacingGame.ForceFeedback.ForceFeedbackTelemetry[1200];
+        HeadlessEnvironment.Until(() =>
+        {
+            int published = host.Controls.Feedback.History.CopyLatest(points);
+            return points.Take(published).Any(p => p.GlobalGain == 0f);
+        }, "à la reprise, le gain appliqué repart de 0");
         host.Tick(Dt, ref view);
         before = GC.GetAllocatedBytesForCurrentThread();
         host.Tick(Dt, ref view);
@@ -223,11 +232,8 @@ internal static class PauseScenarios
         rig.Frames(6, 0.5);
         rig.Frames(10);
         Require(host.PauseState == HostPauseState.Running, "reprise terminée");
-        RacingGame.ForceFeedback.ForceFeedbackTelemetry[] points = new RacingGame.ForceFeedback.ForceFeedbackTelemetry[1200];
         int count = host.Controls.Feedback.History.CopyLatest(points);
-        if (count > 0)
-            Require(points.Take(count).All(p => p.GlobalGain >= 0f) && points.Take(count).Any(p => p.GlobalGain == 0f),
-                "à la reprise, le gain appliqué repart de 0");
+        Require(points.Take(count).All(p => p.GlobalGain >= 0f), "après la reprise, le gain appliqué n'est jamais négatif");
     }
 
     private static void Require(bool condition, string message)

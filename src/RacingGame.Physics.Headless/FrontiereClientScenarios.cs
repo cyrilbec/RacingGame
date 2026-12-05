@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -64,8 +63,10 @@ internal static class FrontiereClientScenarios
         Directory.CreateDirectory(userData);
         try
         {
+            SteppedHost pace = new();
             HostOptions options = new()
             {
+                LoopOptions = pace.LoopOptions,
                 Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
                 VehicleId = VehicleId,
                 StageId = StageId,
@@ -77,7 +78,7 @@ internal static class FrontiereClientScenarios
             };
             using GameHost host = GameHost.Create(options);
             host.Compose();
-            host.Start();
+            using SteppedHost running = pace.Start(host);
 
             FrameView view = default;
             Vector3[] start = new Vector3[2];
@@ -90,7 +91,7 @@ internal static class FrontiereClientScenarios
                 if (i >= 30) tickBytes += after - before;
                 if (i == firstFrame)
                     for (int k = 0; k < 2; k++) start[k] = view.Opponents[k].Body.Position;
-                Thread.Sleep(TimeSpan.FromSeconds(Frame));
+                pace.Advance(Frame);
             }
             Require(view.OpponentCount == 2, $"OpponentCount = {view.OpponentCount} (attendu 2)");
             for (int k = 0; k < 2; k++)
@@ -123,8 +124,10 @@ internal static class FrontiereClientScenarios
         try
         {
             string[] ids = [VehicleId, "mercedes_amg_gt3", VehicleId];
+            SteppedHost pace = new();
             HostOptions options = new()
             {
+                LoopOptions = pace.LoopOptions,
                 Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
                 VehicleId = VehicleId,
                 StageId = StageId,
@@ -143,7 +146,7 @@ internal static class FrontiereClientScenarios
                     $"SessionInfo.Opponents[{i}] : « {info.Opponents[i].Id} » au lieu de « {ids[i]} » ou dimensions absentes");
             ProbeClient client = new(info);
             Require(client.OpponentInfoCount == 3, "ProbeClient doit lire SessionInfo.Opponents");
-            host.Start();
+            using SteppedHost running = pace.Start(host);
 
             FrameView view = default;
             long tickBytes = 0;
@@ -154,7 +157,7 @@ internal static class FrontiereClientScenarios
                 long after = GC.GetAllocatedBytesForCurrentThread();
                 client.Apply(in view, host.Buffers, host.Events);
                 if (i >= 30) tickBytes += after - before;
-                Thread.Sleep(TimeSpan.FromSeconds(Frame));
+                pace.Advance(Frame);
             }
             Require(view.Version == FrameView.CurrentVersion, $"Version = {view.Version}");
             Require(view.OpponentCount == 3 && client.OpponentCount == 3, $"OpponentCount = {view.OpponentCount} (attendu 3)");
@@ -224,8 +227,10 @@ internal static class FrontiereClientScenarios
 
     private static Played Run(string clientRoot, string userData)
     {
+        SteppedHost pace = new();
         HostOptions options = new()
         {
+            LoopOptions = pace.LoopOptions,
             Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
             VehicleId = VehicleId,
             StageId = StageId,
@@ -245,11 +250,10 @@ internal static class FrontiereClientScenarios
         // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
         host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
         for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
-        host.Start();
+        using SteppedHost running = pace.Start(host);
         List<FrameView> views = new(Frames);
         FrameView view = default;
         long tickBytes = 0, readBytes = 0;
-        Stopwatch clock = Stopwatch.StartNew();
         for (int i = 0; i < Frames; i++)
         {
             if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
@@ -263,8 +267,7 @@ internal static class FrontiereClientScenarios
             long after = GC.GetAllocatedBytesForCurrentThread();
             if (i >= 30) { tickBytes += middle - before; readBytes += after - middle; }
             views.Add(view);
-            double wait = (i + 1) * Frame - clock.Elapsed.TotalSeconds;
-            if (wait > 0) Thread.Sleep(TimeSpan.FromSeconds(wait));
+            pace.Advance(Frame);
         }
         return new Played(client, views, tickBytes, readBytes, settings);
     }

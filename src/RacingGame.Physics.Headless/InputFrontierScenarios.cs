@@ -80,8 +80,12 @@ internal static class InputFrontierScenarios
             Require(host.Replay!.Value.TimeScale == 1d, "PageDown : vitesse ×1");
             long attempt = host.RequestedAttempt;
             rig.Press(HostKeys.Backspace);
-            DateTime limit = DateTime.UtcNow.AddSeconds(5);
-            while (host.RequestedAttempt == attempt && DateTime.UtcNow < limit) rig.Frames(1);
+            HeadlessEnvironment.Until(() =>
+            {
+                if (host.RequestedAttempt > attempt) return true;
+                rig.Frames(1);
+                return false;
+            }, "Retour arrière : le rejeu recommence");
             Require(host.RequestedAttempt > attempt, "Retour arrière : le rejeu recommence");
         }
         using PauseScenarios.Rig driving = new(replay: false);
@@ -98,7 +102,7 @@ internal static class InputFrontierScenarios
         using PauseScenarios.Rig rig = new(replay: false);
         GameHost host = rig.Host;
         FrameView view = default;
-        void Frames(int n) { for (int i = 0; i < n; i++) { host.Tick(Dt, ref view); Thread.Sleep(2); } }
+        void Frames(int n) { for (int i = 0; i < n; i++) rig.Frame(ref view, Dt); }
 
         // Hors caméra libre : aucun effet.
         Frames(3);

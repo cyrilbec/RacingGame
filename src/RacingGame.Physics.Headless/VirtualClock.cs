@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using RacingGame.Host;
 using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
@@ -30,6 +31,9 @@ internal sealed class VirtualClock : TimeProvider, IDeadlineWaiter
     public const long Origin = 1_000_000_000L;
 
     public override long TimestampFrequency => Stopwatch.Frequency;
+
+    /// <summary>Heure locale = UTC : un nom de fichier daté ne dépend pas du fuseau de la machine.</summary>
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 
     public override long GetTimestamp() => Volatile.Read(ref _now);
 
@@ -99,6 +103,51 @@ internal sealed class VirtualClock : TimeProvider, IDeadlineWaiter
             Monitor.PulseAll(_gate);
         }
     }
+}
+
+/// <summary>
+/// Hôte cadencé pas à pas : la boucle de simulation ne calcule que lorsque le contrôle fait avancer le temps virtuel, une image
+/// cliente = <see cref="GameHost.Tick"/> puis <see cref="Advance"/>. Se passe à <see cref="HostOptions.LoopOptions"/> ; démarrer par
+/// <see cref="Start"/> et libérer le résultat avant l'hôte (déclaré après lui), sans quoi la boucle ne s'arrête pas.
+/// </summary>
+internal sealed class SteppedHost : IDisposable
+{
+    private GameHost? _host;
+
+    public VirtualClock Clock { get; } = new();
+
+    public RealtimeLoopOptions LoopOptions => new(HighPriority: false, Clock: Clock);
+
+    /// <summary>Démarre l'hôte et attend que la boucle ait fait son premier lot.</summary>
+    public SteppedHost Start(GameHost host)
+    {
+        _host = host;
+        host.Start();
+        Advance(0d);
+        return this;
+    }
+
+    /// <summary>Une image du client : <see cref="GameHost.Tick"/> puis la simulation due pendant <paramref name="seconds"/>.</summary>
+    public void Image(double seconds, ref FrameView view)
+    {
+        _host!.Tick(seconds, ref view);
+        Advance(seconds);
+    }
+
+    /// <summary>Fait avancer le temps : la boucle a ensuite fait exactement les lots dus, ou attend la reprise si elle est en pause.</summary>
+    public void Advance(double seconds)
+    {
+        RealtimePhysicsLoop loop = _host!.Loop!;
+        if (!loop.IsPaused)
+        {
+            Clock.Run(seconds);
+            return;
+        }
+        Clock.Run(seconds, waiters: 0);
+        HeadlessEnvironment.Until(() => loop.IsParked || loop.HasFailed, "la boucle en pause doit attendre la reprise");
+    }
+
+    public void Dispose() => Clock.Release();
 }
 
 /// <summary>

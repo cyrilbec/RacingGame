@@ -177,17 +177,21 @@ internal static class RecordingScenarios
         try
         {
             DirectoryHostContent content = new(clientRoot, userData, HostEngine.Unreal);
-            HostOptions options = new() { Content = content, VehicleId = "2024_porsche_992_gt3_r", StageId = "imola_2024", WindowHandle = 0 };
+            SteppedHost pace = new();
+            HostOptions options = new()
+            {
+                Content = content, VehicleId = "2024_porsche_992_gt3_r", StageId = "imola_2024", WindowHandle = 0, LoopOptions = pace.LoopOptions,
+            };
             using GameHost host = GameHost.Create(options);
             host.MinimumRecordedSeconds = .5d;
-            host.Start();
+            using SteppedHost running = pace.Start(host);
             FrameView view = default;
-            for (int i = 0; i < 60; i++) { host.Tick(1d / 60d, ref view); Thread.Sleep(17); }
+            for (int i = 0; i < 60; i++) pace.Image(1d / 60d, ref view);
             host.SendAction(HostAction.ResetAttempt);
-            for (int i = 0; i < 120 && host.PendingReplayWrite is null; i++) { host.Tick(1d / 60d, ref view); Thread.Sleep(17); }
+            for (int i = 0; i < 120 && host.PendingReplayWrite is null; i++) pace.Image(1d / 60d, ref view);
             Task? write = host.PendingReplayWrite;
             Require(write is not null, "le reset d'un essai de plus de 0,5 s doit lancer l'écriture");
-            Require(write!.Wait(TimeSpan.FromSeconds(30)), "l'écriture doit se terminer");
+            Require(write!.Wait(HeadlessEnvironment.Guard), "l'écriture doit se terminer");
             string last = Path.Combine(host.ReplayDirectory, "last.rgreplay");
             Require(File.Exists(last) && Directory.GetFiles(host.ReplayDirectory, "*_2024_porsche_992_gt3_r_imola_2024.rgreplay").Length == 1,
                 "last.rgreplay et un fichier horodaté doivent exister");

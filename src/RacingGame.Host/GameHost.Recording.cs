@@ -62,13 +62,14 @@ public sealed partial class GameHost
         VehicleSpawn spawn = composed.Spawn;
         string directory = ReplayDirectory;
         string vehicleId = _vehicleId, stageId = _stageId;
+        TimeProvider clock = _loop?.Clock ?? TimeProvider.System;
         Task previous = _lastWrite ?? Task.CompletedTask;
         _lastWrite = previous.ContinueWith(_ =>
         {
             try
             {
                 ReplayFile file = recorder.ToFile(in attempt, header, in spawn, attempt.RubberStart, 1f);
-                WriteReplayFiles(directory, vehicleId, stageId, file);
+                WriteReplayFiles(directory, vehicleId, stageId, file, clock);
             }
             catch (Exception exception)
             {
@@ -81,10 +82,10 @@ public sealed partial class GameHost
         }, TaskScheduler.Default);
     }
 
-    private static void WriteReplayFiles(string directory, string vehicleId, string stageId, ReplayFile file)
+    private static void WriteReplayFiles(string directory, string vehicleId, string stageId, ReplayFile file, TimeProvider clock)
     {
         Directory.CreateDirectory(directory);
-        string stem = $"{DateTime.Now:yyyyMMdd-HHmmss}_{vehicleId}_{stageId}";
+        string stem = $"{clock.GetLocalNow().DateTime:yyyyMMdd-HHmmss}_{vehicleId}_{stageId}";
         string path = Path.Combine(directory, stem + ReplayExtension);
         for (int suffix = 2; File.Exists(path); suffix++) path = Path.Combine(directory, $"{stem}-{suffix}{ReplayExtension}");
         file.Save(path);
