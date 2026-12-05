@@ -4,5 +4,6 @@
   "layout": "full",
   "name": "Michelin Raceway Road Atlanta",
   "exclude": "^(ratl_marshals_looking\\.kn5|ratl_marshals_talking\\.kn5)$",
-  "surfaceMap": "surface-maps/road_atlanta.json"
+  "surfaceMap": "surface-maps/road_atlanta.json",
+  "vegetation": "vegetation/road_atlanta.json"
 }

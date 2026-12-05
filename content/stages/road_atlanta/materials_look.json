@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "hiddenNodes": "^TREESHADOWS",
   "families": [
     { "family": "pneus", "match": "(?i)^(tire_stack|tire_cover)$" },
     { "family": "metal", "match": "(?i)^(RATL_GUARDRAILS|RATL_FENCE_POLE)$" },
