@@ -1,4 +1,4 @@
-"""Maîtres Substrate de la voiture, un par rôle (docs/plans/50-unreal-carrosserie/contrat-carrosserie.md). Journal : lignes RG_MATERIAL.
+"""Maîtres Substrate de la voiture, un par rôle (docs/plans/archives/50-unreal-carrosserie/contrat-carrosserie.md). Journal : lignes RG_MATERIAL.
 
 Communs : Dirt, Wet, FilmTex. Le film se lit comme dans Godot, en projection vue de dessus dans le repère de la voiture
 (CarOrigin = centre des quatre roues, cm monde ; CarForward, CarRight, CarUp unitaires), alimentés à l'exécution.

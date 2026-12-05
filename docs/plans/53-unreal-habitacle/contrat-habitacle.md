@@ -1,6 +1,6 @@
 # Contrat — habitacle
 
-Prérequis : API version 4 (`docs/plans/50-unreal-carrosserie/contrat-api-v4.md`), `GetVehicleVisual(0)`.
+Prérequis : API version 4 (`docs/plans/archives/50-unreal-carrosserie/contrat-api-v4.md`), `GetVehicleVisual(0)`.
 
 ## Vues de capture
 

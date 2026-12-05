@@ -44,6 +44,7 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Décision utilisateur (2026-12-05) : plus de suite headless complète ni de verify-quick, finalisation comprise ; contrôles ciblés seulement.
 - Prompt 06 : fait (66d0ef4) : saleté sèche et mouillée portées de Godot (aspect sec sale de p05 changé, à valider) ; toit pluie contre sec −32 % (Dirt 0,7), −49 % (Dirt 1) ; capot en vue rasante plus clair par reflet.
 - Prompt 06 : gouttes du film invisibles sous pluie uniforme, comme dans Godot ; planches p06r-{sec,pluie}-{d00,d07,d10} ; saleté sèche, capot sous pluie et film en roulant à juger en jeu.
+- Prompt 07 : build.ps1 et test.ps1 (14/14) verts, RG_ONLY « natif :|frontière » vert, publish-host 22 exports, planche p07-50 (15 captures, Haut, 1536×864) ; suite complète et verify-quick non lancés (décision utilisateur).
 
 ## Prompts
 
@@ -53,4 +54,4 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - [Prompt 04 — Re-parentage des matériaux de la voiture à l'import](prompt-04.md) — Fait — dépend de 02, 03 — essai en jeu
 - [Prompt 05 — État de surface : saleté, mouillé, poussière, incandescence](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Film d'eau de la carrosserie](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Finalisation](prompt-07.md) — Fait — dépend de 06

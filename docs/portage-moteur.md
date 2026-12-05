@@ -229,7 +229,7 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 
 ## 4. Unity
 
-Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 2 et mêmes options que pour Unreal (section 3).
+Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 4 et mêmes options que pour Unreal (section 3).
 
 ## 5. Points ouverts
 
