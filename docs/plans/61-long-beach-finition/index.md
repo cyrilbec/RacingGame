@@ -37,6 +37,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 14 : `RG_ONLY` architecture en FAIL préexistant sur la taille de `GrassBlades.cs`, `VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs` (non touchés) ; `VegetationField.cs` à la limite (500 lignes).
 - Prompt 13 : clés `water` et `fountainJets` (fragment p13), `StageMaterials.ApplyWater`/`AttachFountain`, `Track/UrbanWater.gdshader` ; à commiter au prompt 21 : retouches de `StageCatalog.cs`, `SurfaceFamilies.cs`, `StageMaterials.Families.cs` ; README Track et content/stages à compléter.
 - Prompt 13 : famille `coque` (`SurfaceFamily.Coque` = 9, bateaux), active en Haut via `familiesMinQuality` ; ajouter sa règle à `families` à la fusion.
+- Prompt 17 : ouvrages aux stations 467, 856, 1410, 1681, 1988, tunnel 2157-2241, 2650, 2932, 3093 ; clés `underpasses`, `lights`, `underpassCasters` (fragment p17, classe `beton` ajoutée) ; 20 lampes sans ombre et 6 sondes intérieures dès Moyen.
+- Prompt 17 : au prompt 21, commiter les retouches de `Gameplay/RainParticles.cs` et `Track/StageCatalog.cs` (`AddUnderpasses`) et documenter les trois clés ; sondes et fuites à juger en jeu, ondes de pluie sur chaussée abritée non traitées.
 
 ## Prompts
 
@@ -51,7 +53,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 11 — Façades et vitrages](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Marina et fontaine](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 14 — Parcs et sols](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 17 — Passages sous les ponts](prompt-17.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 17 — Passages sous les ponts](prompt-17.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 21 — Intégration de la vague 1](prompt-21.md) — À faire — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
 - [Prompt 15 — Horizon et massifs](prompt-15.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 16 — Tribunes, public et paddock](prompt-16.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
