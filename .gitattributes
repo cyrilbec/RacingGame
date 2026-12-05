@@ -2,6 +2,8 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+# Godot reecrit les .import en LF : les extraire en LF evite qu'ils paraissent modifies a chaque import.
+*.import text eol=lf
 
 ###############################################################################
 # Set default behavior for command prompt diff.
