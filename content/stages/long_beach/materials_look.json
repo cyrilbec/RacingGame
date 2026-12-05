@@ -12,8 +12,10 @@
     {"family": "beton", "match": "(?i)^(?!.*(sign|logo|water_drains))(.*(concrete|cement|conrete).*|gara_(floor|stair|wall.*)|.*parkgarac.*(_floor|Floor)_.*)$"},
     {"family": "crepi", "match": "(?i)^(?!.*(sign|logo|mural|alpha|rail|decord|^veh_))(wall.*|.*_wall([0-9_.].*)?|ShoreMallA1_(blue)?wall.*|BldgU3a_wall.*|BLDG_LB_.*|Top_Floor|(Top|Bottom|Second|Four|Third)_Floor_bldg.*|striped_wall|Bricks|Brick_02)$"},
     {"family": "coque", "match": "^(VEH_LB_Ship_00[1-3]|Queen_(Opaque|Alpha))$"},
-    {"family": "beton", "match": "^(concrete5|floor|bridge_new_deck_[AB]|BridgeB1_Top|Bottom_Floor)$"}
+    {"family": "beton", "match": "^(concrete5|floor|bridge_new_deck_[AB]|BridgeB1_Top|Bottom_Floor)$"},
+    {"family": "vehicule", "match": "(?i)^(VEH_Semi_001_.+|VEH_SemiTent_Only_001_Trailer|VEH_RV_A_001_body|VEH_RV_Awning_A_Mirrored_001_paint|VEH_(Flatbed|Trailer|NA_Ambulance_A|News_A|BMW_135iCoupe_09|CHE_Express2500Cargo_05)_001_paint|car_?paint(_veh_.+)?|paint_veh_.+)$"}
   ],
+  "flagNodes": "(?i)^flag(-(red|blue|white|green|black|yellow)|-[12])([._]\\d+)?$",
   "opaque": "^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|FirestoneFront\\.003|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|KingTaco|front_Firestone|front_Toyota|Firestone|Forza_sIGN|tamiya|Kingface|motorracing|GEHL_front|SIGN_LB_Barriers_BToyota_front_Toyota|tecate|toyota|TecateFront\\.008|SIGN_LB_Barriers_base_KingTaco_sign_lb_barriers_king_taco_diff)$",
   "walls": {"match": "^(BARR_variaton[1-5]|clean)$", "posters": "^BARR_(Plastic|PlasticLong|LB_Black)", "albedoMax": 0.46, "jointSpacing": 3.0, "top": 1.05, "wear": 1.0},
   "streaks": {"strength": 0.22, "match": "^(BARR_variaton[1-5]|clean|Concrete_wall)$"},

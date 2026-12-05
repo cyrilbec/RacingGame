@@ -18,6 +18,12 @@ Zones du fichier de configuration (`seed` obligatoire) :
 - `brakeBoards` : panneaux 300/200/100 avant les virages précédés d'une droite (`distances`, `straightMeters`, `maxStraightTurn`, `minTurn`).
 - `points` : objets sur les points d'un relevé de bâtiment (`file`, `key`), `each` objets par point sur un cercle de `radius`
   (`asset` peut être une liste ; `keep` : fraction des points retenus ; `yaw` `toward` : face à l'axe de la piste).
+- `rows` : public d'une tribune, rangée par rangée. `rows` : `start` et `end` ([x, y, z] Godot, extrémités du premier rang, y = hauteur
+  de sa marche, qui peut varier d'un bout à l'autre), `count` (rangs), `step` (marche : recul par rang, à l'opposé de l'axe), `rise`
+  (hauteur par rang), `pitch` (m entre deux places), `keep` (fraction occupée). Face à la piste. Pas de test de sol (gradins du GLB) ;
+  4 m du bord comme ailleurs ; derrière le premier obstacle sur au moins un rayon à ±1 m le long de l'axe (jours des murs).
+Clés facultatives du fichier : `personMinAxisMeters` (aucun `person_*` plus près de l'axe), `blockedGround` (expression des matériaux
+du GLB qui ne sont pas un sol : véhicules, toiles ; traités comme une surface en dur).
 - `beside` : `each` [min, max] objets autour de chaque objet déjà placé de l'asset `beside` (rayon `radius` [min, max] m), `yaw` comme une bande.
 """
 import argparse
@@ -25,6 +31,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 
 import numpy as np
@@ -41,6 +48,8 @@ COVER_RANGE = (1.2, 14.0)  # un sol à cette hauteur au-dessus du sol retenu : l
 GROUND_RADIUS = 130.0      # m de l'axe : sol relevé
 ATTEMPTS = 40
 BOARD_PREFIX = "brake_board"
+PERSON_PREFIX = "person_"
+ROW_RAYS = (0.0, -0.5, 0.5, -1.0, 1.0)  # m le long de l'axe : test d'obstacle d'un rang de tribune
 EXEMPT_OBSTACLE = ("brake_board_300", "brake_board_200", "brake_board_100")
 
 
@@ -195,8 +204,9 @@ class Obstacles:
 # ---------------------------------------------------------------- contexte de placement
 
 class Context:
-    def __init__(self, axis, ground, obstacles, existing_godot_xz):
+    def __init__(self, axis, ground, obstacles, existing_godot_xz, person_min=0.0):
         self.axis, self.ground, self.obstacles = axis, ground, obstacles
+        self.person_min = person_min
         self.cell = 4.0
         self.grid = {}
         self.out = []
@@ -218,10 +228,15 @@ class Context:
                         return True
         return False
 
+    def near_limit(self, asset):
+        """Distance à l'axe en deçà de laquelle l'objet est refusé."""
+        edge = self.axis.half_width + EDGE_MARGIN
+        return max(edge, self.person_min) if asset.startswith(PERSON_PREFIX) else edge
+
     def valid(self, asset, iso_xy, gap=SPACING):
         """(station, point d'axe, hauteur du sol) ou None."""
         station, foot, dist = self.axis.nearest(iso_xy)
-        if dist < self.axis.half_width + EDGE_MARGIN:
+        if dist < self.near_limit(asset):
             return None
         found = self.ground.query(iso_xy, foot[2])
         if found is None or found[1] or found[2]:
@@ -407,7 +422,7 @@ def run_points(ctx, zone, points):
             gx, gz = x + radius * math.cos(angle), z + radius * math.sin(angle)
             iso = godot_to_iso(gx, y, gz)
             station, foot, dist = ctx.axis.nearest(iso)
-            if dist < ctx.axis.half_width + EDGE_MARGIN:
+            if dist < ctx.near_limit(assets_of(zone)[0]):
                 continue
             if zone.get("yaw") == "toward":
                 yaw = yaw_for("facing", rng, ctx.axis, station, foot, iso[:2])
@@ -440,11 +455,54 @@ def run_beside(ctx, zone):
     return placed, count
 
 
+def run_rows(ctx, zone):
+    """Public assis ou debout sur les rangs d'une tribune (repère Godot) : places régulières le long de chaque rang."""
+    rng = random.Random(zone["seed"])
+    rows = zone["rows"]
+    start, end = np.array(rows["start"], dtype=np.float64), np.array(rows["end"], dtype=np.float64)
+    along = end - start
+    length = float(math.hypot(along[0], along[2]))
+    outward = np.array([-along[2], along[0]]) / length            # perpendiculaire en plan (x, z)
+    middle = godot_to_iso(*(0.5 * (start + end)))
+    _, foot, _ = ctx.axis.nearest(middle)
+    axis_x, _, axis_z = iso_to_godot(foot)
+    mid = 0.5 * (start + end)
+    if np.dot(outward, (mid[0] - axis_x, mid[2] - axis_z)) < 0:
+        outward = -outward                                        # les rangs montent en s'éloignant de l'axe
+    toward = math.degrees(math.atan2(-outward[0], -outward[1]))   # +Z de l'objet vers la piste
+    assets = assets_of(zone)
+    seats = max(1, int(length / rows["pitch"]))
+    placed = count = 0
+    for row in range(rows["count"]):
+        for seat in range(seats):
+            taken = rng.random() < rows.get("keep", 1.0)
+            fraction = (seat + 0.5 + rng.uniform(-0.12, 0.12)) / seats
+            asset = assets[rng.randrange(len(assets))]
+            yaw = toward + rng.uniform(-10.0, 10.0)
+            scale, tint = draw_scale(rng, zone.get("scale")), draw_tint(rng, zone.get("tints"))
+            if not taken:
+                continue
+            base = start + fraction * along
+            x, z = base[0] + outward[0] * row * rows["step"], base[2] + outward[1] * row * rows["step"]
+            y = base[1] + row * rows["rise"]
+            iso = godot_to_iso(x, y, z)
+            station, foot, dist = ctx.axis.nearest(iso)
+            if dist < ctx.near_limit(asset):
+                continue
+            count += 1
+            tangent = ctx.axis.tangent(station)                   # jours des murs plus étroits qu'une voiture : rayons voisins
+            if not any(ctx.obstacles.behind_first(foot[:2] + shift * tangent, iso[:2] + shift * tangent) for shift in ROW_RAYS):
+                continue
+            ctx.add(asset, iso[:2], y, yaw, scale, tint)
+            placed += 1
+    return placed, count
+
+
 # ---------------------------------------------------------------- génération
 
 def generate(axis, ground, obstacles, config, existing=(), buildings_dir=None, corner_data=None, log=print):
     """Liste d'instances triée, déterministe. `corner_data` : (virages, (stations, caps)) de build_marks."""
-    ctx = Context(axis, ground, obstacles, existing)
+    ctx = Context(axis, ground, obstacles, existing, config.get("personMinAxisMeters", 0.0))
     for number, zone in enumerate(config["zones"]):
         label = zone.get("name") or "%s#%d" % (zone.get("asset", zone.get("kind", "?")), number)
         if "camps" in zone:
@@ -455,6 +513,8 @@ def generate(axis, ground, obstacles, config, existing=(), buildings_dir=None, c
             placed, wanted = run_brake_boards(ctx, dict(zone["brakeBoards"], seed=zone["seed"]), corner_data[0], corner_data[1])
         elif "beside" in zone:
             placed, wanted = run_beside(ctx, zone)
+        elif "rows" in zone:
+            placed, wanted = run_rows(ctx, zone)
         elif "points" in zone:
             with open(os.path.join(buildings_dir, zone["points"]["file"] + ".points.json"), encoding="utf-8") as handle:
                 points = json.load(handle)[zone["points"]["key"]]
@@ -469,6 +529,15 @@ def generate(axis, ground, obstacles, config, existing=(), buildings_dir=None, c
 def read_json(path):
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def glb_material_names(stage_dir):
+    """Noms des matériaux du GLB du circuit (en-tête JSON seul)."""
+    from pathlib import Path
+    with open(next(Path(stage_dir).glob("*.glb")), "rb") as handle:
+        handle.seek(12)
+        size = int.from_bytes(handle.read(8)[:4], "little")
+        return [m.get("name", "") for m in json.loads(handle.read(size)).get("materials", [])]
 
 
 def main():
@@ -502,6 +571,9 @@ def main():
                 missing.append("%s_%d" % (BOARD_PREFIX, distance))
     if missing:
         sys.exit("Objets absents de assets.json : %s" % ", ".join(sorted(set(missing))))
+    if config.get("blockedGround"):
+        blocked = re.compile(config["blockedGround"])
+        hard |= {name for name in glb_material_names(stage) if blocked.search(name)}
     ground = load_ground(stage, frames, hard)
     obstacles = Obstacles(read_json(os.path.join(stage, "obstacles.json")))
     existing = []

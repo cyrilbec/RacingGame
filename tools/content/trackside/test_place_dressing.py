@@ -118,6 +118,33 @@ class PlaceDressingTest(unittest.TestCase):
             self.assertEqual(sizes[0], sizes[1])
             self.assertGreater(len(json.loads(sizes[0])["instances"]), 30)
 
+    def test_rows(self):
+        # premier rang parallèle à la route à 30 m côté gauche (ISO y = 30 -> Godot x = -30), le long de ISO x 100..140
+        rows = {"start": [-30.0, 1.0, -100.0], "end": [-30.0, 1.4, -140.0], "count": 5, "step": 0.65, "rise": 0.22, "pitch": 0.8}
+        z = {"asset": "person_sit_a", "seed": 11, "rows": rows}
+        found = run([z])
+        self.assertEqual(len(found), 5 * 50)
+        self.assertEqual(sorted({round(iso_y(i), 3) for i in found}), [round(30.0 + 0.65 * k, 3) for k in range(5)])   # marche
+        for item in found:
+            row = round((iso_y(item) - 30.0) / 0.65)
+            self.assertAlmostEqual(item["y"], 1.0 + 0.4 * (iso_x(item) - 100.0) / 40.0 + 0.22 * row, delta=1e-9)       # hauteur
+            self.assertTrue(100.0 <= iso_x(item) <= 140.0)                                                             # départ, arrivée
+            _, z_axis = po.local_axes(item["yawDeg"])
+            self.assertGreater(z_axis[0], 0.98)                                                                        # face à la piste
+        self.assertEqual(run([z]), found)                                                                              # mêmes tirages
+        some = len(run([dict(z, rows=dict(rows, keep=0.5))]))
+        self.assertTrue(80 < some < 170)
+        self.assertEqual(run([z], wall=False), [])                                                                     # sans obstacle
+        far = pd.generate(pd.Axis(frames()), ground(), obstacles(), {"personMinAxisMeters": 31.0, "zones": [z]}, log=lambda *_: None)
+        self.assertEqual(len(far), 3 * 50)                                                                             # rangs 0 et 1 trop près
+        self.assertTrue(all(iso_y(i) >= 31.0 for i in far))
+
+    def test_person_limit_spares_other_objects(self):
+        config = {"personMinAxisMeters": 30.0, "zones": [zone(count=80, offsetMin=22, offsetMax=45), zone(asset="person_stand_a", seed=8, count=80, offsetMin=22, offsetMax=45)]}
+        found = pd.generate(pd.Axis(frames()), ground(), obstacles(), config, log=lambda *_: None)
+        self.assertTrue(all(iso_y(i) >= 30.0 for i in found if i["asset"] == "person_stand_a"))
+        self.assertTrue(any(iso_y(i) < 30.0 for i in found if i["asset"] == "chair"))
+
     def test_yaw_modes(self):
         found = run([zone(yaw="facing", count=5)])
         for item in found:
