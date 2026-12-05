@@ -76,7 +76,7 @@ public sealed class StagePackage
         KerbTeethField? kerbTeeth = null;
         KerbTeethDefinition? kerbDefinition = null;
         try { kerbDefinition = ReadJson(open, "kerbs.json", SessionJsonContext.Stage.KerbTeethDefinition); }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or KeyNotFoundException) { }
         if (kerbDefinition is not null)
         {
             if (kerbDefinition.SchemaVersion != 1 || kerbDefinition.Strips is null)
