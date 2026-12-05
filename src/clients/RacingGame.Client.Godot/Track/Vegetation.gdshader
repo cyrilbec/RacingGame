@@ -17,6 +17,8 @@ uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
 uniform float backlight_scale = 0.45;
 // Gain d'alpha par niveau de mipmap : compense la couverture perdue par la moyenne des mipmaps.
 uniform float alpha_mip_scale = 0.25;
+// Alpha rejeté sous ce seuil, sans trame (0 : rien ne change).
+uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
 uniform vec2 wind_dir = vec2(0.707, -0.707);
 uniform float sway_amp = 0.15;
 
@@ -84,6 +86,7 @@ void fragment() {
 		float lod = max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty))));
 		float a = base.a * (1.0 + lod * alpha_mip_scale);
 		a = clamp((a - 0.5) / max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
+		a = clamp((a - alpha_floor) / (1.0 - 2.0 * alpha_floor), 0.0, 1.0);
 		ALPHA = use_hash ? a : step(0.5, a);
 		ALPHA_HASH_SCALE = 1.0;
 		BACKLIGHT = ALBEDO * backlight_scale;

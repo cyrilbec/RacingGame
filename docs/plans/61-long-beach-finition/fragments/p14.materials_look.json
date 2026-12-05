@@ -1,0 +1,71 @@
+{
+  "grass": {
+    "style": 2,
+    "tint": 0.3
+  },
+  "vegetation": {
+    "alphaFloor": 0.25
+  },
+  "multilayer": {
+    "ac_ml_5": {
+      "replaceBase": true
+    },
+    "ac_ml_8": {
+      "layerTile": [
+        5.0,
+        5.0,
+        5.0,
+        5.0
+      ],
+      "detailStrength": 1.6
+    },
+    "ac_ml_13": {
+      "layerTile": [
+        7.0,
+        7.0,
+        7.0,
+        7.0
+      ],
+      "detailStrength": 1.6
+    },
+    "ac_ml_14": {
+      "layerTile": [
+        7.0,
+        7.0,
+        7.0,
+        7.0
+      ],
+      "detailStrength": 1.6
+    },
+    "ac_ml_1": {
+      "layerTile": [
+        3.0,
+        3.0,
+        3.0,
+        3.0
+      ],
+      "detailStrength": 1.6
+    },
+    "ac_ml_39": {
+      "layerTile": [
+        3.0,
+        3.0,
+        3.0,
+        3.0
+      ],
+      "detailStrength": 1.6
+    },
+    "ac_ml_40": {
+      "layerTile": [
+        5.0,
+        5.0,
+        5.0,
+        5.0
+      ],
+      "detailStrength": 1.6
+    },
+    "ac_ml_41": {
+      "detailStrength": 1.3
+    }
+  }
+}

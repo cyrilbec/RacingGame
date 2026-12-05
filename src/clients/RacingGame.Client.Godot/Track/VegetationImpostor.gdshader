@@ -10,6 +10,8 @@ uniform bool use_hash = true;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
 uniform float backlight_scale = 0.45;
+// Alpha rejeté sous ce seuil, sans trame : bords flous et mélange des deux vues (0 : rien ne change).
+uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
 
 varying float fade;
 varying float outgoing;
@@ -84,7 +86,7 @@ void fragment() {
 	vec4 c1 = texture(atlas_tex, cell_uv(k1, UV));
 	vec4 base = mix(c0, c1, blend);
 	if (use_hash) {
-		ALPHA = base.a;
+		ALPHA = clamp((base.a - alpha_floor) / (1.0 - 2.0 * alpha_floor), 0.0, 1.0);
 		ALPHA_HASH_SCALE = 1.0;
 	} else if (base.a < 0.5) {
 		discard;
