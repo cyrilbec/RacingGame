@@ -196,6 +196,38 @@
         20,
         60
       ]
+    },
+    {
+      "id": "tower_far_a",
+      "file": "tower_far_a/tower_far_a.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "tower_far_b",
+      "file": "tower_far_b/tower_far_b.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "tower_far_c",
+      "file": "tower_far_c/tower_far_c.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "tower_far_d",
+      "file": "tower_far_d/tower_far_d.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
     }
   ]
 }

@@ -29,6 +29,7 @@ Les noms ci-dessous sont ceux des packages fournis. Le manifeste référence par
 | `slabs.json` | Relevé des joints de dalles béton (facultatif, Sebring : 625 joints sur 4 matériaux). Lu par la physique (`SlabJointField`, `RacingGame.Physics`) ; écrit par `build_slabs.py`. |
 | `ribbons.json` | Rubans de surface posés sur la route (joints, réparations `patch`, taches `stain`, traces `skid`) : écrits par `build_slabs.py` puis `build_patches.py`, lus par le client. Sans fichier, aucune marque. |
 | `dressing.json` | Habillage de bord et de paddock (camping, panneaux, postes, écrans, public) à partir de `dressing/<id>.json`, écrit par `place_dressing.py` ; chargé par `TracksideField`. |
+| `horizon.json` | Silhouettes d'immeubles lointaines (facultatif, schéma de `dressing.json`), écrit par `place_horizon.py` à partir de `dressing/<id>_horizon.json` ; chargé par `TracksideField`. |
 | `kerbs.json` | Bandes de vibreurs à dents (facultatif). Chaque bande donne son axe (`points`, repère physique), sa demi-largeur, son pas (`pitchMeters`) et sa hauteur (`heightMeters`) ; les dents sont moyennées sur l’empreinte du pneu. Contrat : [profil des dents](../../docs/plans/archives/58-details-bord-piste/contrat-profil.md). |
 | `trackside.json` | Objets de bord de piste placés (pneus, glissières, poteaux) à partir de la bibliothèque `content/trackside/`, généré par l’étape `bord` du réimport. Voir [trackside](../../tools/content/trackside/README.md). |
 

@@ -6,6 +6,11 @@ python -I tools/content/trackside/place_undergrowth.py --stage content/stages/se
 Format de sortie : `content/stages/README.md#arbres-3d`. Les lignes ajoutées portent `"origin": "undergrowth"` : une relance les remplace,
 les autres lignes (et leurs fins de ligne) restent d'origine. Même entrées, mêmes octets (graine fixe, aucun ordre dépendant de l'horloge).
 
+Circuit en ville : si `dressing/<id>_horizon.json` a une clé `undergrowth`, les zones ci-dessous sont remplacées par les siennes (Long
+Beach) : `massifs` (grappes de buissons sur les seuls matériaux de `ground` : pelouses et terre, mêmes rejets) et `farTrees` (arbres
+lointains en masses sur le terrain de base hors d'eau, sans autre géométrie, relevé de `place_horizon.py`, à l'écart des tours de
+`horizon.json`). Ses lignes sont insérées avant les palmiers (`"origin":"palms"`) : `replace_palms.py` relancé ne change rien.
+
 Zones :
 - sous-bois : 1 à 3 `saw_palmetto` ou `scrub` à 1,5-4,5 m d'un arbre existant (0 à 300 m de l'axe), au pied des clôtures (côté opposé à la piste)
   et en bouquets plus lâches ;
@@ -21,6 +26,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 
 import numpy as np
@@ -219,9 +225,137 @@ def ring(axis, trees, rng, existing):
     return out
 
 
+# ---------------------------------------------------------------- circuit en ville (clé `undergrowth`)
+
+def sample_on(triangles, rng, count):
+    """`count` points (ISO) tirés sur des triangles, proportionnellement à leur aire en plan."""
+    area = np.abs(np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])[:, 2]) / 2.0
+    total = np.cumsum(area)
+    out = []
+    for _ in range(count):
+        i = min(int(np.searchsorted(total, rng.random() * total[-1])), len(triangles) - 1)
+        r1, r2 = math.sqrt(rng.random()), rng.random()
+        out.append(triangles[i, 0] * (1 - r1) + triangles[i, 1] * (r1 * (1 - r2)) + triangles[i, 2] * (r1 * r2))
+    return out
+
+
+def massifs(planner, rng, spec, triangles):
+    """Grappes de buissons sur les triangles `triangles` (pelouses, terre) : le sol retenu sous chaque plante doit être l'un d'eux."""
+    from glb_geometry import SurfaceIndex
+    grass = SurfaceIndex(triangles)
+
+    def on_grass(x, z):
+        iso = np.array([-z, -x])
+        _, foot, dist = planner.axis.nearest(iso)
+        if not spec["range"][0] <= dist <= spec["range"][1]:
+            return False
+        found = planner.ctx.ground.query(iso, foot[2])
+        if found is None:
+            return False
+        _, heights = grass.hits(iso)
+        return bool((np.abs(heights - found[0]) < 0.15).any())
+
+    centres, placed, clumps = [], 0, 0
+    for point in sample_on(triangles, rng, spec["attempts"]):
+        if clumps >= spec["clumps"]:
+            break
+        x, z = -float(point[1]), -float(point[0])
+        if any((x - a) ** 2 + (z - b) ** 2 < spec["clumpSpacing"] ** 2 for a, b in centres) or not on_grass(x, z):
+            continue
+        grown = 0
+        for _ in range(rng.randint(*spec["each"])):
+            for _ in range(6):
+                angle, radius = rng.uniform(0, 2 * math.pi), spec["spread"] * math.sqrt(rng.random())
+                px, pz = x + radius * math.cos(angle), z + radius * math.sin(angle)
+                species, height, r_max = pick(rng, spec["species"])
+                if on_grass(px, pz) and planner.place(rng, species, height, r_max, px, pz, spec["gap"]):
+                    grown += 1
+                    break
+        if grown:
+            centres.append((x, z))
+            clumps += 1
+            placed += grown
+    return placed, clumps
+
+
+def far_trees(axis, world, rng, spec, trees, towers):
+    """Arbres lointains (imposteurs) en masses sur le terrain de base hors d'eau ; `towers` : (x, z Godot, rayon)."""
+    near = Neighbours([(t["x"], t["z"]) for t in trees], 40.0)
+    low, high = spec["range"]
+    xs, zs = -axis.p[:, 1], -axis.p[:, 0]
+    out = []
+    x = float(xs.min()) - high
+    while x < xs.max() + high:
+        z = float(zs.min()) - high
+        while z < zs.max() + high:
+            px, pz = x + rng.uniform(-0.4, 0.4) * spec["spacing"], z + rng.uniform(-0.4, 0.4) * spec["spacing"]
+            z += spec["spacing"]
+            mass = value_noise(px, pz, spec["noiseM"], spec["seed"]) * 0.65 + value_noise(px, pz, spec["noiseM"] * 0.28, spec["seed"] + 1) * 0.35
+            if not spec["mass"][0] <= mass <= spec["mass"][1]:
+                continue
+            iso = np.array([-pz, -px])
+            dist, _, _ = godot_dist_to_axis(axis, px, pz)
+            if not low <= dist <= high:
+                continue
+            found = world.ground(iso)
+            if found is None or found[0] or not world.clear(iso, spec["marginM"]):
+                continue
+            if near.count(px, pz, spec["keepM"]) or any((px - a) ** 2 + (pz - b) ** 2 < (r + spec["marginM"]) ** 2 for a, b, r in towers):
+                continue
+            species, height, r_max = pick(rng, spec["species"])
+            out.append({"species": species, "variant": rng.randrange(3), "x": round(px, 2), "y": round(float(found[1]) - 0.3, 2), "z": round(pz, 2),
+                        "yawDeg": round(rng.uniform(0, 360), 1), "heightM": round(height, 2), "rMaxM": r_max})
+        x += spec["spacing"]
+    if len(out) > spec["maxCount"]:
+        keep = sorted(rng.sample(range(len(out)), spec["maxCount"]))
+        out = [out[i] for i in keep]
+    return out
+
+
+def city(stage, config, axis, frames, hard, trees, others, clearance):
+    """Ajouts d'un circuit en ville : (arbres ajoutés, résumé)."""
+    import glb_edit
+    import place_horizon as ph
+    from glb_geometry import GlbGeometry
+    from pathlib import Path
+    spec = config["undergrowth"]
+    glb = GlbGeometry(next(Path(stage).glob("*.glb")), prepare=glb_edit.original_state)
+    parts = [part for index in sorted(glb.mesh_nodes) for part in glb.parts(index)]
+    world = ph.World(parts, config["world"])
+    wanted = re.compile(spec["massifs"]["ground"])
+    grass = np.concatenate([np.asarray(t, dtype=np.float64) for name, t in parts if len(t) and wanted.search(name)])
+    normal = np.cross(grass[:, 1] - grass[:, 0], grass[:, 2] - grass[:, 0])
+    grass = grass[normal[:, 2] > 0.5 * np.maximum(np.linalg.norm(normal, axis=1), 1e-9)]
+    ground = pd.load_ground(stage, frames, hard)
+    obstacles = pd.Obstacles(read_json(os.path.join(stage, "obstacles.json")))
+    planner = Planner(axis, ground, obstacles, trees, others, clearance)
+    rng = random.Random(spec["seed"])
+    bushes, clumps = massifs(planner, rng, spec["massifs"], grass)
+    horizon = os.path.join(stage, config.get("output", "horizon.json"))
+    radii = {v["asset"]: v["radius"] for v in config["towers"]["variants"]}
+    towers = [(i["x"], i["z"], radii[i["asset"]] * i["scale"][0]) for i in read_json(horizon)["instances"]] if os.path.isfile(horizon) else []
+    far = far_trees(axis, world, random.Random(spec["farTrees"]["seed"]), spec["farTrees"], trees, towers)
+    return planner.out + far, "massifs %d (%d buissons), lointains %d" % (clumps, bushes, len(far))
+
+
 def line(tree):
     return ('    {"species": "%s", "variant": %d, "x": %s, "y": %s, "z": %s, "yawDeg": %s, "heightM": %s, "rMaxM": %s%s}' %
             (tree["species"], tree["variant"], tree["x"], tree["y"], tree["z"], tree["yawDeg"], tree["heightM"], tree["rMaxM"], MARKER))
+
+
+def write(path, lines, first, close, eol, body):
+    """Réécrit `vegetation.json` : `body` (lignes d'arbres sans virgule) entre les lignes `first` et `close`."""
+    new = lines[:first + 1] + [l + "," for l in body[:-1]] + [body[-1]] + lines[close:]
+    with open(path, "wb") as handle:
+        handle.write(eol.join(new).encode("utf-8"))
+
+
+def report(stage_id, added, summary, originals):
+    per_species = {}
+    for tree in added:
+        per_species[tree["species"]] = per_species.get(tree["species"], 0) + 1
+    print("sous-bois %s : %d ajoutés (%s), %d arbres d'origine inchangés ; essences %s" %
+          (stage_id, len(added), summary, originals, json.dumps(per_species, sort_keys=True)))
 
 
 def read_json(path):
@@ -234,6 +368,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", required=True)
     ap.add_argument("--frames")
+    ap.add_argument("--config")
     args = ap.parse_args()
     stage = args.stage if os.path.isabs(args.stage) else os.path.join(ROOT, args.stage)
     stage_id = os.path.basename(stage.rstrip("/\\"))
@@ -255,8 +390,8 @@ def main():
     frames = RoadFrames.load(frames_path)
     axis = pd.Axis(frames)
     hard = {m["name"] for m in read_json(os.path.join(stage, "road_materials.json"))["materials"] if m["kind"] in ("road", "kerb")}
-    ground = pd.load_ground(stage, frames, hard)
-    obstacles = pd.Obstacles(read_json(os.path.join(stage, "obstacles.json")))
+    config_path = args.config or os.path.join(HERE, "dressing", stage_id + "_horizon.json")
+    config = read_json(config_path) if os.path.isfile(config_path) else {}
 
     # Clôtures : seulement les objets de `trackside.json` du circuit ; leurs positions et celles de l'habillage restent à 1,2 m.
     objects = read_json(os.path.join(stage, "trackside.json"))["instances"] if os.path.isfile(os.path.join(stage, "trackside.json")) else []
@@ -264,21 +399,23 @@ def main():
     others = [(i["x"], i["z"]) for i in objects + dressing]
     posts = sorted((i["x"], i["z"]) for i in objects if i["asset"] == "fence_post")
 
+    if "undergrowth" in config:
+        added, summary = city(stage, config, axis, frames, hard, trees, others, clearance)
+        before = next((i for i, l in enumerate(kept) if '"palms"' in l), len(kept))
+        write(path, lines, first, close, eol, kept[:before] + [line(tree) for tree in added] + kept[before:])
+        report(stage_id, added, summary, len(trees))
+        return 0
+
+    ground = pd.load_ground(stage, frames, hard)
+    obstacles = pd.Obstacles(read_json(os.path.join(stage, "obstacles.json")))
     planner = Planner(axis, ground, obstacles, trees, others, clearance)
     rng = random.Random(SEED)
     counts = {"sous-bois": around_trees(planner, rng, trees), "clôtures": along_fences(planner, rng, posts)}
     counts["lisière"] = pines(planner, rng, trees, Neighbours([(t["x"], t["z"]) for t in trees], 20.0))
     far = ring(axis, trees, rng, others)
     added = planner.out + far
-    body = kept + [line(tree) for tree in added]
-    new = lines[:first + 1] + [l + "," for l in body[:-1]] + [body[-1]] + lines[close:]
-    with open(path, "wb") as handle:
-        handle.write(eol.join(new).encode("utf-8"))
-    per_species = {}
-    for tree in added:
-        per_species[tree["species"]] = per_species.get(tree["species"], 0) + 1
-    print("sous-bois %s : %d ajoutés (%s ; anneau %d), %d arbres d'origine inchangés ; essences %s" %
-          (stage_id, len(added), ", ".join("%s %d" % kv for kv in counts.items()), len(far), len(trees), json.dumps(per_species, sort_keys=True)))
+    write(path, lines, first, close, eol, kept + [line(tree) for tree in added])
+    report(stage_id, added, "%s ; anneau %d" % (", ".join("%s %d" % kv for kv in counts.items()), len(far)), len(trees))
     return 0
 
 

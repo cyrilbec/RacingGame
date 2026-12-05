@@ -184,3 +184,19 @@ Aucune ressource externe : géométrie et textures sont générées par `tools/c
 | hydrant/hydrant_body_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | hydrant/hydrant_body_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | hydrant/hydrant_body_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_a/tower_far_a.glb | maillage généré par tools/content/blender/trackside/horizon.py | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_a/tower_far_a_facade_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_a/tower_far_a_facade_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_a/tower_far_a_facade_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_b/tower_far_b.glb | maillage généré par tools/content/blender/trackside/horizon.py | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_b/tower_far_b_facade_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_b/tower_far_b_facade_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_b/tower_far_b_facade_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_c/tower_far_c.glb | maillage généré par tools/content/blender/trackside/horizon.py | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_c/tower_far_c_facade_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_c/tower_far_c_facade_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_c/tower_far_c_facade_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_d/tower_far_d.glb | maillage généré par tools/content/blender/trackside/horizon.py | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_d/tower_far_d_facade_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_d/tower_far_d_facade_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tower_far_d/tower_far_d_facade_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
