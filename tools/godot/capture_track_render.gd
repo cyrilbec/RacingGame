@@ -10,13 +10,10 @@ const Verify := preload("verify_vehicle.gd")
 
 const WIDTH := 1920
 const HEIGHT := 1080
-<<<<<<< HEAD
 const GPU_WIDTH := 3440 # vues "gpu": true : temps GPU mesure a cette resolution
 const GPU_HEIGHT := 1440
-=======
 # Images attendues apres un saut de camera : le fondu trame des niveaux d'arbres (0,3 s a 60 i/s) doit etre fini.
 const SETTLE_FRAMES := 30
->>>>>>> main
 const VEHICLE := "2024_porsche_992_gt3_r"
 
 func _initialize() -> void:
