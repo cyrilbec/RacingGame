@@ -11,7 +11,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 ## Règles communes
 
 - Client Godot seul. Toute nouveauté est pilotée par un fichier ou une clé du circuit : les autres circuits ne changent ni à l'image ni en physique.
-- Validation : exception à `AGENTS.md` (consigne utilisateur) : jamais de suite headless complète ni de `verify-quick.ps1`, même au dernier prompt ; contrôles ciblés nommés.
+- Validation : `AGENTS.md` s'applique (consigne utilisateur du 2026-12-05 : tests réactivés). Contrôles ciblés nommés à chaque prompt ; suite headless complète et `verify-quick.ps1` au dernier prompt.
 - Un prompt à la fois (une instance de build, de Godot, de Blender). GLB modifié seulement par `build-trackside.ps1`, jamais `-Store` depuis le worktree.
 - Ressources générées ou CC0 (`SOURCES.md`) ; photos de référence hors git, jamais en texture.
 - Aucune fusion vers `main` avant l'essai en jeu final de l'utilisateur.
