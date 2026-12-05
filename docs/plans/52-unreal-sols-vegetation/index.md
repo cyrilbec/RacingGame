@@ -30,6 +30,8 @@ Objectif : donner au décor Unreal des sols à couches qui se mouillent, de l'he
 - Prompt 04 : herbe = acteur RgGrass rempli à l'import, densité 0/0,5/1/1,5 par préréglage ; Sebring jusqu'à environ 404 000 touffes et 1 085 composants, reconstruction au saut de caméra jusqu'à 101 ms CPU (RG_GRASS saut) ; planches tags p52-04-<spéciale> en 1280×720 ; quelques brins débordent sur la bordure béton (rasant Sebring).
 - Prompt 04 : gpu_ms Haut sec : Imola depart 4,60 → 4,74, rasant 4,44 → 4,75, ligne 4,40 → 5,12 ; Sebring rasant 4,64 → 5,86, aerien 5,11 → 6,51, arbres-loin 5,13 → 6,49.
 - Prompt 04 : en commandlet EditorStaticMeshLibrary est sans effet : réglages de la touffe par pipeline Interchange ; configure_stage_mesh (antérieur) l'utilise, à vérifier ; pas de dégâts d'herbe comme dans Godot.
+- Prompt 05 : gpu_ms Sebring sec 1280×720 (aerien / arbres / arbres-loin ; depart) : Bas 3,19 / 3,08 / 3,05 ; 2,61 — Moyen 5,02 / 4,89 / 4,93 ; 3,82 — Haut 6,53 / 6,31 / 6,48 ; 4,46 — Ultra 10,99 / 11,82 / 11,62 ; 7,64.
+- Prompt 05 : pas d'InstanceEndCullDistance : Haut aerien +27,8 % sur le prompt 03, sous le seuil de 30 % (mesure incluant l'herbe) ; planches Bas, Moyen, Ultra non contrôlées à l'œil.
 
 ## Prompts
 
@@ -37,5 +39,5 @@ Objectif : donner au décor Unreal des sols à couches qui se mouillent, de l'he
 - [Prompt 02 — Maîtres de sol et re-parentage](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Arbres de Sebring](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Herbe en brins](prompt-04.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 05 — Coût et préréglages](prompt-05.md) — À faire — dépend de 03, 04
+- [Prompt 05 — Coût et préréglages](prompt-05.md) — Fait — dépend de 03, 04
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05
