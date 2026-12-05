@@ -43,7 +43,17 @@ def create_material(name, domain, dossier=DOSSIER):
     return material
 
 
+def create_function(name, dossier=DOSSIER):
+    """Recrée <dossier>/<name> (MaterialFunction) : l'existant est supprimé, ses dépendants sont régénérés ensuite."""
+    path = f"{dossier}/{name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    return unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, dossier, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+
+
 def add(material, cls, x, y):
+    if isinstance(material, unreal.MaterialFunction):
+        return MEL.create_material_expression_in_function(material, cls, x, y)
     return MEL.create_material_expression(material, cls, x, y)
 
 

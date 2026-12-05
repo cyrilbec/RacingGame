@@ -12,6 +12,7 @@ class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class UVolumetricCloudComponent;
 class UMaterialInstanceDynamic;
+class UMaterialParameterCollection;
 class UTexture2D;
 
 /** Etat de meteo lisse, calcule sans rendu (contrat-environnement.md). */
@@ -53,6 +54,9 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CloudMaterial;
 	UPROPERTY() TObjectPtr<UTexture2D> CoverageTexture;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> HazeMaterial;
+	/** MPC_RgWeather : scalaire OffRoadWetness, écrit à chaque image (contrat-sols.md, « Humidité globale »). */
+	UPROPERTY() TObjectPtr<UMaterialParameterCollection> WeatherCollection;
+	float LoggedWetness = -1.f;
 	FVector2D CloudOffset = FVector2D::ZeroVector;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;

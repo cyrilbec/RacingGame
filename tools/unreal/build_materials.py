@@ -182,7 +182,81 @@ def verify_skid():
     return True
 
 
-ok = (build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
+def build_weather():
+    """MPC_RgWeather : scalaire OffRoadWetness, écrit à chaque image par ARacingEnvironment::Tick (contrat-sols.md)."""
+    chemin = f"{rg.DOSSIER}/MPC_RgWeather"
+    if unreal.EditorAssetLibrary.does_asset_exist(chemin):
+        collection = unreal.EditorAssetLibrary.load_asset(chemin)
+    else:
+        collection = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            "MPC_RgWeather", rg.DOSSIER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    mouillage = unreal.CollectionScalarParameter()
+    mouillage.set_editor_property("parameter_name", "OffRoadWetness")
+    mouillage.set_editor_property("default_value", 0.0)
+    collection.set_editor_property("scalar_parameters", [mouillage])
+    unreal.EditorAssetLibrary.save_loaded_asset(collection)
+    return True
+
+
+def verify_weather():
+    collection = unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MPC_RgWeather")
+    if collection is None:
+        rg.log("MPC_RgWeather erreur : introuvable au rechargement")
+        return False
+    noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
+    rg.log("MPC_RgWeather parametres=" + ",".join(noms))
+    return "OffRoadWetness" in noms
+
+
+def type_entree(nom):
+    """Type d'entrée de fonction (unreal.FunctionInputType) : le nom exact des valeurs varie selon la version du moteur."""
+    for candidat in (nom, nom.replace("FUNCTION_INPUT", "FUNCTIONINPUT")):
+        if hasattr(unreal.FunctionInputType, candidat):
+            return getattr(unreal.FunctionInputType, candidat)
+    raise RuntimeError(f"FunctionInputType : aucune valeur {nom}")
+
+
+def build_wet_ground():
+    """MF_RgWetGround(Couleur, Rugosite, W) : portage de WetGround.gdshaderinc (l.3-6) et de la rugosité d'AcMultilayer.gdshader (l.111)."""
+    fn = rg.create_function("MF_RgWetGround")
+    couleur = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, -200)
+    couleur.set_editor_property("input_name", "Couleur")
+    couleur.set_editor_property("input_type", type_entree("FUNCTION_INPUT_VECTOR3"))
+    rugosite = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, 100)
+    rugosite.set_editor_property("input_name", "Rugosite")
+    rugosite.set_editor_property("input_type", type_entree("FUNCTION_INPUT_SCALAR"))
+    w = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, 400)
+    w.set_editor_property("input_name", "W")
+    w.set_editor_property("input_type", type_entree("FUNCTION_INPUT_SCALAR"))
+    # Couleur : luminance, mélange vers la couleur saturée (1 + 0,25 w), puis assombrissement (1 - 0,5 w), comme WetGround.gdshaderinc.
+    couleur_humide = rg.custom(fn, """float luma = dot(Couleur, float3(0.299, 0.587, 0.114));
+return max(lerp(float3(luma, luma, luma), Couleur, 1.0 + 0.25 * W), float3(0.0, 0.0, 0.0)) * (1.0 - 0.5 * W);""",
+                               unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                               [("Couleur", couleur, ""), ("W", w, "")], x=-500, y=-200)
+    # Rugosité : (1 - 0,4 w), bornée à [0,12 ; 1] (contrat-sols.md).
+    rugosite_humide = rg.custom(fn, "return clamp(Rugosite * (1.0 - 0.4 * W), 0.12, 1.0);",
+                                unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                                [("Rugosite", rugosite, ""), ("W", w, "")], x=-500, y=100)
+    sortie_couleur = rg.add(fn, unreal.MaterialExpressionFunctionOutput, -200, -200)
+    sortie_couleur.set_editor_property("output_name", "CouleurHumide")
+    rg.connect(couleur_humide, "", sortie_couleur, "")
+    sortie_rugosite = rg.add(fn, unreal.MaterialExpressionFunctionOutput, -200, 100)
+    sortie_rugosite.set_editor_property("output_name", "RugositeHumide")
+    rg.connect(rugosite_humide, "", sortie_rugosite, "")
+    unreal.EditorAssetLibrary.save_loaded_asset(fn)
+    rg.log("MF_RgWetGround ok")
+    return True
+
+
+def verify_wet_ground():
+    if unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MF_RgWetGround") is None:
+        rg.log("MF_RgWetGround erreur : introuvable au rechargement")
+        return False
+    return True
+
+
+ok = (build_weather() and verify_weather() and build_wet_ground() and verify_wet_ground()
+      and build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
       and build_road_debug() and verify_road_debug()
       and build_skid() and verify_skid()
       and car.build_all())
