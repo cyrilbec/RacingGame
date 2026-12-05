@@ -341,6 +341,70 @@ def check_vehicle(out, doc):
     return {"wheelGapCm": wheels, "meshesChecked": checked, "meshWorstGapCm": worst}
 
 
+CAR_MASTERS = {
+    "paint": "M_RgCarPaint", "carbon": "M_RgCarCarbon", "metal": "M_RgCarMetal", "rim": "M_RgCarRim",
+    "brakeDisc": "M_RgCarDisc", "glass": "M_RgCarGlass", "lampLens": "M_RgCarLens", "trim": "M_RgCarTrim",
+}
+CAR_TEXTURE_SLOTS = {
+    "baseColorTexture": "BaseColorTexture", "metallicRoughnessTexture": "MetallicRoughnessTexture",
+    "normalTexture": "NormalTexture", "emissiveTexture": "EmissiveTexture", "occlusionTexture": "OcclusionTexture",
+}
+
+
+def reparent_car_materials(vehicle, doc):
+    """Instances de la voiture (vehicle.json, visual.materials) : parent = maître du rôle ; textures et couleurs glTF reprises.
+
+    Interchange n'alimente pas les instances (aucune surcharge après import) : les textures sont retrouvées par le nom de
+    l'image glTF (EXT_Disc_Colour.dds -> EXT_Disc_Colour_dds). Seuls les paramètres exposés par le maître sont repris.
+    Journal : RG_IMPORT voiture role=... materiaux=... textures=... manquants=..."""
+    root = mesh_asset_folder(f"/Game/Imported/Vehicles/{vehicle}")
+    textures = {}
+    for path in unreal.EditorAssetLibrary.list_assets(root, recursive=True, include_folder=False):
+        if "/Textures/" in path:
+            package = path.split(".")[0]
+            textures[package.rsplit("/", 1)[1]] = unreal.EditorAssetLibrary.load_asset(package)
+    materials = {m.get("name"): m for m in doc.get("materials", [])}
+    with open(os.path.join(CONTENT, "vehicles", vehicle, "vehicle.json"), encoding="utf-8") as f:
+        roles = json.load(f)["visual"]["materials"]
+    mel = unreal.MaterialEditingLibrary
+    for role, names in roles.items():
+        master = unreal.EditorAssetLibrary.load_asset(f"/Game/Generated/Materials/Car/{CAR_MASTERS[role]}")
+        missing, count_materials, count_textures = [], 0, 0
+        if master is None:
+            log(f"voiture role={role} materiaux=0 textures=0 manquants=maitre:{CAR_MASTERS[role]}")
+            continue
+        tex_names = {str(n) for n in mel.get_texture_parameter_names(master)}
+        vec_names = {str(n) for n in mel.get_vector_parameter_names(master)}
+        for name in names:
+            instance = unreal.EditorAssetLibrary.load_asset(f"{root}/Materials/{name}")
+            if instance is None:
+                missing.append(f"instance:{name}")
+                continue
+            count_materials += 1
+            instance.set_editor_property("parent", master)
+            material = materials.get(name, {})
+            pbr = material.get("pbrMetallicRoughness", {})
+            for slot, param in CAR_TEXTURE_SLOTS.items():
+                ref = pbr.get(slot) or material.get(slot)
+                if not ref or param not in tex_names:
+                    continue
+                image = doc["images"][doc["textures"][ref["index"]]["source"]].get("name", "")
+                tex = textures.get(image.replace(".", "_"))
+                if tex is None:
+                    missing.append(f"{name}:{image}")
+                    continue
+                mel.set_material_instance_texture_parameter_value(instance, param, tex)
+                count_textures += 1
+            if "BaseColor" in vec_names:
+                c = pbr.get("baseColorFactor", [1, 1, 1, 1])
+                mel.set_material_instance_vector_parameter_value(instance, "BaseColor", unreal.LinearColor(c[0], c[1], c[2], 1))
+            if "EmissiveFactor" in vec_names:
+                e = material.get("emissiveFactor", [0, 0, 0])
+                mel.set_material_instance_vector_parameter_value(instance, "EmissiveFactor", unreal.LinearColor(e[0], e[1], e[2], 1))
+            unreal.EditorAssetLibrary.save_loaded_asset(instance)
+        log(f"voiture role={role} materiaux={count_materials} textures={count_textures} manquants={','.join(missing) or 'aucun'}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", default="imola_2024")
@@ -352,6 +416,7 @@ def main():
     car = vehicle_glb(args.vehicle)
     import_glb(car, f"/Game/Imported/Vehicles/{args.vehicle}", object_pipelines())
     out, doc = write_nodes(args.vehicle, car)
+    reparent_car_materials(args.vehicle, doc)
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"}, "vehicleNodes": len(out),
               "stageRender": render, "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
