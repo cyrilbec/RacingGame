@@ -121,10 +121,16 @@ internal sealed class SteppedHost : IDisposable
     /// <summary>Démarre l'hôte et attend que la boucle ait fait son premier lot.</summary>
     public SteppedHost Start(GameHost host)
     {
-        _host = host;
         host.Start();
-        Advance(0d);
+        Attach(host);
         return this;
+    }
+
+    /// <summary>Suit un hôte que l'appelant vient de démarrer lui-même (API native) et attend son premier lot.</summary>
+    public void Attach(GameHost host)
+    {
+        _host = host;
+        Advance(0d);
     }
 
     /// <summary>Une image du client : <see cref="GameHost.Tick"/> puis la simulation due pendant <paramref name="seconds"/>.</summary>

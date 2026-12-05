@@ -23,6 +23,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private readonly bool _followsBatches;
     private readonly int _ffbHz;
     private readonly int _publicationTimeoutMs;
+    private readonly TimeProvider? _testClock;
     private State _state;
     private State? _processing;
     private TestResult? _testResult;
@@ -35,8 +36,9 @@ public sealed class ForceFeedbackRuntime : IDisposable
     private volatile bool _stopped;
 
     public ForceFeedbackRuntime(ProfileFfb settings, nint window, ForceFeedbackHardwareFactory? hardware, bool focused, SimulationRate rate,
-        ForceFeedbackRate ffbRate = default, ForceFeedbackProcessorCatalog? processors = null)
+        ForceFeedbackRate ffbRate = default, ForceFeedbackProcessorCatalog? processors = null, TimeProvider? testClock = null)
     {
+        _testClock = testClock;
         Processors = processors ?? ForceFeedbackProcessorCatalog.CreateDefault();
         _rate = rate;
         _followsBatches = ffbRate.FollowsBatches(rate);
@@ -99,7 +101,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         try { settings.Settings.Validate(); }
         catch (ArgumentOutOfRangeException) { return "Un réglage FFB est hors de sa plage autorisée."; }
         if (GetLimit(settings) <= 0) return "Le plafond configuré est à 0 %.";
-        long now = Stopwatch.GetTimestamp();
+        long now = TestNow(Stopwatch.GetTimestamp());
         Publish(state with { Test = new(settings, now, now + TestDuration) });
         return null;
     }
@@ -112,6 +114,9 @@ public sealed class ForceFeedbackRuntime : IDisposable
     }
 
     private void Publish(State state) => Volatile.Write(ref _state, state);
+
+    /// <summary>Temps de la fenêtre de l'essai d'effet : horloge fournie à la construction (vérification), sinon celui de l'appelant.</summary>
+    private long TestNow(long now) => _testClock?.GetTimestamp() ?? now;
 
     private void RunWithoutNativeDevice()
     {
@@ -169,12 +174,13 @@ public sealed class ForceFeedbackRuntime : IDisposable
                 Report(finished.Message);
                 return;
             }
-            if (now >= test.End)
+            long testNow = TestNow(now);
+            if (testNow >= test.End)
             {
                 FinishTest(hardware, test, "Essai terminé. Force coupée.");
                 return;
             }
-            Preview(hardware, current, test, now);
+            Preview(hardware, current, test, now, testNow);
             return;
         }
 
@@ -232,7 +238,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         Report((profile.Mode == FfbMode.DirectInput ? hardware?.OutputIssue : null) ?? Describe(point.Status));
     }
 
-    private void Preview(IForceFeedbackHardware? hardware, State current, Test test, long now)
+    private void Preview(IForceFeedbackHardware? hardware, State current, Test test, long now, long testNow)
     {
         if (_processing?.Test != test)
         {
@@ -254,7 +260,7 @@ public sealed class ForceFeedbackRuntime : IDisposable
         }
 
         // Independent of the saved global gain. A new profile can preview at zero with an explicit click.
-        float ramp = Math.Clamp(Math.Min(now - test.Start, test.End - now) / (float)TestRamp, 0f, 1f);
+        float ramp = Math.Clamp(Math.Min(testNow - test.Start, test.End - testNow) / (float)TestRamp, 0f, 1f);
         float force = Math.Min(GetLimit(test.Settings), ProfileFfb.LowForceLimit) * ramp * test.Settings.Settings.Sign;
         if (Volatile.Read(ref _state) != current || !output.TrySend(force))
         {

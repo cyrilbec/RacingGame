@@ -21,38 +21,37 @@ internal static unsafe partial class NativeHostScenarios
         Directory.CreateDirectory(userData);
         try
         {
-            NativeHost host = NativeHost.Create(Options(clientRoot, userData, VehicleId));
+            using NativePace pace = new();
+            NativeHost host;
+            using (pace.Inject()) host = NativeHost.Create(Options(clientRoot, userData, VehicleId));
             FrameView view = default;
             try
             {
                 host.Start();
+                pace.Attach(host);
                 for (int i = 0; i < 240; i++)
                 {
                     host.Tick(1d / 120d, ref view);
-                    Thread.Sleep(8);
+                    pace.Advance(1d / 120d);
                 }
                 Require(view.Tick > 0, $"FrameView.Tick = {view.Tick} après 240 images (attendu > 0)");
             }
             finally
             {
+                pace.Dispose();
                 host.Dispose();
                 host.Dispose();
             }
 
-            int before = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
+            int before = ThreadCount();
             bool thrown = false;
             try { NativeHost.Create(Options(clientRoot, userData, "inconnu")).Dispose(); }
             catch (Exception) { thrown = true; }
             Require(thrown, "VehicleId inconnu : exception attendue");
-            int after = before;
-            for (int i = 0; i < 20; i++)
-            {
-                Thread.Sleep(100);
-                after = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
-                if (Math.Abs(after - before) <= 1) break;
-            }
-            Require(Math.Abs(after - before) <= 1, $"threads du processus : {before} avant, {after} 2 s après l'échec de création");
-            Console.WriteLine($"    composition native : Tick {view.Tick}, threads {before} -> {after} après échec");
+            int after = SettledThreadCount(before);
+            Require(Math.Abs(after - before) <= 1, $"threads du processus : {before} avant, {after} après l'échec de création et le délai de garde");
+            Console.WriteLine($"    composition native : Tick {view.Tick}");
+            Console.WriteLine($"    ~ threads {before} -> {after} après échec");
         }
         finally
         {
@@ -189,7 +188,8 @@ internal static unsafe partial class NativeHostScenarios
     {
         const int Steps = 20000;
         string clientRoot = GameHostScenarios.FindClientRoot();
-        DirectoryHostContent content = new(clientRoot, Path.GetTempPath(), HostEngine.Godot);
+        using ScenarioDirectory userData = new("rg-native-hash-");
+        DirectoryHostContent content = new(clientRoot, userData.Root, HostEngine.Godot);
         ulong direct = HostDiagnostics.SolverHash(content, VehicleId, StageId, Steps);
         ulong again = HostDiagnostics.SolverHash(content, VehicleId, StageId, Steps);
         Require(direct == again, $"deux appels successifs : {direct:x16} puis {again:x16}");
@@ -264,18 +264,21 @@ internal static unsafe partial class NativeHostScenarios
             _logLines = 0;
             nint handle = 0;
             RgHostOptions o = Make(vehicle);
-            int code = create(&o, &handle);
+            using NativePace pace = new();
+            int code;
+            using (pace.Inject()) code = create(&o, &handle);
             Require(code == 0 && handle != 0, $"rg_host_create : {code}");
             try
             {
                 Require(start(handle) == 0, "rg_host_start");
+                pace.Attach(HostOf(handle));
                 int second = start(handle);
                 Require(second == -2, $"second rg_host_start : {second} (attendu -2)");
                 FrameView view = default;
                 for (int i = 0; i < 240; i++)
                 {
                     Require(tick(handle, 0.008, &view) == 0, $"rg_host_tick {i}");
-                    Thread.Sleep(8);
+                    pace.Advance(0.008);
                 }
                 Require(view.Tick > 0, $"FrameView.Tick = {view.Tick} (attendu > 0)");
                 // ToggleTelemetryPanel : sans effet dans GameHost.SendAction (le panneau est côté client).
@@ -292,6 +295,7 @@ internal static unsafe partial class NativeHostScenarios
             }
             finally
             {
+                pace.Dispose();
                 destroy(handle);
                 destroy(0);
             }

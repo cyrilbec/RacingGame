@@ -45,11 +45,11 @@ internal static class ControlsHostScenarios
         public SimulatedControlBackend Backend { get; private set; }
         public DirectoryHostContent Content() => new(GameHostScenarios.FindClientRoot(), Directory.CreateDirectory(Path.Combine(Root, "godot")).FullName);
         public string ControlsFile => Path.Combine(HostPaths.UserDataDirectory(HostEngine.Godot), "controls", ProfileStore.FileName);
-        public HostUserData Open()
+        public HostUserData Open(TimeProvider? clock = null)
         {
             if (_opened) Backend = NewBackend();
             _opened = true;
-            return HostUserData.Open(Content(), 0, null, [Backend]);
+            return HostUserData.Open(Content(), 0, null, [Backend], clock);
         }
 
         private static void Add(SimulatedControlBackend backend, string id, string name, InputElement[] inputs, FfbActuator[] actuators) =>
@@ -273,14 +273,17 @@ internal static class ControlsHostScenarios
     public static void TestEffet()
     {
         using Scope scope = new();
-        using HostUserData data = scope.Open();
+        VirtualClock clock = new();
+        using HostUserData data = scope.Open(clock);
         HostControls controls = data.Controls;
         Settle(data, 0.2);
         data.Options.Set("ffb.mode", OptionValue.Of(nameof(FfbMode.Simulated)));
         Require(controls.SelectFeedbackOutput(Base, 0) == HostControlsResult.Applied, "sortie simulée sélectionnée");
         Require(controls.StartFeedbackTest() && controls.IsFeedbackTestRunning, "StartFeedbackTest vrai");
         Settle(data, 0.9);
-        Thread.Sleep(900);
+        Require(controls.IsFeedbackTestRunning, "essai en cours tant que 0,8 s ne sont pas écoulées");
+        clock.Consume(clock.Ticks(0.9));
+        HeadlessEnvironment.Until(() => !controls.IsFeedbackTestRunning, "arrêt après 0,8 s");
         data.Update(0.05);
         Require(!controls.IsFeedbackTestRunning, "arrêt après 0,8 s");
         Require(controls.StartFeedbackTest(), "second test");
@@ -320,11 +323,13 @@ internal static class ControlsHostScenarios
         Require(host.Buffers.FfbTelemetryCount == 0, "HUD inactif : aucun point publié");
         host.Commands.SetTelemetryVisible(true);
         int previous = 0;
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 40; i++) rig.Frame(ref view);
+        // Les points viennent du travailleur FFB (cadence réelle) : on attend l'état, sans compter ses passages.
+        HeadlessEnvironment.Until(() =>
         {
-            host.Tick(1d / 60d, ref view);
-            Thread.Sleep(20);
-        }
+            rig.Frame(ref view);
+            return host.Buffers.FfbTelemetryCount > previous;
+        }, "HUD actif : FfbTelemetryCount croît");
         int count = host.Buffers.FfbTelemetryCount;
         Require(count > previous, $"HUD actif : FfbTelemetryCount croît (obtenu {count})");
         Require(host.Buffers.FfbTelemetry.Length == count, "FfbTelemetry et FfbTelemetryCount concordent");
@@ -343,11 +348,7 @@ internal static class ControlsHostScenarios
         using PauseScenarios.Rig rig = new(replay: false);
         GameHost host = rig.Host;
         FrameView view = default;
-        for (int i = 0; i < 10; i++)
-        {
-            host.Tick(1d / 60d, ref view);
-            Thread.Sleep(5);
-        }
+        for (int i = 0; i < 10; i++) rig.Frame(ref view);
         Require(view.Version != 0, "image remplie");
         Require(view.Transmission == (byte)host.Controls.ActiveProfile.Transmission, "FrameView.Transmission = profil actif");
         Require(ReferenceEquals(host.Buffers.GearDiagnostic, host.Controls.GearDiagnostic) || host.Buffers.GearDiagnostic == host.Controls.GearDiagnostic,
