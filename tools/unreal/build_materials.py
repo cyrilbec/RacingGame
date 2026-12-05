@@ -14,6 +14,7 @@ NOISE = "/Engine/EngineSky/VolumetricClouds/T_NoiseShape64"
 
 
 ALT_OUT = "NormAltitudeInLayer"
+ROAD_VECTORS = ("RubberGrid", "WaterGrid", "WaterLook", "Flags")
 
 
 def build_cloud():
@@ -257,9 +258,117 @@ def verify_wet_ground():
     return True
 
 
+
+def road_inputs(m):
+    """Entrees communes des decalques de gomme et d'eau (contrat-route.md, « Parametres des materiaux »)."""
+    entrees = []
+    for nom, y in (("RubberTex", -600), ("WaterTex", -400)):
+        tex = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -900, y)
+        tex.set_editor_property("parameter_name", nom)
+        tex.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/DefaultTexture"))
+        entrees.append((nom, tex, ""))
+    base = rg.add(m, unreal.MaterialExpressionScalarParameter, -900, -200)
+    base.set_editor_property("parameter_name", "BaseStation")
+    base.set_editor_property("default_value", 0.0)
+    base.set_editor_property("use_custom_primitive_data", True)
+    base.set_editor_property("primitive_data_index", 0)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    longueur = rg.add(m, unreal.MaterialExpressionScalarParameter, -900, 100)
+    longueur.set_editor_property("parameter_name", "RoadLength")
+    longueur.set_editor_property("default_value", 0.0)
+    entrees += [("BaseStation", base, ""), ("UV", uv, ""), ("RoadLength", longueur, "")]
+    for i, nom in enumerate(ROAD_VECTORS):
+        param = rg.add(m, unreal.MaterialExpressionVectorParameter, -900, 250 + 250 * i)
+        param.set_editor_property("parameter_name", nom)
+        param.set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
+        # La sortie par defaut d'un parametre vectoriel est RVB : l'alpha est recolle pour passer quatre composantes.
+        quatre = rg.add(m, unreal.MaterialExpressionAppendVector, -650, 250 + 250 * i)
+        rg.connect(param, "", quatre, "A")
+        rg.connect(param, "A", quatre, "B")
+        entrees.append((nom, quatre, ""))
+    return entrees
+
+
+def road_code(fonction):
+    # Le noeud Custom est un corps de fonction : RgRoad.ush (structure a methodes) y est colle en entier, puis appele.
+    ush = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                        "..", "..", "src", "clients", "RacingGame.Client.Unreal", "Shaders", "RgRoad.ush"))
+    with open(ush, encoding="utf-8") as f:
+        texte = f.read()
+    return (texte + "\nFRgRoad R;\nreturn R." + fonction
+            + "(RubberTex, WaterTex, float2(BaseStation + UV.x, UV.y), RoadLength, RubberGrid, WaterGrid, WaterLook, Flags);\n")
+
+
+def mask(m, source, canaux, y):
+    node = rg.add(m, unreal.MaterialExpressionComponentMask, 0, y)
+    for canal in "rgba":
+        node.set_editor_property(canal, canal in canaux)
+    rg.connect(source, "", node, "")
+    return node
+
+
+def create_road_decal(name):
+    # Les canaux DBuffer ecrits se deduisent des broches connectees.
+    m = rg.create_material(name, unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    return m
+
+
+def build_road_color():
+    m = create_road_decal("M_RgRoadColor")
+    node = rg.custom(m, road_code("Color"), unreal.CustomMaterialOutputType.CMOT_FLOAT4, road_inputs(m), x=-300, y=0)
+    rg.connect_property(mask(m, node, "rgb", -100), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(mask(m, node, "a", 100), "", unreal.MaterialProperty.MP_OPACITY)
+    return rg.finish(m)
+
+
+def build_road_surface():
+    m = create_road_decal("M_RgRoadSurface")
+    node = rg.custom(m, road_code("Surface"), unreal.CustomMaterialOutputType.CMOT_FLOAT3, road_inputs(m), x=-300, y=0)
+    rg.connect_property(mask(m, node, "r", -100), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(mask(m, node, "g", 100), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(mask(m, node, "b", 300), "", unreal.MaterialProperty.MP_OPACITY)
+    return rg.finish(m)
+
+
+def build_road_normal():
+    """Normale seule, en espace monde ; opacite 0 tant que la pluie vivante (contrat-pluie.md) n'est pas portee."""
+    m = create_road_decal("M_RgRoadNormal")
+    m.set_editor_property("tangent_space_normal", False)
+    normale = rg.add(m, unreal.MaterialExpressionVertexNormalWS, -400, 0)
+    opacite = rg.add(m, unreal.MaterialExpressionConstant, -400, 200)
+    opacite.set_editor_property("r", 0.0)
+    rg.connect_property(normale, "", unreal.MaterialProperty.MP_NORMAL)
+    rg.connect_property(opacite, "", unreal.MaterialProperty.MP_OPACITY)
+    return rg.finish(m)
+
+
+def verify_road():
+    ok = True
+    for name in ("M_RgRoadColor", "M_RgRoadSurface"):
+        m = unreal.EditorAssetLibrary.load_asset("/Game/Generated/Materials/" + name)
+        if m is None:
+            rg.log(name + " erreur : introuvable au rechargement")
+            return False
+        noms = set()
+        for lst in (unreal.MaterialEditingLibrary.get_texture_parameter_names(m),
+                    unreal.MaterialEditingLibrary.get_vector_parameter_names(m),
+                    unreal.MaterialEditingLibrary.get_scalar_parameter_names(m)):
+            noms.update(str(n) for n in lst)
+        attendus = ["RubberTex", "WaterTex", "BaseStation", "RoadLength", *ROAD_VECTORS]
+        rg.log(name + " parametres=" + ",".join(n for n in attendus if n in noms))
+        ok = ok and all(n in noms for n in attendus)
+    if unreal.EditorAssetLibrary.load_asset("/Game/Generated/Materials/M_RgRoadNormal") is None:
+        rg.log("M_RgRoadNormal erreur : introuvable au rechargement")
+        return False
+    return ok
+
+
 ok = (build_weather() and verify_weather() and build_wet_ground() and verify_wet_ground()
       and build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
       and build_road_debug() and verify_road_debug()
+      and build_road_color() and build_road_surface() and build_road_normal() and verify_road()
       and build_skid() and verify_skid()
       and car.build_all()
       and ground.build_all()

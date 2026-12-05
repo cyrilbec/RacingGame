@@ -232,7 +232,15 @@ def reparent_stage_materials(stage, folder, glb, doc, root):
                 missing.append(f"instance:{name}")
                 continue
             if family == "route":
-                count += 1  # inchangée : le calque de route la couvre
+                # Matériau glTF gardé (le calque de route le couvre), spéculaire alignée sur Godot : RoadSurface.gdshader
+                # pose SPECULAR 0,5 (F0 0,04) sur toute route ou vibreur, quel que soit KHR_materials_specular. M_GLTF lit
+                # specularFactor (F0 = 0,04 x facteur) : 1,0 donne la base 0,5 que suppose le calque (plan 49, contrat-route.md).
+                parent = instance.get_editor_property("parent")
+                if parent is not None and parent.get_name() == "M_GLTF":
+                    set_scalar(instance, "SpecularFactor", 1.0)
+                    MEL.update_material_instance(instance)
+                    unreal.EditorAssetLibrary.save_loaded_asset(instance)
+                count += 1
                 continue
             if family == "multicouche":
                 apply = fill_multilayer(instance, entry, couches, missing, name)

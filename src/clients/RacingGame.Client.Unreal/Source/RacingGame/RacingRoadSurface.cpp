@@ -20,21 +20,25 @@ ARacingRoadSurface::ARacingRoadSurface()
 void ARacingRoadSurface::BeginPlay()
 {
 	Super::BeginPlay();
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/M_RgRoadDebug.M_RgRoadDebug"));
-	if (!Base)
-	{
-		UE_LOG(LogRacingRender, Error, TEXT("RG_ROAD materiau absent : M_RgRoadDebug (tools/unreal/build-materials.ps1)"));
-		SetActorTickEnabled(false);
-		return;
-	}
-	Base->EnsureIsComplete();
-	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 	FParse::Value(FCommandLine::Get(), TEXT("rgroaddebug="), DebugMode);
-	for (TObjectPtr<UMaterialInstanceDynamic>* Material : { &MaterialColor, &MaterialSurface, &MaterialNormal })
+	// Sections 0 (couleur), 1 (surface), 2 (normale) ; en diagnostic, les trois portent M_RgRoadDebug.
+	const TCHAR* Names[3] = { TEXT("M_RgRoadColor"), TEXT("M_RgRoadSurface"), TEXT("M_RgRoadNormal") };
+	TObjectPtr<UMaterialInstanceDynamic>* Instances[3] = { &MaterialColor, &MaterialSurface, &MaterialNormal };
+	for (int32 Section = 0; Section < 3; ++Section)
 	{
-		*Material = UMaterialInstanceDynamic::Create(Base, this);
-		(*Material)->SetScalarParameterValue(TEXT("DebugMode"), static_cast<float>(DebugMode));
+		const TCHAR* Name = DebugMode != 0 ? TEXT("M_RgRoadDebug") : Names[Section];
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Generated/Materials/%s.%s"), Name, Name));
+		if (!Base)
+		{
+			UE_LOG(LogRacingRender, Error, TEXT("RG_ROAD materiau absent : %s (tools/unreal/build-materials.ps1)"), Name);
+			SetActorTickEnabled(false);
+			return;
+		}
+		Base->EnsureIsComplete();
+		*Instances[Section] = UMaterialInstanceDynamic::Create(Base, this);
+		(*Instances[Section])->SetScalarParameterValue(TEXT("DebugMode"), static_cast<float>(DebugMode));
 	}
+	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 	BlackTexture = FRacingRoadTextures::CreateBlack();
 }
 

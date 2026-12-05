@@ -1,0 +1,138 @@
+// Gomme, billes, debris et eau sur la route : portage de RoadState.gdshaderinc (client Godot) l.15-124, sans les anneaux ; kind = 0.
+// Un noeud Custom est deja un corps de fonction : build_materials.py y colle ce fichier entier (structure a methodes, sans
+// fonctions libres) puis appelle FRgRoad::Color ou FRgRoad::Surface. Composition des decalques : contrat-route.md (plan 49) ;
+// miroir C++ : RacingRoadComposite.cpp.
+// Grid = RubberGrid (cases en station, cases laterales, largeur de texture, demi-largeur m) ; WGrid = WaterGrid (idem) ;
+// Look = WaterLook (reference m, humidite, densite de pluie, 0) ; Flags (gomme, eau, diagnostic, ondulations).
+// so = (station m, decalage m).
+
+struct FRgRoadTerms
+{
+	float3 BaseColor;
+	float BaseAlpha;
+	float BaseRoughness;
+	float W;
+	float Standing;
+	float WaterAlpha;
+};
+
+struct FRgRoad
+{
+	float Noise(float2 p)
+	{
+		return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+	}
+
+	float3 RubberCell(Texture2D T, int station, int lateral, float4 Grid)
+	{
+		int cells = int(Grid.x);
+		int s = (station % cells + cells) % cells;
+		int l = clamp(lateral, 0, int(Grid.y) - 1);
+		int width = int(Grid.z);
+		return T.Load(int3(s % width, (s / width) * int(Grid.y) + l, 0)).rgb;
+	}
+
+	// Profondeur d'eau (m) d'une cellule : l'octet vaut 255 * sqrt(h / 5 mm).
+	float WaterCell(Texture2D T, int station, int lateral, float4 WGrid)
+	{
+		int cells = int(WGrid.x);
+		int s = (station % cells + cells) % cells;
+		int l = clamp(lateral, 0, int(WGrid.y) - 1);
+		int width = int(WGrid.z);
+		float v = T.Load(int3(s % width, (s / width) * int(WGrid.y) + l, 0)).r;
+		return 0.005 * v * v;
+	}
+
+	// Gomme, billes, debris de 0 a 1, interpoles entre les quatre cellules voisines.
+	float3 Rubber(Texture2D T, float2 so, float lengthM, float4 Grid, float4 Flags)
+	{
+		if (Flags.x < 0.5 || abs(so.y) > Grid.w) return float3(0.0, 0.0, 0.0);
+		float s = (so.x - lengthM * floor(so.x / lengthM)) / lengthM * Grid.x;
+		float l = (so.y + Grid.w) / (2.0 * Grid.w) * (Grid.y - 1.0);
+		int si = int(floor(s));
+		int li = int(floor(l));
+		return lerp(lerp(RubberCell(T, si, li, Grid), RubberCell(T, si, li + 1, Grid), frac(l)),
+			lerp(RubberCell(T, si + 1, li, Grid), RubberCell(T, si + 1, li + 1, Grid), frac(l)), frac(s));
+	}
+
+	// Profondeur d'eau h (m), interpolee entre les quatre cellules voisines.
+	float WaterDepth(Texture2D T, float2 so, float lengthM, float4 WGrid, float4 Flags)
+	{
+		if (Flags.y < 0.5 || abs(so.y) > WGrid.w) return 0.0;
+		float s = (so.x - lengthM * floor(so.x / lengthM)) / lengthM * WGrid.x;
+		float l = (so.y + WGrid.w) / (2.0 * WGrid.w) * (WGrid.y - 1.0);
+		int si = int(floor(s));
+		int li = int(floor(l));
+		return lerp(lerp(WaterCell(T, si, li, WGrid), WaterCell(T, si, li + 1, WGrid), frac(l)),
+			lerp(WaterCell(T, si + 1, li, WGrid), WaterCell(T, si + 1, li + 1, WGrid), frac(l)), frac(s));
+	}
+
+	// Termes de road_rubber_apply et road_water_apply.
+	FRgRoadTerms Terms(Texture2D RubberT, Texture2D WaterT, float2 so, float lengthM, float4 Grid, float4 WGrid, float4 Look, float4 Flags)
+	{
+		FRgRoadTerms R;
+		R.BaseColor = float3(0.0, 0.0, 0.0);
+		R.BaseAlpha = 0.0;
+		R.BaseRoughness = 0.0;
+		R.W = 0.0;
+		R.Standing = 0.0;
+		R.WaterAlpha = 0.0;
+		if (lengthM <= 0.0) return R;
+		float wetness = Look.y;
+		float3 amounts = Rubber(RubberT, so, lengthM, Grid, Flags);
+		if (amounts.x + amounts.y + amounts.z > 0.0)
+		{
+			float grains = smoothstep(0.64, 0.88, Noise(floor(so * 75.0)));
+			float rubberAlpha = 0.55 * amounts.x;
+			float marblesAlpha = 0.8 * amounts.y * grains;
+			float debrisAlpha = 0.7 * amounts.z * (0.55 + 0.45 * Noise(floor(so * 115.0)));
+			float underAlpha = marblesAlpha + rubberAlpha * (1.0 - marblesAlpha);
+			R.BaseAlpha = debrisAlpha + underAlpha * (1.0 - debrisAlpha);
+			float marblesShare = marblesAlpha / max(underAlpha, 0.0001);
+			float debrisShare = debrisAlpha / max(R.BaseAlpha, 0.0001);
+			float3 underColor = lerp(float3(0.035, 0.035, 0.035), float3(0.075, 0.075, 0.075), marblesShare);
+			float3 debrisColor = lerp(float3(0.19, 0.17, 0.14), float3(0.31, 0.28, 0.23), Noise(floor(so * 115.0) + 19.0));
+			R.BaseColor = lerp(underColor, debrisColor, debrisShare);
+			R.BaseRoughness = lerp(lerp(lerp(0.62, 0.2, wetness), 0.96, marblesShare), 0.98, debrisShare);
+		}
+		float reference = max(Look.x, 1e-6);
+		float depth = WaterDepth(WaterT, so, lengthM, WGrid, Flags);
+		if (depth > 0.0)
+		{
+			R.W = 1.0 - exp(-depth / reference);
+			R.Standing = smoothstep(0.0005, 0.0015, depth);
+			R.WaterAlpha = lerp(0.35 * R.W, 0.72, R.Standing);
+		}
+		return R;
+	}
+
+	// M_RgRoadColor : rgb = couleur de base, a = opacite.
+	float4 Color(Texture2D RubberT, Texture2D WaterT, float2 so, float lengthM, float4 Grid, float4 WGrid, float4 Look, float4 Flags)
+	{
+		FRgRoadTerms R = Terms(RubberT, WaterT, so, lengthM, Grid, WGrid, Look, Flags);
+		float opacity = 1.0 - (1.0 - R.BaseAlpha) * (1.0 - R.WaterAlpha);
+		if (opacity < 1e-4) return float4(0.0, 0.0, 0.0, 0.0);
+		float3 value = (R.BaseColor * R.BaseAlpha * (1.0 - R.WaterAlpha) + float3(0.012, 0.016, 0.02) * R.WaterAlpha) / opacity;
+		return float4(value, opacity);
+	}
+
+	// DBuffer sous Substrate (DBufferDecalShared.ush, UE 5.8) : F0 = F0 route x (1 - opacite COULEUR) + 0,08 x speculaire x
+	// opacite surface. Valeur a ecrire pour obtenir le melange du contrat, lerp(0,5 ; speculaire ; opacite surface) ; sans
+	// cela, une opacite surface superieure a l'opacite couleur (film) ajoute du reflet.
+	float SubstrateSpecular(float specular, float opacity, float colorOpacity)
+	{
+		return specular - 0.5 * (opacity - colorOpacity) / opacity;
+	}
+
+	// M_RgRoadSurface : x = rugosite, y = speculaire, z = opacite.
+	float3 Surface(Texture2D RubberT, Texture2D WaterT, float2 so, float lengthM, float4 Grid, float4 WGrid, float4 Look, float4 Flags)
+	{
+		FRgRoadTerms R = Terms(RubberT, WaterT, so, lengthM, Grid, WGrid, Look, Flags);
+		float opacity = 1.0 - (1.0 - R.BaseAlpha) * (1.0 - R.W) * (1.0 - R.Standing);
+		if (opacity < 1e-4) return float3(0.0, 0.5, 0.0);
+		float roughness = (R.BaseRoughness * R.BaseAlpha * (1.0 - R.W) * (1.0 - R.Standing)
+			+ 0.05 * R.W * (1.0 - R.Standing) + 0.02 * R.Standing) / opacity;
+		float colorOpacity = 1.0 - (1.0 - R.BaseAlpha) * (1.0 - R.WaterAlpha);
+		return float3(roughness, SubstrateSpecular(0.5 + 0.15 * R.Standing / opacity, opacity, colorOpacity), opacity);
+	}
+};
