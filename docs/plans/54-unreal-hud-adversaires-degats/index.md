@@ -21,7 +21,7 @@ Objectif : donner au client Unreal le HUD de Godot, l'affichage des adversaires 
 ## Acquis
 - Prompt 01 : HUD de Godot porté dans `ARacingHud`, API v9 (`rg_frame_view` : `steering_lock_rad`, `gear_diagnostic` ; prochaine libre v10) ; non portés : `SuspensionHubView` ; pluie, aéro, pause, panne et avis non vus à l'écran.
 - Prompt 02 : `ARacingOpponentPawn`, `RacingCarModel`, `capture-track-render.ps1 -Opponents N`, API v10 (prochaine libre v11) ; sans habitacle animé ni état de surface propre ; adversaires vérifiés en `-Views car`, hors cadre sur `depart` (grille devant le joueur).
-- Prompt 02 : Échec ouvert venant du prompt 01 : scénario « natif » `GearDiagnostic` jamais écrit en 10 s (correction lancée).
+- Prompt 02 : échec `GearDiagnostic` corrigé (bbc46e8, scénario « frontière : refus de rapport ») ; à corriger en finalisation : motif tronqué à 63 octets côté Unreal (`Utf8Text64`, élargir demande une version d'API).
 
 ## Prompts
 
