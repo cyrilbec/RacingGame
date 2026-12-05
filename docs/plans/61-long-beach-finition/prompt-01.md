@@ -1,10 +1,11 @@
-# Prompt 01 — Base après le plan 60 et photos
+# Prompt 01 — Base, worktree et inventaire
 
-Modèle : Sonnet, thinking low
+Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-outils.md](contrat-outils.md).
+Contrats à lire : [contrat-parallele.md](contrat-parallele.md), [contrat-outils.md](contrat-outils.md).
 
-- Préalable : `git fetch racinggame-github` ; `racinggame-github/main` contient `docs/plans/archives/60-sebring-finition`. Sinon : `Bloqué (information manquante : le plan 60 est-il fusionné ?)`. Puis fusionner ce `main` dans la branche.
-- Compléter `contrat-outils.md` avec les noms réels (lire les trois README qu'il cite) ; corriger ce qui diffère.
-- Photos : 6 à 10 par sujet (murs et blocs, grillages et bannières, chaussée de ville, façades de Pine Avenue et centre de congrès, marina et fontaine, tribunes, mobilier urbain, ponts), licences libres de préférence, `SOURCES.md` et `OBSERVATIONS.md` (5 lignes par sujet) dans `C:\Projets\RacingGame-ressources\references\long_beach\`. Aucune image dans le dépôt, aucune donnée personnelle dans les requêtes.
-- Critère de sortie : contrat à jour, photos rangées, commit de fusion donné dans « Acquis ».
+- Base : si `racinggame-github/main` (après `git fetch racinggame-github`) contient `docs/plans/archives/60-sebring-finition`, le fusionner dans la branche ; sinon fusionner la branche locale `feature/sebring-finition` (dernier commit, sans toucher à son worktree). Conflits : les résoudre.
+- Préparer le worktree : `./tools/content/sync-assets.ps1`. Pas d'import Godot ni de chaîne (prompt 21).
+- Inventaire unique pour la vague 1 : `tools/content/trackside/inventory_glb.py` lit `long_beach.glb` et écrit hors git `C:\Projets\RacingGame-ressources\references\long_beach\inventaire.tsv` : par matériau, nom, images (nom, taille, part de pixels blancs ≥ 250, alpha), maillages, triangles, composantes (nombre, dimensions médianes et étalement), boîte englobante, station et distance à l'axe (`route.json`). Le lancer, donner ses colonnes dans `contrat-outils.md`.
+- Compléter `contrat-outils.md` avec les noms réels (lire les trois README qu'il cite) ; corriger ce qui diffère. Créer le dossier `fragments/` du plan.
+- Critère de sortie : base fusionnée, inventaire écrit, contrat à jour ; commit de base dans « Acquis ».
