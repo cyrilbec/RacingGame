@@ -449,7 +449,9 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 		CabinAmbient = FLinearColor::FromSRGBColor(Srgb.QuantizeRound()) * Visual->cabin_ambient_energy;
 		CabinAmbient.A = 1.f;
 	}
-	static const FName CabinAmbientName(TEXT("CabinAmbient"));
+	// Reflets indirects de l'habitacle (intensité de la sonde Godot), portés par l'occlusion du matériau.
+	const float CabinReflection = bCabinLighting ? FMath::Clamp(Visual->cabin_reflection_intensity, 0.f, 1.f) : 1.f;
+	static const FName CabinAmbientName(TEXT("CabinAmbient")), CabinReflectionName(TEXT("CabinReflection"));
 	TMap<TPair<UMaterialInterface*, bool>, UMaterialInstanceDynamic*> Shared;
 	TMap<TPair<UMaterialInterface*, int32>, UMaterialInstanceDynamic*> Discs;
 	int32 DiscsPerWheel[4] = { 0, 0, 0, 0 };
@@ -508,6 +510,7 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 					if (bCabinInstance)
 					{
 						Instance->SetVectorParameterValue(CabinAmbientName, CabinAmbient);
+						Instance->SetScalarParameterValue(CabinReflectionName, CabinReflection);
 						++CabinMaterialCount;
 					}
 				}
@@ -515,9 +518,9 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 			}
 		}
 	}
-	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d habitacle_sec=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s"),
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d habitacle_sec=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s reflets=%.2f"),
 		BodyMaterials.Num(), CabinMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3],
-		CabinMeshes, CabinMaterialCount, CabinOtherSlots, *CabinAmbient.ToString());
+		CabinMeshes, CabinMaterialCount, CabinOtherSlots, *CabinAmbient.ToString(), CabinReflection);
 }
 
 void ARacingCarPawn::PushSurfaceState()

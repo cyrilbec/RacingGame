@@ -201,7 +201,11 @@ def metal_slab(m, s, color, metallic, rough, extra=()):
     rg.connect(s.uncovered(metallic, -300), "", conversion, "Metallic")
     normal = s.normal(texture(m, "NormalTexture", NORMALE, -900))
     occlusion = texture(m, "OcclusionTexture", BLANC, -1100)
-    rg.connect_property(occlusion, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    # Habitacle : reflets indirects (ciel, Lumen) × CabinReflection = visual.cabinLighting.reflectionIntensity, comme l'intensité
+    # de la sonde Godot ; l'ambiance diffuse vient de CabinAmbient. 1 (défaut) hors habitacle.
+    reflection = scalar(m, "CabinReflection", 1.0, 2700)
+    occlusion_out = rg.custom(m, "return O * R;", FLOAT1, [("O", occlusion, "R"), ("R", reflection, "")], x=-700, y=-1100)
+    rg.connect_property(occlusion_out, "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     entrees = [("Diffuse Albedo", conversion, "DiffuseAlbedo"), ("F0", conversion, "F0"), ("Roughness", rough, ""), ("Normal", normal, "")]
     # Émission propre (disque, garniture) + ambiance de l'habitacle.
     emissive = s.cabin_ambient(conversion, occlusion)
@@ -339,7 +343,7 @@ def verify(name, attendus):
     for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)):
         noms.update(str(n) for n in lst)
     opaque = name not in ("M_RgCarGlass", "M_RgCarLens")
-    manquants = [n for n in ("Dirt", "Wet", "FilmTex") + (("CabinAmbient",) if opaque else ()) + attendus if n not in noms]
+    manquants = [n for n in ("Dirt", "Wet", "FilmTex") + (("CabinAmbient", "CabinReflection") if opaque else ()) + attendus if n not in noms]
     # recompile_material ne lève pas d'exception : zéro instruction signale des shaders absents (échec ou commandlet sans rendu).
     instructions = MEL.get_statistics(m).num_pixel_shader_instructions
     rg.log(f"{name} instructions={instructions} manquants={','.join(manquants) or 'aucun'}")
