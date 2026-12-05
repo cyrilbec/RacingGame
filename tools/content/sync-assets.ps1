@@ -1,7 +1,7 @@
 # Ressources lourdes (modeles .glb, banques FMOD .bank, ciel .hdr, textures de circuit, DLL FMOD) et Godot (Godot_exe/) :
 # hors de git, rangees dans <depot>-ressources, dossier voisin du depot principal et hors de tout arbre de travail, sous le
 # meme chemin relatif que dans le depot. Seuls src/, content/, fmod/ et Godot_exe/ y sont repris : le reste (sources AC,
-# Blender) n'est jamais relie ni copie. Resolution et rangement : AssetStore.psm1.
+# Blender) n'est jamais copie. Resolution et rangement : AssetStore.psm1.
 # Depot principal et worktrees : copies simples, jamais de liens (une ecriture dans un arbre ne touche ni le magasin ni
 # les autres arbres) ; -Collect est refuse dans un worktree.
 # Usage : ./tools/content/sync-assets.ps1                 met chaque fichier range a sa place dans l'arbre courant
@@ -80,7 +80,7 @@ if ($context.IsWorktree -and $Collect) {
 if ($Check -and $Collect) { Write-Output '-Check ne se combine pas avec -Collect.'; exit 1 }
 if (-not $Check) { Install-SyncHooks }
 
-$collected = 0; $linked = 0; $relinked = 0; $conflicts = 0
+$collected = 0; $copied = 0; $realigned = 0; $conflicts = 0
 $messages = New-Object System.Collections.Generic.List[string]
 
 if ($Collect) {
@@ -118,7 +118,7 @@ foreach ($kept in $keptFiles) {
     if (-not $info.Exists) {
         if ($Check) { $messages.Add("ABSENT : $relative"); $conflicts++; continue }
         Copy-AssetFile $kept.FullName $place
-        $linked++
+        $copied++
     }
     elseif (-not (Test-SameAsset $kept.FullName $place)) {
         $advice = if ($context.IsWorktree) { 'supprimer le fichier pour reprendre la version rangee' } else { 'supprimer le fichier pour reprendre la version rangee, ou -Collect pour garder celle du depot' }
@@ -128,7 +128,7 @@ foreach ($kept in $keptFiles) {
     elseif (-not $Check) {
         # Meme contenu, date differente (fichier recopie par un outil) : date alignee sur le magasin.
         $info.LastWriteTimeUtc = $kept.LastWriteTimeUtc
-        $relinked++
+        $realigned++
     }
 }
 
@@ -149,8 +149,8 @@ if ($Check) {
 }
 
 $messages | ForEach-Object { Write-Output $_ }
-if (-not $Quiet -or $collected + $linked + $relinked + $conflicts -gt 0) {
-    Write-Output "$collected range(s), $linked copie(s), $relinked realigne(s), $conflicts ecart(s) dans $root."
+if (-not $Quiet -or $collected + $copied + $realigned + $conflicts -gt 0) {
+    Write-Output "$collected range(s), $copied copie(s), $realigned realigne(s), $conflicts ecart(s) dans $root."
 }
 $global:LASTEXITCODE = 0
 $junctionOutput = & (Join-Path $PSScriptRoot 'link-content.ps1') -Root $root

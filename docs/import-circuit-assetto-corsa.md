@@ -100,7 +100,7 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 
 - Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials.json`, `road_materials.json`, `materials_look.json`, `vegetation.json`, les `.import` de Godot.
 - Le GLB (`*.glb`) et les textures de la spéciale et de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/content/sync-assets.ps1`.
-- Dans un worktree, le rangement est sauté (le magasin est commun à tous les arbres) : les fichiers restent dans le worktree. `-StoreFromWorktree` range quand même ; sinon `tools/content/sync-assets.ps1 -Collect` depuis le dépôt principal après fusion.
+- Dans un worktree, le rangement est sauté (le magasin est commun à tous les arbres) : les fichiers restent dans le worktree ; `tools/content/sync-assets.ps1 -Collect` depuis le dépôt principal après fusion.
 - Après fusion, les hooks git rejouent `tools/content/sync-assets.ps1` ; `-AllWorktrees -Check` contrôle tous les arbres.
 
 ## 6. Contrôles en jeu avant livraison

@@ -1,7 +1,7 @@
 # Magasin des ressources lourdes (<depot>-ressources, voisin du depot principal) : resolution, comparaison et rangement,
 # communs a sync-assets.ps1, bake-road-uv.ps1 et import-ac-track.ps1.
 # Regle unique : un fichier du magasin est toujours remplace (supprime puis recopie), jamais ecrit en place, et on ne range
-# depuis un worktree qu'avec -Force (sinon un essai de branche deviendrait la version de tous les arbres).
+# que depuis le depot principal (sinon un essai de branche deviendrait la version de tous les arbres).
 
 function Get-AssetContext {
     param([Parameter(Mandatory = $true)][string]$Root)
@@ -43,11 +43,11 @@ function Copy-AssetFile {
     (Get-Item -LiteralPath $Place).LastWriteTimeUtc = (Get-Item -LiteralPath $Kept).LastWriteTimeUtc
 }
 
-# Range un fichier de l'arbre dans le magasin (meme chemin relatif) ; l'arbre garde son fichier. Worktree : refuse sans -Force.
+# Range un fichier de l'arbre dans le magasin (meme chemin relatif) ; l'arbre garde son fichier. Refuse depuis un worktree.
 function Save-Asset {
-    param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path, [switch]$Force)
-    if ($Context.IsWorktree -and -not $Force) {
-        throw "rangement refuse depuis un worktree ($($Context.Root)) : ranger depuis le depot principal apres fusion, ou -Force"
+    param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path)
+    if ($Context.IsWorktree) {
+        throw "rangement refuse depuis un worktree ($($Context.Root)) : ranger depuis le depot principal apres fusion (sync-assets.ps1 -Collect)"
     }
     if (-not (Test-Path -LiteralPath $Context.Store -PathType Container)) { throw "magasin de ressources absent : $($Context.Store)" }
     $Path = [IO.Path]::GetFullPath($Path)

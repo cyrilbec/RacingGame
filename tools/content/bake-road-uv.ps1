@@ -7,7 +7,7 @@ Code 0 seulement si toutes les étapes ont réussi.
 Le GLB cuit remplace celui du circuit. sync-assets.ps1 copie le magasin <depot>-ressources vers l'arbre : un GLB cuit seulement
 dans l'arbre est signalé DIFFERE. Avec -Store, le GLB cuit est donc aussi rangé dans le magasin (fichier remplacé, jamais écrit en
 place : les autres arbres gardent leur copie). Sans -Store, le magasin n'est pas touché.
-Depuis un worktree, -Store est refusé sans -StoreFromWorktree (le magasin est commun à tous les arbres).
+Depuis un worktree, -Store est refusé (le magasin est commun à tous les arbres) : ranger depuis le dépôt principal après fusion.
 import-ac-track.ps1 cuit avant son rangement : le magasin reçoit alors le GLB cuit.
 
 .EXAMPLE
@@ -17,8 +17,7 @@ import-ac-track.ps1 cuit avant son rangement : le magasin reçoit alors le GLB c
 param(
     [Parameter(Mandatory = $true)][string]$Stage,
     [switch]$SkipGodot,
-    [switch]$Store,
-    [switch]$StoreFromWorktree
+    [switch]$Store
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,7 +68,7 @@ $etapes['cuisson'] = $chrono.Elapsed.TotalSeconds
 $chrono.Restart()
 if ($Store) {
 Import-Module (Join-Path $PSScriptRoot 'AssetStore.psm1') -Force
-try { Save-Asset (Get-AssetContext $repository) $glb -Force:$StoreFromWorktree | Out-Null } catch { Stop-Echec $_.Exception.Message }
+try { Save-Asset (Get-AssetContext $repository) $glb | Out-Null } catch { Stop-Echec $_.Exception.Message }
 $log = Join-Path $outDir 'sync.log'
 if ((Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/sync-assets.ps1')) $log) -ne 0) {
     Get-Content -LiteralPath $log | Select-Object -Last 5 | ForEach-Object { Write-Host $_ }

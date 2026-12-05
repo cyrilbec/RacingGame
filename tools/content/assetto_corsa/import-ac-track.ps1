@@ -6,7 +6,7 @@ Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contr�
 Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
 Code 0 seulement si toutes les étapes demandées ont réussi.
 Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures (copies du magasin) sont remplacés par ceux du nouvel import.
-Dans un worktree, le rangement dans le magasin commun est sauté sauf avec -StoreFromWorktree.
+Dans un worktree, le rangement dans le magasin commun est sauté (sync-assets.ps1 -Collect depuis le dépôt principal après fusion).
 
 .EXAMPLE
 ./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday
@@ -26,8 +26,7 @@ param(
     [int]$MaxTexture = 0,
     [switch]$SkipMaps,
     [switch]$Force,
-    [switch]$ImportGodot,
-    [switch]$StoreFromWorktree
+    [switch]$ImportGodot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -153,8 +152,8 @@ Invoke-Etape 'cuisson' {
 Invoke-Etape 'rangement' {
     Import-Module (Join-Path $repository 'tools/content/AssetStore.psm1') -Force
     $context = Get-AssetContext $repository
-    if ($context.IsWorktree -and -not $StoreFromWorktree) {
-        Write-Host 'rangement : ignoré dans un worktree (ressources laissées dans l''arbre ; -StoreFromWorktree pour ranger quand même, sinon sync-assets.ps1 -Collect depuis le dépôt principal après fusion).'
+    if ($context.IsWorktree) {
+        Write-Host 'rangement : ignoré dans un worktree (ressources laissées dans l''arbre ; sync-assets.ps1 -Collect depuis le dépôt principal après fusion).'
         return
     }
 
@@ -168,7 +167,7 @@ Invoke-Etape 'rangement' {
     }
     $paths = @($files | ForEach-Object { $_.FullName })
     # Fichier du magasin remplacé, jamais écrit en place (AssetStore.psm1).
-    foreach ($path in $paths) { Save-Asset $context $path -Force:$StoreFromWorktree | Out-Null }
+    foreach ($path in $paths) { Save-Asset $context $path | Out-Null }
 
     $log = Join-Path $outDir 'rangement.log'
     $sync = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/sync-assets.ps1')) $log
