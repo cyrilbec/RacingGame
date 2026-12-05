@@ -1,4 +1,4 @@
-"""Particules sans état (docs/plans/51-unreal-pluie/contrat-particules.md) : quad SM_RgQuad, fonction MF_RgParticle
+"""Particules sans état (docs/plans/archives/51-unreal-pluie/contrat-particules.md) : quad SM_RgQuad, fonction MF_RgParticle
 (miroir de RacingParticles::Position), matériau d'essai M_RgParticleDebug, gouttes M_RgRain, gerbes M_RgSpray et brume
 M_RgSprayMist. build_all est appelé par build_materials.py.
 """

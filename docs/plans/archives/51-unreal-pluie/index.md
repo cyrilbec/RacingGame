@@ -39,6 +39,7 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - Prompt 06 : écarts : M_RgWindscreen en superposition, cible pente et masque au lieu de la hauteur, reflet de ciel SkyGlint 0,35 absent de Godot ; à l'arrêt le bassin sature à 4096 gouttes et la zone balayée reste vide (simulation partagée, non modifiée).
 - Prompt 07 : fait, sans changement de code ; quatre planches pluie 1536×864, noir <= 0,003 et brule 0 ; gpu_ms depart Bas/Moyen/Haut/Ultra : 1re passe 15,39/28,20/31,58/13,73, 2e passe 3,65/5,69/6,31/74,28.
 - Prompt 07 : mesures non fiables (une instance de Godot tournait pendant le relevé) : à refaire au prompt 08 avant de conclure sur le coût, Ultra surtout.
+- Prompt 08 : contrôles ciblés verts (RG_ONLY, 17/17 test.ps1, planche pluie Haut 1536×864, noir <= 0,046 sur feuillage) ; build-materials : M_RgRain et M_RgSpray signalés « Failed to compile … PCD3D_SM6, Default Material » par le journal (M_RgMultilayer, M_RgGrassBlade aussi), à vérifier en jeu ; mesures de coût non refaites sur décision de l'utilisateur (relevés du prompt 07 non fiables).
 
 ## Prompts
 
@@ -49,4 +50,4 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - [Prompt 05 — Balais d'essuie-glace](prompt-05.md) — Fait — essai en jeu
 - [Prompt 06 — Gouttes sur le pare-brise](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Nombres par préréglage et coût](prompt-07.md) — Fait — dépend de 02, 03, 04
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 06, 07
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 06, 07

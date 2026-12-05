@@ -4,7 +4,7 @@
 
 class UInstancedStaticMeshComponent;
 
-/** Particule sans état : 8 flottants de données par instance (docs/plans/51-unreal-pluie/contrat-particules.md). */
+/** Particule sans état : 8 flottants de données par instance (docs/plans/archives/51-unreal-pluie/contrat-particules.md). */
 struct FRacingParticle
 {
 	FVector3f Origin = FVector3f::ZeroVector;     // cm, monde
