@@ -57,6 +57,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 16 validé par l'utilisateur (hôtel au-dessus de 16,7 ms accepté pour l'instant ; essai en jeu à suivre) : captures `sf-mi` et `sf-mi-mouille` produites (3440×1440, Haut). gpu_ms sec : tour12 11,87, paddock 11,38, public 11,44, hôtel 16,61 ; mouillé : tour11 15,69, hôtel 17,33 (au-dessus de 16,7). Avis de l'utilisateur attendu sur les captures et essai en jeu (992 GT3 R, Sebring : vibreurs, béton, hôtel, pneus, herbe, pluie).
 - Prompt 21 : `saw_palmetto` (1,56–1,72 m, 5 718 triangles LOD0) et `scrub` (2,18–2,37 m, 4 957 triangles) ajoutés à `species.json` ; `verify-vegetation.ps1` PASS sur les 4 circuits. Écart : buisson à 2,2 m, au-dessus de la cible 1,6–2 m, non vérifié faute de photo de buisson.
 - Prompt 22 : `slash_pine` (fût nu 17 m, 24–27 m de haut ; LOD0 8 957 triangles, budget 9 000) ; `verify-vegetation.ps1` PASS, lancé avant l'import Godot et non relancé après. Aucune spéciale ne le référence encore : à intégrer au plan 23.
+- Prompt 17 : famille `vehicule` (83 surfaces, albédo ×2,2, rugosité 0,38) ; `verify_stage_materials.gd` PASS. gpu_ms une passe : tour01 10,11, tour02 13,64, tour05 15,65, paddock 11,01. Essais en jeu restants : véhicules de près ; si trop clair ou brillant, régler Strength 2,2 et rugosité 0,38.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -79,7 +80,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 28 — Hôtel de l'épingle : relevé et modèle](prompt-28.md) — Fait — dépend de 01
 - [Prompt 29 — Hôtel de l'épingle : pose et abords](prompt-29.md) — Fait — dépend de 06, 14, 28 — essai en jeu
 - [Prompt 16 — Point visuel de mi-plan](prompt-16.md) — Fait — dépend de 03, 06, 10, 12, 13, 15, 29 — essai en jeu
-- [Prompt 17 — Véhicules du paddock](prompt-17.md) — À faire — dépend de 16
+- [Prompt 17 — Véhicules du paddock](prompt-17.md) — Fait — dépend de 16
 - [Prompt 18 — Bibliothèque d'ambiance](prompt-18.md) — À faire — dépend de 16
 - [Prompt 19 — Placement : camping, postes et panneaux](prompt-19.md) — À faire — dépend de 18
 - [Prompt 20 — Public et commissaires](prompt-20.md) — À faire — dépend de 19 — essai en jeu
