@@ -58,14 +58,14 @@ class GlbGeometry:
         if view["buffer"] != 0 or "EXT_meshopt_compression" in view.get("extensions", {}):
             raise ValueError(f"Accessor {index} requires an external or compressed geometry buffer")
         dtype = np.dtype({5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[component])
-        components = {"SCALAR": 1, "VEC3": 3}[kind]
+        components = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[kind]
         return np.ndarray(
             (accessor["count"], components), dtype=dtype, buffer=self.buffer,
             offset=view.get("byteOffset", 0) + accessor.get("byteOffset", 0),
             strides=(view.get("byteStride", dtype.itemsize * components), dtype.itemsize),
         )
 
-    def parts(self, index):
+    def parts(self, index, with_uv=False):
         node, matrix = self.mesh_nodes[index]
         mesh = self.document["meshes"][node["mesh"]]
         for primitive in mesh["primitives"]:
@@ -85,7 +85,11 @@ class GlbGeometry:
             faces = ids.reshape(-1, 3)
             if np.linalg.det(matrix[:3, :3]) < 0:
                 faces = faces[:, [0, 2, 1]]
-            yield material, iso[faces]
+            if not with_uv:
+                yield material, iso[faces]
+                continue
+            uv = self.accessor(primitive["attributes"]["TEXCOORD_0"], "VEC2", (5126,))
+            yield material, iso[faces], np.asarray(uv)[faces]
 
 
 def local_transform(node):

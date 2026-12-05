@@ -292,6 +292,7 @@ Run("dents : volant (raie 74 Hz du moment de pivot)", () => KerbTeethSolverScena
 Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stabilite(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : sans fichier (état identique au bit)", () => KerbTeethSolverScenarios.SansFichier(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : allocation (0 octet par pas)", () => KerbTeethSolverScenarios.Allocation(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)", () => KerbTeethScenarios.Sebring(stagesDirectory));
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(importedStage));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);

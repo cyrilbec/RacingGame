@@ -1,5 +1,7 @@
 using System.Numerics;
+using System.Text.Json;
 using RacingGame.Physics.Track;
+using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
@@ -40,6 +42,30 @@ internal static class KerbTeethScenarios
         Require(allocated == 0 && sink > 0, $"10 000 requêtes : {allocated} octets alloués (0 attendu).");
 
         Curve();
+    }
+
+    /// <summary>Paquet Sebring : champ chargé, et en chaque milieu de bande un contact et une couverture d'au moins 0,9.</summary>
+    public static void Sebring(string stagesDirectory)
+    {
+        string directory = Path.Combine(stagesDirectory, "sebring");
+        Stream Open(string name) => File.OpenRead(Path.Combine(directory, name));
+        StageSetup stage = StagePackage.Read(Open).Load(Open);
+        KerbTeethField? field = stage.Terrain.KerbTeeth;
+        Require(field is not null, "Sebring : champ de dents attendu.");
+        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "kerbs.json")));
+        JsonElement strips = json.RootElement.GetProperty("strips");
+        Require(strips.GetArrayLength() > 0, "Sebring : au moins une bande attendue.");
+        foreach (JsonElement strip in strips.EnumerateArray())
+        {
+            JsonElement points = strip.GetProperty("points");
+            int middle = points.GetArrayLength() / 2;
+            Vector2 p = new(points[middle][0].GetSingle(), points[middle][1].GetSingle());
+            Vector2 q = new(points[middle + 1][0].GetSingle(), points[middle + 1][1].GetSingle());
+            string id = strip.GetProperty("id").GetString()!;
+            Require(stage.Terrain.TryQuery(new Vector3(p, 1000f), out _), $"Sebring {id} : pas de contact au milieu de bande {p}.");
+            Require(field!.TrySample(p, Vector2.Normalize(q - p), .10f, .12f, out KerbTeethSample s) && s.Coverage >= .9f,
+                $"Sebring {id} : couverture au milieu {p} sous 0,9.");
+        }
     }
 
     private static void Curve()
