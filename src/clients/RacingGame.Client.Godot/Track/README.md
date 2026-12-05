@@ -76,6 +76,10 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 - `RoadStateTextures.cs` publie les textures et valeurs, au plus toutes les 0,25 s, quand la révision gomme ou eau change.
 - `RoadState.gdshaderinc` : `debug_mode = 1` donne les coordonnées (bandes de 5 m, lignes de 1 m), `2` le classement (route vert, vibreur bleu). `tools/godot/capture-track-render.ps1 -Debug coordonnees|classement` les active pour une capture.
 
+## Réglages d'ambiance du circuit (clé `look`)
+
+`StageLook.Load` lit la clé facultative `look` de `materials_look.json` (`exposure` 0,5 à 3, `ssaoIntensity` 0 à 4, `contactShadows` 0 à 1) ; `StageLook.Apply` l'applique à l'environnement après `RenderQualitySettings.Apply`. Godot 4 n'a pas d'ombres de contact natives : `contactShadows` est simulé par les réglages SSAO. Absente : rien ne change. Sebring : exposition 0,95, SSAO 1,2 (pixels à 255 du ciel 7,59 % → 4,46 %, sec, 3440×1440). Essai en jeu restant : exposition à l'œil, ombres sous véhicules et pneus.
+
 ## Asphalte et vibreurs
 
 - Textures Poly Haven CC0 (`asphalt_02`, 2k : diffuse, normale, rugosité) dans `assets/textures/asphalt/`, avec `ATTRIBUTION.md`.

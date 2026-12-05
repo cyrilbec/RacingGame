@@ -15,5 +15,6 @@
   ],
   "streaks": { "strength": 0.3, "match": "(?i)^(SEBRING_(CONCBARRIERS(_ADVERTS)?_|PITBUILDING_MAIN_)|CONCBARRENDS$)" },
   "grass": { "style": 2, "tint": 0.3 },
+  "look": { "exposure": 0.95, "ssaoIntensity": 1.2, "contactShadows": 0.6 },
   "slabs": { "tint": 0.08, "cells": { "ac_ml_7": [4, 8], "ac_ml_11": [6, 3], "ac_ml_19": [6, 3], "ac_ml_28": [4, 8] } }
 }

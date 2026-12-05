@@ -109,5 +109,6 @@ internal static class RenderQualitySettings
         env.SsrEnabled = !bas;
         env.SsrMaxSteps = q switch { RenderQuality.Moyen => 32, RenderQuality.Ultra => 128, _ => 64 };
         WorldEnvironmentBuilder.ApplySky(env);
+        StageLook.Apply(env);
     }
 }

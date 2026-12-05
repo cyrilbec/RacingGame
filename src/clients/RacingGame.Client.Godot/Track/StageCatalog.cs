@@ -42,6 +42,7 @@ internal static class StageCatalog
                 TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 RoadRibbons.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
             }
+            StageLook.Load(GodotContentStore.ResPath(location.PackageDirectory), location.Shared);
             StageMaterials.ApplyAnisotropicFiltering(visual);
             FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
                 ? FarHeightField.Load(GodotContentStore.ResPath(location.PackageDirectory)) : null;
