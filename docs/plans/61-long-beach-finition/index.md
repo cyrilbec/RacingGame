@@ -24,11 +24,12 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : base 3f4efc0a (`racinggame-github/main`, plan 60 inclus) ; inventaire écrit (`inventory_glb.py`, colonnes dans contrat-outils.md) ; dossier `fragments/` créé.
+- Prompt 01 : Long Beach n'a ni `lots/long_beach.json` (prompt 09) ni clé `trackside` dans sa recette (fichier du prompt 03) ; ni kerbs, trackside, ribbons, dressing ; `materials_look.json` sans `familiesMinQuality`.
 
 ## Prompts
 
-- [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — À faire
+- [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 03 — Palmiers : washingtonia HD](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Murs béton](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
