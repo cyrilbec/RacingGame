@@ -1,0 +1,13 @@
+{
+  "stage": "long_beach",
+  "stationStart": 0,
+  "stationEnd": 3192,
+  "pitchMeters": 0.3,
+  "heightMeters": 0.006,
+  "kerbs": {
+    "material": "ac_ml_43",
+    "teethV": null,
+    "axis": "component",
+    "plainV": 0.5
+  }
+}

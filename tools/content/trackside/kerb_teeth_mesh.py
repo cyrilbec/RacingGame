@@ -178,7 +178,15 @@ def fill_rows(z, d_values):
     return out
 
 
-def build_strip(strip, surface, log):
+def robust_line(ss, u):
+    """u linéaire en s malgré les sauts d'îlots d'UV : pente médiane des pas en s, origine médiane."""
+    du = np.diff(u, axis=0) / np.diff(ss, axis=0)
+    du = du[np.isfinite(du) & (np.abs(du) < 1.0)]  # plus d'une tuile par mètre : saut d'îlot
+    slope = float(np.median(du)) if len(du) else 0.0
+    return slope, float(np.nanmedian(u - slope * ss))
+
+
+def build_strip(strip, surface, log, islands=False):
     """Grille d'une bande : sommets ISO (ns, nd, 3), u, validité des cellules, abscisses et décalages."""
     pts, cum, tangent = polyline(strip["points"])
     length = float(cum[-1])
@@ -198,7 +206,9 @@ def build_strip(strip, surface, log):
     valid = ~np.isnan(z)
     u = u0.reshape(ss.shape)
     known = np.isfinite(u)
-    if known.any():  # u linéaire en s (le sens dépend de la bande) : ajustement sur les lancers réussis
+    if known.any() and islands:  # lot à axe propre : UV d'origine découpées en îlots
+        u = np.polyval(robust_line(ss, u), ss)
+    elif known.any():  # u linéaire en s (le sens dépend de la bande) : ajustement sur les lancers réussis
         coefficients = np.polyfit(ss[known], u[known], 1)
         residual = float(np.abs(np.polyval(coefficients, ss[known]) - u[known]).max())
         if residual > 0.05:
@@ -258,7 +268,7 @@ def generate_factory(stage_dir, lot, frames, log=print):
         surface = TeethSurface(tris, uv)
         grids, meshes = [], []
         for strip in strips:
-            grid = build_strip(strip, surface, log)
+            grid = build_strip(strip, surface, log, islands=lot["kerbs"].get("axis") == "component")
             grids.append(grid)
         # Porteur : maillage qui contient le plus de triangles de dents ; sa matrice monde passe de ISO au repère local.
         counts = {}

@@ -45,16 +45,38 @@ internal static class KerbTeethScenarios
     }
 
     /// <summary>Paquet Sebring : champ chargé, et en chaque milieu de bande un contact et une couverture d'au moins 0,9.</summary>
-    public static void Sebring(string stagesDirectory)
+    public static void Sebring(string stagesDirectory) => Package(stagesDirectory, "sebring", "Sebring");
+
+    /// <summary>Paquet Long Beach : mêmes contrôles que Sebring, plus pas 0,30 m, hauteur 6 mm et coude entre points sous 3°.</summary>
+    public static void LongBeach(string stagesDirectory)
     {
-        string directory = Path.Combine(stagesDirectory, "sebring");
+        Package(stagesDirectory, "long_beach", "Long Beach");
+        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(stagesDirectory, "long_beach", "kerbs.json")));
+        foreach (JsonElement strip in json.RootElement.GetProperty("strips").EnumerateArray())
+        {
+            string id = strip.GetProperty("id").GetString()!;
+            Require(strip.GetProperty("pitchMeters").GetSingle() == .30f && strip.GetProperty("heightMeters").GetSingle() == .006f,
+                $"Long Beach {id} : pas 0,30 m et hauteur 0,006 m attendus.");
+            Vector2[] points = [.. strip.GetProperty("points").EnumerateArray().Select(p => new Vector2(p[0].GetSingle(), p[1].GetSingle()))];
+            for (int i = 2; i < points.Length; i++)
+            {
+                Vector2 a = points[i - 1] - points[i - 2], b = points[i] - points[i - 1];
+                float turn = MathF.Abs(MathF.Atan2(a.X * b.Y - a.Y * b.X, Vector2.Dot(a, b))) * 180f / MathF.PI;
+                Require(turn < 3f, $"Long Beach {id} : coude de {turn:F2}° au point {i - 1} (< 3° attendu).");
+            }
+        }
+    }
+
+    private static void Package(string stagesDirectory, string stageId, string label)
+    {
+        string directory = Path.Combine(stagesDirectory, stageId);
         Stream Open(string name) => File.OpenRead(Path.Combine(directory, name));
         StageSetup stage = StagePackage.Read(Open).Load(Open);
         KerbTeethField? field = stage.Terrain.KerbTeeth;
-        Require(field is not null, "Sebring : champ de dents attendu.");
+        Require(field is not null, $"{label} : champ de dents attendu.");
         using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, "kerbs.json")));
         JsonElement strips = json.RootElement.GetProperty("strips");
-        Require(strips.GetArrayLength() > 0, "Sebring : au moins une bande attendue.");
+        Require(strips.GetArrayLength() > 0, $"{label} : au moins une bande attendue.");
         foreach (JsonElement strip in strips.EnumerateArray())
         {
             JsonElement points = strip.GetProperty("points");
@@ -62,9 +84,9 @@ internal static class KerbTeethScenarios
             Vector2 p = new(points[middle][0].GetSingle(), points[middle][1].GetSingle());
             Vector2 q = new(points[middle + 1][0].GetSingle(), points[middle + 1][1].GetSingle());
             string id = strip.GetProperty("id").GetString()!;
-            Require(stage.Terrain.TryQuery(new Vector3(p, 1000f), out _), $"Sebring {id} : pas de contact au milieu de bande {p}.");
+            Require(stage.Terrain.TryQuery(new Vector3(p, 1000f), out _), $"{label} {id} : pas de contact au milieu de bande {p}.");
             Require(field!.TrySample(p, Vector2.Normalize(q - p), .10f, .12f, out KerbTeethSample s) && s.Coverage >= .9f,
-                $"Sebring {id} : couverture au milieu {p} sous 0,9.");
+                $"{label} {id} : couverture au milieu {p} sous 0,9.");
         }
     }
 
