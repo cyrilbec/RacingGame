@@ -15,4 +15,6 @@ Chaque décision prise sans l'utilisateur : choix, mesure, retour arrière possi
 
 ## Défauts parqués
 
-Aucun.
+- L4, buissons `alfie_bushes` en cônes gris lisses et mouchetures gris-blanc (prompt 10, parqué). Vues : sec-tour03, sec-tour06, mouille-tour06. Étendue : à moins de 40 m de l'axe sur 2436 m. Mesure à la pose de tour06, Haut, sec, arbres 3D masqués, temps figé, moyenne de 16 images (bruit témoin : 27 pixels), gris clair parmi les pixels changés (écart > 12) : avant 28,5 % ; avec `MetallicSpecular = 0` 8,1 %, au-dessus du critère de 1 %. Changements : aucun (clé `matte` non créée). Pistes non départagées : alpha haché, normales, SSR.
+  - Limites de la mesure : le script de la recette (12,0 % et 0,0 %) n'a pas été conservé et ses chiffres ne sont pas retrouvés. La texture brute non éclairée en découpe alpha donne ici 7,1 % : le critère de 1 % est sous ce témoin (franges mêlées au ciel clair). Seuil d'écart porté à 45, une image : avant 11,4 %, spéculaire nul 3,7 %, texture brute 3,7 % ; au-dessus de 1 % dans toutes les variantes calculées (minimum 1,6 à 2,0 %, silhouettes érodées).
+  - À l'essai final : avec `MetallicSpecular = 0`, les cônes gris disparaissent à tour06 (feuillage vert sombre, franges grises au sommet), image `artifacts/ac-validation/road_atlanta/buissons/isole/compar.png` ; non essayé sous la pluie, en Ultra (`Foliage.gdshader` reprend `specular_value`) ni sur sec-tour03.
