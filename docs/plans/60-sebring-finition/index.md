@@ -60,6 +60,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 17 : famille `vehicule` (83 surfaces, albédo ×2,2, rugosité 0,38) ; `verify_stage_materials.gd` PASS. gpu_ms une passe : tour01 10,11, tour02 13,64, tour05 15,65, paddock 11,01. Essais en jeu restants : véhicules de près ; si trop clair ou brillant, régler Strength 2,2 et rugosité 0,38.
 - Prompt 18 : 12 objets d'ambiance générés par `ambiance.py` (tente, auvent, chaise, table, barbecue, mât à drapeau, poste de commissaire, tour d'éclairage, écran, panneaux de freinage 300/200/100), tous dans les budgets de triangles ; `test_ambiance.py` OK, `verify_trackside.gd` PASS sur sebring. Drapeau animé par `TracksideFlag.cs`, shader non compilé ni vu en rendu. Objets non encore posés sur le circuit. gpu_ms non mesuré (consigne utilisateur). Essais en jeu restants : ondulation du drapeau, lisibilité des panneaux et de l'écran (prompts 19/20).
 - Prompt 19 : `place_dressing.py` écrit `dressing.json` (394 instances : tentes 81, auvents 27, chaises 143, tables 41, barbecues 32, drapeaux 30, panneaux 10, postes 17, mâts 10, écrans 3), chargé par `TracksideField` ; `verify_trackside.gd` PASS, minimum 16,55 m de l'axe. Placement déterministe ; `test_place_dressing.py` 7/7. Essais en jeu restants : camps (infield droit), lisibilité des panneaux et des écrans, terrasse de l'hôtel. Écart : 10 panneaux sur 15, 17 postes sur 28, écrans sans zones de public (prompt 20). gpu_ms non mesuré (consigne utilisateur).
+- Prompt 20 : 8 personnages `person_*` (≈ 400 triangles en LOD0, balancement par shader `TracksideSway`), 540 instances dans `dressing.json` : foule au-delà de 40 m, 24 commissaires aux postes à 20–30 m (à confirmer ou retirer), 41 spectateurs sur les balcons de l'hôtel, 5 convives ; `test_place_dressing.py` 7/7, `verify_trackside.gd` PASS (57 424 instances). Porte qualité à 5/20/60 m non jugée à l'image (consigne sans capture). Essais en jeu restants : crédibilité à 20 m, balancement et compilation du shader, balcons, vues `public` et `paddock`. gpu_ms non mesuré (consigne utilisateur).
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -85,7 +86,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 17 — Véhicules du paddock](prompt-17.md) — Fait — dépend de 16
 - [Prompt 18 — Bibliothèque d'ambiance](prompt-18.md) — Fait — dépend de 16
 - [Prompt 19 — Placement : camping, postes et panneaux](prompt-19.md) — Fait — dépend de 18
-- [Prompt 20 — Public et commissaires](prompt-20.md) — À faire — dépend de 19 — essai en jeu
+- [Prompt 20 — Public et commissaires](prompt-20.md) — Fait — dépend de 19 — essai en jeu
 - [Prompt 21 — Palmier nain et buissons](prompt-21.md) — Fait — dépend de 01
 - [Prompt 22 — Pin des marais](prompt-22.md) — Fait — dépend de 01
 - [Prompt 23 — Paysage : sous-bois et horizon](prompt-23.md) — À faire — dépend de 16, 21, 22
