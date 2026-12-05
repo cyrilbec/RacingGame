@@ -1,0 +1,60 @@
+# Chantier « sebring-finition » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béton, sols, bâtiments, paddock, public, paysage, lumière), dents et joints sentis au volant, au moins 60 images/s en Haut.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 60-sebring-finition
+
+## Règles communes
+
+- Client Godot seul. Toute nouveauté est pilotée par un fichier ou une clé du circuit : les autres circuits ne changent ni à l'image ni en physique.
+- Validation : exception à `AGENTS.md` (consigne utilisateur) : jamais de suite headless complète ni de `verify-quick.ps1`, même au dernier prompt ; contrôles ciblés nommés.
+- Un prompt à la fois (une instance de build, de Godot, de Blender). GLB modifié seulement par `build-trackside.ps1`, jamais `-Store` depuis le worktree.
+- Ressources générées ou CC0 (`SOURCES.md`) ; photos de référence hors git, jamais en texture.
+- Aucune fusion vers `main` avant l'essai en jeu final de l'utilisateur.
+
+## Contrats figés
+
+- [contrat-budget.md](contrat-budget.md) : worktree, captures, budget GPU, vues.
+- [contrat-lot.md](contrat-lot.md) : fichier de lot et chaîne du GLB.
+- [contrat-bord.md](contrat-bord.md) : piles de pneus, habillage, bibliothèque.
+- [contrat-dalles.md](contrat-dalles.md) : joints béton, formules, valeurs, API, relevé.
+- [contrat-rubans.md](contrat-rubans.md) : `ribbons.json` et son rendu.
+- [contrat-materiaux.md](contrat-materiaux.md) : clés d'aspect par circuit.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Photos de référence de Sebring](prompt-01.md) — À faire
+- [Prompt 02 — Vues et mesure de référence](prompt-02.md) — À faire
+- [Prompt 03 — Gains de performance avant ajouts](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Vibreurs à dents sur tout le tour](prompt-04.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 05 — Niveau lointain par pile de pneus](prompt-05.md) — À faire — dépend de 02
+- [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — À faire — dépend de 04, 05 — essai en jeu
+- [Prompt 07 — Grillages et câbles](prompt-07.md) — À faire — dépend de 02
+- [Prompt 08 — Champ des joints de dalles](prompt-08.md) — À faire
+- [Prompt 09 — Relevé des joints de Sebring](prompt-09.md) — À faire — dépend de 04, 08
+- [Prompt 10 — Joints dans le solveur](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 11 — Aspect du béton et rubans](prompt-11.md) — À faire — dépend de 01, 09
+- [Prompt 12 — Gomme déposée et traces de freinage](prompt-12.md) — À faire — dépend de 11
+- [Prompt 13 — Sols de bord de piste et herbe](prompt-13.md) — À faire — dépend de 01, 04
+- [Prompt 14 — Familles de matériaux dès Haut](prompt-14.md) — À faire — dépend de 07
+- [Prompt 15 — Pont, stands et murs](prompt-15.md) — À faire — dépend de 01, 14
+- [Prompt 16 — Point visuel de mi-plan](prompt-16.md) — À faire — dépend de 03, 06, 10, 12, 13, 15 — essai en jeu
+- [Prompt 17 — Véhicules du paddock](prompt-17.md) — À faire — dépend de 16
+- [Prompt 18 — Bibliothèque d'ambiance](prompt-18.md) — À faire — dépend de 16
+- [Prompt 19 — Placement : camping, postes et panneaux](prompt-19.md) — À faire — dépend de 18
+- [Prompt 20 — Public et commissaires](prompt-20.md) — À faire — dépend de 19 — essai en jeu
+- [Prompt 21 — Palmier nain et buissons](prompt-21.md) — À faire — dépend de 01
+- [Prompt 22 — Pin des marais](prompt-22.md) — À faire — dépend de 01
+- [Prompt 23 — Paysage : sous-bois et horizon](prompt-23.md) — À faire — dépend de 16, 21, 22
+- [Prompt 24 — Lumière et ombres de contact](prompt-24.md) — À faire — dépend de 17, 20, 23
+- [Prompt 25 — Preuves et performance](prompt-25.md) — À faire — dépend de 24
+- [Prompt 26 — Revue](prompt-26.md) — À faire — dépend de 25
+- [Prompt 27 — Finalisation et essai en jeu](prompt-27.md) — À faire — dépend de 26 — essai en jeu
