@@ -29,6 +29,7 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 03 : brillance Substrate 5.8 = entrées du Slab « Glint Density » (1 = aucune paillette) et « Glint UVs » ; couche verticale Top, Bottom, Top Thickness ; GBuffer adaptatif actif (ProjectGBufferFormat=1, Glints=1).
 - Prompt 03 : paramètres BaseColor, MetallicFactor, RoughnessFactor, EmissiveFactor, EmissiveStrength, FlakeSize 0,1 (à régler), BrakeDust, GlowColor, GlowEnergy, Tint, Opacity ; film projeté vue de dessus (2,1 × 4,8 m) via CarOrigin, CarForward, CarRight, CarUp, à alimenter aux prompts 05/06.
 - Prompt 03 : build-materials.ps1 reçoit -AllowCommandletRendering (70 à 130 s) : révèle M_RgRoadDebug (plan 49) en échec de compilation ; 8/8 maîtres compilés, non encore vus à l'écran.
+- Prompt 03 : correctif 2942c60 (rg_materials.py) : échecs de compilation transitoires à la génération corrigés (12 matériaux ok) ; build-materials.ps1 sort en code 0 même si un matériau échoue : lire sa sortie.
 
 ## Prompts
 
