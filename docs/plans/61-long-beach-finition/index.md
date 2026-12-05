@@ -33,6 +33,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 07 : la liste `families` du fragment p07 remplace la liste complète : au prompt 21, la fusionner avec les ajouts des autres fragments (dont p11, règles en fin de `families`).
 - Prompt 06 : clé `walls` (`BARR_variaton1-5`, `clean` ; albédo plafonné 0.46) active dès Haut ; blanc brûlé dû à l'albédo ; `streaks` 0.22, `look.exposure` 0.95 ; nouveau `Track/StageMaterials.Walls.cs`.
 - Prompt 06 : au prompt 21, fusionner le fragment, commiter les retouches de `StageMaterials.Families.cs` (sans elles `walls` est sans effet), importer (`.uid`) ; scratchpad partagé en vague 1 : vérifier à la compilation l'absence d'éditions dupliquées (`VegetationField.cs`, shaders, `StageMaterials*.cs`).
+- Prompt 14 : clé `multilayer` (grain des dalles, allées, pavés ; pelouse `ac_ml_5` en `replaceBase`) et `vegetation.alphaFloor` 0,25 ; `StageMaterials.cs` à commiter au prompt 21, README des deux clés à compléter, rendu à juger.
+- Prompt 14 : `RG_ONLY` architecture en FAIL préexistant sur la taille de `GrassBlades.cs`, `VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs` (non touchés) ; `VegetationField.cs` à la limite (500 lignes).
 
 ## Prompts
 
@@ -46,7 +48,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Façades et vitrages](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Marina et fontaine](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 14 — Parcs et sols](prompt-14.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 14 — Parcs et sols](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Passages sous les ponts](prompt-17.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 21 — Intégration de la vague 1](prompt-21.md) — À faire — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
 - [Prompt 15 — Horizon et massifs](prompt-15.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
