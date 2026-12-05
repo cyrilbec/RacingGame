@@ -27,15 +27,8 @@ internal static class DirectInputRuntimeScenarios
             if (worker.Name != "Force feedback simulation (400 Hz)")
                 throw new InvalidOperationException($"Cadence demandée absente du travailleur : {worker.Name}.");
             ForceFeedbackTelemetry[] history = new ForceFeedbackTelemetry[1200];
-            DateTime deadline = DateTime.UtcNow.AddMilliseconds(250);
-            int ticks = 0;
-            while (DateTime.UtcNow < deadline)
-            {
-                ticks = runtime.History.CopyLatest(history);
-                Thread.Sleep(5);
-            }
-            ticks = runtime.History.CopyLatest(history);
-            if (ticks < 5) throw new InvalidOperationException($"Le travailleur simulé n’a publié que {ticks} mises à jour en 250 ms.");
+            // Attente d'un état : la cadence réellement tenue par le travailleur se mesure au banc (Fréquence FFB temps réel).
+            HeadlessEnvironment.Until(() => runtime.History.CopyLatest(history) >= 5, "Le travailleur simulé n’a pas publié 5 mises à jour");
             if (string.IsNullOrWhiteSpace(runtime.Status) || runtime.Status == "En attente de la sortie.")
                 throw new InvalidOperationException("Le travailleur simulé n’a publié aucun statut FFB.");
         }
@@ -51,7 +44,7 @@ internal static class DirectInputRuntimeScenarios
         MethodInfo tickMethod = typeof(ForceFeedbackRuntime).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new InvalidOperationException("Le traitement FFB n’est pas accessible.");
         var tick = tickMethod.CreateDelegate<Action<IForceFeedbackHardware?, long>>(runtime);
-        long now = Stopwatch.GetTimestamp();
+        long now = VirtualClock.Origin; // horodatage synthétique
         tick(null, now);
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 1000; i++) tick(null, now);

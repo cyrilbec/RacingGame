@@ -10,7 +10,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Allocations des threads réels et pire cas du retard (mesures et seuils).</summary>
+/// <summary>Allocations des threads temps réel (bloquant, temps virtuel pour la boucle) et pire cas du retard (banc).</summary>
 internal static class RealtimeAllocationScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
@@ -27,8 +27,10 @@ internal static class RealtimeAllocationScenarios
             DriverInputs[] commands = new DriverInputs[20_000];
             for (int i = 0; i < commands.Length; i++)
                 commands[i] = new DriverInputs { RequestedGear = i < 1500 ? 1 : 2, Throttle = i < 200 ? 0f : .4f, Wipers = WiperMode.High, RainLight = true };
+            VirtualClock clock = new();
             HostOptions options = new()
             {
+                LoopOptions = new RealtimeLoopOptions(HighPriority: false, Clock: clock),
                 Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
                 VehicleId = VehicleId,
                 StageId = StageId,
@@ -45,24 +47,24 @@ internal static class RealtimeAllocationScenarios
             host.Start();
             FrameView view = default;
             const double frame = 1d / 60d;
-            Stopwatch clock = Stopwatch.StartNew();
-            long worst = 0, windows = 0, lastSamples = -1;
-            long maxP99Bits = 0;
-            for (int i = 0; clock.Elapsed.TotalSeconds < 7d; i++)
+            long worst = 0, windows = 0;
+            try
             {
-                host.Tick(frame, ref view);
-                RealtimeLoopMetrics metrics = host.Controls.LoopMetrics ?? default;
-                if (clock.Elapsed.TotalSeconds >= 2d && metrics.WindowComplete && (metrics.Samples != lastSamples || windows == 0))
+                // 7 s virtuelles à 60 images par seconde ; à chaque seconde pleine à partir de la deuxième, une fenêtre neuve est lue.
+                for (int image = 1; image <= 7 * 60; image++)
                 {
-                    lastSamples = metrics.Samples;
+                    host.Tick(frame, ref view);
+                    clock.RunUntil(VirtualClock.Origin + clock.Ticks(image * frame));
+                    if (image < 2 * 60 || image % 60 != 0) continue;
+                    RealtimeLoopMetrics metrics = host.Controls.LoopMetrics ?? default;
+                    Require(metrics.WindowComplete && metrics.Samples == metrics.RequestedHz,
+                        $"fenêtre d'une seconde incomplète à {image / 60} s ({metrics.Samples} pas à {metrics.RequestedHz} Hz)");
                     windows++;
                     worst = Math.Max(worst, metrics.AllocatedBytes);
-                    maxP99Bits = Math.Max(maxP99Bits, (long)(metrics.P99LatenessMs * 10));
-                    Console.WriteLine($"    fenêtre {windows} : {metrics.AllocatedBytes} octets, p99 {metrics.P99LatenessMs:F1} ms");
+                    Console.WriteLine($"    fenêtre {windows} : {metrics.AllocatedBytes} octets sur {metrics.Samples} pas");
                 }
-                double wait = (i + 1) * frame - clock.Elapsed.TotalSeconds;
-                if (wait > 0) Thread.Sleep(TimeSpan.FromSeconds(wait));
             }
+            finally { clock.Release(); }
             Require(windows > 0, "aucune fenêtre complète lue");
             Require(worst == 0, $"le thread de simulation alloue {worst} octets par fenêtre (attendu 0)");
         }
@@ -97,18 +99,34 @@ internal static class RealtimeAllocationScenarios
         Require(mounted <= plain, $"le support de caméra capot alloue {mounted - plain} octets en 2 000 pas (attendu 0)");
     }
 
-    /// <summary>Worker FFB simulé : WorkerAllocatedBytes immobile pendant 2 s après 0,5 s.</summary>
+    /// <summary>Worker FFB simulé : WorkerAllocatedBytes immobile sur 800 traitements après 200 de chauffe (2 s et 0,5 s à 400 Hz).</summary>
     public static void ForceFeedbackWorker()
     {
         using ForceFeedbackRuntime runtime = new(
             new ProfileFfb(FfbMode.Simulated, new ForceFeedbackSettings(), LowForceTest: false, Gain: 100),
             window: 0, hardware: null, focused: true, new SimulationRate(400), new ForceFeedbackRate(1000));
-        Thread.Sleep(500);
+        WaitWorkerTicks(runtime, 200);
         long start = runtime.WorkerAllocatedBytes;
-        Thread.Sleep(2000);
+        WaitWorkerTicks(runtime, 800);
         long moved = runtime.WorkerAllocatedBytes - start;
-        Console.WriteLine($"    worker FFB : {moved} octets en 2 s");
-        Require(moved == 0, $"le worker FFB alloue {moved} octets en 2 s (attendu 0)");
+        Console.WriteLine($"    worker FFB : {moved} octets sur 800 traitements");
+        Require(moved == 0, $"le worker FFB alloue {moved} octets sur 800 traitements (attendu 0)");
+    }
+
+    /// <summary>
+    /// Attend que le travailleur FFB ait publié <paramref name="count"/> traitements de plus (1 200 au plus, taille de l'historique).
+    /// Le travailleur reste cadencé en temps réel : on attend un état, sa cadence se mesure au banc.
+    /// </summary>
+    internal static void WaitWorkerTicks(ForceFeedbackRuntime runtime, int count)
+    {
+        ForceFeedbackTelemetry[] history = new ForceFeedbackTelemetry[1200];
+        long mark = runtime.History.CopyLatest(history.AsSpan(0, 1)) == 1 ? history[0].Timestamp : long.MinValue;
+        HeadlessEnvironment.Until(() =>
+        {
+            int read = runtime.History.CopyLatest(history), newer = 0;
+            while (newer < read && history[read - 1 - newer].Timestamp > mark) newer++;
+            return newer >= count;
+        }, $"{count} traitements du travailleur FFB attendus");
     }
 
     /// <summary>Boucle seule à 1 000 Hz : p99 du retard et lots abandonnés.</summary>
@@ -125,6 +143,8 @@ internal static class RealtimeAllocationScenarios
             Console.WriteLine($"    1 000 Hz : p99 {metrics.P99LatenessMs:F1} ms, max {metrics.MaxLatenessMs:F3} ms, abandonnés {metrics.DroppedBatches}, octets {metrics.AllocatedBytes}");
             Require(metrics.P99LatenessMs <= 1.0f, $"p99 du retard {metrics.P99LatenessMs:F1} ms (attendu <= 1,0)");
             Require(metrics.DroppedBatches == 0, $"{metrics.DroppedBatches} lots abandonnés (attendu 0)");
+            // L'attente sur la minuterie réelle (MonotonicDeadlineWaiter) ne passe plus que par ici : même exigence de 0 octet.
+            Require(metrics.AllocatedBytes == 0, $"le thread de simulation alloue {metrics.AllocatedBytes} octets par fenêtre (attendu 0)");
         }
         finally { loop.Stop(TimeSpan.FromSeconds(2)); }
     }

@@ -710,9 +710,9 @@ Bench("boucle pilote : retard des axes par l'image", PilotLoopScenarios.AxisDela
 Run("axes rapides : équivalence avec la résolution de l'image, canal sans allocation", PilotLoopScenarios.FastAxesMatchImage);
 Bench("boucle pilote : retard des axes rapides", PilotLoopScenarios.AxisDelayThroughFastChannel);
 Run("axes rapides : priorités", PilotLoopScenarios.FastAxisPriorities);
-Bench("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
-Bench("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
-Bench("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)", () => RealtimeAllocationScenarios.HoodMountSession(LoadSpecs(porscheConfigPath)));
+Run("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
+Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
+Run("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)", () => RealtimeAllocationScenarios.HoodMountSession(LoadSpecs(porscheConfigPath)));
 Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeAllocationScenarios.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
 Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));

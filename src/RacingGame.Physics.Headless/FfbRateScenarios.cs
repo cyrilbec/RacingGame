@@ -47,7 +47,8 @@ internal static class FfbRateScenarios
         {
             SimulationRate rate = new(hz);
             KnownSolver solver = new(rate, t => OffsetNm + ToneAmplitudeNm * Math.Sin(2d * Math.PI * ToneHz * t));
-            PhysicsSession session = new(solver, solver, rate: rate);
+            VirtualClock clock = new();
+            PhysicsSession session = new(solver, solver, rate: rate) { Clock = clock };
             session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
             session.TryReadSteeringTorqueMean(1, out _); // le lot du reset
 
@@ -61,7 +62,7 @@ internal static class FfbRateScenarios
             int next = 1;
             for (int b = 1; b <= batches; b++)
             {
-                session.AdvanceBatch(out _);
+                Advance(session, clock);
                 Check(session.TryReadSteeringTorque(out SteeringTorqueSample published), "lot publié");
                 publishedSum += published.SteeringWheelTorqueNm;
                 bool last = b == batches;
@@ -72,7 +73,7 @@ internal static class FfbRateScenarios
                 tickSum += mean.Tick - previousTick;
                 previousTick = mean.Tick;
                 reads.Add(((mean.Tick / (double)rate.FrequencyHz) - (mean.Batches - 1) * .5d / batchHz, mean.SteeringWheelTorqueNm, mean.Batches));
-                point = processor.Update(mean, 1, true, Stopwatch.GetTimestamp(), output);
+                point = processor.Update(mean, 1, true, clock.GetTimestamp(), output);
             }
             Check(readBatches == batches, $"{hz} Hz : somme des Batches lus {readBatches}, lots publiés {batches}");
             Check(tickSum == (long)batches * rate.SubStepsPerBatch, $"{hz} Hz : le dernier tick lu couvre tous les lots");
@@ -94,28 +95,29 @@ internal static class FfbRateScenarios
     {
         SimulationRate rate = new(1000);
         KnownSolver solver = new(rate, t => OffsetNm + t);
-        PhysicsSession session = new(solver, solver, rate: rate);
+        VirtualClock clock = new();
+        PhysicsSession session = new(solver, solver, rate: rate) { Clock = clock };
         session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
         SimulatedForceFeedbackOutput output = new();
         ForceFeedbackProcessor processor = new(new(GainRampSeconds: 0f, FilterHertz: 0f), 100, rate);
 
         session.TryReadSteeringTorqueMean(1, out _);
-        session.AdvanceBatch(out _);
+        Advance(session, clock);
         Check(session.TryReadSteeringTorqueMean(1, out SteeringTorqueSample first) && first.Batches == 1, "premier lot lu");
-        processor.Update(first, 1, true, Stopwatch.GetTimestamp(), output);
+        processor.Update(first, 1, true, clock.GetTimestamp(), output);
 
-        for (int i = 0; i < 100; i++) session.AdvanceBatch(out _);
+        for (int i = 0; i < 100; i++) Advance(session, clock);
         Check(session.TryReadSteeringTorqueMean(1, out SteeringTorqueSample burst) && burst.Batches == SteeringBatchQueue.DefaultCapacity,
             $"64 lots conservés sur 100 ({burst.Batches})");
         Check(burst.Tick == 101, "le lot le plus récent est conservé");
-        ForceFeedbackTelemetry point = processor.Update(burst, 1, true, Stopwatch.GetTimestamp(), output);
+        ForceFeedbackTelemetry point = processor.Update(burst, 1, true, clock.GetTimestamp(), output);
         Check(point.MissedSamples == 36, $"36 lots sautés attendus ({point.MissedSamples})");
         Check(session.SteeringBatches.OverwrittenCount == 36, $"36 lots écrasés attendus ({session.SteeringBatches.OverwrittenCount})");
 
-        for (int i = 0; i < 5; i++) session.AdvanceBatch(out _);
+        for (int i = 0; i < 5; i++) Advance(session, clock);
         Check(session.TryReadSteeringTorqueMean(1, out SteeringTorqueSample resumed) && resumed.Batches == 5 && resumed.Tick == 106,
             "la lecture reprend avec les 5 lots suivants");
-        point = processor.Update(resumed, 1, true, Stopwatch.GetTimestamp(), output);
+        point = processor.Update(resumed, 1, true, clock.GetTimestamp(), output);
         Check(point.MissedSamples == 36, $"aucun lot sauté de plus après la reprise ({point.MissedSamples})");
         Check(!session.TryReadSteeringTorqueMean(1, out _), "file vide après lecture");
     }
@@ -127,7 +129,8 @@ internal static class FfbRateScenarios
         {
             SimulationRate rate = new(hz);
             KnownSolver solver = new(rate, t => t < .05d ? 0d : t < .2d ? 8d * (t - .05d) / .15d : 8d + 3d * Math.Sin(40d * t));
-            PhysicsSession session = new(solver, solver, rate: rate);
+            VirtualClock clock = new();
+            PhysicsSession session = new(solver, solver, rate: rate) { Clock = clock };
             session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
             session.TryReadSteeringTorque(out _);
             session.TryReadSteeringTorqueMean(1, out _);
@@ -136,17 +139,24 @@ internal static class FfbRateScenarios
             ForceFeedbackProcessor latest = new(settings, 100, rate), mean = new(settings, 100, rate);
             for (int b = 0; b < rate.BatchFrequencyHz / 2; b++)
             {
-                session.AdvanceBatch(out _);
+                Advance(session, clock);
                 Check(session.TryReadSteeringTorque(out SteeringTorqueSample sample), "échantillon publié");
                 Check(session.TryReadSteeringTorqueMean(1, out SteeringTorqueSample averaged) && averaged.Batches == 1 && averaged == sample,
                     $"{hz} Hz : le lot moyen seul égale l'échantillon publié");
-                long now = Stopwatch.GetTimestamp();
+                long now = clock.GetTimestamp();
                 ForceFeedbackTelemetry a = latest.Update(sample, 1, true, now, outLatest);
                 ForceFeedbackTelemetry c = mean.Update(averaged, 1, true, now, outMean);
                 Check(a == c && BitConverter.SingleToInt32Bits(outLatest.Command) == BitConverter.SingleToInt32Bits(outMean.Command),
                     $"{hz} Hz : télémétrie différente au lot {b}");
             }
         }
+    }
+
+    /// <summary>Un lot, une période de lot plus tard : horodatages synthétiques réguliers, sans horloge murale.</summary>
+    private static void Advance(PhysicsSession session, VirtualClock clock)
+    {
+        clock.Consume(clock.Ticks(1d / session.Rate.BatchFrequencyHz));
+        session.AdvanceBatch(out _);
     }
 
     private static double ToneAmplitude(List<(double Time, double Torque, int Batches)> reads)

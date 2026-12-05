@@ -249,10 +249,11 @@ internal static class PilotLoopScenarios
         NormalizedDrivingControls captured = new() { Enabled = true, Steering = .1f, Throttle = .2f, Brake = .3f, Clutch = .4f };
         float lock_ = DriverControlRamps.VehicleLock(SteeringRatio, MaxRoadWheelAngle);
         float Angle(float axis) => Math.Clamp(DriverControlRamps.PhysicalWheelAngle(axis, RangeDegrees), -lock_, lock_);
-        long Now() => Stopwatch.GetTimestamp();
+        VirtualClock clock = new(); // figée : l'âge d'une valeur rapide est exactement celui de son horodatage
+        long Now() => clock.GetTimestamp();
         ConfiguredDriver NewDriver(FastAxisChannel? channel, in NormalizedDrivingControls controls)
         {
-            ConfiguredDriver driver = new(SteeringRatio, MaxRoadWheelAngle, 20f, 2.5f, new GearboxConfiguration(), false);
+            ConfiguredDriver driver = new(SteeringRatio, MaxRoadWheelAngle, 20f, 2.5f, new GearboxConfiguration(), false) { Clock = clock };
             driver.AttachFastAxes(channel);
             driver.Capture(1, 1, in settings, in controls);
             return driver;
