@@ -19,7 +19,7 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 ## Contrats figés
 
 - [contrat-import.md](contrat-import.md) : identité, carte des surfaces, commande d'import, résultat attendu, contrôle de `physics_road_surface.kn5`.
-- [contrat-arbres.md](contrat-arbres.md) : liste CSP, inventaire, règle de choix R1/R2, production.
+- [contrat-arbres.md](contrat-arbres.md) : liste CSP, inventaire, règle de choix R2/AUCUN, production.
 
 ## Acquis
 
@@ -27,12 +27,14 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 - Prompt 01 : préalable « plan 47 terminé » levé (utilisateur : tout est commit sur Daytona) ; `feature/daytona` fusionnée, finalisation 47 non faite.
 - Prompt 02 : route 3 191,6 m, aucun avertissement, 21 979 obstacles (Imola 12 478, coût en jeu non mesuré), GLB 954,5 Mio, départ 35 m (porte demi-largeur 16 m), passages 1 655,8 et 2 737,4 m ; `unknownSurfaceKeys` et `droppedMeshKeys` vides.
 - Prompt 02 : `physics_road_surface.kn5` à 578,1 m sous la route, exclu ; `OFFTRACK` ajouté au contrat (Asphalt) ; `json` sur `stage:daytona` en échec préexistant (à recaler) ; import Godot planté 2 fois sur worktree neuf avant de passer.
+- Prompt 03 : règle R2 (escalade Opus) : cartes seules remplacées (682 arbres), palmiers et pins 3D du mod gardés, `clearanceM` 2 m ; liste CSP abandonnée (placement indépendant, repère juste) ; `kn5Groups` 2330, `cardGroups` 772, `groups3D` 694, `cspMatched` 96/328.
+- Prompt 03 : clés `weldCards`, `cardSpecies` à `null`, `clearanceM` à coder au prompt 04 ; extraction Daytona en échec préexistant (`roadCheck` `ac_ml_1`).
 
 ## Prompts
 
 - [Prompt 01 — Base, surfaces et listes de circuits](prompt-01.md) — Fait
 - [Prompt 02 — Import de Long Beach](prompt-02.md) — Fait — dépend de 01 — essai en jeu
-- [Prompt 03 — Inventaire des arbres](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Inventaire des arbres](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Arbres 3D](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Matériaux et planche de rendu](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
