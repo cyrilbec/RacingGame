@@ -171,12 +171,16 @@ def scalar(m, name, value, y):
 
 
 def build_rain():
-    """M_RgRain (contrat-effets.md, « Gouttes ») : traînée translucide éclairée le long de la vitesse, longueur |v|/40 s
-    bornée à 0,3-2,2 m comme Godot,
-    largeur 1 cm et opacité 0,32 (streak_width, streak_color de RainParticles.cs ; 1,5 mm et 0,15 du contrat : sous le pixel, invisibles) ; goutte masquée quand son centre est dans la boîte de la carrosserie (RainParticles.cs)."""
+    """M_RgRain (contrat-effets.md, « Gouttes ») : traînée translucide le long de la vitesse de la goutte relative à la caméra
+    (CameraVelocity, cm/s, posée par ARacingRain), longueur |v|/40 s bornée à 0,3-2,2 m, largeur 1 cm et opacité 0,32 comme
+    RainParticles.cs (streak_width, streak_color ; 1,5 mm et 0,15 du contrat : sous le pixel, invisibles).
+    Largeur au moins LargeurMinPx pixels de rendu (sinon mangée par TSR au-delà de quelques mètres), opacité réduite d'autant
+    en racine (moins de rideau au loin). Non éclairée comme le shader unshaded de Godot : émission / exposition de l'œil, donc la
+    même luminance affichée quelle que soit l'exposition (l'éclairage en volume rendait les gouttes noires sous un ciel couvert).
+    Goutte masquée quand son centre est dans la boîte de la carrosserie (RainParticles.cs)."""
     m = rg.create_material("M_RgRain", unreal.MaterialDomain.MD_SURFACE)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("two_sided", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -800, 300)
@@ -198,32 +202,48 @@ def build_rain():
     position.set_editor_property("world_position_shader_offset",
                                  unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1100, 1200)
-    inputs += [("PositionCm", position, ""), ("CameraCm", rg.add(m, unreal.MaterialExpressionCameraPositionWS, -1100, 1300), ""),
-               ("UV", uv, ""), ("Width", scalar(m, "LargeurCm", 1.0, 1400), "")]
+    camera = rg.add(m, unreal.MaterialExpressionCameraPositionWS, -1100, 1300)
+    width = scalar(m, "LargeurCm", 1.0, 1400)
+    min_pixels = scalar(m, "LargeurMinPx", 1.5, 1450)
+    inputs += [("PositionCm", position, ""), ("CameraCm", camera, ""), ("UV", uv, ""), ("Width", width, ""), ("MinPixels", min_pixels, "")]
     for order, (name, default) in enumerate((("CarOrigin", (0, 0, 0, 0)), ("CarForward", (1, 0, 0, 0)),
-                                             ("CarRight", (0, 1, 0, 0)), ("CarUp", (0, 0, 1, 0)), ("CarHalf", (0, 0, 0, 0)))):
+                                             ("CarRight", (0, 1, 0, 0)), ("CarUp", (0, 0, 1, 0)), ("CarHalf", (0, 0, 0, 0)),
+                                             ("CameraVelocity", (0, 0, 0, 0)))):
         inputs.append((name, vector_param(m, name, default, 1500 + 150 * order), ""))
-    offset = rg.custom(m, """float age = Time - Birth;
+    # Taille d'un pixel de rendu à la distance de la goutte : 2 d tan(champ vertical / 2) / hauteur de la vue.
+    pixel = """float pixelCm = 2.0 * length(PositionCm + Centre - CameraCm) / max(ResolvedView.ViewToClip[1][1], 1e-4) * ResolvedView.ViewSizeAndInvSize.w;
+float drawn = max(Width, MinPixels * pixelCm);"""
+    offset = rg.custom(m, pixel + """
+float age = Time - Birth;
 if (age < 0.0 || age >= Life) return Centre;
 float3 p = PositionCm + Centre;
 float3 d = p - CarOrigin.xyz;
 float3 inCar = float3(dot(d, CarForward.xyz), dot(d, CarRight.xyz), dot(d, CarUp.xyz));
 if (all(abs(inCar) < CarHalf.xyz)) return Centre;
-float3 velocity = float3(Vx, Vy, Vz);
+// Air relatif à la caméra (RainParticles.cs : chute moins vitesse de la caméra) : traînée de flou de mouvement à l'écran.
+float3 velocity = float3(Vx, Vy, Vz) - CameraVelocity.xyz;
 float speed = max(length(velocity), 1e-3);
 float3 axis = velocity / speed;
 float3 side = cross(axis, p - CameraCm);
 side = dot(side, side) > 1e-6 ? normalize(side) : float3(1.0, 0.0, 0.0);
 float length = clamp(speed / 40.0, 30.0, 220.0);   // RainParticles.cs : 1/40 s de mouvement, 0,3 à 2,2 m
-return Centre + side * ((UV.x - 0.5) * Width) + axis * ((0.5 - UV.y) * length);""", FLOAT3, inputs, x=-500, y=700)
+return Centre + side * ((UV.x - 0.5) * drawn) + axis * ((0.5 - UV.y) * length);""", FLOAT3, inputs, x=-500, y=700)
+    # Facteur d'opacité de l'élargissement, calculé au sommet (même centre pour les quatre) et interpolé.
+    thin = rg.custom(m, pixel + "\nreturn sqrt(Width / drawn);", FLOAT1,
+                     [("Centre", call, "Decalage"), ("PositionCm", position, ""), ("CameraCm", camera, ""), ("Width", width, ""),
+                      ("MinPixels", min_pixels, "")], x=-500, y=300)
+    thin_pixel = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -300, 300)
+    rg.connect(thin, "", thin_pixel, "")
     opacity = rg.custom(m, """float across = 1.0 - abs(UV.x * 2.0 - 1.0);
 float along = smoothstep(0.0, 0.35, UV.y) * (1.0 - smoothstep(0.65, 1.0, UV.y));
-return Opacity * across * along * Visible;""", FLOAT1,
-                        [("UV", uv, ""), ("Opacity", scalar(m, "Opacite", 0.32, 0), ""), ("Visible", call, "Visible")], x=-500, y=0)
-    # Couleur de RainParticles.cs (0,78 0,84 0,92 en sRGB), en linéaire.
-    color = rg.add(m, unreal.MaterialExpressionConstant3Vector, -500, -200)
-    color.set_editor_property("constant", unreal.LinearColor(0.571, 0.672, 0.828, 1.0))
-    rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+return Opacity * Thin * across * along * Visible;""", FLOAT1,
+                        [("UV", uv, ""), ("Opacity", scalar(m, "Opacite", 0.32, 0), ""), ("Thin", thin_pixel, ""),
+                         ("Visible", call, "Visible")], x=-500, y=0)
+    # Couleur de RainParticles.cs (0,78 0,84 0,92 en sRGB), en linéaire, affichée telle quelle : émission / exposition.
+    exposure = rg.add(m, unreal.MaterialExpressionEyeAdaptation, -800, -100)
+    color = rg.custom(m, "return float3(0.571, 0.672, 0.828) * Luminance / max(Exposure, 1e-8);", FLOAT3,
+                      [("Luminance", scalar(m, "Luminance", 1.0, -300), ""), ("Exposure", exposure, "")], x=-500, y=-200)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     rg.connect_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
     rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     return rg.finish(m)

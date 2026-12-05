@@ -14,7 +14,7 @@
 
 namespace
 {
-	constexpr float BoxCm = 4000.f;
+	constexpr float BoxCm = 3000.f;                            // RainParticles.BoxMeters (le contrat disait 40 m : densité 2,4 fois moindre)
 	constexpr float FallCmPerS = 900.f;
 	constexpr float MinLife = 0.12f, MaxLife = 3.5f;           // RainParticles.cs
 	constexpr float FullRateMmPerHour = 50.f;
@@ -125,6 +125,10 @@ void ARacingRain::Tick(float DeltaSeconds)
 		return;
 	}
 	PushCarBox();
+	// Traînées le long de l'air relatif à la caméra (flou de mouvement, comme RainParticles.cs) : longues et inclinées en roulant.
+	// Lissée sur ~0,1 s : les à-coups de la caméra (secousses, images irrégulières) ne font pas tourner les traînées.
+	StreakVelocity = bRefill ? CameraVelocity : FMath::Lerp(StreakVelocity, CameraVelocity, 1.f - FMath::Exp(-10.f * DeltaSeconds));
+	Material->SetVectorParameterValue(TEXT("CameraVelocity"), FLinearColor(StreakVelocity));
 
 	const float RelativeSpeed = static_cast<float>((DropVelocity() - CameraVelocity).Size());
 	const float Life = FMath::Clamp(BoxCm / FMath::Max(RelativeSpeed, 1.f), MinLife, MaxLife);
