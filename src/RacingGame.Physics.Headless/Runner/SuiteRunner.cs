@@ -59,6 +59,7 @@ internal static class SuiteRunner
             check.Body();
             return ("PASS", null);
         }
+        catch (BenchThresholdException exception) when (check.Kind == CheckKind.Bench) { return ("AVERT", exception.Message); }
         catch (Exception exception) { return ("FAIL", exception.Message); }
     }
 
@@ -101,7 +102,13 @@ internal static class SuiteRunner
         foreach (Outcome failed in outcomes.Where(o => o.Verdict == "FAIL").OrderBy(o => o.Index))
             Console.WriteLine($"FAIL  {failed.Check.Name}: {failed.Message}");
         if (request.TunedMode) Console.WriteLine($"ECARTS : {gaps}");
+        List<Outcome> warnings = outcomes.Where(o => o.Verdict == "AVERT").OrderBy(o => o.Index).ToList();
+        foreach (Outcome warning in warnings)
+            Console.WriteLine($"AVERT  {warning.Check.Name} : {warning.Message}");
+        if (warnings.Count > 0)
+            Console.WriteLine($"AVERT  banc : {warnings.Count} avertissement(s) hors seuil, sans échec ; à confirmer sur machine au repos.");
         if (failures > 0) Console.WriteLine($"{failures} contrôle(s) en échec.");
+        else if (warnings.Count > 0) Console.WriteLine("Banc terminé sans échec.");
         else Console.WriteLine(request.Bench ? "Tous les contrôles du banc ont réussi." : "Tous les contrôles headless ont réussi.");
         return failures == 0 ? 0 : 1;
     }

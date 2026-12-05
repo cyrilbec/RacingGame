@@ -7,10 +7,10 @@ Lu par le prompt 10. Textes à reprendre tels quels (adapter seulement un chiffr
 Remplacer les puces « Itération » et « Fin de prompt d'un plan » par :
 
 - Suite headless : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` ; parallèle par elle-même (un processus par contrôle), tous circuits compris, ~<durée mesurée> s. Ciblée : `$env:RG_ONLY="<fragment>|<autre>"` (aucun contrôle retenu = échec) ; fragments non donnés par le prompt : `./tools/rg-only-from-diff.ps1` (`complet` → suite complète, `aucun` → rien).
-- La suite bloquante est déterministe : aucun verdict ne dépend de l'horloge, de la charge ou de la machine. Mesure de temps réel ou de coût : banc seulement (même commande avec `--bench`, un contrôle à la fois, rien d'autre sur la machine, verdict propre à la machine). Banc **obligatoire** après une modification de la boucle temps réel, du FFB, des contrôles DirectInput ou du coût du pas (`RacingGame.Session`, `RacingGame.Controls*`, `RacingGame.ForceFeedback`, solveur) ; un échec du banc se diagnostique (charge, machine) avant d'être imputé au code.
+- La suite bloquante est déterministe : aucun verdict ne dépend de l'horloge, de la charge ou de la machine. Mesure de temps réel ou de coût : banc seulement (même commande avec `--bench`, un contrôle à la fois, rien d'autre sur la machine, verdict propre à la machine). Banc **obligatoire** après une modification de la boucle temps réel, du FFB, des contrôles DirectInput ou du coût du pas (`RacingGame.Session`, `RacingGame.Controls*`, `RacingGame.ForceFeedback`, solveur) ; un seuil non tenu y sort en `AVERT`, sans code d'échec : un `AVERT` de cadence se signale dans le compte rendu et se confirme sur machine au repos (un `FAIL` du banc reste un échec).
 - Fin de prompt d'un plan : scénarios ciblés (`RG_ONLY`) ; la suite complète est assez rapide pour la fin de toute modification hors plan.
 
-Ajouter à la puce « fréquences par défaut » : « La suite vérifie leur configuration et le cadencement en temps virtuel ; la cadence tenue se mesure au banc. »
+Ajouter à la puce « fréquences par défaut » : « La suite vérifie leur configuration et le cadencement en temps virtuel ; la cadence tenue se mesure au banc, aux mêmes seuils ; un écart reste à corriger à la source, jamais en élargissant une tolérance. »
 
 ## `docs/regles-agents.md`, section « Scénarios et seuils »
 
@@ -24,7 +24,7 @@ Ajouter :
 ## README headless (`src/RacingGame.Physics.Headless/README.md`)
 
 - « Exécuter et diagnostiquer » : `RG_ONLY`, `RG_SKIP`, `RG_LIST`, puis le tableau des variables et des sorties de `contrat-lanceur.md` (sans `RG_SHARD`).
-- Remplacer « Lots parallèles et contrôles isolés » par « Lanceur, banc et preuve » : un processus par contrôle, ordre, résultats et empreintes, banc (`--bench`, liste des bancs par `RG_LIST=1` avec `--bench`), lien vers la section « Déterminisme et preuve » (prompt 09).
+- Remplacer « Lots parallèles et contrôles isolés » par « Lanceur, banc et preuve » : un processus par contrôle, ordre, résultats et empreintes, banc (`--bench`, verdict `AVERT` hors seuil, liste des bancs par `RG_LIST=1` avec `--bench`), lien vers la section « Déterminisme et preuve » (prompt 09).
 - Section « Empreinte du solveur » l. ~203 : retirer « ne pas le combiner avec `RG_SHARD` ».
 
 ## Autres fichiers

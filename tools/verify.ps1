@@ -100,16 +100,13 @@ function Invoke-GodotVehicleTest {
     }
 }
 
-# Suite headless par la dll : sortie affichee telle quelle (UTF-8, lue par verify-quick.ps1). -Advisory : les lignes FAIL du
-# banc deviennent des AVERT, son verdict propre a la machine ne fait pas echouer la validation.
+# Suite headless et banc par la dll : sortie affichee telle quelle (UTF-8, lue par verify-quick.ps1). Un seuil du banc non tenu
+# sort en lignes AVERT (dont leur nombre) avec le code 0 ; un code non nul est toujours un echec.
 function Invoke-Headless {
-    param([string[]]$Arguments, [switch]$Advisory)
+    param([string[]]$Arguments)
 
-    & dotnet @Arguments | ForEach-Object { if ($Advisory) { $_ -replace '^FAIL\s+', 'AVERT  banc : ' } else { $_ } } | Write-Host
-    $code = $LASTEXITCODE
-    if ($code -eq 0) { return }
-    if ($Advisory) { Write-Host "AVERT  banc : echec (code $code), verdict propre a la machine ; la validation n'echoue pas (-Bench pour l'exiger)." }
-    else { throw "Echec ($code) : dotnet $($Arguments -join ' ')" }
+    & dotnet @Arguments | Write-Host
+    if ($LASTEXITCODE -ne 0) { throw "Echec ($LASTEXITCODE) : dotnet $($Arguments -join ' ')" }
 }
 
 # Le banc mesure le temps reel : lance sur demande (-Bench) ou si le diff avec main touche ce qu'il mesure.
@@ -286,7 +283,7 @@ try {
     $null = Invoke-Step 'headless suite' { Invoke-Headless $scenarios }
     # Banc apres la suite, rien d'autre en parallele.
     if ($Bench -or (Test-BenchDiff)) {
-        $null = Invoke-Step 'headless banc' { Invoke-Headless ($scenarios + '--bench') -Advisory:(-not $Bench) }
+        $null = Invoke-Step 'headless banc' { Invoke-Headless ($scenarios + '--bench') }
     }
 
     if ($runUnreal) {

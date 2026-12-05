@@ -83,7 +83,7 @@ internal static class PilotAxisDelayBench
             cancel.Cancel();
             image.Join(Timeout);
             producer?.Join(Timeout);
-            Require(loop.Stop(Timeout), "le thread de simulation ne s'est pas arrêté");
+            if (!loop.Stop(Timeout)) throw new InvalidOperationException("le thread de simulation ne s'est pas arrêté");
         }
 
         int count = Math.Min(solver.Count, Capacity);
@@ -174,6 +174,6 @@ internal static class PilotAxisDelayBench
 
     private static void Require(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition) throw new BenchThresholdException(message);
     }
 }

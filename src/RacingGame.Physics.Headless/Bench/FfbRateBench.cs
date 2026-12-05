@@ -69,23 +69,23 @@ internal static class FfbRateBench
                 }
                 Thread.Sleep(1);
             }
-            throw new InvalidOperationException($"Aucune seconde complète d’envois à {physicsHz}/{ffbHz} Hz ({sends} envois).");
+            throw new BenchThresholdException($"Aucune seconde complète d’envois à {physicsHz}/{ffbHz} Hz ({sends} envois).");
         Done:
             double perSecond = sends;
             double expected = ffb.EffectiveFrequencyHz(rate);
             string worker = native ? "DirectInput, sortie simulée" : "simulé";
             Console.WriteLine($"  ~ FFB {worker} à {physicsHz} Hz de physique : {perSecond:F0} envois/s (réglage {ffbHz}, cible effective {expected:F0} Hz)");
             if (Math.Abs(perSecond - expected) > expected * tolerance)
-                throw new InvalidOperationException($"Cadence FFB {perSecond:F0} envois/s à {physicsHz}/{ffbHz} Hz, attendu {expected:F0} ± {tolerance:P0}.");
+                throw new BenchThresholdException($"Cadence FFB {perSecond:F0} envois/s à {physicsHz}/{ffbHz} Hz, attendu {expected:F0} ± {tolerance:P0}.");
             if (useDefaults)
             {
                 double actualPhysicsHz = steps * (double)Stopwatch.Frequency / (lastStamp - firstStamp);
                 Console.WriteLine($"  ~ Physique par défaut : {actualPhysicsHz:F1} pas/s (cible {physicsHz} Hz)");
                 if (Math.Abs(actualPhysicsHz - physicsHz) > physicsHz * tolerance)
-                    throw new InvalidOperationException($"Cadence physique {actualPhysicsHz:F1} pas/s, attendu {physicsHz} ± {tolerance:P0}.");
+                    throw new BenchThresholdException($"Cadence physique {actualPhysicsHz:F1} pas/s, attendu {physicsHz} ± {tolerance:P0}.");
             }
             if (ffb.EffectiveFrequencyHz(rate) != rate.BatchFrequencyHz && lastMissed != firstMissed)
-                throw new InvalidOperationException($"{lastMissed - firstMissed} lots sautés à {physicsHz}/{ffbHz} Hz.");
+                throw new BenchThresholdException($"{lastMissed - firstMissed} lots sautés à {physicsHz}/{ffbHz} Hz.");
             // Each batch counted once: the ticks covered by the sends equal the batches they averaged (no gap, no overlap).
             if (steps / rate.SubStepsPerBatch < sends)
                 throw new InvalidOperationException($"Lots comptés plusieurs fois à {physicsHz}/{ffbHz} Hz : {steps / rate.SubStepsPerBatch} lots pour {sends} envois.");

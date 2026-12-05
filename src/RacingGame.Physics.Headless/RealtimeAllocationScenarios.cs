@@ -75,6 +75,29 @@ internal static class RealtimeAllocationScenarios
         }
     }
 
+    /// <summary>
+    /// Boucle sur la minuterie réelle (MonotonicDeadlineWaiter, absente en temps virtuel) : 0 octet sur une fenêtre établie.
+    /// On attend un nombre de lots, jamais une durée ; ni la cadence ni le retard ne sont jugés ici (banc).
+    /// </summary>
+    public static void RealDeadlineWaiter(VehicleSpecs specs)
+    {
+        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new RealtimeLoopScenarios.FixedCommands(), rate: new SimulationRate(1000)), spawn);
+        loop.Start();
+        try
+        {
+            // 2 500 lots à 1 000 Hz : la dernière fenêtre complète suit celle du démarrage (JIT).
+            HeadlessEnvironment.Until(() => loop.HasFailed || loop.PublishedBatches >= 2500 && loop.Metrics.WindowComplete,
+                "une fenêtre établie de la boucle sur la minuterie réelle est attendue");
+            Require(!loop.HasFailed, "la boucle temps réel a échoué");
+            long allocated = loop.Metrics.AllocatedBytes;
+            Console.WriteLine($"    minuterie réelle : {allocated} octets sur une fenêtre établie");
+            Require(allocated == 0, $"le thread de simulation alloue {allocated} octets par fenêtre (attendu 0)");
+        }
+        finally { Require(loop.Stop(HeadlessEnvironment.Guard), "le thread de simulation ne s'est pas arrêté"); }
+    }
+
     /// <summary>Session avec <c>ConfigureHoodMount</c> ; 2 000 pas n'allouent pas plus que la même session sans support.</summary>
     public static void HoodMountSession(VehicleSpecs specs)
     {

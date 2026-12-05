@@ -30,7 +30,7 @@ $args += @('-Client', $Client)
 cmd /c ("powershell " + ($args -join ' ') + " > `"$log`" 2>&1")
 $code = $LASTEXITCODE
 
-# Echecs et controles exclus (SKIP, RG_SKIP de l'appelant) seulement, puis le nombre de controles reussis : la sortie reste courte pour un agent.
+# Echecs, avertissements (AVERT, dont ceux du banc et leur nombre) et controles exclus (SKIP, RG_SKIP de l'appelant) seulement, puis le nombre de controles reussis : la sortie reste courte pour un agent.
 Select-String -LiteralPath $log -Pattern '\berror\b|FAIL|^SKIP  |^AVERT  |\bexception\b|\bERREUR\b|Aucune confirmation|RG_ONLY' -Encoding UTF8 |
     Where-Object { $_.Line -notmatch '^\s*0 Error\(s\)' } | ForEach-Object { $_.Line }
 $passed = @(Select-String -LiteralPath $log -Pattern '^PASS ' -Encoding UTF8).Count

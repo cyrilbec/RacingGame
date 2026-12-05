@@ -24,7 +24,7 @@ internal static class RealtimeBench
             Console.WriteLine($"  ~ 1 000 Hz : p99 {metrics.P99LatenessMs:F1} ms, max {metrics.MaxLatenessMs:F3} ms, abandonnés {metrics.DroppedBatches}, octets {metrics.AllocatedBytes}");
             Require(metrics.P99LatenessMs <= 1.0f, $"p99 du retard {metrics.P99LatenessMs:F1} ms (attendu <= 1,0)");
             Require(metrics.DroppedBatches == 0, $"{metrics.DroppedBatches} lots abandonnés (attendu 0)");
-            // L'attente sur la minuterie réelle (MonotonicDeadlineWaiter) ne passe plus que par ici : même exigence de 0 octet.
+            // Même exigence de 0 octet que le contrôle bloquant sur la minuterie réelle (RealtimeAllocationScenarios.RealDeadlineWaiter).
             Require(metrics.AllocatedBytes == 0, $"le thread de simulation alloue {metrics.AllocatedBytes} octets par fenêtre (attendu 0)");
         }
         finally { loop.Stop(TimeSpan.FromSeconds(2)); }
@@ -61,12 +61,12 @@ internal static class RealtimeBench
                 Require(metrics.Samples > 0, $"aucune métrique temps réel à {hz} Hz");
                 Console.WriteLine($"  ~ cadence temps réel {hz} Hz : {metrics.AchievedHz:F0} pas/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, échéances tardives {metrics.LateDeadlines}, retard moyen/max {metrics.AverageLatenessMs:F3}/{metrics.MaxLatenessMs:F3} ms");
             }
-            finally { Require(loop.Stop(Timeout), $"arrêt invalide après mesure à {hz} Hz"); }
+            finally { if (!loop.Stop(Timeout)) throw new InvalidOperationException($"arrêt invalide après mesure à {hz} Hz"); }
         }
     }
 
     private static void Require(bool condition, string message)
     {
-        if (!condition) throw new InvalidOperationException(message);
+        if (!condition) throw new BenchThresholdException(message);
     }
 }

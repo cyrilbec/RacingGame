@@ -16,7 +16,7 @@ Lu par les prompts 04, 07, 08, 09. Codé au prompt 01 : `src/RacingGame.Physics.
 | même commande + `--bench` | banc de mesure, un contrôle à la fois, verdict propre à la machine |
 | `dotnet <dll> --vehicles content/vehicles --run-check "<libellé exact>"` | processus d'un contrôle (usage interne du lanceur) |
 
-Code de retour : 0 si aucun `FAIL`, 1 sinon (`ECART` ne fait pas échouer) ; 2 pour un argument ou un libellé inconnu.
+Code de retour : 0 si aucun `FAIL`, 1 sinon (`ECART` et `AVERT` ne font pas échouer ; aucun contrôle retenu reste un `FAIL`) ; 2 pour un argument ou un libellé inconnu.
 
 ## Variables
 
@@ -34,8 +34,8 @@ Le lanceur retire ses variables de l'environnement des processus de contrôle.
 
 ## Sorties
 
-- Par contrôle, à la fin de son processus : sa sortie, puis `<VERDICT> [<s> s] <libellé>[: message]`, verdict `PASS`, `FAIL` ou `ECART`.
-- En tête : `== <titre> : N contrôle(s), J processus à la fois, ordre X, culture Y ==`. En fin : `DUREE  [<s> s] <titre> : N contrôle(s), cumul C s`, `Résultats : <chemin>`, la liste des `FAIL`, `ECARTS : n` en mode chantier, puis `Tous les contrôles headless ont réussi.` (ou `… du banc …`) ou `<n> contrôle(s) en échec.`
+- Par contrôle, à la fin de son processus : sa sortie, puis `<VERDICT> [<s> s] <libellé>[: message]`, verdict `PASS`, `FAIL`, `ECART` ou `AVERT` (banc seulement : seuil non tenu, `BenchThresholdException` ; toute autre exception, un processus planté ou sans verdict restent `FAIL`).
+- En tête : `== <titre> : N contrôle(s), J processus à la fois, ordre X, culture Y ==`. En fin : `DUREE  [<s> s] <titre> : N contrôle(s), cumul C s`, `Résultats : <chemin>`, la liste des `FAIL`, `ECARTS : n` en mode chantier, au banc, `AVERT  <libellé> : <message>` par seuil non tenu puis `AVERT  banc : n avertissement(s) …` ; enfin `Tous les contrôles headless ont réussi.` (ou `… du banc …`, ou `Banc terminé sans échec.` avec des AVERT) ou `<n> contrôle(s) en échec.`
 - Fichier de résultats (UTF-8 sans BOM) : lignes `#` d'en-tête (titre, nombre, processus, ordre, culture, processeurs), puis `verdict<TAB>empreinte<TAB>secondes<TAB>libellé`, tri ordinal des libellés.
 - Empreinte : 16 premiers caractères hexadécimaux du SHA-256 de verdict, message et lignes de sortie, après retrait des lignes commençant (espaces ôtés) par `~`, des séparateurs entre deux chiffres (`.` `,` espace insécable) et remplacement de `−` par `-`. **Toute valeur propre à la machine (durée, µs, cadence mesurée, nombre de threads) s'affiche sur une ligne `~`.**
 - `<bin>/headless-durations.tsv` : `secondes<TAB>libellé`, réécrit à chaque passe ; ne sert qu'à l'ordre de lancement, jamais à un verdict.
