@@ -40,4 +40,20 @@ internal static class TracksideFlag
         if (ResourceLoader.Exists(texture)) material.SetShaderParameter("albedo_tex", ResourceLoader.Load<Texture2D>(texture));
         return material;
     }
+
+    /// <summary>
+    /// Copie du maillage importé sans ses LOD automatiques (<c>meshes/generate_lods</c>) : le drapeau est plan, l'erreur de simplification
+    /// est quasi nulle (0,0001), le GPU dessine donc presque toujours le LOD réduit, qui perd les sommets intérieurs et donc l'ondulation.
+    /// </summary>
+    internal static ArrayMesh WithoutLods(ArrayMesh source)
+    {
+        ArrayMesh mesh = new();
+        for (int s = 0; s < source.GetSurfaceCount(); s++)
+        {
+            mesh.AddSurfaceFromArrays(source.SurfaceGetPrimitiveType(s), source.SurfaceGetArrays(s));
+            mesh.SurfaceSetName(s, source.SurfaceGetName(s));
+            mesh.SurfaceSetMaterial(s, source.SurfaceGetMaterial(s));
+        }
+        return mesh;
+    }
 }

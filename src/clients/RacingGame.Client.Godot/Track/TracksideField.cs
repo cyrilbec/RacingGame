@@ -308,7 +308,7 @@ internal sealed partial class TracksideField : Node3D
                     GD.PushWarning($"TRACKSIDE niveau {LevelNames[level]} absent : {path}");
                     return null;
                 }
-                ArrayMesh copy = (ArrayMesh)source.Duplicate();
+                ArrayMesh copy = asset == TracksideFlag.Asset ? TracksideFlag.WithoutLods(source) : (ArrayMesh)source.Duplicate();
                 for (int s = 0; s < copy.GetSurfaceCount(); s++)
                 {
                     if (asset == TracksideFlag.Asset && copy.SurfaceGetMaterial(s)?.ResourceName == TracksideFlag.MaterialName)
