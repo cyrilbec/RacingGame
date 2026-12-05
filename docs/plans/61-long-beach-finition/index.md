@@ -45,12 +45,14 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 03 : au prompt 21, fusionner `fragments/p03.lot.json` (clé `palms`) dans `lots/long_beach.json` avant la chaîne (la clé `trackside` de la recette l'exige) et lire `p03.demande.md` ; `verify_vegetation.gd`, cuisson et rendu reportés.
 - Prompt 09 : vibreur = matériau `ac_ml_43` (`curb_new2`) ; 11 bandes aux stations 500 à 2912 m, 320 m, 367 m², pas 0,30 m, hauteur 6 mm ; clé `kerbs.axis: "component"` (à documenter au prompt 21) ; bosses déjà en 3D exclues.
 - Prompt 09 : `lots/long_beach.json` créé ; au prompt 21, y fusionner `fragments/p03.lot.json` et `p10.lot.json` ; chaîne, rendu et ressenti au volant à vérifier.
+- Prompt 05 : attendu 3257 instances et 904 490 triangles retirés (3087 `pole`, 59 `street_lamp`, 75 `traffic_light`, 36 `hydrant`) ; formes hétérogènes (crosses à bannières ou doubles, lanternes, potences) laissées d'origine.
+- Prompt 05 : au prompt 21 (`p05.demande.md`), commiter l'accroche de `place_objects.py`, lancer `build-trackside-library.ps1` avant la chaîne, fusionner `p05.lot.json`, compléter le README.
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 03 — Palmiers : washingtonia HD](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
-- [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Murs béton](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Grillages et bannières](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Chaussée de ville](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
