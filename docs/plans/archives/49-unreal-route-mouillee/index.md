@@ -64,4 +64,4 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - [Prompt 07 — Pluie vivante : anneaux, impacts, ruissellement](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Traces de pneus](prompt-08.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 09 — Reflets de l'eau stagnante](prompt-09.md) — Fait — dépend de 07
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 08, 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 08, 09

@@ -1,6 +1,6 @@
 # Contrat — API C version 4 : visuel du véhicule
 
-Base : API version 3 du plan 49 (`docs/plans/49-unreal-route-mouillee/contrat-api.md`), déjà fusionnée sur `main`. Si le plan 49 n'est pas fusionné : `Bloqué (API version 3 absente)`.
+Base : API version 3 du plan 49 (`docs/plans/archives/49-unreal-route-mouillee/contrat-api.md`), déjà fusionnée sur `main`. Si le plan 49 n'est pas fusionné : `Bloqué (API version 3 absente)`.
 
 ## En-tête `rg_host.h`
 
