@@ -41,4 +41,4 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 - [Prompt 03 — Inventaire des arbres](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Arbres 3D](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Matériaux et planche de rendu](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Finalisation](prompt-06.md) — Fait — dépend de 05 — essai en jeu. Suite headless complète et `verify-quick.ps1` complet non lancés (consigne de l'utilisateur) ; contrôles ciblés passés : `json|frontière` (échec `json` sur `stage:daytona` : données Daytona identiques à `feature/daytona`, seule la ligne `stage:long_beach` diffère, non rejoué sur la branche), `stage:long_beach` (exit 0), unittest assetto_corsa (53 tests OK), `verify_vegetation` long_beach (682 arbres, PASS), `check_plans` (0 erreur, 6 avertissements).
