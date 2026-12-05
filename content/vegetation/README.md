@@ -11,7 +11,7 @@ Génération : [tools/content/blender/vegetation](../../tools/content/blender/ve
 
 ## Méthode d'ajout d'une essence
 
-Toute nouvelle essence, et toute refonte d'une essence existante, suit la méthode du chêne de Virginie (`live_oak`). Référence : `tools/content/blender/vegetation/hd_tree.py`, `hd_textures.py`, `species/live_oak.py` (feuillu) ; `palm.py` pour un palmier (le contrat parle de `hd_palm`, absent du dépôt).
+Toute nouvelle essence, et toute refonte d'une essence existante, suit la méthode du chêne de Virginie (`live_oak`). Référence : `tools/content/blender/vegetation/hd_tree.py`, `hd_textures.py`, `species/live_oak.py` (feuillu) ; `hd_palm.py` et `species/sabal.py` pour un palmier.
 
 1. **Photos** : recherche automatique, sans intervention de l'utilisateur. Un sous-agent cherche sur internet, pour chaque essence, 6 à 10 photos couvrant ses composantes : silhouette, tronc et écorce, charpente, feuillage (ou palmes et couronne), base. Il ne retient que les images sous licence libre (Wikimedia Commons, iNaturalist, sites d'universités ou d'agences publiques) et écrit `<id>_<composante>_<n>.jpg` dans `<dépôt>-ressources/references/arbres/<id>/`, avec `SOURCES.md` (URL, auteur, licence) à côté. Les photos servent à observer seulement : jamais copiées, découpées ni versionnées dans le dépôt. Une composante absente est signalée, pas inventée.
 2. **Module d'essence** : `species/<id>.py` ne contient que des données (charpente dessinée à la main, trous, variantes, budgets, textures) et délègue à `hd_tree` (feuillu) ou `hd_palm` (palmier). En tête du module, 5 lignes de morphologie : port, tronc, charpente, feuille, écorce.

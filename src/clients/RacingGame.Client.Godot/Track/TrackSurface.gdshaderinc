@@ -50,5 +50,7 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = specular_value;
 	METALLIC = metallic_value;
+	// Toile : transparence au soleil légère (lumière transmise par la face opposée).
+	if (family == 5) BACKLIGHT = albedo * 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(detail_normal, 0.0)).xyz);
 }

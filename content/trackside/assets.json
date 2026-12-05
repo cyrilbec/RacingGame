@@ -16,6 +16,154 @@
     {
       "id": "fence_post",
       "file": "fence_post/fence_post.glb"
+    },
+    {
+      "id": "tyre_stack",
+      "file": "tyre_stack/tyre_stack.glb"
+    },
+    {
+      "id": "hotel_t7",
+      "file": "hotel_t7/hotel_t7.glb",
+      "lodMeters": [
+        150,
+        400
+      ]
+    },
+    {
+      "id": "tent",
+      "file": "tent/tent.glb",
+      "lodMeters": [
+        60,
+        150
+      ]
+    },
+    {
+      "id": "canopy",
+      "file": "canopy/canopy.glb",
+      "lodMeters": [
+        60,
+        150
+      ]
+    },
+    {
+      "id": "chair",
+      "file": "chair/chair.glb"
+    },
+    {
+      "id": "table",
+      "file": "table/table.glb"
+    },
+    {
+      "id": "barbecue",
+      "file": "barbecue/barbecue.glb"
+    },
+    {
+      "id": "flag_pole",
+      "file": "flag_pole/flag_pole.glb",
+      "lodMeters": [
+        50,
+        130
+      ]
+    },
+    {
+      "id": "brake_board_300",
+      "file": "brake_board_300/brake_board_300.glb"
+    },
+    {
+      "id": "brake_board_200",
+      "file": "brake_board_200/brake_board_200.glb"
+    },
+    {
+      "id": "brake_board_100",
+      "file": "brake_board_100/brake_board_100.glb"
+    },
+    {
+      "id": "marshal_post",
+      "file": "marshal_post/marshal_post.glb",
+      "lodMeters": [
+        60,
+        150
+      ]
+    },
+    {
+      "id": "light_tower",
+      "file": "light_tower/light_tower.glb",
+      "lodMeters": [
+        80,
+        200
+      ]
+    },
+    {
+      "id": "screen",
+      "file": "screen/screen.glb",
+      "lodMeters": [
+        80,
+        200
+      ]
+    },
+    {
+      "id": "person_stand_a",
+      "file": "person_stand_a/person_stand_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_stand_b",
+      "file": "person_stand_b/person_stand_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_cheer_a",
+      "file": "person_cheer_a/person_cheer_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_cheer_b",
+      "file": "person_cheer_b/person_cheer_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_sit_a",
+      "file": "person_sit_a/person_sit_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_sit_b",
+      "file": "person_sit_b/person_sit_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_marshal_a",
+      "file": "person_marshal_a/person_marshal_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_marshal_b",
+      "file": "person_marshal_b/person_marshal_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
     }
   ]
 }

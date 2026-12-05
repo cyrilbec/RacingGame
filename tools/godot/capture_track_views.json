@@ -184,6 +184,192 @@
       "lookAhead": 25,
       "pitchDeg": -3,
       "gpu": true
+    },
+    {
+      "name": "tour01",
+      "station": 250,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour02",
+      "station": 737,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour03",
+      "station": 1224,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour04",
+      "station": 1711,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour05",
+      "station": 2198,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour06",
+      "station": 2685,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour07",
+      "station": 3172,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour08",
+      "station": 3659,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour09",
+      "station": 4146,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour10",
+      "station": 4633,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour11",
+      "station": 5120,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour12",
+      "station": 5607,
+      "offset": 0,
+      "height": 1.3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "grillage",
+      "station": 100,
+      "offset": 2,
+      "height": 1.0,
+      "lookAhead": 70,
+      "pitchDeg": 0
+    },
+    {
+      "name": "beton-ligne",
+      "station": 0.8,
+      "offset": 3,
+      "height": 1.2,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "beton-virage",
+      "station": 0.97,
+      "offset": 0,
+      "height": 1.2,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "paddock",
+      "station": "StartStation",
+      "offset": -15,
+      "height": 2.5,
+      "lookAhead": 40,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "public",
+      "station": "StartStation",
+      "offset": 12,
+      "height": 3,
+      "lookAhead": 40,
+      "pitchDeg": -5,
+      "gpu": true
+    },
+    {
+      "name": "horizon",
+      "station": 2000,
+      "offset": 0,
+      "height": 2,
+      "lookAhead": 400,
+      "pitchDeg": 2
+    },
+    {
+      "name": "hotel",
+      "station": 1960,
+      "offset": 8,
+      "height": 2,
+      "lookAhead": 40,
+      "pitchDeg": 5,
+      "gpu": true,
+      "yawDeg": 78.4
+    },
+    {
+      "name": "hotel-pres",
+      "station": 1992,
+      "offset": 0,
+      "height": 1.8,
+      "lookAhead": 40,
+      "pitchDeg": 3,
+      "yawDeg": 156.3
+    },
+    {
+      "name": "hotel-loin",
+      "station": 1900,
+      "offset": 6,
+      "height": 2.5,
+      "lookAhead": 40,
+      "pitchDeg": 4,
+      "yawDeg": 35.8
     }
   ],
   "daytona": [

@@ -6,6 +6,7 @@ param(
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Debug,
     [int]$Tour = 0,
+    [string]$Views,
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
@@ -49,6 +50,7 @@ try {
             $extra = @()
             if ($Debug) { $extra += @('--debug', $Debug) }
             if ($Tour -gt 0) { $extra += @('--tour', [string]$Tour) }
+            if ($Views) { $extra += @('--views', $Views) }
             # Godot ecrit ses avertissements (ex. FMOD) sur stderr : sous 'Stop', Windows PowerShell 5.1 en fait une erreur fatale
             # qui tue le script au premier avertissement (code 1, message = la ligne d'avertissement). Les vraies erreurs passent par le journal et le code de retour.
             $ErrorActionPreference = 'Continue'

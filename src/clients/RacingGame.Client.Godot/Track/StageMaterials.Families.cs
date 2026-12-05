@@ -40,6 +40,27 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
+    /// Drapeaux du GLB (nœuds dont le nom correspond à la clé <c>flagNodes</c> de <c>materials_look.json</c>), statiques à l'import :
+    /// animés par le shader de <see cref="TracksideFlag"/> (<see cref="TracksideFlag.Animate"/>). Sans clé, rien ne change.
+    /// Retourne le nombre de nœuds animés.
+    /// </summary>
+    internal static int ApplyFlags(Node3D visual, string packageDirectory)
+    {
+        if (SurfaceFamilies.ReadFlagNodes(packageDirectory) is not { } match) return 0;
+        int animated = 0;
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (!match.IsMatch(instance.Name)) continue;
+            Transform3D parentToVisual = Transform3D.Identity;
+            for (Node? parent = instance.GetParent(); parent is not null && parent != visual; parent = parent.GetParent())
+                if (parent is Node3D node) parentToVisual = node.Transform * parentToVisual;
+            if (TracksideFlag.Animate(instance, parentToVisual)) animated++;
+        }
+        GD.Print($"DRAPEAUX {packageDirectory.TrimEnd('/').GetFile()} noeuds={animated}");
+        return animated;
+    }
+
+    /// <summary>
     /// Matériaux à transparence mélangée (<c>Alpha</c>, <c>AlphaDepthPrePass</c>) dont le nom correspond à la clé <c>opaque</c>
     /// de <c>materials_look.json</c> : passés opaques, en place. Sans clé, rien ne change. À appeler avant les autres passes,
     /// qui ne traitent que les matériaux opaques. Retourne le nombre de matériaux rendus opaques.
@@ -72,33 +93,101 @@ internal static partial class StageMaterials
     /// </summary>
     internal static int ApplyFamilies(Node3D visual, string packageDirectory)
     {
-        if (!RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)) return 0;
+        // Clé familiesMinQuality du circuit : toutes les familles dès ce préréglage (défaut : Ultra seul).
+        bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)
+            || (SurfaceFamilies.ReadFamiliesMinQuality(packageDirectory) == "Haut" && RenderQualitySettings.Current >= RenderQuality.Haut);
+        // Grillages : actifs dès Haut (alpha net à toute distance), les autres familles seulement en Ultra.
+        bool grillage = RenderQualitySettings.Current >= RenderQuality.Haut;
+        if (!all && !grillage) return 0;
         List<(SurfaceFamily Family, System.Text.RegularExpressions.Regex Match)> rules = SurfaceFamilies.Read(packageDirectory);
+        if (!all) rules.RemoveAll(r => r.Family != SurfaceFamily.Grillage);
         if (rules.Count == 0) return 0;
+        Shader fence = GD.Load<Shader>(GrillageShaderPath);
+        Dictionary<Material, ShaderMaterial> fences = [];
         Shader oneSided = GD.Load<Shader>(TrackSurfaceShaderPath), twoSided = GD.Load<Shader>(TrackSurfaceTwoSidedShaderPath);
         Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
+        (System.Text.RegularExpressions.Regex Match, float Strength)? streaks = SurfaceFamilies.ReadStreaks(packageDirectory);
         int[] counts = new int[SurfaceFamilies.All.Length];
+        HashSet<BaseMaterial3D> glass = [], paint = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
             if (instance.Mesh is not { } mesh) continue;
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is BaseMaterial3D fenceSource && SurfaceFamilies.Classify(rules, fenceSource.ResourceName) == SurfaceFamily.Grillage)
+                {
+                    if (!fences.TryGetValue(fenceSource, out ShaderMaterial? fenceMaterial))
+                        fences[fenceSource] = fenceMaterial = GrillageSurface(fence, fenceSource);
+                    instance.SetSurfaceOverrideMaterial(surface, fenceMaterial);
+                    counts[(int)SurfaceFamily.Grillage]++;
+                    continue;
+                }
+                if (source is BaseMaterial3D glassSource && SurfaceFamilies.Classify(rules, glassSource.ResourceName) == SurfaceFamily.Vitrage)
+                {
+                    if (glass.Add(glassSource)) GlassSurface(glassSource);
+                    counts[(int)SurfaceFamily.Vitrage]++;
+                    continue;
+                }
+                if (source is BaseMaterial3D paintSource && SurfaceFamilies.Classify(rules, paintSource.ResourceName) == SurfaceFamily.Vehicule)
+                {
+                    if (paint.Add(paintSource)) PaintSurface(paintSource);
+                    counts[(int)SurfaceFamily.Vehicule]++;
+                    continue;
+                }
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
                     converted[(original, family)] = replacement = FamilySurface(
-                        original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family));
+                        original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family),
+                        streaks is { } s && s.Match.IsMatch(original.ResourceName) ? s.Strength : 0f);
                 instance.SetSurfaceOverrideMaterial(surface, replacement);
                 counts[(int)family]++;
             }
         }
         string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]}");
+        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} vehicule={counts[(int)SurfaceFamily.Vehicule]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
         return counts.Sum();
     }
 
-    private static ShaderMaterial FamilySurface(Shader shader, BaseMaterial3D original, SurfaceFamilies.Definition family)
+    /// <summary>Vitrage : le matériau du GLB (opaque ou mélangé) devient lisse et spéculaire, il reflète les sondes et le ciel. Alpha conservé.</summary>
+    private static void GlassSurface(BaseMaterial3D material)
+    {
+        material.Roughness = SurfaceFamilies.Of(SurfaceFamily.Vitrage).RoughnessCurve.X;
+        material.MetallicSpecular = 1f;
+        material.Metallic = 0f;
+        material.RoughnessTexture = null;
+    }
+
+    /// <summary>Véhicules du paddock : l'albédo du GLB est cuit avec l'ombre ambiante (moyenne 20-50/255) ; il est relevé, la peinture devient semi-brillante et reflète les sondes.</summary>
+    private static void PaintSurface(BaseMaterial3D material)
+    {
+        SurfaceFamilies.Definition family = SurfaceFamilies.Of(SurfaceFamily.Vehicule);
+        material.AlbedoColor = new Color(material.AlbedoColor.R * family.Strength, material.AlbedoColor.G * family.Strength, material.AlbedoColor.B * family.Strength, material.AlbedoColor.A);
+        material.Roughness = family.RoughnessCurve.X;
+        material.MetallicSpecular = 0.8f;
+        material.Metallic = 0f;
+        material.RoughnessTexture = null;
+    }
+
+    private const string GrillageShaderPath = "res://Track/Grillage.gdshader";
+
+    private static ShaderMaterial GrillageSurface(Shader shader, BaseMaterial3D original)
+    {
+        ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
+        if (original.AlbedoTexture is { } albedo) material.SetShaderParameter("albedo_tex", albedo);
+        material.SetShaderParameter("albedo_color", original.AlbedoColor);
+        material.SetShaderParameter("uv1_scale", original.Uv1Scale);
+        material.SetShaderParameter("uv1_offset", original.Uv1Offset);
+        material.SetShaderParameter("use_vertex_color", original.VertexColorUseAsAlbedo);
+        material.SetShaderParameter("use_alpha", original.Transparency != BaseMaterial3D.TransparencyEnum.Disabled);
+        material.SetShaderParameter("roughness_value", original.Roughness);
+        material.SetShaderParameter("metallic_value", original.Metallic);
+        material.SetShaderParameter("specular_value", original.MetallicSpecular);
+        return material;
+    }
+
+    private static ShaderMaterial FamilySurface(Shader shader, BaseMaterial3D original, SurfaceFamilies.Definition family, float streak)
     {
         ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
         if (original.AlbedoTexture is { } albedo) material.SetShaderParameter("albedo_tex", albedo);
@@ -118,6 +207,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("family_tile", family.TileMeters);
         material.SetShaderParameter("family_strength", family.Strength);
         material.SetShaderParameter("family_porosity", family.Porosity);
+        material.SetShaderParameter("family_streak", streak);
         material.SetShaderParameter("family_rough_curve", family.RoughnessCurve);
         (Texture2D? diffuse, Texture2D? normalMap, Texture2D? roughness) = FamilyTextures(family);
         if (diffuse is not null) material.SetShaderParameter("family_diff", diffuse);

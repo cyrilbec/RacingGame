@@ -296,6 +296,14 @@ Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stab
 Run("dents : sans fichier (état identique au bit)", () => KerbTeethSolverScenarios.SansFichier(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : allocation (0 octet par pas)", () => KerbTeethSolverScenarios.Allocation(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)", () => KerbTeethScenarios.Sebring(stagesDirectory));
+Run("dalles : profil (valeurs de référence du contrat)", SlabJointScenarios.Profil);
+Run("dalles : lecture (bornes refusées)", SlabJointScenarios.Lecture);
+Run("dalles : allocation (0 octet sur 10 000 requêtes)", SlabJointScenarios.Allocation);
+Run("dalles : sebring (paquet chargé, chaque joint répond)", () => SlabJointScenarios.Sebring(stagesDirectory));
+Run("dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)", () => SlabJointSolverScenarios.Charge(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Stabilite(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dalles : sans fichier (état identique au bit)", () => SlabJointSolverScenarios.SansFichier(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dalles : allocation du pas (0 octet par pas)", () => SlabJointSolverScenarios.Allocation(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(Imola()));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);

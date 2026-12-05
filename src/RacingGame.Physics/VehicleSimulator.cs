@@ -101,6 +101,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _barriers = trackQuery as ITrackCollisionQuery;
         _tirePatchFollowsSlope = trackQuery is ITireContactPolicy { TirePatchFollowsSlope: true };
         _kerbTeeth = (trackQuery as ITrackKerbTeeth)?.KerbTeeth;
+        _slabJoints = (trackQuery as ITrackSlabJoints)?.SlabJoints;
         Array.Clear(_wheelKerbCoverage);
     }
 

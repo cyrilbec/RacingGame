@@ -33,8 +33,9 @@ func run() -> void:
 	var quality := arg(raw, "--quality", "Haut")
 	var debug_mode := arg(raw, "--debug", "")
 	var tour := int(arg(raw, "--tour", "0"))
+	var only := arg(raw, "--views", "")
 	if output == "" or DisplayServer.get_name() == "headless" or not FileAccess.file_exists("res://stages/%s/stage.json" % stage):
-		fail("Attendu (avec affichage) : -- --capture <dossier> --stage <id> --state <etat> --quality <q> [--debug <mode>]")
+		fail("Attendu (avec affichage) : -- --capture <dossier> --stage <id> --state <etat> --quality <q> [--debug <mode>] [--views nom,nom]")
 		return
 	var views_file := FileAccess.open(ProjectSettings.globalize_path("res://../../../tools/godot/capture_track_views.json"), FileAccess.READ)
 	if views_file == null:
@@ -43,6 +44,9 @@ func run() -> void:
 	var views: Array = (JSON.parse_string(views_file.get_as_text()) as Dictionary).get(stage, [])
 	if tour > 0 or views.is_empty():
 		views = tour_views(tour if tour > 0 else 8)
+	if only != "":
+		var names := only.split(",")
+		views = views.filter(func(v): return names.has(v["name"]))
 	DirAccess.make_dir_recursive_absolute(output)
 	DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
 
@@ -110,6 +114,8 @@ func run() -> void:
 		var meters: float = range.y if station is String else float(station)
 		var pose: Transform3D = game.call("RoadViewForVerification", meters, float(view["offset"]), float(view["height"]),
 			float(view["lookAhead"]), float(view["pitchDeg"]))
+		if view.has("yawDeg"):  # cap tourne autour de la verticale (positif vers la gauche) : vue d'un objet hors de l'axe de la route
+			pose.basis = Basis(Vector3.UP, deg_to_rad(float(view["yawDeg"]))) * pose.basis
 		external.global_transform = pose
 		if view.has("speed"):
 			# Vue en mouvement (flou de mouvement) : camera avancee de speed * dt a chaque image, capture a la derniere des `frames` images.

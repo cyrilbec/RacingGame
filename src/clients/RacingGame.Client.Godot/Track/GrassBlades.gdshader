@@ -6,6 +6,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, world_ver
 // Maillage : UV = (tirage du brin, position le long du brin), UV2 = demi-largeur latérale du sommet (repère local).
 
 #include "res://Track/GrassCommon.gdshaderinc"
+#include "res://Track/Verge.gdshaderinc"
 
 uniform vec3 eye;                                 // caméra principale (valable aussi pendant la passe d'ombre)
 uniform float radius = 28.0;                      // m
@@ -13,6 +14,7 @@ uniform vec3 thinning = vec3(9.0, 24.0, 0.25);    // pleine densité jusqu'à x,
 uniform vec2 wind = vec2(0.83, 0.55);
 
 varying vec3 blade_color;
+varying vec2 blade_cross;   // style 2 : (position en travers du brin, position le long)
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -34,6 +36,16 @@ void vertex() {
 	float uprooted = smoothstep(0.1, 0.55 + 0.4 * seed, grass_bare(damage.y, at));
 	float size = keep * fade * (1.0 - uprooted);
 	offset.y *= 0.65 + 0.7 * grass_noise(at * 0.9 + 3.0);
+	if (verge_on()) {
+		// Bord de piste : aucune touffe dans la bande de terre (effilochée par le tirage de la touffe), herbe rase et usée à côté.
+		float d = verge_distance(at);
+		float soil = verge_soil(at, d);
+		size *= 1.0 - smoothstep(seed * 0.5 + 0.1, seed * 0.5 + 0.55, soil);
+		size *= step(0.12, d);
+		offset.y *= mix(0.4, 1.0, verge_wear(d, at));
+		// Grandes plages : touffes plus hautes dans les zones vertes, plus rases dans les zones sèches.
+		offset.y *= 0.8 + 0.5 * vg_noise(at * 0.12 + 11.0);
+	}
 	offset *= size;
 
 	// Couché dans le sens du passage, sinon balancé par les rafales.
@@ -50,6 +62,12 @@ void vertex() {
 	NORMAL = normalize(vec3(NORMAL.x * 0.45, 1.0, NORMAL.z * 0.45));
 
 	vec3 ground = grass_variation(grass_base_lod(INSTANCE_CUSTOM.xy, at, 4.0), at);
+	if (verge_on()) {
+		ground = verge_macro(grass_base_lod(INSTANCE_CUSTOM.xy, at, 4.0), at);
+		float luma_ground = dot(ground, vec3(0.299, 0.587, 0.114));
+		ground = mix(vec3(1.4, 1.15, 0.6) * luma_ground * 0.95, ground, verge_wear(verge_distance(at), at) * 0.5 + 0.5);
+	}
+	blade_cross = vec2(abs(COLOR.r * 2.0 - 1.0), along);
 	float luma = dot(ground, vec3(0.299, 0.587, 0.114));
 	vec3 tip = ground * (1.2 + 0.25 * seed);
 	// Quelques brins secs, tirés brin par brin : une touffe entière paille ressortirait en tache blanche au soleil.
@@ -63,7 +81,14 @@ void fragment() {
 	// Les deux faces d'un brin s'éclairent comme le sol : on annule l'inversion de normale des faces arrière.
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	float wet = rg_offroad_wetness;
-	ALBEDO = wet_ground(blade_color, wet);
+	vec3 albedo = blade_color;
+	if (verge_on()) {
+		// Brin texturé : nervure centrale plus claire, bords plus sombres, pied sombre, pointe qui sèche.
+		float rib = 1.0 - smoothstep(0.0, 0.45, blade_cross.x);
+		albedo *= (0.78 + 0.3 * rib) * (0.65 + 0.35 * smoothstep(0.0, 0.5, blade_cross.y));
+		albedo = mix(albedo, albedo * vec3(1.25, 1.1, 0.7), smoothstep(0.6, 1.0, blade_cross.y) * 0.5);
+	}
+	ALBEDO = wet_ground(albedo, wet);
 	ROUGHNESS = mix(0.8, 0.35, wet);
 	SPECULAR = 0.15 + 0.2 * wet;
 	BACKLIGHT = ALBEDO * 0.4;

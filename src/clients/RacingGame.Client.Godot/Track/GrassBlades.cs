@@ -22,7 +22,7 @@ internal sealed partial class GrassBlades : Node3D
     private const float SpacingMeters = ChunkMeters / PointsPerSide;
     /// <summary>Pavés créés par image en roulant ; au-delà de <see cref="JumpChunks"/> manquants (départ, replacement), tous.</summary>
     private const int ChunksPerFrame = 3, JumpChunks = 24;
-    private const float MinUpNormal = 0.5f;
+    private const float MinUpNormal = 0.5f, MaxRoadEdgeMeters = 30f;
     private const int BladesPerTuft = 8;
     // Revêtement posé sur l'herbe : entre le pied de la touffe (à 5 mm près) et le sommet des plus hauts brins ; marge
     // horizontale du rayon d'une touffe.
@@ -49,7 +49,10 @@ internal sealed partial class GrassBlades : Node3D
     private readonly Stack<Slot> _pool = new();
     private readonly List<(Vector2I Cell, float Distance)> _missing = [];
     private readonly List<Vector2I> _leaving = [];
-    private readonly ArrayMesh _tuft = CreateTuft();
+    private readonly ArrayMesh _tuft;
+    private readonly bool _verge;
+    private readonly List<Vector3> _roads = [];
+    private VergeField? _field;
     private readonly int[] _order = CreateOrder();
     private readonly Vector3[] _points = new Vector3[PointsPerChunk];
     private readonly Vector2[] _uvs = new Vector2[PointsPerChunk];
@@ -57,9 +60,11 @@ internal sealed partial class GrassBlades : Node3D
     private readonly float[] _buffer = new float[PointsPerChunk * Stride];
 
     /// <summary>Un matériau de brins (GrassBlades.gdshader) par matériau de sol, dans l'ordre des indices de <see cref="AddSurface"/>.</summary>
-    internal GrassBlades(IReadOnlyList<ShaderMaterial> materials)
+    internal GrassBlades(IReadOnlyList<ShaderMaterial> materials, int style = 0)
     {
         Name = "GrassBlades";
+        _verge = style >= 2;
+        _tuft = _verge ? CreateCurvedTuft() : CreateTuft();
         _materials = [.. materials];
         foreach (ShaderMaterial material in _materials)
         {
@@ -74,6 +79,44 @@ internal sealed partial class GrassBlades : Node3D
 
     /// <summary>Ajoute un revêtement (vibreur) qui recouvre l'herbe : aucune touffe n'est posée juste dessous.</summary>
     internal void AddCover(Mesh mesh, int surface, Transform3D toLocal) => Index(mesh, surface, toLocal, -1, _covers, _coverCells);
+
+    /// <summary>Style 2 : ajoute un triangle de bitume ou de vibreur à la distance de bord de piste (<see cref="VergeField"/>), sans toucher aux brins.</summary>
+    internal void AddRoad(Mesh mesh, int surface, Transform3D toLocal)
+    {
+        if (!_verge) return;
+        global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+        Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        Variant indexArray = arrays[(int)Mesh.ArrayType.Index];
+        int[] indices = indexArray.VariantType == Variant.Type.Nil ? [] : indexArray.AsInt32Array();
+        int corners = indices.Length > 0 ? indices.Length : vertices.Length;
+        for (int t = 0; t + 2 < corners; t += 3)
+        {
+            Vector3 a = toLocal * vertices[indices.Length > 0 ? indices[t] : t], b = toLocal * vertices[indices.Length > 0 ? indices[t + 1] : t + 1],
+                c = toLocal * vertices[indices.Length > 0 ? indices[t + 2] : t + 2];
+            Vector3 normal = (b - a).Cross(c - a);
+            if (normal.Length() < 1e-6f || MathF.Abs(normal.Y) < MinUpNormal * normal.Length()) continue;
+            // Les bords de piste sont de petits triangles : un éventail qui couvre le circuit (remplissage d'un contour) n'est pas du bord.
+            if ((a - b).LengthSquared() > MaxRoadEdgeMeters * MaxRoadEdgeMeters || (b - c).LengthSquared() > MaxRoadEdgeMeters * MaxRoadEdgeMeters
+                || (c - a).LengthSquared() > MaxRoadEdgeMeters * MaxRoadEdgeMeters) continue;
+            _roads.AddRange([a, b, c]);
+        }
+    }
+
+    public override void _EnterTree()
+    {
+        if (!_verge || _roads.Count == 0 || _field is not null) return;
+        _field = new VergeField();
+        Transform3D toWorld = GlobalTransform;
+        for (int i = 0; i + 2 < _roads.Count; i += 3)
+        {
+            Vector3 a = toWorld * _roads[i], b = toWorld * _roads[i + 1], c = toWorld * _roads[i + 2];
+            _field.Add(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z), new Vector2(c.X, c.Z));
+        }
+        _roads.Clear();
+        _roads.TrimExcess();
+    }
+
+    public override void _ExitTree() => _field?.Release();
 
     private static void Index(Mesh mesh, int surface, Transform3D toLocal, int material, List<Triangle> triangles,
         Dictionary<Vector2I, List<int>> cells)
@@ -113,6 +156,7 @@ internal sealed partial class GrassBlades : Node3D
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
         Vector3 eye = camera.GlobalPosition;
         foreach (ShaderMaterial material in _materials) material.SetShaderParameter("eye", eye);
+        _field?.Update(new Vector2(eye.X, eye.Z));
         Vector3 local = ToLocal(eye);
         Vector2 at = new(local.X, local.Z);
         Release(at);
@@ -268,6 +312,8 @@ internal sealed partial class GrassBlades : Node3D
                 slot ??= Take();
                 int gi = cell.X * PointsPerSide + k % PointsPerSide, gj = cell.Y * PointsPerSide + k / PointsPerSide;
                 float yaw = Hash(gi, gj, 2) * Mathf.Tau, scale = 0.8f + 0.45f * Hash(gi, gj, 3);
+                // Style 2 : touffes de tailles très variées (petites nombreuses, quelques grandes).
+                if (_verge) scale = 0.5f + 1.05f * MathF.Pow(Hash(gi, gj, 3), 1.7f);
                 float cos = MathF.Cos(yaw) * scale, sin = MathF.Sin(yaw) * scale;
                 Vector3 p = _points[k];
                 float order = (rank + 0.5f) / PointsPerChunk;
@@ -345,6 +391,68 @@ internal sealed partial class GrassBlades : Node3D
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV2] = widths.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();
+        ArrayMesh mesh = new();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    /// <summary>
+    /// Style 2 : touffe de 5 brins courbés (pied, milieu, haut, pointe : 5 triangles chacun), largeur effilée, couleur de sommet
+    /// COLOR.r = position en travers (0 à 1) pour la nervure du brin.
+    /// </summary>
+    private static ArrayMesh CreateCurvedTuft()
+    {
+        const int blades = 5;
+        Random random = new(47);
+        float Between(float min, float max) => min + (float)random.NextDouble() * (max - min);
+        List<Vector3> vertices = [], normals = [];
+        List<Vector2> uvs = [], widths = [];
+        List<Color> across = [];
+        List<int> indices = [];
+        float[] steps = [0f, 0.48f, 0.82f];
+        for (int blade = 0; blade < blades; blade++)
+        {
+            float around = Between(0f, Mathf.Tau), spread = 0.11f * MathF.Sqrt(Between(0f, 1f));
+            Vector3 root = new(MathF.Cos(around) * spread, -0.005f, MathF.Sin(around) * spread);
+            float yaw = Between(0f, Mathf.Tau), height = Between(0.06f, 0.15f), halfWidth = Between(0.0045f, 0.0075f);
+            Vector3 side = new(MathF.Cos(yaw), 0f, MathF.Sin(yaw)), bend = new(-side.Z, 0f, side.X);
+            float lean = height * Between(0.3f, 1.1f), tone = Between(0f, 1f);
+            int first = vertices.Count;
+            void Add(float t, float sign)
+            {
+                float width = halfWidth * (1f - 0.6f * MathF.Pow(t, 1.5f)) * sign;
+                Vector3 centre = root + bend * (lean * t * t) + Vector3.Up * (height * (1f - 0.25f * t * t) * t);
+                vertices.Add(centre + side * width);
+                normals.Add(bend);
+                uvs.Add(new Vector2(tone, t));
+                widths.Add(new Vector2(side.X, side.Z) * width);
+                across.Add(new Color(sign < 0f ? 0f : 1f, 0f, 0f));
+            }
+            foreach (float t in steps)
+            {
+                Add(t, -1f);
+                Add(t, 1f);
+            }
+            vertices.Add(root + bend * lean + Vector3.Up * (height * 0.75f));
+            normals.Add(bend);
+            uvs.Add(new Vector2(tone, 1f));
+            widths.Add(Vector2.Zero);
+            across.Add(new Color(0.5f, 0f, 0f));
+            for (int row = 0; row < 2; row++)
+            {
+                int a = first + row * 2;
+                indices.AddRange([a, a + 1, a + 2, a + 1, a + 3, a + 2]);
+            }
+            indices.AddRange([first + 4, first + 5, first + 6]);
+        }
+        global::Godot.Collections.Array arrays = [];
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        arrays[(int)Mesh.ArrayType.Color] = across.ToArray();
         arrays[(int)Mesh.ArrayType.TexUV] = uvs.ToArray();
         arrays[(int)Mesh.ArrayType.TexUV2] = widths.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = indices.ToArray();

@@ -11,6 +11,7 @@ uniform vec3 soil_color : source_color = vec3(0.29, 0.23, 0.16);    // terre à 
 global uniform sampler2D rg_grass_damage : filter_linear, repeat_disable;
 global uniform vec4 rg_grass_damage_window;       // origine X, origine Z, taille (m), texel (m)
 global uniform float rg_offroad_wetness;
+global uniform float rg_ground_tint;              // amplitude des plages de teinte du sol vues d'avion (grass.tint de materials_look.json) ; 0 : aucune
 #include "res://Track/WetGround.gdshaderinc"
 
 float grass_hash(vec2 p) {
@@ -71,7 +72,13 @@ vec3 grass_variation(vec3 base, vec2 world) {
 	vec3 col = mix(base, vec3(1.45, 1.12, 0.55) * luma, dry * 0.55);
 	col = mix(col, base * vec3(0.78, 1.04, 0.72), lush * 0.6);
 	float tufts = grass_noise(world * 3.1 + 5.0) * 0.6 + grass_noise(world * 8.7) * 0.4;
-	return col * (0.83 + 0.34 * tufts);
+	col *= 0.83 + 0.34 * tufts;
+	if (rg_ground_tint > 0.0) {
+		// Plages de centaines de mètres : plus sèches et claires, ou plus vertes et sombres (lisibles surtout vues d'avion).
+		float k = (grass_fbm(world * 0.0042 + 71.0) * 0.65 + grass_fbm(world * 0.013 + 13.0) * 0.35 - 0.5) * 2.0;
+		col *= 1.0 + rg_ground_tint * k * vec3(0.55, 0.3, -0.2);
+	}
+	return col;
 }
 
 // r : herbe couchée, g : terre à nu, ba : sens du passage (monde XZ). Neutre hors de la fenêtre.
