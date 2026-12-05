@@ -10,7 +10,7 @@ $Root = (Resolve-Path -LiteralPath $Root).ProviderPath.TrimEnd('\')
 $godotProject = Join-Path $Root 'src\clients\RacingGame.Client.Godot'
 $failed = 0
 
-foreach ($name in 'vehicles', 'stages', 'surfaces', 'vegetation') {
+foreach ($name in 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside') {
     $target = Join-Path $Root "content\$name"
     $link = Join-Path $godotProject $name
     if (-not (Test-Path -LiteralPath $target)) { Write-Output "content\$name absent : jonction ignoree."; continue }
