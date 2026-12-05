@@ -29,6 +29,7 @@ $stages = @($stages | Where-Object {
 
 Push-Location $repository
 $previousAppData = $env:APPDATA
+$previousUserData = $env:RACINGGAME_USERDATA
 try {
     & dotnet build RacingGame.sln -c Debug --nologo -p:UseSharedCompilation=false -v q
     if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation.' }
@@ -42,6 +43,8 @@ try {
     foreach ($stageId in $stages) {
         foreach ($stateId in $states) {
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "capture-track-$([guid]::NewGuid())")).FullName
+            # Reglages isoles : .NET ignore APPDATA, seul RACINGGAME_USERDATA detourne le dossier de reglages.
+            $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
             $log = Join-Path $env:APPDATA 'capture.log'
             $extra = @()
             if ($Debug) { $extra += @('--debug', $Debug) }
@@ -53,6 +56,7 @@ try {
             $code = $LASTEXITCODE
             $ErrorActionPreference = 'Stop'
             $env:APPDATA = $previousAppData
+            $env:RACINGGAME_USERDATA = $previousUserData
             # Le journal peut etre rempli apres la sortie du processus : attente bornee (60 s) de la confirmation ou d'une erreur.
             $deadline = [DateTime]::UtcNow.AddSeconds(60)
             while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern 'CAPTURE OK', 'SCRIPT ERROR', 'ERROR:' -Quiet))) { Start-Sleep -Milliseconds 200 }
@@ -113,5 +117,6 @@ catch {
 }
 finally {
     $env:APPDATA = $previousAppData
+    $env:RACINGGAME_USERDATA = $previousUserData
     Pop-Location
 }

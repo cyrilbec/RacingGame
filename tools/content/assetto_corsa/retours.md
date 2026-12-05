@@ -44,12 +44,17 @@ Règle d'ajout : un défaut déjà listé se complète, il ne se duplique pas. U
 | R32 | Véhicules, grues, logos au sol à moitié transparents | Shader `ksPerPixelReflection` sans mélange alpha importé à alpha 0,5 : clé `opaque` de `materials_look.json`. Les vitres et les bords de piste restent transparents | C11, Œil |
 | R33 | Traces de pneus noires ou maillages visuels en double | Clé `hiddenNodes` de `materials_look.json` (Daytona : `^SKIDS-`) | Œil |
 | R34 | Couche de gomme flottant 40 cm au-dessus de l'asphalte | Matériau `tyres_add2` : abaissé par le client. Tout autre calque flottant se traite de même | Œil, Essai |
-| R35 | Dégagements secs sous la pluie | La carte d'eau couvre ±12 m ; au-delà, film humide du client. Vérifier aussi les calques et l'herbe multicouche | Œil (planche mouillée) |
-| R36 | Herbe mouillée comme de la route | Multicouche d'herbe classée `road` par la cuisson : vérifier la liste `road` imprimée à l'étape cuisson | étape cuisson, Œil |
+| R35 | Dégagements secs sous la pluie | La carte d'eau couvre ±12 m ; au-delà, film humide du client. Vérifier aussi les calques et l'herbe multicouche À Road Atlanta, une dalle en béton sur la trajectoire (`RATL_CONC_PITS`) restait sèche : la cuisson ne classe pas `road` un matériau dont la plupart des sommets sont hors de la route ; clé `road` de `materials_look.json` | Œil (planche mouillée) : comparer la luminance sec et mouillé à celle de la route voisine |
+| R36 | Herbe mouillée comme de la route | Multicouche d'herbe classée `road` par la cuisson : vérifier la liste `road` imprimée à l'étape cuisson Sans effet visible sur `RATL_MAINGRASS` à Road Atlanta (`RATL_GRASS_DAMAGE` : à juger à l’essai) | étape cuisson, Œil |
 | R37 | Route qui s'estompe en angle rasant | Filtrage anisotrope appliqué par le client aux matériaux standard | Œil |
 | R38 | Arbres lointains qui scintillent | Textures de végétation sans mipmaps | V6 |
-| R39 | Arbres en cartes rendus en carrés translucides | Vu à Road Atlanta : remplacer les cartes par des arbres 3D (`vegetation.json`) ou corriger leur transparence | Œil |
-| R40 | Route brillante ou herbe grisâtre par temps sec | Vu à Road Atlanta, ouvert : comparer la planche sèche à celle d'un circuit livré | Œil |
+| R39 | Arbres en cartes rendus en carrés translucides | Vu à Road Atlanta : remplacer les cartes par des arbres 3D (`vegetation.json`) ou corriger leur transparence Les buissons restés en cartes (`alfie_bushes`, vert sombre dans le mod) sortent en cônes gris et mouchetures : ouvert, parqué. `MetallicSpecular = 0` réduit le gris (28,5 à 8,1 % à la pose mesurée) sans le supprimer ; alpha haché, normales et SSR non départagés. Autour des arbres 3D : halos de l’alpha haché dans le ciel, feuillage en traînées, bord net de la lisière gardée | Œil |
+| R40 | Route brillante ou herbe grisâtre par temps sec | Vu à Road Atlanta, ouvert : comparer la planche sèche à celle d'un circuit livré Comparé à Sebring dans la même session : route et herbe comparables ; herbe blanchie à contre-jour sous la pluie sur les deux. Reste à l’essai | Œil |
+| R41 | Panneau publicitaire rendu comme de l’herbe | Un nom en `grass` (`grass_ad_boards`) suffisait : les noms en `board`, `banner` ou `sponsor` sont exclus par le client | `verify_stage_materials.gd`, Œil |
+| R42 | Brins d’herbe à travers le vibreur | Herbe du mod 0,3 à 2,3 cm sous le vibreur : `GrassBlades` ne pose plus de touffe sous un vibreur de `road_materials.json` | `verify_stage_materials.gd`, Œil (vue `depart`) |
+| R43 | Rectangles pointillés dans le ciel autour des arbres lointains | Case d’atlas d’imposteur calculée en flottant : mipmap grossier lu, alpha moyen tramé. Corrigé dans `VegetationImpostor.gdshader` (case en entiers) ; tous les circuits en profitent | Œil |
+| R44 | Pointillés noirs au sol sous les arbres | Décalques d’ombre des cartes (alpha de 10/255 au plus) rendus en alpha haché : clé `hiddenNodes` (`^TREESHADOWS`) | Œil |
+| R45 | Faux défauts relevés par le juge | Communs avec Sebring : points noirs sur la route (billes de gomme), taches grises des vibreurs (usure de `KerbDetail.gdshaderinc`). Triangles sombres en vue haute : murs d’un passage inférieur | Œil : comparer à la planche de référence |
 
 ## Arbres 3D
 
@@ -60,6 +65,9 @@ Règle d'ajout : un défaut déjà listé se complète, il ne se duplique pas. U
 | R52 | `weldCards` pour les cartes en étoile ; `cardSpecies` à `null` classe par la forme ; `minHeightM` écarte les buissons |
 | R53 | Une essence nouvelle s'ajoute à la fin de `content/vegetation/species.json` |
 | R54 | Le script refuse un repère route/visuel incohérent : choisir `roadCheck` sur le matériau d'asphalte réel |
+| R55 | Arbres au pied dans le vide (cartes posées au-dessus du terrain, jusqu’à 3,2 m à Road Atlanta) : `snapToGroundM` (0,5). La planche ne les cadre pas : mesurer le sol sous chaque pied. Contrepartie : des pieds enterrés (89 au-delà de 0,6 m) |
+| R56 | La bibliothèque n’a aucun conifère : les pins en cartes sortent en `slender_oak`. À annoncer à l’essai |
+| R57 | Une lisière lointaine (`treeline`) reste en cartes ; le sol sous la forêt paraît pâle une fois les cartes retirées (ouvert, vues hautes) |
 
 ## Outillage et dépôt
 
@@ -71,5 +79,9 @@ Règle d'ajout : un défaut déjà listé se complète, il ne se duplique pas. U
 | R63 | Commande documentée différente du package livré | La recette JSON fait foi ; [check_recipes.py](check_recipes.py) la compare au package |
 | R64 | `.import` non suivis par git | Les `.import` du GLB et des textures se commitent avec le circuit |
 | R65 | Circuit absent d'un outil Godot | Captures, hauteurs et contrôle des arbres découvrent les circuits ; ne pas réintroduire de liste fermée |
-| R66 | Scénarios « json » ou « frontière » en échec après import | Listes de référence à compléter : voir C14. Ajouter une entrée, ne jamais modifier les existantes |
+| R66 | Scénarios « json » ou « frontière » en échec après import | Listes de référence à compléter (C14) : `python -I tools/content/assetto_corsa/register_stage.py <id>` ajoute les trois inscriptions, empreinte comprise. Compléter ensuite la section du README (layout, auteur, exclusions) |
 | R67 | « json » échoue sur `stage:daytona` | Préexistant sur `main` (82d1186) : empreinte non recalée après un réimport. Le message liste tous les écarts : lire la ligne du nouveau circuit ; tout autre écart vient de la branche. Retirer cette entrée une fois l'empreinte recalée |
+| R68 | Captures refusées (« réglages déjà utilisés par une autre partie ») ou réglages réels modifiés | .NET ignore `APPDATA` : tout script qui lance le client pose aussi `RACINGGAME_USERDATA` ; contrôle [test_godot_isolation.py](../../godot/test_godot_isolation.py) |
+| R69 | Arbres à demi tramés sur les captures | Image prise pendant le fondu des niveaux d’arbres après un saut de caméra : `capture_track_render.gd` attend 30 images |
+| R70 | Critère visuel chiffré impossible à reproduire | Le script de mesure de la recette n’avait pas été gardé : le ranger dans `artifacts/ac-validation/<id>/` avec la pose, le seuil et un témoin (même géométrie, texture brute) avant de fixer le critère |
+| R71 | « architecture », contrôle « taille des fichiers » en échec | Préexistant (`VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs`), sans lien avec un import. Retirer cette entrée une fois les fichiers découpés |

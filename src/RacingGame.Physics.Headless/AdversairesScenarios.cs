@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -187,13 +186,14 @@ internal static class AdversairesScenarios
             (PhysicsSession session, _) = Build(specs, new ManeuverDriver(maneuver, specs.SteeringRatio), 0f, opponents);
             for (int i = 0; i < warmUp; i++) session.Advance();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            long start = Stopwatch.GetTimestamp();
+            InfoTimingBench timer = InfoTimingBench.Start();
             for (int i = 0; i < measured; i++) session.Advance();
-            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            double microseconds = timer.Microseconds / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             if (count == 0) { baseline = microseconds; baselineBytes = bytes; }
-            Console.WriteLine($"    {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
-                (count == 0 ? "" : $", {(microseconds - baseline) / count:F2} µs par adversaire") + $", {bytes} octet(s) alloué(s) sur {measured} pas");
+            Console.WriteLine($"  ~ {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
+                (count == 0 ? "" : $", {(microseconds - baseline) / count:F2} µs par adversaire"));
+            Console.WriteLine($"    {count,2} adversaire(s) : {bytes} octet(s) alloué(s) sur {measured} pas");
             Require(bytes <= baselineBytes, $"{count} adversaire(s) : {bytes} octets alloués sur {measured} pas, {baselineBytes} sans adversaire");
         }
     }
@@ -212,11 +212,12 @@ internal static class AdversairesScenarios
                 PhysicsSession.DefaultOpponentWorkers(opponentCount));
             for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
             long before = GC.GetAllocatedBytesForCurrentThread();
-            long start = Stopwatch.GetTimestamp();
+            InfoTimingBench timer = InfoTimingBench.Start();
             for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
-            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            double microseconds = timer.Microseconds / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-            Console.WriteLine($"    CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
+            Console.WriteLine($"  ~ CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+            Console.WriteLine($"    CHARGE {hz} Hz : {bytes} octet(s) sur {measured} lots");
             Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots à {hz} Hz");
         }
     }
@@ -237,7 +238,8 @@ internal static class AdversairesScenarios
     }
 
     /// <summary>31 adversaires IA sur la spéciale de référence sous pluie, 2 000 Hz : répartis (≈ 150 m de station) puis en peloton (deux files, 8 m entre rangs).</summary>
-    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry)
+    /// <param name="label">« réparti » : voitures espacées sur le tour ; « peloton » : groupées devant le joueur.</param>
+    public static void CircuitLoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup dry, string label)
     {
         const int warmUp = 400, measured = 2000, opponentCount = 31, hz = 2000;
         StageSetup stage = dry.WithConditions(WeatherPresets.Create(WeatherPreset.Constant, 50f, 0, 1), InitialTrackWater.FromWeather, null);
@@ -249,32 +251,30 @@ internal static class AdversairesScenarios
         float playerStation = road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y)).Station;
         // Répartis : 150 m entre deux voitures, resserrés si la route est plus courte ; peloton : devant le joueur.
         float spread = MathF.Min(150f, (road.Length - 20f) / opponentCount);
-        foreach (string label in new[] { "réparti", "peloton" })
+        OpponentRequest[] opponents = new OpponentRequest[opponentCount];
+        for (int i = 0; i < opponentCount; i++)
         {
-            OpponentRequest[] opponents = new OpponentRequest[opponentCount];
-            for (int i = 0; i < opponentCount; i++)
-            {
-                VehicleSpawn spawn = label == "réparti"
-                    ? RoadPose(stage, player, 10f + spread * i, i % 2 == 0 ? 2f : -2f)
-                    : RoadPose(stage, player, playerStation + 40f + 8f * (i / 2), i % 2 == 0 ? -1.5f : 1.5f);
-                opponents[i] = new OpponentRequest(configuration, specs, spawn, null);
-            }
-            ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
-                DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
-            PhysicsSession session = composed.Session;
-            session.Reset(composed.Spawn);
-            for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
-            long parallelBefore = session.ParallelOpponentSteps, serialBefore = session.SerialOpponentSteps;
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            long start = Stopwatch.GetTimestamp();
-            for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
-            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
-            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-            Console.WriteLine($"    CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
-            Console.WriteLine($"    CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
-            session.Dispose();
-            Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots ({label})");
+            VehicleSpawn spawn = label == "réparti"
+                ? RoadPose(stage, player, 10f + spread * i, i % 2 == 0 ? 2f : -2f)
+                : RoadPose(stage, player, playerStation + 40f + 8f * (i / 2), i % 2 == 0 ? -1.5f : 1.5f);
+            opponents[i] = new OpponentRequest(configuration, specs, spawn, null);
         }
+        ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(hz),
+            DriverOverride: NewDriver(), RubberLevel: 1f, Opponents: opponents, OpponentDriverFactory: _ => NewDriver()));
+        PhysicsSession session = composed.Session;
+        session.Reset(composed.Spawn);
+        for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
+        long parallelBefore = session.ParallelOpponentSteps, serialBefore = session.SerialOpponentSteps;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        InfoTimingBench timer = InfoTimingBench.Start();
+        for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
+        double microseconds = timer.Microseconds / measured;
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        Console.WriteLine($"  ~ CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+        Console.WriteLine($"    CIRCUIT {label} : {bytes} octet(s) sur {measured} lots");
+        Console.WriteLine($"  ~ CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
+        session.Dispose();
+        Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots ({label})");
     }
 
     // ---- grille IA -------------------------------------------------------------------------------------------------

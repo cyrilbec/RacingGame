@@ -25,14 +25,16 @@ public sealed class HostUserData : IDisposable
 
     public static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown = null) => Open(content, window, isKeyDown, []);
 
-    /// <summary>Variante de vérification : backends de commandes fournis (périphériques simulés), sans matériel.</summary>
-    internal static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown, IReadOnlyList<IControlBackend> backends) =>
+    /// <summary>Variante de vérification : backends de commandes fournis (périphériques simulés), sans matériel ; horloge des appuis et de l'essai d'effet.</summary>
+    internal static HostUserData Open(HostContent content, nint window, Func<int, bool>? isKeyDown, IReadOnlyList<IControlBackend> backends,
+        TimeProvider? clock = null) =>
         new(content, new ControlsService(new ControlsServiceOptions
         {
             UserDataDirectory = content.UserDataDirectory,
             WindowHandle = window,
             IsKeyDown = isKeyDown,
             Backends = backends,
+            Clock = clock,
         }));
 
     public OptionCatalog Options { get; }

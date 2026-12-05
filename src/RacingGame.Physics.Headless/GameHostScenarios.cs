@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
@@ -23,7 +22,7 @@ internal static class GameHostScenarios
     public static void Verify()
     {
         string clientRoot = FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-gamehost-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-gamehost-"));
         Directory.CreateDirectory(userData);
         try { Run(clientRoot, userData); }
         finally
@@ -47,8 +46,10 @@ internal static class GameHostScenarios
     {
         VerifyNoLock(clientRoot);
         DirectoryContentStore store = new(clientRoot);
+        SteppedHost pace = new();
         HostOptions options = new()
         {
+            LoopOptions = pace.LoopOptions,
             Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Unreal),
             VehicleId = VehicleId,
             StageId = StageId,
@@ -64,7 +65,7 @@ internal static class GameHostScenarios
             Require(!host.IsRunning, "Create ne démarre rien : la boucle ne doit pas tourner");
             Require(host.VehicleId == VehicleId && host.Specs.WheelbaseMeters > 0f && host.Stage.Course.Road.Length > 0f,
                 "Create charge les spécifications et la spéciale");
-            host.Start();
+            using SteppedHost running = pace.Start(host);
             Require(host.IsRunning, "Start lance la boucle de simulation");
             Vector3 spawnForward = Vector3.Transform(Vector3.UnitX, host.Spawn.Orientation);
             Vector3 spawnStart = new EngineCoordinates(EngineAxes.Unreal).Position(host.Spawn.PositionMeters);
@@ -75,7 +76,6 @@ internal static class GameHostScenarios
             long previousTick = -1;
             long lastObserved = -1;
             Vector3 lastPosition = spawnStart;
-            Stopwatch clock = Stopwatch.StartNew();
             for (int i = 0; i < 120; i++)
             {
                 host.Tick(frame, ref view);
@@ -88,9 +88,8 @@ internal static class GameHostScenarios
                     observed.Add(latest);
                     lastObserved = latest.Tick;
                 }
-                // Espacées en temps réel : la boucle publie à 1 kHz pendant que le moteur présente à 60 Hz.
-                double wait = (i + 1) * frame - clock.Elapsed.TotalSeconds;
-                if (wait > 0) Thread.Sleep(TimeSpan.FromSeconds(wait));
+                // La boucle publie à 1 kHz pendant que le moteur présente à 60 Hz.
+                pace.Advance(frame);
             }
             Require(view.Version == FrameView.CurrentVersion && view.Version == 7u, $"Version = {view.Version} (attendu 7)");
             Require(previousTick > 100, $"la simulation doit avancer : dernier tick {previousTick}");
@@ -99,10 +98,15 @@ internal static class GameHostScenarios
                 $"la voiture doit avancer dans le sens de son cap (repère Unreal) : déplacement {travelled}, cap {forwardUnreal}");
 
             // Zéro allocation : 10 appels de chauffe, puis 1 000 appels.
-            for (int i = 0; i < 10; i++) host.Tick(frame, ref view);
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 1000; i++) host.Tick(frame, ref view);
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 0; i < 10; i++) pace.Image(frame, ref view);
+            long allocated = 0;
+            for (int i = 0; i < 1000; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                host.Tick(frame, ref view);
+                allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+                pace.Advance(frame);
+            }
             Require(allocated == 0, $"allocation : Tick a alloué {allocated} octets sur 1 000 appels (attendu 0)");
 
             VerifyBitIdentical(store, host, observed);

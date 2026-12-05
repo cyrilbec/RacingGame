@@ -16,9 +16,9 @@ internal static class CheckFilter
     public static bool Excluded(string name, string[] fragments) =>
         fragments.Any(fragment => name.Contains(fragment, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Message d'échec si le filtre n'a retenu aucun contrôle ; null sinon. Un lot RG_SHARD peut légitimement être vide.</summary>
-    public static string? NoMatchMessage(string[] fragments, int executed, int shardCount) =>
-        fragments.Length > 0 && executed == 0 && shardCount == 1
+    /// <summary>Message d'échec si le filtre n'a retenu aucun contrôle ; null sinon.</summary>
+    public static string? NoMatchMessage(string[] fragments, int executed) =>
+        fragments.Length > 0 && executed == 0
             ? $"RG_ONLY=\"{string.Join('|', fragments)}\" : aucun contrôle ne correspond (fragment mal orthographié ou contrôle renommé)"
             : null;
 }
@@ -33,11 +33,10 @@ internal static class CheckFilterScenarios
         Expect(CheckFilter.Matches("architecture : dépendances", fragments), "un fragment doit suffire, sans tenir compte de la casse");
         Expect(!CheckFilter.Matches("gomme : dépôt et rejeu", fragments), "un libellé sans fragment ne doit pas être retenu");
         Expect(CheckFilter.Matches("gomme : dépôt et rejeu", []), "sans filtre, tous les contrôles sont retenus");
-        Expect(CheckFilter.NoMatchMessage(fragments, 0, 1) is { } message && message.Contains("pluie|Architecture"),
+        Expect(CheckFilter.NoMatchMessage(fragments, 0) is { } message && message.Contains("pluie|Architecture"),
             "un filtre qui ne retient aucun contrôle doit échouer en nommant ses fragments");
-        Expect(CheckFilter.NoMatchMessage(fragments, 1, 1) is null, "un filtre qui retient un contrôle ne doit pas échouer");
-        Expect(CheckFilter.NoMatchMessage(fragments, 0, 3) is null, "un lot RG_SHARD vide ne doit pas échouer");
-        Expect(CheckFilter.NoMatchMessage([], 0, 1) is null, "sans filtre, aucun échec de correspondance");
+        Expect(CheckFilter.NoMatchMessage(fragments, 1) is null, "un filtre qui retient un contrôle ne doit pas échouer");
+        Expect(CheckFilter.NoMatchMessage([], 0) is null, "sans filtre, aucun échec de correspondance");
         Expect(CheckFilter.Excluded("IA : chrono optimal d’Imola", CheckFilter.Parse("IMOLA|ovale")), "RG_SKIP : un fragment exclut, sans tenir compte de la casse");
         Expect(!CheckFilter.Excluded("gomme : dépôt et rejeu", fragments) && !CheckFilter.Excluded("gomme", []), "RG_SKIP : rien n'est exclu sans fragment correspondant");
     }

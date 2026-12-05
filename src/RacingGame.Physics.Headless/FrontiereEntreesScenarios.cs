@@ -33,7 +33,7 @@ internal static class FrontiereEntreesScenarios
     public static void Verify()
     {
         VerifyTwins();
-        string root = Path.Combine(Path.GetTempPath(), "rg-frontiere-entrees-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-entrees-"));
         Directory.CreateDirectory(root);
         try
         {
@@ -74,7 +74,7 @@ internal static class FrontiereEntreesScenarios
 
     private static GameHost NewHost(string root, string? replayPath = null) => GameHost.Create(new HostOptions
     {
-        Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, Guid.NewGuid().ToString("N")), HostEngine.Godot),
+        Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, HeadlessEnvironment.UniqueName()), HostEngine.Godot),
         VehicleId = VehicleId,
         StageId = StageId,
         ReplayPath = replayPath,
@@ -284,8 +284,7 @@ internal static class FrontiereEntreesScenarios
         }
         long attempt = a.RequestedAttempt;
         a.Commands.Replay(new ReplayCommand(ReplayCommandKind.Restart));
-        DateTime limit = DateTime.UtcNow.AddSeconds(5);
-        while (a.RequestedAttempt == attempt && DateTime.UtcNow < limit) Thread.Sleep(5);
+        HeadlessEnvironment.Until(() => a.RequestedAttempt > attempt, "redémarrage : un nouvel essai est demandé");
         Require(a.RequestedAttempt > attempt, "redémarrage : un nouvel essai est demandé");
         Console.WriteLine($"  entrées : rejeu, {sequence.Length} commandes égales aux actions directes");
     }
@@ -297,21 +296,23 @@ internal static class FrontiereEntreesScenarios
         string path = Path.Combine(root, "entrees.rgreplay");
         foreach (string? replay in new[] { null, path })
         {
+            SteppedHost pace = new();
             using GameHost host = GameHost.Create(new HostOptions
             {
-                Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, Guid.NewGuid().ToString("N")), HostEngine.Godot),
+                LoopOptions = pace.LoopOptions,
+                Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, HeadlessEnvironment.UniqueName()), HostEngine.Godot),
                 VehicleId = VehicleId,
                 StageId = StageId,
                 ReplayPath = replay,
                 AudioBackendFactory = () => audio,
             });
-            host.Start();
+            using SteppedHost running = pace.Start(host);
             FrameView view = default;
             // Deux images : le pilote du rejeu suspend la boucle après la mise à jour audio de la première.
             void Check(bool paused, string label)
             {
-                host.Tick(Dt, ref view);
-                host.Tick(Dt, ref view);
+                pace.Image(Dt, ref view);
+                pace.Image(Dt, ref view);
                 Require(audio.Paused == paused, $"{label} : audio {(audio.Paused ? "en pause" : "actif")}");
             }
             HostAction pause = replay is null ? HostAction.BeginEditing : HostAction.ReplayTogglePause;

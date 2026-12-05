@@ -30,7 +30,7 @@ internal static class StageCatalog
                 StageMaterials.ApplyHiddenNodes(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.LowerTyreMarkLayer(visual);
                 StageMaterials.ApplySoil(visual);
-                StageMaterials.ApplyGrass(visual);
+                StageMaterials.ApplyGrass(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 if (StageMaterials.ApplyRoad(visual, GodotContentStore.ResPath(location.PackageDirectory)) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory));

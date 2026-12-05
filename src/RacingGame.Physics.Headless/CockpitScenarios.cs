@@ -314,7 +314,7 @@ internal static class CockpitScenarios
             !new VehicleUserSettings { ThrottleLevel = 0 }.IsDefault,
             "un réglage de cockpit modifié empêche la suppression de l’entrée, un décalage nul non");
 
-        string directory = Path.Combine(AppContext.BaseDirectory, "cockpit-test-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(AppContext.BaseDirectory, HeadlessEnvironment.UniqueName("cockpit-test-"));
         Directory.CreateDirectory(directory);
         try
         {

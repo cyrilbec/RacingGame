@@ -1,3 +1,4 @@
+using RacingGame.Physics.Headless;
 using RacingGame.Controls;
 using System.Numerics;
 using RacingGame.ForceFeedback;
@@ -413,7 +414,7 @@ internal static class ControlsScenarios
 
     private static void VerifyPersistence()
     {
-        string testData = Path.Combine(AppContext.BaseDirectory, "controls-test-" + Guid.NewGuid().ToString("N"));
+        string testData = Path.Combine(AppContext.BaseDirectory, HeadlessEnvironment.UniqueName("controls-test-"));
         DirectoryInfo directory = Directory.CreateDirectory(testData);
         try
         {

@@ -25,7 +25,7 @@ internal static class FrontiereGommeScenarios
     public static void Verify()
     {
         VerifyFolding();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-frontiere-gomme-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-gomme-"));
         Directory.CreateDirectory(userData);
         try { Run(GameHostScenarios.FindClientRoot(), userData); }
         finally
@@ -61,8 +61,10 @@ internal static class FrontiereGommeScenarios
 
     private static void Run(string clientRoot, string userData)
     {
+        SteppedHost pace = new();
         HostOptions options = new()
         {
+            LoopOptions = pace.LoopOptions,
             Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
             VehicleId = VehicleId,
             StageId = StageId,
@@ -95,11 +97,10 @@ internal static class FrontiereGommeScenarios
                 grid.Marbles[i] = offset > 4 && offset < 7 ? .9f : 0;
                 grid.Debris[i] = offset < -4 && offset > -7 ? .9f : 0;
             }
-        host.Start();
+        using SteppedHost running = pace.Start(host);
 
         // Le maillage se construit hors du thread du moteur : prêt peu après Compose.
-        DateTime limit = DateTime.UtcNow.AddSeconds(60);
-        while (!info.OverlayReady && DateTime.UtcNow < limit && !info.OverlayMesh.IsFaulted) Thread.Sleep(20);
+        HeadlessEnvironment.Until(() => info.OverlayReady || info.OverlayMesh.IsFaulted, "OverlayReady après la construction du maillage");
         Require(info.OverlayReady, "OverlayReady après la construction du maillage");
 
         FrameView view = default;
@@ -107,7 +108,6 @@ internal static class FrontiereGommeScenarios
         int rubberChecks = 0, waterChecks = 0;
         bool Compared(bool rubberSide)
         {
-            host.Tick(frame, ref view);
             if (view.Version == 0) return false;
             if (rubberSide)
             {
@@ -125,20 +125,27 @@ internal static class FrontiereGommeScenarios
             Require(expectedWater.Any(b => b != 0), "eau : texture non vide");
             return true;
         }
-        limit = DateTime.UtcNow.AddSeconds(60);
-        while ((rubberChecks < 3 || waterChecks < 3) && DateTime.UtcNow < limit)
+        HeadlessEnvironment.Until(() =>
         {
+            // Comparaison entre l'image et l'avance du temps : la boucle attend, la publication copiée est la dernière.
+            host.Tick(frame, ref view);
             if (Compared(true)) rubberChecks++;
             if (Compared(false)) waterChecks++;
-            Thread.Sleep(10);
-        }
+            pace.Advance(frame);
+            return rubberChecks >= 3 && waterChecks >= 3;
+        }, "textures de gomme et d'eau comparées trois fois chacune");
         Require(rubberChecks >= 3 && waterChecks >= 3, $"textures comparées : gomme {rubberChecks}, eau {waterChecks}");
 
         // Zéro allocation sur le thread du moteur, révisions comprises.
-        for (int i = 0; i < 20; i++) host.Tick(frame, ref view);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 600; i++) host.Tick(frame, ref view);
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        for (int i = 0; i < 20; i++) pace.Image(frame, ref view);
+        long allocated = 0;
+        for (int i = 0; i < 600; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            host.Tick(frame, ref view);
+            allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+            pace.Advance(frame);
+        }
         Require(allocated == 0, $"Tick a alloué {allocated} octets sur 600 appels (attendu 0)");
     }
 

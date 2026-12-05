@@ -85,6 +85,28 @@ internal static class SurfaceFamilies
     }
 
     /// <summary>
+    /// Clé facultative <c>road</c> : expression des matériaux en dur que la cuisson n'a pas classés en route (majorité de
+    /// leurs sommets hors de la route : béton partagé avec les stands) et qui doivent en recevoir l'état. Absente ou invalide : null.
+    /// </summary>
+    internal static Regex? ReadRoad(string packageDirectory)
+    {
+        string path = packageDirectory.PathJoin(FileName);
+        if (!FileAccess.FileExists(path)) return null;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            return root.TryGetProperty("road", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
+                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
+        {
+            GD.PushWarning($"{path}: road is unreadable: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Clé facultative <c>hiddenNodes</c> : expression des noms de nœuds du GLB à masquer (maillages visuels en double).
     /// Absente ou invalide : null.
     /// </summary>

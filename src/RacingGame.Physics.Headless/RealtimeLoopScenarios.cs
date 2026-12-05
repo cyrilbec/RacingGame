@@ -9,14 +9,15 @@ namespace RacingGame.Physics.Headless;
 
 internal static class RealtimeLoopScenarios
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    // Délai de garde contre un blocage : aucun verdict n'en dépend (horloge virtuelle, attentes sur un état de la boucle).
+    private static readonly TimeSpan Timeout = HeadlessEnvironment.Guard;
 
     public static void ResetAndStop()
     {
         using ManualResetEventSlim stepEntered = new();
         using ManualResetEventSlim allowSteps = new();
         GatedSolver solver = new(stepEntered, allowSteps);
-        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver),
+        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver) { Clock = new VirtualClock(free: true) },
             new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
 
         loop.Start();
@@ -32,12 +33,12 @@ internal static class RealtimeLoopScenarios
 
             allowSteps.Set();
             PublishedStep step = default;
-            Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out step), Timeout),
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out step)),
                 $"aucune publication reçue après le reset ({loop.TakeFailure()})");
             Require(step.Attempt == 2 && step.SimulationTimeSeconds == step.Tick / (double)PhysicsSession.ReferenceFrequencyHz &&
                 step.Vehicle.State.Orientation == Quaternion.Identity, "publication incomplète ou mauvais essai");
             SteeringTorqueSample torque = default;
-            Require(SpinWait.SpinUntil(() => loop.TryReadSteeringTorque(out torque) && torque.IsValid, Timeout)
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadSteeringTorque(out torque) && torque.IsValid)
                 && torque.Attempt == 2 && torque.Tick > 0 && torque.Timestamp > 0 && torque.SteeringWheelTorqueNm == 2f,
                 "le lecteur de rendu ne doit pas consommer le canal FFB");
         }
@@ -56,7 +57,7 @@ internal static class RealtimeLoopScenarios
         using ManualResetEventSlim stepEntered = new();
         using ManualResetEventSlim allowSteps = new();
         GatedSolver solver = new(stepEntered, allowSteps);
-        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver),
+        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver) { Clock = new VirtualClock(free: true) },
             new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
 
         loop.Start();
@@ -67,9 +68,9 @@ internal static class RealtimeLoopScenarios
             Require(loop.IsPaused && !loop.TryReadSteeringTorque(out _), "la demande de pause doit couper le flux FFB immédiatement");
             allowSteps.Set();
             PublishedStep frozen = default;
-            Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out frozen) && frozen.Tick == 1, Timeout),
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out frozen) && frozen.Tick == 1),
                 "le pas déjà engagé doit se terminer avant la pause");
-            Thread.Sleep(25);
+            HeadlessEnvironment.Until(() => loop.IsParked, "la boucle doit attendre la reprise");
             Require(frozen.SimulationTimeSeconds == PhysicsSession.ReferenceStepSeconds && !loop.TryReadLatest(out _),
                 "la pause doit figer la simulation et son chrono au dernier pas terminé");
 
@@ -79,8 +80,8 @@ internal static class RealtimeLoopScenarios
             Require(!loop.IsPaused && stepEntered.Wait(Timeout), "le solveur doit commencer le pas suivant à la reprise");
             Require(!loop.TryReadSteeringTorque(out _), "la reprise attend un nouvel échantillon de couple");
             allowSteps.Set();
-            Require(SpinWait.SpinUntil(() => loop.TryReadSteeringTorque(out var sample) && sample.IsValid &&
-                sample.Tick > frozen.Tick && sample.Attempt == frozen.Attempt, Timeout),
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadSteeringTorque(out var sample) && sample.IsValid &&
+                sample.Tick > frozen.Tick && sample.Attempt == frozen.Attempt),
                 "le couple doit reprendre avec un nouveau pas du même essai");
             loop.SetPaused(true);
         }
@@ -98,20 +99,24 @@ internal static class RealtimeLoopScenarios
         using ManualResetEventSlim entered = new();
         using ManualResetEventSlim release = new();
         GatedSolver solver = new(entered, release);
+        // Horloge virtuelle libre : le premier pas « dure » 40 ms (temps consommé pendant qu'il est bloqué), sans attente réelle.
+        VirtualClock clock = new(free: true);
         RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver, rate: rate),
-            new VehicleSpawn(Vector3.Zero, Quaternion.Identity), new(MaxCatchUpBatches: catchUpLimit));
+            new VehicleSpawn(Vector3.Zero, Quaternion.Identity), new(MaxCatchUpBatches: catchUpLimit, Clock: clock));
         loop.Start();
         try
         {
             Require(entered.Wait(Timeout), "le pas à 400 Hz doit commencer");
-            Thread.Sleep(40);
+            clock.Consume(clock.Ticks(.040));
             loop.SetPaused(true); // Observe only the first batch, including its deadline accounting.
             release.Set();
 
             RealtimeLoopMetrics metrics = default;
-            Require(SpinWait.SpinUntil(() => (metrics = loop.Metrics).Samples == 1, Timeout),
+            Require(HeadlessEnvironment.Wait(() => (metrics = loop.Metrics).Samples == 1),
                 "le lot retardé doit être comptabilisé");
             long lateBatches = (long)(metrics.MaxLatenessMs / (rate.StepSeconds * 1000d));
+            // 40 ms de calcul pour une échéance à 2,5 ms : 37,5 ms de retard, soit 15 lots, dont 4 rattrapables.
+            Require(lateBatches == 15, $"retard attendu de 15 lots (37,5 ms), mesuré {metrics.MaxLatenessMs:F3} ms");
             Require(lateBatches > catchUpLimit && metrics.CatchUpBatches == 1 &&
                 metrics.DroppedBatches == lateBatches - catchUpLimit,
                 $"retard de {lateBatches} lots : {metrics.DroppedBatches} abandonnés, {metrics.CatchUpBatches} début de rattrapage, attendu {lateBatches - catchUpLimit} et 1");
@@ -124,18 +129,20 @@ internal static class RealtimeLoopScenarios
         using ManualResetEventSlim entered = new();
         using ManualResetEventSlim release = new(true);
         GatedSolver solver = new(entered, release);
+        VirtualClock clock = new();
         RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver, rate: new SimulationRate(400)),
-            new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
+            new VehicleSpawn(Vector3.Zero, Quaternion.Identity), new(Clock: clock));
         loop.Start();
         try
         {
-            Require(SpinWait.SpinUntil(() => loop.PublishedBatches > 0, Timeout), "le premier lot doit être publié");
-            Thread.Sleep(1200);
+            // 1,2 s virtuelles : une fenêtre d'une seconde est terminée, la suivante commencée.
+            clock.Run(1.2);
             loop.SetPaused(true);
-            Thread.Sleep(25);
+            clock.Release();
+            HeadlessEnvironment.Until(() => loop.IsParked, "la boucle doit attendre la reprise");
             RealtimeLoopMetrics first = loop.Metrics;
             RealtimeLoopMetrics next = loop.Metrics;
-            Require(first.WindowComplete && first.Samples > 0 && next == first,
+            Require(first.WindowComplete && first.Samples == 400 && first.AchievedHz == 400d && next == first,
                 $"lectures successives de la fenêtre terminée : {first.AchievedHz:F1} Hz ({first.Samples} pas), puis {next.AchievedHz:F1} Hz ({next.Samples} pas)");
         }
         finally { Require(loop.Stop(Timeout), "arrêt invalide après lecture des métriques"); }
@@ -149,7 +156,7 @@ internal static class RealtimeLoopScenarios
             using ManualResetEventSlim entered = new();
             using ManualResetEventSlim release = new();
             GatedSolver solver = new(entered, release);
-            RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver, rate: rate),
+            RealtimePhysicsLoop loop = new(new PhysicsSession(solver, solver, rate: rate) { Clock = new VirtualClock(free: true) },
                 new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
             loop.Start();
             try
@@ -158,13 +165,13 @@ internal static class RealtimeLoopScenarios
                 loop.SetPaused(true);
                 release.Set();
                 PublishedStep step = default;
-                Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out step) && step.Tick == rate.SubStepsPerBatch, Timeout),
+                Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out step) && step.Tick == rate.SubStepsPerBatch),
                     $"aucune publication à {hz} Hz");
                 Require(step.SimulationTimeSeconds == rate.StepSeconds * rate.SubStepsPerBatch && loop.RequestedFrequencyHz == hz,
                     $"conversion du temps invalide à {hz} Hz");
                 loop.SetPaused(false);
                 loop.QueueReset();
-                Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out var reset) && reset.Attempt == 2, Timeout),
+                Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out var reset) && reset.Attempt == 2),
                     $"reset invalide à {hz} Hz");
             }
             finally { release.Set(); Require(loop.Stop(Timeout), $"arrêt invalide à {hz} Hz"); }
@@ -182,19 +189,14 @@ internal static class RealtimeLoopScenarios
         SimulationRate rate = new(2000);
         Require(rate.SubStepsPerBatch == 2 && rate.BatchFrequencyHz == 1000, $"2 000 Hz doit donner des lots de 2 pas à 1 000 Hz ({rate.SubStepsPerBatch} pas, {rate.BatchFrequencyHz} Hz)");
 
-        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
-        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
-        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, new FixedCommands(), rate: rate), spawn);
-        loop.Start();
-        try
-        {
-            Thread.Sleep(TimeSpan.FromSeconds(2.15)); // La deuxième fenêtre d'une seconde est en régime établi.
-            RealtimeLoopMetrics metrics = loop.Metrics;
-            Console.WriteLine($"  2 000 Hz temps réel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
-            Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");
-            Require(metrics.DroppedBatches == 0, $"aucun lot abandonné attendu ({metrics.DroppedBatches})");
-        }
-        finally { Require(loop.Stop(Timeout), "arrêt invalide après mesure à 2 000 Hz"); }
+        // Cadencement en temps virtuel : 2,15 s d'échéances, la deuxième fenêtre d'une seconde est en régime établi. La cadence
+        // réellement tenue par la machine se mesure au banc (RealtimeBench.Physics2000HzRealtime, mêmes seuils).
+        VirtualClock clock = new();
+        RealtimeLoopMetrics metrics = Measure2000Hz(solver, specs, rate, clock, () => clock.Run(2.15), clock.Release);
+        Console.WriteLine($"  2 000 Hz, temps virtuel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
+        Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");
+        Require(metrics.AchievedBatchHz == 1000d, $"1 000 lots par seconde attendus, mesurés {metrics.AchievedBatchHz:F1}");
+        Require(metrics.DroppedBatches == 0, $"aucun lot abandonné attendu ({metrics.DroppedBatches})");
 
         foreach (int hz in new[] { 2000, 400 })
         {
@@ -208,26 +210,22 @@ internal static class RealtimeLoopScenarios
         }
     }
 
-    public static void MeasureRealTimeRates(VehicleSpecs specs)
+    internal static RealtimeLoopMetrics Measure2000Hz(VehicleSimulator solver, VehicleSpecs specs, SimulationRate rate, TimeProvider clock,
+        Action elapse, Action release)
     {
-        foreach (int hz in new[] { 400, 800, 1000, 2000 })
+        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(solver, new FixedCommands(), rate: rate), spawn, new(Clock: clock));
+        loop.Start();
+        try
         {
-            SimulationRate rate = new(hz);
-            FlatTrack track = new(SurfaceType.TarmacDry);
-            VehicleSimulator solver = new(new SimulationSetup(specs, track));
-            IDriverCommandSource commands = new FixedCommands();
-            float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
-            VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
-            RealtimePhysicsLoop loop = new(new PhysicsSession(solver, commands, rate: rate), spawn);
-            loop.Start();
-            try
-            {
-                Thread.Sleep(TimeSpan.FromSeconds(1.5));
-                RealtimeLoopMetrics metrics = loop.Metrics;
-                Require(metrics.Samples > 0, $"aucune métrique temps réel à {hz} Hz");
-                Console.WriteLine($"  cadence temps réel {hz} Hz : {metrics.AchievedHz:F0} pas/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, échéances tardives {metrics.LateDeadlines}, retard moyen/max {metrics.AverageLatenessMs:F3}/{metrics.MaxLatenessMs:F3} ms");
-            }
-            finally { Require(loop.Stop(Timeout), $"arrêt invalide après mesure à {hz} Hz"); }
+            elapse();
+            return loop.Metrics;
+        }
+        finally
+        {
+            release();
+            Require(loop.Stop(Timeout), "arrêt invalide après mesure à 2 000 Hz");
         }
     }
 
@@ -243,23 +241,29 @@ internal static class RealtimeLoopScenarios
         PhysicsSession NewSession() => new(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))),
             new RampCommands());
 
+        // Temps virtuel : 400 ms d'échéances exactement, quelle que soit la charge de la machine.
         (PublishedStep Step, double Scale) Run(double scale)
         {
-            RealtimePhysicsLoop loop = new(NewSession(), spawn) { TimeScale = scale };
+            VirtualClock clock = new();
+            RealtimePhysicsLoop loop = new(NewSession(), spawn, new(Clock: clock)) { TimeScale = scale };
             Require(loop.TimeScale == scale, $"l'échelle {scale} doit être conservée");
             loop.Start();
             try
             {
-                Thread.Sleep(WarmupMilliseconds);
+                clock.Run(WarmupMilliseconds / 1000d);
                 loop.SetPaused(true);
-                Thread.Sleep(40);
+                clock.Release();
+                HeadlessEnvironment.Until(() => loop.IsParked, $"la boucle doit attendre la reprise à l'échelle {scale}");
                 PublishedStep step = default;
-                Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out step), Timeout), $"aucune publication à l'échelle {scale}");
-                Thread.Sleep(20);
+                Require(loop.TryReadLatest(out step), $"aucune publication à l'échelle {scale}");
                 Require(!loop.TryReadLatest(out _), "la pause doit figer la simulation : aucune publication nouvelle");
                 return (step, scale);
             }
-            finally { Require(loop.Stop(Timeout), $"arrêt invalide à l'échelle {scale}"); }
+            finally
+            {
+                clock.Release();
+                Require(loop.Stop(Timeout), $"arrêt invalide à l'échelle {scale}");
+            }
         }
 
         PublishedStep slow = Run(.25).Step, normal = Run(1).Step, fast = Run(4).Step, faster = Run(2).Step;

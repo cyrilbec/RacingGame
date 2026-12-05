@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -433,7 +432,8 @@ internal static class SuspensionIntegrationScenarios
         // No allocation per step, steered and driven, with the guided wheels.
         (long bytes, double microseconds) = Cost(guided);
         (long legacyBytes, double legacyMicroseconds) = Cost(legacy);
-        Console.WriteLine($"  4 000 pas à 2 000 Hz : roues guidées {bytes} octet, {F(microseconds, "F1")} µs par pas ; guide coulissant {legacyBytes} octet, {F(legacyMicroseconds, "F1")} µs");
+        Console.WriteLine($"  ~ 4 000 pas à 2 000 Hz : {F(microseconds, "F1")} µs par pas (roues guidées), {F(legacyMicroseconds, "F1")} µs (guide coulissant)");
+        Console.WriteLine($"  4 000 pas à 2 000 Hz : roues guidées {bytes} octet ; guide coulissant {legacyBytes} octet");
         Require(bytes == 0, $"les roues guidées ont alloué {bytes} octets en 4 000 pas");
     }
 
@@ -444,9 +444,9 @@ internal static class SuspensionIntegrationScenarios
         DriverInputs inputs = new() { RequestedGear = 2, Throttle = .8f, SteeringWheelAngleRad = .3f };
         for (int i = 0; i < 2000; i++) sim.Step(1f / 2000f, in inputs);
         long before = GC.GetAllocatedBytesForCurrentThread();
-        long ticks = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         for (int i = 0; i < 4000; i++) sim.Step(1f / 2000f, in inputs);
-        double microseconds = Stopwatch.GetElapsedTime(ticks).TotalMilliseconds * 1000 / 4000;
+        double microseconds = timer.Microseconds / 4000;
         return (GC.GetAllocatedBytesForCurrentThread() - before, microseconds);
     }
 

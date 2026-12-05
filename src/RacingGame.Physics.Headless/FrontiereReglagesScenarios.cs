@@ -23,7 +23,7 @@ internal static class FrontiereReglagesScenarios
     public static void Verify()
     {
         VerifyTwins();
-        string root = Path.Combine(Path.GetTempPath(), "rg-frontiere-reglages-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-reglages-"));
         Directory.CreateDirectory(root);
         try
         {

@@ -1,3 +1,4 @@
+using RacingGame.Physics.Headless;
 using RacingGame.Controls;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -119,7 +120,7 @@ internal static class CommandMappingScenarios
 
     private static void Session()
     {
-        string dir = Path.Combine(AppContext.BaseDirectory, "vehicle-session-test-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(AppContext.BaseDirectory, HeadlessEnvironment.UniqueName("vehicle-session-test-"));
         Directory.CreateDirectory(dir);
         try
         {

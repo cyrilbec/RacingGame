@@ -43,6 +43,8 @@ def main():
     if KINDS[args.species] == "palm":
         import palm
         mats, seam = palm.make_materials(args.species, idx, out_dir, module.PARAMS)
+    elif hasattr(module, "make_materials"):
+        mats, seam = module.make_materials(args.species, idx, out_dir)
     else:
         mats, seam = C.make_materials(args.species, idx, out_dir, module.PARAMS)
     print(f"[vegetation] textures écrites, raccord écorce {seam:.2f}")

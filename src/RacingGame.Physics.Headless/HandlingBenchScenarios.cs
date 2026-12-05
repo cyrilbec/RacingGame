@@ -1,5 +1,4 @@
 using RacingGame.Physics.Configuration;
-using System.Diagnostics;
 using System.Globalization;
 using RacingGame.Physics.Contracts;
 
@@ -43,19 +42,19 @@ internal static class HandlingBenchScenarios
     }
 
     /// <summary>Calcul d'un groupe, partagé par le rapport et par le scénario des bandes.</summary>
-    internal static void RunGroup(string group, string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load)
+    internal static void RunGroup(string group, string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load, int? wetPart = null)
     {
         switch (group)
         {
             case "dry": Dry(vehicle, configuration); break;
-            case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration); break;
+            case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration, wetPart); break;
             default: WetCalibrationBenchScenarios.Qss(vehicle, configuration, load); break;
         }
     }
 
     private static void Dry(string vehicle, VehicleConfiguration configuration)
     {
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
         UndersteerResult radius = HandlingBench.UndersteerConstantRadius(specs, 40f, 0, null), speed = HandlingBench.UndersteerConstantSpeed(specs, 150f * Kph, 0, null);
@@ -68,7 +67,7 @@ internal static class HandlingBenchScenarios
         Line(bands, "D9", step.YawOvershoot * 100f);
         Line(bands, "D10", step.LatLagS);
         WetCalibrationBenchScenarios.DryRest(vehicle, specs);
-        Console.WriteLine(string.Create(C, $"DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE dry {timer.Seconds:F1}"));
     }
 
     /// <summary>Valeurs mesurées recueillies par <see cref="Line"/> quand un scénario les demande (même calcul que le rapport).</summary>

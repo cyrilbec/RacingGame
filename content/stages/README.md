@@ -6,7 +6,7 @@ Pour intégrer un circuit à partir d’un GLB, suivez le [toolkit d’intégrat
 
 ## Architecture et comportement en jeu
 
-Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre quatre spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json) et [Long Beach](long_beach/stage.json).
+Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre cinq spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json), [Long Beach](long_beach/stage.json) et [Road Atlanta](road_atlanta/stage.json).
 
 ### Données d’une spéciale
 
@@ -23,7 +23,7 @@ Les noms ci-dessous sont ceux des packages fournis. Le manifeste référence par
 | `rubber.bin`, `water.bin` | Cartes de gomme (RRB1) et de drainage (RWB1), référencées par `rubber.map` et `water.map`. Voir [Gomme optionnelle](#gomme-optionnelle) et [Eau et drainage optionnels](#eau-et-drainage-optionnels). |
 | `far_height.bin` | Champ de hauteur des ombres lointaines, cuit par `tools/godot/bake-far-height.ps1`. Voir [Ombres lointaines](../../src/clients/RacingGame.Client.Godot/Track/README.md#ombres-lointaines). |
 | `road_materials.json` | Matériaux de route (`road`) et de vibreur (`kerb`) du GLB, avec leurs `TEXCOORD_1` cuits par [bake_road_uv.py](../../tools/content/road_uv/bake_road_uv.py). Lu par `StageMaterials.ApplyRoad`. Voir [État de route dans les matériaux](../../src/clients/RacingGame.Client.Godot/Track/README.md#état-de-route-dans-les-matériaux). |
-| `materials_look.json` | Écrit à la main : classe les matériaux opaques en familles (béton, métal, pneus) par regex. Voir [Familles de matériaux et feuillage](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage). |
+| `materials_look.json` | Écrit à la main : classe les matériaux opaques en familles (béton, métal, pneus) par regex ; clés facultatives `opaque`, `hiddenNodes` et `road`. Voir [Familles de matériaux et feuillage](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage). |
 | `materials.json`, `materials/` | Paramètres et textures des sols multicouches d’un circuit Assetto Corsa. Voir [Shaders Assetto Corsa](#shaders-assetto-corsa-sols-multicouches). |
 | `vegetation.json` | Arbres 3D qui remplacent des cartes d’arbres. Voir [Arbres 3D](#arbres-3d). |
 | `kerbs.json` | Bandes de vibreurs à dents (facultatif). Chaque bande donne son axe (`points`, repère physique), sa demi-largeur, son pas (`pitchMeters`) et sa hauteur (`heightMeters`) ; les dents sont moyennées sur l’empreinte du pneu. Contrat : [profil des dents](../../docs/plans/58-details-bord-piste/contrat-profil.md). |
@@ -40,7 +40,7 @@ Le rendu, le contact et le chrono s’appuient sur trois données distinctes qui
 - `replacesMaterials` : noms des matériaux de carte retirés du décor.
 - `trees` : un objet par arbre, avec `species` (identifiant de [content/vegetation/species.json](../vegetation/README.md) ; le modèle est `content/vegetation/<species>/<species>_v<variant>.glb`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
 
-[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe. Trois clés facultatives de sa configuration ajustent ce traitement : `weldCards` soude les sommets de même position (cartes en étoile), une valeur `null` dans `cardSpecies` fait classer le matériau par la forme de ses cartes (`thresholds`), et `clearanceM` remplace la demi-largeur de `rubber` dans le dégagement.
+[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe. Quatre clés facultatives de sa configuration ajustent ce traitement : `weldCards` soude les sommets de même position (cartes en étoile), une valeur `null` dans `cardSpecies` fait classer le matériau par la forme de ses cartes (`thresholds`), `clearanceM` remplace la demi-largeur de `rubber` dans le dégagement, et `snapToGroundM` (mètres) descend sur le sol visible un pied qui le surplombe de plus que cette valeur (cartes posées au-dessus du terrain ; le rapport donne `snappedToGround` et `maxDropM`).
 
 ### De la découverte au départ
 
@@ -109,6 +109,18 @@ Commande (depuis la racine du dépôt ; options dans la recette [long_beach.json
 Exclusions : `audio.kn5` et les commissaires animés `official_talking`, `official_walking`, `official_sitting` (sans rôle dans le package) ; `physics_road_surface.kn5`, dont les triangles tombent, après sa `POSITION`, à 578 m sous la route (écart vertical médian). `bridge_lights.kn5` et `brake-markers.kn5`, cités par le mod, en sont absents.
 
 Avertissements retenus : aucun. Aucune clé de surface inconnue et aucun maillage abandonné.
+
+## Road Atlanta
+
+Circuit fermé (layout `full`, mode `loop`) importé du mod `jr_road_atlanta_2022` (auteur : JohnR, licence à vérifier : [attribution.json](road_atlanta/attribution.json)). La boucle fait 4 086 m (fiche du mod : 4 088 m). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 357 m et 3 272 m, l’arrivée à 4 086 m ; la demi-largeur des portes est de 21 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json` et `materials.json` (sols multicouches). Le GLB visuel et ses textures ne sont pas versionnés (ignorés par git).
+
+Commande (depuis la racine du dépôt ; options dans la recette [road_atlanta.json](../../tools/content/assetto_corsa/recipes/road_atlanta.json)) :
+
+```powershell
+./tools/content/assetto_corsa/import-ac-track.ps1 -Recipe road_atlanta -ImportGodot
+```
+
+Exclusions : deux fichiers de commissaires du mod, absents du package. Cinq clés de surface sont confirmées par la recette.
 
 ## Importer un circuit Assetto Corsa
 

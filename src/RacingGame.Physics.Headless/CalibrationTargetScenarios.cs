@@ -10,17 +10,19 @@ internal static class CalibrationTargetScenarios
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
 
     /// <summary>Mesure le groupe comme <c>--calibrate-real</c> puis exige chaque bande ; toutes les bandes hors sont listées dans un seul échec.</summary>
-    public static void Verify(string vehicleFolder, VehicleConfiguration configuration, string group, Func<string, VehicleConfiguration> load)
+    /// <param name="wetPart">Groupe <c>wet</c> scindé : 0 les bandes du slick, 1 les autres ; null le groupe entier.</param>
+    public static void Verify(string vehicleFolder, VehicleConfiguration configuration, string group, Func<string, VehicleConfiguration> load, int? wetPart = null)
     {
         List<(string Id, float Value)> values = [];
         HandlingBenchScenarios.Sink = values;
-        try { HandlingBenchScenarios.RunGroup(group, vehicleFolder, configuration, load); }
+        try { HandlingBenchScenarios.RunGroup(group, vehicleFolder, configuration, load, wetPart); }
         finally { HandlingBenchScenarios.Sink = null; }
 
         List<string> failures = [];
         foreach (CalibrationTargets.Band band in CalibrationTargets.For(vehicleFolder))
         {
             if (band.Group != group || CalibrationTargets.Informative.Contains((vehicleFolder, band.Id))) continue;
+            if (wetPart is { } part && WetCalibrationBenchScenarios.SlickWetBands.Contains(band.Id) != (part == 0)) continue;
             bool found = false;
             foreach ((string id, float value) in values)
             {

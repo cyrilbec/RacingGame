@@ -1,0 +1,35 @@
+# Chantier « arbres HD » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : refaire `laurel_oak`, `slender_oak`, `washingtonia` et `sabal` avec le procédé HD du chêne de Virginie, un prompt par arbre, d'après les photos de l'utilisateur.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 59-arbres-hd
+
+## Règles communes
+
+- Photos d'un arbre à déposer avant son prompt dans `C:\Projets\RacingGame-ressources\references\arbres\<essence>\` ; absentes : `Bloqué (information manquante)`, les autres arbres continuent.
+- Un seul prompt à la fois (une instance de Blender et de Godot).
+- Chaque arbre terminé est livré dans `main` par son prompt, puis poussé (demande de l'utilisateur ; exception à « jamais sur main »).
+- Validation : exception à `AGENTS.md` ; ce plan : ni suite headless complète ni `verify-quick`, même en finalisation.
+- Aspect jugé sur la planche Blender, sans capture en jeu ; l'utilisateur juge en jeu.
+
+## Contrats figés
+
+- [contrat-procede.md](contrat-procede.md) : règles du procédé, budgets, dimensions, textures, leçons de rendu.
+- [contrat-arbre.md](contrat-arbre.md) : déroulé d'un arbre, photos, contrôles, livraison dans `main`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Socle feuillu et contrôle végétation](prompt-01.md) — À faire
+- [Prompt 02 — Chêne laurier](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 03 — Chêne élancé](prompt-03.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 04 — Washingtonia et socle palmier](prompt-04.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 05 — Sabal](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 02, 03, 05

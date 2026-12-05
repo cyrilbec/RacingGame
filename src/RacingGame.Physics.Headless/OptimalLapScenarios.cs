@@ -13,9 +13,12 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class OptimalLapScenarios
 {
+    /// <summary>Options dont l'horloge est figée : la recherche ne s'arrête jamais sur la durée, seulement sur ses itérations ou sa convergence.</summary>
+    private static OptimalLapOptions Timeless(OptimalLapOptions? options = null) => (options ?? new OptimalLapOptions()) with { Clock = new VirtualClock() };
+
     private static void Show(string label, OptimalLapResult r) =>
         Console.WriteLine($"  {label} : {r.LapSeconds:F2} s contre {r.RegularSeconds:F2} s régulier (gain {r.GainSeconds:F2} s, {r.GainSeconds / r.RegularSeconds:P1}), " +
-            $"référence quasi-statique {r.QuasiStaticSeconds:F2} s (écart {r.GapToQuasiStaticSeconds:F2} s), {r.Iterations} itérations, {r.Evaluations} tours simulés en {r.ElapsedSeconds:F1} s, " +
+            $"référence quasi-statique {r.QuasiStaticSeconds:F2} s (écart {r.GapToQuasiStaticSeconds:F2} s), {r.Iterations} itérations, {r.Evaluations} tours simulés, " +
             $"arrêt « {r.StopReason} », écart de ligne {r.MaxOffLineMeters:F2} m, marge aux limites {-r.MaxLimitExcessMeters:F2} m, pneus {r.MaxFrontTireC:F0}/{r.MaxRearTireC:F0} °C");
 
     /// <summary>Records how far the car centre gets from the road axis, from the road alignment alone (no corridor, no driver).</summary>
@@ -126,7 +129,7 @@ internal static class OptimalLapScenarios
     public static void VerifyStage(string name, StageSetup stage, string id, in VehicleSpecs specs, double minimumGainFraction, int loops)
     {
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
-        OptimalLapResult result = OptimalLapSearch.Run(stage, in specs, capability);
+        OptimalLapResult result = OptimalLapSearch.Run(stage, in specs, capability, Timeless());
         Show(name, result);
         Require(result.Valid && result.GatesInOrder && result.LimitsRespected,
             $"{name} : le tour optimal doit être valide (portes dans l'ordre {result.GatesInOrder}, limites respectées {result.LimitsRespected})");
@@ -169,17 +172,17 @@ internal static class OptimalLapScenarios
     {
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
         StageSetup stage = SyntheticStage.Chicane();
-        OptimalLapResult parallel = OptimalLapSearch.Run(stage, in specs, capability);
-        OptimalLapResult sequential = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxParallelism = 1 });
+        OptimalLapResult parallel = OptimalLapSearch.Run(stage, in specs, capability, Timeless());
+        OptimalLapResult sequential = OptimalLapSearch.Run(stage, in specs, capability, Timeless(new OptimalLapOptions { MaxParallelism = 1 }));
         Require(parallel.LapSeconds == sequential.LapSeconds && parallel.RegularSeconds == sequential.RegularSeconds &&
                 parallel.LineOffsets.SequenceEqual(sequential.LineOffsets) && parallel.SpeedScale.SequenceEqual(sequential.SpeedScale) &&
                 parallel.Evaluations == sequential.Evaluations && parallel.Iterations == sequential.Iterations &&
                 parallel.History.Select(h => h.Seconds).SequenceEqual(sequential.History.Select(h => h.Seconds)),
             $"mêmes options : le tour doit être identique à la milliseconde près, en parallèle ({parallel.LapSeconds:F6} s) comme en séquentiel ({sequential.LapSeconds:F6} s)");
-        Console.WriteLine($"  déterminisme : {parallel.LapSeconds:F6} s, {parallel.Evaluations} tours simulés en {parallel.ElapsedSeconds:F1} s en parallèle et {sequential.ElapsedSeconds:F1} s en séquentiel");
+        Console.WriteLine($"  déterminisme : {parallel.LapSeconds:F6} s, {parallel.Evaluations} tours simulés en parallèle comme en séquentiel");
 
         // A seed matters only when several candidates are tried per iteration; the same seed still gives the same lap.
-        OptimalLapOptions varied = new() { CandidatesPerIteration = 3, Seed = 7, MaxIterations = 3 };
+        OptimalLapOptions varied = Timeless(new OptimalLapOptions { CandidatesPerIteration = 3, Seed = 7, MaxIterations = 3 });
         OptimalLapResult a = OptimalLapSearch.Run(stage, in specs, capability, varied), b = OptimalLapSearch.Run(stage, in specs, capability, varied with { MaxParallelism = 1 });
         Require(a.LapSeconds == b.LapSeconds && a.SpeedScale.SequenceEqual(b.SpeedScale) && a.LapSeconds <= a.RegularSeconds && a.Valid,
             $"même graine : le tour doit être identique ({a.LapSeconds:F6} s contre {b.LapSeconds:F6} s)");
@@ -188,22 +191,22 @@ internal static class OptimalLapScenarios
         Console.WriteLine($"  trois candidats par itération : graine 7 {a.LapSeconds:F3} s, graine 8 {other.LapSeconds:F3} s, sans variante {parallel.LapSeconds:F3} s");
 
         // No iteration allowed: the regular lap comes back, as the fall-back.
-        OptimalLapResult none = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxIterations = 0 });
+        OptimalLapResult none = OptimalLapSearch.Run(stage, in specs, capability, Timeless(new OptimalLapOptions { MaxIterations = 0 }));
         Require(none.Valid && none.Iterations == 0 && none.Evaluations == 1 && none.LapSeconds == none.RegularSeconds && none.StopReason == "iterations",
             $"sans itération autorisée, le tour régulier doit être rendu ({none.LapSeconds:F3} s, {none.Evaluations} tour simulé, arrêt « {none.StopReason} »)");
         Require(none.RegularSeconds == parallel.RegularSeconds, "le tour régulier ne doit pas dépendre du budget");
         // Two iterations: at most those, valid, never slower.
-        OptimalLapResult two = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxIterations = 2 });
+        OptimalLapResult two = OptimalLapSearch.Run(stage, in specs, capability, Timeless(new OptimalLapOptions { MaxIterations = 2 }));
         Require(two.Valid && two.Iterations <= 2 && two.StopReason == "iterations" && two.LapSeconds <= two.RegularSeconds && two.LapSeconds >= parallel.LapSeconds &&
                 two.Evaluations <= 1 + 3 + 2 * 4,
             $"deux itérations autorisées : {two.Iterations} faites, {two.Evaluations} tours, {two.LapSeconds:F3} s (arrêt « {two.StopReason} »)");
         // A clock already spent after the regular lap: no iteration starts, the fall-back is returned.
-        OptimalLapResult spent = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxSeconds = .001 });
+        OptimalLapResult spent = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxSeconds = .001, Clock = new SteppingClock(.3) });
         Require(spent.Valid && spent.StopReason == "time" && spent.Iterations == 0 && spent.Evaluations == 1 && spent.LapSeconds == spent.RegularSeconds,
             $"durée épuisée : le tour régulier doit être rendu ({spent.LapSeconds:F3} s, arrêt « {spent.StopReason} », {spent.Evaluations} tour simulé)");
-        // A clock that runs out during the search keeps the best lap found so far.
-        OptimalLapResult clipped = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxSeconds = .8, MaxParallelism = 1 });
-        Require(clipped.Valid && clipped.LapSeconds <= clipped.RegularSeconds && clipped.ElapsedSeconds < 30,
+        // A clock that runs out during the search keeps the best lap found so far. Each reading of the stepping clock adds 0.3 s:
+        OptimalLapResult clipped = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { MaxSeconds = .8, MaxParallelism = 1, Clock = new SteppingClock(.3) });
+        Require(clipped.Valid && clipped.LapSeconds <= clipped.RegularSeconds && clipped.StopReason == "time" && clipped.Iterations == 1,
             $"durée de 0,8 s : tour valide jamais plus lent que le régulier ({clipped.LapSeconds:F3} s, arrêt « {clipped.StopReason} », {clipped.Iterations} itérations en {clipped.ElapsedSeconds:F1} s)");
         Console.WriteLine($"PASS  IA : chrono optimal, déterminisme (parallèle = séquentiel, graine), budget (0 et 2 itérations, durée épuisée) : repli sur le tour régulier {none.LapSeconds:F2} s");
     }
@@ -217,8 +220,8 @@ internal static class OptimalLapScenarios
         StageSetup stage = SyntheticStage.Build([SyntheticStage.Segment.Straight(300f), SyntheticStage.Segment.Left(90f, MathF.PI),
             SyntheticStage.Segment.Straight(300f), SyntheticStage.Segment.Left(90f, MathF.PI)], loop: true, SurfaceMaterialId.Asphalt, narrow);
         float half = TrackLimitsExtensions.CarHalfWidthMeters(in specs);
-        OptimalLapResult strict = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { Limits = TrackLimits.Strict, MaxIterations = 6 });
-        OptimalLapResult free = OptimalLapSearch.Run(stage, in specs, capability, new OptimalLapOptions { Limits = TrackLimits.Free, MaxIterations = 6 });
+        OptimalLapResult strict = OptimalLapSearch.Run(stage, in specs, capability, Timeless(new OptimalLapOptions { Limits = TrackLimits.Strict, MaxIterations = 6 }));
+        OptimalLapResult free = OptimalLapSearch.Run(stage, in specs, capability, Timeless(new OptimalLapOptions { Limits = TrackLimits.Free, MaxIterations = 6 }));
         Show("limites strictes", strict);
         Show("limites libres", free);
         Require(strict.Valid && strict.LapSeconds <= strict.RegularSeconds && strict.CorridorOptions.EdgeMarginMeters == half &&
@@ -250,7 +253,7 @@ internal static class OptimalLapScenarios
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
         // A trimmed search: one blend of the line and few iterations keep the check to about a minute.
         OptimalLapResult result = OptimalLapSearch.Run(imola, in specs, capability,
-            new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 5, MaxSeconds = 150 });
+            Timeless(new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 5 }));
         Show("Imola", result);
         Require(result.Valid && result.GatesInOrder && result.LimitsRespected && result.Lap.Finished,
             $"Imola : le tour optimal doit être valide (portes dans l'ordre {result.GatesInOrder}, limites respectées {result.LimitsRespected})");

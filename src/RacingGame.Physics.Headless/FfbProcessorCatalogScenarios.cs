@@ -55,18 +55,16 @@ internal static class FfbProcessorCatalogScenarios
         using (ForceFeedbackRuntime runtime = new(profile, 0, null, true, new SimulationRate(400), new ForceFeedbackRate(1000), catalog))
         {
             Check(ReferenceEquals(runtime.Processors, catalog), "le runtime expose le catalogue injecté");
-            DateTime deadline = DateTime.UtcNow.AddMilliseconds(200);
-            while (DateTime.UtcNow < deadline && (recorder is null || recorder.Updates < 1)) Thread.Sleep(5);
-            Check(recorder is not null && recorder.Updates >= 1, "Update du processeur injecté appelé en 200 ms");
+            HeadlessEnvironment.Until(() => Volatile.Read(ref recorder) is { Updates: >= 1 }, "Update du processeur injecté jamais appelé");
             RecordingProcessor first = recorder!;
             runtime.Configure(profile with { Processor = "physique" });
-            deadline = DateTime.UtcNow.AddMilliseconds(500);
-            while (DateTime.UtcNow < deadline && first.Stops < 1) Thread.Sleep(5);
-            Thread.Sleep(50);
+            HeadlessEnvironment.Until(() => first.Stops >= 1, "Stop du processeur injecté jamais appelé après Configure vers « physique »");
+            // Vingt traitements de plus (50 ms à 400 Hz) : aucun second Stop ne doit suivre.
+            RealtimeAllocationScenarios.WaitWorkerTicks(runtime, 20);
             Check(first.Stops == 1, $"Stop du processeur injecté appelé {first.Stops} fois (1 attendue) après Configure vers « physique »");
         }
 
-        string dir = Path.Combine(AppContext.BaseDirectory, "ffb-processor-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(AppContext.BaseDirectory, HeadlessEnvironment.UniqueName("ffb-processor-"));
         Directory.CreateDirectory(dir);
         try
         {

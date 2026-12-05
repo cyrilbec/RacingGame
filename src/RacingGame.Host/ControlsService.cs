@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using RacingGame.Controls;
 using RacingGame.Controls.DirectInput;
 using RacingGame.ForceFeedback;
@@ -24,6 +23,7 @@ internal sealed record ControlsServiceOptions
     public IReadOnlyList<IControlBackend> Backends { get; init; } = [];
     public bool Focused { get; init; } = true;
     public ForceFeedbackProcessorCatalog? Processors { get; init; }
+    public TimeProvider? Clock { get; init; }
 }
 
 /// <summary>
@@ -49,6 +49,8 @@ internal sealed partial class ControlsService : IDisposable
     private long _generation;
     private long _attempt = -1;
     private long _ignorePressesBefore;
+    private readonly TimeProvider? _clock;
+    private long Now => (_loop?.Clock ?? _clock ?? TimeProvider.System).GetTimestamp();
     private ProfileFfb? _gainBeforeChange;
     private double _gainSaveRemaining;
     private readonly ProfileStore _store;
@@ -66,6 +68,7 @@ internal sealed partial class ControlsService : IDisposable
     public ControlsService(ControlsServiceOptions options)
     {
         _mapper = new(_gates);
+        _clock = options.Clock;
         _userData = options.UserDataDirectory;
         _isKeyDown = options.IsKeyDown;
         _escapeKeyCode = options.EscapeKeyCode ?? HostKeys.Escape;
@@ -94,7 +97,7 @@ internal sealed partial class ControlsService : IDisposable
         SimulationRate = new(settings.FrequencyHz);
         ForceFeedbackRate = new(settings.ForceFeedbackHz);
         bool native = options.WindowHandle != 0 && OperatingSystem.IsWindows();
-        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native ? DirectInputWheelService.Create : null, _focused, SimulationRate, ForceFeedbackRate, options.Processors);
+        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native ? DirectInputWheelService.Create : null, _focused, SimulationRate, ForceFeedbackRate, options.Processors, _clock);
         foreach (IControlBackend backend in options.Backends) AddBackend(backend);
         RefreshSamples();
     }
@@ -449,7 +452,7 @@ internal sealed partial class ControlsService : IDisposable
                     var entry = (sample.Device.Identity, input.Id);
                     held.Add(entry);
                     if (_available.Contains(entry.Identity) && !_additionalHeld.Contains(entry))
-                        _presses.Add(new(entry.Identity, entry.Id, Stopwatch.GetTimestamp()));
+                        _presses.Add(new(entry.Identity, entry.Id, Now));
                 }
             }
         }
@@ -480,7 +483,7 @@ internal sealed partial class ControlsService : IDisposable
         _generation++;
         if (_loop is not null && _feedback.Hardware is DirectInputWheelService native)
             native.SetFastAxes(FastAxisMap.Compile(ActiveProfile, Devices, _generation), _fastAxes);
-        _ignorePressesBefore = Stopwatch.GetTimestamp();
+        _ignorePressesBefore = Now;
         _presses.Clear();
         if (releaseHeld) BlockHeld();
     }

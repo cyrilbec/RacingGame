@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "glb": "road_atlanta.glb",
+  "roadLengthMeters": 4086.0757,
+  "materials": [
+    {
+      "name": "GROOVE",
+      "kind": "road",
+      "vertices": 12743,
+      "onRoad": 0.9651,
+      "up": 0.9999
+    },
+    {
+      "name": "Material #19174",
+      "kind": "road",
+      "vertices": 62468,
+      "onRoad": 0.862,
+      "up": 1.0
+    },
+    {
+      "name": "RATL_GRASS_DAMAGE",
+      "kind": "road",
+      "vertices": 1023,
+      "onRoad": 0.5982,
+      "up": 1.0
+    },
+    {
+      "name": "RATL_KERB",
+      "kind": "kerb",
+      "vertices": 8068,
+      "onRoad": 0.9844,
+      "up": 0.8939
+    },
+    {
+      "name": "RATL_KERB2",
+      "kind": "kerb",
+      "vertices": 5664,
+      "onRoad": 0.8552,
+      "up": 0.7884
+    },
+    {
+      "name": "RATL_MAINGRASS",
+      "kind": "road",
+      "vertices": 33973,
+      "onRoad": 0.5753,
+      "up": 1.0
+    },
+    {
+      "name": "RATL_ROADEDGES",
+      "kind": "road",
+      "vertices": 34536,
+      "onRoad": 0.5992,
+      "up": 1.0
+    },
+    {
+      "name": "RATL_SKIDS2",
+      "kind": "road",
+      "vertices": 6984,
+      "onRoad": 0.7259,
+      "up": 1.0
+    },
+    {
+      "name": "RATL_SKIDS3",
+      "kind": "road",
+      "vertices": 4550,
+      "onRoad": 1.0,
+      "up": 0.9778
+    },
+    {
+      "name": "ac_ml_2",
+      "kind": "road",
+      "vertices": 2398,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_3",
+      "kind": "road",
+      "vertices": 2259,
+      "onRoad": 0.9517,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_4",
+      "kind": "road",
+      "vertices": 15337,
+      "onRoad": 0.7821,
+      "up": 0.9997
+    },
+    {
+      "name": "ratl_roadlines",
+      "kind": "road",
+      "vertices": 29716,
+      "onRoad": 0.6542,
+      "up": 1.0
+    }
+  ]
+}

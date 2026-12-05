@@ -1,4 +1,4 @@
-"""Tests de audit_stage.py et inventory_ac_track.py sur le mini-mod synthétique.
+"""Tests de audit_stage.py, inventory_ac_track.py et register_stage.py sur le mini-mod synthétique.
 
 Lancer : python -I -m unittest discover -s tools/content/assetto_corsa -p "test_audit_stage.py" -v
 """
@@ -19,6 +19,7 @@ sys.path.insert(0, str(HERE))
 import ac_track_fixture as fixture  # noqa: E402
 import audit_stage  # noqa: E402
 import inventory_ac_track  # noqa: E402
+import register_stage  # noqa: E402
 
 
 class AuditCase(unittest.TestCase):
@@ -97,6 +98,60 @@ class AuditCase(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             audit_stage.main(["ring", "--stages", str(self.stages), f"--locate={center['x']},{center['y']}"])
         self.assertIn("à 0.0 m", output.getvalue())
+
+
+class RegisterCase(unittest.TestCase):
+    FILES = (register_stage.FRONTIER, register_stage.CONTEXT, register_stage.README)
+    ID = "mini_anneau"  # « ring » figure déjà dans « string » : C14 cherche une sous-chaîne
+    setUp, build = AuditCase.setUp, AuditCase.build
+
+    def repository(self):
+        self.build()
+        root = self.tmp / "repo"
+        for name in self.FILES:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes((audit_stage.ROOT / name).read_bytes())
+        (root / "content/stages" / self.ID).mkdir(parents=True)
+        for name in ("stage.json", "route.json", "attribution.json"):
+            (root / "content/stages" / self.ID / name).write_bytes((self.out / name).read_bytes())
+        return root
+
+    def register(self, root, output):
+        log = self.tmp / "headless.log"
+        log.write_text(output, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            return register_stage.main([self.ID, "--root", str(root), "--log", str(log)])
+
+    def registered(self, root):
+        audit = audit_stage.Audit({})
+        with contextlib.redirect_stdout(io.StringIO()):
+            audit_stage.check_registration(audit, root, self.ID)
+        return audit.results[0]
+
+    def test_one_command_turns_c14_green_and_only_adds(self):
+        root = self.repository()
+        before = {name: (root / name).read_text("utf-8").splitlines() for name in self.FILES}
+        self.assertEqual((self.registered(root)["status"], len(self.registered(root)["where"])), ("FAIL", 3))
+        fingerprint = "AB" * 32
+        output = f"FAIL json : empreintes différentes. stage:{self.ID} : empreinte non inscrite, observée {fingerprint}"
+        self.assertEqual(self.register(root, output), 0)
+        self.assertEqual(self.registered(root)["status"], "PASS")
+        after = {name: (root / name).read_text("utf-8").splitlines() for name in self.FILES}
+        changed = {name: [line for line in before[name] if line not in after[name]] for name in self.FILES}
+        self.assertEqual(len(changed[register_stage.FRONTIER]), 2)  # liste des identifiants et nombre
+        self.assertEqual(changed[register_stage.CONTEXT] + changed[register_stage.README], [])
+        self.assertIn(f'        ["stage:{self.ID}"] = "{fingerprint}",', after[register_stage.CONTEXT])
+        self.assertTrue(any(line.startswith("Circuit fermé de") for line in after[register_stage.README]))
+        written = [(root / name).read_bytes() for name in self.FILES]
+        self.assertEqual(self.register(root, ""), 0)  # déjà inscrit : rien à relire ni à écrire
+        self.assertEqual([(root / name).read_bytes() for name in self.FILES], written)
+
+    def test_nothing_is_written_without_a_fingerprint(self):
+        root = self.repository()
+        written = [(root / name).read_bytes() for name in self.FILES]
+        with self.assertRaises(SystemExit):
+            self.register(root, "PASS json")
+        self.assertEqual([(root / name).read_bytes() for name in self.FILES], written)
 
 
 class InventoryCase(unittest.TestCase):
