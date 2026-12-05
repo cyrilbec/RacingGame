@@ -7,6 +7,7 @@ Code 0 seulement si toutes les étapes ont réussi.
 Le GLB cuit remplace celui du circuit. sync-assets.ps1 copie le magasin <depot>-ressources vers l'arbre : un GLB cuit seulement
 dans l'arbre est signalé DIFFERE. Avec -Store, le GLB cuit est donc aussi rangé dans le magasin (fichier remplacé, jamais écrit en
 place : les liens physiques des autres arbres gardent leur ancien contenu). Sans -Store, le magasin n'est pas touché.
+Depuis un worktree, -Store est refusé sans -StoreFromWorktree (le magasin est commun à tous les arbres).
 import-ac-track.ps1 cuit avant son rangement : le magasin reçoit alors le GLB cuit.
 
 .EXAMPLE
@@ -16,7 +17,8 @@ import-ac-track.ps1 cuit avant son rangement : le magasin reçoit alors le GLB c
 param(
     [Parameter(Mandatory = $true)][string]$Stage,
     [switch]$SkipGodot,
-    [switch]$Store
+    [switch]$Store,
+    [switch]$StoreFromWorktree
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,22 +68,8 @@ $etapes['cuisson'] = $chrono.Elapsed.TotalSeconds
 # 3. Rangement dans le magasin : le GLB cuit doit survivre à sync-assets.ps1.
 $chrono.Restart()
 if ($Store) {
-$common = & git -C $repository rev-parse --path-format=absolute --git-common-dir
-if ($LASTEXITCODE -ne 0) { Stop-Echec 'dépôt principal introuvable (git rev-parse)' }
-$gitDir = & git -C $repository rev-parse --path-format=absolute --git-dir
-$isWorktree = [IO.Path]::GetFullPath($gitDir.Trim()) -ne [IO.Path]::GetFullPath($common.Trim())
-$main = Split-Path -Parent ([IO.Path]::GetFullPath($common.Trim()))
-$magasin = Join-Path (Split-Path -Parent $main) ((Split-Path -Leaf $main) + '-ressources')
-if (-not (Test-Path -LiteralPath $magasin -PathType Container)) { Stop-Echec "magasin de ressources absent : $magasin" }
-$kept = Join-Path $magasin $glb.Substring($repository.Length + 1)
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $kept) | Out-Null
-if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Force }
-Copy-Item -LiteralPath $glb -Destination $kept
-(Get-Item -LiteralPath $kept).LastWriteTimeUtc = (Get-Item -LiteralPath $glb).LastWriteTimeUtc
-if (-not $isWorktree) {
-    Remove-Item -LiteralPath $glb -Force
-    try { New-Item -ItemType HardLink -Path $glb -Target $kept | Out-Null } catch { Copy-Item -LiteralPath $kept -Destination $glb }
-}
+Import-Module (Join-Path $PSScriptRoot 'AssetStore.psm1') -Force
+try { Save-Asset (Get-AssetContext $repository) $glb -Force:$StoreFromWorktree | Out-Null } catch { Stop-Echec $_.Exception.Message }
 $log = Join-Path $outDir 'sync.log'
 if ((Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/sync-assets.ps1')) $log) -ne 0) {
     Get-Content -LiteralPath $log | Select-Object -Last 5 | ForEach-Object { Write-Host $_ }

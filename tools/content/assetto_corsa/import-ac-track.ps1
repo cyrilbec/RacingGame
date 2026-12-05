@@ -6,6 +6,7 @@ Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contr�
 Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
 Code 0 seulement si toutes les étapes demandées ont réussi.
 Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures sont des liens vers le magasin, qu'un écrasement modifierait.
+Dans un worktree, le rangement dans le magasin commun est sauté sauf avec -StoreFromWorktree.
 
 .EXAMPLE
 ./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_sebring -Layout raceday
@@ -25,7 +26,8 @@ param(
     [int]$MaxTexture = 0,
     [switch]$SkipMaps,
     [switch]$Force,
-    [switch]$ImportGodot
+    [switch]$ImportGodot,
+    [switch]$StoreFromWorktree
 )
 
 $ErrorActionPreference = 'Stop'
@@ -149,11 +151,12 @@ Invoke-Etape 'cuisson' {
 }
 
 Invoke-Etape 'rangement' {
-    $common = & git -C $repository rev-parse --path-format=absolute --git-common-dir
-    if ($LASTEXITCODE -ne 0) { throw 'dépôt principal introuvable (git rev-parse)' }
-    $main = Split-Path -Parent ([IO.Path]::GetFullPath($common.Trim()))
-    $store = Join-Path (Split-Path -Parent $main) ((Split-Path -Leaf $main) + '-ressources')
-    if (-not (Test-Path -LiteralPath $store -PathType Container)) { throw "magasin de ressources absent : $store" }
+    Import-Module (Join-Path $repository 'tools/content/AssetStore.psm1') -Force
+    $context = Get-AssetContext $repository
+    if ($context.IsWorktree -and -not $StoreFromWorktree) {
+        Write-Host 'rangement : ignoré dans un worktree (ressources laissées dans l''arbre ; -StoreFromWorktree pour ranger quand même, sinon sync-assets.ps1 -Collect depuis le dépôt principal après fusion).'
+        return
+    }
 
     $files = @(Get-ChildItem -LiteralPath $stageDir -Filter '*.glb' -File)
     if ($files.Count -eq 0) { throw "aucun .glb dans stages/$Id" }
@@ -164,12 +167,8 @@ Invoke-Etape 'rangement' {
         $files += @(Get-ChildItem -LiteralPath $materialsDir -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
     }
     $paths = @($files | ForEach-Object { $_.FullName })
-    foreach ($path in $paths) {
-        $kept = Join-Path $store $path.Substring($repository.Length + 1)
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $kept) | Out-Null
-        Copy-Item -LiteralPath $path -Destination $kept -Force
-        Remove-Item -LiteralPath $path -Force
-    }
+    # Fichier du magasin remplacé, jamais écrit en place (AssetStore.psm1).
+    foreach ($path in $paths) { Save-Asset $context $path -Force:$StoreFromWorktree | Out-Null }
 
     $log = Join-Path $outDir 'rangement.log'
     $sync = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/sync-assets.ps1')) $log
