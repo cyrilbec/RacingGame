@@ -37,6 +37,8 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Prompt 02 : pour le prompt 05, passer en `~` les lignes µs/pas de `SteeringRackScenarios.cs` (vers l. 190, absente de l'audit) et `SuspensionIntegrationScenarios.cs` (vers l. 436) : seuls écarts d'empreinte du filtre.
 - Prompt 03 : `SteppedHost` (`VirtualClock.cs` : `LoopOptions`, `Start(host)` à libérer avant l'hôte, `Image`, `Advance`) ; `PauseScenarios.Rig` pas à pas (`Frames`, `Frame(ref view, dt)`) ; télémétrie 20 Hz et nom des tours enregistrés lus sur l'horloge de la boucle ; 65 contrôles à empreintes stables, durée cumulée 227 s vers 152 s.
 - Prompt 03 : pour le prompt 04, passer `ControlsHostScenarios` (`TelemetrieFfb`, `Presentation`, encore `host.Tick` + `Sleep`) à `rig.Frame` ; `host : gamehost` en échec préexistant (`LinkEndpoint.cs`), à signaler aux prompts 09 et 11.
+- Prompt 04 : `NativeHost.Injection` (options d'hôte et horloge, exports compris) et `NativePace` ; `SteppedHost.Attach` ; `ControlsServiceOptions.Clock`, `HostUserData.Open(..., clock)`, `ForceFeedbackRuntime(testClock:)` ; l'attente liée n'avance pas le décompte de reprise ; 35 contrôles à empreintes stables, 11,5 à 12,7 s au repos.
+- Prompt 04 : `architecture : dépendances` échoue avant et après (taille : `VehicleSimulator.Tires.cs` 522 lignes, `VehiclePackageDefinition.cs` 501) ; `ControlsService.cs` est à 497 lignes sur 500 ; les délais décisifs de 2 s sont devenus le délai de garde de 60 s, mêmes conditions.
 
 ## Prompts
 
@@ -44,7 +46,7 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - [Prompt 08 — Scripts : validation, comparaison, preuve](prompt-08.md) — Fait — dépend de 01
 - [Prompt 02 — Temps virtuel : boucle, FFB, pilote](prompt-02.md) — Fait — dépend de 08
 - [Prompt 03 — Temps virtuel : hôte et frontière](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Efficacité : chemin critique et réglages du lanceur](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — À faire — dépend de 05
