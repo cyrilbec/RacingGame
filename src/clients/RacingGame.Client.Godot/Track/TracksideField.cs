@@ -14,6 +14,10 @@ internal sealed partial class TracksideField : Node3D
     /// <summary>Bibliothèque commune : content/trackside, reliée au projet par une jonction.</summary>
     internal const string Library = "res://trackside";
     private const float CellMeters = 25f, Lod0End = 30f, Lod1End = 90f;
+    /// <summary>Piles de pneus : (x, z) à 0,15 m près ; LOD0 jusqu'à 25 m, LOD1 jusqu'à 60 m, colonne au-delà (cellules de 100 m).</summary>
+    private const float PileTolerance = 0.15f, PileLod0End = 25f, PileLod1End = 60f, StackCellMeters = 100f;
+    private const string TyreAsset = "tyre", StackAsset = "tyre_stack";
+    private const float TyreHeight = 0.22f, StackRadiusRatio = 0.325f / 0.327f;
     private static readonly string[] LevelNames = ["LOD0", "LOD1", "LOD2"];
 
     private readonly record struct Instance(Transform3D Transform, Color Tint);
@@ -26,6 +30,14 @@ internal sealed partial class TracksideField : Node3D
 
     /// <summary>Nombre de <see cref="MultiMeshInstance3D"/> créés.</summary>
     internal int MultiMeshCount { get; private set; }
+
+    /// <summary>Nombre de piles de pneus remplacées au loin par une colonne <c>tyre_stack</c>.</summary>
+    internal int StackCount { get; private set; }
+
+    /// <summary>Nombre de pneus appartenant à une pile.</summary>
+    internal int PileTyreCount { get; private set; }
+
+    private readonly List<Vector4> _columns = [];
 
     internal TracksideField() => Name = "TracksideField";
 
@@ -55,6 +67,8 @@ internal sealed partial class TracksideField : Node3D
     private void Build(JsonElement instances)
     {
         Dictionary<(string Asset, int CellX, int CellZ), List<Instance>> cells = [];
+        List<Instance> tyres = [];
+        bool stacks = Models(TyreAsset, out _) && Models(StackAsset, out _);
         foreach (JsonElement item in instances.EnumerateArray())
         {
             string asset = item.GetProperty("asset").GetString() ?? "";
@@ -65,10 +79,17 @@ internal sealed partial class TracksideField : Node3D
             Basis rotation = new(Vector3.Up, yaw);
             Basis basis = new(rotation.Column0 * s[0].GetSingle(), rotation.Column1 * s[1].GetSingle(), rotation.Column2 * s[2].GetSingle());
             Color tint = new(t[0].GetSingle(), t[1].GetSingle(), t[2].GetSingle());
+            if (stacks && asset == TyreAsset)
+            {
+                tyres.Add(new Instance(new Transform3D(basis, at), tint));
+                continue;
+            }
             var key = (asset, (int)MathF.Floor(at.X / CellMeters), (int)MathF.Floor(at.Z / CellMeters));
             if (!cells.TryGetValue(key, out List<Instance>? list)) cells[key] = list = [];
             list.Add(new Instance(new Transform3D(basis, at), tint));
         }
+
+        if (tyres.Count > 0) BuildTyres(tyres, cells);
 
         foreach (((string asset, int cx, int cz), List<Instance> list) in cells)
         {
@@ -97,6 +118,136 @@ internal sealed partial class TracksideField : Node3D
                 MultiMeshCount++;
             }
             InstanceCount += list.Count;
+        }
+    }
+
+    /// <summary>
+    /// Regroupe les pneus en piles (au moins 2 pneus à 0,15 m en (x, z)) : les pneus isolés suivent la règle générale
+    /// (cellules « cells »), les pneus de pile ont leurs propres distances et une colonne <c>tyre_stack</c> au-delà de 60 m.
+    /// </summary>
+    private void BuildTyres(List<Instance> tyres, Dictionary<(string Asset, int CellX, int CellZ), List<Instance>> cells)
+    {
+        float scale = RenderQualitySettings.Current == RenderQuality.Ultra ? 1.5f : 1f;
+        Dictionary<(int, int), List<int>> grid = [];
+        for (int i = 0; i < tyres.Count; i++)
+        {
+            Vector3 o = tyres[i].Transform.Origin;
+            var gk = ((int)MathF.Floor(o.X / PileTolerance), (int)MathF.Floor(o.Z / PileTolerance));
+            if (!grid.TryGetValue(gk, out List<int>? bucket)) grid[gk] = bucket = [];
+            bucket.Add(i);
+        }
+        bool[] taken = new bool[tyres.Count];
+        Dictionary<(int, int), List<List<int>>> stackCells = [];
+        Dictionary<(int, int), List<Instance>> pileTyres = [];
+        for (int i = 0; i < tyres.Count; i++)
+        {
+            if (taken[i]) continue;
+            Vector3 o = tyres[i].Transform.Origin;
+            List<int> pile = [];
+            int gx = (int)MathF.Floor(o.X / PileTolerance), gz = (int)MathF.Floor(o.Z / PileTolerance);
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if (!grid.TryGetValue((gx + dx, gz + dz), out List<int>? bucket)) continue;
+                foreach (int j in bucket)
+                {
+                    if (taken[j]) continue;
+                    Vector3 p = tyres[j].Transform.Origin;
+                    if (MathF.Abs(p.X - o.X) <= PileTolerance && MathF.Abs(p.Z - o.Z) <= PileTolerance) pile.Add(j);
+                }
+            }
+            foreach (int j in pile) taken[j] = true;
+            if (pile.Count < 2)
+            {
+                var key = (TyreAsset, (int)MathF.Floor(o.X / CellMeters), (int)MathF.Floor(o.Z / CellMeters));
+                if (!cells.TryGetValue(key, out List<Instance>? list)) cells[key] = list = [];
+                list.Add(tyres[i]);
+                continue;
+            }
+            var cell = ((int)MathF.Floor(o.X / StackCellMeters), (int)MathF.Floor(o.Z / StackCellMeters));
+            if (!stackCells.TryGetValue(cell, out List<List<int>>? piles)) stackCells[cell] = piles = [];
+            piles.Add(pile);
+            if (!pileTyres.TryGetValue(cell, out List<Instance>? members)) pileTyres[cell] = members = [];
+            foreach (int j in pile) members.Add(tyres[j]);
+            PileTyreCount += pile.Count;
+        }
+
+        Mesh[] tyreMeshes = _models[TyreAsset]!;
+        Mesh stackMesh = _models[StackAsset]![0];
+        foreach (((int cx, int cz), List<List<int>> piles) in stackCells)
+        {
+            Vector3 origin = new((cx + 0.5f) * StackCellMeters, 0f, (cz + 0.5f) * StackCellMeters);
+            MultiMesh columns = new()
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = stackMesh, InstanceCount = piles.Count
+            };
+            for (int k = 0; k < piles.Count; k++)
+            {
+                Vector3 centre = Vector3.Zero, size = Vector3.Zero;
+                Color tint = new(0, 0, 0);
+                float bottom = float.MaxValue, top = float.MinValue, yaw = 0f;
+                foreach (int j in piles[k])
+                {
+                    Transform3D t = tyres[j].Transform;
+                    centre += t.Origin;
+                    size += t.Basis.Scale;
+                    tint += tyres[j].Tint;
+                    bottom = MathF.Min(bottom, t.Origin.Y);
+                    top = MathF.Max(top, t.Origin.Y + TyreHeight * t.Basis.Scale.Y);
+                    yaw = MathF.Atan2(-t.Basis.Column0.Z, t.Basis.Column0.X);
+                }
+                float n = piles[k].Count;
+                centre /= n; size /= n; tint = new Color(tint.R / n, tint.G / n, tint.B / n);
+                Basis basis = new Basis(Vector3.Up, yaw).Scaled(new Vector3(size.X * StackRadiusRatio, top - bottom, size.Z * StackRadiusRatio));
+                columns.SetInstanceTransform(k, new Transform3D(basis, new Vector3(centre.X - origin.X, bottom, centre.Z - origin.Z)));
+                columns.SetInstanceColor(k, tint);
+                _columns.Add(new Vector4(centre.X, centre.Z, bottom, top - bottom));
+            }
+            AddChild(new MultiMeshInstance3D
+            {
+                Name = $"{StackAsset}_{cx}_{cz}", Multimesh = columns, Position = origin,
+                VisibilityRangeBegin = PileLod1End * scale, VisibilityRangeEnd = 0f,
+                VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+            });
+            MultiMeshCount++;
+            StackCount += piles.Count;
+
+            // Pneus de la pile : plus de LOD2 (la colonne le remplace), un LOD1 plus court.
+            Dictionary<(int, int), List<Instance>> subCells = [];
+            foreach (Instance inst in pileTyres[(cx, cz)])
+            {
+                var sub = ((int)MathF.Floor(inst.Transform.Origin.X / CellMeters), (int)MathF.Floor(inst.Transform.Origin.Z / CellMeters));
+                if (!subCells.TryGetValue(sub, out List<Instance>? l)) subCells[sub] = l = [];
+                l.Add(inst);
+            }
+            foreach (((int sx, int sz), List<Instance> list) in subCells)
+            {
+                Vector3 subOrigin = new((sx + 0.5f) * CellMeters, 0f, (sz + 0.5f) * CellMeters);
+                for (int level = 0; level < 2; level++)
+                {
+                    MultiMesh multimesh = new()
+                    {
+                        TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true,
+                        Mesh = tyreMeshes[level], InstanceCount = list.Count
+                    };
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        multimesh.SetInstanceTransform(i, new Transform3D(list[i].Transform.Basis, list[i].Transform.Origin - subOrigin));
+                        multimesh.SetInstanceColor(i, list[i].Tint);
+                    }
+                    AddChild(new MultiMeshInstance3D
+                    {
+                        Name = $"{TyreAsset}_pile_{sx}_{sz}_{LevelNames[level]}", Multimesh = multimesh, Position = subOrigin,
+                        VisibilityRangeBegin = level == 0 ? 0f : PileLod0End * scale,
+                        VisibilityRangeEnd = (level == 0 ? PileLod0End : PileLod1End) * scale,
+                        VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
+                        CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+                    });
+                    MultiMeshCount++;
+                }
+                InstanceCount += list.Count;
+            }
         }
     }
 
@@ -146,6 +297,9 @@ internal sealed partial class TracksideField : Node3D
         }
     }
 
+    /// <summary>Pour le contrôle : colonnes <c>tyre_stack</c> posées, (x, z, altitude de la base, hauteur) en repère du circuit.</summary>
+    public global::Godot.Collections.Array<Vector4> Columns() => [.. _columns];
+
     /// <summary>Pour le contrôle : instances posées et nombre de <see cref="MultiMeshInstance3D"/>.</summary>
-    public global::Godot.Collections.Dictionary Stats() => new() { ["instances"] = InstanceCount, ["noeuds"] = MultiMeshCount };
+    public global::Godot.Collections.Dictionary Stats() => new() { ["instances"] = InstanceCount, ["noeuds"] = MultiMeshCount, ["colonnes"] = StackCount, ["pneusPile"] = PileTyreCount };
 }

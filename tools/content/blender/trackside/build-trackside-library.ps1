@@ -26,6 +26,6 @@ foreach ($png in Get-ChildItem -LiteralPath (Join-Path $root "content/trackside"
     $import = "$($png.FullName).import"
     if (-not (Test-Path -LiteralPath $import)) { $missing++; continue }
     $text = [IO.File]::ReadAllText($import)
-    if ($text -match 'mipmaps/generate=false') { [IO.File]::WriteAllText($import, $text -replace 'mipmaps/generate=false', 'mipmaps/generate=true'); Write-Host "mipmaps actives : $($png.Name).import" }
+    if ($text -match 'mipmaps/generate=false') { [IO.File]::WriteAllText($import, ($text -replace 'mipmaps/generate=false', 'mipmaps/generate=true')); Write-Host "mipmaps actives : $($png.Name).import" }
 }
 if ($missing -gt 0) { Write-Host "$missing texture(s) sans .import : importer dans Godot puis relancer ce lanceur (mipmaps)." }

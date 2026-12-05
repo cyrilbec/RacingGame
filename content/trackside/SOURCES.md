@@ -20,3 +20,7 @@ Aucune ressource externe : géométrie et textures sont générées par `tools/c
 | fence_post/fence_post_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | fence_post/fence_post_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | fence_post/fence_post_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tyre_stack/tyre_stack.glb | maillage généré par tools/content/blender/trackside/build.py | CC0 (œuvre du projet) | 2026-12-05 |
+| tyre_stack/tyre_stack_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tyre_stack/tyre_stack_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| tyre_stack/tyre_stack_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |

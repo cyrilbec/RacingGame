@@ -16,6 +16,10 @@
     {
       "id": "fence_post",
       "file": "fence_post/fence_post.glb"
+    },
+    {
+      "id": "tyre_stack",
+      "file": "tyre_stack/tyre_stack.glb"
     }
   ]
 }

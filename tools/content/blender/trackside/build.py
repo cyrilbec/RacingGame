@@ -26,11 +26,13 @@ from mathutils import Vector  # noqa: E402
 import common as C  # noqa: E402
 
 DATE = "2026-12-05"
-BUDGETS = {"tyre": (800, 200, 40), "armco_rail": (600, 120, 12), "armco_post": (200, 60, 12), "fence_post": (300, 80, 12)}
-ORDER = ["tyre", "armco_rail", "armco_post", "fence_post"]
+BUDGETS = {"tyre": (800, 200, 40), "armco_rail": (600, 120, 12), "armco_post": (200, 60, 12), "fence_post": (300, 80, 12),
+           "tyre_stack": (28, 28, 28)}
+ORDER = ["tyre", "armco_rail", "armco_post", "fence_post", "tyre_stack"]
 # Teinte linéaire d'aperçu (la teinte du jeu vient de trackside.json) et hauteur du centre de l'objet pour l'aperçu.
 PREVIEW = {"tyre": ((0.07, 0.07, 0.07), 0.0, 0.11), "armco_rail": ((0.6, 0.6, 0.6), 0.55, 0.0),
-           "armco_post": ((0.6, 0.6, 0.6), 0.0, 0.5), "fence_post": ((0.5, 0.5, 0.5), 0.0, 0.5)}
+           "armco_post": ((0.6, 0.6, 0.6), 0.0, 0.5), "fence_post": ((0.5, 0.5, 0.5), 0.0, 0.5),
+           "tyre_stack": ((0.07, 0.07, 0.07), 0.0, 0.5)}
 
 
 class BudgetError(Exception):
@@ -452,7 +454,23 @@ def build_fence_post(lod):
     return g
 
 
-BUILDERS = {"tyre": build_tyre, "armco_rail": build_rail, "armco_post": build_armco_post, "fence_post": build_fence_post}
+def build_tyre_stack(lod):
+    """Colonne octogonale (Ø 0,65 m, hauteur 1 m, mise à l'échelle par pile) : un seul niveau répété, 24 triangles, sans fond."""
+    g = Geo()
+    g.cylinder((0, 0, 0), "y", 0.325, 1.0, 8, caps="top", rot=math.pi / 8)
+    return g
+
+
+def flat_textures(mean_srgb, w=16, h=16):
+    """Textures plates de la colonne : albédo = moyenne (en linéaire) de l'albédo du pneu, normale neutre, rugosité des pneus."""
+    alb = np.ones((h, w, 4))
+    alb[..., :3] = np.asarray(mean_srgb)[None, None, :]
+    nrm = np.ones((h, w, 4))
+    nrm[..., :3] = (0.5, 0.5, 1.0)
+    return alb, nrm, _gray(np.full((h, w), 0.85))
+
+
+BUILDERS = {"tyre_stack": build_tyre_stack, "tyre": build_tyre, "armco_rail": build_rail, "armco_post": build_armco_post, "fence_post": build_fence_post}
 
 
 def build_geo(asset, lod):
@@ -483,7 +501,7 @@ def render_planche(objs_by_asset, path):
     side = Vector((0.35, -1.0, 0.25)).normalized()
     for col, asset in enumerate(ORDER):
         centre = Vector((0, 0, PREVIEW[asset][1] + PREVIEW[asset][2]))
-        lens0 = {"tyre": 70, "armco_rail": 24, "armco_post": 45, "fence_post": 45}[asset]
+        lens0 = {"tyre": 70, "armco_rail": 24, "armco_post": 45, "fence_post": 45, "tyre_stack": 35}[asset]
         for row, (lod, dist, lens) in enumerate(((0, 2.0, lens0), (1, 40.0, lens0 * 20))):
             cell = C._render_cell(scene, tmp, [objs_by_asset[asset][lod]], all_objs, centre + side * dist, centre, lens, 480, 540)
             canvas[row * 540:(row + 1) * 540, col * 480:(col + 1) * 480] = cell
@@ -508,6 +526,11 @@ def main():
         if asset == "tyre":
             alb, nrm, rgh = tyre_textures(11, 1024, 1024, tyre_zones())
             extra = ""
+            lin = ((alb[..., :3] + 0.055) / 1.055) ** 2.4
+            stack_mean = C._srgb(lin.reshape(-1, 3).mean(axis=0)[None, :])[0]
+        elif asset == "tyre_stack":
+            alb, nrm, rgh = flat_textures(stack_mean)
+            extra = f" albédo moyen {stack_mean.round(3).tolist()}"
         else:
             seed, (w, h), rust = {"armco_rail": (21, (1024, 512), 0.35), "armco_post": (22, (512, 512), 0.30),
                                   "fence_post": (23, (512, 512), 0.20)}[asset]
