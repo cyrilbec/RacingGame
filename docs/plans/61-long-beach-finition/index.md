@@ -39,6 +39,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 13 : famille `coque` (`SurfaceFamily.Coque` = 9, bateaux), active en Haut via `familiesMinQuality` ; ajouter sa règle à `families` à la fusion.
 - Prompt 17 : ouvrages aux stations 467, 856, 1410, 1681, 1988, tunnel 2157-2241, 2650, 2932, 3093 ; clés `underpasses`, `lights`, `underpassCasters` (fragment p17, classe `beton` ajoutée) ; 20 lampes sans ombre et 6 sondes intérieures dès Moyen.
 - Prompt 17 : au prompt 21, commiter les retouches de `Gameplay/RainParticles.cs` et `Track/StageCatalog.cs` (`AddUnderpasses`) et documenter les trois clés ; sondes et fuites à juger en jeu, ondes de pluie sur chaussée abritée non traitées.
+- Prompt 08 : `ribbons.json` de Long Beach : 323 rubans (`manhole` 137, `patch` 87, `crosswalk` 84, `skid` 15) ; régénérés par `build_marks.py --stage content/stages/long_beach` (ne pas lancer `build_patches.py` sur Long Beach).
+- Prompt 08 : grain d'enrobé dans `fragments/p08.materials_look.json` (clé `multilayer`, à fusionner avec celle de p14) ; au prompt 21 : `p08.demande.md`, `verify_ribbons.gd`, compilation client, README ; `build_marks.py` non rejoué sur Sebring.
 
 ## Prompts
 
@@ -47,7 +49,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Murs béton](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Grillages et bannières](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 08 — Chaussée de ville](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 08 — Chaussée de ville](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Façades et vitrages](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
