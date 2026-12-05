@@ -128,6 +128,7 @@ public sealed partial class GameHost
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
+        view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
         FillControlsPresentation(ref view);
         TrackWaterState? water = _composed?.Water;
         _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,

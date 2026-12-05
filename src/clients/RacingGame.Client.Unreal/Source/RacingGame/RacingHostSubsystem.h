@@ -38,6 +38,8 @@ public:
 	const rg_frame_view* GetLastView() const { return bHasView ? View.Get() : nullptr; }
 	/** Notice de l'hôte, gardée 2 s ; vide ensuite. */
 	FString GetNotice() const;
+	/** Texte de l'événement de panne de l'hôte, vide sans panne (bandeau de panne du HUD). */
+	FString GetFaultDetail() const;
 	void SetFocused(bool bInFocus);
 	bool IsFocused() const { return bFocused; }
 	/** Clavier lu par l'hôte (is_key_down) : actif par défaut seulement si une fenêtre existe. À appeler après CreateHost. */
@@ -85,6 +87,7 @@ private:
 	bool bHasView = false;
 	FString Notice;
 	double NoticeUntilSeconds = 0.0;
+	FString FaultDetail;
 	const rg_session_info* SessionInfo = nullptr;
 	rg_windscreen_water WindscreenWater = {};
 	TUniquePtr<rg_frame_view> View;

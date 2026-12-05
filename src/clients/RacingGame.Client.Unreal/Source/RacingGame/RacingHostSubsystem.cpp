@@ -232,6 +232,11 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 			Notice = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items)));
 			NoticeUntilSeconds = FPlatformTime::Seconds() + 2.0;
 		}
+		else if (Event.kind == RG_EVENT_SIMULATION_FAULT)
+		{
+			Event.text.items[sizeof(Event.text.items) - 1] = 0;
+			FaultDetail = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items)));
+		}
 		else if (Event.kind == RG_EVENT_COCKPIT)
 		{
 			Event.text.items[sizeof(Event.text.items) - 1] = 0;
@@ -431,6 +436,11 @@ const rg_windscreen_water* URacingHostSubsystem::GetWindscreenWater()
 FString URacingHostSubsystem::GetNotice() const
 {
 	return FPlatformTime::Seconds() < NoticeUntilSeconds ? Notice : FString();
+}
+
+FString URacingHostSubsystem::GetFaultDetail() const
+{
+	return FaultDetail;
 }
 
 void URacingHostSubsystem::SetFocused(bool bInFocus)
