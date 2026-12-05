@@ -1,10 +1,13 @@
 #include "RacingHostSubsystem.h"
+#include "RacingCarPawn.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingReplayRenderer.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/FileHelper.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 
@@ -89,6 +92,8 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.audio = bAudio ? 1 : 0;
 	Options.focused = 1;
 	Options.owns_user_data = Hwnd ? 1 : 0;   // verrou du dossier seulement avec une fenetre (essais : 0)
+	// Rejeu a pas fixe (refuse sans rejeu), impose par le rendu hors ligne.
+	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) || RacingReplayRender::IsRequested() ? 1 : 0;
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);
@@ -137,6 +142,15 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 	rg_host_options Options;
 	FillOptions(Strings, Options, Hwnd, bAudio);
 
+	// Requete de session journalisee telle quelle (conditions, eau initiale, gomme) : preuve des planches.
+	FString SessionJson;
+	if (Options.session_path && FFileHelper::LoadFileToString(SessionJson, UTF8_TO_TCHAR(Options.session_path)))
+	{
+		SessionJson.ReplaceInline(TEXT("\r"), TEXT(""));
+		SessionJson.ReplaceInline(TEXT("\n"), TEXT(" "));
+		UE_LOG(LogRacingHost, Log, TEXT("Requete de session : %s"), *SessionJson);
+	}
+
 	const int32 Rc = Api.Create(&Options, &Host);
 	FlushLog();
 	if (Rc < 0)
@@ -151,12 +165,14 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 	View = MakeUnique<rg_frame_view>();
 	FMemory::Memzero(*View);
 	UE_LOG(LogRacingHost, Log, TEXT("Hote cree (audio %d, hwnd %s)"), Options.audio, Hwnd ? TEXT("oui") : TEXT("non"));
+	if (Options.offline_step) UE_LOG(LogRacingHost, Log, TEXT("RG_OFFLINE rejeu a pas fixe (-rgofflinestep)"));
 	return true;
 }
 
 bool URacingHostSubsystem::StartHost()
 {
 	if (!Host || bStarted) return false;
+	SendWiperGeometry();
 	const int32 Rc = Api.Start(Host);
 	FlushLog();
 	if (Rc < 0)
@@ -168,6 +184,28 @@ bool URacingHostSubsystem::StartHost()
 	Api.SessionInfo(Host, &SessionInfo);
 	UE_LOG(LogRacingHost, Log, TEXT("Hote demarre"));
 	return true;
+}
+
+void URacingHostSubsystem::SendWiperGeometry()
+{
+	const rg_session_info* Info = nullptr;
+	if (!Api.SetWiperGeometry || Api.SessionInfo(Host, &Info) < 0 || !Info) return;
+	const rg_vehicle_visual_info* Visual = GetVehicleVisual(0);
+	rg_wiper_geometry Geometry;
+	if (!Visual || !ARacingCarPawn::ReadWiperGeometry(Info->vehicle, *Visual, Geometry)) return;
+	const int32 Rc = Api.SetWiperGeometry(Host, &Geometry);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_wiper_geometry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return;
+	}
+	for (int32 i = 0; i < Geometry.blade_count; ++i)
+	{
+		const rg_wiper_blade_geometry& Blade = Geometry.blades[i];
+		UE_LOG(LogRacingHost, Log, TEXT("RG_WIPERS balai %d pivot ISO=(%.3f, %.3f, %.3f) m vitre=(%.4f, %.4f, %.4f, %.4f) moteur=(%.3f, %.3f, %.3f)"), i,
+			Blade.pivot_body_m.x, Blade.pivot_body_m.y, Blade.pivot_body_m.z, Blade.glass_from_body.x, Blade.glass_from_body.y,
+			Blade.glass_from_body.z, Blade.glass_from_body.w, Geometry.motor_body_m.x, Geometry.motor_body_m.y, Geometry.motor_body_m.z);
+	}
 }
 
 const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
@@ -198,6 +236,21 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 			Notice = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items)));
 			NoticeUntilSeconds = FPlatformTime::Seconds() + 2.0;
 		}
+		else if (Event.kind == RG_EVENT_SIMULATION_FAULT)
+		{
+			Event.text.items[sizeof(Event.text.items) - 1] = 0;
+			FaultDetail = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items)));
+		}
+		else if (Event.kind == RG_EVENT_COCKPIT)
+		{
+			Event.text.items[sizeof(Event.text.items) - 1] = 0;
+			if (PendingCockpitMessages.Num() >= 8) PendingCockpitMessages.RemoveAt(0);
+			PendingCockpitMessages.Add(FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(Event.text.items))));
+		}
+		else if (Event.kind == RG_EVENT_ACTION && (Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT || Event.action == RG_ACTION_DASHBOARD_PAGE_PREVIOUS))
+		{
+			PendingPageSteps += Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT ? 1 : -1;
+		}
 		else
 		{
 			UE_LOG(LogRacingHost, Log, TEXT("Evenement hote : kind=%d action=%d value=%f"), (int32)Event.kind, (int32)Event.action, (double)Event.value);
@@ -205,7 +258,95 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 	}
 	FlushLog();
 	bHasView = true;
+	if (View->ground.skid_point_count > 0 && Api.SkidPoints)
+	{
+		const int32 Available = Api.SkidPoints(Host, nullptr, 0);
+		if (Available > 0)
+		{
+			const int32 Start = PendingSkidPoints.AddUninitialized(Available);
+			const int32 Copied = Api.SkidPoints(Host, PendingSkidPoints.GetData() + Start, Available);
+			PendingSkidPoints.SetNum(Start + FMath::Max(Copied, 0));
+			constexpr int32 MaxPendingSkidPoints = 65536;
+			if (PendingSkidPoints.Num() > MaxPendingSkidPoints)
+			{
+				PendingSkidPoints.RemoveAt(0, PendingSkidPoints.Num() - MaxPendingSkidPoints);
+			}
+		}
+	}
 	return View.Get();
+}
+
+bool URacingHostSubsystem::GetRoadOverlay(rg_road_overlay_info& Out) const
+{
+	if (!Host || !Api.RoadOverlay) return false;
+	Out = rg_road_overlay_info{};
+	Out.struct_size = sizeof(rg_road_overlay_info);
+	const int32 Rc = Api.RoadOverlay(Host, &Out);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_road_overlay a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+int32 URacingHostSubsystem::CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.CopyRoadTexture) return 0;
+	const int32 Size = Api.CopyRoadTexture(Host, Kind, nullptr, 0);
+	if (Size <= 0)
+	{
+		if (Size < 0) UE_LOG(LogRacingHost, Error, TEXT("rg_host_copy_road_texture (taille, %d) a echoue : %s"), Kind, *Api.GetLastError());
+		return Size;
+	}
+	Out.SetNumUninitialized(Size);
+	const int32 Written = Api.CopyRoadTexture(Host, Kind, Out.GetData(), Size);
+	if (Written < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_copy_road_texture (copie, %d) a echoue : %s"), Kind, *Api.GetLastError());
+		Out.Reset();
+		return Written;
+	}
+	Out.SetNum(FMath::Min(Written, Size));
+	return Out.Num();
+}
+
+const rg_vehicle_visual_info* URacingHostSubsystem::GetVehicleVisual(int32 Vehicle) const
+{
+	if (!Host || !Api.VehicleVisual) return nullptr;
+	const rg_vehicle_visual_info* Visual = nullptr;
+	const int32 Rc = Api.VehicleVisual(Host, Vehicle, &Visual);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_vehicle_visual (%d) a echoue (%d) : %s"), Vehicle, Rc, *Api.GetLastError());
+		}
+		return nullptr;
+	}
+	return Visual;
+}
+
+void URacingHostSubsystem::TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps)
+{
+	OutMessages = MoveTemp(PendingCockpitMessages);
+	PendingCockpitMessages.Reset();
+	OutPageSteps = PendingPageSteps;
+	PendingPageSteps = 0;
+}
+
+void URacingHostSubsystem::TakeSkidPoints(TArray<rg_skid_point>& Out)
+{
+	Out = MoveTemp(PendingSkidPoints);
+	PendingSkidPoints.Reset();
 }
 
 void URacingHostSubsystem::ApplyDisplaySettings()
@@ -246,9 +387,64 @@ void URacingHostSubsystem::NotifyPointer(int32 Kind, float X, float Y)
 	if (Host && bStarted && Api.NotifyPointer) Api.NotifyPointer(Host, Kind, X, Y);
 }
 
+bool URacingHostSubsystem::SendAction(int32 Action)
+{
+	if (!Host || !Api.SendAction) return false;
+	const int32 Rc = Api.SendAction(Host, Action);
+	if (Rc < 0) UE_LOG(LogRacingHost, Error, TEXT("rg_host_send_action (%d) a echoue (%d) : %s"), Action, Rc, *Api.GetLastError());
+	return Rc >= 0;
+}
+
+bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
+{
+	if (!Host || !Api.SetAnchors) return false;
+	const int32 Rc = Api.SetAnchors(Host, &Anchors);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_anchors a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::SetWindscreen(const rg_windscreen_frame& Frame)
+{
+	if (!Host || !Api.SetWindscreen) return false;
+	const int32 Rc = Api.SetWindscreen(Host, &Frame);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_windscreen a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+const rg_windscreen_water* URacingHostSubsystem::GetWindscreenWater()
+{
+	if (!Host || !bHasView || !Api.WindscreenWater) return nullptr;
+	WindscreenWater = {};
+	WindscreenWater.struct_size = sizeof(rg_windscreen_water);
+	return Api.WindscreenWater(Host, &WindscreenWater) < 0 ? nullptr : &WindscreenWater;
+}
+
 FString URacingHostSubsystem::GetNotice() const
 {
 	return FPlatformTime::Seconds() < NoticeUntilSeconds ? Notice : FString();
+}
+
+FString URacingHostSubsystem::GetFaultDetail() const
+{
+	return FaultDetail;
 }
 
 void URacingHostSubsystem::SetFocused(bool bInFocus)
@@ -264,7 +460,10 @@ void URacingHostSubsystem::DestroyHost()
 	Host = nullptr;
 	bStarted = false;
 	bHasView = false;
+	PendingCockpitMessages.Reset();
+	PendingPageSteps = 0;
 	SessionInfo = nullptr;
+	PendingSkidPoints.Reset();
 	Api.Destroy(H);
 	FlushLog();
 	UE_LOG(LogRacingHost, Log, TEXT("Hote detruit"));

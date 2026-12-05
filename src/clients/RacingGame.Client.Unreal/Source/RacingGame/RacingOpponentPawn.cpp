@@ -1,0 +1,187 @@
+#include "RacingOpponentPawn.h"
+#include "RacingCarModel.h"
+#include "RacingHostSubsystem.h"
+#include "RacingHostSettings.h"
+#include "Components/MeshComponent.h"
+
+using namespace RacingCarModel;
+
+ARacingOpponentPawn::ARacingOpponentPawn()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	// Après le pawn du joueur (TG_PrePhysics), qui tique l'hôte : l'image lue est celle de ce tick.
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+	SpawnCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AutoPossessPlayer = EAutoReceiveInput::Disabled;
+	AutoPossessAI = EAutoPossessAI::Disabled;
+
+	Body = CreateDefaultSubobject<USceneComponent>(TEXT("Body"));
+	Body->SetMobility(EComponentMobility::Movable);
+	RootComponent = Body;
+}
+
+bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
+{
+	if (bBuilt) return true;
+	const rg_session_info* Session = Host.GetSessionInfo();
+	if (!Session || !Session->opponents || Index < 0 || Index >= Session->opponent_count) return false;
+	const rg_vehicle_info& Vehicle = Session->opponents[Index];
+	const rg_vehicle_visual_info* Visual = Host.GetVehicleVisual(Index + 1);
+	if (!Visual) return false;
+	const FString VehicleId = UTF8_TO_TCHAR(Vehicle.id ? Vehicle.id : "");
+	FNodeMap Nodes;
+	TArray<FString> Order;
+	if (!LoadNodes(VehicleId, Nodes, Order)) return false;
+
+	FString WheelNames[4];
+	FVector P[4];
+	for (int32 i = 0; i < 4; ++i)
+	{
+		if (!Vehicle.wheels.name[i] || Nodes.find(Vehicle.wheels.name[i]) == Nodes.end())
+		{
+			UE_LOG(LogRacingHost, Error, TEXT("RG_OPPONENT %s : noeud de roue %d absent de nodes.json"), *VehicleId, i);
+			return false;
+		}
+		WheelNames[i] = UTF8_TO_TCHAR(Vehicle.wheels.name[i]);
+		P[i] = Nodes[Key(WheelNames[i])].Local.GetTranslation();
+	}
+	const double ModelTrack = ((P[1].Y - P[0].Y) + (P[3].Y - P[2].Y)) * 0.5;
+	const double ModelWheelbase = (P[0].X + P[1].X - P[2].X - P[3].X) * 0.5;
+	if (!(P[1].Y - P[0].Y > 0.1 && P[3].Y - P[2].Y > 0.1 && ModelWheelbase > 0.1))
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("RG_OPPONENT %s : pivots de roue incoherents"), *VehicleId);
+		return false;
+	}
+
+	// Même placement qu'OpponentVehicleView.Build : l'origine au sol du modèle à la hauteur de caisse chargée sous le centre de masse.
+	const double Wheelbase = Vehicle.front_axle_offset_m - Vehicle.rear_axle_offset_m;
+	const FVector2D Scale(Wheelbase * 100.0 / ModelWheelbase, (Vehicle.front_track_m + Vehicle.rear_track_m) * 50.0 / ModelTrack);
+	const FVector2D Midpoint((P[0].X + P[1].X + P[2].X + P[3].X) * 0.25, (P[0].Y + P[1].Y + P[2].Y + P[3].Y) * 0.25);
+	const double AxleOffset = (Vehicle.front_axle_offset_m + Vehicle.rear_axle_offset_m) * 0.5;
+	USceneComponent* Model = NewObject<USceneComponent>(this, TEXT("Model"));
+	Model->SetMobility(EComponentMobility::Movable);
+	Model->SetupAttachment(Body);
+	Model->SetRelativeScale3D(FVector(Scale.X, Scale.Y, 1.0));
+	Model->SetRelativeLocation(FVector(AxleOffset * 100.0 - Midpoint.X * Scale.X,
+		Visual->cg_lateral_offset_m * 100.0 - Midpoint.Y * Scale.Y,
+		-(Visual->cg_height_m - Visual->static_sag_m) * 100.0));
+	Model->RegisterComponent();
+
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const bool bFront = i < 2;
+		const double Side = (i & 1) == 0 ? -1.0 : 1.0;
+		const double Track = bFront ? Vehicle.front_track_m : Vehicle.rear_track_m;
+		const double Offset = bFront ? Vehicle.front_axle_offset_m : Vehicle.rear_axle_offset_m;
+		const double Radius = bFront ? Visual->front_wheel_radius_m : Vehicle.wheel_radius_m;
+		const double Imported = bFront ? Visual->imported_front_wheel_radius_m : Visual->imported_wheel_radius_m;
+		WheelRestCm[i] = FVector(Offset * 100.0, (Side * Track * 0.5 + Visual->cg_lateral_offset_m) * 100.0, (Radius - Visual->cg_height_m) * 100.0);
+		TravelM[i] = bFront ? Visual->suspension_travel_front_m : Visual->suspension_travel_rear_m;
+		Hub[i] = NewObject<USceneComponent>(this, *FString::Printf(TEXT("Hub_%s"), *WheelNames[i]));
+		Steering[i] = NewObject<USceneComponent>(this, *FString::Printf(TEXT("Steering_%s"), *WheelNames[i]));
+		Spin[i] = NewObject<USceneComponent>(this, *FString::Printf(TEXT("Spin_%s"), *WheelNames[i]));
+		Hub[i]->SetupAttachment(Body);
+		Steering[i]->SetupAttachment(Hub[i]);
+		Spin[i]->SetupAttachment(Steering[i]);
+		Hub[i]->SetRelativeLocation(WheelRestCm[i]);
+		Spin[i]->SetRelativeScale3D(FVector(Imported > 0.0 ? Radius / Imported : 1.0));
+		for (USceneComponent* C : { Hub[i].Get(), Steering[i].Get(), Spin[i].Get() })
+		{
+			C->SetMobility(EComponentMobility::Movable);
+			C->RegisterComponent();
+		}
+	}
+
+	int32 Meshes = 0, Missing = 0;
+	// Comme ARacingCarPawn::BuildCar : parents d'abord ; une roue sous Spin sans sa position, son étrier sous Steering.
+	TFunction<USceneComponent*(const FString&)> Create = [&](const FString& Name) -> USceneComponent*
+	{
+		const auto Found = Nodes.find(Key(Name));
+		if (Found == Nodes.end()) return nullptr;
+		FNodeEntry* Entry = &Found->second;
+		if (Entry->Component) return Entry->Component;
+		USceneComponent* Parent = Entry->Parent.IsEmpty() ? nullptr : Create(Entry->Parent);
+		if (!Parent) Parent = Model;
+		FTransform Local = Entry->Local;
+		for (int32 i = 0; i < 4; ++i)
+		{
+			if (Name.Equals(WheelNames[i], ESearchCase::CaseSensitive))
+			{
+				Parent = Spin[i];
+				Local.SetTranslation(FVector::ZeroVector);
+			}
+			else if (Entry->Parent.Equals(WheelNames[i], ESearchCase::CaseSensitive) && Name.Equals(WheelNames[i] + TEXT("Caliper"), ESearchCase::CaseSensitive))
+			{
+				FTransform WheelNoTranslation = Nodes[Key(WheelNames[i])].Local;
+				WheelNoTranslation.SetTranslation(FVector::ZeroVector);
+				Parent = Steering[i];
+				Local = Local * WheelNoTranslation;
+			}
+		}
+		USceneComponent* Component = nullptr;
+		if (!Entry->MeshPath.IsEmpty())
+		{
+			Component = NewMeshComponent(this, *Entry, *FString::Printf(TEXT("Mesh_%d"), Meshes));
+			if (Component) ++Meshes;
+			else ++Missing;
+		}
+		if (!Component) Component = NewObject<USceneComponent>(this);
+		Component->SetMobility(EComponentMobility::Movable);
+		Component->SetupAttachment(Parent);
+		Component->SetRelativeTransform(Local);
+		Component->RegisterComponent();
+		Entry->Component = Component;
+		return Component;
+	};
+	for (const FString& Name : Order) Create(Name);
+	// Le volant du modèle reste hors de l'adversaire.
+	if (Vehicle.steering_wheel)
+	{
+		const auto Found = Nodes.find(Vehicle.steering_wheel);
+		if (Found != Nodes.end() && Found->second.Component) Found->second.Component->SetVisibility(false, true);
+	}
+
+	HostSubsystem = const_cast<URacingHostSubsystem*>(&Host);
+	OpponentIndex = Index;
+	bBuilt = true;
+	SetActorLocationAndRotation(FVector(Vehicle.spawn_position.x, Vehicle.spawn_position.y, Vehicle.spawn_position.z),
+		FQuat(Vehicle.spawn_rotation.x, Vehicle.spawn_rotation.y, Vehicle.spawn_rotation.z, Vehicle.spawn_rotation.w).GetNormalized());
+	UE_LOG(LogRacingHost, Log, TEXT("RG_OPPONENT %d %s construit : %d maillages, %d introuvables, echelle modele (%.4f, %.4f)"),
+		Index, *VehicleId, Meshes, Missing, Scale.X, Scale.Y);
+	return true;
+}
+
+void ARacingOpponentPawn::Present(const rg_opponent_view& View)
+{
+	if (!bBuilt) return;
+	const rg_vec3& L = View.body.position;
+	const rg_quat& R = View.body.rotation;
+	FQuat Rotation(R.x, R.y, R.z, R.w);
+	if (Rotation.SizeSquared() < 1e-12) Rotation = FQuat::Identity;
+	Rotation.Normalize();
+	SetActorLocationAndRotation(FVector(L.x, L.y, L.z), Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+	for (int32 i = 0; i < 4; ++i)
+	{
+		const rg_opponent_wheel& Wheel = View.wheels.items[i];
+		const float Compression = FMath::IsFinite(Wheel.suspension_meters) ? FMath::Clamp(Wheel.suspension_meters, 0.f, TravelM[i]) : 0.f;
+		Hub[i]->SetRelativeLocation(WheelRestCm[i] + FVector(0, 0, Compression * 100.0));
+		// Braquage publié positif à gauche (repère de la physique) ; le lacet d'Unreal est positif à droite.
+		const float Steer = FMath::IsFinite(Wheel.steer_rad) ? Wheel.steer_rad : 0.f;
+		Steering[i]->SetRelativeRotation(FQuat(FVector(0, 0, 1), -Steer));
+		// Même sens que la roue du joueur : angle croissant avec la vitesse, autour de l'axe droit.
+		const float Angle = FMath::IsFinite(Wheel.spin_rad) ? Wheel.spin_rad : 0.f;
+		Spin[i]->SetRelativeRotation(FQuat(FVector(0, 1, 0), Angle));
+	}
+}
+
+FVector ARacingOpponentPawn::GetWheelCenter(int32 Wheel) const
+{
+	return Spin[Wheel] ? Spin[Wheel]->GetComponentLocation() : FVector::ZeroVector;
+}
+
+void ARacingOpponentPawn::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const rg_frame_view* View = HostSubsystem ? HostSubsystem->GetLastView() : nullptr;
+	if (View && OpponentIndex >= 0 && OpponentIndex < static_cast<int32>(View->opponent_count)) Present(View->opponents.items[OpponentIndex]);
+}

@@ -3,36 +3,70 @@
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [ValidateSet('imola_2024', 'sebring')][string]$Stage = 'imola_2024',
-    [ValidateSet('sec', 'couvert', 'pluie', 'tous')][string]$State = 'sec',
+    [ValidateSet('track', 'car')][string]$Views = 'track',
+    [ValidateSet('sec', 'couvert', 'pluie', 'gomme', 'humide', 'mouille', 'route', 'tous')][string]$State = 'sec',
+    [ValidateSet(0, 1)][int]$RoadDebug = 0,
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Resolution = '1920x1080',
     [string]$Vehicle = 'porsche_992_gt3_cup',
+    # Forcage des adversaires : nombre, transmis a la requete de session (modeles de -OpponentVehicles en boucle).
+    [ValidateRange(0, 31)][int]$Opponents = 0,
+    [string[]]$OpponentVehicles = @('mercedes_amg_gt3', '2024_porsche_992_gt3_r', 'porsche_992_gt3_cup'),
     [string]$Exec,
+    # Forcages de carrosserie (contrat-carrosserie) : temperature des disques (degres C) et salete 0-1.
+    [Nullable[double]]$DiscC = $null,
+    [Nullable[double]]$Dirt = $null,
+    # Forcage des gerbes : debit d'arc et de jet de chaque roue (kg/s), a une vitesse fictive de 30 m/s (plan 51).
+    [Nullable[double]]$Spray = $null,
+    # Forcage de la fumee des pneus : debit de chaque roue (kg/s), a l'arret (plan 51, prompt 04).
+    [Nullable[double]]$TireSmoke = $null,
+    # Forcage des balais : part du balayage, 0 = angle de repos, 1 = fin de course (plan 51, prompt 05).
+    [Nullable[double]]$Wiper = $null,
+    # Forcages des degats (plan 54, prompt 04) : poids 0-1 de toutes les zones dmg_<zone>, et detachement (1 = lame et aileron absents).
+    [Nullable[double]]$Damage = $null,
+    [Nullable[double]]$Detach = $null,
+    # Mise en marche reelle des balais (1 intermittent, 2 lent, 3 rapide) : profil de commandes temporaire liant la touche H a
+    # « changer de mode », dans un dossier utilisateur temporaire (RACINGGAME_USERDATA) ; le dossier du joueur n'est pas touche.
+    [ValidateRange(0, 3)][int]$WiperMode = 0,
+    # Images entre la pose d'une vue et sa capture (le faire varier montre les balais a un autre instant).
+    [ValidateRange(61, 2000)][int]$ViewFrames = 90,
     [string]$ListCVars = '',
+    # Arguments ajoutes a la ligne de commande du client (ex. -rgparticletest=1).
+    [string]$Extra = '',
     [string]$Compare
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $debut = Get-Date
+$userDataAvant = $env:RACINGGAME_USERDATA
+$userDataEssai = $null
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Unreal'
 $uproject = Join-Path $client 'RacingGame.uproject'
 $root = Join-Path $repository 'captures/rendu-unreal'
 $folder = Join-Path $root $Tag
-$viewsFile = Join-Path (Join-Path $repository 'tools/godot') 'capture_track_views.json'
+# Vues « track » (tools/godot, contrat-capture) ou « car » (tools/unreal, contrat-carrosserie).
+$viewsFile = if ($Views -eq 'car') { Join-Path (Join-Path $repository 'tools/unreal') 'capture_car_views.json' } else { Join-Path (Join-Path $repository 'tools/godot') 'capture_track_views.json' }
 $viewsByStage = Get-Content -LiteralPath $viewsFile -Raw | ConvertFrom-Json
 $inv = [Globalization.CultureInfo]::InvariantCulture
 
 $resX, $resY = @($Resolution -split 'x' | ForEach-Object { [int]$_ })
 $qualityLevel = @{ Bas = 0; Moyen = 1; Haut = 2; Ultra = 3 }[$Quality]
-$states = if ($State -eq 'tous') { @('sec', 'couvert', 'pluie') } else { @($State) }
+$states = switch ($State) {
+    'tous' { @('sec', 'couvert', 'pluie') }
+    'route' { @('gomme', 'humide', 'mouille') }
+    default { @($State) }
+}
 
-# Conditions de session et forcages par etat (contrat-capture.md, tableau des etats).
+# Conditions de session et forcages par etat (contrat-capture-route.md, tableau des etats).
 $etats = @{
-    sec     = @{ preset = 0; intensity = 0;  forcage = 'heat';       valeur = 1.0 }
-    couvert = @{ preset = 0; intensity = 0;  forcage = 'cloudCover'; valeur = 0.9 }
-    pluie   = @{ preset = 1; intensity = 30; forcage = 'rain';       valeur = 0.6 }
+    sec     = @{ preset = 0; intensity = 0;  forcage = 'heat';       valeur = 1.0; initialWater = 4; rubberLevel = 0 }
+    couvert = @{ preset = 0; intensity = 0;  forcage = 'cloudCover'; valeur = 0.9; initialWater = 4; rubberLevel = 0 }
+    pluie   = @{ preset = 1; intensity = 30; forcage = 'rain';       valeur = 0.6; initialWater = 4; rubberLevel = 0 }
+    gomme   = @{ preset = 0; intensity = 0;  forcage = 'rain';       valeur = 0.0; initialWater = 0; rubberLevel = 1 }
+    humide  = @{ preset = 0; intensity = 0;  forcage = 'rain';       valeur = 0.0; initialWater = 1; rubberLevel = 1 }
+    mouille = @{ preset = 1; intensity = 60; forcage = 'rain';       valeur = 1.0; initialWater = 3; rubberLevel = 1 }
 }
 
 function Get-Statistiques([string]$chemin) {
@@ -98,11 +132,27 @@ try {
     $editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor.exe'
     if (-not (Test-Path -LiteralPath $editeur)) { throw "Editeur absent : $editeur" }
     $vues = @($viewsByStage.$Stage)
+    if ($vues.Count -eq 0) { throw "Aucune vue '$Views' pour l'etape $Stage." }
 
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
     New-Item -ItemType Directory -Path $folder | Out-Null
     $outDir = $folder.Replace('\', '/')
     $temp = [IO.Path]::GetTempPath()
+
+    if ($WiperMode -gt 0) {
+        $userDataEssai = Join-Path $temp "rg-userdata-$([guid]::NewGuid())"
+        $controles = Join-Path $userDataEssai 'unreal\controls'
+        New-Item -ItemType Directory -Force $controles | Out-Null
+        $idProfil = [guid]::NewGuid().ToString()
+        $clavier = [ordered]@{ backend = 'keyboard'; instanceId = 'physical'; productId = ''; name = 'Clavier' }
+        $liaison = [ordered]@{ action = [ordered]@{ kind = 'WiperModeCycle'; gear = 0 }; primary = [ordered]@{ device = $clavier; code = 72; behavior = 'Momentary' } }
+        $profil = [ordered]@{ version = 1; id = $idProfil; name = 'Capture'; transmission = 'Automatic'; clutch = 'Assisted'; bindings = @($liaison) }
+        [ordered]@{ version = 1; activeProfileId = $idProfil; profiles = @($profil) } | ConvertTo-Json -Depth 8 |
+            Set-Content -LiteralPath (Join-Path $controles 'controls-profiles.json') -Encoding ascii
+        $env:RACINGGAME_USERDATA = $userDataEssai
+    }
+
+    $listeAdversaires = @(for ($i = 0; $i -lt $Opponents; $i++) { $OpponentVehicles[$i % $OpponentVehicles.Count] })
 
     foreach ($etatId in $states) {
         $cond = $etats[$etatId]
@@ -112,8 +162,8 @@ try {
         # Requete de session (fichier temporaire).
         $session = Join-Path $temp "rg-session-$([guid]::NewGuid()).json"
         $requete = [ordered]@{
-            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = 0; opponents = @()
-            conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = 4; tireCompound = $null }
+            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = $cond.rubberLevel; opponents = $listeAdversaires
+            conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = $cond.initialWater; tireCompound = $null }
         }
         $requete | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $session -Encoding ascii
 
@@ -121,16 +171,20 @@ try {
         $tache = Join-Path $temp "rg-tache-$([guid]::NewGuid()).json"
         $task = [ordered]@{
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
-            settleFrames = 120; viewFrames = 90; gpuFrames = 60
-            cloudCover = $null; rain = $null; heat = $null
-            exec = if ($Exec) { @($Exec) } else { @() }
+            settleFrames = 120; viewFrames = $ViewFrames; gpuFrames = 60
+            cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt; spray = $Spray; tireSmoke = $TireSmoke; wiper = $Wiper
+            wiperPresses = $WiperMode; wiperKey = 72
+            exec = @(if ($Exec) { $Exec })   # @() autour du if : un seul ordre reste un tableau JSON
             listCVars = $ListCVars
             views = $vues
+            opponents = $Opponents
+            damage = $Damage; detach = $Detach
         }
         $task[$cond.forcage] = $cond.valeur
         $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii
 
-        $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -unattended -nosplash -nosound -log -abslog=`"$journal`""
+        $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -rgroaddebug=$RoadDebug -unattended -nosplash -nosound -log -abslog=`"$journal`""
+        if ($Extra) { $arguments += " $Extra" }
         $processus = Start-Process -FilePath $editeur -ArgumentList $arguments -PassThru
         if (-not $processus.WaitForExit(30 * 60 * 1000)) {
             $processus.Kill()
@@ -170,4 +224,8 @@ try {
 catch {
     Write-Host $_.Exception.Message
     exit 1
+}
+finally {
+    $env:RACINGGAME_USERDATA = $userDataAvant
+    if ($userDataEssai) { Remove-Item -LiteralPath $userDataEssai -Recurse -Force -ErrorAction SilentlyContinue }
 }

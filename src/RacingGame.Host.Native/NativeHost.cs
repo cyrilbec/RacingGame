@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using RacingGame.Host;
 
 namespace RacingGame.Host.Native;
@@ -7,8 +8,18 @@ internal sealed class NativeHost : IDisposable
 {
     private bool _disposed;
     private SessionInfoBlock? _sessionInfo;
+    private RoadMeshBlock? _roadMesh;
+    private VehicleVisualBlock?[]? _visuals;
+    private WindscreenWaterBlock? _windscreen;
+    // Lue par l'hôte au départ (HostOptions.WiperGeometryProvider) ; écrite par rg_host_set_wiper_geometry avant lui.
+    private readonly StrongBox<WiperGeometry?> _wipers;
+    private bool _started;
 
-    private NativeHost(GameHost host) => Host = host;
+    private NativeHost(GameHost host, StrongBox<WiperGeometry?> wipers)
+    {
+        Host = host;
+        _wipers = wipers;
+    }
 
     public GameHost Host { get; }
 
@@ -25,11 +36,12 @@ internal sealed class NativeHost : IDisposable
         var injection = Injection;
         try
         {
-            HostOptions options = BuildOptions(o);
+            StrongBox<WiperGeometry?> wipers = new();
+            HostOptions options = BuildOptions(o) with { WiperGeometryProvider = () => wipers.Value };
             host = GameHost.Create(injection is { } injected ? injected.Configure(options) : options);
             host.Compose();
             host.SetFocused(o.Focused);
-            return new NativeHost(host) { Clock = injection?.Clock ?? TimeProvider.System };
+            return new NativeHost(host, wipers) { Clock = injection?.Clock ?? TimeProvider.System };
         }
         catch
         {
@@ -53,6 +65,7 @@ internal sealed class NativeHost : IDisposable
             IsKeyDown = o.IsKeyDown ?? (_ => false),
             Audio = o.Audio ? HostAudio.Fmod : HostAudio.None,
             ReplayPath = o.ReplayPath ?? options.ReplayPath,
+            OfflineStep = o.OfflineStep,
             Log = o.Log,
             OwnsUserData = o.OwnsUserData,
             LinkName = o.LinkName,
@@ -83,7 +96,41 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Bloc natif des informations de session, construit au premier appel puis réutilisé (libéré par <see cref="Dispose"/>).</summary>
     public unsafe RgSessionInfo* SessionInfo => (_sessionInfo ??= SessionInfoBlock.Build(Host.Info)).Info;
 
-    public void Start() => Host.Start();
+    /// <summary>
+    /// Bloc natif du visuel d'un véhicule (0 = joueur, 1..n = adversaires), construit au premier appel puis réutilisé (libéré par
+    /// <see cref="Dispose"/>). Hors bornes : <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public unsafe RgVehicleVisualInfo* VehicleVisual(int vehicle)
+    {
+        SessionInfo info = Host.Info;
+        if (vehicle < 0 || vehicle > info.Opponents.Count)
+            throw new ArgumentOutOfRangeException(nameof(vehicle), $"véhicule {vehicle} hors bornes (0 à {info.Opponents.Count}).");
+        _visuals ??= new VehicleVisualBlock?[info.Opponents.Count + 1];
+        VehicleInfo source = vehicle == 0 ? info.Vehicle : info.Opponents[vehicle - 1];
+        return (_visuals[vehicle] ??= VehicleVisualBlock.Build(source.Visual, source.Dynamics)).Info;
+    }
+
+    /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>
+    public RoadMeshBlock RoadMesh(OverlayMeshInfo mesh) => _roadMesh ??= RoadMeshBlock.Build(mesh);
+
+    public void Start()
+    {
+        Host.Start();
+        _started = true;
+    }
+
+    /// <summary>
+    /// Géométrie des balais lue par le client sur son modèle, prise au départ. Après lui : <see cref="InvalidOperationException"/> ;
+    /// bloc invalide : <see cref="ArgumentException"/>.
+    /// </summary>
+    public void SetWiperGeometry(in RgWiperGeometry geometry)
+    {
+        if (_started) throw new InvalidOperationException("la géométrie des balais se transmet avant rg_host_start.");
+        _wipers.Value = geometry.ToGeometry(Host.Info.Vehicle.Visual.Wipers?.Blades.Count ?? 0);
+    }
+
+    /// <summary>Eau du pare-brise de la dernière image ; bloc vide tant que rg_host_set_windscreen n'a pas été appelé.</summary>
+    public unsafe void WindscreenWater(RgWindscreenWater* output) => (_windscreen ??= new WindscreenWaterBlock()).Fill(Host.Buffers.Windscreen, output);
 
     public void Tick(double dt, ref FrameView view)
     {
@@ -100,6 +147,9 @@ internal sealed class NativeHost : IDisposable
         if (_disposed) return;
         _disposed = true;
         _sessionInfo?.Dispose();
+        _roadMesh?.Dispose();
+        _windscreen?.Dispose();
+        foreach (VehicleVisualBlock? visual in _visuals ?? []) visual?.Dispose();
         // Flush des contrôles, puis l'hôte (qui libère les commandes et arrête le retour de force : volant sans couple résiduel).
         try { Host.FlushControls(); }
         finally { Host.Dispose(); }

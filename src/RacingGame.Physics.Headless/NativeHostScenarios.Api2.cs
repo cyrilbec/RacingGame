@@ -10,7 +10,7 @@ using RacingGame.Host.Native;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Scénarios « natif : » de l'API C version 2 : exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c> et en-têtes.
+/// Scénarios « natif : » de l'API C versions 2 à 4 : exports, <c>session_path</c>, <c>owns_user_data</c>, <c>link_name</c>, état de route, visuel du véhicule et en-têtes.
 /// </summary>
 internal static unsafe partial class NativeHostScenarios
 {
@@ -154,20 +154,159 @@ internal static unsafe partial class NativeHostScenarios
         Console.WriteLine("    repère de route natif : 4 stations égales à RoadFrameAt, arguments invalides refusés");
     }
 
-    /// <summary>Contrat : 18 exports, dont les quatre de la version 2 et le repère de route.</summary>
-    private static void RequireEighteenExports()
+    /// <summary>État de route : maillage, grilles, textures et traces égaux au bit près à l'hôte ; arguments invalides refusés.</summary>
+    public static void VerifyRoadState()
+    {
+        var start = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.Start;
+        var tick = (delegate* unmanaged[Cdecl]<nint, double, FrameView*, int>)&Exports.Tick;
+        var roadOverlay = (delegate* unmanaged[Cdecl]<nint, RgRoadOverlayInfo*, int>)&Exports.RoadOverlay;
+        var copyTexture = (delegate* unmanaged[Cdecl]<nint, int, byte*, int, int>)&Exports.CopyRoadTexture;
+        var skidPoints = (delegate* unmanaged[Cdecl]<nint, SkidPointView*, int, int>)&Exports.SkidPoints;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        using UserScope scope = new();
+        using Utf8 s = new();
+        string requestPath = Path.Combine(scope.Sub("req"), "demande.json");
+        new SessionRequest
+        {
+            VehicleId = VehicleId, StageId = StageId, RubberLevel = 1f,
+            Conditions = new HostConditions(HostWeatherPreset.Constant, 30f, 0, 1d, HostInitialWater.Soaked, null),
+        }.Save(requestPath);
+        RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), null, null);
+        o.SessionPath = s.Of(requestPath);
+        using NativePace pace = new();
+        int code;
+        nint handle;
+        using (pace.Inject()) code = CreateHost(&o, out handle);
+        FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
+        try
+        {
+            Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
+            Require(sizeof(RgRoadOverlayInfo) == 104 && sizeof(SkidPointView) == 36,
+                $"tailles : rg_road_overlay_info {sizeof(RgRoadOverlayInfo)} (104), rg_skid_point {sizeof(SkidPointView)} (36)");
+            Require(start(handle) == 0, "rg_host_start");
+            NativeHost host = Exports.Resolve(handle);
+            pace.Attach(host);
+            StageInfo stage = host.Host.Info.Stage;
+
+            RgRoadOverlayInfo info = new() { StructSize = 104 };
+            Require(roadOverlay(handle, &info) == 0 && info.Ready is 0 or 1, $"rg_host_road_overlay avant le premier tick : ready {info.Ready} {LastError()}");
+            stage.OverlayMesh.Wait();
+            OverlayMeshInfo mesh = stage.OverlayMesh.Result;
+            Require(roadOverlay(handle, &info) == 0 && info.Ready == 1, $"maillage construit : ready {info.Ready} {LastError()}");
+            Require(info.VertexCount == mesh.Positions.Length && info.IndexCount == mesh.Indices.Length && info.IndexCount % 3 == 0 && info.VertexCount > 0,
+                $"comptes {info.VertexCount} / {info.IndexCount} (attendu {mesh.Positions.Length} / {mesh.Indices.Length})");
+            void SameBytes<T>(void* native, T[] expected, string name) where T : unmanaged =>
+                Require(native != null && new ReadOnlySpan<byte>(native, expected.Length * sizeof(T)).SequenceEqual(MemoryMarshal.AsBytes<T>(expected)),
+                    $"{name} différent de l'hôte");
+            SameBytes(info.Positions, mesh.Positions, "positions");
+            SameBytes(info.Normals, mesh.Normals, "normales");
+            SameBytes(info.Uvs, mesh.Uvs, "uvs");
+            SameBytes(info.Indices, mesh.Indices, "indices");
+            RgRoadOverlayInfo again = new() { StructSize = 104 };
+            Require(roadOverlay(handle, &again) == 0 && again.Positions == info.Positions && again.Normals == info.Normals
+                && again.Uvs == info.Uvs && again.Indices == info.Indices, "second appel : mêmes pointeurs attendus");
+
+            Require(stage.Rubber is not null && stage.Water is not null && stage.RubberTexture is not null && stage.WaterTexture is not null,
+                "la session annonce gomme et eau");
+            RubberGridInfo rubber = stage.Rubber!.Value;
+            WaterGridInfo water = stage.Water!.Value;
+            RubberTextureInfo rubberTexture = stage.RubberTexture!.Value, waterTexture = stage.WaterTexture!.Value;
+            RequireBits(info.RoadLengthM, stage.RoadLengthMeters, "road_length_m");
+            Require(info.RubberStationCells == rubber.StationCells && info.RubberLateralCells == rubber.LateralCells, "grille de gomme");
+            RequireBits(info.RubberHalfWidthM, rubber.HalfWidthMeters, "rubber_half_width_m");
+            Require(info.RubberWidth == rubberTexture.Width && info.RubberHeight == rubberTexture.Height && info.RubberFormat == 1,
+                $"texture de gomme {info.RubberWidth}x{info.RubberHeight} format {info.RubberFormat}");
+            Require(info.WaterStationCells == water.StationCells && info.WaterLateralCells == water.LateralCells, "grille d'eau");
+            RequireBits(info.WaterHalfWidthM, water.HalfWidthMeters, "water_half_width_m");
+            RequireBits(info.WaterWetnessReferenceM, water.WetnessReferenceMeters, "water_wetness_reference_m");
+            Require(info.WaterWidth == waterTexture.Width && info.WaterHeight == waterTexture.Height && info.WaterFormat == 0,
+                $"texture d'eau {info.WaterWidth}x{info.WaterHeight} format {info.WaterFormat}");
+
+            byte[] rubberBytes = new byte[info.RubberWidth * info.RubberHeight * 3], waterBytes = new byte[info.WaterWidth * info.WaterHeight];
+            void CheckTexture(int kind, byte[] copy, ReadOnlySpan<byte> expected)
+            {
+                Require(copyTexture(handle, kind, null, 0) == copy.Length, $"texture {kind} : taille demandée (attendu {copy.Length})");
+                fixed (byte* p = copy) Require(copyTexture(handle, kind, p, copy.Length) == copy.Length, $"texture {kind} : copie {LastError()}");
+                Require(copy.AsSpan().SequenceEqual(expected[..copy.Length]), $"texture {kind} : octets différents de l'hôte");
+            }
+            SkidPointView[] points = new SkidPointView[host.Host.Buffers.SkidCapacity];
+            void CheckSkid(int expected)
+            {
+                Require(skidPoints(handle, null, 0) == expected, $"traces disponibles : {skidPoints(handle, null, 0)} (attendu {expected})");
+                fixed (SkidPointView* p = points) Require(skidPoints(handle, p, points.Length) == expected, "traces : nombre copié");
+                Require(MemoryMarshal.AsBytes(points.AsSpan(0, expected)).SequenceEqual(MemoryMarshal.AsBytes(host.Host.Buffers.SkidPoints)),
+                    "traces : octets différents de l'hôte");
+            }
+            for (int i = 0; i < 120; i++)
+            {
+                Require(tick(handle, 1d / 60d, view) == 0, "rg_host_tick");
+                CheckSkid((int)view->Ground.SkidPointCount);
+                pace.Advance(1d / 60d);
+            }
+            CheckTexture(0, rubberBytes, host.Host.Buffers.RubberTexture);
+            CheckTexture(1, waterBytes, host.Host.Buffers.WaterTexture);
+            Require(rubberBytes.Any(b => b > 0), "texture de gomme vide");
+            Require(waterBytes.Any(b => b > 0), "texture d'eau vide");
+
+            // La voiture à l'arrêt ne laisse pas de trace : points écrits dans les tampons de l'hôte pour comparer des octets non vides.
+            Span<SkidPointView> area = host.Host.Buffers.SkidWriteArea;
+            for (int i = 0; i < 3; i++)
+                area[i] = new SkidPointView
+                {
+                    Position = new(i + 1, i + 2, i + 3), Normal = System.Numerics.Vector3.UnitZ, Width = 30f + i, Intensity01 = .25f * i, RibbonId = 4u + (uint)i,
+                };
+            host.Host.Buffers.CommitSkidPoints(3);
+            CheckSkid(3);
+            points.AsSpan().Clear();
+            fixed (SkidPointView* p = points) Require(skidPoints(handle, p, 2) == 2 && p[1].RibbonId == 5u && p[2].RibbonId == 0u, "traces : copie limitée à la capacité");
+
+            RgRoadOverlayInfo wrong = new() { StructSize = 100 };
+            Require(roadOverlay(handle, &wrong) == -1, "struct_size 100 : -1 attendu");
+            Require(roadOverlay(handle, null) == -1, "out NULL : -1 attendu");
+            Require(copyTexture(handle, 2, null, 0) == -1, "kind 2 : -1 attendu");
+            fixed (byte* p = waterBytes)
+            {
+                Require(copyTexture(handle, 1, p, waterBytes.Length - 1) == -1, "capacité trop petite : -1 attendu");
+                Require(copyTexture(handle, 1, null, waterBytes.Length) == -1, "dst NULL avec capacité : -1 attendu");
+                Require(copyTexture(0, 1, p, waterBytes.Length) == -1, "rg_host_copy_road_texture, poignée nulle : -1 attendu");
+            }
+            fixed (SkidPointView* p = points)
+            {
+                Require(skidPoints(handle, p, -1) == -1, "capacité négative : -1 attendu");
+                Require(skidPoints(handle, null, 1) == -1, "traces, dst NULL avec capacité : -1 attendu");
+            }
+            Require(roadOverlay(0, &info) == -1, "rg_host_road_overlay, poignée nulle : -1 attendu");
+            Require(skidPoints(0, null, 0) == -1, "rg_host_skid_points, poignée nulle : -1 attendu");
+            Console.WriteLine($"    état de route natif : {info.VertexCount} sommets, {info.IndexCount} indices, gomme {info.RubberWidth}x{info.RubberHeight}, " +
+                $"eau {info.WaterWidth}x{info.WaterHeight}, refus -1 vérifiés");
+        }
+        finally
+        {
+            pace.Dispose();
+            DestroyHost(handle);
+            NativeMemory.Free(view);
+        }
+    }
+
+    /// <summary>Contrat : 26 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    private static void RequireExports()
     {
         string[] names =
         [
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 18, $"{names.Length} exports (attendu 18)");
-        foreach (string added in new[] { "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame" })
+        Require(names.Length == 26, $"{names.Length} exports (attendu 26)");
+        foreach (string added in new[]
+        {
+            "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
+            "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_vehicle_visual", "rg_host_set_anchors",
+            "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water",
+        })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 18, $"rg_host.h déclare {declared} fonctions (attendu 18)");
+        Require(declared == 26, $"rg_host.h déclare {declared} fonctions (attendu 26)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -441,9 +580,13 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 2),
+        ("RG_API_VERSION", 12),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
+        ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
+        ("RG_TEXTURE_R8", (int)HostTextureFormat.R8), ("RG_TEXTURE_RGB8", (int)HostTextureFormat.Rgb8),
         ("RG_EVENT_ACTION", (int)HostEventKind.Action), ("RG_EVENT_NOTICE", (int)HostEventKind.Notice), ("RG_EVENT_COCKPIT", (int)HostEventKind.Cockpit),
         ("RG_EVENT_SIMULATION_FAULT", (int)HostEventKind.SimulationFault), ("RG_EVENT_QUIT_REQUESTED", (int)HostEventKind.QuitRequested),
+        ("RG_ACTION_DASHBOARD_PAGE_NEXT", (int)HostAction.DashboardPageNext), ("RG_ACTION_DASHBOARD_PAGE_PREVIOUS", (int)HostAction.DashboardPagePrevious),
         ("RG_PAUSE_RUNNING", (int)HostPauseState.Running), ("RG_PAUSE_PAUSED", (int)HostPauseState.Paused),
         ("RG_PAUSE_RESUMING", (int)HostPauseState.Resuming), ("RG_PAUSE_IN_LAUNCHER", (int)HostPauseState.PausedInLauncher),
         ("RG_POINTER_MOVE", (int)HostPointerEvent.Move), ("RG_POINTER_WHEEL", (int)HostPointerEvent.Wheel),
@@ -464,8 +607,8 @@ internal static unsafe partial class NativeHostScenarios
             Require(m.Success, $"{name} absent de rg_host.h");
             Require(int.Parse(m.Groups[1].Value) == expected, $"{name} = {m.Groups[1].Value} (attendu {expected})");
         }
-        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;"),
-            "rg_host_options : owns_user_data, session_path et link_name absents");
+        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;"),
+            "rg_host_options : owns_user_data, session_path, link_name et offline_step absents");
         Console.WriteLine($"    constantes : {HeaderConstants.Length} valeurs égales aux énumérations de Host");
     }
 

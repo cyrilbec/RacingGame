@@ -12,13 +12,16 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 2
+#define RG_API_VERSION 12
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
 #define RG_EVENT_COCKPIT           2
 #define RG_EVENT_SIMULATION_FAULT  3
 #define RG_EVENT_QUIT_REQUESTED    4
+
+#define RG_ACTION_DASHBOARD_PAGE_NEXT     7   /* rg_host_event.action (kind RG_EVENT_ACTION) = HostAction */
+#define RG_ACTION_DASHBOARD_PAGE_PREVIOUS 8
 
 #define RG_PAUSE_RUNNING           0
 #define RG_PAUSE_PAUSED            1
@@ -58,7 +61,7 @@ extern "C" {
 typedef struct rg_host rg_host;
 
 typedef struct rg_host_options {
-    uint32_t struct_size;            /* sizeof(rg_host_options) = 104 ; autre valeur -> RG_E_ARGUMENT */
+    uint32_t struct_size;            /* sizeof(rg_host_options) = 112 ; autre valeur -> RG_E_ARGUMENT */
     const char* content_root;        /* requis */
     const char* user_data_dir;       /* NULL -> dossier du moteur (HostPaths.UserDataDirectory(engine)) */
     const char* vehicle_id;          /* NULL avec stage_id NULL -> requete de session ; ex. "porsche_992_gt3_cup" */
@@ -74,6 +77,8 @@ typedef struct rg_host_options {
     void* user;
     const char* session_path;        /* requete de session ; NULL -> derniere partie si vehicle_id et stage_id sont NULL */
     const char* link_name;           /* tube du launcher ; NULL = partie non liee */
+    uint8_t offline_step;            /* 0 ou 1 ; 1 = rg_host_tick avance la simulation de real_dt (fois la vitesse du rejeu) dans le thread
+                                        appelant, sans boucle temps reel ; seulement avec un rejeu, sinon RG_E_ARGUMENT */
 } rg_host_options;
 
 RG_API int32_t rg_api_version(void);
@@ -122,6 +127,229 @@ _Static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
 #  endif
 #endif
 
+#define RG_ROAD_TEXTURE_RUBBER 0   /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
+#define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
+
+#define RG_TEXTURE_R8   0          /* = HostTextureFormat.R8 */
+#define RG_TEXTURE_RGB8 1          /* = HostTextureFormat.Rgb8 */
+
+typedef struct rg_road_overlay_info {
+    uint32_t struct_size;            /* sizeof(rg_road_overlay_info) = 104, a remplir par l'appelant ; autre valeur -> RG_E_ARGUMENT */
+    int32_t ready;                   /* 1 = maillage construit ; 0 = construction en cours, rappeler a une image suivante */
+    int32_t vertex_count;            /* 0 si ready = 0 */
+    int32_t index_count;             /* multiple de 3 ; 0 si ready = 0 */
+    const rg_vec3* positions;        /* repere du moteur (Unreal : cm) ; NULL si ready = 0 ; valable jusqu'a rg_host_destroy */
+    const rg_vec3* normals;          /* unitaires, repere du moteur */
+    const rg_vec2* uvs;              /* (station m, decalage lateral m) */
+    const int32_t* indices;          /* triangles, ordre de l'hote */
+    float road_length_m;
+    int32_t rubber_station_cells;    /* 0 = pas d'etat de gomme (les 6 champs rubber_* valent alors 0) */
+    int32_t rubber_lateral_cells;
+    float rubber_half_width_m;
+    int32_t rubber_width, rubber_height, rubber_format;    /* texture repliee, RG_TEXTURE_* */
+    int32_t water_station_cells;     /* 0 = pas d'eau (les 7 champs water_* valent alors 0) */
+    int32_t water_lateral_cells;
+    float water_half_width_m;
+    float water_wetness_reference_m; /* H0 de w = 1 - exp(-h / H0) */
+    int32_t water_width, water_height, water_format;
+} rg_road_overlay_info;
+
+typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
+    rg_vec3 position;                /* repere du moteur (Unreal : cm) */
+    rg_vec3 normal;                  /* unitaire */
+    float width;                     /* unites du moteur (Unreal : cm) */
+    float intensity01;
+    uint32_t ribbon_id;              /* compteur * 4 + roue ; un nouveau ruban commence quand il change */
+} rg_skid_point;
+
+typedef struct rg_wiper_blade_info {
+    const char* node;                /* WiperBladeInfo.Node */
+    const char* pivot_marker;
+    float sweep_angle_deg, rest_angle_deg, phase_deg, radius_m;
+} rg_wiper_blade_info;
+
+typedef struct rg_display_info {     /* DashboardDisplayInfo ; node NULL = absent */
+    const char* node;
+    int32_t width_px, height_px;
+    float uv_origin[2], uv_size[2];
+    int32_t uv_transposed;
+    const char* layout;
+    int32_t page_count;
+    const char* const* pages;
+    const char* first_page;          /* NULL si absent */
+} rg_display_info;
+
+typedef struct rg_vehicle_visual_info {
+    uint32_t struct_size;            /* sizeof, rempli par l'hote */
+    float imported_wheel_radius_m, imported_front_wheel_radius_m;
+    const char* harness;             /* VisualNodesInfo ; NULL si absent */
+    const char* window_net;
+    const char* center_mirror;
+    const char* windshield;
+    const char* rear_camera_screen;
+    int32_t side_mirror_count;
+    const char* const* side_mirrors;
+    int32_t cabin_count;
+    const char* const* cabin;
+    int32_t center_mirror_is_camera;
+    float center_mirror_yaw_deg, center_mirror_pitch_deg;
+    int32_t damage_zone_count;
+    const char* const* damage_zone_names;   /* ordre de l'enumeration, = indices de rg_damage_view */
+    int32_t wiper_count;                     /* 0 = pas de balais */
+    const rg_wiper_blade_info* wipers;
+    const char* wiper_motor_marker;
+    rg_display_info dashboard;
+    rg_display_info lap_timer;
+    const char* rain_light_node;
+    int32_t rain_light_blink;
+    float rain_light_hz;
+    /* CabinLightingInfo (visual.cabinLighting) ; champs ajoutes en fin : lire seulement si struct_size les couvre. */
+    int32_t cabin_lighting;                  /* 0 = section absente ou desactivee (champs suivants nuls) */
+    float cabin_center_from_eye_m[3];        /* repere de l'oeil, comme Godot : X droite, Y haut, Z arriere */
+    float cabin_size_m[3];
+    float cabin_ambient_rgb[3];              /* couleur ambiante 0 a 1 (sRGB, comme le manifeste) */
+    float cabin_ambient_energy, cabin_reflection_intensity;
+    /* Limites du vehicule lues par les ecrans de bord (VehicleDynamicsInfo, = DashboardScreenLimits de Godot) ; API v8. */
+    float idle_rpm, redline_rpm, water_alarm_c, oil_alarm_c;
+    float fuel_capacity_kg, fuel_density_kg_per_l, pit_limit_kph;
+    int32_t engine_map_count;                /* 0 = aucune cartographie nommee */
+    const char* const* engine_map_names;
+    /* Geometrie de pose d'un vehicule sans image detaillee (adversaires) ; VehicleDynamicsInfo ; API v10. */
+    float front_wheel_radius_m;              /* rayon avant (l'arriere est rg_vehicle_info.wheel_radius_m) */
+    float cg_height_m, cg_lateral_offset_m;  /* lateral : positif vers la droite */
+    float static_sag_m;
+    float suspension_travel_front_m, suspension_travel_rear_m;
+} rg_vehicle_visual_info;
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
+static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay_info.positions");
+static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
+static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
+static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_overlay_info.water_format");
+#  else
+_Static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
+_Static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+_Static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay_info.positions");
+_Static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
+_Static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
+_Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_overlay_info.water_format");
+#  endif
+#endif
+
+/* Tailles relevees par le scenario « natif : visuel du vehicule ». */
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
+static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 408, "rg_vehicle_visual_info");
+#  else
+_Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
+_Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 408, "rg_vehicle_visual_info");
+#  endif
+#endif
+
+#define RG_ANCHOR_INTERIOR      1  /* interior lu : le vehicule a un habitacle (vue interieure dans le cycle) */
+#define RG_ANCHOR_SIDE_MIRRORS  2  /* side_mirror_left et side_mirror_right lus (les deux ou aucun) */
+
+/* Ancrages de camera lus par le client sur son modele (= AnchorsCommand de l'hote).
+   Repere ISO 8855 de la caisse (x avant, y gauche, z haut), metres, radians ; pas le repere du moteur. */
+typedef struct rg_camera_anchors {
+    uint32_t struct_size;            /* sizeof(rg_camera_anchors) = 88, a remplir par l'appelant ; autre valeur -> RG_E_ARGUMENT */
+    uint32_t flags;                  /* RG_ANCHOR_* ; champ sans drapeau ignore ; drapeau inconnu -> RG_E_ARGUMENT */
+    rg_vec3 hood;                    /* oeil de la vue capot */
+    rg_vec3 interior;                /* oeil du pilote (marqueur DriverEye) */
+    rg_vec3 rear;                    /* camera arriere (regard en arriere) */
+    rg_vec3 side_mirror_left, side_mirror_right;   /* centres des retroviseurs de portiere */
+    rg_vec3 head_offset;             /* deplacement de la tete du pilote */
+    float head_pitch_down_rad, head_roll_left_rad;
+} rg_camera_anchors;
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_camera_anchors) == 88, "rg_camera_anchors");
+#  else
+_Static_assert(sizeof(rg_camera_anchors) == 88, "rg_camera_anchors");
+#  endif
+#endif
+
+#define RG_MAX_WIPER_BLADES 4
+
+/* Geometrie des balais lue par le client sur son modele (= WiperGeometry de l'hote).
+   Repere ISO 8855 de la caisse (x avant, y gauche, z haut), metres ; positions depuis le milieu des essieux au sol du modele. */
+typedef struct rg_wiper_blade_geometry {
+    rg_quat glass_from_body;         /* rotation du repere de la caisse vers la vitre (+y normale, +z bras du marqueur) ; unitaire */
+    rg_vec3 pivot_body_m;            /* broche du balai */
+} rg_wiper_blade_geometry;
+
+typedef struct rg_wiper_geometry {
+    uint32_t struct_size;            /* sizeof(rg_wiper_geometry) = 132, a remplir par l'appelant ; autre valeur -> RG_E_ARGUMENT */
+    int32_t blade_count;             /* = rg_vehicle_visual_info.wiper_count du joueur, meme ordre */
+    rg_wiper_blade_geometry blades[RG_MAX_WIPER_BLADES];
+    rg_vec3 motor_body_m;            /* moteur (marqueur wiper_motor_marker) */
+} rg_wiper_geometry;
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_wiper_blade_geometry) == 28, "rg_wiper_blade_geometry");
+static_assert(sizeof(rg_wiper_geometry) == 132, "rg_wiper_geometry");
+#  else
+_Static_assert(sizeof(rg_wiper_blade_geometry) == 28, "rg_wiper_blade_geometry");
+_Static_assert(sizeof(rg_wiper_geometry) == 132, "rg_wiper_geometry");
+#  endif
+#endif
+
+/* Pare-brise lu par le client sur son modele (= WindscreenFrame de l'hote). Repere de la vitre : rectangle
+   [0 ; width] x [0 ; height] en metres, origine en bas a gauche, y vers le haut de la pente. */
+typedef struct rg_windscreen_blade {
+    float pivot_x_m, pivot_y_m;      /* broche du balai */
+    float zero_x, zero_y;            /* direction du bras modelise (angle 0) */
+    float sense;                     /* +1 ou -1 : sens des angles croissants */
+} rg_windscreen_blade;
+
+typedef struct rg_windscreen_frame {
+    uint32_t struct_size;            /* sizeof(rg_windscreen_frame) = 100, a remplir par l'appelant */
+    int32_t blade_count;             /* 0, ou rg_vehicle_visual_info.wiper_count du joueur, meme ordre */
+    float width_m, height_m;
+    float inclination_rad;           /* au-dessus de l'horizontale */
+    rg_windscreen_blade blades[RG_MAX_WIPER_BLADES];
+} rg_windscreen_frame;
+
+typedef struct rg_windscreen_drop {
+    float x_m, y_m;                  /* centre, repere de la vitre */
+    float radius_m;                  /* rayon de contact */
+} rg_windscreen_drop;
+
+/* Eau du pare-brise de la derniere image. */
+typedef struct rg_windscreen_water {
+    uint32_t struct_size;            /* sizeof(rg_windscreen_water) = 40, a remplir par l'appelant */
+    int32_t wet;                     /* 0 : vitre seche, rien a dessiner */
+    int32_t drop_count;              /* au plus RG_MAX_WINDSCREEN_DROPS */
+    int32_t film_cells_x, film_cells_y;
+    int32_t reserved;
+    const rg_windscreen_drop* drops;
+    const float* film_um;            /* epaisseur (um), film_cells_x * film_cells_y, premiere rangee en haut de la vitre */
+} rg_windscreen_water;
+
+#define RG_MAX_WINDSCREEN_DROPS 4096
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_windscreen_blade) == 20, "rg_windscreen_blade");
+static_assert(sizeof(rg_windscreen_frame) == 100, "rg_windscreen_frame");
+static_assert(sizeof(rg_windscreen_drop) == 12, "rg_windscreen_drop");
+static_assert(sizeof(rg_windscreen_water) == 40, "rg_windscreen_water");
+#  else
+_Static_assert(sizeof(rg_windscreen_blade) == 20, "rg_windscreen_blade");
+_Static_assert(sizeof(rg_windscreen_frame) == 100, "rg_windscreen_frame");
+_Static_assert(sizeof(rg_windscreen_drop) == 12, "rg_windscreen_drop");
+_Static_assert(sizeof(rg_windscreen_water) == 40, "rg_windscreen_water");
+#  endif
+#endif
+
 RG_API int32_t rg_host_tick(rg_host* h, double real_dt, rg_frame_view* view);
 RG_API int32_t rg_host_notify_key(rg_host* h, int32_t key_code);
 RG_API int32_t rg_host_set_focused(rg_host* h, int32_t focused);
@@ -138,6 +366,29 @@ RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif =
 /* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
    forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */
 RG_API int32_t rg_host_road_frame(rg_host* h, float station_m, rg_vec3* center, rg_vec3* forward);
+/* Superposition de la route : maillage, grilles et textures. Meme pointeurs a chaque appel une fois ready = 1. */
+RG_API int32_t rg_host_road_overlay(rg_host* h, rg_road_overlay_info* out);
+/* Copie la texture kind (RG_ROAD_TEXTURE_*) de la derniere image (apres rg_host_tick).
+   dst NULL et capacity 0 : renvoie la taille requise. Renvoie les octets ecrits ; 0 = texture absente. */
+RG_API int32_t rg_host_copy_road_texture(rg_host* h, int32_t kind, uint8_t* dst, int32_t capacity);
+/* Copie les points de traces du dernier rg_host_tick (vides a chaque tick : appeler apres chaque tick).
+   dst NULL et capacity 0 : renvoie le nombre disponible. Renvoie le nombre copie = min(capacity, disponible). */
+RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
+/* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).
+   Meme pointeur a chaque appel, valable jusqu'a rg_host_destroy. Hors bornes : RG_E_ARGUMENT. */
+RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehicle_visual_info** out);
+/* Ancrages de camera du joueur, pris en compte a l'image suivante ; a rappeler quand ils changent (centre de masse, tete).
+   Valeur non finie parmi les champs lus : RG_E_ARGUMENT, ancrages inchanges. Sans appel : capot et arriere par defaut, pas d'habitacle. */
+RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors);
+/* Geometrie des balais du joueur, entre rg_host_create et rg_host_start (apres : RG_E_STATE). Vehicule sans balais, blade_count
+   different, valeur non finie ou quaternion non unitaire : RG_E_ARGUMENT. Sans appel : aucun balai (rg_wipers_view.blade_count = 0). */
+RG_API int32_t rg_host_set_wiper_geometry(rg_host* h, const rg_wiper_geometry* geometry);
+/* Pare-brise du joueur : des l'image suivante l'hote fait tourner son eau (repartie a sec a chaque appel).
+   Dimensions non positives, valeur non finie, blade_count ni 0 ni celui du vehicule, sense autre que +1/-1 : RG_E_ARGUMENT. */
+RG_API int32_t rg_host_set_windscreen(rg_host* h, const rg_windscreen_frame* frame);
+/* Eau du pare-brise apres rg_host_tick. Sans rg_host_set_windscreen : wet = 0, aucune goutte, pointeurs nuls.
+   Pointeurs valables jusqu'a rg_host_destroy ou au prochain rg_host_set_windscreen ; contenu reecrit a chaque appel. */
+RG_API int32_t rg_host_windscreen_water(rg_host* h, rg_windscreen_water* out);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus

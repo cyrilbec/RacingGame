@@ -2,10 +2,20 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "RacingCarSoftParts.h"
+#include "RacingCarSurface.h"
+#include "RacingCarWaterFilm.h"
+#include "RacingCarWipers.h"
 #include "RacingHostApi.h"
+#include "RacingWindscreen.h"
 #include "RacingCarPawn.generated.h"
 
 class UCameraComponent;
+class UMaterialInstanceDynamic;
+class URacingCarDamage;
+class URacingDashboard;
+class URacingMirrors;
+class URacingReplayCameras;
 class URacingHostSubsystem;
 
 /**
@@ -25,6 +35,12 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	/**
+	 * Géométrie des balais du joueur lue sur le modèle (nodes.json, maillages importés, model.tscn), sans voiture construite :
+	 * l'hôte la prend avant son départ. Faux si le véhicule n'a pas de balais ou si le modèle ne les place pas (journalisé).
+	 */
+	static bool ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out);
+
 	/** Hôte à utiliser (sinon celui de la GameInstance au BeginPlay). */
 	void BindHost(URacingHostSubsystem* InHost) { HostSubsystem = InHost; }
 	/** Faux : le pawn ne tique pas l'hôte (tests, qui appellent Present eux-mêmes). */
@@ -33,28 +49,92 @@ public:
 	/** Construit les composants depuis nodes.json et la session de l'hôte. Faux (journalisé) en cas d'échec. */
 	bool BuildCar(const rg_session_info& Session);
 
+	/**
+	 * Rendu hors ligne (-rgreplayrender=) : la voiture n'avance plus l'hôte d'elle-même. La prochaine image moteur l'avance
+	 * de Seconds (0 : image présentée sans avancer) ; sans demande, ni avance ni présentation.
+	 */
+	void RequestHostStep(float Seconds) { PendingHostStep = Seconds; }
+	/** Caméras de rejeu (-rgreplaycams=1 ou rendu hors ligne) ; nul sinon. */
+	URacingReplayCameras* GetReplayCameras() const { return ReplayCameras; }
+
 	/** Applique une image : caisse, roues, caméra. */
 	void Present(const rg_frame_view& View, float Dt);
 
 	/** Pose et champ vertical forcés (mode capture) : Present ne pose plus la caméra de l'hôte. */
 	void SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg);
 	void ClearCameraOverride();
+	/**
+	 * Mode capture, vue « retro » : a chaque image, camera a la position publiee par l'hote, dirigee sur le retroviseur central
+	 * (visual.nodes.centerMirror), champ vertical donne ; annule par Set/ClearCameraOverride. Faux sans retroviseur central.
+	 */
+	bool SetCenterMirrorView(float VerticalFovDeg);
+	/** Boite (monde, cm) des maillages du retroviseur central ; faux si le modele n'en a pas. */
+	bool GetCenterMirrorBox(FBox& Out) const;
+	/** Forçages de capture : température des quatre disques (°C) et saleté (0-1) ; NaN = pas de forçage. */
+	void SetSurfaceOverrides(float DiscTempC, float Dirt);
+	/** Forçage de capture des balais : part du balayage 0-1 ; NaN = pose publiée par l'hôte. */
+	void SetWiperOverride(float SweepFraction) { Wipers.SetForcedSweep(SweepFraction); }
+	/** Forçages de capture des dégâts : poids 0-1 de toutes les zones, détachement (>= 0,5) ; NaN = pas de forçage. */
+	void SetDamageOverride(float Weight, float Detach);
 
 	bool IsBuilt() const { return bBuilt; }
+	/** Hauteur hors tout (cm) : sol sous les roues au repos -> haut de la carrosserie ; 130 sans modèle. */
+	float GetHeightCm() const;
+	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
+	bool HasInterior() const { return bHasEye; }
+	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
+	const rg_camera_anchors& GetAnchors() const { return Anchors; }
+	/** Balais construits sur le modèle (0 : véhicule sans balais ou modèle incomplet). */
+	int32 GetWiperCount() const { return Wipers.Num(); }
+	/** Pose relative du nœud du balai Index (essais). */
+	FTransform GetWiperPose(int32 Index) const { return Wipers.Pose(Index); }
+	/** Harnais et filet déformables. */
+	const FRacingCarSoftParts& GetSoftParts() const { return SoftParts; }
+	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
+	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
 	FVector GetWheelCenter(int32 Wheel) const;
 	float GetWheelRadiusCm() const { return WheelRadiusCm; }
+	float GetCenterOfMassHeightCm() const { return static_cast<float>(CenterOfMassM.Z * 100.0); }
 	float GetSpeedKmh() const { return SpeedKmh; }
 	int64 GetLastTick() const { return LastTick; }
 
 private:
 	void ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg);
 	void ApplyLayout(const FVector& CenterOfMassM);
+	/** Ancrages de VehicleView (Godot) recalculés pour la pose courante du modèle ; transmis à l'hôte au tick suivant. */
+	void UpdateAnchors();
 	void OnApplicationActivation(const bool bActive);
+	/**
+	 * Remplace les matériaux à maître de voiture (M_RgCar*) par des instances dynamiques ; un disque par roue. Les pièces sous
+	 * CabinRoots (visual.nodes.cabin) ont leurs propres instances, qui reçoivent l'ambiance de l'habitacle (visual.cabinLighting).
+	 */
+	void CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual);
+	void PushSurfaceState();
+	/** Rétroviseurs : actifs en vue intérieure de l'hôte, sans caméra libre, regard arrière ni pose forcée. */
+	void PresentMirrors(const rg_frame_view& View);
+	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
+	void PresentDashboard(const rg_frame_view& View);
+	/** Harnais (visual.nodes.harness) et filet (visual.nodes.windowNet). */
+	void CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode);
+	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
+	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
+		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 
 	UPROPERTY() TObjectPtr<USceneComponent> Body;
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
+	UPROPERTY() TObjectPtr<URacingMirrors> Mirrors;
+	UPROPERTY() TObjectPtr<URacingDashboard> Dashboard;
+	/** Dégâts visibles (cibles dmg_<zone>, pièces détachables) ; nul si le véhicule n'a pas de zones de dégâts. */
+	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
+	/** Caméras de rejeu (-rgreplaycams=1) ; nul sinon. */
+	UPROPERTY() TObjectPtr<URacingReplayCameras> ReplayCameras;
+	/** Ancrage de caméra arrière, repère de la caisse (cm). */
+	FVector RearCameraBodyCm = FVector::ZeroVector;
+	/** Champ vertical de la vue « retro » (0 : inactive). */
+	float MirrorViewFovDeg = 0.f;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> NodeComponents;
 	UPROPERTY() TObjectPtr<USceneComponent> Hub[4];
 	UPROPERTY() TObjectPtr<USceneComponent> Steering[4];
@@ -62,8 +142,26 @@ private:
 
 	UPROPERTY() TObjectPtr<URacingHostSubsystem> HostSubsystem;
 
+	// Instances dynamiques par destinataire de l'état de surface (comme VehicleSurfaceMaterials côté Godot).
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMaterials;   // peinture, carbone, métal, habillage, verre
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CabinMaterials;   // pièces de visual.nodes.cabin : saleté, sans eau
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RimMaterials;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> DiscMaterials;
+	TArray<int32> DiscWheels;   // roue de chaque entrée de DiscMaterials
+	int32 CabinMaterialCount = 0;   // instances d'habitacle (dans BodyMaterials)
+
+	FRacingCarSurfaceState Surface;
+	UPROPERTY() FRacingCarWaterFilm WaterFilm;
+	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
+	FRacingCarWipers Wipers;
+	FRacingCarSoftParts SoftParts;
+	UPROPERTY() FRacingWindscreen Windscreen;
+
 	bool bCameraOverride = false;
 	bool bDriveFromHost = true;
+	/** Avance de l'hôte commandée par RequestHostStep (rendu hors ligne) ; PendingHostStep < 0 : aucune demande. */
+	bool bStepOnRequest = false;
+	float PendingHostStep = -1.f;
 	bool bBuilt = false;
 	bool bLayoutApplied = false;
 	bool bSagKnown = false;
@@ -78,6 +176,15 @@ private:
 	FVector CenterOfMassM = FVector::ZeroVector;
 	FVector WheelRestCm[4];
 	float SpinRad[4] = { 0, 0, 0, 0 };
+
+	// Ancrages, repère du modèle importé (cm, avant l'échelle de ApplyLayout) : œil, carrosserie sans roues, rétroviseurs (G, D).
+	FVector EyeModelCm = FVector::ZeroVector;
+	FBox BodyBoxModelCm = FBox(ForceInit);
+	FVector MirrorModelCm[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	bool bHasEye = false;
+	bool bHasMirrors = false;
+	rg_camera_anchors Anchors = {};
+	bool bAnchorsDirty = false;
 
 	float SpeedKmh = 0.f;
 	int64 LastTick = 0;

@@ -129,12 +129,12 @@ internal static class WeatherReplayScenarios
     }
 
     /// <summary>Accélération puis un léger slalom : les roues traversent des zones d'eau différentes.</summary>
-    private static DriverInputs[] Script(int steps)
+    internal static DriverInputs[] Script(int steps, int hz = Hz)
     {
         DriverInputs[] script = new DriverInputs[steps];
         for (int i = 0; i < steps; i++)
         {
-            float t = i / (float)Hz;
+            float t = i / (float)hz;
             script[i] = new DriverInputs
             {
                 Throttle = t < 4f ? .8f : .35f, RequestedGear = t < 3f ? 1 : t < 8f ? 2 : 3,

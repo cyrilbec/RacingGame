@@ -166,7 +166,7 @@ public struct SprayPuffViews
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 7;
+    public const uint CurrentVersion = 9;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -215,4 +215,8 @@ public struct FrameView
     public byte Transmission;
     /// <summary>Cadences et mesures de la boucle, pour le HUD de télémétrie FFB (version 7).</summary>
     public FfbView Ffb;
+    /// <summary>Verrouillage du volant en radians : <c>SteeringRatio</c> x angle maximal des roues ; 0 si inconnu (version 8).</summary>
+    public float SteeringLockRad;
+    /// <summary>Motif du refus du rapport engagé, texte du HUD ; vide sans refus (version 8 ; 128 octets depuis la version 9).</summary>
+    public Utf8Text128 GearDiagnostic;
 }

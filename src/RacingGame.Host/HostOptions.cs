@@ -73,6 +73,11 @@ public sealed record HostOptions
     /// </summary>
     internal Func<string, VehicleSpecs, DriverCapability>? OpponentCapability { get; init; }
     public string? ReplayPath { get; init; }
+    /// <summary>
+    /// Rejeu à pas fixe (rendu hors ligne) : aucune boucle temps réel ; chaque <see cref="GameHost.Tick"/> avance la simulation de sa durée
+    /// (fois la vitesse de lecture) dans le thread appelant. Seulement avec un rejeu, sinon <see cref="GameHost.Create"/> refuse.
+    /// </summary>
+    public bool OfflineStep { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 

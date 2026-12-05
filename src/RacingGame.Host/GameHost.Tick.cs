@@ -77,6 +77,9 @@ public sealed partial class GameHost
             }
         }
 
+        // Rejeu à pas fixe : la simulation avance ici, avant la lecture de ses publications, de la durée de l'image à la vitesse de lecture.
+        if (_options.OfflineStep) loop.AdvanceOffline(delta * loop.TimeScale);
+
         int skidCount = DrainSkidMarks();
         ReportFailure();
         PublishedStep? newest = loop.TryReadLatest(out PublishedStep step) ? step : null;
@@ -101,6 +104,7 @@ public sealed partial class GameHost
             _tires?.Reset();
             _opponentPublisher.Reset();
             _sprayPublisher.Reset();
+            _windscreen?.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -127,11 +131,14 @@ public sealed partial class GameHost
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
+        view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
         FillControlsPresentation(ref view);
         TrackWaterState? water = _composed?.Water;
         _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
             published.SimulationTimeSeconds, _conditions.TireCompound);
+        _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
+            view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }
 
     private CameraPose UpdateCamera(in VehicleState state, in InterpolatedPresentation presentation, double delta)

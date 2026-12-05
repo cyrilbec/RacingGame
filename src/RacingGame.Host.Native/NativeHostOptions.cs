@@ -21,4 +21,6 @@ internal sealed record NativeHostOptions
     public bool OwnsUserData { get; init; }
     public string? SessionPath { get; init; }
     public string? LinkName { get; init; }
+    /// <summary>Rejeu à pas fixe, sans boucle temps réel (API 12) ; refusé sans rejeu.</summary>
+    public bool OfflineStep { get; init; }
 }

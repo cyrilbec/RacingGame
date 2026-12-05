@@ -1,0 +1,45 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "RacingHostApi.h"
+#include "RacingOpponentPawn.generated.h"
+
+class URacingHostSubsystem;
+
+/**
+ * Voiture adverse : le modèle importé et ses quatre roues, sans caméra, entrée, habitacle ni écrans. Portage de
+ * Vehicle/OpponentVehicleView.cs (client Godot) : elle applique rg_frame_view.opponents sans rien calculer.
+ * Matériaux : les instances posées à l'import (maîtres M_RgCar*).
+ */
+UCLASS()
+class RACINGGAME_API ARacingOpponentPawn : public APawn
+{
+	GENERATED_BODY()
+
+public:
+	ARacingOpponentPawn();
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** Construit l'adversaire Index (rg_session_info.opponents) depuis son nodes.json. Faux (journalisé) en cas d'échec. */
+	bool Build(const URacingHostSubsystem& Host, int32 Index);
+
+	/** Applique la pose et les roues publiées. */
+	void Present(const rg_opponent_view& View);
+
+	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD). */
+	FVector GetWheelCenter(int32 Wheel) const;
+
+private:
+	UPROPERTY() TObjectPtr<USceneComponent> Body;
+	UPROPERTY() TObjectPtr<USceneComponent> Hub[4];
+	UPROPERTY() TObjectPtr<USceneComponent> Steering[4];
+	UPROPERTY() TObjectPtr<USceneComponent> Spin[4];
+	UPROPERTY() TObjectPtr<URacingHostSubsystem> HostSubsystem;
+
+	int32 OpponentIndex = INDEX_NONE;
+	FVector WheelRestCm[4];
+	float TravelM[4] = { 0, 0, 0, 0 };
+	bool bBuilt = false;
+};

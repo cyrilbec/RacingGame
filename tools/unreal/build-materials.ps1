@@ -7,11 +7,11 @@ $uproject = Join-Path $depot 'src\clients\RacingGame.Client.Unreal\RacingGame.up
 $script = (Join-Path $PSScriptRoot 'build_materials.py').Replace([string][char]92, '/')
 $editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 
-# Pas de -nullrhi : la compilation du matériau a besoin des shaders.
-$arguments = @($uproject, '-run=pythonscript', "-script=`"$script`"", '-unattended', '-nosplash', '-stdout', '-FullStdOutLogOutput', '-LogCmds="LogJson off"')
+# Pas de -nullrhi, et -AllowCommandletRendering : la compilation du matériau a besoin des shaders.
+$arguments = @($uproject, '-run=pythonscript', "-script=`"$script`"", '-AllowCommandletRendering', '-unattended', '-nosplash', '-stdout', '-FullStdOutLogOutput', '-LogCmds="LogJson off"')
 $debut = Get-Date
 $sortie = & $editeur @arguments
 $code = $LASTEXITCODE
-$sortie | Select-String 'RG_MATERIAL|LogMaterial: Error|LogShaderCompilers: Error|Error:|Traceback'
+$sortie | Select-String 'RG_MATERIAL|Failed to compile Material|LogMaterial: Error|LogShaderCompilers: Error|Error:|Traceback'
 Write-Output ("Durée : {0:N0} s ; code {1}" -f ((Get-Date) - $debut).TotalSeconds, $code)
 exit $code

@@ -17,6 +17,8 @@
 #include "ShaderCompiler.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "Engine/Texture2D.h"
 #include "rg_host.h"
 
@@ -191,6 +193,10 @@ void ARacingEnvironment::BeginPlay()
 		Post->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(0.f, HazeMaterial));
 	}
 	else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : M_RgHeatHaze (tools/unreal/build-materials.ps1)"));
+	// Humidite globale du sol : collection de parametres ecrite par Tick.
+	if (UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_RgWeather.MPC_RgWeather")))
+		WeatherCollection = Collection;
+	else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : MPC_RgWeather (tools/unreal/build-materials.ps1)"));
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
@@ -212,6 +218,17 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	}
 	RacingWeather::Step(Weather, W, OverrideCover, OverrideRain, OverrideHeat, DeltaSeconds);
 	Rain = FMath::IsNaN(OverrideRain) ? FMath::Clamp(W.rain01, 0.f, 1.f) : FMath::Clamp(OverrideRain, 0.f, 1.f);
+	RainRate = FMath::IsNaN(OverrideRain) ? FMath::Max(0.f, W.rain_rate_mm_per_hour) : Rain * 50.f;
+	// Humidite globale : look.off_road_wetness, 0 sec a 1 detrempe. Journal RG_ENV a chaque variation >= 0,05.
+	const float Wetness = FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f);
+	if (WeatherCollection && GetWorld())
+		if (UMaterialParameterCollectionInstance* Instance = GetWorld()->GetParameterCollectionInstance(WeatherCollection))
+			Instance->SetScalarParameterValue(TEXT("OffRoadWetness"), Wetness);
+	if (FMath::Abs(Wetness - LoggedWetness) >= 0.05f)
+	{
+		LoggedWetness = Wetness;
+		UE_LOG(LogRacingRender, Log, TEXT("RG_ENV mouille=%.3f"), Wetness);
+	}
 	const float Cover = Weather.Cover;
 	Fog->SetFogDensity(Weather.FogDensity);
 	Post->Settings.bOverride_ColorSaturation = true;

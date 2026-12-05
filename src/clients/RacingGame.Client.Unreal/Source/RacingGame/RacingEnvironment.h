@@ -12,6 +12,7 @@ class UExponentialHeightFogComponent;
 class UPostProcessComponent;
 class UVolumetricCloudComponent;
 class UMaterialInstanceDynamic;
+class UMaterialParameterCollection;
 class UTexture2D;
 
 /** Etat de meteo lisse, calcule sans rendu (contrat-environnement.md). */
@@ -39,6 +40,8 @@ public:
 
 	/** NaN = pas de forcage. Rangees sans effet avant la meteo. */
 	void SetOverrides(float CloudCover01, float Rain01, float Heat01);
+	/** Intensité de pluie (mm/h) de la dernière image ; une pluie forcée (capture) vaut 50 mm/h à 1. */
+	float GetRainRateMmPerHour() const { return RainRate; }
 	/** « couverture=<Cover> pluie=<rain> brouillard=<densite> chaleur=<Heat> », 3 decimales. */
 	FString Describe() const;
 
@@ -53,8 +56,12 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CloudMaterial;
 	UPROPERTY() TObjectPtr<UTexture2D> CoverageTexture;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> HazeMaterial;
+	/** MPC_RgWeather : scalaire OffRoadWetness, écrit à chaque image (contrat-sols.md, « Humidité globale »). */
+	UPROPERTY() TObjectPtr<UMaterialParameterCollection> WeatherCollection;
+	float LoggedWetness = -1.f;
 	FVector2D CloudOffset = FVector2D::ZeroVector;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;
+	float RainRate = 0.f;
 };
 

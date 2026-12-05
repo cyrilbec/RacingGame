@@ -35,7 +35,7 @@ internal static class FrameViewScenarios
         RequireSize<OpponentWheel>(12);
         RequireSize<OpponentView>(76);
         RequireSize<OpponentViews>(2356);
-        RequireSize<FrameView>(19588);
+        RequireSize<FrameView>(19720);
         Require(Enum.GetValues<DashboardSignalId>().Length == 29 && (int)HostSurfaceKind.Curb == 6, "énumérations DashboardSignalId (29) et HostSurfaceKind (7)");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<FrameView>(), "FrameView ne doit contenir aucune référence managée");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<SkidPointView>(), "SkidPointView ne doit contenir aucune référence managée");

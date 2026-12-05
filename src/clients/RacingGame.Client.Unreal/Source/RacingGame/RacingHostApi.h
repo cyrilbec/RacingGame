@@ -35,6 +35,14 @@ public:
 	int32 (*RenderQuality)(rg_host*) = nullptr;
 	int32 (*DisplayMode)(rg_host*) = nullptr;
 	int32 (*RoadFrame)(rg_host*, float, rg_vec3*, rg_vec3*) = nullptr;
+	int32 (*RoadOverlay)(rg_host*, rg_road_overlay_info*) = nullptr;
+	int32 (*CopyRoadTexture)(rg_host*, int32, uint8*, int32) = nullptr;
+	int32 (*SkidPoints)(rg_host*, rg_skid_point*, int32) = nullptr;
+	int32 (*VehicleVisual)(rg_host*, int32, const rg_vehicle_visual_info**) = nullptr;
+	int32 (*SetAnchors)(rg_host*, const rg_camera_anchors*) = nullptr;
+	int32 (*SetWiperGeometry)(rg_host*, const rg_wiper_geometry*) = nullptr;
+	int32 (*SetWindscreen)(rg_host*, const rg_windscreen_frame*) = nullptr;
+	int32 (*WindscreenWater)(rg_host*, rg_windscreen_water*) = nullptr;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

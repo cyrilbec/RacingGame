@@ -1,5 +1,6 @@
 using RacingGame.Controls;
 using RacingGame.Host;
+using ShiftRefusal = RacingGame.Session.Driving.ShiftRefusal;
 
 namespace RacingGame.Physics.Headless;
 
@@ -354,5 +355,47 @@ internal static class ControlsHostScenarios
         Require(ReferenceEquals(host.Buffers.GearDiagnostic, host.Controls.GearDiagnostic) || host.Buffers.GearDiagnostic == host.Controls.GearDiagnostic,
             "HostBuffers.GearDiagnostic = valeur de ControlsService");
         Require(view.Ffb.SimulationHz == host.Controls.SimulationRate.FrequencyHz && view.Ffb.EffectiveFeedbackHz > 0, "FrameView.Ffb : cadences");
+    }
+
+    /// <summary>Marche arrière demandée accélérateur enfoncé : le motif du refus arrive au client, dans l'image (client natif) et dans les tampons (Godot).</summary>
+    public static void GearRefusal()
+    {
+        using PauseScenarios.Rig rig = new(replay: false);
+        GameHost host = rig.Host;
+        ControlProfile draft = host.Controls.ActiveProfile.Clone();
+        draft.Transmission = TransmissionMode.Sequential;
+        draft.Bindings.Add(new ActionBindings(ControlActionKind.ShiftDown, Primary: new DigitalBinding(ControlDefaults.KeyboardDevice, HostKeys.Z)));
+        string? error = host.Controls.Apply(draft);
+        Require(error is null, $"profil séquentiel refusé : {error}");
+
+        FrameView view = default;
+        void Frames(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                host.UpdateControls(1d / 60d); // lecture des périphériques, comme le client à chaque image
+                rig.Frame(ref view);
+            }
+        }
+
+        Frames(5); // le profil appliqué n'écoute les touches qu'après les avoir vues relâchées
+        rig.Held.Add(HostKeys.Up);
+        Frames(20);
+        Require(view.GearDiagnostic.Text().Length == 0, $"sans demande de rapport : motif vide, obtenu « {view.GearDiagnostic.Text()} »");
+        // Boîte au point mort au départ : le rétrogradage demande la marche arrière.
+        rig.Held.Add(HostKeys.Z);
+        host.NotifyKeyPress(HostKeys.Z, host.Loop!.Clock.GetTimestamp()); // l'hôte écarte les appuis antérieurs au profil
+        for (int i = 0; i < 100 && view.GearDiagnostic.Text().Length == 0; i++) Frames(1);
+        string? reason = host.Controls.GearDiagnostic;
+        Require(reason is not null && reason.Contains("accélérateur", StringComparison.Ordinal), $"refus attendu (accélérateur enfoncé), obtenu « {reason} »");
+        Require(System.Text.Encoding.UTF8.GetByteCount(reason!) > 63, $"motif provoqué trop court pour prouver l'absence de troncature : « {reason} »");
+        Require(view.GearDiagnostic.Text() == reason, $"FrameView.GearDiagnostic « {view.GearDiagnostic.Text()} » au lieu de « {reason} »");
+        Require(host.Buffers.GearDiagnostic == reason, $"HostBuffers.GearDiagnostic « {host.Buffers.GearDiagnostic} » au lieu de « {reason} »");
+        // Aucun motif possible n'est tronqué par le champ de l'image.
+        foreach (ShiftRefusal refusal in Enum.GetValues<ShiftRefusal>())
+        {
+            string? text = ControlsService.RefusalText(refusal);
+            Require(Utf8Text128.From(text).Text() == (text ?? ""), $"motif de {refusal} tronqué dans FrameView.GearDiagnostic : « {text} »");
+        }
     }
 }

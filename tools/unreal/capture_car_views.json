@@ -1,0 +1,32 @@
+{
+  "imola_2024": [
+    {
+      "name": "avant34",
+      "car": { "yawDeg": 35, "distanceM": 5.5, "heightM": 1.2, "pitchDeg": -8 }
+    },
+    {
+      "name": "profil",
+      "car": { "yawDeg": 90, "distanceM": 5, "heightM": 0.9, "pitchDeg": -4 }
+    },
+    {
+      "name": "arriere34",
+      "car": { "yawDeg": 215, "distanceM": 5.5, "heightM": 1.3, "pitchDeg": -10 }
+    },
+    {
+      "name": "roue",
+      "car": { "yawDeg": 70, "distanceM": 1.8, "heightM": 0.45, "pitchDeg": -5 }
+    },
+    {
+      "name": "toit",
+      "car": { "yawDeg": 20, "distanceM": 3, "heightM": 3.2, "pitchDeg": -45 }
+    },
+    {
+      "name": "cockpit",
+      "cockpit": true
+    },
+    {
+      "name": "retro",
+      "retro": true
+    }
+  ]
+}

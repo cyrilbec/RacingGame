@@ -1,7 +1,12 @@
 #include "RacingCarPawn.h"
+#include "RacingCarDamage.h"
+#include "RacingCarModel.h"
+#include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
+#include "RacingMirrors.h"
+#include "RacingTscn.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -9,25 +14,22 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "RacingReplayCameras.h"
+#include "RacingReplayRenderer.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
-#include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
-#include <string>
-#include <unordered_map>
+
+using namespace RacingCarModel;
 
 namespace
 {
-	struct FNodeEntry
-	{
-		FString Parent;          // vide = sans parent
-		FTransform Local;        // transformation locale, repère Unreal (cm)
-		FString MeshPath;        // vide = sans maillage
-		USceneComponent* Component = nullptr;
-	};
+	// Énergie de Godot (0 à 6) vers la luminance émise (cd/m²) sous l'exposition physique de la scène ; réglé sur planche.
+	constexpr float DiscGlowLuminancePerEnergy = 200.f;
 
 	FVector ToFVector(const rg_vec3& V) { return FVector(V.x, V.y, V.z); }
 	FQuat ToFQuat(const rg_quat& Q)
@@ -39,58 +41,57 @@ namespace
 	}
 	bool IsFinite(float V) { return FMath::IsFinite(V); }
 
-	FVector ReadVec(const TArray<TSharedPtr<FJsonValue>>& A, int32 N = 3)
+	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
+
+	/** model.tscn du véhicule sous la racine de contenu. */
+	FString ModelScenePath(const rg_vehicle_info& Vehicle, const FString& VehicleId)
 	{
-		return A.Num() >= N ? FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()) : FVector::ZeroVector;
+		const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
+		const FString ModelFile = UTF8_TO_TCHAR(Vehicle.model && *Vehicle.model ? Vehicle.model : "model.tscn");
+		return FPaths::IsRelative(ModelFile) ? FPaths::Combine(ContentRoot, TEXT("vehicles"), VehicleId, ModelFile) : ModelFile;
 	}
 
-	// Noms sensibles a la casse (Disc_LF et DISC_LF coexistent) : FString compare sans casse, donc cle std::string.
-	using FNodeMap = std::unordered_map<std::string, FNodeEntry>;
-	std::string Key(const FString& Name) { return std::string(TCHAR_TO_UTF8(*Name)); }
-
-	bool LoadNodes(const FString& VehicleId, FNodeMap& Out, TArray<FString>& Order)
+	/**
+	 * Repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré, point le plus bas au sol) d'après
+	 * la boîte de tous les maillages dans le repère du modèle importé. Faux si model.tscn ou la boîte manque.
+	 */
+	bool ReadNormalizedScene(const FString& TscnPath, const FBox& AllBox, RacingTscn::FScene& Scene, double& Factor, FVector& Origin)
 	{
-		const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Imported/Vehicles"), VehicleId, TEXT("nodes.json"));
-		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *Path))
-		{
-			UE_LOG(LogRacingHost, Error, TEXT("nodes.json introuvable : %s (lancer tools/unreal/import-content.ps1)"), *Path);
-			return false;
-		}
-		TSharedPtr<FJsonObject> Root;
-		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
-		{
-			UE_LOG(LogRacingHost, Error, TEXT("nodes.json illisible : %s"), *Path);
-			return false;
-		}
-		const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
-		if (!Root->TryGetArrayField(TEXT("nodes"), Nodes)) return false;
-		for (const TSharedPtr<FJsonValue>& Value : *Nodes)
-		{
-			const TSharedPtr<FJsonObject> Obj = Value->AsObject();
-			if (!Obj.IsValid()) continue;
-			FNodeEntry Entry;
-			Obj->TryGetStringField(TEXT("parent"), Entry.Parent);
-			Obj->TryGetStringField(TEXT("mesh"), Entry.MeshPath);
-			const TArray<TSharedPtr<FJsonValue>>* T = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* S = nullptr;
-			FVector Translation = FVector::ZeroVector, Scale = FVector::OneVector;
-			FQuat Rotation = FQuat::Identity;
-			if (Obj->TryGetArrayField(TEXT("translation"), T)) Translation = ReadVec(*T);
-			if (Obj->TryGetArrayField(TEXT("scale"), S)) Scale = ReadVec(*S);
-			if (Obj->TryGetArrayField(TEXT("rotation"), R) && R->Num() >= 4)
-			{
-				Rotation = FQuat((*R)[0]->AsNumber(), (*R)[1]->AsNumber(), (*R)[2]->AsNumber(), (*R)[3]->AsNumber());
-				Rotation.Normalize();
-			}
-			Entry.Local = FTransform(Rotation, Translation, Scale);
-			const FString Name = Obj->GetStringField(TEXT("name"));
-			Out[Key(Name)] = Entry;
-			Order.Add(Name);
-		}
-		return !Out.empty();
+		if (!AllBox.IsValid || !(AllBox.GetSize().X > 1.0) || !RacingTscn::Read(TscnPath, Scene)) return false;
+		Factor = Scene.Dimensions.Z * 100.0 / AllBox.GetSize().X;
+		Origin = FVector(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z);
+		return true;
 	}
+}
+
+bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out)
+{
+	if (Visual.wiper_count <= 0) return false;
+	FNodeMap Nodes;
+	TArray<FString> Order;
+	const FString VehicleId = UTF8_TO_TCHAR(Vehicle.id ? Vehicle.id : "");
+	if (!LoadNodes(VehicleId, Nodes, Order)) return false;
+	FBox AllBox(ForceInit);
+	for (const FString& Name : Order)
+	{
+		FBox Box;
+		if (MeshBox(Nodes[Key(Name)], Box)) AllBox += Box.TransformBy(ModelTransform(Nodes, Name));
+	}
+	RacingTscn::FScene Scene;
+	double Factor = 0.0;
+	FVector Origin;
+	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
+	if (!ReadNormalizedScene(TscnPath, AllBox, Scene, Factor, Origin))
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : model.tscn illisible ou sans dimensions : %s (aucun balai)"), *TscnPath);
+		return false;
+	}
+	return FRacingCarWipers::ReadGeometry(Visual, Scene, Factor, Origin, [&Nodes](const FString& Name, FTransform& Node)
+	{
+		if (Nodes.find(Key(Name)) == Nodes.end()) return false;
+		Node = ModelTransform(Nodes, Name);
+		return true;
+	}, Out);
 }
 
 ARacingCarPawn::ARacingCarPawn()
@@ -124,6 +125,12 @@ void ARacingCarPawn::BeginPlay()
 	if (HostSubsystem && HostSubsystem->GetSessionInfo())
 	{
 		BuildCar(*HostSubsystem->GetSessionInfo());
+		bStepOnRequest = RacingReplayRender::IsRequested();
+		if (bStepOnRequest || RacingReplayCameras::IsRequested())
+		{
+			ReplayCameras = NewObject<URacingReplayCameras>(this);
+			ReplayCameras->RegisterComponent();
+		}
 	}
 	else
 	{
@@ -147,6 +154,7 @@ void ARacingCarPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ARacingCarPawn::OnApplicationActivation(const bool bActive)
 {
+	if (bStepOnRequest) return;   // rendu hors ligne : la fenêtre au second plan ne change rien
 	bFocused = bActive;
 	if (HostSubsystem) HostSubsystem->SetFocused(bActive);
 }
@@ -212,7 +220,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		Spin[i]->RegisterComponent();
 	}
 
-	int32 MissingMeshes = 0;
+	int32 MissingMeshes = 0, SkeletalMeshes = 0;
 	// Création parents d'abord (récursif) ; une roue va sous Spin avec sa position annulée, son étrier sous Steering.
 	TFunction<USceneComponent*(const FString&)> Create = [&](const FString& Name) -> USceneComponent*
 	{
@@ -248,15 +256,9 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		USceneComponent* Component = nullptr;
 		if (!Entry->MeshPath.IsEmpty())
 		{
-			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Entry->MeshPath);
-			if (Mesh)
-			{
-				UStaticMeshComponent* MeshComponent = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Mesh_%d_%s"), NodeComponents.Num(), *Name));
-				MeshComponent->SetStaticMesh(Mesh);
-				MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Component = MeshComponent;
-			}
-			else ++MissingMeshes;
+			Component = NewMeshComponent(this, *Entry, *FString::Printf(TEXT("Mesh_%d_%s"), NodeComponents.Num(), *Name));
+			if (!Component) ++MissingMeshes;
+			else if (Entry->bSkeletal) ++SkeletalMeshes;
 		}
 		if (!Component) Component = NewObject<USceneComponent>(this, *FString::Printf(TEXT("Node_%d_%s"), NodeComponents.Num(), *Name));
 		Component->SetMobility(EComponentMobility::Movable);
@@ -268,13 +270,333 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		return Component;
 	};
 	for (const FString& Name : Order) Create(Name);
+	// Pièces d'habitacle (visual.nodes.cabin) : chemins de model.tscn, nœuds de nodes.json nommés par le dernier segment.
+	const rg_vehicle_visual_info* VisualInfo = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr;
+	TSet<const USceneComponent*> CabinRoots;
+	int32 CabinMissing = 0;
+	for (int32 i = 0; VisualInfo && i < VisualInfo->cabin_count; ++i)
+	{
+		FString Path = UTF8_TO_TCHAR(VisualInfo->cabin[i] ? VisualInfo->cabin[i] : "");
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		const auto Found = Nodes.find(Key(Path));
+		if (Found != Nodes.end() && Found->second.Component) CabinRoots.Add(Found->second.Component);
+		else ++CabinMissing;
+	}
+	if (CabinMissing > 0)
+		UE_LOG(LogRacingHost, Log, TEXT("RG_CAR habitacle : %d noeud(s) de visual.nodes.cabin absents de nodes.json"), CabinMissing);
+	CreateSurfaceMaterials(CabinRoots, VisualInfo);
+	// Dégâts (VehicleDamageVisualizer) : zones de visual.damage_zone_names ; nœuds de nodes.json pour dmg_splitter et dmg_wing.
+	if (VisualInfo && VisualInfo->damage_zone_count > 0 && VisualInfo->damage_zone_names)
+	{
+		TArray<FString> Zones;
+		for (int32 i = 0; i < VisualInfo->damage_zone_count; ++i)
+			Zones.Add(UTF8_TO_TCHAR(VisualInfo->damage_zone_names[i] ? VisualInfo->damage_zone_names[i] : ""));
+		Damage = NewObject<URacingCarDamage>(this, TEXT("Damage"));
+		Damage->RegisterComponent();
+		Damage->Bind(NodeComponents, Zones, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found != Nodes.end() ? Found->second.Component : nullptr;
+		});
+	}
+	// Retroviseur central (visual.nodes.centerMirror) : dernier segment du chemin, comme les pieces d'habitacle.
+	CenterMirrorNode = nullptr;
+	if (VisualInfo && VisualInfo->center_mirror && *VisualInfo->center_mirror)
+	{
+		FString Path = UTF8_TO_TCHAR(VisualInfo->center_mirror);
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		const auto Found = Nodes.find(Key(Path));
+		if (Found != Nodes.end()) CenterMirrorNode = Found->second.Component;
+		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
+	}
+	WaterFilm.Create(this);
+	if (VisualInfo)
+	{
+		Mirrors = NewObject<URacingMirrors>(this, TEXT("Mirrors"));
+		Mirrors->RegisterComponent();
+		Mirrors->Build(*VisualInfo, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+		Dashboard = NewObject<URacingDashboard>(this, TEXT("Dashboard"));
+		Dashboard->RegisterComponent();
+		Dashboard->Build(*VisualInfo, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+	}
+
+	// Ancrages comme VehicleView (Godot) : boîtes des maillages dans le repère du modèle, la carrosserie sans les roues.
+	auto UnderWheel = [&](const FString& Name)
+	{
+		FString Current = Name;
+		for (int32 Depth = 0; Depth < 64 && !Current.IsEmpty(); ++Depth)
+		{
+			for (const FString& Wheel : WheelNames) if (Current.Equals(Wheel, ESearchCase::CaseSensitive)) return true;
+			const auto Found = Nodes.find(Key(Current));
+			Current = Found == Nodes.end() ? FString() : Found->second.Parent;
+		}
+		return false;
+	};
+	FBox AllBox(ForceInit);
+	for (const FString& Name : Order)
+	{
+		FBox Box;
+		if (!ComponentMeshBox(Nodes[Key(Name)].Component, Box)) continue;
+		Box = Box.TransformBy(ModelTransform(Nodes, Name));
+		AllBox += Box;
+		if (!UnderWheel(Name)) BodyBoxModelCm += Box;
+	}
+	// Marqueurs de model.tscn : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
+	// point le plus bas au sol), ramené au repère du modèle importé : p = (-z, x, y) * 100 / facteur + (centre x, centre y, bas).
+	bHasEye = false;
+	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
+	RacingTscn::FScene Tscn;
+	double Factor = 0.0;
+	FVector Origin;
+	if (ReadNormalizedScene(TscnPath, AllBox, Tscn, Factor, Origin))
+	{
+		auto ToModel = [&](const FVector& Q) { return FVector(-Q.Z, Q.X, Q.Y) * (100.0 / Factor) + Origin; };
+		Wipers.Create(VisualInfo, Tscn, Model, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+		CreateWindscreen(VisualInfo, Factor, Origin, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+		CreateSoftParts(VisualInfo, Factor, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))
+		{
+			EyeModelCm = ToModel(*Eye);
+			bHasEye = true;
+		}
+		// Contrôle du repère : pivots de roue de model.tscn contre les nœuds de roue importés.
+		static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
+		double WheelGapCm = -1.0;
+		for (int32 i = 0; i < 4; ++i)
+			if (const FVector* Pivot = Tscn.Position(PivotNames[i]))
+				WheelGapCm = FMath::Max(WheelGapCm, FVector::Dist(ToModel(*Pivot), ModelTransform(Nodes, WheelNames[i]).GetLocation()));
+		UE_LOG(LogRacingHost, Log, TEXT("RG_ANCHORS model.tscn facteur=%.4f oeil=%s ecart_roues_cm=%.1f (%s)"), Factor,
+			bHasEye ? *EyeModelCm.ToString() : TEXT("absent"), WheelGapCm, *TscnPath);
+	}
+	else
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_ANCHORS model.tscn illisible ou sans dimensions : %s (pas de vue interieure)"), *TscnPath);
+	}
+	// Rétroviseurs de portière (rg_vehicle_visual_info.side_mirrors) : centre de la boîte, gauche = y négatif ; les deux ou aucun.
+	bHasMirrors = false;
+	if (const rg_vehicle_visual_info* Visual = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr)
+	{
+		bool bLeft = false, bRight = false;
+		for (int32 i = 0; i < Visual->side_mirror_count; ++i)
+		{
+			const FString Name = UTF8_TO_TCHAR(Visual->side_mirrors[i] ? Visual->side_mirrors[i] : "");
+			const auto Found = Nodes.find(Key(Name));
+			if (Name.IsEmpty() || Found == Nodes.end()) continue;
+			const FTransform T = ModelTransform(Nodes, Name);
+			FBox Box;
+			const FVector Center = ComponentMeshBox(Found->second.Component, Box) ? Box.TransformBy(T).GetCenter() : T.GetLocation();
+			const bool bIsLeft = Center.Y < ModelAxleMidpointCm.Y;
+			MirrorModelCm[bIsLeft ? 0 : 1] = Center;
+			(bIsLeft ? bLeft : bRight) = true;
+		}
+		bHasMirrors = bLeft && bRight;
+	}
 
 	bBuilt = true;
 	ApplyLayout(FVector::ZeroVector);
 	bLayoutApplied = false;   // refait à la première image (centre de masse publié)
-	UE_LOG(LogRacingHost, Log, TEXT("Voiture construite : %d lus, %d noeuds, %d maillages introuvables, echelle modele (%.4f, %.4f)"),
-		static_cast<int32>(Nodes.size()), NodeComponents.Num(), MissingMeshes, ModelScale.X, ModelScale.Y);
+	UE_LOG(LogRacingHost, Log, TEXT("Voiture construite : %d lus, %d noeuds, %d maillages squelettiques, %d maillages introuvables, echelle modele (%.4f, %.4f)"),
+		static_cast<int32>(Nodes.size()), NodeComponents.Num(), SkeletalMeshes, MissingMeshes, ModelScale.X, ModelScale.Y);
 	return true;
+}
+
+void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual)
+{
+	// Ambiance de l'habitacle : couleur du manifeste (sRGB, comme Color de Godot) en linéaire × énergie ; noire sans la section.
+	FLinearColor CabinAmbient = FLinearColor::Black;
+	const bool bCabinLighting = Visual && Visual->struct_size >= sizeof(rg_vehicle_visual_info) && Visual->cabin_lighting != 0;
+	if (bCabinLighting)
+	{
+		const FLinearColor Srgb(Visual->cabin_ambient_rgb[0], Visual->cabin_ambient_rgb[1], Visual->cabin_ambient_rgb[2]);
+		CabinAmbient = FLinearColor::FromSRGBColor(Srgb.QuantizeRound()) * Visual->cabin_ambient_energy;
+		CabinAmbient.A = 1.f;
+	}
+	// Reflets indirects de l'habitacle (intensité de la sonde Godot), portés par l'occlusion du matériau.
+	const float CabinReflection = bCabinLighting ? FMath::Clamp(Visual->cabin_reflection_intensity, 0.f, 1.f) : 1.f;
+	static const FName CabinAmbientName(TEXT("CabinAmbient")), CabinReflectionName(TEXT("CabinReflection"));
+	TMap<TPair<UMaterialInterface*, bool>, UMaterialInstanceDynamic*> Shared;
+	TMap<TPair<UMaterialInterface*, int32>, UMaterialInstanceDynamic*> Discs;
+	int32 DiscsPerWheel[4] = { 0, 0, 0, 0 };
+	int32 CabinMeshes = 0, CabinOtherSlots = 0;
+	for (USceneComponent* Node : NodeComponents)
+	{
+		UMeshComponent* Mesh = Cast<UMeshComponent>(Node);
+		if (!Mesh) continue;
+		int32 Wheel = INDEX_NONE;
+		for (const USceneComponent* P = Mesh->GetAttachParent(); P && Wheel == INDEX_NONE; P = P->GetAttachParent())
+			for (int32 i = 0; i < 4; ++i)
+				if (P == Spin[i] || P == Steering[i]) Wheel = i;
+		bool bCabin = false;
+		for (const USceneComponent* P = Mesh; P && P != Model && !bCabin; P = P->GetAttachParent()) bCabin = CabinRoots.Contains(P);
+		CabinMeshes += bCabin ? 1 : 0;
+		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+		{
+			UMaterialInterface* Source = Mesh->GetMaterial(Slot);
+			const UMaterial* Master = Source ? Source->GetMaterial() : nullptr;
+			if (!Master) continue;
+			const FString Name = Master->GetName();
+			if (!Name.StartsWith(TEXT("M_RgCar")) || Name == TEXT("M_RgCarLens"))
+			{
+				CabinOtherSlots += bCabin && Name != TEXT("M_RgCarLens") ? 1 : 0;
+				continue;
+			}
+			const bool bDisc = Name == TEXT("M_RgCarDisc");
+			const bool bRim = Name == TEXT("M_RgCarRim");
+			// Pièces de roue : seules la jante et le disque suivent un état (comme Godot).
+			if (Wheel != INDEX_NONE && !bDisc && !bRim) continue;
+			if (bDisc)
+			{
+				if (Wheel == INDEX_NONE) continue;
+				UMaterialInstanceDynamic*& Instance = Discs.FindOrAdd(TPair<UMaterialInterface*, int32>(Source, Wheel));
+				if (!Instance)
+				{
+					Instance = UMaterialInstanceDynamic::Create(Source, this);
+					DiscMaterials.Add(Instance);
+					DiscWheels.Add(Wheel);
+					++DiscsPerWheel[Wheel];
+				}
+				Mesh->SetMaterial(Slot, Instance);
+			}
+			else
+			{
+				// Verre et jantes : sans ambiance (le verre est translucide, comme dans Godot où la sonde ne touche que l'opaque).
+				// Le verre de l'habitacle (pare-brise) reste mouillé avec la carrosserie.
+				const bool bCabinPiece = bCabin && !bRim && Name != TEXT("M_RgCarGlass");
+				const bool bCabinInstance = bCabinPiece && bCabinLighting;
+				UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(TPair<UMaterialInterface*, bool>(Source, bCabinPiece));
+				if (!Instance)
+				{
+					Instance = UMaterialInstanceDynamic::Create(Source, this);
+					// Habitacle : à l'abri de la pluie, ni Wet ni film d'eau (la saleté reste, comme la carrosserie).
+					(bRim ? RimMaterials : bCabinPiece ? CabinMaterials : BodyMaterials).Add(Instance);
+					if (bCabinInstance)
+					{
+						Instance->SetVectorParameterValue(CabinAmbientName, CabinAmbient);
+						Instance->SetScalarParameterValue(CabinReflectionName, CabinReflection);
+						++CabinMaterialCount;
+					}
+				}
+				Mesh->SetMaterial(Slot, Instance);
+			}
+		}
+	}
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d habitacle_sec=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s reflets=%.2f"),
+		BodyMaterials.Num(), CabinMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3],
+		CabinMeshes, CabinMaterialCount, CabinOtherSlots, *CabinAmbient.ToString(), CabinReflection);
+}
+
+void ARacingCarPawn::CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
+	TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	if (!Visual || !Visual->windshield || !*Visual->windshield) return;
+	FString Path = UTF8_TO_TCHAR(Visual->windshield);
+	int32 Slash = INDEX_NONE;
+	if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+	USceneComponent* Root = FindNode(Path);
+	if (!Root)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' absent de nodes.json"), *Path);
+		return;
+	}
+	TArray<USceneComponent*> Found;
+	Root->GetChildrenComponents(true, Found);
+	Found.Insert(Root, 0);
+	TArray<UStaticMeshComponent*> Panes;
+	for (USceneComponent* C : Found)
+		if (UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(C)) Panes.Add(Mesh);
+	if (!Windscreen.Create(this, Panes, Model, Factor, OriginCm, Wipers))
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' sans maillage exploitable"), *Path);
+}
+
+void ARacingCarPawn::CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	SoftParts = FRacingCarSoftParts();
+	if (!Visual) return;
+	for (const bool bNet : { false, true })
+	{
+		const char* Declared = bNet ? Visual->window_net : Visual->harness;
+		if (!Declared || !*Declared) continue;
+		FString Path = UTF8_TO_TCHAR(Declared);
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		USceneComponent* Root = FindNode(Path);
+		if (!Root) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR %s : noeud '%s' absent de nodes.json"), bNet ? TEXT("filet") : TEXT("harnais"), *Path);
+		SoftParts.Create(this, Root, bNet, Factor, BodyMaterials, CabinMaterials);
+	}
+}
+
+void ARacingCarPawn::SetDamageOverride(float Weight, float Detach)
+{
+	if (Damage) Damage->SetOverrides(Weight, Detach);
+}
+
+void ARacingCarPawn::PushSurfaceState()
+{
+	static const FName DirtName(TEXT("Dirt")), WetName(TEXT("Wet")), DustName(TEXT("BrakeDust")), ColorName(TEXT("GlowColor")), EnergyName(TEXT("GlowEnergy"));
+	const float Dirt = IsFinite(ForcedDirt) ? FMath::Clamp(ForcedDirt, 0.f, 1.f) : Surface.DirtLevel();
+	// Repère de la projection du film (vue de dessus), comme Godot : centre des quatre roues et axes de la caisse.
+	static const FName FilmName(TEXT("FilmTex")), OriginName(TEXT("CarOrigin")), ForwardName(TEXT("CarForward")), RightName(TEXT("CarRight")), UpName(TEXT("CarUp"));
+	UTexture* Film = WaterFilm.Texture();
+	if (Film && bBuilt)
+	{
+		const FLinearColor Origin((GetWheelCenter(0) + GetWheelCenter(1) + GetWheelCenter(2) + GetWheelCenter(3)) * 0.25);
+		const FLinearColor Forward(GetActorForwardVector()), Right(GetActorRightVector()), Up(GetActorUpVector());
+		for (const TArray<TObjectPtr<UMaterialInstanceDynamic>>* List : { &BodyMaterials, &RimMaterials })
+			for (UMaterialInstanceDynamic* Material : *List)
+			{
+				Material->SetTextureParameterValue(FilmName, Film);
+				Material->SetVectorParameterValue(OriginName, Origin);
+				Material->SetVectorParameterValue(ForwardName, Forward);
+				Material->SetVectorParameterValue(RightName, Right);
+				Material->SetVectorParameterValue(UpName, Up);
+			}
+	}
+	for (UMaterialInstanceDynamic* Material : BodyMaterials)
+	{
+		Material->SetScalarParameterValue(DirtName, Dirt);
+		Material->SetScalarParameterValue(WetName, Surface.Wet);
+	}
+	for (UMaterialInstanceDynamic* Material : CabinMaterials) Material->SetScalarParameterValue(DirtName, Dirt);
+	for (UMaterialInstanceDynamic* Material : RimMaterials)
+	{
+		Material->SetScalarParameterValue(DustName, Surface.Dust);
+		Material->SetScalarParameterValue(WetName, Surface.Wet);
+	}
+	for (int32 i = 0; i < DiscMaterials.Num(); ++i)
+	{
+		const FRacingDiscGlow Glow = IsFinite(ForcedDiscTempC) ? FRacingCarSurfaceState::DiscGlow(ForcedDiscTempC) : Surface.Glow[DiscWheels[i]];
+		DiscMaterials[i]->SetVectorParameterValue(ColorName, Glow.Color);
+		DiscMaterials[i]->SetScalarParameterValue(EnergyName, Glow.Energy * DiscGlowLuminancePerEnergy);
+	}
+}
+
+void ARacingCarPawn::SetSurfaceOverrides(float DiscTempC, float Dirt)
+{
+	ForcedDiscTempC = DiscTempC;
+	ForcedDirt = Dirt;
+	PushSurfaceState();
 }
 
 void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
@@ -295,10 +617,47 @@ void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
 		WheelRestCm[i] = FVector(AxleOffset * 100.0, (Side * Track * 0.5 + CenterOfMassM.Y) * 100.0, (WheelRadiusM - CenterOfMassM.Z) * 100.0);
 		if (Hub[i]) Hub[i]->SetRelativeLocation(WheelRestCm[i]);
 	}
+	UpdateAnchors();
+}
+
+void ARacingCarPawn::UpdateAnchors()
+{
+	// Formules de VehicleView.CalculateHoodCameraPosition / CalculateRearCameraPosition (repère de la caisse, cm) ; œil = DriverEye.
+	const FTransform ModelPose = Model->GetRelativeTransform();
+	const double Lateral = CenterOfMassM.Y * 100.0;
+	const double Floor = ModelPose.GetLocation().Z + 2.75 * WheelRadiusCm;
+	FVector Hood(60.0, 0.0, 120.0), Rear(-260.0, 0.0, 140.0);   // CameraAnchors.Default sans maillage
+	if (BodyBoxModelCm.IsValid)
+	{
+		const FBox Box = BodyBoxModelCm.TransformBy(ModelPose);
+		Hood = FVector(WheelRestCm[0].X - 12.0 * WheelbaseM, Lateral, FMath::Max(Floor, Box.Max.Z - 10.0));
+		Rear = FVector(Box.Min.X - 5.0, Lateral, FMath::Max(Floor, Box.Max.Z) - 15.0);
+	}
+	RearCameraBodyCm = Rear;
+	Anchors = {};
+	Anchors.struct_size = sizeof(rg_camera_anchors);
+	Anchors.flags = (bHasEye ? RG_ANCHOR_INTERIOR : 0) | (bHasMirrors ? RG_ANCHOR_SIDE_MIRRORS : 0);
+	Anchors.hood = ToIso(Hood);
+	Anchors.rear = ToIso(Rear);
+	if (bHasEye) Anchors.interior = ToIso(ModelPose.TransformPosition(EyeModelCm));
+	if (bHasMirrors)
+	{
+		Anchors.side_mirror_left = ToIso(ModelPose.TransformPosition(MirrorModelCm[0]));
+		Anchors.side_mirror_right = ToIso(ModelPose.TransformPosition(MirrorModelCm[1]));
+	}
+	// Mouvement de la tête (DriverBodyDynamics côté Godot) : non porté, nul.
+	bAnchorsDirty = true;
 }
 
 void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 {
+	// Image revenue en arrière (nouveau départ) : voiture propre.
+	if (View.tick < LastTick)
+	{
+		Surface.Reset();
+		WaterFilm.Reset(this);
+		SoftParts.Reset(Model ? Model->GetComponentTransform() : FTransform::Identity);
+	}
 	LastTick = View.tick;
 	SpeedKmh = View.dynamics.speed_mps * 3.6f;
 	if (!bBuilt) return;
@@ -350,8 +709,71 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		}
 	}
 
+	Wipers.Present(View.wipers);
+	SoftParts.Present(View, Dt, Model->GetComponentTransform());
+	if (Damage) Damage->Present(View.damage);
+	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
+	Surface.Step(View, Dt);
+	WaterFilm.Step(this, View, Dt);
+	PushSurfaceState();
+
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
-	if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
+	FBox Mirror;
+	if (MirrorViewFovDeg > 0.f && GetCenterMirrorBox(Mirror))
+	{
+		const FVector Eye = ToFVector(View.camera.pose.position);
+		ApplyCamera(Eye, (Mirror.GetCenter() - Eye).Rotation().Quaternion(), MirrorViewFovDeg);
+	}
+	else if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
+	PresentMirrors(View);
+	PresentDashboard(View);
+}
+
+void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
+{
+	if (!Mirrors) return;
+	FRacingMirrorFrame Frame;
+	Frame.bActive = !bCameraOverride && View.camera.view_index == 2 && View.camera.free_active == 0 && View.camera.looking_back == 0;
+	Frame.EyeWorld = ToFVector(View.camera.pose.position);
+	Frame.bHasRestingEye = bHasEye;
+	if (bHasEye)
+		Frame.RestingEyeBody = Model->GetRelativeTransform().TransformPosition(EyeModelCm)
+			+ FVector(View.camera.seat_forward_meters * 100.0, 0.0, View.camera.seat_up_meters * 100.0);
+	Frame.RearCameraBody = RearCameraBodyCm;
+	Mirrors->Present(Frame);
+}
+
+void ARacingCarPawn::PresentDashboard(const rg_frame_view& View)
+{
+	if (!Dashboard) return;
+	TArray<FString> Messages;
+	int32 PageSteps = 0;
+	if (HostSubsystem) HostSubsystem->TakeDashboardEvents(Messages, PageSteps);
+	if (PageSteps != 0) Dashboard->StepPage(PageSteps);
+	if (Messages.Num() > 0) Dashboard->Notify(Messages.Last());
+	// Comme Godot (ShowsInterior) : les écrans ne sont redessinés qu'en vue intérieure.
+	Dashboard->Present(View, View.camera.view_index == 2 && View.camera.free_active == 0);
+}
+
+bool ARacingCarPawn::SetCenterMirrorView(float VerticalFovDeg)
+{
+	FBox Box;
+	if (!GetCenterMirrorBox(Box)) return false;
+	bCameraOverride = false;
+	MirrorViewFovDeg = VerticalFovDeg;
+	return true;
+}
+
+bool ARacingCarPawn::GetCenterMirrorBox(FBox& Out) const
+{
+	if (!CenterMirrorNode) return false;
+	TArray<USceneComponent*> Parts;
+	CenterMirrorNode->GetChildrenComponents(true, Parts);
+	Parts.Add(CenterMirrorNode);
+	Out = FBox(ForceInit);
+	for (const USceneComponent* Part : Parts)
+		if (const UMeshComponent* Mesh = Cast<UMeshComponent>(Part)) Out += Mesh->Bounds.GetBox();
+	return Out.IsValid != 0;
 }
 
 void ARacingCarPawn::ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg)
@@ -373,12 +795,28 @@ void ARacingCarPawn::ApplyCamera(const FVector& Location, const FQuat& Rotation,
 void ARacingCarPawn::SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg)
 {
 	bCameraOverride = true;
+	MirrorViewFovDeg = 0.f;
 	if (Camera) ApplyCamera(Location, Rotation.Quaternion(), VerticalFovDeg);
 }
 
 void ARacingCarPawn::ClearCameraOverride()
 {
 	bCameraOverride = false;
+	MirrorViewFovDeg = 0.f;
+}
+
+float ARacingCarPawn::GetHeightCm() const
+{
+	if (!Model || !BodyBoxModelCm.IsValid) return 130.f;
+	const double Ground = WheelRestCm[0].Z - WheelRadiusCm;
+	return static_cast<float>(BodyBoxModelCm.TransformBy(Model->GetRelativeTransform()).Max.Z - Ground);
+}
+
+void ARacingCarPawn::GetRainRejectBox(FVector& Center, FVector& HalfExtent) const
+{
+	// Milieu des essieux d'après les roues au repos ; 0,65 m au-dessus du sol.
+	Center = FVector((WheelRestCm[0].X + WheelRestCm[2].X) * 0.5, (WheelRestCm[0].Y + WheelRestCm[1].Y) * 0.5, (0.65 - CenterOfMassM.Z) * 100.0);
+	HalfExtent = FVector(WheelbaseM * 50.0 + 90.0, FMath::Max(FrontTrackM, RearTrackM) * 50.0 + 30.0, 70.0);
 }
 
 FVector ARacingCarPawn::GetWheelCenter(int32 Wheel) const
@@ -390,6 +828,27 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!bDriveFromHost || !HostSubsystem) return;
+	if (bStepOnRequest)
+	{
+		if (PendingHostStep < 0.f) return;
+		const float Step = PendingHostStep;
+		PendingHostStep = -1.f;
+		if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+		if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
+			if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
+		if (const rg_frame_view* View = HostSubsystem->TickHost(Step))
+		{
+			if (ReplayCameras)
+			{
+				ReplayCameras->Update(*this, *HostSubsystem, *View);
+				// Changement de caméra : historique temporel et exposition repartent de la nouvelle vue.
+				APlayerController* Pc = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+				if (ReplayCameras->CutThisUpdate() && Pc && Pc->PlayerCameraManager) Pc->PlayerCameraManager->SetGameCameraCutThisFrame();
+			}
+			Present(*View, Step);
+		}
+		return;
+	}
 	if (bFocused && HostSubsystem->HasHost() && HostSubsystem->IsKeyboardEnabled())
 	{
 		RacingKeyboard::PollPressed(KeyState, [this](int32 RgKey) { HostSubsystem->NotifyKey(RgKey); });
@@ -409,8 +868,14 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 			bMiddleDown = bMiddle;
 		}
 	}
+	// Ancrages lus sur le modèle (comme RacingGameRoot.PrepareFrame côté Godot) : pris par l'hôte à l'image suivante.
+	if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+	if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
+		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))
 	{
+		// Avant Present : la caméra forcée (ou rendue à l'hôte) vaut pour cette image.
+		if (ReplayCameras) ReplayCameras->Update(*this, *HostSubsystem, *View);
 		Present(*View, DeltaSeconds);
 	}
 }

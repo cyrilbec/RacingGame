@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 7
+#define RG_FRAME_VIEW_VERSION 9
 
 #pragma pack(push, 4)
 
@@ -329,6 +329,10 @@ typedef struct rg_ffb_view {
     int32_t dropped_batches;
 } rg_ffb_view;
 
+typedef struct rg_utf8_text128 {
+    uint8_t items[128];
+} rg_utf8_text128;
+
 typedef struct rg_frame_view {
     uint32_t version;
     uint32_t attempt_id;
@@ -358,6 +362,8 @@ typedef struct rg_frame_view {
     float resume_countdown;
     uint8_t transmission;
     rg_ffb_view ffb;
+    float steering_lock_rad;
+    rg_utf8_text128 gear_diagnostic;
 } rg_frame_view;
 
 typedef struct rg_utf8_text64 {
@@ -608,7 +614,9 @@ RG_STATIC_ASSERT(offsetof(rg_ffb_view, publish_to_send_max_ms) == 48, "rg_ffb_vi
 RG_STATIC_ASSERT(offsetof(rg_ffb_view, over_budget_batches) == 52, "rg_ffb_view.over_budget_batches");
 RG_STATIC_ASSERT(offsetof(rg_ffb_view, catch_up_batches) == 56, "rg_ffb_view.catch_up_batches");
 RG_STATIC_ASSERT(offsetof(rg_ffb_view, dropped_batches) == 60, "rg_ffb_view.dropped_batches");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19588, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_utf8_text128) == 128, "rg_utf8_text128");
+RG_STATIC_ASSERT(offsetof(rg_utf8_text128, items) == 0, "rg_utf8_text128.items");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 19720, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -637,6 +645,8 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, pause_state) == 19512, "rg_frame_view.p
 RG_STATIC_ASSERT(offsetof(rg_frame_view, resume_countdown) == 19516, "rg_frame_view.resume_countdown");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, transmission) == 19520, "rg_frame_view.transmission");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, ffb) == 19524, "rg_frame_view.ffb");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, steering_lock_rad) == 19588, "rg_frame_view.steering_lock_rad");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, gear_diagnostic) == 19592, "rg_frame_view.gear_diagnostic");
 RG_STATIC_ASSERT(sizeof(rg_utf8_text64) == 64, "rg_utf8_text64");
 RG_STATIC_ASSERT(offsetof(rg_utf8_text64, items) == 0, "rg_utf8_text64.items");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");

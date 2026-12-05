@@ -1,14 +1,21 @@
 """Import de la piste et de la voiture dans le projet Unreal (exécuté par UnrealEditor-Cmd, pythonscript).
 
-Arguments : --stage <id> --vehicle <id>. Journal : lignes préfixées RG_IMPORT.
+Arguments : --stage <id> --vehicle <id> [<id>...]. Journal : lignes préfixées RG_IMPORT.
 """
 import argparse
 import json
 import math
 import os
 import re
+import struct
+import sys
 
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rg_grass as grass  # noqa: E402
+import rg_ground_import as ground  # noqa: E402
+import rg_vegetation_import as vegetation  # noqa: E402
 
 CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
 CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
@@ -40,6 +47,30 @@ def object_pipelines():
     props.set_editor_property("bake_meshes", False)
     props.set_editor_property("bake_pivot_meshes", False)
     props.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_STATIC_MESH)
+    for asset in (gltf, assets):
+        unreal.EditorAssetLibrary.save_loaded_asset(asset)
+    return [gltf_path, assets_path]
+
+
+def damage_pipelines():
+    """Nœuds à cibles de dégâts : un maillage squelettique à un seul os, cibles de morphing conservées ; ni matériau, ni
+    texture (les emplacements reprennent ensuite les instances de l'import statique)."""
+    gltf, gltf_path = pipeline_asset("RacingGltfPipeline", unreal.InterchangeGLTFPipeline)
+    assets, assets_path = pipeline_asset("RacingDamagePipeline", unreal.InterchangeGenericAssetsPipeline)
+    props = assets.get_editor_property("common_meshes_properties")
+    props.set_editor_property("force_all_mesh_as_type", unreal.InterchangeForceMeshType.IFMT_SKELETAL_MESH)
+    props.set_editor_property("single_bone_skeleton", True)
+    meshes = assets.get_editor_property("mesh_pipeline")
+    meshes.set_editor_property("import_static_meshes", False)
+    meshes.set_editor_property("import_skeletal_meshes", True)
+    meshes.set_editor_property("import_morph_targets", True)
+    # Seuil par defaut (0,015 cm) : une cible aux deplacements plus petits disparait (EXT_Details001, dmg_frontLeft, 0,006 cm).
+    meshes.set_editor_property("morph_threshold_position", 0.00001)
+    meshes.set_editor_property("create_physics_asset", False)
+    materials = assets.get_editor_property("material_pipeline")
+    materials.set_editor_property("import_materials", False)
+    materials.get_editor_property("texture_pipeline").set_editor_property("import_textures", False)
+    assets.get_editor_property("animation_pipeline").set_editor_property("import_animations", False)
     for asset in (gltf, assets):
         unreal.EditorAssetLibrary.save_loaded_asset(asset)
     return [gltf_path, assets_path]
@@ -90,7 +121,8 @@ def vehicle_glb(vehicle):
     return os.path.join(CONTENT if relative.split("/")[0] in ("vehicles", "stages", "surfaces") else CLIENT, relative)
 
 
-def build_map(stage, objects):
+def build_map(stage, objects, trees, herbe):
+    """trees : (vegetation.json, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
@@ -107,24 +139,38 @@ def build_map(stage, objects):
     meshes = [m for m in meshes if isinstance(m, unreal.StaticMesh)]
     if not meshes:
         # L'import peut ne rien rendre (contenu déjà présent) : on prend les maillages du dossier de la piste.
-        found = [unreal.EditorAssetLibrary.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Stages/{stage}", recursive=True)]
+        found = [unreal.EditorAssetLibrary.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Stages/{stage}", recursive=True)
+                 if "/Vegetation/" not in p]
         meshes = [m for m in found if isinstance(m, unreal.StaticMesh)]
-    placed = 0
+    placed, masked = 0, 0
     counts = {"nanite": 0, "nonNanite": 0}
+    replaced = {ground.nom_asset(n) for n in trees[0]["replacesMaterials"]} if trees else set()
     for mesh in meshes:
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         counts["nanite" if configure_stage_mesh(mesh) else "nonNanite"] += 1
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        hit, slots = vegetation.card_slots(mesh, replaced)
+        if hit and hit == slots:
+            masked += 1  # cartes d'arbres remplacées par les arbres 3D : pas d'acteur
+            continue
+        if hit:
+            log(f"vegetation cartes non masquées (maillage mixte) : {mesh.get_name()} {hit}/{slots}")
         actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
         if actor is not None:
             actor.static_mesh_component.set_static_mesh(mesh)
             placed += 1
+    report = None
+    if trees:
+        log(f"vegetation cartes_masquees={masked}")
+        report = vegetation.place(actors, trees[0], trees[1], to_unreal)
+        report["maskedCardMeshes"] = masked
+    blades = grass.place(actors, *herbe)
     level_system.save_current_level()
     log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
     log(f"RG_IMPORT rendu {stage} : maillages={len(meshes)} nanite={counts['nanite']} sans_nanite={counts['nonNanite']}")
-    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"]}
+    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades}
 
 
 def configure_stage_mesh(mesh):
@@ -151,6 +197,132 @@ def load_gltf(glb):
         size = int.from_bytes(f.read(4), "little")
         f.read(4)
         return json.loads(f.read(size))
+
+
+def load_gltf_bin(glb):
+    """Bloc binaire du GLB (second morceau)."""
+    with open(glb, "rb") as f:
+        f.read(12)
+        size = int.from_bytes(f.read(4), "little")
+        f.read(4 + size)
+        length = int.from_bytes(f.read(4), "little")
+        f.read(4)
+        return f.read(length)
+
+
+def damage_targets(doc, node):
+    """Noms des cibles dmg_<zone> du maillage d'un nœud glTF (extras.targetNames), liste vide sans elles."""
+    if "mesh" not in node:
+        return []
+    mesh = doc["meshes"][node["mesh"]]
+    if not any(p.get("targets") for p in mesh["primitives"]):
+        return []
+    return [n for n in mesh.get("extras", {}).get("targetNames", []) if n.startswith("dmg_")]
+
+
+def write_node_glb(doc, binary, node, path):
+    """GLB d'un seul nœud, à l'origine : son maillage, ses cibles et le nom de ses matériaux, rien d'autre. Le maillage
+    importé reste ainsi dans le repère local du nœud, comme les maillages statiques (bake_meshes faux)."""
+    source = doc["meshes"][node["mesh"]]
+    views, accessors, materials, blob = [], [], [], bytearray()
+    view_map, accessor_map, material_map = {}, {}, {}
+
+    def view(i):
+        if i not in view_map:
+            old = doc["bufferViews"][i]
+            start = old.get("byteOffset", 0)
+            blob.extend(b"\0" * (-len(blob) % 4))
+            new = {k: v for k, v in old.items() if k in ("byteLength", "byteStride", "target")}
+            new.update(buffer=0, byteOffset=len(blob))
+            blob.extend(binary[start:start + old["byteLength"]])
+            view_map[i] = len(views)
+            views.append(new)
+        return view_map[i]
+
+    def accessor(i):
+        if i not in accessor_map:
+            new = json.loads(json.dumps(doc["accessors"][i]))
+            if "bufferView" in new:
+                new["bufferView"] = view(new["bufferView"])
+            for part in ("indices", "values"):
+                if "sparse" in new:
+                    new["sparse"][part]["bufferView"] = view(new["sparse"][part]["bufferView"])
+            accessor_map[i] = len(accessors)
+            accessors.append(new)
+        return accessor_map[i]
+
+    primitives = []
+    for old in source["primitives"]:
+        new = {"attributes": {k: accessor(v) for k, v in old["attributes"].items()},
+               "targets": [{k: accessor(v) for k, v in t.items()} for t in old.get("targets", [])]}
+        if "mode" in old:
+            new["mode"] = old["mode"]
+        if "indices" in old:
+            new["indices"] = accessor(old["indices"])
+        if "material" in old:
+            if old["material"] not in material_map:
+                material_map[old["material"]] = len(materials)
+                materials.append({"name": doc["materials"][old["material"]].get("name", f"material{old['material']}")})
+            new["material"] = material_map[old["material"]]
+        primitives.append(new)
+    name = source.get("name") or node.get("name")
+    out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": name, "mesh": 0}],
+           "meshes": [{"name": name, "primitives": primitives, "extras": source.get("extras", {})}],
+           "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    if materials:
+        out["materials"] = materials
+    text = json.dumps(out).encode("utf-8")
+    text += b" " * (-len(text) % 4)
+    blob.extend(b"\0" * (-len(blob) % 4))
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)))
+        f.write(struct.pack("<I4s", len(text), b"JSON") + text)
+        f.write(struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
+
+
+def import_damage_meshes(vehicle, glb):
+    """Nœuds dont le maillage porte des cibles dmg_<zone> : import squelettique, un GLB temporaire par nœud (Saved/RgDamage).
+    Les emplacements de matériau reprennent ceux du maillage statique du même nœud. Rend {indice du nœud glTF : chemin d'objet}.
+    Journal : RG_IMPORT degats noeud=<n> cibles=<liste>. Cibles perdues : exception."""
+    doc, binary = load_gltf(glb), load_gltf_bin(glb)
+    folder = mesh_asset_folder(f"/Game/Imported/Vehicles/{vehicle}")
+    wanted = [(i, n) for i, n in enumerate(doc["nodes"]) if damage_targets(doc, n) and not invisible_mesh(doc, n["mesh"])]
+    workdir = os.path.join(unreal.Paths.project_saved_dir(), "RgDamage", vehicle)
+    os.makedirs(workdir, exist_ok=True)
+    pipelines = damage_pipelines() if wanted else None
+    out = {}
+    for i, node in wanted:
+        label = node.get("name", f"node{i}")
+        expected = damage_targets(doc, node)
+        path = os.path.join(workdir, f"n{i}.glb")
+        write_node_glb(doc, binary, node, path)
+        imported = import_with_pipeline(path, f"/Game/Imported/Vehicles/{vehicle}/Damage/n{i}", pipelines)
+        loaded = [unreal.load_object(None, p) for p in imported]
+        meshes = [a for a in loaded if isinstance(a, unreal.SkeletalMesh)]
+        if len(meshes) != 1:
+            raise RuntimeError(f"degats noeud={label} : {len(meshes)} maillage squelettique")
+        mesh = meshes[0]
+        targets = [t.get_name() for t in mesh.get_editor_property("morph_targets")]
+        lost = [t for t in expected if t not in targets]
+        if lost:
+            raise RuntimeError(f"degats noeud={label} : cibles de morphing non importees {lost} (obtenues {targets})")
+        source = mesh_object_path(folder, doc, node)
+        static = unreal.EditorAssetLibrary.load_asset(source) if source else None
+        if static is None:
+            raise RuntimeError(f"degats noeud={label} : maillage statique introuvable pour les materiaux")
+        originals = static.get_editor_property("static_materials")
+        by_name = {str(m.material_slot_name): m.material_interface for m in originals}
+        slots = mesh.get_editor_property("materials")
+        for k, slot in enumerate(slots):
+            material = by_name.get(str(slot.material_slot_name)) or originals[min(k, len(originals) - 1)].material_interface
+            slot.set_editor_property("material_interface", material)
+            slots[k] = slot
+        mesh.set_editor_property("materials", slots)
+        unreal.EditorAssetLibrary.save_directory(f"/Game/Imported/Vehicles/{vehicle}/Damage/n{i}", only_if_is_dirty=False)
+        out[i] = mesh.get_path_name()
+        log(f"degats noeud={label} cibles={','.join(targets)}")
+    log(f"degats {vehicle} : {len(out)} noeuds squelettiques")
+    return out
 
 
 def to_unreal(p):
@@ -203,8 +375,13 @@ def gltf_corners(doc, node_index, world):
 
 
 def unreal_corners(mesh, transform=None):
-    box = mesh.get_bounding_box()
-    pts = [unreal.Vector(x, y, z) for x in (box.min.x, box.max.x) for y in (box.min.y, box.max.y) for z in (box.min.z, box.max.z)]
+    if isinstance(mesh, unreal.SkeletalMesh):
+        bounds = mesh.get_imported_bounds()
+        low, high = bounds.origin - bounds.box_extent, bounds.origin + bounds.box_extent
+    else:
+        box = mesh.get_bounding_box()
+        low, high = box.min, box.max
+    pts = [unreal.Vector(x, y, z) for x in (low.x, high.x) for y in (low.y, high.y) for z in (low.z, high.z)]
     if transform is not None:
         pts = [transform.transform_location(p) for p in pts]
     return [(p.x, p.y, p.z) for p in pts]
@@ -224,7 +401,8 @@ def find_asset(folder, name):
 
 
 def mesh_asset_folder(vehicle_or_stage_path):
-    hits = unreal.EditorAssetLibrary.list_assets(vehicle_or_stage_path, recursive=True, include_folder=False)
+    hits = [h for h in unreal.EditorAssetLibrary.list_assets(vehicle_or_stage_path, recursive=True, include_folder=False)
+            if "/Vegetation/" not in h]
     for h in hits:
         if "/StaticMeshes/" in h:
             return h.split("/StaticMeshes/")[0]
@@ -272,8 +450,25 @@ def quat_mul(a, b):
             aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz]
 
 
-def write_nodes(vehicle, glb):
-    """Manifeste nodes.json lu dans le GLB : repère glTF (x, y, z) m -> Unreal 100*(-z, x, y) cm."""
+def invisible_mesh(doc, mesh_index):
+    """Vrai si chaque primitive du maillage est entièrement rejetée en glTF : MASK dont l'alpha de baseColorFactor est sous
+    alphaCutoff (la texture ne peut que le réduire). Cas des quads repères PHISICS_DASH* : Interchange les rendrait opaques."""
+    def discarded(primitive):
+        if "material" not in primitive:
+            return False
+        material = doc["materials"][primitive["material"]]
+        alpha = material.get("pbrMetallicRoughness", {}).get("baseColorFactor", [1, 1, 1, 1])[3]
+        return material.get("alphaMode") == "MASK" and alpha < material.get("alphaCutoff", 0.5)
+    return all(discarded(p) for p in doc["meshes"][mesh_index]["primitives"])
+
+
+NODES_FORMAT = 2  # lu par prepare.ps1 : un nodes.json plus ancien est à réimporter
+
+
+def write_nodes(vehicle, glb, damage):
+    """Manifeste nodes.json lu dans le GLB : repère glTF (x, y, z) m -> Unreal 100*(-z, x, y) cm.
+
+    damage : maillages squelettiques (indice du nœud glTF -> chemin), voir import_damage_meshes."""
     doc = load_gltf(glb)
     folder = mesh_asset_folder(f"/Game/Imported/Vehicles/{vehicle}")
     nodes = doc["nodes"]
@@ -283,8 +478,10 @@ def write_nodes(vehicle, glb):
     # Les nœuds sont écrits dans le même repère ; la rotation de lacet de +90 degrés qui amène ce repère à celui du contrat
     # (-z, x, y) est appliquée aux nœuds racines seulement (vehicleRootTransform).
     # L'axe d'une rotation change comme un pseudo-vecteur sous un miroir : (-x, -z, -y).
-    out = []
+    out, hidden = [], 0
     for i, n in enumerate(nodes):
+        visible = "mesh" in n and not invisible_mesh(doc, n["mesh"])
+        hidden += "mesh" in n and not visible
         r = n.get("rotation", [0, 0, 0, 1])
         s = n.get("scale", [1, 1, 1])
         t = n.get("translation", [0, 0, 0])
@@ -294,7 +491,8 @@ def write_nodes(vehicle, glb):
             "translation": [100 * t[0], 100 * t[2], 100 * t[1]],
             "rotation": [-r[0], -r[2], -r[1], r[3]],
             "scale": [s[0], s[2], s[1]],
-            "mesh": mesh_object_path(folder, doc, n) if "mesh" in n else None,
+            "mesh": damage.get(i) or (mesh_object_path(folder, doc, n) if visible else None),
+            "kind": "skeletal" if i in damage else "static",
         }
         if entry["parent"] is None:
             entry["translation"] = [-entry["translation"][1], entry["translation"][0], entry["translation"][2]]
@@ -303,8 +501,8 @@ def write_nodes(vehicle, glb):
     outdir = os.path.join(unreal.Paths.project_content_dir(), "Imported", "Vehicles", vehicle)
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "nodes.json"), "w", encoding="utf-8") as f:
-        json.dump({"nodes": out}, f, indent=1)
-    log(f"nodes.json : {len(out)} noeuds")
+        json.dump({"format": NODES_FORMAT, "nodes": out}, f, indent=1)
+    log(f"nodes.json : {len(out)} noeuds, {hidden} maillages invisibles (glTF MASK sous le seuil) non poses")
     return out, doc
 
 
@@ -328,32 +526,153 @@ def check_vehicle(out, doc):
         expected = to_unreal(apply(world(i), (0, 0, 0)))
         got = chain_transform(out, names, i).translation
         wheels[name] = math.dist(expected, (got.x, got.y, got.z))
-    worst, checked = 0.0, 0
+    worst, checked, skeletal = 0.0, 0, 0
     for i, n in enumerate(out):
-        if not n["mesh"] or "/StaticMeshes/" not in n["mesh"]:
+        if not n["mesh"]:
             continue
-        mesh = unreal.EditorAssetLibrary.load_asset(n["mesh"])
+        if n["kind"] == "skeletal":
+            mesh = unreal.load_object(None, n["mesh"])
+            skeletal += 1
+        elif "/StaticMeshes/" in n["mesh"]:
+            mesh = unreal.EditorAssetLibrary.load_asset(n["mesh"])
+        else:
+            continue
         gap = corner_gap(gltf_corners(doc, i, world), unreal_corners(mesh, chain_transform(out, names, i)))
         if gap > 1 and checked < 5:
             log(f"DEBUG car {n['name']} {n['mesh']} gap {gap:.1f} s={n['scale']}")
         worst, checked = max(worst, gap), checked + 1
-    log(f"repère voiture : roues {wheels}, {checked} maillages, écart max {worst:.3f} cm")
-    return {"wheelGapCm": wheels, "meshesChecked": checked, "meshWorstGapCm": worst}
+    log(f"repère voiture : roues {wheels}, {checked} maillages dont {skeletal} squelettiques, écart max {worst:.3f} cm")
+    return {"wheelGapCm": wheels, "meshesChecked": checked, "skeletalChecked": skeletal, "meshWorstGapCm": worst}
+
+
+CAR_MASTERS = {
+    "paint": "M_RgCarPaint", "carbon": "M_RgCarCarbon", "metal": "M_RgCarMetal", "rim": "M_RgCarRim",
+    "brakeDisc": "M_RgCarDisc", "glass": "M_RgCarGlass", "lampLens": "M_RgCarLens", "trim": "M_RgCarTrim",
+}
+CAR_TEXTURE_SLOTS = {
+    "baseColorTexture": "BaseColorTexture", "metallicRoughnessTexture": "MetallicRoughnessTexture",
+    "normalTexture": "NormalTexture", "emissiveTexture": "EmissiveTexture", "occlusionTexture": "OcclusionTexture",
+}
+
+
+def cabin_only_materials(doc, visual, roles):
+    """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de visual.nodes.cabin (dernier segment du chemin
+    de model.tscn = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
+    nodes = doc.get("nodes", [])
+    paths = (visual.get("nodes") or {}).get("cabin") or []
+    names = {p.rsplit("/", 1)[-1] for p in paths}
+    inside = set()
+    stack = [i for i, n in enumerate(nodes) if n.get("name") in names]
+    while stack:
+        i = stack.pop()
+        if i in inside:
+            continue
+        inside.add(i)
+        stack.extend(nodes[i].get("children", []))
+    used_in, used_out = set(), set()
+    for i, n in enumerate(nodes):
+        if "mesh" not in n:
+            continue
+        for primitive in doc["meshes"][n["mesh"]].get("primitives", []):
+            if "material" in primitive:
+                (used_in if i in inside else used_out).add(primitive["material"])
+    assigned = {name for names_ in roles.values() for name in names_}
+    result = []
+    for index in sorted(used_in - used_out):
+        material = doc["materials"][index]
+        name = material.get("name")
+        if name and name not in assigned and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+            result.append(name)
+    return result
+
+
+def reparent_car_materials(vehicle, doc):
+    """Instances de la voiture (vehicle.json, visual.materials) : parent = maître du rôle ; textures et couleurs glTF reprises.
+
+    Interchange n'alimente pas les instances (aucune surcharge après import) : les textures sont retrouvées par le nom de
+    l'image glTF (EXT_Disc_Colour.dds -> EXT_Disc_Colour_dds). Seuls les paramètres exposés par le maître sont repris.
+    Journal : RG_IMPORT voiture role=... materiaux=... textures=... manquants=..."""
+    root = mesh_asset_folder(f"/Game/Imported/Vehicles/{vehicle}")
+    textures = {}
+    for path in unreal.EditorAssetLibrary.list_assets(root, recursive=True, include_folder=False):
+        if "/Textures/" in path:
+            package = path.split(".")[0]
+            textures[package.rsplit("/", 1)[1]] = unreal.EditorAssetLibrary.load_asset(package)
+    materials = {m.get("name"): m for m in doc.get("materials", [])}
+    with open(os.path.join(CONTENT, "vehicles", vehicle, "vehicle.json"), encoding="utf-8") as f:
+        visual = json.load(f)["visual"]
+    roles = dict(visual["materials"])
+    cabin = cabin_only_materials(doc, visual, roles)
+    if cabin:
+        # Pièces d'habitacle hors rôle : maître générique glTF (garniture), sinon le matériau importé reste sans texture ni
+        # ambiance d'habitacle (CabinAmbient, ARacingCarPawn::CreateSurfaceMaterials).
+        roles["trim"] = list(roles.get("trim", [])) + cabin
+    log(f"voiture habitacle hors role={len(cabin)} : {','.join(cabin) or 'aucun'}")
+    mel = unreal.MaterialEditingLibrary
+    for role, names in roles.items():
+        master = unreal.EditorAssetLibrary.load_asset(f"/Game/Generated/Materials/Car/{CAR_MASTERS[role]}")
+        missing, count_materials, count_textures = [], 0, 0
+        if master is None:
+            log(f"voiture role={role} materiaux=0 textures=0 manquants=maitre:{CAR_MASTERS[role]}")
+            continue
+        tex_names = {str(n) for n in mel.get_texture_parameter_names(master)}
+        vec_names = {str(n) for n in mel.get_vector_parameter_names(master)}
+        for name in names:
+            instance = unreal.EditorAssetLibrary.load_asset(f"{root}/Materials/{name}")
+            if instance is None:
+                missing.append(f"instance:{name}")
+                continue
+            count_materials += 1
+            instance.set_editor_property("parent", master)
+            material = materials.get(name, {})
+            pbr = material.get("pbrMetallicRoughness", {})
+            for slot, param in CAR_TEXTURE_SLOTS.items():
+                ref = pbr.get(slot) or material.get(slot)
+                if not ref or param not in tex_names:
+                    continue
+                image = doc["images"][doc["textures"][ref["index"]]["source"]].get("name", "")
+                tex = textures.get(image.replace(".", "_"))
+                if tex is None:
+                    missing.append(f"{name}:{image}")
+                    continue
+                mel.set_material_instance_texture_parameter_value(instance, param, tex)
+                count_textures += 1
+            if "BaseColor" in vec_names:
+                c = pbr.get("baseColorFactor", [1, 1, 1, 1])
+                mel.set_material_instance_vector_parameter_value(instance, "BaseColor", unreal.LinearColor(c[0], c[1], c[2], 1))
+            if "EmissiveFactor" in vec_names:
+                e = material.get("emissiveFactor", [0, 0, 0])
+                mel.set_material_instance_vector_parameter_value(instance, "EmissiveFactor", unreal.LinearColor(e[0], e[1], e[2], 1))
+            unreal.EditorAssetLibrary.save_loaded_asset(instance)
+        log(f"voiture role={role} materiaux={count_materials} textures={count_textures} manquants={','.join(missing) or 'aucun'}")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", default="imola_2024")
-    parser.add_argument("--vehicle", default="porsche_992_gt3_cup")
+    parser.add_argument("--vehicle", nargs="+", default=["porsche_992_gt3_cup"])
     args = parser.parse_args()
-    objects = import_glb(stage_glb(args.stage), f"/Game/Imported/Stages/{args.stage}")
-    render = build_map(args.stage, objects)
+    glb = stage_glb(args.stage)
+    objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
+    # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
+    sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
+                                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"))
+    data = vegetation.read(os.path.join(CONTENT, "stages", args.stage))
+    trees = (data, vegetation.import_models(args.stage, data, os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)) if data else None
+    herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
+                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal)
+    render = build_map(args.stage, objects, trees, herbe)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
-    car = vehicle_glb(args.vehicle)
-    import_glb(car, f"/Game/Imported/Vehicles/{args.vehicle}", object_pipelines())
-    out, doc = write_nodes(args.vehicle, car)
-    report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"}, "vehicleNodes": len(out),
-              "stageRender": render, "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
+    voitures = {}
+    for vehicle in args.vehicle:
+        car = vehicle_glb(vehicle)
+        import_glb(car, f"/Game/Imported/Vehicles/{vehicle}", object_pipelines())
+        out, doc = write_nodes(vehicle, car, import_damage_meshes(vehicle, car))
+        reparent_car_materials(vehicle, doc)
+        voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc)}
+    # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
+    report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
+              "stageRender": render, "stageGround": sols, "stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:

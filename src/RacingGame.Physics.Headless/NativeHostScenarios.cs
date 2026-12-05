@@ -222,7 +222,7 @@ internal static unsafe partial class NativeHostScenarios
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void LogCallback(int level, byte* message, nint user) => Interlocked.Increment(ref _logLines);
 
-    /// <summary>API C (version 2) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
+    /// <summary>API C (version 12) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
     public static void VerifyApi()
     {
         var apiVersion = (delegate* unmanaged[Cdecl]<int>)&Exports.ApiVersion;
@@ -236,8 +236,9 @@ internal static unsafe partial class NativeHostScenarios
         var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
         var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
 
-        Require(apiVersion() == 2, $"rg_api_version {apiVersion()} (attendu 2)");
-        RequireEighteenExports();
+        Require(apiVersion() == 12, $"rg_api_version {apiVersion()} (attendu 12)");
+        Require(sizeof(RgHostOptions) == 112, $"rg_host_options : {sizeof(RgHostOptions)} octets (attendu 112)");
+        RequireExports();
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
 
         string clientRoot = GameHostScenarios.FindClientRoot();
@@ -308,6 +309,14 @@ internal static unsafe partial class NativeHostScenarios
             Require(create(&bad, &none) == -1, "struct_size faux : -1 attendu");
             bad.StructSize = 88;
             Require(create(&bad, &none) == -1, "struct_size 88 (version 1) : -1 attendu");
+            bad.StructSize = 104;
+            Require(create(&bad, &none) == -1, "struct_size 104 (versions 2 à 11) : -1 attendu");
+            RgHostOptions offline = Make(vehicle);
+            offline.OfflineStep = 1;
+            code = create(&offline, &none);
+            Require(code == -1 && none == 0, $"offline_step sans rejeu : {code} (attendu -1)");
+            offline.OfflineStep = 2;
+            Require(create(&offline, &none) == -1, "offline_step 2 : -1 attendu");
             RgHostOptions missing = Make(unknown);
             code = create(&missing, &none);
             Require(code == -3 && none == 0, $"vehicle_id inconnu : {code} (attendu -3)");

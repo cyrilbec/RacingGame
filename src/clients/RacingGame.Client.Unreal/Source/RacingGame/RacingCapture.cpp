@@ -1,5 +1,8 @@
 #include "RacingCapture.h"
+#include "RacingSpray.h"
+#include "RacingTireEmissions.h"
 #include "RacingCarPawn.h"
+#include "RacingOpponentPawn.h"
 #include "RacingEnvironment.h"
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
@@ -26,6 +29,20 @@
 
 namespace RacingCapture
 {
+	FPose ComputeCarPose(const FVector& Centre, const FVector& Forward, float YawDeg, float DistanceM, float HeightM, float PitchDeg)
+	{
+		// Gauche de la voiture : meme convention que ComputePose (lacet 90 = cote gauche, sens trigonometrique vu de dessus).
+		const FVector Left = FVector(Forward.Y, -Forward.X, 0.0).GetSafeNormal();
+		const float Yaw = FMath::DegreesToRadians(YawDeg);
+		const FVector Direction = Forward * FMath::Cos(Yaw) + Left * FMath::Sin(Yaw);
+		FPose Pose;
+		Pose.Location = Centre + Direction * (DistanceM * 100.0) + FVector(0, 0, HeightM * 100.0);
+		const FVector Target = Centre + FVector(0, 0, 40.0);
+		Pose.Rotation = FRotationMatrix::MakeFromX(Target - Pose.Location).Rotator();
+		Pose.Rotation.Pitch += PitchDeg;
+		return Pose;
+	}
+
 	FPose ComputePose(const FRoadPoint& Here, const FRoadPoint& Ahead, float OffsetM, float HeightM, float PitchDeg)
 	{
 		const FVector Left = FVector(Here.Forward.Y, -Here.Forward.X, 0.0).GetSafeNormal();
@@ -76,6 +93,16 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("cloudCover"), N)) CloudCover = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("rain"), N)) Rain = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("heat"), N)) Heat = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("discC"), N)) DiscTempC = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("dirt"), N)) DirtForce = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("spray"), N)) SprayKgPerS = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("tireSmoke"), N)) TireSmokeKgPerS = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("wiper"), N)) WiperSweep = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("damage"), N)) DamageWeight = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("detach"), N)) DamageDetach = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("wiperPresses"), N)) WiperPresses = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("wiperKey"), N)) WiperKey = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("opponents"), N)) Opponents = static_cast<int32>(N);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("exec"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
@@ -94,6 +121,18 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 			if (O->TryGetNumberField(TEXT("height"), D)) View.Height = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("lookAhead"), D)) View.LookAhead = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
+			O->TryGetBoolField(TEXT("cockpit"), View.bCockpit);
+			O->TryGetBoolField(TEXT("retro"), View.bRetro);
+			if (View.bRetro) View.bCockpit = true;
+			const TSharedPtr<FJsonObject>* Car = nullptr;
+			if (O->TryGetObjectField(TEXT("car"), Car) && Car->IsValid())
+			{
+				View.bCar = true;
+				if ((*Car)->TryGetNumberField(TEXT("yawDeg"), D)) View.CarYaw = static_cast<float>(D);
+				if ((*Car)->TryGetNumberField(TEXT("distanceM"), D)) View.CarDistance = static_cast<float>(D);
+				if ((*Car)->TryGetNumberField(TEXT("heightM"), D)) View.CarHeight = static_cast<float>(D);
+				if ((*Car)->TryGetNumberField(TEXT("pitchDeg"), D)) View.CarPitch = static_cast<float>(D);
+			}
 			Views.Add(View);
 		}
 	}
@@ -157,6 +196,18 @@ bool ARacingCaptureDirector::PoseView(const FView& View)
 	ARacingCarPawn* Pawn = FindPawn();
 	const rg_session_info* Info = Host ? Host->GetSessionInfo() : nullptr;
 	if (!Host || !Pawn || !Info) { Fail(TEXT("hote ou voiture absents")); return false; }
+	if (View.bCockpit)
+	{
+		Pawn->ClearCameraOverride();
+		return true;
+	}
+	if (View.bCar)
+	{
+		const FVector Forward = FVector(Pawn->GetActorForwardVector().X, Pawn->GetActorForwardVector().Y, 0.0).GetSafeNormal();
+		const RacingCapture::FPose Pose = RacingCapture::ComputeCarPose(Pawn->GetActorLocation(), Forward, View.CarYaw, View.CarDistance, View.CarHeight, View.CarPitch);
+		Pawn->SetCameraOverride(Pose.Location, Pose.Rotation, FovVerticalDeg);
+		return true;
+	}
 	float Station;
 	if (View.bStartStation) Station = Info->stage.start_station_m;
 	else if (View.StationNumber < 1.0) Station = static_cast<float>(View.StationNumber) * Info->stage.road_length_m;
@@ -200,6 +251,9 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		break;
 	}
 	case EStage::Settle:
+		// Un appui toutes les 10 images, comme le joueur : l'hôte voit autant de fronts.
+		if ((Counter + 1) % 10 == 0 && (Counter + 1) / 10 <= WiperPresses)
+			if (URacingHostSubsystem* Host = GetHostSubsystem()) Host->NotifyKey(WiperKey);
 		if (++Counter >= SettleFrames)
 		{
 			for (const FString& Cmd : Exec)
@@ -214,7 +268,26 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 						UE_LOG(LogRacingRender, Log, TEXT("RG_CVAR %s=%s"), Name, *Var->GetString());
 				}), *ListCVars);
 			}
+			if (Opponents > 0)
+			{
+				TArray<AActor*> Cars;
+				UGameplayStatics::GetAllActorsOfClass(this, ARacingOpponentPawn::StaticClass(), Cars);
+				UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE adversaires=%d (attendus %d)"), Cars.Num(), Opponents);
+				const ARacingCarPawn* Player = FindPawn();
+				for (const AActor* Car : Cars)
+				{
+					const FVector Local = Player ? Player->GetActorTransform().InverseTransformPosition(Car->GetActorLocation()) : FVector::ZeroVector;
+					UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE adversaire %s relatif au joueur (cm) = %s"), *Car->GetName(), *Local.ToCompactString());
+				}
+				if (Cars.Num() != Opponents) Fail(TEXT("nombre d'adversaires affichés différent de la tâche"));
+			}
 			if (Env) Env->SetOverrides(CloudCover, Rain, Heat);
+			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetSurfaceOverrides(DiscTempC, DirtForce);
+			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetWiperOverride(WiperSweep);
+			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetDamageOverride(DamageWeight, DamageDetach);
+			if (ARacingSpray* Spray = Cast<ARacingSpray>(UGameplayStatics::GetActorOfClass(this, ARacingSpray::StaticClass()))) Spray->SetForcedFlow(SprayKgPerS);
+			if (ARacingTireEmissions* Tire = Cast<ARacingTireEmissions>(UGameplayStatics::GetActorOfClass(this, ARacingTireEmissions::StaticClass())))
+				Tire->SetForcedSmoke(TireSmokeKgPerS);
 			ViewIndex = 0;
 			Stage = EStage::Pose;
 		}
@@ -222,9 +295,45 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 	case EStage::Pose:
 		if (ViewIndex >= Views.Num()) { Finish(); break; }
 		if (!PoseView(Views[ViewIndex])) { ++ViewIndex; break; }
-		Counter = 0; Samples = 0; GpuSum = 0.0; ImageSum = 0.0;
-		Stage = EStage::Wait;
+		Counter = 0; Samples = 0; GpuSum = 0.0; ImageSum = 0.0; CockpitTries = 0;
+		Stage = Views[ViewIndex].bCockpit ? EStage::Cockpit : EStage::Wait;
 		break;
+	case EStage::Cockpit:
+	{
+		// « Vue suivante » (HostAction 1) jusqu'à la vue intérieure, comme la touche caméra du joueur.
+		URacingHostSubsystem* Host = GetHostSubsystem();
+		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
+		if (Last && Last->camera.view_index == 2 && Last->camera.free_active == 0)
+		{
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s vue interieure champ=%.1f deg position=(%.0f, %.0f, %.0f)"), *Views[ViewIndex].Name,
+				Last->camera.fov_degrees, Last->camera.pose.position.x, Last->camera.pose.position.y, Last->camera.pose.position.z);
+			if (Views[ViewIndex].bRetro)
+			{
+				// Retroviseur central : position interieure de l'hote, visee sur le noeud (suivi a chaque image), champ vertical 40 deg.
+				ARacingCarPawn* Pawn = FindPawn();
+				if (!Pawn || !Pawn->SetCenterMirrorView(40.f))
+				{
+					Fail(TEXT("retroviseur central absent"));
+					++ViewIndex;
+					Stage = EStage::Pose;
+					break;
+				}
+			}
+			Counter = 0;
+			Stage = EStage::Wait;
+		}
+		else if (++Counter % 15 == 0)
+		{
+			if (!Host || ++CockpitTries > 4)
+			{
+				Fail(TEXT("vue interieure non atteinte"));
+				++ViewIndex;
+				Stage = EStage::Pose;
+			}
+			else Host->SendAction(1);
+		}
+		break;
+	}
 	case EStage::Wait:
 		++Counter;
 		if (Counter > ViewFrames - GpuFrames)
@@ -242,6 +351,24 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		const FString Path = PngPath(Views[ViewIndex]);
 		IFileManager::Get().Delete(*Path, false, true, true);
 		FScreenshotRequest::RequestScreenshot(Path, false, false);
+		// Balais à l'image capturée (le fichier s'écrit quelques images plus tard).
+		const URacingHostSubsystem* Host = GetHostSubsystem();
+		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
+		FBox Mirror;
+		const ARacingCarPawn* Pawn = FindPawn();
+		if (Views[ViewIndex].bRetro && Last && Pawn && Pawn->GetCenterMirrorBox(Mirror))
+		{
+			// Ecart du retroviseur a l'axe de la camera pilote (azimut positif a droite, site positif vers le haut).
+			const rg_quat& Q = Last->camera.pose.rotation;
+			const rg_vec3& P = Last->camera.pose.position;
+			const FVector Local = FQuat(Q.x, Q.y, Q.z, Q.w).GetNormalized().UnrotateVector(Mirror.GetCenter() - FVector(P.x, P.y, P.z));
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s retroviseur distance=%.1f cm azimut=%.1f deg site=%.1f deg taille=(%.1f, %.1f, %.1f) cm"), *Views[ViewIndex].Name,
+				Local.Size(), FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X)), FMath::RadiansToDegrees(FMath::Atan2(Local.Z, Local.Size2D())),
+				Mirror.GetSize().X, Mirror.GetSize().Y, Mirror.GetSize().Z);
+		}
+		if (Last && Last->wipers.blade_count > 0)
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s balais=%d angle mene=%.1f deg"), *Views[ViewIndex].Name, Last->wipers.blade_count,
+				FMath::RadiansToDegrees(Last->wipers.drive_angles_rad.x));
 		Counter = 0;
 		Stage = EStage::WaitFile;
 		break;

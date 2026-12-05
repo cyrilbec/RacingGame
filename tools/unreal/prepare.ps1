@@ -19,7 +19,9 @@ function Test-Stage([string]$id) {
 }
 
 function Test-Vehicle([string]$id) {
-    Test-Path -LiteralPath (Join-Path $projet "Content\Imported\Vehicles\$id\nodes.json")
+    $nodes = Join-Path $projet "Content\Imported\Vehicles\$id\nodes.json"
+    # "format" : NODES_FORMAT de import_content.py ; un import plus ancien (sans maillages de degats) est a refaire.
+    (Test-Path -LiteralPath $nodes) -and [bool](Select-String -LiteralPath $nodes -Pattern '"format": 2,' -Quiet)
 }
 
 $stages = @(Get-Ids 'stages' 'stage.json')

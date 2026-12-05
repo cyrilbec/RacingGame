@@ -26,10 +26,20 @@ public:
 	void NotifyKey(int32 KeyCode);
 	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */
 	void NotifyPointer(int32 Kind, float X, float Y);
+	/** Action de l'hôte (HostAction : 1 = vue suivante...). Faux sans hôte ou sur erreur. */
+	bool SendAction(int32 Action);
+	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
+	bool SetAnchors(const rg_camera_anchors& Anchors);
+	/** Pare-brise lu sur le modèle (rg_host_set_windscreen). Faux sans hôte ou sur erreur (journalisé une fois). */
+	bool SetWindscreen(const rg_windscreen_frame& Frame);
+	/** Eau du pare-brise de la dernière image (rg_host_windscreen_water) ; nullptr sans hôte, avant le premier tick ou sur erreur. */
+	const rg_windscreen_water* GetWindscreenWater();
 	/** Dernière image publiée (pause_state, resume_countdown) ; nullptr avant le premier tick. */
 	const rg_frame_view* GetLastView() const { return bHasView ? View.Get() : nullptr; }
 	/** Notice de l'hôte, gardée 2 s ; vide ensuite. */
 	FString GetNotice() const;
+	/** Texte de l'événement de panne de l'hôte, vide sans panne (bandeau de panne du HUD). */
+	FString GetFaultDetail() const;
 	void SetFocused(bool bInFocus);
 	bool IsFocused() const { return bFocused; }
 	/** Clavier lu par l'hôte (is_key_down) : actif par défaut seulement si une fenêtre existe. À appeler après CreateHost. */
@@ -39,6 +49,16 @@ public:
 	void ApplyDisplaySettings();
 	/** Repère de route à une station (m) : centre (cm, repère du moteur) et direction horizontale unitaire. Faux sans hôte ou sur erreur de l'export. */
 	bool RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const;
+	/** Visuel du véhicule (0 = joueur, 1..n = adversaires) : pointeur valable jusqu'à DestroyHost. Nul sans hôte ou sur erreur (journal LogRacingHost, une fois). */
+	const rg_vehicle_visual_info* GetVehicleVisual(int32 Vehicle) const;
+	/** Maillage et grilles de la superposition de route (pointeurs valables jusqu'à DestroyHost). Faux sans hôte ou sur erreur (journal LogRacingHost, une fois) ; ready = 0 rend vrai, l'appelant réessaie à une image suivante. */
+	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
+	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */
+	int32 CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const;
+	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */
+	void TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps);
+	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
+	void TakeSkidPoints(TArray<rg_skid_point>& Out);
 	/** Message à l'écran (ARacingHud) : contenu non importé, verrou refusé, session illisible. Vide = aucun. */
 	const FString& GetStatusMessage() const { return StatusMessage; }
 	void SetStatusMessage(const FString& Message) { StatusMessage = Message; }
@@ -52,6 +72,8 @@ private:
 	static void HostLog(int32 Level, const char* Message, void* User);
 	static int32 HostIsKeyDown(int32 KeyCode, void* User);
 	void FlushLog();
+	/** Balais du joueur : géométrie lue sur le modèle et transmise avant le départ (sans elle, l'hôte n'en publie aucun). */
+	void SendWiperGeometry();
 	struct FOptionStrings;
 	void FillOptions(FOptionStrings& Strings, rg_host_options& Options, void* Hwnd, bool bAudio) const;
 
@@ -65,8 +87,15 @@ private:
 	bool bHasView = false;
 	FString Notice;
 	double NoticeUntilSeconds = 0.0;
+	FString FaultDetail;
 	const rg_session_info* SessionInfo = nullptr;
+	rg_windscreen_water WindscreenWater = {};
 	TUniquePtr<rg_frame_view> View;
+	// Points de traces en attente de TakeSkidPoints (plafonnés à 65 536 : les plus anciens sont retirés).
+	TArray<rg_skid_point> PendingSkidPoints;
+	// Événements des écrans de bord en attente de TakeDashboardEvents (8 messages au plus).
+	TArray<FString> PendingCockpitMessages;
+	int32 PendingPageSteps = 0;
 	// Rappel de journal possible depuis un autre thread : file multi-producteurs, vidée sur le thread du jeu.
 	TQueue<TPair<int32, FString>, EQueueMode::Mpsc> LogQueue;
 	// Chaînes d'options : valables pendant rg_host_create seulement (copiées par l'hôte).
