@@ -438,7 +438,7 @@ def main():
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"))
     data = vegetation.read(os.path.join(CONTENT, "stages", args.stage))
-    trees = (data, vegetation.import_models(args.stage, data, CLIENT, object_pipelines(), import_with_pipeline)) if data else None
+    trees = (data, vegetation.import_models(args.stage, data, os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)) if data else None
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal)
     render = build_map(args.stage, objects, trees, herbe)

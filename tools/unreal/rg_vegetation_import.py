@@ -13,8 +13,8 @@ import rg_ground_import as ground
 
 MEL = unreal.MaterialEditingLibrary
 FICHIER = "vegetation.json"
+REGISTRE = "species.json"
 ECHELLE_MIN, ECHELLE_MAX, ECHELLE_PLANCHER = 0.5, 1.5, 0.3
-PALMIERS = ("washingtonia", "sabal")
 
 
 def log(message):
@@ -28,6 +28,12 @@ def read(folder):
         return None
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def foliage_stems(library):
+    """{essence: nom de la texture de feuillage sans extension}, lu dans le registre commun species.json (comme VegetationField.cs)."""
+    with open(os.path.join(library, REGISTRE), encoding="utf-8") as f:
+        return {s["id"]: os.path.splitext(s.get("foliage", "leaves.png"))[0] for s in json.load(f)["species"]}
 
 
 def read_glb(path):
@@ -81,10 +87,10 @@ class Textures:
         return self.done[key]
 
 
-def dress(instance, species, name, textures, masters, missing):
+def dress(instance, species, foliage, name, textures, masters, missing):
     """Instance d'une surface d'arbre : Bark opaque (M_RgBark), Leaves et Moss masqués (M_RgFoliage)."""
     bark = name == "Bark"
-    stem = "bark" if bark else "moss" if name == "Moss" else "fronds" if species in PALMIERS else "leaves"
+    stem = "bark" if bark else "moss" if name == "Moss" else foliage
     wanted = {"BaseColorTexture": textures.get(species, stem, "color")}
     if bark:
         wanted["NormalTexture"] = textures.get(species, "bark_n", "normal")
@@ -116,9 +122,9 @@ def configure_mesh(mesh):
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
 
 
-def import_models(stage, data, client, pipelines, importer):
+def import_models(stage, data, library, pipelines, importer):
     """Importe le LOD0 de chaque (essence, variante) utilisée ; renvoie {clé: (maillage, extras, écart de repère en cm)}."""
-    library = os.path.join(client, data["library"].replace("res://", ""))
+    foliage = foliage_stems(library)
     destination = f"/Game/Imported/Stages/{stage}/Vegetation"
     if unreal.EditorAssetLibrary.does_directory_exist(destination):
         unreal.EditorAssetLibrary.delete_directory(destination)
@@ -149,7 +155,7 @@ def import_models(stage, data, client, pipelines, importer):
             if name is None:
                 missing.append(f"instance:{stem}:{slot.material_slot_name}")
                 continue
-            dress(instance, species, name, textures, masters, missing)
+            dress(instance, species, foliage.get(species, "leaves"), name, textures, masters, missing)
         configure_mesh(mesh)
         # Repère attendu d'un maillage importé non cuit : point glTF (x, y, z) m -> (x, z, y) cm.
         acc = [doc["accessors"][p["attributes"]["POSITION"]] for p in doc["meshes"][0]["primitives"]]
