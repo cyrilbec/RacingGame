@@ -139,13 +139,14 @@ def write_axis_csv(path):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=False, rotation=None):
+def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=False, rotation=None,
+              keep_visual=False):
     mod = Path(root) / "fixture_ring"
     mod.mkdir(parents=True, exist_ok=True)
     png = _png_4x4()
     materials = [("road", "ksPerPixel", {}), ("kerb", "ksPerPixel", {}), ("grass", "ksPerPixel", {}),
                  ("wall", "ksPerPixel", {}), ("asphalt_vis", "ksPerPixel", {"txDiffuse": "asphalt.png"}),
-                 ("tree_mat", "ksPerPixel", {"txDiffuse": "asphalt.png"})]
+                 ("tree_mat", "ksPerPixel", {"txDiffuse": "asphalt.png"}), ("NULL", "ksPerPixel", {})]
     nodes = [
         mesh_node("1ROAD_0", _sector_quads(94, 106, 0.0), 0),
         mesh_node("1KERB_0", _sector_quads(106, 107, 0.02), 1),
@@ -158,6 +159,9 @@ def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=F
     ]
     if unknown_keys:
         nodes += [mesh_node("1FOO_0", _square(0, 200, 4), 2), mesh_node("1BAR_0", _square(0, -200, 4), 2)]
+    if keep_visual:  # sol physique visible, même sol en matériau NULL, même sol masqué
+        nodes += [mesh_node("1GRASS_visible", _square(200, 0, 4), 2), mesh_node("1GRASS_null", _square(250, 0, 4), 6),
+                  mesh_node("1GRASS_hidden", _square(300, 0, 4), 2, visible=False)]
     textures = {"asphalt.png": png}
     if instances:
         write_kn5(mod / "deco.kn5", [mesh_node("tree", _square(0, 0, 2), 5)], materials, textures)

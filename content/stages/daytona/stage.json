@@ -6,7 +6,6 @@
   "visual": "daytona.glb",
   "obstacles": "obstacles.json",
   "preferEarlierTerrainTriangles": true,
-  "tirePatchFollowsSlope": true,
   "timing": {
     "spawnStationMeters": 5,
     "startStationMeters": 35.0,
@@ -18,6 +17,7 @@
     "gateHalfWidthMeters": 39,
     "gateHalfHeightMeters": 4
   },
+  "tirePatchFollowsSlope": true,
   "water": {
     "map": "water.bin",
     "halfWidthMeters": 12
@@ -25,7 +25,7 @@
   "rubber": {
     "map": "rubber.bin",
     "halfWidthMeters": 12,
-    "depositPerJoule": 2.7874594E-06,
-    "marblesPerJoule": 1.9156691E-06
+    "depositPerJoule": 2.7918124E-06,
+    "marblesPerJoule": 1.9149513E-06
   }
 }

@@ -183,6 +183,21 @@ class TestImport(ImportCase):
                              world_nodes(glb_json(self.out / "fixture_ring.glb"))))
         self.assertEqual(self.report()["contactFaces"], faces)
 
+    def test_visual_keep_physical(self):
+        def visual_names():
+            return {name for name, _, _ in world_nodes(glb_json(self.out / "fixture_ring.glb"))}
+
+        mod = fixture.build_mod(self.tmp, keep_visual=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(visual_names(), {"asphalt_visual"})
+        code, output = self.run_tool(mod, "--visual-keep-physical", "^1GRASS")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(visual_names(), {"asphalt_visual", "1GRASS_0", "1GRASS_visible"})
+        code, output = self.run_tool(mod, "--visual-keep-physical", "^1KERB")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(visual_names(), {"asphalt_visual", "1KERB_0"})
+
     def test_tire_follows_slope(self):
         self.imported(report=False)
         self.assertNotIn("tirePatchFollowsSlope", self.stage())
