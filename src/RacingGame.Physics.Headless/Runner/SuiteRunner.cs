@@ -24,6 +24,9 @@ internal static class SuiteRunner
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
     // Séparateurs de nombres (décimales, milliers) retirés de l'empreinte : elle ne dépend pas de la culture d'affichage.
     private static readonly Regex NumberSeparators = new(@"(?<=\d)[.,\u00A0\u202F](?=\d)", RegexOptions.CultureInvariant);
+    // Place du signe % (\u00AB 12 % \u00BB, \u00AB 12% \u00BB, \u00AB %12 \u00BB selon la culture) ramen\u00E9e \u00E0 \u00AB 12% \u00BB, apr\u00E8s le retrait des s\u00E9parateurs.
+    private static readonly Regex LeadingPercent = new(@"(?<!\d[ \u00A0\u202F]?)%(\d+)", RegexOptions.CultureInvariant);
+    private static readonly Regex SpacedPercent = new(@"(?<=\d)[ \u00A0\u202F]%", RegexOptions.CultureInvariant);
 
     /// <param name="InProcess">Tout dans ce processus, sans isolement (trace FFB : un seul fichier CSV partagé).</param>
     internal sealed record Request(IReadOnlyList<Check> Checks, bool Bench, string[] WorkerArguments, bool TunedMode, string Title,
@@ -210,6 +213,9 @@ internal static class SuiteRunner
         };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
         foreach (string variable in LauncherVariables) start.Environment.Remove(variable);
+        // Le projet désactive la GC concurrente pour que les mesures d'allocation soient exactes ; le banc mesure le temps réel
+        // avec la GC du jeu.
+        if (item.Check.Kind == CheckKind.Bench) start.Environment["DOTNET_gcConcurrent"] = "1";
         long launched = Stopwatch.GetTimestamp();
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("processus de contrôle non lancé");
         Task<string> output = process.StandardOutput.ReadToEndAsync();
@@ -248,7 +254,7 @@ internal static class SuiteRunner
 
     /// <summary>
     /// Empreinte d'un contrôle : verdict, message et sortie (valeurs mesurées affichées), hors lignes « ~ » (informations
-    /// propres à la machine) et hors séparateurs de nombres. Deux passes au même commit doivent donner la même.
+    /// propres à la machine), séparateurs de nombres et place du signe %. Deux passes au même commit doivent donner la même.
     /// </summary>
     internal static string Fingerprint(string verdict, string? message, IEnumerable<string> output)
     {
@@ -263,7 +269,8 @@ internal static class SuiteRunner
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];
     }
 
-    private static string Normalize(string text) => NumberSeparators.Replace(text.Replace('\u2212', '-'), "");
+    private static string Normalize(string text) =>
+        SpacedPercent.Replace(LeadingPercent.Replace(NumberSeparators.Replace(text.Replace('\u2212', '-'), ""), "$1%"), "%");
 
     private static string WriteResults(List<Outcome> outcomes, Request request, int jobs, string order, string culture)
     {
