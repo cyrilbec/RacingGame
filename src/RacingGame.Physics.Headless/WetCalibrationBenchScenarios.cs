@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -49,7 +48,7 @@ internal static class WetCalibrationBenchScenarios
     /// (<see cref="SlickWetBands"/>), 1 pneu pluie seul (les autres, avec le slick sec au dénominateur), null les deux.</summary>
     public static void Wet(string vehicle, VehicleConfiguration configuration, int? part = null)
     {
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
         WetTable table = WetCalibrationBench.Measure(configuration, part is null ? null : (compound, depth) => compound == part || (compound == 0 && depth == 0));
         bool slick = part is null or 0, rain = part is null or 1;
@@ -80,13 +79,13 @@ internal static class WetCalibrationBenchScenarios
             HandlingBenchScenarios.Line(bands, "W15", table.Ratio(1, 0, WetKind.Lateral, 0));
             HandlingBenchScenarios.Line(bands, "W16", table.Ratio(1, H4, WetKind.Lateral, 0) / table.Ratio(1, H2, WetKind.Lateral, 0));
         }
-        Console.WriteLine(string.Create(C, $"~ DUREE wet {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE wet {timer.Seconds:F1}"));
     }
 
     /// <summary>Groupe <c>qss</c> : Imola sec slick, pluie H3 et H4 ; la Cup se compare à la GT3 R (C1).</summary>
     public static void Qss(string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load)
     {
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
         float dry = CalibrationQss.ImolaSeconds(CalibrationBenchSetup.SpecsFor(configuration, 0), 0, 0f);
         VehicleSpecs rain = CalibrationBenchSetup.SpecsFor(configuration, 1);
@@ -102,7 +101,7 @@ internal static class WetCalibrationBenchScenarios
             Console.WriteLine(string.Create(C, $"QSS Imola : GT3 R sec slick {gt3:F2} s"));
             HandlingBenchScenarios.Line(bands, "C1", dry / gt3);
         }
-        Console.WriteLine(string.Create(C, $"~ DUREE qss {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE qss {timer.Seconds:F1}"));
     }
 
     /// <summary>Suite du groupe <c>dry</c> : freinage, distance et vitesse de pointe (D3 à D5, P2, C2).</summary>

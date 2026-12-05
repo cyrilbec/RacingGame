@@ -33,12 +33,12 @@ internal static class RealtimeLoopScenarios
 
             allowSteps.Set();
             PublishedStep step = default;
-            Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out step), Timeout),
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out step)),
                 $"aucune publication reçue après le reset ({loop.TakeFailure()})");
             Require(step.Attempt == 2 && step.SimulationTimeSeconds == step.Tick / (double)PhysicsSession.ReferenceFrequencyHz &&
                 step.Vehicle.State.Orientation == Quaternion.Identity, "publication incomplète ou mauvais essai");
             SteeringTorqueSample torque = default;
-            Require(SpinWait.SpinUntil(() => loop.TryReadSteeringTorque(out torque) && torque.IsValid, Timeout)
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadSteeringTorque(out torque) && torque.IsValid)
                 && torque.Attempt == 2 && torque.Tick > 0 && torque.Timestamp > 0 && torque.SteeringWheelTorqueNm == 2f,
                 "le lecteur de rendu ne doit pas consommer le canal FFB");
         }
@@ -68,7 +68,7 @@ internal static class RealtimeLoopScenarios
             Require(loop.IsPaused && !loop.TryReadSteeringTorque(out _), "la demande de pause doit couper le flux FFB immédiatement");
             allowSteps.Set();
             PublishedStep frozen = default;
-            Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out frozen) && frozen.Tick == 1, Timeout),
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out frozen) && frozen.Tick == 1),
                 "le pas déjà engagé doit se terminer avant la pause");
             HeadlessEnvironment.Until(() => loop.IsParked, "la boucle doit attendre la reprise");
             Require(frozen.SimulationTimeSeconds == PhysicsSession.ReferenceStepSeconds && !loop.TryReadLatest(out _),
@@ -80,8 +80,8 @@ internal static class RealtimeLoopScenarios
             Require(!loop.IsPaused && stepEntered.Wait(Timeout), "le solveur doit commencer le pas suivant à la reprise");
             Require(!loop.TryReadSteeringTorque(out _), "la reprise attend un nouvel échantillon de couple");
             allowSteps.Set();
-            Require(SpinWait.SpinUntil(() => loop.TryReadSteeringTorque(out var sample) && sample.IsValid &&
-                sample.Tick > frozen.Tick && sample.Attempt == frozen.Attempt, Timeout),
+            Require(HeadlessEnvironment.Wait(() => loop.TryReadSteeringTorque(out var sample) && sample.IsValid &&
+                sample.Tick > frozen.Tick && sample.Attempt == frozen.Attempt),
                 "le couple doit reprendre avec un nouveau pas du même essai");
             loop.SetPaused(true);
         }
@@ -112,7 +112,7 @@ internal static class RealtimeLoopScenarios
             release.Set();
 
             RealtimeLoopMetrics metrics = default;
-            Require(SpinWait.SpinUntil(() => (metrics = loop.Metrics).Samples == 1, Timeout),
+            Require(HeadlessEnvironment.Wait(() => (metrics = loop.Metrics).Samples == 1),
                 "le lot retardé doit être comptabilisé");
             long lateBatches = (long)(metrics.MaxLatenessMs / (rate.StepSeconds * 1000d));
             // 40 ms de calcul pour une échéance à 2,5 ms : 37,5 ms de retard, soit 15 lots, dont 4 rattrapables.
@@ -165,13 +165,13 @@ internal static class RealtimeLoopScenarios
                 loop.SetPaused(true);
                 release.Set();
                 PublishedStep step = default;
-                Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out step) && step.Tick == rate.SubStepsPerBatch, Timeout),
+                Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out step) && step.Tick == rate.SubStepsPerBatch),
                     $"aucune publication à {hz} Hz");
                 Require(step.SimulationTimeSeconds == rate.StepSeconds * rate.SubStepsPerBatch && loop.RequestedFrequencyHz == hz,
                     $"conversion du temps invalide à {hz} Hz");
                 loop.SetPaused(false);
                 loop.QueueReset();
-                Require(SpinWait.SpinUntil(() => loop.TryReadLatest(out var reset) && reset.Attempt == 2, Timeout),
+                Require(HeadlessEnvironment.Wait(() => loop.TryReadLatest(out var reset) && reset.Attempt == 2),
                     $"reset invalide à {hz} Hz");
             }
             finally { release.Set(); Require(loop.Stop(Timeout), $"arrêt invalide à {hz} Hz"); }

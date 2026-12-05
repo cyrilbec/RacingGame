@@ -15,9 +15,12 @@ internal static class HeadlessEnvironment
     /// <summary>Attend qu'une condition devienne vraie, au plus le délai de garde ; au-delà, l'échec nomme la condition.</summary>
     public static void Until(Func<bool> condition, string message)
     {
-        if (!SpinWait.SpinUntil(condition, Guard))
+        if (!Wait(condition))
             throw new TimeoutException($"{message} (délai de garde de {Guard.TotalSeconds:F0} s)");
     }
+
+    /// <summary>Comme <see cref="Until"/>, sans lever : faux au délai de garde, l'appelant rédige alors son échec après l'attente.</summary>
+    public static bool Wait(Func<bool> condition) => SpinWait.SpinUntil(condition, Guard);
 
     public static void Apply()
     {

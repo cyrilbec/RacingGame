@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -187,9 +186,9 @@ internal static class AdversairesScenarios
             (PhysicsSession session, _) = Build(specs, new ManeuverDriver(maneuver, specs.SteeringRatio), 0f, opponents);
             for (int i = 0; i < warmUp; i++) session.Advance();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            long start = Stopwatch.GetTimestamp();
+            InfoTimingBench timer = InfoTimingBench.Start();
             for (int i = 0; i < measured; i++) session.Advance();
-            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            double microseconds = timer.Microseconds / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             if (count == 0) { baseline = microseconds; baselineBytes = bytes; }
             Console.WriteLine($"  ~ {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
@@ -213,9 +212,9 @@ internal static class AdversairesScenarios
                 PhysicsSession.DefaultOpponentWorkers(opponentCount));
             for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
             long before = GC.GetAllocatedBytesForCurrentThread();
-            long start = Stopwatch.GetTimestamp();
+            InfoTimingBench timer = InfoTimingBench.Start();
             for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
-            double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+            double microseconds = timer.Microseconds / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Console.WriteLine($"  ~ CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
             Console.WriteLine($"    CHARGE {hz} Hz : {bytes} octet(s) sur {measured} lots");
@@ -267,9 +266,9 @@ internal static class AdversairesScenarios
         for (int i = 0; i < warmUp; i++) session.AdvanceBatch(out _);
         long parallelBefore = session.ParallelOpponentSteps, serialBefore = session.SerialOpponentSteps;
         long before = GC.GetAllocatedBytesForCurrentThread();
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
-        double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
+        double microseconds = timer.Microseconds / measured;
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Console.WriteLine($"  ~ CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
         Console.WriteLine($"    CIRCUIT {label} : {bytes} octet(s) sur {measured} lots");

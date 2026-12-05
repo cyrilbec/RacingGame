@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -196,13 +195,13 @@ internal static class SolverFingerprintScenarios
             solver.Step(dt, in warm);
         }
         long before = GC.GetAllocatedBytesForCurrentThread();
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         for (int i = warmUp; i < steps; i++)
         {
             DriverInputs inputs = script((float)i / hz, ratio);
             solver.Step(dt, in inputs);
         }
-        double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000;
+        double elapsed = timer.Microseconds;
         return (GC.GetAllocatedBytesForCurrentThread() - before, steps - warmUp, elapsed);
     }
 

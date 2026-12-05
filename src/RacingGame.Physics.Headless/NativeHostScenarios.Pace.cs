@@ -70,7 +70,7 @@ internal static partial class NativeHostScenarios
     private static int SettledThreadCount(int before)
     {
         int after = before;
-        SpinWait.SpinUntil(() => Math.Abs((after = ThreadCount()) - before) <= 1, HeadlessEnvironment.Guard);
+        HeadlessEnvironment.Wait(() => Math.Abs((after = ThreadCount()) - before) <= 1);
         return after;
     }
 }

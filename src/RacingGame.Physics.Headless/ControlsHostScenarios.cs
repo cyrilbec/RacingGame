@@ -87,7 +87,7 @@ internal static class ControlsHostScenarios
             Settle(data, 0.2);
             Require(controls.DuplicateProfile("Essai") == HostControlsResult.Applied, "DuplicateProfile(\"Essai\") → Applied");
             Require(controls.DuplicateProfile("essai") == HostControlsResult.Rejected && controls.Messages.Count > 0, "nom déjà pris (sans casse) → Rejected et Messages");
-            Require(controls.SelectProfile(Guid.NewGuid().ToString("D")) == HostControlsResult.Rejected, "SelectProfile inconnu → Rejected");
+            Require(controls.SelectProfile("00000000-0000-0000-0000-000000000001") == HostControlsResult.Rejected, "SelectProfile inconnu → Rejected");
             data.Flush();
         }
         using (HostUserData reopened = scope.Open())

@@ -63,12 +63,16 @@ internal static class ArchitectureScenarios
         Require(found.Count == 0, "données de jeu sous src/ (à placer dans content/) : " + string.Join(", ", found.Take(5)));
     }
 
+    // Assemblies whose IL is analysed: production and the headless runner.
+    private static List<Assembly> LoadAssemblies() =>
+        Graph.Keys.Where(name => name is not "RacingGame.Client.Godot" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher")
+            .Select(name => Assembly.Load(new AssemblyName(name))).ToList();
+
     public static void Verify()
     {
         string src = SourceRoot();
         VerifyProjects(src);
-        List<Assembly> assemblies = Graph.Keys.Where(name => name is not "RacingGame.Client.Godot" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher")
-            .Select(name => Assembly.Load(new AssemblyName(name))).ToList();
+        List<Assembly> assemblies = LoadAssemblies();
         VerifyNativeCalls(assemblies);
         VerifyInternalsVisibleTo(assemblies);
         VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
@@ -285,6 +289,116 @@ internal static class ArchitectureScenarios
         Require(hits.Count == 0, string.Join(" ; ", hits));
     }
 
+    // ---- determinism ------------------------------------------------------------------------------------------
+
+    // Assemblies (name) or types (full name; nested and compiler-generated types inherit from their enclosing type)
+    // allowed to read the wall clock, wait, draw unseeded randomness or depend on the culture. Only real production
+    // adapters, tools outside the suite and benches: the type of a blocking check is never listed, its bench code goes
+    // in a …Bench type. Headless types named …Bench or …Benchmark are benches by rule (IsDeterminismExempt).
+    private static readonly Dictionary<string, string> DeterminismAdapters = new()
+    {
+        ["RacingGame.Physics.Headless.SuiteRunner"] = "lanceur : durées affichées, ordre de lancement, délai de garde",
+        ["RacingGame.Physics.Headless.HeadlessEnvironment"] = "banc : fixe la culture, attente avec délai de garde",
+        ["RacingGame.Physics.Headless.VirtualClock"] = "banc : horloge virtuelle",
+        ["RacingGame.Physics.Headless.SteppingClock"] = "banc : horloge à pas fixe",
+        ["RacingGame.Physics.Headless.DrainageMapTool"] = "outil hors suite (--build-drainage-map)",
+        ["RacingGame.Controls"] = "production : périphériques et profils, horloge réelle par défaut, injectable",
+        ["RacingGame.Controls.DirectInput"] = "production : adaptateur DirectInput",
+        ["RacingGame.Audio"] = "production : moteur audio temps réel",
+        ["RacingGame.Audio.Fmod"] = "production : adaptateur FMOD",
+        ["RacingGame.Launcher"] = "production : application de lancement",
+        ["RacingGame.Host"] = "production : hôte, horloge réelle par défaut, injectable",
+        ["RacingGame.Host.Native"] = "production : API native de l'hôte, horloge réelle par défaut, injectable",
+        ["RacingGame.Session.MonotonicDeadlineWaiter"] = "production : attente d'échéance du système",
+        ["RacingGame.Session.CadenceTimer"] = "production : minuterie précise du système",
+        ["RacingGame.Session.RealtimePhysicsLoop"] = "production : boucle temps réel, horloge injectable",
+        ["RacingGame.Session.PhysicsSession"] = "production : session temps réel et travailleurs des adversaires, horloge injectable",
+        ["RacingGame.Session.Driving.ConfiguredDriver"] = "production : TimeProvider.System par défaut, injectable",
+        ["RacingGame.AI.OptimalLapSearch"] = "production : budget en durée, horloge injectable",
+    };
+
+    private static readonly HashSet<string> RefusedMembers =
+    [
+        "System.Diagnostics.Stopwatch.GetTimestamp", "System.Diagnostics.Stopwatch.StartNew",
+        "System.Diagnostics.Stopwatch.GetElapsedTime", "System.Diagnostics.Stopwatch..ctor",
+        "System.DateTime.get_Now", "System.DateTime.get_UtcNow", "System.DateTimeOffset.get_Now", "System.DateTimeOffset.get_UtcNow",
+        "System.Environment.get_TickCount", "System.Environment.get_TickCount64", "System.TimeProvider.get_System",
+        "System.Threading.Thread.Sleep", "System.Threading.Tasks.Task.Delay", "System.Threading.SpinWait.SpinUntil",
+        "System.Random.get_Shared", "System.Guid.NewGuid",
+        "System.Globalization.CultureInfo.get_CurrentCulture", "System.Globalization.CultureInfo.get_CurrentUICulture",
+    ];
+
+    public static void VerifyDeterminism()
+    {
+        List<Assembly> assemblies = LoadAssemblies();
+        SortedSet<string> violations = new(StringComparer.Ordinal);
+        HashSet<string> declared = [];
+        foreach (Assembly assembly in assemblies)
+        {
+            declared.Add(assembly.GetName().Name!);
+            foreach (Type type in assembly.GetTypes())
+            {
+                declared.Add(type.FullName!);
+                if (IsDeterminismExempt(type)) continue;
+                foreach (MethodBase method in Bodies(type))
+                {
+                    List<MethodBase> called = Operands(method).OfType<MethodBase>().ToList();
+                    // Guid.NewGuid is allowed to name a temporary file or folder: the same body builds a path.
+                    bool buildsPath = called.Any(m => m.DeclaringType == typeof(Path));
+                    foreach (MethodBase member in called)
+                        if (IsRefused(member) && !(buildsPath && member.DeclaringType == typeof(Guid)))
+                            violations.Add($"{Origin(type, method)} → {member.DeclaringType!.Name}.{member.Name}");
+                }
+            }
+        }
+        // Assemblies not loaded here (Audio.Fmod, Launcher) are checked against the project table.
+        string[] missing = DeterminismAdapters.Keys.Where(name => !declared.Contains(name) && !Graph.ContainsKey(name)).ToArray();
+        Require(missing.Length == 0, "DeterminismAdapters : entrées sans type ni assemblée : " + string.Join(", ", missing));
+        Require(violations.Count == 0, $"{violations.Count} appel(s) non déterministe(s) hors bancs et adaptateurs déclarés : " + string.Join(" ; ", violations));
+    }
+
+    private static bool IsDeterminismExempt(Type type)
+    {
+        string assembly = type.Assembly.GetName().Name!;
+        if (DeterminismAdapters.ContainsKey(assembly)) return true;
+        for (Type? t = type; t is not null; t = t.DeclaringType)
+            if (DeterminismAdapters.ContainsKey(t.FullName!)
+                || assembly == Headless && (t.Name.EndsWith("Bench", StringComparison.Ordinal) || t.Name.EndsWith("Benchmark", StringComparison.Ordinal)))
+                return true;
+        return false;
+    }
+
+    private static bool IsRefused(MethodBase member)
+    {
+        Type? owner = member.DeclaringType;
+        if (owner is null) return false;
+        if (RefusedMembers.Contains($"{owner.FullName}.{member.Name}")) return true;
+        ParameterInfo[] parameters = member.GetParameters();
+        if (owner == typeof(Random)) return member is ConstructorInfo && parameters.Length == 0;
+        if (owner == typeof(double) || owner == typeof(float) || owner == typeof(decimal))
+            return member.Name is "Parse" or "TryParse" && parameters.All(p => p.ParameterType != typeof(IFormatProvider));
+        if (owner == typeof(Convert))
+            return member.Name is "ToDouble" or "ToSingle" && parameters.Length == 1 && parameters[0].ParameterType == typeof(string);
+        return owner == typeof(string) && member.Name is "ToLower" or "ToUpper" && parameters.Length == 0;
+    }
+
+    // Source type and method of a body: lambdas, local functions and state machines carry them in their generated names.
+    private static string Origin(Type type, MethodBase method)
+    {
+        Match generated = GeneratedName.Match(method.Name);
+        string? name = generated.Success ? generated.Groups[1].Value : null;
+        Type owner = type;
+        while (owner.Name.StartsWith('<') && owner.DeclaringType is { } parent)
+        {
+            Match machine = GeneratedName.Match(owner.Name);
+            if (machine.Success) name ??= machine.Groups[1].Value;
+            owner = parent;
+        }
+        return $"{owner.Name}.{name ?? method.Name}";
+    }
+
+    private static readonly Regex GeneratedName = new(@"^<([^<>]+)>");
+
     // ---- helpers ----------------------------------------------------------------------------------------------
 
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
@@ -307,11 +421,22 @@ internal static class ArchitectureScenarios
     }
 
     // Types whose members or tokens appear in the IL of a method (calls, field accesses, newobj, ldtoken, casts).
-    private static List<Type> ReferencedTypes(MethodBase method)
+    private static IEnumerable<Type> ReferencedTypes(MethodBase method)
     {
-        List<Type> types = [];
+        foreach (MemberInfo member in Operands(method))
+        {
+            Type? type = member as Type ?? member.DeclaringType;
+            while (type is { HasElementType: true }) type = type.GetElementType();
+            if (type is not null) yield return type;
+        }
+    }
+
+    // Members and types named by the IL operands of a method.
+    private static List<MemberInfo> Operands(MethodBase method)
+    {
+        List<MemberInfo> members = [];
         byte[]? il = method.GetMethodBody()?.GetILAsByteArray();
-        if (il is null) return types;
+        if (il is null) return members;
         Type[]? typeArguments = method.DeclaringType is { IsGenericType: true } owner ? owner.GetGenericArguments() : null;
         Type[]? methodArguments = method.IsGenericMethod ? method.GetGenericArguments() : null;
         for (int i = 0; i < il.Length;)
@@ -326,24 +451,18 @@ internal static class ArchitectureScenarios
                 case OperandType.InlineI8 or OperandType.InlineR: i += 8; break;
                 case OperandType.InlineSwitch: i += 4 + 4 * BitConverter.ToInt32(il, i); break;
                 case OperandType.InlineMethod or OperandType.InlineField or OperandType.InlineType or OperandType.InlineTok:
-                    if (Resolve(method.Module, BitConverter.ToInt32(il, i), typeArguments, methodArguments) is { } type) types.Add(type);
+                    if (Resolve(method.Module, BitConverter.ToInt32(il, i), typeArguments, methodArguments) is { } member) members.Add(member);
                     i += 4;
                     break;
                 default: i += 4; break;
             }
         }
-        return types;
+        return members;
     }
 
-    private static Type? Resolve(Module module, int token, Type[]? typeArguments, Type[]? methodArguments)
+    private static MemberInfo? Resolve(Module module, int token, Type[]? typeArguments, Type[]? methodArguments)
     {
-        try
-        {
-            MemberInfo? member = module.ResolveMember(token, typeArguments, methodArguments);
-            Type? type = member as Type ?? member?.DeclaringType;
-            while (type is { HasElementType: true }) type = type.GetElementType();
-            return type;
-        }
+        try { return module.ResolveMember(token, typeArguments, methodArguments); }
         catch (ArgumentException) { return null; }
     }
 

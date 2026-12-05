@@ -1,5 +1,4 @@
 using RacingGame.Physics.Configuration;
-using System.Diagnostics;
 using System.Globalization;
 using RacingGame.Physics.Contracts;
 
@@ -55,7 +54,7 @@ internal static class HandlingBenchScenarios
 
     private static void Dry(string vehicle, VehicleConfiguration configuration)
     {
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
         UndersteerResult radius = HandlingBench.UndersteerConstantRadius(specs, 40f, 0, null), speed = HandlingBench.UndersteerConstantSpeed(specs, 150f * Kph, 0, null);
@@ -68,7 +67,7 @@ internal static class HandlingBenchScenarios
         Line(bands, "D9", step.YawOvershoot * 100f);
         Line(bands, "D10", step.LatLagS);
         WetCalibrationBenchScenarios.DryRest(vehicle, specs);
-        Console.WriteLine(string.Create(C, $"~ DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE dry {timer.Seconds:F1}"));
     }
 
     /// <summary>Valeurs mesurées recueillies par <see cref="Line"/> quand un scénario les demande (même calcul que le rapport).</summary>

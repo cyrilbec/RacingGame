@@ -244,9 +244,9 @@ internal static class AeroScenarios
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < durations.Length; i++)
         {
-            long start = Stopwatch.GetTimestamp();
+            InfoTimingBench timer = InfoTimingBench.Start();
             car.Step(Dt, open);
-            durations[i] = Stopwatch.GetTimestamp() - start;
+            durations[i] = timer.Ticks;
         }
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(bytes == 0, $"le solveur aéro a alloué {bytes} octets en {ticks} pas");

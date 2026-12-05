@@ -314,6 +314,7 @@ Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des ro
 Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)", GameHostScenarios.Verify);
 Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, taille des fichiers, conversions de repère", ArchitectureScenarios.Verify);
 Run("architecture : contenu hors de src", ArchitectureScenarios.VerifyContentOutsideSrc);
+Run("architecture : déterminisme (horloge, attente, aléa, culture hors bancs et adaptateurs déclarés)", ArchitectureScenarios.VerifyDeterminism);
 Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Catalogue);
 Run("options : écriture (groupes session, weather, render, simulation)", OptionsScenarios.Ecriture);
 Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);
