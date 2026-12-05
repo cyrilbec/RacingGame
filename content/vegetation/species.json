@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "species": [
+    {"id": "live_oak", "kind": "broadleaf", "foliage": "leaves.png"},
+    {"id": "laurel_oak", "kind": "broadleaf", "foliage": "leaves.png"},
+    {"id": "slender_oak", "kind": "broadleaf", "foliage": "leaves.png"},
+    {"id": "washingtonia", "kind": "palm", "foliage": "fronds.png"},
+    {"id": "sabal", "kind": "palm", "foliage": "fronds.png"}
+  ]
+}

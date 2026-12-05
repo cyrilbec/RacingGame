@@ -34,9 +34,8 @@ Le rendu, le contact et le chrono s’appuient sur trois données distinctes qui
 `vegetation.json` liste les arbres 3D qui remplacent les arbres en cartes du visuel. Le rendu (niveaux de détail, distances, échelle) est décrit dans [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d). Champs :
 
 - `schemaVersion` : version du schéma, `1`.
-- `library` : dossier Godot des modèles, `res://vegetation` pour les packages fournis. Le modèle d’un arbre est `<library>/<species>/<species>_v<variant>.glb`.
 - `replacesMaterials` : noms des matériaux de carte retirés du décor.
-- `trees` : un objet par arbre, avec `species` (`live_oak`, `laurel_oak`, `slender_oak`, `washingtonia` ou `sabal`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
+- `trees` : un objet par arbre, avec `species` (identifiant de [content/vegetation/species.json](../vegetation/README.md) ; le modèle est `content/vegetation/<species>/<species>_v<variant>.glb`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
 
 [extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe.
 
@@ -54,7 +53,7 @@ Le spawn précède la porte de départ, qui déclenche le chrono. Les passages o
 
 ### Export et limites du format
 
-Les données de `content/` (`vehicles`, `stages`, `surfaces`) sont lues sur disque par l’hôte, et `ResourceLoader` charge les scènes visuelles importées. Dans le dépôt, `tools/content/link-content.ps1` relie `content/vehicles`, `content/stages` et `content/surfaces` au projet Godot par des jonctions (`src/clients/RacingGame.Client.Godot/{vehicles,stages,surfaces}`) : les chemins `res://stages/...` restent valides et les fichiers `.import` s’écrivent dans `content/`.
+Les données de `content/` (`vehicles`, `stages`, `surfaces`, `vegetation`) sont lues sur disque par l’hôte, et `ResourceLoader` charge les scènes visuelles importées. Dans le dépôt, `tools/content/link-content.ps1` relie `content/vehicles`, `content/stages`, `content/surfaces` et `content/vegetation` au projet Godot par des jonctions (`src/clients/RacingGame.Client.Godot/{vehicles,stages,surfaces,vegetation}`) : les chemins `res://stages/...` restent valides et les fichiers `.import` s’écrivent dans `content/`.
 
 `./tools/godot/export-godot.ps1 [-Output <dossier>] [-GodotPath <console Godot>]` exporte le preset Windows (sortie par défaut : `artifacts/export/godot`) puis copie les fichiers JSON et `.bin` de `content/`, et l’audio des véhicules, dans `<sortie>/content/` à côté de l’exécutable ; l’hôte lit ce dossier `content` (ou celui que désigne `RACINGGAME_CONTENT`). L’ajout d’un dossier dans `content/stages` est pris en compte au prochain lancement après import des ressources. Une version distribuée doit être réexportée pour embarquer le nouveau dossier. Le headless lit les données sur disque et peut vérifier le chrono par rejeu depuis le même manifeste. La vérification du rendu et de l’alignement des décors se fait dans le client. [export-godot.ps1](../../tools/godot/export-godot.ps1) · [HostPaths.cs](../../src/RacingGame.Host/Session/HostPaths.cs) · [export_presets.cfg](../../src/clients/RacingGame.Client.Godot/export_presets.cfg) · [Point d’entrée headless](../../src/RacingGame.Physics.Headless/Program.cs)
 
@@ -76,7 +75,7 @@ Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [imp
 
 ## Daytona International Speedway
 
-Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin` et `materials.json` (sols multicouches). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
+Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin`, `materials.json` (sols multicouches) et `vegetation.json` (711 arbres 3D). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
 
 Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
 

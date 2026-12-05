@@ -1,6 +1,6 @@
 # Arbres 3D (Blender)
 
-Génère les maillages des essences de Sebring : 3 variantes par essence (`<essence>_v0.glb` à `_v2.glb`), 3 niveaux de détail, imposteurs. Les sorties (GLB, textures, atlas d'imposteurs) vont dans `src/clients/RacingGame.Client.Godot/vegetation/<essence>/`. Le rendu dans le jeu est décrit dans [Végétation 3D](../../../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d).
+Génère les maillages des essences d'arbres des circuits : 3 variantes par essence (`<essence>_v0.glb` à `_v2.glb`), 3 niveaux de détail, imposteurs. Les essences sont listées dans [content/vegetation/species.json](../../../../content/vegetation/README.md), registre unique lu aussi par l'extraction des cartes et le client. Les sorties (GLB, textures, atlas d'imposteurs) vont dans `content/vegetation/<essence>/`. Le rendu dans le jeu est décrit dans [Végétation 3D](../../../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d).
 
 ## Lanceur
 
@@ -10,7 +10,7 @@ Génère les maillages des essences de Sebring : 3 variantes par essence (`<esse
 
 - `-Species` vaut `tous` par défaut (toutes les essences qui ont un module `species/<id>.py`) ; `-Variants` vaut 3 ; `-NoPreview` n'écrit pas les planches ; `-NoImpostor` ne construit pas les imposteurs.
 - Blender 5.3 par défaut (`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`), ou `RACINGGAME_BLENDER`.
-- Le lanceur appelle `build.py` sans interface et s'arrête au premier échec (code non nul).
+- Le lanceur appelle `build.py` sans interface et s'arrête au premier échec (code non nul). Il passe ensuite `mipmaps/generate` à `true` dans les `.png.import` des essences construites (Godot les crée sans mipmaps, et les arbres lointains scintillent) ; une texture encore sans `.import` est signalée : relancer après le premier import Godot.
 - Les planches d'aperçu vont dans `artifacts/vegetation/` (non versionnées).
 
 ## Essences
@@ -29,9 +29,8 @@ Triangles par niveau, imposés par `common.py` (`BUDGETS`) : LOD0 32 000, LOD1 5
 
 ## Ajouter une essence
 
-1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py`, un palmier sur `palm.py`.
-2. Ajouter l'identifiant dans `SPECIES` de `build.py`, qui fixe aussi la graine : ne pas renommer ni réordonner les entrées existantes.
-3. Ajouter l'identifiant dans `$known` de `build-vegetation.ps1`.
-4. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
-5. Après le premier import Godot, passer `mipmaps/generate` à `true` dans chaque `.png.import` de l'essence, puis réimporter : Godot les crée sans mipmaps, et les arbres lointains scintillent.
-6. Référencer l'essence dans `vegetation.json` de la spéciale, dont le format est décrit dans [Arbres 3D](../../../../content/stages/README.md#arbres-3d) ([extract_card_trees.py](../../assetto_corsa/extract_card_trees.py) ou à la main).
+1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py`, un palmier sur `palm.py` (fonction `build_parts`).
+2. Ajouter l'essence à la fin de `content/vegetation/species.json` (`id`, `kind` : `broadleaf` ou `palm`, `foliage` : `leaves.png` ou `fronds.png`). Son rang fixe la graine : ne pas renommer ni réordonner les entrées existantes. `build.py` refuse un `kind` incohérent avec le module.
+3. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
+4. Importer dans Godot, puis relancer le lanceur pour les mipmaps (le contrôle `verify_vegetation.gd` échoue sinon).
+5. Référencer l'essence dans `vegetation.json` de la spéciale, dont le format est décrit dans [Arbres 3D](../../../../content/stages/README.md#arbres-3d) ([extract_card_trees.py](../../assetto_corsa/extract_card_trees.py) ou à la main).

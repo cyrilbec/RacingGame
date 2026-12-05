@@ -110,8 +110,8 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 ### Stabilité au loin
 
 - Un arbre garde son emplacement dans le tampon MultiMesh de son niveau (`VegetationField.Upload`) : les vecteurs de mouvement de Godot sont calculés par emplacement, et un arbre déplacé papilloterait sous FSR2.
-- Textures de `vegetation/` (feuilles, écorce, atlas d'imposteurs) : importées avec mipmaps (`mipmaps/generate=true`), sans quoi les arbres lointains scintillent. Les mipmaps moyennent l'alpha des feuilles : `Vegetation.gdshader` le regonfle selon le niveau de mipmap (`alpha_mip_scale`, 0,25 par niveau) et resserre sa transition autour du seuil, pour un feuillage plein à toute distance.
-- Le contrôle `verify_vegetation.gd` échoue si les arbres posés ne sont pas ceux de `vegetation.json`, si une surface remplacée reste visible ou si une couronne coupe le couloir de l'axe.
+- Textures de `vegetation/` (jonction vers `content/vegetation`, feuilles, écorce, atlas d'imposteurs) : importées avec mipmaps (`mipmaps/generate=true`, posé par `build-vegetation.ps1` et vérifié par `verify_vegetation.gd`), sans quoi les arbres lointains scintillent. Les mipmaps moyennent l'alpha des feuilles : `Vegetation.gdshader` le regonfle selon le niveau de mipmap (`alpha_mip_scale`, 0,25 par niveau) et resserre sa transition autour du seuil, pour un feuillage plein à toute distance.
+- Le contrôle `verify_vegetation.gd` échoue si une essence manque à `species.json`, si une texture d'essence est sans mipmaps, si les arbres posés ne sont pas ceux de `vegetation.json`, si une surface remplacée reste visible ou si une couronne coupe le couloir de l'axe.
 
 Génération : [tools/content/blender/vegetation](../../../../tools/content/blender/vegetation/README.md). Extraction des cartes : [extract_card_trees.py](../../../../tools/content/assetto_corsa/extract_card_trees.py).
 

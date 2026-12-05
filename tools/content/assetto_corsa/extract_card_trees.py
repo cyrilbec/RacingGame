@@ -24,7 +24,9 @@ FOOT_DROP_M = 0.2
 MERGE_M = 1.0
 ROAD_CHECK_MAX_M = 8.0
 ROAD_SAMPLES = 20000
-SPECIES = ("live_oak", "laurel_oak", "slender_oak", "washingtonia", "sabal")
+# Registre unique des essences, partagé avec les outils Blender et le client.
+with open(os.path.join(HERE, "..", "..", "..", "content", "vegetation", "species.json"), encoding="utf-8") as _f:
+    SPECIES = tuple(e["id"] for e in json.load(_f)["species"])
 
 
 class ExtractError(Exception):
@@ -195,6 +197,9 @@ def extract(stage, config):
     glb = Glb(os.path.join(stage, next(n for n in os.listdir(stage) if n.endswith(".glb"))))
     thresholds = config.get("thresholds", {})
     fixed = config.get("cardSpecies")  # {matériau: essence} : un atlas par essence (Daytona), sinon un atlas unique classé par UV (Sebring)
+    unknown = sorted({s for s in (fixed or {}).values() if s not in SPECIES})
+    if unknown:
+        raise ExtractError(f"cardSpecies : essence(s) absente(s) de content/vegetation/species.json : {', '.join(unknown)}")
     min_height = float(config.get("minHeightM", 0.0))
     with open(os.path.join(stage, "route.json"), encoding="utf-8") as f:
         axis = axis_godot(json.load(f))
@@ -273,7 +278,7 @@ def extract(stage, config):
             "heightM": round(float(t["heightM"]), 2), "rMaxM": round(float(t["rMaxM"]), 2),
         })
     document = {
-        "schemaVersion": 1, "library": "res://vegetation",
+        "schemaVersion": 1,
         "replacesMaterials": [*config["cards"], *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))],
         "trees": out,
     }

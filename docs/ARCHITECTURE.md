@@ -74,7 +74,7 @@ Stricte pour tous les projets du cœur, sans liste tolérée.
 
 ### Données et code
 
-- Contenu commun (véhicules, circuits, surfaces) dans `content/`, jamais dans un projet de client : aucun `vehicle.json` ni `stage.json` sous `src/`, jonctions non suivies (vérifié : « architecture : contenu hors de src »).
+- Contenu commun (véhicules, circuits, surfaces, végétation) dans `content/`, jamais dans un projet de client : aucun `vehicle.json`, `stage.json`, `vegetation.json` ni `species.json` sous `src/`, jonctions non suivies (vérifié : « architecture : contenu hors de src »).
 - Une valeur par défaut est définie une seule fois (constante `Default*` ou instance de specs), jamais recopiée entre configuration et specs.
 - Un champ de manifeste touche client et validation : il passe par `vehicle.schema.json` et `tools/content/validate_vehicle_schema.py`.
 - 500 lignes au plus par fichier de production (hors `Physics.Headless`) ; les exceptions temporaires sont listées avec leur raison (vérifié).
