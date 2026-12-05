@@ -287,6 +287,7 @@ Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle reten
 Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
 Run("dents : profil, valeurs de référence, bornes, allocation et coude", KerbTeethScenarios.Verify);
+Run("dents : revue (continuité à 22 mm, signe de la pente, cap en travers, cap dégénéré)", KerbTeethReviewScenarios.Verify);
 Run("dents : fréquence (pic à 74 Hz, amplitude, charge jamais nulle)", () => KerbTeethSolverScenarios.Frequence(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : volant (raie 74 Hz du moment de pivot)", () => KerbTeethSolverScenarios.Volant(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stabilite(LoadSpecs(VehicleManifest(ReferenceVehicle))));

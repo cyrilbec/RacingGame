@@ -22,7 +22,7 @@ KERB_MATERIAL = "SEBRING_KERBS_1"
 TEETH_V = (0.12, 0.26)
 SLICE = 0.5
 MIN_LENGTH = 1.5
-MAX_SPACING = 1.0
+MAX_SPACING = 0.99  # marge pour l'arrondi à 1 mm des points : le champ C# refuse plus de 1 m
 
 
 def tooth_mask(tris, uv, frames, lot):
