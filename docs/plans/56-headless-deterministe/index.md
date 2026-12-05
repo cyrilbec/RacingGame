@@ -15,6 +15,8 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Aucune mesure de durée pendant qu'un autre processus lourd tourne ; un seul build à la fois : prompts séquentiels (`Program.cs` partagé), aucun n'est parallélisable.
 - Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; les prompts 06 (durées), 08 (`verify-quick -HeadlessOnly`) et 09 (preuve) lancent des passes complètes ; le prompt 11 lance tout.
 
+- Consigne utilisateur : ne pas corriger l'écart de cadence FFB (le signaler) ; machine chargée par d'autres travaux : `RG_JOBS=8` au plus, durées et cadences non conclusives tant que la charge dure.
+
 ## Contrats figés
 
 - [contrat-objectifs.md](contrat-objectifs.md) : définition, critères de sortie, preuve, garde-fous, décisions préautorisées.
