@@ -124,3 +124,35 @@ Aucune ressource externe : géométrie et textures sont générées par `tools/c
 | screen/screen_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | screen/screen_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | screen/screen_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_a/person_stand_a.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_a/person_stand_a_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_a/person_stand_a_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_a/person_stand_a_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_b/person_stand_b.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_b/person_stand_b_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_b/person_stand_b_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_stand_b/person_stand_b_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_a/person_cheer_a.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_a/person_cheer_a_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_a/person_cheer_a_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_a/person_cheer_a_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_b/person_cheer_b.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_b/person_cheer_b_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_b/person_cheer_b_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_cheer_b/person_cheer_b_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_a/person_sit_a.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_a/person_sit_a_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_a/person_sit_a_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_a/person_sit_a_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_b/person_sit_b.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_b/person_sit_b_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_b/person_sit_b_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_sit_b/person_sit_b_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_a/person_marshal_a.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_a/person_marshal_a_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_a/person_marshal_a_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_a/person_marshal_a_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_b/person_marshal_b.glb | maillage généré par tools/content/blender/trackside/people.py | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_b/person_marshal_b_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_b/person_marshal_b_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| person_marshal_b/person_marshal_b_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |

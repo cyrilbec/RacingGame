@@ -316,6 +316,11 @@ internal sealed partial class TracksideField : Node3D
                         copy.SurfaceSetMaterial(s, TracksideFlag.Create(Library));
                         continue;
                     }
+                    if (TracksideSway.Applies(asset))
+                    {
+                        copy.SurfaceSetMaterial(s, TracksideSway.Create(Library, asset));
+                        continue;
+                    }
                     if (copy.SurfaceGetMaterial(s) is BaseMaterial3D material)
                     {
                         BaseMaterial3D tinted = (BaseMaterial3D)material.Duplicate();

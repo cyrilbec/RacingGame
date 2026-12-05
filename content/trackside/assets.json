@@ -100,6 +100,70 @@
         80,
         200
       ]
+    },
+    {
+      "id": "person_stand_a",
+      "file": "person_stand_a/person_stand_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_stand_b",
+      "file": "person_stand_b/person_stand_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_cheer_a",
+      "file": "person_cheer_a/person_cheer_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_cheer_b",
+      "file": "person_cheer_b/person_cheer_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_sit_a",
+      "file": "person_sit_a/person_sit_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_sit_b",
+      "file": "person_sit_b/person_sit_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_marshal_a",
+      "file": "person_marshal_a/person_marshal_a.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
+    },
+    {
+      "id": "person_marshal_b",
+      "file": "person_marshal_b/person_marshal_b.glb",
+      "lodMeters": [
+        45,
+        130
+      ]
     }
   ]
 }

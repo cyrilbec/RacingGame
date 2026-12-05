@@ -16,7 +16,9 @@ Zones du fichier de configuration (`seed` obligatoire) :
 - `camps` : grappes composées (`members` : asset et `each` [min, max] par grappe) dans une bande.
 - `corners` : un objet aux virages (`at` : fractions de la longueur du virage, `outside` vrai ou faux, `offsetMin/Max`, `minTurn`).
 - `brakeBoards` : panneaux 300/200/100 avant les virages précédés d'une droite (`distances`, `straightMeters`, `maxStraightTurn`, `minTurn`).
-- `points` : objets sur les points d'un relevé de bâtiment (`file`, `key`), `each` objets par point sur un cercle de `radius`.
+- `points` : objets sur les points d'un relevé de bâtiment (`file`, `key`), `each` objets par point sur un cercle de `radius`
+  (`asset` peut être une liste ; `keep` : fraction des points retenus ; `yaw` `toward` : face à l'axe de la piste).
+- `beside` : `each` [min, max] objets autour de chaque objet déjà placé de l'asset `beside` (rayon `radius` [min, max] m), `yaw` comme une bande.
 """
 import argparse
 import json
@@ -397,6 +399,8 @@ def run_points(ctx, zone, points):
     for x, y, z in points:
         each, radius = zone.get("each", 1), zone.get("radius", 0.0)
         start = rng.uniform(0.0, 2.0 * math.pi)
+        if "keep" in zone and rng.random() >= zone["keep"]:
+            continue
         for k in range(each):
             count += 1
             angle = start + 2.0 * math.pi * k / each
@@ -405,12 +409,34 @@ def run_points(ctx, zone, points):
             station, foot, dist = ctx.axis.nearest(iso)
             if dist < ctx.axis.half_width + EDGE_MARGIN:
                 continue
-            if zone.get("yaw") == "facing":
+            if zone.get("yaw") == "toward":
+                yaw = yaw_for("facing", rng, ctx.axis, station, foot, iso[:2])
+            elif zone.get("yaw") == "facing":
                 yaw = math.degrees(math.atan2(x - gx, z - gz)) if radius > 0 else rng.uniform(0.0, 360.0)   # +Z vers la table
             else:
                 yaw = rng.uniform(0.0, 360.0)
-            ctx.add(assets_of(zone)[0], iso[:2], y, yaw, draw_scale(rng, zone.get("scale")), draw_tint(rng, zone.get("tints")))
+            assets = assets_of(zone)
+            ctx.add(assets[rng.randrange(len(assets))] if len(assets) > 1 else assets[0], iso[:2], y, yaw, draw_scale(rng, zone.get("scale")), draw_tint(rng, zone.get("tints")))
             placed += 1
+    return placed, count
+
+
+def run_beside(ctx, zone):
+    """Objets autour de ceux déjà placés d'un asset (commissaires aux postes) ; mêmes règles de validité qu'une bande."""
+    rng = random.Random(zone["seed"])
+    anchors = [(i["x"], i["z"]) for i in ctx.out if i["asset"] == zone["beside"]]
+    anchors.sort()
+    assets = assets_of(zone)
+    placed = count = 0
+    for x, z in anchors:
+        for _ in range(rng.randint(zone["each"][0], zone["each"][1])):
+            count += 1
+            for _ in range(ATTEMPTS):
+                angle, radius = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(zone["radius"][0], zone["radius"][1])
+                point = godot_to_iso(x + radius * math.cos(angle), 0.0, z + radius * math.sin(angle))[:2]
+                if place_one(ctx, rng, zone, assets[rng.randrange(len(assets))], point, zone.get("gap", 0.8)):
+                    placed += 1
+                    break
     return placed, count
 
 
@@ -427,6 +453,8 @@ def generate(axis, ground, obstacles, config, existing=(), buildings_dir=None, c
             placed, wanted = run_corners(ctx, dict(zone["corners"], asset=zone["asset"], seed=zone["seed"]), corner_data[0])
         elif "brakeBoards" in zone:
             placed, wanted = run_brake_boards(ctx, dict(zone["brakeBoards"], seed=zone["seed"]), corner_data[0], corner_data[1])
+        elif "beside" in zone:
+            placed, wanted = run_beside(ctx, zone)
         elif "points" in zone:
             with open(os.path.join(buildings_dir, zone["points"]["file"] + ".points.json"), encoding="utf-8") as handle:
                 points = json.load(handle)[zone["points"]["key"]]

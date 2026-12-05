@@ -14,8 +14,8 @@ if (-not (Test-Path $blender)) { Write-Error "Blender introuvable : $blender (va
 Set-Location $root
 $ErrorActionPreference = "Continue"
 $code = 0
-# build.py d'abord (réécrit assets.json et SOURCES.md), hotel.py puis ambiance.py ensuite (y ajoutent leurs objets).
-foreach ($script in @("build.py", "hotel.py", "ambiance.py")) {
+# build.py d'abord (réécrit assets.json et SOURCES.md), hotel.py, ambiance.py puis people.py ensuite (y ajoutent leurs objets).
+foreach ($script in @("build.py", "hotel.py", "ambiance.py", "people.py")) {
     $argv = @("-b", "--factory-startup", "--python-exit-code", "1", "--python", "tools/content/blender/trackside/$script", "--", "--out", "content/trackside")
     if (-not $NoPreview) { $argv += @("--preview", "captures") }
     & $blender @argv 2>&1 | ForEach-Object { "$_" } | Select-String -Pattern "^\[trackside\]|Error|Traceback|Exception|^  File" | ForEach-Object { $_.Line }
