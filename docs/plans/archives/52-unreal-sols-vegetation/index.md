@@ -32,6 +32,7 @@ Objectif : donner au décor Unreal des sols à couches qui se mouillent, de l'he
 - Prompt 04 : en commandlet EditorStaticMeshLibrary est sans effet : réglages de la touffe par pipeline Interchange ; configure_stage_mesh (antérieur) l'utilise, à vérifier ; pas de dégâts d'herbe comme dans Godot.
 - Prompt 05 : gpu_ms Sebring sec 1280×720 (aerien / arbres / arbres-loin ; depart) : Bas 3,19 / 3,08 / 3,05 ; 2,61 — Moyen 5,02 / 4,89 / 4,93 ; 3,82 — Haut 6,53 / 6,31 / 6,48 ; 4,46 — Ultra 10,99 / 11,82 / 11,62 ; 7,64.
 - Prompt 05 : pas d'InstanceEndCullDistance : Haut aerien +27,8 % sur le prompt 03, sous le seuil de 30 % (mesure incluant l'herbe) ; planches Bas, Moyen, Ultra non contrôlées à l'œil.
+- Prompt 06 : finalisé sans suite headless ni verify-quick (dérogation) ; README Unreal à jour (Sebring importé) ; capture Sebring Haut 1280×720 tag p52-06 (35 fichiers, 141 s, sans échec).
 
 ## Prompts
 
@@ -40,4 +41,4 @@ Objectif : donner au décor Unreal des sols à couches qui se mouillent, de l'he
 - [Prompt 03 — Arbres de Sebring](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Herbe en brins](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Coût et préréglages](prompt-05.md) — Fait — dépend de 03, 04
-- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Finalisation](prompt-06.md) — Fait — dépend de 05 — essais en jeu (tour de Sebring : LOD, herbe)

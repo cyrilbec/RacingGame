@@ -5,7 +5,7 @@ Client Unreal minimal, lancé par le launcher ou en ligne de commande. Seuls les
 - Prérequis : Unreal Engine 5.5 ou plus récent (testé 5.8), Visual Studio avec « Développement de jeux en C++ » et le SDK .NET Framework 4.6+ (composant « .NET Framework 4.8 SDK »). Carte graphique compatible ray tracing, DirectX 12 ; plugin DLSS facultatif (seulement pour la génération d'images, `FrameGeneration`).
 - Moteur : `./tools/unreal/find-unreal.ps1` (ou `RACINGGAME_UNREAL`).
 - Construction : `./tools/unreal/build.ps1` (cible RacingGameEditor, Development).
-- Import : `./tools/unreal/import-content.ps1` (piste Imola, Porsche 992 Cup) ; écrit sous `Content/` (ignoré),
+- Import : `./tools/unreal/import-content.ps1` (pistes Imola et Sebring, Porsche 992 Cup) ; écrit sous `Content/` (ignoré),
   dont `Content/Imported/Vehicles/<id>/nodes.json` et `Content/Imported/import-report.json`.
 - Matériaux : `./tools/unreal/build-materials.ps1` génère ceux du projet (sous `Content/`, ignoré), sans `-nullrhi` (la compilation a besoin des shaders).
 - Sols et feuillage : maîtres `M_RgMultilayer`, `M_RgGroundSimple` et `M_RgFoliage` (`tools/unreal/rg_ground_materials.py`) ; l'import classe les matériaux de la spéciale comme Godot et les re-parente (`rg_ground_import.py`, journal `RG_IMPORT sols`). Lancer `build-materials.ps1` avant `import-content.ps1`.
