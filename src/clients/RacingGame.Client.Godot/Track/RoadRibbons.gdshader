@@ -4,11 +4,11 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_burley, specular
 #include "res://Track/RoadState.gdshaderinc"
 
 // Rubans d'habillage de la chaussée (ribbons.json) : joints de dalles en creux avec mastic et arêtes écaillées, réparations d'enrobé,
-// taches d'huile, traces. Dérivé de RoadDecal.gdshader : l'eau et le film d'humidité suivent la route sous le ruban (TEXCOORD_1
+// taches d'huile, traces, plaques d'égout et grilles, peinture usée. Dérivé de RoadDecal.gdshader : l'eau et le film d'humidité suivent la route sous le ruban (TEXCOORD_1
 // de la route reconstitué par le champ « road » du fichier), si bien que les flaques restent alignées sur la surface voisine.
 // UV : x = travers (0 à 1), y = long (0 à 1) ; CUSTOM0 = (longueur m, largeur m du maillage, graine, demi-largeur utile m).
 
-uniform int ribbon_kind = 0;               // 0 joint, 1 patch, 2 stain, 3 skid
+uniform int ribbon_kind = 0;               // 0 joint, 1 patch, 2 stain, 3 skid, 4 manhole (rond ou grille), 5 crosswalk
 uniform vec2 fade_range = vec2(120.0, 150.0);
 global uniform float rg_offroad_wetness;
 
@@ -53,6 +53,7 @@ void fragment() {
 	float specular = 0.4;
 	float alpha = 0.0;
 	float slope = 0.0;                               // pente en travers, sert à la normale
+	float metallic = 0.0;
 
 	if (ribbon_kind == 0) {
 		// Joint : creux de mastic au centre, arête écaillée de chaque côté. Largeur utile (m) dans CUSTOM0.w.
@@ -88,6 +89,46 @@ void fragment() {
 		roughness = mix(0.7, 0.3, m);
 		specular = 0.55;
 		alpha = m * 0.85 * v_opacity;
+	} else if (ribbon_kind == 4) {
+		// Fonte : plaque ronde (ruban aussi long que large) à cadre et reliefs, sinon grille à barreaux en travers.
+		vec2 q = vec2(a * width_m, (UV.y * 2.0 - 1.0) * length_m) * 0.5;      // m depuis le centre
+		float grit = rb_noise(world_xz * 120.0);
+		float rust = rb_noise(world_xz * 11.0 + seed);
+		albedo = mix(vec3(0.07, 0.068, 0.066), vec3(0.11, 0.075, 0.05), smoothstep(0.45, 0.85, rust)) * (0.75 + 0.5 * grit);
+		metallic = 0.55;
+		roughness = 0.5 + 0.25 * grit;
+		float inside;
+		if (length_m < width_m * 1.2) {
+			float radius = width_m * 0.5;
+			float r = length(q);
+			inside = 1.0 - smoothstep(radius - 0.012, radius, r);
+			float groove = 1.0 - smoothstep(0.004, 0.011, abs(r - radius * 0.8));
+			vec2 cell = abs(fract(q * 14.0 + 0.5) - 0.5);
+			float studs = step(r, radius * 0.72) * smoothstep(0.14, 0.24, min(cell.x, cell.y));
+			albedo *= mix(1.0, 1.45, studs);
+			albedo = mix(albedo, vec3(0.012), groove);
+			slope = -sign(a) * groove * 0.6;
+		} else {
+			vec2 edge = vec2(width_m, length_m) * 0.5 - abs(q);
+			inside = smoothstep(0.0, 0.01, min(edge.x, edge.y));
+			float frame = 1.0 - smoothstep(0.035, 0.045, min(edge.x, edge.y));
+			float slot = smoothstep(0.17, 0.24, abs(fract(q.y / 0.075) - 0.5)) * (1.0 - frame);
+			albedo = mix(albedo * 1.2, vec3(0.004), slot);
+			metallic *= 1.0 - slot;
+			roughness = mix(roughness, 0.95, slot);
+			specular = mix(specular, 0.05, slot);
+		}
+		alpha = inside * v_opacity;
+	} else if (ribbon_kind == 5) {
+		// Peinture de passage piéton ou de ligne d'arrêt : blanc sali, bords rongés, usure par plaques et grain d'enrobé qui perce.
+		float edge = min(min(along, length_m - along), (1.0 - abs(a)) * width_m * 0.5);
+		float wobble = (rb_noise(world_xz * 23.0 + seed) - 0.5) * 0.04;
+		float wear = rb_noise(world_xz * 2.3 + seed) * 0.6 + rb_noise(world_xz * 9.0) * 0.4;
+		float grain = rb_noise(world_xz * 110.0);
+		float cover = smoothstep(0.18, 0.62, wear + (grain - 0.5) * 0.55);
+		albedo = vec3(0.55, 0.54, 0.5) * (0.8 + 0.3 * rb_noise(world_xz * 4.0));
+		roughness = 0.65 + 0.2 * grain;
+		alpha = smoothstep(0.0, 0.015, edge + wobble) * cover * v_opacity;
 	} else {
 		// Trace : bande sombre, bords adoucis.
 		albedo = vec3(0.02);
@@ -116,6 +157,7 @@ void fragment() {
 	ALBEDO = albedo;
 	ALPHA = alpha;
 	ROUGHNESS = roughness;
+	METALLIC = metallic;
 	SPECULAR = specular;
 	NORMAL = normal;
 }
