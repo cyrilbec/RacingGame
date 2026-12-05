@@ -19,12 +19,11 @@ Objectif : donner au client Unreal le HUD de Godot, l'affichage des adversaires 
 - [contrat-hud-adversaires-degats.md](contrat-hud-adversaires-degats.md) : HUD, adversaires, dégâts (import et exécution).
 
 ## Acquis
-
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : HUD de Godot porté dans `ARacingHud`, API v9 (`rg_frame_view` : `steering_lock_rad`, `gear_diagnostic` ; prochaine libre v10) ; non portés : `SuspensionHubView` ; pluie, aéro, pause, panne et avis non vus à l'écran.
 
 ## Prompts
 
-- [Prompt 01 — HUD](prompt-01.md) — À faire — essai en jeu
+- [Prompt 01 — HUD](prompt-01.md) — Fait — essai en jeu
 - [Prompt 02 — Adversaires](prompt-02.md) — À faire — essai en jeu
 - [Prompt 03 — Import des cibles de dégâts](prompt-03.md) — À faire
 - [Prompt 04 — Dégâts à l'exécution](prompt-04.md) — À faire — dépend de 03 — essai en jeu
