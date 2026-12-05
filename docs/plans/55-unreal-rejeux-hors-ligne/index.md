@@ -26,6 +26,7 @@ Objectif : rendre un rejeu image par image dans Unreal, en qualité cinéma (Lum
 - Prompt 03 : `URacingReplayCameras` (`SetPlan`, `Update`), `RacingReplayCameras::{FCut, EKind, CameraAt}`, `-rgreplaycams=1`, journal `RG_REPLAYCAM` ; `-rgofflinestep` essayé dans Unreal.
 - Prompt 03 : Pour le prompt 04 : masquer HUD et messages moteur à l'écran ; postes TV sans détection d'obstacle (grillage à 250 m).
 - Prompt 04 : `ARacingReplayRenderer`, `-rgreplayrender=`, modes `cinema` et `pathtracer` ; **non testé** (compilation seule, consigne utilisateur) : aucun rendu essayé, validation utilisateur à la fin.
+- Prompt 05 : `tools/unreal/render-replay.ps1` (plus `-Vehicle`, `-Stage`, `-Duration`) ; **non exécuté** (consigne utilisateur).
 
 ## Prompts
 
@@ -33,5 +34,5 @@ Objectif : rendre un rejeu image par image dans Unreal, en qualité cinéma (Lum
 - [Prompt 02 — Mode hors ligne à pas fixe (si la mesure échoue)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Caméras de rejeu](prompt-03.md) — Fait — essai en jeu
 - [Prompt 04 — Rendu image par image](prompt-04.md) — Fait — dépend de 02, 03
-- [Prompt 05 — Script de rendu et vidéo](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Script de rendu et vidéo](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05
