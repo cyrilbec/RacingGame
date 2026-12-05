@@ -496,12 +496,15 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 			else
 			{
 				// Verre et jantes : sans ambiance (le verre est translucide, comme dans Godot où la sonde ne touche que l'opaque).
-				const bool bCabinInstance = bCabin && bCabinLighting && !bRim && Name != TEXT("M_RgCarGlass");
-				UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(TPair<UMaterialInterface*, bool>(Source, bCabinInstance));
+				// Le verre de l'habitacle (pare-brise) reste mouillé avec la carrosserie.
+				const bool bCabinPiece = bCabin && !bRim && Name != TEXT("M_RgCarGlass");
+				const bool bCabinInstance = bCabinPiece && bCabinLighting;
+				UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(TPair<UMaterialInterface*, bool>(Source, bCabinPiece));
 				if (!Instance)
 				{
 					Instance = UMaterialInstanceDynamic::Create(Source, this);
-					(bRim ? RimMaterials : BodyMaterials).Add(Instance);
+					// Habitacle : à l'abri de la pluie, ni Wet ni film d'eau (la saleté reste, comme la carrosserie).
+					(bRim ? RimMaterials : bCabinPiece ? CabinMaterials : BodyMaterials).Add(Instance);
 					if (bCabinInstance)
 					{
 						Instance->SetVectorParameterValue(CabinAmbientName, CabinAmbient);
@@ -512,8 +515,8 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 			}
 		}
 	}
-	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s"),
-		BodyMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3],
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d habitacle_sec=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s"),
+		BodyMaterials.Num(), CabinMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3],
 		CabinMeshes, CabinMaterialCount, CabinOtherSlots, *CabinAmbient.ToString());
 }
 
@@ -543,6 +546,7 @@ void ARacingCarPawn::PushSurfaceState()
 		Material->SetScalarParameterValue(DirtName, Dirt);
 		Material->SetScalarParameterValue(WetName, Surface.Wet);
 	}
+	for (UMaterialInstanceDynamic* Material : CabinMaterials) Material->SetScalarParameterValue(DirtName, Dirt);
 	for (UMaterialInstanceDynamic* Material : RimMaterials)
 	{
 		Material->SetScalarParameterValue(DustName, Surface.Dust);

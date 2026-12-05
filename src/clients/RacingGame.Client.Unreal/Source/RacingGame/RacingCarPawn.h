@@ -83,6 +83,7 @@ private:
 
 	// Instances dynamiques par destinataire de l'état de surface (comme VehicleSurfaceMaterials côté Godot).
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMaterials;   // peinture, carbone, métal, habillage, verre
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CabinMaterials;   // pièces de visual.nodes.cabin : saleté, sans eau
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RimMaterials;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> DiscMaterials;
 	TArray<int32> DiscWheels;   // roue de chaque entrée de DiscMaterials
