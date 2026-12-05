@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using RacingGame.Physics.Headless;
 using RacingGame.Controls;
 
 /// <summary>Per-vehicle user settings: model, store guarantees, migration and independence from control profiles.</summary>
@@ -20,7 +21,7 @@ internal static class VehicleSettingsScenarios
 
     private static void WithDirectory(Action<string> test)
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "vehicle-settings-test-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(AppContext.BaseDirectory, HeadlessEnvironment.UniqueName("vehicle-settings-test-"));
         Directory.CreateDirectory(path);
         try { test(path); }
         finally { Directory.Delete(path, recursive: true); }

@@ -121,7 +121,7 @@ internal static class AbsModulatorScenarios
     {
         string text = File.ReadAllText(vehicleJsonPath);
         Require(System.Text.Json.Nodes.JsonNode.Parse(text)!["physics"]!["driverAids"]!["abs"]!["cycle"] is not null, "le véhicule doit déclarer explicitement abs.cycle");
-        string directory = Path.Combine(Path.GetTempPath(), "rg_abs_cycle_" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg_abs_cycle_"));
         Directory.CreateDirectory(directory);
         try
         {

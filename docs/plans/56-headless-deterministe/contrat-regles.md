@@ -7,7 +7,7 @@ Lu par le prompt 10. Textes à reprendre tels quels (adapter seulement un chiffr
 Remplacer les puces « Itération » et « Fin de prompt d'un plan » par :
 
 - Suite headless : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` ; parallèle par elle-même (un processus par contrôle), tous circuits compris, ~<durée mesurée> s. Ciblée : `$env:RG_ONLY="<fragment>|<autre>"` (aucun contrôle retenu = échec) ; fragments non donnés par le prompt : `./tools/rg-only-from-diff.ps1` (`complet` → suite complète, `aucun` → rien).
-- La suite bloquante est déterministe : aucun verdict ne dépend de l'horloge, de la charge ou de la machine. Mesure de temps réel ou de coût : banc seulement (même commande avec `--bench`, un contrôle à la fois, rien d'autre sur la machine, verdict propre à la machine). Banc **obligatoire** après une modification de la boucle temps réel, du FFB, des contrôles DirectInput ou du coût du pas (`RacingGame.Session`, `RacingGame.Controls*`, `RacingGame.ForceFeedback`, solveur) ; un seuil non tenu y sort en `AVERT`, sans code d'échec : un `AVERT` de cadence se signale dans le compte rendu et se confirme sur machine au repos (un `FAIL` du banc reste un échec).
+- La suite bloquante est déterministe : aucun verdict ne dépend de l'horloge, de la charge ou de la machine. Mesure de temps réel ou de coût : banc seulement (même commande avec `--bench`, un contrôle à la fois, rien d'autre sur la machine, verdict propre à la machine). Banc **obligatoire** après une modification de la boucle temps réel, du FFB, des contrôles DirectInput ou du coût du pas (`RacingGame.Physics`, `RacingGame.Session`, `RacingGame.Host`, `RacingGame.Controls*`, `RacingGame.ForceFeedback`) ; un seuil non tenu y sort en `AVERT`, sans code d'échec : un `AVERT` de cadence se signale dans le compte rendu et se confirme sur machine au repos (un `FAIL` du banc reste un échec).
 - Fin de prompt d'un plan : scénarios ciblés (`RG_ONLY`) ; la suite complète est assez rapide pour la fin de toute modification hors plan.
 
 Ajouter à la puce « fréquences par défaut » : « La suite vérifie leur configuration et le cadencement en temps virtuel ; la cadence tenue se mesure au banc, aux mêmes seuils ; un écart reste à corriger à la source, jamais en élargissant une tolérance. »
@@ -18,7 +18,7 @@ Ajouter :
 
 - Un contrôle bloquant ne lit pas l'horloge murale, n'attend pas une durée et n'utilise ni aléa non semé ni culture implicite : temps virtuel (`VirtualClock`, `SteppingClock`), attente d'un état (`HeadlessEnvironment.Until`), graine explicite, `CultureInfo.InvariantCulture`. Le contrôle « architecture : déterminisme » le vérifie ; une exception ne s'ajoute qu'à sa liste d'adaptateurs, avec sa raison.
 - Une valeur propre à la machine (durée, µs, cadence mesurée, nombre de fils) s'affiche sur une ligne commençant par `~` : elle n'entre pas dans l'empreinte du contrôle.
-- Mesure de temps : `Bench(...)`, corps dans un type `…Bench` ; garder à côté un contrôle bloquant de la logique en temps virtuel.
+- Mesure de temps : `Bench(...)`, corps dans un type de banc déclaré dans `DeterminismAdapters` ; garder à côté un contrôle bloquant de la logique en temps virtuel.
 - Doute sur un déterminisme : `./tools/headless-proof.ps1 -Quick` ; écarts : `./tools/compare-headless.ps1`.
 
 ## README headless (`src/RacingGame.Physics.Headless/README.md`)

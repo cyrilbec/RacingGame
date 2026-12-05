@@ -92,7 +92,7 @@ internal static class SimulationFaultScenarios
     public static void PublishedByHost()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-fault-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-fault-"));
         Directory.CreateDirectory(userData);
         try
         {

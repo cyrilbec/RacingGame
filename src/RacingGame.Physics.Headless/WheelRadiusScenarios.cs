@@ -70,7 +70,7 @@ internal static class WheelRadiusScenarios
         VehicleSpecs specs = Load(manifestPath, FrontRadius);
         float rearRadius = specs.WheelRadiusMeters;
 
-        string userData = Path.Combine(Path.GetTempPath(), "rg-rayon-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-rayon-"));
         Directory.CreateDirectory(userData);
         try
         {

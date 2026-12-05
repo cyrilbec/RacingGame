@@ -25,7 +25,7 @@ internal static class FrontiereGommeScenarios
     public static void Verify()
     {
         VerifyFolding();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-frontiere-gomme-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-gomme-"));
         Directory.CreateDirectory(userData);
         try { Run(GameHostScenarios.FindClientRoot(), userData); }
         finally

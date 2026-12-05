@@ -60,7 +60,7 @@ internal static class RecordingScenarios
             Origin = ReplayOrigin.Player
         };
         ReplayFile file = recorder.ToFile(in attempt, header, in spawn, attempt.RubberStart, 1f);
-        string directory = Path.Combine(Path.GetTempPath(), "rg-enregistrement-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-enregistrement-"));
         Directory.CreateDirectory(directory);
         try
         {
@@ -172,7 +172,7 @@ internal static class RecordingScenarios
     public static void HostWritesLap()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-enregistrement-hote-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-enregistrement-hote-"));
         Directory.CreateDirectory(userData);
         try
         {

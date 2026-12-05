@@ -109,11 +109,12 @@ function Invoke-Headless {
     if ($LASTEXITCODE -ne 0) { throw "Echec ($LASTEXITCODE) : dotnet $($Arguments -join ' ')" }
 }
 
-# Le banc mesure le temps reel : lance sur demande (-Bench) ou si le diff avec main touche ce qu'il mesure.
+# Le banc mesure le temps reel : lance sur demande (-Bench) ou si le diff avec main, les modifications non commitees ou les
+# fichiers non suivis touchent ce qu'il mesure (sur main, le diff avec main est vide : seul le travail non commite compte).
 function Test-BenchDiff {
     $files = @(git diff --name-only 'main...HEAD') + @(git diff --name-only HEAD) + @(git ls-files --others --exclude-standard)
     $global:LASTEXITCODE = 0
-    $pattern = '^src/RacingGame\.(Session|ForceFeedback)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^src/RacingGame\.Physics\.Headless/Bench/'
+    $pattern = '^src/RacingGame\.(Physics|Session|ForceFeedback|Host)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^src/RacingGame\.Physics\.Headless/Bench/'
     return [bool]@($files | Where-Object { $_ -match $pattern })
 }
 

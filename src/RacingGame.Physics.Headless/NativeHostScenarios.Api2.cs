@@ -39,7 +39,7 @@ internal static unsafe partial class NativeHostScenarios
 
         public UserScope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-native2-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-native2-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
         }

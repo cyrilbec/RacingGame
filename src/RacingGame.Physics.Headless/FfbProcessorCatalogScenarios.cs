@@ -64,7 +64,7 @@ internal static class FfbProcessorCatalogScenarios
             Check(first.Stops == 1, $"Stop du processeur injecté appelé {first.Stops} fois (1 attendue) après Configure vers « physique »");
         }
 
-        string dir = Path.Combine(AppContext.BaseDirectory, "ffb-processor-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(AppContext.BaseDirectory, HeadlessEnvironment.UniqueName("ffb-processor-"));
         Directory.CreateDirectory(dir);
         try
         {

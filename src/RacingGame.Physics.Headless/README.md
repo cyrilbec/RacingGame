@@ -31,7 +31,7 @@ Sans `--vehicles`, le dossier des packages est `vehicles` à côté du binaire s
 |---|---|
 | `RG_ONLY`, `RG_SKIP` | fragments séparés par une barre verticale ; aucun contrôle retenu = `FAIL` |
 | `RG_LIST=1` | `LIST  <libellé>` par contrôle retenu, rien n’est exécuté |
-| `RG_JOBS` | processus simultanés ; défaut : nombre de processeurs logiques ; `0` = tout dans le processus courant (débogage) ; banc : toujours 1 |
+| `RG_JOBS` | processus simultanés ; défaut : nombre de processeurs logiques ; `0` = tout dans le processus courant (débogage) ; banc : toujours 1, et `0` relance le processus si `DOTNET_gcConcurrent` n’y vaut pas `1` |
 | `RG_ORDER` | vide = plus longs d’abord (durées de la passe précédente) ; `declaration` ; `reverse` ; `shuffle` ou `shuffle:<graine>` (graine affichée) |
 | `RG_RESULTS` | fichier de résultats ; défaut `<bin>/headless-runs/last.tsv` (`last-bench.tsv` au banc) |
 | `RG_GUARD_SECONDS` | délai de garde par processus, défaut 1 800 s |
@@ -44,7 +44,7 @@ Sorties : par contrôle, `<VERDICT> [<s> s] <libellé>[: message]` avec `PASS`, 
 
 Un processus par contrôle, `RG_JOBS` processus à la fois ; `tools/verify.ps1` lance cette suite en une seule commande, qui couvre tous les circuits. Un contrôle qui dépasse `RG_GUARD_SECONDS` (1 800 s) sort en `FAIL` et son arbre de processus est tué. Une exception, un processus planté ou sans verdict restent `FAIL`.
 
-**Banc** (`--bench`, même commande) : un contrôle à la fois, `RG_JOBS` ignoré, rien d'autre sur la machine. Il porte les mesures de temps réel ou de coût : coût de `Step` de l'eau et des plats à 4 000 Hz, cadences FFB, retards des axes, zéro allocation de la boucle, fréquences par défaut. Un seuil non tenu sort en `AVERT` (code 0) ; les autres exceptions restent `FAIL`. Liste des bancs : `RG_LIST=1` avec `--bench` (10 contrôles ; la suite en compte 435). Durées mesurées : suite ~150 s, banc ~70 s. Les verdicts du banc dépendent de la machine ; un `AVERT` de cadence se confirme au repos.
+**Banc** (`--bench`, même commande) : un contrôle à la fois, `RG_JOBS` ignoré, rien d'autre sur la machine, GC concurrente du jeu (`DOTNET_gcConcurrent=1` ; avec `RG_JOBS=0` ou `--run-check`, le banc se relance dans un processus enfant : poser la variable avant lancement pour le déboguer directement). Il porte les mesures de temps réel ou de coût : coût de `Step` de l'eau et des plats à 4 000 Hz, cadences FFB, retards des axes, zéro allocation de la boucle, fréquences par défaut. Un seuil non tenu sort en `AVERT` (code 0) ; les autres exceptions restent `FAIL`. Liste des bancs : `RG_LIST=1` avec `--bench` (10 contrôles ; la suite en compte 435). Durées mesurées : suite ~150 s, banc ~70 s. Les verdicts du banc dépendent de la machine ; un `AVERT` de cadence se confirme au repos.
 
 Preuve de déterminisme et empreintes entre processus, ordres, cultures : section « Déterminisme et preuve » ci-dessus, `tools/headless-proof.ps1` et `tools/compare-headless.ps1`.
 

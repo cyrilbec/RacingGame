@@ -22,7 +22,7 @@ internal static class GameHostScenarios
     public static void Verify()
     {
         string clientRoot = FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-gamehost-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-gamehost-"));
         Directory.CreateDirectory(userData);
         try { Run(clientRoot, userData); }
         finally

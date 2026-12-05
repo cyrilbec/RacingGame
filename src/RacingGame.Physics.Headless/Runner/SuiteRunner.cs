@@ -17,6 +17,7 @@ namespace RacingGame.Physics.Headless;
 internal static class SuiteRunner
 {
     public const string RunCheckFlag = "--run-check";
+    private const string ConcurrentGcVariable = "DOTNET_gcConcurrent";
     private const string ResultMarker = "@@RG\t";
     private const string HintsFile = "headless-durations.tsv";
     // Variables propres au lanceur : un processus de contrôle exécute exactement le contrôle nommé.
@@ -38,6 +39,7 @@ internal static class SuiteRunner
     /// <summary>Processus de contrôle : exécute le contrôle, écrit sa sortie puis une ligne de verdict lue par le lanceur.</summary>
     public static int RunWorker(Check check, bool tunedMode)
     {
+        if (check.Kind == CheckKind.Bench && RelaunchWithGameGc() is { } relaunched) return relaunched;
         long start = Stopwatch.GetTimestamp();
         (string verdict, string? message) = Execute(check, tunedMode);
         double seconds = Stopwatch.GetElapsedTime(start).TotalSeconds;
@@ -79,6 +81,9 @@ internal static class SuiteRunner
             foreach ((Check check, _) in selected) Console.WriteLine($"LIST  {check.Name}");
             return 0;
         }
+        // Banc demandé dans ce processus (RG_JOBS=0) : la GC ne se change plus ici, la passe entière est relancée.
+        if (request.Bench && (request.InProcess || Environment.GetEnvironmentVariable("RG_JOBS") == "0") && RelaunchWithGameGc() is { } relaunched)
+            return relaunched;
         foreach ((Check check, _) in selected.Where(item => CheckFilter.Excluded(item.Check.Name, skip)))
             Console.WriteLine($"SKIP  {check.Name} (RG_SKIP)");
         selected.RemoveAll(item => CheckFilter.Excluded(item.Check.Name, skip));
@@ -172,9 +177,7 @@ internal static class SuiteRunner
 
     private static List<Outcome> RunProcesses(List<(Check Check, int Index)> queue, Request request, int jobs)
     {
-        string host = Environment.ProcessPath ?? throw new InvalidOperationException("chemin du processus inconnu");
-        List<string> prefix = Path.GetFileNameWithoutExtension(host).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
-            ? [typeof(SuiteRunner).Assembly.Location] : [];
+        (string host, List<string> prefix) = HostCommand();
         double guard = double.TryParse(Environment.GetEnvironmentVariable("RG_GUARD_SECONDS"), NumberStyles.Float, Invariant, out double g) && g > 0 ? g : 1800;
         List<Outcome> outcomes = [];
         object gate = new();
@@ -204,6 +207,31 @@ internal static class SuiteRunner
         return outcomes;
     }
 
+    /// <summary>Commande qui relance ce programme : exécutable et premiers arguments.</summary>
+    private static (string Host, List<string> Prefix) HostCommand()
+    {
+        string host = Environment.ProcessPath ?? throw new InvalidOperationException("chemin du processus inconnu");
+        return (host, Path.GetFileNameWithoutExtension(host).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? [typeof(SuiteRunner).Assembly.Location] : []);
+    }
+
+    // Le projet désactive la GC concurrente pour que les mesures d'allocation soient exactes ; le banc mesure le temps réel avec
+    // la GC du jeu. Le runtime ne lit la variable qu'au démarrage : un banc lancé sans elle se relance dans un processus enfant
+    // (mêmes arguments, mêmes sorties) et rend son code ; null quand ce processus l'a déjà. Pour déboguer le banc sans cette
+    // relance, poser DOTNET_gcConcurrent=1 avant de le lancer.
+    private static int? RelaunchWithGameGc()
+    {
+        if (Environment.GetEnvironmentVariable(ConcurrentGcVariable) == "1") return null;
+        (string host, List<string> prefix) = HostCommand();
+        ProcessStartInfo start = new(host) { UseShellExecute = false };
+        foreach (string argument in prefix.Concat(Environment.GetCommandLineArgs().Skip(1))) start.ArgumentList.Add(argument);
+        start.Environment[ConcurrentGcVariable] = "1";
+        Console.Out.Flush();
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException("banc non relancé");
+        process.WaitForExit();
+        return process.ExitCode;
+    }
+
     private static Outcome RunProcess(string host, List<string> arguments, (Check Check, int Index) item, double guardSeconds)
     {
         ProcessStartInfo start = new(host)
@@ -213,9 +241,7 @@ internal static class SuiteRunner
         };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
         foreach (string variable in LauncherVariables) start.Environment.Remove(variable);
-        // Le projet désactive la GC concurrente pour que les mesures d'allocation soient exactes ; le banc mesure le temps réel
-        // avec la GC du jeu.
-        if (item.Check.Kind == CheckKind.Bench) start.Environment["DOTNET_gcConcurrent"] = "1";
+        if (item.Check.Kind == CheckKind.Bench) start.Environment[ConcurrentGcVariable] = "1"; // voir RelaunchWithGameGc
         long launched = Stopwatch.GetTimestamp();
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("processus de contrôle non lancé");
         Task<string> output = process.StandardOutput.ReadToEndAsync();

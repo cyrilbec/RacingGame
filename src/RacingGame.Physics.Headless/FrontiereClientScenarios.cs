@@ -59,7 +59,7 @@ internal static class FrontiereClientScenarios
         const int frames = 300, firstFrame = 10;
         const float minimumTravelMeters = 30f;
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-opponents-ai-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-opponents-ai-"));
         Directory.CreateDirectory(userData);
         try
         {
@@ -119,7 +119,7 @@ internal static class FrontiereClientScenarios
     public static void VerifyOpponents()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-opponents-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-opponents-"));
         Directory.CreateDirectory(userData);
         try
         {
@@ -193,7 +193,7 @@ internal static class FrontiereClientScenarios
     {
         if (_played is not null) return _played;
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-probe-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-probe-"));
         Directory.CreateDirectory(userData);
         try { return _played = Run(clientRoot, userData); }
         finally

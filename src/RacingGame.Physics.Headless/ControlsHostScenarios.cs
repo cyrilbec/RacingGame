@@ -22,7 +22,7 @@ internal static class ControlsHostScenarios
 
         public Scope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-controles-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-controles-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
             Backend = NewBackend();

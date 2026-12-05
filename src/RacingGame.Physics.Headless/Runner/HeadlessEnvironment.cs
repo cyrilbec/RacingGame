@@ -22,6 +22,12 @@ internal static class HeadlessEnvironment
     /// <summary>Comme <see cref="Until"/>, sans lever : faux au délai de garde, l'appelant rédige alors son échec après l'attente.</summary>
     public static bool Wait(Func<bool> condition) => SpinWait.SpinUntil(condition, Guard);
 
+    /// <summary>
+    /// Nom unique d'un fichier ou d'un dossier temporaire : seul aléa non semé permis aux contrôles (garde « architecture :
+    /// déterminisme »). Jamais affiché ni comparé.
+    /// </summary>
+    public static string UniqueName(string prefix = "") => prefix + Guid.NewGuid().ToString("N");
+
     public static void Apply()
     {
         string? name = Environment.GetEnvironmentVariable("RG_CULTURE");

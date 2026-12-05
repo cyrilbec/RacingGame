@@ -100,7 +100,7 @@ internal static class PilotAxisDelayBench
             if (delay < 0d) continue;                          // s repasse de 1 à 0 entre l'entrée et le pas
             delays[kept++] = delay * 1000d;
         }
-        Require(kept > 0, "aucun pas mesuré");
+        if (kept == 0) throw new InvalidOperationException("aucun pas mesuré"); // panne, pas un seuil : FAIL
         Array.Sort(delays, 0, kept);
         return new(delays[kept / 2], delays[Math.Min(kept - 1, (int)(kept * .99))], delays[kept - 1], kept);
     }

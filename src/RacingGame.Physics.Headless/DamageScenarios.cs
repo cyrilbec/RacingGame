@@ -584,7 +584,7 @@ internal static class DamageScenarios
 
     private static VehicleConfiguration LoadVariant(JsonNode root)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"rg-degats-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-degats-") + ".json");
         try
         {
             File.WriteAllText(path, root.ToJsonString());

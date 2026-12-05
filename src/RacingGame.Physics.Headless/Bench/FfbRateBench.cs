@@ -69,7 +69,7 @@ internal static class FfbRateBench
                 }
                 Thread.Sleep(1);
             }
-            throw new BenchThresholdException($"Aucune seconde complète d’envois à {physicsHz}/{ffbHz} Hz ({sends} envois).");
+            throw new InvalidOperationException($"Aucune seconde complète d’envois à {physicsHz}/{ffbHz} Hz ({sends} envois).");
         Done:
             double perSecond = sends;
             double expected = ffb.EffectiveFrequencyHz(rate);

@@ -259,7 +259,7 @@ internal static class SolverFingerprintScenarios
     /// </summary>
     public static void VerifyRevisionWrites()
     {
-        string root = Path.Combine(Path.GetTempPath(), "rg-revision-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-revision-"));
         try
         {
             Directory.CreateDirectory(root);

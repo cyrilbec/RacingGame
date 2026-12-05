@@ -28,7 +28,7 @@ internal static class PauseScenarios
 
         public Rig(bool replay, string? linkName = null)
         {
-            _root = Path.Combine(Path.GetTempPath(), "rg-pause-" + Guid.NewGuid().ToString("N"));
+            _root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-pause-"));
             Directory.CreateDirectory(_root);
             string? path = null;
             if (replay) path = WriteReplay(_root);

@@ -369,7 +369,7 @@ internal static class LinkScenarios
 
         public Scope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-link-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-link-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
         }

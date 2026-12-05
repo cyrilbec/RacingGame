@@ -46,7 +46,7 @@ internal static partial class NativeHostScenarios
     {
         public ScenarioDirectory(string prefix)
         {
-            Root = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName(prefix));
             Directory.CreateDirectory(Root);
         }
 
@@ -66,7 +66,11 @@ internal static partial class NativeHostScenarios
         return process.Threads.Count;
     }
 
-    /// <summary>Attend que le nombre de fils revienne à un près de <paramref name="before"/>, au plus le délai de garde.</summary>
+    /// <summary>
+    /// Attend que le nombre de fils revienne à un près de <paramref name="before"/>, au plus le délai de garde. Pas de délai
+    /// plus court : il déciderait du verdict sous charge. Un fil jamais libéré échoue ; seul échappe un fil qui s'éteindrait
+    /// de lui-même avant la garde, qu'aucun délai ne distingue d'une extinction ralentie.
+    /// </summary>
     private static int SettledThreadCount(int before)
     {
         int after = before;

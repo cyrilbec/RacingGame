@@ -14,7 +14,7 @@ Lu par le prompt 07.
 |---|---|
 | Horloge | `Stopwatch.GetTimestamp`, `Stopwatch.StartNew`, `Stopwatch.GetElapsedTime`, `Stopwatch..ctor`, `DateTime.get_Now`, `DateTime.get_UtcNow`, `DateTimeOffset.get_Now`, `DateTimeOffset.get_UtcNow`, `Environment.get_TickCount`, `Environment.get_TickCount64`, `TimeProvider.get_System` |
 | Attente | `Thread.Sleep`, `Task.Delay`, `SpinWait.SpinUntil` (hors `HeadlessEnvironment`) |
-| Aléa | `Random..ctor()` sans graine, `Random.get_Shared`, `Guid.NewGuid` hors création de dossier temporaire (voir ci-dessous) |
+| Aléa | `Random..ctor()` sans graine, `Random.get_Shared`, `Guid.NewGuid` (contrôles : `HeadlessEnvironment.UniqueName`) |
 | Culture | `CultureInfo.get_CurrentCulture`, `CultureInfo.get_CurrentUICulture`, `double/float/decimal.Parse(string)` et `TryParse(string, out …)` sans `IFormatProvider`, `Convert.ToDouble(string)`, `Convert.ToSingle(string)`, `string.ToLower()`, `string.ToUpper()` |
 
 `Stopwatch.Frequency` (constante) reste permis partout.
@@ -23,11 +23,11 @@ Lu par le prompt 07.
 
 `private static readonly Dictionary<string, string> DeterminismAdapters` : nom d'assemblée ou nom complet de type (un type imbriqué ou généré hérite de son type englobant) → raison. Point de départ, à compléter **uniquement** par des adaptateurs de production réels, des outils hors suite ou des bancs :
 
-- banc : types `SuiteRunner`, `HeadlessEnvironment`, `VirtualClock`, `SteppingClock`, tout type de l'assemblée headless dont le nom finit par `Bench` ou `Benchmark` (règle dans le code, pas une liste), outils hors suite (`DrainageMapTool`, mode `--calibrate-real` : `HandlingBenchScenarios.Report`, et `WetCalibrationBenchScenarios` s'il ne sert qu'à ce mode) ;
-- production : assemblées `RacingGame.Controls`, `RacingGame.Controls.DirectInput`, `RacingGame.Audio`, `RacingGame.Audio.Fmod`, `RacingGame.Launcher`, `RacingGame.Host`, `RacingGame.Host.Native` (horloge réelle par défaut, injectable) ; types `MonotonicDeadlineWaiter`, `CadenceTimer`, `RealtimePhysicsLoop`, `OpponentWorkers`, `PhysicsSession`, `ConfiguredDriver` (défaut `TimeProvider.System`), `OptimalLapSearch` ;
-- `Guid.NewGuid` : permis partout pour nommer un dossier ou un fichier temporaire.
+- banc : types `SuiteRunner`, `HeadlessEnvironment`, `VirtualClock`, `SteppingClock`, types de banc listés un par un (aucune règle sur les noms), `InfoTimingBench` compris, outil hors suite `DrainageMapTool` ;
+- production : assemblées `RacingGame.Audio`, `RacingGame.Audio.Fmod`, `RacingGame.Launcher` ; dans `Controls`, `Controls.DirectInput`, `Host` et `Host.Native`, les seuls types adaptateurs listés dans le code ; types `MonotonicDeadlineWaiter`, `CadenceTimer`, `RealtimePhysicsLoop`, `OpponentWorkers`, `PhysicsSession`, `ConfiguredDriver` (défaut `TimeProvider.System`), `OptimalLapSearch` ;
+- `Guid.NewGuid` : aux contrôles, seulement par `HeadlessEnvironment.UniqueName` (nom de dossier ou de fichier temporaire) ; en production, dans les types déclarés.
 
-Un type de contrôle bloquant n'est jamais déclaré : le code d'un banc va dans un type `…Bench` (prompt 05). Un appel refusé hors liste fait échouer le contrôle avec `Type.Méthode → membre`, toutes les violations listées.
+Un type de contrôle bloquant n'est jamais déclaré : le code d'un banc va dans un type de banc déclaré. Un appel refusé hors liste fait échouer le contrôle avec `Type.Méthode → membre`, toutes les violations listées.
 
 ## Essai
 

@@ -19,7 +19,7 @@ internal static class RealtimeAllocationScenarios
     public static void SimulationThread()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-alloc-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-alloc-"));
         Directory.CreateDirectory(userData);
         try
         {

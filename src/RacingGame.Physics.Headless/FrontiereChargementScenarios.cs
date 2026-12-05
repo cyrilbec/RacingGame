@@ -24,7 +24,7 @@ internal static class FrontiereChargementScenarios
 
     public static void Verify()
     {
-        string userData = Path.Combine(Path.GetTempPath(), "rg-frontiere-chargement-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-chargement-"));
         Directory.CreateDirectory(userData);
         try { Run(userData); }
         finally

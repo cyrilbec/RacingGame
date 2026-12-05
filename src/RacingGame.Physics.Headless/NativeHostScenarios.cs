@@ -17,7 +17,7 @@ internal static unsafe partial class NativeHostScenarios
     public static void VerifyComposition()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-native-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-native-"));
         Directory.CreateDirectory(userData);
         try
         {
@@ -96,7 +96,7 @@ internal static unsafe partial class NativeHostScenarios
         var sessionInfo = (delegate* unmanaged[Cdecl]<nint, RgSessionInfo**, int>)&Exports.SessionInfoExport;
         var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-native-info-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-native-info-"));
         Directory.CreateDirectory(userData);
         nint contentRoot = Marshal.StringToCoTaskMemUTF8(clientRoot), userDir = Marshal.StringToCoTaskMemUTF8(userData);
         nint vehicle = Marshal.StringToCoTaskMemUTF8(VehicleId), stage = Marshal.StringToCoTaskMemUTF8(StageId);
@@ -241,7 +241,7 @@ internal static unsafe partial class NativeHostScenarios
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
 
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-native-api-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-native-api-"));
         Directory.CreateDirectory(userData);
         nint contentRoot = Marshal.StringToCoTaskMemUTF8(clientRoot), userDir = Marshal.StringToCoTaskMemUTF8(userData);
         nint vehicle = Marshal.StringToCoTaskMemUTF8(VehicleId), unknown = Marshal.StringToCoTaskMemUTF8("inconnu"), stage = Marshal.StringToCoTaskMemUTF8(StageId);

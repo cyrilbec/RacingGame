@@ -293,8 +293,8 @@ internal static class ArchitectureScenarios
 
     // Assemblies (name) or types (full name; nested and compiler-generated types inherit from their enclosing type)
     // allowed to read the wall clock, wait, draw unseeded randomness or depend on the culture. Only real production
-    // adapters, tools outside the suite and benches: the type of a blocking check is never listed, its bench code goes
-    // in a …Bench type. Headless types named …Bench or …Benchmark are benches by rule (IsDeterminismExempt).
+    // adapters, tools outside the suite and benches, each listed (no rule on names): the type of a blocking check is never
+    // listed, its bench code goes in a bench type added here. Host and Controls are listed type by type, never as assemblies.
     private static readonly Dictionary<string, string> DeterminismAdapters = new()
     {
         ["RacingGame.Physics.Headless.SuiteRunner"] = "lanceur : durées affichées, ordre de lancement, délai de garde",
@@ -302,13 +302,26 @@ internal static class ArchitectureScenarios
         ["RacingGame.Physics.Headless.VirtualClock"] = "banc : horloge virtuelle",
         ["RacingGame.Physics.Headless.SteppingClock"] = "banc : horloge à pas fixe",
         ["RacingGame.Physics.Headless.DrainageMapTool"] = "outil hors suite (--build-drainage-map)",
-        ["RacingGame.Controls"] = "production : périphériques et profils, horloge réelle par défaut, injectable",
-        ["RacingGame.Controls.DirectInput"] = "production : adaptateur DirectInput",
+        ["RacingGame.Physics.Headless.CostBench"] = "banc : coût des pas",
+        ["RacingGame.Physics.Headless.FfbPhysicsBenchmark"] = "banc : coût du retour de force",
+        ["RacingGame.Physics.Headless.FfbRateBench"] = "banc : cadences physique et FFB tenues",
+        ["RacingGame.Physics.Headless.FfbRealtimeCadenceBenchmark"] = "banc : cadence FFB en temps réel",
+        ["RacingGame.Physics.Headless.InfoTimingBench"] = "banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée",
+        ["RacingGame.Physics.Headless.PilotAxisDelayBench"] = "banc : retard des axes",
+        ["RacingGame.Physics.Headless.RealtimeBench"] = "banc : boucle temps réel",
         ["RacingGame.Audio"] = "production : moteur audio temps réel",
         ["RacingGame.Audio.Fmod"] = "production : adaptateur FMOD",
         ["RacingGame.Launcher"] = "production : application de lancement",
-        ["RacingGame.Host"] = "production : hôte, horloge réelle par défaut, injectable",
-        ["RacingGame.Host.Native"] = "production : API native de l'hôte, horloge réelle par défaut, injectable",
+        ["RacingGame.Controls.AtomicJsonFile"] = "production : nom du fichier temporaire d'une écriture atomique",
+        ["RacingGame.Controls.ControlProfile"] = "production : identifiant aléatoire d'un nouveau profil",
+        ["RacingGame.Controls.ForceFeedbackRuntime"] = "production : sortie FFB temps réel, horloge d'essai injectable",
+        ["RacingGame.Controls.DirectInput.DirectInputDevices+Device"] = "production : périphérique DirectInput",
+        ["RacingGame.Controls.DirectInput.DirectInputWheelService"] = "production : adaptateur DirectInput temps réel",
+        ["RacingGame.Host.ControlsService"] = "production : commandes de l'hôte, horloge réelle par défaut, injectable",
+        ["RacingGame.Host.EngineSession"] = "production : processus du jeu lancé par le launcher",
+        ["RacingGame.Host.GameHost"] = "production : hôte, horloge réelle par défaut, injectable",
+        ["RacingGame.Host.UserDataLock"] = "production : nouvel essai du verrou entre processus",
+        ["RacingGame.Host.Native.NativeHost"] = "production : API native de l'hôte, horloge réelle par défaut, injectable",
         ["RacingGame.Session.MonotonicDeadlineWaiter"] = "production : attente d'échéance du système",
         ["RacingGame.Session.CadenceTimer"] = "production : minuterie précise du système",
         ["RacingGame.Session.RealtimePhysicsLoop"] = "production : boucle temps réel, horloge injectable",
@@ -343,10 +356,9 @@ internal static class ArchitectureScenarios
                 foreach (MethodBase method in Bodies(type))
                 {
                     List<MethodBase> called = Operands(method).OfType<MethodBase>().ToList();
-                    // Guid.NewGuid is allowed to name a temporary file or folder: the same body builds a path.
-                    bool buildsPath = called.Any(m => m.DeclaringType == typeof(Path));
+                    // Guid.NewGuid included: a check names its temporary files with HeadlessEnvironment.UniqueName.
                     foreach (MethodBase member in called)
-                        if (IsRefused(member) && !(buildsPath && member.DeclaringType == typeof(Guid)))
+                        if (IsRefused(member))
                             violations.Add($"{Origin(type, method)} → {member.DeclaringType!.Name}.{member.Name}");
                 }
             }
@@ -359,12 +371,9 @@ internal static class ArchitectureScenarios
 
     private static bool IsDeterminismExempt(Type type)
     {
-        string assembly = type.Assembly.GetName().Name!;
-        if (DeterminismAdapters.ContainsKey(assembly)) return true;
+        if (DeterminismAdapters.ContainsKey(type.Assembly.GetName().Name!)) return true;
         for (Type? t = type; t is not null; t = t.DeclaringType)
-            if (DeterminismAdapters.ContainsKey(t.FullName!)
-                || assembly == Headless && (t.Name.EndsWith("Bench", StringComparison.Ordinal) || t.Name.EndsWith("Benchmark", StringComparison.Ordinal)))
-                return true;
+            if (DeterminismAdapters.ContainsKey(t.FullName!)) return true;
         return false;
     }
 

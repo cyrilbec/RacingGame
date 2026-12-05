@@ -33,7 +33,7 @@ internal static class FrontiereEntreesScenarios
     public static void Verify()
     {
         VerifyTwins();
-        string root = Path.Combine(Path.GetTempPath(), "rg-frontiere-entrees-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-entrees-"));
         Directory.CreateDirectory(root);
         try
         {
@@ -74,7 +74,7 @@ internal static class FrontiereEntreesScenarios
 
     private static GameHost NewHost(string root, string? replayPath = null) => GameHost.Create(new HostOptions
     {
-        Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, Guid.NewGuid().ToString("N")), HostEngine.Godot),
+        Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, HeadlessEnvironment.UniqueName()), HostEngine.Godot),
         VehicleId = VehicleId,
         StageId = StageId,
         ReplayPath = replayPath,
@@ -300,7 +300,7 @@ internal static class FrontiereEntreesScenarios
             using GameHost host = GameHost.Create(new HostOptions
             {
                 LoopOptions = pace.LoopOptions,
-                Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, Guid.NewGuid().ToString("N")), HostEngine.Godot),
+                Content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.Combine(root, HeadlessEnvironment.UniqueName()), HostEngine.Godot),
                 VehicleId = VehicleId,
                 StageId = StageId,
                 ReplayPath = replay,

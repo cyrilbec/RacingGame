@@ -16,7 +16,7 @@ internal static class RubberDepositScenarios
         ReplayScenarios.LapRecording lap = ReplayScenarios.RecordLap(oval, "ovale_synthetique", vehicleId, specs,
             "", "", .85f, initialRubber: initial);
         Require(lap.Finished, "tour enregistré complet");
-        string path = Path.Combine(Path.GetTempPath(), $"rubber-lap-{Guid.NewGuid():N}.replay");
+        string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rubber-lap-") + ".replay");
         try
         {
             lap.File.Save(path);
@@ -58,7 +58,7 @@ internal static class RubberDepositScenarios
         state.Grid.Sample(1, 1.2f, out _, out float swept);
         Require(swept < thrown, "balayage des billes");
 
-        string path = Path.Combine(Path.GetTempPath(), $"rubber-{Guid.NewGuid():N}.replay");
+        string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rubber-") + ".replay");
         try
         {
             ReplayFile file = new(new ReplayHeader { VehicleId = "test", StageId = "test", PhysicsHz = 400 },

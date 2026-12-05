@@ -12,9 +12,9 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 - Fermer le chantier : donner une issue à chaque `ECART` (atteint, rattaché à une cible, réexprimé, supprimé), régénérer les références, supprimer le marqueur ; `RunTuned` vaut alors `Run`. Détails : `src/RacingGame.Physics.Headless/README.md`, section « Mode chantier ».
 - Conserver assertions et seuils existants. Changement volontaire d'un comportement vérifié : expliquer et ajuster le scénario.
 - Diagnostiquer tout nouvel échec avant de déclarer la validation réussie.
-- Un contrôle bloquant ne lit pas l'horloge murale, n'attend pas une durée et n'utilise ni aléa non semé ni culture implicite : temps virtuel (`VirtualClock`, `SteppingClock`), attente d'un état (`HeadlessEnvironment.Until`), graine explicite, `CultureInfo.InvariantCulture`. Le contrôle « architecture : déterminisme » le vérifie ; une exception ne s'ajoute qu'à sa liste d'adaptateurs (`DeterminismAdapters`), avec sa raison.
+- Un contrôle bloquant ne lit pas l'horloge murale, n'attend pas une durée et n'utilise ni aléa non semé ni culture implicite : temps virtuel (`VirtualClock`, `SteppingClock`), attente d'un état (`HeadlessEnvironment.Until`), graine explicite, `CultureInfo.InvariantCulture`. Le contrôle « architecture : déterminisme » le vérifie ; un fichier ou dossier temporaire se nomme par `HeadlessEnvironment.UniqueName`. Une exception ne s'ajoute qu'à sa liste d'adaptateurs (`DeterminismAdapters`), type par type, avec sa raison.
 - Une valeur propre à la machine (durée, µs, cadence mesurée, nombre de fils) s'affiche sur une ligne commençant par `~` : elle n'entre pas dans l'empreinte du contrôle.
-- Mesure de temps : `Bench(...)`, corps dans un type `…Bench` ; garder à côté un contrôle bloquant de la logique en temps virtuel.
+- Mesure de temps : `Bench(...)`, corps dans un type de banc déclaré dans `DeterminismAdapters` ; garder à côté un contrôle bloquant de la logique en temps virtuel.
 - Doute sur un déterminisme : `./tools/headless-proof.ps1 -Quick` ; écarts : `./tools/compare-headless.ps1`.
 
 ## Documentation
