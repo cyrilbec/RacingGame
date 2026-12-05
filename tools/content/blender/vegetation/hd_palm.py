@@ -205,6 +205,7 @@ def ring_heights(h, lod):
         zs, step = [-0.1, 0.0, 0.5, 1.5], 2.4
     else:
         zs, step = [-0.1, 1.0], h / 2
+    zs = [z for z in zs if z < h - 0.1]  # tronc court (palmier nain) : pas d'anneau au-dessus du sommet
     z = zs[-1] + step
     while z < h - 0.3:
         zs.append(z)

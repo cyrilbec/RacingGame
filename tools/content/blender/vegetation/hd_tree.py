@@ -540,6 +540,7 @@ class Crown:
         rx, ry, rz = params.get("crown_radii", (12.4, 11.6, 8.8))
         self.centre = Vector((0.0, 0.0, cz * shape.zs))
         self.radii = Vector((rx * shape.rs, ry * shape.rs, rz * shape.zs))
+        self.card_k = params.get("card_scale", 1.0)  # taille des rameaux : < 1 pour un buisson
 
     def depth_normal(self, p):
         d, r = p - self.centre, self.radii
@@ -630,7 +631,7 @@ def foliage_specs(rnd, crown, clumps, n_cards):
             if d.z < -0.55:
                 d.z *= 0.4
                 d.normalize()
-            size = rnd.uniform(1.02, 1.42) * (0.55 + 0.38 * cl.r)
+            size = rnd.uniform(1.02, 1.42) * (0.55 + 0.38 * cl.r) * crown.card_k
             start = cl.c + Vector((d.x, d.y, d.z * 0.7)) * cl.r * rnd.uniform(0.02, 0.36)
             axis = (d + rand_unit(rnd) * 0.35).normalized()
             under = cl.c.z < 5.5 or d.z < -0.2
