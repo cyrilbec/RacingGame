@@ -6,9 +6,12 @@ const Verify := preload("verify_vehicle.gd")
 # -- --capture <dossier> --stage <id> --state sec|mouille --quality <q> [--debug <mode>] [--tour <n>]
 # Vues de capture_track_views.json ; circuit sans vues, ou --tour <n> : n vues reparties sur le tour et trois vues hautes.
 # Ecrit <stage>-<etat>-<vue>.png et ajoute une ligne "<stage> <etat> <qualite> gpu_ms=<x>" a gpu.txt (temps GPU moyen en vue depart).
+# Vue avec "gpu": true : ligne supplementaire "<stage> <etat> <qualite> gpu_ms=<x> vue=<nom>", mesuree en 3440x1440.
 
 const WIDTH := 1920
 const HEIGHT := 1080
+const GPU_WIDTH := 3440 # vues "gpu": true : temps GPU mesure a cette resolution
+const GPU_HEIGHT := 1440
 # Images attendues apres un saut de camera : le fondu trame des niveaux d'arbres (0,3 s a 60 i/s) doit etre fini.
 const SETTLE_FRAMES := 30
 const VEHICLE := "2024_porsche_992_gt3_r"
@@ -99,6 +102,7 @@ func run() -> void:
 	external.make_current()
 	var range: Vector2 = game.call("StageRangeForVerification")
 	var gpu_line := ""
+	var lot_lines := ""
 	var aerial: Dictionary = {}
 	var aerial_ms := 0
 	for view in views:
@@ -116,6 +120,17 @@ func run() -> void:
 			continue
 		if not await capture(output.path_join("%s-%s-%s.png" % [stage, state, view["name"]])):
 			return
+		if view.get("gpu", false):
+			# Vue de lot : temps GPU a la resolution de l'ecran de reference, puis retour a la taille de capture.
+			DisplayServer.window_set_size(Vector2i(GPU_WIDTH, GPU_HEIGHT))
+			for i in 5:
+				await process_frame
+			var lot_ms := await gpu_ms(60)
+			print("GPU %s %s %s %dx%d gpu_ms=%.3f" % [stage, state, view["name"], root.size.x, root.size.y, lot_ms])
+			lot_lines += "%s %s %s gpu_ms=%.3f vue=%s\n" % [stage, state, quality, lot_ms, view["name"]]
+			DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
+			for i in 5:
+				await process_frame
 		if view["name"] == "aerien":
 			aerial = view
 			aerial_ms = Time.get_ticks_msec()
@@ -139,7 +154,7 @@ func run() -> void:
 			return
 	var file := FileAccess.open(output.path_join("gpu.txt"), FileAccess.READ_WRITE if FileAccess.file_exists(output.path_join("gpu.txt")) else FileAccess.WRITE)
 	file.seek_end()
-	file.store_string(gpu_line)
+	file.store_string(gpu_line + lot_lines)
 	file.close()
 	print("CAPTURE OK ", output)
 	quit(0)

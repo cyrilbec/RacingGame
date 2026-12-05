@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": "tyre",
+      "file": "tyre/tyre.glb"
+    },
+    {
+      "id": "armco_rail",
+      "file": "armco_rail/armco_rail.glb"
+    },
+    {
+      "id": "armco_post",
+      "file": "armco_post/armco_post.glb"
+    },
+    {
+      "id": "fence_post",
+      "file": "fence_post/fence_post.glb"
+    }
+  ]
+}

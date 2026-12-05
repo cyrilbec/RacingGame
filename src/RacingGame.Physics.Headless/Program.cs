@@ -288,6 +288,14 @@ Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.V
 Run("preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)", ProofInvarianceScenarios.AllocationMeasureUnderCollections);
 Run("preuve : empreinte d'une sortie indépendante de la culture d'affichage", ProofInvarianceScenarios.FingerprintIgnoresDisplayCulture);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
+Run("dents : profil, valeurs de référence, bornes, allocation et coude", KerbTeethScenarios.Verify);
+Run("dents : revue (continuité à 22 mm, signe de la pente, cap en travers, cap dégénéré)", KerbTeethReviewScenarios.Verify);
+Run("dents : fréquence (pic à 74 Hz, amplitude, charge jamais nulle)", () => KerbTeethSolverScenarios.Frequence(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dents : volant (raie 74 Hz du moment de pivot)", () => KerbTeethSolverScenarios.Volant(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stabilite(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dents : sans fichier (état identique au bit)", () => KerbTeethSolverScenarios.SansFichier(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dents : allocation (0 octet par pas)", () => KerbTeethSolverScenarios.Allocation(LoadSpecs(VehicleManifest(ReferenceVehicle))));
+Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)", () => KerbTeethScenarios.Sebring(stagesDirectory));
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(Imola()));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);

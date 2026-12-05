@@ -100,6 +100,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _track = trackQuery ?? throw new ArgumentNullException(nameof(trackQuery));
         _barriers = trackQuery as ITrackCollisionQuery;
         _tirePatchFollowsSlope = trackQuery is ITireContactPolicy { TirePatchFollowsSlope: true };
+        _kerbTeeth = (trackQuery as ITrackKerbTeeth)?.KerbTeeth;
+        Array.Clear(_wheelKerbCoverage);
     }
 
     public void SetDriverInputs(in DriverInputs inputs)
@@ -282,6 +284,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
             Span<TireSurface> patch = patches.Slice(wheel * SurfaceCount, SurfaceCount);
             var (surface, surfaceWeight, roughness) = SummarizePatch(patch);
             float roughnessScale = 1f;
+            roughness *= 1f - _wheelKerbCoverage[wheel];
             if (roughness > 0f)
             {
                 Vector3 hubPosition = _position + contact.HubOffset;

@@ -49,8 +49,12 @@ try {
             $extra = @()
             if ($Debug) { $extra += @('--debug', $Debug) }
             if ($Tour -gt 0) { $extra += @('--tour', [string]$Tour) }
+            # Godot ecrit ses avertissements (ex. FMOD) sur stderr : sous 'Stop', Windows PowerShell 5.1 en fait une erreur fatale
+            # qui tue le script au premier avertissement (code 1, message = la ligne d'avertissement). Les vraies erreurs passent par le journal et le code de retour.
+            $ErrorActionPreference = 'Continue'
             & $godot --path $client --max-fps 60 --quit-after 7200 --log-file $log --script (Join-Path $PSScriptRoot 'capture_track_render.gd') -- --capture $folder --stage $stageId --state $stateId --quality $Quality @extra
             $code = $LASTEXITCODE
+            $ErrorActionPreference = 'Stop'
             $env:APPDATA = $previousAppData
             $env:RACINGGAME_USERDATA = $previousUserData
             # Le journal peut etre rempli apres la sortie du processus : attente bornee (60 s) de la confirmation ou d'une erreur.

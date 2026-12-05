@@ -37,6 +37,7 @@ internal static class StageCatalog
                 StageMaterials.ApplyAlphaHash(visual);
                 StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 VegetationField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
             }
             StageMaterials.ApplyAnisotropicFiltering(visual);
             FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)

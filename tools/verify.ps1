@@ -372,6 +372,11 @@ try {
             if (-not (Test-Path -LiteralPath (Join-Path $stageFolder.FullName 'vegetation.json') -PathType Leaf)) { continue }
             $jobs.Add((New-GodotJob "vegetation/$($stageFolder.Name)" 'verify_vegetation.gd' @('--vegetation') @('--stage', $stageFolder.Name)))
         }
+        # Un controle par circuit qui declare des objets de bord de piste (trackside.json).
+        foreach ($stageFolder in Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'stages') | Sort-Object Name) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stageFolder.FullName 'trackside.json') -PathType Leaf)) { continue }
+            $jobs.Add((New-GodotJob "trackside/$($stageFolder.Name)" 'verify_trackside.gd' @('--trackside') @('--stage', $stageFolder.Name)))
+        }
         $jobs.Add((New-GodotJob 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered))
         $jobs.Add((New-GodotJob 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered))
         $jobs.Add((New-GodotJob 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered))

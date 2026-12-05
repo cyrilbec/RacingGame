@@ -260,7 +260,7 @@ def bake(glb_path, frames_path, materials_path, log=print):
                         for c in range(3):
                             np.add.at(acc, tri[:, c], face)
                         up_vertex = acc[:, 2] >= 0.7 * np.maximum(np.linalg.norm(acc, axis=1), 1e-12)
-                if "material" in prim:
+                if "material" in prim and not prim.get("extras", {}).get("trackside"):  # primitives ajoutées par glb_edit : hors classement
                     name = gltf["materials"][prim["material"]].get("name", "material_%d" % prim["material"])
                     entry = stats.setdefault(name, [0, 0, 0])
                     entry[0] += n

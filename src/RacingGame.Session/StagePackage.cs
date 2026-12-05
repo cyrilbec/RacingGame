@@ -73,11 +73,23 @@ public sealed class StagePackage
             if (!Positive(blend.OffsetMeters) || !Positive(blend.HalfWidthMeters) || blend.Inside == blend.Outside)
                 throw new InvalidDataException("stage.json: invalid surface blend.");
 
+        KerbTeethField? kerbTeeth = null;
+        KerbTeethDefinition? kerbDefinition = null;
+        try { kerbDefinition = ReadJson(open, "kerbs.json", SessionJsonContext.Stage.KerbTeethDefinition); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or KeyNotFoundException) { }
+        if (kerbDefinition is not null)
+        {
+            if (kerbDefinition.SchemaVersion != 1 || kerbDefinition.Strips is null)
+                throw new InvalidDataException("kerbs.json: version de schéma 1 et bandes requises.");
+            try { kerbTeeth = new KerbTeethField(kerbDefinition.Strips); }
+            catch (InvalidDataException ex) { throw new InvalidDataException($"kerbs.json: {ex.Message}", ex); }
+        }
+
         using Stream stream = open(Terrain);
         ImportedTrack track;
         try
         {
-            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope);
+            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth);
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
         {
