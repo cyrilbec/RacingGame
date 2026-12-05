@@ -34,6 +34,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - Prompt 04 : relevé Sebring (lot 980-1220) : 2 bandes, 117,2 m, 639 triangles de dents, 84,0 m² dans [30 ; 85] (borne relevée par l'utilisateur) ; écart GLB / terrain.bin médiane 0,08 mm, p95 0,09 mm. `build_kerbs.py --frames` demande `artifacts/road-uv/sebring/road_frames.json` (produit par `--road-frames`).
 - Prompt 05 : `glb_edit.py` (restauration réversible, deux applications = mêmes octets), Sebring +76 286 triangles, 502 des 639 triangles d'origine retirés ; chaîne 18-25 s. Capture `bord-vibreurs` : aucun trou ni scintillement, GPU +0,3 ms au plus. Dents 8 mm non visibles sur les vues standard : à vérifier en jeu.
 - Prompt 06 : `build-trackside-library.ps1` génère `content/trackside/` en 5 s (textures procédurales, aucune source téléchargée). Triangles LOD0 : pneu 792, armco_rail 428, armco_post 168, fence_post 192 (budgets respectés). Les GLB sont gitignorés : `sync-assets.ps1 -Collect` à lancer depuis le dépôt principal.
+- Prompt 07 : `trackside.json` 7 012 instances (pneus 6 043, armco_rail 765, armco_post 113, fence_post 91) ; 133 348 triangles d'origine retirés. Écart d'emprise p95 : pneus 0 m, glissières 0,002 m, poteaux 0 m. TYREBARRIERFRONTS et 18 bouts de glissière restent d'origine. `road_materials.json` modifié par le bake, non commité.
 - Prompt 03 : échec « host : gamehost » (`lock (` dans `LinkEndpoint.cs`, fichier non modifié) accepté comme préexistant par l'utilisateur, non vérifié par `git stash`.
 
 ## Prompts
@@ -44,7 +45,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - [Prompt 04 — Relevé des vibreurs du lot](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Vibreurs visibles dans le GLB](prompt-05.md) — Fait — dépend de 01, 04 — essai en jeu
 - [Prompt 06 — Bibliothèque d'objets de bord de piste](prompt-06.md) — Fait
-- [Prompt 07 — Placement des objets et retrait des originaux](prompt-07.md) — À faire — dépend de 05, 06
+- [Prompt 07 — Placement des objets et retrait des originaux](prompt-07.md) — Fait — dépend de 05, 06
 - [Prompt 08 — Affichage Godot des objets](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Rejeu après réimport](prompt-09.md) — À faire — dépend de 07
 - [Prompt 10 — Preuves et réglages du lot](prompt-10.md) — À faire — dépend de 03, 08, 09
