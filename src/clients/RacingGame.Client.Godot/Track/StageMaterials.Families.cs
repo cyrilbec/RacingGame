@@ -85,6 +85,7 @@ internal static partial class StageMaterials
         Dictionary<Material, ShaderMaterial> fences = [];
         Shader oneSided = GD.Load<Shader>(TrackSurfaceShaderPath), twoSided = GD.Load<Shader>(TrackSurfaceTwoSidedShaderPath);
         Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
+        (System.Text.RegularExpressions.Regex Match, float Strength)? streaks = SurfaceFamilies.ReadStreaks(packageDirectory);
         int[] counts = new int[SurfaceFamilies.All.Length];
         HashSet<BaseMaterial3D> glass = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
@@ -111,7 +112,8 @@ internal static partial class StageMaterials
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
                     converted[(original, family)] = replacement = FamilySurface(
-                        original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family));
+                        original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family),
+                        streaks is { } s && s.Match.IsMatch(original.ResourceName) ? s.Strength : 0f);
                 instance.SetSurfaceOverrideMaterial(surface, replacement);
                 counts[(int)family]++;
             }
@@ -147,7 +149,7 @@ internal static partial class StageMaterials
         return material;
     }
 
-    private static ShaderMaterial FamilySurface(Shader shader, BaseMaterial3D original, SurfaceFamilies.Definition family)
+    private static ShaderMaterial FamilySurface(Shader shader, BaseMaterial3D original, SurfaceFamilies.Definition family, float streak)
     {
         ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
         if (original.AlbedoTexture is { } albedo) material.SetShaderParameter("albedo_tex", albedo);
@@ -167,6 +169,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("family_tile", family.TileMeters);
         material.SetShaderParameter("family_strength", family.Strength);
         material.SetShaderParameter("family_porosity", family.Porosity);
+        material.SetShaderParameter("family_streak", streak);
         material.SetShaderParameter("family_rough_curve", family.RoughnessCurve);
         (Texture2D? diffuse, Texture2D? normalMap, Texture2D? roughness) = FamilyTextures(family);
         if (diffuse is not null) material.SetShaderParameter("family_diff", diffuse);

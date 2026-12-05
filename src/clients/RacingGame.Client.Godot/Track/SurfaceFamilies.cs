@@ -157,6 +157,29 @@ internal static class SurfaceFamilies
         }
     }
 
+    /// <summary>
+    /// Clé facultative <c>streaks</c> (<c>{"strength":0.3,"match":"expression"}</c>) : coulures sur les matériaux de famille dont le nom
+    /// correspond. Absente ou invalide : null.
+    /// </summary>
+    internal static (Regex Match, float Strength)? ReadStreaks(string packageDirectory)
+    {
+        string path = packageDirectory.PathJoin(FileName);
+        if (!FileAccess.FileExists(path)) return null;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            if (!root.TryGetProperty("streaks", out JsonElement value) || !value.TryGetProperty("match", out JsonElement match)
+                || match.GetString() is not { Length: > 0 } pattern || !value.TryGetProperty("strength", out JsonElement strength)) return null;
+            return (new Regex(pattern, RegexOptions.CultureInvariant), strength.GetSingle());
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException)
+        {
+            GD.PushWarning($"{path}: streaks is unreadable: {ex.Message}");
+            return null;
+        }
+    }
+
     internal static SurfaceFamily? Classify(IReadOnlyList<(SurfaceFamily Family, Regex Match)> rules, string materialName)
     {
         foreach ((SurfaceFamily family, Regex match) in rules)

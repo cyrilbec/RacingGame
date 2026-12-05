@@ -50,6 +50,7 @@ uniform int family = 0;                       // 0 béton, 1 métal, 2 pneus, 4 
 uniform float family_tile = 2.0;              // m par tuile
 uniform float family_strength = 0.7;          // force du détail
 uniform float family_porosity = 1.0;          // sensibilité à la pluie
+uniform float family_streak = 0.0;            // coulures et salissures verticales (0 : aucune)
 uniform vec4 family_rough_curve = vec4(0.95, 0.35, 0.55, 0.95);   // rugosité de base = clamp(a - b * lum, lo, hi)
 
 const float SURFACE_GRAIN_EXPONENT = 0.6;
@@ -161,6 +162,16 @@ void surface_family_detail(vec3 pos, vec3 n, vec3 base_albedo, float wet, out ve
 	float marking = smoothstep(SURFACE_MARK_LUM - 0.05, SURFACE_MARK_LUM + 0.05, lum) * 0.8;
 	albedo = mix(detailed, base_albedo, marking);
 	albedo *= 1.0 + 2.0 * SURFACE_LARGE_LUM * (surface_value_noise(pos.xz / SURFACE_LARGE_PERIOD + vec2(pos.y / 17.0)) - 0.5);
+
+	// Coulures : traînées verticales sombres sur les faces verticales, plus marquées vers le bas ; hors famille procédurale seulement par clé du circuit.
+	if (family_streak > 0.0) {
+		float vertical = 1.0 - smoothstep(0.2, 0.6, abs(n.y));
+		float along = dot(pos.xz, vec2(-n.z, n.x)) / max(length(n.xz), 1e-3);
+		float streak = surface_value_noise(vec2(along * 3.0, pos.y * 0.35)) * 0.6 + surface_value_noise(vec2(along * 11.0, pos.y * 0.9 + 7.0)) * 0.4;
+		streak = smoothstep(0.45, 0.85, streak);
+		float soil = 0.5 + 0.5 * surface_value_noise(vec2(pos.y * 1.7, along * 0.8 + 3.1));
+		albedo *= 1.0 - family_streak * vertical * (0.75 * streak + 0.25 * soil);
+	}
 
 	// Rugosité : formule de la famille, modulée par la rugosité du détail.
 	float base_rough = clamp(family_rough_curve.x - family_rough_curve.y * lum, family_rough_curve.z, family_rough_curve.w);
