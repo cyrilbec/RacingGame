@@ -14,6 +14,8 @@ param(
     [Nullable[double]]$DiscC = $null,
     [Nullable[double]]$Dirt = $null,
     [string]$ListCVars = '',
+    # Arguments ajoutes a la ligne de commande du client (ex. -rgparticletest=1).
+    [string]$Extra = '',
     [string]$Compare
 )
 
@@ -145,6 +147,7 @@ try {
         $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii
 
         $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -rgroaddebug=$RoadDebug -unattended -nosplash -nosound -log -abslog=`"$journal`""
+        if ($Extra) { $arguments += " $Extra" }
         $processus = Start-Process -FilePath $editeur -ArgumentList $arguments -PassThru
         if (-not $processus.WaitForExit(30 * 60 * 1000)) {
             $processus.Kill()

@@ -8,6 +8,7 @@
 #include "RacingRoadSurface.h"
 #include "RacingSkidMarks.h"
 #include "RacingCapture.h"
+#include "RacingParticleTest.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -123,6 +124,7 @@ void ARacingGameMode::StartPlay()
 			World->SpawnActor<ARacingRoadSurface>();
 			World->SpawnActor<ARacingSkidMarks>();
 		}
+		if (ARacingParticleTest::IsRequested()) World->SpawnActor<ARacingParticleTest>();
 		if (HostForCapture)
 		{
 			ARacingCaptureDirector* Director = World->SpawnActor<ARacingCaptureDirector>();
