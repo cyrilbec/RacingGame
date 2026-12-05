@@ -32,6 +32,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - Prompt 02 : échecs « json » (empreinte daytona) et « architecture » (tailles de VehicleSimulator.Tires.cs et VehiclePackageDefinition.cs) déjà présents sur `main` ; acceptés par l'utilisateur.
 - Prompt 03 : dents appliquées au solveur (hauteur et normale ajoutées à `TrySampleTireContact`). GT3 R à 80 km/h : pic de charge à 74,0 Hz, 382 N = 13,6 % de la charge moyenne. Sans dents, piste identique au bit. `SolverRevision` 7 → 8.
 - Prompt 04 : relevé Sebring (lot 980-1220) : 2 bandes, 117,2 m, 639 triangles de dents, 84,0 m² dans [30 ; 85] (borne relevée par l'utilisateur) ; écart GLB / terrain.bin médiane 0,08 mm, p95 0,09 mm. `build_kerbs.py --frames` demande `artifacts/road-uv/sebring/road_frames.json` (produit par `--road-frames`).
+- Prompt 05 : `glb_edit.py` (restauration réversible, deux applications = mêmes octets), Sebring +76 286 triangles, 502 des 639 triangles d'origine retirés ; chaîne 18-25 s. Capture `bord-vibreurs` : aucun trou ni scintillement, GPU +0,3 ms au plus. Dents 8 mm non visibles sur les vues standard : à vérifier en jeu.
 - Prompt 03 : échec « host : gamehost » (`lock (` dans `LinkEndpoint.cs`, fichier non modifié) accepté comme préexistant par l'utilisateur, non vérifié par `git stash`.
 
 ## Prompts
@@ -40,7 +41,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - [Prompt 02 — Champ de dents : profil, lecture et chargement](prompt-02.md) — Fait
 - [Prompt 03 — Dents dans le solveur](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Relevé des vibreurs du lot](prompt-04.md) — Fait — dépend de 02
-- [Prompt 05 — Vibreurs visibles dans le GLB](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
+- [Prompt 05 — Vibreurs visibles dans le GLB](prompt-05.md) — Fait — dépend de 01, 04 — essai en jeu
 - [Prompt 06 — Bibliothèque d'objets de bord de piste](prompt-06.md) — À faire
 - [Prompt 07 — Placement des objets et retrait des originaux](prompt-07.md) — À faire — dépend de 05, 06
 - [Prompt 08 — Affichage Godot des objets](prompt-08.md) — À faire — dépend de 07 — essai en jeu
