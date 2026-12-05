@@ -39,6 +39,20 @@
       "up": 0.9917
     },
     {
+      "name": "SEBRING_KERBS_1",
+      "kind": "kerb",
+      "vertices": 21399,
+      "onRoad": 0.9864,
+      "up": 0.7252
+    },
+    {
+      "name": "SEBRING_KERBS_GREY_1",
+      "kind": "kerb",
+      "vertices": 335,
+      "onRoad": 1.0,
+      "up": 0.6806
+    },
+    {
       "name": "SEBRING_RUNOFFS_1",
       "kind": "road",
       "vertices": 8365,
