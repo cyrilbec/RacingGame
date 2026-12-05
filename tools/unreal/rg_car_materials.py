@@ -68,28 +68,83 @@ class Surface:
         right = vector(m, "CarRight", (0, 1, 0), 1500)
         up = vector(m, "CarUp", (0, 0, 1), 1700)
         position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1700, 1900)
+        # Empreinte du pixel en cm (fwidth de la position) ; nœuds DDX/DDY : le compilateur gère les étages sans dérivées.
+        ddx = rg.add(m, unreal.MaterialExpressionDDX, -1550, 2200)
+        ddy = rg.add(m, unreal.MaterialExpressionDDY, -1550, 2300)
+        rg.connect(position, "", ddx, "")
+        rg.connect(position, "", ddy, "")
+        self.footprint = rg.custom(m, "return length(abs(X) + abs(Y));", FLOAT1, [("X", ddx, ""), ("Y", ddy, "")], x=-1400, y=2200)
         relative = rg.add(m, unreal.MaterialExpressionSubtract, -1550, 1900)
         rg.connect(position, "", relative, "A")
         rg.connect(origin, "", relative, "B")
         normal = rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1700, 2100)
         uv = rg.custom(m, "return float2(0.5 + dot(Rel, Right) / 210.0, 0.5 - dot(Rel, Fwd) / 480.0);", FLOAT2,
                        [("Rel", relative, ""), ("Right", right, ""), ("Fwd", forward, "")], x=-1550, y=1500)
-        sample = texture(m, "FilmTex", NOIR, 1300, uv)
+        film = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1400, 1300)
+        film.set_editor_property("parameter_name", "FilmTex")
+        film.set_editor_property("texture", unreal.load_asset(NOIR))
         self.film = rg.custom(m, """float dedans = step(0.0, UV.x) * step(UV.x, 1.0) * step(0.0, UV.y) * step(UV.y, 1.0);
+float H = Texture2DSampleLevel(Film, FilmSampler, UV, 0).r;
 return smoothstep(0.02, 0.15, H) * dedans * step(0.2, dot(N, Up));""", FLOAT1,
-                              [("H", sample, "R"), ("UV", uv, ""), ("N", normal, ""), ("Up", up, "")], x=-1100, y=1500)
+                              [("Film", film, ""), ("UV", uv, ""), ("N", normal, ""), ("Up", up, "")], x=-1100, y=1500)
+        # Gouttes (CarSurfaceCommon.gdshaderinc, drop_offset, film actif) : pente du film × 6 dans le repère de la voiture,
+        # projetée sur le plan tangent, longueur ≤ 0,6, atténuée quand un pixel couvre plusieurs cellules de 1/60 m.
+        drop = rg.custom(m, """const float px = 1.0 / 256.0;
+float h = Texture2DSampleLevel(Film, FilmSampler, UV, 0).r;
+float hl = Texture2DSampleLevel(Film, FilmSampler, UV - float2(px, 0.0), 0).r;
+float hr = Texture2DSampleLevel(Film, FilmSampler, UV + float2(px, 0.0), 0).r;
+float hf = Texture2DSampleLevel(Film, FilmSampler, UV - float2(0.0, px), 0).r;
+float hb = Texture2DSampleLevel(Film, FilmSampler, UV + float2(0.0, px), 0).r;
+float dedans = step(0.0, UV.x) * step(UV.x, 1.0) * step(0.0, UV.y) * step(UV.y, 1.0);
+float fade = (1.0 - smoothstep(0.4, 1.0, Px * 0.6)) * smoothstep(0.02, 0.15, h) * dedans
+    * (1.0 - saturate(Dirt)) * step(0.2, dot(N, Up));
+float3 g = ((hl - hr) * Right - (hf - hb) * Fwd) * 6.0;
+g -= N * dot(g, N);
+g *= min(1.0, 0.6 / max(length(g), 1e-4));
+return fade * g;""", FLOAT3, [("Film", film, ""), ("UV", uv, ""), ("Px", self.footprint, ""), ("N", normal, ""), ("Up", up, ""),
+                               ("Right", right, ""), ("Fwd", forward, ""), ("Dirt", self.dirt, "")], x=-1100, y=1800)
+        self.drop = rg.add(m, unreal.MaterialExpressionTransform, -800, 1800)
+        self.drop.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
+        self.drop.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+        rg.connect(drop, "", self.drop, "")
 
-    def color(self, source, y, darken=True):
-        code = "float3 c = lerp(C, float3(0.23, 0.2, 0.16), saturate(Dirt) * 0.6);\n"
-        code += "return c * (1.0 - 0.25 * Film);" if darken else "return c;"
-        entrees = [("C", source, ""), ("Dirt", self.dirt, "")]
-        if darken:
-            entrees.append(("Film", self.film, ""))
+    def normal(self, tangent_normal=None, sortie="RGB", y=-900):
+        """Normale tangente + décalage des gouttes, normalisée (Godot : normalize(nrm + drop))."""
+        entrees = [("D", self.drop, "")]
+        if tangent_normal is not None:
+            entrees.insert(0, ("N", tangent_normal, sortie))
+        code = "return normalize(N + D);" if tangent_normal is not None else "return normalize(float3(0.0, 0.0, 1.0) + D);"
+        return rg.custom(self.m, code, FLOAT3, entrees, x=-500, y=y)
+
+    # Saleté : portage de CarSurface.gdshaderinc et CarGlass.gdshader (client Godot). Eau = max(Wet, Film).
+
+    def color(self, source, y, darken=True, dirt_weight=0.7):
+        """Saleté claire à sec, sombre mouillée ; film : −25 % partout ; mouillé seul : −25 % · saleté² (zones sans vernis ni métal)."""
+        code = """float k = saturate(Dirt);
+float3 tone = lerp(float3(0.42, 0.38, 0.32), float3(0.18, 0.15, 0.11), saturate(max(Wet, Film)));
+float3 c = lerp(C, tone, k * DirtWeight);
+""".replace("DirtWeight", str(dirt_weight))
+        code += "return c * (1.0 - 0.25 * max(Film, Wet * k * k));" if darken else "return c;"
+        entrees = [("C", source, ""), ("Dirt", self.dirt, ""), ("Wet", self.wet, ""), ("Film", self.film, "")]
         return rg.custom(self.m, code, FLOAT3, entrees, x=-700, y=y)
 
-    def rough(self, source, y):
-        return rg.custom(self.m, "return lerp(lerp(R, 0.8, saturate(Dirt)), 0.05, saturate(max(Wet, Film)));", FLOAT1,
+    def rough(self, source, y, dirt_dry=0.85, dirt_wet=0.45, halving=0.5):
+        """Propre : lissé par l'eau (0,05). Sale : 0,85 à sec ; mouillé 0,45 puis r · (1 − 0,5 · eau)."""
+        code = """float w = saturate(max(Wet, Film));
+return lerp(lerp(R, 0.05, w), lerp(DirtDry, DirtWet, w) * (1.0 - Halving * w), saturate(Dirt));"""
+        code = code.replace("DirtDry", str(dirt_dry)).replace("DirtWet", str(dirt_wet)).replace("Halving", str(halving))
+        return rg.custom(self.m, code, FLOAT1,
                          [("R", source, ""), ("Dirt", self.dirt, ""), ("Wet", self.wet, ""), ("Film", self.film, "")], x=-700, y=y)
+
+    def coat_rough(self, source, y):
+        """Vernis : lissé à 0,02 par l'eau (CarSurface.gdshaderinc : clearcoat_r = mix(clearcoat_r, 0.02, wet))."""
+        return rg.custom(self.m, "return lerp(R, 0.02, saturate(max(Wet, Film)));", FLOAT1,
+                         [("R", source, ""), ("Wet", self.wet, ""), ("Film", self.film, "")], x=-700, y=y)
+
+    def uncovered(self, source, y):
+        """source · (1 − saleté) : la saleté n'est ni métallique ni vernie (Godot : m, coat *= 1 − dirt)."""
+        return rg.custom(self.m, "return V * (1.0 - saturate(Dirt));", FLOAT1,
+                         [("V", source, ""), ("Dirt", self.dirt, "")], x=-550, y=y)
 
 
 def base_color(m, y=-600):
@@ -125,29 +180,31 @@ def slab(m, x, y, entrees):
     return node
 
 
-def metal_slab(m, color, metallic, rough, extra=()):
-    """Slab opaque avec normale importée ; branche aussi l'occlusion importée."""
+def metal_slab(m, s, color, metallic, rough, extra=()):
+    """Slab opaque avec normale importée et gouttes du film ; branche aussi l'occlusion importée."""
     conversion = rg.add(m, unreal.MaterialExpressionSubstrateMetalnessToDiffuseAlbedoF0, -350, -400)
     rg.connect(color, "", conversion, "BaseColor")
-    rg.connect(metallic, "", conversion, "Metallic")
-    normal = texture(m, "NormalTexture", NORMALE, -900)
+    rg.connect(s.uncovered(metallic, -300), "", conversion, "Metallic")
+    normal = s.normal(texture(m, "NormalTexture", NORMALE, -900))
     occlusion = texture(m, "OcclusionTexture", BLANC, -1100)
     rg.connect_property(occlusion, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
-    entrees = [("Diffuse Albedo", conversion, "DiffuseAlbedo"), ("F0", conversion, "F0"), ("Roughness", rough, ""), ("Normal", normal, "RGB")]
+    entrees = [("Diffuse Albedo", conversion, "DiffuseAlbedo"), ("F0", conversion, "F0"), ("Roughness", rough, ""), ("Normal", normal, "")]
     return slab(m, 0, -200, entrees + list(extra))
 
 
 def clear_coat(m, surface, base):
     """Couche verticale fine : vernis de rugosité 0,03, IOR 1,5, épaisseur 0,05 mm (0,005 cm)."""
-    f0 = constant(m, 0.04, 500)
+    f0 = surface.uncovered(constant(m, 0.04, 500), 500)
     albedo = constant(m, 0.0, 600)
-    rough = surface.rough(scalar(m, "CoatRoughness", 0.03, -1300), 700)
+    rough = surface.coat_rough(scalar(m, "CoatRoughness", 0.03, -1300), 700)
     transmittance = constant(m, 0.99, 900)
     thickness = constant(m, 0.005, 1000)
     mfp = rg.add(m, unreal.MaterialExpressionSubstrateTransmittanceToMFP, -350, 900)
     rg.connect(transmittance, "", mfp, "TransmittanceColor")
     rg.connect(thickness, "", mfp, "Thickness")
-    top = slab(m, 0, 600, [("Diffuse Albedo", albedo, ""), ("F0", f0, ""), ("Roughness", rough, ""), ("SSS MFP", mfp, "MFP")])
+    # Les gouttes sont sur le vernis : sa normale porte aussi leur décalage.
+    top = slab(m, 0, 600, [("Diffuse Albedo", albedo, ""), ("F0", f0, ""), ("Roughness", rough, ""), ("SSS MFP", mfp, "MFP"),
+                           ("Normal", surface.normal(y=800), "")])
     layer = rg.add(m, unreal.MaterialExpressionSubstrateVerticalLayering, 300, 200)
     rg.connect(top, "", layer, "Top")
     rg.connect(base, "", layer, "Bottom")
@@ -163,25 +220,28 @@ def build_paint(m, s):
     color = s.color(base_color(m), -600)
     rough = s.rough(scalar(m, "BaseRoughness", 0.35, 0), 0)
     density = scalar(m, "FlakeDensity", 0.6, 200)
-    size = scalar(m, "FlakeSize", 0.1, 300)
+    size = scalar(m, "FlakeSize", 0.001, 300)
     coords = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1400, 200)
-    glint_density = rg.custom(m, "return lerp(D, 1.0, saturate(Dirt));", FLOAT1,  # 1 = aucune paillette
-                              [("D", density, ""), ("Dirt", s.dirt, "")], x=-700, y=200)
+    # 1 = aucune paillette. Comme Godot (CarSurface.gdshaderinc, flakes) : cellules de 1/900 m, paillettes effacées quand
+    # un pixel couvre plusieurs cellules ; sinon la brillance clairsemée et sa réflectivité réduite (F0 · densité) assombrissent.
+    glint_density = rg.custom(m, """float loin = smoothstep(0.4, 1.0, Px * 9.0);
+return lerp(lerp(D, 1.0, loin), 1.0, saturate(Dirt));""", FLOAT1,
+                              [("D", density, ""), ("Dirt", s.dirt, ""), ("Px", s.footprint, "")], x=-700, y=200)
     glint_uv = rg.custom(m, "return UV / max(Size, 0.0001);", FLOAT2, [("UV", coords, ""), ("Size", size, "")], x=-700, y=300)
-    base = metal_slab(m, color, constant(m, 1.0, -100), rough, [("Glint Density", glint_density, ""), ("Glint UVs", glint_uv, "")])
+    base = metal_slab(m, s, color, constant(m, 1.0, -100), rough, [("Glint Density", glint_density, ""), ("Glint UVs", glint_uv, "")])
     front(clear_coat(m, s, base))
 
 
 def build_carbon(m, s):
     metallic, roughness = metallic_roughness(m, 0.0, 0.35)
-    base = metal_slab(m, s.color(base_color(m), -600), metallic, s.rough(roughness, 0),
+    base = metal_slab(m, s, s.color(base_color(m), -600), metallic, s.rough(roughness, 0),
                       [("Anisotropy", scalar(m, "Anisotropy", 0.6, -1500), "")])
     front(clear_coat(m, s, base))
 
 
 def build_metal(m, s):
     rough = s.rough(scalar(m, "BaseRoughness", 0.25, 0), 0)
-    front(metal_slab(m, s.color(base_color(m), -600), constant(m, 1.0, -100), rough))
+    front(metal_slab(m, s, s.color(base_color(m), -600), constant(m, 1.0, -100), rough))
 
 
 def build_rim(m, s):
@@ -190,7 +250,7 @@ def build_rim(m, s):
                       [("C", base_color(m), ""), ("Dust", dust, "")], x=-850, y=-500)
     dusty_rough = rg.custom(m, "return lerp(R, 0.7, saturate(Dust) * 0.7);", FLOAT1,
                             [("R", scalar(m, "BaseRoughness", 0.2, 0), ""), ("Dust", dust, "")], x=-850, y=0)
-    front(metal_slab(m, s.color(dusty, -600), constant(m, 1.0, -100), s.rough(dusty_rough, 0)))
+    front(metal_slab(m, s, s.color(dusty, -600), constant(m, 1.0, -100), s.rough(dusty_rough, 0)))
 
 
 def build_disc(m, s):
@@ -198,12 +258,12 @@ def build_disc(m, s):
     energy = scalar(m, "GlowEnergy", 0.0, 600)
     emissive = rg.custom(m, "return C * E;", FLOAT3, [("C", glow, ""), ("E", energy, "")], x=-700, y=500)
     rough = s.rough(scalar(m, "BaseRoughness", 0.35, 0), 0)
-    front(metal_slab(m, s.color(base_color(m), -600), constant(m, 1.0, -100), rough, [("Emissive Color", emissive, "")]))
+    front(metal_slab(m, s, s.color(base_color(m), -600), constant(m, 1.0, -100), rough, [("Emissive Color", emissive, "")]))
 
 
 def build_trim(m, s):
     metallic, roughness = metallic_roughness(m, 0.0, 0.6)
-    front(metal_slab(m, s.color(base_color(m), -600), metallic, s.rough(roughness, 0), [("Emissive Color", emission(m), "")]))
+    front(metal_slab(m, s, s.color(base_color(m), -600), metallic, s.rough(roughness, 0), [("Emissive Color", emission(m), "")]))
 
 
 def build_glass(m, s, emissive=False):
@@ -215,16 +275,16 @@ def build_glass(m, s, emissive=False):
     opacity = scalar(m, "Opacity", 0.15, -1100)
     cover = rg.custom(m, "return saturate(max(O, saturate(Dirt) * 0.55));", FLOAT1,
                       [("O", opacity, ""), ("Dirt", s.dirt, "")], x=-700, y=-900)
-    color = s.color(base_color(m), -600, darken=False)
+    color = s.color(base_color(m), -600, darken=False, dirt_weight=0.6)
     diffuse = rg.custom(m, "return C * A;", FLOAT3, [("C", color, ""), ("A", cover, "")], x=-350, y=-600)
     transmitted = rg.custom(m, "return T * (1.0 - A);", FLOAT3, [("T", tint, ""), ("A", cover, "")], x=-700, y=-750)
     mfp = rg.add(m, unreal.MaterialExpressionSubstrateTransmittanceToMFP, -350, -750)
     rg.connect(transmitted, "", mfp, "TransmittanceColor")
     f0 = rg.custom(m, "float r = (Ior - 1.0) / (Ior + 1.0); return r * r;", FLOAT1,
                    [("Ior", scalar(m, "IOR", 1.52, -1300), "")], x=-700, y=-300)
-    normal = texture(m, "NormalTexture", NORMALE, -100)
-    rough = s.rough(scalar(m, "BaseRoughness", 0.02, 100), 100)
-    entrees = [("Diffuse Albedo", diffuse, ""), ("F0", f0, ""), ("Roughness", rough, ""), ("Normal", normal, "RGB"), ("SSS MFP", mfp, "MFP")]
+    normal = s.normal(texture(m, "NormalTexture", NORMALE, -100), y=-100)
+    rough = s.rough(scalar(m, "BaseRoughness", 0.02, 100), 100, dirt_dry=0.6, dirt_wet=0.6, halving=0.0)
+    entrees = [("Diffuse Albedo", diffuse, ""), ("F0", f0, ""), ("Roughness", rough, ""), ("Normal", normal, ""), ("SSS MFP", mfp, "MFP")]
     if emissive:
         entrees.append(("Emissive Color", emission(m), ""))
     front(slab(m, 0, -200, entrees))
@@ -257,8 +317,41 @@ def verify(name, attendus):
     return not manquants and instructions > 0
 
 
+def build_water_film_step():
+    """Un pas du film d'eau (portage de WaterFilmStep.gdshader) : lit PrevFilm, écrit l'épaisseur 0-1. Gains 0,25 / 0,6 / 0,15."""
+    nom = "M_RgCarWaterFilmStep"
+    # Surface non éclairée : sortie émissive écrite telle quelle dans la cible de rendu.
+    m = rg.create_material(nom, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    prev = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -900, -300)
+    prev.set_editor_property("parameter_name", "PrevFilm")
+    prev.set_editor_property("texture", unreal.load_asset(NOIR))
+    rain = scalar(m, "Rain", 0.0, 0)
+    accel = vector(m, "Accel", (0, 0, 0), 200)
+    dt = scalar(m, "Dt", 0.0166, 400)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -900, 600)
+    step = rg.custom(m, """// v = 0 avant, u = 0 gauche ; Accel : x latérale (droite), y longitudinale (avant), m/s².
+float2 p = UV - 0.6 * Dt * float2(-Accel.x, Accel.y);
+const float t = 1.0 / 256.0;
+float film = Texture2DSampleLevel(Prev, PrevSampler, p, 0).r;
+float avg = 0.25 * (Texture2DSampleLevel(Prev, PrevSampler, p + float2(t, 0), 0).r + Texture2DSampleLevel(Prev, PrevSampler, p - float2(t, 0), 0).r
+    + Texture2DSampleLevel(Prev, PrevSampler, p + float2(0, t), 0).r + Texture2DSampleLevel(Prev, PrevSampler, p - float2(0, t), 0).r);
+film = lerp(film, avg, 0.15);
+if (film < 0.0008) film *= pow(0.97, Dt);
+film += saturate(Rain) * 0.25 * Dt;
+return saturate(film);""", FLOAT1,
+                     [("Prev", prev, ""), ("UV", uv, ""), ("Accel", accel, ""), ("Dt", dt, ""), ("Rain", rain, "")], x=-350, y=0)
+    rg.connect_property(step, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    if not rg.finish(m):
+        return False
+    noms = {str(n) for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)) for n in lst}
+    manquants = [n for n in ("PrevFilm", "Rain", "Accel", "Dt") if n not in noms]
+    rg.log(f"{nom} instructions={MEL.get_statistics(m).num_pixel_shader_instructions} manquants={','.join(manquants) or 'aucun'}")
+    return not manquants
+
+
 def build_all():
-    ok = True
+    ok = build_water_film_step()
     for name, build, attendus in MAITRES:
         m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
         build(m, Surface(m))

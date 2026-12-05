@@ -20,7 +20,13 @@
 | `lampLens` | `M_RgCarLens` | Comme le verre, émission conservée depuis l'instance importée |
 | `trim` | `M_RgCarTrim` | Base importée, rugosité importée |
 
-Communs à tous les maîtres : paramètres `Dirt` (0-1), `Wet` (0-1), `FilmTex` (texture du film d'eau) : saleté = `lerp(couleur, (0,23 ; 0,2 ; 0,16), Dirt · 0,6)`, rugosité `lerp(r, 0,8, Dirt)` ; eau = rugosité `lerp(r, 0,05, max(Wet, film))`, couleur `·(1 − 0,25·film)` (sauf verre).
+Communs à tous les maîtres : paramètres `Dirt` (0-1), `Wet` (0-1), `FilmTex` (texture du film d'eau). Notations : `d` = `Dirt`, `e` = `max(Wet, film)`.
+
+- Eau sur le propre : rugosité `lerp(r, 0,05, e)` (vernis : `lerp(r, 0,02, e)`), couleur `·(1 − 0,25·film)` (sauf verre).
+- Saleté, portée de `CarSurface.gdshaderinc` (prompt 06, décision utilisateur) : couleur `lerp(couleur, lerp((0,42 ; 0,38 ; 0,32), (0,18 ; 0,15 ; 0,11), e), 0,7·d)·(1 − 0,25·max(film, Wet·d²))` ; métallique et F0 du vernis `·(1 − d)` ; rugosité `lerp(propre, lerp(0,85, 0,45, e)·(1 − 0,5·e), d)`.
+- Saleté du verre (`CarGlass.gdshader`) : mêmes teintes, poids 0,6·d, rugosité `lerp(propre, 0,6, d)`, sans assombrissement de film.
+- Gouttes : normale décalée de la pente du film (×6, longueur ≤ 0,6, atténuée par `1 − d` et à distance), sur la base et le vernis. Paillettes : `FlakeSize` 0,001, effacées quand un pixel couvre plusieurs cellules.
+- Comparaison pluie contre sec : à saleté égale (même `-Dirt`) ; seules les zones sales doivent s'assombrir.
 
 ## Re-parentage à l'import (`tools/unreal/import_content.py`)
 
@@ -32,4 +38,4 @@ Portage de `VehicleSurfaceState.cs` (l.65-113, saleté, mouillé, poussière de 
 
 ## Film d'eau (`Source/RacingGame/RacingCarWaterFilm.h/.cpp`)
 
-Portage de `WaterFilm.cs` et `WaterFilmStep.gdshader` : deux cibles de rendu 256² (R16F) en alternance, matériau `M_RgCarWaterFilmStep` (domaine interface utilisateur ou cible de rendu) appliqué par `UKismetRenderingLibrary::DrawMaterialToRenderTarget`. Paramètres : pluie, accélération (m/s², repère de la voiture), pas `min(Dt, 1/30)`. Gains 0,25, 0,6, 0,15, décroissance 0,97^dt sous 0,8 mm. Même canal UV que Godot (lu dans `WaterFilm.cs`). `FilmTex` = cible courante.
+Portage de `WaterFilm.cs` et `WaterFilmStep.gdshader` : deux cibles de rendu 256² (R16F) en alternance, matériau `M_RgCarWaterFilmStep` (surface non éclairée) appliqué par `UKismetRenderingLibrary::DrawMaterialToRenderTarget`. Paramètres : pluie, accélération (m/s², repère de la voiture), pas `min(Dt, 1/30)`. Gains 0,25, 0,6, 0,15, décroissance 0,97^dt sous 0,8 mm. Même canal UV que Godot (lu dans `WaterFilm.cs`). `FilmTex` = cible courante.

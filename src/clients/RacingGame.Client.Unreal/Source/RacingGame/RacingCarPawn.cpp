@@ -274,6 +274,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	};
 	for (const FString& Name : Order) Create(Name);
 	CreateSurfaceMaterials();
+	WaterFilm.Create(this);
 
 	bBuilt = true;
 	ApplyLayout(FVector::ZeroVector);
@@ -340,6 +341,23 @@ void ARacingCarPawn::PushSurfaceState()
 {
 	static const FName DirtName(TEXT("Dirt")), WetName(TEXT("Wet")), DustName(TEXT("BrakeDust")), ColorName(TEXT("GlowColor")), EnergyName(TEXT("GlowEnergy"));
 	const float Dirt = IsFinite(ForcedDirt) ? FMath::Clamp(ForcedDirt, 0.f, 1.f) : Surface.DirtLevel();
+	// Repère de la projection du film (vue de dessus), comme Godot : centre des quatre roues et axes de la caisse.
+	static const FName FilmName(TEXT("FilmTex")), OriginName(TEXT("CarOrigin")), ForwardName(TEXT("CarForward")), RightName(TEXT("CarRight")), UpName(TEXT("CarUp"));
+	UTexture* Film = WaterFilm.Texture();
+	if (Film && bBuilt)
+	{
+		const FLinearColor Origin((GetWheelCenter(0) + GetWheelCenter(1) + GetWheelCenter(2) + GetWheelCenter(3)) * 0.25);
+		const FLinearColor Forward(GetActorForwardVector()), Right(GetActorRightVector()), Up(GetActorUpVector());
+		for (const TArray<TObjectPtr<UMaterialInstanceDynamic>>* List : { &BodyMaterials, &RimMaterials })
+			for (UMaterialInstanceDynamic* Material : *List)
+			{
+				Material->SetTextureParameterValue(FilmName, Film);
+				Material->SetVectorParameterValue(OriginName, Origin);
+				Material->SetVectorParameterValue(ForwardName, Forward);
+				Material->SetVectorParameterValue(RightName, Right);
+				Material->SetVectorParameterValue(UpName, Up);
+			}
+	}
 	for (UMaterialInstanceDynamic* Material : BodyMaterials)
 	{
 		Material->SetScalarParameterValue(DirtName, Dirt);
@@ -388,7 +406,11 @@ void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
 void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 {
 	// Image revenue en arrière (nouveau départ) : voiture propre.
-	if (View.tick < LastTick) Surface.Reset();
+	if (View.tick < LastTick)
+	{
+		Surface.Reset();
+		WaterFilm.Reset(this);
+	}
 	LastTick = View.tick;
 	SpeedKmh = View.dynamics.speed_mps * 3.6f;
 	if (!bBuilt) return;
@@ -441,6 +463,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	}
 
 	Surface.Step(View, Dt);
+	WaterFilm.Step(this, View, Dt);
 	PushSurfaceState();
 
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).

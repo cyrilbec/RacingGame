@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "RacingCarSurface.h"
+#include "RacingCarWaterFilm.h"
 #include "RacingHostApi.h"
 #include "RacingCarPawn.generated.h"
 
@@ -76,6 +77,7 @@ private:
 	TArray<int32> DiscWheels;   // roue de chaque entrée de DiscMaterials
 
 	FRacingCarSurfaceState Surface;
+	UPROPERTY() FRacingCarWaterFilm WaterFilm;
 	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
 
 	bool bCameraOverride = false;
