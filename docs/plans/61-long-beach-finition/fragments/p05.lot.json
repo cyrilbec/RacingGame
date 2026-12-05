@@ -1,0 +1,13 @@
+{
+  "objects": {
+    "stationStart": 0,
+    "stationEnd": 3200,
+    "families": {
+      "BARR_LB_CATCHFENCE_001_DIFF": "pole",
+      "OBJ_LB_FIREHYDRANT_001_DIFF": "hydrant",
+      "OBJ_SECA_LIGHTPOLEA_DIFF": "street_lamp",
+      "OBJ_SECA_LIGHTPOLEB_DIFF": "street_lamp",
+      "OBJ_LB_LIGHTPOLEB_DIFF": "traffic_light"
+    }
+  }
+}

@@ -164,6 +164,38 @@
         45,
         130
       ]
+    },
+    {
+      "id": "street_lamp",
+      "file": "street_lamp/street_lamp.glb",
+      "lodMeters": [
+        60,
+        200
+      ]
+    },
+    {
+      "id": "pole",
+      "file": "pole/pole.glb",
+      "lodMeters": [
+        30,
+        90
+      ]
+    },
+    {
+      "id": "traffic_light",
+      "file": "traffic_light/traffic_light.glb",
+      "lodMeters": [
+        50,
+        150
+      ]
+    },
+    {
+      "id": "hydrant",
+      "file": "hydrant/hydrant.glb",
+      "lodMeters": [
+        20,
+        60
+      ]
     }
   ]
 }

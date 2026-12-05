@@ -156,3 +156,31 @@ Aucune ressource externe : géométrie et textures sont générées par `tools/c
 | person_marshal_b/person_marshal_b_body_albedo.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | person_marshal_b/person_marshal_b_body_n.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | person_marshal_b/person_marshal_b_body_r.png | texture procédurale (bruit périodique, graine fixe, chiffres dessinés), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp.glb | maillage généré par tools/content/blender/trackside/furniture.py | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp_metal_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp_metal_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp_metal_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp_lens_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp_lens_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| street_lamp/street_lamp_lens_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| pole/pole.glb | maillage généré par tools/content/blender/trackside/furniture.py | CC0 (œuvre du projet) | 2026-12-05 |
+| pole/pole_metal_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| pole/pole_metal_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| pole/pole_metal_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light.glb | maillage généré par tools/content/blender/trackside/furniture.py | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_body_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_body_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_body_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_red_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_red_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_red_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_amber_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_amber_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_amber_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_green_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_green_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| traffic_light/traffic_light_green_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| hydrant/hydrant.glb | maillage généré par tools/content/blender/trackside/furniture.py | CC0 (œuvre du projet) | 2026-12-05 |
+| hydrant/hydrant_body_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| hydrant/hydrant_body_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| hydrant/hydrant_body_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
