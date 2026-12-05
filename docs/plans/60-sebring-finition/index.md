@@ -54,7 +54,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 28 : `hotel_t7` généré (35 251 / 4 875 / 513 triangles, 6 matériaux, emprise 61,2 × 106,6 m, hauteur 15 m) ; `test_hotel_t7.py` et `test_place_objects.py` OK. Écarts : `build.py --preview` plante (préexistant, `tyre_stack` hors planche), 18 PNG de `hotel_t7` sans `.import` à importer au prompt 29 ; toits en pyramide qui se chevauchent un peu.
 - Prompt 29 : `hotel_t7` posé (5 558 triangles retirés, relevé exact), 9 palmiers, dallage d'entrée ; gpu_ms `hotel` 16,40 (≤ 16,7) ; `verify_trackside.gd` et `verify-vegetation.ps1` PASS sur les 4 circuits. Réserve : à 150 m, les arcades de l'original sont perdues. Essais en jeu restants : hôtel en approche de l'épingle, transitions 150 et 400 m, dallage et palmiers, vitres sous la pluie.
 - Prompt 29 à voir : `architecture` échoue sur la taille de fichiers (préexistant).
-- Prompt 16 (bloqué, information manquante) : captures `sf-mi` et `sf-mi-mouille` produites (3440×1440, Haut). gpu_ms sec : tour12 11,87, paddock 11,38, public 11,44, hôtel 16,61 ; mouillé : tour11 15,69, hôtel 17,33 (au-dessus de 16,7). Avis de l'utilisateur attendu sur les captures et essai en jeu (992 GT3 R, Sebring : vibreurs, béton, hôtel, pneus, herbe, pluie).
+- Prompt 16 validé par l'utilisateur (hôtel au-dessus de 16,7 ms accepté pour l'instant ; essai en jeu à suivre) : captures `sf-mi` et `sf-mi-mouille` produites (3440×1440, Haut). gpu_ms sec : tour12 11,87, paddock 11,38, public 11,44, hôtel 16,61 ; mouillé : tour11 15,69, hôtel 17,33 (au-dessus de 16,7). Avis de l'utilisateur attendu sur les captures et essai en jeu (992 GT3 R, Sebring : vibreurs, béton, hôtel, pneus, herbe, pluie).
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -76,7 +76,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 15 — Pont, stands et murs](prompt-15.md) — Fait — dépend de 01, 14
 - [Prompt 28 — Hôtel de l'épingle : relevé et modèle](prompt-28.md) — Fait — dépend de 01
 - [Prompt 29 — Hôtel de l'épingle : pose et abords](prompt-29.md) — Fait — dépend de 06, 14, 28 — essai en jeu
-- [Prompt 16 — Point visuel de mi-plan](prompt-16.md) — À faire — dépend de 03, 06, 10, 12, 13, 15, 29 — essai en jeu
+- [Prompt 16 — Point visuel de mi-plan](prompt-16.md) — Fait — dépend de 03, 06, 10, 12, 13, 15, 29 — essai en jeu
 - [Prompt 17 — Véhicules du paddock](prompt-17.md) — À faire — dépend de 16
 - [Prompt 18 — Bibliothèque d'ambiance](prompt-18.md) — À faire — dépend de 16
 - [Prompt 19 — Placement : camping, postes et panneaux](prompt-19.md) — À faire — dépend de 18
