@@ -2,8 +2,7 @@
 #include "RacingCarModel.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
-#include "Components/StaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
+#include "Components/MeshComponent.h"
 
 using namespace RacingCarModel;
 
@@ -122,13 +121,8 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 		USceneComponent* Component = nullptr;
 		if (!Entry->MeshPath.IsEmpty())
 		{
-			if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Entry->MeshPath))
-			{
-				UStaticMeshComponent* MeshComponent = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Mesh_%d"), Meshes++));
-				MeshComponent->SetStaticMesh(Mesh);
-				MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Component = MeshComponent;
-			}
+			Component = NewMeshComponent(this, *Entry, *FString::Printf(TEXT("Mesh_%d"), Meshes));
+			if (Component) ++Meshes;
 			else ++Missing;
 		}
 		if (!Component) Component = NewObject<USceneComponent>(this);

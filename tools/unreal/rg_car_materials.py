@@ -611,5 +611,8 @@ def build_all():
     for name, build, attendus in MAITRES:
         m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
         build(m, Surface(m))
+        # Panneaux deformables (maillages squelettiques a cibles dmg_*) : sans ces drapeaux, repli sur le materiau par defaut en jeu.
+        m.set_editor_property("used_with_skeletal_mesh", True)
+        m.set_editor_property("used_with_morph_targets", True)
         ok = rg.finish(m) and verify(name, attendus) and ok
     return ok

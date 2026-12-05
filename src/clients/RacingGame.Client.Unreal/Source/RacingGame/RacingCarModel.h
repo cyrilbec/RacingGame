@@ -4,6 +4,7 @@
 #include <string>
 #include <unordered_map>
 
+class UMeshComponent;
 class USceneComponent;
 
 /** Lecture du manifeste nodes.json d'un véhicule importé (tools/unreal/import_content.py), commune au joueur et aux adversaires. */
@@ -14,6 +15,7 @@ namespace RacingCarModel
 		FString Parent;          // vide = sans parent
 		FTransform Local;        // transformation locale, repère Unreal (cm)
 		FString MeshPath;        // vide = sans maillage
+		bool bSkeletal = false;  // "kind": "skeletal" : maillage squelettique à cibles dmg_<zone>
 		USceneComponent* Component = nullptr;
 	};
 
@@ -27,4 +29,10 @@ namespace RacingCarModel
 	bool LoadNodes(const FString& VehicleId, FNodeMap& Out, TArray<FString>& Order);
 	/** Transformation d'un nœud dans le repère du modèle (chaîne des parents de nodes.json). */
 	FTransform ModelTransform(const FNodeMap& Nodes, const FString& Name, int32 Depth = 0);
+	/** Boîte locale du maillage du nœud, des deux sortes ; faux sans maillage ou asset introuvable. Charge l'asset. */
+	bool MeshBox(const FNodeEntry& Entry, FBox& Out);
+	/** Boîte locale du maillage d'un composant, statique ou squelettique ; faux pour tout autre composant. */
+	bool ComponentMeshBox(const USceneComponent* Component, FBox& Out);
+	/** Composant de maillage du nœud (statique ou squelettique), sans collision ni attache ; nul si l'asset est introuvable. */
+	UMeshComponent* NewMeshComponent(UObject* Owner, const FNodeEntry& Entry, FName Name);
 }

@@ -70,9 +70,8 @@ bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_
 	FBox AllBox(ForceInit);
 	for (const FString& Name : Order)
 	{
-		const FString& MeshPath = Nodes[Key(Name)].MeshPath;
-		const UStaticMesh* Mesh = MeshPath.IsEmpty() ? nullptr : LoadObject<UStaticMesh>(nullptr, *MeshPath);
-		if (Mesh) AllBox += Mesh->GetBoundingBox().TransformBy(ModelTransform(Nodes, Name));
+		FBox Box;
+		if (MeshBox(Nodes[Key(Name)], Box)) AllBox += Box.TransformBy(ModelTransform(Nodes, Name));
 	}
 	RacingTscn::FScene Scene;
 	double Factor = 0.0;
@@ -210,7 +209,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		Spin[i]->RegisterComponent();
 	}
 
-	int32 MissingMeshes = 0;
+	int32 MissingMeshes = 0, SkeletalMeshes = 0;
 	// Création parents d'abord (récursif) ; une roue va sous Spin avec sa position annulée, son étrier sous Steering.
 	TFunction<USceneComponent*(const FString&)> Create = [&](const FString& Name) -> USceneComponent*
 	{
@@ -246,15 +245,9 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		USceneComponent* Component = nullptr;
 		if (!Entry->MeshPath.IsEmpty())
 		{
-			UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Entry->MeshPath);
-			if (Mesh)
-			{
-				UStaticMeshComponent* MeshComponent = NewObject<UStaticMeshComponent>(this, *FString::Printf(TEXT("Mesh_%d_%s"), NodeComponents.Num(), *Name));
-				MeshComponent->SetStaticMesh(Mesh);
-				MeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Component = MeshComponent;
-			}
-			else ++MissingMeshes;
+			Component = NewMeshComponent(this, *Entry, *FString::Printf(TEXT("Mesh_%d_%s"), NodeComponents.Num(), *Name));
+			if (!Component) ++MissingMeshes;
+			else if (Entry->bSkeletal) ++SkeletalMeshes;
 		}
 		if (!Component) Component = NewObject<USceneComponent>(this, *FString::Printf(TEXT("Node_%d_%s"), NodeComponents.Num(), *Name));
 		Component->SetMobility(EComponentMobility::Movable);
@@ -327,9 +320,9 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	FBox AllBox(ForceInit);
 	for (const FString& Name : Order)
 	{
-		const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Nodes[Key(Name)].Component);
-		if (!Mesh || !Mesh->GetStaticMesh()) continue;
-		const FBox Box = Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(ModelTransform(Nodes, Name));
+		FBox Box;
+		if (!ComponentMeshBox(Nodes[Key(Name)].Component, Box)) continue;
+		Box = Box.TransformBy(ModelTransform(Nodes, Name));
 		AllBox += Box;
 		if (!UnderWheel(Name)) BodyBoxModelCm += Box;
 	}
@@ -386,9 +379,9 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const FString Name = UTF8_TO_TCHAR(Visual->side_mirrors[i] ? Visual->side_mirrors[i] : "");
 			const auto Found = Nodes.find(Key(Name));
 			if (Name.IsEmpty() || Found == Nodes.end()) continue;
-			const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Found->second.Component);
 			const FTransform T = ModelTransform(Nodes, Name);
-			const FVector Center = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(T).GetCenter() : T.GetLocation();
+			FBox Box;
+			const FVector Center = ComponentMeshBox(Found->second.Component, Box) ? Box.TransformBy(T).GetCenter() : T.GetLocation();
 			const bool bIsLeft = Center.Y < ModelAxleMidpointCm.Y;
 			MirrorModelCm[bIsLeft ? 0 : 1] = Center;
 			(bIsLeft ? bLeft : bRight) = true;
@@ -399,8 +392,8 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	bBuilt = true;
 	ApplyLayout(FVector::ZeroVector);
 	bLayoutApplied = false;   // refait à la première image (centre de masse publié)
-	UE_LOG(LogRacingHost, Log, TEXT("Voiture construite : %d lus, %d noeuds, %d maillages introuvables, echelle modele (%.4f, %.4f)"),
-		static_cast<int32>(Nodes.size()), NodeComponents.Num(), MissingMeshes, ModelScale.X, ModelScale.Y);
+	UE_LOG(LogRacingHost, Log, TEXT("Voiture construite : %d lus, %d noeuds, %d maillages squelettiques, %d maillages introuvables, echelle modele (%.4f, %.4f)"),
+		static_cast<int32>(Nodes.size()), NodeComponents.Num(), SkeletalMeshes, MissingMeshes, ModelScale.X, ModelScale.Y);
 	return true;
 }
 
@@ -424,7 +417,7 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 	int32 CabinMeshes = 0, CabinOtherSlots = 0;
 	for (USceneComponent* Node : NodeComponents)
 	{
-		UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Node);
+		UMeshComponent* Mesh = Cast<UMeshComponent>(Node);
 		if (!Mesh) continue;
 		int32 Wheel = INDEX_NONE;
 		for (const USceneComponent* P = Mesh->GetAttachParent(); P && Wheel == INDEX_NONE; P = P->GetAttachParent())
@@ -748,7 +741,7 @@ bool ARacingCarPawn::GetCenterMirrorBox(FBox& Out) const
 	Parts.Add(CenterMirrorNode);
 	Out = FBox(ForceInit);
 	for (const USceneComponent* Part : Parts)
-		if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Part)) Out += Mesh->Bounds.GetBox();
+		if (const UMeshComponent* Mesh = Cast<UMeshComponent>(Part)) Out += Mesh->Bounds.GetBox();
 	return Out.IsValid != 0;
 }
 

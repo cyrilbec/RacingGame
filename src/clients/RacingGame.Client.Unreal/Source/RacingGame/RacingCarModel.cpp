@@ -1,6 +1,10 @@
 #include "RacingCarModel.h"
 #include "RacingHostSettings.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -45,6 +49,8 @@ namespace RacingCarModel
 			FNodeEntry Entry;
 			Obj->TryGetStringField(TEXT("parent"), Entry.Parent);
 			Obj->TryGetStringField(TEXT("mesh"), Entry.MeshPath);
+			FString Kind;
+			Entry.bSkeletal = Obj->TryGetStringField(TEXT("kind"), Kind) && Kind == TEXT("skeletal");
 			const TArray<TSharedPtr<FJsonValue>>* T = nullptr;
 			const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
 			const TArray<TSharedPtr<FJsonValue>>* S = nullptr;
@@ -63,6 +69,57 @@ namespace RacingCarModel
 			Order.Add(Name);
 		}
 		return !Out.empty();
+	}
+
+	bool MeshBox(const FNodeEntry& Entry, FBox& Out)
+	{
+		if (Entry.MeshPath.IsEmpty()) return false;
+		if (Entry.bSkeletal)
+		{
+			const USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Entry.MeshPath);
+			if (Mesh) Out = Mesh->GetImportedBounds().GetBox();
+			return Mesh != nullptr;
+		}
+		const UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Entry.MeshPath);
+		if (Mesh) Out = Mesh->GetBoundingBox();
+		return Mesh != nullptr;
+	}
+
+	bool ComponentMeshBox(const USceneComponent* Component, FBox& Out)
+	{
+		if (const UStaticMeshComponent* Static = Cast<UStaticMeshComponent>(Component))
+		{
+			if (!Static->GetStaticMesh()) return false;
+			Out = Static->GetStaticMesh()->GetBoundingBox();
+			return true;
+		}
+		const USkeletalMeshComponent* Skeletal = Cast<USkeletalMeshComponent>(Component);
+		if (!Skeletal || !Skeletal->GetSkeletalMeshAsset()) return false;
+		Out = Skeletal->GetSkeletalMeshAsset()->GetImportedBounds().GetBox();
+		return true;
+	}
+
+	UMeshComponent* NewMeshComponent(UObject* Owner, const FNodeEntry& Entry, FName Name)
+	{
+		if (Entry.MeshPath.IsEmpty()) return nullptr;
+		UMeshComponent* Component = nullptr;
+		if (Entry.bSkeletal)
+		{
+			if (USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Entry.MeshPath))
+			{
+				USkeletalMeshComponent* Skeletal = NewObject<USkeletalMeshComponent>(Owner, Name);
+				Skeletal->SetSkeletalMeshAsset(Mesh);
+				Component = Skeletal;
+			}
+		}
+		else if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Entry.MeshPath))
+		{
+			UStaticMeshComponent* Static = NewObject<UStaticMeshComponent>(Owner, Name);
+			Static->SetStaticMesh(Mesh);
+			Component = Static;
+		}
+		if (Component) Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return Component;
 	}
 
 	FTransform ModelTransform(const FNodeMap& Nodes, const FString& Name, int32 Depth)
