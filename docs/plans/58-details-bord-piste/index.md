@@ -27,11 +27,14 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - Prompt 01 : capture Sebring réparée (cause : avertissement stderr fatal sous PS 5.1, Godot appelé en `Continue`). Vues `lot-vibreur`, `lot-pneus`, `lot-glissiere` ajoutées avec `"gpu": true`.
 - Prompt 01 : référence 3440×1440, 2e exécution : lot-vibreur 12.77 ms, lot-pneus 20.34 ms, lot-glissiere 12.88 ms ; la 1re exécution est plus lente (réchauffement), à ignorer. Mesurer au moins deux fois.
 - Un worktree neuf demande un import Godot (`Godot --headless --import`) avant la capture.
+- Prompt 02 : `KerbTeethField.TrySample` (grille 2 m, 0 allocation) donne les 8 valeurs de référence ; `ImportedTrack.KerbTeeth` est lu depuis `kerbs.json` par `StagePackage.Load`.
+- Prompt 02 : au coude, la hauteur saute d'environ 2·d·sin(α)·pente ; le test de coude utilise 3° (pas 20°). Les bandes réelles du prompt 04 doivent rester à moins de 3° par point.
+- Prompt 02 : échecs « json » (empreinte daytona) et « architecture » (tailles de VehicleSimulator.Tires.cs et VehiclePackageDefinition.cs) déjà présents sur `main` ; acceptés par l'utilisateur.
 
 ## Prompts
 
 - [Prompt 01 — Capture Sebring réparée et mesure de référence](prompt-01.md) — Fait
-- [Prompt 02 — Champ de dents : profil, lecture et chargement](prompt-02.md) — À faire
+- [Prompt 02 — Champ de dents : profil, lecture et chargement](prompt-02.md) — Fait
 - [Prompt 03 — Dents dans le solveur](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Relevé des vibreurs du lot](prompt-04.md) — À faire — dépend de 02
 - [Prompt 05 — Vibreurs visibles dans le GLB](prompt-05.md) — À faire — dépend de 01, 04 — essai en jeu
