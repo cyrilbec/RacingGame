@@ -1,0 +1,182 @@
+{
+ "schemaVersion": 1,
+ "materials": {
+  "ac_ml_0": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/shldr_dayt_drymud_001_diff.jpg",
+    "materials/shldr_dayt_drymud_001_diff.jpg",
+    "materials/shldr_dayt_grassburnt_001_diff.jpg",
+    "materials/shldr_dayt_grassburnt_001_diff.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    16.734825709970462,
+    16.734825709970462,
+    16.734825709970462,
+    16.734825709970462
+   ],
+   "detailMean": 0.06162782278799217,
+   "mask": "materials/blend_mask.png",
+   "normal": "materials/shldr_dayt_drymud_001_nrml.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_1": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/shldr_dayt_grasslush_001_diff.jpg",
+    "materials/shldr_dayt_grasslush_001_diff.jpg",
+    "materials/shldr_dayt_grassburnt_001_diff.jpg",
+    "materials/shldr_dayt_grasslush_001_diff.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    12.217873770393574,
+    12.217873770393574,
+    12.217873770393574,
+    12.217873770393574
+   ],
+   "detailMean": 0.0440388346792864,
+   "mask": "materials/blend_mask.png",
+   "normal": "materials/shldr_dayt_grasslush_001_nrml.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_2": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmacdetailprovanew.jpg",
+    "materials/tarmacdetailprovanew.jpg",
+    "materials/tarmacdetailprovanew.jpg",
+    "materials/tarmacdetailprovanew.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    6.667301703402562,
+    6.667301703402562,
+    6.667301703402562,
+    6.667301703402562
+   ],
+   "detailMean": 0.21018705839440094,
+   "mask": "materials/tarmacmask.png",
+   "base": "materials/lemanstarmacnewfix.jpg",
+   "normal": "materials/tarmacdetailprovanew_NM.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.7499999970197677,
+   "fresnelC": 0.20000000298023224,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_3": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmacdetailprovanew.jpg",
+    "materials/tarmacdetailprovanew.jpg",
+    "materials/tarmacdetailprovanew.jpg",
+    "materials/tarmacdetailprovanew.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    22.668358214468686,
+    22.668358214468686,
+    22.668358214468686,
+    22.668358214468686
+   ],
+   "detailMean": 0.21018705839440094,
+   "mask": "materials/tarmacmask.png",
+   "base": "materials/lemanstarmacnewfix.jpg",
+   "normal": "materials/tarmacdetailprovanew_NM.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.55,
+   "fresnelC": 0.4000000059604645,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_4": {
+   "shader": "multilayer",
+   "replaceBase": true,
+   "layers": [
+    "materials/shldr_dayt_grasslush_001_diff.jpg",
+    "materials/shldr_dayt_grasslush_001_diff.jpg",
+    "materials/shldr_dayt_grassburnt_001_diff.jpg",
+    "materials/shldr_dayt_grasslush_001_diff.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    12.340490139756119,
+    12.340490139756119,
+    12.340490139756119,
+    12.340490139756119
+   ],
+   "detailMean": 0.0440388346792864,
+   "mask": "materials/blend_mask.png",
+   "normal": "materials/shldr_dayt_grasslush_001_nrml.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_5": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/road_dayt_asphalt_002_diff.jpg",
+    "materials/road_dayt_asphalt_002_diff.jpg",
+    "materials/road_dayt_asphalt_002_diff.jpg",
+    "materials/road_dayt_asphalt_002_diff.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    16.672214361081455,
+    16.672214361081455,
+    16.672214361081455,
+    16.672214361081455
+   ],
+   "detailMean": 0.13949587378620365,
+   "mask": "materials/tarmac-mask-red.png",
+   "base": "materials/road_dayt_asphalt_002_diff.jpg",
+   "normal": "materials/road_dayt_asphalt_002_nrml.png",
+   "detailStrength": 0.8,
+   "roughness": 0.95,
+   "fresnelC": 0.4000000059604645,
+   "fresnelExp": 4.0
+  }
+ }
+}

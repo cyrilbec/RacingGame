@@ -1,0 +1,896 @@
+{
+  "version": 1,
+  "glb": "daytona.glb",
+  "roadLengthMeters": 5736.3037,
+  "materials": [
+    {
+      "name": "GEKOLOGOGROUND",
+      "kind": "road",
+      "vertices": 52,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "MONSTERLOGOGROUND",
+      "kind": "road",
+      "vertices": 115,
+      "onRoad": 0.6957,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1000",
+      "kind": "road",
+      "vertices": 188,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1001",
+      "kind": "road",
+      "vertices": 231,
+      "onRoad": 0.7403,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1002",
+      "kind": "road",
+      "vertices": 342,
+      "onRoad": 0.9971,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1003",
+      "kind": "road",
+      "vertices": 424,
+      "onRoad": 0.9646,
+      "up": 0.89
+    },
+    {
+      "name": "Material #1004",
+      "kind": "road",
+      "vertices": 621,
+      "onRoad": 1.0,
+      "up": 0.9984
+    },
+    {
+      "name": "Material #1005",
+      "kind": "road",
+      "vertices": 576,
+      "onRoad": 1.0,
+      "up": 0.9983
+    },
+    {
+      "name": "Material #1006",
+      "kind": "road",
+      "vertices": 637,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1007",
+      "kind": "road",
+      "vertices": 212,
+      "onRoad": 0.6698,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1009",
+      "kind": "road",
+      "vertices": 96,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1010",
+      "kind": "road",
+      "vertices": 119,
+      "onRoad": 0.5966,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1014",
+      "kind": "road",
+      "vertices": 111,
+      "onRoad": 0.7297,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1018",
+      "kind": "road",
+      "vertices": 175,
+      "onRoad": 0.9829,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1019",
+      "kind": "road",
+      "vertices": 338,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1020",
+      "kind": "road",
+      "vertices": 402,
+      "onRoad": 0.8781,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1021",
+      "kind": "road",
+      "vertices": 72,
+      "onRoad": 0.9444,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1022",
+      "kind": "road",
+      "vertices": 192,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1027",
+      "kind": "road",
+      "vertices": 383,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1028",
+      "kind": "road",
+      "vertices": 174,
+      "onRoad": 0.931,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1029",
+      "kind": "road",
+      "vertices": 144,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1030",
+      "kind": "road",
+      "vertices": 145,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1031",
+      "kind": "road",
+      "vertices": 219,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1032",
+      "kind": "road",
+      "vertices": 497,
+      "onRoad": 0.9698,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1033",
+      "kind": "road",
+      "vertices": 343,
+      "onRoad": 0.9913,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1034",
+      "kind": "road",
+      "vertices": 516,
+      "onRoad": 0.9496,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1035",
+      "kind": "road",
+      "vertices": 303,
+      "onRoad": 0.9901,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1036",
+      "kind": "road",
+      "vertices": 108,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1037",
+      "kind": "road",
+      "vertices": 126,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1038",
+      "kind": "road",
+      "vertices": 219,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1039",
+      "kind": "road",
+      "vertices": 163,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1040",
+      "kind": "road",
+      "vertices": 123,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1041",
+      "kind": "road",
+      "vertices": 145,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1042",
+      "kind": "road",
+      "vertices": 328,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1043",
+      "kind": "road",
+      "vertices": 614,
+      "onRoad": 1.0,
+      "up": 0.9984
+    },
+    {
+      "name": "Material #1044",
+      "kind": "road",
+      "vertices": 621,
+      "onRoad": 1.0,
+      "up": 0.9984
+    },
+    {
+      "name": "Material #1045",
+      "kind": "road",
+      "vertices": 198,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1046",
+      "kind": "road",
+      "vertices": 189,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1047",
+      "kind": "road",
+      "vertices": 208,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1048",
+      "kind": "road",
+      "vertices": 506,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1049",
+      "kind": "road",
+      "vertices": 323,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1050",
+      "kind": "road",
+      "vertices": 239,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1051",
+      "kind": "road",
+      "vertices": 236,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1052",
+      "kind": "road",
+      "vertices": 232,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1053",
+      "kind": "road",
+      "vertices": 278,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1054",
+      "kind": "road",
+      "vertices": 239,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1058",
+      "kind": "road",
+      "vertices": 196,
+      "onRoad": 0.6786,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1059",
+      "kind": "road",
+      "vertices": 146,
+      "onRoad": 0.6027,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1063",
+      "kind": "road",
+      "vertices": 103,
+      "onRoad": 0.5243,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1066",
+      "kind": "road",
+      "vertices": 291,
+      "onRoad": 0.7457,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1094",
+      "kind": "road",
+      "vertices": 201,
+      "onRoad": 0.995,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1095",
+      "kind": "road",
+      "vertices": 368,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1096",
+      "kind": "road",
+      "vertices": 152,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1097",
+      "kind": "road",
+      "vertices": 518,
+      "onRoad": 0.9884,
+      "up": 0.998
+    },
+    {
+      "name": "Material #1098",
+      "kind": "road",
+      "vertices": 258,
+      "onRoad": 1.0,
+      "up": 0.9767
+    },
+    {
+      "name": "Material #1099",
+      "kind": "road",
+      "vertices": 126,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1100",
+      "kind": "road",
+      "vertices": 133,
+      "onRoad": 0.7218,
+      "up": 1.0
+    },
+    {
+      "name": "Material #1102",
+      "kind": "road",
+      "vertices": 68,
+      "onRoad": 0.8235,
+      "up": 1.0
+    },
+    {
+      "name": "Material #3676",
+      "kind": "road",
+      "vertices": 141,
+      "onRoad": 0.6312,
+      "up": 1.0
+    },
+    {
+      "name": "Material #3768",
+      "kind": "road",
+      "vertices": 355,
+      "onRoad": 0.6225,
+      "up": 1.0
+    },
+    {
+      "name": "Material #885",
+      "kind": "road",
+      "vertices": 184,
+      "onRoad": 0.6413,
+      "up": 1.0
+    },
+    {
+      "name": "Material #886",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 0.6883,
+      "up": 1.0
+    },
+    {
+      "name": "Material #887",
+      "kind": "road",
+      "vertices": 196,
+      "onRoad": 0.5,
+      "up": 1.0
+    },
+    {
+      "name": "Material #888",
+      "kind": "road",
+      "vertices": 193,
+      "onRoad": 0.5233,
+      "up": 1.0
+    },
+    {
+      "name": "Material #889",
+      "kind": "road",
+      "vertices": 157,
+      "onRoad": 0.9682,
+      "up": 1.0
+    },
+    {
+      "name": "Material #890",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #891",
+      "kind": "road",
+      "vertices": 161,
+      "onRoad": 0.9689,
+      "up": 1.0
+    },
+    {
+      "name": "Material #897",
+      "kind": "road",
+      "vertices": 176,
+      "onRoad": 0.9205,
+      "up": 1.0
+    },
+    {
+      "name": "Material #898",
+      "kind": "road",
+      "vertices": 298,
+      "onRoad": 0.7215,
+      "up": 1.0
+    },
+    {
+      "name": "Material #905",
+      "kind": "road",
+      "vertices": 195,
+      "onRoad": 0.5487,
+      "up": 1.0
+    },
+    {
+      "name": "Material #906",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6524,
+      "up": 1.0
+    },
+    {
+      "name": "Material #907",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #908",
+      "kind": "road",
+      "vertices": 195,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #909",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #910",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #911",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6619,
+      "up": 1.0
+    },
+    {
+      "name": "Material #915",
+      "kind": "road",
+      "vertices": 182,
+      "onRoad": 0.7198,
+      "up": 1.0
+    },
+    {
+      "name": "Material #916",
+      "kind": "road",
+      "vertices": 287,
+      "onRoad": 0.7735,
+      "up": 1.0
+    },
+    {
+      "name": "Material #918",
+      "kind": "road",
+      "vertices": 143,
+      "onRoad": 0.7273,
+      "up": 1.0
+    },
+    {
+      "name": "Material #919",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 0.7922,
+      "up": 1.0
+    },
+    {
+      "name": "Material #920",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 0.8182,
+      "up": 1.0
+    },
+    {
+      "name": "Material #921",
+      "kind": "road",
+      "vertices": 177,
+      "onRoad": 0.8136,
+      "up": 1.0
+    },
+    {
+      "name": "Material #922",
+      "kind": "road",
+      "vertices": 209,
+      "onRoad": 0.6029,
+      "up": 1.0
+    },
+    {
+      "name": "Material #923",
+      "kind": "road",
+      "vertices": 188,
+      "onRoad": 0.6702,
+      "up": 1.0
+    },
+    {
+      "name": "Material #924",
+      "kind": "road",
+      "vertices": 171,
+      "onRoad": 0.7368,
+      "up": 1.0
+    },
+    {
+      "name": "Material #925",
+      "kind": "road",
+      "vertices": 181,
+      "onRoad": 0.7459,
+      "up": 1.0
+    },
+    {
+      "name": "Material #926",
+      "kind": "road",
+      "vertices": 161,
+      "onRoad": 0.8944,
+      "up": 1.0
+    },
+    {
+      "name": "Material #927",
+      "kind": "road",
+      "vertices": 159,
+      "onRoad": 0.8931,
+      "up": 1.0
+    },
+    {
+      "name": "Material #932",
+      "kind": "road",
+      "vertices": 237,
+      "onRoad": 0.8945,
+      "up": 1.0
+    },
+    {
+      "name": "Material #933",
+      "kind": "road",
+      "vertices": 164,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #934",
+      "kind": "road",
+      "vertices": 558,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #935",
+      "kind": "road",
+      "vertices": 363,
+      "onRoad": 0.5207,
+      "up": 1.0
+    },
+    {
+      "name": "Material #941",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.5,
+      "up": 1.0
+    },
+    {
+      "name": "Material #942",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6524,
+      "up": 1.0
+    },
+    {
+      "name": "Material #943",
+      "kind": "road",
+      "vertices": 211,
+      "onRoad": 0.6682,
+      "up": 1.0
+    },
+    {
+      "name": "Material #944",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #945",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #946",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #947",
+      "kind": "road",
+      "vertices": 195,
+      "onRoad": 0.6667,
+      "up": 1.0
+    },
+    {
+      "name": "Material #948",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.6524,
+      "up": 1.0
+    },
+    {
+      "name": "Material #949",
+      "kind": "road",
+      "vertices": 210,
+      "onRoad": 0.5143,
+      "up": 1.0
+    },
+    {
+      "name": "Material #952",
+      "kind": "road",
+      "vertices": 297,
+      "onRoad": 0.9899,
+      "up": 1.0
+    },
+    {
+      "name": "Material #953",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #954",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #955",
+      "kind": "road",
+      "vertices": 360,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #956",
+      "kind": "road",
+      "vertices": 167,
+      "onRoad": 0.9222,
+      "up": 1.0
+    },
+    {
+      "name": "Material #957",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #958",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #959",
+      "kind": "road",
+      "vertices": 154,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #960",
+      "kind": "road",
+      "vertices": 167,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Material #961",
+      "kind": "road",
+      "vertices": 157,
+      "onRoad": 0.8025,
+      "up": 1.0
+    },
+    {
+      "name": "Material #962",
+      "kind": "road",
+      "vertices": 190,
+      "onRoad": 0.6526,
+      "up": 1.0
+    },
+    {
+      "name": "Material #963",
+      "kind": "road",
+      "vertices": 192,
+      "onRoad": 0.6354,
+      "up": 1.0
+    },
+    {
+      "name": "Material #964",
+      "kind": "road",
+      "vertices": 182,
+      "onRoad": 0.6154,
+      "up": 1.0
+    },
+    {
+      "name": "Material #986",
+      "kind": "road",
+      "vertices": 74,
+      "onRoad": 0.5135,
+      "up": 1.0
+    },
+    {
+      "name": "Material #987",
+      "kind": "road",
+      "vertices": 157,
+      "onRoad": 0.5924,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_3",
+      "kind": "road",
+      "vertices": 45165,
+      "onRoad": 0.6196,
+      "up": 0.9996
+    },
+    {
+      "name": "edges",
+      "kind": "road",
+      "vertices": 26251,
+      "onRoad": 0.5783,
+      "up": 1.0
+    },
+    {
+      "name": "road_dayt_roadline_001_diff",
+      "kind": "road",
+      "vertices": 17116,
+      "onRoad": 0.5455,
+      "up": 1.0
+    },
+    {
+      "name": "road_dayt_roadline_002_alltar_diff",
+      "kind": "road",
+      "vertices": 46,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "road_dayt_roadline_002_diff",
+      "kind": "road",
+      "vertices": 6246,
+      "onRoad": 0.6883,
+      "up": 1.0
+    },
+    {
+      "name": "road_dayt_rumbgroovelong_001_diff",
+      "kind": "road",
+      "vertices": 1218,
+      "onRoad": 0.6617,
+      "up": 0.9988
+    },
+    {
+      "name": "road_dayt_rumble_square_001_diff",
+      "kind": "kerb",
+      "vertices": 8940,
+      "onRoad": 0.854,
+      "up": 0.653
+    },
+    {
+      "name": "road_dayt_rumblegroove_001_diff",
+      "kind": "kerb",
+      "vertices": 785,
+      "onRoad": 0.8408,
+      "up": 1.0
+    },
+    {
+      "name": "runoffedges",
+      "kind": "road",
+      "vertices": 2630,
+      "onRoad": 0.9464,
+      "up": 1.0
+    },
+    {
+      "name": "shldr_dayt_crosshatch_001_diff",
+      "kind": "road",
+      "vertices": 26054,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "shldr_dayt_drymud_002_diff",
+      "kind": "road",
+      "vertices": 423,
+      "onRoad": 0.948,
+      "up": 1.0
+    }
+  ]
+}

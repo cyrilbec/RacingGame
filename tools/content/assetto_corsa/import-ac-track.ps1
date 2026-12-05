@@ -19,6 +19,9 @@ param(
     [ValidateSet('auto', 'loop', 'point-to-point')][string]$Mode = 'auto',
     [string]$Axis,
     [string]$SurfaceMap,
+    [string]$Exclude,
+    [string]$VisualKeepPhysical,
+    [switch]$FollowSlope,
     [int]$MaxTexture = 0,
     [switch]$SkipMaps,
     [switch]$Force,
@@ -104,6 +107,9 @@ Invoke-Etape 'import' {
     if ($Name) { $arguments += @('--name', $Name) }
     if ($Axis) { $arguments += @('--axis', [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $Axis))) }
     if ($SurfaceMap) { $arguments += @('--surface-map', [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $SurfaceMap))) }
+    if ($Exclude) { $arguments += @('--exclude', $Exclude) }
+    if ($VisualKeepPhysical) { $arguments += @('--visual-keep-physical', $VisualKeepPhysical) }
+    if ($FollowSlope) { $arguments += '--tire-follows-slope' }
     $log = Join-Path $outDir 'import.log'
     if ((Invoke-Journal 'python' $arguments $log) -ne 0) { throw "import_ac_track.py en échec (journal : $log)" }
     Select-String -LiteralPath $log -Pattern '^AVERTISSEMENT' | ForEach-Object { Write-Host $_.Line }
@@ -151,6 +157,8 @@ Invoke-Etape 'rangement' {
 
     $files = @(Get-ChildItem -LiteralPath $stageDir -Filter '*.glb' -File)
     if ($files.Count -eq 0) { throw "aucun .glb dans stages/$Id" }
+    # Textures posées à la racine de la spéciale (hors git comme celles de materials/).
+    $files += @(Get-ChildItem -LiteralPath $stageDir -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
     $materialsDir = Join-Path $stageDir 'materials'
     if (Test-Path -LiteralPath $materialsDir -PathType Container) {
         $files += @(Get-ChildItem -LiteralPath $materialsDir -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })

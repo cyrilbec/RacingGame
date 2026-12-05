@@ -69,7 +69,9 @@ def to_iso(points):
 def read_ini(path):
     parser = configparser.RawConfigParser(strict=False, interpolation=None)
     parser.optionxform = str
-    parser.read(path, encoding="utf-8-sig")
+    # Lignes décoratives (suite de tirets) : tolérées par AC, refusées par configparser.
+    text = Path(path).read_text(encoding="utf-8-sig")
+    parser.read_string("\n".join(line for line in text.splitlines() if not re.fullmatch(r"\s*-+\s*", line)))
     return parser
 
 
@@ -109,7 +111,7 @@ def find_layout(track_dir, layout, report):
     return data, base / "ai", models, track_dir / "ui" / layout if layout else track_dir / "ui", layout
 
 
-def model_files(track_dir, models_ini, report):
+def model_files(track_dir, models_ini, report, exclude=None):
     entries = []
     if models_ini.exists():
         ini = read_ini(models_ini)
@@ -123,7 +125,21 @@ def model_files(track_dir, models_ini, report):
                 entries.append((track_dir / file, position))
     else:
         entries = [(p, [0, 0, 0]) for p in sorted(track_dir.glob("*.kn5"))]
-    return [(path, position) for path, position in entries if path.exists()]
+    if exclude:
+        kept = []
+        for path, position in entries:
+            if re.search(exclude, path.name, re.IGNORECASE):
+                report.info(f"{path.name} : écarté (--exclude)")
+            else:
+                kept.append((path, position))
+        entries = kept
+    present = []
+    for path, position in entries:
+        if path.exists():
+            present.append((path, position))
+        else:
+            report.info(f"{path.name} : absent du mod, ignoré")
+    return present
 
 
 def load_surfaces(data_dir, overrides, report):
@@ -159,10 +175,19 @@ def classify(key, table, mapping, unknown):
     return [ASPHALT, 2] if friction >= 0.85 else [GRASS, 6]
 
 
-def keep_physical(name, table, mapping):
+def physical_key(name, table, mapping):
+    """Clé de surface d'un maillage physique (None s'il n'en est pas un)."""
     match = PHYSICAL_NAME.match(name)
-    return bool(match) and (match.group(1).upper() == "WALL" or match.group(1).upper() in table
-                            or match.group(1).upper() in mapping)
+    if not match:
+        return None
+    key = match.group(1).upper()
+    # Comme AC, un suffixe collé reste un mur (`1wallbarr_x`, `1WALLmp-x`), sauf clé déclarée.
+    return "WALL" if key.startswith("WALL") and key not in table and key not in mapping else key
+
+
+def keep_physical(name, table, mapping):
+    key = physical_key(name, table, mapping)
+    return key is not None and (key == "WALL" or key in table or key in mapping)
 
 
 def collect_geometry(models, table, mapping, report):
@@ -172,9 +197,9 @@ def collect_geometry(models, table, mapping, report):
 
     def keep(name):
         kept = keep_physical(name, table, mapping)
-        match = PHYSICAL_NAME.match(name)
-        if not kept and match:
-            dropped.add(match.group(1).upper())
+        key = physical_key(name, table, mapping)
+        if not kept and key:
+            dropped.add(key)
         return kept
 
     for path, offset in models:
@@ -188,7 +213,7 @@ def collect_geometry(models, table, mapping, report):
             if node.kind == 1 and node.name.startswith("AC_"):
                 markers[node.name.upper()] = to_iso(world[:3, 3] + np.array(offset))
             elif node.kind == 2 and node.positions is not None:
-                key = PHYSICAL_NAME.match(node.name).group(1).upper()
+                key = physical_key(node.name, table, mapping)
                 points = node.positions[node.indices].astype(np.float64) @ world[:3, :3].T + world[:3, 3] + offset
                 triangles = to_iso(points)
                 (walls if key == "WALL" else pieces).append((key, node.name, triangles))
@@ -494,6 +519,13 @@ def main():
                         help="côté maximal des textures exportées, en pixels (défaut 0 : taille d'origine)")
     parser.add_argument("--report", type=Path,
                         help="écrit un rapport JSON (mode, avertissements, comptes, durées) après un import réussi")
+    parser.add_argument("--exclude", default="",
+                        help="regex sur le nom de fichier des .kn5 à écarter (contact et visuel), insensible à la casse")
+    parser.add_argument("--visual-keep-physical", default="", metavar="REGEX",
+                        help="regex sur le nom des maillages physiques à garder dans le GLB visuel "
+                             "(visibles, matériau autre que NULL), insensible à la casse ; défaut : tous écartés")
+    parser.add_argument("--tire-follows-slope", action="store_true",
+                        help='écrit "tirePatchFollowsSlope": true dans stage.json (pneu suit la pente)')
     args = parser.parse_args()
     started = time.perf_counter()
 
@@ -511,7 +543,7 @@ def main():
     report = Report()
 
     data_dir, ai_dir, models_ini, ui_dir, layout = find_layout(track, layout, report)
-    models = model_files(track, models_ini, report)
+    models = model_files(track, models_ini, report, args.exclude or None)
     if not models:
         raise SystemExit(f"Aucun .kn5 trouvé via {models_ini.name}.")
     overrides = json.loads(args.surface_map.read_text("utf-8")) if args.surface_map else None
@@ -552,7 +584,8 @@ def main():
     elif not args.no_textures:
         visual = f"{stage_id}.glb"
         count = export_textured_glb(models, track, destination / visual,
-                                    lambda name: keep_physical(name, table, mapping), args.max_texture, report)
+                                    lambda name: keep_physical(name, table, mapping), args.max_texture, report,
+                                    args.visual_keep_physical or None)
         if count:
             for stale in (f"{stage_id}_surfaces.glb", f"{stage_id}_surfaces.glb.import"):
                 (destination / stale).unlink(missing_ok=True)
@@ -576,10 +609,13 @@ def main():
         except json.JSONDecodeError:
             report.warn("ui_track.json illisible (JSON non standard).")
     name = args.name or info.get("name") or track.name
-    write_json(destination / "stage.json", {
+    stage = {
         "schemaVersion": 1, "displayName": name, "route": "route.json", "terrain": "terrain.bin",
         "visual": visual, "obstacles": "obstacles.json", "preferEarlierTerrainTriangles": True,
-        "timing": timing})
+        "timing": timing}
+    if args.tire_follows_slope:
+        stage["tirePatchFollowsSlope"] = True
+    write_json(destination / "stage.json", stage)
     write_json(destination / "attribution.json", {
         "title": name, "author": info.get("author", "inconnu"), "source": "Assetto Corsa (mod importé)",
         "license": "À vérifier : conditions de redistribution du mod d'origine",

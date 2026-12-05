@@ -12,6 +12,8 @@ namespace RacingGame.Client.Godot.Track;
 internal sealed partial class VegetationField : Node3D
 {
     internal const string FileName = "vegetation.json";
+    /// <summary>Bibliothèque commune des essences : content/vegetation, reliée au projet par une jonction.</summary>
+    internal const string Library = "res://vegetation", SpeciesFile = "species.json";
     internal const string ShaderPath = "res://Track/Vegetation.gdshader", ImpostorShaderPath = "res://Track/VegetationImpostor.gdshader";
     private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, MinScale = 0.5f, MaxScale = 1.5f, MinHardScale = 0.3f, FadeSeconds = 0.3f;
     private const int Levels = 4, Stride = 16, Impostor = 3;
@@ -76,12 +78,11 @@ internal sealed partial class VegetationField : Node3D
             GD.PushWarning($"{path} is unreadable: {ex.Message}");
             return null;
         }
-        string library = root.GetProperty("library").GetString() ?? "res://vegetation";
         HashSet<string> replaced = [.. root.GetProperty("replacesMaterials").EnumerateArray().Select(e => e.GetString() ?? "")];
         MaskCards(visual, replaced);
 
         VegetationField field = new();
-        field.Build(root.GetProperty("trees"), library);
+        field.Build(root.GetProperty("trees"), Library);
         visual.AddChild(field);
         GD.Print($"VEGETATION {packageDirectory.TrimEnd('/').GetFile()} arbres={field.TreeCount} noeuds={field.MultiMeshCount}");
         return field;
@@ -237,6 +238,30 @@ internal sealed partial class VegetationField : Node3D
     }
 
     private static readonly Dictionary<string, ShaderMaterial> MaterialCache = [];
+    private static Dictionary<string, string>? foliageBySpecies;
+
+    /// <summary>Texture du feuillage d'une essence, lue dans species.json (palmes ou feuilles).</summary>
+    private static string FoliageTexture(string species)
+    {
+        if (foliageBySpecies is null)
+        {
+            foliageBySpecies = [];
+            string path = Library.PathJoin(SpeciesFile);
+            try
+            {
+                using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
+                foreach (JsonElement entry in JsonDocument.Parse(file?.GetAsText() ?? "").RootElement.GetProperty("species").EnumerateArray())
+                    foliageBySpecies[entry.GetProperty("id").GetString() ?? ""] = entry.GetProperty("foliage").GetString() ?? "leaves.png";
+            }
+            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                GD.PushWarning($"{path} is unreadable: {ex.Message}");
+            }
+        }
+        if (foliageBySpecies.TryGetValue(species, out string? texture)) return texture;
+        GD.PushWarning($"{species} is missing from {Library.PathJoin(SpeciesFile)}: leaves.png used.");
+        return "leaves.png";
+    }
 
     /// <summary>Un matériau par (essence, nom de surface) : textures partagées du dossier de l'essence.</summary>
     private static void AssignMaterials(ArrayMesh mesh, string folder, string species, float heightM)
@@ -248,7 +273,7 @@ internal sealed partial class VegetationField : Node3D
             if (!MaterialCache.TryGetValue(key, out ShaderMaterial? material))
             {
                 bool bark = name == "Bark";
-                string texture = bark ? "bark.png" : name == "Moss" ? "moss.png" : species is "washingtonia" or "sabal" ? "fronds.png" : "leaves.png";
+                string texture = bark ? "bark.png" : name == "Moss" ? "moss.png" : FoliageTexture(species);
                 material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), ResourceName = key };
                 material.SetShaderParameter("albedo_tex", GD.Load<Texture2D>($"{folder}/{texture}"));
                 material.SetShaderParameter("leaf", !bark);

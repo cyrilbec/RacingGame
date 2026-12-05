@@ -6,7 +6,7 @@ Pour intégrer un circuit à partir d’un GLB, suivez le [toolkit d’intégrat
 
 ## Architecture et comportement en jeu
 
-Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre deux spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json) et [Sebring International Raceway](sebring/stage.json).
+Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre quatre spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json) et [Long Beach](long_beach/stage.json).
 
 ### Données d’une spéciale
 
@@ -34,11 +34,11 @@ Le rendu, le contact et le chrono s’appuient sur trois données distinctes qui
 `vegetation.json` liste les arbres 3D qui remplacent les arbres en cartes du visuel. Le rendu (niveaux de détail, distances, échelle) est décrit dans [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d). Champs :
 
 - `schemaVersion` : version du schéma, `1`.
-- `library` : dossier Godot des modèles, `res://vegetation` pour les packages fournis. Le modèle d’un arbre est `<library>/<species>/<species>_v<variant>.glb`.
+- `clearanceM` (facultatif) : demi-largeur en mètres du couloir de l’axe laissé libre ; absent, celle de `rubber` s’applique.
 - `replacesMaterials` : noms des matériaux de carte retirés du décor.
-- `trees` : un objet par arbre, avec `species` (`live_oak`, `laurel_oak`, `slender_oak`, `washingtonia` ou `sabal`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
+- `trees` : un objet par arbre, avec `species` (identifiant de [content/vegetation/species.json](../vegetation/README.md) ; le modèle est `content/vegetation/<species>/<species>_v<variant>.glb`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
 
-[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe.
+[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe. Trois clés facultatives de sa configuration ajustent ce traitement : `weldCards` soude les sommets de même position (cartes en étoile), une valeur `null` dans `cardSpecies` fait classer le matériau par la forme de ses cartes (`thresholds`), et `clearanceM` remplace la demi-largeur de `rubber` dans le dégagement.
 
 ### De la découverte au départ
 
@@ -54,13 +54,13 @@ Le spawn précède la porte de départ, qui déclenche le chrono. Les passages o
 
 ### Export et limites du format
 
-Les données de `content/` (`vehicles`, `stages`, `surfaces`) sont lues sur disque par l’hôte, et `ResourceLoader` charge les scènes visuelles importées. Dans le dépôt, `tools/content/link-content.ps1` relie `content/vehicles`, `content/stages` et `content/surfaces` au projet Godot par des jonctions (`src/clients/RacingGame.Client.Godot/{vehicles,stages,surfaces}`) : les chemins `res://stages/...` restent valides et les fichiers `.import` s’écrivent dans `content/`.
+Les données de `content/` (`vehicles`, `stages`, `surfaces`, `vegetation`) sont lues sur disque par l’hôte, et `ResourceLoader` charge les scènes visuelles importées. Dans le dépôt, `tools/content/link-content.ps1` relie `content/vehicles`, `content/stages`, `content/surfaces` et `content/vegetation` au projet Godot par des jonctions (`src/clients/RacingGame.Client.Godot/{vehicles,stages,surfaces,vegetation}`) : les chemins `res://stages/...` restent valides et les fichiers `.import` s’écrivent dans `content/`.
 
 `./tools/godot/export-godot.ps1 [-Output <dossier>] [-GodotPath <console Godot>]` exporte le preset Windows (sortie par défaut : `artifacts/export/godot`) puis copie les fichiers JSON et `.bin` de `content/`, et l’audio des véhicules, dans `<sortie>/content/` à côté de l’exécutable ; l’hôte lit ce dossier `content` (ou celui que désigne `RACINGGAME_CONTENT`). L’ajout d’un dossier dans `content/stages` est pris en compte au prochain lancement après import des ressources. Une version distribuée doit être réexportée pour embarquer le nouveau dossier. Le headless lit les données sur disque et peut vérifier le chrono par rejeu depuis le même manifeste. La vérification du rendu et de l’alignement des décors se fait dans le client. [export-godot.ps1](../../tools/godot/export-godot.ps1) · [HostPaths.cs](../../src/RacingGame.Host/Session/HostPaths.cs) · [export_presets.cfg](../../src/clients/RacingGame.Client.Godot/export_presets.cfg) · [Point d’entrée headless](../../src/RacingGame.Physics.Headless/Program.cs)
 
 Le manifeste peut fixer `pitLimitKph` (km/h, facultatif) : cette consigne remplace celle du limiteur de stand du véhicule (`physics.pitLimiter.speedLimitKph`, 60 par défaut). Les stages existants ne la définissent pas.
 
-Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
+Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Avec `tirePatchFollowsSlope: true`, le patch de contact d’un pneu suit la pente du plan tangent sous le centre de roue (dévers compris) ; sans la clé, la hauteur reste calculée point par point. Seul Daytona l’active. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
 
 ## Imola 2024
 
@@ -73,6 +73,36 @@ Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu char
 ## Sebring International Raceway
 
 Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py), voir [Importer un circuit Assetto Corsa](#importer-un-circuit-assetto-corsa). La route fait 5 843 m. Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 2 197 m et 4 386 m et l’arrivée à 5 843 m ; la demi-largeur des portes est de 24 m. Le package contient `materials.json` et `materials/` (sols multicouches), `road_materials.json`, `materials_look.json`, `vegetation.json` (3 099 arbres 3D) et `far_height.bin`. Les droits de redistribution du mod restent à vérifier : [attribution.json](sebring/attribution.json) le rappelle.
+
+## Daytona International Speedway
+
+Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin`, `materials.json` (sols multicouches) et `vegetation.json` (711 arbres 3D). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
+
+Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
+
+```powershell
+./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona -Layout sportscar -Id daytona -Name "Daytona International Speedway" -Exclude "^(heli_|blimp|plane|audiosources)" -SurfaceMap tools/content/assetto_corsa/surface-maps/daytona.json -VisualKeepPhysical "^(1GRASS|1KERB|1OUT|1SAND|1PITLANE)" -FollowSlope -ImportGodot
+```
+
+Le drapeau `-FollowSlope` écrit `tirePatchFollowsSlope: true` dans `stage.json` ; un réimport avec `-Force` doit le conserver. `-VisualKeepPhysical` garde au visuel les maillages physiques d’herbe, de bordure, de hors-piste, de sable et de voie des stands (nom physique sans équivalent visuel dans le mod) ; voir [Visuel et maillages physiques](../../docs/import-circuit-assetto-corsa.md#visuel-et-maillages-physiques).
+
+Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ignorée`. Ce fichier est écarté par `-Exclude` et ne fait pas partie de la piste ; l’avertissement est émis avant le filtre, il est donc sans effet sur le package. Aucune clé de surface inconnue et aucun maillage abandonné.
+
+## Long Beach
+
+Circuit en ville fermé (layout `long_beach_imsa`, mode `loop`) importé du mod `long_beach_2024` (auteur : turtle, droits de redistribution à vérifier : [attribution.json](long_beach/attribution.json)). La route fait 3 192 m (3 191,6 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 656 m et 2 737 m, l’arrivée à 3 192 m ; la demi-largeur des portes est de 16 m. `obstacles.json` compte 21 979 panneaux de mur (barrières en béton modélisées en détail). Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin` et `materials.json` (sols multicouches). Le GLB visuel (≈ 950 Mio) et ses textures ne sont pas versionnés (ignorés par git).
+
+Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
+
+```powershell
+./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\long_beach_2024 -Layout long_beach_imsa -Id long_beach -Name "Long Beach" -Exclude "^(audio|official_(talking|walking|sitting))|physics_road_surface" -SurfaceMap tools/content/assetto_corsa/surface-maps/long_beach.json -ImportGodot
+```
+
+[surface-maps/long_beach.json](../../tools/content/assetto_corsa/surface-maps/long_beach.json) classe `CARPET`, `PITS` et `OFFTRACK`. `OFFTRACK` est le sol hors piste, absent de `surfaces.ini` : il est en `Asphalt` avec une priorité basse (comme `CUT`).
+
+Exclusions : `audio.kn5` et les commissaires animés `official_talking`, `official_walking`, `official_sitting` (sans rôle dans le package) ; `physics_road_surface.kn5`, dont les triangles tombent, après sa `POSITION`, à 578 m sous la route (écart vertical médian). `bridge_lights.kn5` et `brake-markers.kn5`, cités par le mod, en sont absents.
+
+Avertissements retenus : aucun. Aucune clé de surface inconnue et aucun maillage abandonné.
 
 ## Importer un circuit Assetto Corsa
 
@@ -103,7 +133,7 @@ Correspondances utilisées :
 | `1KERB` · `1SAND` · `1GRASS` · `1GRAVEL` | `Curb` · `Sand` · `Grass` · `Gravel` |
 | `1DIRT`, `1MUD`, `1SNOW`, `1ICE` | `Dirt` (neige et glace deviennent `Dirt`, avec un avertissement) |
 | `1ROCK` | `Gravel` |
-| `1WALL` | `obstacles.json` (boîtes orientées, une par panneau). Ces parois AC sont invisibles et hautes (≈ 20 m) : elles ne sont pas dessinées dans le visuel par défaut. |
+| `1WALL` (suffixe collé compris, `1wallbarr…`, sauf clé déclarée) | `obstacles.json` (boîtes orientées, une par panneau). Ces parois AC sont invisibles et hautes (≈ 20 m) : elles ne sont pas dessinées dans le visuel par défaut. |
 | `ai/fast_lane.ai` (sinon `data/ideal_line.ai`) | axe de `route.json`, rééchantillonné tous les 2 m, hauteur prise sur le contact |
 | `AC_TIME_0_L/R` | porte de départ. Circuit : aussi l’arrivée, `AC_TIME_n` (n ≥ 1) donne les passages intermédiaires. Spéciale : `AC_TIME_n` le plus éloigné = arrivée, les autres = passages. |
 | `ui/<layout>/ui_track.json` | nom et auteur (`attribution.json`) |

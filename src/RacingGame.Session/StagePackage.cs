@@ -17,6 +17,7 @@ public sealed class StagePackage
     public string? Obstacles { get; init; }
     public required TimingDefinition Timing { get; init; }
     public bool PreferEarlierTerrainTriangles { get; init; }
+    public bool TirePatchFollowsSlope { get; init; }
     /// <summary>Pit-lane speed limit of this stage in km/h; replaces the vehicle's value when set.</summary>
     public float? PitLimitKph { get; init; }
     public RubberDefinition? Rubber { get; init; }
@@ -76,7 +77,7 @@ public sealed class StagePackage
         ImportedTrack track;
         try
         {
-            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles);
+            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope);
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
         {

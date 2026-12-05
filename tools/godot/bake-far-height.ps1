@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('imola_2024', 'sebring')][string]$Stage,
+    [Parameter(Mandatory = $true)][ValidateSet('imola_2024', 'sebring', 'daytona', 'long_beach')][string]$Stage,
     [switch]$SkipBuild,
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )

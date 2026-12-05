@@ -169,6 +169,69 @@ class TestImport(ImportCase):
         timing = self.stage()["timing"]
         self.assertAlmostEqual(timing["finishStationMeters"] - timing["startStationMeters"], 628.3, delta=2)
 
+    def test_exclude_kn5(self):
+        mod = fixture.build_mod(self.tmp, instances=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        faces = self.report()["contactFaces"]
+        self.assertTrue(any(name.startswith("tree") for name, _, _ in
+                            world_nodes(glb_json(self.out / "fixture_ring.glb"))))
+        code, output = self.run_tool(mod, "--exclude", "^DECO")
+        self.assertEqual(code, 0, output)
+        self.assertIn("deco.kn5 : écarté (--exclude)", output)
+        self.assertFalse(any(name.startswith("tree") for name, _, _ in
+                             world_nodes(glb_json(self.out / "fixture_ring.glb"))))
+        self.assertEqual(self.report()["contactFaces"], faces)
+
+    def test_visual_keep_physical(self):
+        def visual_names():
+            return {name for name, _, _ in world_nodes(glb_json(self.out / "fixture_ring.glb"))}
+
+        mod = fixture.build_mod(self.tmp, keep_visual=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertEqual(visual_names(), {"asphalt_visual"})
+        code, output = self.run_tool(mod, "--visual-keep-physical", "^1GRASS")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(visual_names(), {"asphalt_visual", "1GRASS_0", "1GRASS_visible"})
+        code, output = self.run_tool(mod, "--visual-keep-physical", "^1KERB")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(visual_names(), {"asphalt_visual", "1KERB_0"})
+
+    def test_missing_model_file(self):
+        mod = fixture.build_mod(self.tmp, missing_model=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertIn("absent.kn5 : absent du mod, ignoré", output)
+
+    def test_suffixed_walls(self):
+        self.imported()
+        walls = self.report()["obstacles"]
+        mod = fixture.build_mod(self.tmp, suffixed_walls=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        report = self.report()
+        self.assertEqual(report["droppedMeshKeys"], [])
+        self.assertEqual(report["obstacles"], 3 * walls)
+        names = {name for name, _, _ in world_nodes(glb_json(self.out / "fixture_ring.glb"))}
+        self.assertEqual(names, {"asphalt_visual"})
+
+    def test_decorative_ini_line(self):
+        # models_*.ini du mod Long Beach : ligne décorative (suite de tirets), tolérée par AC.
+        mod = fixture.build_mod(self.tmp)
+        models = mod / "models.ini"
+        models.write_text(models.read_text(encoding="utf-8") + "\n--------\n\n", encoding="utf-8")
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("ParsingError", output)
+
+    def test_tire_follows_slope(self):
+        self.imported(report=False)
+        self.assertNotIn("tirePatchFollowsSlope", self.stage())
+        code, output = self.run_tool(fixture.build_mod(self.tmp), "--tire-follows-slope", report=False)
+        self.assertEqual(code, 0, output)
+        self.assertIs(self.stage()["tirePatchFollowsSlope"], True)
+
     def test_report_schema(self):
         self.imported()
         report = self.report()
