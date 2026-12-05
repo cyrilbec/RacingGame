@@ -31,6 +31,8 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 - Prompt 03 : clés `weldCards`, `cardSpecies` à `null`, `clearanceM` à coder au prompt 04 ; extraction Daytona en échec préexistant (`roadCheck` `ac_ml_1`).
 - Prompt 04 : 682 arbres (washingtonia 337, laurel_oak 195, sabal 69, slender_oak 65, live_oak 16), 0 retiré, 0 basculé, 16 avec `rMaxM` < 2,5 m, asphalte 2,24 m, hauteurs p10/p50/p90 6,75/13,53/17,68 m.
 - Prompt 04 : `verify_vegetation` PASS (Sebring 3099, Long Beach 682), 0 couronne dans le couloir, dégagement minimal 1,50 m ; essai visuel en jeu à faire.
+- Prompt 05 : `FAMILLES long_beach beton=125 metal=16 pneus=23` ; planche `capturesendu-piste\lb05-planche.png` ; `capture-track-render.ps1` échoue si sa sortie est redirigée (`*>`, PowerShell 5.1).
+- Prompt 05 : défauts restants : bannières sur grillage semi-transparentes, mouchetis autour des couronnes, palmiers sombres et feuillages pâles à l'épingle, murs blancs surexposés, fontaine peu visible, couronnes de palmiers du mod à contrôler de près.
 
 ## Prompts
 
@@ -38,5 +40,5 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 - [Prompt 02 — Import de Long Beach](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Inventaire des arbres](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Arbres 3D](prompt-04.md) — Fait — dépend de 03 — essai en jeu
-- [Prompt 05 — Matériaux et planche de rendu](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Matériaux et planche de rendu](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05 — essai en jeu
