@@ -8,7 +8,6 @@
       "Read(**/bin/**)",
       "Read(**/obj/**)",
       "Read(**/__pycache__/**)",
-      "Read(./docs/plans/archives/**)",
       "Read(**/*.exe)",
       "Read(**/*.dll)"
     ]

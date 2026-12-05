@@ -5,12 +5,17 @@ extends SceneTree
 # Les circuits dont le GLB a un panneau nomme comme de l'herbe (grass_ad_boards) sont demarres : le panneau ne doit
 # pas passer au shader de sol en herbe, qui le rendrait strie et blanchi.
 # Circuits a vibreurs cuits (road_materials.json) : aucune touffe d'herbe sous un vibreur, dont ses brins perceraient la face.
+# Chaque circuit a herbe en brins : aucun pave d'herbe ne depasse MAX_CHUNK_WORK.
 
 const Verify := preload("verify_vehicle.gd")
 const GRASS_GROUND := "res://Track/GrassGround.gdshader"
 const BLADE_HEIGHT_M := 0.10   # au plus haut : brins de 9 cm
 const KERB_CHUNKS := 40        # paves de 6 m controles par circuit, repartis sur les vibreurs
 const CHUNK_M := 6.0
+# Herbe en brins : paires point x triangle examinees pour poser le pave le plus couteux d'un circuit (GrassBlades.ChunkWorkForVerification,
+# compte sans chrono). Pire pave livre : 141 000 (Sebring) ; 500 000 vaut quelques ms. Le test de chaque point contre chaque vibreur
+# voisin en donnait 40 millions a Sebring (plus d'une seconde par pave, figement en roulant).
+const MAX_CHUNK_WORK := 500000
 
 func _initialize() -> void:
 	call_deferred("verify")
@@ -104,8 +109,6 @@ func verify() -> void:
 	var kerb_chunks := 0
 	for stage in DirAccess.get_directories_at("res://stages"):
 		var kerbs := kerb_materials(stage)
-		if kerbs.is_empty():
-			continue
 		await close_session()
 		var error := Verify.start(root, {"session.stage": stage})
 		if error != "":
@@ -116,6 +119,17 @@ func verify() -> void:
 		if current_scene == null:
 			fail("%s ne démarre pas." % stage)
 			return
+		var blades := current_scene.find_child("GrassBlades", true, false)
+		if blades != null:
+			var started := Time.get_ticks_usec()
+			var work: Dictionary = blades.call("ChunkWorkForVerification")
+			print("HERBE %s cout paves=%d pire=%d a (%.0f ; %.0f)" % [stage, work["paves"], work["pire"], work["x"], work["z"]])
+			print("~ HERBE %s cout calcule en %.0f ms" % [stage, (Time.get_ticks_usec() - started) / 1000.0])
+			if work["pire"] > MAX_CHUNK_WORK:
+				failures.append("%s : pave d'herbe a (%.0f ; %.0f) trop couteux, %d paires point x triangle (plafond %d)." % [
+					stage, work["x"], work["z"], work["pire"], MAX_CHUNK_WORK])
+		if kerbs.is_empty():
+			continue
 		var result := tufts_under_kerbs(current_scene, kerbs)
 		print("HERBE %s paves=%d touffes=%d sous_vibreur=%d" % [stage, result.x, result.y, result.z])
 		kerb_chunks += result.x

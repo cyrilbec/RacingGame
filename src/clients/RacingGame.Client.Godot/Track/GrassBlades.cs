@@ -1,12 +1,13 @@
+using System.Diagnostics;
 using Godot;
 
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
 /// Brins d'herbe en 3D autour de la caméra : touffes posées sur les triangles des matériaux d'herbe du circuit, par
-/// pavés de 6 m dans un rayon de 45 m. Les pavés qui sortent du rayon rendent leurs <see cref="MultiMeshInstance3D"/>,
+/// pavés de 6 m dans un rayon de 80 m. Les pavés qui sortent du rayon rendent leurs <see cref="MultiMeshInstance3D"/>,
 /// réutilisés par ceux qui entrent. La disposition ne dépend que de la position : un pavé recréé est identique.
-/// Au-delà de 9 m les touffes s'éclaircissent jusqu'à 40 m (instances triées par rang, voir GrassBlades.gdshader) ; seuls les pavés
+/// Au-delà de 9 m les touffes s'éclaircissent jusqu'à 40 m puis encore jusqu'à 70 m (instances triées par rang, voir GrassBlades.gdshader) ; seuls les pavés
 /// à moins de 5 m portent ombre. Aucune touffe sous un vibreur (<see cref="AddCover"/>), que ses brins perceraient.
 /// </summary>
 internal sealed partial class GrassBlades : Node3D
@@ -15,13 +16,17 @@ internal sealed partial class GrassBlades : Node3D
     internal const uint RenderLayer = 1u << 11;
 
     internal const string ShaderPath = "res://Track/GrassBlades.gdshader";
-    private const float ChunkMeters = 6f, RadiusMeters = 45f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
+    private const float ChunkMeters = 6f, RadiusMeters = 80f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
     private const float FullDensityMeters = 9f, ThinDensityMeters = 40f, FarDensity = 0.25f;
+    private const float EdgeStartMeters = 40f, EdgeEndMeters = 70f, EdgeDensity = 0.1f;
     // 48 touffes par côté de pavé (12,5 cm, 64 touffes/m²) × 8 brins : environ 510 brins/m² à pleine densité.
     private const int PointsPerSide = 48, PointsPerChunk = PointsPerSide * PointsPerSide, Stride = 16;
     private const float SpacingMeters = ChunkMeters / PointsPerSide;
-    /// <summary>Pavés créés par image en roulant ; au-delà de <see cref="JumpChunks"/> manquants (départ, replacement), tous.</summary>
-    private const int ChunksPerFrame = 3, JumpChunks = 24;
+    /// <summary>
+    /// En roulant, pavés créés par image dans <see cref="BudgetMs"/> (au moins un, le plus proche d'abord) : un retard ne s'emballe
+    /// jamais en figement. Tous d'un coup au départ et après un saut de caméra de plus de <see cref="RadiusMeters"/> (replacement, plan du rejeu).
+    /// </summary>
+    private const double BudgetMs = 1.0;
     private const float MinUpNormal = 0.5f, MaxRoadEdgeMeters = 30f;
     private const int BladesPerTuft = 8;
     // Revêtement posé sur l'herbe : entre le pied de la touffe (à 5 mm près) et le sommet des plus hauts brins ; marge
@@ -37,6 +42,7 @@ internal sealed partial class GrassBlades : Node3D
         public required MultiMeshInstance3D Node;
         public readonly float[] Ranks = new float[PointsPerChunk];
         public int Count;
+        public int Shown;
         public bool Shadow;
     }
 
@@ -49,6 +55,9 @@ internal sealed partial class GrassBlades : Node3D
     private readonly Stack<Slot> _pool = new();
     private readonly List<(Vector2I Cell, float Distance)> _missing = [];
     private readonly List<Vector2I> _leaving = [];
+    private readonly HashSet<int> _near = [];
+    private readonly long _budgetTicks = (long)(BudgetMs * 1e-3 * Stopwatch.Frequency);
+    private Vector2? _lastAt;
     private readonly ArrayMesh _tuft;
     private readonly bool _verge;
     private readonly List<Vector3> _roads = [];
@@ -70,6 +79,7 @@ internal sealed partial class GrassBlades : Node3D
         {
             material.SetShaderParameter("radius", RadiusMeters);
             material.SetShaderParameter("thinning", new Vector3(FullDensityMeters, ThinDensityMeters, FarDensity));
+            material.SetShaderParameter("edge_thinning", new Vector3(EdgeStartMeters, EdgeEndMeters, EdgeDensity / FarDensity));
         }
     }
 
@@ -182,6 +192,8 @@ internal sealed partial class GrassBlades : Node3D
 
     private void Build(Vector2 at)
     {
+        bool jump = _lastAt is not { } last || last.DistanceTo(at) > RadiusMeters;
+        _lastAt = at;
         _missing.Clear();
         Vector2I centre = CellOf(at.X, at.Y);
         int reach = (int)MathF.Ceiling(RadiusMeters / ChunkMeters);
@@ -195,8 +207,9 @@ internal sealed partial class GrassBlades : Node3D
         }
         if (_missing.Count == 0) return;
         _missing.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
-        int count = _missing.Count > JumpChunks ? _missing.Count : Math.Min(ChunksPerFrame, _missing.Count);
-        for (int i = 0; i < count; i++) _live[_missing[i].Cell] = Fill(_missing[i].Cell);
+        long start = Stopwatch.GetTimestamp();
+        for (int i = 0; i < _missing.Count && (i == 0 || jump || Stopwatch.GetTimestamp() - start < _budgetTicks); i++)
+            _live[_missing[i].Cell] = Fill(_missing[i].Cell);
     }
 
     private void Refresh(Vector2 at)
@@ -205,12 +218,14 @@ internal sealed partial class GrassBlades : Node3D
         {
             float distance = Distance(cell, at);
             float density = 1f - (1f - FarDensity) * Mathf.SmoothStep(FullDensityMeters, ThinDensityMeters, distance);
+            density *= 1f - (1f - EdgeDensity / FarDensity) * Mathf.SmoothStep(EdgeStartMeters, EdgeEndMeters, distance);
             float limit = MathF.Min(1f, density * 1.08f);
             bool shadow = distance < ShadowMeters;
             foreach (Slot slot in slots)
             {
                 int found = Array.BinarySearch(slot.Ranks, 0, slot.Count, limit);
-                slot.Node.Multimesh.VisibleInstanceCount = found >= 0 ? found : ~found;
+                int shown = found >= 0 ? found : ~found;
+                if (slot.Shown != shown) slot.Node.Multimesh.VisibleInstanceCount = slot.Shown = shown;
                 if (slot.Shadow == shadow) continue;
                 slot.Shadow = shadow;
                 slot.Node.CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
@@ -229,10 +244,7 @@ internal sealed partial class GrassBlades : Node3D
             Triangle t = _triangles[id];
             float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
             if (MathF.Abs(denominator) < 1e-6f) continue;
-            int i0 = Math.Max(0, Point(MathF.Min(t.A.X, MathF.Min(t.B.X, t.C.X)) - x0));
-            int i1 = Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.X, MathF.Max(t.B.X, t.C.X)) - x0));
-            int j0 = Math.Max(0, Point(MathF.Min(t.A.Z, MathF.Min(t.B.Z, t.C.Z)) - z0));
-            int j1 = Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.Z, MathF.Max(t.B.Z, t.C.Z)) - z0));
+            (int i0, int i1, int j0, int j1) = Range(t, x0, z0, 0f, 0);
             for (int j = j0; j <= j1; j++)
             for (int i = i0; i <= i1; i++)
             {
@@ -253,39 +265,99 @@ internal sealed partial class GrassBlades : Node3D
         Uncover(cell);
     }
 
-    /// <summary>Retire les points du pavé qu'un revêtement recouvre, au centre de la touffe ou sur son pourtour.</summary>
+    /// <summary>
+    /// Retire les points du pavé qu'un revêtement recouvre, au centre de la touffe ou sur son pourtour. Chaque triangle de
+    /// revêtement ne teste que les points de sa boîte élargie de la marge : près des vibreurs, un pavé en voit des milliers
+    /// (jusqu'à 1 s par pavé en testant chaque point contre chacun, figement en roulant).
+    /// </summary>
     private void Uncover(Vector2I cell)
     {
-        // Pavé et voisins : la marge déborde du pavé.
-        List<int> near = [];
-        for (int z = cell.Y - 1; z <= cell.Y + 1; z++)
-        for (int x = cell.X - 1; x <= cell.X + 1; x++)
-            if (_coverCells.TryGetValue(new Vector2I(x, z), out List<int>? list)) near.AddRange(list);
-        if (near.Count == 0) return;
-        int[] covers = [.. near.Distinct()];
-        for (int k = 0; k < PointsPerChunk; k++)
-            if (_materialAt[k] >= 0 && Covered(_points[k], covers)) _materialAt[k] = -1;
-    }
-
-    private bool Covered(Vector3 point, int[] covers)
-    {
-        foreach (int id in covers)
+        GatherCovers(cell);
+        float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
+        foreach (int id in _near)
         {
             Triangle t = _covers[id];
             float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
             if (MathF.Abs(denominator) < 1e-6f) continue;
-            foreach (Vector2 probe in CoverProbes)
+            // Un point d'indice i est tiré dans [i, i + 1) × espacement ; un rang de plus de chaque côté couvre les arrondis.
+            (int i0, int i1, int j0, int j1) = Range(t, x0, z0, CoverMarginMeters, 1);
+            for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
             {
-                float x = point.X + probe.X, z = point.Z + probe.Y;
-                float a = ((t.B.Z - t.C.Z) * (x - t.C.X) + (t.C.X - t.B.X) * (z - t.C.Z)) / denominator;
-                float b = ((t.C.Z - t.A.Z) * (x - t.C.X) + (t.A.X - t.C.X) * (z - t.C.Z)) / denominator;
-                float c = 1f - a - b;
-                if (a < 0f || b < 0f || c < 0f) continue;
-                float above = a * t.A.Y + b * t.B.Y + c * t.C.Y - point.Y;
-                if (above > -CoverBelowMeters && above < CoverAboveMeters) return true;
+                int k = j * PointsPerSide + i;
+                if (_materialAt[k] >= 0 && Covers(t, denominator, _points[k])) _materialAt[k] = -1;
             }
         }
+    }
+
+    /// <summary>Revêtements du pavé et de ses voisins dans <see cref="_near"/> : la marge déborde du pavé.</summary>
+    private void GatherCovers(Vector2I cell)
+    {
+        _near.Clear();
+        for (int z = cell.Y - 1; z <= cell.Y + 1; z++)
+        for (int x = cell.X - 1; x <= cell.X + 1; x++)
+            if (_coverCells.TryGetValue(new Vector2I(x, z), out List<int>? list)) _near.UnionWith(list);
+    }
+
+    private static bool Degenerate(Triangle t) =>
+        MathF.Abs((t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z)) < 1e-6f;
+
+    /// <summary>Indices des points du pavé (origine x0, z0) sous la boîte du triangle élargie de <paramref name="margin"/> m et de <paramref name="slack"/> rangs.</summary>
+    private static (int I0, int I1, int J0, int J1) Range(Triangle t, float x0, float z0, float margin, int slack) => (
+        Math.Max(0, Point(MathF.Min(t.A.X, MathF.Min(t.B.X, t.C.X)) - margin - x0) - slack),
+        Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.X, MathF.Max(t.B.X, t.C.X)) + margin - x0) + slack),
+        Math.Max(0, Point(MathF.Min(t.A.Z, MathF.Min(t.B.Z, t.C.Z)) - margin - z0) - slack),
+        Math.Min(PointsPerSide - 1, Point(MathF.Max(t.A.Z, MathF.Max(t.B.Z, t.C.Z)) + margin - z0) + slack));
+
+    private static long Count((int I0, int I1, int J0, int J1) r) => (long)Math.Max(0, r.I1 - r.I0 + 1) * Math.Max(0, r.J1 - r.J0 + 1);
+
+    /// <summary>Paires point × triangle que <see cref="Place"/> examine pour ce pavé (herbe, puis revêtements), comptées sans les tester.</summary>
+    private long Work(Vector2I cell)
+    {
+        if (!_cells.TryGetValue(cell, out List<int>? ids)) return 0;
+        float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
+        long work = 0;
+        foreach (int id in ids)
+            if (!Degenerate(_triangles[id])) work += Count(Range(_triangles[id], x0, z0, 0f, 0));
+        GatherCovers(cell);
+        foreach (int id in _near)
+            if (!Degenerate(_covers[id])) work += Count(Range(_covers[id], x0, z0, CoverMarginMeters, 1));
+        return work;
+    }
+
+    private static bool Covers(Triangle t, float denominator, Vector3 point)
+    {
+        foreach (Vector2 probe in CoverProbes)
+        {
+            float x = point.X + probe.X, z = point.Z + probe.Y;
+            float a = ((t.B.Z - t.C.Z) * (x - t.C.X) + (t.C.X - t.B.X) * (z - t.C.Z)) / denominator;
+            float b = ((t.C.Z - t.A.Z) * (x - t.C.X) + (t.A.X - t.C.X) * (z - t.C.Z)) / denominator;
+            float c = 1f - a - b;
+            if (a < 0f || b < 0f || c < 0f) continue;
+            float above = a * t.A.Y + b * t.B.Y + c * t.C.Y - point.Y;
+            if (above > -CoverBelowMeters && above < CoverAboveMeters) return true;
+        }
         return false;
+    }
+
+    /// <summary>
+    /// Pour le contrôle : compte le travail de chaque pavé d'herbe du circuit (<see cref="Work"/>) et rend <c>paves</c>, <c>pire</c> (paires point × triangle examinées par le
+    /// pavé le plus coûteux, triangles d'herbe et de vibreur) et <c>x</c>, <c>z</c> (son centre, repère de ce nœud). Compte, pas chrono : déterministe.
+    /// </summary>
+    public global::Godot.Collections.Dictionary ChunkWorkForVerification()
+    {
+        long worst = -1;
+        Vector2I at = default;
+        foreach (Vector2I cell in _cells.Keys)
+        {
+            long work = Work(cell);
+            if (work > worst) (worst, at) = (work, cell);
+        }
+        return new global::Godot.Collections.Dictionary
+        {
+            ["paves"] = _cells.Count, ["pire"] = Math.Max(0, worst),
+            ["x"] = (at.X + 0.5f) * ChunkMeters, ["z"] = (at.Y + 0.5f) * ChunkMeters
+        };
     }
 
     /// <summary>Pour le contrôle : pieds des touffes du pavé qui contient le point (x, z), dans le repère de ce nœud.</summary>
@@ -328,7 +400,7 @@ internal sealed partial class GrassBlades : Node3D
             if (slot is null) continue;
             slot.Node.MaterialOverride = _materials[material];
             slot.Node.Multimesh.Buffer = _buffer;
-            slot.Node.Multimesh.VisibleInstanceCount = 0;
+            slot.Node.Multimesh.VisibleInstanceCount = slot.Shown = 0;
             slot.Node.CustomAabb = new Aabb(new Vector3(x0 - 0.3f, low - 0.1f, z0 - 0.3f),
                 new Vector3(ChunkMeters + 0.6f, high - low + 0.5f, ChunkMeters + 0.6f));
             slot.Node.Visible = true;

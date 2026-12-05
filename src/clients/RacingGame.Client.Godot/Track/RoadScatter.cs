@@ -10,7 +10,8 @@ namespace RacingGame.Client.Godot.Track;
 /// (canal G de la gomme) et des débris (canal B), autour de la caméra. Pavés de 8 m le long de la route, un <see cref="MultiMeshInstance3D"/>
 /// par pavé et par sorte, recyclés. Positions : index CPU des triangles de <see cref="StageInfo.OverlayMesh"/> dans l'espace (station, décalage),
 /// construit une fois en tâche de fond. Reconstruction quand la gomme d'un pavé change ou quand la caméra a bougé de plus de 2 m, par tranches
-/// de <see cref="BudgetMs"/> par image (sauf déplacement brusque : départ, replacement). La disposition ne dépend que de la gomme et des cellules :
+/// de <see cref="BudgetMs"/> par image ; d'un coup seulement au départ ou après un saut de caméra de plus du rayon (replacement, plan du rejeu),
+/// jamais pour rattraper un retard pris en roulant, qui s'emballerait en figement. La disposition ne dépend que de la gomme et des cellules :
 /// un pavé recréé est identique. Calque exclu des rétroviseurs, comme <see cref="GrassBlades"/>.
 /// </summary>
 internal sealed partial class RoadScatter : Node3D
@@ -18,9 +19,9 @@ internal sealed partial class RoadScatter : Node3D
     internal const uint RenderLayer = GrassBlades.RenderLayer;
 
     private const float ChunkMeters = 8f, RetargetMeters = 2f, HalfChunkMeters = ChunkMeters / 2f, ReleaseMarginMeters = 2f;
-    /// <summary>Temps de calcul des grains par image (ms) ; l'envoi des tampons du pavé terminé complète jusqu'à 0,3 ms par tranche. Un saut de plus de <see cref="JumpChunks"/> pavés manquants est fait d'un coup.</summary>
+    /// <summary>Temps de calcul des grains par image (ms) ; l'envoi des tampons du pavé terminé complète jusqu'à 0,3 ms par tranche. Un saut de caméra est fait d'un coup.</summary>
     private const double BudgetMs = 0.15;
-    private const int JumpChunks = 5, ClockEvery = 24;
+    private const int ClockEvery = 24;
     /// <summary>Instances par pavé et par sorte (pleine gomme : 16 cellules de station × 112 latérales × 5 billes = 9 000 ; le surplus est ignoré).</summary>
     private const int MarbleCapacity = 6144, DebrisCapacity = 4608, TransformFloats = 12, DebrisFloats = 16;
     private const float MaxMarbles = 5f, MaxDebris = 4f;
@@ -48,7 +49,7 @@ internal sealed partial class RoadScatter : Node3D
     private Task<RoadIndex>? _indexTask;
     private RoadIndex? _index;
     private Vector3[] _centres = [];
-    private bool _hasCamera;
+    private bool _hasCamera, _jumping;
     private Vector3 _lastCamera;
     private int _seenRevision = int.MinValue;
 
@@ -107,6 +108,7 @@ internal sealed partial class RoadScatter : Node3D
         Vector3 eye = camera.GlobalPosition;
         if (!_hasCamera || eye.DistanceTo(_lastCamera) > RetargetMeters)
         {
+            _jumping |= !_hasCamera || eye.DistanceTo(_lastCamera) > radius;
             _hasCamera = true;
             _lastCamera = eye;
             Retarget(eye, radius);
@@ -120,7 +122,8 @@ internal sealed partial class RoadScatter : Node3D
             worked = true;
         }
         double prepareMs = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
-        bool jump = _queue.Count > JumpChunks;
+        if (_queue.Count == 0 && !_jobActive) _jumping = false;
+        bool jump = _jumping;
         if (_queue.Count > 0 || _jobActive || _toHide.Count > 0)
         {
             if (!_passOpen) { _passOpen = true; _passJump = jump; _passSlices = _passChunks = 0; _passTotalMs = _passMaxMs = _passMaxUploadMs = _passMaxPrepareMs = 0; }

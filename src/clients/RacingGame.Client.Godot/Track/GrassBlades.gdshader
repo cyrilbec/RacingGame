@@ -11,6 +11,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, world_ver
 uniform vec3 eye;                                 // caméra principale (valable aussi pendant la passe d'ombre)
 uniform float radius = 28.0;                      // m
 uniform vec3 thinning = vec3(9.0, 24.0, 0.25);    // pleine densité jusqu'à x, densité z à partir de y (voir GrassBlades)
+uniform vec3 edge_thinning = vec3(40.0, 70.0, 0.4); // second palier : facteur z de la densité atteint entre x et y
 uniform vec2 wind = vec2(0.83, 0.55);
 
 varying vec3 blade_color;
@@ -27,6 +28,7 @@ void vertex() {
 	// Éclaircissement : les touffes de rang élevé s'effacent avec la distance, les survivantes s'élargissent.
 	float d = distance(at, eye.xz);
 	float density = 1.0 - (1.0 - thinning.z) * smoothstep(thinning.x, thinning.y, d);
+	density *= 1.0 - (1.0 - edge_thinning.z) * smoothstep(edge_thinning.x, edge_thinning.y, d);
 	float keep = clamp((density * 1.08 - rank) / 0.08, 0.0, 1.0);
 	float fade = 1.0 - smoothstep(radius * 0.72, radius, d);
 	vec3 lateral = mat3(MODEL_MATRIX) * vec3(UV2.x, 0.0, UV2.y);

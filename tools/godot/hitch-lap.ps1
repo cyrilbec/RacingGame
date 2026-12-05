@@ -1,0 +1,82 @@
+param(
+    [string]$Stage = 'sebring',
+    [string]$Vehicle = '2024_porsche_992_gt3_r',
+    [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
+    [string]$Replay,
+    [double]$ThresholdMs = 50,
+    [double]$FailMs = 250,
+    [double]$WarmupSeconds = 15,
+    [string]$Off,
+    [switch]$ColdCache,
+    [switch]$NoBuild,
+    [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
+)
+
+# Banc des figements sur un tour (tools/godot/hitch_lap.gd) : l'IA conduit un tour (headless --ai-lap ... --record), puis le client
+# Godot le rejoue avec affichage et regroupe les images de plus de -ThresholdMs en episodes situes sur le trace. Code 1 si une image
+# depasse -FailMs ou en cas d'erreur. Verdict propre a la machine : un banc, pas un controle de la suite.
+# Dossier utilisateur isole ; le cache de shaders reel y est copie (mesure en regime etabli) sauf avec -ColdCache.
+# Sorties dans artifacts/hitch-lap/ : replay <stage>-<vehicule>.rgreplay et journal <stage>-<vehicule>-<qualite>.log.
+$ErrorActionPreference = 'Stop'
+$repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
+$output = Join-Path $repository 'artifacts/hitch-lap'
+
+Push-Location $repository
+$previousAppData = $env:APPDATA
+$previousUserData = $env:RACINGGAME_USERDATA
+try {
+    New-Item -ItemType Directory -Force -Path $output | Out-Null
+    if (-not $NoBuild) {
+        & dotnet build RacingGame.sln -c Debug --nologo -p:UseSharedCompilation=false -v q | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation.' }
+    }
+    if (-not $Replay) {
+        # Toujours reenregistre : un replay d'une autre revision du solveur est refuse par le client.
+        $Replay = Join-Path $output "$Stage-$Vehicle.rgreplay"
+        $record = & dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --stages content/stages `
+            --ai-lap $Vehicle --stage $Stage --record $Replay
+        if ($LASTEXITCODE -ne 0) { $record | Select-Object -Last 5 | ForEach-Object { Write-Host $_ }; throw "Echec de l'enregistrement du tour IA." }
+        $record | Where-Object { $_ -match "^(Replay|Tour)" } | ForEach-Object { Write-Host "INFO  $_" }
+    }
+    $Replay = (Resolve-Path -LiteralPath $Replay).Path
+    $godot = (Resolve-Path -LiteralPath $GodotPath).Path
+
+    $realGodotData = Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame'
+    $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "hitch-lap-$([guid]::NewGuid())")).FullName
+    # Le dossier de l'hote (HostPaths) vient de .NET, qui ignore APPDATA : sans cette variable, la mesure lirait les reglages reels.
+    $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
+    if (-not $ColdCache) {
+        $isolated = New-Item -ItemType Directory -Force -Path (Join-Path $env:APPDATA 'Godot/app_userdata/RacingGame')
+        foreach ($cache in 'shader_cache', 'vulkan') {
+            $source = Join-Path $realGodotData $cache
+            if (Test-Path -LiteralPath $source) { Copy-Item -Recurse -Force -LiteralPath $source -Destination $isolated.FullName }
+        }
+    }
+
+    $log = Join-Path $output "$Stage-$Vehicle-$Quality.log"
+    if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
+    $extra = @(if ($Off) { '--off', $Off })
+    $arguments = @('--path', $client, '--log-file', $log, '--script', (Join-Path $PSScriptRoot 'hitch_lap.gd'), '--',
+        '--hitch-lap', $Replay, '--quality', $Quality, '--threshold', "$ThresholdMs", '--fail', "$FailMs", '--warmup', "$WarmupSeconds") + $extra
+    $process = Start-Process $godot -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" `
+        -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' })
+    $code = $process.ExitCode
+    # Le journal peut etre rempli apres la sortie du processus : attente bornee (60 s) du verdict.
+    $deadline = [DateTime]::UtcNow.AddSeconds(60)
+    while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^(PASS|FAIL)  ' -Quiet))) { Start-Sleep -Milliseconds 200 }
+    if (-not (Test-Path -LiteralPath $log)) { throw "Journal Godot absent : $log" }
+    Select-String -LiteralPath $log -Encoding UTF8 -Pattern '^(INFO|FIGEMENT|PERF|PASS|FAIL)  ' | ForEach-Object { Write-Host $_.Line }
+    if (Select-String -LiteralPath $log -Pattern '^FAIL  ' -Quiet) { exit 1 }
+    if ($code -ne 0) { throw "Godot a quitte avec le code $code." }
+    if (-not (Select-String -LiteralPath $log -Pattern '^PASS  ' -Quiet)) { throw 'Aucun verdict : le jeu a ete ferme avant la fin.' }
+}
+catch {
+    Write-Host $_.Exception.Message
+    exit 1
+}
+finally {
+    $env:APPDATA = $previousAppData
+    $env:RACINGGAME_USERDATA = $previousUserData
+    Pop-Location
+}
