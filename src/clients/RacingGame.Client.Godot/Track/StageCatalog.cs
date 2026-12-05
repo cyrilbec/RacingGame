@@ -26,6 +26,8 @@ internal static class StageCatalog
             if (!location.Shared)
             {
                 StageMaterials.Apply(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplyOpaque(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplyHiddenNodes(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.LowerTyreMarkLayer(visual);
                 StageMaterials.ApplySoil(visual);
                 StageMaterials.ApplyGrass(visual);

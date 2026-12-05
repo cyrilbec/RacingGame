@@ -193,7 +193,9 @@ def distance_to_axis(points, axis, chunk=512):
 
 def extract(stage, config):
     glb = Glb(os.path.join(stage, next(n for n in os.listdir(stage) if n.endswith(".glb"))))
-    thresholds = config["thresholds"]
+    thresholds = config.get("thresholds", {})
+    fixed = config.get("cardSpecies")  # {matériau: essence} : un atlas par essence (Daytona), sinon un atlas unique classé par UV (Sebring)
+    min_height = float(config.get("minHeightM", 0.0))
     with open(os.path.join(stage, "route.json"), encoding="utf-8") as f:
         axis = axis_godot(json.load(f))
     with open(os.path.join(stage, "stage.json"), encoding="utf-8") as f:
@@ -211,26 +213,30 @@ def extract(stage, config):
         raise ExtractError(f"repère route/visuel incohérent : médiane d'asphalte {check:.1f} m >= {ROAD_CHECK_MAX_M} m")
 
     # Cartes -> arbres
-    image = None
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
-    image = Image.open(io.BytesIO(glb.image_bytes(config["cards"][0])))
-    width, height = image.size
-    cards = cards_of(glb, set(config["cards"]))
+    atlases = list(fixed) if fixed else config["cards"][:1]
+    images = {name: Image.open(io.BytesIO(glb.image_bytes(name))) for name in atlases}
     trees = []  # dict(foot, height, rect, species)
-    for group in merge_cards(cards):
-        pos = np.concatenate([cards[i][0] for i in group])
-        uv = np.concatenate([cards[i][1] for i in group])
-        rect = (uv[:, 0].min() * width, uv[:, 1].min() * height, uv[:, 0].max() * width, uv[:, 1].max() * height)
-        uc = (rect[0] + rect[2]) / 2 / width
-        aspect = (rect[2] - rect[0]) / max(rect[3] - rect[1], 1e-9)
-        trees.append({
-            "x": pos[:, 0].mean(), "y": pos[:, 1].min() - FOOT_DROP_M, "z": pos[:, 2].mean(),
-            "heightM": pos[:, 1].max() - pos[:, 1].min(), "rect": rect, "card": True,
-            "species": classify_card(uc, aspect, thresholds), "sheetSpecies": None,
-        })
-    trunks = cards_of(glb, {config["palmTrunks"]})
-    for group in merge_cards(trunks):
+    for material in (fixed or {None: None}):
+        atlas = material or atlases[0]
+        width, height = images[atlas].size
+        cards = cards_of(glb, {material} if material else set(config["cards"]))
+        for group in merge_cards(cards):
+            pos = np.concatenate([cards[i][0] for i in group])
+            uv = np.concatenate([cards[i][1] for i in group])
+            if pos[:, 1].max() - pos[:, 1].min() < min_height:
+                continue
+            rect = (uv[:, 0].min() * width, uv[:, 1].min() * height, uv[:, 0].max() * width, uv[:, 1].max() * height)
+            uc = (rect[0] + rect[2]) / 2 / width
+            aspect = (rect[2] - rect[0]) / max(rect[3] - rect[1], 1e-9)
+            trees.append({
+                "x": pos[:, 0].mean(), "y": pos[:, 1].min() - FOOT_DROP_M, "z": pos[:, 2].mean(),
+                "heightM": pos[:, 1].max() - pos[:, 1].min(), "rect": rect, "card": True, "atlas": atlas,
+                "species": fixed[material] if fixed else classify_card(uc, aspect, thresholds), "sheetSpecies": None,
+            })
+    trunks = cards_of(glb, {config["palmTrunks"]}) if config.get("palmTrunks") else []
+    for group in merge_cards(trunks) if trunks else []:
         pos = np.concatenate([trunks[i][0] for i in group])
         trunk_h = pos[:, 1].max() - pos[:, 1].min()
         h = trunk_h + 1.5
@@ -268,7 +274,7 @@ def extract(stage, config):
         })
     document = {
         "schemaVersion": 1, "library": "res://vegetation",
-        "replacesMaterials": [*config["cards"], config["palmFronds"], config["palmTrunks"]],
+        "replacesMaterials": [*config["cards"], *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))],
         "trees": out,
     }
     heights = np.array([t["heightM"] for t in out]) if out else np.zeros(1)
@@ -284,34 +290,35 @@ def extract(stage, config):
         "removedOnRoad": removed, "flippedToSlender": flipped, "bridgePalms": sum(1 for t in kept if not t["card"]),
         "roadCheckMedianM": round(check, 2), "thresholds": thresholds,
     }
-    return document, report, trees, image
+    return document, report, trees, images
 
 
-def render_sheet(trees, image, path):
+def render_sheet(trees, images, path):
     from PIL import Image, ImageDraw
     rects = {}
     for t in trees:
         if t["rect"] is None:
             continue
-        key = tuple(int(round(v)) for v in t["rect"])
+        key = (t["atlas"], *(int(round(v)) for v in t["rect"]))
         entry = rects.setdefault(key, {"count": 0, "species": t["sheetSpecies"]})
         entry["count"] += 1
-    rgba = image.convert("RGBA")
+    rgba = {name: image.convert("RGBA") for name, image in images.items()}
     cell, label, cols = 200, 30, 8
     keys = sorted(rects, key=lambda k: (-rects[k]["count"], k))
     rows = max(1, (len(keys) + cols - 1) // cols)
     sheet = Image.new("RGB", (cols * cell, rows * (cell + label)), (70, 70, 70))
     draw = ImageDraw.Draw(sheet)
     for n, key in enumerate(keys):
-        crop = rgba.crop(key)
+        crop = rgba[key[0]].crop(key[1:])
         crop.thumbnail((cell - 8, cell - 8))
         tile = Image.new("RGBA", crop.size, (120, 120, 120, 255))
         tile.alpha_composite(crop)
         x, y = (n % cols) * cell, (n // cols) * (cell + label)
         sheet.paste(tile.convert("RGB"), (x + 4, y + 4))
-        w, h = key[2] - key[0], key[3] - key[1]
+        w, h = key[3] - key[1], key[4] - key[2]
+        atlas_width = images[key[0]].size[0]
         draw.text((x + 4, y + cell), f"#{n} x{rects[key]['count']} {rects[key]['species']}", fill=(255, 255, 255))
-        draw.text((x + 4, y + cell + 12), f"{w}x{h} asp {w / max(h, 1):.2f} uc {(key[0] + key[2]) / 2 / image.size[0]:.2f}",
+        draw.text((x + 4, y + cell + 12), f"{w}x{h} asp {w / max(h, 1):.2f} uc {(key[1] + key[3]) / 2 / atlas_width:.2f}",
                   fill=(200, 200, 200))
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     sheet.save(path)
@@ -333,7 +340,7 @@ def main(argv=None):
     try:
         with open(args.config, encoding="utf-8") as f:
             config = json.load(f)
-        document, report, trees, image = extract(args.stage, config)
+        document, report, trees, images = extract(args.stage, config)
     except (ExtractError, KeyError, OSError, ValueError) as error:
         print(f"Erreur : {error}", file=sys.stderr)
         return 1
@@ -344,7 +351,7 @@ def main(argv=None):
     if args.report:
         write_json(args.report, json.dumps(report, indent=2) + "\n")
     if args.sheet:
-        render_sheet(trees, image, args.sheet)
+        render_sheet(trees, images, args.sheet)
     print(f"{report['total']} arbres, {report['removedOnRoad']} retirés, {report['flippedToSlender']} basculés, "
           f"contrôle asphalte {report['roadCheckMedianM']} m")
     return 0

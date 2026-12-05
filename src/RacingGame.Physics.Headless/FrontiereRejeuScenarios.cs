@@ -24,9 +24,9 @@ internal static class FrontiereRejeuScenarios
 
     // Valeurs relevées sur les catalogues du client avant migration, puis figées.
     private const int VehicleCountReference = 3;
-    private const int StageCountReference = 2;
+    private const int StageCountReference = 3;
     private const string VehicleNamesReference = "Mercedes-AMG GT3 Evo|Porsche 911 GT3 Cup (992)|Porsche 911 GT3 R (992) 2024";
-    private const string StageIdsReference = "imola_2024|sebring";
+    private const string StageIdsReference = "daytona|imola_2024|sebring";
     private const int PorscheGearsReference = 6;
 
     private const string WarningStageReference =

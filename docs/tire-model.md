@@ -116,6 +116,12 @@ Mesures (valeurs initiales à calibrer, scénario `WetGripScenarios`) :
 
 Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 9 500 à 10 300) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
 
+### Patch de pneu sur un dévers
+
+Par défaut, le patch échantillonne cinq points à hauteur de sol : sur un dévers fort, la bande la plus haute du côté amont domine la hauteur et la normale.
+Avec la clé de spéciale `tirePatchFollowsSlope` (`StagePackage`, `ITireContactPolicy`), les hauteurs des quatre points périphériques sont ramenées au plan tangent du point central (normale `n.Z > 0,5`), le patch suit donc la pente.
+Sans la clé, ou sans plan tangent, le calcul reste inchangé au bit.
+
 ## Carrossage
 
 Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positive = haut vers l’axe de la voiture) **par rapport au sol** : `γ = asin(côté · axe_roue · normale_sol)` (côté +1 à gauche, −1 à droite). Il réunit donc la géométrie de suspension (`steering.front.camberRadians` et son gain), le roulis de caisse et le dévers de la piste. Une roue sans carrossage de direction (arrière, ou avant sans bloc `steering`) y ajoute `staticCamberRadians` (positif = haut vers l’extérieur, comme `steering.camberRadians`). Les quatre paramètres suivants sont par essieu (`tires.frontModel`, `tires.rearModel`) ; **à 0 (défaut), le solveur est inchangé au bit près**. La Porsche 992 GT3 R et la Cup portent sur les deux essieux `camberThrustPerRad` 0,3, `camberGripOptimumRadians` 0,05 rad, `camberGripLossPerRad2` 5 et `camberLoadShiftPerRad` 4 (valeurs estimées), avec `staticCamberRadians` −0,035 rad à l’arrière de la R (−0,0648 sur la Cup) ; la Mercedes-AMG GT3 n’en porte aucun.

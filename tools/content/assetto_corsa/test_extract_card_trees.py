@@ -217,6 +217,20 @@ class TestExtractCardTrees(unittest.TestCase):
         self.extract()
         self.assertTrue((self.tmp / "sheet.png").stat().st_size > 0)
 
+    def test_fixed_species_per_atlas(self):
+        stage = build_stage(self.tmp / "fixed")
+        config = self.tmp / "fixed.json"
+        config.write_text(json.dumps({"cards": ["TREES_SEBRING_1"], "cardSpecies": {"TREES_SEBRING_1": "sabal"},
+                                      "minHeightM": 8.5, "roadCheck": "ac_ml_27"}), "utf-8")
+        result = subprocess.run([sys.executable, "-I", TOOL, "--stage", str(stage), "--config", str(config),
+                                 "--sheet", str(self.tmp / "fixed.png")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        data = json.loads((stage / "vegetation.json").read_text("utf-8"))
+        self.assertEqual(data["replacesMaterials"], ["TREES_SEBRING_1"])
+        self.assertEqual({t["species"] for t in data["trees"]}, {"sabal"})
+        self.assertEqual(len(data["trees"]), 1)  # seul le palmier en cartes (11 m) passe minHeightM
+        self.assertTrue((self.tmp / "fixed.png").stat().st_size > 0)
+
     def test_inverted_axis_fails(self):
         stage = build_stage(self.tmp / "bad", swap_axis=True)
         code, output = self.run_tool(stage)

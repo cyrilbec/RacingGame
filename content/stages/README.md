@@ -6,7 +6,7 @@ Pour intégrer un circuit à partir d’un GLB, suivez le [toolkit d’intégrat
 
 ## Architecture et comportement en jeu
 
-Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre deux spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json) et [Sebring International Raceway](sebring/stage.json).
+Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre trois spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json) et [Daytona International Speedway](daytona/stage.json).
 
 ### Données d’une spéciale
 
@@ -60,7 +60,7 @@ Les données de `content/` (`vehicles`, `stages`, `surfaces`) sont lues sur disq
 
 Le manifeste peut fixer `pitLimitKph` (km/h, facultatif) : cette consigne remplace celle du limiteur de stand du véhicule (`physics.pitLimiter.speedLimitKph`, 60 par défaut). Les stages existants ne la définissent pas.
 
-Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
+Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Avec `tirePatchFollowsSlope: true`, le patch de contact d’un pneu suit la pente du plan tangent sous le centre de roue (dévers compris) ; sans la clé, la hauteur reste calculée point par point. Seul Daytona l’active. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
 
 ## Imola 2024
 
@@ -73,6 +73,20 @@ Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu char
 ## Sebring International Raceway
 
 Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py), voir [Importer un circuit Assetto Corsa](#importer-un-circuit-assetto-corsa). La route fait 5 843 m. Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 2 197 m et 4 386 m et l’arrivée à 5 843 m ; la demi-largeur des portes est de 24 m. Le package contient `materials.json` et `materials/` (sols multicouches), `road_materials.json`, `materials_look.json`, `vegetation.json` (3 099 arbres 3D) et `far_height.bin`. Les droits de redistribution du mod restent à vérifier : [attribution.json](sebring/attribution.json) le rappelle.
+
+## Daytona International Speedway
+
+Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin` et `materials.json` (sols multicouches). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
+
+Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
+
+```powershell
+./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona -Layout sportscar -Id daytona -Name "Daytona International Speedway" -Exclude "^(heli_|blimp|plane|audiosources)" -SurfaceMap tools/content/assetto_corsa/surface-maps/daytona.json -VisualKeepPhysical "^(1GRASS|1KERB|1OUT|1SAND|1PITLANE)" -FollowSlope -ImportGodot
+```
+
+Le drapeau `-FollowSlope` écrit `tirePatchFollowsSlope: true` dans `stage.json` ; un réimport avec `-Force` doit le conserver. `-VisualKeepPhysical` garde au visuel les maillages physiques d’herbe, de bordure, de hors-piste, de sable et de voie des stands (nom physique sans équivalent visuel dans le mod) ; voir [Visuel et maillages physiques](../../docs/import-circuit-assetto-corsa.md#visuel-et-maillages-physiques).
+
+Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ignorée`. Ce fichier est écarté par `-Exclude` et ne fait pas partie de la piste ; l’avertissement est émis avant le filtre, il est donc sans effet sur le package. Aucune clé de surface inconnue et aucun maillage abandonné.
 
 ## Importer un circuit Assetto Corsa
 
