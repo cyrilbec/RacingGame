@@ -35,6 +35,9 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 05 : FRacingCarSurfaceState et instances dynamiques dans RacingCarPawn ; Dirt = max(projections, 0,7·avant, dessus) ; GlowEnergy = 6·g² × 200 cd/m² (DiscGlowLuminancePerEnergy) ; sous les roues seuls jante et disque suivent un état ; rayures, insectes, gomme calculés sans paramètre de maître.
 - Prompt 05 : CarOrigin/Forward/Right/Up et FilmTex à alimenter au prompt 06 (BodyMaterials et RimMaterials, état dans Surface).
 - Prompt 05 : paramètres -DiscC et -Dirt ajoutés au script de capture ; planche p05 en 1280×720 ; test.ps1 12/12.
+- Prompt 06 : arrêté après deux essais (Sonnet medium puis high) : « plus sombre qu'à sec » non atteint (peinture en pluie contre sec : toit +20 %, avant34 +21 % en linéaire, ciel de pluie reflété par le vernis ; Godot n'assombrit jamais la peinture métallique vernie) ; travail non validé sur la branche locale `wip/plan50-prompt06` ; décision utilisateur attendue sur le critère (A/B à ciel identique, « plus sombre » sur toit seul).
+- Prompt 06 : pas du film, UV, seuil et masque conformes à Godot ; non portée : normale des gouttes ; vernis mouillé à 0,05 contre 0,02 dans Godot ; ReadRenderTargetRawPixel rend 1 sur une cible R16F (lire par ReadLinearColorPixels en RCM_UNorm).
+- Prompt 06 : les mouchetures de la peinture sont les paillettes Substrate (FlakeSize 0,1 à régler) ; elles assombrissent le toit sec de 9 %.
 
 ## Prompts
 
