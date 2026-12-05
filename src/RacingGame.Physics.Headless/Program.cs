@@ -286,6 +286,7 @@ Run("cibles : fichiers valides, uniques, sourcés", CalibrationTargetScenarios.I
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
 Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
 Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
+Run("dents : profil, valeurs de référence, bornes, allocation et coude", KerbTeethScenarios.Verify);
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(importedStage));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);

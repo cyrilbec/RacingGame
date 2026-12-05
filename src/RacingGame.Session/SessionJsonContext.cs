@@ -14,6 +14,7 @@ namespace RacingGame.Session;
 [JsonSerializable(typeof(StagePackage.RouteDefinition), TypeInfoPropertyName = "RouteDefinition")]
 [JsonSerializable(typeof(StageProp[]), TypeInfoPropertyName = "StagePropArray")]
 [JsonSerializable(typeof(StageSolid[]), TypeInfoPropertyName = "StageSolidArray")]
+[JsonSerializable(typeof(KerbTeethDefinition))]
 internal sealed partial class SessionJsonContext : JsonSerializerContext
 {
     internal static SessionJsonContext Stage { get; } = new(new JsonSerializerOptions
