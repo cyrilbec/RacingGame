@@ -60,6 +60,8 @@ private:
 		float CarYaw = 0.f, CarDistance = 0.f, CarHeight = 0.f, CarPitch = 0.f;
 		// Vue « cockpit » (champ JSON cockpit) : caméra de l'hôte en vue intérieure (view_index 2), sans pose forcée.
 		bool bCockpit = false;
+		// Vue « retro » (champ JSON retro, suppose cockpit) : position interieure, visee sur le retroviseur central, champ vertical 40 deg.
+		bool bRetro = false;
 	};
 	enum class EStage : uint8 { WaitHost, Settle, Pose, Cockpit, Wait, Shot, WaitFile, Done };
 

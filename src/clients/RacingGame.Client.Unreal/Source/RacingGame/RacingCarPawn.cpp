@@ -352,6 +352,17 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	if (CabinMissing > 0)
 		UE_LOG(LogRacingHost, Log, TEXT("RG_CAR habitacle : %d noeud(s) de visual.nodes.cabin absents de nodes.json"), CabinMissing);
 	CreateSurfaceMaterials(CabinRoots, VisualInfo);
+	// Retroviseur central (visual.nodes.centerMirror) : dernier segment du chemin, comme les pieces d'habitacle.
+	CenterMirrorNode = nullptr;
+	if (VisualInfo && VisualInfo->center_mirror && *VisualInfo->center_mirror)
+	{
+		FString Path = UTF8_TO_TCHAR(VisualInfo->center_mirror);
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		const auto Found = Nodes.find(Key(Path));
+		if (Found != Nodes.end()) CenterMirrorNode = Found->second.Component;
+		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
+	}
 	WaterFilm.Create(this);
 
 	// Ancrages comme VehicleView (Godot) : boîtes des maillages dans le repère du modèle, la carrosserie sans les roues.
@@ -711,7 +722,34 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	PushSurfaceState();
 
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
-	if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
+	FBox Mirror;
+	if (MirrorViewFovDeg > 0.f && GetCenterMirrorBox(Mirror))
+	{
+		const FVector Eye = ToFVector(View.camera.pose.position);
+		ApplyCamera(Eye, (Mirror.GetCenter() - Eye).Rotation().Quaternion(), MirrorViewFovDeg);
+	}
+	else if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
+}
+
+bool ARacingCarPawn::SetCenterMirrorView(float VerticalFovDeg)
+{
+	FBox Box;
+	if (!GetCenterMirrorBox(Box)) return false;
+	bCameraOverride = false;
+	MirrorViewFovDeg = VerticalFovDeg;
+	return true;
+}
+
+bool ARacingCarPawn::GetCenterMirrorBox(FBox& Out) const
+{
+	if (!CenterMirrorNode) return false;
+	TArray<USceneComponent*> Parts;
+	CenterMirrorNode->GetChildrenComponents(true, Parts);
+	Parts.Add(CenterMirrorNode);
+	Out = FBox(ForceInit);
+	for (const USceneComponent* Part : Parts)
+		if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Part)) Out += Mesh->Bounds.GetBox();
+	return Out.IsValid != 0;
 }
 
 void ARacingCarPawn::ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg)
@@ -733,12 +771,14 @@ void ARacingCarPawn::ApplyCamera(const FVector& Location, const FQuat& Rotation,
 void ARacingCarPawn::SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg)
 {
 	bCameraOverride = true;
+	MirrorViewFovDeg = 0.f;
 	if (Camera) ApplyCamera(Location, Rotation.Quaternion(), VerticalFovDeg);
 }
 
 void ARacingCarPawn::ClearCameraOverride()
 {
 	bCameraOverride = false;
+	MirrorViewFovDeg = 0.f;
 }
 
 void ARacingCarPawn::GetRainRejectBox(FVector& Center, FVector& HalfExtent) const

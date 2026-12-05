@@ -50,6 +50,13 @@ public:
 	/** Pose et champ vertical forcés (mode capture) : Present ne pose plus la caméra de l'hôte. */
 	void SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg);
 	void ClearCameraOverride();
+	/**
+	 * Mode capture, vue « retro » : a chaque image, camera a la position publiee par l'hote, dirigee sur le retroviseur central
+	 * (visual.nodes.centerMirror), champ vertical donne ; annule par Set/ClearCameraOverride. Faux sans retroviseur central.
+	 */
+	bool SetCenterMirrorView(float VerticalFovDeg);
+	/** Boite (monde, cm) des maillages du retroviseur central ; faux si le modele n'en a pas. */
+	bool GetCenterMirrorBox(FBox& Out) const;
 	/** Forçages de capture : température des quatre disques (°C) et saleté (0-1) ; NaN = pas de forçage. */
 	void SetSurfaceOverrides(float DiscTempC, float Dirt);
 	/** Forçage de capture des balais : part du balayage 0-1 ; NaN = pose publiée par l'hôte. */
@@ -92,6 +99,9 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Body;
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
+	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
+	/** Champ vertical de la vue « retro » (0 : inactive). */
+	float MirrorViewFovDeg = 0.f;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> NodeComponents;
 	UPROPERTY() TObjectPtr<USceneComponent> Hub[4];
 	UPROPERTY() TObjectPtr<USceneComponent> Steering[4];

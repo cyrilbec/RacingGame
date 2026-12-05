@@ -23,6 +23,10 @@
     {
       "name": "cockpit",
       "cockpit": true
+    },
+    {
+      "name": "retro",
+      "retro": true
     }
   ]
 }

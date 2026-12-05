@@ -118,6 +118,8 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 			if (O->TryGetNumberField(TEXT("lookAhead"), D)) View.LookAhead = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
 			O->TryGetBoolField(TEXT("cockpit"), View.bCockpit);
+			O->TryGetBoolField(TEXT("retro"), View.bRetro);
+			if (View.bRetro) View.bCockpit = true;
 			const TSharedPtr<FJsonObject>* Car = nullptr;
 			if (O->TryGetObjectField(TEXT("car"), Car) && Car->IsValid())
 			{
@@ -287,6 +289,18 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		{
 			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s vue interieure champ=%.1f deg position=(%.0f, %.0f, %.0f)"), *Views[ViewIndex].Name,
 				Last->camera.fov_degrees, Last->camera.pose.position.x, Last->camera.pose.position.y, Last->camera.pose.position.z);
+			if (Views[ViewIndex].bRetro)
+			{
+				// Retroviseur central : position interieure de l'hote, visee sur le noeud (suivi a chaque image), champ vertical 40 deg.
+				ARacingCarPawn* Pawn = FindPawn();
+				if (!Pawn || !Pawn->SetCenterMirrorView(40.f))
+				{
+					Fail(TEXT("retroviseur central absent"));
+					++ViewIndex;
+					Stage = EStage::Pose;
+					break;
+				}
+			}
 			Counter = 0;
 			Stage = EStage::Wait;
 		}
@@ -321,10 +335,22 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		FScreenshotRequest::RequestScreenshot(Path, false, false);
 		// Balais à l'image capturée (le fichier s'écrit quelques images plus tard).
 		const URacingHostSubsystem* Host = GetHostSubsystem();
-		if (const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr)
-			if (Last->wipers.blade_count > 0)
-				UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s balais=%d angle mene=%.1f deg"), *Views[ViewIndex].Name, Last->wipers.blade_count,
-					FMath::RadiansToDegrees(Last->wipers.drive_angles_rad.x));
+		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
+		FBox Mirror;
+		const ARacingCarPawn* Pawn = FindPawn();
+		if (Views[ViewIndex].bRetro && Last && Pawn && Pawn->GetCenterMirrorBox(Mirror))
+		{
+			// Ecart du retroviseur a l'axe de la camera pilote (azimut positif a droite, site positif vers le haut).
+			const rg_quat& Q = Last->camera.pose.rotation;
+			const rg_vec3& P = Last->camera.pose.position;
+			const FVector Local = FQuat(Q.x, Q.y, Q.z, Q.w).GetNormalized().UnrotateVector(Mirror.GetCenter() - FVector(P.x, P.y, P.z));
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s retroviseur distance=%.1f cm azimut=%.1f deg site=%.1f deg taille=(%.1f, %.1f, %.1f) cm"), *Views[ViewIndex].Name,
+				Local.Size(), FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X)), FMath::RadiansToDegrees(FMath::Atan2(Local.Z, Local.Size2D())),
+				Mirror.GetSize().X, Mirror.GetSize().Y, Mirror.GetSize().Z);
+		}
+		if (Last && Last->wipers.blade_count > 0)
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s balais=%d angle mene=%.1f deg"), *Views[ViewIndex].Name, Last->wipers.blade_count,
+				FMath::RadiansToDegrees(Last->wipers.drive_angles_rad.x));
 		Counter = 0;
 		Stage = EStage::WaitFile;
 		break;
