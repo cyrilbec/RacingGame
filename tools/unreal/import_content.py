@@ -13,6 +13,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_ground_import as ground  # noqa: E402
+import rg_vegetation_import as vegetation  # noqa: E402
 
 CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
 CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
@@ -94,7 +95,8 @@ def vehicle_glb(vehicle):
     return os.path.join(CONTENT if relative.split("/")[0] in ("vehicles", "stages", "surfaces") else CLIENT, relative)
 
 
-def build_map(stage, objects):
+def build_map(stage, objects, trees=None):
+    """trees : (vegetation.json, modèles importés) d'une spéciale à arbres 3D, sinon None."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
@@ -111,24 +113,37 @@ def build_map(stage, objects):
     meshes = [m for m in meshes if isinstance(m, unreal.StaticMesh)]
     if not meshes:
         # L'import peut ne rien rendre (contenu déjà présent) : on prend les maillages du dossier de la piste.
-        found = [unreal.EditorAssetLibrary.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Stages/{stage}", recursive=True)]
+        found = [unreal.EditorAssetLibrary.load_asset(p) for p in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Stages/{stage}", recursive=True)
+                 if "/Vegetation/" not in p]
         meshes = [m for m in found if isinstance(m, unreal.StaticMesh)]
-    placed = 0
+    placed, masked = 0, 0
     counts = {"nanite": 0, "nonNanite": 0}
+    replaced = {ground.nom_asset(n) for n in trees[0]["replacesMaterials"]} if trees else set()
     for mesh in meshes:
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         counts["nanite" if configure_stage_mesh(mesh) else "nonNanite"] += 1
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        hit, slots = vegetation.card_slots(mesh, replaced)
+        if hit and hit == slots:
+            masked += 1  # cartes d'arbres remplacées par les arbres 3D : pas d'acteur
+            continue
+        if hit:
+            log(f"vegetation cartes non masquées (maillage mixte) : {mesh.get_name()} {hit}/{slots}")
         actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
         if actor is not None:
             actor.static_mesh_component.set_static_mesh(mesh)
             placed += 1
+    report = None
+    if trees:
+        log(f"vegetation cartes_masquees={masked}")
+        report = vegetation.place(actors, trees[0], trees[1], to_unreal)
+        report["maskedCardMeshes"] = masked
     level_system.save_current_level()
     log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
     log(f"RG_IMPORT rendu {stage} : maillages={len(meshes)} nanite={counts['nanite']} sans_nanite={counts['nonNanite']}")
-    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"]}
+    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report}
 
 
 def configure_stage_mesh(mesh):
@@ -228,7 +243,8 @@ def find_asset(folder, name):
 
 
 def mesh_asset_folder(vehicle_or_stage_path):
-    hits = unreal.EditorAssetLibrary.list_assets(vehicle_or_stage_path, recursive=True, include_folder=False)
+    hits = [h for h in unreal.EditorAssetLibrary.list_assets(vehicle_or_stage_path, recursive=True, include_folder=False)
+            if "/Vegetation/" not in h]
     for h in hits:
         if "/StaticMeshes/" in h:
             return h.split("/StaticMeshes/")[0]
@@ -419,7 +435,9 @@ def main():
     # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"))
-    render = build_map(args.stage, objects)
+    data = vegetation.read(os.path.join(CONTENT, "stages", args.stage))
+    trees = (data, vegetation.import_models(args.stage, data, CLIENT, object_pipelines(), import_with_pipeline)) if data else None
+    render = build_map(args.stage, objects, trees)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     car = vehicle_glb(args.vehicle)
     import_glb(car, f"/Game/Imported/Vehicles/{args.vehicle}", object_pipelines())

@@ -1,4 +1,4 @@
-"""Maîtres des sols et du feuillage (docs/plans/52-unreal-sols-vegetation/contrat-sols.md, « Maîtres de sol »). Journal : lignes RG_MATERIAL.
+"""Maîtres des sols, du feuillage et de l'écorce (docs/plans/52-unreal-sols-vegetation/contrat-sols.md, « Maîtres de sol »). Journal : lignes RG_MATERIAL.
 
 M_RgMultilayer porte AcMultilayer.gdshader (hors état de route, laissé au calque de route) ; M_RgGroundSimple garde couleur,
 rugosité et normale du glTF ; M_RgFoliage porte la couleur de Foliage.gdshaderinc. Les sols finissent par MF_RgWetGround.
@@ -196,13 +196,30 @@ def build_ground_simple(m):
     rg.connect_property(scalar(m, "Specular", 0.5, 500), "", unreal.MaterialProperty.MP_SPECULAR)
 
 
+def vertex_occlusion(m, color):
+    """Occlusion cuite dans la couleur de sommet des arbres 3D (ALBEDO · COLOR de Vegetation.gdshader) ; VertexAO = 0 : sans effet.
+    Les couleurs de sommet du maillage construit sont codées en sRGB : décodées ici."""
+    vertex = rg.add(m, unreal.MaterialExpressionVertexColor, -650, -1100)
+    return rg.custom(m, "return C * lerp(float3(1.0, 1.0, 1.0), pow(saturate(V), 2.2), A);", FLOAT3,
+                     [("C", color, ""), ("V", vertex, ""), ("A", scalar(m, "VertexAO", 0.0, -1000), "")], x=-300, y=-1000)
+
+
+def build_bark(m):
+    """Écorce des arbres 3D : opaque, couleur · occlusion, normale (Vegetation.gdshader, leaf = false)."""
+    _, _, tint = imported_inputs(m)
+    rg.connect_property(vertex_occlusion(m, tint), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(scalar(m, "RoughnessFactor", 0.9, 100), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(scalar(m, "Specular", 0.08, 200), "", unreal.MaterialProperty.MP_SPECULAR)
+
+
 def build_foliage(m):
     """Masqué, deux faces ; le modèle feuillage deux faces devient une surface fine à sous-surface sous Substrate."""
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", True)
     m.set_editor_property("opacity_mask_clip_value", 0.4)
-    _, base, color = imported_inputs(m)
+    _, base, tint = imported_inputs(m)
+    color = vertex_occlusion(m, tint)
     mask = rg.custom(m, "return A;", FLOAT1, [("A", base, "A")], x=-300, y=-800)
     # BACKLIGHT de Godot : base · 0,45.
     through = rg.custom(m, "return C * S;", FLOAT3, [("C", color, ""), ("S", scalar(m, "BacklightScale", 0.45, 0), "")], x=-300, y=-400)
@@ -227,7 +244,8 @@ return N * 3.0 * sin(6.2831853 * 0.6 * Time + phase);""", FLOAT3,
 MAITRES = (
     ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor")),
-    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale")),
+    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO")),
+    ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO")),
 )
 
 
