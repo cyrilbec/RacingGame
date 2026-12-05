@@ -38,6 +38,7 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - Prompt 08 : `TracksideField` crée 195 MultiMesh pour 7 012 instances (un par objet, cellule 25 m, LOD). `verify_trackside.gd` PASS. GPU 3440×1440 : lot-vibreur 12,79, lot-pneus 20,62, lot-glissiere 13,16 ms (réf. 12,77 / 20,34 / 12,88). Essai en jeu : pneus et glissières à moins de 30 m, transitions LOD, rétroviseurs.
 - Prompt 09 : étape `bord` dans `import-ac-track.ps1` (après `controle`, avant `cuisson`) ; `kerbs.json` et `trackside.json` conservés au réimport. Réimport réel de Sebring non lancé : à confirmer au premier réimport.
 - Prompt 10 : GPU 3440×1440 sec, moyenne des deux relevés : lot-vibreur 12,85, lot-pneus 20,60, lot-glissière 13,67 ms (réf. 12,77 / 20,34 / 12,88) : tous ≤ +1 ms. Mouillé : 13,06 / 21,10 / 13,09. Essai en jeu restant : dents 8 mm, LOD à 30 m, rétroviseurs, vibreur en pluie.
+- Prompt 11 : revue sans défaut de physique ; scénario « dents : revue » ajouté ; `build_kerbs.py` `MAX_SPACING` 0,99 (marge d'arrondi).
 - Prompt 03 : échec « host : gamehost » (`lock (` dans `LinkEndpoint.cs`, fichier non modifié) accepté comme préexistant par l'utilisateur, non vérifié par `git stash`.
 
 ## Prompts
@@ -52,5 +53,5 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 - [Prompt 08 — Affichage Godot des objets](prompt-08.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 09 — Rejeu après réimport](prompt-09.md) — Fait — dépend de 07
 - [Prompt 10 — Preuves et réglages du lot](prompt-10.md) — Fait — dépend de 03, 08, 09
-- [Prompt 11 — Revue](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Revue](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Finalisation et essai en jeu](prompt-12.md) — À faire — dépend de 11
