@@ -47,7 +47,7 @@ internal static class TireTargetSheetScenarios
 
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
         OptimalLapResult lap = OptimalLapSearch.Run(imola, in specs, capability,
-            new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 2, MaxSeconds = 90 });
+            new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 2, Clock = new VirtualClock() });
         Console.WriteLine($"  {name} : Imola, tour {lap.LapSeconds:F1} s (régulier {lap.RegularSeconds:F1} s, quasi-statique {lap.QuasiStaticSeconds:F1} s), " +
             $"cible estimée {Imola.TargetMin:F0} à {Imola.TargetMax:F0} s ({Gap((float)lap.LapSeconds, Imola.TargetMin, Imola.TargetMax)}), garde quasi-statique {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
         Require(report || (lap.Valid && lap.QuasiStaticSeconds >= Imola.GuardMin && lap.QuasiStaticSeconds <= Imola.GuardMax),

@@ -220,13 +220,14 @@ public sealed class ForceFeedbackRuntime : IDisposable
             bool read = _followsBatches ? source.TryReadSteeringTorque(out var torque) : source.TryReadSteeringTorqueMean(out torque);
             if (read) sample = torque;
         }
-        var point = _processor.Update(sample, attempt, raceActive, Math.Max(now, Stopwatch.GetTimestamp()),
-            output, current.Focused, _permitRaceSend);
+        // Le traitement lit le temps sur l'horloge de la boucle servie (Stopwatch en jeu), celle des horodatages de couple.
+        long updateNow = current.Loop is { } clocked ? clocked.Clock.GetTimestamp() : Math.Max(now, Stopwatch.GetTimestamp());
+        var point = _processor.Update(sample, attempt, raceActive, updateNow, output, current.Focused, _permitRaceSend);
         History.Publish(point);
         if (sample is { } sent && sent.Tick > _sentTick && point.Status is ForceFeedbackStatus.Active or ForceFeedbackStatus.Simulated)
         {
             _sentTick = sent.Tick;
-            current.Loop?.RecordSendDelay(Stopwatch.GetTimestamp() - sent.Timestamp);
+            current.Loop?.RecordSendDelay(current.Loop.Clock.GetTimestamp() - sent.Timestamp);
         }
         Report((profile.Mode == FfbMode.DirectInput ? hardware?.OutputIssue : null) ?? Describe(point.Status));
     }

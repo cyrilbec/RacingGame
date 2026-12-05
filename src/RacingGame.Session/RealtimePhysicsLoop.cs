@@ -30,15 +30,26 @@ public sealed class RealtimePhysicsLoop
     {
         _options = options ?? new RealtimeLoopOptions();
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _metrics = new(session.Rate.FrequencyHz);
+        // Une seule horloge pour les échéances, les métriques et l'horodatage des échantillons de couple.
+        _clock = _options.Clock ?? session.Clock;
+        session.Clock = _clock;
+        _metrics = new(session.Rate.FrequencyHz, _clock);
         _spawn = spawn;
         _requestedAttempt = session.Attempt;
         QueueReset();
     }
 
+    private readonly TimeProvider _clock;
+
+    /// <summary>Horloge des échéances et des horodatages (Stopwatch en jeu) ; le retour de force lit le temps sur la même.</summary>
+    public TimeProvider Clock => _clock;
+
     public long RequestedAttempt => Volatile.Read(ref _requestedAttempt);
     public bool IsRunning => _running;
     public bool IsPaused => Volatile.Read(ref _pauseRequested);
+    /// <summary>Vrai quand le fil de simulation attend la reprise : plus aucun pas ni aucune publication avant <c>SetPaused(false)</c>.</summary>
+    public bool IsParked => _parked;
+    private volatile bool _parked;
     public int RequestedFrequencyHz => _session.Rate.FrequencyHz;
     public SimulationAudioEventQueue AudioEvents => _session.AudioEvents;
     public CabinVibrationQueue CabinVibration => _session.CabinVibration;
@@ -192,13 +203,16 @@ public sealed class RealtimePhysicsLoop
         try
         {
             ConfigureThread();
-            using MonotonicDeadlineWaiter waiter = new();
+            TimeProvider clock = _clock;
+            // Horloge injectée qui sert elle-même ses échéances (contrôles) ; sinon minuterie haute résolution sur Stopwatch.
+            IDeadlineWaiter? injected = clock as IDeadlineWaiter;
+            using MonotonicDeadlineWaiter? waiter = injected is null ? new() : null;
             int subSteps = _session.Rate.SubStepsPerBatch;
-            long frequency = Stopwatch.Frequency;
+            long frequency = clock.TimestampFrequency;
             // One deadline per batch: 1 ms at 1 000 and 2 000 Hz, one step below.
             long realTimeBatchTicks = (long)Math.Round(frequency * _session.Rate.StepSeconds * subSteps);
             int catchUpLimit = Math.Max(0, _options.MaxCatchUpBatches);
-            long deadline = Stopwatch.GetTimestamp();
+            long deadline = clock.GetTimestamp();
             _metrics.Restart(deadline);
             long previousRevision = 0;
             long carriedAllocation = 0;
@@ -209,7 +223,12 @@ public sealed class RealtimePhysicsLoop
                 long batchTicks = Math.Max(1, (long)Math.Round(realTimeBatchTicks / TimeScale));
                 lock (_resetGate)
                 {
-                    while (_running && _pauseRequested) Monitor.Wait(_resetGate);
+                    while (_running && _pauseRequested)
+                    {
+                        _parked = true;
+                        Monitor.Wait(_resetGate);
+                    }
+                    _parked = false;
                     if (!_running) break;
                     attempt = _queuedAttempt;
                     _queuedAttempt = 0;
@@ -218,7 +237,7 @@ public sealed class RealtimePhysicsLoop
 
                 if (revision != previousRevision)
                 {
-                    deadline = Stopwatch.GetTimestamp();
+                    deadline = clock.GetTimestamp();
                     _metrics.Restart(deadline);
                     previousRevision = revision;
                 }
@@ -230,9 +249,9 @@ public sealed class RealtimePhysicsLoop
                 }
 
                 long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-                long calculationStart = Stopwatch.GetTimestamp();
+                long calculationStart = clock.GetTimestamp();
                 PublishedStep snapshot = _session.AdvanceBatch(out bool steeringPublished);
-                long completed = Stopwatch.GetTimestamp();
+                long completed = clock.GetTimestamp();
                 if (steeringPublished) Volatile.Write(ref _torqueRevision, revision);
                 _snapshots.TryPublish(in snapshot);
                 // The force feedback worker wakes here, right after the batch and its publication.
@@ -240,11 +259,15 @@ public sealed class RealtimePhysicsLoop
                 _publication.Set();
                 deadline += batchTicks;
 
-                if (_running) waiter.WaitUntil(deadline);
+                if (_running)
+                {
+                    if (injected is not null) injected.WaitUntil(deadline);
+                    else waiter!.WaitUntil(deadline);
+                }
 
                 // Discard only the whole periods beyond the catch-up limit. Keeping the rest of the delay
                 // allows the next batches to run back to back and preserves the phase of the deadlines.
-                long wake = Stopwatch.GetTimestamp();
+                long wake = clock.GetTimestamp();
                 long late = Math.Max(0, wake - deadline);
                 long behind = late / batchTicks;
                 long dropped = Math.Max(0, behind - catchUpLimit);
@@ -284,4 +307,6 @@ public sealed class RealtimePhysicsLoop
 /// <param name="MaxCatchUpBatches">
 /// Deadlines that may be missed and recovered by running batches back to back. Only the excess is dropped and counted.
 /// </param>
-public sealed record RealtimeLoopOptions(bool HighPriority = true, int? AffinityCore = null, int MaxCatchUpBatches = 4);
+/// <param name="Clock">Horloge des échéances ; null = celle de la session (<see cref="TimeProvider.System"/> en jeu).</param>
+public sealed record RealtimeLoopOptions(bool HighPriority = true, int? AffinityCore = null, int MaxCatchUpBatches = 4,
+    TimeProvider? Clock = null);

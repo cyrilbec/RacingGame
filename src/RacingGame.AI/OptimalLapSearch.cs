@@ -38,6 +38,8 @@ public sealed record OptimalLapOptions
     public int MaxIterations { get; init; } = 30;
     /// <summary>Real time after which no new iteration starts, in seconds. The regular lap is always driven; the result of a search stopped by the clock depends on the speed of the machine.</summary>
     public double MaxSeconds { get; init; } = 120;
+    /// <summary>Clock of <see cref="MaxSeconds"/> and <see cref="OptimalLapResult.ElapsedSeconds"/>; null is the real clock. A check injects a virtual one so the stop never depends on the machine.</summary>
+    public TimeProvider? Clock { get; init; }
     /// <summary>Seed of the random choices (variants of the candidates when <see cref="CandidatesPerIteration"/> is above one).</summary>
     public int Seed { get; init; }
     /// <summary>Candidates tried per iteration. The first applies the plain update; the others scale its growth by seeded random factors per stretch of line.
@@ -198,10 +200,17 @@ public static class OptimalLapSearch
             _runOptions = baseRun with { MaxSimulatedSeconds = MathF.Min(baseRun.MaxSimulatedSeconds, (_warmup + 2) * theory * 2f + 30f) };
         }
 
+        // Durée de la recherche sur l'horloge des options (réelle par défaut).
+        private readonly struct SearchClock(TimeProvider provider)
+        {
+            private readonly long _start = provider.GetTimestamp();
+            public TimeSpan Elapsed => provider.GetElapsedTime(_start);
+        }
+
         public OptimalLapResult Run()
         {
-            Stopwatch clock = Stopwatch.StartNew();
             OptimalLapOptions o = _options;
+            SearchClock clock = new(o.Clock ?? TimeProvider.System);
             int count = _corridor.Count;
             float[] centre = new float[count];
             float[] ones = Enumerable.Repeat(1f, count).ToArray();
