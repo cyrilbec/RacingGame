@@ -21,7 +21,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 | `laurel_oak` | `species/laurel_oak.py` | chêne laurier (HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
 | `slender_oak` | `species/slender_oak.py` | chêne élancé (Quercus nigra ; HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
 | `washingtonia` | `species/washingtonia.py` | palmier HD (`hd_palm.py` : tronc à cicatrices de gaine, palmes costapalmées pliées, jupe sèche ; `make_materials` et `build_variant`) |
-| `sabal` | `species/sabal.py` | palmier (`palm.py`) |
+| `sabal` | `species/sabal.py` | palmier HD (`hd_palm.py`, données seules : tronc court à bourrelets de gaine, 22 palmes costapalmées rigides, jupe sèche) |
 
 ## Budgets
 
