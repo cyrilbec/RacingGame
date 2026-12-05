@@ -137,6 +137,7 @@ func verify() -> void:
 			await process_frame
 		var counts := {}
 		var glass := 0
+		var paint := 0
 		for node in current_scene.find_children("*", "MeshInstance3D", true, false):
 			var instance := node as MeshInstance3D
 			if instance.mesh == null:
@@ -150,11 +151,17 @@ func verify() -> void:
 				if material != null and material.resource_name.to_upper().contains("WINDOWS") or material != null and material.resource_name.to_upper().contains("TRANSGLASS"):
 					if material.roughness <= 0.06:
 						glass += 1
-		print("FAMILLES %s verif beton=%d metal=%d pneus=%d tole=%d toile=%d crepi=%d vitrage=%d" % [stage, counts.get(0, 0), counts.get(1, 0), counts.get(2, 0), counts.get(4, 0), counts.get(5, 0), counts.get(6, 0), glass])
+				if material != null and stage == "sebring" and material.resource_name.to_upper() in ["CARS_1", "PICKUPTRUCK_1", "RV_VANS_1", "TRAILER_VAN1", "TRUCK_TRAILERBACK_1", "WHEELS_1", "GOLFKART_1"]:
+					if material.roughness < 0.5 and material.albedo_color.r > 1.5:
+						paint += 1
+		print("FAMILLES %s verif beton=%d metal=%d pneus=%d tole=%d toile=%d crepi=%d vitrage=%d vehicules=%d" % [stage, counts.get(0, 0), counts.get(1, 0), counts.get(2, 0), counts.get(4, 0), counts.get(5, 0), counts.get(6, 0), glass, paint])
 		for family in [4, 5, 6]:
 			if int(counts.get(family, 0)) == 0 or glass == 0:
 				fail("%s : famille %d ou vitrage absents (familiesMinQuality)." % [stage, family])
 				return
+		if stage == "sebring" and paint == 0:
+			fail("sebring : materiaux vehicule non releves (famille vehicule).")
+			return
 	print("PASS  shaders AC : %d materiau(x) multicouches verifies, %d surface(s) de panneau hors herbe, %d pave(s) de vibreur sans herbe dessous." % [checked, panels, kerb_chunks])
 	quit(0)
 

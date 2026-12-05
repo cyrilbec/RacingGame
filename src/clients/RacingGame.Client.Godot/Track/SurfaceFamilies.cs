@@ -6,7 +6,7 @@ using FileAccess = global::Godot.FileAccess;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Famille de matériaux hors route. L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
-internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3, Tole = 4, Toile = 5, Crepi = 6, Vitrage = 7 }
+internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3, Tole = 4, Toile = 5, Crepi = 6, Vitrage = 7, Vehicule = 8 }
 
 /// <summary>
 /// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et lecture de <c>stages/&lt;id&gt;/materials_look.json</c>,
@@ -33,7 +33,9 @@ internal static class SurfaceFamilies
         new(SurfaceFamily.Toile, "toile", null, null, 1.0f, 0.5f, 0.6f, new Vector4(0.9f, 0f, 0.9f, 0.9f)),
         new(SurfaceFamily.Crepi, "crepi", null, null, 1.0f, 0.5f, 0.9f, new Vector4(0.95f, 0.2f, 0.7f, 0.95f)),
         // Vitrage : réglage en place du matériau du GLB (rugosité basse, reflets des sondes et du ciel), pas de shader.
-        new(SurfaceFamily.Vitrage, "vitrage", null, null, 1.0f, 0f, 0f, new Vector4(0.06f, 0f, 0.06f, 0.06f))
+        new(SurfaceFamily.Vitrage, "vitrage", null, null, 1.0f, 0f, 0f, new Vector4(0.06f, 0f, 0.06f, 0.06f)),
+        // Véhicules : réglage en place du matériau du GLB (albédo cuit trop sombre relevé par Strength, peinture semi-brillante).
+        new(SurfaceFamily.Vehicule, "vehicule", null, null, 1.0f, 2.2f, 0f, new Vector4(0.38f, 0f, 0.38f, 0.38f))
     ];
 
     internal static Definition Of(SurfaceFamily family) => All[(int)family];

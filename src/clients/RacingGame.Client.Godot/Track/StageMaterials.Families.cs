@@ -87,7 +87,7 @@ internal static partial class StageMaterials
         Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
         (System.Text.RegularExpressions.Regex Match, float Strength)? streaks = SurfaceFamilies.ReadStreaks(packageDirectory);
         int[] counts = new int[SurfaceFamilies.All.Length];
-        HashSet<BaseMaterial3D> glass = [];
+        HashSet<BaseMaterial3D> glass = [], paint = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
             if (instance.Mesh is not { } mesh) continue;
@@ -108,6 +108,12 @@ internal static partial class StageMaterials
                     counts[(int)SurfaceFamily.Vitrage]++;
                     continue;
                 }
+                if (source is BaseMaterial3D paintSource && SurfaceFamilies.Classify(rules, paintSource.ResourceName) == SurfaceFamily.Vehicule)
+                {
+                    if (paint.Add(paintSource)) PaintSurface(paintSource);
+                    counts[(int)SurfaceFamily.Vehicule]++;
+                    continue;
+                }
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
@@ -119,7 +125,7 @@ internal static partial class StageMaterials
             }
         }
         string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
+        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} vehicule={counts[(int)SurfaceFamily.Vehicule]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
         return counts.Sum();
     }
 
@@ -128,6 +134,17 @@ internal static partial class StageMaterials
     {
         material.Roughness = SurfaceFamilies.Of(SurfaceFamily.Vitrage).RoughnessCurve.X;
         material.MetallicSpecular = 1f;
+        material.Metallic = 0f;
+        material.RoughnessTexture = null;
+    }
+
+    /// <summary>Véhicules du paddock : l'albédo du GLB est cuit avec l'ombre ambiante (moyenne 20-50/255) ; il est relevé, la peinture devient semi-brillante et reflète les sondes.</summary>
+    private static void PaintSurface(BaseMaterial3D material)
+    {
+        SurfaceFamilies.Definition family = SurfaceFamilies.Of(SurfaceFamily.Vehicule);
+        material.AlbedoColor = new Color(material.AlbedoColor.R * family.Strength, material.AlbedoColor.G * family.Strength, material.AlbedoColor.B * family.Strength, material.AlbedoColor.A);
+        material.Roughness = family.RoughnessCurve.X;
+        material.MetallicSpecular = 0.8f;
         material.Metallic = 0f;
         material.RoughnessTexture = null;
     }
