@@ -85,11 +85,23 @@ public sealed class StagePackage
             catch (InvalidDataException ex) { throw new InvalidDataException($"kerbs.json: {ex.Message}", ex); }
         }
 
+        SlabJointField? slabJoints = null;
+        SlabsDefinition? slabsDefinition = null;
+        try { slabsDefinition = ReadJson(open, "slabs.json", SessionJsonContext.Stage.SlabsDefinition); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or KeyNotFoundException) { }
+        if (slabsDefinition is not null)
+        {
+            if (slabsDefinition.SchemaVersion != 1 || slabsDefinition.Joints is null)
+                throw new InvalidDataException("slabs.json: version de schéma 1 et joints requis.");
+            try { slabJoints = new SlabJointField(slabsDefinition); }
+            catch (InvalidDataException ex) { throw new InvalidDataException($"slabs.json: {ex.Message}", ex); }
+        }
+
         using Stream stream = open(Terrain);
         ImportedTrack track;
         try
         {
-            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth);
+            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth, slabJoints);
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
         {

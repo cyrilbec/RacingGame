@@ -3,9 +3,10 @@ using System.Numerics;
 namespace RacingGame.Physics.Track;
 
 /// <summary>Contact queries over the indexed triangles and obstacle volumes of a stage package.</summary>
-public sealed class ImportedTrack : ITrackQuery, ITrackChassisCollisionQuery, ITireContactPolicy, ITrackKerbTeeth
+public sealed class ImportedTrack : ITrackQuery, ITrackChassisCollisionQuery, ITireContactPolicy, ITrackKerbTeeth, ITrackSlabJoints
 {
     public KerbTeethField? KerbTeeth { get; }
+    public SlabJointField? SlabJoints { get; }
     private readonly FlatBvhTrackQuery _surfaceQuery;
     private readonly StageCollisionQuery _collisionQuery;
     private readonly RoadAlignment _road;
@@ -16,9 +17,10 @@ public sealed class ImportedTrack : ITrackQuery, ITrackChassisCollisionQuery, IT
 
     private ImportedTrack(RoadAlignment road, TrackTriangle[] triangles, StageProp[] props,
         StageSolid[] obstacles, SurfaceBlend[] blends, bool preferEarlierTriangles, bool tirePatchFollowsSlope,
-        KerbTeethField? kerbTeeth)
+        KerbTeethField? kerbTeeth, SlabJointField? slabJoints)
     {
         KerbTeeth = kerbTeeth;
+        SlabJoints = slabJoints;
         TirePatchFollowsSlope = tirePatchFollowsSlope;
         _road = road;
         _blends = (SurfaceBlend[])blends.Clone();
@@ -30,7 +32,7 @@ public sealed class ImportedTrack : ITrackQuery, ITrackChassisCollisionQuery, IT
 
     public static ImportedTrack Read(Stream stream, RoadAlignment road, StageProp[] props,
         StageSolid[] obstacles, SurfaceBlend[] blends, bool preferEarlierTriangles = false, bool tirePatchFollowsSlope = false,
-        KerbTeethField? kerbTeeth = null)
+        KerbTeethField? kerbTeeth = null, SlabJointField? slabJoints = null)
     {
         using BinaryReader reader = new(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         // BinaryWriter's four-character UTF-8 string is prefixed by its byte length.
@@ -66,7 +68,7 @@ public sealed class ImportedTrack : ITrackQuery, ITrackChassisCollisionQuery, IT
             triangles[i] = new(vertices[a], vertices[b], vertices[c], material, 1);
         }
         if (stream.ReadByte() != -1) throw new InvalidDataException("Unexpected data after terrain faces.");
-        return new ImportedTrack(road, triangles, props, obstacles, blends, preferEarlierTriangles, tirePatchFollowsSlope, kerbTeeth);
+        return new ImportedTrack(road, triangles, props, obstacles, blends, preferEarlierTriangles, tirePatchFollowsSlope, kerbTeeth, slabJoints);
     }
 
     public bool TryQuery(in Vector3 worldPositionMeters, out TrackSurfaceSample sample)
