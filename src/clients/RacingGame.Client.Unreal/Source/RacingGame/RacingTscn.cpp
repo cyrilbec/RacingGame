@@ -52,6 +52,7 @@ bool RacingTscn::Read(const FString& Path, FScene& Out)
 		}
 		const TArray<double> V = Numbers(Line);
 		if (bRoot && Line.StartsWith(TEXT("target_dimensions_meters")) && V.Num() == 3) Out.Dimensions = FVector(V[0], V[1], V[2]);
+		if (bRoot && Line.StartsWith(TEXT("steering_wheel_group_path"))) Attribute(Line, TEXT("NodePath(\""), Out.SteeringWheelGroup);
 		if (Current.IsEmpty()) continue;
 		FXform& Node = Out.Nodes[Current];
 		if (Line.StartsWith(TEXT("position = Vector3(")) && V.Num() == 3)

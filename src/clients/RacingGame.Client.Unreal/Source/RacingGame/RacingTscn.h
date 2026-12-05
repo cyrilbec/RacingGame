@@ -17,6 +17,7 @@ namespace RacingTscn
 	struct FScene
 	{
 		FVector Dimensions = FVector::ZeroVector;   // target_dimensions_meters de la racine : largeur, hauteur, longueur
+		FString SteeringWheelGroup;                 // steering_wheel_group_path de la racine ; vide sans volant à rattacher
 		TMap<FString, FXform> Nodes;                // par chemin sous la racine (« DriverEye », « Asset/Body/WiperPivot »)
 
 		/** Position déclarée d'un nœud ; nul si le nœud est absent ou sans position. */

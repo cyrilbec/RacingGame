@@ -10,6 +10,7 @@
 #include "RacingWindscreen.h"
 #include "RacingCarPawn.generated.h"
 
+namespace RacingTscn { struct FXform; }
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class URacingCarDamage;
@@ -125,7 +126,9 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
-	/** Pivot du volant (Vehicle.steering_wheel) et sa rotation de repos, sauvegardée à la construction ; nul si absent. */
+	/** Crée le pivot du volant de model.tscn et y rattache le groupe de maillages, sans le déplacer. */
+	void AttachSteeringWheel(USceneComponent& Group, const RacingTscn::FXform& Pivot, const FVector& PivotModelCm);
+	/** Pivot du volant et sa rotation de repos, sauvegardée à la construction ; nul si absent. */
 	UPROPERTY() TObjectPtr<USceneComponent> SteeringWheelNode;
 	FQuat SteeringWheelRest = FQuat::Identity;
 	UPROPERTY() TObjectPtr<URacingMirrors> Mirrors;
