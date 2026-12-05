@@ -48,6 +48,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 11 : 788 rubans (joints 625, patchs 73, taches 90), écart au sol 0,7 mm ; gpu_ms tour06 17,38 (réf. 17,2), lot-pneus 20,11. `verify_ribbons.gd` et `verify_wet_track.gd` PASS. `architecture` échoue sur la taille de fichiers (préexistant).
 - Prompt 11 à regarder : réparations trop visibles (aplats sombres jusqu'à 7 m, réglable dans `build_patches.py`) ; scintillement des joints en roulant. Essais en jeu restants : sec et mouillé en mouvement.
 - Prompt 12 : 32 traces `skid` pour 14 virages (820 rubans au total), déterministes ; `verify_ribbons.gd` et `verify_wet_track.gd` PASS. gpu_ms : tour06 17,4, lot-pneus 20,2, tour05 15,9 ; autres sous 16,7. Essai en jeu restant : traces crédibles en roulant avant les virages 432, 1008 et 1942.
+- Prompt 13 : bande de terre et herbe de bord (`VergeField`, globaux `rg_verge`), brins à 5 par touffe ; `verify_stage_materials.gd` PASS. gpu_ms tour06 17,87 (réf. 17,4, +0,47), tour05 16,27, lot-pneus 20,4, hôtel 16,1 ; mesure partielle après le dernier réglage. Essais en jeu restants : bande de terre en roulant, scintillement des brins, transition herbe/terre, mouillé.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -64,7 +65,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 10 — Joints dans le solveur](prompt-10.md) — Fait — dépend de 09 — essai en jeu
 - [Prompt 11 — Aspect du béton et rubans](prompt-11.md) — Fait — dépend de 01, 09
 - [Prompt 12 — Gomme déposée et traces de freinage](prompt-12.md) — Fait — dépend de 11
-- [Prompt 13 — Sols de bord de piste et herbe](prompt-13.md) — À faire — dépend de 01, 04
+- [Prompt 13 — Sols de bord de piste et herbe](prompt-13.md) — Fait — dépend de 01, 04
 - [Prompt 14 — Familles de matériaux dès Haut](prompt-14.md) — À faire — dépend de 07
 - [Prompt 15 — Pont, stands et murs](prompt-15.md) — À faire — dépend de 01, 14
 - [Prompt 28 — Hôtel de l'épingle : relevé et modèle](prompt-28.md) — À faire — dépend de 01
