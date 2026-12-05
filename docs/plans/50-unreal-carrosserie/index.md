@@ -38,6 +38,8 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 06 : arrêté après deux essais (Sonnet medium puis high) : « plus sombre qu'à sec » non atteint (peinture en pluie contre sec : toit +20 %, avant34 +21 % en linéaire, ciel de pluie reflété par le vernis ; Godot n'assombrit jamais la peinture métallique vernie) ; travail non validé sur la branche locale `wip/plan50-prompt06` ; décision utilisateur attendue sur le critère (A/B à ciel identique, « plus sombre » sur toit seul).
 - Prompt 06 : pas du film, UV, seuil et masque conformes à Godot ; non portée : normale des gouttes ; vernis mouillé à 0,05 contre 0,02 dans Godot ; ReadRenderTargetRawPixel rend 1 sur une cible R16F (lire par ReadLinearColorPixels en RCM_UNorm).
 - Prompt 06 : les mouchetures de la peinture sont les paillettes Substrate (FlakeSize 0,1 à régler) ; elles assombrissent le toit sec de 9 %.
+- Prompt 06 : troisième analyse (Opus) : p05 porte Dirt 0,7, toute caisse propre est plus claire (sec propre contre p05 : toit +68 %, avant34 +23 %) ; pluie contre sec propre : +14 % et +2 % ; Godot n'assombrit la peinture vernie que par les coulures verticales et la saleté mouillée.
+- Prompt 06 : normale des gouttes, vernis mouillé 0,02 et paillettes effacées à distance (FlakeSize 0,001) portés, non commités : branche locale `wip/plan50-prompt06-opus` ; décision attendue : (A) comparer à saleté égale et porter la saleté mouillée de Godot, (B) retirer « plus sombre » pour la peinture vernie, (C) assombrissement propre à Unreal.
 
 ## Prompts
 
