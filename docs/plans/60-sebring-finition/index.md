@@ -37,6 +37,8 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 04 : `RG_ONLY="dents :|json"` : « dents » passent ; `json` échoue sur `stage:daytona`, déclaré préexistant par l'agent (non vérifié). Essais en jeu restants : scintillement des dents et passage physique sur les 7 bandes.
 - Prompt 05 : piles en 1049 colonnes (6042 pneus de pile, 189 nœuds MultiMesh) ; LOD0 0–25 m, LOD1 25–60 m, colonne au-delà ; gpu_ms lot-pneus 20,02 (référence 20,24), tour06 17,15. `verify_trackside.gd` PASS.
 - Prompt 05 : `RG_ONLY=frontière|architecture` : frontière PASS ; architecture FAIL sur la taille de `VehicleSimulator.Tires.cs` (544 l.) et `VehiclePackageDefinition.cs` (501 l.), déclaré préexistant par l'agent (non vérifié). Essai en jeu restant : transition à 60 m en roulant.
+- Prompt 06 : lot `objects` 56 489 instances (pneus 45 388, glissières 8 660, poteaux 1 258 + 1 183) ; 1,4 M triangles retirés ; GLB déterministe ; gpu_ms lot-pneus 19,65, tour06 16,99. `verify_trackside.gd` et `verify_vegetation.gd` passent.
+- Prompt 06 à arbitrer : glissières de tour06 désormais gris clair uniforme (teinte `armco_rail` au plancher 0,25) ; accepter, ou un asset `armco_rail` à bandes. Essais en jeu restants : continuité sur tout le tour, teinte des glissières.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -46,7 +48,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 03 — Gains de performance avant ajouts](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Vibreurs à dents sur tout le tour](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Niveau lointain par pile de pneus](prompt-05.md) — Fait — dépend de 02
-- [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — À faire — dépend de 04, 05 — essai en jeu
+- [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — Fait — dépend de 04, 05 — essai en jeu
 - [Prompt 07 — Grillages et câbles](prompt-07.md) — À faire — dépend de 02
 - [Prompt 08 — Champ des joints de dalles](prompt-08.md) — À faire
 - [Prompt 09 — Relevé des joints de Sebring](prompt-09.md) — À faire — dépend de 04, 08
