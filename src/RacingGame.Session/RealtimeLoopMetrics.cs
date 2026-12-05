@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace RacingGame.Session;
 
 /// <param name="RequestedHz">Solver rate requested for the session.</param>
@@ -23,9 +21,11 @@ public readonly record struct RealtimeLoopMetrics(int RequestedHz, double Achiev
     double PublishToSendAverageMs = 0, double PublishToSendMaxMs = 0, long SendSamples = 0, bool WindowComplete = false,
     long AllocatedBytes = 0, float P99LatenessMs = 0);
 
-internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
+internal sealed class RealtimeLoopMetricAccumulator(int requestedHz, TimeProvider clock)
 {
     private readonly object _gate = new();
+    // Fréquence de l'horloge de la boucle (Stopwatch en jeu, virtuelle dans les contrôles).
+    private readonly long _frequency = clock.TimestampFrequency;
     private long _batches, _steps, _calculation, _maxCalculation, _lateness, _maxLateness, _late;
     private long _catchUp, _dropped, _overBudget, _send, _maxSend, _sendCount;
     private long _windowStart, _allocated;
@@ -52,13 +52,13 @@ internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
             _lateness += latenessTicks;
             _maxCalculation = Math.Max(_maxCalculation, calculationTicks);
             _maxLateness = Math.Max(_maxLateness, latenessTicks);
-            if (latenessTicks > Stopwatch.Frequency / 10000) _late++;
+            if (latenessTicks > _frequency / 10000) _late++;
             if (calculationTicks > budgetTicks) _overBudget++;
             if (catchUp) _catchUp++;
             _dropped += dropped;
             _allocated += allocatedBytes;
-            _latenessClasses[(int)Math.Min(ClassCount - 1, latenessTicks * 10000 / Stopwatch.Frequency)]++;
-            if (timestamp - _windowStart >= Stopwatch.Frequency)
+            _latenessClasses[(int)Math.Min(ClassCount - 1, latenessTicks * 10000 / _frequency)]++;
+            if (timestamp - _windowStart >= _frequency)
             {
                 _lastWindow = ReadWindow(timestamp, complete: true);
                 ClearWindow(timestamp);
@@ -79,15 +79,15 @@ internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
     public RealtimeLoopMetrics Snapshot()
     {
         lock (_gate)
-            return _lastWindow.WindowComplete ? _lastWindow : ReadWindow(Stopwatch.GetTimestamp(), complete: false);
+            return _lastWindow.WindowComplete ? _lastWindow : ReadWindow(clock.GetTimestamp(), complete: false);
     }
 
     private RealtimeLoopMetrics ReadWindow(long timestamp, bool complete)
     {
         long elapsed = Math.Max(1, timestamp - _windowStart);
-        return new(requestedHz, _steps * (double)Stopwatch.Frequency / elapsed,
+        return new(requestedHz, _steps * (double)_frequency / elapsed,
             Ms(_calculation, _batches), Ms(_maxCalculation, 1), Ms(_lateness, _batches), Ms(_maxLateness, 1),
-            _late, _steps, _batches * (double)Stopwatch.Frequency / elapsed, _catchUp, _dropped, _overBudget,
+            _late, _steps, _batches * (double)_frequency / elapsed, _catchUp, _dropped, _overBudget,
             Ms(_send, _sendCount), Ms(_maxSend, 1), _sendCount, complete, _allocated, P99());
     }
 
@@ -111,5 +111,5 @@ internal sealed class RealtimeLoopMetricAccumulator(int requestedHz)
         Array.Clear(_latenessClasses);
     }
 
-    private static double Ms(long ticks, long count) => count == 0 ? 0 : ticks * 1000d / Stopwatch.Frequency / count;
+    private double Ms(long ticks, long count) => count == 0 ? 0 : ticks * 1000d / _frequency / count;
 }

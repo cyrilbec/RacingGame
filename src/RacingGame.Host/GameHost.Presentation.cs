@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using RacingGame.ForceFeedback;
 using RacingGame.Session;
 
@@ -7,7 +6,6 @@ namespace RacingGame.Host;
 // Lectures de présentation tirées des commandes : transmission, cadences FFB, diagnostic de boîte, télémétrie FFB.
 public sealed partial class GameHost
 {
-    private static readonly long TelemetryIntervalTicks = Stopwatch.Frequency / 20;
     private ForceFeedbackTelemetry[]? _telemetryScratch;
     private long _telemetryNext;
 
@@ -47,9 +45,11 @@ public sealed partial class GameHost
             _buffers.CommitFfb(0);
             return;
         }
-        long now = Stopwatch.GetTimestamp();
+        // Cadence de 20 Hz sur l'horloge de la boucle (Stopwatch en jeu).
+        TimeProvider clock = _loop?.Clock ?? TimeProvider.System;
+        long now = clock.GetTimestamp();
         if (now < _telemetryNext) return;
-        _telemetryNext = now + TelemetryIntervalTicks;
+        _telemetryNext = now + clock.TimestampFrequency / 20;
         ForceFeedbackTelemetry[] scratch = _telemetryScratch ??= new ForceFeedbackTelemetry[HostBuffers.FfbTelemetryCapacity];
         int count = controls.Feedback.History.CopyLatest(scratch);
         Span<HostFfbPoint> area = _buffers.FfbWriteArea;

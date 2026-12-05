@@ -202,14 +202,18 @@ internal static class ParallelismeScenarios
             session.ParallelOpponentSteps, session.SerialOpponentSteps);
     }
 
+    /// <summary>Sans voiture hors route : la série et le parallèle donnent les mêmes lots, et le parallèle prend des pas parallèles.</summary>
     public static void BitIdentical(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage)
     {
-        // Sans voiture hors route : la série et le parallèle donnent les mêmes lots, et le parallèle prend des pas parallèles.
         RunResult serial = RunSession(configuration, vehicleId, specs, stage, 0, offRoad: false);
         RunResult parallel = RunSession(configuration, vehicleId, specs, stage, 4, offRoad: false);
         SameRun(serial, parallel, "sans voiture hors route");
         Require(parallel.Parallel > 0, "ParallelOpponentSteps doit être positif (aucun pas parallèle)");
-        // Avec une voiture hors route : la série est forcée à chaque pas, même avec quatre travailleurs.
+    }
+
+    /// <summary>Avec une voiture hors route : la série est forcée à chaque pas, même avec quatre travailleurs.</summary>
+    public static void BitIdenticalOffRoad(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage)
+    {
         RunResult forcedSerial = RunSession(configuration, vehicleId, specs, stage, 0, offRoad: true);
         RunResult forcedParallel = RunSession(configuration, vehicleId, specs, stage, 4, offRoad: true);
         SameRun(forcedSerial, forcedParallel, "avec une voiture hors route");

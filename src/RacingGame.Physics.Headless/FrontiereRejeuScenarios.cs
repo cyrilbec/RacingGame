@@ -39,7 +39,7 @@ internal static class FrontiereRejeuScenarios
     public static void Verify()
     {
         string clientRoot = FindClientRoot();
-        string root = Path.Combine(Path.GetTempPath(), "rg-frontiere-rejeu-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-rejeu-"));
         Directory.CreateDirectory(root);
         try
         {

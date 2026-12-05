@@ -5,7 +5,7 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
     string? CalibrateRealVehicle = null, string? CalibrateGroup = null, float? WetnessRefMm = null, string? LimitVehicle = null, string? LimitWetCompound = null,
     string? RoadFramesStage = null, string? RoadFramesPath = null, string? BankReportStage = null)
 {
-    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --road-frames id sortie.json | --bank-report id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay | --limit vehicule [--limit-wet composé]]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
+    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--bench (banc : temps réel et coût, un contrôle à la fois, verdict propre à la machine)] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --road-frames id sortie.json | --bank-report id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay | --limit vehicule [--limit-wet composé]]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
 
     public static bool TryParse(string[] args, out HeadlessOptions options)
     {

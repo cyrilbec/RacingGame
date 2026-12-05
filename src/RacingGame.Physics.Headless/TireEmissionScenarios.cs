@@ -355,52 +355,6 @@ internal static class TireEmissionScenarios
     private static TireEmission Wheel(in TireEmissionSet set, int wheel) =>
         wheel switch { 0 => set.FrontLeft, 1 => set.FrontRight, 2 => set.RearLeft, _ => set.RearRight };
 
-    /// <summary>Cost of the model: four wheel steps per solver step against the measured solver step at 4 000 Hz.</summary>
-    public static void Cost(VehicleSpecs specs)
-    {
-        const int hz = 4000;
-        double StepMicroseconds()
-        {
-            VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
-            AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);
-            int steps = 10 * hz;
-            long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            for (int i = 0; i < steps; i++)
-            {
-                bool brake = i / (2 * hz) % 2 == 0;
-                sim.SetDriverInputs(new DriverInputs { RequestedGear = 4, Brake = brake ? 1f : 0f, Throttle = brake ? 0f : 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } });
-                sim.Step(1f / hz);
-            }
-            return System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000.0 / steps;
-        }
-        VehicleSimulator.TireSurface[] patch = new VehicleSimulator.TireSurface[7];
-        patch[0] = new() { Weight = .6f };
-        patch[3] = new() { Weight = .4f, WaterDepth = .0005f };
-        TireEmissionModel model = new();
-        double ModelMicroseconds()
-        {
-            const int calls = 200_000;
-            long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            for (int i = 0; i < calls; i++)
-            {
-                model.Step(i & 3, new TireEmissionInput
-                {
-                    Dt = 1f / hz, SlipPowerW = 20_000f + (i & 7) * 1000f, LongitudinalSpeedMps = 50f, LateralSpeedMps = 1f, TreadSpeedMps = 30f,
-                    SlipVelocityMps = -20f, TreadTemperatureC = 90f, AmbientC = 20f, PatchLengthMeters = .2f, PatchWidthMeters = .3f,
-                    Forward = Vector3.UnitX, Left = Vector3.UnitY, Up = Vector3.UnitZ, WetTarmacDepthMeters = .002f, Patch = patch
-                });
-            }
-            return System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000.0 / calls;
-        }
-        StepMicroseconds();
-        double step = double.MaxValue, perWheel = double.MaxValue;
-        for (int i = 0; i < 4; i++) { step = Math.Min(step, StepMicroseconds()); perWheel = Math.Min(perWheel, ModelMicroseconds()); }
-        double share = 4.0 * perWheel / step;
-        Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"  coût à 4 000 Hz : {perWheel:F3} µs par roue, {step:F2} µs par pas de solveur ({share * 100.0:F2} %)"));
-        Require(share < .03, $"le modèle d'émission doit coûter moins de 3 % du pas ({share * 100.0:F2} %)");
-    }
-
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new Exception(message);

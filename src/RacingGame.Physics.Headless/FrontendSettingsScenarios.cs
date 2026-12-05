@@ -7,7 +7,7 @@ internal static class FrontendSettingsScenarios
 {
     public static void Verify()
     {
-        string directory = Path.Combine(Path.GetTempPath(), "rg-settings-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-settings-"));
         try
         {
             Directory.CreateDirectory(directory);

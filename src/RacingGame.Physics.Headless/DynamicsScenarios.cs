@@ -11,12 +11,12 @@ internal static class DynamicsScenarios
     public static void SpatialTireState()
     {
         var tire = new TireSpatialState();
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var timer = RacingGame.Physics.Headless.InfoTimingBench.Start();
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         for (int tick = 0; tick < 4000; tick++)
             for (int wheel = 0; wheel < 4; wheel++)
                 tire.Step(wheel, Dt, 20f, 18f, 55f, .24f, .08f, 900f, 4200f, 1f, 0f, TireModelSettings.Generic);
-        stopwatch.Stop();
+        double milliseconds = timer.Microseconds / 1000d;
         long stepAllocations = GC.GetAllocatedBytesForCurrentThread() - allocated;
         Require(stepAllocations == 0, "les mises à jour du pneu spatial ne doivent pas allouer par pas");
         Require(tire.Temperature(0, 0, 0) > tire.Temperature(0, 1, 0),
@@ -42,7 +42,8 @@ internal static class DynamicsScenarios
             "la température max d’une bande doit rester identique quand ses secteurs tournent");
         Require(tire.PressureBar(0) > 2.1f && tire.CarcassTemperature(0) > 20f,
             "la température carcasse doit faire évoluer la pression");
-        Console.WriteLine($"  4 pneus × 24 cellules: {stopwatch.Elapsed.TotalMilliseconds / 4000d:F4} ms/pas, {stepAllocations} octet alloué sur 4000 pas");
+        Console.WriteLine($"  4 pneus × 24 cellules: {stepAllocations} octet alloué sur 4000 pas");
+        Console.WriteLine($"  ~ 4 pneus × 24 cellules: {milliseconds / 4000d:F4} ms/pas");
         tire.Reset(20f, 2.1f);
         Require(MathF.Abs(tire.MeanTemperature(0) - 20f) < .001f && tire.MeanWear(0) == 0f &&
             MathF.Abs(tire.PressureBar(0) - 2.1f) < .001f,

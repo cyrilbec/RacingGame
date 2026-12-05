@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -103,7 +102,8 @@ internal static class SolverFingerprintScenarios
             }
             allocations.Add((hz, bytes, steps, microseconds));
             Console.WriteLine($"  empreinte {id} {hz} Hz : {results.Count(r => r.Hz == hz)} manœuvres, {results.Where(r => r.Hz == hz).Sum(r => r.Steps)} pas, " +
-                $"{microseconds / steps:F2} µs/pas, {(double)bytes / steps:F4} octet(s) alloué(s)/pas ({bytes} octets sur {steps} pas mesurés)");
+                $"{(double)bytes / steps:F4} octet(s) alloué(s)/pas ({bytes} octets sur {steps} pas mesurés)");
+            Console.WriteLine($"  ~ empreinte {id} {hz} Hz : {microseconds / steps:F2} µs/pas");
         }
 
         string path = ReferencePath();
@@ -195,13 +195,13 @@ internal static class SolverFingerprintScenarios
             solver.Step(dt, in warm);
         }
         long before = GC.GetAllocatedBytesForCurrentThread();
-        long start = Stopwatch.GetTimestamp();
+        InfoTimingBench timer = InfoTimingBench.Start();
         for (int i = warmUp; i < steps; i++)
         {
             DriverInputs inputs = script((float)i / hz, ratio);
             solver.Step(dt, in inputs);
         }
-        double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000;
+        double elapsed = timer.Microseconds;
         return (GC.GetAllocatedBytesForCurrentThread() - before, steps - warmUp, elapsed);
     }
 
@@ -259,7 +259,7 @@ internal static class SolverFingerprintScenarios
     /// </summary>
     public static void VerifyRevisionWrites()
     {
-        string root = Path.Combine(Path.GetTempPath(), "rg-revision-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-revision-"));
         try
         {
             Directory.CreateDirectory(root);

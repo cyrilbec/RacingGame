@@ -446,7 +446,7 @@ internal static class OptionsScenarios
 
         public Scope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-options-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-options-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
         }

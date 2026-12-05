@@ -303,9 +303,9 @@ internal static class ChassisContactScenarios
             long bytes = GC.GetAllocatedBytesForCurrentThread();
             for (int step = 0; step < trial.Steps; step++)
             {
-                long start = Stopwatch.GetTimestamp();
+                InfoTimingBench timer = InfoTimingBench.Start();
                 simulator.Step(Dt);
-                elapsed[i * trial.Steps + step] = Stopwatch.GetTimestamp() - start;
+                elapsed[i * trial.Steps + step] = timer.Ticks;
                 if (simulator.ReadTelemetry().ChassisContactCount > 0) contactSteps++;
             }
             allocated += GC.GetAllocatedBytesForCurrentThread() - bytes;
@@ -323,9 +323,9 @@ internal static class ChassisContactScenarios
             foreach (Vector3 point in points) terrain.TryQueryCollision(point, .35f, out _);
         for (int i = 0; i < times.Length; i++)
         {
-            long start = Stopwatch.GetTimestamp();
+            InfoTimingBench timer = InfoTimingBench.Start();
             terrain.TryQueryCollision(points[i % points.Length], .35f, out _);
-            times[i] = Stopwatch.GetTimestamp() - start;
+            times[i] = timer.Ticks;
         }
         PrintTime("requête statique sur le tracé", times, $"{solids} volumes");
     }
@@ -335,7 +335,7 @@ internal static class ChassisContactScenarios
         Array.Sort(samples);
         double microseconds = 1e6 / Stopwatch.Frequency;
         Console.WriteLine(FormattableString.Invariant(
-            $"  {name}: N={samples.Length} p50={samples[samples.Length / 2] * microseconds:F2} µs p99={samples[(int)Math.Ceiling(.99 * samples.Length) - 1] * microseconds:F2} µs; {details}"));
+            $"  ~ {name}: N={samples.Length} p50={samples[samples.Length / 2] * microseconds:F2} µs p99={samples[(int)Math.Ceiling(.99 * samples.Length) - 1] * microseconds:F2} µs; {details}"));
     }
 
     private static void Require(bool condition, string message)

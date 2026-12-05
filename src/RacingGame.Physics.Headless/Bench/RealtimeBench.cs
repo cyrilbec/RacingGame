@@ -1,0 +1,72 @@
+using System.Numerics;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Session;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>Banc : cadence et retard tenus par la boucle en temps réel ; verdict propre à la machine (--bench).</summary>
+internal static class RealtimeBench
+{
+    private static readonly TimeSpan Timeout = HeadlessEnvironment.Guard;
+
+    /// <summary>Boucle seule à 1 000 Hz : p99 du retard et lots abandonnés.</summary>
+    public static void WorstCaseLateness(in VehicleSpecs specs)
+    {
+        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new RealtimeLoopScenarios.FixedCommands(), rate: new SimulationRate(1000)), spawn);
+        loop.Start();
+        try
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(3));
+            RealtimeLoopMetrics metrics = loop.Metrics;
+            Console.WriteLine($"  ~ 1 000 Hz : p99 {metrics.P99LatenessMs:F1} ms, max {metrics.MaxLatenessMs:F3} ms, abandonnés {metrics.DroppedBatches}, octets {metrics.AllocatedBytes}");
+            Require(metrics.P99LatenessMs <= 1.0f, $"p99 du retard {metrics.P99LatenessMs:F1} ms (attendu <= 1,0)");
+            Require(metrics.DroppedBatches == 0, $"{metrics.DroppedBatches} lots abandonnés (attendu 0)");
+            // Même exigence de 0 octet que le contrôle bloquant sur la minuterie réelle (RealtimeAllocationScenarios.RealDeadlineWaiter).
+            Require(metrics.AllocatedBytes == 0, $"le thread de simulation alloue {metrics.AllocatedBytes} octets par fenêtre (attendu 0)");
+        }
+        finally { loop.Stop(TimeSpan.FromSeconds(2)); }
+    }
+
+    /// <summary>Banc : cadence tenue en temps réel à 2 000 Hz (1 990 à 2 010 pas/s, aucun lot abandonné) ; verdict propre à la machine.</summary>
+    public static void Physics2000HzRealtime(VehicleSpecs specs)
+    {
+        SimulationRate rate = new(2000);
+        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
+        RealtimeLoopMetrics metrics = RealtimeLoopScenarios.Measure2000Hz(solver, specs, rate, TimeProvider.System,
+            () => Thread.Sleep(TimeSpan.FromSeconds(2.15)), () => { });
+        Console.WriteLine($"  ~ 2 000 Hz temps réel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
+        Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");
+        Require(metrics.DroppedBatches == 0, $"aucun lot abandonné attendu ({metrics.DroppedBatches})");
+    }
+
+    public static void MeasureRealTimeRates(VehicleSpecs specs)
+    {
+        foreach (int hz in new[] { 400, 800, 1000, 2000 })
+        {
+            SimulationRate rate = new(hz);
+            FlatTrack track = new(SurfaceType.TarmacDry);
+            VehicleSimulator solver = new(new SimulationSetup(specs, track));
+            IDriverCommandSource commands = new RealtimeLoopScenarios.FixedCommands();
+            float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
+            VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
+            RealtimePhysicsLoop loop = new(new PhysicsSession(solver, commands, rate: rate), spawn);
+            loop.Start();
+            try
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1.5));
+                RealtimeLoopMetrics metrics = loop.Metrics;
+                Require(metrics.Samples > 0, $"aucune métrique temps réel à {hz} Hz");
+                Console.WriteLine($"  ~ cadence temps réel {hz} Hz : {metrics.AchievedHz:F0} pas/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, échéances tardives {metrics.LateDeadlines}, retard moyen/max {metrics.AverageLatenessMs:F3}/{metrics.MaxLatenessMs:F3} ms");
+            }
+            finally { if (!loop.Stop(Timeout)) throw new InvalidOperationException($"arrêt invalide après mesure à {hz} Hz"); }
+        }
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new BenchThresholdException(message);
+    }
+}

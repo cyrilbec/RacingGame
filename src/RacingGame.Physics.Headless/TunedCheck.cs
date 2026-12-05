@@ -45,7 +45,7 @@ internal static class TunedCheck
         Expect(Decide(Ok, true, out _) == Outcome.Pass && Decide(Ok, false, out _) == Outcome.Pass, "un contrôle qui réussit passe, marqueur ou non");
         Expect(Decide(Boom, true, out string? withMarker) == Outcome.Gap && withMarker == "écart", "marqueur présent : l'exception est un ECART avec son message");
         Expect(Decide(Boom, false, out _) == Outcome.Fail, "marqueur absent : l'exception est un échec");
-        string temporary = Path.Combine(Path.GetTempPath(), "rg-marker-" + Guid.NewGuid() + ".marker");
+        string temporary = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-marker-") + ".marker");
         Expect(!MarkerPresent(temporary), "un chemin sans fichier n'est pas un marqueur");
         File.WriteAllText(temporary, "x");
         try { Expect(MarkerPresent(temporary), "un fichier présent est un marqueur"); }

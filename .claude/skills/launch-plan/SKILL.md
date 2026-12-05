@@ -24,7 +24,7 @@ Lancer un sous-agent (Agent) avec `model` et `effort` lus sur la ligne `Modèle`
 - les chemins : `docs/plans/<plan>/prompt-NN.md`, les `contrat-*.md` que ce prompt cite, et l'index ; rien d'autre (`AGENTS.md` et `CLAUDE.md` sont déjà chargés, ne pas les relire) ;
 - la branche ;
 - le worktree de travail (chemin absolu) ;
-- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare, sans lancer la suite headless complète (elle ne tourne qu'au dernier prompt, en finalisation) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
+- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare, sans lancer la suite headless complète (une commande, parallèle ; elle ne tourne qu'au dernier prompt, en finalisation) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
 - le compte rendu : 5 lignes au plus, dont la ligne `Statut : Fait | Bloqué (échec : <cause>) | Bloqué (information manquante : <question>)` et les lignes « Acquis » proposées (`- Prompt NN : …`).
 
 Après chaque sous-agent terminé, l'orchestrateur :
@@ -54,7 +54,7 @@ Le dernier prompt du plan (finalisation) lance `./tools/verify-quick.ps1` comple
 
 Quand tous les prompts sont `Fait` :
 
-1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
+1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète (une commande, parallèle) et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
 2. Fusionner vers `main` distant : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`. Signaler tout conflit ou échec de push, sans forcer.
 3. Nettoyer : `git worktree remove <chemin du worktree>`. La branche reste.
 4. Lister à l'utilisateur ce qui reste à tester en jeu.

@@ -54,6 +54,9 @@ public sealed class ConfiguredDriver : IDriverCommandSource
 
     private static readonly long FastAxisMaxAgeTicks = (long)(FastAxisMaxAgeSeconds * Stopwatch.Frequency);
 
+    /// <summary>Horloge de l'âge des axes rapides (Stopwatch, comme les horodatages du worker d'entrée) ; virtuelle dans les contrôles.</summary>
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
+
     /// <summary>Branche (ou, avec null, débranche) le canal des axes rapides publiés par le worker d'entrée.</summary>
     public void AttachFastAxes(FastAxisChannel? channel)
     {
@@ -218,7 +221,7 @@ public sealed class ConfiguredDriver : IDriverCommandSource
         if (_fastChannel!.TryRead(out FastAxes read)) _fastAxes = read;
         FastAxes fast = _fastAxes;
         if (fast.Valid == FastAxisMask.None || fast.Generation != _capturedGeneration ||
-            Stopwatch.GetTimestamp() - fast.Timestamp > FastAxisMaxAgeTicks)
+            Clock.GetTimestamp() - fast.Timestamp > FastAxisMaxAgeTicks)
             return;
 
         if ((fast.Valid & FastAxisMask.Steering) != 0 && !controls.DigitalSteering)

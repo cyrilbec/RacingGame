@@ -181,57 +181,15 @@ internal static class TireFlatSpotScenarios
     }
 
     /// <summary>Mean wall-clock time per step over 20 s at 4 000 Hz of alternating full braking and throttle, with and without flat spots.</summary>
-    private static double MicrosecondsPerStep(VehicleSpecs specs, int hz)
+    /// <summary>Le pas ne doit pas allouer avec le plat de pneu ; son coût se mesure au banc (<see cref="CostBench.FlatSpot"/>).</summary>
+    public static void StepAllocation(VehicleSpecs shipped)
     {
-        VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
-        AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);
-        int steps = 20 * hz;
-        long start = System.Diagnostics.Stopwatch.GetTimestamp();
-        for (int i = 0; i < steps; i++)
-        {
-            bool brake = i / (2 * hz) % 2 == 0;
-            sim.SetDriverInputs(new DriverInputs { RequestedGear = 4, Brake = brake ? 1f : 0f, Throttle = brake ? 0f : 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } });
-            sim.Step(1f / hz);
-        }
-        return System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000.0 / steps;
-    }
-
-    /// <summary>Cost of the flat-spot model: about 5 % of the step time measured (median of five interleaved windows after an uncounted warm-up); fails above 7 % to leave room for timing noise.</summary>
-    public static void Cost(VehicleSpecs shipped)
-    {
-        VehicleSpecs without = shipped;
-        without.FrontTireModel = shipped.GetTireModel(true) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
-        without.RearTireModel = shipped.GetTireModel(false) with { FlatSpotDepthMmPerMJ = 0f, FlatSpotMaxDepthMm = 0f };
-        // Échauffement non compté des deux variantes (JIT, caches, fréquence CPU), puis médiane de fenêtres entrelacées (ordre alterné).
-        const int windows = 5;
-        MicrosecondsPerStep(without, 4000);
-        MicrosecondsPerStep(shipped, 4000);
-        double[] withSamples = new double[windows], withoutSamples = new double[windows];
-        for (int i = 0; i < windows; i++)
-        {
-            if (i % 2 == 0)
-            {
-                withoutSamples[i] = MicrosecondsPerStep(without, 4000);
-                withSamples[i] = MicrosecondsPerStep(shipped, 4000);
-            }
-            else
-            {
-                withSamples[i] = MicrosecondsPerStep(shipped, 4000);
-                withoutSamples[i] = MicrosecondsPerStep(without, 4000);
-            }
-        }
-        Array.Sort(withSamples);
-        Array.Sort(withoutSamples);
-        double bestWith = withSamples[windows / 2], bestWithout = withoutSamples[windows / 2];
-        double excess = bestWith / bestWithout - 1.0;
-        Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"  coût du plat à 4 000 Hz sur 20 s (information, non vérifiée : dépend de la charge de la machine) : sans {bestWithout:F2} µs/pas, avec {bestWith:F2} µs/pas, médiane de {windows} fenêtres ({excess * 100.0:F1} %)"));
-        // Contrôle déterministe à la place du seuil de temps : le pas ne doit pas allouer, avec ou sans plat.
         long allocated = StepAllocatedBytes(shipped, 4000);
+        Console.WriteLine($"  pas avec plat de pneu à 4 000 Hz : {allocated} octet(s) sur 4 000 pas");
         Require(allocated == 0, $"le pas avec plat de pneu alloue {allocated} octets (attendu : 0)");
     }
 
-    private static long StepAllocatedBytes(VehicleSpecs specs, int hz)
+    internal static long StepAllocatedBytes(VehicleSpecs specs, int hz)
     {
         VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
         AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);

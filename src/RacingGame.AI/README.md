@@ -124,6 +124,7 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 | `StressSpeedRatio`, `HeadroomSpeedRatio`, `NearPeakGrip` | Rapport vitesse réelle / cible sous lequel un nœud glisse / au-dessus duquel il peut gagner ; adhérence moyenne à partir de laquelle les pneus sont près du pic | 0,88 / 0,9 / 0,9 |
 | `MaxIterations` | Itérations d'apprentissage (un tour par piste encore active et par candidat) ; 0 rend le tour régulier | 30 |
 | `MaxSeconds` | Durée réelle après laquelle aucune itération ne démarre | 120 s |
+| `Clock` | Horloge de `MaxSeconds` et d'`ElapsedSeconds` ; les contrôles headless injectent une horloge virtuelle pour que l'arrêt ne dépende pas de la machine | horloge réelle |
 | `Seed` | Graine des variantes de candidats (voir `CandidatesPerIteration`) | 0 |
 | `CandidatesPerIteration` | Candidats par piste et par itération : le premier applique la mise à jour simple, les autres multiplient la croissance par un facteur aléatoire (graine) par tronçon de 16 nœuds ; le résultat dépend de ce nombre, jamais du degré de parallélisme | 1 |
 | `MaxParallelism` | Simulations simultanées (0 = tous les cœurs) ; ne change que la durée | 0 |
