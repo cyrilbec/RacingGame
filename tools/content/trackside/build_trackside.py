@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "road_uv"))
 import glb_edit  # noqa: E402
 import kerb_teeth_mesh  # noqa: E402
+import place_objects  # noqa: E402
 from road_projection import RoadFrames  # noqa: E402
 
 
@@ -36,7 +37,9 @@ def main():
     with open(args.lot, encoding="utf-8") as handle:
         lot = json.load(handle)
     frames = RoadFrames.load(args.frames)
-    generators = [g for g in (kerb_teeth_mesh.generate_factory(args.stage, lot, frames),) if g]
+    library = os.path.join(HERE, "..", "..", "..", "content", "trackside")
+    generators = [g for g in (kerb_teeth_mesh.generate_factory(args.stage, lot, frames),
+                              place_objects.generate_factory(args.stage, lot, frames, library)) if g]
     stats = glb_edit.apply(glb_path, generators)
     print("trackside : +%d triangles (%d primitives), -%d triangles, %d primitives vidées, %.1f s" %
           (stats["trianglesAdded"], stats["primitivesAdded"], stats["trianglesRemoved"], stats["primitivesEmptied"], time.time() - started))
