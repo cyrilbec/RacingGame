@@ -6,7 +6,7 @@ Cuit TEXCOORD_1 (station, décalage de route) dans le GLB d'un circuit : repère
 Code 0 seulement si toutes les étapes ont réussi.
 Le GLB cuit remplace celui du circuit. sync-assets.ps1 copie le magasin <depot>-ressources vers l'arbre : un GLB cuit seulement
 dans l'arbre est signalé DIFFERE. Avec -Store, le GLB cuit est donc aussi rangé dans le magasin (fichier remplacé, jamais écrit en
-place : les liens physiques des autres arbres gardent leur ancien contenu). Sans -Store, le magasin n'est pas touché.
+place : les autres arbres gardent leur copie). Sans -Store, le magasin n'est pas touché.
 Depuis un worktree, -Store est refusé sans -StoreFromWorktree (le magasin est commun à tous les arbres).
 import-ac-track.ps1 cuit avant son rangement : le magasin reçoit alors le GLB cuit.
 

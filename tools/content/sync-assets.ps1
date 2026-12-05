@@ -2,11 +2,11 @@
 # hors de git, rangees dans <depot>-ressources, dossier voisin du depot principal et hors de tout arbre de travail, sous le
 # meme chemin relatif que dans le depot. Seuls src/, content/, fmod/ et Godot_exe/ y sont repris : le reste (sources AC,
 # Blender) n'est jamais relie ni copie. Resolution et rangement : AssetStore.psm1.
-# Depot principal : liens physiques (aucune copie sur le meme volume ; copie simple sinon).
-# Worktree : vraies copies (un export fait dans le worktree n'y ecrase rien) ; -Collect y est refuse.
+# Depot principal et worktrees : copies simples, jamais de liens (une ecriture dans un arbre ne touche ni le magasin ni
+# les autres arbres) ; -Collect est refuse dans un worktree.
 # Usage : ./tools/content/sync-assets.ps1                 met chaque fichier range a sa place dans l'arbre courant
 #         ./tools/content/sync-assets.ps1 -Collect        range d'abord les fichiers lourds nouveaux ou modifies du depot
-#                                                 principal (export Blender, banque reconstruite), puis relie
+#                                                 principal (export Blender, banque reconstruite), puis copie
 #         ./tools/content/sync-assets.ps1 -Target <arbre> remplit un autre arbre de travail
 #         ./tools/content/sync-assets.ps1 -AllWorktrees   remplit tous les arbres (git worktree list)
 #         ./tools/content/sync-assets.ps1 -Check          signale sans rien modifier (ABSENT, DIFFERE, jonction), code 1 si ecart
@@ -117,22 +117,17 @@ foreach ($kept in $keptFiles) {
     if ($info.Exists -and $info.Length -eq $kept.Length -and $info.LastWriteTimeUtc -eq $kept.LastWriteTimeUtc) { continue }
     if (-not $info.Exists) {
         if ($Check) { $messages.Add("ABSENT : $relative"); $conflicts++; continue }
-        if ($context.IsWorktree) {
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $place) | Out-Null
-            Copy-Item -LiteralPath $kept.FullName -Destination $place
-        }
-        else { New-AssetLink $kept.FullName $place }
+        Copy-AssetFile $kept.FullName $place
         $linked++
     }
     elseif (-not (Test-SameAsset $kept.FullName $place)) {
-        $advice = if ($context.IsWorktree) { 'supprimer le fichier pour reprendre la version rangee' } else { 'lancer -Collect pour garder la version du depot' }
+        $advice = if ($context.IsWorktree) { 'supprimer le fichier pour reprendre la version rangee' } else { 'supprimer le fichier pour reprendre la version rangee, ou -Collect pour garder celle du depot' }
         $messages.Add("DIFFERE : $relative ($advice)")
         $conflicts++
     }
     elseif (-not $Check) {
-        # Meme contenu, date differente (fichier recopie par un outil) : lien refait dans le depot principal, date alignee ailleurs.
-        if ($context.IsWorktree) { $info.LastWriteTimeUtc = $kept.LastWriteTimeUtc }
-        else { New-AssetLink $kept.FullName $place }
+        # Meme contenu, date differente (fichier recopie par un outil) : date alignee sur le magasin.
+        $info.LastWriteTimeUtc = $kept.LastWriteTimeUtc
         $relinked++
     }
 }
@@ -154,9 +149,8 @@ if ($Check) {
 }
 
 $messages | ForEach-Object { Write-Output $_ }
-$verb = if ($context.IsWorktree) { 'copie(s)' } else { 'relie(s)' }
 if (-not $Quiet -or $collected + $linked + $relinked + $conflicts -gt 0) {
-    Write-Output "$collected range(s), $linked $verb, $relinked realigne(s), $conflicts ecart(s) dans $root."
+    Write-Output "$collected range(s), $linked copie(s), $relinked realigne(s), $conflicts ecart(s) dans $root."
 }
 $global:LASTEXITCODE = 0
 $junctionOutput = & (Join-Path $PSScriptRoot 'link-content.ps1') -Root $root

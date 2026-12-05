@@ -4,7 +4,7 @@
 
 - Documentation et messages utilisateur en français. Identifiants et commentaires de code existants en anglais : suivre le fichier modifié.
 - Modifications ciblées ; ne pas réécrire un fichier entier. Conserver les fins de ligne du fichier.
-- Git ne suit ni modèles (`.glb`), ni banques FMOD (`.bank`), ni ciel (`.hdr`), ni DLL FMOD : ils sont rangés, avec `Godot_exe/`, dans `<dépôt>-ressources`, à côté du dépôt principal (à sauvegarder à part), et reliés à leur place par `./tools/content/sync-assets.ps1` ; après un export ou une banque reconstruite, `-Collect` (depuis le dépôt principal seulement). Les hooks git qu'il installe (`post-checkout`, `post-merge`, `post-rewrite`) le rejouent à chaque création de worktree, changement de branche, fusion ou rebase ; `-AllWorktrees -Check` contrôle tous les arbres sans rien modifier. Pas de Git LFS. Les sorties de diagnostic vont dans `artifacts/<nom-de-tâche>/` (ignoré par Git).
+- Git ne suit ni modèles (`.glb`), ni banques FMOD (`.bank`), ni ciel (`.hdr`), ni DLL FMOD : ils sont rangés, avec `Godot_exe/`, dans `<dépôt>-ressources`, à côté du dépôt principal (à sauvegarder à part), et copiés à leur place (copies simples, jamais de liens) par `./tools/content/sync-assets.ps1` ; après un export ou une banque reconstruite, `-Collect` (depuis le dépôt principal seulement). Les hooks git qu'il installe (`post-checkout`, `post-merge`, `post-rewrite`) le rejouent à chaque création de worktree, changement de branche, fusion ou rebase ; `-AllWorktrees -Check` contrôle tous les arbres sans rien modifier. Pas de Git LFS. Les sorties de diagnostic vont dans `artifacts/<nom-de-tâche>/` (ignoré par Git).
 - Architecture : [ARCHITECTURE.md](ARCHITECTURE.md). Physique : [PHYSICS.md](PHYSICS.md).
 
 ## Valider un changement

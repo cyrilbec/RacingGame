@@ -5,7 +5,7 @@ Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contr�
 .DESCRIPTION
 Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
 Code 0 seulement si toutes les étapes demandées ont réussi.
-Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures sont des liens vers le magasin, qu'un écrasement modifierait.
+Avec -Force, stages/<id> est supprimé avant l'import : ses .glb et textures (copies du magasin) sont remplacés par ceux du nouvel import.
 Dans un worktree, le rangement dans le magasin commun est sauté sauf avec -StoreFromWorktree.
 
 .EXAMPLE
@@ -101,7 +101,7 @@ Invoke-Etape 'identifiant' {
 
 Invoke-Etape 'import' {
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-    # Avec -Force, stages/<id> disparaît avant l'import : ses fichiers sont des liens vers le magasin, qu'un écrasement modifierait.
+    # Avec -Force, stages/<id> disparaît avant l'import : ses fichiers (copies du magasin) sont remplacés par ceux du nouvel import.
     if ($Force -and (Test-Path -LiteralPath $stageDir)) { Remove-Item -LiteralPath $stageDir -Recurse -Force }
     $arguments = @('-I', 'tools/content/assetto_corsa/import_ac_track.py', $trackFull, '--id', $Id,
         '--mode', $Mode, '--max-texture', [string]$MaxTexture, '--report', "artifacts/ac-import/$Id/report.json")

@@ -33,17 +33,17 @@ function Test-SameAsset {
     return (Get-FileHash -LiteralPath $A -Algorithm SHA1).Hash -eq (Get-FileHash -LiteralPath $B -Algorithm SHA1).Hash
 }
 
-# Lien physique (aucune copie sur le meme volume), copie simple sinon. Remplace ce qui occupe deja la place.
-function New-AssetLink {
+# Copie simple, date comprise (aucun lien : chaque arbre a ses fichiers, le magasin n'est jamais modifie par un arbre).
+# Remplace ce qui occupe deja la place.
+function Copy-AssetFile {
     param([string]$Kept, [string]$Place)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Place) | Out-Null
     if (Test-Path -LiteralPath $Place) { Remove-Item -LiteralPath $Place -Force }
-    try { New-Item -ItemType HardLink -Path $Place -Target $Kept | Out-Null }
-    catch { Copy-Item -LiteralPath $Kept -Destination $Place }
+    Copy-Item -LiteralPath $Kept -Destination $Place
+    (Get-Item -LiteralPath $Place).LastWriteTimeUtc = (Get-Item -LiteralPath $Kept).LastWriteTimeUtc
 }
 
-# Range un fichier de l'arbre dans le magasin (meme chemin relatif). Depot principal : le fichier est ensuite relie au
-# magasin. Worktree : refuse sans -Force ; avec -Force, le worktree garde sa copie.
+# Range un fichier de l'arbre dans le magasin (meme chemin relatif) ; l'arbre garde son fichier. Worktree : refuse sans -Force.
 function Save-Asset {
     param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$Path, [switch]$Force)
     if ($Context.IsWorktree -and -not $Force) {
@@ -54,12 +54,11 @@ function Save-Asset {
     if (-not $Path.StartsWith($Context.Root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "hors de l'arbre de travail : $Path" }
     $kept = Join-Path $Context.Store $Path.Substring($Context.Root.Length + 1)
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $kept) | Out-Null
-    # Remplace : les liens physiques des autres arbres gardent l'ancien contenu (signale DIFFERE par sync-assets).
+    # Remplace : les autres arbres gardent leur copie (signalee DIFFERE par sync-assets).
     if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Force }
     Copy-Item -LiteralPath $Path -Destination $kept
     (Get-Item -LiteralPath $kept).LastWriteTimeUtc = (Get-Item -LiteralPath $Path).LastWriteTimeUtc
-    if (-not $Context.IsWorktree) { New-AssetLink $kept $Path }
     return $kept
 }
 
-Export-ModuleMember -Function Get-AssetContext, Test-SameAsset, New-AssetLink, Save-Asset
+Export-ModuleMember -Function Get-AssetContext, Test-SameAsset, Copy-AssetFile, Save-Asset
