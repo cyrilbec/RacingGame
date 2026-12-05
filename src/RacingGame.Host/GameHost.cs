@@ -120,6 +120,8 @@ public sealed partial class GameHost : IDisposable
 
     private static GameHost CreateCore(HostOptions options)
     {
+        if (options.OfflineStep && options.ReplayPath is null)
+            throw new ArgumentException("offline_step n'est permis qu'avec un rejeu.", nameof(options));
         ReplayFile? replay = options.ReplayPath is { } path ? ReplayFile.Load(path) : null;
         // Le rejeu fait foi : véhicule, spéciale et conditions viennent de son en-tête.
         string vehicleId = replay?.Header.VehicleId ?? options.VehicleId;

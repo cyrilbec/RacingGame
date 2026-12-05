@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 11
+#define RG_API_VERSION 12
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -61,7 +61,7 @@ extern "C" {
 typedef struct rg_host rg_host;
 
 typedef struct rg_host_options {
-    uint32_t struct_size;            /* sizeof(rg_host_options) = 104 ; autre valeur -> RG_E_ARGUMENT */
+    uint32_t struct_size;            /* sizeof(rg_host_options) = 112 ; autre valeur -> RG_E_ARGUMENT */
     const char* content_root;        /* requis */
     const char* user_data_dir;       /* NULL -> dossier du moteur (HostPaths.UserDataDirectory(engine)) */
     const char* vehicle_id;          /* NULL avec stage_id NULL -> requete de session ; ex. "porsche_992_gt3_cup" */
@@ -77,6 +77,8 @@ typedef struct rg_host_options {
     void* user;
     const char* session_path;        /* requete de session ; NULL -> derniere partie si vehicle_id et stage_id sont NULL */
     const char* link_name;           /* tube du launcher ; NULL = partie non liee */
+    uint8_t offline_step;            /* 0 ou 1 ; 1 = rg_host_tick avance la simulation de real_dt (fois la vitesse du rejeu) dans le thread
+                                        appelant, sans boucle temps reel ; seulement avec un rejeu, sinon RG_E_ARGUMENT */
 } rg_host_options;
 
 RG_API int32_t rg_api_version(void);

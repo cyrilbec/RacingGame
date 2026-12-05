@@ -77,6 +77,9 @@ public sealed partial class GameHost
             }
         }
 
+        // Rejeu à pas fixe : la simulation avance ici, avant la lecture de ses publications, de la durée de l'image à la vitesse de lecture.
+        if (_options.OfflineStep) loop.AdvanceOffline(delta * loop.TimeScale);
+
         int skidCount = DrainSkidMarks();
         ReportFailure();
         PublishedStep? newest = loop.TryReadLatest(out PublishedStep step) ? step : null;

@@ -91,6 +91,7 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.audio = bAudio ? 1 : 0;
 	Options.focused = 1;
 	Options.owns_user_data = Hwnd ? 1 : 0;   // verrou du dossier seulement avec une fenetre (essais : 0)
+	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) ? 1 : 0;   // rejeu a pas fixe (refuse sans rejeu)
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);
@@ -162,6 +163,7 @@ bool URacingHostSubsystem::CreateHost(void* Hwnd, bool bAudio)
 	View = MakeUnique<rg_frame_view>();
 	FMemory::Memzero(*View);
 	UE_LOG(LogRacingHost, Log, TEXT("Hote cree (audio %d, hwnd %s)"), Options.audio, Hwnd ? TEXT("oui") : TEXT("non"));
+	if (Options.offline_step) UE_LOG(LogRacingHost, Log, TEXT("RG_OFFLINE rejeu a pas fixe (-rgofflinestep)"));
 	return true;
 }
 

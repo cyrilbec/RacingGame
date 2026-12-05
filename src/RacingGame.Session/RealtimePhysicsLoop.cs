@@ -6,7 +6,7 @@ namespace RacingGame.Session;
 
 /// <summary>Runs a session at its fixed rate on a dedicated thread. The owning thread controls
 /// the lifecycle and reads publications. The loop can be started once.</summary>
-public sealed class RealtimePhysicsLoop
+public sealed partial class RealtimePhysicsLoop
 {
     private readonly PhysicsSession _session;
     private readonly VehicleSpawn _spawn;

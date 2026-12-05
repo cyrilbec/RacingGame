@@ -23,6 +23,7 @@ internal unsafe struct RgHostOptions
     public nint User;
     public byte* SessionPath;
     public byte* LinkName;
+    public byte OfflineStep;
 
     /// <summary>Copie les chaînes et enveloppe les rappels ; <see cref="ArgumentException"/> si la structure est invalide.</summary>
     internal readonly NativeHostOptions ToManaged()
@@ -30,6 +31,7 @@ internal unsafe struct RgHostOptions
         if (StructSize != (uint)sizeof(RgHostOptions)) throw new ArgumentException($"struct_size {StructSize} (attendu {sizeof(RgHostOptions)}).");
         if (!Enum.IsDefined((HostEngine)Engine)) throw new ArgumentException($"engine {Engine} inconnu.");
         if (Audio > 1 || Focused > 1) throw new ArgumentException("audio et focused valent 0 ou 1.");
+        if (OfflineStep > 1) throw new ArgumentException("offline_step vaut 0 ou 1.");
         nint user = User;
         delegate* unmanaged[Cdecl]<int, nint, int> isKeyDown = IsKeyDown;
         delegate* unmanaged[Cdecl]<int, byte*, nint, void> log = Log;
@@ -49,6 +51,7 @@ internal unsafe struct RgHostOptions
             OwnsUserData = OwnsUserData != 0,
             SessionPath = Optional(SessionPath),
             LinkName = Optional(LinkName),
+            OfflineStep = OfflineStep != 0,
         };
     }
 

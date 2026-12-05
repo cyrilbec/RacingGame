@@ -155,7 +155,8 @@ public sealed partial class GameHost
         _previousLatencyMode = System.Runtime.GCSettings.LatencyMode;
         System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency;
         _latencyModeSet = true;
-        loop.Start();
+        if (_options.OfflineStep) loop.StartOffline();
+        else loop.Start();
         if (_replayFile is { } replay)
             _replayDirector = new ReplayDirector(loop, replay, _options.ReplayStartsPaused, loop.QueueReset, _pause!, RaiseNotice);
     }

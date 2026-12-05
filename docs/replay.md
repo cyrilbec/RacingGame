@@ -135,6 +135,10 @@ Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent
 
 **Limites.** Un seul replay à la fois, pas de saut à une date (aller plus loin = re-simuler depuis le début, ou accélérer), pas de fantôme ni de comparaison, pas de ralenti sélectif par image. La remise en route après une pause peut exécuter quelques pas avant que la pause voulue soit réappliquée.
 
+### Pas fixe hors ligne
+
+`HostOptions.OfflineStep` (faux par défaut ; `offline_step` de `rg_host_options`, option `-rgofflinestep` du client Unreal) sert au rendu image par image, où la boucle temps réel donnerait des poses dépendantes de la durée de chaque image. Aucun thread de simulation n'est lancé (`RealtimePhysicsLoop.StartOffline`) : chaque `GameHost.Tick` avance la simulation, dans le thread appelant, de la durée reçue multipliée par la vitesse de lecture (`AdvanceOffline` : 16 ou 17 pas pour 1/60 s à 1 000 Hz, la fraction est reportée). Les pauses et le redémarrage se comportent comme avec la boucle. La même suite de durées donne les mêmes poses au bit près, quel que soit le temps passé entre deux images (scénario « natif : rejeu à pas fixe »). Une durée longue est calculée en entier avant le retour de l'appel. Refusé sans rejeu.
+
 ## Limites
 
 - Un seul véhicule par replay, une seule tentative (un `Reset` de l'enregistreur recommence l'enregistrement).
