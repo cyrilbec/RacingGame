@@ -12,17 +12,33 @@ def log(message):
     unreal.log("RG_MATERIAL " + message)
 
 
+def vider(material):
+    """Supprime tous les nœuds. Une seule passe de delete_all_material_expressions en laisse (liste parcourue pendant qu'elle
+    rétrécit) : un ancien nœud Custom, encore relié à une sortie mais privé de ses entrées, fait alors échouer les compilations."""
+    restants = MEL.get_num_material_expressions(material)
+    while restants:
+        MEL.delete_all_material_expressions(material)
+        apres = MEL.get_num_material_expressions(material)
+        if apres >= restants:
+            raise RuntimeError(f"nœuds impossibles à supprimer : {material.get_name()} ({apres})")
+        restants = apres
+
+
 def create_material(name, domain, dossier=DOSSIER):
     """Recrée <dossier>/<name> (vide l'existant) avec le domaine donné (unreal.MaterialDomain)."""
     path = f"{dossier}/{name}"
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         material = unreal.EditorAssetLibrary.load_asset(path)
-        MEL.delete_all_material_expressions(material)
+        vider(material)
     else:
         material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, dossier, unreal.Material, unreal.MaterialFactoryNew())
+    # Mode de mélange exigé par le domaine, posé avant lui : sinon un matériau neuf (opaque) échoue à la compilation.
+    melange = {unreal.MaterialDomain.MD_DEFERRED_DECAL: unreal.BlendMode.BLEND_TRANSLUCENT,
+               unreal.MaterialDomain.MD_VOLUME: unreal.BlendMode.BLEND_ADDITIVE}.get(domain)
+    if melange is not None:
+        material.set_editor_property("blend_mode", melange)
     material.set_editor_property("material_domain", domain)
     if domain == unreal.MaterialDomain.MD_VOLUME:
-        material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)  # exigé par le moteur pour un volume
         material.set_editor_property("used_with_volumetric_cloud", True)  # sans ce drapeau, les shaders de nuages ne sont pas compiles (repli sur le materiau par defaut)
     return material
 
