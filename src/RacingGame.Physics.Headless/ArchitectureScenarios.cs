@@ -52,7 +52,7 @@ internal static class ArchitectureScenarios
         void Walk(string directory)
         {
             foreach (string file in Directory.GetFiles(directory))
-                if (Path.GetFileName(file) is "vehicle.json" or "stage.json") found.Add(file);
+                if (Path.GetFileName(file) is "vehicle.json" or "stage.json" or "vegetation.json" or "species.json") found.Add(file);
             foreach (string child in Directory.GetDirectories(directory))
             {
                 if (IsBuildOutput(child + "/") || new DirectoryInfo(child).Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;

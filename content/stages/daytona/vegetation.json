@@ -1,6 +1,5 @@
 {
   "schemaVersion": 1,
-  "library": "res://vegetation",
   "replacesMaterials": [
     "veg_x_tree_palm_b_004_diff",
     "veg_tree_palm_d_card_001_diff",

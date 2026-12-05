@@ -54,7 +54,7 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 ### Cuissons et fichier écrit à la main
 
 - **Coordonnées de route** (`TEXCOORD_1`) : `./tools/content/bake-road-uv.ps1 -Stage <id> [-SkipGodot] [-Store]`, lancée par l'import (étape 6). Elle exporte les repères de route, ajoute les coordonnées de route au GLB, écrit `road_materials.json` et, sans `-SkipGodot`, réimporte les ressources dans Godot ; code de retour non nul en cas d'échec. Détails : [road_uv](../tools/content/road_uv/README.md).
-- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024`, `sebring` et `daytona` (`ValidateSet` du script).
+- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024`, `sebring`, `daytona` et `long_beach` (`ValidateSet` du script).
 - **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`. Clé facultative `opaque` (regex) : matériaux que l'import met à alpha 0,5 parce que leur shader AC est `ksPerPixelReflection`, alors qu'AC les dessine opaques (alpha blend à 0) ; le client les repasse opaques (ligne `OPAQUES <id> materiaux=n`). Les vitres (alpha blend à 1) restent hors de la regex.
 
 ### Visuel et maillages physiques
@@ -88,7 +88,7 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 
 - **Pas de `fast_lane.ai`** : fournissez l'axe avec `-Axis` (CSV `x,y,z` en coordonnées AC, sens de course). Les `side_l.csv` et `side_r.csv` d'AC ne servent pas de bords de piste.
 - **Clé de surface inconnue** : elle est classée d'après son frottement (route si ≥ 0,85, herbe sinon) et signalée. Corrigez-la avec `-SurfaceMap`, un JSON de la forme `{"CLE": ["Asphalt", 1]}`. Le premier élément est le matériau du jeu, le second la priorité : la plus petite gagne.
-- **Maillage physique écarté** : sa clé est absente de `surfaces.ini` et de la table de correspondance. Il n'entre pas dans le contact, et le rapport le liste dans `droppedMeshKeys`. Ajoutez sa clé à `-SurfaceMap` pour le conserver.
+- **Maillage physique écarté** : sa clé est absente de `surfaces.ini` et de la table de correspondance. Il n'entre pas dans le contact, et le rapport le liste dans `droppedMeshKeys`. Ajoutez sa clé à `-SurfaceMap` pour le conserver. Une clé qui commence par `WALL` sans être déclarée (`1wallbarr…`, `1WALLmp…`) est un mur.
 - **Spéciale point à point** : le départ est sur `AC_TIME_0`, l'arrivée sur le `AC_TIME_n` le plus éloigné. Sans porte `AC_TIME_n` d'arrivée, l'arrivée est placée à la fin de l'axe et deux passages sont répartis à parts égales ; les deux cas donnent un avertissement.
 - **KN5 animés ou illisibles** : ignorés avec un avertissement. Le décor de ces fichiers manque dans le GLB.
 - **`ROTATION` d'un objet** : non appliquée, seule `POSITION` l'est. Un avertissement le signale.
@@ -99,9 +99,9 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 ## 5. Rangement des ressources
 
 - Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials.json`, `road_materials.json`, `materials_look.json`, `vegetation.json`, les `.import` de Godot.
-- Le GLB (`*.glb`) et les textures de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/content/sync-assets.ps1`.
-- Dans un worktree, la commande range elle-même les fichiers : le magasin est celui du dépôt principal.
-- Après fusion, lancez `tools/content/sync-assets.ps1` depuis le dépôt principal pour recréer les liens.
+- Le GLB (`*.glb`) et les textures de la spéciale et de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/content/sync-assets.ps1`.
+- Dans un worktree, la commande range un circuit nouveau dans le magasin (commun à tous les arbres) : plusieurs circuits peuvent s'importer en parallèle, chacun dans son worktree. Réimporter un circuit déjà rangé (fichiers différents) est refusé : le faire depuis le dépôt principal.
+- Après fusion, les hooks git rejouent `tools/content/sync-assets.ps1` ; `-AllWorktrees -Check` contrôle tous les arbres.
 
 ## 6. Contrôles en jeu avant livraison
 

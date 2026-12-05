@@ -347,6 +347,10 @@ try {
     Write-Host "Tests Godot. Journaux : $runDirectory"
     # Jonctions du contenu commun dans le projet Godot : avant tout lancement Godot.
     Invoke-Checked powershell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path (Join-Path $PSScriptRoot 'content') 'link-content.ps1'))
+    # Ressources hors de git (magasin <depot>-ressources) : un manque est signale sans echec.
+    $assetCheck = @(& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path (Join-Path $PSScriptRoot 'content') 'sync-assets.ps1') -Check)
+    if ($LASTEXITCODE -ne 0) { Write-Host "AVERT  Ressources hors de git incompletes ($($assetCheck[-1])) : lancer ./tools/content/sync-assets.ps1." }
+    $global:LASTEXITCODE = 0
     if ($ImportAssets) {
         Measure-Step 'godot import' {
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'import')).FullName
@@ -399,6 +403,7 @@ try {
         $jobs.Add((New-GodotJob 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')))
         $jobs.Add((New-GodotJob 'vegetation' 'verify_vegetation.gd' @('--vegetation')))
         $jobs.Add((New-GodotJob 'vegetation/daytona' 'verify_vegetation.gd' @('--vegetation') @('--stage', 'daytona')))
+        $jobs.Add((New-GodotJob 'vegetation/long_beach' 'verify_vegetation.gd' @('--vegetation') @('--stage', 'long_beach')))
         $jobs.Add((New-GodotJob 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered))
         $jobs.Add((New-GodotJob 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered))
         $jobs.Add((New-GodotJob 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered))

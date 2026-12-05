@@ -200,5 +200,47 @@
       "lookAhead": 25,
       "pitchDeg": 0
     }
+  ],
+  "long_beach": [
+    {
+      "name": "depart",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "epingle",
+      "station": 2775,
+      "offset": 0,
+      "height": 1.8,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "fontaine",
+      "station": 875,
+      "offset": 0,
+      "height": 3,
+      "lookAhead": 50,
+      "pitchDeg": 0
+    },
+    {
+      "name": "rue-etroite",
+      "station": 1090,
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 30,
+      "pitchDeg": 0
+    },
+    {
+      "name": "stand",
+      "station": 3050,
+      "offset": -18,
+      "height": 1.8,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    }
   ]
 }
