@@ -42,32 +42,44 @@ internal static class WetCalibrationBenchScenarios
         Require(MathF.Abs(qss - lap) <= .1f && BitConverter.SingleToInt32Bits(qss) == BitConverter.SingleToInt32Bits(lap), $"QSS sec du banc {qss:F3} s contre {lap:F3} s (enveloppe sèche différente)");
     }
 
-    /// <summary>Groupe <c>wet</c> : tableau mouillé des deux composés, W1 à W11, W14 à W16.</summary>
-    public static void Wet(string vehicle, VehicleConfiguration configuration)
+    /// <summary>Bandes du groupe <c>wet</c> propres au slick ; toutes les autres relèvent du pneu pluie.</summary>
+    internal static readonly HashSet<string> SlickWetBands = ["W1", "W3", "W5", "W11"];
+
+    /// <summary>Groupe <c>wet</c> : tableau mouillé des deux composés, W1 à W11, W14 à W16. <paramref name="part"/> : 0 slick seul
+    /// (<see cref="SlickWetBands"/>), 1 pneu pluie seul (les autres, avec le slick sec au dénominateur), null les deux.</summary>
+    public static void Wet(string vehicle, VehicleConfiguration configuration, int? part = null)
     {
         long start = Stopwatch.GetTimestamp();
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
-        WetTable table = WetCalibrationBench.Measure(configuration);
+        WetTable table = WetCalibrationBench.Measure(configuration, part is null ? null : (compound, depth) => compound == part || (compound == 0 && depth == 0));
+        bool slick = part is null or 0, rain = part is null or 1;
         string[] names = ["sec", "H1", "H2", "H3", "H4"];
         for (int compound = 0; compound < 2; compound++)
-            for (int d = 0; d < names.Length; d++)
+            for (int d = 0; d < names.Length && (part is null || compound == part); d++)
                 Console.WriteLine(string.Create(C, $"TAB {(compound == 0 ? "slick" : "pluie")} {names[d]} : lat {table.Ratio(compound, d, WetKind.Lateral, 0):F3} ({table.LateralG(compound, d):F2} g), frein 80/150/220 km/h {table.Ratio(compound, d, WetKind.Braking, 0):F3}/{table.Ratio(compound, d, WetKind.Braking, 1):F3}/{table.Ratio(compound, d, WetKind.Braking, 2):F3} ({table.DecelG(compound, d, 0):F2}/{table.DecelG(compound, d, 1):F2}/{table.DecelG(compound, d, 2):F2} g)"));
-        Pair(bands, table, "W1", 0, H1);
-        Pair(bands, table, "W2", 1, H1);
-        Pair(bands, table, "W3", 0, H2);
-        Pair(bands, table, "W4", 1, H2);
-        Pair(bands, table, "W5", 0, H3);
-        Pair(bands, table, "W6", 1, H3);
-        Pair(bands, table, "W7", 1, H4);
-        HandlingBenchScenarios.Line(bands, "W8", table.Ratio(1, H2, WetKind.Braking, 2) / table.Ratio(1, H2, WetKind.Braking, 0));
-        HandlingBenchScenarios.Line(bands, "W9", table.Ratio(1, H3, WetKind.Braking, 2) / table.Ratio(1, H3, WetKind.Braking, 0));
-        HandlingBenchScenarios.Line(bands, "W10", table.Ratio(1, H4, WetKind.Braking, 2) / table.Ratio(1, H4, WetKind.Braking, 0));
-        HandlingBenchScenarios.Line(bands, "W11", table.Ratio(0, H3, WetKind.Braking, 1) / table.Ratio(0, H3, WetKind.Braking, 0));
-        TrackWaterState water = CalibrationBenchSetup.NewWater(WeatherTimeline.Dry);
-        water.Fill(WetCalibrationBench.DepthsMeters[H3]);
-        HandlingBenchScenarios.Line(bands, "W14", HandlingBench.UndersteerConstantRadius(CalibrationBenchSetup.SpecsFor(configuration, 1), 40f, 1, water).GradientDegPerG);
-        HandlingBenchScenarios.Line(bands, "W15", table.Ratio(1, 0, WetKind.Lateral, 0));
-        HandlingBenchScenarios.Line(bands, "W16", table.Ratio(1, H4, WetKind.Lateral, 0) / table.Ratio(1, H2, WetKind.Lateral, 0));
+        // Ordre d'affichage du groupe entier inchangé : chaque ligne ne sort que dans la partie qui mesure son composé.
+        if (slick) Pair(bands, table, "W1", 0, H1);
+        if (rain) Pair(bands, table, "W2", 1, H1);
+        if (slick) Pair(bands, table, "W3", 0, H2);
+        if (rain) Pair(bands, table, "W4", 1, H2);
+        if (slick) Pair(bands, table, "W5", 0, H3);
+        if (rain)
+        {
+            Pair(bands, table, "W6", 1, H3);
+            Pair(bands, table, "W7", 1, H4);
+            HandlingBenchScenarios.Line(bands, "W8", table.Ratio(1, H2, WetKind.Braking, 2) / table.Ratio(1, H2, WetKind.Braking, 0));
+            HandlingBenchScenarios.Line(bands, "W9", table.Ratio(1, H3, WetKind.Braking, 2) / table.Ratio(1, H3, WetKind.Braking, 0));
+            HandlingBenchScenarios.Line(bands, "W10", table.Ratio(1, H4, WetKind.Braking, 2) / table.Ratio(1, H4, WetKind.Braking, 0));
+        }
+        if (slick) HandlingBenchScenarios.Line(bands, "W11", table.Ratio(0, H3, WetKind.Braking, 1) / table.Ratio(0, H3, WetKind.Braking, 0));
+        if (rain)
+        {
+            TrackWaterState water = CalibrationBenchSetup.NewWater(WeatherTimeline.Dry);
+            water.Fill(WetCalibrationBench.DepthsMeters[H3]);
+            HandlingBenchScenarios.Line(bands, "W14", HandlingBench.UndersteerConstantRadius(CalibrationBenchSetup.SpecsFor(configuration, 1), 40f, 1, water).GradientDegPerG);
+            HandlingBenchScenarios.Line(bands, "W15", table.Ratio(1, 0, WetKind.Lateral, 0));
+            HandlingBenchScenarios.Line(bands, "W16", table.Ratio(1, H4, WetKind.Lateral, 0) / table.Ratio(1, H2, WetKind.Lateral, 0));
+        }
         Console.WriteLine(string.Create(C, $"~ DUREE wet {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
     }
 

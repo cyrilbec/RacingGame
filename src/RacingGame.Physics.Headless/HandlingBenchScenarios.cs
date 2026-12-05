@@ -43,12 +43,12 @@ internal static class HandlingBenchScenarios
     }
 
     /// <summary>Calcul d'un groupe, partagé par le rapport et par le scénario des bandes.</summary>
-    internal static void RunGroup(string group, string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load)
+    internal static void RunGroup(string group, string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load, int? wetPart = null)
     {
         switch (group)
         {
             case "dry": Dry(vehicle, configuration); break;
-            case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration); break;
+            case "wet": WetCalibrationBenchScenarios.Wet(vehicle, configuration, wetPart); break;
             default: WetCalibrationBenchScenarios.Qss(vehicle, configuration, load); break;
         }
     }

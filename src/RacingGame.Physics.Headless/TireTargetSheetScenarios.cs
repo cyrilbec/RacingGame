@@ -24,10 +24,21 @@ internal static class TireTargetSheetScenarios
     /// <summary>Imola lap (s, 4.909 km, dry): estimated target band for an optimised GT3 lap, guard on the quasi-static reference (deterministic).</summary>
     internal static readonly (float TargetMin, float TargetMax, float GuardMin, float GuardMax) Imola = (95f, 112f, 117f, 126f);
 
-    public static void Verify(string name, VehicleSpecs specs, StageSetup imola, string id)
+    private static bool ReportMode => Environment.GetEnvironmentVariable("RACINGGAME_TIRE_TARGET_REPORT") == "1";
+
+    private static VehicleSpecs Smooth(VehicleSpecs specs)
     {
-        bool report = Environment.GetEnvironmentVariable("RACINGGAME_TIRE_TARGET_REPORT") == "1";
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
+        return specs;
+    }
+
+    private static void Conclude(string name, string part) =>
+        Console.WriteLine(ReportMode ? $"INFO  fiche cible {name}, {part} (mode rapport)" : $"PASS  fiche cible {name}, {part} dans les gardes (écarts aux cibles estimées affichés)");
+
+    public static void VerifyGripAndBraking(string name, VehicleSpecs specs)
+    {
+        bool report = ReportMode;
+        specs = Smooth(specs);
 
         float previousG = 0f;
         foreach ((float kph, float tMin, float tMax, float gMin, float gMax) in Lateral)
@@ -44,7 +55,13 @@ internal static class TireTargetSheetScenarios
             $"cible estimée {Braking.TargetMinM:F0} à {Braking.TargetMaxM:F0} m ({Gap(meters, Braking.TargetMinM, Braking.TargetMaxM)}) et {Braking.TargetMinS:F1} à {Braking.TargetMaxS:F1} s ({Gap(seconds, Braking.TargetMinS, Braking.TargetMaxS)})");
         Require(report || (meters >= Braking.GuardMinM && meters <= Braking.GuardMaxM && seconds >= Braking.GuardMinS && seconds <= Braking.GuardMaxS),
             $"freinage 250 à 80 km/h : {meters:F0} m en {seconds:F2} s hors de la garde ({Braking.GuardMinM:F0} à {Braking.GuardMaxM:F0} m, {Braking.GuardMinS:F2} à {Braking.GuardMaxS:F2} s)");
+        Conclude(name, "appui et freinage");
+    }
 
+    public static void VerifyImolaLap(string name, VehicleSpecs specs, StageSetup imola, string id)
+    {
+        bool report = ReportMode;
+        specs = Smooth(specs);
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
         OptimalLapResult lap = OptimalLapSearch.Run(imola, in specs, capability,
             new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 2, Clock = new VirtualClock() });
@@ -52,7 +69,7 @@ internal static class TireTargetSheetScenarios
             $"cible estimée {Imola.TargetMin:F0} à {Imola.TargetMax:F0} s ({Gap((float)lap.LapSeconds, Imola.TargetMin, Imola.TargetMax)}), garde quasi-statique {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
         Require(report || (lap.Valid && lap.QuasiStaticSeconds >= Imola.GuardMin && lap.QuasiStaticSeconds <= Imola.GuardMax),
             $"Imola : tour valide {lap.Valid}, référence quasi-statique {lap.QuasiStaticSeconds:F1} s hors de la garde {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
-        Console.WriteLine(report ? $"INFO  fiche cible {name} (mode rapport)" : $"PASS  fiche cible {name} dans les gardes (écarts aux cibles estimées affichés)");
+        Conclude(name, "tour d'Imola");
     }
 
     private static string Gap(float value, float min, float max) =>

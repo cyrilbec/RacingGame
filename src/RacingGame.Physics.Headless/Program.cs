@@ -276,7 +276,12 @@ foreach (string stickVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsch
     Run($"retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, {stickVehicle})", () => FfbStickSlipScenarios.Verify(LoadConfiguration(VehicleManifest(stickVehicle))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     foreach (string benchGroup in new[] { "dry", "wet", "qss" }.Intersect(CalibrationTargets.GroupsOf(benchVehicle)))
-        RunTuned($"calibrage réel : {benchVehicle} : {benchGroup}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id))));
+    {
+        // Sans ABS (Cup), le freinage mouillé se cherche par bissection : un contrôle par composé.
+        (string Suffix, int? WetPart)[] parts = benchVehicle == "porsche_992_gt3_cup" && benchGroup == "wet" ? [(" : slick", 0), (" : pluie", 1)] : [("", null)];
+        foreach ((string suffix, int? wetPart) in parts)
+            RunTuned($"calibrage réel : {benchVehicle} : {benchGroup}{suffix}", () => CalibrationTargetScenarios.Verify(benchVehicle, LoadConfiguration(VehicleManifest(benchVehicle)), benchGroup, id => LoadConfiguration(VehicleManifest(id)), wetPart));
+    }
 Run("cibles : fichiers valides, uniques, sourcés", CalibrationTargetScenarios.Invariants);
 Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
 Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
@@ -287,7 +292,9 @@ Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoi
 Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
 Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
-RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
+RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));
+RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", porscheConfigPath));
+RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", VehicleManifest(SecondVehicle)));
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
 Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Imola(), VehicleManifest(ReferenceVehicle), ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
@@ -680,10 +687,12 @@ Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de ch
 Run("adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)", () => AdversairesScenarios.WaterAdvancedByPlayerOnly(LoadSpecs(porscheConfigPath)));
 Run("adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)", () => AdversairesScenarios.Cost(LoadSpecs(porscheConfigPath)));
 Run("adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)", () => AdversairesScenarios.Load(LoadSpecs(porscheConfigPath)));
-Run("adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti et en peloton, sans seuil)", () => AdversairesScenarios.CircuitLoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
+foreach ((string layout, string wording) in new[] { ("réparti", "réparti"), ("peloton", "en peloton") })
+    Run($"adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, {wording}, sans seuil)", () => AdversairesScenarios.CircuitLoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola(), layout));
 Run("grappes : règle de fusion (six cas numériques)", ParallelismeScenarios.ClusterRule);
 Run("gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)", ParallelismeScenarios.AccessReach);
-Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)", () => ParallelismeScenarios.BitIdentical(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
+Run("adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)", () => ParallelismeScenarios.BitIdentical(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
+Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)", () => ParallelismeScenarios.BitIdenticalOffRoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
 Run("adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)", () => ParallelismeScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)", () => ParallelismeScenarios.FaultLowestIndex(LoadSpecs(porscheConfigPath)));
 Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
@@ -828,8 +837,10 @@ void RegisterStage(string stageId)
         VehicleSpecs optimalSpecs = LoadSpecs(VehicleManifest(ReferenceVehicle));
         OptimalLapScenarios.VerifyImola(Imola(), ReferenceVehicle, in optimalSpecs);
     });
-    RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h, tour d’Imola (Porsche 992, bandes estimées)", () =>
-        TireTargetSheetScenarios.Verify("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), Imola(), ReferenceVehicle));
+    RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
+        TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle))));
+    RunTuned("fiche cible comportementale : tour d’Imola (Porsche 992, bandes estimées)", () =>
+        TireTargetSheetScenarios.VerifyImolaLap("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), Imola(), ReferenceVehicle));
     Run("Imola : vibrations de l’habitacle sur le vibreur rapide", () =>
         CabinVibrationScenarios.ImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Imola().Terrain, VehicleManifest(ReferenceVehicle)));
     Run("support de caméra capot : vibreur d'Imola", () =>

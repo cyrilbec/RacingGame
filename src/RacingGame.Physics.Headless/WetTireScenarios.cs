@@ -20,19 +20,28 @@ internal static class WetTireScenarios
     private const int Hz = 400;
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
 
-    /// <param name="cars">Packages to check; <c>Thermal</c> adds the 120 s hold, calibrated on the reference car (the AMG slick heats out of its window on that exercise, whatever the compound).</param>
-    public static void Verify((string Name, string Manifest, bool Thermal)[] cars)
+    public static void Verify(string name, string manifest)
     {
-        foreach ((string name, string manifest, bool thermal) in cars)
-        {
-            Console.WriteLine($"  {name}");
-            Manifest(manifest);
-            VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(manifest).Physics;
-            VehicleSpecs slick = configuration.ToVehicleSpecs(tireCompound: "slick"), wet = configuration.ToVehicleSpecs(tireCompound: "wet");
-            Rain(slick, wet);
-            Dry(slick, wet, thermal);
-            Aquaplaning(slick, wet);
-        }
+        Console.WriteLine($"  {name}");
+        Manifest(manifest);
+        (VehicleSpecs slick, VehicleSpecs wet) = Compounds(manifest);
+        Rain(slick, wet);
+        Dry(slick, wet);
+        Aquaplaning(slick, wet);
+    }
+
+    /// <summary>The 120 s hold, calibrated on the reference car only (the AMG slick heats out of its window on that exercise, whatever the compound).</summary>
+    public static void VerifyThermal(string name, string manifest)
+    {
+        Console.WriteLine($"  {name}");
+        (VehicleSpecs slick, VehicleSpecs wet) = Compounds(manifest);
+        Thermal(slick, wet);
+    }
+
+    private static (VehicleSpecs Slick, VehicleSpecs Wet) Compounds(string manifest)
+    {
+        VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(manifest).Physics;
+        return (configuration.ToVehicleSpecs(tireCompound: "slick"), configuration.ToVehicleSpecs(tireCompound: "wet"));
     }
 
     // ---------------------------------------------------------------------------------------------------- manifest
@@ -208,14 +217,17 @@ internal static class WetTireScenarios
         Require(wetG >= 1.20f * slickG, $"sous I 50, le pneu pluie doit gagner au moins 20 % d'accélération latérale ({wetG:F3} g contre {slickG:F3} g)");
     }
 
-    private static void Dry(VehicleSpecs slick, VehicleSpecs wet, bool thermal)
+    private static void Dry(VehicleSpecs slick, VehicleSpecs wet)
     {
         float slickG = Circle(slick, SurfaceType.TarmacDry, null, 30f, null, 40f).PeakG, wetG = Circle(wet, SurfaceType.TarmacDry, null, 30f, null, 40f).PeakG;
         float ratio = wetG / slickG - 1f;
         Console.WriteLine(string.Create(C, $"    sec, R 30 m : slick {slickG:F3} g, pluie {wetG:F3} g ({ratio:+0.0%;-0.0%})"));
         Require(ratio is <= -.10f and >= -.25f, $"sur le sec, le pneu pluie doit perdre 10 à 25 % d'accélération latérale ({ratio:+0.0%;-0.0%})");
 
-        if (!thermal) return;
+    }
+
+    private static void Thermal(VehicleSpecs slick, VehicleSpecs wet)
+    {
         // Held for 120 s at 94 % of its own limit speed on R 100 m: the wet tyre cooks above its window, the slick stays in its own.
         (float slickBand, float slickMin, float slickMax) = HoldTemperatures(slick);
         (float wetBand, _, float wetMax) = HoldTemperatures(wet);

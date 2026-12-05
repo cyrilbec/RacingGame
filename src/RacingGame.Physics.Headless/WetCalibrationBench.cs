@@ -85,8 +85,9 @@ internal static class WetCalibrationBench
         return HandlingBench.UndersteerConstantSpeed(specs, speedKph * Kph, compound, water).PeakLateralG;
     }
 
-    /// <summary>Les deux composés (index 0 = slick, 1 = pluie) sur toutes les hauteurs.</summary>
-    public static WetTable Measure(VehicleConfiguration configuration)
+    /// <summary>Les deux composés (index 0 = slick, 1 = pluie) sur toutes les hauteurs ; avec <paramref name="wanted"/>, les seules cases
+    /// retenues (composé, hauteur) sont mesurées, les autres restent NaN.</summary>
+    public static WetTable Measure(VehicleConfiguration configuration, Func<int, int, bool>? wanted = null)
     {
         float[,,] decel = new float[2, DepthsMeters.Length, SpeedsKph.Length];
         float[,] lateral = new float[2, DepthsMeters.Length];
@@ -95,6 +96,12 @@ internal static class WetCalibrationBench
             VehicleSpecs specs = SpecsFor(configuration, compound);
             for (int d = 0; d < DepthsMeters.Length; d++)
             {
+                if (wanted is not null && !wanted(compound, d))
+                {
+                    for (int s = 0; s < SpeedsKph.Length; s++) decel[compound, d, s] = float.NaN;
+                    lateral[compound, d] = float.NaN;
+                    continue;
+                }
                 float[] braking = BrakingDecelG(specs, compound, DepthsMeters[d]);
                 for (int s = 0; s < braking.Length; s++) decel[compound, d, s] = braking[s];
                 lateral[compound, d] = LateralPeakG(specs, compound, DepthsMeters[d], SpeedsKph[0]);

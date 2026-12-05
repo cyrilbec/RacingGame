@@ -106,6 +106,11 @@ internal static class SuiteRunner
         return failures == 0 ? 0 : 1;
     }
 
+    // Réglages mesurés au prompt 06 du plan 56 (16 processeurs logiques) : à 16 processus, 425 contrôles en 162,3 et 161,5 s
+    // (cumul 2 468 et 2 543 s) ; après scission des contrôles longs, à 8 processus sous charge extérieure, 431 contrôles en 223 s
+    // (cumul 1 783 s). RG_JOBS à la moitié et aux trois quarts non comparés au repos : défaut inchangé.
+    // DOTNET_TieredCompilation=0 non posé : sur quatre contrôles de simulation lancés un par un, sous charge extérieure,
+    // durée murale +12 % (49,0 à 54,7 s) et temps processeur +6 % (55,4 à 58,7 s) ; aucune mesure d'allocation ne variait.
     // RG_JOBS : nombre de processus simultanés ; 0 exécute tout dans ce processus (débogage, sans isolement ni empreinte de sortie).
     // Le banc mesure le temps réel : un contrôle à la fois, quoi qu'on demande.
     private static int Jobs(bool bench)
