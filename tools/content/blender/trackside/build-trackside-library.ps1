@@ -12,11 +12,15 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "../../../..")).Path
 $blender = if ($env:RACINGGAME_BLENDER) { $env:RACINGGAME_BLENDER } else { "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" }
 if (-not (Test-Path $blender)) { Write-Error "Blender introuvable : $blender (variable RACINGGAME_BLENDER)"; exit 2 }
 Set-Location $root
-$argv = @("-b", "--factory-startup", "--python-exit-code", "1", "--python", "tools/content/blender/trackside/build.py", "--", "--out", "content/trackside")
-if (-not $NoPreview) { $argv += @("--preview", "captures") }
 $ErrorActionPreference = "Continue"
-& $blender @argv 2>&1 | ForEach-Object { "$_" } | Select-String -Pattern "^\[trackside\]|Error|Traceback|Exception|^  File" | ForEach-Object { $_.Line }
-$code = $LASTEXITCODE
+$code = 0
+# build.py d'abord (réécrit assets.json et SOURCES.md), hotel.py ensuite (y ajoute hotel_t7).
+foreach ($script in @("build.py", "hotel.py")) {
+    $argv = @("-b", "--factory-startup", "--python-exit-code", "1", "--python", "tools/content/blender/trackside/$script", "--", "--out", "content/trackside")
+    if (-not $NoPreview) { $argv += @("--preview", "captures") }
+    & $blender @argv 2>&1 | ForEach-Object { "$_" } | Select-String -Pattern "^\[trackside\]|Error|Traceback|Exception|^  File" | ForEach-Object { $_.Line }
+    if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE; break }
+}
 $ErrorActionPreference = "Stop"
 if ($code -ne 0) { Write-Host "Echec de la construction (code $code)"; exit $code }
 

@@ -20,6 +20,14 @@
     {
       "id": "tyre_stack",
       "file": "tyre_stack/tyre_stack.glb"
+    },
+    {
+      "id": "hotel_t7",
+      "file": "hotel_t7/hotel_t7.glb",
+      "lodMeters": [
+        150,
+        400
+      ]
     }
   ]
 }
