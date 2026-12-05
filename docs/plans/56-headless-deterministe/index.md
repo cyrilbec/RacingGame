@@ -39,6 +39,8 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Prompt 03 : pour le prompt 04, passer `ControlsHostScenarios` (`TelemetrieFfb`, `Presentation`, encore `host.Tick` + `Sleep`) à `rig.Frame` ; `host : gamehost` en échec préexistant (`LinkEndpoint.cs`), à signaler aux prompts 09 et 11.
 - Prompt 04 : `NativeHost.Injection` (options d'hôte et horloge, exports compris) et `NativePace` ; `SteppedHost.Attach` ; `ControlsServiceOptions.Clock`, `HostUserData.Open(..., clock)`, `ForceFeedbackRuntime(testClock:)` ; l'attente liée n'avance pas le décompte de reprise ; 35 contrôles à empreintes stables, 11,5 à 12,7 s au repos.
 - Prompt 04 : `architecture : dépendances` échoue avant et après (taille : `VehicleSimulator.Tires.cs` 522 lignes, `VehiclePackageDefinition.cs` 501) ; `ControlsService.cs` est à 497 lignes sur 500 ; les délais décisifs de 2 s sont devenus le délai de garde de 60 s, mêmes conditions.
+- Prompt 05 : bancs dans `Bench/` (`CostBench`, `RealtimeBench`, `FfbRateBench`, `PilotAxisDelayBench`) ; 425 bloquants, 10 au banc (57 s) ; nouveaux libellés `pare-brise simulé : budget : durée`, `eau sur la piste : zéro allocation de Step et du passage des roues`, `plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)` ; `émissions : coût à 4 000 Hz` passé au banc ; sorties machine sur lignes `~`.
+- Prompt 05 : échecs préexistants `host : gamehost` et `json : configuration…` (stage:daytona, reproduit sous `git stash`) ; `Fréquence FFB temps réel` (banc) intermittent avant comme après (332 envois/s pour 360 ± 3 %, 982 pour 1 000 ± 1 %), à traiter à la source ou signaler aux prompts 09 et 11.
 
 ## Prompts
 
@@ -47,7 +49,7 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - [Prompt 02 — Temps virtuel : boucle, FFB, pilote](prompt-02.md) — Fait — dépend de 08
 - [Prompt 03 — Temps virtuel : hôte et frontière](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Efficacité : chemin critique et réglages du lanceur](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — À faire — dépend de 05
 - [Prompt 09 — Preuve de déterminisme et corrections](prompt-09.md) — À faire — dépend de 06, 07
