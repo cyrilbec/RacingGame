@@ -35,6 +35,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 06 : au prompt 21, fusionner le fragment, commiter les retouches de `StageMaterials.Families.cs` (sans elles `walls` est sans effet), importer (`.uid`) ; scratchpad partagé en vague 1 : vérifier à la compilation l'absence d'éditions dupliquées (`VegetationField.cs`, shaders, `StageMaterials*.cs`).
 - Prompt 14 : clé `multilayer` (grain des dalles, allées, pavés ; pelouse `ac_ml_5` en `replaceBase`) et `vegetation.alphaFloor` 0,25 ; `StageMaterials.cs` à commiter au prompt 21, README des deux clés à compléter, rendu à juger.
 - Prompt 14 : `RG_ONLY` architecture en FAIL préexistant sur la taille de `GrassBlades.cs`, `VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs` (non touchés) ; `VegetationField.cs` à la limite (500 lignes).
+- Prompt 13 : clés `water` et `fountainJets` (fragment p13), `StageMaterials.ApplyWater`/`AttachFountain`, `Track/UrbanWater.gdshader` ; à commiter au prompt 21 : retouches de `StageCatalog.cs`, `SurfaceFamilies.cs`, `StageMaterials.Families.cs` ; README Track et content/stages à compléter.
+- Prompt 13 : famille `coque` (`SurfaceFamily.Coque` = 9, bateaux), active en Haut via `familiesMinQuality` ; ajouter sa règle à `families` à la fusion.
 
 ## Prompts
 
@@ -47,7 +49,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Façades et vitrages](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 13 — Marina et fontaine](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 13 — Marina et fontaine](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 14 — Parcs et sols](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Passages sous les ponts](prompt-17.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 21 — Intégration de la vague 1](prompt-21.md) — À faire — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
