@@ -26,19 +26,23 @@ namespace RacingRender
 			float CloudView, CloudShadow;
 			float MotionBlur, Vignette, Grain;
 			float GrassDensity;
+			int32 RippleQuality;                   // contrat-pluie.md : 0 rien, 1 une octave d'anneaux, 2 deux
+			int32 RoadEffects;                     // impacts et ruissellement
 		};
 
 		const FQualityRow Rows[4] = {
-			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f },
-			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f },
-			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f, 1.f },
-			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f, 1.5f },
+			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0 },
+			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0 },
+			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f, 1.f,  1, 1 },
+			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f, 1.5f, 2, 1 },
 		};
 	}
 
 	int32 CurrentQuality() { return GQuality; }
 	bool MirageAllowed() { return GQuality >= 2; }
 	float GrassDensity() { return Rows[GQuality].GrassDensity; }
+	int32 RippleQuality() { return Rows[GQuality].RippleQuality; }
+	int32 RoadEffects() { return Rows[GQuality].RoadEffects; }
 
 	void ApplyQuality(int32 Quality, ARacingEnvironment* Env)
 	{
@@ -82,7 +86,7 @@ namespace RacingRender
 			S.bOverride_FilmGrainIntensity = true;
 			S.FilmGrainIntensity = R.Grain;
 		}
-		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d"), GQuality, R.TargetFps);
+		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d ondulations=%d effets_route=%d"), GQuality, R.TargetFps, R.RippleQuality, R.RoadEffects);
 		LogState();
 	}
 }

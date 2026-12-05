@@ -7,6 +7,18 @@ namespace
 
 namespace RacingRoad
 {
+	FRacingRoadRunoff RunoffDirection(const FVector3f& Normal)
+	{
+		FRacingRoadRunoff Runoff;
+		const FVector2f Horizontal(Normal.X, Normal.Y);
+		Runoff.Slope = Horizontal.Size();
+		if (Runoff.Slope < 0.01f) return Runoff;
+		Runoff.bActive = true;
+		Runoff.Direction = Horizontal / Runoff.Slope;
+		Runoff.Speed = FMath::Min(0.8f, 0.4f * FMath::Sqrt(Runoff.Slope / 0.05f));
+		return Runoff;
+	}
+
 	FRacingRoadColorDecal ComposeColor(float BaseAlpha, const FVector3f& BaseColor, float WaterAlpha)
 	{
 		FRacingRoadColorDecal Decal;

@@ -13,4 +13,7 @@ namespace RacingRender
 	bool MirageAllowed();
 	/** Densité des brins d'herbe, en multiple de celle de Godot (contrat-sols.md, « Herbe » ; 0 : aucun brin). */
 	float GrassDensity();
+	/** Pluie vivante sur la route (contrat-pluie.md, « Qualité ») : octaves d'anneaux (0-2) ; impacts et ruissellement (0-1). */
+	int32 RippleQuality();
+	int32 RoadEffects();
 }

@@ -2,6 +2,7 @@
 #include "RacingRoadMesh.h"
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
+#include "RacingRenderQuality.h"
 #include "rg_frame_view.h"
 #include "Engine/Texture2D.h"
 #include "ProceduralMeshComponent.h"
@@ -75,8 +76,10 @@ void ARacingRoadSurface::WriteParameters(const rg_frame_view& View)
 	const FLinearColor WaterGrid(static_cast<float>(Overlay.water_station_cells), static_cast<float>(Overlay.water_lateral_cells),
 		static_cast<float>(Overlay.water_width), Overlay.water_half_width_m);
 	const FLinearColor WaterLook(Overlay.water_wetness_reference_m, Wetness, RainDensity, 0.f);
-	// RippleQuality (w) : posé par le prompt 07 (contrat-pluie.md) ; 0 jusqu'à là.
-	const FLinearColor Flags(Textures.bHasRubber ? 1.f : 0.f, Textures.bHasWater ? 1.f : 0.f, static_cast<float>(DebugMode), 0.f);
+	// RippleQuality (w) et Effects suivent le préréglage posé par RacingRender::ApplyQuality (contrat-pluie.md).
+	const FLinearColor Flags(Textures.bHasRubber ? 1.f : 0.f, Textures.bHasWater ? 1.f : 0.f, static_cast<float>(DebugMode),
+		static_cast<float>(RacingRender::RippleQuality()));
+	const float Effects = static_cast<float>(RacingRender::RoadEffects());
 	UMaterialInstanceDynamic* Materials[3] = { MaterialColor, MaterialSurface, MaterialNormal };
 	for (UMaterialInstanceDynamic* Material : Materials)
 	{
@@ -88,6 +91,7 @@ void ARacingRoadSurface::WriteParameters(const rg_frame_view& View)
 		Material->SetVectorParameterValue(TEXT("WaterGrid"), WaterGrid);
 		Material->SetVectorParameterValue(TEXT("WaterLook"), WaterLook);
 		Material->SetVectorParameterValue(TEXT("Flags"), Flags);
+		Material->SetScalarParameterValue(TEXT("Effects"), Effects);
 	}
 }
 

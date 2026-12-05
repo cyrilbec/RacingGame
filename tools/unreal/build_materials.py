@@ -289,14 +289,15 @@ def road_inputs(m):
     return entrees
 
 
-def road_code(fonction):
+def road_code(fonction, suite=""):
     # Le noeud Custom est un corps de fonction : RgRoad.ush (structure a methodes) y est colle en entier, puis appele.
     ush = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                         "..", "..", "src", "clients", "RacingGame.Client.Unreal", "Shaders", "RgRoad.ush"))
     with open(ush, encoding="utf-8") as f:
         texte = f.read()
     return (texte + "\nFRgRoad R;\nreturn R." + fonction
-            + "(RubberTex, WaterTex, float2(BaseStation + UV.x, UV.y), RoadLength, RubberGrid, WaterGrid, WaterLook, Flags);\n")
+            + "(RubberTex, WaterTex, float2(BaseStation + UV.x, UV.y), RoadLength, RubberGrid, WaterGrid, WaterLook, Flags"
+            + suite + ");\n")
 
 
 def mask(m, source, canaux, y):
@@ -333,20 +334,26 @@ def build_road_surface():
 
 
 def build_road_normal():
-    """Normale seule, en espace monde ; opacite 0 tant que la pluie vivante (contrat-pluie.md) n'est pas portee."""
+    """Normale seule, en espace monde : pluie vivante (contrat-pluie.md, anneaux, impacts, ruissellement)."""
     m = create_road_decal("M_RgRoadNormal")
     m.set_editor_property("tangent_space_normal", False)
-    normale = rg.add(m, unreal.MaterialExpressionVertexNormalWS, -400, 0)
-    opacite = rg.add(m, unreal.MaterialExpressionConstant, -400, 200)
-    opacite.set_editor_property("r", 0.0)
-    rg.connect_property(normale, "", unreal.MaterialProperty.MP_NORMAL)
-    rg.connect_property(opacite, "", unreal.MaterialProperty.MP_OPACITY)
+    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -900, 1300)
+    sommet = rg.add(m, unreal.MaterialExpressionVertexNormalWS, -900, 1450)
+    temps = rg.add(m, unreal.MaterialExpressionTime, -900, 1600)
+    effets = rg.add(m, unreal.MaterialExpressionScalarParameter, -900, 1750)
+    effets.set_editor_property("parameter_name", "Effects")
+    effets.set_editor_property("default_value", 0.0)
+    entrees = road_inputs(m) + [("PositionCm", position, ""), ("VertexN", sommet, ""), ("Time", temps, ""), ("Effects", effets, "")]
+    node = rg.custom(m, road_code("Normal", ", PositionCm, VertexN, Time, Effects"), unreal.CustomMaterialOutputType.CMOT_FLOAT4,
+                     entrees, x=-300, y=0)
+    rg.connect_property(mask(m, node, "rgb", -100), "", unreal.MaterialProperty.MP_NORMAL)
+    rg.connect_property(mask(m, node, "a", 100), "", unreal.MaterialProperty.MP_OPACITY)
     return rg.finish(m)
 
 
 def verify_road():
     ok = True
-    for name in ("M_RgRoadColor", "M_RgRoadSurface"):
+    for name in ("M_RgRoadColor", "M_RgRoadSurface", "M_RgRoadNormal"):
         m = unreal.EditorAssetLibrary.load_asset("/Game/Generated/Materials/" + name)
         if m is None:
             rg.log(name + " erreur : introuvable au rechargement")
@@ -357,11 +364,10 @@ def verify_road():
                     unreal.MaterialEditingLibrary.get_scalar_parameter_names(m)):
             noms.update(str(n) for n in lst)
         attendus = ["RubberTex", "WaterTex", "BaseStation", "RoadLength", *ROAD_VECTORS]
+        if name == "M_RgRoadNormal":
+            attendus.append("Effects")
         rg.log(name + " parametres=" + ",".join(n for n in attendus if n in noms))
         ok = ok and all(n in noms for n in attendus)
-    if unreal.EditorAssetLibrary.load_asset("/Game/Generated/Materials/M_RgRoadNormal") is None:
-        rg.log("M_RgRoadNormal erreur : introuvable au rechargement")
-        return False
     return ok
 
 

@@ -1,9 +1,10 @@
-// Gomme, billes, debris et eau sur la route : portage de RoadState.gdshaderinc (client Godot) l.15-124, sans les anneaux ; kind = 0.
+// Gomme, billes, debris et eau sur la route : portage de RoadState.gdshaderinc (client Godot) l.15-124 ; kind = 0.
+// Pluie vivante (RgRipples, RgImpacts, RgRunoff, Normal) : contrat-pluie.md (plan 49).
 // Un noeud Custom est deja un corps de fonction : build_materials.py y colle ce fichier entier (structure a methodes, sans
-// fonctions libres) puis appelle FRgRoad::Color ou FRgRoad::Surface. Composition des decalques : contrat-route.md (plan 49) ;
+// fonctions libres) puis appelle FRgRoad::Color, FRgRoad::Surface ou FRgRoad::Normal. Composition des decalques : contrat-route.md (plan 49) ;
 // miroir C++ : RacingRoadComposite.cpp.
 // Grid = RubberGrid (cases en station, cases laterales, largeur de texture, demi-largeur m) ; WGrid = WaterGrid (idem) ;
-// Look = WaterLook (reference m, humidite, densite de pluie, 0) ; Flags (gomme, eau, diagnostic, ondulations).
+// Look = WaterLook (reference m, humidite, densite de pluie, 0) ; Flags (gomme, eau, diagnostic, ondulations 0-2).
 // so = (station m, decalage m).
 
 struct FRgRoadTerms
@@ -134,5 +135,96 @@ struct FRgRoad
 			+ 0.05 * R.W * (1.0 - R.Standing) + 0.02 * R.Standing) / opacity;
 		float colorOpacity = 1.0 - (1.0 - R.BaseAlpha) * (1.0 - R.WaterAlpha);
 		return float3(roughness, SubstrateSpecular(0.5 + 0.15 * R.Standing / opacity, opacity, colorOpacity), opacity);
+	}
+
+	// road_ripple_gradient : une goutte par case, anneau qui s'etend puis s'eteint.
+	float2 RippleGradient(float2 p, float time, float density)
+	{
+		float2 grad = float2(0.0, 0.0);
+		float2 id = floor(p);
+		for (int j = -1; j <= 1; j++)
+		{
+			for (int i = -1; i <= 1; i++)
+			{
+				float2 c = id + float2(float(i), float(j));
+				float h1 = Noise(c);
+				float h2 = Noise(c + 17.3);
+				float h3 = Noise(c + 41.7);
+				if (h3 > density) continue;
+				float2 d = p - (c + float2(h1, h2));
+				float r = length(d);
+				float phase = frac(time / (0.8 + 0.6 * h1) + h2);
+				float ring = r - phase * 0.75;
+				float envelope = (1.0 - phase) * exp(-ring * ring * 90.0);
+				grad += envelope * cos(ring * 38.0) * d / max(r, 1e-3);
+			}
+		}
+		return grad;
+	}
+
+	// g1 : anneaux dans l'eau stagnante ; quality = RippleQuality (1 : une octave, 2 : deux). Pm en metres.
+	float2 RgRipples(float2 Pm, float time, float density, float standing, float quality)
+	{
+		if (quality < 0.5 || standing <= 0.0 || density <= 0.0) return float2(0.0, 0.0);
+		float2 grad = RippleGradient(Pm * 4.0, time, density);
+		if (quality > 1.5) grad += 0.5 * RippleGradient(Pm * 9.2 + float2(17.0, 31.0), time * 1.3, density);
+		return grad * (0.1 * standing);
+	}
+
+	// g2 : impacts sur le film, une cellule de 6 cm sans voisines ; film = w (1 - standing).
+	float2 RgImpacts(float2 Pm, float time, float density, float film)
+	{
+		if (film <= 0.0) return float2(0.0, 0.0);
+		float2 q = Pm / 0.06;
+		float2 c = floor(q);
+		float h1 = Noise(c);
+		float h2 = Noise(c + 17.3);
+		float h3 = Noise(c + 41.7);
+		if (h3 > 0.5 * density) return float2(0.0, 0.0);
+		float phase = frac(time / 0.25 + h2);
+		float2 d = q - (c + float2(h1, h2));
+		float r = length(d);
+		float bump = (1.0 - phase) * exp(-r * r * 40.0);
+		return bump * d / max(r, 1e-3) * (0.06 * film);
+	}
+
+	// Bruit de valeur : interpolation bilineaire (poids smoothstep) de Noise aux quatre coins entiers.
+	float ValueNoise(float2 p)
+	{
+		float2 i = floor(p);
+		float2 f = smoothstep(0.0, 1.0, frac(p));
+		return lerp(lerp(Noise(i), Noise(i + float2(1.0, 0.0)), f.x),
+			lerp(Noise(i + float2(0.0, 1.0)), Noise(i + float2(1.0, 1.0)), f.x), f.y);
+	}
+
+	// g3 : ruissellement le long de la pente de la normale N ; miroir C++ de la direction : RacingRoad::RunoffDirection.
+	float2 RgRunoff(float2 Pm, float time, float3 N, float film)
+	{
+		float slope = length(N.xy);
+		if (slope < 0.01 || film <= 0.0) return float2(0.0, 0.0);
+		float2 dir = N.xy / slope;
+		float2 perp = float2(-dir.y, dir.x);
+		float speed = min(0.8, 0.4 * sqrt(slope / 0.05));
+		float u = dot(Pm, dir) - speed * time;
+		float s = dot(Pm, perp);
+		float df = (ValueNoise(float2((s + 0.01) * 40.0, u * 4.0)) - ValueNoise(float2((s - 0.01) * 40.0, u * 4.0))) / 0.02;
+		return perp * df * (0.03 * film * min(1.0, slope / 0.03));
+	}
+
+	// M_RgRoadNormal : rgb = normale monde, a = opacite On. positionCm = position monde, N = normale monde du sommet ;
+	// effects = scalaire Effects (impacts et ruissellement).
+	float4 Normal(Texture2D RubberT, Texture2D WaterT, float2 so, float lengthM, float4 Grid, float4 WGrid, float4 Look, float4 Flags,
+		float3 positionCm, float3 N, float time, float effects)
+	{
+		FRgRoadTerms R = Terms(RubberT, WaterT, so, lengthM, Grid, WGrid, Look, Flags);
+		float density = Look.z;
+		float active23 = step(0.5, effects);
+		float film = R.W * (1.0 - R.Standing);
+		float opacity = max(R.Standing * step(1e-3, density), film * active23);
+		if (opacity < 1e-4) return float4(N, 0.0);
+		float2 Pm = positionCm.xy / 100.0;
+		float2 G = RgRipples(Pm, time, density, R.Standing, Flags.w);
+		if (active23 > 0.5) G += RgImpacts(Pm, time, density, film) + RgRunoff(Pm, time, N, film);
+		return float4(normalize(N + float3(G, 0.0) / max(opacity, 1e-3)), opacity);
 	}
 };
