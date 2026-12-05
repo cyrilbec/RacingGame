@@ -72,30 +72,32 @@ Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu char
 
 ## Sebring International Raceway
 
+Réimport : `./tools/content/assetto_corsa/import-ac-track.ps1 -Recipe sebring -ImportGodot` ([sebring.json](../../tools/content/assetto_corsa/recipes/sebring.json)).
+
 Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py), voir [Importer un circuit Assetto Corsa](#importer-un-circuit-assetto-corsa). La route fait 5 843 m. Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 2 197 m et 4 386 m et l’arrivée à 5 843 m ; la demi-largeur des portes est de 24 m. Le package contient `materials.json` et `materials/` (sols multicouches), `road_materials.json`, `materials_look.json`, `vegetation.json` (3 099 arbres 3D) et `far_height.bin`. Les droits de redistribution du mod restent à vérifier : [attribution.json](sebring/attribution.json) le rappelle.
 
 ## Daytona International Speedway
 
 Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin`, `materials.json` (sols multicouches) et `vegetation.json` (711 arbres 3D). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
 
-Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
+Commande (depuis la racine du dépôt ; options dans la recette [daytona.json](../../tools/content/assetto_corsa/recipes/daytona.json)) :
 
 ```powershell
-./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\rt_daytona -Layout sportscar -Id daytona -Name "Daytona International Speedway" -Exclude "^(heli_|blimp|plane|audiosources)" -SurfaceMap tools/content/assetto_corsa/surface-maps/daytona.json -VisualKeepPhysical "^(1GRASS|1KERB|1OUT|1SAND|1PITLANE)" -FollowSlope -ImportGodot
+./tools/content/assetto_corsa/import-ac-track.ps1 -Recipe daytona -ImportGodot
 ```
 
-Le drapeau `-FollowSlope` écrit `tirePatchFollowsSlope: true` dans `stage.json` ; un réimport avec `-Force` doit le conserver. `-VisualKeepPhysical` garde au visuel les maillages physiques d’herbe, de bordure, de hors-piste, de sable et de voie des stands (nom physique sans équivalent visuel dans le mod) ; voir [Visuel et maillages physiques](../../docs/import-circuit-assetto-corsa.md#visuel-et-maillages-physiques).
+Le champ `followSlope` (`-FollowSlope`) écrit `tirePatchFollowsSlope: true` dans `stage.json` ; un réimport avec `-Force` doit le conserver. `visualKeepPhysical` garde au visuel les maillages physiques de route (`1ROAD`, quatre nœuds du GLB livré), d’herbe, de bordure, de hors-piste, de sable et de voie des stands (nom physique sans équivalent visuel dans le mod) ; voir [Visuel et maillages physiques](../../docs/import-circuit-assetto-corsa.md#visuel-et-maillages-physiques).
 
-Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ignorée`. Ce fichier est écarté par `-Exclude` et ne fait pas partie de la piste ; l’avertissement est émis avant le filtre, il est donc sans effet sur le package. Aucune clé de surface inconnue et aucun maillage abandonné.
+Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ignorée`. Ce fichier est écarté par `exclude` et ne fait pas partie de la piste ; l’avertissement est émis avant le filtre, il est donc sans effet sur le package. Aucune clé de surface inconnue et aucun maillage abandonné.
 
 ## Long Beach
 
 Circuit en ville fermé (layout `long_beach_imsa`, mode `loop`) importé du mod `long_beach_2024` (auteur : turtle, droits de redistribution à vérifier : [attribution.json](long_beach/attribution.json)). La route fait 3 192 m (3 191,6 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 656 m et 2 737 m, l’arrivée à 3 192 m ; la demi-largeur des portes est de 16 m. `obstacles.json` compte 21 979 panneaux de mur (barrières en béton modélisées en détail). Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin` et `materials.json` (sols multicouches). Le GLB visuel (≈ 950 Mio) et ses textures ne sont pas versionnés (ignorés par git).
 
-Commande (depuis la racine du dépôt, `RACINGGAME_GODOT` pointant sur la console Godot) :
+Commande (depuis la racine du dépôt ; options dans la recette [long_beach.json](../../tools/content/assetto_corsa/recipes/long_beach.json)) :
 
 ```powershell
-./tools/content/assetto_corsa/import-ac-track.ps1 -Track C:\Projets\RacingGame-ressources\ac_tracks\long_beach_2024 -Layout long_beach_imsa -Id long_beach -Name "Long Beach" -Exclude "^(audio|official_(talking|walking|sitting))|physics_road_surface" -SurfaceMap tools/content/assetto_corsa/surface-maps/long_beach.json -ImportGodot
+./tools/content/assetto_corsa/import-ac-track.ps1 -Recipe long_beach -ImportGodot
 ```
 
 [surface-maps/long_beach.json](../../tools/content/assetto_corsa/surface-maps/long_beach.json) classe `CARPET`, `PITS` et `OFFTRACK`. `OFFTRACK` est le sol hors piste, absent de `surfaces.ini` : il est en `Asphalt` avec une priorité basse (comme `CUT`).

@@ -78,4 +78,26 @@ function Save-Asset {
     return $kept
 }
 
-Export-ModuleMember -Function Get-AssetContext, Test-SameAsset, Copy-AssetFile, Test-AssetReplaces, Save-Asset
+# Range les ressources lourdes d'une speciale : ses .glb, les textures de sa racine et de materials/. Rend les chemins.
+# Worktree : rien n'est range si un seul fichier remplacerait une version deja rangee (magasin commun a tous les arbres).
+function Save-StageAssets {
+    param([Parameter(Mandatory = $true)]$Context, [Parameter(Mandatory = $true)][string]$StageDirectory)
+    $files = @(Get-ChildItem -LiteralPath $StageDirectory -Filter '*.glb' -File)
+    if ($files.Count -eq 0) { throw "aucun .glb dans $StageDirectory" }
+    # Textures posees a la racine de la speciale (hors git comme celles de materials/).
+    $files += @(Get-ChildItem -LiteralPath $StageDirectory -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
+    $materials = Join-Path $StageDirectory 'materials'
+    if (Test-Path -LiteralPath $materials -PathType Container) {
+        $files += @(Get-ChildItem -LiteralPath $materials -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
+    }
+    $paths = @($files | ForEach-Object { $_.FullName })
+    if ($Context.IsWorktree) {
+        $taken = @($paths | Where-Object { Test-AssetReplaces $Context $_ })
+        if ($taken.Count -gt 0) { throw "$($taken.Count) fichier(s) deja range(s) dans une autre version (ex. $($taken[0])) : reimporter depuis le depot principal" }
+    }
+    # Fichier du magasin remplace, jamais ecrit en place.
+    foreach ($path in $paths) { Save-Asset $Context $path | Out-Null }
+    return $paths
+}
+
+Export-ModuleMember -Function Get-AssetContext, Test-SameAsset, Copy-AssetFile, Test-AssetReplaces, Save-Asset, Save-StageAssets
