@@ -7,6 +7,8 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal = false;
 uniform bool leaf = true;
+// Essences dont les normales de cartes mêlent touffe et couronne et valent pour les deux faces (species.json).
+uniform bool fixed_card_normals = false;
 uniform bool use_hash = true;
 uniform bool wind = false;
 uniform float height_m = 10.0;
@@ -55,8 +57,8 @@ void fragment() {
 		if (outgoing > 0.5 ? b <= fade : b > fade) discard;
 	}
 	vec4 base = texture(albedo_tex, UV);
-	// Le revers d'une carte est déjà retourné par le moteur (cull_disabled) : pas de second retournement.
-	vec3 normal = NORMAL;
+	// Le moteur retourne la normale au revers d'une carte (cull_disabled) : gardé tel quel, sauf fixed_card_normals qui l'annule.
+	vec3 normal = fixed_card_normals && !FRONT_FACING ? -NORMAL : NORMAL;
 	if (use_normal) {
 		// Repère tangent déduit des dérivées d'écran : le GLB n'a pas de tangentes.
 		vec3 sampled = texture(normal_tex, UV).xyz * 2.0 - 1.0;
@@ -64,7 +66,7 @@ void fragment() {
 		vec3 dp2 = dFdy(VERTEX);
 		vec2 duv1 = dFdx(UV);
 		vec2 duv2 = dFdy(UV);
-		vec3 n = normalize(NORMAL);
+		vec3 n = normalize(normal);
 		vec3 dp2perp = cross(dp2, n);
 		vec3 dp1perp = cross(n, dp1);
 		vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
