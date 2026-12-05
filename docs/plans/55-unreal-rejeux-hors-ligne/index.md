@@ -20,12 +20,11 @@ Objectif : rendre un rejeu image par image dans Unreal, en qualité cinéma (Lum
 - [contrat-rejeu.md](contrat-rejeu.md) : mesure, mode hors ligne, caméras, tâche de rendu, script.
 
 ## Acquis
-
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : « natif : rejeu à pas fixe » (`NativeHostScenarios.Replay.cs`) : rejeu non déterministe (image 2 : 0,009877 m ; max 213 m). Prompt 02 requis, API v12 (prochaine libre), champ `RgHostOptions.OfflineStep` (sa présence active la vérification stricte).
 
 ## Prompts
 
-- [Prompt 01 — Mesure : rejeu à pas fixe](prompt-01.md) — À faire
+- [Prompt 01 — Mesure : rejeu à pas fixe](prompt-01.md) — Fait
 - [Prompt 02 — Mode hors ligne à pas fixe (si la mesure échoue)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Caméras de rejeu](prompt-03.md) — À faire — essai en jeu
 - [Prompt 04 — Rendu image par image](prompt-04.md) — À faire — dépend de 02, 03
