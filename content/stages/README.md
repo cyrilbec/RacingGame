@@ -6,7 +6,7 @@ Pour intégrer un circuit à partir d’un GLB, suivez le [toolkit d’intégrat
 
 ## Architecture et comportement en jeu
 
-Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre quatre spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json) et [Long Beach](long_beach/stage.json).
+Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre cinq spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json), [Long Beach](long_beach/stage.json) et [Road Atlanta](road_atlanta/stage.json).
 
 ### Données d’une spéciale
 
