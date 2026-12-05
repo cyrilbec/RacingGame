@@ -2,6 +2,7 @@
 #include "RacingSpray.h"
 #include "RacingTireEmissions.h"
 #include "RacingCarPawn.h"
+#include "RacingOpponentPawn.h"
 #include "RacingEnvironment.h"
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
@@ -99,6 +100,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("wiper"), N)) WiperSweep = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("wiperPresses"), N)) WiperPresses = static_cast<int32>(N);
 	if (Root->TryGetNumberField(TEXT("wiperKey"), N)) WiperKey = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("opponents"), N)) Opponents = static_cast<int32>(N);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("exec"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
@@ -263,6 +265,19 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 					if (const IConsoleVariable* Var = Obj->AsVariable())
 						UE_LOG(LogRacingRender, Log, TEXT("RG_CVAR %s=%s"), Name, *Var->GetString());
 				}), *ListCVars);
+			}
+			if (Opponents > 0)
+			{
+				TArray<AActor*> Cars;
+				UGameplayStatics::GetAllActorsOfClass(this, ARacingOpponentPawn::StaticClass(), Cars);
+				UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE adversaires=%d (attendus %d)"), Cars.Num(), Opponents);
+				const ARacingCarPawn* Player = FindPawn();
+				for (const AActor* Car : Cars)
+				{
+					const FVector Local = Player ? Player->GetActorTransform().InverseTransformPosition(Car->GetActorLocation()) : FVector::ZeroVector;
+					UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE adversaire %s relatif au joueur (cm) = %s"), *Car->GetName(), *Local.ToCompactString());
+				}
+				if (Cars.Num() != Opponents) Fail(TEXT("nombre d'adversaires affichés différent de la tâche"));
 			}
 			if (Env) Env->SetOverrides(CloudCover, Rain, Heat);
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetSurfaceOverrides(DiscTempC, DirtForce);

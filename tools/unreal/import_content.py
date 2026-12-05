@@ -1,6 +1,6 @@
 """Import de la piste et de la voiture dans le projet Unreal (exécuté par UnrealEditor-Cmd, pythonscript).
 
-Arguments : --stage <id> --vehicle <id>. Journal : lignes préfixées RG_IMPORT.
+Arguments : --stage <id> --vehicle <id> [<id>...]. Journal : lignes préfixées RG_IMPORT.
 """
 import argparse
 import json
@@ -482,7 +482,7 @@ def reparent_car_materials(vehicle, doc):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", default="imola_2024")
-    parser.add_argument("--vehicle", default="porsche_992_gt3_cup")
+    parser.add_argument("--vehicle", nargs="+", default=["porsche_992_gt3_cup"])
     args = parser.parse_args()
     glb = stage_glb(args.stage)
     objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
@@ -495,12 +495,16 @@ def main():
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal)
     render = build_map(args.stage, objects, trees, herbe)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
-    car = vehicle_glb(args.vehicle)
-    import_glb(car, f"/Game/Imported/Vehicles/{args.vehicle}", object_pipelines())
-    out, doc = write_nodes(args.vehicle, car)
-    reparent_car_materials(args.vehicle, doc)
-    report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"}, "vehicleNodes": len(out),
-              "stageRender": render, "stageGround": sols, "stageCheck": stage_check, "vehicleCheck": check_vehicle(out, doc)}
+    voitures = {}
+    for vehicle in args.vehicle:
+        car = vehicle_glb(vehicle)
+        import_glb(car, f"/Game/Imported/Vehicles/{vehicle}", object_pipelines())
+        out, doc = write_nodes(vehicle, car)
+        reparent_car_materials(vehicle, doc)
+        voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc)}
+    # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
+    report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
+              "stageRender": render, "stageGround": sols, "stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:

@@ -57,6 +57,7 @@ internal unsafe struct RgVehicleVisualInfo
     public float IdleRpm, RedlineRpm, WaterAlarmC, OilAlarmC, FuelCapacityKg, FuelDensityKgPerL, PitLimitKph;
     public int EngineMapCount;
     public byte** EngineMapNames;
+    public float FrontWheelRadiusM, CgHeightM, CgLateralOffsetM, StaticSagM, SuspensionTravelFrontM, SuspensionTravelRearM;
 }
 
 /// <summary>
@@ -192,6 +193,12 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             PitLimitKph = d.PitLimitKph,
             EngineMapCount = d.EngineMapNames.Count,
             EngineMapNames = Strings(d.EngineMapNames),
+            FrontWheelRadiusM = d.FrontWheelRadiusMeters,
+            CgHeightM = d.CenterOfMassHeightMeters,
+            CgLateralOffsetM = d.CenterOfMassLateralOffsetMeters,
+            StaticSagM = d.StaticSagMeters,
+            SuspensionTravelFrontM = d.SuspensionTravelFrontMeters,
+            SuspensionTravelRearM = d.SuspensionTravelRearMeters,
         };
         if (v.CabinLighting is { } cabin)
         {

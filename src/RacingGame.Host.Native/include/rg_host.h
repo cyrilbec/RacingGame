@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 9
+#define RG_API_VERSION 10
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -212,6 +212,11 @@ typedef struct rg_vehicle_visual_info {
     float fuel_capacity_kg, fuel_density_kg_per_l, pit_limit_kph;
     int32_t engine_map_count;                /* 0 = aucune cartographie nommee */
     const char* const* engine_map_names;
+    /* Geometrie de pose d'un vehicule sans image detaillee (adversaires) ; VehicleDynamicsInfo ; API v10. */
+    float front_wheel_radius_m;              /* rayon avant (l'arriere est rg_vehicle_info.wheel_radius_m) */
+    float cg_height_m, cg_lateral_offset_m;  /* lateral : positif vers la droite */
+    float static_sag_m;
+    float suspension_travel_front_m, suspension_travel_rear_m;
 } rg_vehicle_visual_info;
 
 #if INTPTR_MAX == INT64_MAX
@@ -237,11 +242,11 @@ _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_ove
 #  ifdef __cplusplus
 static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-static_assert(sizeof(rg_vehicle_visual_info) == 384, "rg_vehicle_visual_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 408, "rg_vehicle_visual_info");
 #  else
 _Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 _Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-_Static_assert(sizeof(rg_vehicle_visual_info) == 384, "rg_vehicle_visual_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 408, "rg_vehicle_visual_info");
 #  endif
 #endif
 

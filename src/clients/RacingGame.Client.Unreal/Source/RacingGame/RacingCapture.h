@@ -88,6 +88,8 @@ private:
 	float WiperSweep = NAN;
 	// Mise en marche des balais par la touche liée à « changer de mode » : nombre d'appuis (1 intermittent, 2 lent, 3 rapide) et code RG.
 	int32 WiperPresses = 0, WiperKey = 0;
+	// Adversaires attendus (la requête de session les porte) : 0 = aucun contrôle.
+	int32 Opponents = 0;
 	TArray<FString> Exec;
 	TArray<FView> Views;
 

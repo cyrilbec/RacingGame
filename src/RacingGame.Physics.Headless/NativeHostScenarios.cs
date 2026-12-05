@@ -236,7 +236,7 @@ internal static unsafe partial class NativeHostScenarios
         var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
         var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
 
-        Require(apiVersion() == 9, $"rg_api_version {apiVersion()} (attendu 9)");
+        Require(apiVersion() == 10, $"rg_api_version {apiVersion()} (attendu 10)");
         RequireExports();
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
 

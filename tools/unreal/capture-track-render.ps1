@@ -9,6 +9,9 @@ param(
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Resolution = '1920x1080',
     [string]$Vehicle = 'porsche_992_gt3_cup',
+    # Forcage des adversaires : nombre, transmis a la requete de session (modeles de -OpponentVehicles en boucle).
+    [ValidateRange(0, 31)][int]$Opponents = 0,
+    [string[]]$OpponentVehicles = @('mercedes_amg_gt3', '2024_porsche_992_gt3_r', 'porsche_992_gt3_cup'),
     [string]$Exec,
     # Forcages de carrosserie (contrat-carrosserie) : temperature des disques (degres C) et salete 0-1.
     [Nullable[double]]$DiscC = $null,
@@ -146,6 +149,8 @@ try {
         $env:RACINGGAME_USERDATA = $userDataEssai
     }
 
+    $listeAdversaires = @(for ($i = 0; $i -lt $Opponents; $i++) { $OpponentVehicles[$i % $OpponentVehicles.Count] })
+
     foreach ($etatId in $states) {
         $cond = $etats[$etatId]
         $prefix = "$Stage-$etatId"
@@ -154,7 +159,7 @@ try {
         # Requete de session (fichier temporaire).
         $session = Join-Path $temp "rg-session-$([guid]::NewGuid()).json"
         $requete = [ordered]@{
-            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = $cond.rubberLevel; opponents = @()
+            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = $cond.rubberLevel; opponents = $listeAdversaires
             conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = $cond.initialWater; tireCompound = $null }
         }
         $requete | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $session -Encoding ascii
@@ -169,6 +174,7 @@ try {
             exec = @(if ($Exec) { $Exec })   # @() autour du if : un seul ordre reste un tableau JSON
             listCVars = $ListCVars
             views = $vues
+            opponents = $Opponents
         }
         $task[$cond.forcage] = $cond.valeur
         $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii

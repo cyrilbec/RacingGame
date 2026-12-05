@@ -1,4 +1,5 @@
 #include "RacingCarPawn.h"
+#include "RacingCarModel.h"
 #include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
@@ -16,26 +17,15 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
-#include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
-#include <string>
-#include <unordered_map>
+
+using namespace RacingCarModel;
 
 namespace
 {
 	// Énergie de Godot (0 à 6) vers la luminance émise (cd/m²) sous l'exposition physique de la scène ; réglé sur planche.
 	constexpr float DiscGlowLuminancePerEnergy = 200.f;
-
-	struct FNodeEntry
-	{
-		FString Parent;          // vide = sans parent
-		FTransform Local;        // transformation locale, repère Unreal (cm)
-		FString MeshPath;        // vide = sans maillage
-		USceneComponent* Component = nullptr;
-	};
 
 	FVector ToFVector(const rg_vec3& V) { return FVector(V.x, V.y, V.z); }
 	FQuat ToFQuat(const rg_quat& Q)
@@ -46,68 +36,6 @@ namespace
 		return Result;
 	}
 	bool IsFinite(float V) { return FMath::IsFinite(V); }
-
-	FVector ReadVec(const TArray<TSharedPtr<FJsonValue>>& A, int32 N = 3)
-	{
-		return A.Num() >= N ? FVector(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()) : FVector::ZeroVector;
-	}
-
-	// Noms sensibles a la casse (Disc_LF et DISC_LF coexistent) : FString compare sans casse, donc cle std::string.
-	using FNodeMap = std::unordered_map<std::string, FNodeEntry>;
-	std::string Key(const FString& Name) { return std::string(TCHAR_TO_UTF8(*Name)); }
-
-	bool LoadNodes(const FString& VehicleId, FNodeMap& Out, TArray<FString>& Order)
-	{
-		const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Imported/Vehicles"), VehicleId, TEXT("nodes.json"));
-		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *Path))
-		{
-			UE_LOG(LogRacingHost, Error, TEXT("nodes.json introuvable : %s (lancer tools/unreal/import-content.ps1)"), *Path);
-			return false;
-		}
-		TSharedPtr<FJsonObject> Root;
-		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
-		{
-			UE_LOG(LogRacingHost, Error, TEXT("nodes.json illisible : %s"), *Path);
-			return false;
-		}
-		const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
-		if (!Root->TryGetArrayField(TEXT("nodes"), Nodes)) return false;
-		for (const TSharedPtr<FJsonValue>& Value : *Nodes)
-		{
-			const TSharedPtr<FJsonObject> Obj = Value->AsObject();
-			if (!Obj.IsValid()) continue;
-			FNodeEntry Entry;
-			Obj->TryGetStringField(TEXT("parent"), Entry.Parent);
-			Obj->TryGetStringField(TEXT("mesh"), Entry.MeshPath);
-			const TArray<TSharedPtr<FJsonValue>>* T = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
-			const TArray<TSharedPtr<FJsonValue>>* S = nullptr;
-			FVector Translation = FVector::ZeroVector, Scale = FVector::OneVector;
-			FQuat Rotation = FQuat::Identity;
-			if (Obj->TryGetArrayField(TEXT("translation"), T)) Translation = ReadVec(*T);
-			if (Obj->TryGetArrayField(TEXT("scale"), S)) Scale = ReadVec(*S);
-			if (Obj->TryGetArrayField(TEXT("rotation"), R) && R->Num() >= 4)
-			{
-				Rotation = FQuat((*R)[0]->AsNumber(), (*R)[1]->AsNumber(), (*R)[2]->AsNumber(), (*R)[3]->AsNumber());
-				Rotation.Normalize();
-			}
-			Entry.Local = FTransform(Rotation, Translation, Scale);
-			const FString Name = Obj->GetStringField(TEXT("name"));
-			Out[Key(Name)] = Entry;
-			Order.Add(Name);
-		}
-		return !Out.empty();
-	}
-
-	/** Transformation d'un nœud dans le repère du modèle (chaîne des parents de nodes.json). */
-	FTransform ModelTransform(const FNodeMap& Nodes, const FString& Name, int32 Depth = 0)
-	{
-		const auto Found = Nodes.find(Key(Name));
-		if (Found == Nodes.end() || Depth > 64) return FTransform::Identity;
-		const FNodeEntry& Entry = Found->second;
-		return Entry.Parent.IsEmpty() ? Entry.Local : Entry.Local * ModelTransform(Nodes, Entry.Parent, Depth + 1);
-	}
 
 	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
 

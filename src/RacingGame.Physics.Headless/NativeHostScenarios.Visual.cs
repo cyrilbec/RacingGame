@@ -19,9 +19,9 @@ internal static unsafe partial class NativeHostScenarios
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
-            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 384,
+            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 408,
                 $"tailles : rg_wiper_blade_info {sizeof(RgWiperBladeInfo)} (32), rg_display_info {sizeof(RgDisplayInfo)} (72), " +
-                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (384)");
+                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (408)");
             SessionInfo session = reference.Host.Info;
             RgVehicleVisualInfo* info = null;
             Require(vehicleVisual(handle, 0, &info) == 0 && info != null, $"rg_host_vehicle_visual : {LastError()}");
@@ -72,6 +72,12 @@ internal static unsafe partial class NativeHostScenarios
         RequireBits(v->FuelDensityKgPerL, d.FuelDensityKgPerLiter, "fuel_density_kg_per_l");
         RequireBits(v->PitLimitKph, d.PitLimitKph, "pit_limit_kph");
         RequireStrings(v->EngineMapNames, v->EngineMapCount, d.EngineMapNames, "engine_map_names");
+        RequireBits(v->FrontWheelRadiusM, d.FrontWheelRadiusMeters, "front_wheel_radius_m");
+        RequireBits(v->CgHeightM, d.CenterOfMassHeightMeters, "cg_height_m");
+        RequireBits(v->CgLateralOffsetM, d.CenterOfMassLateralOffsetMeters, "cg_lateral_offset_m");
+        RequireBits(v->StaticSagM, d.StaticSagMeters, "static_sag_m");
+        RequireBits(v->SuspensionTravelFrontM, d.SuspensionTravelFrontMeters, "suspension_travel_front_m");
+        RequireBits(v->SuspensionTravelRearM, d.SuspensionTravelRearMeters, "suspension_travel_rear_m");
         Require(v->StructSize == (uint)sizeof(RgVehicleVisualInfo), $"struct_size {v->StructSize}");
         RequireBits(v->ImportedWheelRadiusM, e.ImportedWheelRadiusMeters, "imported_wheel_radius_m");
         RequireBits(v->ImportedFrontWheelRadiusM, e.ImportedFrontWheelRadiusMeters, "imported_front_wheel_radius_m");
