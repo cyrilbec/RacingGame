@@ -433,7 +433,8 @@ internal static class SuspensionIntegrationScenarios
         // No allocation per step, steered and driven, with the guided wheels.
         (long bytes, double microseconds) = Cost(guided);
         (long legacyBytes, double legacyMicroseconds) = Cost(legacy);
-        Console.WriteLine($"  4 000 pas à 2 000 Hz : roues guidées {bytes} octet, {F(microseconds, "F1")} µs par pas ; guide coulissant {legacyBytes} octet, {F(legacyMicroseconds, "F1")} µs");
+        Console.WriteLine($"  ~ 4 000 pas à 2 000 Hz : {F(microseconds, "F1")} µs par pas (roues guidées), {F(legacyMicroseconds, "F1")} µs (guide coulissant)");
+        Console.WriteLine($"  4 000 pas à 2 000 Hz : roues guidées {bytes} octet ; guide coulissant {legacyBytes} octet");
         Require(bytes == 0, $"les roues guidées ont alloué {bytes} octets en 4 000 pas");
     }
 

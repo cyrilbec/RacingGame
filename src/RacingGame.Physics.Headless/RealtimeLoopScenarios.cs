@@ -190,7 +190,7 @@ internal static class RealtimeLoopScenarios
         Require(rate.SubStepsPerBatch == 2 && rate.BatchFrequencyHz == 1000, $"2 000 Hz doit donner des lots de 2 pas à 1 000 Hz ({rate.SubStepsPerBatch} pas, {rate.BatchFrequencyHz} Hz)");
 
         // Cadencement en temps virtuel : 2,15 s d'échéances, la deuxième fenêtre d'une seconde est en régime établi. La cadence
-        // réellement tenue par la machine se mesure au banc (Physics2000HzRealtime, mêmes seuils).
+        // réellement tenue par la machine se mesure au banc (RealtimeBench.Physics2000HzRealtime, mêmes seuils).
         VirtualClock clock = new();
         RealtimeLoopMetrics metrics = Measure2000Hz(solver, specs, rate, clock, () => clock.Run(2.15), clock.Release);
         Console.WriteLine($"  2 000 Hz, temps virtuel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
@@ -210,19 +210,7 @@ internal static class RealtimeLoopScenarios
         }
     }
 
-    /// <summary>Banc : cadence tenue en temps réel à 2 000 Hz (1 990 à 2 010 pas/s, aucun lot abandonné) ; verdict propre à la machine.</summary>
-    public static void Physics2000HzRealtime(VehicleSpecs specs)
-    {
-        SimulationRate rate = new(2000);
-        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
-        RealtimeLoopMetrics metrics = Measure2000Hz(solver, specs, rate, TimeProvider.System,
-            () => Thread.Sleep(TimeSpan.FromSeconds(2.15)), () => { });
-        Console.WriteLine($"  2 000 Hz temps réel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
-        Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");
-        Require(metrics.DroppedBatches == 0, $"aucun lot abandonné attendu ({metrics.DroppedBatches})");
-    }
-
-    private static RealtimeLoopMetrics Measure2000Hz(VehicleSimulator solver, VehicleSpecs specs, SimulationRate rate, TimeProvider clock,
+    internal static RealtimeLoopMetrics Measure2000Hz(VehicleSimulator solver, VehicleSpecs specs, SimulationRate rate, TimeProvider clock,
         Action elapse, Action release)
     {
         float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
@@ -238,29 +226,6 @@ internal static class RealtimeLoopScenarios
         {
             release();
             Require(loop.Stop(Timeout), "arrêt invalide après mesure à 2 000 Hz");
-        }
-    }
-
-    public static void MeasureRealTimeRates(VehicleSpecs specs)
-    {
-        foreach (int hz in new[] { 400, 800, 1000, 2000 })
-        {
-            SimulationRate rate = new(hz);
-            FlatTrack track = new(SurfaceType.TarmacDry);
-            VehicleSimulator solver = new(new SimulationSetup(specs, track));
-            IDriverCommandSource commands = new FixedCommands();
-            float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
-            VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
-            RealtimePhysicsLoop loop = new(new PhysicsSession(solver, commands, rate: rate), spawn);
-            loop.Start();
-            try
-            {
-                Thread.Sleep(TimeSpan.FromSeconds(1.5));
-                RealtimeLoopMetrics metrics = loop.Metrics;
-                Require(metrics.Samples > 0, $"aucune métrique temps réel à {hz} Hz");
-                Console.WriteLine($"  cadence temps réel {hz} Hz : {metrics.AchievedHz:F0} pas/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, échéances tardives {metrics.LateDeadlines}, retard moyen/max {metrics.AverageLatenessMs:F3}/{metrics.MaxLatenessMs:F3} ms");
-            }
-            finally { Require(loop.Stop(Timeout), $"arrêt invalide après mesure à {hz} Hz"); }
         }
     }
 

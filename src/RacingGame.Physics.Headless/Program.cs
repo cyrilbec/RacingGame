@@ -284,7 +284,8 @@ Run("météo : échelle d'intensité, interpolation, préréglages, Random, vali
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(Imola()));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
-Bench("eau sur la piste : coût de Step et zéro allocation", TrackWaterScenarios.Cost);
+Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
+Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtre de température, aquaplanage à 1,5 mm", () => WetTireScenarios.Verify([("Porsche", porscheConfigPath, true), ("Mercedes-AMG GT3", VehicleManifest(SecondVehicle), false)]));
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
@@ -557,7 +558,7 @@ Run("émissions : patinage mouillé, vapeur (Porsche 992)", () => TireEmissionSc
 Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(LoadSpecs(porscheConfigPath)));
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
 Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));
-Run("émissions : coût à 4 000 Hz (Porsche 992)", () => TireEmissionScenarios.Cost(LoadSpecs(porscheConfigPath)));
+Bench("émissions : coût à 4 000 Hz (Porsche 992)", () => CostBench.Emissions(LoadSpecs(porscheConfigPath)));
 Run("gerbe : répartition", SprayPlumeScenarios.Split);
 Run("gerbe : bouffées et concentration", SprayPlumeScenarios.PuffsAndConcentration);
 Run("gerbe : pare-brise", SprayPlumeScenarios.Windscreen);
@@ -567,7 +568,8 @@ Run("gerbe : publication des adversaires", () => SprayPlumeScenarios.Publication
 Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
 RunTuned("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(LoadSpecs(porscheConfigPath)));
 RunTuned("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(LoadSpecs(porscheConfigPath)));
-Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => TireFlatSpotScenarios.Cost(LoadSpecs(porscheConfigPath)));
+Run("plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)", () => TireFlatSpotScenarios.StepAllocation(LoadSpecs(porscheConfigPath)));
+Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => CostBench.FlatSpot(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(LoadSpecs(porscheConfigPath)));
 Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(LoadSpecs(porscheConfigPath)));
 Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
@@ -636,6 +638,7 @@ Run("pare-brise simulé : traînée et écoulement", WindscreenDropScenarios.Dra
 Run("pare-brise simulé : inertie et vibrations", WindscreenDropScenarios.InertiaAndVibrations);
 Run("pare-brise simulé : coalescence", WindscreenDropScenarios.Coalescence);
 Run("pare-brise simulé : budget", WindscreenDropScenarios.Budget);
+Bench("pare-brise simulé : budget : durée", CostBench.Windscreen);
 Run("pare-brise simulé : film et sillages", WindscreenDropScenarios.FilmAndTrails);
 Run("pare-brise simulé : balai", WindscreenDropScenarios.Blade);
 Run("essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)", WiperSystemScenarios.Session);
@@ -657,7 +660,7 @@ Run("pause du chrono et reprise du couple au pas suivant", RealtimeLoopScenarios
 Run("Rattrapage borné après un retard à 400 Hz", RealtimeLoopScenarios.CatchUpAfterLongStall);
 Run("Cadence physique à 400 Hz : fenêtre stable entre deux lectures", RealtimeLoopScenarios.MetricsReadsKeepCompletedWindow);
 Run("Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)", () => RealtimeLoopScenarios.Physics2000Hz(LoadSpecs(porscheConfigPath)));
-Bench("Fréquence physique 2 000 Hz temps réel : 1 990 à 2 010 pas/s, aucun lot abandonné (Porsche 992)", () => RealtimeLoopScenarios.Physics2000HzRealtime(LoadSpecs(porscheConfigPath)));
+Bench("Fréquence physique 2 000 Hz temps réel : 1 990 à 2 010 pas/s, aucun lot abandonné (Porsche 992)", () => RealtimeBench.Physics2000HzRealtime(LoadSpecs(porscheConfigPath)));
 Run("fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause", RealtimeLoopScenarios.ConfiguredRates);
 Run("Fréquence FFB : ForceFeedbackRate, défaut, liste, rejets, fréquence effective et FollowsBatches", FfbRateScenarios.Rate);
 Run("Fréquence FFB : décimation à 360 Hz depuis 400 et 2 000 Hz (lots, moyenne, composante à 19 Hz)", FfbRateScenarios.Decimation);
@@ -706,16 +709,16 @@ Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenari
 Run("FFB : processeur remplaçable (catalogue, repli, équivalence au bit)", FfbProcessorCatalogScenarios.Verify);
 Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCatalogScenarios.VerifyInjected);
 Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
-Bench("boucle pilote : retard des axes par l'image", PilotLoopScenarios.AxisDelayThroughImage);
+Bench("boucle pilote : retard des axes par l'image", PilotAxisDelayBench.AxisDelayThroughImage);
 Run("axes rapides : équivalence avec la résolution de l'image, canal sans allocation", PilotLoopScenarios.FastAxesMatchImage);
-Bench("boucle pilote : retard des axes rapides", PilotLoopScenarios.AxisDelayThroughFastChannel);
+Bench("boucle pilote : retard des axes rapides", PilotAxisDelayBench.AxisDelayThroughFastChannel);
 Run("axes rapides : priorités", PilotLoopScenarios.FastAxisPriorities);
 Run("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
 Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
 Run("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)", () => RealtimeAllocationScenarios.HoodMountSession(LoadSpecs(porscheConfigPath)));
-Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeAllocationScenarios.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
-Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => DirectInputRuntimeScenarios.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
-Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => DirectInputRuntimeScenarios.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
+Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeBench.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
+Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
+Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => FfbRateBench.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
 Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
 Run("contrôles : banque d'échantillons sans allocation", ControlsScenarios.VerifySampleBank);
 Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);

@@ -192,8 +192,9 @@ internal static class AdversairesScenarios
             double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             if (count == 0) { baseline = microseconds; baselineBytes = bytes; }
-            Console.WriteLine($"    {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
-                (count == 0 ? "" : $", {(microseconds - baseline) / count:F2} µs par adversaire") + $", {bytes} octet(s) alloué(s) sur {measured} pas");
+            Console.WriteLine($"  ~ {count,2} adversaire(s) : {microseconds:F2} µs/pas" +
+                (count == 0 ? "" : $", {(microseconds - baseline) / count:F2} µs par adversaire"));
+            Console.WriteLine($"    {count,2} adversaire(s) : {bytes} octet(s) alloué(s) sur {measured} pas");
             Require(bytes <= baselineBytes, $"{count} adversaire(s) : {bytes} octets alloués sur {measured} pas, {baselineBytes} sans adversaire");
         }
     }
@@ -216,7 +217,8 @@ internal static class AdversairesScenarios
             for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
             double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-            Console.WriteLine($"    CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
+            Console.WriteLine($"  ~ CHARGE {hz} Hz : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+            Console.WriteLine($"    CHARGE {hz} Hz : {bytes} octet(s) sur {measured} lots");
             Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots à {hz} Hz");
         }
     }
@@ -270,8 +272,9 @@ internal static class AdversairesScenarios
             for (int i = 0; i < measured; i++) session.AdvanceBatch(out _);
             double microseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000 / measured;
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-            Console.WriteLine($"    CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget, {bytes} octet(s) sur {measured} lots");
-            Console.WriteLine($"    CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
+            Console.WriteLine($"  ~ CIRCUIT {label} : {microseconds:F1} µs par lot, {microseconds / 1000 * 100:F1} % du budget");
+            Console.WriteLine($"    CIRCUIT {label} : {bytes} octet(s) sur {measured} lots");
+            Console.WriteLine($"  ~ CIRCUIT {label} : ParallelOpponentSteps {session.ParallelOpponentSteps - parallelBefore}, SerialOpponentSteps {session.SerialOpponentSteps - serialBefore}");
             session.Dispose();
             Require(bytes == 0, $"{bytes} octet(s) alloués sur {measured} lots ({label})");
         }

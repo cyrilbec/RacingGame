@@ -68,7 +68,7 @@ internal static class WetCalibrationBenchScenarios
         HandlingBenchScenarios.Line(bands, "W14", HandlingBench.UndersteerConstantRadius(CalibrationBenchSetup.SpecsFor(configuration, 1), 40f, 1, water).GradientDegPerG);
         HandlingBenchScenarios.Line(bands, "W15", table.Ratio(1, 0, WetKind.Lateral, 0));
         HandlingBenchScenarios.Line(bands, "W16", table.Ratio(1, H4, WetKind.Lateral, 0) / table.Ratio(1, H2, WetKind.Lateral, 0));
-        Console.WriteLine(string.Create(C, $"DUREE wet {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE wet {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
     }
 
     /// <summary>Groupe <c>qss</c> : Imola sec slick, pluie H3 et H4 ; la Cup se compare à la GT3 R (C1).</summary>
@@ -90,7 +90,7 @@ internal static class WetCalibrationBenchScenarios
             Console.WriteLine(string.Create(C, $"QSS Imola : GT3 R sec slick {gt3:F2} s"));
             HandlingBenchScenarios.Line(bands, "C1", dry / gt3);
         }
-        Console.WriteLine(string.Create(C, $"DUREE qss {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE qss {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
     }
 
     /// <summary>Suite du groupe <c>dry</c> : freinage, distance et vitesse de pointe (D3 à D5, P2, C2).</summary>

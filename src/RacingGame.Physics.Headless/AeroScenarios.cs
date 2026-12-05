@@ -254,7 +254,8 @@ internal static class AeroScenarios
         double scale = 1e6 / Stopwatch.Frequency;
         Console.WriteLine($"  DRS : 400/800 Hz Δx {distanceError:F4} m, " +
             $"Δappui {MathF.Abs(Downforce(firstRun.Aero) - Downforce(faster.Aero)):F1} N. " +
-            $"{ticks} pas GT3 actifs, {bytes} octet, p50 {durations[ticks / 2 - 1] * scale:F2} µs, p99 {durations[ticks * 99 / 100 - 1] * scale:F2} µs.");
+            $"{ticks} pas GT3 actifs, {bytes} octet.");
+        Console.WriteLine($"  ~ pas GT3 actifs : p50 {durations[ticks / 2 - 1] * scale:F2} µs, p99 {durations[ticks * 99 / 100 - 1] * scale:F2} µs.");
 
         (VehicleState State, AeroTelemetry Aero) Replay(int hz)
         {

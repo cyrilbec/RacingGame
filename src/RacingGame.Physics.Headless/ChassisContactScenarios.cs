@@ -335,7 +335,7 @@ internal static class ChassisContactScenarios
         Array.Sort(samples);
         double microseconds = 1e6 / Stopwatch.Frequency;
         Console.WriteLine(FormattableString.Invariant(
-            $"  {name}: N={samples.Length} p50={samples[samples.Length / 2] * microseconds:F2} µs p99={samples[(int)Math.Ceiling(.99 * samples.Length) - 1] * microseconds:F2} µs; {details}"));
+            $"  ~ {name}: N={samples.Length} p50={samples[samples.Length / 2] * microseconds:F2} µs p99={samples[(int)Math.Ceiling(.99 * samples.Length) - 1] * microseconds:F2} µs; {details}"));
     }
 
     private static void Require(bool condition, string message)

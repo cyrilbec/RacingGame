@@ -68,7 +68,7 @@ internal static class HandlingBenchScenarios
         Line(bands, "D9", step.YawOvershoot * 100f);
         Line(bands, "D10", step.LatLagS);
         WetCalibrationBenchScenarios.DryRest(vehicle, specs);
-        Console.WriteLine(string.Create(C, $"DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
+        Console.WriteLine(string.Create(C, $"~ DUREE dry {Stopwatch.GetElapsedTime(start).TotalSeconds:F1}"));
     }
 
     /// <summary>Valeurs mesurées recueillies par <see cref="Line"/> quand un scénario les demande (même calcul que le rapport).</summary>

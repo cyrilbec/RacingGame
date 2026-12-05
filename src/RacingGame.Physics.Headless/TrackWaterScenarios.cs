@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
@@ -7,7 +6,7 @@ namespace RacingGame.Physics.Headless;
 
 internal static class TrackWaterScenarios
 {
-    private const float Dt = 1f / 400f, HalfWidth = 6f, CrossSlope = .02f;
+    internal const float Dt = 1f / 400f, HalfWidth = 6f, CrossSlope = .02f;
 
     public static void Verify()
     {
@@ -21,21 +20,37 @@ internal static class TrackWaterScenarios
         Determinism();
     }
 
-    /// <summary>
-    /// Coût de <c>Step</c> (seuil de 20 µs) et zéro allocation. Mesure de temps : à lancer seule (voir <c>RunIsolated</c> dans Program.cs),
-    /// jamais en parallèle avec d'autres contrôles, car la charge des autres processus fausse la mesure.
-    /// </summary>
-    public static void Cost() => CostAndAllocation();
+    /// <summary>Zéro allocation de <c>Step</c> et de <c>ApplyWheelPass</c> en régime permanent ; le coût se mesure au banc (<see cref="CostBench.TrackWater"/>).</summary>
+    public static void Allocation()
+    {
+        const float length = 4900f, halfWidth = 12f;
+        TrackWaterState state = new(StraightRoad(length), TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(length, halfWidth)), new TrackWaterSettings(), Constant(50));
+        state.Reset(InitialTrackWater.FromWeather);
+        double t = Advance(state, 0, 4);
+        float thrown = 0f;
+        // Premier passage non compté : JIT et initialisations paresseuses.
+        for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
+        long wheelBefore = GC.GetAllocatedBytesForCurrentThread();
+        for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
+        long wheelAllocated = GC.GetAllocatedBytesForCurrentThread() - wheelBefore;
+        long stepIndex = 0;
+        for (int k = 0; k < 6000; k++, stepIndex++) state.Step(t + stepIndex * Dt, Dt);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int k = 0; k < 20000; k++, stepIndex++) state.Step(t + stepIndex * Dt, Dt);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Console.WriteLine($"  eau : {allocated} octets alloués sur 20 000 Step, {wheelAllocated} sur 4 000 ApplyWheelPass");
+        Require(allocated == 0 && wheelAllocated == 0 && thrown > 0f, $"0 octet alloué : Step {allocated}, ApplyWheelPass {wheelAllocated}");
+    }
 
-    private static RoadAlignment StraightRoad(float length) => new(
+    internal static RoadAlignment StraightRoad(float length) => new(
         [new RoadFrame(0, Vector3.Zero, Vector2.UnitX, 0, 0), new RoadFrame(length, new(length, 0, 0), Vector2.UnitX, 0, 0)], []);
 
-    private static WeatherTimeline Constant(float intensity) => WeatherPresets.Create(WeatherPreset.Constant, intensity, 0, 1);
+    internal static WeatherTimeline Constant(float intensity) => WeatherPresets.Create(WeatherPreset.Constant, intensity, 0, 1);
 
     private static TrackWaterState Create(WeatherTimeline weather, float length = 1000f, float halfWidth = HalfWidth, float crossSlope = CrossSlope, TrackDrainageMap? map = null)
         => new(StraightRoad(length), map ?? TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(length, halfWidth), crossSlope), new TrackWaterSettings(), weather);
 
-    private static double Advance(TrackWaterState state, double from, double seconds)
+    internal static double Advance(TrackWaterState state, double from, double seconds)
     {
         long ticks = (long)Math.Round(seconds / Dt);
         for (long k = 0; k < ticks; k++) state.Step(from + k * Dt, Dt);
@@ -236,45 +251,6 @@ internal static class TrackWaterScenarios
         TrackWaterState fast = Create(WeatherPresets.Create(WeatherPreset.Constant, 100, 0, 20), 300f);
         Advance(fast, 0, 120);
         Require(float.IsFinite(Millimeters(fast, 150f, 5f)) && Millimeters(fast, 150f, 5f) > .5f && fast.Depths.ToArray().All(v => v >= 0f && v < .05f), "TimeScale 20 : stable, profondeurs finies et positives");
-    }
-
-    private static void CostAndAllocation()
-    {
-        const float length = 4900f, halfWidth = 12f;
-        TrackDrainageMap map = TrackDrainageMap.Uniform(TrackDrainageMap.CreateLayout(length, halfWidth));
-        TrackWaterState state = new(StraightRoad(length), map, new TrackWaterSettings(), Constant(50));
-        Stopwatch load = Stopwatch.StartNew();
-        state.Reset(InitialTrackWater.FromWeather);
-        load.Stop();
-        double t = Advance(state, 0, 4);
-        float thrown = 0f;
-        // Premier passage non compté : JIT et initialisations paresseuses (une allocation unique, ailleurs que dans le régime permanent).
-        for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
-        long wheelBefore = GC.GetAllocatedBytesForCurrentThread();
-        for (int k = 0; k < 4000; k++) thrown += state.ApplyWheelPass(1000f + k * .125f, 2f, .3f, 50f, Dt);
-        long wheelAllocated = GC.GetAllocatedBytesForCurrentThread() - wheelBefore;
-
-        // Échauffement non compté (JIT, caches, fréquence CPU), puis médiane de plusieurs fenêtres de mesure.
-        const int warmup = 6000, steps = 4000, windows = 5;
-        long stepIndex = 0;
-        for (int k = 0; k < warmup; k++, stepIndex++) state.Step(t + stepIndex * Dt, Dt);
-        double[] samples = new double[windows];
-        Stopwatch watch = new();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int w = 0; w < windows; w++)
-        {
-            watch.Restart();
-            for (int k = 0; k < steps; k++, stepIndex++) state.Step(t + stepIndex * Dt, Dt);
-            watch.Stop();
-            samples[w] = watch.Elapsed.TotalMilliseconds * 1000d / steps;
-        }
-        long allocated = (GC.GetAllocatedBytesForCurrentThread() - before);
-        Array.Sort(samples);
-        double microseconds = samples[windows / 2];
-        Console.WriteLine($"  eau : grille {map.Layout.StationCells}x{map.Layout.LateralCells} : Step {microseconds:F1} µs (médiane de {windows} fenêtres), Reset(FromWeather) {load.ElapsedMilliseconds} ms, {allocated} octets alloués par Step, {wheelAllocated} par ApplyWheelPass");
-        Require(allocated == 0 && wheelAllocated == 0 && thrown > 0f, $"0 octet alloué : Step {allocated}, ApplyWheelPass {wheelAllocated}");
-        // Le coût en temps dépend de la charge de la machine : affiché pour information, non vérifié (le contrôle d'allocation ci-dessus reste exact).
-        Console.WriteLine($"  eau : coût de Step {microseconds:F1} µs sur une grille de la taille d'Imola (information, non vérifiée)");
     }
 
     private static void Require(bool condition, string message)

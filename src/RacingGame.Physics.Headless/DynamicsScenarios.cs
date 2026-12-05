@@ -42,7 +42,8 @@ internal static class DynamicsScenarios
             "la température max d’une bande doit rester identique quand ses secteurs tournent");
         Require(tire.PressureBar(0) > 2.1f && tire.CarcassTemperature(0) > 20f,
             "la température carcasse doit faire évoluer la pression");
-        Console.WriteLine($"  4 pneus × 24 cellules: {stopwatch.Elapsed.TotalMilliseconds / 4000d:F4} ms/pas, {stepAllocations} octet alloué sur 4000 pas");
+        Console.WriteLine($"  4 pneus × 24 cellules: {stepAllocations} octet alloué sur 4000 pas");
+        Console.WriteLine($"  ~ 4 pneus × 24 cellules: {stopwatch.Elapsed.TotalMilliseconds / 4000d:F4} ms/pas");
         tire.Reset(20f, 2.1f);
         Require(MathF.Abs(tire.MeanTemperature(0) - 20f) < .001f && tire.MeanWear(0) == 0f &&
             MathF.Abs(tire.PressureBar(0) - 2.1f) < .001f,

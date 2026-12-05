@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
@@ -10,7 +9,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Allocations des threads temps réel (bloquant, temps virtuel pour la boucle) et pire cas du retard (banc).</summary>
+/// <summary>Allocations des threads temps réel (bloquant, temps virtuel pour la boucle) ; le pire cas du retard est dans <see cref="RealtimeBench"/>.</summary>
 internal static class RealtimeAllocationScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
@@ -127,26 +126,6 @@ internal static class RealtimeAllocationScenarios
             while (newer < read && history[read - 1 - newer].Timestamp > mark) newer++;
             return newer >= count;
         }, $"{count} traitements du travailleur FFB attendus");
-    }
-
-    /// <summary>Boucle seule à 1 000 Hz : p99 du retard et lots abandonnés.</summary>
-    public static void WorstCaseLateness(in VehicleSpecs specs)
-    {
-        float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
-        VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
-        RealtimePhysicsLoop loop = new(new PhysicsSession(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new RealtimeLoopScenarios.FixedCommands(), rate: new SimulationRate(1000)), spawn);
-        loop.Start();
-        try
-        {
-            Thread.Sleep(TimeSpan.FromSeconds(3));
-            RealtimeLoopMetrics metrics = loop.Metrics;
-            Console.WriteLine($"    1 000 Hz : p99 {metrics.P99LatenessMs:F1} ms, max {metrics.MaxLatenessMs:F3} ms, abandonnés {metrics.DroppedBatches}, octets {metrics.AllocatedBytes}");
-            Require(metrics.P99LatenessMs <= 1.0f, $"p99 du retard {metrics.P99LatenessMs:F1} ms (attendu <= 1,0)");
-            Require(metrics.DroppedBatches == 0, $"{metrics.DroppedBatches} lots abandonnés (attendu 0)");
-            // L'attente sur la minuterie réelle (MonotonicDeadlineWaiter) ne passe plus que par ici : même exigence de 0 octet.
-            Require(metrics.AllocatedBytes == 0, $"le thread de simulation alloue {metrics.AllocatedBytes} octets par fenêtre (attendu 0)");
-        }
-        finally { loop.Stop(TimeSpan.FromSeconds(2)); }
     }
 
     private static void Require(bool condition, string message)

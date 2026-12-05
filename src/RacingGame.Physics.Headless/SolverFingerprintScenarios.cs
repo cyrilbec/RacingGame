@@ -103,7 +103,8 @@ internal static class SolverFingerprintScenarios
             }
             allocations.Add((hz, bytes, steps, microseconds));
             Console.WriteLine($"  empreinte {id} {hz} Hz : {results.Count(r => r.Hz == hz)} manœuvres, {results.Where(r => r.Hz == hz).Sum(r => r.Steps)} pas, " +
-                $"{microseconds / steps:F2} µs/pas, {(double)bytes / steps:F4} octet(s) alloué(s)/pas ({bytes} octets sur {steps} pas mesurés)");
+                $"{(double)bytes / steps:F4} octet(s) alloué(s)/pas ({bytes} octets sur {steps} pas mesurés)");
+            Console.WriteLine($"  ~ empreinte {id} {hz} Hz : {microseconds / steps:F2} µs/pas");
         }
 
         string path = ReferencePath();
