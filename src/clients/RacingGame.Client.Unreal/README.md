@@ -5,7 +5,8 @@ Client Unreal minimal, lancé par le launcher ou en ligne de commande. Seuls les
 - Prérequis : Unreal Engine 5.5 ou plus récent (testé 5.8), Visual Studio avec « Développement de jeux en C++ » et le SDK .NET Framework 4.6+ (composant « .NET Framework 4.8 SDK »). Carte graphique compatible ray tracing, DirectX 12 ; plugin DLSS facultatif (seulement pour la génération d'images, `FrameGeneration`).
 - Moteur : `./tools/unreal/find-unreal.ps1` (ou `RACINGGAME_UNREAL`).
 - Construction : `./tools/unreal/build.ps1` (cible RacingGameEditor, Development).
-- Import : `./tools/unreal/import-content.ps1` (piste Imola, Porsche 992 Cup) ; écrit sous `Content/` (ignoré),
+- Avant un essai en jeu, surtout dans un worktree neuf (`Content/` et les binaires lui sont propres) : `./tools/unreal/prepare.ps1` publie l'hôte, construit, génère les matériaux et importe toutes les voitures et spéciales de `content/` absentes ; `-Check` liste ce qui manque, `-Force` réimporte tout.
+- Import unitaire : `./tools/unreal/import-content.ps1 -Stage <id> -Vehicle <id>` (défaut Imola, Porsche 992 Cup) ; écrit sous `Content/` (ignoré),
   dont `Content/Imported/Vehicles/<id>/nodes.json` et `Content/Imported/import-report.json`.
 - Matériaux : `./tools/unreal/build-materials.ps1` génère ceux du projet (sous `Content/`, ignoré), sans `-nullrhi` (la compilation a besoin des shaders).
 - Planche de rendu : `./tools/unreal/capture-track-render.ps1 -Tag <tag> -Stage imola_2024 -State tous -Quality Haut` (une capture par vue et par état, statistiques de luminance ; `-Compare <dossier>` compare à une référence). Contrat : `docs/plans/46-unreal-lumiere/contrat-capture.md`.

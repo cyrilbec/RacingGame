@@ -35,6 +35,7 @@ Seulement après modification, jamais deux fois à l'identique.
 - Fin de tâche hors plan : `./tools/verify-quick.ps1` complet depuis la racine ; `-ImportAssets` si des ressources restent à importer. Godot : console Godot .NET 4.7.2 dans `Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe` (chemin par défaut, pas besoin de le fournir) ; `RACINGGAME_GODOT` ou `-GodotPath` seulement pour un autre emplacement. Godot indisponible : validation partielle (`-HeadlessOnly`), à signaler.
 - Choix du client : `./tools/verify-quick.ps1 -Client godot|unreal|all` (défaut `godot`). `unreal` et `all` lancent les contrôles Unreal ; Unreal absent : validation Unreal partielle signalée (`AVERT`), sans échec.
 - Rendu, caméra, retour de force matériel : contrôler en jeu et lister les essais matériels restants.
+- Essai en jeu Unreal proposé à l'utilisateur (surtout depuis un worktree : `Content/` et les binaires lui sont propres) : lancer d'abord `./tools/unreal/prepare.ps1`, qui doit finir sans rien d'absent ; ne jamais demander l'essai avant.
 - Fréquences par défaut des moteurs temps réel (physique 1000 Hz, FFB 360 Hz, etc.) : impératives. Un écart de cadence se corrige à la source (code ou mesure biaisée), jamais en élargissant une tolérance. La suite vérifie leur configuration et le cadencement en temps virtuel ; la cadence tenue se mesure au banc, aux mêmes seuils.
 
 ## Selon la tâche (lire `docs/regles-agents.md`, section concernée)

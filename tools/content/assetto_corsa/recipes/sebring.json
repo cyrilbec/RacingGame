@@ -1,0 +1,7 @@
+{
+  "id": "sebring",
+  "track": "rt_sebring",
+  "layout": "raceday",
+  "name": "Sebring International Raceway",
+  "vegetation": "vegetation/sebring.json"
+}

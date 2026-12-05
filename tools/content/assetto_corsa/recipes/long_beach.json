@@ -1,0 +1,9 @@
+{
+  "id": "long_beach",
+  "track": "long_beach_2024",
+  "layout": "long_beach_imsa",
+  "name": "Long Beach",
+  "exclude": "^(audio|official_(talking|walking|sitting))|physics_road_surface",
+  "surfaceMap": "surface-maps/long_beach.json",
+  "vegetation": "vegetation/long_beach.json"
+}

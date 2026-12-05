@@ -80,6 +80,7 @@ Stricte pour tous les projets du cœur, sans liste tolérée.
 - Un champ de manifeste touche client et validation : il passe par `vehicle.schema.json` et `tools/content/validate_vehicle_schema.py`.
 - 500 lignes au plus par fichier de production (hors `Physics.Headless`) ; les exceptions temporaires sont listées avec leur raison (vérifié).
 - Les réglages communs dans `src/Directory.Build.props` activent l’optimisation du compilateur pour tous les projets, y compris depuis l’éditeur Godot et dans les exports Debug. Le style est défini dans `.editorconfig`.
+- La compilation NativeAOT (`RacingGame.Host.Native`) vise `x86-64-v3` et privilégie la vitesse : la DLL exige un processeur avec AVX2 et FMA. Ne pas abaisser ce niveau : en `x86-64-v2`, l’empreinte du solveur diffère de celle du JIT. Contrôle : `./tools/native/run-bench.ps1`.
 
 ## Flux d'une commande
 

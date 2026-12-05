@@ -366,9 +366,11 @@ try {
         Add-GodotVehicleJobs $jobs 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
         $jobs.Add((New-GodotJob 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered))
         $jobs.Add((New-GodotJob 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')))
-        $jobs.Add((New-GodotJob 'vegetation' 'verify_vegetation.gd' @('--vegetation')))
-        $jobs.Add((New-GodotJob 'vegetation/daytona' 'verify_vegetation.gd' @('--vegetation') @('--stage', 'daytona')))
-        $jobs.Add((New-GodotJob 'vegetation/long_beach' 'verify_vegetation.gd' @('--vegetation') @('--stage', 'long_beach')))
+        # Un controle par circuit qui declare des arbres 3D (vegetation.json) : un circuit importe est pris sans modifier ce fichier.
+        foreach ($stageFolder in Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'stages') | Sort-Object Name) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stageFolder.FullName 'vegetation.json') -PathType Leaf)) { continue }
+            $jobs.Add((New-GodotJob "vegetation/$($stageFolder.Name)" 'verify_vegetation.gd' @('--vegetation') @('--stage', $stageFolder.Name)))
+        }
         $jobs.Add((New-GodotJob 'rubber-overlay-test' 'verify_rubber_overlay.gd' @('--rubber-overlay') -Rendered))
         $jobs.Add((New-GodotJob 'wet-track-test' 'verify_wet_track.gd' @('--wet-track') -Rendered))
         $jobs.Add((New-GodotJob 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered))
