@@ -366,6 +366,7 @@ internal static class FrontiereClientScenarios
 
         ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",
         ["Inputs.Brake01"] = "idem", ["Inputs.Clutch01"] = "idem", ["Inputs.Handbrake01"] = "idem",
+        ["GearDiagnostic"] = "aucun rapport refusé : le pilote scripté court-circuite la boîte ; refus provoqué par « frontière : refus de rapport »",
         ["OpponentCount"] = OpponentZeroReason, ["Opponents.Body"] = OpponentZeroReason, ["Opponents.Wheels.SpinRad"] = OpponentZeroReason,
         ["Opponents.Wheels.SteerRad"] = OpponentZeroReason, ["Opponents.Wheels.SuspensionMeters"] = OpponentZeroReason,
     };

@@ -352,6 +352,7 @@ Run("contrôles : test d'effet (sortie simulée, arrêt, mode désactivé)", Con
 Run("contrôles : ffb par catalogue (ffb.gain suit le profil actif)", ControlsHostScenarios.FfbParCatalogue);
 Run("contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)", ControlsHostScenarios.TelemetrieFfb);
 Run("contrôles : présentation (Transmission, GearDiagnostic, cadences)", ControlsHostScenarios.Presentation);
+Run("frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et HostBuffers)", ControlsHostScenarios.GearRefusal);
 Run("frontière : accès directs du client (aucun jeton interdit, comparaison pure)", FrontiereScenarios.VerifyAccess);
 Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
