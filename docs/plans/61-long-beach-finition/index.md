@@ -43,6 +43,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 08 : grain d'enrobé dans `fragments/p08.materials_look.json` (clé `multilayer`, à fusionner avec celle de p14) ; au prompt 21 : `p08.demande.md`, `verify_ribbons.gd`, compilation client, README ; `build_marks.py` non rejoué sur Sebring.
 - Prompt 03 : 670 palmiers 3D (664 `washingtonia`, 6 `sabal`) ajoutés à `vegetation.json` (`"origin": "palms"`, 1352 arbres au total) ; 3 414 443 triangles retirés par `replace_palms.py` ; 12 palmiers proches de l'axe sous 90 % de leur hauteur.
 - Prompt 03 : au prompt 21, fusionner `fragments/p03.lot.json` (clé `palms`) dans `lots/long_beach.json` avant la chaîne (la clé `trackside` de la recette l'exige) et lire `p03.demande.md` ; `verify_vegetation.gd`, cuisson et rendu reportés.
+- Prompt 09 : vibreur = matériau `ac_ml_43` (`curb_new2`) ; 11 bandes aux stations 500 à 2912 m, 320 m, 367 m², pas 0,30 m, hauteur 6 mm ; clé `kerbs.axis: "component"` (à documenter au prompt 21) ; bosses déjà en 3D exclues.
+- Prompt 09 : `lots/long_beach.json` créé ; au prompt 21, y fusionner `fragments/p03.lot.json` et `p10.lot.json` ; chaîne, rendu et ressenti au volant à vérifier.
 
 ## Prompts
 
@@ -52,7 +54,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 06 — Murs béton](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Grillages et bannières](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Chaussée de ville](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
+- [Prompt 09 — Vibreurs à dents](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Façades et vitrages](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Marina et fontaine](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
