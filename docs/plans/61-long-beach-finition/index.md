@@ -29,6 +29,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 10 : famille `tyres` retenue pour l'image TIRES (stations 500 à 2850 m) ; wheel_004 et marques Tyres_*/tyres_add2 écartés ; piles irrégulières gardées par le code.
 - Prompt 11 : comptes sur l'inventaire (règles actuelles + fragment p11) : vitrage 57, crépi 202, béton 41, tôle 14, toile 16, métal 13, pneus 20 ; contrôle `python -I fragments/p11.comptes.py` ; `verify_stage_materials.gd` et jugement sur captures reportés au prompt 21.
 - Prompt 11 : vitrage = 57 matériaux (`glass_02` et le logo vitré, peints, exclus) ; le fragment ajoute `familiesMinQuality: "Haut"`.
+- Prompt 07 : fragment `p07.materials_look.json` (famille `grillage`, `pole` en `metal`, clé `opaque` des bannières sponsor à alpha nul) ; contrôle Godot reporté au prompt 21.
+- Prompt 07 : la liste `families` du fragment p07 remplace la liste complète : au prompt 21, la fusionner avec les ajouts des autres fragments (dont p11, règles en fin de `families`).
 
 ## Prompts
 
@@ -36,7 +38,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 03 — Palmiers : washingtonia HD](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Murs béton](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 07 — Grillages et bannières](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 07 — Grillages et bannières](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Chaussée de ville](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
