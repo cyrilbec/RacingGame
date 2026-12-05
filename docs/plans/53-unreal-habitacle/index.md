@@ -24,11 +24,12 @@ Objectif : rendre l'habitacle Unreal vivant en vue intérieure : rétroviseurs r
 - Prompt 02 : gpu_ms Imola sec 992 Cup 1536x864 avec/sans rétros : Haut ~15 / ~6, Ultra ~41 / ~28 ; Bas avec ~3,8.
 - Prompt 03 : `URacingDashboard` + `M_RgDashScreen`, mises en page `gt3` et `lapTimer`, API v8 (limites du véhicule dans `rg_vehicle_visual_info`, 384 octets ; prochaine libre v9), `-rgdashdebug=1`, `-rgdashnits` ; non portés : `amg`, `generic`, quad `LapTimer` Mercedes.
 - Prompt 03 : À corriger en finalisation : quads `PHISICS_DASH*` (glTF MASK, alpha 0) noirs opaques devant l'écran de la 2024 GT3 R ; test `Host.Wipers` instable à son seuil (80,0° pour > 80°).
+- Prompt 04 : `FRacingCarSoftParts` + `M_RgCarTrimSoft` (harnais, filet) ; « mouvements de vue » fixé à 100 % (réglage absent du contrat natif), mouvement de tête de la caméra non porté ; essai en jeu en attente.
 
 ## Prompts
 
 - [Prompt 01 — Vues de capture du cockpit](prompt-01.md) — Fait
 - [Prompt 02 — Rétroviseurs](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Écrans de bord](prompt-03.md) — Fait — dépend de 01 — essai en jeu
-- [Prompt 04 — Harnais et filet](prompt-04.md) — À faire — essai en jeu
+- [Prompt 04 — Harnais et filet](prompt-04.md) — Fait — essai en jeu
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 02, 03, 04
