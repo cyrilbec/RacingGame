@@ -21,12 +21,12 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - [contrat-effets.md](contrat-effets.md) : gouttes, gerbes, brume, émissions, balais, pare-brise.
 
 ## Acquis
-
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : fait (5f1686c) : FRacingParticlePool et RacingParticles::Position (RacingParticlePool.h/.cpp) ; MF_RgParticle (entrées Trainee, Taille cm ; sorties Decalage en WPO, AgeRelatif, Visible) et SM_RgQuad dans rg_particles.py ; matériau consommateur : used_with_instanced_static_meshes.
+- Prompt 01 : bornes de 200 m portées par SM_RgQuad (le composant doit rester à moins de 200 m des particules) ; essai -rgparticletest=1 via capture-track-render.ps1 -Extra ; test.ps1 15/15.
 
 ## Prompts
 
-- [Prompt 01 — Bassin de particules sans état](prompt-01.md) — À faire
+- [Prompt 01 — Bassin de particules sans état](prompt-01.md) — Fait
 - [Prompt 02 — Gouttes de pluie](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Gerbes et brume](prompt-03.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 04 — Émissions des pneus](prompt-04.md) — À faire — dépend de 01 — essai en jeu
