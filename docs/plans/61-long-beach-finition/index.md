@@ -54,6 +54,9 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 16 : porte des 30 m : rangs avant des tribunes vides, `GrandstandsB2` b1_001 et b7_001 sans public (stations 2889 à 3136), à juger en jeu ; `verify_trackside.gd`, drapeaux et véhicules à vérifier en Godot.
 - Prompt 15 : `horizon.json` = 70 tours `tower_far_a` à `d` (`place_horizon.py`) ; `vegetation.json` +899 buissons et 1600 arbres lointains, 1352 existants inchangés ; bord de mer sans objet, à juger.
 - Prompt 15 : au prompt 18, `build-trackside-library.ps1` puis import et lanceur à nouveau, compilation client, `verify_trackside.gd`, `verify_vegetation.gd` ; 15 et 16 écrits en parallèle : relancer `place_horizon.py` puis `place_undergrowth.py --stage content/stages/long_beach` sur le `dressing.json` final.
+- Prompt 18 : gpu_ms Haut sec 3440×1440, avant -> après : tour01 15,8->13,8 ; 02 17,1->14,7 ; 03 16,3->14,1 ; 04 19,9->16,75 ; 05 18,2->15,9 ; 06 16,0->13,2 ; 07 15,4->13,6 ; 08 19,3->16,9 ; 09 12,8->11,4 ; 10 15,5->14,4 ; tribunes 15,2->14,0 ; marina 15,2->13,5 ; façades 15,5->12,7 ; tour04 et tour08 restent au-dessus de 16,7 (non bloquant) ; mesures sous Bureau à distance.
+- Prompt 18 : en Haut seul, `vegetation.haut` 25/70/180 m, `shadowLod` 1, `look.shadowAtlasHaut` 4096 (arbres allégés plus tôt, ombres moins fines : à juger en jeu).
+- Prompt 18 : les GLB `saw_palmetto`, `scrub`, `slash_pine` manquent au magasin et au dépôt principal ; à générer (`build-vegetation.ps1 -Species <id> -NoImpostor`, import) puis ranger (`sync-assets.ps1 -Collect`) au prompt 20.
 
 ## Prompts
 
@@ -72,5 +75,5 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 21 — Intégration de la vague 1](prompt-21.md) — Fait — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
 - [Prompt 15 — Horizon et massifs](prompt-15.md) — Fait — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 16 — Tribunes, public et paddock](prompt-16.md) — Fait — dépend de 21 — vague 2, parallélisable, attend le plan 60
-- [Prompt 18 — Preuves et performance](prompt-18.md) — À faire — dépend de 21
+- [Prompt 18 — Preuves et performance](prompt-18.md) — Fait — dépend de 21
 - [Prompt 20 — Finalisation et essai en jeu](prompt-20.md) — À faire — dépend de 18 — essai en jeu
