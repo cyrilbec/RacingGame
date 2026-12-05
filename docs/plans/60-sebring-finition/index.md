@@ -28,11 +28,12 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : références Sebring rangées hors git (`C:\Projets\RacingGame-ressources\references\sebring\`) : dalles 8, vibreurs 6, paddock-camping 9, pont-stands 8, murs-pneus-grillages 5 (débit Commons limité, 429).
+- Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
 
-- [Prompt 01 — Photos de référence de Sebring](prompt-01.md) — À faire
+- [Prompt 01 — Photos de référence de Sebring](prompt-01.md) — Fait
 - [Prompt 02 — Vues et mesure de référence](prompt-02.md) — À faire
 - [Prompt 03 — Gains de performance avant ajouts](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Vibreurs à dents sur tout le tour](prompt-04.md) — À faire — dépend de 02 — essai en jeu
