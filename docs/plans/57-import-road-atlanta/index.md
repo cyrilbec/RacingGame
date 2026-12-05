@@ -33,6 +33,7 @@ Objectif : circuit `road_atlanta` jouable et validé sans l'utilisateur, prêt p
 - Prompt 06 : recette 2 refusée (L4 : buissons `alfie_bushes` en aplats gris, 12,0 % contre 0,0 %) ; arbitre : dernier correctif 10 (clé `matte`), sinon parqué.
 - Prompt 10 : L4 buissons `alfie_bushes` **parqué** (gris clair 28,5 → 8,1 % à spéculaire nul, critère 1 % non atteint, aucun code changé) ; à l'essai final ; défaut pour `retours.md` : critère visuel chiffré sans script de mesure conservé.
 - Prompt 06 : recette 3 acceptée (V1 à V8 PASS repris sans rejeu, code et données inchangés) ; à l'essai final : buissons parqués (tour03, tour06), dalle `RATL_CONC_PITS` (tour12), voie des stands (depart) ; reconstruire le client avant l'essai.
+- Prompt 07 : retours R41-R45, R55-R57, R68-R71 ; `register_stage.py <id>` (C14) et réglages isolés dans `bake-far-height.ps1` et `capture-car-render.ps1` ; section Road Atlanta du README des circuits à compléter au prompt 08.
 
 ## Prompts
 
@@ -44,5 +45,5 @@ Objectif : circuit `road_atlanta` jouable et validé sans l'utilisateur, prêt p
 - [Prompt 09 — Correctif de recette 1](prompt-09.md) — Fait — dépend de 05
 - [Prompt 10 — Dernier correctif de recette (L4, buissons)](prompt-10.md) — Fait — dépend de 09
 - [Prompt 06 — Recette indépendante](prompt-06.md) — Fait — dépend de 10
-- [Prompt 07 — Capitalisation](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Capitalisation](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
