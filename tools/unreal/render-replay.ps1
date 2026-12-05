@@ -1,5 +1,5 @@
 # Rendu hors ligne d'un rejeu dans Unreal (PNG image par image), puis video.mp4 si ffmpeg est present.
-# Contrat : docs/plans/55-unreal-rejeux-hors-ligne/contrat-rejeu.md, "Script". Code 1 si echec.
+# Contrat : docs/plans/archives/55-unreal-rejeux-hors-ligne/contrat-rejeu.md, "Script". Code 1 si echec.
 param(
     [Parameter(Mandatory = $true)][string]$Replay,
     # Dossier de sortie ; defaut : captures/rejeu/<nom du rejeu>-<mode>.
