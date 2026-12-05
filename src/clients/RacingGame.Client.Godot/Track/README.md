@@ -101,6 +101,7 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 - Échelle d'un arbre : `min(heightM / hauteur du modèle, rMaxM / rayon de couronne du modèle)`, bornée de 0,5 à 1,5. Si la couronne dépasse encore `rMaxM`, l'échelle est réduite jusqu'à 0,3 au minimum ; en dessous, l'arbre reste caché.
 - `VegetationField` (C#) crée un `MultiMeshInstance3D` par essence, par variante et par niveau (LOD0, LOD1, LOD2 et un quad imposteur à 8 vues, `VegetationImpostor.gdshader`). Les modèles sont `<library>/<essence>/<essence>_v<variante>.glb` avec leur atlas d'imposteur.
 - Shader des maillages : `Vegetation.gdshader`. Calque de rendu partagé avec `GrassBlades` : exclu des rétroviseurs.
+- Réglages par essence lus dans [species.json](../../../../content/vegetation/README.md) : `foliageNormal`, `fixedCardNormals` (normales de touffe et de couronne gardées au revers des cartes, rétro-éclairage de la mousse abaissé) et `alphaMipScale`. Le chêne de Virginie les utilise : avec le gonflement d'alpha par défaut, ses cartes vues en rasant deviennent des triangles pleins sombres.
 
 ### Niveaux de détail
 
