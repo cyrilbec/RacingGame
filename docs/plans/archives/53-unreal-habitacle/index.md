@@ -25,6 +25,9 @@ Objectif : rendre l'habitacle Unreal vivant en vue intérieure : rétroviseurs r
 - Prompt 03 : `URacingDashboard` + `M_RgDashScreen`, mises en page `gt3` et `lapTimer`, API v8 (limites du véhicule dans `rg_vehicle_visual_info`, 384 octets ; prochaine libre v9), `-rgdashdebug=1`, `-rgdashnits` ; non portés : `amg`, `generic`, quad `LapTimer` Mercedes.
 - Prompt 03 : À corriger en finalisation : quads `PHISICS_DASH*` (glTF MASK, alpha 0) noirs opaques devant l'écran de la 2024 GT3 R ; test `Host.Wipers` instable à son seuil (80,0° pour > 80°).
 - Prompt 04 : `FRacingCarSoftParts` + `M_RgCarTrimSoft` (harnais, filet) ; « mouvements de vue » fixé à 100 % (réglage absent du contrat natif), mouvement de tête de la caméra non porté ; essai en jeu en attente.
+- Prompt 05 : `import_content.py` (`invisible_mesh`) ne pose plus les maillages glTF `MASK` sous le seuil (17 quads `PHISICS_DASH*`, écran 2024 GT3 R lisible) ; réimporter la `2024_porsche_992_gt3_r` dans tout `Content/` antérieur (`import-content.ps1 -Vehicle 2024_porsche_992_gt3_r`).
+- Prompt 05 : « Failed to compile » de `build-materials.ps1` = anciens assets chargés avant régénération (MPC et fonctions recréés) ; les 34 matériaux finaux rechargés à neuf : 0 échec. `test.ps1` 18/18, `Host.Wipers` réussi.
+- Prompt 05 : dérogation utilisateur, ni suite headless complète ni `verify-quick.ps1` ; `RG_ONLY=natif|frontière|architecture` : seul échec préexistant (taille de `VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs`). Essais en jeu des prompts 02 à 04 en attente.
 
 ## Prompts
 
@@ -32,4 +35,4 @@ Objectif : rendre l'habitacle Unreal vivant en vue intérieure : rétroviseurs r
 - [Prompt 02 — Rétroviseurs](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Écrans de bord](prompt-03.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 04 — Harnais et filet](prompt-04.md) — Fait — essai en jeu
-- [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 02, 03, 04
+- [Prompt 05 — Finalisation](prompt-05.md) — Fait — dépend de 02, 03, 04

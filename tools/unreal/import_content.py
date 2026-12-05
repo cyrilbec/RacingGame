@@ -294,6 +294,18 @@ def quat_mul(a, b):
             aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz]
 
 
+def invisible_mesh(doc, mesh_index):
+    """Vrai si chaque primitive du maillage est entièrement rejetée en glTF : MASK dont l'alpha de baseColorFactor est sous
+    alphaCutoff (la texture ne peut que le réduire). Cas des quads repères PHISICS_DASH* : Interchange les rendrait opaques."""
+    def discarded(primitive):
+        if "material" not in primitive:
+            return False
+        material = doc["materials"][primitive["material"]]
+        alpha = material.get("pbrMetallicRoughness", {}).get("baseColorFactor", [1, 1, 1, 1])[3]
+        return material.get("alphaMode") == "MASK" and alpha < material.get("alphaCutoff", 0.5)
+    return all(discarded(p) for p in doc["meshes"][mesh_index]["primitives"])
+
+
 def write_nodes(vehicle, glb):
     """Manifeste nodes.json lu dans le GLB : repère glTF (x, y, z) m -> Unreal 100*(-z, x, y) cm."""
     doc = load_gltf(glb)
@@ -305,8 +317,10 @@ def write_nodes(vehicle, glb):
     # Les nœuds sont écrits dans le même repère ; la rotation de lacet de +90 degrés qui amène ce repère à celui du contrat
     # (-z, x, y) est appliquée aux nœuds racines seulement (vehicleRootTransform).
     # L'axe d'une rotation change comme un pseudo-vecteur sous un miroir : (-x, -z, -y).
-    out = []
+    out, hidden = [], 0
     for i, n in enumerate(nodes):
+        visible = "mesh" in n and not invisible_mesh(doc, n["mesh"])
+        hidden += "mesh" in n and not visible
         r = n.get("rotation", [0, 0, 0, 1])
         s = n.get("scale", [1, 1, 1])
         t = n.get("translation", [0, 0, 0])
@@ -316,7 +330,7 @@ def write_nodes(vehicle, glb):
             "translation": [100 * t[0], 100 * t[2], 100 * t[1]],
             "rotation": [-r[0], -r[2], -r[1], r[3]],
             "scale": [s[0], s[2], s[1]],
-            "mesh": mesh_object_path(folder, doc, n) if "mesh" in n else None,
+            "mesh": mesh_object_path(folder, doc, n) if visible else None,
         }
         if entry["parent"] is None:
             entry["translation"] = [-entry["translation"][1], entry["translation"][0], entry["translation"][2]]
@@ -326,7 +340,7 @@ def write_nodes(vehicle, glb):
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "nodes.json"), "w", encoding="utf-8") as f:
         json.dump({"nodes": out}, f, indent=1)
-    log(f"nodes.json : {len(out)} noeuds")
+    log(f"nodes.json : {len(out)} noeuds, {hidden} maillages invisibles (glTF MASK sous le seuil) non poses")
     return out, doc
 
 
