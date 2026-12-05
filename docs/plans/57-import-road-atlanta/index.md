@@ -21,11 +21,12 @@ Objectif : circuit `road_atlanta` jouable et validé sans l'utilisateur, prêt p
 ## Acquis
 
 - Prompt 01 : recette `road_atlanta` (« Michelin Raceway Road Atlanta », layout `full`, 2 fichiers de commissaires exclus, 5 clés de surface à confirmer par C04 et V3) ; axe 4053 m en boucle ; clés `T` et `TURN` ajoutées à la main (complément à R10).
+- Prompt 02 : contact vert sans retouche de recette (V1 13/13, V2, V3 3/3 : GT3 R 93,4 s, AMG 92,4 s, Cup 96,5 s) ; boucle de 4086 m (ui 4088 m), sens horaire conforme, dénivelé 39 m ; 5 clés de surface confirmées ; pas de followSlope (p99 5 deg).
 
 ## Prompts
 
 - [Prompt 01 — Inventaire et recette](prompt-01.md) — Fait
-- [Prompt 02 — Contact et roulage](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Contact et roulage](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Import complet et listes](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Habillage visuel](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Arbres 3D](prompt-05.md) — À faire — dépend de 04
