@@ -41,11 +41,13 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 17 : au prompt 21, commiter les retouches de `Gameplay/RainParticles.cs` et `Track/StageCatalog.cs` (`AddUnderpasses`) et documenter les trois clés ; sondes et fuites à juger en jeu, ondes de pluie sur chaussée abritée non traitées.
 - Prompt 08 : `ribbons.json` de Long Beach : 323 rubans (`manhole` 137, `patch` 87, `crosswalk` 84, `skid` 15) ; régénérés par `build_marks.py --stage content/stages/long_beach` (ne pas lancer `build_patches.py` sur Long Beach).
 - Prompt 08 : grain d'enrobé dans `fragments/p08.materials_look.json` (clé `multilayer`, à fusionner avec celle de p14) ; au prompt 21 : `p08.demande.md`, `verify_ribbons.gd`, compilation client, README ; `build_marks.py` non rejoué sur Sebring.
+- Prompt 03 : 670 palmiers 3D (664 `washingtonia`, 6 `sabal`) ajoutés à `vegetation.json` (`"origin": "palms"`, 1352 arbres au total) ; 3 414 443 triangles retirés par `replace_palms.py` ; 12 palmiers proches de l'axe sous 90 % de leur hauteur.
+- Prompt 03 : au prompt 21, fusionner `fragments/p03.lot.json` (clé `palms`) dans `lots/long_beach.json` avant la chaîne (la clé `trackside` de la recette l'exige) et lire `p03.demande.md` ; `verify_vegetation.gd`, cuisson et rendu reportés.
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
-- [Prompt 03 — Palmiers : washingtonia HD](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
+- [Prompt 03 — Palmiers : washingtonia HD](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Murs béton](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Grillages et bannières](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
