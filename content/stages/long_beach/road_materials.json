@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "glb": "long_beach.glb",
+  "roadLengthMeters": 3191.6416,
+  "materials": [
+    {
+      "name": "BLACKEDGE",
+      "kind": "road",
+      "vertices": 386,
+      "onRoad": 0.9689,
+      "up": 1.0
+    },
+    {
+      "name": "BLACK_LINES",
+      "kind": "road",
+      "vertices": 1157,
+      "onRoad": 0.9205,
+      "up": 1.0
+    },
+    {
+      "name": "D_DRAIN",
+      "kind": "road",
+      "vertices": 76,
+      "onRoad": 0.75,
+      "up": 1.0
+    },
+    {
+      "name": "FirestoneLogo_001",
+      "kind": "road",
+      "vertices": 28,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Groove",
+      "kind": "road",
+      "vertices": 13330,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "HedgeTopper",
+      "kind": "road",
+      "vertices": 4768,
+      "onRoad": 0.9581,
+      "up": 1.0
+    },
+    {
+      "name": "HedgeTrans",
+      "kind": "road",
+      "vertices": 2079,
+      "onRoad": 0.658,
+      "up": 1.0
+    },
+    {
+      "name": "ID31_DarkLine_001_ROAD_Longbeach_021",
+      "kind": "road",
+      "vertices": 29,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ID32_BlackEdge_001_ROAD_Longbeach",
+      "kind": "road",
+      "vertices": 842,
+      "onRoad": 0.9062,
+      "up": 0.9974
+    },
+    {
+      "name": "ID32_DarkLine_001_ROAD_Longbeach_026",
+      "kind": "road",
+      "vertices": 25,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "LB_ARROWS",
+      "kind": "road",
+      "vertices": 4347,
+      "onRoad": 0.6883,
+      "up": 1.0
+    },
+    {
+      "name": "MANHOLES",
+      "kind": "road",
+      "vertices": 81,
+      "onRoad": 0.7654,
+      "up": 1.0
+    },
+    {
+      "name": "RED_LINES",
+      "kind": "road",
+      "vertices": 5798,
+      "onRoad": 0.9634,
+      "up": 1.0
+    },
+    {
+      "name": "RED_LINESa",
+      "kind": "road",
+      "vertices": 16,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ROAD_Longbeach__flower",
+      "kind": "road",
+      "vertices": 23304,
+      "onRoad": 0.5488,
+      "up": 1.0
+    },
+    {
+      "name": "STOP_LINES",
+      "kind": "road",
+      "vertices": 121,
+      "onRoad": 0.6198,
+      "up": 1.0
+    },
+    {
+      "name": "S_DRAIN",
+      "kind": "road",
+      "vertices": 188,
+      "onRoad": 0.8511,
+      "up": 1.0
+    },
+    {
+      "name": "TRAFFIC_BOX",
+      "kind": "road",
+      "vertices": 762,
+      "onRoad": 0.6273,
+      "up": 1.0
+    },
+    {
+      "name": "Tyremarks_start",
+      "kind": "road",
+      "vertices": 7217,
+      "onRoad": 0.6352,
+      "up": 1.0
+    },
+    {
+      "name": "Tyres_4D",
+      "kind": "road",
+      "vertices": 7550,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Tyres_A",
+      "kind": "road",
+      "vertices": 2730,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Tyres_B",
+      "kind": "road",
+      "vertices": 830,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "Tyres_C",
+      "kind": "road",
+      "vertices": 1080,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "VEG_X_Bush_Flowered_A_Small_001",
+      "kind": "road",
+      "vertices": 8592,
+      "onRoad": 0.5524,
+      "up": 1.0
+    },
+    {
+      "name": "VEG_X_Plant_Flower_A_GroundCover_001",
+      "kind": "road",
+      "vertices": 4128,
+      "onRoad": 0.5194,
+      "up": 1.0
+    },
+    {
+      "name": "WATER_COVER",
+      "kind": "road",
+      "vertices": 172,
+      "onRoad": 0.7965,
+      "up": 1.0
+    },
+    {
+      "name": "WATER_COVERS",
+      "kind": "road",
+      "vertices": 188,
+      "onRoad": 0.7766,
+      "up": 1.0
+    },
+    {
+      "name": "WHITE_LINE5a",
+      "kind": "road",
+      "vertices": 20,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "YELLOW_LINES_DARK",
+      "kind": "road",
+      "vertices": 1807,
+      "onRoad": 0.8395,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_1",
+      "kind": "road",
+      "vertices": 33,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_12",
+      "kind": "road",
+      "vertices": 3919,
+      "onRoad": 0.5866,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_17",
+      "kind": "road",
+      "vertices": 14,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_18",
+      "kind": "road",
+      "vertices": 16,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_19",
+      "kind": "road",
+      "vertices": 48,
+      "onRoad": 0.5833,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_22",
+      "kind": "road",
+      "vertices": 822,
+      "onRoad": 0.691,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_43",
+      "kind": "road",
+      "vertices": 1048,
+      "onRoad": 0.999,
+      "up": 0.9838
+    },
+    {
+      "name": "ac_ml_46",
+      "kind": "road",
+      "vertices": 681,
+      "onRoad": 0.6476,
+      "up": 1.0
+    },
+    {
+      "name": "ac_ml_6",
+      "kind": "road",
+      "vertices": 6,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "brakemarks_A",
+      "kind": "road",
+      "vertices": 9450,
+      "onRoad": 0.9935,
+      "up": 1.0
+    },
+    {
+      "name": "id19_007_RDLINE_Longbeach_027",
+      "kind": "road",
+      "vertices": 12,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id23_011_RDLINE_Longbeach_042",
+      "kind": "road",
+      "vertices": 20,
+      "onRoad": 0.9,
+      "up": 1.0
+    },
+    {
+      "name": "id25_013_RDLINE_Longbeach",
+      "kind": "road",
+      "vertices": 48,
+      "onRoad": 0.5833,
+      "up": 1.0
+    },
+    {
+      "name": "id26_014_RDLINE_Longbeach_015",
+      "kind": "road",
+      "vertices": 88,
+      "onRoad": 0.9091,
+      "up": 1.0
+    },
+    {
+      "name": "id27_001_RDLINE_Longbeach_026",
+      "kind": "road",
+      "vertices": 126,
+      "onRoad": 0.6508,
+      "up": 1.0
+    },
+    {
+      "name": "id28_015_RDLINE_Longbeach_069",
+      "kind": "road",
+      "vertices": 4,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id29_sphere_RDLINE_Longbeach_035",
+      "kind": "road",
+      "vertices": 4,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id31_StartGrid_RDLINE_Longbeach_001",
+      "kind": "road",
+      "vertices": 74,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id32_yellowblack_002_RDLINE_Longbeach_027",
+      "kind": "road",
+      "vertices": 30,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id34_yellowblack_002_RDLINE_Longbeach_055",
+      "kind": "road",
+      "vertices": 50,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id6_clear_RDLINE_Longbeach_026",
+      "kind": "road",
+      "vertices": 8,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "id7_keep_RDLINE_Longbeach_026",
+      "kind": "road",
+      "vertices": 8,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "road_edge",
+      "kind": "road",
+      "vertices": 49,
+      "onRoad": 1.0,
+      "up": 1.0
+    },
+    {
+      "name": "road_seams",
+      "kind": "road",
+      "vertices": 1497,
+      "onRoad": 0.6794,
+      "up": 1.0
+    },
+    {
+      "name": "tyremarks_D",
+      "kind": "road",
+      "vertices": 4480,
+      "onRoad": 0.979,
+      "up": 1.0
+    },
+    {
+      "name": "water_drains_concrete",
+      "kind": "road",
+      "vertices": 72,
+      "onRoad": 1.0,
+      "up": 1.0
+    }
+  ]
+}

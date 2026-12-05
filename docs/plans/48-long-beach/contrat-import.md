@@ -12,10 +12,12 @@ Lu par les prompts 01 et 02.
 Fichier versionné `tools/content/assetto_corsa/surface-maps/long_beach.json`, contenu exact :
 
 ```json
-{ "CARPET": ["Asphalt", 2], "PITS": ["Asphalt", 1] }
+{ "CARPET": ["Asphalt", 2], "PITS": ["Asphalt", 1], "OFFTRACK": ["Asphalt", 5] }
 ```
 
-(CARPET reprend l'entrée de `LINES`, PITS celle de `PITLANE`, table `SURFACES` de `import_ac_track.py`.)
+(CARPET reprend l'entrée de `LINES`, PITS celle de `PITLANE`, OFFTRACK, sol hors piste absent de `surfaces.ini`, celle de `CUT` : table `SURFACES` de `import_ac_track.py`.)
+
+Les maillages du mod aux clés WALLBARR, WALLMP, WALLSVSVSV et WALLTYREWALL sont des murs : l'importeur traite comme un mur toute clé non déclarée qui commence par WALL.
 
 ## Fichier de modèle absent
 

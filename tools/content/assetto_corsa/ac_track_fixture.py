@@ -140,7 +140,7 @@ def write_axis_csv(path):
 
 
 def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=False, rotation=None,
-              keep_visual=False, missing_model=False):
+              keep_visual=False, missing_model=False, suffixed_walls=False):
     mod = Path(root) / "fixture_ring"
     mod.mkdir(parents=True, exist_ok=True)
     png = _png_4x4()
@@ -157,8 +157,10 @@ def build_mod(root, *, layouts=("",), ai="loop", unknown_keys=False, instances=F
         empty_node("AC_TIME_1_L", (-94, 0, 0)), empty_node("AC_TIME_1_R", (-106, 0, 0)),
         empty_node("AC_START_0", (100 * math.cos(math.radians(-10)), 0, 100 * math.sin(math.radians(-10)))),
     ]
+    if suffixed_walls:  # murs nommés comme ceux de Long Beach : suffixe collé à WALL
+        nodes += [mesh_node("1wallbarr_0", _walls(133, 2.0), 3), mesh_node("1WALLmp-A", _walls(135, 2.0), 3)]
     if unknown_keys:
-        nodes += [mesh_node("1FOO_0", _square(0, 200, 4), 2), mesh_node("1BAR_0", _square(0, -200, 4), 2)]
+        nodes +=[mesh_node("1FOO_0", _square(0, 200, 4), 2), mesh_node("1BAR_0", _square(0, -200, 4), 2)]
     if keep_visual:  # sol physique visible, même sol en matériau NULL, même sol masqué
         nodes += [mesh_node("1GRASS_visible", _square(200, 0, 4), 2), mesh_node("1GRASS_null", _square(250, 0, 4), 6),
                   mesh_node("1GRASS_hidden", _square(300, 0, 4), 2, visible=False)]

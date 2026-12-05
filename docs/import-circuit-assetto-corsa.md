@@ -88,7 +88,7 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 
 - **Pas de `fast_lane.ai`** : fournissez l'axe avec `-Axis` (CSV `x,y,z` en coordonnées AC, sens de course). Les `side_l.csv` et `side_r.csv` d'AC ne servent pas de bords de piste.
 - **Clé de surface inconnue** : elle est classée d'après son frottement (route si ≥ 0,85, herbe sinon) et signalée. Corrigez-la avec `-SurfaceMap`, un JSON de la forme `{"CLE": ["Asphalt", 1]}`. Le premier élément est le matériau du jeu, le second la priorité : la plus petite gagne.
-- **Maillage physique écarté** : sa clé est absente de `surfaces.ini` et de la table de correspondance. Il n'entre pas dans le contact, et le rapport le liste dans `droppedMeshKeys`. Ajoutez sa clé à `-SurfaceMap` pour le conserver.
+- **Maillage physique écarté** : sa clé est absente de `surfaces.ini` et de la table de correspondance. Il n'entre pas dans le contact, et le rapport le liste dans `droppedMeshKeys`. Ajoutez sa clé à `-SurfaceMap` pour le conserver. Une clé qui commence par `WALL` sans être déclarée (`1wallbarr…`, `1WALLmp…`) est un mur.
 - **Spéciale point à point** : le départ est sur `AC_TIME_0`, l'arrivée sur le `AC_TIME_n` le plus éloigné. Sans porte `AC_TIME_n` d'arrivée, l'arrivée est placée à la fin de l'axe et deux passages sont répartis à parts égales ; les deux cas donnent un avertissement.
 - **KN5 animés ou illisibles** : ignorés avec un avertissement. Le décor de ces fichiers manque dans le GLB.
 - **`ROTATION` d'un objet** : non appliquée, seule `POSITION` l'est. Un avertissement le signale.
