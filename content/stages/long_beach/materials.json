@@ -1,0 +1,1505 @@
+{
+ "schemaVersion": 1,
+ "materials": {
+  "ac_ml_0": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/road_lb_soil_001_diff.jpg",
+    "materials/road_lb_soil_001_diff.jpg",
+    "materials/road_lb_soil_001_diff.jpg",
+    "materials/road_lb_soil_001_diff.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.5,
+    0.75,
+    0.75,
+    1.0
+   ],
+   "detailMean": 0.21347085103137386,
+   "mask": "materials/grass-detail26G.png",
+   "base": "materials/road_lb_soil_001_diff.jpg",
+   "normal": "materials/soil2D_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 10.0
+  },
+  "ac_ml_1": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0,
+    0.5,
+    0.6611570412812522,
+    1.0
+   ],
+   "detailMean": 0.49424527746677266,
+   "mask": "materials/red.png",
+   "base": "materials/grey_brick.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_2": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/White1.jpg",
+    "materials/curb_detail2.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/carpet-detail.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.7142857203678206,
+    0.5,
+    1.0
+   ],
+   "detailMean": 0.36163847402413285,
+   "mask": "materials/Curb-Mask.png",
+   "base": "materials/road_lb_bumpspeeds_001_diff.jpg",
+   "normal": "materials/curb2_NMB.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.95,
+   "fresnelC": 0.20000000298023224,
+   "fresnelExp": 4.0
+  },
+  "ac_ml_3": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.157511304463594,
+    1.157511304463594,
+    1.157511304463594,
+    1.157511304463594
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/terr_lb_spiral_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_4": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    3.9332721195821745,
+    3.9332721195821745,
+    3.9332721195821745,
+    3.9332721195821745
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/terr_lb_bridge_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_5": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/grass-detail26G.png",
+    "materials/grass9.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/tarmac-detail6.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    39.77554212595389,
+    19.887771062976945,
+    19.887771062976945,
+    26.51702808396926
+   ],
+   "detailMean": 0.062078347357637155,
+   "mask": "materials/grass-mask_G.png",
+   "base": "materials/glass.jpg",
+   "normal": "materials/soil2D_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 10.0
+  },
+  "ac_ml_6": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.3335431723929236,
+    0.8333857930982309,
+    1.1019977704213122,
+    1.6667715861964618
+   ],
+   "detailMean": 0.08165468160691577,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/road_lb_overlay_002_diff.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_7": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_006_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_8": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/off_track_conc.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_9": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/crks4.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0,
+    0.5,
+    0.6611570412812522,
+    1.0
+   ],
+   "detailMean": 0.07802447140601065,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/smooth_road2.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_10": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0,
+    0.5,
+    0.6611570412812522,
+    1.0
+   ],
+   "detailMean": 0.08165468160691577,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/road_new_mid2.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_11": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/crks4.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0,
+    0.5,
+    0.6611570412812522,
+    1.0
+   ],
+   "detailMean": 0.07802447140601065,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/smooth_road2.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_12": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/crks4.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0,
+    0.5,
+    0.6611570412812522,
+    1.0
+   ],
+   "detailMean": 0.07802447140601065,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/road_new.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_13": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.6586038077657193,
+    1.6586038077657193,
+    1.6586038077657193,
+    1.6586038077657193
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/grey_conc.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_14": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.6687909919321002,
+    1.6687909919321002,
+    1.6687909919321002,
+    1.6687909919321002
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/red_conc.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_15": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.1741308371712094,
+    1.1741308371712094,
+    1.1741308371712094,
+    1.1741308371712094
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_007a_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_16": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/crks4.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.334152315244017,
+    0.8335380788110043,
+    1.1021991399638855,
+    1.6670761576220086
+   ],
+   "detailMean": 0.07802447140601065,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/smooth_road2.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_17": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.3333493959330305,
+    0.8333373489832576,
+    1.1019337120858659,
+    1.6666746979665152
+   ],
+   "detailMean": 0.08165468160691577,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/smooth_road2.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_18": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0,
+    0.5,
+    0.6611570412812522,
+    1.0
+   ],
+   "detailMean": 0.08165468160691577,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/patches.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_19": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/tarmac-detail6.jpg",
+    "materials/tarmac_add2.jpg",
+    "materials/tarmac-detail3B.jpg",
+    "materials/tarmac-detail3B.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    3.1875545765803133,
+    0.7968886441450783,
+    1.0537370763871772,
+    1.5937772882901566
+   ],
+   "detailMean": 0.08702988266381477,
+   "mask": "materials/asph-mask10.png",
+   "base": "materials/road_new.jpg",
+   "normal": "materials/tarmac-detail6_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 6.0
+  },
+  "ac_ml_20": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.6228780198751513,
+    1.6228780198751513,
+    1.6228780198751513,
+    1.6228780198751513
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/rock1.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_21": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_yellow_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_22": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/road_lb_soil_001_diff.jpg",
+    "materials/road_lb_soil_001_diff.jpg",
+    "materials/road_lb_soil_001_diff.jpg",
+    "materials/road_lb_soil_001_diff.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.5,
+    0.75,
+    0.75,
+    1.0
+   ],
+   "detailMean": 0.21347085103137386,
+   "mask": "materials/grass-detail26G.png",
+   "base": "materials/road_lb_soil_001_diff.jpg",
+   "normal": "materials/soil2D_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.95,
+   "fresnelC": 0.0,
+   "fresnelExp": 10.0
+  },
+  "ac_ml_23": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_platestones_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_24": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/grass-detail26G.png",
+    "materials/grass9.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/tarmac-detail6.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.5,
+    0.75,
+    0.75,
+    1.0
+   ],
+   "detailMean": 0.062078347357637155,
+   "mask": "materials/grass-mask_G.png",
+   "base": "materials/veg_lb_bush_hedge_tile_001_diff.jpg",
+   "normal": "materials/soil2D_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 10.0
+  },
+  "ac_ml_25": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_006_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_26": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete.jpg",
+    "materials/concrete.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_27": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/White1.jpg",
+    "materials/curb_detail2.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/carpet-detail.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.7142857203678206,
+    0.5,
+    1.0
+   ],
+   "detailMean": 0.36163847402413285,
+   "mask": "materials/Curb-Mask.png",
+   "base": "materials/road_lb_yellowturtles_001_diff.jpg",
+   "normal": "materials/curb2_NMB.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.95,
+   "fresnelC": 0.20000000298023224,
+   "fresnelExp": 4.0
+  },
+  "ac_ml_28": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_29": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.5355260209478316,
+    1.5355260209478316,
+    1.5355260209478316,
+    1.5355260209478316
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/terr_lb_spiral_ground_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_30": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_006_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_31": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_32": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_33": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_34": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_35": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_36": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_006_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_37": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_yellow_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_38": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/terr_lb_detail_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_39": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/grey_brick.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_40": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.2277377730225592,
+    1.2277377730225592,
+    1.2277377730225592,
+    1.2277377730225592
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/red_cobbles.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_41": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/grey_cobbles.jpg",
+    "materials/grey_cobbles.jpg",
+    "materials/grey_cobbles.jpg",
+    "materials/grey_cobbles.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.666366839555992,
+    1.666366839555992,
+    1.666366839555992,
+    1.666366839555992
+   ],
+   "detailMean": 0.15667630884381775,
+   "mask": "materials/grey_cobbles.jpg",
+   "base": "materials/grey_cobbles.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_42": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/grey_cobbles.jpg",
+    "materials/grey_cobbles.jpg",
+    "materials/grey_cobbles.jpg",
+    "materials/grey_cobbles.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.15667630884381775,
+   "mask": "materials/grey_cobbles.jpg",
+   "base": "materials/grey_cobbles.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_43": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/White1.jpg",
+    "materials/curb_detail2.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/carpet-detail.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.7142857203678206,
+    0.5,
+    1.0
+   ],
+   "detailMean": 0.36163847402413285,
+   "mask": "materials/Curb-Mask.png",
+   "base": "materials/curb_new2.jpg",
+   "normal": "materials/curb2_NMB.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.95,
+   "fresnelC": 0.20000000298023224,
+   "fresnelExp": 4.0
+  },
+  "ac_ml_44": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/White1.jpg",
+    "materials/curb_detail2.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/carpet-detail.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.7142857203678206,
+    0.5,
+    1.0
+   ],
+   "detailMean": 0.36163847402413285,
+   "mask": "materials/Curb-Mask.png",
+   "base": "materials/road_lb_bumpspeeds_003_diff.jpg",
+   "normal": "materials/curb2_NMB.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.55,
+   "fresnelC": 0.20000000298023224,
+   "fresnelExp": 4.0
+  },
+  "ac_ml_45": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_46": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_002_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_47": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/road_lb_concret_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_48": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg",
+    "materials/concrete_detail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "detailMean": 0.4942452774667726,
+   "mask": "materials/red.png",
+   "base": "materials/terr_lb_spiral_001_diff.jpg",
+   "normal": "materials/concrete_detail_NM.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 5.0
+  },
+  "ac_ml_49": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/White1.jpg",
+    "materials/curb_detail2.jpg",
+    "materials/sbancamento_C.jpg",
+    "materials/carpet-detail.jpg"
+   ],
+   "layerEnabled": [
+    0.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.0,
+    1.7142857203678206,
+    0.5,
+    1.0
+   ],
+   "detailMean": 0.36163847402413285,
+   "mask": "materials/Curb-Mask.png",
+   "base": "materials/rumbles-RED.jpg",
+   "normal": "materials/curb2_NMB.png",
+   "detailStrength": 0.7199999809265137,
+   "roughness": 0.95,
+   "fresnelC": 0.20000000298023224,
+   "fresnelExp": 4.0
+  }
+ }
+}

@@ -105,6 +105,30 @@ def box_trunk(cx, cz, y0, y1):
     return positions, [(0, 0)] * len(positions), faces
 
 
+def star_cards(cx, cz, y0, y1, radius):
+    """Trois cartes en étoile autour de l'axe vertical, chaque triangle avec ses propres sommets."""
+    positions, faces = [], []
+    for angle in (0.0, 2.1, 4.2):
+        ox, oz = cx + radius * np.cos(angle), cz + radius * np.sin(angle)
+        quad = [(cx, y0, cz), (ox, y0, oz), (ox, y1, oz), (cx, y1, cz)]
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            faces.append(tuple(len(positions) + i for i in range(3)))
+            positions += [quad[i] for i in tri]
+    return positions, [(0, 0)] * len(positions), faces
+
+
+def tube(cx, cz, y0, y1, segments=40, radius=0.3):
+    """Tronc 3D fermé sur le côté : 2 x segments triangles."""
+    positions, faces = [], []
+    for k in range(segments):
+        a = 2 * np.pi * k / segments
+        positions += [(cx + radius * np.cos(a), y0, cz + radius * np.sin(a)), (cx + radius * np.cos(a), y1, cz + radius * np.sin(a))]
+    for k in range(segments):
+        a, b, c, d = 2 * k, 2 * k + 1, (2 * k + 2) % (2 * segments), (2 * k + 3) % (2 * segments)
+        faces += [(a, c, d), (a, d, b)]
+    return positions, [(0, 0)] * len(positions), faces
+
+
 # (id, x Godot, z Godot, rectangle) ; la bande d'asphalte occupe x in [-5, 5], z in [-200, 0]
 CARD_TREES = [
     ("a", 30.0, -50.0, "live_oak"),       # d = 30  -> live_oak
@@ -230,6 +254,116 @@ class TestExtractCardTrees(unittest.TestCase):
         self.assertEqual({t["species"] for t in data["trees"]}, {"sabal"})
         self.assertEqual(len(data["trees"]), 1)  # seul le palmier en cartes (11 m) passe minHeightM
         self.assertTrue((self.tmp / "fixed.png").stat().st_size > 0)
+
+    def run_inventory(self, stage, csp_text):
+        csp = self.tmp / "tree_pos_3D.txt"
+        csp.write_text(csp_text, "utf-8")
+        report = self.tmp / "inventory.json"
+        result = subprocess.run([sys.executable, "-I", TOOL, "--stage", str(stage), "--inventory", "--csp-list", str(csp),
+                                 "--report", str(report)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return csp, json.loads(report.read_text("utf-8"))
+
+    def test_csp_line(self):
+        line = "tree:palmtrees.bin;\t622.09,2.42,-82.58;\t\t\tsize= 1.00;\t \tcolor= 0.27,0.26,0.29;\n"
+        csp, report = self.run_inventory(build_stage(self.tmp / "csp"), "\n" + line + "; commentaire\n")
+        sys.path.insert(0, HERE)
+        self.addCleanup(sys.path.remove, HERE)
+        from extract_card_trees import read_csp_list
+        self.assertEqual(read_csp_list(csp), [{"name": "palmtrees", "x": -82.58, "y": 2.42, "z": -622.09, "size": 1.0}])
+        self.assertEqual(report["cspTrees"], 1)
+
+    def test_inventory_kinds_and_matches(self):
+        stage = self.tmp / "inv"
+        stage.mkdir()
+        glb = GlbBuilder()
+        leaf, star, trunk, bush = (glb.material(n) for n in ("Palm_Leaves", "trees_star", "PalmTrunk", "Bush_Leaf"))
+        for material, x in ((leaf, 10.0), (leaf, 50.0)):
+            glb.mesh(material, *crossed_cards(x, -20.0, 0.0, 8.0, 1.0, (0, 0, 100, 100)))
+        glb.mesh(star, *star_cards(70.0, -20.0, 0.0, 9.0, 3.0))
+        glb.mesh(trunk, *tube(30.0, -20.0, 0.0, 10.0))
+        glb.mesh(bush, *crossed_cards(90.0, -20.0, 0.0, 1.5, 1.0, (0, 0, 100, 100)))
+        for name in ("streetsigns1.001", "wall"):  # « street » ne compte pas comme « tree »
+            glb.mesh(glb.material(name), *crossed_cards(110.0, -20.0, 0.0, 8.0, 1.0, (0, 0, 100, 100)))
+        glb.save(stage / "stage.glb")
+        # Godot (x, z) = (z AC, -x AC) : (12.9, -20) à 2,9 m du premier groupe, (53.1, -20) à 3,1 m du second
+        _, report = self.run_inventory(stage, "tree:palmtrees.bin; 20,0,12.9; size= 1.00;\n"
+                                              "tree:elmtrees.bin; 20,0,53.1; size= 1.00;\n")
+        self.assertEqual(sorted(report["materials"]), ["Bush_Leaf", "PalmTrunk", "Palm_Leaves", "trees_star"])
+        self.assertEqual(report["materials"]["Palm_Leaves"], {"groups": 2, "medianTrianglesPerGroup": 4.0,
+                                                              "medianHeightM": 8.0, "kind": "carte"})
+        self.assertEqual(report["materials"]["trees_star"]["groups"], 1)  # étoile soudée : un seul arbre
+        self.assertEqual(report["materials"]["PalmTrunk"]["kind"], "3D")
+        self.assertEqual(report["materials"]["Bush_Leaf"]["kind"], "petit")
+        self.assertEqual(report["cardMaterials"], ["Palm_Leaves", "trees_star"])
+        self.assertEqual((report["kn5Groups"], report["cardGroups"], report["groups3D"]), (5, 3, 1))
+        self.assertEqual((report["cspTrees"], report["cspMatched"], report["kn5Matched"]), (2, 1, 1))
+        self.assertEqual(report["rule"], "R2")
+        self.assertFalse((stage / "vegetation.json").exists())
+
+    def test_weld_joins_star_cards(self):
+        sys.path.insert(0, HERE)
+        self.addCleanup(sys.path.remove, HERE)
+        from extract_card_trees import components
+        pos, _, faces = star_cards(0.0, 0.0, 0.0, 9.0, 3.0)
+        pos, faces = np.array(pos, dtype=np.float64), np.array(faces)
+        self.assertEqual(len(components(pos, faces)), 6)
+        self.assertEqual([n for _, n in components(pos, faces, weld=True)], [6])
+
+    def run_config(self, stage, config):
+        path = self.tmp / "config.json"
+        path.write_text(json.dumps(config), "utf-8")
+        result = subprocess.run([sys.executable, "-I", TOOL, "--stage", str(stage), "--config", str(path)],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return json.loads((stage / "vegetation.json").read_text("utf-8"))
+
+    def test_weld_cards_config(self):
+        stage = build_stage(self.tmp / "star")
+        glb = GlbBuilder()
+        glb.image()
+        star = glb.material("star", textured=True)
+        asphalt = glb.material("ac_ml_27")
+        # étoile large : les centres des triangles non soudés se répartissent à plus de MERGE_M
+        glb.mesh(star, *star_cards(40.0, -50.0, 0.0, 9.0, 6.0))
+        glb.mesh(asphalt, [(-5, 0, 0), (5, 0, 0), (5, 0, -200), (-5, 0, -200)], [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)])
+        glb.save(stage / "stage.glb")
+        config = {"cards": ["star"], "cardSpecies": {"star": "sabal"}, "roadCheck": "ac_ml_27"}
+        self.assertGreater(len(self.run_config(stage, config)["trees"]), 1)
+        self.assertEqual(len(self.run_config(stage, dict(config, weldCards=True))["trees"]), 1)
+
+    def test_null_card_species_classified_by_thresholds(self):
+        stage = build_stage(self.tmp / "null")
+        with open(CONFIG, encoding="utf-8") as f:
+            thresholds = json.load(f)["thresholds"]
+        data = self.run_config(stage, {"cards": ["TREES_SEBRING_1"], "cardSpecies": {"TREES_SEBRING_1": None},
+                                       "roadCheck": "ac_ml_27", "thresholds": thresholds})
+        self.assertEqual(self.tree_at(data, 30, -50)["species"], "live_oak")
+        self.assertEqual(self.tree_at(data, -30, -80)["species"], "laurel_oak")
+        self.assertEqual(self.tree_at(data, 40, -120)["species"], "slender_oak")
+        self.assertEqual(self.tree_at(data, 50, -60)["species"], "washingtonia")
+
+    def test_clearance_override(self):
+        stage = build_stage(self.tmp / "clear")
+        with open(CONFIG, encoding="utf-8") as f:
+            config = json.load(f)
+        without = self.run_config(stage, config)
+        self.assertNotIn("clearanceM", without)
+        self.assertFalse([t for t in without["trees"] if abs(t["x"] - 8) < 0.5])
+        data = self.run_config(stage, dict(config, clearanceM=2.0))
+        self.assertEqual(data["clearanceM"], 2.0)
+        self.assertEqual(list(data)[:2], ["schemaVersion", "clearanceM"])
+        self.assertAlmostEqual(self.tree_at(data, 8, -170)["rMaxM"], 4.5, places=2)  # 8 - 2 - 1,5
+
+    def test_rule_choice(self):
+        sys.path.insert(0, HERE)
+        self.addCleanup(sys.path.remove, HERE)
+        from extract_card_trees import choose_rule, material_kind
+        self.assertEqual(choose_rule(3), "R2")
+        self.assertEqual(choose_rule(0), "AUCUN")
+        self.assertEqual(material_kind(64, 4.0), "carte")
+        self.assertEqual(material_kind(65, 12.0), "3D")
+        self.assertEqual(material_kind(4792, 3.8), "petit")
 
     def test_inverted_axis_fails(self):
         stage = build_stage(self.tmp / "bad", swap_axis=True)

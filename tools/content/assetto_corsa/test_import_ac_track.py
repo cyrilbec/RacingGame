@@ -198,6 +198,33 @@ class TestImport(ImportCase):
         self.assertEqual(code, 0, output)
         self.assertEqual(visual_names(), {"asphalt_visual", "1KERB_0"})
 
+    def test_missing_model_file(self):
+        mod = fixture.build_mod(self.tmp, missing_model=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertIn("absent.kn5 : absent du mod, ignoré", output)
+
+    def test_suffixed_walls(self):
+        self.imported()
+        walls = self.report()["obstacles"]
+        mod = fixture.build_mod(self.tmp, suffixed_walls=True)
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        report = self.report()
+        self.assertEqual(report["droppedMeshKeys"], [])
+        self.assertEqual(report["obstacles"], 3 * walls)
+        names = {name for name, _, _ in world_nodes(glb_json(self.out / "fixture_ring.glb"))}
+        self.assertEqual(names, {"asphalt_visual"})
+
+    def test_decorative_ini_line(self):
+        # models_*.ini du mod Long Beach : ligne décorative (suite de tirets), tolérée par AC.
+        mod = fixture.build_mod(self.tmp)
+        models = mod / "models.ini"
+        models.write_text(models.read_text(encoding="utf-8") + "\n--------\n\n", encoding="utf-8")
+        code, output = self.run_tool(mod)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("ParsingError", output)
+
     def test_tire_follows_slope(self):
         self.imported(report=False)
         self.assertNotIn("tirePatchFollowsSlope", self.stage())

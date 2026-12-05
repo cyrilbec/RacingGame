@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Long Beach",
+  "route": "route.json",
+  "terrain": "terrain.bin",
+  "visual": "long_beach.glb",
+  "obstacles": "obstacles.json",
+  "preferEarlierTerrainTriangles": true,
+  "timing": {
+    "spawnStationMeters": 5,
+    "startStationMeters": 35.0,
+    "checkpointsMeters": [
+      1655.7547,
+      2737.3738
+    ],
+    "finishStationMeters": 3191.6416,
+    "gateHalfWidthMeters": 16,
+    "gateHalfHeightMeters": 4
+  },
+  "water": {
+    "map": "water.bin",
+    "halfWidthMeters": 12
+  },
+  "rubber": {
+    "map": "rubber.bin",
+    "halfWidthMeters": 12,
+    "depositPerJoule": 1.8650767E-06,
+    "marblesPerJoule": 1.8178417E-06
+  }
+}

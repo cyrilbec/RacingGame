@@ -176,7 +176,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 
 ## IA : pilote virtuel
 
-Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `imola_2024`, `sebring` et `daytona` ; seul Imola a des contrôles d’IA propres.
+Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `imola_2024`, `sebring`, `daytona` et `long_beach` ; seul Imola a des contrôles d’IA propres.
 
 - **Couloir** (`VerifyCorridors`) : ovale en boucle, limites à ±6 m (±0,6 m), pente nulle ; le gravier ne borne l’axe que hors de `DrivableMaterials`.
 - **Profil et tours** (`VerifyProfile`, `VerifyLaps`) : chaque package boucle l’ovale en 4 portes, à moins de 3 m de la ligne ; deux tours identiques donnent le même chrono ; rythme à 70 % au moins 3 % plus lent qu’à 85 % ; Porsche alourdie de 30 % au moins 2 % plus lente.

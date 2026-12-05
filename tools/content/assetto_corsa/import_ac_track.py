@@ -69,7 +69,9 @@ def to_iso(points):
 def read_ini(path):
     parser = configparser.RawConfigParser(strict=False, interpolation=None)
     parser.optionxform = str
-    parser.read(path, encoding="utf-8-sig")
+    # Lignes décoratives (suite de tirets) : tolérées par AC, refusées par configparser.
+    text = Path(path).read_text(encoding="utf-8-sig")
+    parser.read_string("\n".join(line for line in text.splitlines() if not re.fullmatch(r"\s*-+\s*", line)))
     return parser
 
 
@@ -131,7 +133,13 @@ def model_files(track_dir, models_ini, report, exclude=None):
             else:
                 kept.append((path, position))
         entries = kept
-    return [(path, position) for path, position in entries if path.exists()]
+    present = []
+    for path, position in entries:
+        if path.exists():
+            present.append((path, position))
+        else:
+            report.info(f"{path.name} : absent du mod, ignoré")
+    return present
 
 
 def load_surfaces(data_dir, overrides, report):
@@ -167,10 +175,19 @@ def classify(key, table, mapping, unknown):
     return [ASPHALT, 2] if friction >= 0.85 else [GRASS, 6]
 
 
-def keep_physical(name, table, mapping):
+def physical_key(name, table, mapping):
+    """Clé de surface d'un maillage physique (None s'il n'en est pas un)."""
     match = PHYSICAL_NAME.match(name)
-    return bool(match) and (match.group(1).upper() == "WALL" or match.group(1).upper() in table
-                            or match.group(1).upper() in mapping)
+    if not match:
+        return None
+    key = match.group(1).upper()
+    # Comme AC, un suffixe collé reste un mur (`1wallbarr_x`, `1WALLmp-x`), sauf clé déclarée.
+    return "WALL" if key.startswith("WALL") and key not in table and key not in mapping else key
+
+
+def keep_physical(name, table, mapping):
+    key = physical_key(name, table, mapping)
+    return key is not None and (key == "WALL" or key in table or key in mapping)
 
 
 def collect_geometry(models, table, mapping, report):
@@ -180,9 +197,9 @@ def collect_geometry(models, table, mapping, report):
 
     def keep(name):
         kept = keep_physical(name, table, mapping)
-        match = PHYSICAL_NAME.match(name)
-        if not kept and match:
-            dropped.add(match.group(1).upper())
+        key = physical_key(name, table, mapping)
+        if not kept and key:
+            dropped.add(key)
         return kept
 
     for path, offset in models:
@@ -196,7 +213,7 @@ def collect_geometry(models, table, mapping, report):
             if node.kind == 1 and node.name.startswith("AC_"):
                 markers[node.name.upper()] = to_iso(world[:3, 3] + np.array(offset))
             elif node.kind == 2 and node.positions is not None:
-                key = PHYSICAL_NAME.match(node.name).group(1).upper()
+                key = physical_key(node.name, table, mapping)
                 points = node.positions[node.indices].astype(np.float64) @ world[:3, :3].T + world[:3, 3] + offset
                 triangles = to_iso(points)
                 (walls if key == "WALL" else pieces).append((key, node.name, triangles))
