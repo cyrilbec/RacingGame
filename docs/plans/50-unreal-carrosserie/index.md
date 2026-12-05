@@ -42,6 +42,8 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 06 : normale des gouttes, vernis mouillé 0,02 et paillettes effacées à distance (FlakeSize 0,001) portés, non commités : branche locale `wip/plan50-prompt06-opus` ; décision attendue : (A) comparer à saleté égale et porter la saleté mouillée de Godot, (B) retirer « plus sombre » pour la peinture vernie, (C) assombrissement propre à Unreal.
 - Décision utilisateur (2026-12-05), prompt 06 : comparer pluie et sec à saleté égale et porter la saleté mouillée de Godot ; seules les zones sales doivent s'assombrir, rien n'est exigé sur le vernis propre.
 - Décision utilisateur (2026-12-05) : plus de suite headless complète ni de verify-quick, finalisation comprise ; contrôles ciblés seulement.
+- Prompt 06 : fait (66d0ef4) : saleté sèche et mouillée portées de Godot (aspect sec sale de p05 changé, à valider) ; toit pluie contre sec −32 % (Dirt 0,7), −49 % (Dirt 1) ; capot en vue rasante plus clair par reflet.
+- Prompt 06 : gouttes du film invisibles sous pluie uniforme, comme dans Godot ; planches p06r-{sec,pluie}-{d00,d07,d10} ; saleté sèche, capot sous pluie et film en roulant à juger en jeu.
 
 ## Prompts
 
@@ -50,5 +52,5 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - [Prompt 03 — Maîtres de matériaux par rôle](prompt-03.md) — Fait
 - [Prompt 04 — Re-parentage des matériaux de la voiture à l'import](prompt-04.md) — Fait — dépend de 02, 03 — essai en jeu
 - [Prompt 05 — État de surface : saleté, mouillé, poussière, incandescence](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Film d'eau de la carrosserie](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Film d'eau de la carrosserie](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06
