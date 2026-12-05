@@ -29,12 +29,14 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - Prompt 02 (retour d'essai, b5e7b62) : M_RgRain non éclairé, largeur 1 cm d'au moins 1,5 px, opacité 0,32 × √(largeur/dessinée), boîte de 30 m comme Godot (contrat : 40 m).
 - Prompt 02 (retour d'essai, f5ea7b8) : vue intérieure par rg_host_set_anchors (API C v5, 23 exports ; plan 55 en v6) ; vue `cockpit` de la planche voiture ; en Substrate translucide la couverture passe par SubstrateWeight.
 - Prompt 02 (retour d'essai, 769721e, 5fb98b0, f7ff2c1) : `visual.cabinLighting` porté (`CabinAmbient`/`CabinReflection`, rg_vehicle_visual_info 344 octets), matériaux d'habitacle sans rôle en M_RgCarTrim, pièces d'habitacle sèches sous la pluie (écart : Godot les mouille).
+- Prompt 03 : fait (c8c68cd) : ARacingSpray ; arc et jet = 3/7 et 4/7 du nombre « Gerbes », translucide éclairé en volume ; capture-track-render.ps1 -Spray <kg/s> force débits et bouffées à une vitesse fictive de 30 m/s (écart : le prompt ne prévoyait que le débit).
+- Prompt 03 : écarts : aucune eau dessinée dans la boîte de carrosserie en vue intérieure ; brume à densité décroissante à bord bruité au lieu d'une corde de sphère.
 
 ## Prompts
 
 - [Prompt 01 — Bassin de particules sans état](prompt-01.md) — Fait
 - [Prompt 02 — Gouttes de pluie](prompt-02.md) — Fait — dépend de 01 — essai en jeu
-- [Prompt 03 — Gerbes et brume](prompt-03.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 03 — Gerbes et brume](prompt-03.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 04 — Émissions des pneus](prompt-04.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 05 — Balais d'essuie-glace](prompt-05.md) — À faire — essai en jeu
 - [Prompt 06 — Gouttes sur le pare-brise](prompt-06.md) — À faire — dépend de 05 — essai en jeu
