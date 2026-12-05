@@ -11,4 +11,6 @@ namespace RacingRender
 	int32 CurrentQuality();
 	/** Mirage de chaleur admis par le prereglage (contrat-qualite.md : Haut et Ultra). */
 	bool MirageAllowed();
+	/** Densité des brins d'herbe, en multiple de celle de Godot (contrat-sols.md, « Herbe » ; 0 : aucun brin). */
+	float GrassDensity();
 }
