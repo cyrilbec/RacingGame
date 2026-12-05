@@ -24,11 +24,13 @@ Objectif : sur un lot de Sebring (stations 980 à 1220 m), des vibreurs à dents
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : capture Sebring réparée (cause : avertissement stderr fatal sous PS 5.1, Godot appelé en `Continue`). Vues `lot-vibreur`, `lot-pneus`, `lot-glissiere` ajoutées avec `"gpu": true`.
+- Prompt 01 : référence 3440×1440, 2e exécution : lot-vibreur 12.77 ms, lot-pneus 20.34 ms, lot-glissiere 12.88 ms ; la 1re exécution est plus lente (réchauffement), à ignorer. Mesurer au moins deux fois.
+- Un worktree neuf demande un import Godot (`Godot --headless --import`) avant la capture.
 
 ## Prompts
 
-- [Prompt 01 — Capture Sebring réparée et mesure de référence](prompt-01.md) — À faire
+- [Prompt 01 — Capture Sebring réparée et mesure de référence](prompt-01.md) — Fait
 - [Prompt 02 — Champ de dents : profil, lecture et chargement](prompt-02.md) — À faire
 - [Prompt 03 — Dents dans le solveur](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Relevé des vibreurs du lot](prompt-04.md) — À faire — dépend de 02
