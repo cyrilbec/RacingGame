@@ -55,6 +55,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 29 : `hotel_t7` posé (5 558 triangles retirés, relevé exact), 9 palmiers, dallage d'entrée ; gpu_ms `hotel` 16,40 (≤ 16,7) ; `verify_trackside.gd` et `verify-vegetation.ps1` PASS sur les 4 circuits. Réserve : à 150 m, les arcades de l'original sont perdues. Essais en jeu restants : hôtel en approche de l'épingle, transitions 150 et 400 m, dallage et palmiers, vitres sous la pluie.
 - Prompt 29 à voir : `architecture` échoue sur la taille de fichiers (préexistant).
 - Prompt 16 validé par l'utilisateur (hôtel au-dessus de 16,7 ms accepté pour l'instant ; essai en jeu à suivre) : captures `sf-mi` et `sf-mi-mouille` produites (3440×1440, Haut). gpu_ms sec : tour12 11,87, paddock 11,38, public 11,44, hôtel 16,61 ; mouillé : tour11 15,69, hôtel 17,33 (au-dessus de 16,7). Avis de l'utilisateur attendu sur les captures et essai en jeu (992 GT3 R, Sebring : vibreurs, béton, hôtel, pneus, herbe, pluie).
+- Prompt 21 : `saw_palmetto` (1,56–1,72 m, 5 718 triangles LOD0) et `scrub` (2,18–2,37 m, 4 957 triangles) ajoutés à `species.json` ; `verify-vegetation.ps1` PASS sur les 4 circuits. Écart : buisson à 2,2 m, au-dessus de la cible 1,6–2 m, non vérifié faute de photo de buisson.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -81,7 +82,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 18 — Bibliothèque d'ambiance](prompt-18.md) — À faire — dépend de 16
 - [Prompt 19 — Placement : camping, postes et panneaux](prompt-19.md) — À faire — dépend de 18
 - [Prompt 20 — Public et commissaires](prompt-20.md) — À faire — dépend de 19 — essai en jeu
-- [Prompt 21 — Palmier nain et buissons](prompt-21.md) — À faire — dépend de 01
+- [Prompt 21 — Palmier nain et buissons](prompt-21.md) — Fait — dépend de 01
 - [Prompt 22 — Pin des marais](prompt-22.md) — À faire — dépend de 01
 - [Prompt 23 — Paysage : sous-bois et horizon](prompt-23.md) — À faire — dépend de 16, 21, 22
 - [Prompt 24 — Lumière et ombres de contact](prompt-24.md) — À faire — dépend de 17, 20, 23
