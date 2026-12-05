@@ -78,7 +78,7 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 
 ## Réglages d'ambiance du circuit (clé `look`)
 
-`StageLook.Load` lit la clé facultative `look` de `materials_look.json` (`exposure` 0,5 à 3, `ssaoIntensity` 0 à 4, `contactShadows` 0 à 1) ; `StageLook.Apply` l'applique à l'environnement après `RenderQualitySettings.Apply`. Godot 4 n'a pas d'ombres de contact natives : `contactShadows` est simulé par les réglages SSAO. Absente : rien ne change. Sebring : exposition 0,95, SSAO 1,2 (pixels à 255 du ciel 7,59 % → 4,46 %, sec, 3440×1440). Essai en jeu restant : exposition à l'œil, ombres sous véhicules et pneus.
+`StageLook.Load` lit la clé facultative `look` de `materials_look.json` (`exposure` 0,5 à 3, `ssaoIntensity` 0 à 4, `contactShadows` 0 à 1, `shadowAtlasHaut` 4096 à 8192 : atlas des ombres du soleil en Haut seul, Long Beach 4096) ; `StageLook.Apply` l'applique à l'environnement après `RenderQualitySettings.Apply`. Godot 4 n'a pas d'ombres de contact natives : `contactShadows` est simulé par les réglages SSAO. Absente : rien ne change. Sebring : exposition 0,95, SSAO 1,2 (pixels à 255 du ciel 7,59 % → 4,46 %, sec, 3440×1440). Essai en jeu restant : exposition à l'œil, ombres sous véhicules et pneus.
 
 ## Clés de circuit en ville (Long Beach)
 
@@ -88,6 +88,7 @@ Toutes sont des clés facultatives de `stages/<id>/materials_look.json` ; absent
 - `walls` (`match`, `posters`, `albedoMax`, `jointSpacing`, `top`, `wear` ; `StageMaterials.Walls.cs`) : blocs, joints et traces des murs béton, actifs dès Haut ; `posters` filtrés en anisotropie.
 - `multilayer` (par matériau : `replaceBase`, `layerTile`, `detailStrength`, `roughness`) : priment sur `materials.json`.
 - `vegetation.alphaFloor` (0 à 0,45 ; `VegetationField`) : alpha sous lequel feuillage et imposteurs sont effacés.
+- `vegetation.haut` (`VegetationField.Look.cs`, préréglage Haut seul) : `lodMeters` (fin des niveaux LOD0, LOD1, LOD2 en m) et `shadowLod` (dernier niveau à ombre, 0 à 2). Long Beach : 25, 70, 180 et 1, pour le budget de 16,7 ms.
 - `water` (`match`, `kind` `sea`, `pool` ou `fountain`) et `fountainJets` (`at`, `height`, `lean`) : `StageMaterials.Water.cs`, `UrbanWater.gdshader`. Journal : `EAU <id> surfaces=n`.
 - `underpasses` (`station`, `center`, `forward`, `length`, `width`, `ceiling`, `skew`, `ambient`), `lights` (`position`, `color`, `range`, `energy`) et `underpassCasters` (expression de matériaux) : sondes intérieures dès Moyen, lampes sans ombre, ombres double face, aucune goutte sous les ouvrages (16 au plus). Journal : `PASSAGES <id> passages=n`.
 - Rubans de chaussée `manhole` (plaque ronde ou grille) et `crosswalk` (peinture usée), en plus de `joint`, `patch`, `stain` et `skid` (`RoadRibbons`).

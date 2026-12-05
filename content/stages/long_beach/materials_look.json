@@ -19,9 +19,9 @@
   "opaque": "^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|FirestoneFront\\.003|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|KingTaco|front_Firestone|front_Toyota|Firestone|Forza_sIGN|tamiya|Kingface|motorracing|GEHL_front|SIGN_LB_Barriers_BToyota_front_Toyota|tecate|toyota|TecateFront\\.008|SIGN_LB_Barriers_base_KingTaco_sign_lb_barriers_king_taco_diff)$",
   "walls": {"match": "^(BARR_variaton[1-5]|clean)$", "posters": "^BARR_(Plastic|PlasticLong|LB_Black)", "albedoMax": 0.46, "jointSpacing": 3.0, "top": 1.05, "wear": 1.0},
   "streaks": {"strength": 0.22, "match": "^(BARR_variaton[1-5]|clean|Concrete_wall)$"},
-  "look": {"exposure": 0.95},
+  "look": {"exposure": 0.95, "shadowAtlasHaut": 4096},
   "grass": {"style": 2, "tint": 0.3},
-  "vegetation": {"alphaFloor": 0.25},
+  "vegetation": {"alphaFloor": 0.25, "haut": {"lodMeters": [25, 70, 180], "shadowLod": 1}},
   "multilayer": {
     "ac_ml_1": {"layerTile": [3.0, 3.0, 3.0, 3.0], "detailStrength": 1.6},
     "ac_ml_5": {"replaceBase": true},

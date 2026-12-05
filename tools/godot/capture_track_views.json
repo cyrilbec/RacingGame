@@ -454,6 +454,124 @@
       "height": 1.8,
       "lookAhead": 40,
       "pitchDeg": 0
+    },
+    {
+      "name": "tour01",
+      "station": 150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour02",
+      "station": 460,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour03",
+      "station": 770,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour04",
+      "station": 1080,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour05",
+      "station": 1390,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour06",
+      "station": 1700,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour07",
+      "station": 2010,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour08",
+      "station": 2320,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour09",
+      "station": 2630,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour10",
+      "station": 2940,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tribunes",
+      "station": 2950,
+      "offset": 0,
+      "height": 2,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "marina",
+      "station": 150,
+      "offset": 0,
+      "height": 8,
+      "lookAhead": 40,
+      "pitchDeg": -3,
+      "yawDeg": -110,
+      "gpu": true
+    },
+    {
+      "name": "facades",
+      "station": 1000,
+      "offset": 0,
+      "height": 3,
+      "lookAhead": 40,
+      "pitchDeg": 5,
+      "gpu": true
     }
   ],
   "road_atlanta": [
