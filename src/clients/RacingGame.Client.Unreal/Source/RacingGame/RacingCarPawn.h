@@ -125,6 +125,9 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
+	/** Pivot du volant (Vehicle.steering_wheel) et sa rotation de repos, sauvegardée à la construction ; nul si absent. */
+	UPROPERTY() TObjectPtr<USceneComponent> SteeringWheelNode;
+	FQuat SteeringWheelRest = FQuat::Identity;
 	UPROPERTY() TObjectPtr<URacingMirrors> Mirrors;
 	UPROPERTY() TObjectPtr<URacingDashboard> Dashboard;
 	/** Dégâts visibles (cibles dmg_<zone>, pièces détachables) ; nul si le véhicule n'a pas de zones de dégâts. */

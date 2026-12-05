@@ -312,6 +312,19 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
 	}
 	WaterFilm.Create(this);
+	// Volant (Vehicle.steering_wheel) : le nœud du modèle est le pivot, sa rotation locale de repos est conservée.
+	SteeringWheelNode = nullptr;
+	SteeringWheelRest = FQuat::Identity;
+	if (Vehicle.steering_wheel && *Vehicle.steering_wheel)
+	{
+		const auto Found = Nodes.find(Key(UTF8_TO_TCHAR(Vehicle.steering_wheel)));
+		if (Found != Nodes.end() && Found->second.Component)
+		{
+			SteeringWheelNode = Found->second.Component;
+			SteeringWheelRest = Found->second.Local.GetRotation();
+		}
+		else UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : noeud '%s' absent de nodes.json"), UTF8_TO_TCHAR(Vehicle.steering_wheel));
+	}
 	if (VisualInfo)
 	{
 		Mirrors = NewObject<URacingMirrors>(this, TEXT("Mirrors"));
@@ -707,6 +720,14 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 			SpinRad[i] = FMath::Fmod(SpinRad[i] + Wheel.angular_speed_rad_per_sec * SpinDt, static_cast<float>(UE_TWO_PI));
 			Spin[i]->SetRelativeRotation(FQuat(FVector(0, 1, 0), SpinRad[i]));
 		}
+	}
+
+	// Volant : repos * rotation autour de l'axe +Z du pivot Godot (vers le conducteur), soit -X du modèle importé ; la conversion
+	// Godot -> Unreal est une symétrie (déterminant -1), le sens s'inverse comme pour la rotation des roues : axe +X, angle publié.
+	if (SteeringWheelNode)
+	{
+		const float WheelAngle = IsFinite(View.inputs.steering_wheel_radians) ? View.inputs.steering_wheel_radians : 0.f;
+		SteeringWheelNode->SetRelativeRotation(SteeringWheelRest * FQuat(FVector(1, 0, 0), WheelAngle));
 	}
 
 	Wipers.Present(View.wipers);

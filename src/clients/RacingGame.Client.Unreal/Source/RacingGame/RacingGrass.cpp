@@ -12,8 +12,8 @@
 namespace
 {
 	// Constantes de GrassBlades.cs.
-	constexpr float ChunkMeters = 6.f, RadiusMeters = 45.f, ReleaseMarginMeters = 3.f, ShadowMeters = 5.f;
-	constexpr float FullDensityMeters = 9.f, ThinDensityMeters = 40.f, FarDensity = 0.25f;
+	constexpr float ChunkMeters = 6.f, RadiusMeters = 90.f, ReleaseMarginMeters = 3.f, ShadowMeters = 5.f;
+	constexpr float FullDensityMeters = 9.f, ThinDensityMeters = 80.f, FarDensity = 0.25f;
 	constexpr int32 GodotPointsPerSide = 48;   // 64 touffes/m² à la densité 1
 	constexpr int32 ChunksPerFrame = 3, JumpChunks = 24;
 	constexpr float MinUpNormal = 0.5f;

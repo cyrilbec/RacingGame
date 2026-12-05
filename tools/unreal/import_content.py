@@ -466,6 +466,45 @@ def invisible_mesh(doc, mesh_index):
 NODES_FORMAT = 2  # lu par prepare.ps1 : un nodes.json plus ancien est à réimporter
 
 
+def vehicle_static_meshes(vehicle):
+    """Maillages statiques du dossier de la voiture (jamais ceux d'une piste)."""
+    meshes = []
+    for path in unreal.EditorAssetLibrary.list_assets(f"/Game/Imported/Vehicles/{vehicle}", recursive=True, include_folder=False):
+        mesh = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(mesh, unreal.StaticMesh):
+            meshes.append(mesh)
+    return meshes
+
+
+def configure_vehicle_meshes(vehicle):
+    """Nanite seulement pour les maillages entièrement opaques (vitres et optiques translucides : hors Nanite) et 32 cartes Lumen."""
+    meshes = vehicle_static_meshes(vehicle)
+    for mesh in meshes:
+        configure_stage_mesh(mesh)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    return meshes
+
+
+def log_vehicle_lods(vehicle, meshes, doc):
+    """RG_IMPORT voiture_lod : Nanite et hors Nanite comptés à part.
+
+    Pour un maillage Nanite, get_num_triangles(0) rend le repli (non la géométrie) : il est compté à part (repli_nanite).
+    La géométrie réelle est celle du GLB (gltf_triangles) ; triangles_hors_nanite est la géométrie LOD0 réelle des maillages hors Nanite."""
+    nanite, other = [], []
+    for mesh in meshes:
+        enabled = mesh.get_editor_property("nanite_settings").get_editor_property("enabled")
+        (nanite if enabled else other).append(mesh)
+    fallback = sum(m.get_num_triangles(0) for m in nanite)
+    real_other = sum(m.get_num_triangles(0) for m in other)
+    lods = max((m.get_num_lods() for m in meshes), default=0)
+    accessors = doc.get("accessors", [])
+    gltf = sum(accessors[p["indices"]]["count"] // 3 for mesh in doc.get("meshes", []) for p in mesh["primitives"]
+               if "indices" in p and p.get("mode", 4) == 4)
+    log(f"RG_IMPORT voiture_lod {vehicle} : maillages={len(meshes)} nanite={len(nanite)} sans_nanite={len(other)} "
+        f"niveaux_max={lods} triangles_hors_nanite_lod0={real_other} repli_nanite_lod0={fallback} (repli, pas la géométrie réelle) "
+        f"gltf_triangles={gltf}")
+
+
 def write_nodes(vehicle, glb, damage):
     """Manifeste nodes.json lu dans le GLB : repère glTF (x, y, z) m -> Unreal 100*(-z, x, y) cm.
 
@@ -670,6 +709,8 @@ def main():
         import_glb(car, f"/Game/Imported/Vehicles/{vehicle}", object_pipelines())
         out, doc = write_nodes(vehicle, car, import_damage_meshes(vehicle, car))
         reparent_car_materials(vehicle, doc)
+        # Après le changement de parents : le mode de mélange décide de Nanite (translucides hors Nanite, 32 cartes Lumen).
+        log_vehicle_lods(vehicle, configure_vehicle_meshes(vehicle), doc)
         voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc)}
     # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
