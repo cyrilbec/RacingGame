@@ -46,6 +46,8 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Ni suite headless complète ni `verify-quick`, même en finalisation (consigne utilisateur).
 - Amplitude des joints (Δ 4 mm, relâchement 2 m) : hypothèse réglable, les cotes réelles sont inconnues.
 
+- 2026-12-05 : ajout de l'hôtel de l'épingle (demande de l'utilisateur), prompts 28 et 29 avant le point de mi-plan : le prompt 14 n'en aurait changé que les matériaux, et le bâtiment (environ 5 600 triangles pour 62 × 108 × 19 m) a besoin de géométrie. Fidélité à l'hôtel réel ; remplacement par un objet de bibliothèque (`glb_edit` n'ajoute pas de matériau) ; original gardé si le nouveau n'est pas meilleur.
+
 ## Après le merge
 
 - Dans le dépôt principal : `./tools/content/build-trackside.ps1 -Stage sebring -Store`, puis `sync-assets.ps1 -Collect` pour les GLB de bibliothèque et de végétation.

@@ -22,4 +22,4 @@ Regarder les images, les décrire en une phrase par défaut restant ; trois ité
 
 ## Vues (créées au prompt 02)
 
-`tour01` à `tour12` (stations 250 puis tous les 487 m, `gpu: true`), `beton-ligne`, `beton-virage` (dernier virage), `paddock`, `public`, `horizon` ; vues existantes gardées. `public`, `paddock` aussi `gpu: true`.
+`tour01` à `tour12` (stations 250 puis tous les 487 m, `gpu: true`), `beton-ligne`, `beton-virage` (dernier virage), `paddock`, `public`, `horizon` ; vues existantes gardées. `public`, `paddock` aussi `gpu: true`. `hotel` (`gpu: true`) : hôtel vu depuis l'approche de l'épingle (station environ 1960).

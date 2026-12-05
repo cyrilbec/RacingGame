@@ -24,6 +24,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [contrat-dalles.md](contrat-dalles.md) : joints béton, formules, valeurs, API, relevé.
 - [contrat-rubans.md](contrat-rubans.md) : `ribbons.json` et son rendu.
 - [contrat-materiaux.md](contrat-materiaux.md) : clés d'aspect par circuit.
+- [contrat-hotel.md](contrat-hotel.md) : hôtel de l'épingle, objet et remplacement.
 
 ## Acquis
 
@@ -46,7 +47,9 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 13 — Sols de bord de piste et herbe](prompt-13.md) — À faire — dépend de 01, 04
 - [Prompt 14 — Familles de matériaux dès Haut](prompt-14.md) — À faire — dépend de 07
 - [Prompt 15 — Pont, stands et murs](prompt-15.md) — À faire — dépend de 01, 14
-- [Prompt 16 — Point visuel de mi-plan](prompt-16.md) — À faire — dépend de 03, 06, 10, 12, 13, 15 — essai en jeu
+- [Prompt 28 — Hôtel de l'épingle : relevé et modèle](prompt-28.md) — À faire — dépend de 01
+- [Prompt 29 — Hôtel de l'épingle : pose et abords](prompt-29.md) — À faire — dépend de 06, 14, 28 — essai en jeu
+- [Prompt 16 — Point visuel de mi-plan](prompt-16.md) — À faire — dépend de 03, 06, 10, 12, 13, 15, 29 — essai en jeu
 - [Prompt 17 — Véhicules du paddock](prompt-17.md) — À faire — dépend de 16
 - [Prompt 18 — Bibliothèque d'ambiance](prompt-18.md) — À faire — dépend de 16
 - [Prompt 19 — Placement : camping, postes et panneaux](prompt-19.md) — À faire — dépend de 18
