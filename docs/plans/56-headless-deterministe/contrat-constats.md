@@ -15,7 +15,7 @@ Noms relatifs à `src/RacingGame.Physics.Headless/`.
 - `SimulationFaultScenarios` exige un couple nul en moins de 35 ms réels et ne figure pas parmi les `RunIsolated` : candidat à l'instabilité sous charge.
 - Mesurent aussi du temps, vérifier si le verdict en dépend : `AdversairesScenarios`, `AeroScenarios`, `ChassisContactScenarios`, `SuspensionIntegrationScenarios`, `TireEmissionScenarios`, `SolverFingerprintScenarios.Measure`, `DynamicsScenarios`.
 - Attentes réelles (`Thread.Sleep`, échéances `DateTime.UtcNow`) : `RealtimeLoopScenarios`, `ControlsHostScenarios`, `FfbProcessorCatalogScenarios`, `CabinVibrationScenarios`, `DirectInputRuntimeScenarios`, `NativeHostScenarios*`, `GameHostScenarios`, `FrontiereClientScenarios`, `FrontiereEntreesScenarios`, `FrontiereGommeScenarios` (jusqu'à 60 s), `InputFrontierScenarios`, `RecordingScenarios`, `LinkScenarios`, `PauseScenarios`.
-- `FfbRateScenarios` et d'autres horodatent avec `Stopwatch.GetTimestamp` ; d'autres fabriquent déjà des horodatages virtuels (`FfbMeter`, `FfbPurityScenarios`) : modèle à généraliser.
+- `FfbRateScenarios` et d'autres horodatent avec `Stopwatch.GetTimestamp` ; d'autres fabriquent déjà des horodatages virtuels (`FfbMeter`, fichier `FfbPurityScenarios.cs` de la classe `FfbPhysicsScenarios`) : modèle à généraliser.
 
 ## Dépendance à l'environnement
 

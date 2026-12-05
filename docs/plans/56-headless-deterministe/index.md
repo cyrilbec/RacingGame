@@ -1,28 +1,47 @@
 # Chantier « headless déterministe » — index
 
-Orchestrateur : aucun (un agent unique et autonome exécute le seul prompt et délègue à sa guise)
+Orchestrateur : Haiku, thinking low
 
-Objectif : à commit identique, la suite headless rend les mêmes verdicts sur toute machine et sous toute charge, et va nettement plus vite.
+Objectif : à commit identique, la suite headless rend les mêmes verdicts et empreintes sur toute machine et sous toute charge, en une commande parallèle au moins deux fois plus rapide (objectif trois).
 
-## Prompt de lancement (à coller dans une nouvelle session Opus, effort high, ouverte sur le worktree RacingGame-headless)
+## Prompt de lancement (à coller dans une nouvelle session)
 
-> Lis docs/plans/56-headless-deterministe/index.md puis exécute prompt-01.md en autonomie complète, jusqu'à ses critères de sortie.
+> /launch-plan 56-headless-deterministe
 
 ## Règles communes
 
 - Tout le travail dans `C:\Projets\RacingGame-headless` (branche `feature/headless-deterministe`), par chemins absolus ; aucun push, aucun merge.
-- Les règles du projet sur les tests peuvent évoluer, dans les limites de `contrat-objectifs.md` ; elles l'emportent sur `AGENTS.md` pour ce chantier.
-- Sous-agents autorisés ; commits intermédiaires à chemins explicites.
+- `contrat-objectifs.md` (garde-fous, décisions préautorisées) l'emporte sur `AGENTS.md` pour ce chantier.
+- Aucune mesure de durée pendant qu'un autre processus lourd tourne ; un seul build à la fois : prompts séquentiels (`Program.cs` partagé), aucun n'est parallélisable.
+- Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; les prompts 06 (durées), 08 (`verify-quick -HeadlessOnly`) et 09 (preuve) lancent des passes complètes ; le prompt 11 lance tout.
 
 ## Contrats figés
 
-- [contrat-objectifs.md](contrat-objectifs.md) : définition, critères de sortie, garde-fous, décisions préautorisées.
-- [contrat-constats.md](contrat-constats.md) : relevés de départ dans le code, à vérifier.
+- [contrat-objectifs.md](contrat-objectifs.md) : définition, critères de sortie, preuve, garde-fous, décisions préautorisées.
+- [contrat-constats.md](contrat-constats.md) : relevés de départ (historique du prompt 01).
+- [contrat-lanceur.md](contrat-lanceur.md) : registre, commandes, variables `RG_*`, sorties, empreintes, lignes `~`.
+- [contrat-temps-virtuel.md](contrat-temps-virtuel.md) : points d'injection, `VirtualClock`, `SteppingClock`, recettes, pièges.
+- [contrat-audit.md](contrat-audit.md) : action par fichier pour les prompts 02 à 06, contrôles les plus longs.
+- [contrat-garde.md](contrat-garde.md) : contrôle « architecture : déterminisme ».
+- [contrat-outils.md](contrat-outils.md) : `verify.ps1`, `verify-quick.ps1`, `rg-only-from-diff.ps1`, `compare-headless.ps1`, `headless-proof.ps1`.
+- [contrat-regles.md](contrat-regles.md) : textes des règles et des documents.
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : lanceur `SuiteRunner` (un processus par contrôle, `RG_JOBS`/`RG_ORDER`/`RG_RESULTS`/`RG_CULTURE`, empreintes, `--bench`, `--run-check`), registre `CheckRegistry` (`Run`/`RunTuned`/`Bench`), `HeadlessEnvironment` (`Apply`, `Guard`, `Until`) ; suite complète 204,4 s (référence séquentielle 950,4 s ; répartition de `verify.ps1` 187,7 s sans le chrono d'Imola), 421 bloquants + 11 au banc, 7 échecs préexistants inchangés.
+- Prompt 01 : horloges `VirtualClock`, `SteppingClock` ; injection `RealtimeLoopOptions.Clock`, `RealtimePhysicsLoop.IsParked`, `PhysicsSession.Clock`, `ConfiguredDriver.Clock`, `OptimalLapOptions.Clock`, `IDeadlineWaiter` ; `RealtimeLoopScenarios` et `OptimalLapScenarios` en temps virtuel, empreintes identiques en ordre mélangé et en `fr-FR`.
+- Prompt 01 : `RG_SHARD` n'existe plus : `tools/verify.ps1` (donc `verify-quick.ps1`) est inutilisable jusqu'au prompt 08, placé en tête pour cette raison ; passes de référence au repos n° 2 et sous charge non faites (remplacées par la preuve).
 
 ## Prompts
 
-- [Prompt 01 — Suite headless déterministe et efficiente](prompt-01.md) — À faire
+- [Prompt 01 — Référence, audit, conception, lanceur et premiers contrôles en temps virtuel](prompt-01.md) — Fait
+- [Prompt 08 — Scripts : validation, comparaison, preuve](prompt-08.md) — À faire — dépend de 01
+- [Prompt 02 — Temps virtuel : boucle, FFB, pilote](prompt-02.md) — À faire — dépend de 08
+- [Prompt 03 — Temps virtuel : hôte et frontière](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Efficacité : chemin critique et réglages du lanceur](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — À faire — dépend de 05
+- [Prompt 09 — Preuve de déterminisme et corrections](prompt-09.md) — À faire — dépend de 06, 07
+- [Prompt 10 — Règles et documentation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — Finalisation : suite, preuve, validation complète](prompt-11.md) — À faire — dépend de 10
