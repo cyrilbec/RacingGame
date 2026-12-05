@@ -35,13 +35,15 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Prompt 08 : preuve rapide (`artifacts/headless-proof/20261205-061100/`) : repos 151 et 148 s, charge 303 s, mélange 179 s ; mêmes 27 libellés en écart d'empreinte (solveur, calibrage réel, adversaires, émissions coût, pare-brise, cinématique, natif, hôte et frontière, enregistrement, aéro active, température pneu, vibrations habitacle) ; `pare-brise simulé : budget` échoue sous charge (prompts 05 et 09).
 - Prompt 02 : boucle, FFB et pilote en temps virtuel ; les trois « temps réel : zéro allocation » sont bloquants, stables à 0 ; `RealtimeAllocationScenarios.WaitWorkerTicks` attend N traitements du travailleur FFB ; boucle qui peut tomber : `clock.RunUntil(date, waiters: 0)` puis `Until(PublishedBatches ou HasFailed)`.
 - Prompt 02 : pour le prompt 05, passer en `~` les lignes µs/pas de `SteeringRackScenarios.cs` (vers l. 190, absente de l'audit) et `SuspensionIntegrationScenarios.cs` (vers l. 436) : seuls écarts d'empreinte du filtre.
+- Prompt 03 : `SteppedHost` (`VirtualClock.cs` : `LoopOptions`, `Start(host)` à libérer avant l'hôte, `Image`, `Advance`) ; `PauseScenarios.Rig` pas à pas (`Frames`, `Frame(ref view, dt)`) ; télémétrie 20 Hz et nom des tours enregistrés lus sur l'horloge de la boucle ; 65 contrôles à empreintes stables, durée cumulée 227 s vers 152 s.
+- Prompt 03 : pour le prompt 04, passer `ControlsHostScenarios` (`TelemetrieFfb`, `Presentation`, encore `host.Tick` + `Sleep`) à `rig.Frame` ; `host : gamehost` en échec préexistant (`LinkEndpoint.cs`), à signaler aux prompts 09 et 11.
 
 ## Prompts
 
 - [Prompt 01 — Référence, audit, conception, lanceur et premiers contrôles en temps virtuel](prompt-01.md) — Fait
 - [Prompt 08 — Scripts : validation, comparaison, preuve](prompt-08.md) — Fait — dépend de 01
 - [Prompt 02 — Temps virtuel : boucle, FFB, pilote](prompt-02.md) — Fait — dépend de 08
-- [Prompt 03 — Temps virtuel : hôte et frontière](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Temps virtuel : hôte et frontière](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Efficacité : chemin critique et réglages du lanceur](prompt-06.md) — À faire — dépend de 05
