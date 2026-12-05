@@ -48,6 +48,8 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Décision utilisateur (2026-12-05) : plus de suite headless complète ni de verify-quick, finalisation comprise ; contrôles ciblés seulement.
 - Prompt 06 : fait (3335b37) : spéculaire de route importée 0,5 (réimporter le contenu), spéculaire du décalque corrigée pour Substrate (SubstrateSpecular, absent du contrat) ; test.ps1 13/13 ; planche p06 960×540, critères de la décision atteints, aspect humide et gomme à juger en jeu.
 - Prompt 06 : showflag.decals 0 ne fait pas un témoin : renommer M_RgRoadColor.uasset le temps de la planche (erreur « materiau absent » attendue).
+- Prompt 07 : fait (f7394dc) : RgRipples, RgImpacts, RgRunoff, M_RgRoadNormal ; test.ps1 14/14 ; gpu_ms mouille 1536×864 : Moyen 5,24, Haut 6,12 (témoin sans effets 6,30), Ultra 14,18 (médiane 13,28).
+- Prompt 07 : en bureau à distance, passer -Resolution 1536x864 (sinon echecs=9 au journal malgré code 0) ; à juger en jeu : stries sur vibreurs, arête et hachures au loin sur depart, animation.
 
 ## Prompts
 
@@ -57,7 +59,7 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - [Prompt 04 — Calque de route : blocs et décalque de diagnostic](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Gomme et eau : portage des formules et décalques](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Pluie vivante : anneaux, impacts, ruissellement](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 07 — Pluie vivante : anneaux, impacts, ruissellement](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Traces de pneus](prompt-08.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 09 — Reflets de l'eau stagnante](prompt-09.md) — À faire — dépend de 07
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 08, 09
