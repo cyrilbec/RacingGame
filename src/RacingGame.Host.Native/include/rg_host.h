@@ -198,6 +198,12 @@ typedef struct rg_vehicle_visual_info {
     const char* rain_light_node;
     int32_t rain_light_blink;
     float rain_light_hz;
+    /* CabinLightingInfo (visual.cabinLighting) ; champs ajoutes en fin : lire seulement si struct_size les couvre. */
+    int32_t cabin_lighting;                  /* 0 = section absente ou desactivee (champs suivants nuls) */
+    float cabin_center_from_eye_m[3];        /* repere de l'oeil, comme Godot : X droite, Y haut, Z arriere */
+    float cabin_size_m[3];
+    float cabin_ambient_rgb[3];              /* couleur ambiante 0 a 1 (sRGB, comme le manifeste) */
+    float cabin_ambient_energy, cabin_reflection_intensity;
 } rg_vehicle_visual_info;
 
 #if INTPTR_MAX == INT64_MAX
@@ -223,11 +229,11 @@ _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_ove
 #  ifdef __cplusplus
 static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-static_assert(sizeof(rg_vehicle_visual_info) == 296, "rg_vehicle_visual_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 344, "rg_vehicle_visual_info");
 #  else
 _Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 _Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-_Static_assert(sizeof(rg_vehicle_visual_info) == 296, "rg_vehicle_visual_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 344, "rg_vehicle_visual_info");
 #  endif
 #endif
 

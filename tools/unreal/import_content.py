@@ -373,6 +373,37 @@ CAR_TEXTURE_SLOTS = {
 }
 
 
+def cabin_only_materials(doc, visual, roles):
+    """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de visual.nodes.cabin (dernier segment du chemin
+    de model.tscn = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
+    nodes = doc.get("nodes", [])
+    paths = (visual.get("nodes") or {}).get("cabin") or []
+    names = {p.rsplit("/", 1)[-1] for p in paths}
+    inside = set()
+    stack = [i for i, n in enumerate(nodes) if n.get("name") in names]
+    while stack:
+        i = stack.pop()
+        if i in inside:
+            continue
+        inside.add(i)
+        stack.extend(nodes[i].get("children", []))
+    used_in, used_out = set(), set()
+    for i, n in enumerate(nodes):
+        if "mesh" not in n:
+            continue
+        for primitive in doc["meshes"][n["mesh"]].get("primitives", []):
+            if "material" in primitive:
+                (used_in if i in inside else used_out).add(primitive["material"])
+    assigned = {name for names_ in roles.values() for name in names_}
+    result = []
+    for index in sorted(used_in - used_out):
+        material = doc["materials"][index]
+        name = material.get("name")
+        if name and name not in assigned and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+            result.append(name)
+    return result
+
+
 def reparent_car_materials(vehicle, doc):
     """Instances de la voiture (vehicle.json, visual.materials) : parent = maître du rôle ; textures et couleurs glTF reprises.
 
@@ -387,7 +418,14 @@ def reparent_car_materials(vehicle, doc):
             textures[package.rsplit("/", 1)[1]] = unreal.EditorAssetLibrary.load_asset(package)
     materials = {m.get("name"): m for m in doc.get("materials", [])}
     with open(os.path.join(CONTENT, "vehicles", vehicle, "vehicle.json"), encoding="utf-8") as f:
-        roles = json.load(f)["visual"]["materials"]
+        visual = json.load(f)["visual"]
+    roles = dict(visual["materials"])
+    cabin = cabin_only_materials(doc, visual, roles)
+    if cabin:
+        # Pièces d'habitacle hors rôle : maître générique glTF (garniture), sinon le matériau importé reste sans texture ni
+        # ambiance d'habitacle (CabinAmbient, ARacingCarPawn::CreateSurfaceMaterials).
+        roles["trim"] = list(roles.get("trim", [])) + cabin
+    log(f"voiture habitacle hors role={len(cabin)} : {','.join(cabin) or 'aucun'}")
     mel = unreal.MaterialEditingLibrary
     for role, names in roles.items():
         master = unreal.EditorAssetLibrary.load_asset(f"/Game/Generated/Materials/Car/{CAR_MASTERS[role]}")

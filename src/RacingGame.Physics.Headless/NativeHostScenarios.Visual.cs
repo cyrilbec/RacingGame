@@ -19,9 +19,9 @@ internal static unsafe partial class NativeHostScenarios
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
-            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 296,
+            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 344,
                 $"tailles : rg_wiper_blade_info {sizeof(RgWiperBladeInfo)} (32), rg_display_info {sizeof(RgDisplayInfo)} (72), " +
-                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (296)");
+                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (344)");
             SessionInfo session = reference.Host.Info;
             RgVehicleVisualInfo* info = null;
             Require(vehicleVisual(handle, 0, &info) == 0 && info != null, $"rg_host_vehicle_visual : {LastError()}");
@@ -98,6 +98,18 @@ internal static unsafe partial class NativeHostScenarios
         RequireString(v->RainLightNode, e.RainLight?.Node, "rain_light_node");
         Require(v->RainLightBlink == (e.RainLight?.Blink == true ? 1 : 0), "rain_light_blink");
         RequireBits(v->RainLightHz, e.RainLight?.FrequencyHz ?? 0f, "rain_light_hz");
+        CabinLightingInfo? c = e.CabinLighting;
+        Require(v->CabinLighting == (c is null ? 0 : 1), $"cabin_lighting {v->CabinLighting}");
+        for (int i = 0; i < 3; i++)
+        {
+            RequireBits(v->CabinCenterFromEyeM[i], c?.Center[i] ?? 0f, $"cabin_center_from_eye_m[{i}]");
+            RequireBits(v->CabinSizeM[i], c?.Size[i] ?? 0f, $"cabin_size_m[{i}]");
+        }
+        RequireBits(v->CabinAmbientRgb[0], c?.AmbientR ?? 0f, "cabin_ambient_rgb[0]");
+        RequireBits(v->CabinAmbientRgb[1], c?.AmbientG ?? 0f, "cabin_ambient_rgb[1]");
+        RequireBits(v->CabinAmbientRgb[2], c?.AmbientB ?? 0f, "cabin_ambient_rgb[2]");
+        RequireBits(v->CabinAmbientEnergy, c?.AmbientEnergy ?? 0f, "cabin_ambient_energy");
+        RequireBits(v->CabinReflectionIntensity, c?.ReflectionIntensity ?? 0f, "cabin_reflection_intensity");
     }
 
     private static void CheckDisplay(RgDisplayInfo* d, DashboardDisplayInfo? e, string name)

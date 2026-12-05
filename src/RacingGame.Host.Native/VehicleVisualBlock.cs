@@ -49,6 +49,11 @@ internal unsafe struct RgVehicleVisualInfo
     public byte* RainLightNode;
     public int RainLightBlink;
     public float RainLightHz;
+    public int CabinLighting;
+    public fixed float CabinCenterFromEyeM[3];
+    public fixed float CabinSizeM[3];
+    public fixed float CabinAmbientRgb[3];
+    public float CabinAmbientEnergy, CabinReflectionIntensity;
 }
 
 /// <summary>
@@ -175,6 +180,20 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             RainLightBlink = v.RainLight?.Blink == true ? 1 : 0,
             RainLightHz = v.RainLight?.FrequencyHz ?? 0f,
         };
+        if (v.CabinLighting is { } cabin)
+        {
+            info.CabinLighting = 1;
+            for (int i = 0; i < 3; i++)
+            {
+                info.CabinCenterFromEyeM[i] = cabin.Center[i];
+                info.CabinSizeM[i] = cabin.Size[i];
+            }
+            info.CabinAmbientRgb[0] = cabin.AmbientR;
+            info.CabinAmbientRgb[1] = cabin.AmbientG;
+            info.CabinAmbientRgb[2] = cabin.AmbientB;
+            info.CabinAmbientEnergy = cabin.AmbientEnergy;
+            info.CabinReflectionIntensity = cabin.ReflectionIntensity;
+        }
         if (head != null) *(RgVehicleVisualInfo*)head = info;
         return pos;
     }

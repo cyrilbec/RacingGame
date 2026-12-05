@@ -64,8 +64,11 @@ private:
 	/** Ancrages de VehicleView (Godot) recalculés pour la pose courante du modèle ; transmis à l'hôte au tick suivant. */
 	void UpdateAnchors();
 	void OnApplicationActivation(const bool bActive);
-	/** Remplace les matériaux à maître de voiture (M_RgCar*) par des instances dynamiques ; un disque par roue. */
-	void CreateSurfaceMaterials();
+	/**
+	 * Remplace les matériaux à maître de voiture (M_RgCar*) par des instances dynamiques ; un disque par roue. Les pièces sous
+	 * CabinRoots (visual.nodes.cabin) ont leurs propres instances, qui reçoivent l'ambiance de l'habitacle (visual.cabinLighting).
+	 */
+	void CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual);
 	void PushSurfaceState();
 
 	UPROPERTY() TObjectPtr<USceneComponent> Body;
@@ -83,6 +86,7 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RimMaterials;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> DiscMaterials;
 	TArray<int32> DiscWheels;   // roue de chaque entrée de DiscMaterials
+	int32 CabinMaterialCount = 0;   // instances d'habitacle (dans BodyMaterials)
 
 	FRacingCarSurfaceState Surface;
 	UPROPERTY() FRacingCarWaterFilm WaterFilm;

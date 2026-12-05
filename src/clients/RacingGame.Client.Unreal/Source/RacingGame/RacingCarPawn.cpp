@@ -341,7 +341,22 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		return Component;
 	};
 	for (const FString& Name : Order) Create(Name);
-	CreateSurfaceMaterials();
+	// Pièces d'habitacle (visual.nodes.cabin) : chemins de model.tscn, nœuds de nodes.json nommés par le dernier segment.
+	const rg_vehicle_visual_info* VisualInfo = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr;
+	TSet<const USceneComponent*> CabinRoots;
+	int32 CabinMissing = 0;
+	for (int32 i = 0; VisualInfo && i < VisualInfo->cabin_count; ++i)
+	{
+		FString Path = UTF8_TO_TCHAR(VisualInfo->cabin[i] ? VisualInfo->cabin[i] : "");
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		const auto Found = Nodes.find(Key(Path));
+		if (Found != Nodes.end() && Found->second.Component) CabinRoots.Add(Found->second.Component);
+		else ++CabinMissing;
+	}
+	if (CabinMissing > 0)
+		UE_LOG(LogRacingHost, Log, TEXT("RG_CAR habitacle : %d noeud(s) de visual.nodes.cabin absents de nodes.json"), CabinMissing);
+	CreateSurfaceMaterials(CabinRoots, VisualInfo);
 	WaterFilm.Create(this);
 
 	// Ancrages comme VehicleView (Godot) : boîtes des maillages dans le repère du modèle, la carrosserie sans les roues.
@@ -423,11 +438,22 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	return true;
 }
 
-void ARacingCarPawn::CreateSurfaceMaterials()
+void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual)
 {
-	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Shared;
+	// Ambiance de l'habitacle : couleur du manifeste (sRGB, comme Color de Godot) en linéaire × énergie ; noire sans la section.
+	FLinearColor CabinAmbient = FLinearColor::Black;
+	const bool bCabinLighting = Visual && Visual->struct_size >= sizeof(rg_vehicle_visual_info) && Visual->cabin_lighting != 0;
+	if (bCabinLighting)
+	{
+		const FLinearColor Srgb(Visual->cabin_ambient_rgb[0], Visual->cabin_ambient_rgb[1], Visual->cabin_ambient_rgb[2]);
+		CabinAmbient = FLinearColor::FromSRGBColor(Srgb.QuantizeRound()) * Visual->cabin_ambient_energy;
+		CabinAmbient.A = 1.f;
+	}
+	static const FName CabinAmbientName(TEXT("CabinAmbient"));
+	TMap<TPair<UMaterialInterface*, bool>, UMaterialInstanceDynamic*> Shared;
 	TMap<TPair<UMaterialInterface*, int32>, UMaterialInstanceDynamic*> Discs;
 	int32 DiscsPerWheel[4] = { 0, 0, 0, 0 };
+	int32 CabinMeshes = 0, CabinOtherSlots = 0;
 	for (USceneComponent* Node : NodeComponents)
 	{
 		UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Node);
@@ -436,13 +462,20 @@ void ARacingCarPawn::CreateSurfaceMaterials()
 		for (const USceneComponent* P = Mesh->GetAttachParent(); P && Wheel == INDEX_NONE; P = P->GetAttachParent())
 			for (int32 i = 0; i < 4; ++i)
 				if (P == Spin[i] || P == Steering[i]) Wheel = i;
+		bool bCabin = false;
+		for (const USceneComponent* P = Mesh; P && P != Model && !bCabin; P = P->GetAttachParent()) bCabin = CabinRoots.Contains(P);
+		CabinMeshes += bCabin ? 1 : 0;
 		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
 		{
 			UMaterialInterface* Source = Mesh->GetMaterial(Slot);
 			const UMaterial* Master = Source ? Source->GetMaterial() : nullptr;
 			if (!Master) continue;
 			const FString Name = Master->GetName();
-			if (!Name.StartsWith(TEXT("M_RgCar")) || Name == TEXT("M_RgCarLens")) continue;
+			if (!Name.StartsWith(TEXT("M_RgCar")) || Name == TEXT("M_RgCarLens"))
+			{
+				CabinOtherSlots += bCabin && Name != TEXT("M_RgCarLens") ? 1 : 0;
+				continue;
+			}
 			const bool bDisc = Name == TEXT("M_RgCarDisc");
 			const bool bRim = Name == TEXT("M_RgCarRim");
 			// Pièces de roue : seules la jante et le disque suivent un état (comme Godot).
@@ -462,18 +495,26 @@ void ARacingCarPawn::CreateSurfaceMaterials()
 			}
 			else
 			{
-				UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(Source);
+				// Verre et jantes : sans ambiance (le verre est translucide, comme dans Godot où la sonde ne touche que l'opaque).
+				const bool bCabinInstance = bCabin && bCabinLighting && !bRim && Name != TEXT("M_RgCarGlass");
+				UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(TPair<UMaterialInterface*, bool>(Source, bCabinInstance));
 				if (!Instance)
 				{
 					Instance = UMaterialInstanceDynamic::Create(Source, this);
 					(bRim ? RimMaterials : BodyMaterials).Add(Instance);
+					if (bCabinInstance)
+					{
+						Instance->SetVectorParameterValue(CabinAmbientName, CabinAmbient);
+						++CabinMaterialCount;
+					}
 				}
 				Mesh->SetMaterial(Slot, Instance);
 			}
 		}
 	}
-	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d jantes=%d disques=%d/%d/%d/%d"),
-		BodyMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3]);
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s"),
+		BodyMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3],
+		CabinMeshes, CabinMaterialCount, CabinOtherSlots, *CabinAmbient.ToString());
 }
 
 void ARacingCarPawn::PushSurfaceState()

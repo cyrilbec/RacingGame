@@ -103,6 +103,8 @@ g -= N * dot(g, N);
 g *= min(1.0, 0.6 / max(length(g), 1e-4));
 return fade * g;""", FLOAT3, [("Film", film, ""), ("UV", uv, ""), ("Px", self.footprint, ""), ("N", normal, ""), ("Up", up, ""),
                                ("Right", right, ""), ("Fwd", forward, ""), ("Dirt", self.dirt, "")], x=-1100, y=1800)
+        # Ambiance de l'habitacle (visual.cabinLighting, sonde de VehicleView.Cockpit.cs) : couleur × énergie, noire hors habitacle.
+        self.cabin = vector(m, "CabinAmbient", (0, 0, 0), 2500)
         self.drop = rg.add(m, unreal.MaterialExpressionTransform, -800, 1800)
         self.drop.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
         self.drop.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
@@ -115,6 +117,18 @@ return fade * g;""", FLOAT3, [("Film", film, ""), ("UV", uv, ""), ("Px", self.fo
             entrees.insert(0, ("N", tangent_normal, sortie))
         code = "return normalize(N + D);" if tangent_normal is not None else "return normalize(float3(0.0, 0.0, 1.0) + D);"
         return rg.custom(self.m, code, FLOAT3, entrees, x=-500, y=y)
+
+    def cabin_ambient(self, albedo, occlusion):
+        """Lumière ambiante plate de l'habitacle, émise : albédo diffus · CabinAmbient · ciel (luminance du zénith, rugosité 1) · occlusion.
+        Lumen n'éclaire presque pas l'habitacle fermé ; Godot y remplace l'ambiance par la couleur de la sonde. Rapportée au ciel,
+        elle suit la météo et l'exposition comme le reste de la scène. CabinAmbient noir (défaut) : terme nul."""
+        sky = rg.add(self.m, unreal.MaterialExpressionSkyLightEnvMapSample, -700, 2500)
+        up = rg.add(self.m, unreal.MaterialExpressionConstant3Vector, -900, 2500)
+        up.set_editor_property("constant", unreal.LinearColor(0, 0, 1, 0))
+        rg.connect(up, "", sky, "Direction")
+        rg.connect(constant(self.m, 1.0, 2600), "", sky, "Roughness")
+        return rg.custom(self.m, "return A * C * S * O;", FLOAT3,
+                         [("A", albedo, "DiffuseAlbedo"), ("C", self.cabin, ""), ("S", sky, ""), ("O", occlusion, "R")], x=-150, y=2400)
 
     # Saleté : portage de CarSurface.gdshaderinc et CarGlass.gdshader (client Godot). Eau = max(Wet, Film).
 
@@ -189,7 +203,15 @@ def metal_slab(m, s, color, metallic, rough, extra=()):
     occlusion = texture(m, "OcclusionTexture", BLANC, -1100)
     rg.connect_property(occlusion, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     entrees = [("Diffuse Albedo", conversion, "DiffuseAlbedo"), ("F0", conversion, "F0"), ("Roughness", rough, ""), ("Normal", normal, "")]
-    return slab(m, 0, -200, entrees + list(extra))
+    # Émission propre (disque, garniture) + ambiance de l'habitacle.
+    emissive = s.cabin_ambient(conversion, occlusion)
+    autres = []
+    for entree, expression, sortie in extra:
+        if entree == "Emissive Color":
+            emissive = rg.custom(m, "return E + A;", FLOAT3, [("E", expression, sortie), ("A", emissive, "")], x=-150, y=2600)
+        else:
+            autres.append((entree, expression, sortie))
+    return slab(m, 0, -200, entrees + autres + [("Emissive Color", emissive, "")])
 
 
 def clear_coat(m, surface, base):
@@ -316,7 +338,8 @@ def verify(name, attendus):
     noms = set()
     for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)):
         noms.update(str(n) for n in lst)
-    manquants = [n for n in ("Dirt", "Wet", "FilmTex") + attendus if n not in noms]
+    opaque = name not in ("M_RgCarGlass", "M_RgCarLens")
+    manquants = [n for n in ("Dirt", "Wet", "FilmTex") + (("CabinAmbient",) if opaque else ()) + attendus if n not in noms]
     # recompile_material ne lève pas d'exception : zéro instruction signale des shaders absents (échec ou commandlet sans rendu).
     instructions = MEL.get_statistics(m).num_pixel_shader_instructions
     rg.log(f"{name} instructions={instructions} manquants={','.join(manquants) or 'aucun'}")
