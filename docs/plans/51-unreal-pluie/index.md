@@ -35,6 +35,8 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - Prompt 04 : écarts : courbe Godot 0,4 à 3,2 au lieu du « ×4 » du contrat, pas de boue ; vapeur et débris non vus ; essai en jeu restant : fumée au blocage, poussière sur herbe.
 - Prompt 05 : fait (b51d5b4, 264685a) : FRacingCarWipers et lecteur de model.tscn (RacingTscn) ; géométrie transmise par rg_host_set_wiper_geometry (API C v6, 24 exports ; plan 55 en v7) ; planche -Wiper, -WiperMode, -ViewFrames, avec -Resolution 1536x864.
 - Prompt 05 : aucune touche d'essuie-glace par défaut (profil clavier sans liaison) ; essai en jeu restant.
+- Prompt 06 : fait (6d886a5) : eau du pare-brise simulée par l'hôte (API C v7, 26 exports, rg_host_set_windscreen et rg_host_windscreen_water ; plan 55 en v8) ; FRacingWindscreen ; -rgwindscreendebug=1 damier, 2 masque ; journal RG_WINDSCREEN.
+- Prompt 06 : écarts : M_RgWindscreen en superposition, cible pente et masque au lieu de la hauteur, reflet de ciel SkyGlint 0,35 absent de Godot ; à l'arrêt le bassin sature à 4096 gouttes et la zone balayée reste vide (simulation partagée, non modifiée).
 
 ## Prompts
 
@@ -43,6 +45,6 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - [Prompt 03 — Gerbes et brume](prompt-03.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 04 — Émissions des pneus](prompt-04.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 05 — Balais d'essuie-glace](prompt-05.md) — Fait — essai en jeu
-- [Prompt 06 — Gouttes sur le pare-brise](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Gouttes sur le pare-brise](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Nombres par préréglage et coût](prompt-07.md) — À faire — dépend de 02, 03, 04
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 06, 07
