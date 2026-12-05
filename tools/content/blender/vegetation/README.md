@@ -5,7 +5,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 ## Lanceur
 
 ```powershell
-./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|tous [-Variants 3] [-NoPreview] [-NoImpostor]
+./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|slash_pine|tous [-Variants 3] [-NoPreview] [-NoImpostor]
 ```
 
 - `-Species` vaut `tous` par défaut (toutes les essences qui ont un module `species/<id>.py`) ; `-Variants` vaut 3 ; `-NoPreview` n'écrit pas les planches ; `-NoImpostor` ne construit pas les imposteurs.
@@ -22,6 +22,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 | `slender_oak` | `species/slender_oak.py` | chêne élancé (Quercus nigra ; HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
 | `washingtonia` | `species/washingtonia.py` | palmier HD (`hd_palm.py` : tronc à cicatrices de gaine, palmes costapalmées pliées, jupe sèche ; `make_materials` et `build_variant`) |
 | `sabal` | `species/sabal.py` | palmier HD (`hd_palm.py`, données seules : tronc court à bourrelets de gaine, 22 palmes costapalmées rigides, jupe sèche) |
+| `slash_pine` | `species/slash_pine.py` | pin des marais (Pinus elliottii ; HD : `hd_tree.py`, socle feuillu sans ajout ; fût droit nu à 17 m, houppier haut et clair, aiguilles longues en cartes étroites) |
 
 ## Budgets
 
