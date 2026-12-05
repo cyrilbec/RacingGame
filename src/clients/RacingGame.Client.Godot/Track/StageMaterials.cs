@@ -201,9 +201,10 @@ internal static partial class StageMaterials
     /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
     /// par AcMultilayer.gdshader gardent leur shader ; tous reçoivent des brins (<see cref="GrassBlades"/>, ajouté à
     /// <paramref name="visual"/>). Enregistre la teinte moyenne de l'herbe dans <see cref="SoilPalette"/> : à appeler après
-    /// <see cref="ApplySoil"/>, qui la vide. Retourne le nombre de surfaces couvertes de brins.
+    /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de <c>road_materials.json</c> écartent les brins qu'ils recouvrent.
+    /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(Node3D visual)
+    internal static int ApplyGrass(Node3D visual, string packageDirectory)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
@@ -249,17 +250,37 @@ internal static partial class StageMaterials
                     blades.Add(blade);
                 }
                 if (grass.Ground is not null) instance.SetSurfaceOverrideMaterial(surface, grass.Ground);
-                Transform3D toRoot = Transform3D.Identity;
-                for (Node? node = instance; node is Node3D node3D && node3D != visual; node = node.GetParent())
-                    toRoot = node3D.Transform * toRoot;
-                surfaces.Add((mesh, surface, toRoot, grass.Index));
+                surfaces.Add((mesh, surface, ToRoot(instance, visual), grass.Index));
             }
         }
         if (surfaces.Count == 0) return 0;
         GrassBlades field = new(blades);
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
+        AddKerbCovers(field, visual, packageDirectory);
         visual.AddChild(field);
         return surfaces.Count;
+    }
+
+    private static void AddKerbCovers(GrassBlades field, Node3D visual, string packageDirectory)
+    {
+        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (!instance.Visible || instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                if (mesh.SurfaceGetMaterial(surface) is not { } source || !kinds.TryGetValue(source.ResourceName, out bool kerb) || !kerb) continue;
+                field.AddCover(mesh, surface, ToRoot(instance, visual));
+            }
+        }
+    }
+
+    private static Transform3D ToRoot(Node3D instance, Node3D root)
+    {
+        Transform3D toRoot = Transform3D.Identity;
+        for (Node? node = instance; node is Node3D node3D && node3D != root; node = node.GetParent())
+            toRoot = node3D.Transform * toRoot;
+        return toRoot;
     }
 
     /// <summary>

@@ -283,6 +283,14 @@
       "height": 1.2,
       "lookAhead": 14,
       "pitchDeg": -3
+    },
+    {
+      "name": "pied-arbres",
+      "station": 1668,
+      "offset": -1,
+      "height": 9,
+      "lookAhead": 6,
+      "pitchDeg": -20
     }
   ]
 }

@@ -9,6 +9,8 @@ const Verify := preload("verify_vehicle.gd")
 
 const WIDTH := 1920
 const HEIGHT := 1080
+# Images attendues apres un saut de camera : le fondu trame des niveaux d'arbres (0,3 s a 60 i/s) doit etre fini.
+const SETTLE_FRAMES := 30
 const VEHICLE := "2024_porsche_992_gt3_r"
 
 func _initialize() -> void:
@@ -160,7 +162,7 @@ func hide_interface(node: Node) -> void:
 			hide_interface(child)
 
 func capture(path: String) -> bool:
-	for i in 3:
+	for i in SETTLE_FRAMES:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	return save_image(path)

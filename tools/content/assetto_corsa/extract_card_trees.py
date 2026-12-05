@@ -36,6 +36,8 @@ TREE_MATERIAL = re.compile(r"(?i)palm|(?<!s)tree|leaf|leaves|frond|trunk|bark|fo
 CSP_LINE = re.compile(r"^\s*tree:\s*([A-Za-z0-9_]+)\.bin\s*;\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*;.*?size=\s*([\d.]+)")
 CSP_MATCH_M = 3.0
 WELD_M = 0.001
+GROUND_CELL_M = 8.0
+GROUND_UP_MIN = 0.5  # face porteuse : normale à moins de 60 deg de la verticale
 CARD_MAX_TRIANGLES = 64  # arbre en cartes : 4 à 64 triangles ; arbre 3D : 324 et plus (Long Beach)
 MIN_TREE_HEIGHT_M = 4.0
 
@@ -187,6 +189,47 @@ def merge_cards(cards, radius=MERGE_M):
     return [groups[k] for k in sorted(groups)]
 
 
+def ground_below(glb, excluded, feet):
+    """Pour chaque pied (x, y, z), hauteur de la plus haute face porteuse située à la verticale sous lui ; NaN si aucune.
+
+    Les matériaux `excluded` (les arbres remplacés) ne portent rien ; le sens des faces est ignoré.
+    """
+    names = {m.get("name") for m in glb.document["materials"]} - set(excluded)
+    found = []
+    for _, pos, _, faces in glb.primitives(names, with_uv=False):
+        tri = pos[faces]
+        normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        length = np.linalg.norm(normal, axis=1)
+        found.append(tri[(length > 1e-9) & (np.abs(normal[:, 1]) > GROUND_UP_MIN * length)])
+    out = np.full(len(feet), np.nan)
+    if not found:
+        return out
+    tri = np.concatenate(found)
+    low = np.floor(tri[:, :, [0, 2]].min(axis=1) / GROUND_CELL_M).astype(int)
+    high = np.floor(tri[:, :, [0, 2]].max(axis=1) / GROUND_CELL_M).astype(int)
+    keys = [tuple(k) for k in np.floor(np.asarray(feet)[:, [0, 2]] / GROUND_CELL_M).astype(int)]
+    cells = {k: [] for k in keys}
+    wanted = np.array(sorted(cells))
+    for i in np.nonzero((high >= wanted.min(axis=0)).all(axis=1) & (low <= wanted.max(axis=0)).all(axis=1))[0]:
+        for cx in range(low[i, 0], high[i, 0] + 1):
+            for cz in range(low[i, 1], high[i, 1] + 1):
+                if (cx, cz) in cells:
+                    cells[cx, cz].append(i)
+    for n, (x, y, z) in enumerate(feet):
+        near = tri[np.array(cells[keys[n]], dtype=int)]
+        a, b, c = near[:, 0], near[:, 1], near[:, 2]
+        det = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2])
+        det = np.where(np.abs(det) < 1e-9, np.nan, det)
+        u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / det
+        v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / det
+        w = 1.0 - u - v
+        height = u * a[:, 1] + v * b[:, 1] + w * c[:, 1]
+        under = (u >= -1e-9) & (v >= -1e-9) & (w >= -1e-9) & (height <= y + FOOT_DROP_M)
+        if under.any():
+            out[n] = height[under].max()
+    return out
+
+
 def classify_card(uc, aspect, t):
     if uc >= t["palmU"]:
         return "washingtonia" if aspect < t["washingtoniaAspect"] else "sabal"
@@ -292,6 +335,15 @@ def extract(stage, config):
             flipped += 1
         kept.append(t)
     kept.sort(key=lambda t: (round(t["x"], 2), round(t["z"], 2)))
+    # Pieds en l'air (cartes posées au-dessus du terrain) : descendus sur le sol, sur demande de la configuration.
+    snapped = []
+    if "snapToGroundM" in config and kept:
+        replaced = [*config["cards"], *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))]
+        ground = ground_below(glb, replaced, [(t["x"], t["y"], t["z"]) for t in kept])
+        for t, g in zip(kept, ground):
+            if t["y"] - g > float(config["snapToGroundM"]):  # NaN : aucun sol dessous, pied inchangé
+                snapped.append(t["y"] - g)
+                t["y"] = g - FOOT_DROP_M
     out = []
     for i, t in enumerate(kept):
         rnd = random.Random(39 * 1_000_003 + i)
@@ -320,6 +372,9 @@ def extract(stage, config):
         "removedOnRoad": removed, "flippedToSlender": flipped, "bridgePalms": sum(1 for t in kept if not t["card"]),
         "roadCheckMedianM": round(check, 2), "thresholds": thresholds,
     }
+    if "snapToGroundM" in config:
+        report["snappedToGround"] = len(snapped)
+        report["maxDropM"] = round(float(max(snapped, default=0.0)), 2)
     return document, report, trees, images
 
 

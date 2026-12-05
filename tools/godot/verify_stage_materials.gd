@@ -4,9 +4,13 @@ extends SceneTree
 # chaque stages/*/materials.json ne reference que des textures existantes et des parametres coherents.
 # Les circuits dont le GLB a un panneau nomme comme de l'herbe (grass_ad_boards) sont demarres : le panneau ne doit
 # pas passer au shader de sol en herbe, qui le rendrait strie et blanchi.
+# Circuits a vibreurs cuits (road_materials.json) : aucune touffe d'herbe sous un vibreur, dont ses brins perceraient la face.
 
 const Verify := preload("verify_vehicle.gd")
 const GRASS_GROUND := "res://Track/GrassGround.gdshader"
+const BLADE_HEIGHT_M := 0.10   # au plus haut : brins de 9 cm
+const KERB_CHUNKS := 40        # paves de 6 m controles par circuit, repartis sur les vibreurs
+const CHUNK_M := 6.0
 
 func _initialize() -> void:
 	call_deferred("verify")
@@ -63,6 +67,7 @@ func verify() -> void:
 		var names := grass_panel_materials(stage)
 		if names.is_empty():
 			continue
+		await close_session()
 		var error := Verify.start(root, {"session.stage": stage})
 		if error != "":
 			fail(error)
@@ -95,8 +100,40 @@ func verify() -> void:
 			fail("%s : panneaux vus %d, surfaces en herbe %d." % [stage, seen, grass])
 			return
 		panels += seen
-	print("PASS  shaders AC : %d materiau(x) multicouches verifies, %d surface(s) de panneau hors herbe." % [checked, panels])
+	var failures := PackedStringArray()
+	var kerb_chunks := 0
+	for stage in DirAccess.get_directories_at("res://stages"):
+		var kerbs := kerb_materials(stage)
+		if kerbs.is_empty():
+			continue
+		await close_session()
+		var error := Verify.start(root, {"session.stage": stage})
+		if error != "":
+			fail(error)
+			return
+		for i in 12:
+			await process_frame
+		if current_scene == null:
+			fail("%s ne démarre pas." % stage)
+			return
+		var result := tufts_under_kerbs(current_scene, kerbs)
+		print("HERBE %s paves=%d touffes=%d sous_vibreur=%d" % [stage, result.x, result.y, result.z])
+		kerb_chunks += result.x
+		if result.z > 0:
+			failures.append("%s : %d touffe(s) d'herbe sous un vibreur." % [stage, result.z])
+	if not failures.is_empty():
+		fail(" ".join(failures))
+		return
+	print("PASS  shaders AC : %d materiau(x) multicouches verifies, %d surface(s) de panneau hors herbe, %d pave(s) de vibreur sans herbe dessous." % [checked, panels, kerb_chunks])
 	quit(0)
+
+# Libere la partie precedente : ses reglages sont verrouilles tant qu'elle vit.
+func close_session() -> void:
+	if current_scene != null:
+		current_scene.queue_free()
+		current_scene = null
+		for i in 12:
+			await process_frame
 
 # Materiaux du GLB dont le nom contient a la fois « grass » et un mot de panneau (JSON du GLB lu sans charger la scene).
 func grass_panel_materials(stage: String) -> PackedStringArray:
@@ -116,6 +153,83 @@ func grass_panel_materials(stage: String) -> PackedStringArray:
 		if name.to_lower().contains("grass") and panel.search(name) != null:
 			found.append(name)
 	return found
+
+func kerb_materials(stage: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	var path := "res://stages/%s/road_materials.json" % stage
+	if not FileAccess.file_exists(path):
+		return found
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) == TYPE_DICTIONARY:
+		for entry in data.get("materials", []):
+			if entry.get("kind", "") == "kerb":
+				found.append(entry["name"])
+	return found
+
+# Vector3i(paves controles, touffes vues, touffes sous un vibreur). Geometrie des vibreurs relue sur la scene, pas sur GrassBlades.
+func tufts_under_kerbs(scene: Node, kerbs: PackedStringArray) -> Vector3i:
+	var blades := scene.find_child("GrassBlades", true, false) as Node3D
+	if blades == null:
+		return Vector3i.ZERO
+	var to_blades := blades.global_transform.affine_inverse()
+	var cells := {}   # pave -> triangles (3 sommets consecutifs) des vibreurs qui le touchent
+	for node in scene.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		if instance.mesh == null or not instance.visible:
+			continue
+		for surface in instance.mesh.get_surface_count():
+			var source := instance.mesh.surface_get_material(surface)
+			if source == null or not kerbs.has(source.resource_name):
+				continue
+			var arrays := instance.mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices = arrays[Mesh.ARRAY_INDEX]
+			var count: int = indices.size() if indices != null else vertices.size()
+			var transform := to_blades * instance.global_transform
+			for t in range(0, count - 2, 3):
+				var corners: Array[Vector3] = []
+				for c in 3:
+					corners.append(transform * vertices[indices[t + c] if indices != null else t + c])
+				var low_x := floori(minf(corners[0].x, minf(corners[1].x, corners[2].x)) / CHUNK_M)
+				var high_x := floori(maxf(corners[0].x, maxf(corners[1].x, corners[2].x)) / CHUNK_M)
+				var low_z := floori(minf(corners[0].z, minf(corners[1].z, corners[2].z)) / CHUNK_M)
+				var high_z := floori(maxf(corners[0].z, maxf(corners[1].z, corners[2].z)) / CHUNK_M)
+				for z in range(low_z, high_z + 1):
+					for x in range(low_x, high_x + 1):
+						var key := Vector2i(x, z)
+						if not cells.has(key):
+							cells[key] = []
+						cells[key].append(corners)
+	var keys := cells.keys()
+	keys.sort()
+	var checked := mini(KERB_CHUNKS, keys.size())
+	var seen := 0
+	var under := 0
+	for i in checked:
+		var key: Vector2i = keys[i * keys.size() / checked]
+		var tufts: PackedVector3Array = blades.call("TuftsForVerification", (Vector2(key) + Vector2(0.5, 0.5)) * CHUNK_M)
+		seen += tufts.size()
+		for p in tufts:
+			for corners in cells[key]:
+				var y := height_in(corners, p)
+				if y - p.y > -0.005 and y - p.y < BLADE_HEIGHT_M:
+					under += 1
+					break
+	return Vector3i(checked, seen, under)
+
+# Hauteur du triangle a la verticale de p ; -INF hors du triangle.
+func height_in(c: Array, p: Vector3) -> float:
+	var a: Vector3 = c[0]
+	var b: Vector3 = c[1]
+	var d: Vector3 = c[2]
+	var det := (b.z - d.z) * (a.x - d.x) + (d.x - b.x) * (a.z - d.z)
+	if absf(det) < 1e-6:
+		return -INF
+	var u := ((b.z - d.z) * (p.x - d.x) + (d.x - b.x) * (p.z - d.z)) / det
+	var v := ((d.z - a.z) * (p.x - d.x) + (a.x - d.x) * (p.z - d.z)) / det
+	if u < 0.0 or v < 0.0 or u + v > 1.0:
+		return -INF
+	return u * a.y + v * b.y + (1.0 - u - v) * d.y
 
 func fail(message: String) -> void:
 	push_error(message)
