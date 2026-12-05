@@ -54,10 +54,10 @@ func verify() -> void:
 		fail("%d surface(s) des matériaux remplacés restent visibles." % visible)
 		return
 
-	# Couloir : axe de route.json (ISO -> Godot : (-y, z, -x)), demi-largeur de stage.json.
+	# Couloir : axe de route.json (ISO -> Godot : (-y, z, -x)), demi-largeur clearanceM de vegetation.json, sinon celle de stage.json.
 	var route = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/route.json" % stage_id))
 	var stage = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/stage.json" % stage_id))
-	var half: float = float(stage["rubber"]["halfWidthMeters"])
+	var half: float = float(data.get("clearanceM", stage["rubber"]["halfWidthMeters"]))
 	var cells := {}
 	for frame in route["frames"]:
 		var c: Dictionary = frame["center"]

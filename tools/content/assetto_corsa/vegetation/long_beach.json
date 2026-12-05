@@ -1,0 +1,12 @@
+{
+  "cards": ["trees_B", "trees_1", "Tree_Palm_G_001_a.002", "VEG_X_Tree_Palm_D_001",
+            "VEG_X_LB_Palm_J_001", "VEG_X_Tree_Palm_B_004", "VEG_X_Tree_Palm_H_001"],
+  "cardSpecies": {"trees_B": null, "trees_1": null, "Tree_Palm_G_001_a.002": "washingtonia",
+                  "VEG_X_Tree_Palm_D_001": "washingtonia", "VEG_X_LB_Palm_J_001": "sabal",
+                  "VEG_X_Tree_Palm_B_004": "washingtonia", "VEG_X_Tree_Palm_H_001": "washingtonia"},
+  "weldCards": true,
+  "minHeightM": 4.0,
+  "clearanceM": 2.0,
+  "roadCheck": "Groove",
+  "thresholds": {"palmU": 1.0, "liveOakAspect": 1.15, "laurelAspect": 0.85}
+}

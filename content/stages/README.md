@@ -35,10 +35,11 @@ Le rendu, le contact et le chrono s’appuient sur trois données distinctes qui
 
 - `schemaVersion` : version du schéma, `1`.
 - `library` : dossier Godot des modèles, `res://vegetation` pour les packages fournis. Le modèle d’un arbre est `<library>/<species>/<species>_v<variant>.glb`.
+- `clearanceM` (facultatif) : demi-largeur en mètres du couloir de l’axe laissé libre ; absent, celle de `rubber` s’applique.
 - `replacesMaterials` : noms des matériaux de carte retirés du décor.
 - `trees` : un objet par arbre, avec `species` (`live_oak`, `laurel_oak`, `slender_oak`, `washingtonia` ou `sabal`), `variant` (0 à 2), `x`, `y`, `z` (pied de l’arbre en mètres, repère Godot, `y` vertical), `yawDeg` (rotation autour de la verticale, en degrés), `heightM` (hauteur voulue, en mètres) et `rMaxM` (rayon de couronne maximal, en mètres).
 
-[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe.
+[extract_card_trees.py](../../tools/content/assetto_corsa/extract_card_trees.py) écrit ce fichier à partir des cartes d’un circuit Assetto Corsa : il retire les arbres plus proches de l’axe que la demi-largeur de `rubber`, fixe `rMaxM` à la distance à l’axe moins cette demi-largeur et 1,5 m (1 m au moins), remplace un chêne de `rMaxM` inférieur à 2,5 m par un `slender_oak`, et tire `variant` et `yawDeg` au hasard avec une graine fixe. Trois clés facultatives de sa configuration ajustent ce traitement : `weldCards` soude les sommets de même position (cartes en étoile), une valeur `null` dans `cardSpecies` fait classer le matériau par la forme de ses cartes (`thresholds`), et `clearanceM` remplace la demi-largeur de `rubber` dans le dégagement.
 
 ### De la découverte au départ
 

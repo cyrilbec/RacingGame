@@ -216,12 +216,14 @@ def distance_to_axis(points, axis, chunk=512):
 def extract(stage, config):
     glb = Glb(os.path.join(stage, next(n for n in os.listdir(stage) if n.endswith(".glb"))))
     thresholds = config.get("thresholds", {})
-    fixed = config.get("cardSpecies")  # {matériau: essence} : un atlas par essence (Daytona), sinon un atlas unique classé par UV (Sebring)
+    fixed = config.get("cardSpecies")  # {matériau: essence ou null (classé par UV)} : un atlas par matériau, sinon un atlas unique (Sebring)
+    weld = bool(config.get("weldCards", False))
     min_height = float(config.get("minHeightM", 0.0))
     with open(os.path.join(stage, "route.json"), encoding="utf-8") as f:
         axis = axis_godot(json.load(f))
     with open(os.path.join(stage, "stage.json"), encoding="utf-8") as f:
         half = float(json.load(f)["rubber"]["halfWidthMeters"])
+    half = float(config.get("clearanceM", half))  # demi-largeur du couloir dégagé
 
     # Contrôle du repère
     road = [pos for _, pos, _, _ in glb.primitives({config["roadCheck"]}, with_uv=False)]
@@ -243,7 +245,7 @@ def extract(stage, config):
     for material in (fixed or {None: None}):
         atlas = material or atlases[0]
         width, height = images[atlas].size
-        cards = cards_of(glb, {material} if material else set(config["cards"]))
+        cards = cards_of(glb, {material} if material else set(config["cards"]), weld)
         for group in merge_cards(cards):
             pos = np.concatenate([cards[i][0] for i in group])
             uv = np.concatenate([cards[i][1] for i in group])
@@ -255,7 +257,7 @@ def extract(stage, config):
             trees.append({
                 "x": pos[:, 0].mean(), "y": pos[:, 1].min() - FOOT_DROP_M, "z": pos[:, 2].mean(),
                 "heightM": pos[:, 1].max() - pos[:, 1].min(), "rect": rect, "card": True, "atlas": atlas,
-                "species": fixed[material] if fixed else classify_card(uc, aspect, thresholds), "sheetSpecies": None,
+                "species": (fixed[material] if fixed else None) or classify_card(uc, aspect, thresholds), "sheetSpecies": None,
             })
     trunks = cards_of(glb, {config["palmTrunks"]}) if config.get("palmTrunks") else []
     for group in merge_cards(trunks) if trunks else []:
@@ -296,6 +298,7 @@ def extract(stage, config):
         })
     document = {
         "schemaVersion": 1, "library": "res://vegetation",
+        **({"clearanceM": config["clearanceM"]} if "clearanceM" in config else {}),
         "replacesMaterials": [*config["cards"], *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))],
         "trees": out,
     }

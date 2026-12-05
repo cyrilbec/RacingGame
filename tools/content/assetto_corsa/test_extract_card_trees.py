@@ -310,6 +310,51 @@ class TestExtractCardTrees(unittest.TestCase):
         self.assertEqual(len(components(pos, faces)), 6)
         self.assertEqual([n for _, n in components(pos, faces, weld=True)], [6])
 
+    def run_config(self, stage, config):
+        path = self.tmp / "config.json"
+        path.write_text(json.dumps(config), "utf-8")
+        result = subprocess.run([sys.executable, "-I", TOOL, "--stage", str(stage), "--config", str(path)],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return json.loads((stage / "vegetation.json").read_text("utf-8"))
+
+    def test_weld_cards_config(self):
+        stage = build_stage(self.tmp / "star")
+        glb = GlbBuilder()
+        glb.image()
+        star = glb.material("star", textured=True)
+        asphalt = glb.material("ac_ml_27")
+        # étoile large : les centres des triangles non soudés se répartissent à plus de MERGE_M
+        glb.mesh(star, *star_cards(40.0, -50.0, 0.0, 9.0, 6.0))
+        glb.mesh(asphalt, [(-5, 0, 0), (5, 0, 0), (5, 0, -200), (-5, 0, -200)], [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)])
+        glb.save(stage / "stage.glb")
+        config = {"cards": ["star"], "cardSpecies": {"star": "sabal"}, "roadCheck": "ac_ml_27"}
+        self.assertGreater(len(self.run_config(stage, config)["trees"]), 1)
+        self.assertEqual(len(self.run_config(stage, dict(config, weldCards=True))["trees"]), 1)
+
+    def test_null_card_species_classified_by_thresholds(self):
+        stage = build_stage(self.tmp / "null")
+        with open(CONFIG, encoding="utf-8") as f:
+            thresholds = json.load(f)["thresholds"]
+        data = self.run_config(stage, {"cards": ["TREES_SEBRING_1"], "cardSpecies": {"TREES_SEBRING_1": None},
+                                       "roadCheck": "ac_ml_27", "thresholds": thresholds})
+        self.assertEqual(self.tree_at(data, 30, -50)["species"], "live_oak")
+        self.assertEqual(self.tree_at(data, -30, -80)["species"], "laurel_oak")
+        self.assertEqual(self.tree_at(data, 40, -120)["species"], "slender_oak")
+        self.assertEqual(self.tree_at(data, 50, -60)["species"], "washingtonia")
+
+    def test_clearance_override(self):
+        stage = build_stage(self.tmp / "clear")
+        with open(CONFIG, encoding="utf-8") as f:
+            config = json.load(f)
+        without = self.run_config(stage, config)
+        self.assertNotIn("clearanceM", without)
+        self.assertFalse([t for t in without["trees"] if abs(t["x"] - 8) < 0.5])
+        data = self.run_config(stage, dict(config, clearanceM=2.0))
+        self.assertEqual(data["clearanceM"], 2.0)
+        self.assertEqual(list(data)[:3], ["schemaVersion", "library", "clearanceM"])
+        self.assertAlmostEqual(self.tree_at(data, 8, -170)["rMaxM"], 4.5, places=2)  # 8 - 2 - 1,5
+
     def test_rule_choice(self):
         sys.path.insert(0, HERE)
         self.addCleanup(sys.path.remove, HERE)
