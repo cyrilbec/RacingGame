@@ -31,13 +31,15 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 11 : vitrage = 57 matériaux (`glass_02` et le logo vitré, peints, exclus) ; le fragment ajoute `familiesMinQuality: "Haut"`.
 - Prompt 07 : fragment `p07.materials_look.json` (famille `grillage`, `pole` en `metal`, clé `opaque` des bannières sponsor à alpha nul) ; contrôle Godot reporté au prompt 21.
 - Prompt 07 : la liste `families` du fragment p07 remplace la liste complète : au prompt 21, la fusionner avec les ajouts des autres fragments (dont p11, règles en fin de `families`).
+- Prompt 06 : clé `walls` (`BARR_variaton1-5`, `clean` ; albédo plafonné 0.46) active dès Haut ; blanc brûlé dû à l'albédo ; `streaks` 0.22, `look.exposure` 0.95 ; nouveau `Track/StageMaterials.Walls.cs`.
+- Prompt 06 : au prompt 21, fusionner le fragment, commiter les retouches de `StageMaterials.Families.cs` (sans elles `walls` est sans effet), importer (`.uid`) ; scratchpad partagé en vague 1 : vérifier à la compilation l'absence d'éditions dupliquées (`VegetationField.cs`, shaders, `StageMaterials*.cs`).
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 03 — Palmiers : washingtonia HD](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 05 — Mobilier urbain instancié](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 06 — Murs béton](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 06 — Murs béton](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Grillages et bannières](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Chaussée de ville](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
