@@ -193,6 +193,9 @@ internal static partial class StageMaterials
     // « erba » seulement en début de mot : « TRUCK_TRAILERBACK » (Sebring) n'est pas de l'herbe.
     private static readonly System.Text.RegularExpressions.Regex GrassName =
         new("grass|(?<![a-z])erba", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    // Panneaux posés dans l'herbe et nommés d'après elle : « grass_ad_boards » (Road Atlanta).
+    private static readonly System.Text.RegularExpressions.Regex PanelName =
+        new("board|banner|sponsor", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
@@ -261,12 +264,13 @@ internal static partial class StageMaterials
 
     /// <summary>
     /// Herbe : nom du matériau, ou, pour un multicouche AC aux noms génériques (<c>ac_ml_8</c> à Sebring), nom du fichier
-    /// de sa première couche active (<c>Grass_Bermuda.jpg</c>).
+    /// de sa première couche active (<c>Grass_Bermuda.jpg</c>). Un nom de panneau (<c>PanelName</c>) n'est jamais de l'herbe.
     /// </summary>
     private static bool IsGrass(Material material) =>
-        GrassName.IsMatch(material.ResourceName)
-        || material is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
-            && FirstLayer(multilayer) is { } layer && GrassName.IsMatch(layer.Texture.ResourcePath.GetFile());
+        !PanelName.IsMatch(material.ResourceName)
+        && (GrassName.IsMatch(material.ResourceName)
+            || material is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
+                && FirstLayer(multilayer) is { } layer && GrassName.IsMatch(layer.Texture.ResourcePath.GetFile()));
 
     private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
     {

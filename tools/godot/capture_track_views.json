@@ -242,5 +242,47 @@
       "lookAhead": 40,
       "pitchDeg": 0
     }
+  ],
+  "road_atlanta": [
+    {
+      "name": "depart",
+      "station": "StartStation",
+      "offset": 0,
+      "height": 1.1,
+      "lookAhead": 40,
+      "pitchDeg": 0
+    },
+    {
+      "name": "rasant",
+      "station": 0.2,
+      "offset": 2,
+      "height": 0.35,
+      "lookAhead": 12,
+      "pitchDeg": 0
+    },
+    {
+      "name": "vibreur",
+      "station": 0.5417,
+      "offset": 4,
+      "height": 0.6,
+      "lookAhead": 8,
+      "pitchDeg": -5
+    },
+    {
+      "name": "aerien",
+      "station": 0.6,
+      "offset": 0,
+      "height": 25,
+      "lookAhead": 60,
+      "pitchDeg": -35
+    },
+    {
+      "name": "panneau",
+      "station": 0.7917,
+      "offset": -2,
+      "height": 1.2,
+      "lookAhead": 14,
+      "pitchDeg": -3
+    }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "families": [
+    { "family": "pneus", "match": "(?i)^(tire_stack|tire_cover)$" },
+    { "family": "metal", "match": "(?i)^(RATL_GUARDRAILS|RATL_FENCE_POLE)$" },
+    { "family": "beton", "match": "(?i)^(WALLS|WALLS2|WALLS3|WALLS_SPONSORS|RATL_bridge_conc)$" }
+  ]
+}

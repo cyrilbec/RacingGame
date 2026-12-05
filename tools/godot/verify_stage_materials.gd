@@ -2,8 +2,11 @@ extends SceneTree
 
 # Verifie les shaders Assetto Corsa des circuits : AcMultilayer.gdshader se compile avec ses uniforms, et
 # chaque stages/*/materials.json ne reference que des textures existantes et des parametres coherents.
+# Les circuits dont le GLB a un panneau nomme comme de l'herbe (grass_ad_boards) sont demarres : le panneau ne doit
+# pas passer au shader de sol en herbe, qui le rendrait strie et blanchi.
 
 const Verify := preload("verify_vehicle.gd")
+const GRASS_GROUND := "res://Track/GrassGround.gdshader"
 
 func _initialize() -> void:
 	call_deferred("verify")
@@ -55,8 +58,64 @@ func verify() -> void:
 			material.shader = shader
 			material.set_shader_parameter("layer_enabled", Vector4(1, 0, 0, 0))
 			checked += 1
-	print("PASS  shaders AC : %d materiau(x) multicouches verifies." % checked)
+	var panels := 0
+	for stage in DirAccess.get_directories_at("res://stages"):
+		var names := grass_panel_materials(stage)
+		if names.is_empty():
+			continue
+		var error := Verify.start(root, {"session.stage": stage})
+		if error != "":
+			fail(error)
+			return
+		for i in 12:
+			await process_frame
+		if current_scene == null:
+			fail("%s ne démarre pas." % stage)
+			return
+		var seen := 0
+		var grass := 0
+		for node in current_scene.find_children("*", "MeshInstance3D", true, false):
+			var instance := node as MeshInstance3D
+			if instance.mesh == null:
+				continue
+			for surface in instance.mesh.get_surface_count():
+				var source := instance.mesh.surface_get_material(surface)
+				if source == null:
+					continue
+				var override := instance.get_surface_override_material(surface) as ShaderMaterial
+				var ground := override != null and override.shader != null and override.shader.resource_path == GRASS_GROUND
+				if names.has(source.resource_name):
+					seen += 1
+					if ground:
+						fail("%s : le panneau %s (%s) est rendu en herbe." % [stage, instance.name, source.resource_name])
+						return
+				elif ground:
+					grass += 1
+		if seen == 0 or grass == 0:
+			fail("%s : panneaux vus %d, surfaces en herbe %d." % [stage, seen, grass])
+			return
+		panels += seen
+	print("PASS  shaders AC : %d materiau(x) multicouches verifies, %d surface(s) de panneau hors herbe." % [checked, panels])
 	quit(0)
+
+# Materiaux du GLB dont le nom contient a la fois « grass » et un mot de panneau (JSON du GLB lu sans charger la scene).
+func grass_panel_materials(stage: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	var file := FileAccess.open("res://stages/%s/%s.glb" % [stage, stage], FileAccess.READ)
+	if file == null:
+		return found
+	file.seek(12)
+	var length := file.get_32()
+	file.get_32()
+	var gltf = JSON.parse_string(file.get_buffer(length).get_string_from_utf8())
+	if typeof(gltf) != TYPE_DICTIONARY:
+		return found
+	var panel := RegEx.create_from_string("(?i)board|banner|sponsor")
+	for material in gltf.get("materials", []):
+		var name := String(material.get("name", ""))
+		if name.to_lower().contains("grass") and panel.search(name) != null:
+			found.append(name)
+	return found
 
 func fail(message: String) -> void:
 	push_error(message)
