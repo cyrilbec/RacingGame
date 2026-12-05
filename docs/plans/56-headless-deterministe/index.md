@@ -51,6 +51,7 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Prompt 12 : banc sous charge : code 0, 7 PASS, 3 AVERT (FFB 340 et 348 envois/s pour 360 ± 3 % ; retard des axes rapides max 6,74 ms pour 5 ms), à confirmer au repos, non corrigés.
 - Prompt 09 : preuve réduite sur 862a755 (demande utilisateur) : 435 contrôles, 428 PASS, 7 échecs préexistants, 0 écart sur `repos1` à `repos5`, charge, 2 cœurs et mélange `tr-TR` ; `DOTNET_gcConcurrent=1` pour `--bench` seulement ; `headless-proof.ps1 -Jobs -Burners -BelowNormal`.
 - Prompt 09 : non relancés après correction : `jobs1`, `inverse`, `isa`, `fr-FR` complet, mélange en culture invariante ; sous `isa` seulement : 54 écarts `Lerp` (FMA, dont 3 empreintes solveur en FAIL) et 1 somme `Vector<float>` ; correction en production (`MathF.FusedMultiplyAdd`) proposée, non appliquée (décision utilisateur).
+- Prompt 10 : AGENTS.md, regles-agents, README headless, tools/README, rg-only-map et skill launch-plan décrivent le lanceur sans lots ; indépendance aux jeux d'instructions non affirmée (isa ouvert).
 
 ## Prompts
 
@@ -64,5 +65,5 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — Fait — dépend de 05
 - [Prompt 12 — Banc : verdict en avertissement](prompt-12.md) — Fait — dépend de 06
 - [Prompt 09 — Preuve de déterminisme et corrections](prompt-09.md) — Fait — dépend de 07, 12
-- [Prompt 10 — Règles et documentation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Règles et documentation](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Finalisation : suite, preuve, validation complète](prompt-11.md) — À faire — dépend de 10
