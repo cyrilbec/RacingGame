@@ -238,7 +238,7 @@ internal sealed partial class TracksideField : Node3D
                     }
                     AddChild(new MultiMeshInstance3D
                     {
-                        Name = $"{TyreAsset}_pile_{sx}_{sz}_{LevelNames[level]}", Multimesh = multimesh, Position = subOrigin,
+                        Name = $"{TyreAsset}_pile_{cx}_{cz}_{sx}_{sz}_{LevelNames[level]}", Multimesh = multimesh, Position = subOrigin,
                         VisibilityRangeBegin = level == 0 ? 0f : PileLod0End * scale,
                         VisibilityRangeEnd = (level == 0 ? PileLod0End : PileLod1End) * scale,
                         VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,

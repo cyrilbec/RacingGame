@@ -1,5 +1,5 @@
 {"stage":"sebring","stationStart":0,"stationEnd":5844,"pitchMeters":0.30,"heightMeters":0.008,
  "kerbs":{"material":"SEBRING_KERBS_1","teethV":[0.12,0.26],"plainV":0.32},
- "objects":{"stationStart":980,"stationEnd":1220,
+ "objects":{"stationStart":0,"stationEnd":5844,
    "families":{"SEBRING_TYRESTACKS_1":"tyres","SEBRING_TYREBARRIERFRONTS_1":"tyre_front",
                "SEBRING_ARMCO_BARRIERS_1":"armco","SEBRING_FENCEPOSTS_1":"fence"}}}
