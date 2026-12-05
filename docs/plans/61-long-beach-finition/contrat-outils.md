@@ -1,6 +1,6 @@
 # Contrat — outils hérités du plan 60
 
-Lu par les prompts 03, 05 à 11, 13 à 17. Le prompt 01 complète ce fichier avec les noms exacts après fusion.
+Lu par tous les prompts sauf 20. Le prompt 01 complète ce fichier avec les noms exacts et les colonnes de l'inventaire. Habillage, `place_undergrowth.py` et `person_*` viennent des prompts 19, 20 et 23 du plan 60 : absents tant qu'ils ne sont pas faits.
 
 | Besoin | Outil du plan 60 |
 |---|---|
@@ -16,4 +16,4 @@ Documentation : `tools/content/trackside/README.md`, `content/stages/README.md`,
 
 ## Règles
 
-Toute nouveauté est pilotée par un fichier ou une clé de Long Beach ; les autres circuits ne changent pas. `obstacles.json` et `terrain.bin` ne changent jamais. Objets sans collision, derrière le premier obstacle. Textures CC0 ou générées ; photos : `C:\Projets\RacingGame-ressources\references\long_beach\`, jamais en texture ; aucune marque réelle ajoutée.
+Toute nouveauté est pilotée par un fichier ou une clé de Long Beach ; les autres circuits ne changent pas. `obstacles.json` et `terrain.bin` ne changent jamais. Objets sans collision, derrière le premier obstacle. Textures CC0 ou générées (`SOURCES.md`) ; inventaire et photos éventuelles : `C:\Projets\RacingGame-ressources\references\long_beach\`, jamais en texture ; aucune marque réelle ajoutée.
