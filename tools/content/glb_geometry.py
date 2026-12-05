@@ -8,13 +8,16 @@ import numpy as np
 
 
 class GlbGeometry:
-    def __init__(self, path):
+    def __init__(self, path, prepare=None):
+        """`prepare(document)` : transformation du JSON avant lecture (ex. retour à l'état d'origine d'un GLB modifié)."""
         with path.open("rb") as stream:
             magic, version, _ = struct.unpack("<4sII", stream.read(12))
             size, kind = struct.unpack("<I4s", stream.read(8))
             if (magic, version, kind) != (b"glTF", 2, b"JSON"):
                 raise ValueError("Expected a glTF 2.0 binary scene")
             self.document = json.loads(stream.read(size))
+            if prepare:
+                prepare(self.document)
             size, kind = struct.unpack("<I4s", stream.read(8))
             if kind != b"BIN\0":
                 raise ValueError("Expected an embedded GLB buffer")

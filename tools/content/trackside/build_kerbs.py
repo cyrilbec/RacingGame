@@ -13,7 +13,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "content"))
 sys.path.insert(0, str(ROOT / "tools" / "content" / "road_uv"))
+sys.path.insert(0, str(ROOT / "tools" / "content" / "trackside"))
 from glb_geometry import GlbGeometry, SurfaceIndex  # noqa: E402
+import glb_edit  # noqa: E402
 from road_projection import RoadFrames, project  # noqa: E402
 
 KERB_MATERIAL = "SEBRING_KERBS_1"
@@ -21,6 +23,14 @@ TEETH_V = (0.12, 0.26)
 SLICE = 0.5
 MIN_LENGTH = 1.5
 MAX_SPACING = 1.0
+
+
+def tooth_mask(tris, uv, frames, lot):
+    """Triangles de dents du lot : station du centre dans le lot et v (mod 1) dans la bande des dents."""
+    vmod = np.mod(uv[:, :, 1].mean(axis=1), 1.0)
+    st, _, _ = project(tris.mean(axis=1), frames)
+    return ((st >= lot["stationStart"]) & (st <= lot["stationEnd"]) &
+            (vmod >= TEETH_V[0]) & (vmod <= TEETH_V[1]))
 
 
 def find_components(triangles):
@@ -125,7 +135,7 @@ def main():
     if not frames_path.exists():
         sys.exit(f"Repères absents : {frames_path} (dotnet run --project src/RacingGame.Physics.Headless -c Release -- --road-frames {lot['stage']} {frames_path})")
     frames = RoadFrames.load(frames_path)
-    glb = GlbGeometry(next(stage.glob("*.glb")))
+    glb = GlbGeometry(next(stage.glob("*.glb")), prepare=glb_edit.original_state)  # état d'origine, même GLB modifié
 
     kept = []
     for index in glb.mesh_nodes:
@@ -133,11 +143,7 @@ def main():
             if material != KERB_MATERIAL or len(tris) == 0:
                 continue
             tris = tris.astype(np.float64)
-            vmod = np.mod(uv[:, :, 1].mean(axis=1), 1.0)
-            st, _, _ = project(tris.mean(axis=1), frames)
-            mask = ((st >= lot["stationStart"]) & (st <= lot["stationEnd"]) &
-                    (vmod >= TEETH_V[0]) & (vmod <= TEETH_V[1]))
-            kept.append(tris[mask])
+            kept.append(tris[tooth_mask(tris, uv, frames, lot)])
     tris = np.concatenate(kept) if kept else np.empty((0, 3, 3))
     print(f"triangles de dents dans le lot : {len(tris)}")
     labels = find_components(tris)
