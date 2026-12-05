@@ -114,12 +114,18 @@ class Shape:
                 for k, (az, r0, r1, ctrl, low) in enumerate(primaries) if k not in self.drop]
 
 
-def build_primaries(rnd, table):
+def build_primaries(rnd, table, params=None):
+    """Charpentières et fourches. Clés facultatives de `params` : `sinuate` (amplitude rampantes, autres),
+    `fork_elev` (élévation des fourches des non rampantes), `limb_zcap` (hauteur maximale des fourches)."""
+    params = params or {}
+    amp_low, amp_high = params.get("sinuate", (0.34, 0.38))
+    fork_elev = params.get("fork_elev", (15, 55))
+    zcap = params.get("limb_zcap", 12.2)
     limbs = []
     for az, r0, r1, ctrl, low in table:
         pts = [cyl(rho, az + daz + (rnd.uniform(-6, 6) if i else 0), z + (rnd.uniform(-0.2, 0.2) if 0 < i else 0))
                for i, (rho, z, daz) in enumerate(ctrl)]
-        pts = sinuate(rnd, catmull(pts), 0.34 if low else 0.38, 0.75, floor=0.52 if low else None)
+        pts = sinuate(rnd, catmull(pts), amp_low if low else amp_high, 0.75, floor=0.52 if low else None)
         limb = Limb(pts, 1)
         limb.low = low
         assign_radius(limb, r0 * 1.24, r1, power=0.82, rnd=rnd)
@@ -136,7 +142,7 @@ def build_primaries(rnd, table):
             flat = Vector((d.x, d.y, 0)).normalized()
             side = -side
             out = Matrix.Rotation(side * math.radians(rnd.uniform(38, 68)), 3, "Z") @ flat
-            elev = math.radians(rnd.uniform(38, 66) if low else rnd.uniform(15, 55))
+            elev = math.radians(rnd.uniform(38, 66) if low else rnd.uniform(*fork_elev))
             fd = out * math.cos(elev) + UP * math.sin(elev)
             length = ls[-1] * rnd.uniform(0.30, 0.46)
             p0 = limb.pts[i]
@@ -144,7 +150,7 @@ def build_primaries(rnd, table):
             p2 = p1 + (fd + rand_unit(rnd) * 0.45).normalized() * length * 0.35
             p3 = p2 + (fd + UP * 0.35 + rand_unit(rnd) * 0.5).normalized() * length * 0.30
             for p in (p1, p2, p3):
-                p.z = min(p.z, 12.2)
+                p.z = min(p.z, zcap)
             f = Limb(sinuate(rnd, catmull([p0, p1, p2, p3]), 0.22, 1.1), 2, limb, i)
             assign_radius(f, limb.rads[i] * 0.64, 0.04, power=0.9, collar=0.15, rnd=rnd)
             forks.append(f)
@@ -160,13 +166,19 @@ class Clump:
         self.tint = (1.0, 1.0, 1.0)
 
 
-def floor_z(p, shape):
+# dôme du feuillage (défauts : chêne de Virginie) ; une essence en remplace des clés par PARAMS["dome"]
+DOME = {"rx": 10.5, "ry": 10.1, "z0": 4.5, "rz_up": 8.7, "rz_down": 7.0, "zmax": 13.5, "rmax": 11.6,
+        "floor": (6.1, 4.1, 3.0, 10.0, 1.1), "clump_r": (0.90, 1.38), "tip_r": (1.0, 1.3)}
+
+
+def floor_z(p, shape, dome=DOME):
     """Dessous du feuillage : dégagé près du tronc, retombant à la périphérie."""
+    f0, f1, r0, r1, fn = dome["floor"]
     rho = math.hypot(p.x, p.y) / shape.rs
-    return (6.1 - 4.1 * smooth(3.0, 10.0, rho) + 1.1 * noise.noise(p * 0.31 + Vector((3.3, 8.1, 1.7)))) * shape.zs
+    return (f0 - f1 * smooth(r0, r1, rho) + fn * noise.noise(p * 0.31 + Vector((3.3, 8.1, 1.7)))) * shape.zs
 
 
-def build_clumps(rnd, wood, hole_table, shape, count):
+def build_clumps(rnd, wood, hole_table, shape, count, dome=DOME):
     seed = Vector((rnd.uniform(0, 50), rnd.uniform(0, 50), rnd.uniform(0, 50)))
     clumps = []
 
@@ -175,7 +187,7 @@ def build_clumps(rnd, wood, hole_table, shape, count):
 
     for limb in wood:  # chaque bout de charpentière finit dans une touffe
         p = limb.pts[-1]
-        r = rnd.uniform(1.0, 1.3)
+        r = rnd.uniform(*dome["tip_r"])
         c = p + (limb.pts[-1] - limb.pts[-4]).normalized() * 0.35 + UP * 0.2
         if free(c, r, 0.45):
             clumps.append(Clump(c, r))
@@ -200,14 +212,14 @@ def build_clumps(rnd, wood, hole_table, shape, count):
         inner = rnd.random() < 0.13
         f = rnd.uniform(0.45, 0.72) if inner else 1.0 - 0.24 * rnd.random() ** 1.6
         lobe = 0.89 + 0.44 * noise.noise(d * 2.1 + seed) + 0.14 * noise.noise(d * 4.6 + seed)
-        rz = 8.7 if d.z > 0 else 7.0
+        rz = dome["rz_up"] if d.z > 0 else dome["rz_down"]
         zz = math.copysign(abs(d.z) ** 0.86, d.z)
         flat = math.hypot(d.x, d.y) ** -0.14 if abs(d.z) < 0.995 else 1.0  # épaules pleines : dôme large
-        p = Vector((d.x * 10.5 * flat * f * lobe * (1.0 + 0.04 * d.x) * shape.rs, d.y * 10.1 * flat * f * lobe * shape.rs,
-                    (4.5 + zz * rz * f * lobe) * shape.zs))
-        if p.z < floor_z(p, shape) or p.z > 13.5 * shape.zs or math.hypot(p.x, p.y) > 11.6 * shape.rs:
+        p = Vector((d.x * dome["rx"] * flat * f * lobe * (1.0 + 0.04 * d.x) * shape.rs, d.y * dome["ry"] * flat * f * lobe * shape.rs,
+                    (dome["z0"] + zz * rz * f * lobe) * shape.zs))
+        if p.z < floor_z(p, shape, dome) or p.z > dome["zmax"] * shape.zs or math.hypot(p.x, p.y) > dome["rmax"] * shape.rs:
             continue
-        r = rnd.uniform(0.90, 1.38)
+        r = rnd.uniform(*dome["clump_r"])
         if not free(p, r, 0.72 if tries < 30000 else 0.60):
             continue
         if noise.noise(p * 0.30 + seed * 1.7) > 0.30 and rnd.random() < 0.85:
@@ -865,8 +877,8 @@ def build_variant(params, variant, materials):
     spec = params["variants"][variant]
     shape, seed = Shape(spec), params["seed"] + 101 * variant
     sub = lambda k: random.Random(seed * 1000 + k)  # un flux par étape : retoucher l'une ne change pas les autres
-    wood = build_primaries(sub(1), shape.table(params["primaries"]))
-    clumps = build_clumps(sub(2), wood, params["holes"], shape, params["clumps"])
+    wood = build_primaries(sub(1), shape.table(params["primaries"]), params)
+    clumps = build_clumps(sub(2), wood, params["holes"], shape, params["clumps"], {**DOME, **params.get("dome", {})})
     branches = connect_clumps(sub(3), wood, clumps)
     branch_radii(sub(4), branches, clumps)
 
