@@ -166,25 +166,6 @@ public sealed partial class VehicleSimulator
     }
 
     private bool _tirePatchFollowsSlope;
-    private KerbTeethField? _kerbTeeth;
-    private readonly float[] _wheelKerbCoverage = new float[4];
-    private float _sampledKerbCoverage;
-
-    /// <summary>Ajoute les dents de vibreur sous le centre du contact : hauteur, normale inclinée par la pente, couverture mémorisée.</summary>
-    private void ApplyKerbTeeth(Vector3 center, Vector3 wheelForward, float halfLength, float halfWidth, ref TrackSurfaceSample surface)
-    {
-        _sampledKerbCoverage = 0f;
-        if (_kerbTeeth is null) return;
-        Vector3 heading = TangentDirection(wheelForward, Vector3.UnitZ);
-        if (!_kerbTeeth.TrySample(new(center.X, center.Y), new(heading.X, heading.Y), halfLength, halfWidth, out KerbTeethSample teeth))
-            return;
-        _sampledKerbCoverage = teeth.Coverage;
-        surface.HeightMeters += teeth.HeightMeters;
-        Vector3 n = surface.Normal;
-        float k = n.Z * teeth.Slope;
-        Vector3 tilted = new(n.X - k * teeth.AlongXY.X, n.Y - k * teeth.AlongXY.Y, n.Z);
-        if (tilted.LengthSquared() > 1e-6f) surface.Normal = Vector3.Normalize(tilted);
-    }
 
     internal bool ProbeTireContact(Vector3 center, Vector3 wheelForward, bool frontAxle, out float heightMeters, out Vector3 normal)
     {
@@ -209,7 +190,7 @@ public sealed partial class VehicleSimulator
             ApplyRubber(ref surface, road);
             AddSurfaceSample(patch, in surface, 1f);
             NormalizePatch(patch, 1f);
-            ApplyKerbTeeth(center, wheelForward, 0f, 0f, ref surface);
+            ApplySurfaceProfiles(center, wheelForward, 0f, 0f, ref surface);
             return true;
         }
 
@@ -265,7 +246,7 @@ public sealed partial class VehicleSimulator
         NormalizePatch(patch, totalWeight);
         surface.HeightMeters = highest;
         surface.Normal = normal.LengthSquared() > 1e-6f ? Vector3.Normalize(normal) : Vector3.UnitZ;
-        ApplyKerbTeeth(center, wheelForward, halfLength, halfWidth, ref surface);
+        ApplySurfaceProfiles(center, wheelForward, halfLength, halfWidth, ref surface);
         return true;
     }
 
