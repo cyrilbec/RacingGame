@@ -31,6 +31,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 01 : références Sebring rangées hors git (`C:\Projets\RacingGame-ressources\references\sebring\`) : dalles 8, vibreurs 6, paddock-camping 9, pont-stands 8, murs-pneus-grillages 5 (débit Commons limité, 429).
 - Prompt 02 : gpu_ms de référence (Haut, 3440×1440, seconde mesure) : lot-pneus 20,24 et tour06 17,24 au-dessus de 16,7 ms ; hôtel 15,45, autres vues 9,96 à 15,41 (`tools/godot/capture_track_views.json`, 18 vues).
 - Prompt 02 : la vue `hotel` (station 1900) ne montre pas l'hôtel après 2 essais : à recadrer au prompt 28/29.
+- Prompt 03 (tentative 1, bloqué) : gpu_ms inchangé (Haut, 3440×1440) : lot-pneus 20,2, tour06 17,2, tour05 15,4, hôtel 15,4 ; distances d'ombre et LOD de végétation sans effet mesurable. Coût : ombres +2,3 ms, SSAO/SSIL/SSR/brouillard/nuages/glow 3 à 4 ms chacun (hors des leviers du prompt).
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
