@@ -312,19 +312,8 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
 	}
 	WaterFilm.Create(this);
-	// Volant (Vehicle.steering_wheel) : le nœud du modèle est le pivot, sa rotation locale de repos est conservée.
-	SteeringWheelNode = nullptr;
+	SteeringWheelNode = nullptr;   // créé après la lecture de model.tscn
 	SteeringWheelRest = FQuat::Identity;
-	if (Vehicle.steering_wheel && *Vehicle.steering_wheel)
-	{
-		const auto Found = Nodes.find(Key(UTF8_TO_TCHAR(Vehicle.steering_wheel)));
-		if (Found != Nodes.end() && Found->second.Component)
-		{
-			SteeringWheelNode = Found->second.Component;
-			SteeringWheelRest = Found->second.Local.GetRotation();
-		}
-		else UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : noeud '%s' absent de nodes.json"), UTF8_TO_TCHAR(Vehicle.steering_wheel));
-	}
 	if (VisualInfo)
 	{
 		Mirrors = NewObject<URacingMirrors>(this, TEXT("Mirrors"));
@@ -374,6 +363,18 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	if (ReadNormalizedScene(TscnPath, AllBox, Tscn, Factor, Origin))
 	{
 		auto ToModel = [&](const FVector& Q) { return FVector(-Q.Z, Q.X, Q.Y) * (100.0 / Factor) + Origin; };
+		if (Vehicle.steering_wheel && *Vehicle.steering_wheel)
+		{
+			const FString PivotName = UTF8_TO_TCHAR(Vehicle.steering_wheel);
+			FString Leaf = Tscn.SteeringWheelGroup;
+			int32 Slash = INDEX_NONE;
+			if (Leaf.FindLastChar(TEXT('/'), Slash)) Leaf.RightChopInline(Slash + 1);
+			const auto Found = Nodes.find(Key(Leaf));
+			const RacingTscn::FXform* Pivot = Tscn.Nodes.Find(PivotName);
+			if (!Leaf.IsEmpty() && Found != Nodes.end() && Found->second.Component && Pivot && Pivot->bPlaced)
+				AttachSteeringWheel(*Found->second.Component, *Pivot, ToModel(Pivot->O));
+			else UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : groupe '%s' ou pivot '%s' introuvable"), *Tscn.SteeringWheelGroup, *PivotName);
+		}
 		Wipers.Create(VisualInfo, Tscn, Model, [&Nodes](const FString& Name) -> USceneComponent*
 		{
 			const auto Found = Nodes.find(Key(Name));
@@ -433,6 +434,53 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	UE_LOG(LogRacingHost, Log, TEXT("Voiture construite : %d lus, %d noeuds, %d maillages squelettiques, %d maillages introuvables, echelle modele (%.4f, %.4f)"),
 		static_cast<int32>(Nodes.size()), NodeComponents.Num(), SkeletalMeshes, MissingMeshes, ModelScale.X, ModelScale.Y);
 	return true;
+}
+
+void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingTscn::FXform& Pivot, const FVector& PivotModelCm)
+{
+	auto InModel = [this](const USceneComponent* Component)
+	{
+		FTransform Result = FTransform::Identity;
+		for (const USceneComponent* C = Component; C && C != Model; C = C->GetAttachParent()) Result = Result * C->GetRelativeTransform();
+		return Result;
+	};
+	// Pivot de model.tscn dans le repère du modèle : X = colonne (-Z Godot, vers l'avant), Z = Y Godot.
+	auto Axis = [](const FVector& G) { return FVector(-G.Z, G.X, G.Y); };
+	const FQuat Rotation = FRotationMatrix::MakeFromXZ(-Axis(Pivot.Z), Axis(Pivot.Y)).ToQuat();
+
+	// VehicleModelNormalizer.gd (_attach_steering_wheel) : pivot recentré sur la boîte des maillages du groupe, perpendiculairement
+	// à la colonne ; sa position le long de la colonne reste celle de model.tscn.
+	TArray<USceneComponent*> Parts;
+	Group.GetChildrenComponents(true, Parts);
+	Parts.Add(&Group);
+	FBox Bounds(ForceInit);
+	for (USceneComponent* Part : Parts)
+	{
+		FBox Box;
+		if (ComponentMeshBox(Part, Box)) Bounds += Box.TransformBy(InModel(Part) * FTransform(Rotation.Inverse()));
+	}
+	if (!Bounds.IsValid)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : aucun maillage sous '%s'"), *Group.GetName());
+		return;
+	}
+	const FVector Center = Bounds.GetCenter();
+	const FVector Location = Rotation.RotateVector(FVector(Rotation.UnrotateVector(PivotModelCm).X, Center.Y, Center.Z));
+
+	USceneComponent* Parent = Group.GetAttachParent();
+	const FTransform PivotInModel(Rotation, Location);
+	const FTransform PivotLocal = PivotInModel.GetRelativeTransform(InModel(Parent));
+	const FTransform GroupLocal = InModel(&Group).GetRelativeTransform(PivotInModel);
+	USceneComponent* Node = NewObject<USceneComponent>(this, TEXT("SteeringWheelPivot"));
+	Node->SetMobility(EComponentMobility::Movable);
+	Node->SetupAttachment(Parent);
+	Node->SetRelativeTransform(PivotLocal);
+	Node->RegisterComponent();
+	Group.AttachToComponent(Node, FAttachmentTransformRules::KeepRelativeTransform);
+	Group.SetRelativeTransform(GroupLocal);
+	SteeringWheelNode = Node;
+	SteeringWheelRest = PivotLocal.GetRotation();
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR volant groupe=%s pivot=%s rayon_boite=%s"), *Group.GetName(), *Location.ToString(), *Bounds.GetExtent().ToString());
 }
 
 void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual)
