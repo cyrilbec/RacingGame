@@ -8,7 +8,10 @@ namespace RacingGame.Host;
 // Driving command: turns the resolved bindings and key presses into one captured command per frame.
 internal sealed partial class ControlsService
 {
-    public string? GearDiagnostic => _driver?.Transmission.Refusal switch
+    public string? GearDiagnostic => RefusalText(_driver?.Transmission.Refusal);
+
+    /// <summary>Motif affiché d'un refus de rapport ; null sans refus.</summary>
+    internal static string? RefusalText(ShiftRefusal? refusal) => refusal switch
     {
         ShiftRefusal.UnavailableGear => "Rapport indisponible sur ce véhicule.",
         ShiftRefusal.ShiftCooldown => "Boîte encore en cours de changement.",

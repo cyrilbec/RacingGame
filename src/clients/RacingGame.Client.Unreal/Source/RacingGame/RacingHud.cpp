@@ -76,6 +76,28 @@ namespace
 			Canvas->DrawItem(Item);
 		}
 
+		/** Découpe aux espaces pour tenir dans MaxWidth (pixels d'écran), comme les lignes à retour automatique de Godot. */
+		TArray<FString> Wrap(const FString& Str, float Size, float MaxWidth) const
+		{
+			TArray<FString> Words, Lines;
+			Str.ParseIntoArray(Words, TEXT(" "));
+			UFont* Font = FontFor(Size);
+			if (!Font || Words.IsEmpty()) return { Str };
+			const float Scale = Px(Size) / Font->GetMaxCharHeight();
+			FString Current = Words[0];
+			for (int32 Index = 1; Index < Words.Num(); ++Index)
+			{
+				const FString Longer = Current + TEXT(" ") + Words[Index];
+				float Width = 0.f, Height = 0.f;
+				Hud.GetTextSize(Longer, Width, Height, Font, Scale);
+				if (Width <= MaxWidth) { Current = Longer; continue; }
+				Lines.Add(Current);
+				Current = Words[Index];
+			}
+			Lines.Add(Current);
+			return Lines;
+		}
+
 		void Text(const FString& Str, float X, float Y, float Size, const FLinearColor& C, EHudAlign Align = EHudAlign::Left, bool bOutline = false) const
 		{
 			UFont* Font = FontFor(Size);
@@ -96,10 +118,12 @@ namespace
 		}
 	};
 
-	FString Utf8Field(const uint8* Items, int32 Capacity)
+	/** Texte UTF-8 d'un champ de taille fixe de l'image ; la capacité vient du type, rien n'est tronqué ici. */
+	template <int32 Capacity>
+	FString Utf8Field(const uint8 (&Items)[Capacity])
 	{
-		ANSICHAR Buffer[65] = {};
-		FMemory::Memcpy(Buffer, Items, FMath::Min(Capacity, 64));
+		ANSICHAR Buffer[Capacity + 1] = {};
+		FMemory::Memcpy(Buffer, Items, Capacity);
 		return FString(UTF8_TO_TCHAR(Buffer));
 	}
 
@@ -260,7 +284,7 @@ void ARacingHud::DrawHUD()
 			StageLine = TEXT("SPÉCIALE  Rejoindre le départ");
 
 		const FString Transmission = V.transmission == 1 ? TEXT("Séquentielle") : V.transmission == 2 ? TEXT("Boîte en H") : TEXT("Automatique");
-		const FString Diagnostic = Utf8Field(V.gear_diagnostic.items, 64);
+		const FString Diagnostic = Utf8Field(V.gear_diagnostic.items);
 		const FString Status = !bSimulation ? TEXT("Physique inactive") : Diagnostic.IsEmpty() ? Transmission : Diagnostic;
 
 		const float Openings[4] = { V.tyres.aero_openings.x, V.tyres.aero_openings.y, V.tyres.aero_openings.z, V.tyres.aero_openings.w };
@@ -282,7 +306,7 @@ void ARacingHud::DrawHUD()
 		FString Weather;
 		if (V.weather.hud_visible != 0)
 		{
-			const FString Compound = Utf8Field(V.weather.tire_compound.items, 32);
+			const FString Compound = Utf8Field(V.weather.tire_compound.items);
 			const TCHAR* Arrow = V.weather.hud_trend == 0 ? TEXT("↗") : V.weather.hud_trend == 2 ? TEXT("↘") : TEXT("→");
 			const TCHAR* Level = V.weather.hud_water_level == 0 ? TEXT("Sec") : V.weather.hud_water_level == 1 ? TEXT("Humide")
 				: V.weather.hud_water_level == 2 ? TEXT("Mouillé") : TEXT("Détrempé");
@@ -296,7 +320,7 @@ void ARacingHud::DrawHUD()
 		Rows.Add({ FString::Printf(TEXT("RPM  %04d"), FMath::RoundToInt(V.dynamics.engine_rpm)), 16.f, ColAmber });
 		Rows.Add({ FString::Printf(TEXT("GEAR  %s"), *FormatGear(V.dynamics.gear)), 16.f, ColAmber });
 		Rows.Add({ StageLine, 16.f, ColMint });
-		Rows.Add({ Status, 12.f, ColGrey });
+		for (const FString& Part : P.Wrap(Status, 12.f, P.Px(282.f))) Rows.Add({ Part, 12.f, ColGrey });
 		if (!Aero.IsEmpty()) Rows.Add({ Aero, 11.f, ColSky });
 		if (bFuel) Rows.Add({ Fuel, 12.f, LowFlag > 0.5f ? ColOrange : ColGrey });
 		if (!Weather.IsEmpty()) Rows.Add({ Weather, 12.f, ColSky });

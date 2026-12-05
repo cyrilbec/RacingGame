@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 10
+#define RG_API_VERSION 11
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1

@@ -92,7 +92,7 @@ internal static class GameHostScenarios
                 double wait = (i + 1) * frame - clock.Elapsed.TotalSeconds;
                 if (wait > 0) Thread.Sleep(TimeSpan.FromSeconds(wait));
             }
-            Require(view.Version == FrameView.CurrentVersion && view.Version == 7u, $"Version = {view.Version} (attendu 7)");
+            Require(view.Version == FrameView.CurrentVersion && view.Version == 9u, $"Version = {view.Version} (attendu 9)");
             Require(previousTick > 100, $"la simulation doit avancer : dernier tick {previousTick}");
             Vector3 travelled = lastPosition - spawnStart;
             Require(Vector3.Dot(travelled, forwardUnreal) > 1f,

@@ -18,7 +18,7 @@ public sealed partial class GameHost
     {
         if (_controls is not { } controls) return;
         view.Transmission = (byte)controls.ActiveProfile.Transmission;
-        view.GearDiagnostic = Utf8Text64.From(controls.GearDiagnostic);
+        view.GearDiagnostic = Utf8Text128.From(controls.GearDiagnostic);
         ref FfbView ffb = ref view.Ffb;
         ffb.SimulationHz = controls.SimulationRate.FrequencyHz;
         ffb.FeedbackHz = controls.ForceFeedbackRate.FrequencyHz;

@@ -13,8 +13,39 @@ public struct Utf8Text64
     public static Utf8Text64 From(string? text)
     {
         Utf8Text64 result = default;
-        if (string.IsNullOrEmpty(text)) return result;
-        Span<byte> bytes = result;
+        Utf8Text.Write(text, result);
+        return result;
+    }
+
+    /// <summary>Texte jusqu'au premier 0.</summary>
+    public readonly string Text() => Utf8Text.Read(this);
+}
+
+/// <summary>Texte UTF-8 de 128 octets, terminé par 0 : motifs de refus de rapport (jusqu'à 67 octets).</summary>
+[InlineArray(128)]
+public struct Utf8Text128
+{
+    private byte _element0;
+
+    /// <summary>Écrit <paramref name="text"/> tronqué à 127 octets sur une frontière de caractère, sans allocation.</summary>
+    public static Utf8Text128 From(string? text)
+    {
+        Utf8Text128 result = default;
+        Utf8Text.Write(text, result);
+        return result;
+    }
+
+    /// <summary>Texte jusqu'au premier 0.</summary>
+    public readonly string Text() => Utf8Text.Read(this);
+}
+
+/// <summary>Écriture et lecture communes des textes UTF-8 de taille fixe.</summary>
+internal static class Utf8Text
+{
+    /// <summary>Écrit dans un tampon à zéro, tronqué sur une frontière de caractère ; le dernier octet reste nul.</summary>
+    public static void Write(string? text, Span<byte> bytes)
+    {
+        if (string.IsNullOrEmpty(text)) return;
         int length = 0;
         foreach (Rune rune in text.EnumerateRunes())
         {
@@ -23,13 +54,10 @@ public struct Utf8Text64
             rune.EncodeToUtf8(bytes[length..]);
             length += size;
         }
-        return result;
     }
 
-    /// <summary>Texte jusqu'au premier 0.</summary>
-    public readonly string Text()
+    public static string Read(ReadOnlySpan<byte> bytes)
     {
-        ReadOnlySpan<byte> bytes = this;
         int end = bytes.IndexOf((byte)0);
         return Encoding.UTF8.GetString(end < 0 ? bytes : bytes[..end]);
     }

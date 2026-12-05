@@ -192,7 +192,7 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 ### API C
 
 - Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; construction, banc C++ et empreinte AOT : [tools/native/README.md](../tools/native/README.md). `NativeHost.Create` ne fait que traduire les options C en `HostOptions`.
-- API C version 8 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 26 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
+- API C version 11 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 26 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
 - Cycle de vie : `rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_destroy`.
 - Entrées : `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_notify_pointer`, `rg_host_send_action`, `rg_host_set_anchors` (ancrages de caméra ISO, `HostCommands.SetAnchors` ; sans eux, pas de vue intérieure), `rg_host_set_wiper_geometry` (géométrie des balais ISO lue sur le modèle, `HostOptions.WiperGeometryProvider`, entre `rg_host_create` et `rg_host_start` ; sans elle, aucun balai), `rg_host_set_windscreen` (pare-brise lu sur le modèle, `HostCommands.SetWindscreen` ; l'hôte fait alors tourner l'eau de la vitre, lue après chaque tick par `rg_host_windscreen_water` : gouttes et film, `HostBuffers.Windscreen`).
 - Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_host_road_frame` (repère de route à une station), `rg_host_road_overlay` (maillage de la superposition, grilles et textures de gomme et d'eau ; `ready` = 0 tant que le maillage se construit, pointeurs ensuite fixes jusqu'à `rg_host_destroy`), `rg_host_copy_road_texture` (texture de gomme ou d'eau de la dernière image), `rg_host_skid_points` (points de traces du dernier `rg_host_tick`, à lire après chaque tick), `rg_host_vehicle_visual` (visuel d'un véhicule, 0 = joueur puis adversaires : rayons de roue importés, nœuds du modèle, rétroviseur central, zones de dégâts, essuie-glaces, écrans, feu de pluie, ambiance de l'habitacle `cabin_*` ajoutée en fin de structure, à lire si `struct_size` la couvre ; même pointeur jusqu'à `rg_host_destroy`), `rg_frame_view_size`.
@@ -220,7 +220,9 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 - Clavier : lu par positions physiques (`RacingKeyboard`, `rg_win_keys.h`). Les touches tenues passent par le rappel `is_key_down` ; les pressions, détectées image par image, par `rg_host_notify_key`. Rien n'est transmis sans le focus.
 - Focus : l'activation de l'application (OnApplicationActivationStateChanged) appelle `rg_host_set_focused`.
 - Souris : déplacement, molette et boutons secondaire et milieu, en valeurs brutes, par `rg_host_notify_pointer` ; le sens est décidé par l'hôte.
-- Pause : décidée par l'hôte. Le client affiche le bandeau d'après `pause_state` et `resume_countdown` de l'image (ARacingHud, un AHUD sur canvas) et quitte sur `RG_EVENT_QUIT_REQUESTED`. Les réglages passent par le launcher.
+- HUD : `ARacingHud` (AHUD sur canvas) redessine celui de Godot à partir de l'image ; le motif d'un refus de rapport y arrive entier (`gear_diagnostic`, 128 octets).
+- Adversaires et dégâts : redessinés par le client (`ARacingOpponentPawn` d'après `rg_frame_view.opponents`, `URacingCarDamage` d'après le bloc de dégâts du joueur) ; les dégâts des adversaires ne sont pas publiés.
+- Pause : décidée par l'hôte. Le client affiche le bandeau d'après `pause_state` et `resume_countdown` de l'image et quitte sur `RG_EVENT_QUIT_REQUESTED`. Les réglages passent par le launcher.
 - Affichage : `rg_host_display_mode` et `rg_host_render_quality` pilotent UGameUserSettings (plein écran fenêtré, jamais exclusif ; échelle de qualité).
 - Audio : le FMOD de la DLL (`audio` = 1 dès que le rendu est possible) ; une seule instance FMOD par processus.
 - Éclairage : porté par `ARacingEnvironment` (préréglages de qualité appliqués par `ApplyQuality`, dans `RacingRenderQuality.cpp`).
@@ -231,10 +233,10 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 
 ## 4. Unity
 
-Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 7 et mêmes options que pour Unreal (section 3).
+Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 11 et mêmes options que pour Unreal (section 3).
 
 ## 5. Points ouverts
 
 - Processus séparé avec mémoire partagée, `FrameView` comme format.
-- Le client Unreal n'affiche que la voiture du joueur (pose, roues, caméra de l'hôte) et un HUD de vitesse, de pause et de notices : adversaires, météo, dégâts, déformation des pneus, gerbes et pare-brise ne sont pas repris du contrat de rendu. Cible prévue pour ces éléments : shaders en Materials (déformation des pneus par World Position Offset), HUD en UMG.
+- Le client Unreal ne reprend pas encore la déformation des pneus du contrat de rendu (cible prévue : World Position Offset en Material).
 - Sources à identifier : `TerrainSurface.gdshader` (shader non chargé par le client) et `RubberOverlay.wetness` (aucune affectation trouvée).

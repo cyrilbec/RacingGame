@@ -1,5 +1,6 @@
 using RacingGame.Controls;
 using RacingGame.Host;
+using ShiftRefusal = RacingGame.Session.Driving.ShiftRefusal;
 
 namespace RacingGame.Physics.Headless;
 
@@ -387,7 +388,14 @@ internal static class ControlsHostScenarios
         for (int i = 0; i < 100 && view.GearDiagnostic.Text().Length == 0; i++) Frames(1);
         string? reason = host.Controls.GearDiagnostic;
         Require(reason is not null && reason.Contains("accélérateur", StringComparison.Ordinal), $"refus attendu (accélérateur enfoncé), obtenu « {reason} »");
-        Require(view.GearDiagnostic.Text() == Utf8Text64.From(reason).Text(), $"FrameView.GearDiagnostic « {view.GearDiagnostic.Text()} » au lieu de « {reason} »");
+        Require(System.Text.Encoding.UTF8.GetByteCount(reason!) > 63, $"motif provoqué trop court pour prouver l'absence de troncature : « {reason} »");
+        Require(view.GearDiagnostic.Text() == reason, $"FrameView.GearDiagnostic « {view.GearDiagnostic.Text()} » au lieu de « {reason} »");
         Require(host.Buffers.GearDiagnostic == reason, $"HostBuffers.GearDiagnostic « {host.Buffers.GearDiagnostic} » au lieu de « {reason} »");
+        // Aucun motif possible n'est tronqué par le champ de l'image.
+        foreach (ShiftRefusal refusal in Enum.GetValues<ShiftRefusal>())
+        {
+            string? text = ControlsService.RefusalText(refusal);
+            Require(Utf8Text128.From(text).Text() == (text ?? ""), $"motif de {refusal} tronqué dans FrameView.GearDiagnostic : « {text} »");
+        }
     }
 }
