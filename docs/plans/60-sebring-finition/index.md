@@ -33,6 +33,8 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 02 : la vue `hotel` (station 1900) ne montre pas l'hôtel après 2 essais : à recadrer au prompt 28/29.
 - Prompt 03 : gpu_ms inchangé (Haut, 3440×1440) : lot-pneus 20,2, tour06 17,2, tour05 15,4, hôtel 15,4 ; distances d'ombre (325 → 120 m) et LOD de végétation sans effet mesurable. Cible 15 ms hors d'atteinte avec ces leviers.
 - Prompt 03 : coût par poste (perf-ablation, 1920×1080, cockpit) : herbe +8,7 ms, ombres +9, nuages +4,4, brouillard volumétrique +3,7, glow +3,8, SSR +3,1, SSIL +2,7, SSAO +2,1. SSIL, SSR, brouillard, nuages, glow : réglages globaux, à arbitrer par l'utilisateur ou au prompt 25.
+- Prompt 04 : vibreurs sur 0 à 5844 : 7 bandes, 317,9 m, 184,4 m² ; lot GLB à 867 656 572 o ; coude max 2,6° ; p95 0,13 mm ; gpu_ms ≤ 11 ms en Haut (sf-p04). Bande de 4 cm écartée (`MIN_HALF_WIDTH` 0,10 m).
+- Prompt 04 : `RG_ONLY="dents :|json"` : « dents » passent ; `json` échoue sur `stage:daytona`, déclaré préexistant par l'agent (non vérifié). Essais en jeu restants : scintillement des dents et passage physique sur les 7 bandes.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -40,7 +42,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 01 — Photos de référence de Sebring](prompt-01.md) — Fait
 - [Prompt 02 — Vues et mesure de référence](prompt-02.md) — Fait
 - [Prompt 03 — Gains de performance avant ajouts](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Vibreurs à dents sur tout le tour](prompt-04.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 04 — Vibreurs à dents sur tout le tour](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Niveau lointain par pile de pneus](prompt-05.md) — À faire — dépend de 02
 - [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — À faire — dépend de 04, 05 — essai en jeu
 - [Prompt 07 — Grillages et câbles](prompt-07.md) — À faire — dépend de 02
