@@ -92,7 +92,9 @@ void fragment() {
 		// Trace : bande sombre, bords adoucis.
 		albedo = vec3(0.02);
 		roughness = 0.6;
-		alpha = (1.0 - smoothstep(0.55, 1.0, abs(a))) * v_opacity;
+		float streak = 0.55 + 0.45 * rb_noise(vec2(along * 1.3, seed)) + 0.25 * (rb_noise(world_xz * 60.0) - 0.5);
+		float ends = smoothstep(0.0, 3.0, along) * smoothstep(0.0, 3.0, length_m - along);
+		alpha = (1.0 - smoothstep(0.55, 1.0, abs(a))) * v_opacity * clamp(streak, 0.0, 1.0) * ends;
 	}
 
 	float to_camera = length(VERTEX);

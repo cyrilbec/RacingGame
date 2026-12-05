@@ -12,6 +12,7 @@ Vibreurs à dents et objets de bord (pneus, glissières, poteaux) d'un lot de ci
 | `python -I tools/content/trackside/place_objects.py` | Placement des objets (appelé par `build_trackside.py`) : écrit `trackside.json`. |
 | `python -I tools/content/trackside/build_slabs.py --stage content/stages/<id> --frames <road_frames.json>` | Relevé des joints de dalles béton (`ac_ml_7/11/19/28`) : écrit `slabs.json` et les rubans `joint` de `ribbons.json` (graine 20261205). Lit le GLB d'origine, jamais modifié. |
 | `python -I tools/content/trackside/build_patches.py --stage content/stages/<id> --frames <road_frames.json>` | Réparations d'enrobé (`patch`), taches d'huile des stands (`stain`) et champ `road` de tous les rubans de `ribbons.json` (graine 20261206). À lancer après `build_slabs.py`. |
+| `python -I tools/content/trackside/build_marks.py --stage content/stages/<id> --frames <road_frames.json>` | Traces de freinage, gomme sur la trajectoire et traces de sortie (`skid`, graine 20261205) déduites de la courbure de l'axe ; remplace seulement les `skid`. À lancer avant ou après `build_patches.py`. |
 | `./tools/content/blender/trackside/build-trackside-library.ps1` | Génère `content/trackside/` (GLB et textures procéduraux, 5 s). |
 
 Les tests unitaires sont `test_build_kerbs.py`, `test_build_slabs.py`, `test_glb_edit.py` et `test_place_objects.py`, lancés par `python -I`.
