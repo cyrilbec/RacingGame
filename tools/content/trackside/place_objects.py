@@ -35,8 +35,6 @@ FOOT_BAND = 0.05
 TINT_RANGE = (0.25, 2.5)
 GAP_LIMIT = 0.15
 
-IMAGE_FAMILIES = {"SEBRING_TYRESTACKS_1": "tyres", "SEBRING_TYREBARRIERFRONTS_1": "tyre_front",
-                  "SEBRING_ARMCO_BARRIERS_1": "armco", "SEBRING_FENCEPOSTS_1": "fence"}
 
 
 # ---------------------------------------------------------------- bibliothèque
@@ -273,6 +271,7 @@ def find_components(original, frames, lot):
     gltf, glb = original.gltf, original.glb
     worlds = bru.mesh_world_matrices(gltf)
     a = frames.glb_to_iso
+    objects = lot["objects"]
     found = []
     for mesh_index, mesh in enumerate(gltf["meshes"]):
         matrices = worlds.get(mesh_index, [])
@@ -280,7 +279,7 @@ def find_components(original, frames, lot):
             if "material" not in prim or len(matrices) != 1 or prim.get("mode", 4) != 4 or "TEXCOORD_0" not in prim["attributes"]:
                 continue
             image = image_name(gltf, gltf["materials"][prim["material"]])
-            family = IMAGE_FAMILIES.get(image)
+            family = lot["objects"]["families"].get(image)
             if family is None:
                 continue
             attrs = prim["attributes"]
@@ -290,7 +289,7 @@ def find_components(original, frames, lot):
             faces = ids.reshape(-1, 3)
             iso = world @ a[:3, :3].T + a[:3, 3]
             station, _, dist = project(iso[faces].mean(axis=1), frames)
-            near = (station >= lot["stationStart"] - LOT_MARGIN) & (station <= lot["stationEnd"] + LOT_MARGIN) & (dist < MAX_AXIS_DISTANCE)
+            near = (station >= objects["stationStart"] - LOT_MARGIN) & (station <= objects["stationEnd"] + LOT_MARGIN) & (dist < MAX_AXIS_DISTANCE)
             rows = np.nonzero(near)[0]
             if not len(rows):
                 continue
@@ -304,7 +303,7 @@ def find_components(original, frames, lot):
                 used = np.unique(faces[part])
                 verts = world[used]
                 centre_station = project((verts.mean(axis=0) @ a[:3, :3].T + a[:3, 3])[None, :], frames)[0][0]
-                if not lot["stationStart"] <= centre_station <= lot["stationEnd"]:
+                if not objects["stationStart"] <= centre_station <= objects["stationEnd"]:
                     continue
                 found.append((family, mesh_index, prim_index, part, verts, uv[used], image))
     return found
@@ -415,7 +414,7 @@ def write_instances(path, instances):
 
 def generate_factory(stage_dir, lot, frames, library_dir, log=print):
     """Générateur `generate(original, edits)` : retire les composantes remplacées, écrit trackside.json. None sans bibliothèque."""
-    if not os.path.isfile(os.path.join(library_dir, "assets.json")):
+    if "objects" not in lot or not os.path.isfile(os.path.join(library_dir, "assets.json")):
         return None
     boxes = asset_boxes(library_dir)
     road = road_function(frames)

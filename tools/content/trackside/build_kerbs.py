@@ -18,19 +18,24 @@ from glb_geometry import GlbGeometry, SurfaceIndex  # noqa: E402
 import glb_edit  # noqa: E402
 from road_projection import RoadFrames, project  # noqa: E402
 
-KERB_MATERIAL = "SEBRING_KERBS_1"
-TEETH_V = (0.12, 0.26)
 SLICE = 0.5
+SMOOTH_PASSES = 2
+RESAMPLE = 0.75  # pas des points de la bande, sous la limite de 1 m du champ C#
+SMOOTH_ROWS = 15  # tranches lissées sur 7,5 m : coude entre points < 3 degrés
 MIN_LENGTH = 1.5
+MIN_HALF_WIDTH = 0.10  # en dessous, liseré de triangles sans largeur de vibreur : la bande n'a pas de dents à poser
 MAX_SPACING = 0.99  # marge pour l'arrondi à 1 mm des points : le champ C# refuse plus de 1 m
 
 
 def tooth_mask(tris, uv, frames, lot):
     """Triangles de dents du lot : station du centre dans le lot et v (mod 1) dans la bande des dents."""
-    vmod = np.mod(uv[:, :, 1].mean(axis=1), 1.0)
     st, _, _ = project(tris.mean(axis=1), frames)
-    return ((st >= lot["stationStart"]) & (st <= lot["stationEnd"]) &
-            (vmod >= TEETH_V[0]) & (vmod <= TEETH_V[1]))
+    mask = (st >= lot["stationStart"]) & (st <= lot["stationEnd"])
+    teeth_v = lot["kerbs"]["teethV"]
+    if teeth_v is None:
+        return mask
+    vmod = np.mod(uv[:, :, 1].mean(axis=1), 1.0)
+    return mask & (vmod >= teeth_v[0]) & (vmod <= teeth_v[1])
 
 
 def find_components(triangles):
@@ -65,6 +70,24 @@ def road_point(frames, station, offset):
     return np.array([x - t[1] * offset, y + t[0] * offset])
 
 
+def smooth(values, window=SMOOTH_ROWS):
+    """Moyenne glissante centrée (bords : fenêtre réduite) : retire le bruit de découpe en tranches du bord des bandes."""
+    out = np.empty(len(values))
+    half = window // 2
+    for i in range(len(values)):
+        out[i] = values[max(0, i - half):i + half + 1].mean()
+    return out
+
+
+def smooth_open(values, window=5):
+    """Moyenne glissante d'un tracé ouvert : bords prolongés par symétrie centrale, extrémités et pente conservées."""
+    k = window // 2
+    if len(values) <= k:
+        return values.copy()
+    padded = np.concatenate([2 * values[0] - values[k:0:-1], values, 2 * values[-1] - values[-2:-k - 2:-1]])
+    return np.convolve(padded, np.ones(window) / window, mode="valid")
+
+
 def strips_from_component(tris, frames, label):
     """tris : (n, 3, 3) ISO. Retourne une liste de (points, demi-largeur, longueur)."""
     n = len(tris)
@@ -87,10 +110,10 @@ def strips_from_component(tris, frames, label):
         return []
     rows = np.array(rows)
     rows[0, 0], rows[-1, 0] = smin, smax
-    points = [road_point(frames, s, o) for s, o, _ in rows]
+    raw = [road_point(frames, s, o) for s, o, _ in rows]
     pieces, current = [], [0]
     for i in range(1, len(rows)):
-        if np.linalg.norm(points[i] - points[i - 1]) > MAX_SPACING:
+        if np.linalg.norm(raw[i] - raw[i - 1]) > MAX_SPACING:
             pieces.append(current)
             current = []
         current.append(i)
@@ -99,11 +122,23 @@ def strips_from_component(tris, frames, label):
     for piece in pieces:
         if len(piece) < 2:
             continue
-        pts = np.array([points[i] for i in piece])
+        part = rows[piece]
+        if len(part) > 2:  # lissage puis rééchantillonnage à pas d'arc régulier : coude entre points < 3 degrés
+            part = part.copy()
+            part[:, 1], part[:, 2] = smooth(part[:, 1]), smooth(part[:, 2])
+            pts = np.array([road_point(frames, s, o) for s, o, _ in part])
+            arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+            grid = np.linspace(0.0, arc[-1], max(2, int(np.ceil(arc[-1] / RESAMPLE)) + 1))
+            pts = np.stack([np.interp(grid, arc, pts[:, 0]), np.interp(grid, arc, pts[:, 1])], axis=1)
+            for _ in range(SMOOTH_PASSES):  # lissage du tracé lui-même, extrémités fixes
+                pts = np.stack([smooth_open(pts[:, 0]), smooth_open(pts[:, 1])], axis=1)
+            part = np.column_stack([np.zeros(len(pts)), np.zeros(len(pts)), np.interp(grid, arc, part[:, 2])])
+        else:
+            pts = np.array([road_point(frames, s, o) for s, o, _ in part])
         length = float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum())
-        if length < MIN_LENGTH:
+        half = float(np.median(part[:, 2]))
+        if length < MIN_LENGTH or half < MIN_HALF_WIDTH:
             continue
-        half = float(np.median(rows[piece, 2]))
         result.append((pts, half, length))
     return result
 
@@ -130,6 +165,9 @@ def main():
     args = parser.parse_args()
 
     lot = json.loads(args.lot.read_text(encoding="utf-8"))
+    if "kerbs" not in lot:
+        print("lot sans clé kerbs : aucun vibreur, kerbs.json non écrit")
+        return
     stage = args.stage if args.stage.is_absolute() else ROOT / args.stage
     frames_path = args.frames or ROOT / "artifacts" / "road-uv" / lot["stage"] / "road_frames.json"
     if not frames_path.exists():
@@ -140,7 +178,7 @@ def main():
     kept = []
     for index in glb.mesh_nodes:
         for material, tris, uv in glb.parts(index, with_uv=True):
-            if material != KERB_MATERIAL or len(tris) == 0:
+            if material != lot["kerbs"]["material"] or len(tris) == 0:
                 continue
             tris = tris.astype(np.float64)
             kept.append(tris[tooth_mask(tris, uv, frames, lot)])

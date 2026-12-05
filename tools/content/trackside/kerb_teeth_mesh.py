@@ -17,7 +17,6 @@ from glb_geometry import SurfaceIndex  # noqa: E402
 
 LIFT = 0.001          # 1 mm au-dessus de l'original
 MAX_STEP_D = 0.10     # pas latéral maximal
-TEETH_V_PLAIN = 0.32  # milieu de la bande unie de la texture (v 0,27 à 0,37)
 U_PER_METER = 1.0 / 4.48
 SAMPLES_PER_PITCH = 12
 SAMPLE_TOLERANCE = 0.06  # lancer hors triangle : plan prolongé jusqu'à 6 cm
@@ -137,7 +136,7 @@ def collect_teeth(original, frames, lot):
     for mesh_index, mesh in enumerate(gltf["meshes"]):
         matrices = worlds.get(mesh_index, [])
         for prim_index, prim in enumerate(mesh["primitives"]):
-            if "material" not in prim or gltf["materials"][prim["material"]].get("name") != bk.KERB_MATERIAL:
+            if "material" not in prim or gltf["materials"][prim["material"]].get("name") != lot["kerbs"]["material"]:
                 continue
             if len(matrices) != 1 or prim.get("mode", 4) != 4 or "TEXCOORD_0" not in prim["attributes"]:
                 continue
@@ -243,6 +242,8 @@ def covered(grid, cell, xy):
 
 def generate_factory(stage_dir, lot, frames, log=print):
     """Retourne le générateur `generate(original, edits)` des vibreurs du lot (None si kerbs.json est absent)."""
+    if "kerbs" not in lot:
+        return None
     kerbs_path = os.path.join(stage_dir, "kerbs.json")
     if not os.path.isfile(kerbs_path):
         return None
@@ -274,7 +275,7 @@ def generate_factory(stage_dir, lot, frames, log=print):
         linear = to_local[:3, :3]
         normal_matrix = np.linalg.inv(linear).T
         material = next(p["material"] for p in original.gltf["meshes"][carrier]["primitives"]
-                        if "material" in p and original.gltf["materials"][p["material"]].get("name") == bk.KERB_MATERIAL)
+                        if "material" in p and original.gltf["materials"][p["material"]].get("name") == lot["kerbs"]["material"])
         positions, normals, uvs, indices = [], [], [], []
         offset = 0
         covered_rows = np.zeros(len(tris), dtype=bool)
@@ -285,7 +286,7 @@ def generate_factory(stage_dir, lot, frames, log=print):
             positions.append(pos @ linear.T + to_local[:3, 3])
             nl = nor @ normal_matrix.T
             normals.append(nl / np.linalg.norm(nl, axis=1, keepdims=True))
-            uvs.append(np.stack([u, np.full(len(u), TEETH_V_PLAIN)], axis=1))
+            uvs.append(np.stack([u, np.full(len(u), lot["kerbs"]["plainV"])], axis=1))
             indices.append(tri + offset)
             offset += len(pos)
             probe = np.concatenate([tris[:, 0, :2], tris[:, 1, :2], tris[:, 2, :2], tris.mean(axis=1)[:, :2]])
