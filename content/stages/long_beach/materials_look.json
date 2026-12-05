@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "families": [
+    { "family": "pneus", "match": "^TIRES[.][0-9]+$" },
+    { "family": "metal", "match": "^(Rail_TERR_LB_007|Rail01_TERR_LB_006|ID15_Rail_TERR_LB_007|Metal_metal_galvanized_002_diff|Metal_girders|Metal_piping|Metal_superstructure_white(_B)?|Metal_toprails_blue(_B)?|RCEDAY_ShortRail_001|RCEDAY_Tent_W_001_Tent_C_Poles|RCEDAY_LightGen_001_Aluminum)$" },
+    { "family": "beton", "match": "^(BARR_variaton[1-5]|clean|Concrete_TERR|Concrete_wall|LineConcrete_TERR_LB_007|Terr_LB_008_Bridges_Concrete|bridge_new_foundation|ID(7_Concrete_01_ROAD_Longbeach_062|9_ConcreteRed_001|12_Concrete_01|13_Concrete_04|14_Concrete_Red|15_Concrete_005|16_Concrete_Yellow|19_ConcreteShouder_001b))$" }
+  ]
+}
