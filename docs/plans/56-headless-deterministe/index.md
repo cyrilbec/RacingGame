@@ -45,6 +45,8 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - Prompt 05 : échecs préexistants `host : gamehost` et `json : configuration…` (stage:daytona, reproduit sous `git stash`) ; `Fréquence FFB temps réel` (banc) intermittent avant comme après (332 envois/s pour 360 ± 3 %, 982 pour 1 000 ± 1 %), à traiter à la source ou signaler aux prompts 09 et 11.
 - Prompt 06 : contrôles longs scindés, 425 → 431 bloquants (tableau « Correspondance » de `contexte.md`) ; sous charge extérieure : 162 s à 16 processus avant, 223 s à `RG_JOBS=8` après (cumul 1 783 s) ; 7 échecs préexistants (architecture, habitacle sombre ×2, gamehost, json, options ×2).
 - Prompt 06 : chemin critique : IA mouillée (101 s à 8 processus) puis chrono optimal d'Imola (67 s) ; `RG_JOBS` à mesurer au repos (prompt 09 ou 11), passes limitées à `RG_JOBS=8` tant que la machine est chargée ; `DOTNET_TieredCompilation=0` écarté (chiffres dans `SuiteRunner`).
+- Prompt 07 : garde `ArchitectureScenarios.VerifyDeterminism` (IL, liste `DeterminismAdapters`, types `…Bench` et `…Benchmark` exempts) ; un contrôle bloquant affiche une durée sur ligne `~` via `InfoTimingBench` et attend via `HeadlessEnvironment.Until` ou `Wait` ; 26 violations corrigées, aucune en production.
+- Prompt 07 : pour le prompt 10, documenter ces aides et la règle `Guid.NewGuid` + `System.IO.Path` ; `architecture : dépendances` (taille de deux fichiers) reste en échec préexistant.
 
 ## Prompts
 
@@ -55,7 +57,7 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - [Prompt 04 — Temps virtuel : hôte natif, liaison, contrôles](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Efficacité : chemin critique et réglages du lanceur](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — À faire — dépend de 05
+- [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — Fait — dépend de 05
 - [Prompt 12 — Banc : verdict en avertissement](prompt-12.md) — À faire — dépend de 06
 - [Prompt 09 — Preuve de déterminisme et corrections](prompt-09.md) — À faire — dépend de 07, 12
 - [Prompt 10 — Règles et documentation](prompt-10.md) — À faire — dépend de 09
