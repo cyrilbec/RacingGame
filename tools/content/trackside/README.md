@@ -1,6 +1,6 @@
 # Bord de piste
 
-Vibreurs à dents et objets de bord (pneus, glissières, poteaux) d'un lot de circuit. Contrats : [contrat-profil](../../../docs/plans/58-details-bord-piste/contrat-profil.md), [contrat-glb](../../../docs/plans/58-details-bord-piste/contrat-glb.md), [contrat-objets](../../../docs/plans/58-details-bord-piste/contrat-objets.md).
+Vibreurs à dents et objets de bord (pneus, glissières, poteaux) d'un lot de circuit. Contrats : [contrat-profil](../../../docs/plans/archives/58-details-bord-piste/contrat-profil.md), [contrat-glb](../../../docs/plans/archives/58-details-bord-piste/contrat-glb.md), [contrat-objets](../../../docs/plans/archives/58-details-bord-piste/contrat-objets.md).
 
 ## Commandes
 
@@ -18,7 +18,7 @@ Les tests unitaires sont `test_build_kerbs.py`, `test_glb_edit.py` et `test_plac
 
 ## Formats
 
-- Lot `lots/<id>.json` : `stage`, `stationStart`, `stationEnd` (m), `pitchMeters`, `heightMeters` ([contrat-glb](../../../docs/plans/58-details-bord-piste/contrat-glb.md)).
-- `content/stages/<id>/kerbs.json` : `schemaVersion` 1 et `strips`, chaque bande avec `id`, `halfWidthMeters`, `pitchMeters`, `heightMeters`, `phaseMeters` et `points` ([contrat-profil](../../../docs/plans/58-details-bord-piste/contrat-profil.md)).
-- `content/stages/<id>/trackside.json` : instances (`asset`, position, `yawDeg`) par famille ([contrat-objets](../../../docs/plans/58-details-bord-piste/contrat-objets.md)).
+- Lot `lots/<id>.json` : `stage`, `stationStart`, `stationEnd` (m), `pitchMeters`, `heightMeters` ([contrat-glb](../../../docs/plans/archives/58-details-bord-piste/contrat-glb.md)).
+- `content/stages/<id>/kerbs.json` : `schemaVersion` 1 et `strips`, chaque bande avec `id`, `halfWidthMeters`, `pitchMeters`, `heightMeters`, `phaseMeters` et `points` ([contrat-profil](../../../docs/plans/archives/58-details-bord-piste/contrat-profil.md)).
+- `content/stages/<id>/trackside.json` : instances (`asset`, position, `yawDeg`) par famille ([contrat-objets](../../../docs/plans/archives/58-details-bord-piste/contrat-objets.md)).
 - Bibliothèque `content/trackside/` : `assets.json` et un dossier par objet ; sources et licences dans [SOURCES.md](../../../content/trackside/SOURCES.md).

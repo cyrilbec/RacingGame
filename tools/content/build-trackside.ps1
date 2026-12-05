@@ -3,7 +3,7 @@
 Applique au GLB d'un circuit les détails de bord de piste de son lot (vibreurs), puis recuit TEXCOORD_1 et réimporte dans Godot.
 
 .DESCRIPTION
-Chaîne (docs/plans/58-details-bord-piste/contrat-glb.md) : le GLB est d'abord ramené à son état d'origine (roadUvBake et
+Chaîne (docs/plans/archives/58-details-bord-piste/contrat-glb.md) : le GLB est d'abord ramené à son état d'origine (roadUvBake et
 trackside annulés), les modifications du lot sont appliquées (sauf avec -Restore), puis bake-road-uv.ps1 recuit TEXCOORD_1.
 Sans fichier de lot (tools/content/trackside/lots/<id>.json) : code 0, rien n'est modifié.
 Deux exécutions donnent le même GLB. -Store est transmis à bake-road-uv.ps1 : dépôt principal seulement, jamais depuis un worktree.

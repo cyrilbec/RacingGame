@@ -1,4 +1,4 @@
-"""Profil des dents de vibreur en Python, miroir du contrat (docs/plans/58-details-bord-piste/contrat-profil.md).
+"""Profil des dents de vibreur en Python, miroir du contrat (docs/plans/archives/58-details-bord-piste/contrat-profil.md).
 
 `visual_height` est le profil ponctuel du GLB ; `footprint_sample` reproduit la hauteur et la pente moyennées sous l'empreinte
 du pneu (valeurs de référence du contrat, vérifiées par test_glb_edit.py).
