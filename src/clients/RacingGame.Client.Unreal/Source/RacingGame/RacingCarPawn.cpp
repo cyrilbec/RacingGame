@@ -497,6 +497,13 @@ void ARacingCarPawn::ClearCameraOverride()
 	bCameraOverride = false;
 }
 
+void ARacingCarPawn::GetRainRejectBox(FVector& Center, FVector& HalfExtent) const
+{
+	// Milieu des essieux d'après les roues au repos ; 0,65 m au-dessus du sol.
+	Center = FVector((WheelRestCm[0].X + WheelRestCm[2].X) * 0.5, (WheelRestCm[0].Y + WheelRestCm[1].Y) * 0.5, (0.65 - CenterOfMassM.Z) * 100.0);
+	HalfExtent = FVector(WheelbaseM * 50.0 + 90.0, FMath::Max(FrontTrackM, RearTrackM) * 50.0 + 30.0, 70.0);
+}
+
 FVector ARacingCarPawn::GetWheelCenter(int32 Wheel) const
 {
 	return Spin[Wheel] ? Spin[Wheel]->GetComponentLocation() : FVector::ZeroVector;

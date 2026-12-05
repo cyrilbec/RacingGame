@@ -1,5 +1,5 @@
 """Particules sans état (docs/plans/51-unreal-pluie/contrat-particules.md) : quad SM_RgQuad, fonction MF_RgParticle
-(miroir de RacingParticles::Position) et matériau d'essai M_RgParticleDebug. build_all est appelé par build_materials.py.
+(miroir de RacingParticles::Position), matériau d'essai M_RgParticleDebug et gouttes M_RgRain. build_all est appelé par build_materials.py.
 """
 import unreal
 
@@ -8,6 +8,7 @@ import rg_materials as rg
 MEL = unreal.MaterialEditingLibrary
 MAILLAGES = "/Game/Generated/Meshes"
 QUAD = "SM_RgQuad"
+DEFAUT = "/Engine/EngineMaterials/WorldGridMaterial"
 BORNES_CM = 20000.0
 FLOAT1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 FLOAT3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
@@ -35,7 +36,10 @@ def build_quad():
         corners.append(instance)
     for triangle in ((0, 2, 1), (0, 3, 2)):
         description.create_triangle(group, [corners[k] for k in triangle])
-    mesh.add_material(None)
+    # Emplacement de matériau obligatoire : sans lui (add_material(None) n'en crée pas), la pertinence de vue du composant
+    # se calcule sans le matériau posé par SetMaterial, reste « opaque », et un matériau translucide n'est jamais dessiné.
+    slot = unreal.StaticMaterial(material_interface=unreal.load_asset(DEFAUT), material_slot_name="Particule")
+    mesh.set_editor_property("static_materials", [slot])
     mesh.build_from_static_mesh_descriptions([description], False, False)
     extension = unreal.Vector(BORNES_CM, BORNES_CM, BORNES_CM)
     mesh.set_editor_property("positive_bounds_extension", extension)
@@ -50,8 +54,9 @@ def verify_quad():
         rg.log(f"{QUAD} erreur : introuvable au rechargement")
         return False
     triangles, box = mesh.get_num_triangles(0), mesh.get_bounding_box()
-    ok = triangles == 2 and box.max.z >= BORNES_CM
-    rg.log(f"{QUAD} {'ok' if ok else 'erreur'} triangles={triangles} borne_cm={box.max.z:.0f}")
+    slots = len(mesh.get_editor_property("static_materials"))
+    ok = triangles == 2 and box.max.z >= BORNES_CM and slots == 1
+    rg.log(f"{QUAD} {'ok' if ok else 'erreur'} triangles={triangles} borne_cm={box.max.z:.0f} emplacements={slots}")
     return ok
 
 
@@ -78,11 +83,12 @@ def function_output(fn, name, source, order, y):
 
 
 def build_function():
-    """MF_RgParticle(Trainee 1/s, Taille cm) : Decalage (WPO, quad face caméra), AgeRelatif (0 à 1) et Visible, ces deux
+    """MF_RgParticle(Trainee 1/s, Taille cm, Gravite : facteur de g, 1 par défaut) : Decalage (WPO, quad face caméra), AgeRelatif (0 à 1) et Visible, ces deux
     dernières interpolées pour le pixel. Données d'instance : Origine (0-2), Vitesse (3-5), Naissance (6), Durée (7)."""
     fn = rg.create_function("MF_RgParticle")
     drag = function_input(fn, "Trainee", "SCALAR", 0, (0.0, 0.0, 0.0, 0.0), -700)
     size = function_input(fn, "Taille", "VECTOR2", 1, (5.0, 5.0, 0.0, 0.0), -550)
+    gravity = function_input(fn, "Gravite", "SCALAR", 2, (1.0, 0.0, 0.0, 0.0), -430)
     data = []
     for index in range(8):
         node = rg.add(fn, unreal.MaterialExpressionPerInstanceCustomData, -1300, -350 + 120 * index)
@@ -101,7 +107,7 @@ def build_function():
 float age = Time - Birth;
 if (age < 0.0 || age >= Life) return origin - PositionCm;
 float3 velocity = float3(Vx, Vy, Vz);
-float3 gravity = float3(0.0, 0.0, -980.0);
+float3 gravity = float3(0.0, 0.0, -980.0 * Gravity);
 float3 p;
 if (Drag > 1e-4)
 {
@@ -115,7 +121,7 @@ else
 p += ResolvedView.ViewRight * ((UV.x - 0.5) * Size.x) + ResolvedView.ViewUp * ((0.5 - UV.y) * Size.y);
 return p - PositionCm;""", FLOAT3,
                        inputs + [("Time", time, ""), ("PositionCm", position, ""), ("UV", uv, ""), ("Drag", drag, ""),
-                                 ("Size", size, "")], x=-600, y=0)
+                                 ("Size", size, ""), ("Gravity", gravity, "")], x=-600, y=0)
     state = [("Time", time, ""), ("Birth", data[6], ""), ("Life", data[7], "")]
     relative = rg.custom(fn, "return saturate((Time - Birth) / max(Life, 1e-4));", FLOAT1, state, x=-600, y=500)
     visible = rg.custom(fn, "float age = Time - Birth;\nreturn (age >= 0.0 && age < Life) ? 1.0 : 0.0;", FLOAT1, state,
@@ -150,5 +156,78 @@ def build_debug():
     return rg.finish(m)
 
 
+def vector_param(m, name, default, y):
+    node = rg.add(m, unreal.MaterialExpressionVectorParameter, -1100, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("default_value", unreal.LinearColor(*default))
+    return node
+
+
+def scalar(m, name, value, y):
+    node = rg.add(m, unreal.MaterialExpressionScalarParameter, -1100, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("default_value", value)
+    return node
+
+
+def build_rain():
+    """M_RgRain (contrat-effets.md, « Gouttes ») : traînée translucide éclairée le long de la vitesse, longueur |v|/40 s
+    bornée à 0,3-2,2 m comme Godot,
+    largeur 1 cm et opacité 0,32 (streak_width, streak_color de RainParticles.cs ; 1,5 mm et 0,15 du contrat : sous le pixel, invisibles) ; goutte masquée quand son centre est dans la boîte de la carrosserie (RainParticles.cs)."""
+    m = rg.create_material("M_RgRain", unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -800, 300)
+    if not call.set_material_function(unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MF_RgParticle")):
+        rg.log("M_RgRain erreur : MF_RgParticle non appelable")
+        return False
+    point = rg.add(m, unreal.MaterialExpressionConstant2Vector, -1100, 300)   # Taille nulle : MF rend le centre
+    rg.connect(point, "", call, "Taille")
+    still = rg.add(m, unreal.MaterialExpressionConstant, -1100, 220)   # vitesse constante : ni pesanteur ni traînée
+    still.set_editor_property("r", 0.0)
+    rg.connect(still, "", call, "Gravite")
+    inputs = [("Centre", call, "Decalage")]
+    for order, name in enumerate(("Vx", "Vy", "Vz", "Birth", "Life")):
+        node = rg.add(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 450 + 100 * order)
+        node.set_editor_property("data_index", 3 + order)
+        inputs.append((name, node, ""))
+    inputs.append(("Time", rg.add(m, unreal.MaterialExpressionTime, -1100, 1000), ""))
+    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1100, 1100)
+    position.set_editor_property("world_position_shader_offset",
+                                 unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1100, 1200)
+    inputs += [("PositionCm", position, ""), ("CameraCm", rg.add(m, unreal.MaterialExpressionCameraPositionWS, -1100, 1300), ""),
+               ("UV", uv, ""), ("Width", scalar(m, "LargeurCm", 1.0, 1400), "")]
+    for order, (name, default) in enumerate((("CarOrigin", (0, 0, 0, 0)), ("CarForward", (1, 0, 0, 0)),
+                                             ("CarRight", (0, 1, 0, 0)), ("CarUp", (0, 0, 1, 0)), ("CarHalf", (0, 0, 0, 0)))):
+        inputs.append((name, vector_param(m, name, default, 1500 + 150 * order), ""))
+    offset = rg.custom(m, """float age = Time - Birth;
+if (age < 0.0 || age >= Life) return Centre;
+float3 p = PositionCm + Centre;
+float3 d = p - CarOrigin.xyz;
+float3 inCar = float3(dot(d, CarForward.xyz), dot(d, CarRight.xyz), dot(d, CarUp.xyz));
+if (all(abs(inCar) < CarHalf.xyz)) return Centre;
+float3 velocity = float3(Vx, Vy, Vz);
+float speed = max(length(velocity), 1e-3);
+float3 axis = velocity / speed;
+float3 side = cross(axis, p - CameraCm);
+side = dot(side, side) > 1e-6 ? normalize(side) : float3(1.0, 0.0, 0.0);
+float length = clamp(speed / 40.0, 30.0, 220.0);   // RainParticles.cs : 1/40 s de mouvement, 0,3 à 2,2 m
+return Centre + side * ((UV.x - 0.5) * Width) + axis * ((0.5 - UV.y) * length);""", FLOAT3, inputs, x=-500, y=700)
+    opacity = rg.custom(m, """float across = 1.0 - abs(UV.x * 2.0 - 1.0);
+float along = smoothstep(0.0, 0.35, UV.y) * (1.0 - smoothstep(0.65, 1.0, UV.y));
+return Opacity * across * along * Visible;""", FLOAT1,
+                        [("UV", uv, ""), ("Opacity", scalar(m, "Opacite", 0.32, 0), ""), ("Visible", call, "Visible")], x=-500, y=0)
+    # Couleur de RainParticles.cs (0,78 0,84 0,92 en sRGB), en linéaire.
+    color = rg.add(m, unreal.MaterialExpressionConstant3Vector, -500, -200)
+    color.set_editor_property("constant", unreal.LinearColor(0.571, 0.672, 0.828, 1.0))
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
+    rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    return rg.finish(m)
+
+
 def build_all():
-    return build_quad() and build_function() and build_debug()
+    return build_quad() and build_function() and build_debug() and build_rain()

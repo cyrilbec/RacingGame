@@ -139,7 +139,7 @@ try {
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
             settleFrames = 120; viewFrames = 90; gpuFrames = 60
             cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt
-            exec = if ($Exec) { @($Exec) } else { @() }
+            exec = @(if ($Exec) { $Exec })   # @() autour du if : un seul ordre reste un tableau JSON
             listCVars = $ListCVars
             views = $vues
         }

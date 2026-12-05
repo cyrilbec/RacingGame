@@ -46,6 +46,8 @@ public:
 	void SetSurfaceOverrides(float DiscTempC, float Dirt);
 
 	bool IsBuilt() const { return bBuilt; }
+	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
+	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
 	FVector GetWheelCenter(int32 Wheel) const;
 	float GetWheelRadiusCm() const { return WheelRadiusCm; }

@@ -28,13 +28,14 @@ namespace RacingRender
 			float GrassDensity;
 			int32 RippleQuality;                   // contrat-pluie.md : 0 rien, 1 une octave d'anneaux, 2 deux
 			int32 RoadEffects;                     // impacts et ruissellement
+			int32 RainDrops;                       // contrat-particules.md (plan 51), « Préréglages »
 		};
 
 		const FQualityRow Rows[4] = {
-			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0 },
-			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0 },
-			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f, 1.f,  1, 1 },
-			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f, 1.5f, 2, 1 },
+			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000 },
+			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000 },
+			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f,  67.f, 1.f, 1.f,    0.5f, 0.25f, 0.12f, 1.f,  1, 1, 16000 },
+			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.5f, 0.25f, 0.12f, 1.5f, 2, 1, 32000 },
 		};
 	}
 
@@ -43,6 +44,7 @@ namespace RacingRender
 	float GrassDensity() { return Rows[GQuality].GrassDensity; }
 	int32 RippleQuality() { return Rows[GQuality].RippleQuality; }
 	int32 RoadEffects() { return Rows[GQuality].RoadEffects; }
+	int32 MaxRainDrops() { return Rows[GQuality].RainDrops; }
 
 	void ApplyQuality(int32 Quality, ARacingEnvironment* Env)
 	{

@@ -218,6 +218,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	}
 	RacingWeather::Step(Weather, W, OverrideCover, OverrideRain, OverrideHeat, DeltaSeconds);
 	Rain = FMath::IsNaN(OverrideRain) ? FMath::Clamp(W.rain01, 0.f, 1.f) : FMath::Clamp(OverrideRain, 0.f, 1.f);
+	RainRate = FMath::IsNaN(OverrideRain) ? FMath::Max(0.f, W.rain_rate_mm_per_hour) : Rain * 50.f;
 	// Humidite globale : look.off_road_wetness, 0 sec a 1 detrempe. Journal RG_ENV a chaque variation >= 0,05.
 	const float Wetness = FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f);
 	if (WeatherCollection && GetWorld())

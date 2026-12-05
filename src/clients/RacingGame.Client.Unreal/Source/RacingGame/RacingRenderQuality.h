@@ -16,4 +16,6 @@ namespace RacingRender
 	/** Pluie vivante sur la route (contrat-pluie.md, « Qualité ») : octaves d'anneaux (0-2) ; impacts et ruissellement (0-1). */
 	int32 RippleQuality();
 	int32 RoadEffects();
+	/** Nombre maximal de gouttes de pluie (plan 51, contrat-particules.md). */
+	int32 MaxRainDrops();
 }

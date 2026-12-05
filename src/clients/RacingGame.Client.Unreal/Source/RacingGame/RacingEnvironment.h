@@ -40,6 +40,8 @@ public:
 
 	/** NaN = pas de forcage. Rangees sans effet avant la meteo. */
 	void SetOverrides(float CloudCover01, float Rain01, float Heat01);
+	/** Intensité de pluie (mm/h) de la dernière image ; une pluie forcée (capture) vaut 50 mm/h à 1. */
+	float GetRainRateMmPerHour() const { return RainRate; }
 	/** « couverture=<Cover> pluie=<rain> brouillard=<densite> chaleur=<Heat> », 3 decimales. */
 	FString Describe() const;
 
@@ -60,5 +62,6 @@ private:
 	FVector2D CloudOffset = FVector2D::ZeroVector;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;
+	float RainRate = 0.f;
 };
 
