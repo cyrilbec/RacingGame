@@ -51,6 +51,8 @@ namespace RacingRender
 		SetCVar(TEXT("r.Lumen.HardwareRayTracing"), R.HardwareRT);
 		SetCVar(TEXT("r.Lumen.TranslucencyReflections.FrontLayer.Enable"), R.FrontLayer);
 		SetCVar(TEXT("r.ScreenPercentage"), R.ScreenPercentage);
+		// Bas : la scalabilité moteur met r.SSR.Quality à 0 (reflets des flaques, contrat-pluie.md).
+		if (GQuality == 0) SetCVarOptional(TEXT("r.SSR.Quality"), 2.f);
 		// DLSS (plugin facultatif) : Qualité = 67 %, DLAA = 100 % ; sans plugin, r.ScreenPercentage reste servi par TSR.
 		SetCVarOptional(TEXT("r.NGX.DLSS.Enable"), 1.f);
 		// Reconstruction de rayons : documentation du plugin muette sur Lumen, laissée coupée.
@@ -79,6 +81,8 @@ namespace RacingRender
 			S.LumenFinalGatherQuality = R.FinalGather;
 			S.bOverride_LumenReflectionQuality = true;
 			S.LumenReflectionQuality = R.ReflectionQuality;
+			// Bas : sans reflets Lumen, les réflexions d'écran ne sortent que si la méthode les désigne.
+			S.ReflectionMethod = GQuality == 0 ? EReflectionMethod::ScreenSpace : EReflectionMethod::Lumen;
 			S.bOverride_MotionBlurAmount = true;
 			S.MotionBlurAmount = R.MotionBlur;
 			S.bOverride_VignetteIntensity = true;
