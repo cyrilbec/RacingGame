@@ -1,9 +1,0 @@
-{
-  "families": [
-    { "family": "pneus", "match": "^TIRES[.][0-9]+$" },
-    { "family": "metal", "match": "^(Rail_TERR_LB_007|Rail01_TERR_LB_006|ID15_Rail_TERR_LB_007|Metal_metal_galvanized_002_diff|Metal_girders|Metal_piping|Metal_superstructure_white(_B)?|Metal_toprails_blue(_B)?|RCEDAY_ShortRail_001|RCEDAY_Tent_W_001_Tent_C_Poles|RCEDAY_LightGen_001_Aluminum|pole)$" },
-    { "family": "beton", "match": "^(BARR_variaton[1-5]|clean|Concrete_TERR|Concrete_wall|LineConcrete_TERR_LB_007|Terr_LB_008_Bridges_Concrete|bridge_new_foundation|ID(7_Concrete_01_ROAD_Longbeach_062|9_ConcreteRed_001|12_Concrete_01|13_Concrete_04|14_Concrete_Red|15_Concrete_005|16_Concrete_Yellow|19_ConcreteShouder_001b))$" },
-    { "family": "grillage", "match": "^(frame_barr_lb_chainlink.*|chainlink|fence|wire(\\.[0-9]+)?)$" }
-  ],
-  "opaque": "^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|FirestoneFront\\.003|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|KingTaco|front_Firestone|front_Toyota|Firestone|Forza_sIGN|tamiya|Kingface|motorracing|GEHL_front|SIGN_LB_Barriers_BToyota_front_Toyota|tecate|toyota|TecateFront\\.008|SIGN_LB_Barriers_base_KingTaco_sign_lb_barriers_king_taco_diff)$"
-}

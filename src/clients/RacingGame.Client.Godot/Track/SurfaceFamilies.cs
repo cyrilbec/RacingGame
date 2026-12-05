@@ -6,7 +6,7 @@ using FileAccess = global::Godot.FileAccess;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Famille de matériaux hors route. L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
-internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3, Tole = 4, Toile = 5, Crepi = 6, Vitrage = 7, Vehicule = 8 }
+internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3, Tole = 4, Toile = 5, Crepi = 6, Vitrage = 7, Vehicule = 8, Coque = 9 }
 
 /// <summary>
 /// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et lecture de <c>stages/&lt;id&gt;/materials_look.json</c>,
@@ -35,7 +35,9 @@ internal static class SurfaceFamilies
         // Vitrage : réglage en place du matériau du GLB (rugosité basse, reflets des sondes et du ciel), pas de shader.
         new(SurfaceFamily.Vitrage, "vitrage", null, null, 1.0f, 0f, 0f, new Vector4(0.06f, 0f, 0.06f, 0.06f)),
         // Véhicules : réglage en place du matériau du GLB (albédo cuit trop sombre relevé par Strength, peinture semi-brillante).
-        new(SurfaceFamily.Vehicule, "vehicule", null, null, 1.0f, 2.2f, 0f, new Vector4(0.38f, 0f, 0.38f, 0.38f))
+        new(SurfaceFamily.Vehicule, "vehicule", null, null, 1.0f, 2.2f, 0f, new Vector4(0.38f, 0f, 0.38f, 0.38f)),
+        // Coques de bateaux : même réglage en place, albédo déjà clair (à peine relevé), gelcoat plus lisse que la peinture.
+        new(SurfaceFamily.Coque, "coque", null, null, 1.0f, 1.15f, 0f, new Vector4(0.22f, 0f, 0.22f, 0.22f))
     ];
 
     internal static Definition Of(SurfaceFamily family) => All[(int)family];

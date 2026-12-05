@@ -1,9 +1,0 @@
-{
-  "objects": {
-    "stationStart": 500,
-    "stationEnd": 2850,
-    "families": {
-      "TIRES": "tyres"
-    }
-  }
-}

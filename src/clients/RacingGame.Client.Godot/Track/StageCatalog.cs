@@ -38,6 +38,7 @@ internal static class StageCatalog
                 StageMaterials.ApplyAlphaHash(visual);
                 StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyFlags(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplyWater(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 VegetationField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 RoadRibbons.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
@@ -47,6 +48,8 @@ internal static class StageCatalog
             FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
                 ? FarHeightField.Load(GodotContentStore.ResPath(location.PackageDirectory)) : null;
             StageMaterials.MarkGround(visual);
+            WorldEnvironmentBuilder.AddUnderpasses(visual, location.Shared ? null : GodotContentStore.ResPath(location.PackageDirectory));
+            if (!location.Shared) StageMaterials.AttachFountain(visual, GodotContentStore.ResPath(location.PackageDirectory));
             return visual;
         }
         instance?.Free();

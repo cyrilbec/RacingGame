@@ -80,6 +80,19 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 
 `StageLook.Load` lit la clé facultative `look` de `materials_look.json` (`exposure` 0,5 à 3, `ssaoIntensity` 0 à 4, `contactShadows` 0 à 1) ; `StageLook.Apply` l'applique à l'environnement après `RenderQualitySettings.Apply`. Godot 4 n'a pas d'ombres de contact natives : `contactShadows` est simulé par les réglages SSAO. Absente : rien ne change. Sebring : exposition 0,95, SSAO 1,2 (pixels à 255 du ciel 7,59 % → 4,46 %, sec, 3440×1440). Essai en jeu restant : exposition à l'œil, ombres sous véhicules et pneus.
 
+## Clés de circuit en ville (Long Beach)
+
+Toutes sont des clés facultatives de `stages/<id>/materials_look.json` ; absentes, rien ne change.
+
+- `familiesMinQuality` (`"Haut"`) : familles actives dès Haut. Famille `coque` (bateaux) : réglage en place du matériau, comme `vehicule`.
+- `walls` (`match`, `posters`, `albedoMax`, `jointSpacing`, `top`, `wear` ; `StageMaterials.Walls.cs`) : blocs, joints et traces des murs béton, actifs dès Haut ; `posters` filtrés en anisotropie.
+- `multilayer` (par matériau : `replaceBase`, `layerTile`, `detailStrength`, `roughness`) : priment sur `materials.json`.
+- `vegetation.alphaFloor` (0 à 0,45 ; `VegetationField`) : alpha sous lequel feuillage et imposteurs sont effacés.
+- `water` (`match`, `kind` `sea`, `pool` ou `fountain`) et `fountainJets` (`at`, `height`, `lean`) : `StageMaterials.Water.cs`, `UrbanWater.gdshader`. Journal : `EAU <id> surfaces=n`.
+- `underpasses` (`station`, `center`, `forward`, `length`, `width`, `ceiling`, `skew`, `ambient`), `lights` (`position`, `color`, `range`, `energy`) et `underpassCasters` (expression de matériaux) : sondes intérieures dès Moyen, lampes sans ombre, ombres double face, aucune goutte sous les ouvrages (16 au plus). Journal : `PASSAGES <id> passages=n`.
+- Rubans de chaussée `manhole` (plaque ronde ou grille) et `crosswalk` (peinture usée), en plus de `joint`, `patch`, `stain` et `skid` (`RoadRibbons`).
+- Essais en jeu restants : sondes et fuites sous les ponts, rendu de l'eau, des murs et des sols ; les ondes de pluie restent visibles sur la chaussée abritée.
+
 ## Asphalte et vibreurs
 
 - Textures Poly Haven CC0 (`asphalt_02`, 2k : diffuse, normale, rugosité) dans `assets/textures/asphalt/`, avec `ATTRIBUTION.md`.

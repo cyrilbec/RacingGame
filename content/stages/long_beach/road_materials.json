@@ -251,9 +251,9 @@
     {
       "name": "ac_ml_43",
       "kind": "road",
-      "vertices": 1048,
-      "onRoad": 0.999,
-      "up": 0.9838
+      "vertices": 789,
+      "onRoad": 0.9987,
+      "up": 0.986
     },
     {
       "name": "ac_ml_46",
