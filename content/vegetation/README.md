@@ -8,3 +8,19 @@ Bibliothèque commune des arbres 3D, partagée par tous les clients et tous les 
 Les GLB ne sont pas versionnés : ils sont rangés dans `<dépôt>-ressources/content/vegetation/` et copiés par [sync-assets.ps1](../../tools/content/sync-assets.ps1). Dans Godot, le dossier est `res://vegetation` (jonction créée par [link-content.ps1](../../tools/content/link-content.ps1)).
 
 Génération : [tools/content/blender/vegetation](../../tools/content/blender/vegetation/README.md). Rendu Godot : [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d).
+
+## Méthode d'ajout d'une essence
+
+Toute nouvelle essence, et toute refonte d'une essence existante, suit la méthode du chêne de Virginie (`live_oak`). Référence : `tools/content/blender/vegetation/hd_tree.py`, `hd_textures.py`, `species/live_oak.py` (feuillu) ; `palm.py` pour un palmier (le contrat parle de `hd_palm`, absent du dépôt).
+
+1. **Photos** : recherche automatique, sans intervention de l'utilisateur. Un sous-agent cherche sur internet, pour chaque essence, 6 à 10 photos couvrant ses composantes : silhouette, tronc et écorce, charpente, feuillage (ou palmes et couronne), base. Il ne retient que les images sous licence libre (Wikimedia Commons, iNaturalist, sites d'universités ou d'agences publiques) et écrit `<id>_<composante>_<n>.jpg` dans `<dépôt>-ressources/references/arbres/<id>/`, avec `SOURCES.md` (URL, auteur, licence) à côté. Les photos servent à observer seulement : jamais copiées, découpées ni versionnées dans le dépôt. Une composante absente est signalée, pas inventée.
+2. **Module d'essence** : `species/<id>.py` ne contient que des données (charpente dessinée à la main, trous, variantes, budgets, textures) et délègue à `hd_tree` (feuillu) ou `palm` (palmier). En tête du module, 5 lignes de morphologie : port, tronc, charpente, feuille, écorce.
+3. **Feuillu** : une branche par touffe, rien ne flotte ; rameaux en cartes hexagonales pliées au contour ajusté (4 triangles en LOD0, quads en LOD1 et LOD2) ; bois simplifié par Douglas-Peucker.
+4. **Cartes** : normales mêlant touffe et couronne, identiques des deux côtés ; triangles orientés vers un observateur au sol (sinon le GLB rend gris) ; occlusion et teinte en couleur de sommet `ao`.
+5. **Textures** : calculées (numpy, graine fixe, deux exécutions identiques). Plafonds : feuillage ou palmes et leur normale 2048 × 2048 ; écorce et sa normale 1024 × 2048 ; mousse 1024 × 1024.
+6. **Matériaux et extras** : matériaux nommés `Bark`, `Leaves`, `Moss` (mousse facultative) ; extras du LOD0 `heightM`, `crownRadiusM`, `trunkRadiusM`.
+7. **Variantes** : 3 variantes nettement différentes (miroir, rotation, échelle, suppression d'une charpentière ou de palmes).
+8. **Budgets** (triangles LOD0 / LOD1 / LOD2) : à fixer par essence ; dimensions à ±15 % des photos, sinon signaler l'écart.
+9. **Registre** : `species.json` garde `id`, rang, `kind` et `foliage` ; ajouter `foliageNormal`, `"fixedCardNormals": true`, `"alphaMipScale": 0.04`. Rang ajouté à la fin, sans réordonner. Ne pas modifier `vegetation.json` ni le shader des autres essences.
+
+Leçons de rendu : sans `alphaMipScale` bas, l'alpha regonflé par les mipmaps rend les cartes rasantes en triangles pleins sombres ; mousse à rétro-éclairage faible (sinon crème) ; feuillage en rugosité 0,85 dans le jeu ; une lumière ambiante saturée bleuit les ombres de la planche.
