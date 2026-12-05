@@ -103,7 +103,10 @@ class LibraryTest(unittest.TestCase):
             ids = {a["id"] for a in json.load(handle)["assets"]}
         self.assertTrue(set(TOWERS) <= ids)
         for asset in TOWERS:
-            counts = triangles(os.path.join(LIB, asset, asset + ".glb"))
+            path = os.path.join(LIB, asset, asset + ".glb")
+            if not os.path.exists(path):
+                self.skipTest("%s.glb non généré" % asset)      # GLB hors git : build-trackside-library.ps1
+            counts = triangles(path)
             for lod in range(3):
                 self.assertTrue(0 < counts.get("LOD%d" % lod, 0) <= 60, "%s LOD%d" % (asset, lod))
 
