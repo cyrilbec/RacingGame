@@ -4,8 +4,8 @@ Noms relatifs à `src/RacingGame.Physics.Headless/`.
 
 ## Lancement
 
-- `Program.cs` (~880 lignes, environ 160 fichiers .cs dans le projet) : contrôles exécutés l'un après l'autre par `Run`, `RunTuned`, `RunIsolated` ; variables `RG_ONLY`, `RG_SKIP`, `RG_SHARD`, `RG_LIST` (`CheckFilter.cs`).
-- `tools/verify.ps1` porte la parallélisation : lots = `ProcessorCount - 2` borné à 8, répartition par indice modulo ; 4 contrôles longs (70 à 90 s) désignés par fragments codés en dur ; 3 lots par circuit ; 9 contrôles isolés comptés à la main (`$expectedIsolated`).
+- `Program.cs` (~890 lignes, environ 163 fichiers .cs dans le projet) : contrôles exécutés l'un après l'autre par `Run`, `RunTuned`, `RunIsolated` ; variables `RG_ONLY`, `RG_SKIP`, `RG_SHARD`, `RG_LIST` (`CheckFilter.cs`).
+- `tools/verify.ps1` porte la parallélisation : lots = `ProcessorCount - 2` borné à 8, répartition par indice modulo ; 4 contrôles longs (70 à 90 s) désignés par fragments codés en dur ; 3 lots par circuit (quatre circuits livrés : `imola_2024`, `sebring`, `daytona`, `long_beach`, plus les circuits de test) ; 9 contrôles isolés comptés à la main (`$expectedIsolated`).
 - `$quickSkip` vaut « apprentissage en boucle » alors que le README headless annonce « IA : chrono optimal d'Imola » : vérifier.
 - Durée de chaque contrôle affichée entre crochets. Machine de référence : 16 processeurs logiques, SDK 10.0.404.
 
