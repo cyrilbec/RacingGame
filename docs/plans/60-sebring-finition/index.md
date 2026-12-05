@@ -63,6 +63,7 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 20 : 8 personnages `person_*` (≈ 400 triangles en LOD0, balancement par shader `TracksideSway`), 540 instances dans `dressing.json` : foule au-delà de 40 m, 24 commissaires aux postes à 20–30 m (à confirmer ou retirer), 41 spectateurs sur les balcons de l'hôtel, 5 convives ; `test_place_dressing.py` 7/7, `verify_trackside.gd` PASS (57 424 instances). Porte qualité à 5/20/60 m non jugée à l'image (consigne sans capture). Essais en jeu restants : crédibilité à 20 m, balancement et compilation du shader, balcons, vues `public` et `paddock`. gpu_ms non mesuré (consigne utilisateur).
 - Prompt 23 : `place_undergrowth.py` ajoute 3 498 arbres (sous-bois, lisière, anneau lointain) ; clé `grass.tint` Sebring 0,3. gpu_ms au-dessus de 0,5 ms (tour05 17,5, tour06 18,6, hôtel 17,8) à 2,2 fois la densité livrée, non remesuré à la densité livrée : dépassement accepté par l'utilisateur. Essais en jeu restants : sous-bois, anneau, teintes vues d'avion.
 - Prompt 24 : clé `look` de `materials_look.json` (StageLook.cs) : exposition 1,3 → 0,95, SSAO 1,2 et ombres de contact simulées par réglages SSAO (Godot 4 n'a pas d'ombres de contact natives). Pixels à 255 sur `ciel` 7,59 % → 4,46 %, `beton-ligne` 1,31 % → 0,29 % (3440×1440, sec). `verify_wet_track.gd` PASS ; gpu_ms non mesuré (consigne utilisateur). Essais en jeu restants : exposition 0,95 à l'œil, ombres sous véhicules et pneus.
+- Prompt 25 : sans mesure gpu_ms ni capture (consigne utilisateur). Tests Python de `tools/content/trackside/` 9/9 ; `RG_ONLY` : `dents`, `dalles`, `frontière` PASS ; `json` (préexistant, aussi sur main) et `architecture` (tailles de fichiers, préexistant) échouent. Tableau : GLB sebring 4 518 357 triangles, 814 maillages ; dressing 934 instances, végétation 6 606 arbres, trackside 56 490. `verify-quick` complet lancé en arrière-plan, verdict non reçu : marqué Fait par décision de l'utilisateur, à relancer avant le prompt 27.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
@@ -93,6 +94,6 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - [Prompt 22 — Pin des marais](prompt-22.md) — Fait — dépend de 01
 - [Prompt 23 — Paysage : sous-bois et horizon](prompt-23.md) — Fait — dépend de 16, 21, 22
 - [Prompt 24 — Lumière et ombres de contact](prompt-24.md) — Fait — dépend de 17, 20, 23
-- [Prompt 25 — Preuves et performance](prompt-25.md) — À faire — dépend de 24
+- [Prompt 25 — Preuves et performance](prompt-25.md) — Fait — dépend de 24
 - [Prompt 26 — Revue](prompt-26.md) — À faire — dépend de 25
 - [Prompt 27 — Finalisation et essai en jeu](prompt-27.md) — À faire — dépend de 26 — essai en jeu
