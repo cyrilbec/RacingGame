@@ -23,11 +23,12 @@ Objectif : Long Beach, tracé IMSA, jouable au niveau de Sebring (tour propre, m
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `surface-maps/long_beach.json` créé ; ligne « absent du mod, ignoré » dans `model_files` ; `long_beach` ajouté aux listes de `tools/godot` et à la doc (`capture_track_views.json` reporté au prompt 05).
+- Prompt 01 : préalable « plan 47 terminé » levé (utilisateur : tout est commit sur Daytona) ; `feature/daytona` fusionnée, finalisation 47 non faite.
 
 ## Prompts
 
-- [Prompt 01 — Base, surfaces et listes de circuits](prompt-01.md) — À faire
+- [Prompt 01 — Base, surfaces et listes de circuits](prompt-01.md) — Fait
 - [Prompt 02 — Import de Long Beach](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Inventaire des arbres](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Arbres 3D](prompt-04.md) — À faire — dépend de 03 — essai en jeu
