@@ -47,6 +47,9 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 09 : `lots/long_beach.json` créé ; au prompt 21, y fusionner `fragments/p03.lot.json` et `p10.lot.json` ; chaîne, rendu et ressenti au volant à vérifier.
 - Prompt 05 : attendu 3257 instances et 904 490 triangles retirés (3087 `pole`, 59 `street_lamp`, 75 `traffic_light`, 36 `hydrant`) ; formes hétérogènes (crosses à bannières ou doubles, lanternes, potences) laissées d'origine.
 - Prompt 05 : au prompt 21 (`p05.demande.md`), commiter l'accroche de `place_objects.py`, lancer `build-trackside-library.ps1` avant la chaîne, fusionner `p05.lot.json`, compléter le README.
+- Prompt 21 : vague 1 intégrée (0a2afeca) ; +304 120 triangles de vibreurs, −4 416 870 (palmiers, mobilier, pneus) ; 23 517 instances de bord, 670 palmiers 3D, 323 rubans, 11 passages.
+- Prompt 21 : préparer un worktree = `build-trackside-library.ps1`, chaîne, import Godot (un plantage au premier essai), lanceur de bibliothèque à nouveau, import ; `.import`/`.uid` hors vague 1 non commités.
+- Prompt 21 : échecs connus non corrigés : `json` sur `stage:daytona` (aucun diff Daytona/Physics/Session), architecture « taille des fichiers », végétation Sebring (GLB absents du worktree).
 
 ## Prompts
 
@@ -62,7 +65,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 13 — Marina et fontaine](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 14 — Parcs et sols](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Passages sous les ponts](prompt-17.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 21 — Intégration de la vague 1](prompt-21.md) — À faire — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
+- [Prompt 21 — Intégration de la vague 1](prompt-21.md) — Fait — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
 - [Prompt 15 — Horizon et massifs](prompt-15.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 16 — Tribunes, public et paddock](prompt-16.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 18 — Preuves et performance](prompt-18.md) — À faire — dépend de 21
