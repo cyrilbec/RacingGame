@@ -19,7 +19,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 |---|---|---|
 | `live_oak` | `species/live_oak.py` | chêne de Virginie (HD : `hd_tree.py`, `hd_textures.py`) |
 | `laurel_oak` | `species/laurel_oak.py` | chêne laurier (HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
-| `slender_oak` | `species/slender_oak.py` | chêne élancé |
+| `slender_oak` | `species/slender_oak.py` | chêne élancé (Quercus nigra ; HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
 | `washingtonia` | `species/washingtonia.py` | palmier (`palm.py`) |
 | `sabal` | `species/sabal.py` | palmier (`palm.py`) |
 
