@@ -303,6 +303,11 @@ internal sealed partial class TracksideField : Node3D
                 ArrayMesh copy = (ArrayMesh)source.Duplicate();
                 for (int s = 0; s < copy.GetSurfaceCount(); s++)
                 {
+                    if (asset == TracksideFlag.Asset && copy.SurfaceGetMaterial(s)?.ResourceName == TracksideFlag.MaterialName)
+                    {
+                        copy.SurfaceSetMaterial(s, TracksideFlag.Create(Library));
+                        continue;
+                    }
                     if (copy.SurfaceGetMaterial(s) is BaseMaterial3D material)
                     {
                         BaseMaterial3D tinted = (BaseMaterial3D)material.Duplicate();

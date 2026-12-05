@@ -28,6 +28,78 @@
         150,
         400
       ]
+    },
+    {
+      "id": "tent",
+      "file": "tent/tent.glb",
+      "lodMeters": [
+        60,
+        150
+      ]
+    },
+    {
+      "id": "canopy",
+      "file": "canopy/canopy.glb",
+      "lodMeters": [
+        60,
+        150
+      ]
+    },
+    {
+      "id": "chair",
+      "file": "chair/chair.glb"
+    },
+    {
+      "id": "table",
+      "file": "table/table.glb"
+    },
+    {
+      "id": "barbecue",
+      "file": "barbecue/barbecue.glb"
+    },
+    {
+      "id": "flag_pole",
+      "file": "flag_pole/flag_pole.glb",
+      "lodMeters": [
+        50,
+        130
+      ]
+    },
+    {
+      "id": "brake_board_300",
+      "file": "brake_board_300/brake_board_300.glb"
+    },
+    {
+      "id": "brake_board_200",
+      "file": "brake_board_200/brake_board_200.glb"
+    },
+    {
+      "id": "brake_board_100",
+      "file": "brake_board_100/brake_board_100.glb"
+    },
+    {
+      "id": "marshal_post",
+      "file": "marshal_post/marshal_post.glb",
+      "lodMeters": [
+        60,
+        150
+      ]
+    },
+    {
+      "id": "light_tower",
+      "file": "light_tower/light_tower.glb",
+      "lodMeters": [
+        80,
+        200
+      ]
+    },
+    {
+      "id": "screen",
+      "file": "screen/screen.glb",
+      "lodMeters": [
+        80,
+        200
+      ]
     }
   ]
 }

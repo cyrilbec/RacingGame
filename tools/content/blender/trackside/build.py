@@ -569,10 +569,11 @@ def main():
         print(f"[trackside] planche {time.time() - t1:.1f} s")
 
 
-try:
-    main()
-except BaseException:
-    traceback.print_exc()
-    sys.stdout.flush()
-    sys.stderr.flush()
-    os._exit(1)
+if __name__ == "__main__":  # importé par ambiance.py (Geo, textures) : pas d'exécution
+    try:
+        main()
+    except BaseException:
+        traceback.print_exc()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(1)
