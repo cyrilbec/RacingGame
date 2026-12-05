@@ -292,6 +292,29 @@ def build_trim(m, s):
     front(metal_slab(m, s, s.color(base_color(m), -600), metallic, s.rough(roughness, 0), [("Emissive Color", emission(m), "")]))
 
 
+def build_soft_trim(m, s):
+    """Garniture déformable du harnais et du filet (plan 53, contrat-habitacle.md ; VehicleHarness.cs, VehicleWindowNet.cs) :
+    M_RgCarTrim, deux faces, sommets déplacés selon leur position locale (cm ; z = y glTF, y = z glTF). SoftNet = 0, harnais :
+    SoftOffset (monde, cm) pondéré par la hauteur. SoftNet = 1, filet : bosse nulle au bord de la boîte SoftBox (min y, z ;
+    taille R, G puis B, A), SoftOffset plus l'ondulation SoftRipple (monde, cm) le long du filet. Paramètres nuls : au repos."""
+    build_trim(m, s)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("max_world_position_offset_displacement", 20.0)
+    position = rg.add(m, unreal.MaterialExpressionPreSkinnedPosition, -900, 2900)
+    box = vector(m, "SoftBox", (0, 0, 1), 3000)
+    offset = rg.custom(m, """if (Net < 0.5) return Offset * smoothstep(HMin + HRange * 0.3, HMin + HRange * 0.95, P.z);
+float2 uv = saturate((P.yz - Box.xy) / max(float2(Box.z, BoxW), 1e-3));
+float bump = sin(3.14159265 * uv.x) * sin(3.14159265 * uv.y);
+bump = bump * bump * (3.0 - 2.0 * bump);
+float wave = sin(6.2831853 * 2.5 * uv.x + 1.7 * uv.y);
+return (Offset + Ripple * wave) * bump;""", FLOAT3,
+                       [("P", position, ""), ("Box", box, ""), ("BoxW", box, "A"), ("Net", scalar(m, "SoftNet", 0.0, 3200), ""),
+                        ("HMin", scalar(m, "SoftHeightMin", 0.0, 3300), ""), ("HRange", scalar(m, "SoftHeightRange", 1.0, 3400), ""),
+                        ("Offset", vector(m, "SoftOffset", (0, 0, 0), 3500), ""), ("Ripple", vector(m, "SoftRipple", (0, 0, 0), 3700), "")],
+                       x=-300, y=3000)
+    rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+
+
 def build_glass(m, s, emissive=False):
     """Surface fine translucide : teinte transmise, opacité 0,15 portée à 0,55 par la saleté."""
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT_COLORED_TRANSMITTANCE)
@@ -331,6 +354,8 @@ MAITRES = (
     ("M_RgCarGlass", build_glass, ("Tint", "Opacity", "IOR")),
     ("M_RgCarLens", lambda m, s: build_glass(m, s, emissive=True), ("Tint", "Opacity", "EmissiveTexture", "EmissiveFactor")),
     ("M_RgCarTrim", build_trim, ("BaseColorTexture", "MetallicRoughnessTexture", "RoughnessFactor", "EmissiveTexture")),
+    ("M_RgCarTrimSoft", build_soft_trim, ("BaseColorTexture", "SoftNet", "SoftHeightMin", "SoftHeightRange", "SoftBox", "SoftOffset",
+                                         "SoftRipple")),
 )
 
 

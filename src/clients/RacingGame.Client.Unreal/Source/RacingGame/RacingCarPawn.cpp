@@ -425,6 +425,11 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;
 		});
+		CreateSoftParts(VisualInfo, Factor, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
 		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))
 		{
 			EyeModelCm = ToModel(*Eye);
@@ -579,6 +584,23 @@ void ARacingCarPawn::CreateWindscreen(const rg_vehicle_visual_info* Visual, doub
 		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' sans maillage exploitable"), *Path);
 }
 
+void ARacingCarPawn::CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	SoftParts = FRacingCarSoftParts();
+	if (!Visual) return;
+	for (const bool bNet : { false, true })
+	{
+		const char* Declared = bNet ? Visual->window_net : Visual->harness;
+		if (!Declared || !*Declared) continue;
+		FString Path = UTF8_TO_TCHAR(Declared);
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		USceneComponent* Root = FindNode(Path);
+		if (!Root) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR %s : noeud '%s' absent de nodes.json"), bNet ? TEXT("filet") : TEXT("harnais"), *Path);
+		SoftParts.Create(this, Root, bNet, Factor, BodyMaterials, CabinMaterials);
+	}
+}
+
 void ARacingCarPawn::PushSurfaceState()
 {
 	static const FName DirtName(TEXT("Dirt")), WetName(TEXT("Wet")), DustName(TEXT("BrakeDust")), ColorName(TEXT("GlowColor")), EnergyName(TEXT("GlowEnergy"));
@@ -683,6 +705,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	{
 		Surface.Reset();
 		WaterFilm.Reset(this);
+		SoftParts.Reset(Model ? Model->GetComponentTransform() : FTransform::Identity);
 	}
 	LastTick = View.tick;
 	SpeedKmh = View.dynamics.speed_mps * 3.6f;
@@ -736,6 +759,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	}
 
 	Wipers.Present(View.wipers);
+	SoftParts.Present(View, Dt, Model->GetComponentTransform());
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
 	Surface.Step(View, Dt);
 	WaterFilm.Step(this, View, Dt);

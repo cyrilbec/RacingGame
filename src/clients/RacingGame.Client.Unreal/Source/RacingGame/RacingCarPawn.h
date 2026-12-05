@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "RacingCarSoftParts.h"
 #include "RacingCarSurface.h"
 #include "RacingCarWaterFilm.h"
 #include "RacingCarWipers.h"
@@ -73,6 +74,8 @@ public:
 	int32 GetWiperCount() const { return Wipers.Num(); }
 	/** Pose relative du nœud du balai Index (essais). */
 	FTransform GetWiperPose(int32 Index) const { return Wipers.Pose(Index); }
+	/** Harnais et filet déformables. */
+	const FRacingCarSoftParts& GetSoftParts() const { return SoftParts; }
 	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
 	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
@@ -98,6 +101,8 @@ private:
 	void PresentMirrors(const rg_frame_view& View);
 	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
 	void PresentDashboard(const rg_frame_view& View);
+	/** Harnais (visual.nodes.harness) et filet (visual.nodes.windowNet). */
+	void CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
 	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
@@ -131,6 +136,7 @@ private:
 	UPROPERTY() FRacingCarWaterFilm WaterFilm;
 	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
 	FRacingCarWipers Wipers;
+	FRacingCarSoftParts SoftParts;
 	UPROPERTY() FRacingWindscreen Windscreen;
 
 	bool bCameraOverride = false;
