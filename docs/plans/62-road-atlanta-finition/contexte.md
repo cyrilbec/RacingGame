@@ -49,7 +49,8 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - 2026-12-05 : choix validés par l'utilisateur (lancement après Long Beach ; dents image et physique ; quatre zones prioritaires).
 - Consignes reprises du 61 : exécution parallèle, essai final seul, ni suite headless complète ni `verify-quick`, aucune prise d'écran regardée, `gpu_ms` au prompt 14 seulement.
 - Revue repliée dans le prompt 14, en Sonnet medium : aucun code de solveur, seulement des données de vibreurs.
-- Forêt (13) après l'intégration : ses rejets lisent `trackside.json` et `dressing.json` ; évite la relance vue au 61.
+- Forêt (13) en vague 1 pour le code et la configuration (parallélisme maximal) ; sa génération et la relance de l'habillage sont faites à l'intégration (12), car les rejets lisent `trackside.json` et `dressing.json`.
+- Le prompt 01 génère aussi les repères de Sebring et de Long Beach : les preuves « mêmes octets » de la vague 1 se font sans `dotnet`.
 
 ## Droits
 

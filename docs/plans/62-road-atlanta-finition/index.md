@@ -10,7 +10,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 
 ## Règles communes
 
-- Lancement après la fusion du plan 61 (prompt 01). Vague 1 : ses 10 sous-agents dans un seul message ; dépendance en échec après escalade : la signaler, lancer le prompt 12 sur le reste.
+- Lancement après la fusion du plan 61 (prompt 01). Vague 1 : ses 11 sous-agents dans un seul message ; dépendance en échec après escalade : la signaler, lancer le prompt 12 sur le reste.
 - Aucun essai ni avis demandé avant la fin ; aucune prise d'écran ouverte pour juger le rendu.
 - Validation : chaque prompt lance les contrôles de sa ligne « Contrôles » avant le commit ; jamais de suite headless complète ni de `verify-quick.ps1`, même au dernier prompt (consigne utilisateur). Godot et `dotnet` : un seul processus à la fois.
 - GLB modifié seulement par `build-trackside.ps1`, jamais `-Store` depuis le worktree ; mod en lecture seule ; les autres circuits ne changent pas. Client Godot seul.
@@ -39,7 +39,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Ponts et tunnel](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Public, camping et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11
-- [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — À faire — dépend de 12
-- [Prompt 14 — Preuves, performance et revue](prompt-14.md) — À faire — dépend de 13
+- [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
+- [Prompt 14 — Preuves, performance et revue](prompt-14.md) — À faire — dépend de 12
 - [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — À faire — dépend de 14 — essai en jeu

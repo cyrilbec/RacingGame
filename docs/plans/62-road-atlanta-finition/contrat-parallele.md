@@ -1,10 +1,10 @@
 # Contrat — travail en parallèle
 
-Un seul worktree, `../RacingGame-road-atlanta-finition` (branche `feature/road-atlanta-finition`). La vague 1 (prompts 02 à 11) y travaille en même temps.
+Un seul worktree, `../RacingGame-road-atlanta-finition` (branche `feature/road-atlanta-finition`). La vague 1 (prompts 02 à 11 et 13) y travaille en même temps.
 
 ## Vague 1 : interdits
 
-Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README partagés. `dotnet` : réservé au prompt 05. Chaînes et imports : prompts 12 à 15. Un contrôle impossible sans eux est reporté et dit, pas contourné.
+Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README partagés. `dotnet` : réservé au prompt 05. Chaînes et imports : prompts 12, 14 et 15. Un contrôle impossible sans eux est reporté et dit, pas contourné.
 
 ## Fichiers propres (un seul écrivain)
 
@@ -19,6 +19,7 @@ Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README par
 | `content/trackside/` et scripts de la bibliothèque | 09 |
 | `Track/RoadReflectionProbes.cs`, `Assembly/WorldEnvironmentBuilder.cs` | 10 |
 | `place_dressing.py`, `dressing/road_atlanta.json`, `content/stages/road_atlanta/dressing.json` | 11 |
+| `place_undergrowth.py`, `dressing/road_atlanta_horizon.json` | 13 |
 
 ## Fichiers partagés : fragments
 
