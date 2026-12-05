@@ -19,12 +19,11 @@ Objectif : rendre l'habitacle Unreal vivant en vue intérieure : rétroviseurs r
 - [contrat-habitacle.md](contrat-habitacle.md) : vues de capture, rétroviseurs, écrans, harnais et filet.
 
 ## Acquis
-
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : vues de capture `cockpit` et `retro` ; `retro` vise le nœud `visual.nodes.centerMirror` (`ARacingCarPawn::SetCenterMirrorView`, `GetCenterMirrorBox`), écart au « tangage -10° » du contrat ; glace noire avant le prompt 02.
 
 ## Prompts
 
-- [Prompt 01 — Vues de capture du cockpit](prompt-01.md) — À faire
+- [Prompt 01 — Vues de capture du cockpit](prompt-01.md) — Fait
 - [Prompt 02 — Rétroviseurs](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Écrans de bord](prompt-03.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 04 — Harnais et filet](prompt-04.md) — À faire — essai en jeu
