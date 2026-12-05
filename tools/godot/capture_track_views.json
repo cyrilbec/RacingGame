@@ -157,6 +157,33 @@
       "height": 3,
       "lookAhead": 400,
       "pitchDeg": 0
+    },
+    {
+      "name": "lot-vibreur",
+      "station": 1085,
+      "offset": 6.5,
+      "height": 0.5,
+      "lookAhead": 10,
+      "pitchDeg": -6,
+      "gpu": true
+    },
+    {
+      "name": "lot-pneus",
+      "station": 1175,
+      "offset": -5,
+      "height": 0.9,
+      "lookAhead": 40,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "lot-glissiere",
+      "station": 1030,
+      "offset": 11,
+      "height": 0.8,
+      "lookAhead": 25,
+      "pitchDeg": -3,
+      "gpu": true
     }
   ],
   "daytona": [
