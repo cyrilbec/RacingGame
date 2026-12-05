@@ -59,6 +59,7 @@ Import-Module (Join-Path $repository 'tools/content/AssetStore.psm1') -Force
 
 # Recette : identifiant (recipes/<id>.json) ou chemin. Un paramètre donné sur la ligne de commande l'emporte.
 $vegetation = ''
+$trackside = ''
 if ($Recipe) {
     $toolDir = Join-Path $repository 'tools/content/assetto_corsa'
     $recipePath = if ($Recipe -match '^[a-z0-9_-]+$') { Join-Path $toolDir "recipes/$Recipe.json" } else { [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $Recipe)) }
@@ -73,6 +74,7 @@ if ($Recipe) {
     if (-not $PSBoundParameters.ContainsKey('SurfaceMap') -and $data.surfaceMap) { $SurfaceMap = Join-Path $toolDir $data.surfaceMap }
     if (-not $PSBoundParameters.ContainsKey('FollowSlope')) { $FollowSlope = [bool]$data.followSlope }
     if ($data.vegetation) { $vegetation = Join-Path $toolDir $data.vegetation }
+    if ($data.trackside) { $trackside = Join-Path $toolDir $data.trackside }
 }
 if (-not $Track) { Write-Host 'Échec : -Track ou -Recipe est obligatoire.'; exit 1 }
 
@@ -150,7 +152,7 @@ Invoke-Etape 'import' {
     # Les fichiers écrits à la main ou suivis par git que l'import ne refait pas sont mis de côté puis remis.
     $script:kept = Join-Path $outDir 'conserves'
     if ($Force -and -not $Contact -and (Test-Path -LiteralPath $stageDir)) {
-        $keep = @(Get-ChildItem -LiteralPath $stageDir -Recurse -File | Where-Object { $_.Name -eq 'materials_look.json' -or $_.Name -eq 'vegetation.json' -or $_.Extension -eq '.import' })
+        $keep = @(Get-ChildItem -LiteralPath $stageDir -Recurse -File | Where-Object { $_.Name -eq 'materials_look.json' -or $_.Name -eq 'vegetation.json' -or $_.Name -eq 'kerbs.json' -or $_.Name -eq 'trackside.json' -or $_.Extension -eq '.import' })
         if (Test-Path -LiteralPath $kept) { Remove-Item -LiteralPath $kept -Recurse -Force }
         foreach ($file in $keep) {
             $target = Join-Path $kept $file.FullName.Substring($stageDir.Length + 1)
@@ -209,6 +211,20 @@ Invoke-Etape 'controle' {
 }
 
 # TEXCOORD_1 (station, décalage de route) cuit dans le GLB avant son rangement (le magasin reçoit le GLB cuit, que sync-assets.ps1 ne contredit donc pas) ; le réimport Godot suit.
+# Bord de piste : vibreurs (build_kerbs.py, relevé sur le GLB d'origine) puis objets du lot (build-trackside.ps1, sans cuisson Godot : la cuisson suit).
+# Les repères de route sont refaits à chaque import (le tracé peut avoir changé), le headless est déjà compilé à l'étape précédente.
+if ($trackside) {
+    Invoke-Etape 'bord' {
+        $frames = Join-Path $repository "artifacts/road-uv/$Id/road_frames.json"
+        $log = Join-Path $outDir 'bord-frames.log'
+        if ((Invoke-Journal 'dotnet' @($headlessDll, '--vehicles', $vehicles, '--stages', $stages, '--road-frames', $Id, $frames) $log) -ne 0) { throw "--road-frames en échec (journal : $log)" }
+        $log = Join-Path $outDir 'bord-kerbs.log'
+        if ((Invoke-Journal 'python' @('-I', 'tools/content/trackside/build_kerbs.py', '--stage', "content/stages/$Id", '--lot', $trackside, '--frames', $frames) $log) -ne 0) { throw "build_kerbs.py en échec (journal : $log)" }
+        $log = Join-Path $outDir 'bord-trackside.log'
+        if ((Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/build-trackside.ps1'), '-Stage', $Id, '-SkipGodot') $log) -ne 0) { throw "build-trackside.ps1 en échec (journal : $log)" }
+    }
+}
+
 Invoke-Etape 'cuisson' {
     $log = Join-Path $outDir 'cuisson.log'
     $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/bake-road-uv.ps1'), '-Stage', $Id, '-SkipGodot') $log

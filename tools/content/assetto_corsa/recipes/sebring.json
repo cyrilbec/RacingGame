@@ -3,5 +3,6 @@
   "track": "rt_sebring",
   "layout": "raceday",
   "name": "Sebring International Raceway",
-  "vegetation": "vegetation/sebring.json"
+  "vegetation": "vegetation/sebring.json",
+  "trackside": "../trackside/lots/sebring.json"
 }

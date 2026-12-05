@@ -1,0 +1,24 @@
+# Bord de piste
+
+Vibreurs à dents et objets de bord (pneus, glissières, poteaux) d'un lot de circuit. Contrats : [contrat-profil](../../../docs/plans/58-details-bord-piste/contrat-profil.md), [contrat-glb](../../../docs/plans/58-details-bord-piste/contrat-glb.md), [contrat-objets](../../../docs/plans/58-details-bord-piste/contrat-objets.md).
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `python -I tools/content/trackside/build_kerbs.py --stage content/stages/<id> --lot tools/content/trackside/lots/<id>.json [--frames <road_frames.json>]` | Relève les bandes de vibreurs et écrit `content/stages/<id>/kerbs.json`. Lit le GLB d'origine. |
+| `./tools/content/build-trackside.ps1 -Stage <id> [-SkipGodot] [-Restore]` | Ramène le GLB à son état d'origine, applique le lot (vibreurs, objets, retraits), puis recuit `TEXCOORD_1` (`bake-road-uv.ps1`). `-Restore` annule seulement. Sans lot : code 0, rien de modifié. |
+| `python -I tools/content/trackside/build_trackside.py --stage content/stages/<id> --lot <lot> --frames <road_frames.json> [--restore]` | Étape du précédent : modifications du GLB. |
+| `python -I tools/content/trackside/place_objects.py` | Placement des objets (appelé par `build_trackside.py`) : écrit `trackside.json`. |
+| `./tools/content/blender/trackside/build-trackside-library.ps1` | Génère `content/trackside/` (GLB et textures procéduraux, 5 s). |
+
+Les tests unitaires sont `test_build_kerbs.py`, `test_glb_edit.py` et `test_place_objects.py`, lancés par `python -I`.
+
+`-Store` n'est jamais utilisé depuis un worktree. Le réimport complet d'un circuit enchaîne ces étapes (`import-ac-track.ps1 -Recipe <id>`, étape `bord`).
+
+## Formats
+
+- Lot `lots/<id>.json` : `stage`, `stationStart`, `stationEnd` (m), `pitchMeters`, `heightMeters` ([contrat-glb](../../../docs/plans/58-details-bord-piste/contrat-glb.md)).
+- `content/stages/<id>/kerbs.json` : `schemaVersion` 1 et `strips`, chaque bande avec `id`, `halfWidthMeters`, `pitchMeters`, `heightMeters`, `phaseMeters` et `points` ([contrat-profil](../../../docs/plans/58-details-bord-piste/contrat-profil.md)).
+- `content/stages/<id>/trackside.json` : instances (`asset`, position, `yawDeg`) par famille ([contrat-objets](../../../docs/plans/58-details-bord-piste/contrat-objets.md)).
+- Bibliothèque `content/trackside/` : `assets.json` et un dossier par objet ; sources et licences dans [SOURCES.md](../../../content/trackside/SOURCES.md).
