@@ -20,7 +20,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 | `live_oak` | `species/live_oak.py` | chêne de Virginie (HD : `hd_tree.py`, `hd_textures.py`) |
 | `laurel_oak` | `species/laurel_oak.py` | chêne laurier (HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
 | `slender_oak` | `species/slender_oak.py` | chêne élancé (Quercus nigra ; HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
-| `washingtonia` | `species/washingtonia.py` | palmier (`palm.py`) |
+| `washingtonia` | `species/washingtonia.py` | palmier HD (`hd_palm.py` : tronc à cicatrices de gaine, palmes costapalmées pliées, jupe sèche ; `make_materials` et `build_variant`) |
 | `sabal` | `species/sabal.py` | palmier (`palm.py`) |
 
 ## Budgets
@@ -37,7 +37,7 @@ Contrôle des arbres sur les circuits (Godot importé, solution compilée) : `./
 
 ## Ajouter une essence
 
-1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py` ou sur le [procédé HD](#procédé-hd), un palmier sur `palm.py` (fonction `build_parts`).
+1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py` ou sur le [procédé HD](#procédé-hd), un palmier sur `palm.py` (fonction `build_parts`) ou sur `hd_palm.py` (`make_materials` et `build_variant`, comme `washingtonia`).
 2. Ajouter l'essence à la fin de `content/vegetation/species.json` (`id`, `kind` : `broadleaf` ou `palm`, `foliage` : `leaves.png` ou `fronds.png`). Son rang fixe la graine : ne pas renommer ni réordonner les entrées existantes. `build.py` refuse un `kind` incohérent avec le module.
 3. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
 4. Importer dans Godot, puis relancer le lanceur pour les mipmaps (le contrôle `verify_vegetation.gd` échoue sinon).
