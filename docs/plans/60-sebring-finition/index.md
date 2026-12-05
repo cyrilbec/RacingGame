@@ -31,14 +31,15 @@ Objectif : terminer Sebring en qualité graphique maximale (bord de piste, béto
 - Prompt 01 : références Sebring rangées hors git (`C:\Projets\RacingGame-ressources\references\sebring\`) : dalles 8, vibreurs 6, paddock-camping 9, pont-stands 8, murs-pneus-grillages 5 (débit Commons limité, 429).
 - Prompt 02 : gpu_ms de référence (Haut, 3440×1440, seconde mesure) : lot-pneus 20,24 et tour06 17,24 au-dessus de 16,7 ms ; hôtel 15,45, autres vues 9,96 à 15,41 (`tools/godot/capture_track_views.json`, 18 vues).
 - Prompt 02 : la vue `hotel` (station 1900) ne montre pas l'hôtel après 2 essais : à recadrer au prompt 28/29.
-- Prompt 03 (tentative 1, bloqué) : gpu_ms inchangé (Haut, 3440×1440) : lot-pneus 20,2, tour06 17,2, tour05 15,4, hôtel 15,4 ; distances d'ombre et LOD de végétation sans effet mesurable. Coût : ombres +2,3 ms, SSAO/SSIL/SSR/brouillard/nuages/glow 3 à 4 ms chacun (hors des leviers du prompt).
+- Prompt 03 : gpu_ms inchangé (Haut, 3440×1440) : lot-pneus 20,2, tour06 17,2, tour05 15,4, hôtel 15,4 ; distances d'ombre (325 → 120 m) et LOD de végétation sans effet mesurable. Cible 15 ms hors d'atteinte avec ces leviers.
+- Prompt 03 : coût par poste (perf-ablation, 1920×1080, cockpit) : herbe +8,7 ms, ombres +9, nuages +4,4, brouillard volumétrique +3,7, glow +3,8, SSR +3,1, SSIL +2,7, SSAO +2,1. SSIL, SSR, brouillard, nuages, glow : réglages globaux, à arbitrer par l'utilisateur ou au prompt 25.
 - Prompt 01 : sujets pauvres : hôtel du virage 7 (0 photo libre, à fournir par l'utilisateur), tribunes-public 2, végétation 1, murs-pneus-grillages 5 ; observations à confirmer sur photo.
 
 ## Prompts
 
 - [Prompt 01 — Photos de référence de Sebring](prompt-01.md) — Fait
 - [Prompt 02 — Vues et mesure de référence](prompt-02.md) — Fait
-- [Prompt 03 — Gains de performance avant ajouts](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Gains de performance avant ajouts](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Vibreurs à dents sur tout le tour](prompt-04.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 05 — Niveau lointain par pile de pneus](prompt-05.md) — À faire — dépend de 02
 - [Prompt 06 — Pneus, glissières et poteaux sur tout le circuit](prompt-06.md) — À faire — dépend de 04, 05 — essai en jeu
