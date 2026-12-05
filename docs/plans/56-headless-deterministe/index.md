@@ -54,6 +54,7 @@ Objectif : à commit identique, la suite headless rend les mêmes verdicts et em
 - [Prompt 05 — Bancs et sorties propres à la machine](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Efficacité : chemin critique et réglages du lanceur](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Garde « architecture : déterminisme »](prompt-07.md) — À faire — dépend de 05
-- [Prompt 09 — Preuve de déterminisme et corrections](prompt-09.md) — À faire — dépend de 06, 07
+- [Prompt 12 — Banc : verdict en avertissement](prompt-12.md) — À faire — dépend de 06
+- [Prompt 09 — Preuve de déterminisme et corrections](prompt-09.md) — À faire — dépend de 07, 12
 - [Prompt 10 — Règles et documentation](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Finalisation : suite, preuve, validation complète](prompt-11.md) — À faire — dépend de 10
