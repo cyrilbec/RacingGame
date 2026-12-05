@@ -26,6 +26,9 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - Prompt 02 : fait (6ce271f) : gouttes invisibles car SM_RgQuad n'avait aucun emplacement de matériau (aucun translucide ni additif dessiné) ; corrigé dans build_quad, vaut pour 03 et 04. -Exec de capture-track-render.ps1 réparé (tableau JSON).
 - Prompt 02 : écarts au contrat : largeur 1 cm, opacité 0,32, longueur 0,3-2,2 m, traînée éclairée en volume ; MF_RgParticle a une entrée Gravite (0 pour la pluie) ; gpu_ms Haut 1536×864 : depart 6,40, ciel 5,79 ; traînées peu visibles, à juger en jeu.
 
+- Prompt 02 (retour d'essai, b5e7b62) : M_RgRain non éclairé, largeur 1 cm d'au moins 1,5 px, opacité 0,32 × √(largeur/dessinée), boîte de 30 m comme Godot (contrat : 40 m).
+- Prompt 02 (retour d'essai, f5ea7b8) : vue intérieure par rg_host_set_anchors (API C v5, 23 exports ; plan 55 en v6) ; vue `cockpit` de la planche voiture ; en Substrate translucide la couverture passe par SubstrateWeight.
+
 ## Prompts
 
 - [Prompt 01 — Bassin de particules sans état](prompt-01.md) — Fait
