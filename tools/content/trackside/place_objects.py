@@ -414,7 +414,7 @@ def write_instances(path, instances):
 
 def generate_factory(stage_dir, lot, frames, library_dir, log=print):
     """Générateur `generate(original, edits)` : retire les composantes remplacées, écrit trackside.json. None sans bibliothèque."""
-    if "objects" not in lot or not os.path.isfile(os.path.join(library_dir, "assets.json")):
+    if ("objects" not in lot and not lot.get("buildings")) or not os.path.isfile(os.path.join(library_dir, "assets.json")):
         return None
     boxes = asset_boxes(library_dir)
     road = road_function(frames)
@@ -423,7 +423,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
         tints = Tints(stage_dir, library_dir, boxes)
         instances, removed_total = [], 0
         stats = {}
-        for family, mesh, prim, rows, verts, uv, image in find_components(original, frames, lot):
+        for family, mesh, prim, rows, verts, uv, image in (find_components(original, frames, lot) if "objects" in lot else []):
             asset = {"tyres": "tyre", "fence": "fence_post", "armco": "armco_rail"}.get(family)
             entry = stats.setdefault(family, {"components": 0, "replaced": 0, "kept": 0, "instances": {}, "gaps": [], "removed": 0})
             entry["components"] += 1
@@ -443,6 +443,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
             instances.extend(found)
             edits.remove_triangles(mesh, prim, rows)
             removed_total += len(rows)
+        instances.extend(getattr(edits, "extra_instances", []))  # bâtiments posés par replace_building (générateur exécuté avant)
         instances.sort(key=lambda i: (i["asset"], round(i["x"], 3), round(i["z"], 3), round(i["y"], 3), round(i["yawDeg"], 2)))
         changed = write_instances(os.path.join(stage_dir, "trackside.json"), instances)
         for family, entry in sorted(stats.items()):

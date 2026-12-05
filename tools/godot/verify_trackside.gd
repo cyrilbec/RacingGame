@@ -73,6 +73,10 @@ func verify() -> void:
 	if error_pile != "":
 		fail(error_pile)
 		return
+	var error_lod := check_lod_meters(field, library["assets"], data["instances"])
+	if error_lod != "":
+		fail(error_lod)
+		return
 	print("TRACKSIDE colonnes=%d pneusPile=%d" % [stats["colonnes"], stats["pneusPile"]])
 	print("PASS  Objets de bord de piste : %d instances, %d noeuds MultiMesh." % [expected, stats["noeuds"]])
 	quit(0)
@@ -111,6 +115,39 @@ func check_piles(field: Node, instances: Array) -> String:
 		if not covered:
 			return "Pneu de pile (%.2f, %.2f) sans colonne tyre_stack." % [item["x"], item["z"]]
 	print("TRACKSIDE piles : %d pneus couverts par %d colonnes" % [piles, columns.size()])
+	return ""
+
+# Objet avec lodMeters dans assets.json (hotel_t7) : ses noeuds LOD1 et LOD2 commencent aux distances annoncees (fin du LOD0, fin du LOD1).
+func check_lod_meters(field: Node, assets: Array, instances: Array) -> String:
+	for asset in assets:
+		if not asset.has("lodMeters"):
+			continue
+		var used := false
+		for item in instances:
+			if item["asset"] == asset["id"]:
+				used = true
+				break
+		if not used:
+			continue
+		var lod: Array = asset["lodMeters"]
+		var seen := 0
+		for node in field.get_children():
+			if not (node is MultiMeshInstance3D) or not node.name.begins_with(str(asset["id"]) + "_"):
+				continue
+			var expected := -1.0
+			if node.name.ends_with("_LOD1"):
+				expected = float(lod[0])
+			elif node.name.ends_with("_LOD2"):
+				expected = float(lod[1])
+			elif node.name.ends_with("_LOD0") and not is_equal_approx(node.visibility_range_end, float(lod[0])):
+				return "%s : fin du LOD0 %.1f m, lodMeters annonce %.1f m." % [node.name, node.visibility_range_end, float(lod[0])]
+			if expected >= 0.0:
+				seen += 1
+				if not is_equal_approx(node.visibility_range_begin, expected):
+					return "%s : debut %.1f m, lodMeters annonce %.1f m." % [node.name, node.visibility_range_begin, expected]
+		if seen == 0:
+			return "Objet %s : aucun noeud LOD1 ou LOD2 trouve." % asset["id"]
+		print("TRACKSIDE lodMeters %s : %s m" % [asset["id"], str(lod)])
 	return ""
 
 func fail(message: String) -> void:

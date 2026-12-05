@@ -345,12 +345,31 @@
     },
     {
       "name": "hotel",
-      "station": 1900,
-      "offset": 0,
+      "station": 1960,
+      "offset": 8,
       "height": 2,
-      "lookAhead": 250,
+      "lookAhead": 40,
+      "pitchDeg": 5,
+      "gpu": true,
+      "yawDeg": 78.4
+    },
+    {
+      "name": "hotel-pres",
+      "station": 1992,
+      "offset": 0,
+      "height": 1.8,
+      "lookAhead": 40,
       "pitchDeg": 3,
-      "gpu": true
+      "yawDeg": 156.3
+    },
+    {
+      "name": "hotel-loin",
+      "station": 1900,
+      "offset": 6,
+      "height": 2.5,
+      "lookAhead": 40,
+      "pitchDeg": 4,
+      "yawDeg": 35.8
     }
   ],
   "daytona": [

@@ -10,18 +10,20 @@ Vibreurs à dents et objets de bord (pneus, glissières, poteaux) d'un lot de ci
 | `./tools/content/build-trackside.ps1 -Stage <id> [-SkipGodot] [-Restore]` | Ramène le GLB à son état d'origine, applique le lot (vibreurs, objets, retraits), puis recuit `TEXCOORD_1` (`bake-road-uv.ps1`). `-Restore` annule seulement. Sans lot : code 0, rien de modifié. |
 | `python -I tools/content/trackside/build_trackside.py --stage content/stages/<id> --lot <lot> --frames <road_frames.json> [--restore]` | Étape du précédent : modifications du GLB. |
 | `python -I tools/content/trackside/place_objects.py` | Placement des objets (appelé par `build_trackside.py`) : écrit `trackside.json`. |
+| `python -I tools/content/trackside/replace_building.py` | Remplacement d'un bâtiment d'origine par un objet de la bibliothèque (clé `buildings` du lot, appelé par `build_trackside.py`) : retire les triangles des matériaux du bâtiment, ajoute l'instance à `trackside.json`. Relevé : `buildings/<objet>.footprint.json` (`centerXZ`, `placeY`). |
+| `python -I tools/content/trackside/add_hotel_palms.py --stage content/stages/<id> [--id hotel_t7]` | Ajoute des `washingtonia` et `sabal` devant l'entrée de l'hôtel à `vegetation.json` (lignes `"origin"` remplacées à chaque relance, arbres d'origine inchangés). |
 | `python -I tools/content/trackside/build_slabs.py --stage content/stages/<id> --frames <road_frames.json>` | Relevé des joints de dalles béton (`ac_ml_7/11/19/28`) : écrit `slabs.json` et les rubans `joint` de `ribbons.json` (graine 20261205). Lit le GLB d'origine, jamais modifié. |
 | `python -I tools/content/trackside/build_patches.py --stage content/stages/<id> --frames <road_frames.json>` | Réparations d'enrobé (`patch`), taches d'huile des stands (`stain`) et champ `road` de tous les rubans de `ribbons.json` (graine 20261206). À lancer après `build_slabs.py`. |
 | `python -I tools/content/trackside/build_marks.py --stage content/stages/<id> --frames <road_frames.json>` | Traces de freinage, gomme sur la trajectoire et traces de sortie (`skid`, graine 20261205) déduites de la courbure de l'axe ; remplace seulement les `skid`. À lancer avant ou après `build_patches.py`. |
 | `./tools/content/blender/trackside/build-trackside-library.ps1` | Génère `content/trackside/` (GLB et textures procéduraux, 5 s). |
 
-Les tests unitaires sont `test_build_kerbs.py`, `test_build_slabs.py`, `test_glb_edit.py` et `test_place_objects.py`, lancés par `python -I`.
+Les tests unitaires sont `test_build_kerbs.py`, `test_build_slabs.py`, `test_glb_edit.py`, `test_place_objects.py`, `test_replace_building.py` et `test_hotel_t7.py`, lancés par `python -I`.
 
 `-Store` n'est jamais utilisé depuis un worktree. Le réimport complet d'un circuit enchaîne ces étapes (`import-ac-track.ps1 -Recipe <id>`, étape `bord`).
 
 ## Formats
 
-- Lot `lots/<id>.json` : `stage`, `stationStart`, `stationEnd` (m, vibreurs), `pitchMeters`, `heightMeters`, `kerbs` (`material`, `teethV` ou `null`, `plainV` ; absent : aucun vibreur) et `objects` (`stationStart`, `stationEnd`, `families` image -> famille ; absent : aucun objet) ([contrat-lot](../../../docs/plans/60-sebring-finition/contrat-lot.md)).
+- Lot `lots/<id>.json` : `stage`, `stationStart`, `stationEnd` (m, vibreurs), `pitchMeters`, `heightMeters`, `kerbs` (`material`, `teethV` ou `null`, `plainV` ; absent : aucun vibreur) et `objects` (`stationStart`, `stationEnd`, `families` image -> famille ; absent : aucun objet) et `buildings` (liste de `asset`, `materials`, `station`, `radiusMeters` ; absent : bâtiments d'origine) ([contrat-lot](../../../docs/plans/60-sebring-finition/contrat-lot.md)).
 - `content/stages/<id>/kerbs.json` : `schemaVersion` 1 et `strips`, chaque bande avec `id`, `halfWidthMeters`, `pitchMeters`, `heightMeters`, `phaseMeters` et `points` ([contrat-profil](../../../docs/plans/archives/58-details-bord-piste/contrat-profil.md)).
 - `content/stages/<id>/trackside.json` : instances (`asset`, position, `yawDeg`) par famille ([contrat-objets](../../../docs/plans/archives/58-details-bord-piste/contrat-objets.md)).
-- Bibliothèque `content/trackside/` : `assets.json` et un dossier par objet ; sources et licences dans [SOURCES.md](../../../content/trackside/SOURCES.md).
+- Bibliothèque `content/trackside/` : `assets.json` (clé facultative `lodMeters` : fin du LOD0 et du LOD1 de l'objet, lue par `TracksideField`) et un dossier par objet ; un matériau nommé `<objet>_<nom>` reçoit `<objet>_<nom>_albedo.png`, `_n.png` et `_r.png` ; sources et licences dans [SOURCES.md](../../../content/trackside/SOURCES.md).

@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "road_uv"))
 import glb_edit  # noqa: E402
 import kerb_teeth_mesh  # noqa: E402
 import place_objects  # noqa: E402
+import replace_building  # noqa: E402
 from road_projection import RoadFrames  # noqa: E402
 
 
@@ -38,7 +39,10 @@ def main():
         lot = json.load(handle)
     frames = RoadFrames.load(args.frames)
     library = os.path.join(HERE, "..", "..", "..", "content", "trackside")
+    buildings = os.path.join(HERE, "buildings")
+    # replace_building avant place_objects : celui-ci écrit trackside.json avec les instances des bâtiments.
     generators = [g for g in (kerb_teeth_mesh.generate_factory(args.stage, lot, frames),
+                              replace_building.generate_factory(lot, frames, buildings),
                               place_objects.generate_factory(args.stage, lot, frames, library)) if g]
     stats = glb_edit.apply(glb_path, generators)
     print("trackside : +%d triangles (%d primitives), -%d triangles, %d primitives vidées, %.1f s" %

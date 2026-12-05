@@ -23,6 +23,8 @@ internal sealed partial class TracksideField : Node3D
     private readonly record struct Instance(Transform3D Transform, Color Tint);
 
     private readonly Dictionary<string, Mesh[]?> _models = [];
+    /// <summary>Distances de changement de niveau par objet (clé <c>lodMeters</c> de assets.json : fin du LOD0, fin du LOD1) ; défaut : constantes ci-dessus.</summary>
+    private readonly Dictionary<string, (float Lod0, float Lod1)> _lodMeters = [];
     private readonly HashSet<string> _missing = [];
 
     /// <summary>Nombre total d'instances posées.</summary>
@@ -58,6 +60,7 @@ internal sealed partial class TracksideField : Node3D
             return null;
         }
         TracksideField field = new();
+        field.ReadLodMeters();
         field.Build(root.GetProperty("instances"));
         visual.AddChild(field);
         GD.Print($"TRACKSIDE {packageDirectory.TrimEnd('/').GetFile()} instances={field.InstanceCount} noeuds={field.MultiMeshCount}");
@@ -94,6 +97,7 @@ internal sealed partial class TracksideField : Node3D
         foreach (((string asset, int cx, int cz), List<Instance> list) in cells)
         {
             Mesh[] meshes = _models[asset]!;
+            (float lod0End, float lod1End) = _lodMeters.TryGetValue(asset, out var custom) ? custom : (Lod0End, Lod1End);
             Vector3 origin = new((cx + 0.5f) * CellMeters, 0f, (cz + 0.5f) * CellMeters);
             for (int level = 0; level < LevelNames.Length; level++)
             {
@@ -110,8 +114,8 @@ internal sealed partial class TracksideField : Node3D
                 AddChild(new MultiMeshInstance3D
                 {
                     Name = $"{asset}_{cx}_{cz}_{LevelNames[level]}", Multimesh = multimesh, Position = origin,
-                    VisibilityRangeBegin = level == 0 ? 0f : level == 1 ? Lod0End : Lod1End,
-                    VisibilityRangeEnd = level == 0 ? Lod0End : level == 1 ? Lod1End : 0f,
+                    VisibilityRangeBegin = level == 0 ? 0f : level == 1 ? lod0End : lod1End,
+                    VisibilityRangeEnd = level == 0 ? lod0End : level == 1 ? lod1End : 0f,
                     VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
                     CastShadow = level < 2 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                 });
@@ -251,6 +255,25 @@ internal sealed partial class TracksideField : Node3D
         }
     }
 
+    private void ReadLodMeters()
+    {
+        string path = $"{Library}/assets.json";
+        if (!global::Godot.FileAccess.FileExists(path)) return;
+        try
+        {
+            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
+            foreach (JsonElement asset in JsonDocument.Parse(file.GetAsText()).RootElement.GetProperty("assets").EnumerateArray())
+            {
+                if (!asset.TryGetProperty("lodMeters", out JsonElement lod) || lod.GetArrayLength() != 2) continue;
+                _lodMeters[asset.GetProperty("id").GetString() ?? ""] = (lod[0].GetSingle(), lod[1].GetSingle());
+            }
+        }
+        catch (JsonException ex)
+        {
+            GD.PushWarning($"{path} is unreadable: {ex.Message}");
+        }
+    }
+
     private bool Models(string asset, out Mesh[]? meshes)
     {
         if (_models.TryGetValue(asset, out meshes)) return meshes is not null;
@@ -284,6 +307,7 @@ internal sealed partial class TracksideField : Node3D
                     {
                         BaseMaterial3D tinted = (BaseMaterial3D)material.Duplicate();
                         tinted.VertexColorUseAsAlbedo = true;
+                        ApplyTextures(tinted, asset);
                         copy.SurfaceSetMaterial(s, tinted);
                     }
                 }
@@ -294,6 +318,28 @@ internal sealed partial class TracksideField : Node3D
         finally
         {
             root.Free();
+        }
+    }
+
+    /// <summary>
+    /// Textures d'un objet à plusieurs matériaux : un matériau nommé <c>&lt;objet&gt;_&lt;nom&gt;</c> reçoit <c>&lt;objet&gt;_&lt;nom&gt;_albedo.png</c>,
+    /// <c>_n.png</c> (normale) et <c>_r.png</c> (rugosité) du dossier de l'objet. Les objets à matériau unique (pneu, glissière...) restent unis.
+    /// </summary>
+    private static void ApplyTextures(BaseMaterial3D material, string asset)
+    {
+        string name = material.ResourceName;
+        if (name.Length == 0 || name == asset || !name.StartsWith(asset + "_", StringComparison.Ordinal)) return;
+        string stem = $"{Library}/{asset}/{name}";
+        if (ResourceLoader.Exists($"{stem}_albedo.png")) material.AlbedoTexture = ResourceLoader.Load<Texture2D>($"{stem}_albedo.png");
+        if (ResourceLoader.Exists($"{stem}_n.png"))
+        {
+            material.NormalEnabled = true;
+            material.NormalTexture = ResourceLoader.Load<Texture2D>($"{stem}_n.png");
+        }
+        if (ResourceLoader.Exists($"{stem}_r.png"))
+        {
+            material.Roughness = 1f;
+            material.RoughnessTexture = ResourceLoader.Load<Texture2D>($"{stem}_r.png");
         }
     }
 

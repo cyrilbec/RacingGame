@@ -183,14 +183,16 @@ class Hotel:
         self.terrace = []
         self.road = data["road"]
         self.volumes = []
+        # Les hauteurs du relevé partent du pied des murs d'origine (fondations comprises) ; l'objet est posé au niveau du sol.
+        self.lowering = float(data.get("placeY", data["groundY"])) - data["groundY"]
         for v in data["volumes"]:
             loops = [[(p[0] - c[0], p[1] - c[1]) for p in loop] for loop in v["loops"]]
-            self.volumes.append((v["kind"], float(v["heightMeters"]), loops))
+            self.volumes.append((v["kind"], max(2.4, float(v["heightMeters"]) - self.lowering), loops))
         self.pyramids = []
         for p in data["pyramids"]:
             ax = (p["axisXZ"][0], p["axisXZ"][1])
             n = math.hypot(*ax)
-            self.pyramids.append(((p["centerXZ"][0] - c[0], p["centerXZ"][1] - c[1]), (ax[0] / n, ax[1] / n), p["sizeAlong"], p["sizeAcross"], p["apexMeters"]))
+            self.pyramids.append(((p["centerXZ"][0] - c[0], p["centerXZ"][1] - c[1]), (ax[0] / n, ax[1] / n), p["sizeAlong"], p["sizeAcross"], p["apexMeters"] - self.lowering))
         self.all_loops = [l for _, _, ls in self.volumes for l in ls]
 
     # ---- façades
@@ -372,6 +374,10 @@ class Hotel:
         e = self.entrance
         g = self.g
         T, N = e["T"], e["N"]
+        if self.lod <= 1:  # dallage de la terrasse : dalle de 46 m sur 13 m devant l'entrée, 12 cm au-dessus du sol, jupe de 60 cm
+            centre = add(add(e["pos"], N, 0.0), T, 0.0)
+            centre = (centre[0], -0.24, centre[2])
+            g.box("metal", add(centre, N, 0.05), (T, (0.0, 1.0, 0.0), N), (46.0, 0.72, 13.0))
         for i, off in enumerate((-18.0, -13.0, -8.5, 8.5, 13.0, 18.0)):
             for row, dist in enumerate((5.5, 10.5)):
                 p = add(add(e["pos"], T, off), N, dist - 6.5 + 0.0)
@@ -640,8 +646,8 @@ def main():
             raise BudgetError(f"{ASSET} LOD{lod} : {geo.tris()} triangles, budget {BUDGETS[lod]}")
         objs.append(make_object(f"{ASSET}_lod{lod}", geo, mats))
         if lod == 0:
-            points = {"balconies": [[round(b[0] + data["centerXZ"][0], 2), round(data["groundY"] + b[1] + 1.0, 2), round(b[2] + data["centerXZ"][1], 2)] for b in hotel.balconies],
-                      "terrace": [[round(t[0] + data["centerXZ"][0], 2), round(data["groundY"] + t[1], 2), round(t[2] + data["centerXZ"][1], 2)] for t in hotel.terrace]}
+            points = {"balconies": [[round(b[0] + data["centerXZ"][0], 2), round(data.get("placeY", data["groundY"]) + b[1] + 1.0, 2), round(b[2] + data["centerXZ"][1], 2)] for b in hotel.balconies],
+                      "terrace": [[round(t[0] + data["centerXZ"][0], 2), round(data.get("placeY", data["groundY"]) + t[1], 2), round(t[2] + data["centerXZ"][1], 2)] for t in hotel.terrace]}
     C.export_variant(objs, os.path.join(d, f"{ASSET}.glb"))
     # Points de pose dans le dossier du relevé (repère Godot après pose : emprise relevée, yaw 0, sol relevé).
     with open(os.path.join(ROOT, "tools", "content", "trackside", "buildings", f"{ASSET}.points.json"), "w", encoding="utf-8", newline="\n") as f:
