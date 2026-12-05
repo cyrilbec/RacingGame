@@ -32,6 +32,9 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - Prompt 03 : correctif 2942c60 (rg_materials.py) : échecs de compilation transitoires à la génération corrigés (12 matériaux ok) ; build-materials.ps1 sort en code 0 même si un matériau échoue : lire sa sortie.
 - Prompt 04 : import voiture : 8/8 rôles, aucun manquant ; Interchange ne liait aucune texture aux instances (parent PBRSurfaceMaterial_MR) : import_content.py les reprend par nom d'image glTF (RG_IMPORT voiture role=...).
 - Prompt 04 : planches p04 en 1280×720 ; la peinture paraît grise à distance sur avant34 et l'ordre des doublons de noms d'image n'est pas vérifié : à regarder en jeu (vernis, vitres, peinture).
+- Prompt 05 : FRacingCarSurfaceState et instances dynamiques dans RacingCarPawn ; Dirt = max(projections, 0,7·avant, dessus) ; GlowEnergy = 6·g² × 200 cd/m² (DiscGlowLuminancePerEnergy) ; sous les roues seuls jante et disque suivent un état ; rayures, insectes, gomme calculés sans paramètre de maître.
+- Prompt 05 : CarOrigin/Forward/Right/Up et FilmTex à alimenter au prompt 06 (BodyMaterials et RimMaterials, état dans Surface).
+- Prompt 05 : paramètres -DiscC et -Dirt ajoutés au script de capture ; planche p05 en 1280×720 ; test.ps1 12/12.
 
 ## Prompts
 
@@ -39,6 +42,6 @@ Objectif : publier le visuel du véhicule par l'API C (version 4), puis donner �
 - [Prompt 02 — Liaison Unreal de la version 4 et vues de la voiture](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Maîtres de matériaux par rôle](prompt-03.md) — Fait
 - [Prompt 04 — Re-parentage des matériaux de la voiture à l'import](prompt-04.md) — Fait — dépend de 02, 03 — essai en jeu
-- [Prompt 05 — État de surface : saleté, mouillé, poussière, incandescence](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — État de surface : saleté, mouillé, poussière, incandescence](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Film d'eau de la carrosserie](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 06
