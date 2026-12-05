@@ -46,6 +46,8 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - Prompt 06 : travail à jour (dont la spéculaire de route proposée dans rg_ground_import.py) sur la branche locale `wip/plan49-prompt06-opus` ; décisions attendues : spéculaire de route 0,5 ; juger la gomme sur `ligne` contre témoin ou adoucir sa rugosité ; `humide` en initialWater 2 ou film à peine visible accepté.
 - Décision utilisateur (2026-12-05), prompt 06 : fidèle à Godot : spéculaire de route 0,5 ; `gomme` jugée sur `ligne` contre témoin sans décalques (`depart`, `vibreur` non exigés) ; `humide` : film discret accepté, aspect jugé en jeu ; `mouille` inchangé.
 - Décision utilisateur (2026-12-05) : plus de suite headless complète ni de verify-quick, finalisation comprise ; contrôles ciblés seulement.
+- Prompt 06 : fait (3335b37) : spéculaire de route importée 0,5 (réimporter le contenu), spéculaire du décalque corrigée pour Substrate (SubstrateSpecular, absent du contrat) ; test.ps1 13/13 ; planche p06 960×540, critères de la décision atteints, aspect humide et gomme à juger en jeu.
+- Prompt 06 : showflag.decals 0 ne fait pas un témoin : renommer M_RgRoadColor.uasset le temps de la planche (erreur « materiau absent » attendue).
 
 ## Prompts
 
@@ -54,7 +56,7 @@ Objectif : publier par l'API C (version 3) l'état de route calculé par l'hôte
 - [Prompt 03 — États de capture de la route](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Calque de route : blocs et décalque de diagnostic](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Textures de gomme et d'eau](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Gomme et eau : portage des formules et décalques](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Gomme et eau : portage des formules et décalques](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Pluie vivante : anneaux, impacts, ruissellement](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Traces de pneus](prompt-08.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 09 — Reflets de l'eau stagnante](prompt-09.md) — À faire — dépend de 07
