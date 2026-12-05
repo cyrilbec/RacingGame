@@ -194,6 +194,57 @@ Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDri
 - **Limites strictes** (`VerifyStrictLimits`) : sur route étroite (±3,5 m), Strict rétrécit le couloir à ±2,53 m ; le centre ne dépasse pas la borne plus 0,25 m.
 - **Imola** (`VerifyImola`) : 154,05 s pour le régulier, ≈ 130 s pour l’optimal au premier essai.
 
+## Déterminisme et preuve
+
+À commit et SDK identiques, chaque contrôle bloquant doit rendre le même verdict et la même empreinte quels que soient la charge, le nombre de processus, l'ordre et la culture. L'empreinte couvre le verdict, le message et la sortie, hors lignes `~`, séparateurs de nombres et place du signe `%` (propre à la culture d'affichage).
+
+```powershell
+./tools/headless-proof.ps1                                  # toutes les passes
+./tools/headless-proof.ps1 -Quick                           # repos1, repos2, charge, melange
+./tools/headless-proof.ps1 -Jobs 8 -Burners 6 -BelowNormal  # machine partagée
+```
+
+Passes : `repos1` à `repos5`, `charge` (brûleurs CPU, un par processeur logique ou `-Burners`), `affinite2` (2 processeurs logiques), `jobs1`, `fr`, `tr`, `inverse`, `melange`, `isa` (AVX-512, AVX2 et FMA désactivés). Résultats dans `artifacts/headless-proof/<date-heure>/` ; code de retour 1 si une passe hors `isa` a un écart.
+
+Deux conditions sont vérifiées par la suite elle-même ([`ProofInvarianceScenarios`](ProofInvarianceScenarios.cs)) :
+
+- **GC concurrente désactivée** (`ConcurrentGarbageCollection` du projet) : une collecte de fond pouvait ajouter jusqu'à un quantum d'allocation (~8 Ko) à la mesure d'un fil qui n'alloue rien, donc faire échouer un contrôle « zéro allocation » selon la charge. Le lanceur la réactive pour les contrôles du banc, qui mesurent le temps réel avec la GC du jeu.
+- **Empreinte indépendante de la culture** : un tableau de valeurs s'affiche composante par composante (`Vector4.ToString` sépare ses composantes selon la culture).
+
+### Résultats de la preuve
+
+Ryzen 7 5700X (16 processeurs logiques), Windows 11, SDK 10.0.404, `RG_JOBS=8`, priorité inférieure à la normale, d'autres travaux lourds en cours : les durées ne sont pas concluantes. 428 contrôles réussis et 7 échecs préexistants, les mêmes à chaque passe.
+
+| Passe | Contrôles | Durée | Écarts à `repos1` |
+|---|---|---|---|
+| `repos1` à `repos5` | 435 | 218 à 309 s | 0 |
+| `charge` (6 brûleurs) | 435 | 424 s | 0 |
+| `affinite2` | 435 | 1 395 s | 0 |
+| ordre mélangé (graine 373978165) et `tr-TR`, 6 processus | 435 | 289 s | 0 |
+| `jobs1` (avant les corrections du tableau ci-dessous) | 433 | 1 587 s | 0 |
+| `inverse` (avant) | 433 | 253 s | 0 |
+| `isa` (avant) | 433 | 276 s | 55, expliqués plus bas |
+
+Écarts trouvés puis corrigés : « vibrations des roues dans l’habitacle » (`FAIL` d'allocation dans 2 des 13 premières passes, GC concurrente), « Dégâts : roues faussées… » (`fr` et `tr`), 16 autres contrôles en `tr-TR` (signe `%`). Après correction, `jobs1`, `inverse`, `isa` et une passe `fr-FR` complète n'ont pas été relancées ; les 20 contrôles concernés ont été comparés en cultures invariante, `tr-TR` et `fr-FR` (0 écart).
+
+### Non prouvé entre machines
+
+La preuve tourne sur une seule machine. Ce qui peut changer sur un autre processeur ou système :
+
+- **`float.Lerp` et `Vector2/3/4.Lerp`** (environ 100 appels en production : aérodynamique, pneus, moyeux, interpolation) : le runtime les calcule avec un multiplier-ajouter fusionné si le processeur a FMA, en deux arrondis sinon. C'est la cause de 54 des 55 écarts de la passe `isa`, dont les trois « Empreinte du solveur » en `FAIL`. Vérifié sur une copie des sources où ces appels deviennent `MathF.FusedMultiplyAdd(a, 1 - t, b * t)` (au bit près identique ici) : les 55 contrôles relancés sans AVX2 retrouvent les empreintes de référence, sauf celui du point suivant. Correction non appliquée. Sans FMA, les empreintes du solveur diffèrent donc ; les processeurs x64 avec AVX2 l'ont.
+- **Largeur de `Vector<float>`** (8 avec AVX2, 4 sans) : `TrackWaterState.ComputeFlux` somme l'eau évaporée par voies, l'ordre des additions suit la largeur. Seul le bilan de masse change (« eau sur la piste : bilan de masse… », écart relatif au dernier chiffre affiché) ; profondeurs et flux sont identiques. La quantification de `TrackRubberState` est élément par élément : aucun écart.
+- **Fonctions transcendantes** de `MathF` et `Math` : fournies par la bibliothèque C du système, qui choisit une variante selon le processeur ; les variables `DOTNET_Enable*` ne l'atteignent pas. Un autre système peut différer au dernier bit.
+- **JIT à niveaux** : sans effet connu sur les valeurs flottantes ; une mesure d'allocation faite avant la recompilation d'une méthode peut en différer (non observé dans les passes).
+- Autre architecture (ARM64), autre système, autre runtime ou SDK : non essayés.
+
+### Seconde machine
+
+Même commit et même `dotnet --version`. Sur la machine A, `./tools/headless-proof.ps1 -Passes repos1` ; copier `repos1.tsv` sur la machine B, y lancer la même commande, puis :
+
+```powershell
+./tools/compare-headless.ps1 -Reference <tsv de A> -Candidate <tsv de B>
+```
+
 ## Empreinte du solveur au bit près
 
 [`SolverFingerprintScenarios`](SolverFingerprintScenarios.cs) protège les refactorisations du solveur. Pour chaque véhicule et chaque fréquence (400 et 1 000 Hz), dix manœuvres scriptées tournent sur asphalte plat. À chaque pas, un SHA-256 incrémental absorbe les bits de `VehicleFrame` et de `PhysicsTelemetry`, dans un ordre de champs écrit à la main. Un champ ajouté à ces types doit aussi entrer dans le hachage, puis la référence être régénérée.

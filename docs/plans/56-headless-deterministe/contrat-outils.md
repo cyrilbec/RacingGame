@@ -28,6 +28,7 @@ Inchangé dans son principe ; vérifier que le comptage `^PASS`, les lignes `DUR
 ## `tools/headless-proof.ps1` (nouveau)
 
 - Compile une fois en Release, puis lance la suite par la dll (pas `dotnet run`), une passe après l'autre, chacune avec `RG_RESULTS=<dossier>/<nom>.tsv`, sortie dans `<nom>.log` ; le dossier par défaut est `artifacts/headless-proof/<date-heure>/`.
+- Machine partagée (prompt 09) : `-Jobs <n>` (borne `RG_JOBS` des passes qui ne le fixent pas), `-Burners <n>` (brûleurs de `charge`), `-BelowNormal`.
 - Passes (paramètre `-Passes`, défaut : toutes) :
 
 | Nom | Réglage |

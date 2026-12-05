@@ -51,12 +51,24 @@ Voir `contrat-audit.md`, section « Prompt 06 ». Cinq contrôles dépassent 45 
 ## Portabilité entre processeurs (analyse)
 
 - `MathF`/`Math` transcendantes (`Sin`, `Cos`, `Exp`, `Pow`, `Atan2`…) : appel à la bibliothèque C du système (UCRT sous Windows), qui choisit une variante FMA3 selon le processeur ; deux processeurs x64 récents (FMA3) suivent le même chemin, un processeur sans FMA3 ou un autre système (glibc) peut différer au dernier bit. Non réductible sans changer les empreintes du solveur (réimplémentation) : documenté, commande de comparaison fournie.
-- FMA implicite : RyuJIT ne contracte pas `a*b+c` ; aucun `FusedMultiplyAdd` dans `src/`. Risque nul.
+- FMA implicite : RyuJIT ne contracte pas `a*b+c` ; aucun `FusedMultiplyAdd` dans `src/`. Mais `float.Lerp` et `VectorN.Lerp` passent par `MultiplyAddEstimate`, fusionné avec FMA (mesuré au prompt 09, section suivante).
 - SIMD : `Vector<float>` dans `TrackWaterState` et `TrackRubberState` ; la largeur (8 avec AVX2, 4 sans) change l'ordre des réductions et le partage vecteur/reste : écarts attendus dans la passe `isa`, et sur une machine sans AVX2. `Vector3`/`Vector128` : opérations élément par élément, même résultat.
 - JIT à niveaux : n'affecte pas les valeurs flottantes ; affecte les allocations mesurées (voir plus haut).
 
+## Prompt 09 : preuve (2026-12-05)
+
+Machine chargée par les travaux de l'utilisateur (Unreal, 5 à 11 cœurs par moments) ; `RG_JOBS=8`, priorité inférieure à la normale, 6 brûleurs en passe `charge`, tous arrêtés. Preuve réduite à la demande de l'utilisateur en cours de prompt.
+
+- Première preuve (commit 0d30709, 433 contrôles, `artifacts/headless-proof/prompt09-a/`), durées en secondes et écarts : `repos1` 313/0, `repos2` 364/0, `charge` 503/0, `melange` 542/1, `repos3` 398/1, `repos4` 344/0, `repos5` 196/0, `fr` 247/1, `tr` 181/17, `inverse` 253/0, `isa` 276/55, `jobs1` 1587/0, `affinite2` 1303/0.
+- Après corrections (commit 862a755, 435 contrôles, `prompt09-b/`) : `repos1` à `repos5` 286, 252, 305, 309, 218 ; `charge` 424 ; `affinite2` 1395 ; ordre mélangé (graine 373978165) et `tr-TR` à 6 processus 289 : 0 écart partout, mêmes 7 échecs préexistants.
+- Non relancés après les corrections : `jobs1`, `inverse`, `isa`, passe complète `fr-FR`, `melange` en culture invariante (contrôles corrigés comparés en `RG_ONLY`, invariante, `tr-TR`, `fr-FR` : 0 écart sur 20).
+- Cause de l'échec d'allocation (6 256 et 3 432 octets) : une collecte de fond ajoute jusqu'à un quantum à `GC.GetAllocatedBytesForCurrentThread` d'un fil sans allocation (programme d'essai : 57 mesures fausses sur 2 000 avec GC concurrente, 0 hors premier tour sans). Correction : `ConcurrentGarbageCollection` false au banc, `DOTNET_gcConcurrent=1` pour les processus `--bench`.
+- `isa` : 54 écarts dus à `float.Lerp`/`VectorN.Lerp` (139 remplacements dans une copie jetable de `src/`, contrôles compris, par `MathF.FusedMultiplyAdd(a, 1 - t, b * t)` : empreintes de référence retrouvées sans AVX2), 1 à la somme `evaporatedV` de `TrackWaterState` (largeur de `Vector<float>`). Seul `DOTNET_EnableAVX2=0` change ces résultats ; `DOTNET_EnableFMA=0` seul ne change rien.
+- Proposition non appliquée (décision à prendre) : ce remplacement en production (environ 100 appels) rendrait les empreintes du solveur identiques avec et sans FMA sans changer celles d'ici ; il demanderait une garde contre le retour de `Lerp`.
+
 ## Décisions
 
+- 2026-12-05 : preuve du prompt 09 réduite à la demande de l'utilisateur (volets non relancés ci-dessus) ; le prompt 11 relance la preuve.
 - 2026-12-05 : pas de `global.json` : figer le SDK casserait la chaîne Godot .NET et d'autres machines ; l'en-tête des résultats et la commande « seconde machine » imposent même commit et même `dotnet --version`.
 - 2026-12-05 : culture invariante imposée au démarrage du banc (`HeadlessEnvironment.Apply`) ; `RG_CULTURE` ne sert qu'à la preuve.
 - 2026-12-05 : le banc n'est pas retiré du flux : `verify.ps1 -Bench`, obligatoire après une modification temps réel, FFB ou coût (règle d'`AGENTS.md`, prompt 10).
@@ -66,6 +78,7 @@ Voir `contrat-audit.md`, section « Prompt 06 ». Cinq contrôles dépassent 45 
 
 | Avant | Après | Assertions |
 |---|---|---|
+| (nouveaux, prompt 09) | `preuve : mesure d'allocation exacte sous collectes forcées…`, `preuve : empreinte d'une sortie indépendante de la culture d'affichage` | ajouts ; les deux échouent sans les corrections |
 | `rejeu de la spéciale indépendant de la cadence de lecture` (doublon d'Imola) | `imola_2024 : franchissements chronométrés et rejeu de la spéciale` | mêmes (même méthode, mêmes données) |
 | `<circuit> : …` lancé par `--stage` dans un processus par circuit | un contrôle par circuit dans la suite (`RegisterStage`) | mêmes |
 | 10 contrôles `RunIsolated` « (mesuré seul, hors lot parallel) » | `Bench(...)`, même libellé sans le suffixe | mêmes seuils |
