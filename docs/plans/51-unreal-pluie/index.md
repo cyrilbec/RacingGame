@@ -28,6 +28,7 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 
 - Prompt 02 (retour d'essai, b5e7b62) : M_RgRain non éclairé, largeur 1 cm d'au moins 1,5 px, opacité 0,32 × √(largeur/dessinée), boîte de 30 m comme Godot (contrat : 40 m).
 - Prompt 02 (retour d'essai, f5ea7b8) : vue intérieure par rg_host_set_anchors (API C v5, 23 exports ; plan 55 en v6) ; vue `cockpit` de la planche voiture ; en Substrate translucide la couverture passe par SubstrateWeight.
+- Prompt 02 (retour d'essai, 769721e, 5fb98b0, f7ff2c1) : `visual.cabinLighting` porté (`CabinAmbient`/`CabinReflection`, rg_vehicle_visual_info 344 octets), matériaux d'habitacle sans rôle en M_RgCarTrim, pièces d'habitacle sèches sous la pluie (écart : Godot les mouille).
 
 ## Prompts
 
