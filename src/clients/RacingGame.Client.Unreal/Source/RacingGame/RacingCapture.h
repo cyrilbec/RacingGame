@@ -74,7 +74,7 @@ private:
 	float FovVerticalDeg = 72.f;
 	int32 SettleFrames = 120, ViewFrames = 90, GpuFrames = 60;
 	float CloudCover = NAN, Rain = NAN, Heat = NAN;
-	// Forcages de carrosserie (lus ici, appliques au prompt 06) : NaN = pas de forcage.
+	// Forcages de carrosserie (disques en degres C, salete 0-1) : NaN = pas de forcage.
 	float DiscTempC = NAN, DirtForce = NAN;
 	TArray<FString> Exec;
 	TArray<FView> Views;

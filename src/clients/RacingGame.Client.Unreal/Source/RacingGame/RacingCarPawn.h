@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "RacingCarSurface.h"
 #include "RacingHostApi.h"
 #include "RacingCarPawn.generated.h"
 
 class UCameraComponent;
+class UMaterialInstanceDynamic;
 class URacingHostSubsystem;
 
 /**
@@ -39,6 +41,8 @@ public:
 	/** Pose et champ vertical forcés (mode capture) : Present ne pose plus la caméra de l'hôte. */
 	void SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg);
 	void ClearCameraOverride();
+	/** Forçages de capture : température des quatre disques (°C) et saleté (0-1) ; NaN = pas de forçage. */
+	void SetSurfaceOverrides(float DiscTempC, float Dirt);
 
 	bool IsBuilt() const { return bBuilt; }
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
@@ -51,6 +55,9 @@ private:
 	void ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg);
 	void ApplyLayout(const FVector& CenterOfMassM);
 	void OnApplicationActivation(const bool bActive);
+	/** Remplace les matériaux à maître de voiture (M_RgCar*) par des instances dynamiques ; un disque par roue. */
+	void CreateSurfaceMaterials();
+	void PushSurfaceState();
 
 	UPROPERTY() TObjectPtr<USceneComponent> Body;
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
@@ -61,6 +68,15 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Spin[4];
 
 	UPROPERTY() TObjectPtr<URacingHostSubsystem> HostSubsystem;
+
+	// Instances dynamiques par destinataire de l'état de surface (comme VehicleSurfaceMaterials côté Godot).
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMaterials;   // peinture, carbone, métal, habillage, verre
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RimMaterials;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> DiscMaterials;
+	TArray<int32> DiscWheels;   // roue de chaque entrée de DiscMaterials
+
+	FRacingCarSurfaceState Surface;
+	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
 
 	bool bCameraOverride = false;
 	bool bDriveFromHost = true;

@@ -10,6 +10,9 @@ param(
     [string]$Resolution = '1920x1080',
     [string]$Vehicle = 'porsche_992_gt3_cup',
     [string]$Exec,
+    # Forcages de carrosserie (contrat-carrosserie) : temperature des disques (degres C) et salete 0-1.
+    [Nullable[double]]$DiscC = $null,
+    [Nullable[double]]$Dirt = $null,
     [string]$ListCVars = '',
     [string]$Compare
 )
@@ -133,7 +136,7 @@ try {
         $task = [ordered]@{
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
             settleFrames = 120; viewFrames = 90; gpuFrames = 60
-            cloudCover = $null; rain = $null; heat = $null; discC = $null; dirt = $null
+            cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt
             exec = if ($Exec) { @($Exec) } else { @() }
             listCVars = $ListCVars
             views = $vues

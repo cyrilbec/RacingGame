@@ -247,6 +247,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 				}), *ListCVars);
 			}
 			if (Env) Env->SetOverrides(CloudCover, Rain, Heat);
+			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetSurfaceOverrides(DiscTempC, DirtForce);
 			ViewIndex = 0;
 			Stage = EStage::Pose;
 		}

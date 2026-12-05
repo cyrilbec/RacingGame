@@ -9,6 +9,8 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Dom/JsonObject.h"
@@ -21,6 +23,9 @@
 
 namespace
 {
+	// Énergie de Godot (0 à 6) vers la luminance émise (cd/m²) sous l'exposition physique de la scène ; réglé sur planche.
+	constexpr float DiscGlowLuminancePerEnergy = 200.f;
+
 	struct FNodeEntry
 	{
 		FString Parent;          // vide = sans parent
@@ -268,6 +273,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		return Component;
 	};
 	for (const FString& Name : Order) Create(Name);
+	CreateSurfaceMaterials();
 
 	bBuilt = true;
 	ApplyLayout(FVector::ZeroVector);
@@ -275,6 +281,88 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	UE_LOG(LogRacingHost, Log, TEXT("Voiture construite : %d lus, %d noeuds, %d maillages introuvables, echelle modele (%.4f, %.4f)"),
 		static_cast<int32>(Nodes.size()), NodeComponents.Num(), MissingMeshes, ModelScale.X, ModelScale.Y);
 	return true;
+}
+
+void ARacingCarPawn::CreateSurfaceMaterials()
+{
+	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Shared;
+	TMap<TPair<UMaterialInterface*, int32>, UMaterialInstanceDynamic*> Discs;
+	int32 DiscsPerWheel[4] = { 0, 0, 0, 0 };
+	for (USceneComponent* Node : NodeComponents)
+	{
+		UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Node);
+		if (!Mesh) continue;
+		int32 Wheel = INDEX_NONE;
+		for (const USceneComponent* P = Mesh->GetAttachParent(); P && Wheel == INDEX_NONE; P = P->GetAttachParent())
+			for (int32 i = 0; i < 4; ++i)
+				if (P == Spin[i] || P == Steering[i]) Wheel = i;
+		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+		{
+			UMaterialInterface* Source = Mesh->GetMaterial(Slot);
+			const UMaterial* Master = Source ? Source->GetMaterial() : nullptr;
+			if (!Master) continue;
+			const FString Name = Master->GetName();
+			if (!Name.StartsWith(TEXT("M_RgCar")) || Name == TEXT("M_RgCarLens")) continue;
+			const bool bDisc = Name == TEXT("M_RgCarDisc");
+			const bool bRim = Name == TEXT("M_RgCarRim");
+			// Pièces de roue : seules la jante et le disque suivent un état (comme Godot).
+			if (Wheel != INDEX_NONE && !bDisc && !bRim) continue;
+			if (bDisc)
+			{
+				if (Wheel == INDEX_NONE) continue;
+				UMaterialInstanceDynamic*& Instance = Discs.FindOrAdd(TPair<UMaterialInterface*, int32>(Source, Wheel));
+				if (!Instance)
+				{
+					Instance = UMaterialInstanceDynamic::Create(Source, this);
+					DiscMaterials.Add(Instance);
+					DiscWheels.Add(Wheel);
+					++DiscsPerWheel[Wheel];
+				}
+				Mesh->SetMaterial(Slot, Instance);
+			}
+			else
+			{
+				UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(Source);
+				if (!Instance)
+				{
+					Instance = UMaterialInstanceDynamic::Create(Source, this);
+					(bRim ? RimMaterials : BodyMaterials).Add(Instance);
+				}
+				Mesh->SetMaterial(Slot, Instance);
+			}
+		}
+	}
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d jantes=%d disques=%d/%d/%d/%d"),
+		BodyMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3]);
+}
+
+void ARacingCarPawn::PushSurfaceState()
+{
+	static const FName DirtName(TEXT("Dirt")), WetName(TEXT("Wet")), DustName(TEXT("BrakeDust")), ColorName(TEXT("GlowColor")), EnergyName(TEXT("GlowEnergy"));
+	const float Dirt = IsFinite(ForcedDirt) ? FMath::Clamp(ForcedDirt, 0.f, 1.f) : Surface.DirtLevel();
+	for (UMaterialInstanceDynamic* Material : BodyMaterials)
+	{
+		Material->SetScalarParameterValue(DirtName, Dirt);
+		Material->SetScalarParameterValue(WetName, Surface.Wet);
+	}
+	for (UMaterialInstanceDynamic* Material : RimMaterials)
+	{
+		Material->SetScalarParameterValue(DustName, Surface.Dust);
+		Material->SetScalarParameterValue(WetName, Surface.Wet);
+	}
+	for (int32 i = 0; i < DiscMaterials.Num(); ++i)
+	{
+		const FRacingDiscGlow Glow = IsFinite(ForcedDiscTempC) ? FRacingCarSurfaceState::DiscGlow(ForcedDiscTempC) : Surface.Glow[DiscWheels[i]];
+		DiscMaterials[i]->SetVectorParameterValue(ColorName, Glow.Color);
+		DiscMaterials[i]->SetScalarParameterValue(EnergyName, Glow.Energy * DiscGlowLuminancePerEnergy);
+	}
+}
+
+void ARacingCarPawn::SetSurfaceOverrides(float DiscTempC, float Dirt)
+{
+	ForcedDiscTempC = DiscTempC;
+	ForcedDirt = Dirt;
+	PushSurfaceState();
 }
 
 void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
@@ -299,6 +387,8 @@ void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
 
 void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 {
+	// Image revenue en arrière (nouveau départ) : voiture propre.
+	if (View.tick < LastTick) Surface.Reset();
 	LastTick = View.tick;
 	SpeedKmh = View.dynamics.speed_mps * 3.6f;
 	if (!bBuilt) return;
@@ -349,6 +439,9 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 			Spin[i]->SetRelativeRotation(FQuat(FVector(0, 1, 0), SpinRad[i]));
 		}
 	}
+
+	Surface.Step(View, Dt);
+	PushSurfaceState();
 
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
 	if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
