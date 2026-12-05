@@ -37,6 +37,8 @@ global uniform float rg_offroad_wetness;
 #include "res://Track/WetGround.gdshaderinc"
 uniform bool road_state = false;        // route ou vibreur cuit (UV2) : applique l'état de route
 uniform float road_kind = 0.0;          // 0 route, 1 vibreur
+uniform vec2 slab_cells = vec2(0.0);    // dalles par tuile UV (béton) ; 0 : teinte par dalle inactive
+uniform float slab_tint : hint_range(0.0, 0.3) = 0.0;
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -99,6 +101,13 @@ void fragment() {
 			float grain = dot(detail, vec3(0.299, 0.587, 0.114)) / max(detail_mean, 0.02);
 			albedo = base * mix(1.0, clamp(grain, 0.5, 1.6), detail_strength);
 		}
+	}
+	// Béton : chaque dalle (cellule de la grille de joints de la texture) a sa luminosité et une dominante légèrement chaude ou froide.
+	if (slab_tint > 0.0 && slab_cells.x > 0.5 && use_base && !replace_base) {
+		vec2 cell = floor(UV * slab_cells);
+		float h1 = hash(cell + vec2(3.1, 7.7));
+		float h2 = hash(cell + vec2(19.3, 1.9));
+		albedo *= (1.0 + slab_tint * (h1 - 0.5) * 2.0) * vec3(1.0 + 0.35 * slab_tint * (h2 - 0.5), 1.0, 1.0 - 0.5 * slab_tint * (h2 - 0.5));
 	}
 	// Humidité hors piste : sols teintés (herbe, terre) ; les surfaces en dur (mode modulate) reçoivent la carte d'eau ou,
 	// hors carte, le film paved_wet_film.

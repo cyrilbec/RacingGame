@@ -33,11 +33,13 @@ internal static class StageCatalog
                 StageMaterials.ApplyGrass(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 if (StageMaterials.ApplyRoad(visual, GodotContentStore.ResPath(location.PackageDirectory)) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
+                StageMaterials.ApplySlabLook(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyAlphaHash(visual);
                 StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 VegetationField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                RoadRibbons.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
             }
             StageMaterials.ApplyAnisotropicFiltering(visual);
             FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
