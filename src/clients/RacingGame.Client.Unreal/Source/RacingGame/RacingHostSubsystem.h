@@ -37,6 +37,8 @@ public:
 	void SetKeyboardEnabled(bool bEnabled) { bKeyboardEnabled = bEnabled; }
 	/** Mode d'affichage et qualité publiés par l'hôte -> UGameUserSettings. À appeler après StartHost, avec une fenêtre. */
 	void ApplyDisplaySettings();
+	/** Repère de route à une station (m) : centre (cm, repère du moteur) et direction horizontale unitaire. Faux sans hôte ou sur erreur de l'export. */
+	bool RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const;
 	/** Message à l'écran (ARacingHud) : contenu non importé, verrou refusé, session illisible. Vide = aucun. */
 	const FString& GetStatusMessage() const { return StatusMessage; }
 	void SetStatusMessage(const FString& Message) { StatusMessage = Message; }

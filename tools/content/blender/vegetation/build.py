@@ -1,12 +1,13 @@
 """Point d'entrée sans interface : construit une essence (variantes, 3 niveaux, textures, planche).
 
     blender -b --factory-startup --python-exit-code 1 --python tools/content/blender/vegetation/build.py -- \
-        --species live_oak --variants 3 --out src/clients/RacingGame.Client.Godot/vegetation [--preview artifacts/vegetation]
+        --species live_oak --variants 3 --out content/vegetation [--preview artifacts/vegetation]
 
 Code de sortie non nul si une exception survient ou si un budget de triangles est dépassé.
 """
 import argparse
 import importlib
+import json
 import os
 import sys
 import time
@@ -15,7 +16,11 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-SPECIES = ["live_oak", "laurel_oak", "slender_oak", "washingtonia", "sabal"]  # l'indice fixe les graines
+# Registre unique des essences (content/vegetation/species.json) : l'ordre fixe les graines, ne pas réordonner.
+REGISTRY = os.path.join(HERE, "..", "..", "..", "..", "content", "vegetation", "species.json")
+with open(REGISTRY, encoding="utf-8") as _f:
+    KINDS = {e["id"]: e["kind"] for e in json.load(_f)["species"]}
+SPECIES = list(KINDS)
 
 
 def main():
@@ -33,7 +38,9 @@ def main():
     idx = SPECIES.index(args.species)
     out_dir = os.path.join(os.path.abspath(args.out), args.species)
     t0 = time.time()
-    if hasattr(module, "build_parts"):
+    if hasattr(module, "build_parts") != (KINDS[args.species] == "palm"):
+        raise ValueError(f"{args.species} : type {KINDS[args.species]} de species.json incohérent avec son module")
+    if KINDS[args.species] == "palm":
         import palm
         mats, seam = palm.make_materials(args.species, idx, out_dir, module.PARAMS)
     else:

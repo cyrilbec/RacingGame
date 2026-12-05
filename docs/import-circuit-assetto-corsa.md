@@ -99,7 +99,7 @@ Puis passez le nom retenu à `-Layout`. Le résumé final affiche les avertissem
 ## 5. Rangement des ressources
 
 - Les fichiers suivis par git restent dans le dépôt : `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials.json`, `road_materials.json`, `materials_look.json`, `vegetation.json`, les `.import` de Godot.
-- Le GLB (`*.glb`) et les textures de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/content/sync-assets.ps1`.
+- Le GLB (`*.glb`) et les textures de la spéciale et de `materials/` (`*.png`, `*.jpg`) ne sont pas suivis. Ils sont déplacés dans le magasin de ressources, `<dossier parent du dépôt>/<nom du dépôt>-ressources`, au même chemin relatif, puis reliés par `tools/content/sync-assets.ps1`.
 - Dans un worktree, la commande range elle-même les fichiers : le magasin est celui du dépôt principal.
 - Après fusion, lancez `tools/content/sync-assets.ps1` depuis le dépôt principal pour recréer les liens.
 

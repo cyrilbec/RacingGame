@@ -1,0 +1,86 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "RacingCapture.generated.h"
+
+class ARacingEnvironment;
+class ARacingCarPawn;
+class URacingHostSubsystem;
+
+namespace RacingCapture
+{
+	/** Repère de route : centre (cm) et direction horizontale unitaire. */
+	struct FRoadPoint
+	{
+		FVector Center = FVector::ZeroVector;
+		FVector Forward = FVector::ForwardVector;
+	};
+
+	struct FPose
+	{
+		FVector Location = FVector::ZeroVector;
+		FRotator Rotation = FRotator::ZeroRotator;
+	};
+
+	/** Pose d'une vue (contrat-capture.md, « Pose d'une vue ») ; offset et height en mètres, pitchDeg négatif = vers le bas. */
+	RACINGGAME_API FPose ComputePose(const FRoadPoint& Here, const FRoadPoint& Ahead, float OffsetM, float HeightM, float PitchDeg);
+
+	/** La ligne de commande porte -rgcapture=. Remplit Path si non nul. */
+	RACINGGAME_API bool IsRequested(FString* Path = nullptr);
+}
+
+/** Tâche de capture (-rgcapture=<json>) : une vue après l'autre, une étape par image. Voir contrat-capture.md. */
+UCLASS()
+class ARacingCaptureDirector : public AActor
+{
+	GENERATED_BODY()
+public:
+	ARacingCaptureDirector();
+
+	/** Lit la tâche ; faux (journalisé) si illisible. */
+	bool LoadTask(const FString& Path);
+	void SetEnvironment(ARacingEnvironment* InEnv) { Env = InEnv; }
+
+	virtual void Tick(float DeltaSeconds) override;
+
+private:
+	struct FView
+	{
+		FString Name;
+		FString StationText;
+		double StationNumber = 0.0;
+		bool bStartStation = false;
+		float Offset = 0.f, Height = 1.f, LookAhead = 0.f, PitchDeg = 0.f;
+	};
+	enum class EStage : uint8 { WaitHost, Settle, Pose, Wait, Shot, WaitFile, Done };
+
+	void Fail(const FString& Why);
+	void Finish();
+	void BeginSettle();
+	bool PoseView(const FView& View);
+	URacingHostSubsystem* GetHostSubsystem() const;
+	ARacingCarPawn* FindPawn() const;
+	FString PngPath(const FView& View) const;
+
+	FString OutDir, Prefix, ListCVars;
+	int32 Quality = 2, Width = 1920, Height = 1080;
+	float FovVerticalDeg = 72.f;
+	int32 SettleFrames = 120, ViewFrames = 90, GpuFrames = 60;
+	float CloudCover = NAN, Rain = NAN, Heat = NAN;
+	TArray<FString> Exec;
+	TArray<FView> Views;
+
+	UPROPERTY() TObjectPtr<ARacingEnvironment> Env;
+
+	EStage Stage = EStage::WaitHost;
+	int32 Counter = 0;
+	int32 ViewIndex = 0;
+	int32 Failures = 0;
+	int32 Done = 0;
+	double GpuSum = 0.0, ImageSum = 0.0;
+	int32 Samples = 0;
+	double GpuMs = 0.0, ImageMs = 0.0;
+	TArray<FString> GpuLines;
+	bool bTaskOk = false;
+};

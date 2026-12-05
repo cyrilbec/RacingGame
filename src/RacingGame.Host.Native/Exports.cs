@@ -241,7 +241,26 @@ internal static unsafe class Exports
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
-    /// <summary>Poignée nulle ou libérée : <see cref="ArgumentException"/> (code -1).</summary>
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_road_frame", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int RoadFrame(nint handle, float stationMeters, System.Numerics.Vector3* center, System.Numerics.Vector3* forward)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (center == null || forward == null) return ExportErrors.Fail(ExportErrors.Argument, "center ou forward nul.");
+            if (!float.IsFinite(stationMeters)) return ExportErrors.Fail(ExportErrors.Argument, "station non finie.");
+            RoadFrameInfo frame = host.Host.Info.Stage.RoadFrameAt(stationMeters);
+            *center = frame.Center;
+            *forward = frame.Forward;
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    /// <summary>Poignée nulle ou libérée :<see cref="ArgumentException"/> (code -1).</summary>
     private static NativeHost Resolve(nint handle)
     {
         if (handle == 0) throw new ArgumentException("Poignée nulle.");

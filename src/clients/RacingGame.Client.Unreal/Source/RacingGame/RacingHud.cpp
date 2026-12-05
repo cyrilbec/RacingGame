@@ -5,10 +5,12 @@
 #include "GameFramework/PlayerController.h"
 #include "Engine/GameInstance.h"
 #include "RacingHostSubsystem.h"
+#include "RacingCapture.h"
 
 void ARacingHud::DrawHUD()
 {
 	Super::DrawHUD();
+	if (RacingCapture::IsRequested()) return;   // mode capture : rien dessiné
 	if (Canvas && GEngine)
 	{
 		const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;

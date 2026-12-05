@@ -352,7 +352,7 @@ class TestExtractCardTrees(unittest.TestCase):
         self.assertFalse([t for t in without["trees"] if abs(t["x"] - 8) < 0.5])
         data = self.run_config(stage, dict(config, clearanceM=2.0))
         self.assertEqual(data["clearanceM"], 2.0)
-        self.assertEqual(list(data)[:3], ["schemaVersion", "library", "clearanceM"])
+        self.assertEqual(list(data)[:2], ["schemaVersion", "clearanceM"])
         self.assertAlmostEqual(self.tree_at(data, 8, -170)["rMaxM"], 4.5, places=2)  # 8 - 2 - 1,5
 
     def test_rule_choice(self):

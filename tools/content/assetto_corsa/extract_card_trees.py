@@ -29,7 +29,9 @@ FOOT_DROP_M = 0.2
 MERGE_M = 1.0
 ROAD_CHECK_MAX_M = 8.0
 ROAD_SAMPLES = 20000
-SPECIES = ("live_oak", "laurel_oak", "slender_oak", "washingtonia", "sabal")
+# Registre unique des essences, partagé avec les outils Blender et le client.
+with open(os.path.join(HERE, "..", "..", "..", "content", "vegetation", "species.json"), encoding="utf-8") as _f:
+    SPECIES = tuple(e["id"] for e in json.load(_f)["species"])
 TREE_MATERIAL = re.compile(r"(?i)palm|(?<!s)tree|leaf|leaves|frond|trunk|bark|foliage")  # (?<!s) : pas « street »
 CSP_LINE = re.compile(r"^\s*tree:\s*([A-Za-z0-9_]+)\.bin\s*;\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*;.*?size=\s*([\d.]+)")
 CSP_MATCH_M = 3.0
@@ -218,6 +220,9 @@ def extract(stage, config):
     thresholds = config.get("thresholds", {})
     fixed = config.get("cardSpecies")  # {matériau: essence ou null (classé par UV)} : un atlas par matériau, sinon un atlas unique (Sebring)
     weld = bool(config.get("weldCards", False))
+    unknown = sorted({s for s in (fixed or {}).values() if s is not None and s not in SPECIES})
+    if unknown:
+        raise ExtractError(f"cardSpecies : essence(s) absente(s) de content/vegetation/species.json : {', '.join(unknown)}")
     min_height = float(config.get("minHeightM", 0.0))
     with open(os.path.join(stage, "route.json"), encoding="utf-8") as f:
         axis = axis_godot(json.load(f))
@@ -297,7 +302,7 @@ def extract(stage, config):
             "heightM": round(float(t["heightM"]), 2), "rMaxM": round(float(t["rMaxM"]), 2),
         })
     document = {
-        "schemaVersion": 1, "library": "res://vegetation",
+        "schemaVersion": 1,
         **({"clearanceM": config["clearanceM"]} if "clearanceM" in config else {}),
         "replacesMaterials": [*config["cards"], *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))],
         "trees": out,

@@ -13,6 +13,11 @@
 	"Plugins": [
 		{ "Name": "PythonScriptPlugin", "Enabled": true },
 		{ "Name": "EditorScriptingUtilities", "Enabled": true },
-		{ "Name": "Interchange", "Enabled": true }
+		{ "Name": "Interchange", "Enabled": true },
+		{ "Name": "DLSS", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineCore", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineReflex", "Enabled": true, "Optional": true },
+		{ "Name": "StreamlineNGXCommon", "Enabled": true, "Optional": true }
 	]
 }

@@ -1,6 +1,5 @@
 {
   "schemaVersion": 1,
-  "library": "res://vegetation",
   "clearanceM": 2.0,
   "replacesMaterials": [
     "trees_B",

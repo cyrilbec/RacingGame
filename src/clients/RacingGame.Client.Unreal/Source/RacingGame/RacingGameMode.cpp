@@ -3,6 +3,9 @@
 #include "RacingHostSettings.h"
 #include "RacingCarPawn.h"
 #include "RacingHud.h"
+#include "RacingRender.h"
+#include "RacingEnvironment.h"
+#include "RacingCapture.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -72,6 +75,10 @@ ARacingGameMode::ARacingGameMode()
 
 void ARacingGameMode::StartPlay()
 {
+	FString CapturePath;
+	const bool bCapture = RacingCapture::IsRequested(&CapturePath);
+	if (FApp::CanEverRender()) RacingRender::LogState();
+	URacingHostSubsystem* HostForCapture = nullptr;
 	if (URacingHostSubsystem* Host = GetHost(this))
 	{
 		Host->SetStatusMessage(FString());
@@ -94,9 +101,27 @@ void ARacingGameMode::StartPlay()
 				// Autre carte que celle ouverte : l'hôte se crée au StartPlay suivant.
 				UGameplayStatics::OpenLevel(this, FName(*MapPath));
 			}
+			else if (bCapture)
+			{
+				// Mode capture : ni fenetre exclusive ni audio, pas de reglages d'affichage de l'hote.
+				if (Host->CreateHost(nullptr, false) && Host->StartHost()) HostForCapture = Host;
+			}
 			else if (Host->CreateHost(FindGameWindowHandle(), FApp::CanEverRender()) && Host->StartHost() && FApp::CanEverRender())
 			{
 				Host->ApplyDisplaySettings();
+			}
+		}
+	}
+	if (UWorld* World = GetWorld())
+	{
+		ARacingEnvironment* Env = World->SpawnActor<ARacingEnvironment>();
+		if (HostForCapture)
+		{
+			ARacingCaptureDirector* Director = World->SpawnActor<ARacingCaptureDirector>();
+			if (Director)
+			{
+				Director->SetEnvironment(Env);
+				if (!Director->LoadTask(CapturePath)) FPlatformMisc::RequestExitWithStatus(false, 1);
 			}
 		}
 	}

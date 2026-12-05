@@ -1,6 +1,7 @@
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
+#include "RacingRenderQuality.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -221,7 +222,18 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	User->SetFullscreenMode(Mode == RG_DISPLAY_FULLSCREEN ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);   // jamais Fullscreen
 	User->SetOverallScalabilityLevel(FMath::Clamp(Quality, (int32)RG_QUALITY_LOW, (int32)RG_QUALITY_ULTRA));
 	User->ApplySettings(false);
+	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d"), Mode, Quality);
+}
+
+bool URacingHostSubsystem::RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const
+{
+	if (!Host || !Api.RoadFrame) return false;
+	rg_vec3 Center{}, Forward{};
+	if (Api.RoadFrame(Host, StationM, &Center, &Forward) != 0) return false;
+	OutCenterCm = FVector(Center.x, Center.y, Center.z);
+	OutForward = FVector(Forward.x, Forward.y, Forward.z);
+	return true;
 }
 
 void URacingHostSubsystem::NotifyKey(int32 KeyCode)

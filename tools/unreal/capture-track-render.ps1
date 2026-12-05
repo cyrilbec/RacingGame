@@ -1,0 +1,173 @@
+# Planche de rendu Unreal : une capture par vue et par etat, statistiques de luminance.
+# Contrat : docs/plans/archives/46-unreal-lumiere/contrat-capture.md. Code 1 si echec. Ne lance jamais Godot.
+param(
+    [Parameter(Mandatory = $true)][string]$Tag,
+    [ValidateSet('imola_2024', 'sebring')][string]$Stage = 'imola_2024',
+    [ValidateSet('sec', 'couvert', 'pluie', 'tous')][string]$State = 'sec',
+    [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
+    [string]$Resolution = '1920x1080',
+    [string]$Vehicle = 'porsche_992_gt3_cup',
+    [string]$Exec,
+    [string]$ListCVars = '',
+    [string]$Compare
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+$debut = Get-Date
+$repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$client = Join-Path $repository 'src/clients/RacingGame.Client.Unreal'
+$uproject = Join-Path $client 'RacingGame.uproject'
+$root = Join-Path $repository 'captures/rendu-unreal'
+$folder = Join-Path $root $Tag
+$viewsFile = Join-Path (Join-Path $repository 'tools/godot') 'capture_track_views.json'
+$viewsByStage = Get-Content -LiteralPath $viewsFile -Raw | ConvertFrom-Json
+$inv = [Globalization.CultureInfo]::InvariantCulture
+
+$resX, $resY = @($Resolution -split 'x' | ForEach-Object { [int]$_ })
+$qualityLevel = @{ Bas = 0; Moyen = 1; Haut = 2; Ultra = 3 }[$Quality]
+$states = if ($State -eq 'tous') { @('sec', 'couvert', 'pluie') } else { @($State) }
+
+# Conditions de session et forcages par etat (contrat-capture.md, tableau des etats).
+$etats = @{
+    sec     = @{ preset = 0; intensity = 0;  forcage = 'heat';       valeur = 1.0 }
+    couvert = @{ preset = 0; intensity = 0;  forcage = 'cloudCover'; valeur = 0.9 }
+    pluie   = @{ preset = 1; intensity = 30; forcage = 'rain';       valeur = 0.6 }
+}
+
+function Get-Statistiques([string]$chemin) {
+    $image = [Drawing.Bitmap]::FromFile($chemin)
+    try {
+        $petite = New-Object Drawing.Bitmap 192, 108
+        $g = [Drawing.Graphics]::FromImage($petite)
+        $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBilinear
+        $g.DrawImage($image, 0, 0, 192, 108)
+        $g.Dispose()
+        $somme = 0.0; $noir = 0; $brule = 0; $n = 0
+        for ($x = 0; $x -lt 192; $x++) {
+            for ($y = 0; $y -lt 108; $y++) {
+                $c = $petite.GetPixel($x, $y)
+                $l = (0.2126 * $c.R + 0.7152 * $c.G + 0.0722 * $c.B) / 255
+                $somme += $l; $n++
+                if ($l -lt 0.02) { $noir++ }
+                if ($l -gt 0.98) { $brule++ }
+            }
+        }
+        $petite.Dispose()
+        return [pscustomobject]@{ luma = $somme / $n; noir = $noir / $n; brule = $brule / $n }
+    }
+    finally { $image.Dispose() }
+}
+
+function Save-Comparaison([string]$dossierGodot, [string]$stageId, [string]$etatId, $vues) {
+    # Image Godot a gauche (l'etat pluie lit mouille), Unreal a droite ; case grise si absente.
+    $etatGodot = if ($etatId -eq 'pluie') { 'mouille' } else { 'sec' }
+    $width = 800; $height = 450; $gap = 4; $header = 28
+    $sheet = [Drawing.Bitmap]::new(2 * $width + 3 * $gap, $header + $vues.Count * ($height + $gap) + $gap)
+    $g = [Drawing.Graphics]::FromImage($sheet)
+    $g.Clear([Drawing.Color]::Black)
+    $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $font = [Drawing.Font]::new('Arial', 16, [Drawing.GraphicsUnit]::Pixel)
+    $g.DrawString("$stageId-$etatId : Godot | Unreal", $font, [Drawing.Brushes]::White, 4, 4)
+    for ($row = 0; $row -lt $vues.Count; $row++) {
+        $nom = "$stageId-$etatId-$($vues[$row].name)"
+        foreach ($column in 0, 1) {
+            $x = $gap + $column * ($width + $gap); $y = $header + $gap + $row * ($height + $gap)
+            $file = if ($column -eq 0) { Join-Path $dossierGodot "$stageId-$etatGodot-$($vues[$row].name).png" } else { Join-Path $folder "$nom.png" }
+            if (Test-Path -LiteralPath $file) {
+                $image = [Drawing.Image]::FromFile($file)
+                $g.DrawImage($image, $x, $y, $width, $height)
+                $image.Dispose()
+            } else {
+                $g.FillRectangle([Drawing.Brushes]::Gray, $x, $y, $width, $height)
+            }
+            $g.FillRectangle([Drawing.Brushes]::Black, $x, $y, $width, 24)
+            $g.DrawString("$nom - $(if ($column -eq 0) { 'Godot' } else { 'Unreal' })", $font, [Drawing.Brushes]::White, $x + 4, $y + 3)
+        }
+    }
+    $g.Dispose()
+    $chemin = Join-Path $folder "comparaison-$stageId-$etatId.png"
+    $sheet.Save($chemin, [Drawing.Imaging.ImageFormat]::Png)
+    $sheet.Dispose()
+    return $chemin
+}
+
+try {
+    $racine = & (Join-Path $PSScriptRoot 'find-unreal.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Moteur Unreal introuvable (find-unreal.ps1).' }
+    $editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor.exe'
+    if (-not (Test-Path -LiteralPath $editeur)) { throw "Editeur absent : $editeur" }
+    $vues = @($viewsByStage.$Stage)
+
+    if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    $outDir = $folder.Replace('\', '/')
+    $temp = [IO.Path]::GetTempPath()
+
+    foreach ($etatId in $states) {
+        $cond = $etats[$etatId]
+        $prefix = "$Stage-$etatId"
+        $journal = Join-Path $folder "journal-$Stage-$etatId.log"
+
+        # Requete de session (fichier temporaire).
+        $session = Join-Path $temp "rg-session-$([guid]::NewGuid()).json"
+        $requete = [ordered]@{
+            version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = 0; opponents = @()
+            conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = 4; tireCompound = $null }
+        }
+        $requete | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $session -Encoding ascii
+
+        # Tache de capture (fichier temporaire).
+        $tache = Join-Path $temp "rg-tache-$([guid]::NewGuid()).json"
+        $task = [ordered]@{
+            outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
+            settleFrames = 120; viewFrames = 90; gpuFrames = 60
+            cloudCover = $null; rain = $null; heat = $null
+            exec = if ($Exec) { @($Exec) } else { @() }
+            listCVars = $ListCVars
+            views = $vues
+        }
+        $task[$cond.forcage] = $cond.valeur
+        $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii
+
+        $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -unattended -nosplash -nosound -log -abslog=`"$journal`""
+        $processus = Start-Process -FilePath $editeur -ArgumentList $arguments -PassThru
+        if (-not $processus.WaitForExit(30 * 60 * 1000)) {
+            $processus.Kill()
+            throw "Unreal depasse 30 min ($prefix) : processus tue."
+        }
+        $code = $processus.ExitCode
+        Remove-Item -LiteralPath $session, $tache -ErrorAction SilentlyContinue
+
+        $lignes = if (Test-Path -LiteralPath $journal) { @(Get-Content -LiteralPath $journal) } else { @() }
+        $interdites = @($lignes | Where-Object { $_ -match 'RG_RENDER cvar absente|LogMaterial: Error|LogShaderCompilers: Error' })
+        $interdites | ForEach-Object { Write-Host $_ }
+        if ($interdites.Count -gt 0) { throw "Lignes interdites dans le journal ($prefix)." }
+        if ($code -ne 0) { throw "Unreal a quitte avec le code $code ($prefix)." }
+        if (-not ($lignes | Where-Object { $_ -match 'RG_CAPTURE fin' })) { throw "Ligne RG_CAPTURE fin absente ($prefix)." }
+
+        # Statistiques par vue.
+        $stats = @()
+        foreach ($view in $vues) {
+            $png = Join-Path $folder "$prefix-$($view.name).png"
+            if (-not (Test-Path -LiteralPath $png)) { throw "PNG manquant : $png" }
+            $s = Get-Statistiques $png
+            $stats += "$prefix-$($view.name) luma=$($s.luma.ToString('0.000', $inv)) noir=$($s.noir.ToString('0.000', $inv)) brule=$($s.brule.ToString('0.000', $inv))"
+        }
+        $stats | Add-Content -LiteralPath (Join-Path $folder 'stats.txt') -Encoding ascii
+
+        if ($Compare) {
+            $sheet = Save-Comparaison $Compare $Stage $etatId $vues
+            Write-Host $sheet
+        }
+    }
+
+    Get-ChildItem -LiteralPath $folder -Filter '*.png' | ForEach-Object { Write-Host $_.FullName }
+    Get-Content -LiteralPath (Join-Path $folder 'gpu.txt')
+    Get-Content -LiteralPath (Join-Path $folder 'stats.txt')
+    Write-Host ("Duree : {0:N0} s" -f ((Get-Date) - $debut).TotalSeconds)
+}
+catch {
+    Write-Host $_.Exception.Message
+    exit 1
+}

@@ -192,10 +192,10 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 ### API C
 
 - Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; construction, banc C++ et empreinte AOT : [tools/native/README.md](../tools/native/README.md). `NativeHost.Create` ne fait que traduire les options C en `HostOptions`.
-- API C version 2 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 17 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
+- API C version 2 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 18 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
 - Cycle de vie : `rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_destroy`.
 - Entrées : `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_notify_pointer`, `rg_host_send_action`.
-- Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_frame_view_size`.
+- Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_host_road_frame` (repère de route à une station), `rg_frame_view_size`.
 - Session et diagnostic : `rg_session_resolve`, `rg_diag_solver_hash` (empreinte du solveur), erreurs par `rg_last_error`.
 - `rg_frame_view` est une structure plate à tableaux de taille fixe, remplie par `rg_host_tick` ; `rg_session_info` porte des pointeurs valables jusqu'à `rg_host_destroy`.
 - Tous les appels d'une poignée viennent du même thread (celui du moteur) ; la DLL garde ses threads (simulation, FFB, DirectInput).
@@ -223,6 +223,9 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 - Pause : décidée par l'hôte. Le client affiche le bandeau d'après `pause_state` et `resume_countdown` de l'image (ARacingHud, un AHUD sur canvas) et quitte sur `RG_EVENT_QUIT_REQUESTED`. Les réglages passent par le launcher.
 - Affichage : `rg_host_display_mode` et `rg_host_render_quality` pilotent UGameUserSettings (plein écran fenêtré, jamais exclusif ; échelle de qualité).
 - Audio : le FMOD de la DLL (`audio` = 1 dès que le rendu est possible) ; une seule instance FMOD par processus.
+- Éclairage : porté par `ARacingEnvironment` (préréglages de qualité appliqués par `ApplyQuality`, dans `RacingRenderQuality.cpp`).
+- Matériaux : générés par script (`tools/unreal/build-materials.ps1`), non édités à la main.
+- `Weather.Look` : dans l'hôte natif, les champs sont nuls, sauf `fog_density`, `off_road_wetness` et `adjustment_saturation`, seuls lus.
 
 ## 4. Unity
 

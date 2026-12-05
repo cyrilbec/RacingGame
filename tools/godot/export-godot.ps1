@@ -1,6 +1,6 @@
 # Exporte le client Godot (preset "Windows Desktop") et copie les donnees de content/ a cote de l'executable.
 # Usage : ./tools/godot/export-godot.ps1 [-Output artifacts/export/godot] [-GodotPath <console Godot>]
-# Resultat : <Output>/RacingGame.exe (paquet integre) et <Output>/content/{vehicles,stages,surfaces} (donnees seulement).
+# Resultat : <Output>/RacingGame.exe (paquet integre) et <Output>/content/{vehicles,stages,surfaces,vegetation} (donnees seulement).
 param(
     [string]$Output,
     [string]$GodotPath

@@ -36,6 +36,10 @@ public:
 	/** Applique une image : caisse, roues, caméra. */
 	void Present(const rg_frame_view& View, float Dt);
 
+	/** Pose et champ vertical forcés (mode capture) : Present ne pose plus la caméra de l'hôte. */
+	void SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg);
+	void ClearCameraOverride();
+
 	bool IsBuilt() const { return bBuilt; }
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
 	FVector GetWheelCenter(int32 Wheel) const;
@@ -44,6 +48,7 @@ public:
 	int64 GetLastTick() const { return LastTick; }
 
 private:
+	void ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg);
 	void ApplyLayout(const FVector& CenterOfMassM);
 	void OnApplicationActivation(const bool bActive);
 
@@ -57,6 +62,7 @@ private:
 
 	UPROPERTY() TObjectPtr<URacingHostSubsystem> HostSubsystem;
 
+	bool bCameraOverride = false;
 	bool bDriveFromHost = true;
 	bool bBuilt = false;
 	bool bLayoutApplied = false;

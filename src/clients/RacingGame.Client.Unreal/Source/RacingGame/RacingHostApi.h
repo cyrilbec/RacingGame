@@ -34,6 +34,7 @@ public:
 	int32 (*NotifyPointer)(rg_host*, int32, float, float) = nullptr;
 	int32 (*RenderQuality)(rg_host*) = nullptr;
 	int32 (*DisplayMode)(rg_host*) = nullptr;
+	int32 (*RoadFrame)(rg_host*, float, rg_vec3*, rg_vec3*) = nullptr;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

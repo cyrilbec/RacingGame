@@ -1,6 +1,5 @@
 {
   "schemaVersion": 1,
-  "library": "res://vegetation",
   "replacesMaterials": [
     "TREES_SEBRING_1",
     "SEBRING_PALMSBRIDGE_1",

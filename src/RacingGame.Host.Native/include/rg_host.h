@@ -135,6 +135,9 @@ RG_API int32_t rg_session_resolve(const rg_host_options* o, char* vehicle_id, in
 RG_API int32_t rg_host_notify_pointer(rg_host* h, int32_t kind, float x, float y);   /* kind = RG_POINTER_* */
 RG_API int32_t rg_host_render_quality(rg_host* h);   /* RG_QUALITY_*, 0 a 3 ; negatif = erreur */
 RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif = erreur */
+/* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
+   forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */
+RG_API int32_t rg_host_road_frame(rg_host* h, float station_m, rg_vec3* center, rg_vec3* forward);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus
