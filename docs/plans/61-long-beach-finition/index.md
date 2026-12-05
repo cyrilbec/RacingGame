@@ -52,6 +52,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 21 : échecs connus non corrigés : `json` sur `stage:daytona` (aucun diff Daytona/Physics/Session), architecture « taille des fichiers », végétation Sebring (GLB absents du worktree).
 - Prompt 16 : `dressing.json` = 3 823 instances dont 3 407 personnages (tous à 30 m ou plus de l'axe), 99 drapeaux animés, 25 matériaux en `vehicule` ; zone `rows` ; coût à mesurer au prompt 18 (réglage par `keep`).
 - Prompt 16 : porte des 30 m : rangs avant des tribunes vides, `GrandstandsB2` b1_001 et b7_001 sans public (stations 2889 à 3136), à juger en jeu ; `verify_trackside.gd`, drapeaux et véhicules à vérifier en Godot.
+- Prompt 15 : `horizon.json` = 70 tours `tower_far_a` à `d` (`place_horizon.py`) ; `vegetation.json` +899 buissons et 1600 arbres lointains, 1352 existants inchangés ; bord de mer sans objet, à juger.
+- Prompt 15 : au prompt 18, `build-trackside-library.ps1` puis import et lanceur à nouveau, compilation client, `verify_trackside.gd`, `verify_vegetation.gd` ; 15 et 16 écrits en parallèle : relancer `place_horizon.py` puis `place_undergrowth.py --stage content/stages/long_beach` sur le `dressing.json` final.
 
 ## Prompts
 
@@ -68,7 +70,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 14 — Parcs et sols](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Passages sous les ponts](prompt-17.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 21 — Intégration de la vague 1](prompt-21.md) — Fait — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
-- [Prompt 15 — Horizon et massifs](prompt-15.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
+- [Prompt 15 — Horizon et massifs](prompt-15.md) — Fait — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 16 — Tribunes, public et paddock](prompt-16.md) — Fait — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 18 — Preuves et performance](prompt-18.md) — À faire — dépend de 21
 - [Prompt 20 — Finalisation et essai en jeu](prompt-20.md) — À faire — dépend de 18 — essai en jeu
