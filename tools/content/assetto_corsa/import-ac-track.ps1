@@ -157,6 +157,8 @@ Invoke-Etape 'rangement' {
 
     $files = @(Get-ChildItem -LiteralPath $stageDir -Filter '*.glb' -File)
     if ($files.Count -eq 0) { throw "aucun .glb dans stages/$Id" }
+    # Textures posées à la racine de la spéciale (hors git comme celles de materials/).
+    $files += @(Get-ChildItem -LiteralPath $stageDir -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
     $materialsDir = Join-Path $stageDir 'materials'
     if (Test-Path -LiteralPath $materialsDir -PathType Container) {
         $files += @(Get-ChildItem -LiteralPath $materialsDir -File | Where-Object { $_.Extension -eq '.png' -or $_.Extension -eq '.jpg' })
