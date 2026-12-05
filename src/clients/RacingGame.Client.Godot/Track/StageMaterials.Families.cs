@@ -72,7 +72,9 @@ internal static partial class StageMaterials
     /// </summary>
     internal static int ApplyFamilies(Node3D visual, string packageDirectory)
     {
-        bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies);
+        // Clé familiesMinQuality du circuit : toutes les familles dès ce préréglage (défaut : Ultra seul).
+        bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)
+            || (SurfaceFamilies.ReadFamiliesMinQuality(packageDirectory) == "Haut" && RenderQualitySettings.Current >= RenderQuality.Haut);
         // Grillages : actifs dès Haut (alpha net à toute distance), les autres familles seulement en Ultra.
         bool grillage = RenderQualitySettings.Current >= RenderQuality.Haut;
         if (!all && !grillage) return 0;
@@ -84,6 +86,7 @@ internal static partial class StageMaterials
         Shader oneSided = GD.Load<Shader>(TrackSurfaceShaderPath), twoSided = GD.Load<Shader>(TrackSurfaceTwoSidedShaderPath);
         Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
         int[] counts = new int[SurfaceFamilies.All.Length];
+        HashSet<BaseMaterial3D> glass = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
             if (instance.Mesh is not { } mesh) continue;
@@ -98,6 +101,12 @@ internal static partial class StageMaterials
                     counts[(int)SurfaceFamily.Grillage]++;
                     continue;
                 }
+                if (source is BaseMaterial3D glassSource && SurfaceFamilies.Classify(rules, glassSource.ResourceName) == SurfaceFamily.Vitrage)
+                {
+                    if (glass.Add(glassSource)) GlassSurface(glassSource);
+                    counts[(int)SurfaceFamily.Vitrage]++;
+                    continue;
+                }
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
@@ -108,8 +117,17 @@ internal static partial class StageMaterials
             }
         }
         string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
+        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
         return counts.Sum();
+    }
+
+    /// <summary>Vitrage : le matériau du GLB (opaque ou mélangé) devient lisse et spéculaire, il reflète les sondes et le ciel. Alpha conservé.</summary>
+    private static void GlassSurface(BaseMaterial3D material)
+    {
+        material.Roughness = SurfaceFamilies.Of(SurfaceFamily.Vitrage).RoughnessCurve.X;
+        material.MetallicSpecular = 1f;
+        material.Metallic = 0f;
+        material.RoughnessTexture = null;
     }
 
     private const string GrillageShaderPath = "res://Track/Grillage.gdshader";

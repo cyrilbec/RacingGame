@@ -46,7 +46,7 @@ void surface_specular_aa(inout float roughness, vec3 n) {
 uniform sampler2D family_diff : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D family_nor : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D family_rough : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform int family = 0;                       // 0 béton, 1 métal, 2 pneus
+uniform int family = 0;                       // 0 béton, 1 métal, 2 pneus, 4 tôle, 5 toile, 6 crépi (procéduraux : 2, 4, 5, 6)
 uniform float family_tile = 2.0;              // m par tuile
 uniform float family_strength = 0.7;          // force du détail
 uniform float family_porosity = 1.0;          // sensibilité à la pluie
@@ -60,6 +60,11 @@ const float SURFACE_LARGE_LUM = 0.05;
 const float SURFACE_TYRE_PERIOD = 0.08;       // m
 const float SURFACE_WET_DARKEN = 0.6;
 const float SURFACE_WET_ROUGHNESS = 0.12;
+const float SURFACE_CORRUGATION_PERIOD = 0.11; // m, onde de la tôle ondulée
+const float SURFACE_WEAVE_PERIOD = 0.004;      // m, trame de la toile
+const float SURFACE_STUCCO_PERIOD = 0.05;      // m, grain du crépi
+
+bool surface_family_procedural() { return family == 2 || family == 4 || family == 5 || family == 6; }
 
 float surface_luma709(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
@@ -89,6 +94,27 @@ void surface_family_read(vec2 uv, vec2 dx, vec2 dy, out vec3 color, out float ro
 		color = vec3(1.0);
 		rough = 0.5;
 		normal_xy = -(n1.yz + 0.5 * n2.yz);
+	} else if (family == 4) {
+		// Tôle ondulée : sinusoïde de 11 cm sur la première coordonnée du plan, légère variation de ton le long des nervures.
+		vec2 q = uv * (family_tile / SURFACE_CORRUGATION_PERIOD);
+		color = vec3(1.0 + 0.05 * (surface_value_noise(vec2(q.x * 0.5, q.y * 0.02)) - 0.5));
+		rough = 0.5;
+		normal_xy = vec2(-0.9 * cos(6.2831853 * q.x), 0.0);
+	} else if (family == 5) {
+		// Toile : trame croisée de 4 mm (deux sinusoïdes), relief très faible.
+		vec2 q = uv * (family_tile / SURFACE_WEAVE_PERIOD);
+		float a = sin(6.2831853 * q.x), b = sin(6.2831853 * q.y);
+		color = vec3(1.0 + 0.03 * a * b);
+		rough = 0.5;
+		normal_xy = 0.25 * vec2(cos(6.2831853 * q.x) * b, cos(6.2831853 * q.y) * a);
+	} else if (family == 6) {
+		// Crépi : grain de valeur de 5 cm, deux octaves.
+		vec2 q = uv * (family_tile / SURFACE_STUCCO_PERIOD);
+		vec3 n1 = surface_noised(q);
+		vec3 n2 = surface_noised(q * 2.7 + 5.3);
+		color = vec3(0.85 + 0.3 * (0.65 * n1.x + 0.35 * n2.x));
+		rough = 0.5;
+		normal_xy = -(n1.yz + 0.6 * n2.yz) * 0.6;
 	} else {
 		color = textureGrad(family_diff, uv, dx, dy).rgb;
 		rough = textureGrad(family_rough, uv, dx, dy).r;
@@ -120,11 +146,15 @@ void surface_family_detail(vec3 pos, vec3 n, vec3 base_albedo, float wet, out ve
 	float detail_rough = rough_a * w.x + rough_b * w.y;
 
 	// Fondu au loin : le bruit des pneus a une période plus courte que la tuile.
-	float fade_scale = family == 2 ? family_tile / SURFACE_TYRE_PERIOD : 1.0;
+	float fade_scale = 1.0;
+	if (family == 2) fade_scale = family_tile / SURFACE_TYRE_PERIOD;
+	else if (family == 4) fade_scale = family_tile / SURFACE_CORRUGATION_PERIOD;
+	else if (family == 5) fade_scale = family_tile / SURFACE_WEAVE_PERIOD;
+	else if (family == 6) fade_scale = family_tile / SURFACE_STUCCO_PERIOD;
 	float live = 1.0 - surface_detail_fade(uv_a * fade_scale);
 
 	// Albedo : la base garde les basses fréquences, le détail porte le grain ; les zones claires (marquages, publicités) gardent la base.
-	vec3 mean = family == 2 ? vec3(1.0) : textureLod(family_diff, vec2(0.5), 11.0).rgb;
+	vec3 mean = surface_family_procedural() ? vec3(1.0) : textureLod(family_diff, vec2(0.5), 11.0).rgb;
 	vec3 grain = clamp(pow(detail / max(mean, vec3(1e-3)), vec3(SURFACE_GRAIN_EXPONENT)), vec3(SURFACE_RATIO_RANGE.x), vec3(SURFACE_RATIO_RANGE.y));
 	vec3 detailed = base_albedo * mix(vec3(1.0), grain, live * family_strength);
 	float lum = surface_luma709(base_albedo);

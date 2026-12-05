@@ -124,6 +124,37 @@ func verify() -> void:
 	if not failures.is_empty():
 		fail(" ".join(failures))
 		return
+	for stage in DirAccess.get_directories_at("res://stages"):
+		var look = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/materials_look.json" % stage)) if FileAccess.file_exists("res://stages/%s/materials_look.json" % stage) else null
+		if typeof(look) != TYPE_DICTIONARY or not look.has("familiesMinQuality"):
+			continue
+		await close_session()
+		var error := Verify.start(root, {"session.stage": stage})
+		if error != "":
+			fail(error)
+			return
+		for i in 12:
+			await process_frame
+		var counts := {}
+		var glass := 0
+		for node in current_scene.find_children("*", "MeshInstance3D", true, false):
+			var instance := node as MeshInstance3D
+			if instance.mesh == null:
+				continue
+			for surface in instance.mesh.get_surface_count():
+				var override := instance.get_surface_override_material(surface) as ShaderMaterial
+				if override != null and override.shader != null and override.shader.resource_path.begins_with("res://Track/TrackSurface"):
+					var family: int = override.get_shader_parameter("family")
+					counts[family] = int(counts.get(family, 0)) + 1
+				var material := instance.mesh.surface_get_material(surface) as BaseMaterial3D
+				if material != null and material.resource_name.to_upper().contains("WINDOWS") or material != null and material.resource_name.to_upper().contains("TRANSGLASS"):
+					if material.roughness <= 0.06:
+						glass += 1
+		print("FAMILLES %s verif beton=%d metal=%d pneus=%d tole=%d toile=%d crepi=%d vitrage=%d" % [stage, counts.get(0, 0), counts.get(1, 0), counts.get(2, 0), counts.get(4, 0), counts.get(5, 0), counts.get(6, 0), glass])
+		for family in [4, 5, 6]:
+			if int(counts.get(family, 0)) == 0 or glass == 0:
+				fail("%s : famille %d ou vitrage absents (familiesMinQuality)." % [stage, family])
+				return
 	print("PASS  shaders AC : %d materiau(x) multicouches verifies, %d surface(s) de panneau hors herbe, %d pave(s) de vibreur sans herbe dessous." % [checked, panels, kerb_chunks])
 	quit(0)
 
