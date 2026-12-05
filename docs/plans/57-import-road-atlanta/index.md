@@ -28,6 +28,8 @@ Objectif : circuit `road_atlanta` jouable et validé sans l'utilisateur, prêt p
 - Prompt 05 : 1676 arbres 3D (`weldCards`, `treeline` gardé, `TREESHADOWS` masqués), V1 à V8 PASS, gpu 7,3 ms ; défaut nouveau pour `retours.md` : décalques d'ombre des cartes (alpha ≤ 10/255) rendus en pointillés noirs ; `RG_ONLY` « architecture » : échec « taille des fichiers » (fichiers non touchés, non rejoué sur la base).
 - Prompt 05, restants visuels : halos alpha-hash dans le ciel, sol pâle sous la forêt (haut1, haut3), 13 arbres proches au pied surélevé de 1 à 3,2 m, conifères rendus en `slender_oak`.
 - Prompt 06 : recette 1 refusée (V1 à V8 PASS ; visuel « non » L2, L4, L9, L10, correctif 09) ; échecs `json` stage:daytona et « taille des fichiers » préexistants ; captures non isolées du vrai dossier de réglages (défaut pour `retours.md`).
+- Prompt 09 : L2 corrigé (4054 → 0 touffe), L4 corrigé dans le client (case d'atlas d'imposteur), L9 dalle mouillée (clé `road`), L10 `snapToGroundM` 0,5 (9 → 0 arbre) ; V1 à V8 PASS ; L2 et L4 changent aussi le rendu des circuits livrés (données inchangées).
+- Prompt 09, défauts pour `retours.md` : herbe sous vibreur, rectangles d'imposteurs, béton sec, cartes au-dessus du sol, captures non isolées (corrigé dans `capture-track-render.ps1` seul ; reste `capture-car-render.ps1` et `bake-far-height.ps1`), captures en plein fondu d'arbres.
 
 ## Prompts
 
@@ -36,7 +38,7 @@ Objectif : circuit `road_atlanta` jouable et validé sans l'utilisateur, prêt p
 - [Prompt 03 — Import complet et listes](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Habillage visuel](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Arbres 3D](prompt-05.md) — Fait — dépend de 04
-- [Prompt 09 — Correctif de recette 1](prompt-09.md) — À faire — dépend de 05
+- [Prompt 09 — Correctif de recette 1](prompt-09.md) — Fait — dépend de 05
 - [Prompt 06 — Recette indépendante](prompt-06.md) — À faire — dépend de 09
 - [Prompt 07 — Capitalisation](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
