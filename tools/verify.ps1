@@ -3,6 +3,7 @@ param(
     [string]$GodotPath = $env:RACINGGAME_GODOT,
     [switch]$HeadlessOnly,
     [switch]$ImportAssets,
+    [switch]$Bench,
     [int]$GodotJobs = 0,
     [ValidateSet('godot', 'unreal', 'all')]
     [string]$Client = 'godot'
@@ -10,6 +11,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
+# Avant le premier Write-Host (l'encodage de la sortie est fige ensuite) : journal en UTF-8, comme la suite headless.
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 
 function Invoke-Checked {
     param([string]$Executable, [string[]]$Arguments)
@@ -70,7 +73,7 @@ function Invoke-GodotTest {
         $displayArguments = @(if (-not $Rendered) { '--headless' })
         $lancement = [Diagnostics.Stopwatch]::StartNew()
         Invoke-Checked $godot ($displayArguments + @(
-            '--path', $client, '--max-fps', '60', '--quit-after', '3600',
+            '--path', $clientProject, '--max-fps', '60', '--quit-after', '3600',
             '--log-file', $log, '--script', (Join-Path (Join-Path $PSScriptRoot 'godot') $Script), '--', $mode, $userData
         ) + $ExtraArguments)
         # Le journal peut etre cree et rempli apres la sortie du processus Godot : attente bornee (60 s) de la confirmation ou de l'echec.
@@ -95,6 +98,26 @@ function Invoke-GodotVehicleTest {
         $runName = if ($id -eq $referenceVehicle) { $Name } else { "$Name/$id" }
         Invoke-GodotTest $runName $Script $Modes ($ExtraArguments + @('--vehicle', $id))
     }
+}
+
+# Suite headless par la dll : sortie affichee telle quelle (UTF-8, lue par verify-quick.ps1). -Advisory : les lignes FAIL du
+# banc deviennent des AVERT, son verdict propre a la machine ne fait pas echouer la validation.
+function Invoke-Headless {
+    param([string[]]$Arguments, [switch]$Advisory)
+
+    & dotnet @Arguments | ForEach-Object { if ($Advisory) { $_ -replace '^FAIL\s+', 'AVERT  banc : ' } else { $_ } } | Write-Host
+    $code = $LASTEXITCODE
+    if ($code -eq 0) { return }
+    if ($Advisory) { Write-Host "AVERT  banc : echec (code $code), verdict propre a la machine ; la validation n'echoue pas (-Bench pour l'exiger)." }
+    else { throw "Echec ($code) : dotnet $($Arguments -join ' ')" }
+}
+
+# Le banc mesure le temps reel : lance sur demande (-Bench) ou si le diff avec main touche ce qu'il mesure.
+function Test-BenchDiff {
+    $files = @(git diff --name-only 'main...HEAD') + @(git diff --name-only HEAD) + @(git ls-files --others --exclude-standard)
+    $global:LASTEXITCODE = 0
+    $pattern = '^src/RacingGame\.(Session|ForceFeedback)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^src/RacingGame\.Physics\.Headless/Bench/'
+    return [bool]@($files | Where-Object { $_ -match $pattern })
 }
 
 # Tests Godot en parallele : une tache par test, ses modes s'enchainent dans le meme AppData.
@@ -126,7 +149,7 @@ function Start-GodotJobMode {
     $Job.Mode = $mode
     $userData = Join-Path $Job.AppData 'RacingGame/godot'
     $Job.Log = Join-Path $Job.AppData ($mode.TrimStart('-') + '.log')
-    $arguments = @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '3600',
+    $arguments = @('--headless', '--path', $clientProject, '--max-fps', '60', '--quit-after', '3600',
         '--log-file', $Job.Log, '--script', (Join-Path (Join-Path $PSScriptRoot 'godot') $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
     $out = Join-Path $Job.AppData ($mode.TrimStart('-'))
     $env:APPDATA = $Job.AppData
@@ -195,7 +218,7 @@ if ($runGodot) {
     }
 }
 
-$client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
+$clientProject = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 # Donnees communes : lues ici directement (les jonctions du projet Godot n'existent qu'apres link-content.ps1).
 $contentRoot = Join-Path $repository 'content'
 # Mode chantier : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
@@ -217,10 +240,6 @@ $callerOnly = $env:RG_ONLY
 if ($callerOnly) { Write-Host "RG_ONLY=`"$callerOnly`" ignore pour la validation complete." }
 $env:RG_ONLY = $null
 $env:RG_LIST = $null
-# Exclus des lots par RG_SKIP (fragments ASCII : ce fichier n'a pas de BOM) ; chacun s'affiche « SKIP ». IA : chrono optimal d'Imola, ~60 s.
-$quickSkip = 'apprentissage en boucle'
-$callerSkip = $env:RG_SKIP
-
 $totalWatch = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $repository
 try {
@@ -263,62 +282,11 @@ try {
     $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
         '--vehicles', (Join-Path $contentRoot 'vehicles'))
 
-    $null = Invoke-Step 'headless lots' {
-        # Each run is split into shards (RG_SHARD=i/n): separate processes started together, logs printed in order at the end.
-        # RG_SKIP : controles trop longs pour la passe rapide ($quickSkip), gardes par la suite headless complete (dotnet run, fin de plan).
-        # Controles longs (70 a 90 s chacun) : un processus chacun (RG_ONLY), exclus des lots de la suite, qu'ils allongeaient
-        # au hasard de la repartition modulo (lots de 180 s contre 60 s). Fragments ASCII uniques (RG_LIST=1 pour verifier).
-        $heavyChecks = @('identiques au bit', 'IA mouill', 'gt3_cup : wet', 'pneus pluie : compos')
-        $runs = @(@{ Name = 'suite'; Arguments = $scenarios; Shards = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount - 2, 8))
-            Skip = (@($quickSkip) + $heavyChecks) -join '|' })
-        for ($h = 0; $h -lt $heavyChecks.Count; $h++) {
-            $runs += @{ Name = "long$($h + 1)"; Arguments = $scenarios; Shards = 1; Only = $heavyChecks[$h]; Skip = $quickSkip }
-        }
-        # Shipped stages, then the test-only stages kept with the headless project (three checks each).
-        @((Join-Path $contentRoot 'stages'), (Join-Path $repository "$headlessProject/fixtures/stages")) |
-            Where-Object { Test-Path -LiteralPath $_ -PathType Container } |
-            ForEach-Object { Get-ChildItem -Directory -LiteralPath $_ } | ForEach-Object {
-            if (Test-Path -LiteralPath (Join-Path $_.FullName 'stage.json') -PathType Leaf) {
-                $runs += @{ Name = $_.Name; Arguments = $scenarios + @('--stage', $_.Name); Shards = 3; Skip = $quickSkip }
-            }
-        }
-        $shardDirectory = (New-Item -ItemType Directory -Path "artifacts/verification/headless-$([guid]::NewGuid())" -Force).FullName
-        $previousShard = $env:RG_SHARD
-        $shards = foreach ($run in $runs) {
-            for ($i = 0; $i -lt $run.Shards; $i++) {
-                $env:RG_SHARD = "$i/$($run.Shards)"
-                $env:RG_SKIP = $run.Skip
-                $env:RG_ONLY = $run.Only
-                $log = Join-Path $shardDirectory "$($run.Name)-$i"
-                $process = Start-Process dotnet -NoNewWindow -PassThru -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" `
-                    -ArgumentList ($run.Arguments | ForEach-Object { '"' + $_ + '"' })
-                $null = $process.Handle # keeps ExitCode readable once the process has ended
-                [pscustomobject]@{ Process = $process; Log = $log; Label = "$($run.Name) $($i + 1)/$($run.Shards)" }
-            }
-        }
-        $env:RG_SHARD = $previousShard
-        $env:RG_SKIP = $callerSkip
-        $env:RG_ONLY = $null
-        $failedShards = @()
-        foreach ($shard in $shards) {
-            $shard.Process.WaitForExit()
-            Get-Content -LiteralPath "$($shard.Log).out", "$($shard.Log).err" -Encoding UTF8 | ForEach-Object { Write-Host $_ }
-            if ($shard.Process.ExitCode -ne 0) { $failedShards += "$($shard.Label) (code $($shard.Process.ExitCode))" }
-        }
-        if ($failedShards) { throw "Echec des scenarios : $($failedShards -join ', '). Journaux : $shardDirectory" }
-    }
-
-    $null = Invoke-Step 'headless isoles' {
-        # Controles de duree (RunIsolated) : sautes par les lots ci-dessus, mesurees ici seules, sans autre processus de validation.
-        $expectedIsolated = 9 # eau (Step), plats de pneu, retard des axes (boucle pilote : image, puis canal rapide), deux cadences FFB temps reel et trois mesures d'allocation et de pire cas ; a mettre a jour a chaque RunIsolated ajoute dans Program.cs
-        $previousOnly = $env:RG_ONLY
-        $env:RG_ONLY = 'hors lot parallel'
-        try {
-            $isolated = @(& dotnet @scenarios | ForEach-Object { Write-Host $_; $_ })
-            if ($LASTEXITCODE -ne 0) { throw "Echec des controles de duree isoles (code $LASTEXITCODE)" }
-            $isolatedPassed = @($isolated | Select-String -SimpleMatch 'PASS').Count
-            if ($isolatedPassed -lt $expectedIsolated) { throw "Controles de duree isoles executes : $isolatedPassed sur $expectedIsolated attendus (filtre RG_ONLY obsolete ?)" }
-        } finally { $env:RG_ONLY = $previousOnly }
+    # Une commande : le lanceur parallelise (un processus par controle) et couvre tous les circuits. RG_SKIP de l'appelant transmis.
+    $null = Invoke-Step 'headless suite' { Invoke-Headless $scenarios }
+    # Banc apres la suite, rien d'autre en parallele.
+    if ($Bench -or (Test-BenchDiff)) {
+        $null = Invoke-Step 'headless banc' { Invoke-Headless ($scenarios + '--bench') -Advisory:(-not $Bench) }
     }
 
     if ($runUnreal) {
@@ -354,7 +322,7 @@ try {
     if ($ImportAssets) {
         Measure-Step 'godot import' {
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'import')).FullName
-            Invoke-Checked $godot @('--headless', '--path', $client, '--log-file', (Join-Path $runDirectory 'import.log'), '--import')
+            Invoke-Checked $godot @('--headless', '--path', $clientProject, '--log-file', (Join-Path $runDirectory 'import.log'), '--import')
         }
     }
     # Tests Godot : le paquet (sans rendu, hors $sequentialGodot) tourne $godotJobs processus a la fois, avec les trois enregistrements ;
@@ -444,7 +412,7 @@ try {
             $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
             $cliLog = Join-Path $env:APPDATA 'replay-cli.log'
             $pattern = 'Replay playback: 2024_porsche_992_gt3_r on imola_2024'
-            Invoke-Checked $godot @('--headless', '--path', $client, '--max-fps', '60', '--quit-after', '240', '--log-file', $cliLog,
+            Invoke-Checked $godot @('--headless', '--path', $clientProject, '--max-fps', '60', '--quit-after', '240', '--log-file', $cliLog,
                 '--', '--replay', (Join-Path $replayDirectory 'imola-court.rgreplay'))
             # Le journal peut etre cree apres la sortie du processus Godot : attente bornee (60 s), comme Invoke-GodotTest.
             $deadline = [DateTime]::UtcNow.AddSeconds(60)
@@ -468,7 +436,6 @@ finally {
     $env:APPDATA = $previousAppData
     $env:RACINGGAME_USERDATA = $previousUserData
     $env:RG_ONLY = $callerOnly
-    $env:RG_SKIP = $callerSkip
     # Godot de cette passe encore ouverts (fermeture bloquée apres PASS, vu sur rubber-overlay-test) : ils gardent la sortie de
     # l'appelant ouverte. Signales puis arretes ; a corriger a la source si la ligne AVERT revient.
     if ($runDirectory) {

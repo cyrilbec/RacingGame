@@ -32,14 +32,16 @@ try {
     if ($Check) {
         $dll = 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
         if (-not (Test-Path -LiteralPath $dll -PathType Leaf)) { throw "Banc absent : $dll" }
-        $saved = @($env:RG_LIST, $env:RG_ONLY, $env:RG_SHARD)
+        $saved = @($env:RG_LIST, $env:RG_ONLY)
         try {
-            # RunTuned ignore RG_LIST et ne publie aucun libelle : un fragment de repartition sans correspondance l'ecarte (sinon le mode liste l'execute).
-            $env:RG_LIST = '1'; $env:RG_ONLY = $null; $env:RG_SHARD = '999999/1000000'
-            $lines = & dotnet $dll --vehicles 'content/vehicles'
-            if ($LASTEXITCODE -ne 0) { throw "Echec du mode liste ($LASTEXITCODE)" }
+            $env:RG_LIST = '1'; $env:RG_ONLY = $null
+            $lines = @()
+            foreach ($mode in @(@(), @('--bench'))) {
+                $lines += & dotnet $dll --vehicles 'content/vehicles' @mode
+                if ($LASTEXITCODE -ne 0) { throw "Echec du mode liste ($LASTEXITCODE)" }
+            }
         }
-        finally { $env:RG_LIST = $saved[0]; $env:RG_ONLY = $saved[1]; $env:RG_SHARD = $saved[2] }
+        finally { $env:RG_LIST = $saved[0]; $env:RG_ONLY = $saved[1] }
         $labels = @($lines | Where-Object { $_ -like 'LIST  *' } | ForEach-Object { $_.Substring(6) })
         $dead = 0
         foreach ($rule in $rules) {

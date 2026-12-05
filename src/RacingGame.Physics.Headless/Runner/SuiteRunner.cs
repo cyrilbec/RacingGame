@@ -78,7 +78,7 @@ internal static class SuiteRunner
         foreach ((Check check, _) in selected.Where(item => CheckFilter.Excluded(item.Check.Name, skip)))
             Console.WriteLine($"SKIP  {check.Name} (RG_SKIP)");
         selected.RemoveAll(item => CheckFilter.Excluded(item.Check.Name, skip));
-        if (CheckFilter.NoMatchMessage(only, selected.Count, 1) is { } noMatch)
+        if (CheckFilter.NoMatchMessage(only, selected.Count) is { } noMatch)
         {
             Console.WriteLine($"FAIL  {noMatch}");
             return 1;
