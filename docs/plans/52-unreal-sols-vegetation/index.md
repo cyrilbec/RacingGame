@@ -27,12 +27,15 @@ Objectif : donner au décor Unreal des sols à couches qui se mouillent, de l'he
 - Prompt 03 : ARacingVegetation et rg_vegetation_import.py (LOD0 Nanite, PreserveArea, WPO coupé au-delà de 60 m, M_RgBark) ; 3099 arbres, 5 essences, écarts de placement 0,000 cm ; les 15 GLB d'arbres, non versionnés, sont copiés du dépôt principal dans le worktree.
 - Prompt 03 : gpu_ms Sebring sec, Haut, 1280×720 (p02 → p03) : depart 4,26 → 4,42 ; aerien 4,44 → 5,11 ; arbres 4,93 → 5,23 ; arbres-loin 4,79 → 5,13.
 - Prompt 03 : build-materials affiche encore « Failed to compile M_RgMultilayer » (CollectionParameter None) avant une recompilation réussie.
+- Prompt 04 : herbe = acteur RgGrass rempli à l'import, densité 0/0,5/1/1,5 par préréglage ; Sebring jusqu'à environ 404 000 touffes et 1 085 composants, reconstruction au saut de caméra jusqu'à 101 ms CPU (RG_GRASS saut) ; planches tags p52-04-<spéciale> en 1280×720 ; quelques brins débordent sur la bordure béton (rasant Sebring).
+- Prompt 04 : gpu_ms Haut sec : Imola depart 4,60 → 4,74, rasant 4,44 → 4,75, ligne 4,40 → 5,12 ; Sebring rasant 4,64 → 5,86, aerien 5,11 → 6,51, arbres-loin 5,13 → 6,49.
+- Prompt 04 : en commandlet EditorStaticMeshLibrary est sans effet : réglages de la touffe par pipeline Interchange ; configure_stage_mesh (antérieur) l'utilise, à vérifier ; pas de dégâts d'herbe comme dans Godot.
 
 ## Prompts
 
 - [Prompt 01 — Humidité globale du sol](prompt-01.md) — Fait
 - [Prompt 02 — Maîtres de sol et re-parentage](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Arbres de Sebring](prompt-03.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 04 — Herbe en brins](prompt-04.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 04 — Herbe en brins](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Coût et préréglages](prompt-05.md) — À faire — dépend de 03, 04
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 05
