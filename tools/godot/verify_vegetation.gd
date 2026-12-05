@@ -11,6 +11,25 @@ const DEFAULT_STAGE := "sebring"
 func _initialize() -> void:
 	call_deferred("verify")
 
+# Bibliotheque commune (res://vegetation -> content/vegetation) : chaque essence des arbres est dans species.json,
+# et chaque texture d'essence est importee avec mipmaps (sans quoi les arbres lointains scintillent).
+func check_library(trees: Array) -> String:
+	var registry = JSON.parse_string(FileAccess.get_file_as_string("res://vegetation/species.json"))
+	if typeof(registry) != TYPE_DICTIONARY:
+		return "res://vegetation/species.json est illisible."
+	var known := {}
+	for entry in registry["species"]:
+		known[entry["id"]] = true
+	for tree in trees:
+		if not known.has(tree["species"]):
+			return "Essence %s absente de species.json." % tree["species"]
+	for id in known:
+		var folder := "res://vegetation/%s" % id
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".png.import") and FileAccess.get_file_as_string("%s/%s" % [folder, file]).contains("mipmaps/generate=false"):
+				return "%s/%s : mipmaps/generate=false (lancer build-vegetation.ps1 ou passer a true)." % [folder, file]
+	return ""
+
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
 	var stage_id := DEFAULT_STAGE
@@ -25,6 +44,10 @@ func verify() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/vegetation.json" % stage_id))
 	if typeof(data) != TYPE_DICTIONARY:
 		fail("vegetation.json est illisible.")
+		return
+	var library_error := check_library(data["trees"])
+	if library_error != "":
+		fail(library_error)
 		return
 	var error := Verify.start(root, {"session.stage": stage_id})
 	if error != "":

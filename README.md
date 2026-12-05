@@ -107,7 +107,7 @@ Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nu
 | Emplacement | Rôle |
 |---|---|
 | `RacingGame.sln` | Solution de développement de tous les projets. |
-| `content/` | Données communes du jeu, hors de tout projet de client : [véhicules](content/vehicles/README.md), [circuits](content/stages/README.md), [surfaces](content/surfaces/README.md). |
+| `content/` | Données communes du jeu, hors de tout projet de client : [véhicules](content/vehicles/README.md), [circuits](content/stages/README.md), [surfaces](content/surfaces/README.md), [végétation](content/vegetation/README.md). |
 | `src/RacingGame.*` | Cœur sans moteur de rendu : `Physics`, `Session`, `AI`, `ForceFeedback`, `Controls`, `Controls.DirectInput`, `Audio`, `Audio.Fmod`, `Frontend`, façade `Host`. Rôle et dépendances de chacun : [modules](docs/ARCHITECTURE.md#modules). |
 | `src/RacingGame.Host.Native/` | DLL NativeAOT et API C de l’hôte pour un client non .NET. |
 | `src/RacingGame.Launcher/` | [Launcher](src/RacingGame.Launcher/README.md) Avalonia : partie, commandes, retour de force. |

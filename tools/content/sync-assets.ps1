@@ -16,13 +16,8 @@ $ErrorActionPreference = 'Stop'
 $root = if ($Target) { (Resolve-Path -LiteralPath $Target).ProviderPath.TrimEnd('\') } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $extensions = '.glb', '.bank', '.hdr'
 $extraFiles = 'fmod\fmod.dll', 'fmod\fmodstudio.dll'
-# Textures d'un circuit importé : règle par chemin (content\stages\<piste>\materials\*), pas par extension.
-$stageTextures = '^content\\stages\\[^\\]+\\materials\\[^\\]+\.(png|jpg)$'
-
-# Anciens chemins du rangement : src\RacingGame.Client\{vehicles,stages,surfaces} -> content\ (le dossier range les garde).
-function ConvertTo-CurrentPath([string]$relative) {
-    return $relative -replace '^src\\RacingGame\.Client\\(vehicles|stages|surfaces)\\', 'content\$1\'
-}
+# Textures d'un circuit importé : règle par chemin (content\stages\<piste>\ et son materials\), pas par extension.
+$stageTextures = '^content\\stages\\[^\\]+\\(materials\\)?[^\\]+\.(png|jpg)$'
 
 function Test-SameContent($a, $b) {
     $ia = Get-Item -LiteralPath $a; $ib = Get-Item -LiteralPath $b
@@ -107,7 +102,7 @@ if (-not (Test-Path -LiteralPath $store)) {
 }
 
 foreach ($kept in Get-ChildItem -LiteralPath $store -Recurse -File) {
-    $relative = ConvertTo-CurrentPath $kept.FullName.Substring($store.Length + 1)
+    $relative = $kept.FullName.Substring($store.Length + 1)
     if (($relative -split '[\\/]')[0] -notin 'src', 'content', 'fmod', 'Godot_exe') { continue }
     $place = Join-Path $root $relative
     if (-not (Test-Path -LiteralPath $place)) {

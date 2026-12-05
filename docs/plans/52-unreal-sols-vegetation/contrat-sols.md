@@ -16,7 +16,7 @@ Classement des matériaux de la spéciale selon les fichiers de `content/stages/
 
 ## Arbres (`import_content.py` et `ARacingVegetation`)
 
-- Import : modèles d'arbres produits par `tools/content/blender/vegetation/` (chemins lus dans `vegetation.json` → `library`), importés en maillages Nanite (LOD0 seul, feuillage masqué), dossier `/Game/Imported/Stages/<id>/Vegetation/`.
+- Import : modèles d'arbres produits par `tools/content/blender/vegetation/` dans `content/vegetation/<species>/<species>_v<variant>.glb` (essences : `content/vegetation/species.json`), importés en maillages Nanite (LOD0 seul, feuillage masqué), dossier `/Game/Imported/Stages/<id>/Vegetation/`.
 - Placement à l'import : un `HierarchicalInstancedStaticMeshComponent` par essence et variante, dans un acteur `RgVegetation` de la carte ; transformée par arbre : position glTF (x, y, z) m → Unreal `100·(−z, x, y)` cm, lacet `yawDeg` (sens à vérifier sur la planche aérienne), échelle `heightM / hauteur du modèle`.
 - Journal `RG_IMPORT vegetation arbres=<n> essences=<n>` ; Sebring : `arbres=3099`.
 
