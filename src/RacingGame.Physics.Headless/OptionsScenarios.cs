@@ -219,6 +219,37 @@ internal static class OptionsScenarios
         Require(args == "-game -session=\"C:/Mes Données/session-request.json\" -link=\"RacingGame.Link.1.1\"", "-session et -link entre guillemets : " + args);
     }
 
+    /// <summary>Réglages du launcher, communs à tous les worktrees : un autre dépôt ou un chemin disparu reprend les défauts du dépôt courant.</summary>
+    public static void ReglagesLauncher()
+    {
+        using Scope scope = new();
+        string Repository(string name)
+        {
+            string root = scope.Sub(name);
+            File.WriteAllText(Path.Combine(root, "RacingGame.sln"), "");
+            scope.Sub(Path.Combine(name, "content"));
+            File.WriteAllText(Path.Combine(root, "client.uproject"), "");
+            return root;
+        }
+        EngineLaunchSettings In(string root, string editor, string options = "") => new(HostEngine.Unreal, editor,
+            "\"" + Path.Combine(root, "client.uproject") + "\" -game -session={session}" + options, Path.Combine(root, "content"));
+        string current = Repository("courant"), other = Repository("autre");
+        string editor = Path.Combine(scope.Root, "editeur.exe"), found = Path.Combine(scope.Root, "trouve.exe");
+        File.WriteAllText(editor, "");
+        File.WriteAllText(found, "");
+        EngineLaunchSettings defaults = In(current, found), expected = defaults with { ExecutablePath = editor };
+        EngineLaunchSettings Reconcile(EngineLaunchSettings stored) => EngineLaunch.Reconcile(stored, defaults, current);
+        Require(Reconcile(In(other, editor)) == expected, "autre dépôt : défauts du dépôt courant, exécutable gardé");
+        Require(Reconcile(In(Path.Combine(current, "ancien"), editor)) == expected, "chemins disparus : défauts");
+        Require(Reconcile(In(current, editor) with { ContentDirectory = Path.Combine(current, "src", "absent") }) == expected, "contenu disparu : défauts");
+        EngineLaunchSettings custom = In(current, editor, " -windowed");
+        Require(Reconcile(custom) == custom, "réglages du dépôt courant : inchangés");
+        EngineLaunchSettings outside = custom with { ContentDirectory = scope.Sub("contenu-externe") };
+        Require(Reconcile(outside) == outside, "contenu hors de tout dépôt : gardé");
+        Require(Reconcile(custom with { ExecutablePath = Path.Combine(scope.Root, "parti.exe") }).ExecutablePath == found, "exécutable disparu : celui des défauts");
+        Require(EngineLaunch.Reconcile(In(other, editor), defaults, null) == In(other, editor), "hors dépôt (jeu livré) : inchangé");
+    }
+
     public static void PartieLancee()
     {
         using Scope scope = new();

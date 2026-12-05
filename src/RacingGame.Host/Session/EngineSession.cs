@@ -49,6 +49,29 @@ public static class EngineLaunch
         return null;
     }
 
+    /// <summary>Réglages enregistrés (communs à tous les worktrees) ramenés au dépôt d'où le launcher tourne : arguments ou contenu
+    /// qui visent un autre dépôt ou un chemin disparu reprennent les défauts ; l'exécutable est gardé tant qu'il existe.
+    /// Hors dépôt (<paramref name="repositoryRoot"/> null) : inchangés.</summary>
+    public static EngineLaunchSettings Reconcile(EngineLaunchSettings stored, EngineLaunchSettings defaults, string? repositoryRoot)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(defaults);
+        if (repositoryRoot is null) return stored;
+        string current = Path.GetFullPath(repositoryRoot);
+        bool Stale(string path)
+        {
+            if (!Path.IsPathRooted(path)) return false;
+            if (!File.Exists(path) && !Directory.Exists(path)) return true;
+            string? other = FindRepositoryRoot(path);
+            return other is not null && !string.Equals(Path.GetFullPath(other), current, StringComparison.OrdinalIgnoreCase);
+        }
+        string executable = File.Exists(stored.ExecutablePath) ? stored.ExecutablePath : defaults.ExecutablePath;
+        // Les chemins des arguments sont les segments entre guillemets.
+        bool stale = stored.Arguments.Length == 0 || Stale(stored.ContentDirectory)
+            || stored.Arguments.Split('"').Where((_, i) => i % 2 == 1).Any(Stale);
+        return (stale ? defaults : stored) with { ExecutablePath = executable };
+    }
+
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c>.</summary>
     public static string? FindRepositoryRoot(string startDirectory)
     {

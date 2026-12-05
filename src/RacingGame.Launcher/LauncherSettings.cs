@@ -24,9 +24,9 @@ public sealed class LauncherSettings
         {
             settings = new();
         }
-        if (!settings.Engines.ContainsKey(HostEngine.Godot)) settings.Engines[HostEngine.Godot] = DevelopmentGodot();
-        if (!settings.Engines.TryGetValue(HostEngine.Unreal, out EngineLaunchSettings? unreal) || unreal.ExecutablePath.Length == 0)
-            settings.Engines[HostEngine.Unreal] = DevelopmentUnreal();
+        string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
+        settings.Restore(HostEngine.Godot, DevelopmentGodot(root), root);
+        settings.Restore(HostEngine.Unreal, DevelopmentUnreal(root), root);
         return settings;
     }
 
@@ -39,10 +39,12 @@ public sealed class LauncherSettings
     public EngineLaunchSettings For(HostEngine engine) =>
         Engines.TryGetValue(engine, out EngineLaunchSettings? s) ? s : new EngineLaunchSettings(engine, "", "", "");
 
+    private void Restore(HostEngine engine, EngineLaunchSettings defaults, string? root) =>
+        Engines[engine] = Engines.TryGetValue(engine, out EngineLaunchSettings? stored) ? EngineLaunch.Reconcile(stored, defaults, root) : defaults;
+
     /// <summary>Défauts de développement ; racine introuvable : champs vides.</summary>
-    private static EngineLaunchSettings DevelopmentGodot()
+    private static EngineLaunchSettings DevelopmentGodot(string? root)
     {
-        string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
         if (root is null) return new EngineLaunchSettings(HostEngine.Godot, "", "", "");
         string client = Path.Combine(root, "src", "clients", "RacingGame.Client.Godot");
         return new EngineLaunchSettings(HostEngine.Godot,
@@ -50,13 +52,11 @@ public sealed class LauncherSettings
             "--path \"" + client + "\" --fullscreen -- --session {session} --link {link}", Path.Combine(root, "content"));
     }
 
-    /// <summary>Défaut de développement du moteur Unreal ; éditeur ou racine introuvable : champs vides.</summary>
-    private static EngineLaunchSettings DevelopmentUnreal()
+    /// <summary>Défaut de développement du moteur Unreal ; racine introuvable : champs vides ; éditeur introuvable : exécutable vide.</summary>
+    private static EngineLaunchSettings DevelopmentUnreal(string? root)
     {
-        string? editor = EngineLaunch.FindUnrealEditor();
-        string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
-        if (editor is null || root is null) return new EngineLaunchSettings(HostEngine.Unreal, "", "", "");
-        return new EngineLaunchSettings(HostEngine.Unreal, editor,
+        if (root is null) return new EngineLaunchSettings(HostEngine.Unreal, "", "", "");
+        return new EngineLaunchSettings(HostEngine.Unreal, EngineLaunch.FindUnrealEditor() ?? "",
             "\"" + Path.Combine(root, "src", "clients", "RacingGame.Client.Unreal", "RacingGame.uproject") + "\" -game -session={session} -link={link}",
             Path.Combine(root, "content"));
     }
