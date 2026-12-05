@@ -50,6 +50,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 21 : vague 1 intégrée (0a2afeca) ; +304 120 triangles de vibreurs, −4 416 870 (palmiers, mobilier, pneus) ; 23 517 instances de bord, 670 palmiers 3D, 323 rubans, 11 passages.
 - Prompt 21 : préparer un worktree = `build-trackside-library.ps1`, chaîne, import Godot (un plantage au premier essai), lanceur de bibliothèque à nouveau, import ; `.import`/`.uid` hors vague 1 non commités.
 - Prompt 21 : échecs connus non corrigés : `json` sur `stage:daytona` (aucun diff Daytona/Physics/Session), architecture « taille des fichiers », végétation Sebring (GLB absents du worktree).
+- Prompt 16 : `dressing.json` = 3 823 instances dont 3 407 personnages (tous à 30 m ou plus de l'axe), 99 drapeaux animés, 25 matériaux en `vehicule` ; zone `rows` ; coût à mesurer au prompt 18 (réglage par `keep`).
+- Prompt 16 : porte des 30 m : rangs avant des tribunes vides, `GrandstandsB2` b1_001 et b7_001 sans public (stations 2889 à 3136), à juger en jeu ; `verify_trackside.gd`, drapeaux et véhicules à vérifier en Godot.
 
 ## Prompts
 
@@ -67,6 +69,6 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 17 — Passages sous les ponts](prompt-17.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 21 — Intégration de la vague 1](prompt-21.md) — Fait — dépend de 03, 05, 06, 07, 08, 09, 10, 11, 13, 14, 17
 - [Prompt 15 — Horizon et massifs](prompt-15.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
-- [Prompt 16 — Tribunes, public et paddock](prompt-16.md) — À faire — dépend de 21 — vague 2, parallélisable, attend le plan 60
+- [Prompt 16 — Tribunes, public et paddock](prompt-16.md) — Fait — dépend de 21 — vague 2, parallélisable, attend le plan 60
 - [Prompt 18 — Preuves et performance](prompt-18.md) — À faire — dépend de 21
 - [Prompt 20 — Finalisation et essai en jeu](prompt-20.md) — À faire — dépend de 18 — essai en jeu
