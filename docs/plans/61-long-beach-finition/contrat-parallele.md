@@ -4,7 +4,7 @@ Un seul worktree, `../RacingGame-long-beach-finition`. La vague 1 (prompts 03, 0
 
 ## Vague 1 : interdits
 
-Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; `dotnet` (sauf prompt 09) ; README partagés. Tout cela revient aux prompts 21, 18 et 20. Un contrôle impossible sans eux est reporté, pas contourné.
+Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; `dotnet` et Godot ne sont pas lancés en parallèle (un processus à la fois, enchaînés par les sous-agents, sauf prompt 09) ; README partagés. Les chaînes et imports restent aux prompts 21, 18 et 20. Un contrôle impossible sans eux est reporté, pas contourné.
 
 ## Fichiers propres (un seul écrivain)
 
