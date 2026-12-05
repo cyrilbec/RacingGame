@@ -24,17 +24,31 @@ Sans `--vehicles`, le dossier des packages est `vehicles` à côté du binaire s
 - **`--check-vehicle <id>`** : validation du package puis fonctions présentes ou absentes. Les marqueurs de `model.tscn` (`DriverEye`, `SteeringWheel`, `WiperPivot`, `Keychain`, phares, feux, `Wheel*`) sont relevés par `\[node name="(\w+)"`. Code non nul si le package est invalide.
 - **`--stage <id>`** : ne lance que les contrôles propres au circuit : franchissements chronométrés et rejeu avec un solveur de test ; pour `imola_2024`, aussi la carte de gomme, `ImolaScenarios` (chemins, vibreurs, stands, tour à 400 Hz), les trois contrôles d’IA, la fiche cible et les vibreurs de l’habitacle et du support capot. `tools/verify.ps1` lance un processus de ce type par circuit.
 - **`--chassis metrics|queries|cpu`** : mesures de caisse (`ChassisContactScenarios.Measure`), sans suite. Incompatible avec `--stage`.
-- **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre qui ne retient aucun contrôle affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`, sauf dans un lot `RG_SHARD`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs), contrôlé par `CheckFilterScenarios`). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
-- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, après la répartition `RG_SHARD`, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` (donc `verify-quick.ps1`) exclut ainsi « IA : chrono optimal d’Imola » (~60 s) de ses lots ; la suite headless complète (`dotnet run` sans variable, fin de plan) le garde.
+- **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre qui ne retient aucun contrôle affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs), contrôlé par `CheckFilterScenarios`). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
+- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` transmet cette variable à la suite sans rien exclure d’office : « IA : chrono optimal d’Imola » (~60 s) n’est sauté que si l’appelant le demande.
+
+| Variable | Effet |
+|---|---|
+| `RG_ONLY`, `RG_SKIP` | fragments séparés par une barre verticale ; aucun contrôle retenu = `FAIL` |
+| `RG_LIST=1` | `LIST  <libellé>` par contrôle retenu, rien n’est exécuté |
+| `RG_JOBS` | processus simultanés ; défaut : nombre de processeurs logiques ; `0` = tout dans le processus courant (débogage) ; banc : toujours 1 |
+| `RG_ORDER` | vide = plus longs d’abord (durées de la passe précédente) ; `declaration` ; `reverse` ; `shuffle` ou `shuffle:<graine>` (graine affichée) |
+| `RG_RESULTS` | fichier de résultats ; défaut `<bin>/headless-runs/last.tsv` (`last-bench.tsv` au banc) |
+| `RG_GUARD_SECONDS` | délai de garde par processus, défaut 1 800 s |
+| `RG_CULTURE` | culture imposée au processus (preuve) ; défaut : culture invariante |
+
+Sorties : par contrôle, `<VERDICT> [<s> s] <libellé>[: message]` avec `PASS`, `FAIL`, `ECART` ou `AVERT` (banc seulement) ; en fin, `DUREE`, `Résultats : <chemin>`, la liste des `FAIL` et le total. Code de retour : `0` si aucun `FAIL`, `1` sinon, `2` pour un argument ou un libellé inconnu. Le fichier de résultats (UTF-8 sans BOM) porte une ligne `verdict<TAB>empreinte<TAB>secondes<TAB>libellé` par contrôle, triée par libellé. L’empreinte couvre le verdict, le message et la sortie, hors lignes `~`.
 - **Diagnostic d’un `FAIL`** : chercher le libellé dans `Program.cs`, lire le message et l’assertion. Vérifier véhicule, terrain, commandes et unités avant de toucher au solveur ou à un seuil.
 
-### Lots parallèles et contrôles isolés
+### Lanceur, banc et preuve
 
-`tools/verify.ps1` compile et exécute en **Release**, environ 5 fois plus vite qu’en Debug, et répartit les contrôles entre plusieurs processus (jusqu’à 8 pour la suite principale, 3 par circuit, un par contrôle long de 70 à 90 s : « identiques au bit », « IA mouill », « gt3_cup : wet », « pneus pluie : compos »). Les journaux restent dans `artifacts/verification/headless-<guid>/`. `RG_SHARD=i/n` ne lance que les contrôles d’indice i modulo n.
+Un processus par contrôle, `RG_JOBS` processus à la fois ; `tools/verify.ps1` lance cette suite en une seule commande, qui couvre tous les circuits. Un contrôle qui dépasse `RG_GUARD_SECONDS` (1 800 s) sort en `FAIL` et son arbre de processus est tué. Une exception, un processus planté ou sans verdict restent `FAIL`.
 
-**Contrôles de durée isolés** : une mesure de temps ne vaut rien sous la charge des autres processus. Sont sautés dès que `RG_SHARD` répartit la suite, puis lancés seuls par `tools/verify.ps1` avec `RG_ONLY="hors lot parallel"` : coût de `Step` de l’eau (18 µs seul, 26 µs en parallèle, seuil 20 µs), coût des plats à 4 000 Hz (7,2 % pour une limite de 7 %), cadences FFB 1 000/360 Hz et 400/360 Hz (350 à 352 envois/s en parallèle contre 359-360 seuls), retards des axes de `PilotLoopScenarios`, zéro allocation du thread de simulation, du worker FFB et du support de caméra capot avec le pire retard à 1 000 Hz (`RealtimeAllocationScenarios`), fréquences par défaut (physique 1 000 Hz, FFB 360 Hz, `DirectInputRuntimeScenarios`).
+**Banc** (`--bench`, même commande) : un contrôle à la fois, `RG_JOBS` ignoré, rien d'autre sur la machine. Il porte les mesures de temps réel ou de coût : coût de `Step` de l'eau et des plats à 4 000 Hz, cadences FFB, retards des axes, zéro allocation de la boucle, fréquences par défaut. Un seuil non tenu sort en `AVERT` (code 0) ; les autres exceptions restent `FAIL`. Liste des bancs : `RG_LIST=1` avec `--bench` (10 contrôles ; la suite en compte 435). Durées mesurées : suite ~150 s, banc ~70 s. Les verdicts du banc dépendent de la machine ; un `AVERT` de cadence se confirme au repos.
 
-- **Durée** : chaque ligne `PASS`/`FAIL` affiche entre crochets la durée du contrôle.
+Preuve de déterminisme et empreintes entre processus, ordres, cultures : section « Déterminisme et preuve » ci-dessus, `tools/headless-proof.ps1` et `tools/compare-headless.ps1`.
+
+**Durée** : chaque ligne `PASS`/`FAIL` affiche entre crochets la durée du contrôle.
 
 ### Outils hors suite
 
@@ -251,7 +265,7 @@ Même commit et même `dotnet --version`. Sur la machine A, `./tools/headless-pr
 
 - **Manœuvres** : départ et passages (16 s), rétrogradage et ABS (15 s), antipatinage (12 s), virage à la limite (22 s), aéro à haute vitesse (28 s), limiteur de stand à 80 km/h (12 s), consommation (40 s), barrière à 45 m (8 s), calage (9 s), `choc-frontal-degats` (60 km/h sur une barrière à 4 m, 4 s).
 - **Octets alloués** : une seconde passe mesure les octets après 400 pas ; échec au-delà de la référence (0 aujourd’hui).
-- **Commandes** : `RG_ONLY="Empreinte"`. `--update-fingerprints` réécrit `fingerprints/solver.json` : réservé aux changements de comportement voulus, jamais à une refactorisation ; ne pas le combiner avec `RG_SHARD`.
+- **Commandes** : `RG_ONLY="Empreinte"`. `--update-fingerprints` réécrit `fingerprints/solver.json` : réservé aux changements de comportement voulus, jamais à une refactorisation .
 - **Révision** : `solverRevision` (schéma 2) doit égaler `SolverRevision.Current` ; une empreinte qui change sans incrément échoue.
 - **Limite** : l’empreinte dépend du runtime .NET et du processeur ; comparer sur la même machine avec `git stash`.
 
