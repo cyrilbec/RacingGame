@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 4;
+    internal const int ApiVersionValue = 5;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -368,6 +368,24 @@ internal static unsafe class Exports
             NativeHost host = Resolve(handle);
             if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
             *output = host.VehicleVisual(vehicle);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_anchors", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetAnchors(nint handle, RgCameraAnchors* anchors)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (anchors == null) return ExportErrors.Fail(ExportErrors.Argument, "ancrages nuls.");
+            if (anchors->StructSize != (uint)sizeof(RgCameraAnchors))
+                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {anchors->StructSize} (attendu {sizeof(RgCameraAnchors)}).");
+            host.Host.Commands.SetAnchors(anchors->ToCommand());
             return ExportErrors.Ok;
         }
         catch (Exception e)

@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 4
+#define RG_API_VERSION 5
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -231,6 +231,30 @@ _Static_assert(sizeof(rg_vehicle_visual_info) == 296, "rg_vehicle_visual_info");
 #  endif
 #endif
 
+#define RG_ANCHOR_INTERIOR      1  /* interior lu : le vehicule a un habitacle (vue interieure dans le cycle) */
+#define RG_ANCHOR_SIDE_MIRRORS  2  /* side_mirror_left et side_mirror_right lus (les deux ou aucun) */
+
+/* Ancrages de camera lus par le client sur son modele (= AnchorsCommand de l'hote).
+   Repere ISO 8855 de la caisse (x avant, y gauche, z haut), metres, radians ; pas le repere du moteur. */
+typedef struct rg_camera_anchors {
+    uint32_t struct_size;            /* sizeof(rg_camera_anchors) = 88, a remplir par l'appelant ; autre valeur -> RG_E_ARGUMENT */
+    uint32_t flags;                  /* RG_ANCHOR_* ; champ sans drapeau ignore ; drapeau inconnu -> RG_E_ARGUMENT */
+    rg_vec3 hood;                    /* oeil de la vue capot */
+    rg_vec3 interior;                /* oeil du pilote (marqueur DriverEye) */
+    rg_vec3 rear;                    /* camera arriere (regard en arriere) */
+    rg_vec3 side_mirror_left, side_mirror_right;   /* centres des retroviseurs de portiere */
+    rg_vec3 head_offset;             /* deplacement de la tete du pilote */
+    float head_pitch_down_rad, head_roll_left_rad;
+} rg_camera_anchors;
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_camera_anchors) == 88, "rg_camera_anchors");
+#  else
+_Static_assert(sizeof(rg_camera_anchors) == 88, "rg_camera_anchors");
+#  endif
+#endif
+
 RG_API int32_t rg_host_tick(rg_host* h, double real_dt, rg_frame_view* view);
 RG_API int32_t rg_host_notify_key(rg_host* h, int32_t key_code);
 RG_API int32_t rg_host_set_focused(rg_host* h, int32_t focused);
@@ -258,6 +282,9 @@ RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capac
 /* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).
    Meme pointeur a chaque appel, valable jusqu'a rg_host_destroy. Hors bornes : RG_E_ARGUMENT. */
 RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehicle_visual_info** out);
+/* Ancrages de camera du joueur, pris en compte a l'image suivante ; a rappeler quand ils changent (centre de masse, tete).
+   Valeur non finie parmi les champs lus : RG_E_ARGUMENT, ancrages inchanges. Sans appel : capot et arriere par defaut, pas d'habitacle. */
+RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus

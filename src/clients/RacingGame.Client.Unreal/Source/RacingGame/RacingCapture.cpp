@@ -110,6 +110,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 			if (O->TryGetNumberField(TEXT("height"), D)) View.Height = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("lookAhead"), D)) View.LookAhead = static_cast<float>(D);
 			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
+			O->TryGetBoolField(TEXT("cockpit"), View.bCockpit);
 			const TSharedPtr<FJsonObject>* Car = nullptr;
 			if (O->TryGetObjectField(TEXT("car"), Car) && Car->IsValid())
 			{
@@ -182,6 +183,11 @@ bool ARacingCaptureDirector::PoseView(const FView& View)
 	ARacingCarPawn* Pawn = FindPawn();
 	const rg_session_info* Info = Host ? Host->GetSessionInfo() : nullptr;
 	if (!Host || !Pawn || !Info) { Fail(TEXT("hote ou voiture absents")); return false; }
+	if (View.bCockpit)
+	{
+		Pawn->ClearCameraOverride();
+		return true;
+	}
 	if (View.bCar)
 	{
 		const FVector Forward = FVector(Pawn->GetActorForwardVector().X, Pawn->GetActorForwardVector().Y, 0.0).GetSafeNormal();
@@ -255,9 +261,33 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 	case EStage::Pose:
 		if (ViewIndex >= Views.Num()) { Finish(); break; }
 		if (!PoseView(Views[ViewIndex])) { ++ViewIndex; break; }
-		Counter = 0; Samples = 0; GpuSum = 0.0; ImageSum = 0.0;
-		Stage = EStage::Wait;
+		Counter = 0; Samples = 0; GpuSum = 0.0; ImageSum = 0.0; CockpitTries = 0;
+		Stage = Views[ViewIndex].bCockpit ? EStage::Cockpit : EStage::Wait;
 		break;
+	case EStage::Cockpit:
+	{
+		// « Vue suivante » (HostAction 1) jusqu'à la vue intérieure, comme la touche caméra du joueur.
+		URacingHostSubsystem* Host = GetHostSubsystem();
+		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
+		if (Last && Last->camera.view_index == 2 && Last->camera.free_active == 0)
+		{
+			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s vue interieure champ=%.1f deg position=(%.0f, %.0f, %.0f)"), *Views[ViewIndex].Name,
+				Last->camera.fov_degrees, Last->camera.pose.position.x, Last->camera.pose.position.y, Last->camera.pose.position.z);
+			Counter = 0;
+			Stage = EStage::Wait;
+		}
+		else if (++Counter % 15 == 0)
+		{
+			if (!Host || ++CockpitTries > 4)
+			{
+				Fail(TEXT("vue interieure non atteinte"));
+				++ViewIndex;
+				Stage = EStage::Pose;
+			}
+			else Host->SendAction(1);
+		}
+		break;
+	}
 	case EStage::Wait:
 		++Counter;
 		if (Counter > ViewFrames - GpuFrames)

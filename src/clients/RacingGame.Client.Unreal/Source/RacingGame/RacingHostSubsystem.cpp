@@ -336,6 +336,31 @@ void URacingHostSubsystem::NotifyPointer(int32 Kind, float X, float Y)
 	if (Host && bStarted && Api.NotifyPointer) Api.NotifyPointer(Host, Kind, X, Y);
 }
 
+bool URacingHostSubsystem::SendAction(int32 Action)
+{
+	if (!Host || !Api.SendAction) return false;
+	const int32 Rc = Api.SendAction(Host, Action);
+	if (Rc < 0) UE_LOG(LogRacingHost, Error, TEXT("rg_host_send_action (%d) a echoue (%d) : %s"), Action, Rc, *Api.GetLastError());
+	return Rc >= 0;
+}
+
+bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
+{
+	if (!Host || !Api.SetAnchors) return false;
+	const int32 Rc = Api.SetAnchors(Host, &Anchors);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_anchors a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
 FString URacingHostSubsystem::GetNotice() const
 {
 	return FPlatformTime::Seconds() < NoticeUntilSeconds ? Notice : FString();

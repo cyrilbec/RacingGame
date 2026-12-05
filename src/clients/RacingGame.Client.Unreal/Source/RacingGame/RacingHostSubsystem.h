@@ -26,6 +26,10 @@ public:
 	void NotifyKey(int32 KeyCode);
 	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */
 	void NotifyPointer(int32 Kind, float X, float Y);
+	/** Action de l'hôte (HostAction : 1 = vue suivante...). Faux sans hôte ou sur erreur. */
+	bool SendAction(int32 Action);
+	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
+	bool SetAnchors(const rg_camera_anchors& Anchors);
 	/** Dernière image publiée (pause_state, resume_countdown) ; nullptr avant le premier tick. */
 	const rg_frame_view* GetLastView() const { return bHasView ? View.Get() : nullptr; }
 	/** Notice de l'hôte, gardée 2 s ; vide ensuite. */

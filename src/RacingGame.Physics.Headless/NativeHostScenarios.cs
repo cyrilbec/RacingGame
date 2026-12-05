@@ -222,7 +222,7 @@ internal static unsafe partial class NativeHostScenarios
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void LogCallback(int level, byte* message, nint user) => Interlocked.Increment(ref _logLines);
 
-    /// <summary>API C (version 4) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
+    /// <summary>API C (version 5) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
     public static void VerifyApi()
     {
         var apiVersion = (delegate* unmanaged[Cdecl]<int>)&Exports.ApiVersion;
@@ -236,8 +236,8 @@ internal static unsafe partial class NativeHostScenarios
         var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
         var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
 
-        Require(apiVersion() == 4, $"rg_api_version {apiVersion()} (attendu 4)");
-        RequireTwentyTwoExports();
+        Require(apiVersion() == 5, $"rg_api_version {apiVersion()} (attendu 5)");
+        RequireExports();
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");
 
         string clientRoot = GameHostScenarios.FindClientRoot();

@@ -46,6 +46,10 @@ public:
 	void SetSurfaceOverrides(float DiscTempC, float Dirt);
 
 	bool IsBuilt() const { return bBuilt; }
+	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
+	bool HasInterior() const { return bHasEye; }
+	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
+	const rg_camera_anchors& GetAnchors() const { return Anchors; }
 	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
 	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
@@ -57,6 +61,8 @@ public:
 private:
 	void ApplyCamera(const FVector& Location, const FQuat& Rotation, float VerticalFovDeg);
 	void ApplyLayout(const FVector& CenterOfMassM);
+	/** Ancrages de VehicleView (Godot) recalculés pour la pose courante du modèle ; transmis à l'hôte au tick suivant. */
+	void UpdateAnchors();
 	void OnApplicationActivation(const bool bActive);
 	/** Remplace les matériaux à maître de voiture (M_RgCar*) par des instances dynamiques ; un disque par roue. */
 	void CreateSurfaceMaterials();
@@ -98,6 +104,15 @@ private:
 	FVector CenterOfMassM = FVector::ZeroVector;
 	FVector WheelRestCm[4];
 	float SpinRad[4] = { 0, 0, 0, 0 };
+
+	// Ancrages, repère du modèle importé (cm, avant l'échelle de ApplyLayout) : œil, carrosserie sans roues, rétroviseurs (G, D).
+	FVector EyeModelCm = FVector::ZeroVector;
+	FBox BodyBoxModelCm = FBox(ForceInit);
+	FVector MirrorModelCm[2] = { FVector::ZeroVector, FVector::ZeroVector };
+	bool bHasEye = false;
+	bool bHasMirrors = false;
+	rg_camera_anchors Anchors = {};
+	bool bAnchorsDirty = false;
 
 	float SpeedKmh = 0.f;
 	int64 LastTick = 0;

@@ -270,6 +270,8 @@ def build_glass(m, s, emissive=False):
     """Surface fine translucide : teinte transmise, opacité 0,15 portée à 0,55 par la saleté."""
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT_COLORED_TRANSMITTANCE)
     m.set_editor_property("is_thin_surface", True)
+    # Vitre fine, sans réfraction (comme Godot) : l'IOR tiré de F0 décalerait la scène vue à travers.
+    m.set_editor_property("refraction_method", unreal.RefractionMode.RM_NONE)
     m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     tint = vector(m, "Tint", (0.92, 0.95, 0.95), -900)
     opacity = scalar(m, "Opacity", 0.15, -1100)
@@ -287,7 +289,11 @@ def build_glass(m, s, emissive=False):
     entrees = [("Diffuse Albedo", diffuse, ""), ("F0", f0, ""), ("Roughness", rough, ""), ("Normal", normal, ""), ("SSS MFP", mfp, "MFP")]
     if emissive:
         entrees.append(("Emissive Color", emission(m), ""))
-    front(slab(m, 0, -200, entrees))
+    # Couverture : Substrate ignore l'opacité classique ; sans poids, la vitre couvrait tout et masquait la piste en vue intérieure.
+    weight = rg.add(m, unreal.MaterialExpressionSubstrateWeight, 300, -200)
+    rg.connect(slab(m, 0, -200, entrees), "", weight, "A")
+    rg.connect(cover, "", weight, "Weight")
+    front(weight)
 
 
 MAITRES = (

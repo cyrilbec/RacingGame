@@ -39,6 +39,7 @@ public:
 	int32 (*CopyRoadTexture)(rg_host*, int32, uint8*, int32) = nullptr;
 	int32 (*SkidPoints)(rg_host*, rg_skid_point*, int32) = nullptr;
 	int32 (*VehicleVisual)(rg_host*, int32, const rg_vehicle_visual_info**) = nullptr;
+	int32 (*SetAnchors)(rg_host*, const rg_camera_anchors*) = nullptr;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

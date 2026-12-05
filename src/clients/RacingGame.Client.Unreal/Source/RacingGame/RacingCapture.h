@@ -58,8 +58,10 @@ private:
 		// Vue « car » (champ JSON car) : posee relativement a la voiture.
 		bool bCar = false;
 		float CarYaw = 0.f, CarDistance = 0.f, CarHeight = 0.f, CarPitch = 0.f;
+		// Vue « cockpit » (champ JSON cockpit) : caméra de l'hôte en vue intérieure (view_index 2), sans pose forcée.
+		bool bCockpit = false;
 	};
-	enum class EStage : uint8 { WaitHost, Settle, Pose, Wait, Shot, WaitFile, Done };
+	enum class EStage : uint8 { WaitHost, Settle, Pose, Cockpit, Wait, Shot, WaitFile, Done };
 
 	void Fail(const FString& Why);
 	void Finish();
@@ -85,6 +87,7 @@ private:
 	int32 Counter = 0;
 	int32 ViewIndex = 0;
 	int32 Failures = 0;
+	int32 CockpitTries = 0;
 	int32 Done = 0;
 	double GpuSum = 0.0, ImageSum = 0.0;
 	int32 Samples = 0;

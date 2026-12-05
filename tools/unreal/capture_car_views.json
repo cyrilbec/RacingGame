@@ -19,6 +19,10 @@
     {
       "name": "toit",
       "car": { "yawDeg": 20, "distanceM": 3, "heightM": 3.2, "pitchDeg": -45 }
+    },
+    {
+      "name": "cockpit",
+      "cockpit": true
     }
   ]
 }
