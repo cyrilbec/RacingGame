@@ -37,6 +37,8 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - Prompt 05 : aucune touche d'essuie-glace par défaut (profil clavier sans liaison) ; essai en jeu restant.
 - Prompt 06 : fait (6d886a5) : eau du pare-brise simulée par l'hôte (API C v7, 26 exports, rg_host_set_windscreen et rg_host_windscreen_water ; plan 55 en v8) ; FRacingWindscreen ; -rgwindscreendebug=1 damier, 2 masque ; journal RG_WINDSCREEN.
 - Prompt 06 : écarts : M_RgWindscreen en superposition, cible pente et masque au lieu de la hauteur, reflet de ciel SkyGlint 0,35 absent de Godot ; à l'arrêt le bassin sature à 4096 gouttes et la zone balayée reste vide (simulation partagée, non modifiée).
+- Prompt 07 : fait, sans changement de code ; quatre planches pluie 1536×864, noir <= 0,003 et brule 0 ; gpu_ms depart Bas/Moyen/Haut/Ultra : 1re passe 15,39/28,20/31,58/13,73, 2e passe 3,65/5,69/6,31/74,28.
+- Prompt 07 : mesures non fiables (une instance de Godot tournait pendant le relevé) : à refaire au prompt 08 avant de conclure sur le coût, Ultra surtout.
 
 ## Prompts
 
@@ -46,5 +48,5 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 - [Prompt 04 — Émissions des pneus](prompt-04.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 05 — Balais d'essuie-glace](prompt-05.md) — Fait — essai en jeu
 - [Prompt 06 — Gouttes sur le pare-brise](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Nombres par préréglage et coût](prompt-07.md) — À faire — dépend de 02, 03, 04
+- [Prompt 07 — Nombres par préréglage et coût](prompt-07.md) — Fait — dépend de 02, 03, 04
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 06, 07
