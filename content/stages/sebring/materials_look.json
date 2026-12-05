@@ -3,6 +3,7 @@
   "families": [
     { "family": "pneus", "match": "(?i)^SEBRING_(TYREBARRIERFRONT|TYRESTACKS)_" },
     { "family": "metal", "match": "(?i)^SEBRING_ARMCO(POSTS)?_" },
-    { "family": "beton", "match": "(?i)^(SEBRING_CONCBARRIERS(_ADVERTS)?_|CONCBARRENDS$)" }
+    { "family": "beton", "match": "(?i)^(SEBRING_CONCBARRIERS(_ADVERTS)?_|CONCBARRENDS$)" },
+    { "family": "grillage", "match": "(?i)^(SEBRING_5WIREFENCE_|SEBRING_OUTERFENCE_LOW_|SEBRING_METALBARS_)" }
   ]
 }

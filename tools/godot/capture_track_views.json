@@ -294,6 +294,14 @@
       "gpu": true
     },
     {
+      "name": "grillage",
+      "station": 100,
+      "offset": 2,
+      "height": 1.0,
+      "lookAhead": 70,
+      "pitchDeg": 0
+    },
+    {
       "name": "beton-ligne",
       "station": 0.8,
       "offset": 3,

@@ -72,9 +72,15 @@ internal static partial class StageMaterials
     /// </summary>
     internal static int ApplyFamilies(Node3D visual, string packageDirectory)
     {
-        if (!RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)) return 0;
+        bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies);
+        // Grillages : actifs dès Haut (alpha net à toute distance), les autres familles seulement en Ultra.
+        bool grillage = RenderQualitySettings.Current >= RenderQuality.Haut;
+        if (!all && !grillage) return 0;
         List<(SurfaceFamily Family, System.Text.RegularExpressions.Regex Match)> rules = SurfaceFamilies.Read(packageDirectory);
+        if (!all) rules.RemoveAll(r => r.Family != SurfaceFamily.Grillage);
         if (rules.Count == 0) return 0;
+        Shader fence = GD.Load<Shader>(GrillageShaderPath);
+        Dictionary<Material, ShaderMaterial> fences = [];
         Shader oneSided = GD.Load<Shader>(TrackSurfaceShaderPath), twoSided = GD.Load<Shader>(TrackSurfaceTwoSidedShaderPath);
         Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
         int[] counts = new int[SurfaceFamilies.All.Length];
@@ -84,6 +90,14 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                if (source is BaseMaterial3D fenceSource && SurfaceFamilies.Classify(rules, fenceSource.ResourceName) == SurfaceFamily.Grillage)
+                {
+                    if (!fences.TryGetValue(fenceSource, out ShaderMaterial? fenceMaterial))
+                        fences[fenceSource] = fenceMaterial = GrillageSurface(fence, fenceSource);
+                    instance.SetSurfaceOverrideMaterial(surface, fenceMaterial);
+                    counts[(int)SurfaceFamily.Grillage]++;
+                    continue;
+                }
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
@@ -94,8 +108,25 @@ internal static partial class StageMaterials
             }
         }
         string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]}");
+        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
         return counts.Sum();
+    }
+
+    private const string GrillageShaderPath = "res://Track/Grillage.gdshader";
+
+    private static ShaderMaterial GrillageSurface(Shader shader, BaseMaterial3D original)
+    {
+        ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
+        if (original.AlbedoTexture is { } albedo) material.SetShaderParameter("albedo_tex", albedo);
+        material.SetShaderParameter("albedo_color", original.AlbedoColor);
+        material.SetShaderParameter("uv1_scale", original.Uv1Scale);
+        material.SetShaderParameter("uv1_offset", original.Uv1Offset);
+        material.SetShaderParameter("use_vertex_color", original.VertexColorUseAsAlbedo);
+        material.SetShaderParameter("use_alpha", original.Transparency != BaseMaterial3D.TransparencyEnum.Disabled);
+        material.SetShaderParameter("roughness_value", original.Roughness);
+        material.SetShaderParameter("metallic_value", original.Metallic);
+        material.SetShaderParameter("specular_value", original.MetallicSpecular);
+        return material;
     }
 
     private static ShaderMaterial FamilySurface(Shader shader, BaseMaterial3D original, SurfaceFamilies.Definition family)

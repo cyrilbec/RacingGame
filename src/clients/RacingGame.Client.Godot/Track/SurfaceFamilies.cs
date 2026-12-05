@@ -6,7 +6,7 @@ using FileAccess = global::Godot.FileAccess;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Famille de matériaux hors route. L'entier est la valeur de l'uniforme <c>family</c> de TrackSurface.gdshader.</summary>
-internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2 }
+internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3 }
 
 /// <summary>
 /// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et lecture de <c>stages/&lt;id&gt;/materials_look.json</c>,
@@ -25,7 +25,9 @@ internal static class SurfaceFamilies
     [
         new(SurfaceFamily.Beton, "beton", "res://assets/textures/beton/", "concrete_wall_001", 2.0f, 0.7f, 1.0f, new Vector4(0.95f, 0.35f, 0.55f, 0.95f)),
         new(SurfaceFamily.Metal, "metal", "res://assets/textures/metal/", "painted_metal_shutter", 1.5f, 0.5f, 0.2f, new Vector4(0.75f, 0.3f, 0.35f, 0.75f)),
-        new(SurfaceFamily.Pneus, "pneus", null, null, 0.6f, 0.4f, 0.4f, new Vector4(0.85f, 0f, 0.85f, 0.85f))
+        new(SurfaceFamily.Pneus, "pneus", null, null, 0.6f, 0.4f, 0.4f, new Vector4(0.85f, 0f, 0.85f, 0.85f)),
+        // Grillages : Grillage.gdshader (alpha regonflé par mipmap), pas de texture de détail.
+        new(SurfaceFamily.Grillage, "grillage", null, null, 1.0f, 0f, 0f, new Vector4(0.6f, 0f, 0.6f, 0.6f))
     ];
 
     internal static Definition Of(SurfaceFamily family) => All[(int)family];
