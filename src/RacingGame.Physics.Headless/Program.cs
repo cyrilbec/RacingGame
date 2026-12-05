@@ -397,6 +397,7 @@ Run("natif : balais d'essuie-glace (rg_host_set_wiper_geometry avant le départ,
 Run("natif : pare-brise (rg_host_set_windscreen, gouttes et film publiés sous la pluie, refus)", NativeHostScenarios.VerifyWindscreen);
 Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
+Run("natif : rejeu à pas fixe (Porsche 992 Cup, Imola, 20 s ; deux rejeux à 1/60 s par l'API C, attente 0 puis 50 ms ; mesure tant qu'offline_step n'existe pas)", NativeHostScenarios.VerifyFixedStepReplay);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
