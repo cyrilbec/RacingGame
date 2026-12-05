@@ -21,11 +21,13 @@ Objectif : rendre un rejeu image par image dans Unreal, en qualité cinéma (Lum
 
 ## Acquis
 - Prompt 01 : « natif : rejeu à pas fixe » (`NativeHostScenarios.Replay.cs`) : rejeu non déterministe (image 2 : 0,009877 m ; max 213 m). Prompt 02 requis, API v12 (prochaine libre), champ `RgHostOptions.OfflineStep` (sa présence active la vérification stricte).
+- Prompt 02 : `offline_step` (API v12, `rg_host_options` 112 o ; prochaine libre v13), `RealtimePhysicsLoop.StartOffline` / `AdvanceOffline`, Unreal `-rgofflinestep` ; « natif : rejeu à pas fixe » : 0/1200 image différente.
+- Prompt 02 : `-rgofflinestep` pas encore essayé dans Unreal avec un rejeu ; check_docs : 17 « symbole absent » à examiner en finalisation.
 
 ## Prompts
 
 - [Prompt 01 — Mesure : rejeu à pas fixe](prompt-01.md) — Fait
-- [Prompt 02 — Mode hors ligne à pas fixe (si la mesure échoue)](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Mode hors ligne à pas fixe (si la mesure échoue)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Caméras de rejeu](prompt-03.md) — À faire — essai en jeu
 - [Prompt 04 — Rendu image par image](prompt-04.md) — À faire — dépend de 02, 03
 - [Prompt 05 — Script de rendu et vidéo](prompt-05.md) — À faire — dépend de 04
