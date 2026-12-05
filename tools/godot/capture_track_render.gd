@@ -9,7 +9,7 @@ const Verify := preload("verify_vehicle.gd")
 const WIDTH := 1920
 const HEIGHT := 1080
 const VEHICLE := "2024_porsche_992_gt3_r"
-const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring"}
+const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring", "daytona": "Daytona"}
 
 func _initialize() -> void:
 	call_deferred("run")

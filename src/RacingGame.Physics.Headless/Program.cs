@@ -152,6 +152,9 @@ if (options.BuildDrainageMap && options.StageId is { } drainageStage)
 if (options is { RoadFramesStage: { } framesStage, RoadFramesPath: { } framesPath })
     return RoadFramesTool.Export(LoadStage(framesStage), framesStage, framesPath);
 
+if (options.BankReportStage is { } bankStage)
+    return BankReportTool.Report(LoadStage(bankStage), bankStage);
+
 StageSetup importedStage;
 try
 {
@@ -292,6 +295,12 @@ RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, fenêtr
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
 Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(importedStage, VehicleManifest(ReferenceVehicle), ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
+Run("dévers : A, sans drapeau, 31° en travers (hauteurs de bande)", () => TireContactSlopeScenarios.CaseA(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+Run("dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseB(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+Run("dévers : C1, sans drapeau, 31° en long (hauteurs de bande)", () => TireContactSlopeScenarios.CaseC1(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+Run("dévers : C2, avec drapeau, 31° en long (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseC2(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+Run("dévers : D, 5° avec et sans drapeau (inchangé)", () => TireContactSlopeScenarios.CaseD(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+Run("dévers : E, marche sur sol plat avec et sans drapeau (inchangé)", () => TireContactSlopeScenarios.CaseE(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
 Run("json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)", () => JsonContextScenarios.Verify(packagesDirectory, stagesDirectory));
 Run("frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour", EngineCoordinatesScenarios.Verify);
 Run("frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)", CameraRigScenarios.Verify);

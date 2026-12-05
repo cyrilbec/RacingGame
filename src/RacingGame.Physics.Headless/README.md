@@ -42,6 +42,7 @@ Chacun s’exécute seul, sans suite, et rend `0` (`2` pour un usage invalide) ;
 
 - **`--build-rubber-map --stage <id>`** (avec `--car-laps` 600, `--spread` 0,35 et `--seed` 1 par défaut, refusés sans `--build-rubber-map`) : calcule la gomme de fin de week-end d’après un tour de l’IA à 85 % sur la Porsche et écrit `rubber.bin` dans le dossier du circuit et met à jour la section `rubber` de son `stage.json` (`RubberBaselineTool.Build`). **`--build-drainage-map --stage <id>`** écrit de même `water.bin` et la section `water` (`DrainageMapTool.Build`).
 - **`--road-frames <id> <sortie.json>`** : exporte les repères de la route, la matrice GLB vers ISO et 200 vérifications de projection (`RoadFramesTool.Export`).
+- **`--bank-report <id>`** : relevé seul du dévers (99ᵉ centile et maximum à 0 et ±3 m, plages > 20°) et de la différence seconde des hauteurs (±6 m) le long de la route ; aucune correction (`BankReportTool.Report`).
 - **`--write-native-header`** : génère `rg_frame_view.h` par réflexion sur `FrameView` et `HostEvent` (`NativeHeaderWriter`). **`RG_NATIVE_HASH_OUT=<fichier>`** écrit dans ce fichier l’empreinte du solveur calculée par le scénario natif.
 - **`--offtrack-calibration`** : tableau de la décélération, de la distance d’arrêt, du g latéral et de l’enfoncement sur herbe, gravier, sable et terre, puis les mesures d’adhérence hors piste (`SoilScenarios.ReportCalibration`, `OffTrackGripScenarios.ReportCalibration`).
 - **`--calibrate <véhicule>`** avec `CAL_BALANCE=1` (`ReportBalance` : cercles de 80, 160 et 300 m à plusieurs vitesses) ou `CAL_TRAIL=1` (`ReportTrailBrake` : freinage dégressif en virage) : rapport seul, sans les contrôles d’aides. `CAL_BALANCE_DEBUG=<rayon>/<km/h>` et `CAL_TRAIL_DEBUG=<g latéral>/<frein>` (nombres formatés comme dans le code) trace un pas sur 20 du cas désigné ; avec `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1` compare des amortissements de lacet et `CAL_TRAIL_VARIANTS=1` des variantes de véhicule.
@@ -175,7 +176,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 
 ## IA : pilote virtuel
 
-Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `imola_2024` et `sebring` ; seul Imola a des contrôles d’IA propres.
+Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `imola_2024`, `sebring` et `daytona` ; seul Imola a des contrôles d’IA propres.
 
 - **Couloir** (`VerifyCorridors`) : ovale en boucle, limites à ±6 m (±0,6 m), pente nulle ; le gravier ne borne l’axe que hors de `DrivableMaterials`.
 - **Profil et tours** (`VerifyProfile`, `VerifyLaps`) : chaque package boucle l’ovale en 4 portes, à moins de 3 m de la ligne ; deux tours identiques donnent le même chrono ; rythme à 70 % au moins 3 % plus lent qu’à 85 % ; Porsche alourdie de 30 % au moins 2 % plus lente.

@@ -72,7 +72,7 @@ Les packages jouables définissent le centre de masse et les inerties, les suspe
 
 ## Spéciales importées
 
-Le launcher découvre les dossiers sous `content/stages/`. Le jeu livre deux circuits complets à tour chronométré : **Imola 2024** (`imola_2024`) et **Sebring International Raceway** (`sebring`). [Architecture et comportement en jeu](content/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](content/stages/README.md#imola-2024) · [Sebring](content/stages/README.md#sebring-international-raceway) · [Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)
+Le launcher découvre les dossiers sous `content/stages/`. Le jeu livre trois circuits complets à tour chronométré : **Imola 2024** (`imola_2024`), **Sebring International Raceway** (`sebring`) et **Daytona International Speedway** (`daytona`). [Architecture et comportement en jeu](content/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](content/stages/README.md#imola-2024) · [Sebring](content/stages/README.md#sebring-international-raceway) · [Daytona](content/stages/README.md#daytona-international-speedway) · [Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)
 
 ## Fichiers utilisateur
 

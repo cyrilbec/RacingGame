@@ -27,6 +27,9 @@ Pour ce cas réel (mod Sebring, layout `raceday`, sans réduction de texture), l
 | `-Name` | Nom affiché. Défaut : nom du mod (ui_track.json). |
 | `-Mode` | `auto` (défaut), `loop` ou `point-to-point`. |
 | `-Axis` | CSV `x,y,z` de l'axe de route, pour un mod sans `fast_lane.ai`. |
+| `-Exclude` | Regex sur le nom de fichier des `.kn5` à écarter (contact et visuel), insensible à la casse. Ex. `^(heli_|blimp|plane)`. |
+| `-VisualKeepPhysical` | Regex sur le nom des maillages physiques à garder dans le GLB visuel (visibles, matériau autre que `NULL`), insensible à la casse. Défaut : tous écartés. Voir « Visuel et maillages physiques ». |
+| `-FollowSlope` | Écrit `"tirePatchFollowsSlope": true` dans `stage.json`. Absent sinon. |
 | `-SurfaceMap` | JSON de correspondance des surfaces AC (voir section 4). |
 | `-MaxTexture` | Côté maximal des textures, en pixels. Défaut 0 : taille d'origine. |
 | `-SkipMaps` | N'exporte pas les cartes de drainage et de gomme. |
@@ -51,8 +54,18 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 ### Cuissons et fichier écrit à la main
 
 - **Coordonnées de route** (`TEXCOORD_1`) : `./tools/content/bake-road-uv.ps1 -Stage <id> [-SkipGodot] [-Store]`, lancée par l'import (étape 6). Elle exporte les repères de route, ajoute les coordonnées de route au GLB, écrit `road_materials.json` et, sans `-SkipGodot`, réimporte les ressources dans Godot ; code de retour non nul en cas d'échec. Détails : [road_uv](../tools/content/road_uv/README.md).
-- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024` et `sebring` (`ValidateSet` du script).
-- **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`.
+- **Hauteurs des ombres lointaines** : `./tools/godot/bake-far-height.ps1 -Stage <id> [-SkipBuild] [-GodotPath <console Godot>]`, Godot avec affichage requis. Elle écrit `far_height.bin` et `artifacts/far-height/<id>.png` ; la ligne `FARHEIGHT` du journal en donne le résumé. `-Stage` n'accepte que `imola_2024`, `sebring` et `daytona` (`ValidateSet` du script).
+- **`stages/<id>/materials_look.json`** : écrit à la main et versionné. Il classe les matériaux opaques en familles (béton, métal, pneus) par regex, première famille gagnante ; un nom douteux reste hors famille. Le classement se lit dans la ligne `FAMILLES <id> beton=n metal=n pneus=n`. Clé facultative `opaque` (regex) : matériaux que l'import met à alpha 0,5 parce que leur shader AC est `ksPerPixelReflection`, alors qu'AC les dessine opaques (alpha blend à 0) ; le client les repasse opaques (ligne `OPAQUES <id> materiaux=n`). Les vitres (alpha blend à 1) restent hors de la regex.
+
+### Visuel et maillages physiques
+
+Par défaut, le GLB visuel écarte les maillages au nom physique (`1ROAD`, `1GRASS`, `1KERB`, `1WALL`… : toute clé de `surfaces.ini` ou de la table). Ils servent au contact seulement ; le décor visible est censé être porté par d'autres maillages.
+
+Certains mods n'ont pas ce décor : le sol d'herbe, les bordures ou la voie des stands n'existent qu'en nom physique, et l'herbe manque alors au départ. Passez à `-VisualKeepPhysical` un regex qui désigne ces maillages. L'importeur les garde dans le GLB visuel s'ils sont visibles et si leur matériau n'est pas `NULL` (surface de collision sans rendu). Le contact et les `1WALL` ne changent pas ; sans l'option, la sortie est strictement identique.
+
+- **Daytona** : `-VisualKeepPhysical "^(1GRASS|1KERB|1OUT|1SAND|1PITLANE)"`. Gardés : le sol d'herbe du départ (`1GRASS-01`, `1GRASS-01_SUB1`, `shldr_dayt_grasslush`), `1GRASS-02` à `-14`, `1KERB_beton1/2`, les `1OUT-*`, `1SAND`, `1PITLANE`.
+- **Sebring et Imola** n'utilisent pas l'option : leur décor visible couvre déjà le sol.
+- **Risque de doublon** : n'élargissez pas le regex à `1ROAD` ni à tout nom physique. `ROAD_PATCH_WET` se superpose à la route : s'il est gardé au visuel, il double la route déjà visible. Le regex de Daytona ne le capte pas (il est ancré sur `1GRASS`, `1KERB`, `1OUT`, `1SAND`, `1PITLANE`) ; vérifiez-le pour tout autre regex, puis comptez les maillages gardés dans `import.log` (`dont N physiques gardés`).
 
 ## 3. Choisir un layout et lire le rapport
 

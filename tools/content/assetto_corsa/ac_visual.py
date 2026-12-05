@@ -288,28 +288,46 @@ def _material(builder, model, track_dir, material_id, max_size, report, failures
     return builder.material_index[key]
 
 
-def export_textured_glb(models, track_dir, destination, is_physical, max_texture, report):
-    """Écrit le GLB et retourne le nombre de triangles exportés (0 : rien d'exportable)."""
+def _is_null_material(model, node):
+    """Matériau NULL d'AC : surface de collision sans rendu."""
+    materials = getattr(model, "materials", [])
+    return 0 <= node.material_id < len(materials) and materials[node.material_id].name.strip().upper() == "NULL"
+
+
+def export_textured_glb(models, track_dir, destination, is_physical, max_texture, report, keep_physical=None):
+    """Écrit le GLB et retourne le nombre de triangles exportés (0 : rien d'exportable).
+    `keep_physical` (regex) garde au visuel les maillages physiques dont le nom correspond, hors matériau NULL."""
+    keep_pattern = re.compile(keep_physical, re.IGNORECASE) if keep_physical else None
+
+    def kept_physical(name):
+        return keep_pattern is not None and is_physical(name) and keep_pattern.search(name) is not None
+
     builder, failures, triangles = _Builder(), [], 0
     builder.assets_dir, builder.max_texture = Path(destination).parent / "materials", max_texture
     shutil.rmtree(builder.assets_dir, ignore_errors=True)  # textures des shaders d'un import précédent
     for path, offset in models:
         try:
-            model = Kn5(path, lambda name: not is_physical(name) and not name.startswith("AC_"))
+            model = Kn5(path, lambda name: (not is_physical(name) or kept_physical(name))
+                        and not name.startswith("AC_"))
         except ValueError as error:
             report.warn(f"{Path(path).name} ignoré pour le visuel : {error}")
             continue
         with model:
             model.path = path
-            items = []
+            items, forced = [], 0
             for node, world in model.walk():
                 if node.kind == 2 and node.positions is not None and node.visible:
+                    if kept_physical(node.name):
+                        if _is_null_material(model, node):
+                            continue
+                        forced += 1
                     positions = node.positions.astype(np.float64) @ world[:3, :3].T + world[:3, 3] + offset
                     normals = node.normals.astype(np.float64) @ world[:3, :3].T
                     items.append((model, node, to_godot(positions), to_godot(normals)))
             if not items:
                 continue
-            report.info(f"{Path(path).name} : {len(items)} maillages visuels")
+            report.info(f"{Path(path).name} : {len(items)} maillages visuels"
+                        + (f" dont {forced} physiques gardés (--visual-keep-physical)" if forced else ""))
             # Les textures sont décodées tant que le fichier est ouvert.
             _flush(builder, items, track_dir, max_texture, report, failures)
             triangles += sum(len(item[1].indices) for item in items)
