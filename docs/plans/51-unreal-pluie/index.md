@@ -23,11 +23,13 @@ Objectif : rendre la pluie vivante dans Unreal : gouttes autour de la caméra, g
 ## Acquis
 - Prompt 01 : fait (5f1686c) : FRacingParticlePool et RacingParticles::Position (RacingParticlePool.h/.cpp) ; MF_RgParticle (entrées Trainee, Taille cm ; sorties Decalage en WPO, AgeRelatif, Visible) et SM_RgQuad dans rg_particles.py ; matériau consommateur : used_with_instanced_static_meshes.
 - Prompt 01 : bornes de 200 m portées par SM_RgQuad (le composant doit rester à moins de 200 m des particules) ; essai -rgparticletest=1 via capture-track-render.ps1 -Extra ; test.ps1 15/15.
+- Prompt 02 : fait (6ce271f) : gouttes invisibles car SM_RgQuad n'avait aucun emplacement de matériau (aucun translucide ni additif dessiné) ; corrigé dans build_quad, vaut pour 03 et 04. -Exec de capture-track-render.ps1 réparé (tableau JSON).
+- Prompt 02 : écarts au contrat : largeur 1 cm, opacité 0,32, longueur 0,3-2,2 m, traînée éclairée en volume ; MF_RgParticle a une entrée Gravite (0 pour la pluie) ; gpu_ms Haut 1536×864 : depart 6,40, ciel 5,79 ; traînées peu visibles, à juger en jeu.
 
 ## Prompts
 
 - [Prompt 01 — Bassin de particules sans état](prompt-01.md) — Fait
-- [Prompt 02 — Gouttes de pluie](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 02 — Gouttes de pluie](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Gerbes et brume](prompt-03.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 04 — Émissions des pneus](prompt-04.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 05 — Balais d'essuie-glace](prompt-05.md) — À faire — essai en jeu
