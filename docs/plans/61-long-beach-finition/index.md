@@ -27,6 +27,8 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - Prompt 01 : base 3f4efc0a (`racinggame-github/main`, plan 60 inclus) ; inventaire écrit (`inventory_glb.py`, colonnes dans contrat-outils.md) ; dossier `fragments/` créé.
 - Prompt 01 : Long Beach n'a ni `lots/long_beach.json` (prompt 09) ni clé `trackside` dans sa recette (fichier du prompt 03) ; ni kerbs, trackside, ribbons, dressing ; `materials_look.json` sans `familiesMinQuality`.
 - Prompt 10 : famille `tyres` retenue pour l'image TIRES (stations 500 à 2850 m) ; wheel_004 et marques Tyres_*/tyres_add2 écartés ; piles irrégulières gardées par le code.
+- Prompt 11 : comptes sur l'inventaire (règles actuelles + fragment p11) : vitrage 57, crépi 202, béton 41, tôle 14, toile 16, métal 13, pneus 20 ; contrôle `python -I fragments/p11.comptes.py` ; `verify_stage_materials.gd` et jugement sur captures reportés au prompt 21.
+- Prompt 11 : vitrage = 57 matériaux (`glass_02` et le logo vitré, peints, exclus) ; le fragment ajoute `familiesMinQuality: "Haut"`.
 
 ## Prompts
 
@@ -38,7 +40,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 - [Prompt 08 — Chaussée de ville](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Vibreurs à dents](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 10 — Pneus aux échappatoires](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 11 — Façades et vitrages](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 11 — Façades et vitrages](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Marina et fontaine](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 14 — Parcs et sols](prompt-14.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Passages sous les ponts](prompt-17.md) — À faire — dépend de 01 — vague 1, parallélisable
