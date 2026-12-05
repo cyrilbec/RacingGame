@@ -106,6 +106,18 @@ Exclusions : `audio.kn5` et les commissaires animés `official_talking`, `offici
 
 Avertissements retenus : aucun. Aucune clé de surface inconnue et aucun maillage abandonné.
 
+## Road Atlanta
+
+Circuit fermé (layout `full`, mode `loop`) importé du mod `jr_road_atlanta_2022` (auteur : JohnR, licence à vérifier : [attribution.json](road_atlanta/attribution.json)). La boucle fait 4 086 m (`ui_track.json` : 4 088 m). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 357 m et 3 272 m, l’arrivée à 4 086 m ; la demi-largeur des portes est de 21 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json` et `materials.json` (sols multicouches). Le GLB visuel et ses textures ne sont pas versionnés (ignorés par git).
+
+Commande (depuis la racine du dépôt ; options dans la recette [road_atlanta.json](../../tools/content/assetto_corsa/recipes/road_atlanta.json)) :
+
+```powershell
+./tools/content/assetto_corsa/import-ac-track.ps1 -Recipe road_atlanta -ImportGodot
+```
+
+Exclusions : deux fichiers de commissaires du mod, absents du package. Cinq clés de surface sont confirmées par la recette.
+
 ## Importer un circuit Assetto Corsa
 
 [tools/content/assetto_corsa/import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py) convertit le dossier d’un mod AC, circuit fermé ou spéciale point à point, en package ci-dessus (Python 3, NumPy et Pillow ; [README de l’outil](../../tools/content/assetto_corsa/README.md)). Placez le mod **hors** de `src/clients/RacingGame.Client.Godot/` (Godot importerait les textures et les `.kn5`) ou ajoutez un fichier `.gdignore` dans son dossier. Procédure pas à pas : [guide d’import](../../docs/import-circuit-assetto-corsa.md).
