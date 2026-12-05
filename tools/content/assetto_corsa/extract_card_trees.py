@@ -4,12 +4,17 @@ Format produit : content/stages/README.md, « Arbres 3D ».
 
 python -I tools/content/assetto_corsa/extract_card_trees.py --stage <dossier du circuit> --config <config.json>
        [--report <json>] [--sheet <png>]
+
+Inventaire seul (aucun vegetation.json écrit) :
+python -I tools/content/assetto_corsa/extract_card_trees.py --stage <dossier du circuit>
+       --inventory [--csp-list <tree_pos_3D.txt>] [--report <json>]
 """
 import argparse
 import io
 import json
 import os
 import random
+import re
 import struct
 import sys
 from collections import defaultdict
@@ -25,6 +30,12 @@ MERGE_M = 1.0
 ROAD_CHECK_MAX_M = 8.0
 ROAD_SAMPLES = 20000
 SPECIES = ("live_oak", "laurel_oak", "slender_oak", "washingtonia", "sabal")
+TREE_MATERIAL = re.compile(r"(?i)palm|(?<!s)tree|leaf|leaves|frond|trunk|bark|foliage")  # (?<!s) : pas « street »
+CSP_LINE = re.compile(r"^\s*tree:\s*([A-Za-z0-9_]+)\.bin\s*;\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*;.*?size=\s*([\d.]+)")
+CSP_MATCH_M = 3.0
+WELD_M = 0.001
+CARD_MAX_TRIANGLES = 64  # arbre en cartes : 4 à 64 triangles ; arbre 3D : 324 et plus (Long Beach)
+MIN_TREE_HEIGHT_M = 4.0
 
 
 class ExtractError(Exception):
@@ -121,21 +132,32 @@ class UnionFind:
             self.parent[max(a, b)] = min(a, b)
 
 
-def cards_of(glb, names):
+def components(pos, faces, weld=False):
+    """Composantes connexes d'une primitive : (indices des sommets, nombre de triangles).
+
+    `weld` relie aussi les sommets de même position (à WELD_M près) : cartes en étoile dont chaque triangle a ses sommets.
+    """
+    used = np.unique(faces)
+    local = np.full(len(pos), -1, dtype=np.int64)
+    local[used] = np.arange(len(used))
+    key = np.arange(len(used))
+    if weld and len(used):
+        key = np.unique(np.round(pos[used] / WELD_M).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+    uf = UnionFind(int(key.max()) + 1 if len(key) else 0)
+    f = key[local[faces]]
+    for a, b, c in f:
+        uf.union(a, b)
+        uf.union(a, c)
+    roots = np.array([uf.find(k) for k in key])
+    tri_count = dict(zip(*np.unique(roots[local[faces[:, 0]]], return_counts=True)))
+    return [(used[roots == root], int(tri_count[root])) for root in np.unique(roots)]
+
+
+def cards_of(glb, names, weld=False):
     """Une carte par composante connexe : dict(pos, uv) avec les sommets de la carte."""
     cards = []
     for _, pos, uv, faces in glb.primitives(names):
-        used = np.unique(faces)
-        local = np.full(len(pos), -1, dtype=np.int64)
-        local[used] = np.arange(len(used))
-        uf = UnionFind(len(used))
-        f = local[faces]
-        for a, b, c in f:
-            uf.union(a, b)
-            uf.union(a, c)
-        roots = np.array([uf.find(i) for i in range(len(used))])
-        for root in np.unique(roots):
-            sel = used[roots == root]
+        for sel, _ in components(pos, faces, weld):
             card_uv = uv[sel]
             # Les UV peuvent sortir de [0, 1] (v négatif) : le sampler répète l'atlas, on replie la carte entière.
             card_uv = card_uv - np.floor((card_uv.min(axis=0) + card_uv.max(axis=0)) / 2)
@@ -293,6 +315,81 @@ def extract(stage, config):
     return document, report, trees, images
 
 
+def read_csp_list(path):
+    """Arbres de la liste CSP, convertis dans le repère Godot : (x, y, z) AC -> (z, y, -x)."""
+    trees = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            found = CSP_LINE.match(line)
+            if found:
+                x, y, z, size = (float(v) for v in found.group(2, 3, 4, 5))
+                trees.append({"name": found.group(1), "x": z, "y": y, "z": -x, "size": size})
+    return trees
+
+
+def match_positions(csp, groups, radius=CSP_MATCH_M):
+    """(positions CSP ayant un groupe à moins de `radius` en plan, groupes ayant une position CSP à moins de `radius`)."""
+    csp = np.asarray(csp, dtype=np.float64).reshape(-1, 2)
+    groups = np.asarray(groups, dtype=np.float64).reshape(-1, 2)
+    csp_hit, group_hit = np.zeros(len(csp), dtype=bool), np.zeros(len(groups), dtype=bool)
+    for i, p in enumerate(csp):
+        near = np.hypot(*(groups - p).T) < radius
+        csp_hit[i] = near.any()
+        group_hit |= near
+    return int(csp_hit.sum()), int(group_hit.sum())
+
+
+def material_kind(median_triangles, median_height):
+    """`petit` (sous MIN_TREE_HEIGHT_M), `carte` (au plus CARD_MAX_TRIANGLES par arbre) ou `3D`."""
+    if median_height < MIN_TREE_HEIGHT_M:
+        return "petit"
+    return "carte" if median_triangles <= CARD_MAX_TRIANGLES else "3D"
+
+
+def choose_rule(card_groups):
+    """`R2` : des arbres en cartes à remplacer (les arbres 3D du décor restent) ; `AUCUN` : rien à remplacer."""
+    return "R2" if card_groups else "AUCUN"
+
+
+def inventory(stage, csp_path=None):
+    """Inventaire des arbres du GLB, par matériau (composantes soudées puis fusion à MERGE_M) ; lecture seule."""
+    glb = Glb(os.path.join(stage, next(n for n in os.listdir(stage) if n.endswith(".glb"))))
+    names = sorted({m["name"] for m in glb.document["materials"] if TREE_MATERIAL.search(m.get("name", ""))})
+    groups, materials = [], {}  # groupe : dict(x, z, heightM, triangles, kind)
+    for name in names:
+        cards, triangles = [], []
+        for _, pos, _, faces in glb.primitives({name}, with_uv=False):
+            for sel, count in components(pos, faces, weld=True):
+                cards.append((pos[sel], None))
+                triangles.append(count)
+        mine = []
+        for group in merge_cards(cards):
+            pos = np.concatenate([cards[i][0] for i in group])
+            mine.append({"x": pos[:, 0].mean(), "z": pos[:, 2].mean(), "heightM": float(np.ptp(pos[:, 1])),
+                         "triangles": sum(triangles[i] for i in group)})
+        if not mine:
+            continue
+        tri = float(np.median([g["triangles"] for g in mine]))
+        height = round(float(np.median([g["heightM"] for g in mine])), 2)
+        kind = material_kind(tri, height)
+        materials[name] = {"groups": len(mine), "medianTrianglesPerGroup": tri, "medianHeightM": height, "kind": kind}
+        groups += [dict(g, kind=kind) for g in mine]
+    cards = [g for g in groups if g["kind"] == "carte"]
+    report = {
+        "materials": materials,
+        "kn5Groups": len(groups), "cardGroups": len(cards), "groups3D": sum(g["kind"] == "3D" for g in groups),
+        "cardMaterials": [n for n, m in materials.items() if m["kind"] == "carte"],
+        "medianTrianglesPerGroup": float(np.median([g["triangles"] for g in groups])) if groups else 0.0,
+    }
+    if csp_path:  # information seulement : la liste CSP ne décide plus de la règle
+        csp = read_csp_list(csp_path)
+        report["cspTrees"] = len(csp)
+        report["cspMatched"], report["kn5Matched"] = match_positions(
+            [(t["x"], t["z"]) for t in csp], [(g["x"], g["z"]) for g in groups if g["kind"] != "petit"])
+    report["rule"] = choose_rule(len(cards))
+    return report
+
+
 def render_sheet(trees, images, path):
     from PIL import Image, ImageDraw
     rects = {}
@@ -333,10 +430,27 @@ def write_json(path, data):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--stage", required=True)
-    parser.add_argument("--config", required=True)
+    parser.add_argument("--config")
     parser.add_argument("--report")
     parser.add_argument("--sheet")
+    parser.add_argument("--inventory", action="store_true", help="inventaire seul, aucun vegetation.json écrit")
+    parser.add_argument("--csp-list", help="liste d'arbres CSP (tree_pos_3D.txt), avec --inventory (information)")
     args = parser.parse_args(argv)
+    if args.inventory:
+        if args.config or args.sheet:
+            parser.error("--inventory n'accepte ni --config ni --sheet")
+        try:
+            report = inventory(args.stage, args.csp_list)
+        except (ExtractError, KeyError, OSError, StopIteration, ValueError) as error:
+            print(f"Erreur : {error}", file=sys.stderr)
+            return 1
+        if args.report:
+            write_json(args.report, json.dumps(report, indent=2) + "\n")
+        print(", ".join(f"{k} {v}" for k, v in report.items() if k not in ("materials", "cardMaterials")))
+        print("cartes : " + ", ".join(report["cardMaterials"]))
+        return 0
+    if not args.config or args.csp_list:
+        parser.error("--config requis ; --csp-list n'est accepté qu'avec --inventory")
     try:
         with open(args.config, encoding="utf-8") as f:
             config = json.load(f)

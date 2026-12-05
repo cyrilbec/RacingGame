@@ -33,6 +33,7 @@ Branche `feature/long-beach` créée depuis `feature/daytona` (décision utilisa
 | Exclusions | `audio.kn5`, officiels animés (`official_talking/walking/sitting`, squelettes figés en pose de liaison) | dirigeable (statique dans AC aussi), foule, décor lourd (allègement hors périmètre) |
 | CARPET / PITS | reprennent les entrées `LINES` / `PITLANE` de la table | classement au frottement (CARPET deviendrait route pleine adhérence) |
 | Arbres | règle écrite d'avance, appliquée au prompt 04 d'après la mesure du prompt 03 (`contrat-arbres.md`) : liste CSP si elle recouvre les arbres `.kn5`, sinon cartes comme Sebring, sinon `Bloqué` | trancher au jugé |
+| Arbres (amendé au prompt 03, mesure) | cartes seules remplacées (682 arbres, 7 matériaux), palmiers et pins 3D du mod gardés, `clearanceM` 2 m (arbres derrière les murs) | liste CSP (placement indépendant : 33 % à moins de 3 m, repère vérifié) ; remplacer les palmiers 3D |
 | Essences CSP | palmier → `washingtonia` (l'essence réelle de Long Beach), sycomore → `live_oak`, orme et hêtre → `laurel_oak` | nouvelles essences (hors périmètre) |
 
 Pas de prompt « Revue » : ni physique ni FFB ne changent.
