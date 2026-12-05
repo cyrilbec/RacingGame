@@ -3,6 +3,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingReplayRenderer.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -91,7 +92,8 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.audio = bAudio ? 1 : 0;
 	Options.focused = 1;
 	Options.owns_user_data = Hwnd ? 1 : 0;   // verrou du dossier seulement avec une fenetre (essais : 0)
-	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) ? 1 : 0;   // rejeu a pas fixe (refuse sans rejeu)
+	// Rejeu a pas fixe (refuse sans rejeu), impose par le rendu hors ligne.
+	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) || RacingReplayRender::IsRequested() ? 1 : 0;
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);

@@ -11,6 +11,7 @@
 #include "RacingSkidMarks.h"
 #include "RacingCapture.h"
 #include "RacingParticleTest.h"
+#include "RacingReplayRenderer.h"
 #include "RacingRain.h"
 #include "RacingSpray.h"
 #include "RacingTireEmissions.h"
@@ -106,6 +107,9 @@ void ARacingGameMode::StartPlay()
 {
 	FString CapturePath;
 	const bool bCapture = RacingCapture::IsRequested(&CapturePath);
+	FString RenderPath;
+	const bool bRender = RacingReplayRender::IsRequested(&RenderPath);
+	bool bHostForRender = false, bLevelChange = false;
 	if (FApp::CanEverRender()) RacingRender::LogState();
 	URacingHostSubsystem* HostForCapture = nullptr;
 	if (URacingHostSubsystem* Host = GetHost(this))
@@ -128,12 +132,18 @@ void ARacingGameMode::StartPlay()
 			else if (!UGameplayStatics::GetCurrentLevelName(this, true).Equals(MapName, ESearchCase::IgnoreCase))
 			{
 				// Autre carte que celle ouverte : l'hôte se crée au StartPlay suivant.
+				bLevelChange = true;
 				UGameplayStatics::OpenLevel(this, FName(*MapPath));
 			}
 			else if (bCapture)
 			{
 				// Mode capture : ni fenetre exclusive ni audio, pas de reglages d'affichage de l'hote.
 				if (Host->CreateHost(nullptr, false) && Host->StartHost()) HostForCapture = Host;
+			}
+			else if (bRender)
+			{
+				// Rendu hors ligne : ni fenetre exclusive ni audio, comme la capture.
+				bHostForRender = Host->CreateHost(nullptr, false) && Host->StartHost();
 			}
 			else if (Host->CreateHost(FindGameWindowHandle(), FApp::CanEverRender()) && Host->StartHost() && FApp::CanEverRender())
 			{
@@ -155,6 +165,16 @@ void ARacingGameMode::StartPlay()
 			if (URacingHostSubsystem* OpponentHost = GetHost(this)) SpawnOpponents(*World, *OpponentHost);
 		}
 		if (ARacingParticleTest::IsRequested()) World->SpawnActor<ARacingParticleTest>();
+		if (bRender && !bLevelChange)
+		{
+			ARacingReplayRenderer* Renderer = bHostForRender ? World->SpawnActor<ARacingReplayRenderer>() : nullptr;
+			if (Renderer) Renderer->SetEnvironment(Env);
+			if (!Renderer || !Renderer->LoadTask(RenderPath))
+			{
+				UE_LOG(LogRacingRender, Error, TEXT("RG_REPLAYRENDER rendu impossible (contenu, session ou tache) : voir le journal"));
+				FPlatformMisc::RequestExitWithStatus(false, 1);
+			}
+		}
 		if (HostForCapture)
 		{
 			ARacingCaptureDirector* Director = World->SpawnActor<ARacingCaptureDirector>();

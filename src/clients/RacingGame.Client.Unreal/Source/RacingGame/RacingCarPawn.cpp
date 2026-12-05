@@ -17,6 +17,8 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "RacingReplayCameras.h"
+#include "RacingReplayRenderer.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Misc/FileHelper.h"
@@ -123,7 +125,8 @@ void ARacingCarPawn::BeginPlay()
 	if (HostSubsystem && HostSubsystem->GetSessionInfo())
 	{
 		BuildCar(*HostSubsystem->GetSessionInfo());
-		if (RacingReplayCameras::IsRequested())
+		bStepOnRequest = RacingReplayRender::IsRequested();
+		if (bStepOnRequest || RacingReplayCameras::IsRequested())
 		{
 			ReplayCameras = NewObject<URacingReplayCameras>(this);
 			ReplayCameras->RegisterComponent();
@@ -151,6 +154,7 @@ void ARacingCarPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ARacingCarPawn::OnApplicationActivation(const bool bActive)
 {
+	if (bStepOnRequest) return;   // rendu hors ligne : la fenêtre au second plan ne change rien
 	bFocused = bActive;
 	if (HostSubsystem) HostSubsystem->SetFocused(bActive);
 }
@@ -824,6 +828,27 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!bDriveFromHost || !HostSubsystem) return;
+	if (bStepOnRequest)
+	{
+		if (PendingHostStep < 0.f) return;
+		const float Step = PendingHostStep;
+		PendingHostStep = -1.f;
+		if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+		if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
+			if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
+		if (const rg_frame_view* View = HostSubsystem->TickHost(Step))
+		{
+			if (ReplayCameras)
+			{
+				ReplayCameras->Update(*this, *HostSubsystem, *View);
+				// Changement de caméra : historique temporel et exposition repartent de la nouvelle vue.
+				APlayerController* Pc = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+				if (ReplayCameras->CutThisUpdate() && Pc && Pc->PlayerCameraManager) Pc->PlayerCameraManager->SetGameCameraCutThisFrame();
+			}
+			Present(*View, Step);
+		}
+		return;
+	}
 	if (bFocused && HostSubsystem->HasHost() && HostSubsystem->IsKeyboardEnabled())
 	{
 		RacingKeyboard::PollPressed(KeyState, [this](int32 RgKey) { HostSubsystem->NotifyKey(RgKey); });

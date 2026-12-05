@@ -8,6 +8,7 @@
 #include "Engine/GameInstance.h"
 #include "RacingHostSubsystem.h"
 #include "RacingCapture.h"
+#include "RacingReplayRenderer.h"
 #include "RacingDashboardScreen.h"
 #include <limits>
 
@@ -230,7 +231,7 @@ namespace
 void ARacingHud::DrawHUD()
 {
 	Super::DrawHUD();
-	if (RacingCapture::IsRequested()) return;   // mode capture : rien dessiné
+	if (RacingCapture::IsRequested() || RacingReplayRender::IsRequested()) return;   // capture et rendu de rejeu : rien dessiné
 	if (!Canvas || !GEngine) return;
 
 	const FHudPainter P{ *this, Canvas, GEngine->GetMediumFont(), GEngine->GetLargeFont(), Canvas->SizeY / ReferenceHeight };

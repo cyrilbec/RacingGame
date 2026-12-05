@@ -75,6 +75,9 @@ public:
 	/** Plan trié par FromSeconds ; vide : alternance par défaut. */
 	void SetPlan(const TArray<RacingReplayCameras::FCut>& InPlan) { Plan = InPlan; }
 
+	/** La dernière mise à jour a changé de caméra ou de poste TV. */
+	bool CutThisUpdate() const { return bCut; }
+
 	/** À appeler avec l'image de l'hôte, avant ARacingCarPawn::Present. Sans rejeu actif : rien. */
 	void Update(ARacingCarPawn& Pawn, URacingHostSubsystem& Host, const rg_frame_view& View);
 
@@ -92,5 +95,5 @@ private:
 	double LastSeconds = 0.0;
 	int32 LastKind = -1, LastPost = -1;
 	int32 ViewWait = 0, ViewTries = 0;
-	bool bRoadBuilt = false, bRoadFailed = false;
+	bool bRoadBuilt = false, bRoadFailed = false, bCut = false;
 };

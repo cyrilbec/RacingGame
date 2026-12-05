@@ -165,6 +165,7 @@ void URacingReplayCameras::KeepInteriorView(URacingHostSubsystem& Host, const rg
 void URacingReplayCameras::Update(ARacingCarPawn& Pawn, URacingHostSubsystem& Host, const rg_frame_view& View)
 {
 	using namespace RacingReplayCameras;
+	bCut = false;
 	if (View.replay.active == 0 || !Pawn.IsBuilt() || !BuildRoad(Host)) return;
 	KeepInteriorView(Host, View.camera);
 
@@ -206,6 +207,7 @@ void URacingReplayCameras::Update(ARacingCarPawn& Pawn, URacingHostSubsystem& Ho
 
 	if (static_cast<int32>(Kind) != LastKind || Post != LastPost)
 	{
+		bCut = true;
 		LastKind = static_cast<int32>(Kind);
 		LastPost = Post;
 		UE_LOG(LogRacingRender, Log, TEXT("RG_REPLAYCAM t=%.2f s pas=%lld camera=%s poste=%d champ=%.1f deg vue_hote=%d voiture=(%.0f, %.0f, %.0f)"), Seconds,

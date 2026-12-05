@@ -49,6 +49,14 @@ public:
 	/** Construit les composants depuis nodes.json et la session de l'hôte. Faux (journalisé) en cas d'échec. */
 	bool BuildCar(const rg_session_info& Session);
 
+	/**
+	 * Rendu hors ligne (-rgreplayrender=) : la voiture n'avance plus l'hôte d'elle-même. La prochaine image moteur l'avance
+	 * de Seconds (0 : image présentée sans avancer) ; sans demande, ni avance ni présentation.
+	 */
+	void RequestHostStep(float Seconds) { PendingHostStep = Seconds; }
+	/** Caméras de rejeu (-rgreplaycams=1 ou rendu hors ligne) ; nul sinon. */
+	URacingReplayCameras* GetReplayCameras() const { return ReplayCameras; }
+
 	/** Applique une image : caisse, roues, caméra. */
 	void Present(const rg_frame_view& View, float Dt);
 
@@ -151,6 +159,9 @@ private:
 
 	bool bCameraOverride = false;
 	bool bDriveFromHost = true;
+	/** Avance de l'hôte commandée par RequestHostStep (rendu hors ligne) ; PendingHostStep < 0 : aucune demande. */
+	bool bStepOnRequest = false;
+	float PendingHostStep = -1.f;
 	bool bBuilt = false;
 	bool bLayoutApplied = false;
 	bool bSagKnown = false;
