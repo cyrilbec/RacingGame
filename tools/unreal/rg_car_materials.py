@@ -383,8 +383,110 @@ return saturate(film);""", FLOAT1,
     return not manquants
 
 
+def build_windscreen_drop():
+    """Goutte du pare-brise dessinée sur un triangle de canevas (WindscreenDrops.gdshader) : calotte d'angle de contact 60°.
+    R, G : pente de la hauteur (x droite, y haut de la vitre) codée 0,5 + pente / 4 (au plus tan 60° au bord) ; B : masque.
+    La pente d'une calotte ne dépend pas de son rayon : elle remplace la hauteur en mm et ses différences finies de Godot."""
+    nom = "M_RgWindscreenDrop"
+    m = rg.create_material(nom, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    color = rg.custom(m, """float2 d = (UV - 0.5) * 2.0;
+float h = sqrt(max(1.3333333 - dot(d, d), 0.3333333));   // 1 / sin2(60°)
+return float3(0.5 - 0.25 * d.x / h, 0.5 + 0.25 * d.y / h, 1.0);""", FLOAT3, [("UV", uv, "")], x=-500, y=0)
+    inside = rg.custom(m, "float2 d = (UV - 0.5) * 2.0; return step(dot(d, d), 1.0);", FLOAT1, [("UV", uv, "")], x=-500, y=300)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    rg.connect_property(inside, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    if not rg.finish(m):
+        return False
+    instructions = MEL.get_statistics(m).num_pixel_shader_instructions
+    rg.log(f"{nom} instructions={instructions}")
+    return instructions > 0
+
+
+def build_windscreen():
+    """Eau sur le pare-brise, matériau de superposition du verre (WindscreenGlass.gdshader) : la pente des gouttes (DropTex) réfracte
+    la scène, le film (WaterFilmTex, µm) la brouille. Écart à Godot : le haut de chaque goutte renvoie un peu de ciel (SkyGlint,
+    luminance affichée), sans quoi les gouttes disparaissent devant l'habitacle sombre vu de l'extérieur. u, v : affines dans la position locale du maillage (UPlane, VPlane).
+    Debug = 1 : damier de 10 cm, rouge croissant vers la droite de la vitre, vert vers le haut. Debug = 2 : gouttes seules (masque
+    blanc sur la scène assombrie), pour juger leur taille et l'essuyage."""
+    nom = "M_RgWindscreen"
+    m = rg.create_material(nom, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    world = rg.add(m, unreal.MaterialExpressionWorldPosition, -1900, 0)
+    world.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    local = rg.add(m, unreal.MaterialExpressionTransformPosition, -1700, 0)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    rg.connect(world, "", local, "")
+    planes = []
+    for order, (name, default) in enumerate((("UPlane", (0.0, 0.007, 0.0, 0.5)), ("VPlane", (0.0, 0.0, -0.012, 0.5)))):
+        planes.append(vector(m, name, default[:3], 200 + 200 * order))
+        planes[-1].set_editor_property("default_value", unreal.LinearColor(*default))
+    uv = rg.custom(m, "return float2(dot(P, U) + Uw, dot(P, V) + Vw);", FLOAT2,
+                   [("P", local, ""), ("U", planes[0], ""), ("Uw", planes[0], "A"), ("V", planes[1], ""), ("Vw", planes[1], "A")], x=-1400, y=0)
+    drop = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1400, 300)
+    drop.set_editor_property("parameter_name", "DropTex")
+    drop.set_editor_property("texture", unreal.load_asset(NOIR))
+    film = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1400, 500)
+    film.set_editor_property("parameter_name", "WaterFilmTex")
+    film.set_editor_property("texture", unreal.load_asset(NOIR))
+    # x, y : normale de la goutte ; z : masque ; w : film 0-1.
+    water = rg.custom(m, """if (any(UV < 0.0) || any(UV > 1.0)) return float4(0.0, 0.0, 0.0, 0.0);
+float3 d = Texture2DSampleLevel(Drop, DropSampler, UV, 0).rgb;
+float mask = saturate(d.b);
+float2 slope = mask > 0.001 ? (d.rg - 0.5) * 4.0 : float2(0.0, 0.0);
+float3 n = normalize(float3(-slope, 1.0));
+float f = saturate(Texture2DSampleLevel(Film, FilmSampler, UV, 0).r / FilmFullUm);
+return float4(n.xy, mask, f);""", unreal.CustomMaterialOutputType.CMOT_FLOAT4,
+                      [("UV", uv, ""), ("Drop", drop, ""), ("Film", film, ""), ("FilmFullUm", scalar(m, "FilmFullUm", 40.0, 700), "")], x=-1100, y=300)
+    refraction = scalar(m, "Refraction", 0.015, 800)
+    blur = scalar(m, "FilmBlur", 0.004, 900)
+    # Cinq lectures de la scène : au point réfracté, puis autour (flou du film, textureLod de Godot).
+    samples = []
+    for order, (dx, dy) in enumerate(((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
+        offset = rg.custom(m, f"return W.xy * Refraction * W.z + float2({dx}.0, {dy}.0 * 1.7778) * Blur * W.w * (1.0 - W.z);", FLOAT2,
+                           [("W", water, ""), ("Refraction", refraction, ""), ("Blur", blur, "")], x=-800, y=900 + 150 * order)
+        sample = rg.add(m, unreal.MaterialExpressionSceneColor, -600, 900 + 150 * order)
+        sample.set_editor_property("input_mode", unreal.MaterialSceneAttributeInputMode.OFFSET_FRACTION)
+        rg.connect(offset, "", sample, "")
+        samples.append(sample)
+    debug = scalar(m, "Debug", 0.0, 1800)
+    exposure = rg.add(m, unreal.MaterialExpressionEyeAdaptation, -600, 1900)
+    size = vector(m, "GlassSize", (1.4, 0.8, 0.0), 2000)
+    color = rg.custom(m, """float3 c = 0.4 * S0 + 0.15 * (S1 + S2 + S3 + S4);
+float nz = sqrt(saturate(1.0 - dot(W.xy, W.xy)));
+c *= 1.0 - 0.6 * (1.0 - nz) * W.z;   // bord de goutte plus sombre (réflexion totale)
+c += SkyGlint * W.z * saturate(W.y + 0.25) / max(Exposure, 1e-8);
+if (Debug < 0.5) return c;
+if (Debug > 1.5) return lerp(c * 0.35, float3(1.0, 1.0, 1.0) / max(Exposure, 1e-8), W.z);
+float2 cell = floor(float2(UV.x, 1.0 - UV.y) * Size.xy * 10.0);
+float k = fmod(cell.x + cell.y, 2.0) > 0.5 ? 1.0 : 0.15;
+return float3(saturate(UV.x), saturate(1.0 - UV.y), 0.2) * k / max(Exposure, 1e-8);""", FLOAT3,
+                      [("W", water, "")] + [(f"S{i}", s, "") for i, s in enumerate(samples)]
+                      + [("Debug", debug, ""), ("UV", uv, ""), ("Size", size, ""), ("Exposure", exposure, ""),
+                         ("SkyGlint", scalar(m, "SkyGlint", 0.35, 2100), "")], x=-300, y=900)
+    opacity = rg.custom(m, """if (Debug > 0.5) return all(UV >= 0.0) && all(UV <= 1.0) ? (Debug > 1.5 ? 1.0 : 0.75) : 0.0;
+return max(W.z, 0.6 * W.w);""", FLOAT1, [("W", water, ""), ("UV", uv, ""), ("Debug", debug, "")], x=-300, y=1500)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    rg.connect_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
+    if not rg.finish(m):
+        return False
+    noms = {str(n) for lst in (MEL.get_texture_parameter_names(m), MEL.get_vector_parameter_names(m), MEL.get_scalar_parameter_names(m)) for n in lst}
+    manquants = [n for n in ("UPlane", "VPlane", "GlassSize", "DropTex", "WaterFilmTex", "Debug") if n not in noms]
+    instructions = MEL.get_statistics(m).num_pixel_shader_instructions
+    rg.log(f"{nom} instructions={instructions} manquants={','.join(manquants) or 'aucun'}")
+    return not manquants and instructions > 0
+
+
 def build_all():
     ok = build_water_film_step()
+    ok = build_windscreen_drop() and ok
+    ok = build_windscreen() and ok
     for name, build, attendus in MAITRES:
         m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
         build(m, Surface(m))

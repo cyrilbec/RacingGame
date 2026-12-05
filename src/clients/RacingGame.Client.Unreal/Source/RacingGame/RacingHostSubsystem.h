@@ -30,6 +30,10 @@ public:
 	bool SendAction(int32 Action);
 	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetAnchors(const rg_camera_anchors& Anchors);
+	/** Pare-brise lu sur le modèle (rg_host_set_windscreen). Faux sans hôte ou sur erreur (journalisé une fois). */
+	bool SetWindscreen(const rg_windscreen_frame& Frame);
+	/** Eau du pare-brise de la dernière image (rg_host_windscreen_water) ; nullptr sans hôte, avant le premier tick ou sur erreur. */
+	const rg_windscreen_water* GetWindscreenWater();
 	/** Dernière image publiée (pause_state, resume_countdown) ; nullptr avant le premier tick. */
 	const rg_frame_view* GetLastView() const { return bHasView ? View.Get() : nullptr; }
 	/** Notice de l'hôte, gardée 2 s ; vide ensuite. */
@@ -80,6 +84,7 @@ private:
 	FString Notice;
 	double NoticeUntilSeconds = 0.0;
 	const rg_session_info* SessionInfo = nullptr;
+	rg_windscreen_water WindscreenWater = {};
 	TUniquePtr<rg_frame_view> View;
 	// Points de traces en attente de TakeSkidPoints (plafonnés à 65 536 : les plus anciens sont retirés).
 	TArray<rg_skid_point> PendingSkidPoints;

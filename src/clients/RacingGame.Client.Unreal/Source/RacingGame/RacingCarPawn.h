@@ -6,6 +6,7 @@
 #include "RacingCarWaterFilm.h"
 #include "RacingCarWipers.h"
 #include "RacingHostApi.h"
+#include "RacingWindscreen.h"
 #include "RacingCarPawn.generated.h"
 
 class UCameraComponent;
@@ -84,6 +85,9 @@ private:
 	 */
 	void CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual);
 	void PushSurfaceState();
+	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
+	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
+		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 
 	UPROPERTY() TObjectPtr<USceneComponent> Body;
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
@@ -107,6 +111,7 @@ private:
 	UPROPERTY() FRacingCarWaterFilm WaterFilm;
 	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
 	FRacingCarWipers Wipers;
+	UPROPERTY() FRacingWindscreen Windscreen;
 
 	bool bCameraOverride = false;
 	bool bDriveFromHost = true;

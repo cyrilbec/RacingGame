@@ -189,6 +189,20 @@ void FRacingCarWipers::Create(const rg_vehicle_visual_info* Visual, const Racing
 	}
 }
 
+bool FRacingCarWipers::BladeInModel(int32 Index, const USceneComponent* Model, FVector& Pivot, FVector& Arm0, FVector& Arm1) const
+{
+	if (!Blades.IsValidIndex(Index) || !Blades[Index].Node) return false;
+	const FBlade& Blade = Blades[Index];
+	FTransform ToModel = Blade.Spindle;
+	for (const USceneComponent* C = Blade.Node->GetAttachParent(); C && C != Model; C = C->GetAttachParent()) ToModel = ToModel * C->GetRelativeTransform();
+	Pivot = ToModel.GetLocation();
+	// Spindle : Y = Z Godot (bras du marqueur), X = X Godot ; longueur arbitraire de 10 cm.
+	auto Direction = [&](float Angle) { return ToModel.TransformVector(FVector(FMath::Sin(Blade.ArmRad + Angle), FMath::Cos(Blade.ArmRad + Angle), 0.f)) * 10.0; };
+	Arm0 = Direction(0.f);
+	Arm1 = Direction(0.1f);
+	return true;
+}
+
 FTransform FRacingCarWipers::Pose(int32 Index) const
 {
 	return Blades.IsValidIndex(Index) && Blades[Index].Node ? Blades[Index].Node->GetRelativeTransform() : FTransform::Identity;

@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 6
+#define RG_API_VERSION 7
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -287,6 +287,54 @@ _Static_assert(sizeof(rg_wiper_geometry) == 132, "rg_wiper_geometry");
 #  endif
 #endif
 
+/* Pare-brise lu par le client sur son modele (= WindscreenFrame de l'hote). Repere de la vitre : rectangle
+   [0 ; width] x [0 ; height] en metres, origine en bas a gauche, y vers le haut de la pente. */
+typedef struct rg_windscreen_blade {
+    float pivot_x_m, pivot_y_m;      /* broche du balai */
+    float zero_x, zero_y;            /* direction du bras modelise (angle 0) */
+    float sense;                     /* +1 ou -1 : sens des angles croissants */
+} rg_windscreen_blade;
+
+typedef struct rg_windscreen_frame {
+    uint32_t struct_size;            /* sizeof(rg_windscreen_frame) = 100, a remplir par l'appelant */
+    int32_t blade_count;             /* 0, ou rg_vehicle_visual_info.wiper_count du joueur, meme ordre */
+    float width_m, height_m;
+    float inclination_rad;           /* au-dessus de l'horizontale */
+    rg_windscreen_blade blades[RG_MAX_WIPER_BLADES];
+} rg_windscreen_frame;
+
+typedef struct rg_windscreen_drop {
+    float x_m, y_m;                  /* centre, repere de la vitre */
+    float radius_m;                  /* rayon de contact */
+} rg_windscreen_drop;
+
+/* Eau du pare-brise de la derniere image. */
+typedef struct rg_windscreen_water {
+    uint32_t struct_size;            /* sizeof(rg_windscreen_water) = 40, a remplir par l'appelant */
+    int32_t wet;                     /* 0 : vitre seche, rien a dessiner */
+    int32_t drop_count;              /* au plus RG_MAX_WINDSCREEN_DROPS */
+    int32_t film_cells_x, film_cells_y;
+    int32_t reserved;
+    const rg_windscreen_drop* drops;
+    const float* film_um;            /* epaisseur (um), film_cells_x * film_cells_y, premiere rangee en haut de la vitre */
+} rg_windscreen_water;
+
+#define RG_MAX_WINDSCREEN_DROPS 4096
+
+#if INTPTR_MAX == INT64_MAX
+#  ifdef __cplusplus
+static_assert(sizeof(rg_windscreen_blade) == 20, "rg_windscreen_blade");
+static_assert(sizeof(rg_windscreen_frame) == 100, "rg_windscreen_frame");
+static_assert(sizeof(rg_windscreen_drop) == 12, "rg_windscreen_drop");
+static_assert(sizeof(rg_windscreen_water) == 40, "rg_windscreen_water");
+#  else
+_Static_assert(sizeof(rg_windscreen_blade) == 20, "rg_windscreen_blade");
+_Static_assert(sizeof(rg_windscreen_frame) == 100, "rg_windscreen_frame");
+_Static_assert(sizeof(rg_windscreen_drop) == 12, "rg_windscreen_drop");
+_Static_assert(sizeof(rg_windscreen_water) == 40, "rg_windscreen_water");
+#  endif
+#endif
+
 RG_API int32_t rg_host_tick(rg_host* h, double real_dt, rg_frame_view* view);
 RG_API int32_t rg_host_notify_key(rg_host* h, int32_t key_code);
 RG_API int32_t rg_host_set_focused(rg_host* h, int32_t focused);
@@ -320,6 +368,12 @@ RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors)
 /* Geometrie des balais du joueur, entre rg_host_create et rg_host_start (apres : RG_E_STATE). Vehicule sans balais, blade_count
    different, valeur non finie ou quaternion non unitaire : RG_E_ARGUMENT. Sans appel : aucun balai (rg_wipers_view.blade_count = 0). */
 RG_API int32_t rg_host_set_wiper_geometry(rg_host* h, const rg_wiper_geometry* geometry);
+/* Pare-brise du joueur : des l'image suivante l'hote fait tourner son eau (repartie a sec a chaque appel).
+   Dimensions non positives, valeur non finie, blade_count ni 0 ni celui du vehicule, sense autre que +1/-1 : RG_E_ARGUMENT. */
+RG_API int32_t rg_host_set_windscreen(rg_host* h, const rg_windscreen_frame* frame);
+/* Eau du pare-brise apres rg_host_tick. Sans rg_host_set_windscreen : wet = 0, aucune goutte, pointeurs nuls.
+   Pointeurs valables jusqu'a rg_host_destroy ou au prochain rg_host_set_windscreen ; contenu reecrit a chaque appel. */
+RG_API int32_t rg_host_windscreen_water(rg_host* h, rg_windscreen_water* out);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
 #ifdef __cplusplus

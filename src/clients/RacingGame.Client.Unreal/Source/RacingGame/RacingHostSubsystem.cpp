@@ -385,6 +385,31 @@ bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
 	return true;
 }
 
+bool URacingHostSubsystem::SetWindscreen(const rg_windscreen_frame& Frame)
+{
+	if (!Host || !Api.SetWindscreen) return false;
+	const int32 Rc = Api.SetWindscreen(Host, &Frame);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_windscreen a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+const rg_windscreen_water* URacingHostSubsystem::GetWindscreenWater()
+{
+	if (!Host || !bHasView || !Api.WindscreenWater) return nullptr;
+	WindscreenWater = {};
+	WindscreenWater.struct_size = sizeof(rg_windscreen_water);
+	return Api.WindscreenWater(Host, &WindscreenWater) < 0 ? nullptr : &WindscreenWater;
+}
+
 FString URacingHostSubsystem::GetNotice() const
 {
 	return FPlatformTime::Seconds() < NoticeUntilSeconds ? Notice : FString();

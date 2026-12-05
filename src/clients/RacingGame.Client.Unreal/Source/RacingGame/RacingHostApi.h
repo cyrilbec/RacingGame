@@ -41,6 +41,8 @@ public:
 	int32 (*VehicleVisual)(rg_host*, int32, const rg_vehicle_visual_info**) = nullptr;
 	int32 (*SetAnchors)(rg_host*, const rg_camera_anchors*) = nullptr;
 	int32 (*SetWiperGeometry)(rg_host*, const rg_wiper_geometry*) = nullptr;
+	int32 (*SetWindscreen)(rg_host*, const rg_windscreen_frame*) = nullptr;
+	int32 (*WindscreenWater)(rg_host*, rg_windscreen_water*) = nullptr;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

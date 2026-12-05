@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 6;
+    internal const int ApiVersionValue = 7;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -404,6 +404,42 @@ internal static unsafe class Exports
             if (geometry->StructSize != (uint)sizeof(RgWiperGeometry))
                 return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {geometry->StructSize} (attendu {sizeof(RgWiperGeometry)}).");
             host.SetWiperGeometry(in *geometry);
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_windscreen", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetWindscreen(nint handle, RgWindscreenFrame* frame)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (frame == null) return ExportErrors.Fail(ExportErrors.Argument, "pare-brise nul.");
+            if (frame->StructSize != (uint)sizeof(RgWindscreenFrame))
+                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {frame->StructSize} (attendu {sizeof(RgWindscreenFrame)}).");
+            host.Host.Commands.SetWindscreen(frame->ToFrame());
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_windscreen_water", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int WindscreenWater(nint handle, RgWindscreenWater* output)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
+            if (output->StructSize != (uint)sizeof(RgWindscreenWater))
+                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {output->StructSize} (attendu {sizeof(RgWindscreenWater)}).");
+            host.WindscreenWater(output);
             return ExportErrors.Ok;
         }
         catch (Exception e)

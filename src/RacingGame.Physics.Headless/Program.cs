@@ -393,6 +393,7 @@ Run("natif : état de route (rg_host_road_overlay, textures, traces ; égalités
 Run("natif : visuel du véhicule (rg_host_vehicle_visual = VehicleVisualInfo, chaînes et nombres au bit près)", NativeHostScenarios.VerifyVehicleVisual);
 Run("natif : ancrages de caméra (rg_host_set_anchors = HostCommands.SetAnchors, vue intérieure atteinte par un client natif)", NativeHostScenarios.VerifyCameraAnchors);
 Run("natif : balais d'essuie-glace (rg_host_set_wiper_geometry avant le départ, blade_count et angle publiés pour chaque voiture, refus)", NativeHostScenarios.VerifyWiperGeometry);
+Run("natif : pare-brise (rg_host_set_windscreen, gouttes et film publiés sous la pluie, refus)", NativeHostScenarios.VerifyWindscreen);
 Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);

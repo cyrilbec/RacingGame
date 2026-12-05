@@ -80,6 +80,12 @@ public sealed class HostCommands
 
     public void SetAnchors(in AnchorsCommand command) => _host.ApplyAnchors(in command);
 
+    /// <summary>
+    /// Pare-brise lu sur le modèle : dès l'image suivante l'hôte fait tourner son eau et publie <see cref="HostBuffers.Windscreen"/>
+    /// (repartie à sec à chaque appel). Géométrie invalide : <see cref="ArgumentException"/>, rien ne change.
+    /// </summary>
+    public void SetWindscreen(WindscreenFrame frame) => _host.ApplyWindscreen(frame);
+
     public void Replay(in ReplayCommand command) => _host.ApplyReplay(in command);
 
     public void SetTimeScale(float scale) => _host.SetTimeScale(scale);

@@ -44,6 +44,9 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
 
     public int SkidCapacity => _skid.Length;
 
+    /// <summary>Eau du pare-brise ; null tant que le client n'a pas décrit sa vitre (<see cref="HostCommands.SetWindscreen"/>).</summary>
+    public WindscreenBuffer? Windscreen { get; internal set; }
+
     /// <summary>Zone d'écriture des points ; publier ensuite le nombre valide par <see cref="CommitSkidPoints"/>.</summary>
     public Span<SkidPointView> SkidWriteArea => _skid;
     public void CommitSkidPoints(int count) => _skidCount = Math.Clamp(count, 0, _skid.Length);

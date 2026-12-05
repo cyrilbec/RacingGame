@@ -390,6 +390,11 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;
 		});
+		CreateWindscreen(VisualInfo, Factor, Origin, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
 		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))
 		{
 			EyeModelCm = ToModel(*Eye);
@@ -519,6 +524,29 @@ void ARacingCarPawn::CreateSurfaceMaterials(const TSet<const USceneComponent*>& 
 	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR surface carrosserie=%d habitacle_sec=%d jantes=%d disques=%d/%d/%d/%d habitacle=%d maillages, %d instances, %d emplacements hors M_RgCar, ambiance=%s reflets=%.2f"),
 		BodyMaterials.Num(), CabinMaterials.Num(), RimMaterials.Num(), DiscsPerWheel[0], DiscsPerWheel[1], DiscsPerWheel[2], DiscsPerWheel[3],
 		CabinMeshes, CabinMaterialCount, CabinOtherSlots, *CabinAmbient.ToString(), CabinReflection);
+}
+
+void ARacingCarPawn::CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
+	TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	if (!Visual || !Visual->windshield || !*Visual->windshield) return;
+	FString Path = UTF8_TO_TCHAR(Visual->windshield);
+	int32 Slash = INDEX_NONE;
+	if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+	USceneComponent* Root = FindNode(Path);
+	if (!Root)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' absent de nodes.json"), *Path);
+		return;
+	}
+	TArray<USceneComponent*> Found;
+	Root->GetChildrenComponents(true, Found);
+	Found.Insert(Root, 0);
+	TArray<UStaticMeshComponent*> Panes;
+	for (USceneComponent* C : Found)
+		if (UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(C)) Panes.Add(Mesh);
+	if (!Windscreen.Create(this, Panes, Model, Factor, OriginCm, Wipers))
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' sans maillage exploitable"), *Path);
 }
 
 void ARacingCarPawn::PushSurfaceState()
@@ -677,6 +705,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	}
 
 	Wipers.Present(View.wipers);
+	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
 	Surface.Step(View, Dt);
 	WaterFilm.Step(this, View, Dt);
 	PushSurfaceState();
@@ -749,6 +778,8 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 	}
 	// Ancrages lus sur le modèle (comme RacingGameRoot.PrepareFrame côté Godot) : pris par l'hôte à l'image suivante.
 	if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+	if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
+		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))
 	{
 		Present(*View, DeltaSeconds);

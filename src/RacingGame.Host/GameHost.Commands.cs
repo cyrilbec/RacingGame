@@ -50,6 +50,12 @@ public sealed partial class GameHost
         _camera.HeadRollLeftRadians = command.HeadRollLeftRad;
     }
 
+    internal void ApplyWindscreen(WindscreenFrame frame)
+    {
+        _windscreen = new WindscreenBuffer(frame, Info.Vehicle.Visual.Wipers);
+        _buffers.Windscreen = _windscreen;
+    }
+
     internal void ApplyReplay(in ReplayCommand command)
     {
         if (_replayDirector is not { } director) return;

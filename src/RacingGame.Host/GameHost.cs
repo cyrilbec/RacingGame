@@ -50,6 +50,7 @@ public sealed partial class GameHost : IDisposable
     private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
     private readonly OpponentPublisher _opponentPublisher = new();
     private readonly SprayPublisher _sprayPublisher;
+    private WindscreenBuffer? _windscreen;
     private ReplayDirector? _replayDirector;
     private PauseArbiter? _pause;
     private float _resumeRemaining;

@@ -11,6 +11,7 @@ internal sealed class NativeHost : IDisposable
     private SessionInfoBlock? _sessionInfo;
     private RoadMeshBlock? _roadMesh;
     private VehicleVisualBlock?[]? _visuals;
+    private WindscreenWaterBlock? _windscreen;
     // Lue par l'hôte au départ (HostOptions.WiperGeometryProvider) ; écrite par rg_host_set_wiper_geometry avant lui.
     private readonly StrongBox<WiperGeometry?> _wipers;
     private bool _started;
@@ -119,6 +120,9 @@ internal sealed class NativeHost : IDisposable
         _wipers.Value = geometry.ToGeometry(Host.Info.Vehicle.Visual.Wipers?.Blades.Count ?? 0);
     }
 
+    /// <summary>Eau du pare-brise de la dernière image ; bloc vide tant que rg_host_set_windscreen n'a pas été appelé.</summary>
+    public unsafe void WindscreenWater(RgWindscreenWater* output) => (_windscreen ??= new WindscreenWaterBlock()).Fill(Host.Buffers.Windscreen, output);
+
     public void Tick(double dt, ref FrameView view)
     {
         Host.UpdateControls(dt);
@@ -135,6 +139,7 @@ internal sealed class NativeHost : IDisposable
         _disposed = true;
         _sessionInfo?.Dispose();
         _roadMesh?.Dispose();
+        _windscreen?.Dispose();
         foreach (VehicleVisualBlock? visual in _visuals ?? []) visual?.Dispose();
         // Flush des contrôles, puis l'hôte (qui libère les commandes et arrête le retour de force : volant sans couple résiduel).
         try { Host.FlushControls(); }

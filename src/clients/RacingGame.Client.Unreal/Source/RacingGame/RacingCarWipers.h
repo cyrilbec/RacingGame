@@ -37,6 +37,11 @@ public:
 	void SetForcedSweep(float Fraction) { ForcedSweep = Fraction; }
 
 	int32 Num() const { return Blades.Num(); }
+	/**
+	 * Broche du balai et directions du bras à 0 et 0,1 rad (VehicleWiper.ArmDirection, unitaires avant le passage au repère de Model),
+	 * dans le repère du modèle importé. Faux hors bornes.
+	 */
+	bool BladeInModel(int32 Index, const USceneComponent* Model, FVector& Pivot, FVector& Arm0, FVector& Arm1) const;
 	/** Pose relative du nœud du balai ; identité hors bornes. */
 	FTransform Pose(int32 Index) const;
 
