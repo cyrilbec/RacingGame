@@ -3,13 +3,13 @@ extends SceneTree
 const Verify := preload("verify_vehicle.gd")
 
 # Captures de rendu de la piste, avec affichage :
-# -- --capture <dossier> --stage <id> --state sec|mouille --quality <q> [--debug <mode>]
+# -- --capture <dossier> --stage <id> --state sec|mouille --quality <q> [--debug <mode>] [--tour <n>]
+# Vues de capture_track_views.json ; circuit sans vues, ou --tour <n> : n vues reparties sur le tour et trois vues hautes.
 # Ecrit <stage>-<etat>-<vue>.png et ajoute une ligne "<stage> <etat> <qualite> gpu_ms=<x>" a gpu.txt (temps GPU moyen en vue depart).
 
 const WIDTH := 1920
 const HEIGHT := 1080
 const VEHICLE := "2024_porsche_992_gt3_r"
-const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring", "daytona": "Daytona", "long_beach": "Long Beach"}
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -27,7 +27,8 @@ func run() -> void:
 	var state := arg(raw, "--state", "sec")
 	var quality := arg(raw, "--quality", "Haut")
 	var debug_mode := arg(raw, "--debug", "")
-	if output == "" or DisplayServer.get_name() == "headless" or not STAGE_NAMES.has(stage):
+	var tour := int(arg(raw, "--tour", "0"))
+	if output == "" or DisplayServer.get_name() == "headless" or not FileAccess.file_exists("res://stages/%s/stage.json" % stage):
 		fail("Attendu (avec affichage) : -- --capture <dossier> --stage <id> --state <etat> --quality <q> [--debug <mode>]")
 		return
 	var views_file := FileAccess.open(ProjectSettings.globalize_path("res://../../../tools/godot/capture_track_views.json"), FileAccess.READ)
@@ -35,6 +36,8 @@ func run() -> void:
 		fail("capture_track_views.json introuvable.")
 		return
 	var views: Array = (JSON.parse_string(views_file.get_as_text()) as Dictionary).get(stage, [])
+	if tour > 0 or views.is_empty():
+		views = tour_views(tour if tour > 0 else 8)
 	DirAccess.make_dir_recursive_absolute(output)
 	DisplayServer.window_set_size(Vector2i(WIDTH, HEIGHT))
 
@@ -138,6 +141,15 @@ func run() -> void:
 	file.close()
 	print("CAPTURE OK ", output)
 	quit(0)
+
+# Tour d'inspection d'un circuit : `count` vues a hauteur de pilote reparties sur la route, puis trois vues hautes.
+func tour_views(count: int) -> Array:
+	var views: Array = [{"name": "depart", "station": "StartStation", "offset": 0, "height": 1.1, "lookAhead": 40, "pitchDeg": 0}]
+	for i in count:
+		views.append({"name": "tour%02d" % (i + 1), "station": (i + 0.5) / count, "offset": 0, "height": 1.6, "lookAhead": 45, "pitchDeg": -3})
+	for i in 3:
+		views.append({"name": "haut%d" % (i + 1), "station": 0.17 + 0.33 * i, "offset": 0, "height": 60, "lookAhead": 90, "pitchDeg": -45})
+	return views
 
 # Masque tout calque et tout controle de la scene de jeu (HUD).
 func hide_interface(node: Node) -> void:

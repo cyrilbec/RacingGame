@@ -1,10 +1,11 @@
 param(
     [string]$Tag,
     [string]$Compare,
-    [ValidateSet('imola_2024', 'sebring', 'daytona', 'long_beach', 'tous')][string]$Stage = 'tous',
+    [string]$Stage = 'tous',
     [ValidateSet('sec', 'mouille', 'tous')][string]$State = 'tous',
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [string]$Debug,
+    [int]$Tour = 0,
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
@@ -15,9 +16,10 @@ $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $root = Join-Path $repository 'captures/rendu-piste'
 $folder = Join-Path $root $Tag
-$viewsByStage = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'capture_track_views.json') -Raw | ConvertFrom-Json
 
-$stages = if ($Stage -eq 'tous') { @('imola_2024', 'sebring', 'daytona', 'long_beach') } else { @($Stage) }
+$stagesRoot = Join-Path $repository 'content/stages'
+$stages = if ($Stage -eq 'tous') { @(Get-ChildItem -LiteralPath $stagesRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'stage.json') } | ForEach-Object { $_.Name }) } else { @($Stage) }
+if ($Stage -ne 'tous' -and -not (Test-Path -LiteralPath (Join-Path $stagesRoot "$Stage/stage.json"))) { Write-Host "Circuit absent : $Stage"; exit 1 }
 $states = if ($State -eq 'tous') { @('sec', 'mouille') } else { @($State) }
 $stages = @($stages | Where-Object {
     $present = $_ -ne 'sebring' -or (Test-Path -LiteralPath (Join-Path $client 'stages/sebring/stage.json'))
@@ -32,13 +34,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation.' }
 
     $godot = (Resolve-Path -LiteralPath $GodotPath).Path
+    # L'executable graphique ne rend ni sortie ni code de retour fiable : la console voisine est prise.
+    $console = $godot -replace '(?<!_console)\.exe$', '_console.exe'
+    if (Test-Path -LiteralPath $console -PathType Leaf) { $godot = $console }
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
     New-Item -ItemType Directory -Path $folder | Out-Null
     foreach ($stageId in $stages) {
         foreach ($stateId in $states) {
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "capture-track-$([guid]::NewGuid())")).FullName
             $log = Join-Path $env:APPDATA 'capture.log'
-            $extra = if ($Debug) { @('--debug', $Debug) } else { @() }
+            $extra = @()
+            if ($Debug) { $extra += @('--debug', $Debug) }
+            if ($Tour -gt 0) { $extra += @('--tour', [string]$Tour) }
             & $godot --path $client --max-fps 60 --quit-after 7200 --log-file $log --script (Join-Path $PSScriptRoot 'capture_track_render.gd') -- --capture $folder --stage $stageId --state $stateId --quality $Quality @extra
             $code = $LASTEXITCODE
             $env:APPDATA = $previousAppData
@@ -55,7 +62,7 @@ try {
 
     if ($Compare) {
         # Une ligne par <stage>-<etat>-<vue> ; les noms viennent du fichier de vues (circuits et etats du tag).
-        $rows = @(foreach ($stageId in $stages) { foreach ($stateId in $states) { foreach ($view in $viewsByStage.$stageId) { "$stageId-$stateId-$($view.name)"; if ($view.name -eq 'aerien' -and (Test-Path -LiteralPath (Join-Path $folder "$stageId-$stateId-aerien-t20.png"))) { "$stageId-$stateId-aerien-t20" } } } })
+        $rows = @(Get-ChildItem -LiteralPath $folder -Filter '*.png' | ForEach-Object { $_.BaseName } | Sort-Object)
         Add-Type -AssemblyName System.Drawing
         $width = 800; $height = 450; $gap = 4; $header = 44
         $sheet = [Drawing.Bitmap]::new(2 * $width + 3 * $gap, $header + $rows.Count * ($height + $gap) + $gap)

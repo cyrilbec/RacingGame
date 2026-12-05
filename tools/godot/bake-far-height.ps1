@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('imola_2024', 'sebring', 'daytona', 'long_beach')][string]$Stage,
+    [Parameter(Mandatory = $true)][ValidatePattern('^[a-z0-9_-]+$')][string]$Stage,
     [switch]$SkipBuild,
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
@@ -19,6 +19,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation.' }
     }
     $godot = (Resolve-Path -LiteralPath $GodotPath).Path
+    # L'executable graphique ne rend ni sortie ni code de retour fiable : la console voisine est prise.
+    $console = $godot -replace '(?<!_console)\.exe$', '_console.exe'
+    if (Test-Path -LiteralPath $console -PathType Leaf) { $godot = $console }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $preview) | Out-Null
     $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "bake-far-height-$([guid]::NewGuid())")).FullName
     $log = Join-Path $env:APPDATA 'bake.log'

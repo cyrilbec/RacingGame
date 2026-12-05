@@ -8,6 +8,14 @@ Procédure complète (commande unique, cas particuliers, rangement) : [guide d�
 |---|---|
 | [import-ac-track.ps1](import-ac-track.ps1) | Commande unique : import, contrôles headless, cartes, cuisson, rangement, import Godot. Paramètres et étapes : [guide d’import](../../../docs/import-circuit-assetto-corsa.md#2-commande-unique). |
 | [import_ac_track.py](import_ac_track.py) | Script d’import seul. Lit les `.kn5`, `data/`, `ai/`, `ui/` d’un mod et écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` et `attribution.json` ; `--report <fichier>` écrit en plus un rapport JSON. |
+| [inventory_ac_track.py](inventory_ac_track.py) | Inventaire d’un mod avant import : layouts classés, fichiers à écarter, clés de surface à trancher, recette proposée. |
+| [recipes/](recipes/) | Options de chaque circuit importé (`import-ac-track.ps1 -Recipe <id>`). |
+| [audit_stage.py](audit_stage.py) | Contrôle en lecture seule d’un package : route, contact, marches, obstacles, dévers, décor sous le contact, fichiers de livraison ; `--locate=<x>,<y>` situe un point. |
+| [validate-ac-track.ps1](validate-ac-track.ps1) | Portes de validation V1 à V8 : audit, headless, tours d’IA, client Godot, captures, non-régression. |
+| [check_recipes.py](check_recipes.py) | Réimporte les recettes et compare aux packages livrés. |
+| [contact_sheet.py](contact_sheet.py) | Planche de vignettes d’un dossier de captures : `<dossier> <planche.png> [--columns 4]`. |
+| [retours.md](retours.md), [ameliorations.md](ameliorations.md) | Défauts rencontrés et chantiers d’amélioration de l’import, tenus par le skill `/import-circuit`. |
+| [test_audit_stage.py](test_audit_stage.py) | Tests de l’audit et de l’inventaire sur le mini-mod. |
 | [kn5.py](kn5.py) | Lecteur KN5 : nœuds, matrices, maillages, matériaux, textures embarquées. Réutilisable seul. |
 | [ac_visual.py](ac_visual.py) | Export du décor KN5 en GLB texturé (repère Godot), appelé par l’importeur. |
 | [extract_card_trees.py](extract_card_trees.py) | Extrait les arbres en cartes d’un circuit vers `vegetation.json` : `--stage <dossier du circuit> --config <config.json> [--report <json>] [--sheet <png>]`. La configuration de Sebring est [vegetation/sebring.json](vegetation/sebring.json). Celle de Daytona, [vegetation/daytona.json](vegetation/daytona.json), fixe l’essence par matériau (`cardSpecies`, un atlas par essence) et écarte les groupes de moins de `minHeightM` ; `palmTrunks`, `palmFronds` et `thresholds` y sont facultatifs. Format du fichier produit : [Arbres 3D](../../../content/stages/README.md#arbres-3d). |
