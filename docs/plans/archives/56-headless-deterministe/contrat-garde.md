@@ -24,7 +24,7 @@ Lu par le prompt 07.
 `private static readonly Dictionary<string, string> DeterminismAdapters` : nom d'assemblée ou nom complet de type (un type imbriqué ou généré hérite de son type englobant) → raison. Point de départ, à compléter **uniquement** par des adaptateurs de production réels, des outils hors suite ou des bancs :
 
 - banc : types `SuiteRunner`, `HeadlessEnvironment`, `VirtualClock`, `SteppingClock`, types de banc listés un par un (aucune règle sur les noms), `InfoTimingBench` compris, outil hors suite `DrainageMapTool` ;
-- production : assemblées `RacingGame.Audio`, `RacingGame.Audio.Fmod`, `RacingGame.Launcher` ; dans `Controls`, `Controls.DirectInput`, `Host` et `Host.Native`, les seuls types adaptateurs listés dans le code ; types `MonotonicDeadlineWaiter`, `CadenceTimer`, `RealtimePhysicsLoop`, `OpponentWorkers`, `PhysicsSession`, `ConfiguredDriver` (défaut `TimeProvider.System`), `OptimalLapSearch` ;
+- production : assemblées `RacingGame.Audio`, `RacingGame.Audio.Fmod`, `RacingGame.Launcher` ; dans `Controls`, `Controls.DirectInput`, `Host` et `Host.Native`, les seuls types adaptateurs listés dans le code ; types `MonotonicDeadlineWaiter`, `CadenceTimer`, `RealtimePhysicsLoop`, travailleurs adversaires, `PhysicsSession`, `ConfiguredDriver` (défaut `TimeProvider.System`), `OptimalLapSearch` ;
 - `Guid.NewGuid` : aux contrôles, seulement par `HeadlessEnvironment.UniqueName` (nom de dossier ou de fichier temporaire) ; en production, dans les types déclarés.
 
 Un type de contrôle bloquant n'est jamais déclaré : le code d'un banc va dans un type de banc déclaré. Un appel refusé hors liste fait échouer le contrôle avec `Type.Méthode → membre`, toutes les violations listées.

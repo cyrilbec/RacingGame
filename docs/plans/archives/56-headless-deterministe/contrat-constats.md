@@ -4,7 +4,7 @@ Noms relatifs à `src/RacingGame.Physics.Headless/`.
 
 ## Lancement
 
-- `Program.cs` (~890 lignes, environ 163 fichiers .cs dans le projet) : contrôles exécutés l'un après l'autre par `Run`, `RunTuned`, `RunIsolated` ; variables `RG_ONLY`, `RG_SKIP`, `RG_SHARD`, `RG_LIST` (`CheckFilter.cs`).
+- `Program.cs` (~890 lignes, environ 163 fichiers .cs dans le projet) : contrôles exécutés l'un après l'autre par `Run`, `RunTuned`, RunIsolated ; variables `RG_ONLY`, `RG_SKIP`, `RG_SHARD`, `RG_LIST` (`CheckFilter.cs`).
 - `tools/verify.ps1` porte la parallélisation : lots = `ProcessorCount - 2` borné à 8, répartition par indice modulo ; 4 contrôles longs (70 à 90 s) désignés par fragments codés en dur ; 3 lots par circuit (quatre circuits livrés : `imola_2024`, `sebring`, `daytona`, `long_beach`, plus les circuits de test) ; 9 contrôles isolés comptés à la main (`$expectedIsolated`).
 - `$quickSkip` vaut « apprentissage en boucle » alors que le README headless annonce « IA : chrono optimal d'Imola » : vérifier.
 - Durée de chaque contrôle affichée entre crochets. Machine de référence : 16 processeurs logiques, SDK 10.0.404.
@@ -12,9 +12,9 @@ Noms relatifs à `src/RacingGame.Physics.Headless/`.
 ## Dépendance à l'horloge et à la charge
 
 - Seuils sur du temps mesuré : `PilotLoopScenarios` (p99 du retard ≤ 3 ms), `RealtimeAllocationScenarios` (p99 ≤ 1,0 ms), `TireFlatSpotScenarios.Cost`, `TrackWaterScenarios.Cost`, cadences de `DirectInputRuntimeScenarios` et `FfbRealtimeCadenceBenchmark`.
-- `SimulationFaultScenarios` exige un couple nul en moins de 35 ms réels et ne figure pas parmi les `RunIsolated` : candidat à l'instabilité sous charge.
+- `SimulationFaultScenarios` exige un couple nul en moins de 35 ms réels et ne figure pas parmi les RunIsolated : candidat à l'instabilité sous charge.
 - Mesurent aussi du temps, vérifier si le verdict en dépend : `AdversairesScenarios`, `AeroScenarios`, `ChassisContactScenarios`, `SuspensionIntegrationScenarios`, `TireEmissionScenarios`, `SolverFingerprintScenarios.Measure`, `DynamicsScenarios`.
-- Attentes réelles (`Thread.Sleep`, échéances `DateTime.UtcNow`) : `RealtimeLoopScenarios`, `ControlsHostScenarios`, `FfbProcessorCatalogScenarios`, `CabinVibrationScenarios`, `DirectInputRuntimeScenarios`, `NativeHostScenarios*`, `GameHostScenarios`, `FrontiereClientScenarios`, `FrontiereEntreesScenarios`, `FrontiereGommeScenarios` (jusqu'à 60 s), `InputFrontierScenarios`, `RecordingScenarios`, `LinkScenarios`, `PauseScenarios`.
+- Attentes réelles (`Thread.Sleep`, échéances DateTime.UtcNow) : `RealtimeLoopScenarios`, `ControlsHostScenarios`, `FfbProcessorCatalogScenarios`, `CabinVibrationScenarios`, `DirectInputRuntimeScenarios`, `NativeHostScenarios*`, `GameHostScenarios`, `FrontiereClientScenarios`, `FrontiereEntreesScenarios`, `FrontiereGommeScenarios` (jusqu'à 60 s), `InputFrontierScenarios`, `RecordingScenarios`, `LinkScenarios`, `PauseScenarios`.
 - `FfbRateScenarios` et d'autres horodatent avec `Stopwatch.GetTimestamp` ; d'autres fabriquent déjà des horodatages virtuels (`FfbMeter`, fichier `FfbPurityScenarios.cs` de la classe `FfbPhysicsScenarios`) : modèle à généraliser.
 
 ## Dépendance à l'environnement

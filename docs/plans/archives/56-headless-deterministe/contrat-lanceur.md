@@ -6,7 +6,7 @@ Lu par les prompts 04, 07, 08, 09. Codé au prompt 01 : `src/RacingGame.Physics.
 
 - `Program.cs` déclare chaque contrôle une fois : `Run(nom, corps)` (bloquant), `RunTuned(nom, corps)` (chantier de calibrage, verdict `ECART` possible), `Bench(nom, corps)` (banc). `CheckRegistry` refuse un libellé en double.
 - Circuits : un contrôle `"<id> : franchissements chronométrés et rejeu de la spéciale"` par dossier de circuit portant `stage.json` (découverts, tri ordinal) ; les contrôles propres à Imola gardent leurs libellés. `--stage <id>` ne garde que ceux du circuit.
-- `RunIsolated`, `RG_SHARD` et le suffixe « mesuré seul, hors lot parallel » n'existent plus.
+- RunIsolated, `RG_SHARD` et le suffixe « mesuré seul, hors lot parallel » n'existent plus.
 
 ## Commandes
 

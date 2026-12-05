@@ -22,7 +22,7 @@ Inchangé dans son principe ; vérifier que le comptage `^PASS`, les lignes `DUR
 ## `tools/compare-headless.ps1` (nouveau)
 
 - `-Reference <tsv>` et `-Candidate <tsv[]>` (ou `-Directory` : compare tous les `*.tsv` au premier par ordre de nom).
-- N'affiche que les écarts : `ABSENT`, `NOUVEAU`, `VERDICT <a> -> <b>`, `EMPREINTE <a> -> <b>`, avec le libellé ; puis une ligne `ECARTS <n> (<fichier>)` par candidat. Ignore la colonne des secondes et les lignes `#` (affiche une fois les en-têtes qui diffèrent : processeurs, culture, ordre).
+- N'affiche que les écarts : ABSENT, NOUVEAU, `VERDICT <a> -> <b>`, `EMPREINTE <a> -> <b>`, avec le libellé ; puis une ligne `ECARTS <n> (<fichier>)` par candidat. Ignore la colonne des secondes et les lignes `#` (affiche une fois les en-têtes qui diffèrent : processeurs, culture, ordre).
 - Code de retour : 0 sans écart, 1 sinon.
 
 ## `tools/headless-proof.ps1` (nouveau)

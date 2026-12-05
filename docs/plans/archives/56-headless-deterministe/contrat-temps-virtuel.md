@@ -41,7 +41,7 @@ Exemples complets : `RealtimeLoopScenarios.cs` (`ResetAndStop`, `PauseAndResume`
 
 ## Pièges
 
-- Les travailleurs FFB, DirectInput (`CadenceTimer`) et adversaires (`OpponentWorkers`) restent cadencés en temps réel : un contrôle bloquant n'affirme pas un nombre de leurs ticks ; il attend un état (`Until`). Ce qui compte des ticks va au banc.
+- Les travailleurs FFB, DirectInput (`CadenceTimer`) et adversaires (travailleurs adversaires) restent cadencés en temps réel : un contrôle bloquant n'affirme pas un nombre de leurs ticks ; il attend un état (`Until`). Ce qui compte des ticks va au banc.
 - Une boucle pas à pas bloquée dans `WaitUntil` ne s'arrête qu'après `Release()`.
 - `HostOptions.LoopOptions` court-circuite `LoadLoopOptions` (priorité, affinité de l'utilisateur) : un contrôle qui vérifie ces réglages lit `GameHost` sans horloge injectée ou vérifie la configuration seule.
 - Toute valeur mesurée en temps réel encore affichée : ligne préfixée `~` (voir `contrat-lanceur.md`).
