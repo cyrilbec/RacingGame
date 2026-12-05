@@ -17,6 +17,8 @@ param(
     [Nullable[double]]$Spray = $null,
     # Forcage de la fumee des pneus : debit de chaque roue (kg/s), a l'arret (plan 51, prompt 04).
     [Nullable[double]]$TireSmoke = $null,
+    # Forcage des balais : part du balayage, 0 = angle de repos, 1 = fin de course (plan 51, prompt 05).
+    [Nullable[double]]$Wiper = $null,
     [string]$ListCVars = '',
     # Arguments ajoutes a la ligne de commande du client (ex. -rgparticletest=1).
     [string]$Extra = '',
@@ -142,7 +144,7 @@ try {
         $task = [ordered]@{
             outDir = "$outDir"; prefix = $prefix; quality = $qualityLevel; width = $resX; height = $resY; fovVerticalDeg = 72
             settleFrames = 120; viewFrames = 90; gpuFrames = 60
-            cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt; spray = $Spray; tireSmoke = $TireSmoke
+            cloudCover = $null; rain = $null; heat = $null; discC = $DiscC; dirt = $Dirt; spray = $Spray; tireSmoke = $TireSmoke; wiper = $Wiper
             exec = @(if ($Exec) { $Exec })   # @() autour du if : un seul ordre reste un tableau JSON
             listCVars = $ListCVars
             views = $vues

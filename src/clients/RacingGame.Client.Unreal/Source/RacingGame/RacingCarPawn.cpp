@@ -2,6 +2,7 @@
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
+#include "RacingTscn.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -104,63 +105,6 @@ namespace
 		if (Found == Nodes.end() || Depth > 64) return FTransform::Identity;
 		const FNodeEntry& Entry = Found->second;
 		return Entry.Parent.IsEmpty() ? Entry.Local : Entry.Local * ModelTransform(Nodes, Entry.Parent, Depth + 1);
-	}
-
-	/** Marqueurs enfants directs de la racine de model.tscn (repère Godot : x droite, y haut, z arrière, m) et target_dimensions_meters. */
-	struct FTscnMarkers
-	{
-		FVector Dimensions = FVector::ZeroVector;   // largeur, hauteur, longueur
-		TMap<FString, FVector> Positions;
-	};
-
-	bool ReadTscnMarkers(const FString& Path, FTscnMarkers& Out)
-	{
-		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *Path)) return false;
-		TArray<FString> Lines;
-		Text.ParseIntoArrayLines(Lines);
-		auto Numbers = [](const FString& Line)
-		{
-			TArray<double> Values;
-			int32 Open = INDEX_NONE, Close = INDEX_NONE;
-			if (Line.FindChar(TEXT('('), Open) && Line.FindLastChar(TEXT(')'), Close) && Close > Open)
-			{
-				TArray<FString> Parts;
-				Line.Mid(Open + 1, Close - Open - 1).ParseIntoArray(Parts, TEXT(","));
-				for (const FString& Part : Parts) Values.Add(FCString::Atod(*Part.TrimStartAndEnd()));
-			}
-			return Values;
-		};
-		auto Attribute = [](const FString& Line, const TCHAR* Name, FString& Value)
-		{
-			const int32 At = Line.Find(Name, ESearchCase::CaseSensitive);
-			if (At == INDEX_NONE) return false;
-			const int32 Start = At + FCString::Strlen(Name);
-			const int32 End = Line.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, Start);
-			if (End == INDEX_NONE) return false;
-			Value = Line.Mid(Start, End - Start);
-			return true;
-		};
-		FString Node;
-		bool bRoot = false, bDirect = false;
-		for (const FString& Raw : Lines)
-		{
-			const FString Line = Raw.TrimStartAndEnd();
-			if (Line.StartsWith(TEXT("[")))
-			{
-				FString Parent;
-				const bool bNode = Line.StartsWith(TEXT("[node ")) && Attribute(Line, TEXT(" name=\""), Node);
-				const bool bHasParent = bNode && Attribute(Line, TEXT(" parent=\""), Parent);
-				bRoot = bNode && !bHasParent;
-				bDirect = bHasParent && Parent == TEXT(".");
-				continue;
-			}
-			const TArray<double> V = Numbers(Line);
-			if (bRoot && Line.StartsWith(TEXT("target_dimensions_meters")) && V.Num() == 3) Out.Dimensions = FVector(V[0], V[1], V[2]);
-			else if (bDirect && Line.StartsWith(TEXT("position = Vector3(")) && V.Num() == 3) Out.Positions.Add(Node, FVector(V[0], V[1], V[2]));
-			else if (bDirect && Line.StartsWith(TEXT("transform = Transform3D(")) && V.Num() == 12) Out.Positions.Add(Node, FVector(V[9], V[10], V[11]));
-		}
-		return Out.Dimensions.Z > 0.0;
 	}
 
 	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
@@ -386,13 +330,18 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
 	const FString ModelFile = UTF8_TO_TCHAR(Vehicle.model && *Vehicle.model ? Vehicle.model : "model.tscn");
 	const FString TscnPath = FPaths::IsRelative(ModelFile) ? FPaths::Combine(ContentRoot, TEXT("vehicles"), VehicleId, ModelFile) : ModelFile;
-	FTscnMarkers Tscn;
-	if (AllBox.IsValid && AllBox.GetSize().X > 1.0 && ReadTscnMarkers(TscnPath, Tscn))
+	RacingTscn::FScene Tscn;
+	if (AllBox.IsValid && AllBox.GetSize().X > 1.0 && RacingTscn::Read(TscnPath, Tscn))
 	{
 		const double Factor = Tscn.Dimensions.Z * 100.0 / AllBox.GetSize().X;
 		const FVector Origin(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z);
 		auto ToModel = [&](const FVector& Q) { return FVector(-Q.Z, Q.X, Q.Y) * (100.0 / Factor) + Origin; };
-		if (const FVector* Eye = Tscn.Positions.Find(TEXT("DriverEye")))
+		Wipers.Create(VisualInfo, Tscn, Model, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
+		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))
 		{
 			EyeModelCm = ToModel(*Eye);
 			bHasEye = true;
@@ -401,7 +350,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
 		double WheelGapCm = -1.0;
 		for (int32 i = 0; i < 4; ++i)
-			if (const FVector* Pivot = Tscn.Positions.Find(PivotNames[i]))
+			if (const FVector* Pivot = Tscn.Position(PivotNames[i]))
 				WheelGapCm = FMath::Max(WheelGapCm, FVector::Dist(ToModel(*Pivot), ModelTransform(Nodes, WheelNames[i]).GetLocation()));
 		UE_LOG(LogRacingHost, Log, TEXT("RG_ANCHORS model.tscn facteur=%.4f oeil=%s ecart_roues_cm=%.1f (%s)"), Factor,
 			bHasEye ? *EyeModelCm.ToString() : TEXT("absent"), WheelGapCm, *TscnPath);
@@ -678,6 +627,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		}
 	}
 
+	Wipers.Present(View.wipers);
 	Surface.Step(View, Dt);
 	WaterFilm.Step(this, View, Dt);
 	PushSurfaceState();

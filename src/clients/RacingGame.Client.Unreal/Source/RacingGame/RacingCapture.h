@@ -82,6 +82,8 @@ private:
 	float SprayKgPerS = NAN;
 	// Forçage de la fumée des pneus (kg/s par roue, à l'arrêt) : NaN = émissions de l'hôte.
 	float TireSmokeKgPerS = NAN;
+	// Forçage des balais (part du balayage, 0 = repos, 1 = fin de course) : NaN = pose publiée par l'hôte.
+	float WiperSweep = NAN;
 	TArray<FString> Exec;
 	TArray<FView> Views;
 

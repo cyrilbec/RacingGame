@@ -96,6 +96,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("dirt"), N)) DirtForce = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("spray"), N)) SprayKgPerS = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("tireSmoke"), N)) TireSmokeKgPerS = static_cast<float>(N);
+	if (Root->TryGetNumberField(TEXT("wiper"), N)) WiperSweep = static_cast<float>(N);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("exec"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
@@ -258,6 +259,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 			}
 			if (Env) Env->SetOverrides(CloudCover, Rain, Heat);
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetSurfaceOverrides(DiscTempC, DirtForce);
+			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetWiperOverride(WiperSweep);
 			if (ARacingSpray* Spray = Cast<ARacingSpray>(UGameplayStatics::GetActorOfClass(this, ARacingSpray::StaticClass()))) Spray->SetForcedFlow(SprayKgPerS);
 			if (ARacingTireEmissions* Tire = Cast<ARacingTireEmissions>(UGameplayStatics::GetActorOfClass(this, ARacingTireEmissions::StaticClass())))
 				Tire->SetForcedSmoke(TireSmokeKgPerS);

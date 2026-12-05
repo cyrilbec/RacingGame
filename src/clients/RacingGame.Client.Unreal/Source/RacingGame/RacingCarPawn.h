@@ -4,6 +4,7 @@
 #include "GameFramework/Pawn.h"
 #include "RacingCarSurface.h"
 #include "RacingCarWaterFilm.h"
+#include "RacingCarWipers.h"
 #include "RacingHostApi.h"
 #include "RacingCarPawn.generated.h"
 
@@ -44,6 +45,8 @@ public:
 	void ClearCameraOverride();
 	/** Forçages de capture : température des quatre disques (°C) et saleté (0-1) ; NaN = pas de forçage. */
 	void SetSurfaceOverrides(float DiscTempC, float Dirt);
+	/** Forçage de capture des balais : part du balayage 0-1 ; NaN = pose publiée par l'hôte. */
+	void SetWiperOverride(float SweepFraction) { Wipers.SetForcedSweep(SweepFraction); }
 
 	bool IsBuilt() const { return bBuilt; }
 	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
@@ -93,6 +96,7 @@ private:
 	FRacingCarSurfaceState Surface;
 	UPROPERTY() FRacingCarWaterFilm WaterFilm;
 	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
+	FRacingCarWipers Wipers;
 
 	bool bCameraOverride = false;
 	bool bDriveFromHost = true;
