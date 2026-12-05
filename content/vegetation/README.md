@@ -9,9 +9,9 @@ Les GLB ne sont pas versionnés : ils sont rangés dans `<dépôt>-ressources/co
 
 Génération : [tools/content/blender/vegetation](../../tools/content/blender/vegetation/README.md). Rendu Godot : [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d).
 
-## Méthode d'ajout d'une essence (procédé HD)
+## Méthode d'ajout d'une essence
 
-Toute nouvelle essence, et toute refonte d'une essence existante, suit le procédé HD du chêne de Virginie (`live_oak`). Référence : `tools/content/blender/vegetation/hd_tree.py`, `hd_textures.py`, `species/live_oak.py` (feuillu) ; `palm.py` pour un palmier (le contrat parle de `hd_palm`, absent du dépôt).
+Toute nouvelle essence, et toute refonte d'une essence existante, suit la méthode du chêne de Virginie (`live_oak`). Référence : `tools/content/blender/vegetation/hd_tree.py`, `hd_textures.py`, `species/live_oak.py` (feuillu) ; `palm.py` pour un palmier (le contrat parle de `hd_palm`, absent du dépôt).
 
 1. **Photos** : elles sont déposées hors dépôt, dans `<dépôt>-ressources/references/arbres/<id>/`. Elles servent à observer seulement : jamais copiées, découpées ni versionnées.
 2. **Module d'essence** : `species/<id>.py` ne contient que des données (charpente dessinée à la main, trous, variantes, budgets, textures) et délègue à `hd_tree` (feuillu) ou `palm` (palmier). En tête du module, 5 lignes de morphologie : port, tronc, charpente, feuille, écorce.
