@@ -24,11 +24,12 @@ Objectif : refaire `laurel_oak`, `slender_oak`, `washingtonia` et `sabal` avec l
 ## Acquis
 
 - Prompt 01 : `hd_tree`/`hd_textures` paramétrables par PARAMS (défauts = chêne, oracle live_oak identique), mousse facultative (`moss_tufts` 0), `trunk_straight` pour un tronc droit ; `tools/godot/verify-vegetation.ps1` contrôle les 4 circuits (prérequis : solution compilée, `godot --import` fait, mipmaps actifs).
+- Prompt 02 : `hd_tree` accepte `dome`, `sinuate`, `fork_elev`, `limb_zcap` (défauts = chêne) ; un échec de `_fit_hexagon` se corrige en changeant la graine de l'essence (12 pour laurel_oak) ; `build-vegetation.ps1` écrit les `.import` en PS 5.1.
 
 ## Prompts
 
 - [Prompt 01 — Socle feuillu et contrôle végétation](prompt-01.md) — Fait
-- [Prompt 02 — Chêne laurier](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 02 — Chêne laurier](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — Chêne élancé](prompt-03.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 04 — Washingtonia et socle palmier](prompt-04.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 05 — Sabal](prompt-05.md) — À faire — dépend de 04 — essai en jeu
