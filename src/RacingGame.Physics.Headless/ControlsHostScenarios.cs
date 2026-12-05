@@ -23,7 +23,7 @@ internal static class ControlsHostScenarios
 
         public Scope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-controles-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-controles-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
             Backend = NewBackend();
@@ -46,11 +46,11 @@ internal static class ControlsHostScenarios
         public SimulatedControlBackend Backend { get; private set; }
         public DirectoryHostContent Content() => new(GameHostScenarios.FindClientRoot(), Directory.CreateDirectory(Path.Combine(Root, "godot")).FullName);
         public string ControlsFile => Path.Combine(HostPaths.UserDataDirectory(HostEngine.Godot), "controls", ProfileStore.FileName);
-        public HostUserData Open()
+        public HostUserData Open(TimeProvider? clock = null)
         {
             if (_opened) Backend = NewBackend();
             _opened = true;
-            return HostUserData.Open(Content(), 0, null, [Backend]);
+            return HostUserData.Open(Content(), 0, null, [Backend], clock);
         }
 
         private static void Add(SimulatedControlBackend backend, string id, string name, InputElement[] inputs, FfbActuator[] actuators) =>
@@ -88,7 +88,7 @@ internal static class ControlsHostScenarios
             Settle(data, 0.2);
             Require(controls.DuplicateProfile("Essai") == HostControlsResult.Applied, "DuplicateProfile(\"Essai\") → Applied");
             Require(controls.DuplicateProfile("essai") == HostControlsResult.Rejected && controls.Messages.Count > 0, "nom déjà pris (sans casse) → Rejected et Messages");
-            Require(controls.SelectProfile(Guid.NewGuid().ToString("D")) == HostControlsResult.Rejected, "SelectProfile inconnu → Rejected");
+            Require(controls.SelectProfile("00000000-0000-0000-0000-000000000001") == HostControlsResult.Rejected, "SelectProfile inconnu → Rejected");
             data.Flush();
         }
         using (HostUserData reopened = scope.Open())
@@ -274,14 +274,17 @@ internal static class ControlsHostScenarios
     public static void TestEffet()
     {
         using Scope scope = new();
-        using HostUserData data = scope.Open();
+        VirtualClock clock = new();
+        using HostUserData data = scope.Open(clock);
         HostControls controls = data.Controls;
         Settle(data, 0.2);
         data.Options.Set("ffb.mode", OptionValue.Of(nameof(FfbMode.Simulated)));
         Require(controls.SelectFeedbackOutput(Base, 0) == HostControlsResult.Applied, "sortie simulée sélectionnée");
         Require(controls.StartFeedbackTest() && controls.IsFeedbackTestRunning, "StartFeedbackTest vrai");
         Settle(data, 0.9);
-        Thread.Sleep(900);
+        Require(controls.IsFeedbackTestRunning, "essai en cours tant que 0,8 s ne sont pas écoulées");
+        clock.Consume(clock.Ticks(0.9));
+        HeadlessEnvironment.Until(() => !controls.IsFeedbackTestRunning, "arrêt après 0,8 s");
         data.Update(0.05);
         Require(!controls.IsFeedbackTestRunning, "arrêt après 0,8 s");
         Require(controls.StartFeedbackTest(), "second test");
@@ -321,11 +324,13 @@ internal static class ControlsHostScenarios
         Require(host.Buffers.FfbTelemetryCount == 0, "HUD inactif : aucun point publié");
         host.Commands.SetTelemetryVisible(true);
         int previous = 0;
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 40; i++) rig.Frame(ref view);
+        // Les points viennent du travailleur FFB (cadence réelle) : on attend l'état, sans compter ses passages.
+        HeadlessEnvironment.Until(() =>
         {
-            host.Tick(1d / 60d, ref view);
-            Thread.Sleep(20);
-        }
+            rig.Frame(ref view);
+            return host.Buffers.FfbTelemetryCount > previous;
+        }, "HUD actif : FfbTelemetryCount croît");
         int count = host.Buffers.FfbTelemetryCount;
         Require(count > previous, $"HUD actif : FfbTelemetryCount croît (obtenu {count})");
         Require(host.Buffers.FfbTelemetry.Length == count, "FfbTelemetry et FfbTelemetryCount concordent");
@@ -344,11 +349,7 @@ internal static class ControlsHostScenarios
         using PauseScenarios.Rig rig = new(replay: false);
         GameHost host = rig.Host;
         FrameView view = default;
-        for (int i = 0; i < 10; i++)
-        {
-            host.Tick(1d / 60d, ref view);
-            Thread.Sleep(5);
-        }
+        for (int i = 0; i < 10; i++) rig.Frame(ref view);
         Require(view.Version != 0, "image remplie");
         Require(view.Transmission == (byte)host.Controls.ActiveProfile.Transmission, "FrameView.Transmission = profil actif");
         Require(ReferenceEquals(host.Buffers.GearDiagnostic, host.Controls.GearDiagnostic) || host.Buffers.GearDiagnostic == host.Controls.GearDiagnostic,
@@ -373,8 +374,7 @@ internal static class ControlsHostScenarios
             for (int i = 0; i < count; i++)
             {
                 host.UpdateControls(1d / 60d); // lecture des périphériques, comme le client à chaque image
-                host.Tick(1d / 60d, ref view);
-                Thread.Sleep(5);
+                rig.Frame(ref view);
             }
         }
 
@@ -384,7 +384,7 @@ internal static class ControlsHostScenarios
         Require(view.GearDiagnostic.Text().Length == 0, $"sans demande de rapport : motif vide, obtenu « {view.GearDiagnostic.Text()} »");
         // Boîte au point mort au départ : le rétrogradage demande la marche arrière.
         rig.Held.Add(HostKeys.Z);
-        host.NotifyKeyPress(HostKeys.Z, System.Diagnostics.Stopwatch.GetTimestamp()); // l'hôte écarte les appuis antérieurs au profil
+        host.NotifyKeyPress(HostKeys.Z, host.Loop!.Clock.GetTimestamp()); // l'hôte écarte les appuis antérieurs au profil
         for (int i = 0; i < 100 && view.GearDiagnostic.Text().Length == 0; i++) Frames(1);
         string? reason = host.Controls.GearDiagnostic;
         Require(reason is not null && reason.Contains("accélérateur", StringComparison.Ordinal), $"refus attendu (accélérateur enfoncé), obtenu « {reason} »");

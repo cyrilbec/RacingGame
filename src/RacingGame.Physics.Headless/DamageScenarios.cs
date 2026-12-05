@@ -403,7 +403,9 @@ internal static class DamageScenarios
 
         // Rupture : choc plus violent, la roue prend les valeurs de rupture.
         RubResult broken = Rub(specs, DamageMode.Full, 100f, 12f);
-        Console.WriteLine($"  Dégâts : frottement violent à 100 km/h : masque de rupture {broken.State.BrokenWheelMask}, pincement {broken.State.ToeOffsetRad}, carrossage {broken.State.CamberOffsetRad}");
+        // Composante par composante : Vector4.ToString les sépare selon la culture, que l'empreinte de la preuve ne doit pas voir.
+        static string Wheels(Vector4 v) => $"<{v.X}, {v.Y}, {v.Z}, {v.W}>";
+        Console.WriteLine($"  Dégâts : frottement violent à 100 km/h : masque de rupture {broken.State.BrokenWheelMask}, pincement {Wheels(broken.State.ToeOffsetRad)}, carrossage {Wheels(broken.State.CamberOffsetRad)}");
         Require((broken.State.BrokenWheelMask & 1) != 0, "la roue avant gauche doit casser au-delà du seuil");
         Require(broken.State.ToeOffsetRad.X == law.BrokenToeRad && broken.State.CamberOffsetRad.X == law.BrokenCamberRad, "une roue cassée prend brokenToeRad et brokenCamberRad");
 
@@ -582,7 +584,7 @@ internal static class DamageScenarios
 
     private static VehicleConfiguration LoadVariant(JsonNode root)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"rg-degats-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-degats-") + ".json");
         try
         {
             File.WriteAllText(path, root.ToJsonString());

@@ -39,7 +39,7 @@ internal static unsafe partial class NativeHostScenarios
 
         public UserScope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-native2-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-native2-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
         }
@@ -93,7 +93,8 @@ internal static unsafe partial class NativeHostScenarios
     /// <summary>Véhicule et circuit du catalogue autres que les défauts de « options : requête de session ».</summary>
     private static (string Vehicle, string Stage) NonDefaultPair(string clientRoot)
     {
-        DirectoryHostContent content = new(clientRoot, Path.Combine(Path.GetTempPath(), "rg-native2-catalog"));
+        using ScenarioDirectory catalog = new("rg-native2-catalog-");
+        DirectoryHostContent content = new(clientRoot, catalog.Root);
         VehicleOption[] vehicles = HostSettings.Vehicles(content);
         StageOption[] stages = HostSettings.Stages(content);
         Require(vehicles.Length > 1 && stages.Length > 1, "le contenu du client offre au moins deux véhicules et deux circuits");
@@ -172,7 +173,10 @@ internal static unsafe partial class NativeHostScenarios
         }.Save(requestPath);
         RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), null, null);
         o.SessionPath = s.Of(requestPath);
-        int code = CreateHost(&o, out nint handle);
+        using NativePace pace = new();
+        int code;
+        nint handle;
+        using (pace.Inject()) code = CreateHost(&o, out handle);
         FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
         try
         {
@@ -181,6 +185,7 @@ internal static unsafe partial class NativeHostScenarios
                 $"tailles : rg_road_overlay_info {sizeof(RgRoadOverlayInfo)} (104), rg_skid_point {sizeof(SkidPointView)} (36)");
             Require(start(handle) == 0, "rg_host_start");
             NativeHost host = Exports.Resolve(handle);
+            pace.Attach(host);
             StageInfo stage = host.Host.Info.Stage;
 
             RgRoadOverlayInfo info = new() { StructSize = 104 };
@@ -236,7 +241,7 @@ internal static unsafe partial class NativeHostScenarios
             {
                 Require(tick(handle, 1d / 60d, view) == 0, "rg_host_tick");
                 CheckSkid((int)view->Ground.SkidPointCount);
-                Thread.Sleep(5);
+                pace.Advance(1d / 60d);
             }
             CheckTexture(0, rubberBytes, host.Host.Buffers.RubberTexture);
             CheckTexture(1, waterBytes, host.Host.Buffers.WaterTexture);
@@ -277,6 +282,7 @@ internal static unsafe partial class NativeHostScenarios
         }
         finally
         {
+            pace.Dispose();
             DestroyHost(handle);
             NativeMemory.Free(view);
         }
@@ -351,7 +357,7 @@ internal static unsafe partial class NativeHostScenarios
         // rg_session_resolve : mêmes identifiants, sans verrou ni thread résiduel.
         byte* vehicleOut = stackalloc byte[128];
         byte* stageOut = stackalloc byte[128];
-        int threadsBefore = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
+        int threadsBefore = ThreadCount();
         byPath.OwnsUserData = 1;
         code = sessionResolve(&byPath, vehicleOut, 128, stageOut, 128);
         Require(code == 0, $"rg_session_resolve : {code} (attendu 0) {LastError()}");
@@ -361,13 +367,7 @@ internal static unsafe partial class NativeHostScenarios
         Require(sessionResolve(&viaLast, vehicleOut, 128, stageOut, 128) == 0 && Str(vehicleOut) == vehicle && Str(stageOut) == stage,
             "rg_session_resolve sans chemin : dernière partie");
         Require(sessionResolve(&byPath, vehicleOut, 1, stageOut, 128) == -1, "capacité de 1 octet : -1 attendu");
-        int threadsAfter = threadsBefore;
-        for (int i = 0; i < 20; i++)
-        {
-            threadsAfter = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
-            if (Math.Abs(threadsAfter - threadsBefore) <= 1) break;
-            Thread.Sleep(100);
-        }
+        int threadsAfter = SettledThreadCount(threadsBefore);
         Require(Math.Abs(threadsAfter - threadsBefore) <= 1, $"rg_session_resolve : threads {threadsBefore} -> {threadsAfter}");
         Console.WriteLine($"    requête de session : {vehicle} / {stage} par chemin et par dernière partie, 3 erreurs, résolution sans hôte");
     }
@@ -424,58 +424,71 @@ internal static unsafe partial class NativeHostScenarios
             Task connected = raw.WaitForConnectionAsync();
             RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId);
             o.LinkName = s.Of(rawName);
-            int code = CreateHost(&o, out nint handle);
+            using NativePace rawPace = new();
+            int code;
+            nint handle;
+            using (rawPace.Inject()) code = CreateHost(&o, out handle);
             try
             {
                 Require(code == 0 && handle != 0, $"link_name : {code} (attendu 0) {LastError()}");
                 Require(start(handle) == 0, "rg_host_start avec lien");
-                Require(connected.Wait(2000), "le jeu ne s'est pas connecté au tube");
+                rawPace.Attach(HostOf(handle));
+                Require(connected.Wait(HeadlessEnvironment.Guard), "le jeu ne s'est pas connecté au tube");
                 byte[] buffer = new byte[512];
                 Task<int> read = raw.ReadAsync(buffer, 0, buffer.Length);
-                Require(read.Wait(2000), "aucune ligne hello reçue");
+                Require(read.Wait(HeadlessEnvironment.Guard), "aucune ligne hello reçue");
                 string line = Encoding.UTF8.GetString(buffer, 0, read.Result).Split('\n')[0];
                 Require(LinkProtocol.Parse(line) is HelloMessage { Engine: "unreal" } hello && hello.Pid == Environment.ProcessId,
                     $"hello attendu avec le moteur « unreal » : {line}");
             }
-            finally { DestroyHost(handle); }
+            finally
+            {
+                rawPace.Dispose();
+                DestroyHost(handle);
+            }
         }
 
         using LauncherLink link = LauncherLink.Create($"RacingGame.Link.Test.{Environment.ProcessId}.native", 0);
         RgHostOptions linked = Make(s, clientRoot, userData, VehicleId, StageId);
         linked.LinkName = s.Of(link.Name);
-        int created = CreateHost(&linked, out nint host);
+        using NativePace pace = new();
+        int created;
+        nint host;
+        using (pace.Inject()) created = CreateHost(&linked, out host);
         FrameView* viewBlock = null;
         try
         {
             Require(created == 0 && host != 0, $"création liée : {created} (attendu 0) {LastError()}");
             Require(start(host) == 0, "rg_host_start");
+            pace.Attach(HostOf(host));
             FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
             viewBlock = view;
             bool stateSeen = false;
-            bool Pump(Func<bool> done, string what)
+            void Step(double dt)
             {
-                System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
-                while (clock.Elapsed.TotalSeconds < 2)
-                {
-                    Require(tick(host, 0.008, view) == 0, "rg_host_tick");
-                    link.Update();
-                    while (link.TryRead(out ILinkMessage message)) stateSeen |= message is StateMessage;
-                    if (done()) return true;
-                    Thread.Sleep(1);
-                }
-                throw new InvalidOperationException("délai de 2 s dépassé : " + what);
+                Require(tick(host, dt, view) == 0, "rg_host_tick");
+                pace.Advance(dt);
             }
+            // Attente d'un état : le nombre d'images dépend du tube, jamais le verdict.
+            void Pump(Func<bool> done, string what) => HeadlessEnvironment.Until(() =>
+            {
+                Step(0.008);
+                link.Update();
+                while (link.TryRead(out ILinkMessage message)) stateSeen |= message is StateMessage;
+                return done();
+            }, what);
             Pump(() => link.IsConnected && link.GamePid == Environment.ProcessId && stateSeen, "hello reçu par le launcher, premier state");
             Require(notifyKey(host, HostKeys.Escape) == 0, "rg_host_notify_key Échap");
             Pump(() => view->PauseState == (byte)HostPauseState.PausedInLauncher, "pause_state 3 après Échap lié");
             link.Send(new ResumeMessage());
             Pump(() => view->PauseState == (byte)HostPauseState.Resuming, "pause_state 2 après resume");
-            for (int i = 0; i < 8; i++) Require(tick(host, 0.5, view) == 0, "rg_host_tick (décompte)");
-            for (int i = 0; i < 10; i++) Require(tick(host, 0.008, view) == 0, "rg_host_tick (reprise)");
+            for (int i = 0; i < 8; i++) Step(0.5);   // décompte
+            for (int i = 0; i < 10; i++) Step(0.008);   // reprise
             Require(view->PauseState == (byte)HostPauseState.Running, $"pause_state {view->PauseState} après le décompte (attendu 0)");
         }
         finally
         {
+            pace.Dispose();
             DestroyHost(host);
             NativeMemory.Free(viewBlock);
         }
@@ -498,15 +511,21 @@ internal static unsafe partial class NativeHostScenarios
         Require(RenderSettingsFile.Load(userData).With(quality: HostRenderQuality.Medium, display: HostDisplayMode.Windowed).Save(userData),
             "réglages de rendu non écrits");
         RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId);
-        int code = CreateHost(&o, out nint handle);
-        NativeHost reference = NativeHost.Create(o.ToManaged());
+        using NativePace pace = new(), referencePace = new();
+        int code;
+        nint handle;
+        using (pace.Inject()) code = CreateHost(&o, out handle);
+        NativeHost reference;
+        using (referencePace.Inject()) reference = NativeHost.Create(o.ToManaged());
         FrameView* viewA = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
         FrameView viewB = default;
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
             Require(start(handle) == 0, "rg_host_start");
+            pace.Attach(HostOf(handle));
             reference.Start();
+            referencePace.Attach(reference);
             Require(notifyPointer(handle, 6, 0f, 0f) == -1, "kind 6 : -1 attendu");
             Require(notifyPointer(handle, -1, 0f, 0f) == -1, "kind -1 : -1 attendu");
             Require(renderQuality(0) < 0 && displayMode(0) < 0, "poignée nulle : valeur négative attendue");
@@ -519,10 +538,11 @@ internal static unsafe partial class NativeHostScenarios
                 {
                     Require(tick(handle, 1d / 60d, viewA) == 0, "rg_host_tick");
                     reference.Tick(1d / 60d, ref viewB);
-                    Thread.Sleep(2);
+                    pace.Advance(1d / 60d);
+                    referencePace.Advance(1d / 60d);
                 }
             }
-            Frames(60);   // la caméra n'a une pose qu'après les premiers échantillons de la physique (temps réel)
+            Frames(60);   // la caméra n'a une pose qu'après les premiers échantillons de la physique
             Require(sendAction(handle, (int)HostAction.ToggleFreeCamera) == 0, "ToggleFreeCamera natif");
             reference.Host.Commands.Send(HostAction.ToggleFreeCamera);
             Frames(5);
@@ -549,6 +569,8 @@ internal static unsafe partial class NativeHostScenarios
         }
         finally
         {
+            pace.Dispose();
+            referencePace.Dispose();
             reference.Dispose();
             DestroyHost(handle);
             NativeMemory.Free(viewA);

@@ -2,6 +2,9 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Une collecte de fond fausse GC.GetAllocatedBytesForCurrentThread (jusqu'a un quantum) : les controles
+         "zero allocation" dependaient de la charge. Le lanceur la reactive pour les controles du banc. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />

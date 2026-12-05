@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text;
 using RacingGame.Controls;
@@ -9,12 +8,12 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Scénarios « lien : » : lien, pause liée et <see cref="EngineSession"/>.
-/// Les deux bouts du tube vivent dans le même processus ; chaque attente est une boucle bornée (2 s) qui appelle
-/// <c>Tick</c> ou <c>Update</c> à chaque tour.
+/// Les deux bouts du tube vivent dans le même processus ; chaque attente porte sur un état, appelle <c>Tick</c> ou
+/// <c>Update</c> à chaque tour et n'échoue qu'au délai de garde (<see cref="HeadlessEnvironment.Until"/>).
 /// </summary>
 internal static class LinkScenarios
 {
-    private const double WaitSeconds = 2;
+    private static readonly int ConnectMilliseconds = (int)HeadlessEnvironment.Guard.TotalMilliseconds;
     private static int _counter;
 
     private static string PipeName() => $"RacingGame.Link.Test.{Environment.ProcessId}.{Interlocked.Increment(ref _counter)}";
@@ -57,7 +56,7 @@ internal static class LinkScenarios
         // Version 2 : le serveur ferme le lien, sans répondre.
         using LauncherLink link = LauncherLink.Create(PipeName(), 0);
         using NamedPipeClientStream raw = new(".", link.Name, PipeDirection.InOut, PipeOptions.Asynchronous);
-        raw.Connect(2000);
+        raw.Connect(ConnectMilliseconds);
         byte[] hello = Encoding.UTF8.GetBytes(LinkProtocol.Serialize(new HelloMessage(2, "godot", 1, 0)) + "\n");
         raw.Write(hello, 0, hello.Length);
         raw.Flush();
@@ -72,7 +71,7 @@ internal static class LinkScenarios
     public static void Dialogue()
     {
         using LauncherLink link = LauncherLink.Create(PipeName(), 0x1111);
-        using GameLink? game = GameLink.TryConnect(link.Name, "godot", 0x2222, 2000);
+        using GameLink? game = GameLink.TryConnect(link.Name, "godot", 0x2222, ConnectMilliseconds);
         Require(game is not null, "le client se connecte au tube du serveur");
         Wait(() => { link.Update(); game!.Update(); return link.GamePid != 0 && game.LauncherWindow != 0; }, "hello puis welcome");
         Require(link.IsConnected && game!.IsConnected, "lien connecté des deux côtés");
@@ -260,7 +259,7 @@ internal static class LinkScenarios
             {
                 const string marker = "--link ";
                 string name = args[(args.IndexOf(marker, StringComparison.Ordinal) + marker.Length)..].Trim().Trim((char)34);
-                game = GameLink.TryConnect(name, "godot", 0x2222, 2000) ?? throw new InvalidOperationException("tube injoignable");
+                game = GameLink.TryConnect(name, "godot", 0x2222, ConnectMilliseconds) ?? throw new InvalidOperationException("tube injoignable");
                 return process;
             });
         try
@@ -317,17 +316,8 @@ internal static class LinkScenarios
             && actual.Choices.Select(c => c.Id).SequenceEqual(expected.Choices.Select(c => c.Id)), $"{label} : état distant = état du jeu");
     }
 
-    /// <summary>Boucle bornée (2 s) : <paramref name="step"/> appelle Tick ou Update à chaque tour, jamais de Sleep seul.</summary>
-    private static void Wait(Func<bool> step, string what)
-    {
-        Stopwatch clock = Stopwatch.StartNew();
-        while (clock.Elapsed.TotalSeconds < WaitSeconds)
-        {
-            if (step()) return;
-            Thread.Sleep(1);
-        }
-        throw new InvalidOperationException($"délai de {WaitSeconds} s dépassé : {what}");
-    }
+    /// <summary>Attente d'un état : <paramref name="step"/> appelle Tick ou Update à chaque tour.</summary>
+    private static void Wait(Func<bool> step, string what) => HeadlessEnvironment.Until(step, what);
 
     private static void Require(bool condition, string message)
     {
@@ -352,7 +342,8 @@ internal static class LinkScenarios
 
         public void Wait(Func<bool> done, string what) => LinkScenarios.Wait(() =>
         {
-            Rig.Frames(1);
+            // Le décompte de reprise n'avance pas pendant une attente : son avance dépendrait du délai du tube.
+            Rig.Frames(1, Rig.Host.PauseState == HostPauseState.Resuming ? 0d : Dt);
             _link.Update();
             while (_link.TryRead(out ILinkMessage message))
             {
@@ -378,7 +369,7 @@ internal static class LinkScenarios
 
         public Scope()
         {
-            Root = Path.Combine(Path.GetTempPath(), "rg-link-" + Guid.NewGuid().ToString("N"));
+            Root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-link-"));
             Directory.CreateDirectory(Root);
             Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, Root);
         }

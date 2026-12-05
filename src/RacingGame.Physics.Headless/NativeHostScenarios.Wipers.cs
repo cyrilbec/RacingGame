@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -63,7 +62,10 @@ internal static unsafe partial class NativeHostScenarios
             (int Declared, int Published, float[] Range, float[] Sweep) Drive(string vehicle, delegate* unmanaged[Cdecl]<nint, byte*, int> setGeometry)
             {
                 RgHostOptions o = Make(s, clientRoot, userData, vehicle, StageId);
-                int code = CreateHost(&o, out nint handle);
+                using NativePace pace = new();
+                int code;
+                nint handle;
+                using (pace.Inject()) code = CreateHost(&o, out handle);
                 try
                 {
                     Require(code == 0 && handle != 0, $"{vehicle} : création {code} {LastError()}");
@@ -89,13 +91,14 @@ internal static unsafe partial class NativeHostScenarios
                         Require(setGeometry(handle, block) == 0, $"{vehicle} : rg_host_set_wiper_geometry : {LastError()}");
                     }
                     Require(start(handle) == 0, $"{vehicle} : rg_host_start : {LastError()}");
+                    pace.Attach(HostOf(handle));
                     if (setGeometry != null)
                         Require(setGeometry(handle, block) == -2, $"{vehicle} : géométrie après rg_host_start, -2 attendu");
 
                     void Frame()
                     {
                         Require(tick(handle, 1d / 60d, view) == 0, "rg_host_tick");
-                        Thread.Sleep(5);
+                        pace.Advance(1d / 60d);
                     }
                     for (int i = 0; i < 30; i++) Frame();
                     for (int press = 0; press < 2; press++)   // arrêt -> intermittent -> lent
@@ -105,7 +108,7 @@ internal static unsafe partial class NativeHostScenarios
                     }
                     float[] low = [.. Enumerable.Repeat(float.MaxValue, 4)], high = [.. Enumerable.Repeat(float.MinValue, 4)];
                     int published = 0;
-                    for (Stopwatch clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < 2.0;)
+                    for (int image = 0; image < 120; image++)   // 2 s de temps virtuel
                     {
                         Frame();
                         published = Math.Max(published, view->Wipers.BladeCount);
@@ -120,7 +123,11 @@ internal static unsafe partial class NativeHostScenarios
                         [.. Enumerable.Range(0, published).Select(i => high[i] - low[i])],
                         [.. wipers.Blades.Select(b => MathF.Abs(b.SweepAngleDeg) * MathF.PI / 180f)]);
                 }
-                finally { DestroyHost(handle); }
+                finally
+                {
+                    pace.Dispose();
+                    DestroyHost(handle);
+                }
             }
 
             (int declaredBefore, int publishedBefore, _, _) = Drive(vehicles[0], null);

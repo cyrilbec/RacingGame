@@ -1,0 +1,11 @@
+{
+  "id": "daytona",
+  "track": "rt_daytona",
+  "layout": "sportscar",
+  "name": "Daytona International Speedway",
+  "exclude": "^(heli_|blimp|plane|audiosources)",
+  "surfaceMap": "surface-maps/daytona.json",
+  "visualKeepPhysical": "^(1ROAD|1GRASS|1KERB|1OUT|1SAND|1PITLANE)",
+  "followSlope": true,
+  "vegetation": "vegetation/daytona.json"
+}

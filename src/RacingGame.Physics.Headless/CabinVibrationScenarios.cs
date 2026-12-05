@@ -129,22 +129,27 @@ internal static class CabinVibrationScenarios
             Require(session.CabinVibration.Count == 0, "Sans ConfigureCabinVibration, la file doit rester vide (autres véhicules inchangés)");
 
             session.ConfigureCabinVibration();
-            RealtimePhysicsLoop loop = new(session, spawn);
+            // Temps virtuel pas à pas : 0,6 s d'échéances, la file est lue à chaque milliseconde simulée.
+            VirtualClock clock = new();
+            RealtimePhysicsLoop loop = new(session, spawn, new(Clock: clock));
             loop.Start();
             long expected = -1, read = 0;
             bool contiguous = true;
-            DateTime end = DateTime.UtcNow.AddSeconds(.6);
-            while (DateTime.UtcNow < end)
+            for (int ms = 1; ms <= 600; ms++)
             {
+                clock.RunUntil(VirtualClock.Origin + clock.Ticks(ms * .001));
                 while (loop.CabinVibration.TryRead(out CabinVibrationSample s))
                 {
                     if (s.Attempt != loop.RequestedAttempt) { expected = -1; continue; }
                     if (expected >= 0 && s.Step != expected) contiguous = false;
                     expected = s.Step + 1; read++;
                 }
-                Thread.Sleep(1);
             }
-            Require(loop.Stop(TimeSpan.FromSeconds(5)), "arrêt de la boucle");
+            // Pause avant de lever la limite : aucun lot de plus, le compte d'échantillons ne dépend pas de la machine.
+            loop.SetPaused(true);
+            clock.Release();
+            HeadlessEnvironment.Until(() => loop.IsParked, "la boucle doit attendre la reprise");
+            Require(loop.Stop(HeadlessEnvironment.Guard), "arrêt de la boucle");
             while (loop.CabinVibration.TryRead(out CabinVibrationSample s)) { if (expected >= 0 && s.Step != expected) contiguous = false; expected = s.Step + 1; read++; }
             Console.WriteLine($"  file physique {hz} Hz : {read} échantillons, abandonnés {loop.CabinVibration.DroppedCount}");
             Require(contiguous && loop.CabinVibration.DroppedCount == 0,

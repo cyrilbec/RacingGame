@@ -187,7 +187,8 @@ internal static class SteeringRackScenarios
     private static void Cost(VehicleSpecs porsche)
     {
         (long bytes, double microseconds) = SuspensionIntegrationScenarios.Cost(Racked(porsche, RealArmMeters, 0f, .09f));
-        Console.WriteLine($"  4 000 pas à 2 000 Hz, direction par la crémaillère : {bytes} octet, {F(microseconds, "F1")} µs par pas");
+        Console.WriteLine($"  4 000 pas à 2 000 Hz, direction par la crémaillère : {bytes} octet");
+        Console.WriteLine($"  ~ direction par la crémaillère : {F(microseconds, "F1")} µs par pas");
         Require(bytes == 0, $"la direction par la crémaillère a alloué {bytes} octets en 4 000 pas");
     }
 }

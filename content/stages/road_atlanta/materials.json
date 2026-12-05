@@ -1,0 +1,185 @@
+{
+ "schemaVersion": 1,
+ "materials": {
+  "ac_ml_0": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/concrete_pitstall_detail2.jpg",
+    "materials/concrete_pitstall_detail.jpg",
+    "materials/concrete_pitstall_detail.jpg",
+    "materials/concrete_pitstall_detail2.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    6.050096024325234,
+    6.050096024325234,
+    6.050096024325234,
+    6.050096024325234
+   ],
+   "detailMean": 0.3478126785169766,
+   "mask": "materials/main_roadmask.png",
+   "base": "materials/concrete_pitstall_d.jpg",
+   "normal": "materials/concrete_pitstall_detail_normal.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_1": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/main_roaddetail.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    1.4806881343812608,
+    1.4806881343812608,
+    1.4806881343812608,
+    1.4806881343812608
+   ],
+   "detailMean": 0.14414222953609332,
+   "mask": "materials/main_roadmask2.png",
+   "base": "materials/RATL_ROAD2.jpg",
+   "normal": "materials/main_roadnormal.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_2": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/main_roaddetail.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.2358128182287147,
+    4.471625636457429,
+    4.471625636457429,
+    3.7263546970478583
+   ],
+   "detailMean": 0.14414222953609332,
+   "mask": "materials/main_roadmask.png",
+   "base": "materials/RATL_ROAD.jpg",
+   "normal": "materials/main_roadnormal.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_3": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/main_roaddetail.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.1810342296586036,
+    4.362068459317207,
+    4.362068459317207,
+    3.635057049431006
+   ],
+   "detailMean": 0.14414222953609332,
+   "mask": "materials/main_roadmask.png",
+   "base": "materials/RATL_ROAD.jpg",
+   "normal": "materials/main_roadnormal.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_4": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/main_roaddetail.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.2383337750225647,
+    4.476667550045129,
+    4.476667550045129,
+    3.7305562917042745
+   ],
+   "detailMean": 0.14414222953609332,
+   "mask": "materials/main_roadmask.png",
+   "base": "materials/RATL_ROAD.jpg",
+   "normal": "materials/main_roadnormal.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  },
+  "ac_ml_5": {
+   "shader": "multilayer",
+   "replaceBase": false,
+   "layers": [
+    "materials/main_roaddetail.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail2.jpg",
+    "materials/main_roaddetail.jpg"
+   ],
+   "layerEnabled": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "layerTile": [
+    2.0021578170533494,
+    2.0021578170533494,
+    2.0021578170533494,
+    2.0021578170533494
+   ],
+   "detailMean": 0.14414222953609332,
+   "mask": "materials/main_roadmask2.png",
+   "base": "materials/RATL_ROAD2.jpg",
+   "normal": "materials/main_roadnormal.png",
+   "detailStrength": 0.8,
+   "roughness": 0.55,
+   "fresnelC": 0.0,
+   "fresnelExp": 1.0
+  }
+ }
+}

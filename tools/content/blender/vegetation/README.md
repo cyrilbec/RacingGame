@@ -17,19 +17,27 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 
 | Essence | Module | Type |
 |---|---|---|
-| `live_oak` | `species/live_oak.py` | chêne de Virginie |
-| `laurel_oak` | `species/laurel_oak.py` | chêne laurier |
-| `slender_oak` | `species/slender_oak.py` | chêne élancé |
-| `washingtonia` | `species/washingtonia.py` | palmier (`palm.py`) |
-| `sabal` | `species/sabal.py` | palmier (`palm.py`) |
+| `live_oak` | `species/live_oak.py` | chêne de Virginie (HD : `hd_tree.py`, `hd_textures.py`) |
+| `laurel_oak` | `species/laurel_oak.py` | chêne laurier (HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
+| `slender_oak` | `species/slender_oak.py` | chêne élancé (Quercus nigra ; HD : `hd_tree.py`, `hd_textures.py` ; fût droit, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `textures`) |
+| `washingtonia` | `species/washingtonia.py` | palmier HD (`hd_palm.py` : tronc à cicatrices de gaine, palmes costapalmées pliées, jupe sèche ; `make_materials` et `build_variant`) |
+| `sabal` | `species/sabal.py` | palmier HD (`hd_palm.py`, données seules : tronc court à bourrelets de gaine, 22 palmes costapalmées rigides, jupe sèche) |
 
 ## Budgets
 
-Triangles par niveau, imposés par `common.py` (`BUDGETS`) : LOD0 32 000, LOD1 5 000, LOD2 1 200. Les plans de dégradation (`LOD0_PLANS`, `LOD1_PLANS`, `LOD2_PLANS`) réduisent la géométrie jusqu'au budget ; un dépassement lève une erreur.
+Triangles par niveau, imposés par `common.py` (`BUDGETS`) : LOD0 32 000, LOD1 5 000, LOD2 1 200. Les plans de dégradation (`LOD0_PLANS`, `LOD1_PLANS`, `LOD2_PLANS`) réduisent la géométrie jusqu'au budget ; un dépassement lève une erreur. Une essence HD fixe les siens (`PARAMS["budgets"]`, chêne de Virginie : 15 000 / 5 000 / 1 200) et ajuste le nombre de cartes de rameaux au reste.
+
+## Procédé HD
+
+`hd_tree.py` construit un feuillu à partir d'une charpente dessinée à la main : une branche par touffe, rameaux en cartes hexagonales pliées au contour ajusté, normales de touffe et de couronne, occlusion et teinte par touffe en couleur de sommet, mèches de mousse vrillées. `hd_textures.py` calcule les textures (aucune image tierce), avec une graine fixe.
+
+L'essence ne fournit que des données (`species/live_oak.py`) : table des charpentières, trouées, variantes (miroir, rotation, échelle, suppression d'une charpentière), budgets. Elle délègue à `hd_tree` par `make_materials` et `build_variant`, que `build.py` et `common.py` appellent quand le module les définit. Toute valeur propre au chêne est une clé facultative de `PARAMS` (`trunk_*`, `trunk_straight` pour un tronc droit, `crown_*`, `dome`, `sinuate`, `fork_elev`, `limb_zcap`, `materials`, `textures`, `lichen`, `moss_band`) dont le défaut est la valeur du chêne ; `moss_tufts` à 0 n'écrit ni `moss.png` ni matériau `Moss`.
+
+Contrôle des arbres sur les circuits (Godot importé, solution compilée) : `./tools/godot/verify-vegetation.ps1` (sebring, daytona, long_beach, road_atlanta ; processus fils isolés, lignes `VEGETATION`, `PASS`, `FAIL`, `ERROR` seulement).
 
 ## Ajouter une essence
 
-1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py`, un palmier sur `palm.py` (fonction `build_parts`).
+1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py` ou sur le [procédé HD](#procédé-hd), un palmier sur `palm.py` (fonction `build_parts`) ou sur `hd_palm.py` (`make_materials` et `build_variant`, comme `washingtonia`).
 2. Ajouter l'essence à la fin de `content/vegetation/species.json` (`id`, `kind` : `broadleaf` ou `palm`, `foliage` : `leaves.png` ou `fronds.png`). Son rang fixe la graine : ne pas renommer ni réordonner les entrées existantes. `build.py` refuse un `kind` incohérent avec le module.
 3. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
 4. Importer dans Godot, puis relancer le lanceur pour les mipmaps (le contrôle `verify_vegetation.gd` échoue sinon).

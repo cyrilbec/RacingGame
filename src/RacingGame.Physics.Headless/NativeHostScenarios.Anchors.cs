@@ -23,20 +23,24 @@ internal static unsafe partial class NativeHostScenarios
         using UserScope scope = new();
         using Utf8 s = new();
         RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), VehicleId, StageId);
-        int code = CreateHost(&o, out nint handle);
+        using NativePace pace = new();
+        int code;
+        nint handle;
+        using (pace.Inject()) code = CreateHost(&o, out handle);
         FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
         byte* block = (byte*)NativeMemory.AllocZeroed(AnchorsSize + 8);
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
             Require(start(handle) == 0, "rg_host_start");
+            pace.Attach(HostOf(handle));
 
             void Frames(int count)
             {
                 for (int i = 0; i < count; i++)
                 {
                     Require(tick(handle, 1d / 60d, view) == 0, "rg_host_tick");
-                    Thread.Sleep(2);
+                    pace.Advance(1d / 60d);
                 }
             }
 
@@ -55,7 +59,7 @@ internal static unsafe partial class NativeHostScenarios
                 return (seen, distance);
             }
 
-            Frames(60);   // la caméra n'a une pose qu'après les premiers échantillons de la physique (temps réel)
+            Frames(60);   // la caméra n'a une pose qu'après les premiers échantillons de la physique
             (HashSet<int> before, _) = Cycle();
             Require(!before.Contains(2), "sans ancrages : vue intérieure inattendue");
 
@@ -111,6 +115,7 @@ internal static unsafe partial class NativeHostScenarios
         }
         finally
         {
+            pace.Dispose();
             DestroyHost(handle);
             NativeMemory.Free(view);
             NativeMemory.Free(block);

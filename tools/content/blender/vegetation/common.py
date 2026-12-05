@@ -671,9 +671,8 @@ def _first_fit(level, plans, tris_of):
 
 def build_variant(module, species_index, variant, materials):
     """Construit les 3 niveaux d'une variante. Renvoie (maillages, plans retenus, extras)."""
-    if hasattr(module, "build_parts"):  # palmier : géométrie dans palm.py
-        import palm
-        return palm.build_variant(module, species_index, variant, materials)
+    if hasattr(module, "build_variant"):  # essence qui construit elle-même ses niveaux (hd_tree.py)
+        return module.build_variant(species_index, variant, materials)
     seed = 1000 * species_index + variant
     rnd = random.Random(seed)
     trunk_h, wood, branches, twigs = module.skeleton(rnd, module.PARAMS)

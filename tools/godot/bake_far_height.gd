@@ -7,7 +7,6 @@ const Verify := preload("verify_vehicle.gd")
 # Lance la scène de jeu comme tools/godot/capture_track_render.gd, puis ecrit stages/<id>/far_height.bin et le journal FARHEIGHT.
 
 const VEHICLE := "2024_porsche_992_gt3_r"
-const STAGE_NAMES := {"imola_2024": "Imola", "sebring": "Sebring", "daytona": "Daytona", "long_beach": "Long Beach"}
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -22,7 +21,7 @@ func run() -> void:
 	var raw := OS.get_cmdline_user_args()
 	var stage := arg(raw, "--bake-far-height", "")
 	var preview := arg(raw, "--preview", "")
-	if DisplayServer.get_name() == "headless" or not STAGE_NAMES.has(stage):
+	if DisplayServer.get_name() == "headless" or not FileAccess.file_exists("res://stages/%s/stage.json" % stage):
 		fail("Attendu (avec affichage) : -- --bake-far-height <id> [--preview <png>]")
 		return
 	var error := Verify.start(root, {"session.vehicle": VEHICLE, "session.stage": stage})

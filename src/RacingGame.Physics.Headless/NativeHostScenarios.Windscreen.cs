@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
@@ -30,7 +29,10 @@ internal static unsafe partial class NativeHostScenarios
         }.Save(requestPath);
         RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), null, null);
         o.SessionPath = s.Of(requestPath);
-        int code = CreateHost(&o, out nint handle);
+        using NativePace pace = new();
+        int code;
+        nint handle;
+        using (pace.Inject()) code = CreateHost(&o, out handle);
         FrameView* view = (FrameView*)NativeMemory.AllocZeroed(1, (nuint)sizeof(FrameView));
         byte* block = (byte*)NativeMemory.AllocZeroed(FrameSize);
         try
@@ -59,6 +61,7 @@ internal static unsafe partial class NativeHostScenarios
             }
             RgWindscreenWater state = new() { StructSize = WaterSize };
             Require(start(handle) == 0, $"rg_host_start : {LastError()}");
+            pace.Attach(HostOf(handle));
             Require(water(handle, &state) == 0 && state.Wet == 0 && state.DropCount == 0 && state.Drops == null && state.FilmMicrometers == null,
                 $"sans pare-brise : wet {state.Wet}, {state.DropCount} gouttes");
             Fill(); *(uint*)block = FrameSize - 4;
@@ -75,10 +78,10 @@ internal static unsafe partial class NativeHostScenarios
             Fill();
             Require(setWindscreen(handle, frame) == 0, $"rg_host_set_windscreen : {LastError()}");
 
-            for (Stopwatch clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < 2.5;)
+            for (int image = 0; image < 150; image++)   // 2,5 s de temps virtuel
             {
                 Require(tick(handle, 1d / 60d, view) == 0, "rg_host_tick");
-                Thread.Sleep(10);
+                pace.Advance(1d / 60d);
             }
             state = new() { StructSize = WaterSize };
             Require(water(handle, &state) == 0, $"rg_host_windscreen_water : {LastError()}");
@@ -99,6 +102,7 @@ internal static unsafe partial class NativeHostScenarios
         }
         finally
         {
+            pace.Dispose();
             DestroyHost(handle);
             NativeMemory.Free(view);
             NativeMemory.Free(block);

@@ -29,6 +29,7 @@ internal static class JsonContextScenarios
         ["stage:sebring"] = "92A925B8F6024AFD5CEC8385818ED581BB7ACE3BE3C44A9806E840D26814E084",
         ["stage:daytona"] = "47C4914B0011F3253A13B76C8D70315DFE1A6B74CC911CF9494AB6BEE62CD535",
         ["stage:long_beach"] = "CE7D257CD51F21B354A398860D9E457617791920BFDCCDB4C37DCB2E99C766AD",
+        ["stage:road_atlanta"] = "6AB4AC4A81CFF3FA645EEB4E4308F9BB0A63E09C03DFF9BFAEAE577E1560B927",
     };
 
     public static void Verify(string packagesDirectory, string stagesDirectory)

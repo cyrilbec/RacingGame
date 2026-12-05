@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Host.Presentation;
 using RacingGame.Physics.Presentation;
@@ -249,8 +248,21 @@ internal static class WindscreenDropScenarios
         Near("conservation du volume au plafond", cap.VolumeOnGlass() + cap.DryingLostVolume, before, 1e-6);
     }
 
-    /// <summary>4 096 drops under rain, wind, vibrations and a blade: no allocation, at most 1,5 ms per call.</summary>
+    /// <summary>4 096 drops under rain, wind, vibrations and a blade: no allocation (the time per call is measured by <see cref="CostBench.Windscreen"/>).</summary>
     public static void Budget()
+    {
+        (WindscreenDrops drops, Func<double> call) = BudgetRig();
+        double sink = 0;
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 600; i++) sink += call();
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+
+        Console.WriteLine($"INFO  pare-brise simulé : {drops.Count} gouttes (somme {sink:G3})");
+        Require(bytes == 0, $"budget : {bytes} octets alloués sur 600 appels (0 attendu)");
+    }
+
+    /// <summary>Full pool after 60 warm-up calls; each call steps 1/60 s and returns a value that depends on the result.</summary>
+    internal static (WindscreenDrops Drops, Func<double> Call) BudgetRig()
     {
         WindscreenGlass glass = new()
         {
@@ -275,20 +287,11 @@ internal static class WindscreenDropScenarios
         }
 
         for (int i = 0; i < 60; i++) Call();
-        double sink = 0;
-        long allocated = GC.GetAllocatedBytesForCurrentThread();
-        long start = Stopwatch.GetTimestamp();
-        for (int i = 0; i < 600; i++)
+        return (drops, () =>
         {
             Call();
-            sink += drops.X[0] + drops.Film.Thickness[0] + drops.VolumeOnGlass();
-        }
-        double milliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds / 600.0;
-        long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
-
-        Console.WriteLine($"INFO  pare-brise simulé : {drops.Count} gouttes, {milliseconds:F3} ms par appel de Step (somme {sink:G3})");
-        Require(bytes == 0, $"budget : {bytes} octets alloués sur 600 appels (0 attendu)");
-        Require(milliseconds <= 2.5, $"budget : {milliseconds:F3} ms par appel (≤ 2,5 attendu)");
+            return drops.X[0] + drops.Film.Thickness[0] + drops.VolumeOnGlass();
+        });
     }
 
     /// <summary>Film cell holding the glass point (x ; y), from the film grid (no grid value hard-coded).</summary>

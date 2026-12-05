@@ -238,10 +238,13 @@ internal sealed partial class VegetationField : Node3D
     }
 
     private static readonly Dictionary<string, ShaderMaterial> MaterialCache = [];
-    private static Dictionary<string, string>? foliageBySpecies;
+    private static Dictionary<string, Foliage>? foliageBySpecies;
 
-    /// <summary>Texture du feuillage d'une essence, lue dans species.json (palmes ou feuilles).</summary>
-    private static string FoliageTexture(string species)
+    /// <summary>Feuillage d'une essence dans species.json : texture (palmes ou feuilles), puis en option carte de normales,
+    /// <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
+    private readonly record struct Foliage(string Texture, string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+
+    private static Foliage FoliageOf(string species)
     {
         if (foliageBySpecies is null)
         {
@@ -251,16 +254,20 @@ internal sealed partial class VegetationField : Node3D
             {
                 using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
                 foreach (JsonElement entry in JsonDocument.Parse(file?.GetAsText() ?? "").RootElement.GetProperty("species").EnumerateArray())
-                    foliageBySpecies[entry.GetProperty("id").GetString() ?? ""] = entry.GetProperty("foliage").GetString() ?? "leaves.png";
+                    foliageBySpecies[entry.GetProperty("id").GetString() ?? ""] = new Foliage(
+                        entry.GetProperty("foliage").GetString() ?? "leaves.png",
+                        entry.TryGetProperty("foliageNormal", out JsonElement normal) ? normal.GetString() : null,
+                        entry.TryGetProperty("fixedCardNormals", out JsonElement fix) && fix.GetBoolean(),
+                        entry.TryGetProperty("alphaMipScale", out JsonElement gain) ? gain.GetSingle() : null);
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
             {
                 GD.PushWarning($"{path} is unreadable: {ex.Message}");
             }
         }
-        if (foliageBySpecies.TryGetValue(species, out string? texture)) return texture;
+        if (foliageBySpecies.TryGetValue(species, out Foliage foliage)) return foliage;
         GD.PushWarning($"{species} is missing from {Library.PathJoin(SpeciesFile)}: leaves.png used.");
-        return "leaves.png";
+        return new Foliage("leaves.png", null, false, null);
     }
 
     /// <summary>Un matériau par (essence, nom de surface) : textures partagées du dossier de l'essence.</summary>
@@ -272,19 +279,25 @@ internal sealed partial class VegetationField : Node3D
             string key = $"{species}/{name}";
             if (!MaterialCache.TryGetValue(key, out ShaderMaterial? material))
             {
-                bool bark = name == "Bark";
-                string texture = bark ? "bark.png" : name == "Moss" ? "moss.png" : FoliageTexture(species);
+                bool bark = name == "Bark", moss = name == "Moss";
+                Foliage foliage = FoliageOf(species);
+                string texture = bark ? "bark.png" : moss ? "moss.png" : foliage.Texture;
                 material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), ResourceName = key };
                 material.SetShaderParameter("albedo_tex", GD.Load<Texture2D>($"{folder}/{texture}"));
                 material.SetShaderParameter("leaf", !bark);
                 material.SetShaderParameter("use_hash", RenderQualitySettings.Has(RenderFeature.AlphaHash));
                 material.SetShaderParameter("wind", RenderQualitySettings.Has(RenderFeature.FoliageWind));
                 material.SetShaderParameter("height_m", heightM);
-                if (bark)
+                material.SetShaderParameter("fixed_card_normals", !bark && foliage.FixedCardNormals);
+                if (!bark && foliage.AlphaMipScale is { } mipGain) material.SetShaderParameter("alpha_mip_scale", mipGain);
+                // Mousse des essences à normales fixes : moins de rétroéclairage, sinon elle vire au crème.
+                if (moss && foliage.FixedCardNormals) material.SetShaderParameter("backlight_scale", 0.2f);
+                string? normalMap = bark ? "bark_n.png" : moss ? null : foliage.Normal;
+                if (normalMap is not null)
                 {
-                    material.SetShaderParameter("normal_tex", GD.Load<Texture2D>($"{folder}/bark_n.png"));
+                    material.SetShaderParameter("normal_tex", GD.Load<Texture2D>($"{folder}/{normalMap}"));
                     material.SetShaderParameter("use_normal", true);
-                    material.SetShaderParameter("roughness_value", 0.9f);
+                    material.SetShaderParameter("roughness_value", bark ? 0.9f : 0.85f);
                 }
                 MaterialCache[key] = material;
             }

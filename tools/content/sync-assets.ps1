@@ -25,7 +25,7 @@ $extensions = '.glb', '.bank', '.hdr'
 $extraFiles = 'fmod\fmod.dll', 'fmod\fmodstudio.dll'
 # Textures d'un circuit importe : regle par chemin (content\stages\<piste>\ et son materials\), pas par extension.
 $stageTextures = '^content\\stages\\[^\\]+\\(materials\\)?[^\\]+\.(png|jpg)$'
-$junctions = 'vehicles', 'stages', 'surfaces', 'vegetation'
+$junctions = 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside'
 
 function Install-SyncHooks {
     if (-not $context.Hooks) { return }

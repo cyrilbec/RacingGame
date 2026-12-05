@@ -64,6 +64,8 @@ public sealed partial class PhysicsSession(
     /// <summary>Pas par défaut, en flottant. Le pas effectif est <c>Rate.StepDeltaSeconds</c>.</summary>
     public const float ReferenceStepDeltaSeconds = (float)ReferenceStepSeconds;
     public SimulationRate Rate { get; } = rate.FrequencyHz == 0 ? new(SimulationRate.ReferenceFrequencyHz) : rate;
+    /// <summary>Horloge des horodatages de couple (Stopwatch en jeu) ; la boucle temps réel y met la sienne, un contrôle une horloge virtuelle.</summary>
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
 
     /// <summary>Maximum number of opponent cars.</summary>
     public const int MaxOpponents = 31;
@@ -294,7 +296,7 @@ public sealed partial class PhysicsSession(
             hoodAtReset.Reset();
             _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { HoodMount = hoodAtReset.Presentation() } };
         }
-        SteeringTorqueSample resetSample = new(Attempt, 0, Stopwatch.GetTimestamp(), false, 0f);
+        SteeringTorqueSample resetSample = new(Attempt, 0, Clock.GetTimestamp(), false, 0f);
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
@@ -403,7 +405,7 @@ public sealed partial class PhysicsSession(
         if (publishSteering)
         {
             SteeringTorqueSample published = (Rate.SubStepsPerBatch > 1 ? _steeringSum.Mean(in instant) : instant)
-                with { Timestamp = Stopwatch.GetTimestamp() };
+                with { Timestamp = Clock.GetTimestamp() };
             steeringPublished = _steering.TryPublish(published);
             _steeringBatches.Write(in published);
         }

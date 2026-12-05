@@ -76,7 +76,7 @@ internal static class RampLsdScenarios
                 ((JsonObject)Differentials(root)["rear"]!)["rampLsd"] = block;
             });
 
-        string path = Path.Combine(Path.GetTempPath(), $"rg-rampes-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-rampes-") + ".json");
         try
         {
             File.WriteAllText(path, valid.ToJsonString());
@@ -192,7 +192,7 @@ internal static class RampLsdScenarios
 
     private static VehicleConfiguration LoadVariant(JsonObject root)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"rg-rampes-{Guid.NewGuid():N}.json");
+        string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-rampes-") + ".json");
         try
         {
             File.WriteAllText(path, root.ToJsonString());

@@ -30,7 +30,7 @@ internal static class FrontiereChargementPisteScenarios
 
     public static void Verify()
     {
-        string userData = Path.Combine(Path.GetTempPath(), "rg-frontiere-piste-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-piste-"));
         Directory.CreateDirectory(userData);
         try { Run(userData); }
         finally

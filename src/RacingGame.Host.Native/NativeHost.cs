@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using RacingGame.Host;
 
@@ -24,17 +23,25 @@ internal sealed class NativeHost : IDisposable
 
     public GameHost Host { get; }
 
+    /// <summary>Vérification : retouche des options et horloge des appuis des hôtes créés ensuite, exports compris ; null en jeu.</summary>
+    internal static (Func<HostOptions, HostOptions> Configure, TimeProvider Clock)? Injection { get; set; }
+
+    /// <summary>Horloge qui date les appuis remis par <see cref="NotifyKey"/>.</summary>
+    internal TimeProvider Clock { get; init; } = TimeProvider.System;
+
     public static NativeHost Create(NativeHostOptions o)
     {
         ArgumentNullException.ThrowIfNull(o);
         GameHost? host = null;
+        var injection = Injection;
         try
         {
             StrongBox<WiperGeometry?> wipers = new();
-            host = GameHost.Create(BuildOptions(o) with { WiperGeometryProvider = () => wipers.Value });
+            HostOptions options = BuildOptions(o) with { WiperGeometryProvider = () => wipers.Value };
+            host = GameHost.Create(injection is { } injected ? injected.Configure(options) : options);
             host.Compose();
             host.SetFocused(o.Focused);
-            return new NativeHost(host, wipers);
+            return new NativeHost(host, wipers) { Clock = injection?.Clock ?? TimeProvider.System };
         }
         catch
         {
@@ -131,7 +138,7 @@ internal sealed class NativeHost : IDisposable
         Host.Tick(dt, ref view);
     }
 
-    public void NotifyKey(int code) => Host.NotifyKeyPress(code, Stopwatch.GetTimestamp());
+    public void NotifyKey(int code) => Host.NotifyKeyPress(code, Clock.GetTimestamp());
 
     public void SetFocused(bool focused) => Host.SetFocused(focused);
 

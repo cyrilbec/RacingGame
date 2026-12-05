@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Track;
 /// pavés de 6 m dans un rayon de 45 m. Les pavés qui sortent du rayon rendent leurs <see cref="MultiMeshInstance3D"/>,
 /// réutilisés par ceux qui entrent. La disposition ne dépend que de la position : un pavé recréé est identique.
 /// Au-delà de 9 m les touffes s'éclaircissent jusqu'à 40 m (instances triées par rang, voir GrassBlades.gdshader) ; seuls les pavés
-/// à moins de 5 m portent ombre.
+/// à moins de 5 m portent ombre. Aucune touffe sous un vibreur (<see cref="AddCover"/>), que ses brins perceraient.
 /// </summary>
 internal sealed partial class GrassBlades : Node3D
 {
@@ -24,6 +24,11 @@ internal sealed partial class GrassBlades : Node3D
     private const int ChunksPerFrame = 3, JumpChunks = 24;
     private const float MinUpNormal = 0.5f;
     private const int BladesPerTuft = 8;
+    // Revêtement posé sur l'herbe : entre le pied de la touffe (à 5 mm près) et le sommet des plus hauts brins ; marge
+    // horizontale du rayon d'une touffe.
+    private const float CoverBelowMeters = 0.005f, CoverAboveMeters = 0.12f, CoverMarginMeters = 0.1f;
+    private static readonly Vector2[] CoverProbes =
+        [Vector2.Zero, new(CoverMarginMeters, 0f), new(-CoverMarginMeters, 0f), new(0f, CoverMarginMeters), new(0f, -CoverMarginMeters)];
 
     private readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector2 UvA, Vector2 UvB, Vector2 UvC, int Material);
 
@@ -38,6 +43,8 @@ internal sealed partial class GrassBlades : Node3D
     private readonly ShaderMaterial[] _materials;
     private readonly List<Triangle> _triangles = [];
     private readonly Dictionary<Vector2I, List<int>> _cells = [];
+    private readonly List<Triangle> _covers = [];
+    private readonly Dictionary<Vector2I, List<int>> _coverCells = [];
     private readonly Dictionary<Vector2I, List<Slot>> _live = [];
     private readonly Stack<Slot> _pool = new();
     private readonly List<(Vector2I Cell, float Distance)> _missing = [];
@@ -62,7 +69,14 @@ internal sealed partial class GrassBlades : Node3D
     }
 
     /// <summary>Ajoute les triangles proches de l'horizontale d'une surface, exprimés dans le repère de ce nœud.</summary>
-    internal void AddSurface(Mesh mesh, int surface, Transform3D toLocal, int material)
+    internal void AddSurface(Mesh mesh, int surface, Transform3D toLocal, int material) =>
+        Index(mesh, surface, toLocal, material, _triangles, _cells);
+
+    /// <summary>Ajoute un revêtement (vibreur) qui recouvre l'herbe : aucune touffe n'est posée juste dessous.</summary>
+    internal void AddCover(Mesh mesh, int surface, Transform3D toLocal) => Index(mesh, surface, toLocal, -1, _covers, _coverCells);
+
+    private static void Index(Mesh mesh, int surface, Transform3D toLocal, int material, List<Triangle> triangles,
+        Dictionary<Vector2I, List<int>> cells)
     {
         global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
         Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
@@ -79,8 +93,8 @@ internal sealed partial class GrassBlades : Node3D
             float length = normal.Length();
             if (length < 1e-6f || MathF.Abs(normal.Y) < MinUpNormal * length) continue;
             bool mapped = uvs.Length == vertices.Length;
-            int id = _triangles.Count;
-            _triangles.Add(new Triangle(a, b, c, mapped ? uvs[ia] : Vector2.Zero, mapped ? uvs[ib] : Vector2.Zero,
+            int id = triangles.Count;
+            triangles.Add(new Triangle(a, b, c, mapped ? uvs[ia] : Vector2.Zero, mapped ? uvs[ib] : Vector2.Zero,
                 mapped ? uvs[ic] : Vector2.Zero, material));
             Vector2I low = CellOf(MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Min(a.Z, MathF.Min(b.Z, c.Z)));
             Vector2I high = CellOf(MathF.Max(a.X, MathF.Max(b.X, c.X)), MathF.Max(a.Z, MathF.Max(b.Z, c.Z)));
@@ -88,7 +102,7 @@ internal sealed partial class GrassBlades : Node3D
             for (int x = low.X; x <= high.X; x++)
             {
                 Vector2I cell = new(x, z);
-                if (!_cells.TryGetValue(cell, out List<int>? list)) _cells[cell] = list = [];
+                if (!cells.TryGetValue(cell, out List<int>? list)) cells[cell] = list = [];
                 list.Add(id);
             }
         }
@@ -160,12 +174,13 @@ internal sealed partial class GrassBlades : Node3D
         }
     }
 
-    /// <summary>Pose les touffes d'un pavé : grille tirée au hasard, chaque point sur le triangle le plus haut qui le contient.</summary>
-    private List<Slot> Fill(Vector2I cell)
+    /// <summary>Tire les points d'un pavé : <see cref="_points"/>, <see cref="_uvs"/> et <see cref="_materialAt"/> (-1 : pas de touffe).</summary>
+    private void Place(Vector2I cell)
     {
         Array.Fill(_materialAt, -1);
+        if (!_cells.TryGetValue(cell, out List<int>? ids)) return;
         float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
-        foreach (int id in _cells[cell])
+        foreach (int id in ids)
         {
             Triangle t = _triangles[id];
             float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
@@ -191,7 +206,56 @@ internal sealed partial class GrassBlades : Node3D
                 _materialAt[k] = t.Material;
             }
         }
+        Uncover(cell);
+    }
 
+    /// <summary>Retire les points du pavé qu'un revêtement recouvre, au centre de la touffe ou sur son pourtour.</summary>
+    private void Uncover(Vector2I cell)
+    {
+        // Pavé et voisins : la marge déborde du pavé.
+        List<int> near = [];
+        for (int z = cell.Y - 1; z <= cell.Y + 1; z++)
+        for (int x = cell.X - 1; x <= cell.X + 1; x++)
+            if (_coverCells.TryGetValue(new Vector2I(x, z), out List<int>? list)) near.AddRange(list);
+        if (near.Count == 0) return;
+        int[] covers = [.. near.Distinct()];
+        for (int k = 0; k < PointsPerChunk; k++)
+            if (_materialAt[k] >= 0 && Covered(_points[k], covers)) _materialAt[k] = -1;
+    }
+
+    private bool Covered(Vector3 point, int[] covers)
+    {
+        foreach (int id in covers)
+        {
+            Triangle t = _covers[id];
+            float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
+            if (MathF.Abs(denominator) < 1e-6f) continue;
+            foreach (Vector2 probe in CoverProbes)
+            {
+                float x = point.X + probe.X, z = point.Z + probe.Y;
+                float a = ((t.B.Z - t.C.Z) * (x - t.C.X) + (t.C.X - t.B.X) * (z - t.C.Z)) / denominator;
+                float b = ((t.C.Z - t.A.Z) * (x - t.C.X) + (t.A.X - t.C.X) * (z - t.C.Z)) / denominator;
+                float c = 1f - a - b;
+                if (a < 0f || b < 0f || c < 0f) continue;
+                float above = a * t.A.Y + b * t.B.Y + c * t.C.Y - point.Y;
+                if (above > -CoverBelowMeters && above < CoverAboveMeters) return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Pour le contrôle : pieds des touffes du pavé qui contient le point (x, z), dans le repère de ce nœud.</summary>
+    public Vector3[] TuftsForVerification(Vector2 at)
+    {
+        Place(CellOf(at.X, at.Y));
+        return [.. Enumerable.Range(0, PointsPerChunk).Where(k => _materialAt[k] >= 0).Select(k => _points[k])];
+    }
+
+    /// <summary>Pose les touffes d'un pavé : grille tirée au hasard, chaque point sur le triangle le plus haut qui le contient.</summary>
+    private List<Slot> Fill(Vector2I cell)
+    {
+        Place(cell);
+        float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
         List<Slot> slots = [];
         for (int material = 0; material < _materials.Length; material++)
         {

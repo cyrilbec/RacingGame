@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.ForceFeedback;
 using RacingGame.Host;
@@ -14,24 +13,32 @@ internal static class SimulationFaultScenarios
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
     private const int NanAfterCalls = 500;
 
-    /// <summary>Boucle temps réel, solveur réel dont le modèle de pneu rend NaN dès le 500ᵉ appel, retour de force relié.</summary>
+    /// <summary>
+    /// Boucle temps réel, solveur réel dont le modèle de pneu rend NaN dès le 500ᵉ appel, retour de force relié. Temps virtuel pas à
+    /// pas : un lot par échéance, chaque publication est relue et passée au retour de force.
+    /// </summary>
     public static void InjectedNan(VehicleSpecs specs)
     {
         WatchingSolver solver = new(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry),
             TireForceModel: new NanModel(NanAfterCalls))));
+        VirtualClock clock = new();
         RealtimePhysicsLoop loop = new(new PhysicsSession(solver, new ThrottleDriver()),
-            new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity));
+            new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity), new(Clock: clock));
         SimulatedForceFeedbackOutput output = new();
         ForceFeedbackProcessor processor = new(new ForceFeedbackSettings(GainRampSeconds: 0f));
         long attempt = loop.RequestedAttempt;
+        long period = clock.Ticks(1d / loop.RequestedFrequencyHz);
+        ForceFeedbackTelemetry fed = default;
         loop.Start();
         long detected = 0;
         try
         {
-            Stopwatch clock = Stopwatch.StartNew();
-            while (!loop.HasFailed)
+            for (long batches = 1; ; batches++)
             {
-                Require(clock.Elapsed < Timeout, "la boucle aurait dû s'arrêter sur la valeur non finie");
+                HeadlessEnvironment.Until(() => loop.PublishedBatches >= batches || loop.HasFailed,
+                    "la boucle aurait dû publier un lot ou s'arrêter");
+                if (loop.HasFailed) break;
+                Require(clock.ElapsedSeconds < Timeout.TotalSeconds, "la boucle aurait dû s'arrêter sur la valeur non finie");
                 if (loop.TryReadLatest(out PublishedStep latest))
                 {
                     VehicleFrame frame = latest.Vehicle;
@@ -40,12 +47,13 @@ internal static class SimulationFaultScenarios
                 if (loop.TryReadSteeringTorque(out SteeringTorqueSample sample))
                 {
                     Require(float.IsFinite(sample.SteeringWheelTorqueNm), "un couple de direction non fini a été publié");
-                    processor.Update(sample, attempt, true, Stopwatch.GetTimestamp(), output);
+                    fed = processor.Update(sample, attempt, true, clock.GetTimestamp(), output);
                 }
-                Thread.Sleep(1);
+                clock.RunUntil(VirtualClock.Origin + batches * period, waiters: 0);
             }
-            detected = Stopwatch.GetTimestamp();
-            Require(!loop.IsRunning, "la boucle doit être arrêtée après le défaut");
+            Require(fed.Status == ForceFeedbackStatus.Simulated, $"le retour de force devait envoyer avant le défaut ({fed.Status})");
+            HeadlessEnvironment.Until(() => !loop.IsRunning, "la boucle doit être arrêtée après le défaut");
+            detected = clock.GetTimestamp();
             Require(solver.FirstNonFiniteStep > 0, "le solveur de contrôle n'a jamais vu de valeur non finie");
 
             if (loop.TryReadLatest(out PublishedStep final))
@@ -59,17 +67,18 @@ internal static class SimulationFaultScenarios
             do
             {
                 processor.Update(loop.TryReadSteeringTorque(out SteeringTorqueSample stale) ? stale : null, attempt, true,
-                    Stopwatch.GetTimestamp(), output);
-                elapsedMs = Stopwatch.GetElapsedTime(detected).TotalMilliseconds;
+                    clock.GetTimestamp(), output);
+                elapsedMs = clock.Seconds(clock.GetTimestamp() - detected) * 1000d;
                 if (output.Command == 0f) break;
-                Thread.Sleep(1);
+                clock.Consume(clock.Ticks(.001));
             }
             while (elapsedMs < 100d);
             Require(output.Command == 0f && elapsedMs < 35d, $"couple FFB nul après {elapsedMs:F1} ms (attendu moins de 35 ms)");
         }
         finally
         {
-            Require(loop.Stop(Timeout), "le thread de simulation ne s'est pas arrêté");
+            clock.Release();
+            Require(loop.Stop(HeadlessEnvironment.Guard), "le thread de simulation ne s'est pas arrêté");
         }
         SimulationFaultException? fault = loop.TakeFailure() as SimulationFaultException;
         Require(fault is not null, "TakeFailure doit rendre une SimulationFaultException");
@@ -83,7 +92,7 @@ internal static class SimulationFaultScenarios
     public static void PublishedByHost()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), "rg-fault-" + Guid.NewGuid().ToString("N"));
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-fault-"));
         Directory.CreateDirectory(userData);
         try
         {
@@ -95,6 +104,7 @@ internal static class SimulationFaultScenarios
                 WindowHandle = 0,
                 DriverOverride = new ThrottleDriver(),
                 SimulationFactory = setup => new VehicleSimulator(setup with { TireForceModel = new NanModel(NanAfterCalls) }),
+                LoopOptions = new RealtimeLoopOptions(HighPriority: false, Clock: new VirtualClock(free: true)),
                 Log = (_, _) => { },
             };
             using GameHost host = GameHost.Create(options);
@@ -103,11 +113,10 @@ internal static class SimulationFaultScenarios
             FrameView view = default;
             int events = 0;
             string text = "";
-            Stopwatch clock = Stopwatch.StartNew();
             int afterFault = 0;
-            while (afterFault < 30)
+            // Attente d'un état : le défaut publié, puis 30 images de plus pour vérifier qu'il ne se répète pas.
+            HeadlessEnvironment.Until(() =>
             {
-                Require(clock.Elapsed < Timeout, "l'hôte n'a pas publié le défaut");
                 host.Tick(1d / 60d, ref view);
                 while (host.Events.TryDequeueEvent(out HostEvent e))
                     if (e.Kind == (int)HostEventKind.SimulationFault)
@@ -116,8 +125,8 @@ internal static class SimulationFaultScenarios
                         text = e.Text.Text();
                     }
                 if (view.Health.Faulted != 0 || events > 0) afterFault++;
-                Thread.Sleep(5);
-            }
+                return afterFault >= 30;
+            }, "l'hôte n'a pas publié le défaut");
             Require(events == 1, $"événements SimulationFault : {events} (attendu 1)");
             Require(view.Health.Faulted == 1 && view.Health.FaultTick > 0, $"Health.Faulted = {view.Health.Faulted}, FaultTick = {view.Health.FaultTick}");
             Require(text.Contains("non fini", StringComparison.Ordinal), $"texte de l'événement : « {text} »");
