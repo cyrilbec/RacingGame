@@ -40,7 +40,7 @@ Objectif : circuit `road_atlanta` jouable et validé sans l'utilisateur, prêt p
 - [Prompt 04 — Habillage visuel](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Arbres 3D](prompt-05.md) — Fait — dépend de 04
 - [Prompt 09 — Correctif de recette 1](prompt-09.md) — Fait — dépend de 05
-- [Prompt 10 — Correctif de recette 2](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Dernier correctif de recette (L4, buissons)](prompt-10.md) — À faire — dépend de 09
 - [Prompt 06 — Recette indépendante](prompt-06.md) — À faire — dépend de 10
 - [Prompt 07 — Capitalisation](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
