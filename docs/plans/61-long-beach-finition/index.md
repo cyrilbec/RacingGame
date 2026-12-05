@@ -12,7 +12,7 @@ Objectif : porter Long Beach à la qualité graphique maximale (palmiers, murs, 
 
 - Vague 1 : lancer ses 11 sous-agents dans un seul message ; vague 2 : les deux ensemble. Une dépendance en échec après escalade : la signaler, lancer le prompt 21 sur le reste.
 - Aucun essai ni avis demandé avant la fin ; prompt 15 ou 16 bloqué par le plan 60 : continuer avec 18 et 20, sans question ni escalade.
-- Validation : exception à `AGENTS.md` (consigne utilisateur) : jamais de suite headless complète ni de `verify-quick.ps1`, même au dernier prompt ; contrôles ciblés nommés.
+- Validation : chaque prompt lance ses contrôles, ceux de sa ligne « Contrôles », dans son sous-agent avant le commit, et itère jusqu'au vert. Contrôles ciblés seulement : jamais de suite headless complète ni de `verify-quick.ps1`, même au dernier prompt (consigne utilisateur). Godot et `dotnet` : un seul processus à la fois dans le worktree.
 - GLB modifié seulement par `build-trackside.ps1`, jamais `-Store` depuis le worktree ; mod en lecture seule ; les autres circuits ne changent pas. Client Godot seul.
 - Compte rendu de 5 lignes ; aucune fusion vers `main` avant l'essai en jeu final de l'utilisateur.
 
