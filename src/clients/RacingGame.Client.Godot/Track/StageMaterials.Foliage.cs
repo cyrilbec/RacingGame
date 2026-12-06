@@ -86,6 +86,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("metallic_value", original.Metallic);
         material.SetShaderParameter("specular_value", original.MetallicSpecular);
         material.SetShaderParameter("anchor_slot", slot);
+        material.SetShaderParameter("wake_on", RenderQualitySettings.Has(RenderFeature.WindWake));
         return material;
     }
 }

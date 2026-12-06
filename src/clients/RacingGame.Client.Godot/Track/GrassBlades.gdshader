@@ -14,7 +14,8 @@ uniform float radius = 28.0;                      // m
 uniform vec3 thinning = vec3(9.0, 24.0, 0.25);    // pleine densité jusqu'à x, densité z à partir de y (voir GrassBlades)
 uniform vec3 edge_thinning = vec3(40.0, 70.0, 0.4); // second palier : facteur z de la densité atteint entre x et y
 uniform vec2 wind = vec2(0.83, 0.55);
-uniform bool wind_on = false;                     // vent publié (WindGrass) ; sinon balancement d'origine
+uniform bool wake_on = false;                     // souffle des voitures (WindWake)
+uniform bool wind_on = false;                    // vent publié (WindGrass) ; sinon balancement d'origine
 
 varying vec3 blade_color;
 varying vec2 blade_cross;   // style 2 : (position en travers du brin, position le long)
@@ -70,6 +71,8 @@ void vertex() {
 		offset.xz += wind * (gust * gust * 0.04 + flutter * 0.006) * along * along * (1.0 - lay)
 			* (1.0 - 0.6 * rg_offroad_wetness) * size;
 	}
+	// Souffle des voitures (contrat-souffle.md) : poids (y/h)^2, pieds à moins de 60 m de la caméra.
+	if (wake_on && rg_wake_count > 0 && d < 60.0) offset += rgw_wake(vec3(at.x, root.y, at.y), along * along, TIME) * size;
 	VERTEX = root + offset;
 	NORMAL = normalize(vec3(NORMAL.x * 0.45, 1.0, NORMAL.z * 0.45));
 

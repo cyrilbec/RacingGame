@@ -19,6 +19,8 @@ uniform float specular_value : hint_range(0.0, 1.0) = 0.5;
 uniform float backlight_scale = 0.45;
 // Ancrage écrit par StageMaterials.ApplyFoliage : (hauteur au-dessus du pied, hauteur de la composante) en UV2 (0) ou CUSTOM0 (1).
 uniform int anchor_slot = 0;
+// Souffle des voitures (WindWake).
+uniform bool wake_on = false;
 
 void vertex() {
 	vec2 anchor = anchor_slot == 1 ? CUSTOM0.xy : UV2;
@@ -36,6 +38,9 @@ void vertex() {
 		move += vec3(rg_wind.x, 0.0, rg_wind.y) * d;
 		move.y -= d * d / (2.0 * max(y, 1.0));
 	}
+	// Souffle des voitures (contrat-souffle.md) : pieds à moins de 60 m de la caméra.
+	if (wake_on && rg_wake_count > 0 && length(INV_VIEW_MATRIX[3].xyz - foot) < 60.0)
+		move += rgw_wake(foot, rgw_wake_weight(y), TIME);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * move;
 }
 

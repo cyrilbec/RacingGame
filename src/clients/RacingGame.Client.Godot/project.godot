@@ -62,6 +62,14 @@ rg_wind_scroll={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+rg_wake={
+"type": "sampler2D",
+"value": ""
+}
+rg_wake_count={
+"type": "int",
+"value": 0
+}
 rg_grass_damage={
 "type": "sampler2D",
 "value": ""

@@ -11,6 +11,8 @@ uniform bool leaf = true;
 uniform bool fixed_card_normals = false;
 uniform bool use_hash = true;
 uniform bool wind = false;
+// Souffle des voitures (WindWake) : feuillage seulement.
+uniform bool wake = false;
 // Branches (UV2 = poids, phase) : coupées par WindBranches ; un modèle sans UV2 donne (0 ; 0), donc aucun mouvement.
 uniform bool wind_branches = true;
 uniform float height_m = 10.0;
@@ -57,6 +59,12 @@ void vertex() {
 			move += vec3(rg_wind.x, 0.0, rg_wind.y) * br.x + vec3(0.0, br.y, 0.0);
 		}
 		VERTEX += inverse(mat3(MODEL_MATRIX)) * move;
+	}
+	// Souffle des voitures (contrat-souffle.md) : feuillage seulement (écorce : poids nul), pieds à moins de 60 m de la caméra.
+	if (wake && leaf && rg_wake_count > 0) {
+		vec3 wfoot = MODEL_MATRIX[3].xyz;
+		if (length(INV_VIEW_MATRIX[3].xyz - wfoot) < 60.0)
+			VERTEX += inverse(mat3(MODEL_MATRIX)) * rgw_wake(wfoot, rgw_wake_weight(VERTEX.y * length(MODEL_MATRIX[1].xyz)), TIME);
 	}
 }
 
