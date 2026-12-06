@@ -1,0 +1,11 @@
+{
+  "families": [
+    { "family": "beton", "match": "^(RATL_bridges|RATL_T10_Tunnel)$" }
+  ],
+  "underpassCasters": "^(RATL_bridges|RATL_bridge_conc)$",
+  "underpasses": [
+    {"station": 43.3, "center": [-124.54, -24.84, 284.22], "forward": [0.5157, -0.8568], "length": 4, "width": 26, "ceiling": 5.8},
+    {"station": 2548.3, "center": [1073.35, -13.83, 633.91], "forward": [-0.9941, 0.1081], "length": 4.5, "width": 26, "ceiling": 5.5},
+    {"station": 3715.2, "center": [-55.12, 0.92, 617.54], "forward": [-0.8179, -0.5753], "length": 15, "width": 26, "ceiling": 4.0, "ambient": 0.45}
+  ]
+}
