@@ -35,11 +35,15 @@ def tooth_mask(tris, uv, frames, lot):
     """Triangles de dents du lot : station du centre dans le lot et v (mod 1) dans la bande des dents."""
     st, _, _ = project(tris.mean(axis=1), frames)
     mask = (st >= lot["stationStart"]) & (st <= lot["stationEnd"])
-    teeth_v = lot["kerbs"]["teethV"]
-    if teeth_v is None:
-        return mask
-    vmod = np.mod(uv[:, :, 1].mean(axis=1), 1.0)
-    return mask & (vmod >= teeth_v[0]) & (vmod <= teeth_v[1])
+    for key, axis in (("teethU", 0), ("teethV", 1)):
+        bands = lot["kerbs"].get(key)
+        if bands is None:
+            continue
+        if not isinstance(bands[0], list):  # une bande [min, max] ou une liste de bandes
+            bands = [bands]
+        coord = np.mod(uv[:, :, axis].mean(axis=1), 1.0)
+        mask &= np.any([(coord >= lo) & (coord <= hi) for lo, hi in bands], axis=0)
+    return mask
 
 
 def find_components(triangles):
@@ -321,10 +325,12 @@ def main():
     frames = RoadFrames.load(frames_path)
     glb = GlbGeometry(next(stage.glob("*.glb")), prepare=glb_edit.original_state)  # état d'origine, même GLB modifié
 
+    materials = lot["kerbs"]["material"]
+    materials = [materials] if isinstance(materials, str) else list(materials)
     kept = []
     for index in glb.mesh_nodes:
         for material, tris, uv in glb.parts(index, with_uv=True):
-            if material != lot["kerbs"]["material"] or len(tris) == 0:
+            if material not in materials or len(tris) == 0:
                 continue
             tris = tris.astype(np.float64)
             kept.append(tris[tooth_mask(tris, uv, frames, lot)])
