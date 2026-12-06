@@ -415,6 +415,9 @@ Run("frontière : équivalence écrans (créneaux de l'écran de bord : temps, �
 Run("frontière : équivalence météo de présentation (mirage, pluie et vitesse de caméra, nuages, couverture lissée)", FrontierePresentationScenarios.MeteoPresentation);
 Run("frontière : équivalence émissions (compteurs en particules, plafonds, reliquat, styles de sol)", FrontierePresentationScenarios.Emissions);
 Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
+Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; imola_2024, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
+Run("frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)", FrontiereSceneScenarios.VerifyPlacement);
+Run("frontière : équivalence scène de véhicule (œil du pilote, pivot du volant, nœuds de roue ; chaque voiture)", FrontiereSceneScenarios.VerifyVehicle);
 Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
 Run("natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)", NativeHostScenarios.VerifyApi);
 Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)", NativeHostScenarios.VerifyKeys);
