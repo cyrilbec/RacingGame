@@ -34,6 +34,9 @@ internal static class ContratHoteScenarios
         "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text", "Utf8Text.Write", "Utf8Text.Read",
     };
 
+    // Interfaces implémentées aussi par un client (décision du prompt 04).
+    private static readonly HashSet<string> ClientImplemented = ["IContentSource"];
+
     private static readonly Regex ForbiddenToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio|AI)\b");
     private static readonly Regex PlanTag = new(@"^\[plan (\d+-[a-z0-9-]+)\]");
 
@@ -151,6 +154,12 @@ internal static class ContratHoteScenarios
             Type[] impls = AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic)
                 .SelectMany(SafeTypes).Where(t => t.IsClass && !t.IsAbstract && i.IsAssignableFrom(t)).ToArray();
             Type[] inHost = impls.Where(t => t.Assembly == host).ToArray();
+            if (ClientImplemented.Contains(i.Name))
+            {
+                // Fournisseur de contenu : le client en possède la source ; l'hôte en garde la lecture disque (sealed).
+                if (!inHost.Any(h => h.IsSealed)) failures.Add($"{i.Name} : aucune implémentation sealed dans l'hôte");
+                continue;
+            }
             if (impls.Length != 1 || inHost.Length != 1) failures.Add($"{i.Name} : {impls.Length} implémentation(s) ({string.Join(",", impls.Select(t => t.Assembly.GetName().Name + ":" + t.Name))})");
             else if (!inHost[0].IsSealed) failures.Add($"{i.Name} : {inHost[0].Name} non sealed");
         }
