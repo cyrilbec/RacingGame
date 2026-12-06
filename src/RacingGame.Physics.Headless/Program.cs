@@ -385,6 +385,9 @@ Run("frontière : launcher (aucun jeton interdit, Host seule référence)", Fron
 Run("frontière : client image seule (aucune lecture de touche hors ControlsHost, aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)", FrontiereSurfaceScenarios.Verify);
 Run("frontière : champs consommés (chaque champ feuille de FrameView écrit par l'hôte et lu par le client, chemin depuis le bloc ; session de 10 s)", FrontiereClientScenarios.VerifyFields);
+Run("frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)", FrontiereVueCommuneScenarios.VerifyNoTransient);
+Run("frontière : champs lus par les deux clients (aucune exception de lecture lue par Unreal hors [hôte] et [contrat])", FrontiereVueCommuneScenarios.VerifyBothClients);
+Run("frontière : Godot lit les réglages de vue par la vue (aucun jeton de lecture hors vue dans les sources de Godot)", FrontiereVueCommuneScenarios.VerifyGodotSettings);
 Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheConfigPath)));
 Run("défaut de simulation : publié par l'hôte (un événement SimulationFault, Health.Faulted = 1)", SimulationFaultScenarios.PublishedByHost);
 Run("frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)", FrontiereClientScenarios.VerifyDummy);

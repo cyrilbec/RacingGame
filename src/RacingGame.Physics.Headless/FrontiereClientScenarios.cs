@@ -305,12 +305,16 @@ internal static class FrontiereClientScenarios
     // rebranché. Le plan 73 les supprime toutes.
     private const string TransitionReason = "transitoire : plan 73 (Godot à rebrancher sur la vue commune)";
 
+    private const string HostEffects = "[hôte] EffectsPublisher.cs : idem";
+    private const string HostDashboard = "[hôte] DashboardPublisher.cs : idem";
+    private const string HostHud = "[hôte] HudPublisher.cs : idem";
+
     private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
     // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
     // (pas de contrôle d'exception périmée). Réservé à un seuil physique que le script ne peut pas franchir nettement.
-    private static readonly Dictionary<string, string> Marginal = new()
+    internal static readonly Dictionary<string, string> Marginal = new()
     {
         ["Ffb.LoopState"] = "mesure de la boucle (0 à 2), fenêtre complète après 1 s de simulation",
         ["Ffb.RequestedHz"] = "boucle de la session factice", ["Ffb.AchievedHz"] = "mesure de la boucle",
@@ -336,29 +340,29 @@ internal static class FrontiereClientScenarios
     private const string DamageReason = "bloc Damage pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
 
     // Champs lus hors du client : chemin depuis le bloc, raison.
-    private static readonly Dictionary<string, string> ReadElsewhere = new()
+    internal static readonly Dictionary<string, string> ReadElsewhere = new()
     {
-        ["Tyres.Emissions.RubberSmokeKg"] = "lu par l'hôte (EffectsPublisher, plan 68 prompt 07) : le client lit les nombres de particules de Effects.Spawns", ["Tyres.Emissions.SteamKg"] = "idem",
-        ["Tyres.Emissions.SoilDustKg"] = "idem", ["Tyres.Emissions.SoilDebrisKg"] = "idem",
-        ["SprayCars.Wheels.BowKgPerS"] = "lu par l'hôte (EffectsPublisher) : le client lit Effects.SprayBowSpawns", ["SprayCars.Wheels.JetKgPerS"] = "idem : Effects.SprayJetSpawns",
+        ["Tyres.Emissions.RubberSmokeKg"] = "[hôte] EffectsPublisher.cs (plan 68 prompt 07) : le client lit les nombres de particules de Effects.Spawns", ["Tyres.Emissions.SteamKg"] = HostEffects,
+        ["Tyres.Emissions.SoilDustKg"] = HostEffects, ["Tyres.Emissions.SoilDebrisKg"] = HostEffects,
+        ["SprayCars.Wheels.BowKgPerS"] = "[hôte] EffectsPublisher.cs : le client lit Effects.SprayBowSpawns", ["SprayCars.Wheels.JetKgPerS"] = "[hôte] EffectsPublisher.cs : Effects.SprayJetSpawns",
         ["Effects.Styles.GrainKg"] = "style de sol publié pour les clients natifs : le client Godot lit les nombres de particules de Effects.Spawns", ["Effects.Styles.Drag"] = "sans emploi dans le client Godot (toujours 0)",
         ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
         ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
         ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
-        ["Weather.AirTemperatureC"] = "température de l'air : le mirage est calculé par l'hôte (WeatherFxPublisher), le client lit WeatherFx.HeatHaze01",
-        ["Tyres.PressureBar"] = "lu par l'hôte (DashboardPublisher, plan 68 prompt 05) : le client lit les textes de DashScreen", ["Tyres.BrakeDiscTemperatureC"] = "idem",
-        ["Stage.ElapsedSeconds"] = "idem", ["Stage.DeltaSeconds"] = "idem", ["Stage.BestSeconds"] = "idem", ["Stage.Progress01"] = "idem", ["Stage.CheckpointsPassed"] = "idem",
-        ["Stage.CheckpointCount"] = "idem", ["Stage.State"] = "idem", ["Stage.Flags"] = "idem",
-        ["Dynamics.Gear"] = "lu par l'hôte (HudPublisher, plan 68 prompt 04) : le client lit les textes de Hud", ["Tyres.Cells"] = "idem", ["Weather.HudVisible"] = "idem", ["Weather.HudTrend"] = "idem",
-        ["Weather.HudWaterLevel"] = "idem", ["Weather.TireCompound"] = "idem",
-        ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
-        ["SimulatedSeconds"] = "contrat : rejeu et client factice",
+        ["Weather.AirTemperatureC"] = "[hôte] WeatherFxPublisher.cs : le mirage est calculé par l'hôte, le client lit WeatherFx.HeatHaze01",
+        ["Tyres.PressureBar"] = "[hôte] DashboardPublisher.cs (plan 68 prompt 05) : le client lit les textes de DashScreen", ["Tyres.BrakeDiscTemperatureC"] = HostDashboard,
+        ["Stage.ElapsedSeconds"] = HostDashboard, ["Stage.DeltaSeconds"] = HostDashboard, ["Stage.BestSeconds"] = HostDashboard, ["Stage.Progress01"] = HostDashboard, ["Stage.CheckpointsPassed"] = HostDashboard,
+        ["Stage.CheckpointCount"] = HostDashboard, ["Stage.State"] = HostDashboard, ["Stage.Flags"] = HostDashboard,
+        ["Dynamics.Gear"] = "[hôte] HudPublisher.cs (plan 68 prompt 04) : le client lit les textes de Hud", ["Tyres.Cells"] = HostHud, ["Weather.HudVisible"] = HostHud, ["Weather.HudTrend"] = HostHud,
+        ["Weather.HudWaterLevel"] = HostHud, ["Weather.TireCompound"] = HostHud,
+        ["Version"] = "[contrat] version de la disposition", ["AttemptId"] = "[contrat] rejeu et client factice", ["Tick"] = "[contrat] rejeu et client factice",
+        ["SimulatedSeconds"] = "[contrat] rejeu et client factice",
         ["Wheels.Hub"] = "client Unreal (VerifyUnrealReference) : Godot place les roues par les nœuds de son modèle",
         ["Dashboard.Values"] = "manifeste dashboardLights : n'importe lequel des 29 signaux peut être lu",
         ["Dashboard.AvailableMask"] = "manifeste dashboardLights",
         ["Camera.FreeDistanceMeters"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
         ["Camera.FreePivot"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
-        ["Replay.Active"] = "le client sait déjà s'il rejoue ; le client factice le lit",
+        ["Replay.Active"] = "[hôte] CameraDirector.cs : le client sait déjà s'il rejoue ; le client factice le lit",
         ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
         ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
@@ -372,7 +376,7 @@ internal static class FrontiereClientScenarios
     };
 
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
-    private static readonly Dictionary<string, string> ZeroAllowed = new()
+    internal static readonly Dictionary<string, string> ZeroAllowed = new()
     {
         ["Surface.DiscGlow.R"] = "disques sous 450 °C en 10 s de roulage sous la pluie", ["Surface.DiscGlow.G"] = "idem", ["Surface.DiscGlow.B"] = "idem", ["Surface.DiscGlow.Energy"] = "idem",
         ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
