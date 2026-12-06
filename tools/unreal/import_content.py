@@ -122,6 +122,22 @@ def vehicle_glb(vehicle):
     return os.path.join(CONTENT if relative.split("/")[0] in ("vehicles", "stages", "surfaces") else CLIENT, relative)
 
 
+def import_keychain(vehicle):
+    """Peluche de la voiture (visual.keychain de vehicle.json, chemin relatif au dossier de la voiture) ; rien si absente ou désactivée.
+
+    Dossier d'import hors de Vehicles/ : vehicle_static_meshes et check_vehicle ne le parcourent pas. Retourne le dossier ou None."""
+    folder = os.path.join(CONTENT, "vehicles", vehicle)
+    with open(os.path.join(folder, "vehicle.json"), encoding="utf-8") as f:
+        keychain = json.load(f)["visual"].get("keychain")
+    if not keychain or not keychain.get("enabled"):
+        return None
+    glb = os.path.join(folder, keychain["model"])
+    destination = f"/Game/Imported/VehicleProps/{vehicle}/{os.path.splitext(os.path.basename(glb))[0]}"
+    paths = import_glb(glb, destination, object_pipelines())
+    log(f"keychain {vehicle} : {len(paths)} objets")
+    return destination
+
+
 def build_map(stage, objects, trees, herbe):
     """trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
@@ -715,7 +731,7 @@ def main():
         reparent_car_materials(vehicle, doc)
         # Après le changement de parents : le mode de mélange décide de Nanite (translucides hors Nanite, 32 cartes Lumen).
         log_vehicle_lods(vehicle, configure_vehicle_meshes(vehicle), doc)
-        voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc)}
+        voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc), "keychain": import_keychain(vehicle)}
     # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
               "stageRender": render, "stageGround": sols, "stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}

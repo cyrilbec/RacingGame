@@ -74,6 +74,7 @@ internal sealed class TyresPublisher(TireDeformationVisualSettings settings)
         TireHudProfile.Section(in shape, in geometry, section);
         view.OuterRadiusMeters = geometry.OuterRadius;
         view.HalfWidthMeters = geometry.HalfWidth;
+        view.RimRadiusMeters = geometry.RimRadius;
         float reach = 1.1f * geometry.HalfWidth;
         view.GroundDepthNegativeMeters = TireHudProfile.GroundDepth(in shape, in geometry, -reach);
         view.GroundDepthPositiveMeters = TireHudProfile.GroundDepth(in shape, in geometry, reach);

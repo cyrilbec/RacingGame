@@ -110,6 +110,7 @@ public sealed partial class GameHost
             _bodyMotion.Reset();
             _tires?.Reset();
             _opponentPublisher.Reset();
+            _driverPublisher.Reset();
             _sprayPublisher.Reset();
             _windscreen?.Reset();
             _surfacePublisher.Reset();
@@ -134,7 +135,7 @@ public sealed partial class GameHost
             BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
             SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush,
-            Faulted: _faulted, FaultTick: _faultTick).WithCommands(in commands);
+            Faulted: _faulted, FaultTick: _faultTick, Shelters: _info?.StageScene?.Underpasses).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
@@ -159,6 +160,8 @@ public sealed partial class GameHost
         _effectsPublisher.Publish(in context, ref view);
         _effectsPublisher.CopyTextures(_buffers);
         _cameraDirector.Publish(in context, ref view);
+        if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
+        _opponentPublisher.PublishExtras(in context, ref view);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }

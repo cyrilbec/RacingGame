@@ -60,6 +60,12 @@ public:
 	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
 	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */
 	int32 CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const;
+	/** Échantillons FFB du dernier tick dans Out[0..Capacity) (rg_host_copy_ffb_telemetry) ; rend le nombre écrit, 0 sans hôte, négatif en cas d'erreur. */
+	int32 CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const;
+	/** Géométrie d'un pneu (rg_host_set_tire_geometry, API 17) : roue 0 à 3, mètres ; effet à l'image suivante. */
+	bool SetTireGeometry(int32 Wheel, float OuterRadiusM, float RimRadiusM, float HalfWidthM) const;
+	/** Panneau de télémétrie FFB visible : basculé par l'action 3 de l'hôte (ToggleTelemetryPanel), faux au départ. */
+	bool IsTelemetryPanelVisible() const { return bTelemetryPanelVisible; }
 	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */
 	void TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps);
 	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
@@ -88,6 +94,7 @@ private:
 	bool bStarted = false;
 	bool bFocused = true;
 	bool bKeyboardEnabled = false;
+	bool bTelemetryPanelVisible = false;
 	FString StatusMessage;
 	int64 TickCount = 0;
 	bool bHasView = false;
