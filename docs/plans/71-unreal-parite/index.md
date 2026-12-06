@@ -42,6 +42,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - Prompt 13 : import de la peluche sous Unreal (import_keychain, 9 objets par voiture) ; écart : lit visual.keychain dans vehicle.json, pas dans la description publiée (à ajouter à rg_content_describe_vehicle : plan 72/76).
 - Prompt 14 : la description de véhicule publie `keychain` {enabled, model} et `tireDeformation` {enabled, tireMeshes} à plat (commits 0bd7f687 docs, 84fc18de code) ; pivot déjà dans `nodes` ; `import_keychain` lit la description ; DLL à republier.
 - Prompt 05 : M_RgCarTire (déplacement de sommets), FRacingCarTires (géométrie mesurée envoyée par rg_host_set_tire_geometry, forme publiée appliquée, interrupteur rg.TireDeformation), FRacingCarKeychain (peluche et ficelle depuis view.keychain, keychain.json écrit par l'import), description lue par RacingVehicleScene ; non vérifié (mode rapide, aucun build ni import Unreal) : couleurs de poils de la peluche non reprises, matériaux à regénérer (build-materials), import à relancer.
+- Prompt 06 : textures d'herbe écrasée et d'ornières relues par révision (FRacingGroundFields, interrupteur rg.GroundFields), brins couchés ou arrachés (M_RgGrassBlade), sol (M_RgGroundSimple : herbe couchée, terre à nu, ornières en teinte et normale) ; écart : bas-côtés (Verge) non portés, la carte n'est ni publiée par la description ni exportée (SceneRules.BuildVergeMap) : contrat à ajouter (plan 72/76) ; sans relief procédural ni parallaxe de SoilGround ; non vérifié (aucun build ni matériau Unreal).
 
 ## Prompts
 
@@ -54,7 +55,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - [Prompt 13 — Import de la peluche sous Unreal](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Description du véhicule : pneus déformés et porte-clés](prompt-14.md) — Fait — dépend de 13
 - [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — Fait — dépend de 02, 13, 14 — essai en jeu
-- [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 07 — Bord de piste, débris, rubans, abri de pluie](prompt-07.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 08 — Tête, mouvements de vue et rétroviseurs](prompt-08.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 09 — Adversaires : surface et dégâts](prompt-09.md) — À faire — dépend de 02 — essai en jeu
