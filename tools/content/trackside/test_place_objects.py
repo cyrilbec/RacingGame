@@ -119,6 +119,13 @@ class PlaceObjectsTest(unittest.TestCase):
             _, z_axis = po.local_axes(po.yaw_from_z(np.array(direction)))
             np.testing.assert_allclose(z_axis, direction, atol=1e-9)
 
+    def test_embedded_image_name(self):
+        gltf = {"textures": [{"source": 0}, {"source": 1}], "images": [{"bufferView": 3, "mimeType": "image/png"}, {"uri": "a_tyre.png"}]}
+        material = lambda index: {"pbrMetallicRoughness": {"baseColorTexture": {"index": index}}}  # noqa: E731
+        self.assertEqual(po.image_name(gltf, material(0)), "IMAGE0")
+        self.assertEqual(po.image_name(gltf, material(1)), "A_TYRE")
+        self.assertEqual(po.image_name(gltf, {}), "")
+
     def test_components(self):
         faces = np.array([[0, 1, 2], [2, 3, 4], [5, 6, 7]])
         labels = po.label_components(faces, np.arange(8))

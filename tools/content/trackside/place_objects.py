@@ -263,8 +263,10 @@ def image_name(gltf, material):
     texture = material.get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index")
     if texture is None:
         return ""
-    image = gltf["images"][gltf["textures"][texture]["source"]]
-    return os.path.splitext(str(image.get("uri") or image.get("name") or ""))[0].upper()
+    source = gltf["textures"][texture]["source"]
+    image = gltf["images"][source]
+    name = os.path.splitext(str(image.get("uri") or image.get("name") or ""))[0].upper()
+    return name or ("IMAGE%d" % source if "bufferView" in image else "")  # image intégrée sans nom (Sketchfab) : son rang, comme l'inventaire
 
 
 def find_components(original, frames, lot):
@@ -341,8 +343,9 @@ def road_function(frames):
 class Tints:
     """Couleur linéaire moyenne de la zone de texture d'origine, rapportée à celle de l'albédo de l'asset."""
 
-    def __init__(self, stage_dir, library_dir, assets):
+    def __init__(self, stage_dir, library_dir, assets, original=None):
         self.stage_dir, self.library_dir = stage_dir, library_dir
+        self.original = original  # GLB d'origine : images intégrées (`IMAGE<n>`)
         self.images, self.reference = {}, {}
         self.assets = assets
 
@@ -360,8 +363,22 @@ class Tints:
         if stem not in self.images:
             path = next((os.path.join(self.stage_dir, f) for f in sorted(os.listdir(self.stage_dir))
                          if f.upper().endswith("_" + stem + ".PNG") or f.upper().endswith("_" + stem + ".JPG")), None)
-            self.images[stem] = self._load(path) if path else None
+            self.images[stem] = self._load(path) if path else self._embedded(stem)
         return self.images[stem]
+
+    def _embedded(self, stem):
+        if self.original is None or not stem.startswith("IMAGE") or not stem[5:].isdigit():
+            return None
+        import io
+        from PIL import Image
+        gltf, glb = self.original.gltf, self.original.glb
+        index = int(stem[5:])
+        if index >= len(gltf.get("images", [])) or "bufferView" not in gltf["images"][index]:
+            return None
+        view = gltf["bufferViews"][gltf["images"][index]["bufferView"]]
+        start = glb.bin_start + view.get("byteOffset", 0)
+        with Image.open(io.BytesIO(bytes(glb.map[start:start + view["byteLength"]]))) as handle:
+            return np.asarray(handle.convert("RGBA"))
 
     def _mean(self, pixels):
         opaque = pixels[pixels[..., 3] >= 128] if pixels.shape[-1] == 4 else pixels.reshape(-1, 3)
@@ -424,7 +441,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
     max_cell = tuple(lot.get("objects", {}).get("tyreMaxCell", TYRE_MAX_CELL))
 
     def generate(original, edits):
-        tints = Tints(stage_dir, library_dir, boxes)
+        tints = Tints(stage_dir, library_dir, boxes, original)
         instances, removed_total = [], 0
         stats = {}
         for family, mesh, prim, rows, verts, uv, image in (find_components(original, frames, lot) if "objects" in lot else []):
