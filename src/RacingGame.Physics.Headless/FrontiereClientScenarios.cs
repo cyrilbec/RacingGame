@@ -20,7 +20,7 @@ internal static class FrontiereClientScenarios
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "imola_2024";
     private const double Frame = 1d / 60d;
-    private const int Frames = 600, ResetFrame = 480;
+    private const int Frames = 820, ResetFrame = 700;
 
     private sealed record Played(ProbeClient Client, List<FrameView> Views, long TickAllocation, long ReadAllocation, float Settings);
 
@@ -40,8 +40,8 @@ internal static class FrontiereClientScenarios
         Require(client.MaxRain01 > 0f, "la pluie progressive doit être lue dans Weather.Rain01");
         Require(client.MaxCrush > 0f && client.MaxWeight > 0f, $"la collision doit écraser une zone : {client.MaxCrush}, poids {client.MaxWeight}");
         Require(client.LastTick > 0 && !double.IsNaN(client.Checksum), "le client doit lire des images valides");
-        Require(played.TickAllocation == 0, $"Tick : {played.TickAllocation} octets alloués sur 570 images (attendu 0)");
-        Require(played.ReadAllocation == 0, $"lecture : {played.ReadAllocation} octets alloués par ProbeClient.Apply sur 570 images (attendu 0)");
+        Require(played.TickAllocation == 0, $"Tick : {played.TickAllocation} octets alloués sur 790 images (attendu 0)");
+        Require(played.ReadAllocation == 0, $"lecture : {played.ReadAllocation} octets alloués par ProbeClient.Apply sur 790 images (attendu 0)");
         Require(played.Settings >= 0f, "HostSettings lisible");
 
         // Aucun jeton interdit dans la source du client factice : uniquement RacingGame.Host.
@@ -265,8 +265,12 @@ internal static class FrontiereClientScenarios
         List<FrameView> views = new(Frames);
         FrameView view = default;
         long tickBytes = 0, readBytes = 0;
+        long keyStamp = 0;
         for (int i = 0; i < Frames; i++)
         {
+            // Échap deux fois : pause (Paused) puis reprise par le décompte de 3 s (Resuming), par l'entrée clavier de l'hôte ; la simulation s'arrête
+            // environ 200 images, d'où le reset plus tard et la session plus longue.
+            if (i == 100 || i == 120) host.NotifyKeyPress(HostKeys.Escape, ++keyStamp);
             if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
             if (i == 20) { host.Commands.Send(HostAction.DashboardPageNext); host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
             if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
@@ -308,7 +312,6 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
-    private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
     // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
@@ -370,7 +373,6 @@ internal static class FrontiereClientScenarios
         ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
         ["Replay.TimeScale"] = "rejeu : la session factice n'en joue pas", ["Replay.LatestTick"] = "rejeu : la session factice n'en joue pas",
         ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
-        ["PauseState"] = PauseZeroReason, ["ResumeCountdown"] = PauseZeroReason,
         ["SprayPuffs.Car"] = SprayZeroReason, ["WindscreenSprayKgPerM2PerS"] = SprayZeroReason,
 
         ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",
