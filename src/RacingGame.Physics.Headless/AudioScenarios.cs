@@ -110,7 +110,7 @@ internal static class AudioScenarios
         PublishedStep immutableStep = overrun;
         AudioRuntime smoothedRuntime = new(new RecordingAudioBackend(), smoothed);
         smoothedRuntime.Update(overrun, 2, resetQueue, in listener, .25f);
-        Require(overrun == immutableStep && overrun.Vehicle == immutableStep.Vehicle &&
+        Require(overrun.SameAs(in immutableStep) && overrun.Vehicle.SameAs(immutableStep.Vehicle) &&
             overrun.Stage == immutableStep.Stage && overrun.SimulationTimeSeconds == immutableStep.SimulationTimeSeconds &&
             Equals(overrun.Telemetry, immutableStep.Telemetry),
             "Audio must only consume the published snapshot and cannot change physics, timing, or replay data.");

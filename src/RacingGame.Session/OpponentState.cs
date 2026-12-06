@@ -24,6 +24,20 @@ public readonly record struct OpponentState(
     public bool SplitterDetached { get; init; }
     public bool WingDetached { get; init; }
 
+    /// <summary>Same value in every field. The built-in equality is invalid on <see cref="DamageZoneValues"/>, so the generated
+    /// equality delegates here.</summary>
+    public readonly bool SameAs(in OpponentState other) =>
+        PositionMeters == other.PositionMeters && Orientation == other.Orientation &&
+        LinearVelocityMps == other.LinearVelocityMps && WheelSpeedsRadPerSec == other.WheelSpeedsRadPerSec &&
+        WheelSteerRad == other.WheelSteerRad && SuspensionMeters == other.SuspensionMeters &&
+        WaterSprayKgPerS == other.WaterSprayKgPerS && WaterDepthMeters == other.WaterDepthMeters &&
+        OffRoadShare01 == other.OffRoadShare01 && WetTarmac == other.WetTarmac &&
+        CrushMeters.SameAs(other.CrushMeters) && BrokenWheelMask == other.BrokenWheelMask &&
+        SplitterDetached == other.SplitterDetached && WingDetached == other.WingDetached;
+
+    public readonly bool Equals(OpponentState other) => SameAs(in other);
+    public override readonly int GetHashCode() => HashCode.Combine(PositionMeters, Orientation, BrokenWheelMask);
+
     public static OpponentState From(in VehicleFrame frame) => new(
         frame.State.PositionMeters, frame.State.Orientation, frame.State.LinearVelocityMps,
         frame.Presentation.WheelSpeedsRadPerSec ?? Vector4.Zero,
@@ -55,15 +69,15 @@ public readonly record struct OpponentState(
 
 /// <summary>Fixed storage of <see cref="PhysicsSession.MaxOpponents"/> opponent states: no allocation, copied by value with the step.</summary>
 [InlineArray(PhysicsSession.MaxOpponents)]
-public struct OpponentStates : IEquatable<OpponentStates>
+public struct OpponentStates
 {
     private OpponentState _element0;
 
-    public bool Equals(OpponentStates other) =>
-        MemoryMarshal.CreateReadOnlySpan(ref _element0, PhysicsSession.MaxOpponents)
-            .SequenceEqual(MemoryMarshal.CreateReadOnlySpan(ref other._element0, PhysicsSession.MaxOpponents));
-
-    public override bool Equals(object? obj) => obj is OpponentStates other && Equals(other);
-
-    public override int GetHashCode() => _element0.GetHashCode();
+    /// <summary>Same state for every opponent; the built-in equality is invalid on an inline array.</summary>
+    public readonly bool SameAs(in OpponentStates other)
+    {
+        for (int i = 0; i < PhysicsSession.MaxOpponents; i++)
+            if (!this[i].SameAs(in other[i])) return false;
+        return true;
+    }
 }

@@ -23,7 +23,7 @@ internal static class SessionCompositionScenarios
         ComposedSession injected = SessionComposer.Compose(request with { DriverOverride = new ScriptedDriver([command]) });
         Require(injected.Driver is null && injected.ReplaySource is null, "source injectée");
         injected.Session.Reset(in expectedSpawn);
-        Require(injected.Session.Advance() == NewSession(expectedSpawn).Advance(), "commande injectée transmise au solveur");
+        Require(injected.Session.Advance().SameAs(NewSession(expectedSpawn).Advance()), "commande injectée transmise au solveur");
         VehicleSpawn replaySpawn = expectedSpawn with { PositionMeters = expectedSpawn.PositionMeters + new Vector3(0f, 0f, .1f) };
         PublishedStep recorded = NewSession(replaySpawn).Advance();
         ReplayFile original = new(new ReplayHeader { VehicleId = "test", StageId = "test", PhysicsHz = 400 }, replaySpawn, [command]);
@@ -35,7 +35,7 @@ internal static class SessionCompositionScenarios
         Require(replay.Driver is null && replay.ReplaySource is not null && replay.Spawn == replaySpawn && replay.StaticSagMeters == expectedSag,
             "priorité et pose du rejeu");
         replay.Session.Reset(in replaySpawn);
-        Require(replay.Session.Advance() == recorded && replay.ReplaySource!.StepsServed == 1, "première publication du rejeu");
+        Require(replay.Session.Advance().SameAs(in recorded) && replay.ReplaySource!.StepsServed == 1, "première publication du rejeu");
 
         RubberGrid baseline = new(stage.Course.Road.Length, 10f);
         baseline.Rubber.Fill(.8f);

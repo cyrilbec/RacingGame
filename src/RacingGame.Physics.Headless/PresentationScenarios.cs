@@ -16,16 +16,16 @@ internal static class PresentationScenarios
         Require(interpolator.TrySample(1, first, 0, out _), "première publication absente");
 
         Require(interpolator.TrySample(1, latest, 0, out var presentation) &&
-            !presentation.AttemptChanged && presentation.Latest == latest &&
+            !presentation.AttemptChanged && presentation.Latest.SameAs(in latest) &&
             Math.Abs(presentation.Vehicle.State.PositionMeters.X - 5f) < 1e-5f,
             "interpolation sur quatre ticks ou publication brute incorrecte");
 
         Require(interpolator.TrySample(1, first, PhysicsSession.ReferenceStepSeconds, out presentation) &&
-            presentation.Latest == latest &&
+            presentation.Latest.SameAs(in latest) &&
             Math.Abs(presentation.Vehicle.State.PositionMeters.X - 7.5f) < 1e-5f,
             "horloge ou rejet d’une publication plus ancienne incorrect");
 
-        Require(interpolator.TrySample(1, null, 1, out presentation) && presentation.Vehicle == latest.Vehicle,
+        Require(interpolator.TrySample(1, null, 1, out presentation) && presentation.Vehicle.SameAs(latest.Vehicle),
             "la présentation doit s’arrêter au dernier état disponible");
     }
 
@@ -55,7 +55,7 @@ internal static class PresentationScenarios
 
         PublishedStep first = Step(2, 6, 0f);
         Require(interpolator.TrySample(2, first, 0, out presentation) &&
-            presentation.AttemptChanged && presentation.Vehicle == first.Vehicle && presentation.Latest == first,
+            presentation.AttemptChanged && presentation.Vehicle.SameAs(first.Vehicle) && presentation.Latest.SameAs(in first),
             "le nouvel essai doit repartir de sa première publication reçue");
 
         PublishedStep next = Step(2, 8, 10f);

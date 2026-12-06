@@ -3,7 +3,15 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Session;
 
-public readonly record struct InterpolatedPresentation(VehicleFrame Vehicle, PublishedStep Latest, bool AttemptChanged);
+public readonly record struct InterpolatedPresentation(VehicleFrame Vehicle, PublishedStep Latest, bool AttemptChanged)
+{
+    /// <summary>Same value in every field; the generated equality delegates here (inline arrays in the frame and the step).</summary>
+    public readonly bool SameAs(in InterpolatedPresentation other) =>
+        Vehicle.SameAs(other.Vehicle) && Latest.SameAs(other.Latest) && AttemptChanged == other.AttemptChanged;
+
+    public readonly bool Equals(InterpolatedPresentation other) => SameAs(in other);
+    public override readonly int GetHashCode() => HashCode.Combine(Vehicle, Latest, AttemptChanged);
+}
 
 /// <summary>Samples vehicle frames on a presentation clock while retaining the latest authoritative step.</summary>
 public sealed class VehiclePresentationInterpolator

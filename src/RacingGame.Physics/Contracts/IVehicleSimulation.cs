@@ -53,12 +53,43 @@ public readonly record struct VehiclePresentation(
     public RacingGame.Physics.Presentation.HoodMountPresentation? HoodMount { get; init; }
     /// <summary>Damage state; null when the mode is Off or the vehicle has no <c>physics.damage</c> section.</summary>
     public DamageState? Damage { get; init; }
+
+    /// <summary>Same value in every field. The built-in equality is invalid on the inline arrays this type holds, so the generated
+    /// equality delegates here.</summary>
+    public readonly bool SameAs(in VehiclePresentation other) =>
+        RoadWheelAngleRad == other.RoadWheelAngleRad && BrakeLightOn == other.BrakeLightOn &&
+        BackfireActive == other.BackfireActive && WheelSpeedsRadPerSec == other.WheelSpeedsRadPerSec &&
+        CompressionMeters == other.CompressionMeters && SlipRatio == other.SlipRatio &&
+        BrakeDiscTemperatureC == other.BrakeDiscTemperatureC && TireTemperatureC == other.TireTemperatureC &&
+        TireWear01 == other.TireWear01 && TirePressureBar == other.TirePressureBar &&
+        TireCells.SameAs(other.TireCells) && HasTireSpatialCells == other.HasTireSpatialCells &&
+        TireOptimalTemperatureC == other.TireOptimalTemperatureC && TireDeflectionMeters == other.TireDeflectionMeters &&
+        WheelSteeringAnglesRad == other.WheelSteeringAnglesRad && WheelCamberAnglesRad == other.WheelCamberAnglesRad &&
+        ActiveAero == other.ActiveAero &&
+        (SuspensionHub is { } hub ? other.SuspensionHub is { } otherHub && hub.SameAs(in otherHub) : other.SuspensionHub is null) &&
+        Dashboard.Equals(other.Dashboard) &&
+        CenterOfMassFromAxleMidpointMeters == other.CenterOfMassFromAxleMidpointMeters &&
+        TireDeformations == other.TireDeformations && TireFlatSpotDepthMm == other.TireFlatSpotDepthMm &&
+        TireEmissions == other.TireEmissions && Wipers == other.Wipers && HoodMount == other.HoodMount &&
+        (Damage is { } damage ? other.Damage is { } otherDamage && damage.SameAs(in otherDamage) : other.Damage is null);
+
+    public readonly bool Equals(VehiclePresentation other) => SameAs(in other);
+    public override readonly int GetHashCode() => HashCode.Combine(RoadWheelAngleRad, WheelSpeedsRadPerSec, CompressionMeters, HasTireSpatialCells);
 }
 
 public readonly record struct VehicleFrame(VehicleState State, VehiclePresentation Presentation = default)
 {
     public ForceFeedbackOutput? ForceFeedback { get; init; }
     public GearChangeTelemetry? GearChange { get; init; }
+
+    /// <summary>Same value in every field. The built-in equality is invalid on the inline arrays of the presentation, so the
+    /// generated equality delegates here.</summary>
+    public readonly bool SameAs(in VehicleFrame other) =>
+        State == other.State && Presentation.SameAs(other.Presentation) &&
+        ForceFeedback == other.ForceFeedback && GearChange == other.GearChange;
+
+    public readonly bool Equals(VehicleFrame other) => SameAs(in other);
+    public override readonly int GetHashCode() => HashCode.Combine(State, ForceFeedback, GearChange);
 
     internal static VehicleFrame FromSnapshot(in VehicleRenderSnapshot state) => new(
         new VehicleState(state.PositionMeters, state.Orientation, state.LinearVelocityMps,

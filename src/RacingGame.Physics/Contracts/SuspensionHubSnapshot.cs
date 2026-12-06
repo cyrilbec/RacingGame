@@ -49,6 +49,14 @@ public struct SuspensionHubWheels
 {
     private SuspensionHubWheel _element0;
 
+    /// <summary>Same value for every wheel; the built-in equality is invalid on an inline array.</summary>
+    public readonly bool SameAs(in SuspensionHubWheels other)
+    {
+        for (int i = 0; i < 4; i++)
+            if (!this[i].Equals(other[i])) return false;
+        return true;
+    }
+
     public override readonly bool Equals(object? obj)
     {
         if (obj is not SuspensionHubWheels other) return false;
@@ -72,6 +80,11 @@ public struct SuspensionHubSnapshot
     /// <summary>Rack travel (m, positive for a left turn); zero without rack steering.</summary>
     public float RackMeters;
     public float WheelRadiusMeters, TireHalfWidthMeters;
+
+    /// <summary>Same value in every field; the built-in equality is invalid because of the inline array.</summary>
+    public readonly bool SameAs(in SuspensionHubSnapshot other) =>
+        Wheels.SameAs(in other.Wheels) && RackMeters == other.RackMeters &&
+        WheelRadiusMeters == other.WheelRadiusMeters && TireHalfWidthMeters == other.TireHalfWidthMeters;
 
     public static SuspensionHubSnapshot Lerp(in SuspensionHubSnapshot a, in SuspensionHubSnapshot b, float t)
     {
