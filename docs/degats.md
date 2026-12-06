@@ -150,7 +150,7 @@ Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` 
 
 - Dégâts non calculés par la session : `OpponentState` ne porte ni `DamageState` ni poids de zone, `OpponentWorkers` n'en calcule aucun.
 - `OpponentExtraView` ne porte que la surface (gerbe, avant, dessus, mouillé, poussière) ; `DamageMode` ne vaut que pour la voiture du joueur.
-- Décision U2 (non engagée) : calcul par la session, publication de `ZoneWeights` et `DetachedMask` dans `OpponentExtraView` ; coût du pas, banc obligatoire, empreinte du solveur, version d'API.
+- Décision U2 (non engagée) : calcul par la session, publication de poids de zone et masque de pièces détachées dans `OpponentExtraView` ; coût du pas, banc obligatoire, empreinte du solveur, version d'API.
 - Gardé par « frontière : dégâts des adversaires ».
 
 ## Rendu, audio, tableau de bord, réglage
