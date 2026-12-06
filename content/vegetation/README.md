@@ -3,7 +3,7 @@
 Bibliothèque commune des arbres 3D, partagée par tous les clients et tous les circuits. Chaque circuit place ses arbres dans son `vegetation.json` ([Arbres 3D](../stages/README.md#arbres-3d)).
 
 - `species.json` : registre unique des essences. Il est lu par le générateur Blender, l'extraction des cartes d'arbres et le client Godot. Champs par essence : `id`, `kind` (`broadleaf` ou `palm`) et `foliage` (texture du feuillage) ; facultatifs : `foliageNormal` (carte de normales du feuillage), `fixedCardNormals` (les cartes gardent la même normale au revers) et `alphaMipScale` (gonflement de l'alpha par niveau de mipmap, 0,25 par défaut). Le rang d'une essence fixe sa graine de génération : ajouter à la fin, sans réordonner.
-- `<id>/` : une essence. Elle contient 3 variantes (`<id>_v0.glb` à `_v2.glb`, LOD0 à LOD2 dans chaque GLB), leurs atlas d'imposteurs (`<id>_v<n>_imp.png`, `_imp_n.png`), `bark.png`, `bark_n.png`, la texture de feuillage (avec `leaves_n.png` pour le chêne de Virginie) et, pour certains chênes, `moss.png`.
+- `<id>/` : une essence. Elle contient 3 variantes, ou le nombre fixé par `variants` du registre (5 pour `plane_tree`, `lombardy_poplar` et `italian_cypress`) (`<id>_v0.glb` à `_v<n>.glb`, LOD0 à LOD2 dans chaque GLB), leurs atlas d'imposteurs (`<id>_v<n>_imp.png`, `_imp_n.png`), `bark.png`, `bark_n.png`, la texture de feuillage (avec `leaves_n.png` pour le chêne de Virginie) et, pour certains chênes, `moss.png`.
 
 Les GLB ne sont pas versionnés : ils sont rangés dans `<dépôt>-ressources/content/vegetation/` et copiés par [sync-assets.ps1](../../tools/content/sync-assets.ps1). Dans Godot, le dossier est `res://vegetation` (jonction créée par [link-content.ps1](../../tools/content/link-content.ps1)).
 
@@ -14,7 +14,8 @@ Génération : [tools/content/blender/vegetation](../../tools/content/blender/ve
 Chaque circuit n'utilise que les essences de son lieu réel. Contrôle : `python -I tools/content/check_flore.py [--stage <id>]` (une ligne `OK` ou `ECHEC` par circuit ; essences autorisées par circuit dans la table `ALLOWED` du script). Pas d'essence d'une autre région en remplacement (palmiers de Floride en Californie, chênes de plaine côtière en Piémont). Essences ajoutées au plan 67 et leur lieu :
 
 - `canary_palm` (palmier des Canaries), `ficus`, `jacaranda`, `eucalyptus` : Long Beach ;
-- `loblolly_pine` (pin à encens), `tulip_poplar` (tulipier de Virginie), `sweetgum` (liquidambar), `hickory` (caryer) : Road Atlanta.
+- `loblolly_pine` (pin à encens), `tulip_poplar` (tulipier de Virginie), `sweetgum` (liquidambar), `hickory` (caryer) : Road Atlanta ;
+- `plane_tree` (platane), `lombardy_poplar` (peuplier d'Italie), `italian_cypress` (cyprès d'Italie) : Imola (plan 66).
 
 Les chênes, `slash_pine`, `washingtonia` et `sabal` étaient déjà au registre ; Daytona et Sebring sont ramenés à leur flore (chênes, pin des marais, sabal, sabal nain, broussailles).
 
