@@ -32,7 +32,7 @@ public sealed record DriverBodySettings
 /// +X to the right, +Y up, +Z backwards. The input is the specific force (acceleration minus gravity), whose
 /// level-ground rest value (0, g, 0) is subtracted so that only the dynamic part moves the head.
 /// </summary>
-public sealed class DriverBodyDynamics(DriverBodySettings? settings = null)
+public sealed class DriverBodyDynamics(DriverBodySettings? settings = null) : IDriverBodyDynamics
 {
     public const float Gravity = 9.80665f;
     private const float MaxSubstepSeconds = 1f / 240f;

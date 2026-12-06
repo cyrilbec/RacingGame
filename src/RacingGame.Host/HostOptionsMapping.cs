@@ -32,3 +32,11 @@ internal static class HostOptionsMapping
         Opponents = start.Opponents ?? [],
     };
 }
+
+/// <summary>Requête de session écrite par le launcher ou le menu, vue comme données de création.</summary>
+internal static class SessionRequestExtensions
+{
+    public static SessionStart ToStart(this SessionRequest request) => new(request.VehicleId, request.StageId, request.ReplayPath,
+        FuelLoadKg: request.FuelLoadKg, DriverMassKg: request.DriverMassKg, RubberLevel: request.RubberLevel,
+        Conditions: request.Conditions, Opponents: request.Opponents);
+}

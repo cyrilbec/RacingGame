@@ -22,6 +22,10 @@ public readonly record struct HostCallbacks(HostKeyState? IsKeyDown = null, Host
 public interface IHostFactory
 {
     IHostServices Open(in HostLaunch launch);
+    /// <summary>Services sans partie : disponibles avant <see cref="Open"/> (chemins du dossier utilisateur, première composition).</summary>
+    IHostReplays Replays { get; }
+    IHostUserData UserData { get; }
+    IPresentationServices Presentation { get; }
 }
 
 /// <summary>Services de l'hôte ouverts pour un processus : parties, réglages, catalogues.</summary>
@@ -31,6 +35,9 @@ public interface IHostServices : IDisposable
     IGameSession CreateSession(in SessionStart start, in HostCallbacks callbacks);
     IHostSettings Settings { get; }
     IHostCatalog Catalog { get; }
+    IHostReplays Replays { get; }
+    IHostUserData UserData { get; }
+    IPresentationServices Presentation { get; }
 }
 
 /// <summary>Réglages et menus : magasins du dossier utilisateur et réglages du véhicule chargé.</summary>

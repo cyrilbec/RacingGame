@@ -50,6 +50,8 @@ public interface IGameSession : IDisposable
     TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad);
     RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset);
     WaterFixture? PublishWaterFixture();
+    /// <summary>Essuie-glaces joués hors boucle (vérification) pour la géométrie relevée sur le modèle ; nul sans essuie-glaces.</summary>
+    IWiperRehearsal? CreateWiperRehearsal(WiperGeometry geometry);
 }
 
 /// <summary>Données variables d'une image, valables jusqu'au <see cref="IGameSession.Tick"/> suivant ; lecture seule, sans copie.</summary>

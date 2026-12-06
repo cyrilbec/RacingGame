@@ -11,7 +11,7 @@ namespace RacingGame.Host.Presentation;
 /// Terms of the yaw rate are not added: the specific force already carries the lateral load and the pivot is a few
 /// decimetres from the centre of rotation, so they would only add couplings below the plush's own motion.
 /// </summary>
-public sealed class KeychainPendulumDynamics
+public sealed class KeychainPendulumDynamics : IKeychainDynamics
 {
     private const int MaxSubsteps = 120;
 

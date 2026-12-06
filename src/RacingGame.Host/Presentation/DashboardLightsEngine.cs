@@ -4,7 +4,7 @@ namespace RacingGame.Host.Presentation;
 /// Pure dashboard logic: signals and real time in, state of every LED out. No Godot dependency and no allocation
 /// per update. Blinking follows the time argument, never the number of calls.
 /// </summary>
-public sealed class DashboardLightsEngine
+public sealed class DashboardLightsEngine : IDashboardLights
 {
     private const double InactiveTime = double.NegativeInfinity;
     private readonly DashboardLightsConfiguration _config;
@@ -22,7 +22,7 @@ public sealed class DashboardLightsEngine
     public DashboardLightsEngine(DashboardLightsConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        config.Validate();
+        DashboardLightsValidation.Validate(config);
         _config = config;
         _master = DashboardSignal.IndexOf(config.MasterSignal);
         List<string> nodes = [];

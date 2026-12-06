@@ -300,6 +300,7 @@ Types de Physics, Session, Frontend, Controls, ForceFeedback, Audio, AI atteigna
 |---|---|
 | Utf8Text64.From / Text, Utf8Text128.From / Text | texte UTF-8 de taille fixe sans règle métier |
 | Utf8Text.Write / Utf8Text.Read | assistants internes de Utf8Text64/128 (décision prompt 03) |
+| Utf8Text16.From / Text, Utf8Text32Extensions.Text, DashboardView.IsAvailable / TryGet, OptionValue.Of | texte fixe, masque de disponibilité, fabriques de valeur (décision prompt 08) |
 | FrameView : accesseurs d'`InlineArray` (indexeur, Span) | représentation |
 
 ## Lectures du launcher (comptage seulement)

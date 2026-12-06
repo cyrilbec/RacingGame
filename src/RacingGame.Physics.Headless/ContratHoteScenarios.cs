@@ -31,7 +31,8 @@ internal static class ContratHoteScenarios
     // Conversions de représentation sans règle tolérées dans les types de données du contrat (contrat-inventaire.md).
     private static readonly HashSet<string> TolerableMethods = new(StringComparer.Ordinal)
     {
-        "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text", "Utf8Text.Write", "Utf8Text.Read",
+        "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text", "Utf8Text.Write", "Utf8Text.Read", "Utf8Text16.From", "Utf8Text16.Text", "Utf8Text32Extensions.Text",
+        "DashboardView.IsAvailable", "DashboardView.TryGet", "OptionValue.Of",
     };
 
     // Interfaces implémentées aussi par un client (décision du prompt 04).
@@ -179,6 +180,30 @@ internal static class ContratHoteScenarios
                 if (!m.Success || !existing.Contains(m.Groups[1].Value)) failures.Add($"{table}[{key}]");
             }
         Require(failures.Count == 0, $"{failures.Count} exception(s) sans plan : {string.Join(", ", failures.Take(20))}");
+    }
+
+    public static void VerifyConstants()
+    {
+        // Les constantes du contrat sont des copies des valeurs du cœur : toute dérive échoue ici.
+        List<string> diffs = [];
+        void Same<T>(string name, T contract, T core) where T : IEquatable<T> { if (!contract.Equals(core)) diffs.Add($"{name} : contrat {contract}, cœur {core}"); }
+        Same("MaxUnderpasses", RacingGame.Host.SceneConstants.MaxUnderpasses, RacingGame.Host.SceneRules.MaxUnderpasses);
+        Same("RibbonCellMeters", RacingGame.Host.SceneConstants.RibbonCellMeters, RacingGame.Host.SceneRules.RibbonCellMeters);
+        Same("RibbonLiftMeters", RacingGame.Host.SceneConstants.RibbonLiftMeters, RacingGame.Host.SceneRules.RibbonLiftMeters);
+        Same("MinJointMeshMeters", RacingGame.Host.SceneConstants.MinJointMeshMeters, RacingGame.Host.SceneRules.MinJointMeshMeters);
+        Same("TracksideCellMeters", RacingGame.Host.SceneConstants.TracksideCellMeters, RacingGame.Host.SceneRules.TracksideCellMeters);
+        Same("TracksideNearLodMeters", RacingGame.Host.SceneConstants.TracksideNearLodMeters, RacingGame.Host.SceneRules.TracksideNearLodMeters);
+        Same("TracksideFarLodMeters", RacingGame.Host.SceneConstants.TracksideFarLodMeters, RacingGame.Host.SceneRules.TracksideFarLodMeters);
+        Same("VergeTexels", RacingGame.Host.SceneConstants.VergeTexels, RacingGame.Host.SceneRules.VergeTexels);
+        Same("VergeTexelMeters", RacingGame.Host.SceneConstants.VergeTexelMeters, RacingGame.Host.SceneRules.VergeTexelMeters);
+        Same("VergeMaxMeters", RacingGame.Host.SceneConstants.VergeMaxMeters, RacingGame.Host.SceneRules.VergeMaxMeters);
+        Same("VergeWindowMeters", RacingGame.Host.SceneConstants.VergeWindowMeters, RacingGame.Host.SceneRules.VergeWindowMeters);
+        Same("WakeMaxCars", RacingGame.Host.SceneConstants.WakeMaxCars, RacingGame.Host.WakeSelector.MaxCars);
+        Same("WakeMinSpeedMps", RacingGame.Host.SceneConstants.WakeMinSpeedMps, RacingGame.Host.WakeSelector.MinSpeedMps);
+        Same("FfbTelemetryCapacity", RacingGame.Host.HostBufferLimits.FfbTelemetryCapacity, RacingGame.Host.HostBuffers.FfbTelemetryCapacity);
+        Same("GroundFieldTexels", RacingGame.Host.HostBufferLimits.GroundFieldTexels, RacingGame.Host.HostBuffers.GroundFieldTexels);
+        Same("SoilRutTexels", RacingGame.Host.HostBufferLimits.SoilRutTexels, RacingGame.Host.HostBuffers.SoilRutTexels);
+        Require(diffs.Count == 0, string.Join(" ; ", diffs));
     }
 
     private static Assembly LoadContract()

@@ -9,7 +9,7 @@ namespace RacingGame.Host;
 /// Essuie-glaces joués hors boucle pour les outils de vérification du client : un <see cref="WiperSystem"/> construit des
 /// spécifications de l'hôte, publié en <see cref="WipersView"/>.
 /// </summary>
-public sealed class WiperRehearsal
+public sealed class WiperRehearsal : IWiperRehearsal
 {
     private readonly WiperSystem _system;
     private readonly WiperSpecs _specs;

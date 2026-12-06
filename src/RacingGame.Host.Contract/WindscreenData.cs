@@ -111,32 +111,6 @@ public sealed record KeychainPendulumSettings
     public float MaxAccelerationMps2 { get; init; } = 60f;
     /// <summary>Longest internal sub-step (s): the display step is cut so that the result stays stable at any frame rate.</summary>
     public float SubstepSeconds { get; init; } = 0.001f;
-
-    /// <summary>Throws <see cref="InvalidDataException"/> with the name of the first invalid setting.</summary>
-    public void Validate()
-    {
-        Positive(LengthMeters, "length (visual.keychain.lengthMeters)");
-        Positive(MassKg, "mass (visual.keychain.massKg)");
-        NonNegative(DampingNsPerM, "damping (visual.keychain.dampingNsPerM)");
-        if (!float.IsFinite(StringRestitution) || StringRestitution is < 0f or > 1f)
-            throw new InvalidDataException("Keychain string restitution (visual.keychain.stringRestitution) must be between 0 and 1.");
-        Positive(TwistPeriodSeconds, "twist period (visual.keychain.twistPeriodSeconds)");
-        NonNegative(TwistDampingRatio, "twist damping ratio (visual.keychain.twistDampingRatio)");
-        NonNegative(ContactStiffnessNPerM, "contact stiffness (visual.keychain.contactStiffnessNPerM)");
-        NonNegative(ContactDampingNsPerM, "contact damping (visual.keychain.contactDampingNsPerM)");
-        Positive(ContactRadiusMeters, "contact radius");
-        Positive(SubstepSeconds, "substep");
-    }
-
-    private static void Positive(float value, string name)
-    {
-        if (!(value > 0f) || !float.IsFinite(value)) throw new InvalidDataException($"Keychain {name} must be positive and finite.");
-    }
-
-    private static void NonNegative(float value, string name)
-    {
-        if (!(value >= 0f) || !float.IsFinite(value)) throw new InvalidDataException($"Keychain {name} must be zero or positive and finite.");
-    }
 }
 
 /// <summary>Half-space the plush must stay in: the points with <c>(p - Point)·Normal ≥ 0</c> (pivot frame, m).</summary>
