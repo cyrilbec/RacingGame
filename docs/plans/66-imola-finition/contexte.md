@@ -22,6 +22,10 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Végétation : bibliothèque `content/vegetation/species.json` d'essences américaines (chênes, pins, palmiers) ; aucune essence propre à l'Émilie-Romagne. Demande de l'utilisateur (2026-12-06) : générer les arbres adaptés au lieu. Retenu : trois essences (prompts 16 à 18) : platane (parc des Acque Minerali), peuplier d'Italie (bordures de champs et de canaux), cyprès d'Italie (talus et enceintes) ; chênes existants (`slender_oak`) et `scrub` complètent. Cinq variantes par nouvelle essence (demande de l'utilisateur, 2026-12-06 ; les essences existantes gardent 3) : clé `variants` de `species.json` lue par `place_undergrowth.py`, décorrélation des voisins au prompt 13. Méthode du plan 59 (photos libres par sous-agent, aucune sollicitation de l'utilisateur, pas de boucle d'aperçus).
 - Plans voisins : 63 (vent) et 64 (oiseaux) citent Imola (perchoirs, `wildlife.json`) : rien à y toucher.
 
+## Plan 67 (2026-12-06)
+
+Le plan 67 (« vegetation-lieux », sur `main`) impose la flore du lieu réel et un contrôle `check_flore.py`, et classe Imola « hors périmètre (plan 66) ». Ce plan applique donc ses règles : essences autorisées d'Imola, essences manquantes créées, ligne `imola_2024` au contrôle (contrat-flore). Lancement après la fusion de 65 et 67.
+
 ## Options
 
 | Sujet | Retenu | Écarté |

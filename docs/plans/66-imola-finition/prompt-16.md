@@ -2,9 +2,9 @@
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-parallele.md](contrat-parallele.md), [contrat-outils.md](contrat-outils.md).
+Contrats à lire : [contrat-parallele.md](contrat-parallele.md), [contrat-outils.md](contrat-outils.md), [contrat-flore.md](contrat-flore.md).
 
-- Objectif : créer l'essence `plane_tree` (platane commun), présente autour d'Imola (Émilie-Romagne), selon `content/vegetation/README.md`, section « Méthode d'ajout d'une essence » (lire cette section seule).
+- Objectif : créer l'essence `plane_tree` (platane commun), présente autour d'Imola (Émilie-Romagne), (essence manquante de la flore d'Imola, contrat-flore) selon `content/vegetation/README.md`, section « Méthode d'ajout d'une essence » (lire cette section seule).
 - Fichiers de départ : `tools/content/blender/vegetation/species/slender_oak.py` (modèle), `hd_tree.py`, `common.py` (`BUDGETS`), `content/vegetation/species.json`, tableau de `tools/content/blender/vegetation/README.md`.
 - Morphologie : port large et ovale, tronc court et épais à écorce en plaques camouflage (gris, crème, olive), charpente en grosses branches ascendantes, feuille palmée large (15 à 20 cm), couronne dense en été.
 - Dimensions cibles (à ±15 %) : hauteur 28 m, rayon de couronne 10 m, rayon de tronc 0,45 m. Photos : recherche automatique par un sous-agent `Explore` (6 à 10 images libres, `<dépôt>-ressources/references/arbres/plane_tree/`, `SOURCES.md`) comme au README ; aucune demande à l'utilisateur ; composante sans photo : signalée.

@@ -10,7 +10,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 
 ## Règles communes
 
-- Lancement après la fusion du plan 65 (prompt 01). Vague 1 : ses 11 sous-agents (prompts 16 → 17 → 18 en chaîne, lancés dans le même message : 17 attend 16, 18 attend 17) dans un seul message ; dépendance en échec après escalade : la signaler, lancer le prompt 12 sur le reste.
+- Lancement après la fusion des plans 65 et 67 (prompt 01). Vague 1 : ses 11 sous-agents (prompts 16 → 17 → 18 en chaîne, lancés dans le même message : 17 attend 16, 18 attend 17) dans un seul message ; dépendance en échec après escalade : la signaler, lancer le prompt 12 sur le reste.
 - Modèle « layout » : un élément absent du GLB (bâtiments, arbres, ouvrages) est constaté et dit, jamais inventé dans le GLB ; l'habillage passe par la bibliothèque (prompts 11 et 13) et trois essences d'Émilie-Romagne créées aux prompts 16 à 18 (`plane_tree`, `lombardy_poplar`, `italian_cypress`, citées par 08 et 13).
 - Aucun essai ni avis demandé avant la fin ; aucune prise d'écran ouverte pour juger le rendu.
 - Validation : chaque prompt lance les contrôles de sa ligne « Contrôles » avant le commit ; jamais de suite headless complète ni de `verify-quick.ps1`, même au dernier prompt (consigne utilisateur). Godot et `dotnet` : un seul processus à la fois.
@@ -20,6 +20,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 
 - [contrat-parallele.md](contrat-parallele.md) : worktree unique, propriétaires de fichiers, fragments, commits.
 - [contrat-outils.md](contrat-outils.md) : outils hérités, inventaire, repères du circuit, règles de placement.
+- [contrat-flore.md](contrat-flore.md) : flore d'Imola, essences manquantes, intégration à `check_flore.py` et `remap_species.py` (plan 67).
 - [contrat-budget.md](contrat-budget.md) : préparation Godot, échecs connus, captures, budget GPU, vues.
 
 ## Acquis
