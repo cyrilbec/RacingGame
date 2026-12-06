@@ -49,4 +49,5 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 17 — Perchoirs de Daytona](prompt-17.md) — À faire — dépend de 13 — vague 2, parallélisable
 - [Prompt 18 — Perchoirs de Imola](prompt-18.md) — À faire — dépend de 13 — vague 2, parallélisable
 - [Prompt 19 — Généralisation : intégration et vent](prompt-19.md) — À faire — dépend de 14, 15, 16, 17, 18
-- [Prompt 20 — Finalisation et essai en jeu](prompt-20.md) — À faire — dépend de 19 — essai en jeu
+- [Prompt 21 — Skill import-circuit : oiseaux des circuits importés](prompt-21.md) — À faire — dépend de 05, 09, 19
+- [Prompt 20 — Finalisation et essai en jeu](prompt-20.md) — À faire — dépend de 19, 21 — essai en jeu
