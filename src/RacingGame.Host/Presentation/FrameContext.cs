@@ -1,4 +1,5 @@
 using RacingGame.Frontend;
+using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
 namespace RacingGame.Host;
@@ -19,9 +20,15 @@ internal readonly ref struct FrameContext
     public readonly float ReplayTimeScale;
     /// <summary>Vue déjà remplie par <c>FrameViewBuilder.Fill</c> et les publieurs existants.</summary>
     public readonly ref readonly FrameView Built;
+    /// <summary>Véhicule du joueur à l'instant présenté (interpolé) : état et présentation.</summary>
+    public readonly VehicleFrame Player;
+    /// <summary>Temps simulé avancé depuis l'image précédente (s), non borné.</summary>
+    public readonly float AdvancedSeconds;
+    /// <summary>Temps réel d'image borné à 0,1 s (lissages des formes de pneus et du mouvement de caisse).</summary>
+    public readonly float StepSeconds;
 
     public FrameContext(in PublishedStep previous, in PublishedStep latest, float blend, double deltaSeconds, EngineCoordinates coordinates,
-        bool replayActive, float replayTimeScale, ref readonly FrameView built)
+        bool replayActive, float replayTimeScale, ref readonly FrameView built, VehicleFrame player = default, float advancedSeconds = 0f)
     {
         Previous = previous;
         Latest = latest;
@@ -31,5 +38,8 @@ internal readonly ref struct FrameContext
         ReplayActive = replayActive;
         ReplayTimeScale = replayTimeScale;
         Built = ref built;
+        Player = player;
+        AdvancedSeconds = advancedSeconds;
+        StepSeconds = (float)Math.Clamp(deltaSeconds, 0d, 0.1d);
     }
 }

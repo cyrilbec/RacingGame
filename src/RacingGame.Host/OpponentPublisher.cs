@@ -9,7 +9,7 @@ namespace RacingGame.Host;
 /// Écrit <see cref="FrameView.Opponents"/> : interpole chaque adversaire entre les deux dernières publications au même poids que
 /// le joueur (<see cref="VehiclePresentationInterpolator.Blend"/>) et intègre la rotation des roues. Tableaux préalloués, aucune allocation par image.
 /// </summary>
-internal sealed class OpponentPublisher
+internal sealed class OpponentPublisher : IFramePublisher
 {
     private readonly SurfaceLevels[] _levels = new SurfaceLevels[OpponentViews.MaxOpponents];
     private readonly float[] _spin = new float[OpponentViews.MaxOpponents * 4];
@@ -49,6 +49,14 @@ internal sealed class OpponentPublisher
             extra.SplitterDetached = state.SplitterDetached ? (byte)1 : (byte)0;
             extra.WingDetached = state.WingDetached ? (byte)1 : (byte)0;
         }
+    }
+
+    /// <summary>Poses et roues (<see cref="Fill"/>), puis surface et dégâts (<see cref="PublishExtras"/>, qui lit la pluie déjà publiée : après la météo).</summary>
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        PublishedStep previous = context.Previous, latest = context.Latest;
+        Fill(in previous, in latest, context.Blend, context.AdvancedSeconds, context.Coordinates, ref view);
+        PublishExtras(in context, ref view);
     }
 
     public void Fill(in PublishedStep previous, in PublishedStep latest, float blend, float deltaSeconds, EngineCoordinates coordinates, ref FrameView view)

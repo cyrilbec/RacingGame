@@ -7,12 +7,31 @@ using RacingGame.Physics.Weather;
 
 namespace RacingGame.Host;
 
+/// <summary>Ce que l'hôte fournit à la météo à chaque image : chronologie, état d'eau, route, compose, vent.</summary>
+internal readonly record struct WeatherSources(WeatherTimeline? Timeline, bool HasWater, WaterSnapshot? Snapshot, RoadAlignment? Road,
+    float WetnessReferenceMeters, string? TireCompound, WindSettings? Wind);
+
 /// <summary>
 /// Météo publiée par l'hôte : lissage de la pluie, des nuages et de l'humidité du sol (<see cref="WeatherLookModel"/>), aspect de la
 /// scène (<see cref="WeatherLookView"/>), débit de pluie, ligne de HUD (tendance, état de la piste sous la voiture).
 /// </summary>
-internal sealed class WeatherPublisher
+internal sealed class WeatherPublisher : IFramePublisher
 {
+    /// <summary>Lecteur des sources de l'image, posé par l'hôte une fois ; sans lecteur, <see cref="Publish"/> n'écrit rien.</summary>
+    public Func<WeatherSources>? Sources { get; set; }
+
+    /// <summary>Le lissage de la météo survit au changement d'essai : rien à remettre à zéro.</summary>
+    public void Reset() { }
+
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        if (Sources is not { } read) return;
+        WeatherSources s = read();
+        Fill(ref view.Weather, s.Timeline, s.HasWater, s.Snapshot, s.Road, s.WetnessReferenceMeters,
+            new Vector2(context.Player.State.PositionMeters.X, context.Player.State.PositionMeters.Y), context.Latest.SimulationTimeSeconds,
+            s.TireCompound, s.Wind, context.Coordinates);
+    }
+
     private WeatherLookBase _dry;
     private WeatherInputs _weather;
     private float _rainOverride = -1f;

@@ -17,6 +17,25 @@ public sealed partial class GameHost
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
     private readonly WeatherPublisher _weatherPublisher = new();
+
+    /// <summary>Publieurs sous <see cref="IFramePublisher"/>, dans l'ordre d'appel ; refait à la composition (les pneus n'existent qu'avec une déformation).</summary>
+    private IFramePublisher[] _framePublishers = [];
+
+    private void BuildFramePublishers()
+    {
+        List<IFramePublisher> list = [];
+        if (_tires is not null) list.Add(_tires);
+        list.AddRange([_opponentPublisher, _sprayPublisher, _weatherPublisher, _surfacePublisher, _hudPublisher, _dashboardPublisher, _weatherFxPublisher, _effectsPublisher]);
+        _framePublishers = [.. list];
+        _weatherPublisher.Sources = WeatherSourcesOfFrame;
+    }
+
+    private WeatherSources WeatherSourcesOfFrame()
+    {
+        TrackWaterState? water = _composed?.Water;
+        return new WeatherSources(_conditions.Weather, water is not null, water?.Latest, water?.Road,
+            water?.Settings.WetnessReferenceMeters ?? 0f, _conditions.TireCompound, _conditions.Wind);
+    }
     private readonly SurfacePublisher _surfacePublisher = new();
     private readonly HudPublisher _hudPublisher = new();
     private readonly DashboardPublisher _dashboardPublisher = new();
@@ -110,16 +129,9 @@ public sealed partial class GameHost
         {
             _camera.ResetPresentation();
             _bodyMotion.Reset();
-            _tires?.Reset();
-            _opponentPublisher.Reset();
+            foreach (IFramePublisher publisher in _framePublishers) publisher.Reset();
             _driverPublisher.Reset();
-            _sprayPublisher.Reset();
             _windscreen?.Reset();
-            _surfacePublisher.Reset();
-            _hudPublisher.Reset();
-            _dashboardPublisher.Reset();
-            _weatherFxPublisher.Reset();
-            _effectsPublisher.Reset();
             _vergePublisher.Reset();
             _scatterPublisher.Reset();
             _cameraDirector.Reset();
@@ -136,39 +148,29 @@ public sealed partial class GameHost
         InputHudState commands = ReadCommands(in published);
         FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
-            BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
+            BodyMotion: _bodyMotion, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
             SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush,
             Faulted: _faulted, FaultTick: _faultTick, Shelters: _info?.StageScene?.Underpasses).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
-        _opponentPublisher.Fill(in _interpolator.Previous, in published, _interpolator.Blend, (float)_interpolator.AdvancedSeconds, _coordinates, ref view);
-        _sprayPublisher.Fill(in _interpolator.Previous, in published, in state, _interpolator.Blend, (float)_interpolator.AdvancedSeconds, _coordinates, ref view);
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
         view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
         FillControlsPresentation(ref view);
-        TrackWaterState? water = _composed?.Water;
-        _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
-            water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
-            published.SimulationTimeSeconds, _conditions.TireCompound, _conditions.Wind, _coordinates);
         FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
-            _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view);
-        _surfacePublisher.Publish(in context, ref view);
-        _hudPublisher.Publish(in context, ref view);
-        _dashboardPublisher.Publish(in context, ref view);
-        _weatherFxPublisher.Publish(in context, ref view);
-        _effectsPublisher.Publish(in context, ref view);
+            _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds);
+        // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
+        foreach (IFramePublisher publisher in _framePublishers) publisher.Publish(in context, ref view);
         _effectsPublisher.CopyTextures(_buffers);
         _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
         _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
         view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };
         _cameraDirector.Publish(in context, ref view);
         if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
-        _opponentPublisher.PublishExtras(in context, ref view);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }
