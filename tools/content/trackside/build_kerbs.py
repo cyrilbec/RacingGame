@@ -5,6 +5,7 @@ python -I tools/content/trackside/build_kerbs.py --stage content/stages/sebring 
 import argparse
 import heapq
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -31,14 +32,20 @@ AXIS_BIN = 1.0  # pas des points de l'axe propre (distance géodésique)
 MAX_TURN = 2.8  # degrés entre deux segments d'une bande à axe propre (limite du relevé : 3)
 
 
-def tooth_mask(tris, uv, frames, lot):
-    """Triangles de dents du lot : station du centre dans le lot et v (mod 1) dans la bande des dents."""
+def tooth_mask(tris, uv, frames, lot, material=None):
+    """Triangles de dents du lot : station du centre dans le lot et v (mod 1) dans la bande des dents.
+
+    `teethU` / `teethV` : une bande, une liste de bandes, ou (par matériau, quand les textures diffèrent) un dict matériau -> bandes."""
     st, _, _ = project(tris.mean(axis=1), frames)
     mask = (st >= lot["stationStart"]) & (st <= lot["stationEnd"])
     for key, axis in (("teethU", 0), ("teethV", 1)):
         bands = lot["kerbs"].get(key)
+        if isinstance(bands, dict):
+            bands = bands.get(material)
         if bands is None:
             continue
+        if len(bands) == 0:  # liste vide : aucune dent sur ce matériau
+            return np.zeros(len(tris), dtype=bool)
         if not isinstance(bands[0], list):  # une bande [min, max] ou une liste de bandes
             bands = [bands]
         coord = np.mod(uv[:, :, axis].mean(axis=1), 1.0)
@@ -217,6 +224,8 @@ def own_axis_strips(tris, road):
                 break
         if max_turn(pts) <= MAX_TURN:
             break
+    if max_turn(pts) > MAX_TURN:  # axe propre non lissable (composante lacunaire) : découpe selon l'axe de la route
+        return [s for s in strips_from_component(tris, road, 0) if max_turn(s[0]) <= MAX_TURN]
     steps = np.linalg.norm(np.diff(pts, axis=0), axis=1)
     length = float(steps.sum())
     half = len(cells) * CELL * CELL / (2 * length)  # largeur moyenne : surface des bandes = surface identifiée
@@ -327,23 +336,30 @@ def main():
 
     materials = lot["kerbs"]["material"]
     materials = [materials] if isinstance(materials, str) else list(materials)
+    node_pattern = re.compile(lot["kerbs"]["nodes"]) if "nodes" in lot["kerbs"] else None  # facultatif : noms de nœuds retenus
     kept = []
-    for index in glb.mesh_nodes:
+    for index, (node, _) in glb.mesh_nodes.items():
+        if node_pattern and not node_pattern.search(node.get("name", "")):
+            continue
         for material, tris, uv in glb.parts(index, with_uv=True):
             if material not in materials or len(tris) == 0:
                 continue
             tris = tris.astype(np.float64)
-            kept.append(tris[tooth_mask(tris, uv, frames, lot)])
+            kept.append(tris[tooth_mask(tris, uv, frames, lot, material)])
     tris = np.concatenate(kept) if kept else np.empty((0, 3, 3))
     print(f"triangles de dents dans le lot : {len(tris)}")
     labels = find_components(tris)
 
     strips = []
+    tilt_of = {}  # id(points) -> dévers de la composante (degrés)
     own_axis = lot["kerbs"].get("axis", "road") == "component"
     for label in np.unique(labels):
         comp = tris[labels == label]
+        normal = np.cross(comp[:, 1] - comp[:, 0], comp[:, 2] - comp[:, 0])
+        tilt = float(np.degrees(np.arccos(np.clip(np.median(np.abs(normal[:, 2]) / np.maximum(np.linalg.norm(normal, axis=1), 1e-12)), 0, 1))))
         for pts, half, length in own_axis_strips(comp, frames) if own_axis else strips_from_component(comp, frames, label):
             strips.append((pts, half, length))
+            tilt_of[id(pts)] = tilt
     strips.sort(key=lambda s: project(s[0][:1], frames)[0][0])
     entries = []
     for i, (pts, half, length) in enumerate(strips):
@@ -363,6 +379,12 @@ def main():
 
     if own_axis:
         print(f"surface identifiée couverte par les bandes : {100 * strip_coverage(tris, strips):.1f} %")
+    if mesh_area:
+        print(f"surface des bandes / surface des triangles : {100 * area / mesh_area:.1f} %")
+    banked = [s for s in strips if tilt_of[id(s[0])] > 10.0]
+    flat = [s for s in strips if tilt_of[id(s[0])] <= 10.0]
+    print(f"bandes en dévers > 10° : {len(banked)} ({sum(s[2] for s in banked):.1f} m, {sum(2 * s[1] * s[2] for s in banked):.1f} m²) ; "
+          f"autres : {len(flat)} ({sum(s[2] for s in flat):.1f} m, {sum(2 * s[1] * s[2] for s in flat):.1f} m²)")
     axis = np.concatenate([s[0] for s in strips])
     index = SurfaceIndex(tris)
     terrain = SurfaceIndex(read_terrain(stage / "terrain.bin", axis.min(axis=0) - 2, axis.max(axis=0) + 2))

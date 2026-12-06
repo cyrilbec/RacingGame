@@ -1,0 +1,25 @@
+{
+  "stage": "daytona",
+  "stationStart": 0,
+  "stationEnd": 5729,
+  "pitchMeters": 0.3,
+  "heightMeters": 0.006,
+  "kerbs": {
+    "material": [
+      "road_dayt_rumblegroove_001_diff",
+      "road_dayt_rumbgroovelong_001_diff",
+      "road_dayt_rumble_square_001_diff",
+      "road_dayt_rumbconcrete_001_diff",
+      "shldr_dayt_crosshatch_001_diff"
+    ],
+    "nodes": "^1KERB_",
+    "teethV": {
+      "road_dayt_rumblegroove_001_diff": [[0.016, 0.109], [0.25, 0.406], [0.516, 0.641], [0.766, 0.859]],
+      "road_dayt_rumbgroovelong_001_diff": [[0.031, 0.5], [0.594, 1.0]],
+      "road_dayt_rumble_square_001_diff": [[0.0, 0.27]],
+      "road_dayt_rumbconcrete_001_diff": [[0.594, 1.0]]
+    },
+    "axis": "component",
+    "plainV": 0.5
+  }
+}
