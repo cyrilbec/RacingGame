@@ -4,11 +4,12 @@ Même classement que Godot (StageCatalog.cs : Apply, ApplySoil, ApplyGrass, Appl
 multicouche, puis sol (nom de sable, gravier ou herbe, opaque), puis route (inchangée), familles (inchangées), feuillage.
 Journal : RG_IMPORT sols famille=<f> materiaux=<n> manquants=<liste>.
 """
-import json
 import os
 import re
 
 import unreal
+
+import rg_scene
 
 MEL = unreal.MaterialEditingLibrary
 MAITRES = "/Game/Generated/Materials/Ground"
@@ -18,14 +19,6 @@ COUCHES = ("LayerR", "LayerG", "LayerB", "LayerA")
 
 def log(message):
     unreal.log("RG_IMPORT " + message)
-
-
-def read_json(folder, name):
-    path = os.path.join(folder, name)
-    if not os.path.exists(path):
-        return {}
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
 
 
 def nom_asset(name):
@@ -67,7 +60,7 @@ def log_non_appliques(scene):
 
 
 def surcharges_multicouche(scene):
-    """values.multilayer de la description : par matériau, les valeurs qui priment sur materials.json (même clés que l'entrée)."""
+    """values.multilayer de la description : par matériau, les valeurs qui priment sur l'entrée multicouche de la description (même clés que l'entrée)."""
     surcharges = {}
     for entree in scene.get("values", {}).get("multilayer", []):
         valeurs = entree["values"]
@@ -88,9 +81,8 @@ def classify(doc, folder, scene):
     familles, sols, herbes, feuillages = scene["families"], set(scene["soilMaterials"]), set(scene["grassMaterials"]), set(scene["foliageMaterials"])
     sols |= set(scene["roles"]["soilLook"])
     surcharges = surcharges_multicouche(scene)
-    multilayer = {n: {**e, **surcharges.get(n, {})} for n, e in read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
-    routes = {e["name"] for e in read_json(folder, "road_materials.json").get("materials", []) if e.get("kind") in ("road", "kerb")}
-    routes |= set(scene["roles"]["road"])
+    multilayer = {n: {**e, **surcharges.get(n, {})} for n, e in rg_scene.multilayer_entries(scene).items()}
+    routes = rg_scene.road_names(scene) | set(scene["roles"]["road"])
     classes = {"multicouche": [], "sol": [], "route": [], "feuillage": []}
     vus = set()
     for material in doc.get("materials", []):

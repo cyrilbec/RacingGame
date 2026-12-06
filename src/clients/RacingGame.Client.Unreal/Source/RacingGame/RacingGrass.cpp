@@ -13,35 +13,32 @@
 
 namespace
 {
-	// Constantes de GrassBlades.cs.
-	// Rayon, densité pleine et clairsemée, densité lointaine : lus de la description de scène à l'import (SetLayout).
-	constexpr float ChunkMeters = 6.f, ReleaseMarginMeters = 3.f, ShadowMeters = 5.f;
-	constexpr int32 GodotPointsPerSide = 48;   // 64 touffes/m² à la densité 1
+	// Budget propre à Unreal (Godot n'a pas d'ISM). Pavé, marge, ombre, points par côté, pente et hachage du placement : décrits par l'hôte (SetPlacement).
 	constexpr int32 ChunksPerFrame = 3, JumpChunks = 24;
-	constexpr float MinUpNormal = 0.5f;
 	// Un ISM n'a pas de nombre d'instances visibles : les rangs sont répartis en tranches, masquées entières avec la distance.
 	constexpr int32 Bands = 4;
 	constexpr float BandStart[Bands + 1] = { 0.f, 0.28f, 0.48f, 0.72f, 1.f };
 	constexpr int32 CustomFloats = 9;
+}
 
-	FIntPoint CellOf(float X, float Z) { return FIntPoint(FMath::FloorToInt32(X / ChunkMeters), FMath::FloorToInt32(Z / ChunkMeters)); }
+FIntPoint ARacingGrass::CellOf(float X, float Z) const { return FIntPoint(FMath::FloorToInt32(X / ChunkMeters), FMath::FloorToInt32(Z / ChunkMeters)); }
 
-	/** Distance horizontale d'un point au pavé (m), 0 à l'intérieur. */
-	float DistanceTo(const FIntPoint& Cell, const FVector2f& At)
-	{
-		const float Dx = FMath::Max3(0.f, Cell.X * ChunkMeters - At.X, At.X - (Cell.X + 1) * ChunkMeters);
-		const float Dz = FMath::Max3(0.f, Cell.Y * ChunkMeters - At.Y, At.Y - (Cell.Y + 1) * ChunkMeters);
-		return FMath::Sqrt(Dx * Dx + Dz * Dz);
-	}
+/** Distance horizontale d'un point au pavé (m), 0 à l'intérieur. */
+float ARacingGrass::DistanceTo(const FIntPoint& Cell, const FVector2f& At) const
+{
+	const float Dx = FMath::Max3(0.f, Cell.X * ChunkMeters - At.X, At.X - (Cell.X + 1) * ChunkMeters);
+	const float Dz = FMath::Max3(0.f, Cell.Y * ChunkMeters - At.Y, At.Y - (Cell.Y + 1) * ChunkMeters);
+	return FMath::Sqrt(Dx * Dx + Dz * Dz);
+}
 
-	/** Tirage stable dans [0, 1[ attaché à un point de la grille. */
-	float Hash(int32 X, int32 Z, int32 Salt)
-	{
-		uint32 H = uint32(X) * 374761393u + uint32(Z) * 668265263u + uint32(Salt) * 1274126177u;
-		H = (H ^ (H >> 13)) * 1103515245u;
-		H ^= H >> 16;
-		return float(H & 0xFFFFFFu) / 16777216.f;
-	}
+/** Tirage stable dans [0, 1[ attaché à un point de la grille : paramètres du hachage publiés par l'hôte (grass.hash de la description). */
+float ARacingGrass::Hash(int32 X, int32 Z, int32 Salt) const
+{
+	if (HashParameters.Num() != 7) return 0.f;
+	uint32 H = uint32(X) * uint32(HashParameters[0]) + uint32(Z) * uint32(HashParameters[1]) + uint32(Salt) * uint32(HashParameters[2]);
+	H = (H ^ (H >> HashParameters[4])) * uint32(HashParameters[3]);
+	H ^= H >> HashParameters[5];
+	return float(H & uint32(HashParameters[6])) / 16777216.f;
 }
 
 ARacingGrass::ARacingGrass()
@@ -54,6 +51,17 @@ ARacingGrass::ARacingGrass()
 }
 
 void ARacingGrass::SetTuft(UStaticMesh* Mesh) { Tuft = Mesh; }
+
+void ARacingGrass::SetPlacement(float InChunkMeters, float InMarginMeters, float InShadowMeters, int32 InPointsPerSide, float InMinUpNormal, const TArray<int32>& InHashParameters)
+{
+	Modify();
+	ChunkMeters = InChunkMeters;
+	ReleaseMarginMeters = InMarginMeters;
+	ShadowMeters = InShadowMeters;
+	FullPointsPerSide = InPointsPerSide;
+	MinUpNormal = InMinUpNormal;
+	HashParameters = InHashParameters;
+}
 
 void ARacingGrass::SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity)
 {
@@ -128,7 +136,7 @@ void ARacingGrass::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const APlayerController* Controller = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-	if (!Tuft || Triangles.IsEmpty() || !Controller || !Controller->PlayerCameraManager) return;
+	if (!Tuft || Triangles.IsEmpty() || ChunkMeters <= 0.f || !Controller || !Controller->PlayerCameraManager) return;
 	const float Density = RacingRender::GrassDensity();
 	if (Density != CurrentDensity) SetDensity(Density);
 	if (PointsPerSide == 0) return;
@@ -152,7 +160,7 @@ void ARacingGrass::SetDensity(float Density)
 	CurrentDensity = Density;
 	for (TPair<FIntPoint, FRacingGrassChunk>& Pair : Live) Recycle(Pair.Value);
 	Live.Reset();
-	PointsPerSide = Density > 0.f ? FMath::RoundToInt32(GodotPointsPerSide * FMath::Sqrt(Density)) : 0;
+	PointsPerSide = Density > 0.f ? FMath::RoundToInt32(FullPointsPerSide * FMath::Sqrt(Density)) : 0;
 	const int32 Count = PointsPerSide * PointsPerSide;
 	// Ordre fixe et mélangé des points d'un pavé : tout préfixe couvre le pavé uniformément.
 	Order.SetNumUninitialized(Count);

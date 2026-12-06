@@ -894,6 +894,19 @@
    "manque": null
   },
   {
+   "id": "ffb.libelles",
+   "famille": "ffb",
+   "fonction": "afficher le texte de l'état du retour de force sans le recopier (libellés publiés par l'hôte)",
+   "source": "session_info",
+   "lectures": [
+    "ffb_status_labels"
+   ],
+   "controle": "texte",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "rejeu.cameras",
    "famille": "rejeu",
    "fonction": "caméras du rejeu et prise de vue",

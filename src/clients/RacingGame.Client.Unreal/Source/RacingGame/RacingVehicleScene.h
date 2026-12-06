@@ -4,7 +4,7 @@
 
 /**
  * Description de scène du véhicule (JSON de rg_content_describe_vehicle, une lecture par véhicule) : le seul lecteur des
- * données de model.tscn du client (ancrages de la voiture, balais). Repère Godot du parent du nœud, mètres, sans conversion.
+ * données de la scène du modèle du client (ancrages de la voiture, balais). Repère Godot du parent du nœud, mètres, sans conversion.
  */
 namespace RacingVehicleScene
 {
@@ -12,7 +12,7 @@ namespace RacingVehicleScene
 	struct FXform
 	{
 		FVector X = FVector(1.0, 0.0, 0.0), Y = FVector(0.0, 1.0, 0.0), Z = FVector(0.0, 0.0, 1.0), O = FVector::ZeroVector;
-		bool bPlaced = false;   // une ligne position ou transform existe dans model.tscn
+		bool bPlaced = false;   // une ligne position ou transform existe dans la scène du modèle
 
 		FVector Linear(const FVector& V) const { return X * V.X + Y * V.Y + Z * V.Z; }
 	};

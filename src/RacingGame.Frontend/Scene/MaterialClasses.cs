@@ -4,6 +4,12 @@ using RacingGame.Frontend.Content;
 
 namespace RacingGame.Frontend.Scene;
 
+/// <summary>Entrée multicouche de <c>materials.json</c> : <paramref name="EntryJson"/> est l'objet JSON du fichier, tel quel.</summary>
+public readonly record struct MultilayerMaterial(string Name, string EntryJson);
+
+/// <summary>Matériau de route de <c>road_materials.json</c> : <paramref name="Kind"/> vaut <c>road</c> ou <c>kerb</c> (ou une autre espèce du fichier).</summary>
+public readonly record struct RoadMaterial(string Name, string Kind);
+
 /// <summary>
 /// Classement par nom des matériaux du GLB d'une spéciale en sol (sable, gravier), herbe et feuillage : seule source des règles, lue par les clients
 /// (expressions de nom, panneaux exclus, <c>grass.names</c> de <c>materials_look.json</c>). Herbe : nom, ou, pour un multicouche, nom du fichier de sa
@@ -13,6 +19,12 @@ namespace RacingGame.Frontend.Scene;
 public sealed record MaterialClasses(IReadOnlyList<string> Soil, IReadOnlyList<string> Grass, IReadOnlyList<string> Foliage)
 {
     public static MaterialClasses Empty { get; } = new([], [], []);
+
+    /// <summary>Entrées multicouches de <c>materials.json</c> (nom, entrée JSON brute) : les clients n'ouvrent plus ce fichier.</summary>
+    public IReadOnlyList<MultilayerMaterial> Multilayer { get; init; } = [];
+
+    /// <summary>Matériaux de route et de vibreur de <c>road_materials.json</c> (nom, espèce <c>road</c> ou <c>kerb</c>).</summary>
+    public IReadOnlyList<RoadMaterial> Road { get; init; } = [];
 
     private static readonly Regex SoilName = new("sand|sabbia|gravel|ghiaia|kies", RegexOptions.IgnoreCase);
     private static readonly Regex GrassName = new("grass|(?<![a-z])erba", RegexOptions.IgnoreCase);
@@ -32,7 +44,27 @@ public sealed record MaterialClasses(IReadOnlyList<string> Soil, IReadOnlyList<s
                 || firstLayer.TryGetValue(name, out string? layer) && GrassName.IsMatch(layer))) grass.Add(name);
             if (FoliageName.IsMatch(name) && !FoliageExcluded.IsMatch(name)) foliage.Add(name);
         }
-        return new MaterialClasses(soil, grass, foliage);
+        return new MaterialClasses(soil, grass, foliage) { Multilayer = ReadMultilayer(store, stageId), Road = ReadRoad(store, stageId) };
+    }
+
+    private static MultilayerMaterial[] ReadMultilayer(IContentStore store, string stageId)
+    {
+        using JsonDocument? document = SceneJson.Open(store, stageId, "materials.json");
+        if (document is null || !document.RootElement.TryGetProperty("materials", out JsonElement materials) || materials.ValueKind != JsonValueKind.Object) return [];
+        return [.. materials.EnumerateObject()
+            .Where(m => m.Value.ValueKind == JsonValueKind.Object && m.Value.TryGetProperty("shader", out JsonElement shader) && shader.GetString() == "multilayer")
+            .Select(m => new MultilayerMaterial(m.Name, m.Value.GetRawText()))];
+    }
+
+    private static RoadMaterial[] ReadRoad(IContentStore store, string stageId)
+    {
+        using JsonDocument? document = SceneJson.Open(store, stageId, "road_materials.json");
+        if (document is null || !document.RootElement.TryGetProperty("materials", out JsonElement materials) || materials.ValueKind != JsonValueKind.Array) return [];
+        List<RoadMaterial> result = [];
+        foreach (JsonElement entry in materials.EnumerateArray())
+            if (entry.TryGetProperty("name", out JsonElement name) && entry.TryGetProperty("kind", out JsonElement kind) && name.GetString() is { } n && kind.GetString() is { } k)
+                result.Add(new RoadMaterial(n, k));
+        return [.. result];
     }
 
     private static Regex? ReadGrassNames(IContentStore store, string stageId)

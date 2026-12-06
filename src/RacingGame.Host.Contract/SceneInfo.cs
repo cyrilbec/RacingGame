@@ -30,7 +30,20 @@ public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float
 public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
     float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
-    float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes);
+    float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes)
+{
+    /// <summary>Hachage stable du placement des touffes : les clients qui placent eux-mêmes les touffes l'évaluent avec ces paramètres, sans le recopier.</summary>
+    public ScatterHashInfo Hash { get; init; } = new(0, 0, 0, 0, 0, 0, 0);
+}
+
+/// <summary>Paramètres du hachage <c>h = x*MulX + z*MulZ + salt*MulSalt ; h = (h ^ (h &gt;&gt; ShiftA)) * MulMix ; h ^= h &gt;&gt; ShiftB ; h &amp; Mask</c> (arithmétique 32 bits non signée).</summary>
+public readonly record struct ScatterHashInfo(int MulX, int MulZ, int MulSalt, uint MulMix, int ShiftA, int ShiftB, uint Mask);
+
+/// <summary>Entrée multicouche de <c>materials.json</c> (objet JSON brut) ; les clients n'ouvrent pas ce fichier.</summary>
+public readonly record struct MultilayerMaterialInfo(string Material, string EntryJson);
+
+/// <summary>Matériau de route de <c>road_materials.json</c> : espèce <c>road</c> ou <c>kerb</c>.</summary>
+public readonly record struct RoadMaterialInfo(string Material, string Kind);
 
 /// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
 public sealed record StageSceneInfo
@@ -51,6 +64,10 @@ public sealed record StageSceneInfo
     public IReadOnlyList<string> SoilMaterials { get; init; } = [];
     public IReadOnlyList<string> GrassMaterials { get; init; } = [];
     public IReadOnlyList<string> FoliageMaterials { get; init; } = [];
+    /// <summary>Multicouches de <c>materials.json</c>, matériaux de route de <c>road_materials.json</c>, feuillage par essence de <c>species.json</c>.</summary>
+    public IReadOnlyList<MultilayerMaterialInfo> MultilayerMaterials { get; init; } = [];
+    public IReadOnlyList<RoadMaterialInfo> RoadMaterials { get; init; } = [];
+    public IReadOnlyDictionary<string, string> SpeciesFoliage { get; init; } = new Dictionary<string, string>();
     /// <summary>Rôles par nom des clés de <c>materials_look.json</c> (listes de noms de matériaux et de nœuds du GLB).</summary>
     public StageRolesInfo Roles { get; init; } = new();
     /// <summary>Valeurs de contenu de <c>materials_look.json</c> (bornes et défauts du client Godot d'avant le plan 74).</summary>

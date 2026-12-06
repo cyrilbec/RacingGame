@@ -16,6 +16,7 @@ import unreal
 import rg_ground_import as ground
 import rg_ground_materials as maitres
 import rg_materials as rg
+import rg_scene
 
 MEL = unreal.MaterialEditingLibrary
 MAILLAGES = "/Game/Generated/Grass"
@@ -340,7 +341,7 @@ def build_all():
 def grass_materials(doc, folder, scene):
     """Matériaux d'herbe comme StageMaterials.ApplyGrass : ceux que classe la description de scène (grassMaterials ; sol écarté), avec, pour un multicouche, sa première couche active.
     Renvoie {indice : (nom, indice de couche ou None, entrée multicouche ou None)}."""
-    multilayer = {n: e for n, e in ground.read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
+    multilayer = rg_scene.multilayer_entries(scene)
     herbes, sols = set(scene["grassMaterials"]), set(scene["soilMaterials"])
     found = {}
     for index, material in enumerate(doc.get("materials", [])):
@@ -491,6 +492,9 @@ def place(actors, surfaces, missing, layout):
         actor.set_actor_label("RgGrass")
         actor.set_tuft(tuft)
         actor.set_layout(layout["radiusMeters"], layout["fullDensityMeters"], layout["sparseDensityMeters"], layout["farDensity"])
+        h = layout["hash"]   # placement et hachage décrits par l'hôte : le client n'en recopie aucune constante
+        actor.set_placement(layout["chunkMeters"], layout["marginMeters"], layout["shadowMeters"], layout["pointsPerSide"], layout["minUpNormal"],
+                            [h["mulX"], h["mulZ"], h["mulSalt"], h["mulMix"], h["shiftA"], h["shiftB"], h["mask"]])
         for _, instance, corners, uvs in surfaces:
             total += actor.add_surface(instance, corners, uvs)
     ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} clairseme_m={layout['sparseDensityMeters']} "

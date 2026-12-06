@@ -50,7 +50,7 @@ bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const 
 	Out.struct_size = sizeof(rg_wiper_geometry);
 	if (Visual.wiper_count <= 0 || Visual.wiper_count > RG_MAX_WIPER_BLADES || !Visual.wipers || !(Factor > 0.0)) return false;
 
-	// Milieu des essieux au sol : pivots de roue déclarés par model.tscn (VehicleView.SetModel), repère Godot de la racine.
+	// Milieu des essieux au sol : pivots de roue déclarés par la scène du modèle (VehicleView.SetModel), repère Godot de la racine.
 	static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
 	FVector Mid = FVector::ZeroVector;
 	for (const TCHAR* Name : PivotNames)
@@ -58,14 +58,14 @@ bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const 
 		const FVector* Pivot = Scene.Position(Name);
 		if (!Pivot)
 		{
-			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : pivot de roue '%s' absent de model.tscn, aucun balai."), Name);
+			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : pivot de roue '%s' absent de la scène du modèle, aucun balai."), Name);
 			return false;
 		}
 		Mid += *Pivot * 0.25;
 	}
 	Mid.Y = 0.0;
 
-	// Point et direction d'un nœud de model.tscn (repère glTF de son parent) vers le repère Godot de la racine du modèle.
+	// Point et direction d'un nœud de la scène du modèle (repère glTF de son parent) vers le repère Godot de la racine du modèle.
 	auto ToRoot = [&](const FString& Parent, const FVector& Local, bool bPoint, FVector& Result)
 	{
 		if (Parent.IsEmpty()) { Result = Local; return true; }   // marqueur directement sous la racine

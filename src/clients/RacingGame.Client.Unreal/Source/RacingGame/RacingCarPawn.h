@@ -82,7 +82,7 @@ public:
 	bool IsBuilt() const { return bBuilt; }
 	/** Hauteur hors tout (cm) : sol sous les roues au repos -> haut de la carrosserie ; 130 sans modèle. */
 	float GetHeightCm() const;
-	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
+	/** Le modèle a un œil de pilote (marqueur DriverEye de la scène du modèle) : vue intérieure offerte par l'hôte. */
 	bool HasInterior() const { return bHasEye; }
 	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
 	const rg_camera_anchors& GetAnchors() const { return Anchors; }
@@ -128,7 +128,7 @@ private:
 	/** Pneus déformés (tireDeformation) et peluche (keychain) de la description du véhicule ; Origin : origine du modèle normalisé (cm). */
 	void CreateTiresAndKeychain(const RacingVehicleScene::FScene& Scene, const FString& VehicleId, double Factor, const FVector& Origin,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
-	/** Boite du retroviseur central et plan de la vitre, mesures sur le modele comme VehicleKeychain.Create (Godot) : pivot = marqueur Keychain de model.tscn. */
+	/** Boite du retroviseur central et plan de la vitre, mesures sur le modele comme VehicleKeychain.Create (Godot) : pivot = marqueur Keychain de la scène du modèle. */
 	void MeasureKeychainContacts(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm, const FVector& PivotModelCm,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
@@ -139,7 +139,7 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
-	/** Crée le pivot du volant de model.tscn et y rattache le groupe de maillages, sans le déplacer. */
+	/** Crée le pivot du volant de la scène du modèle et y rattache le groupe de maillages, sans le déplacer. */
 	void AttachSteeringWheel(USceneComponent& Group, const RacingVehicleScene::FXform& Pivot, const FVector& PivotModelCm);
 	/** Pivot du volant et sa rotation de repos, sauvegardée à la construction ; nul si absent. */
 	UPROPERTY() TObjectPtr<USceneComponent> SteeringWheelNode;

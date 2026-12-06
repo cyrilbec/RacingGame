@@ -71,7 +71,10 @@ internal static class SessionInfoBuilder
                 Grass = new GrassInfo(d.Grass.ChunkMeters, d.Grass.RadiusMeters, d.Grass.MarginMeters, d.Grass.ShadowMeters,
                     d.Grass.FullDensityMeters, d.Grass.SparseDensityMeters, d.Grass.FarDensity, d.Grass.EdgeStartMeters, d.Grass.EdgeEndMeters,
                     d.Grass.EdgeDensity, d.Grass.PointsPerSide, d.Grass.BladesPerTuft, d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters,
-                    d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, d.Grass.CoverProbes()),
+                    d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, d.Grass.CoverProbes())
+                {
+                    Hash = new ScatterHashInfo(ScatterHash.MulX, ScatterHash.MulZ, ScatterHash.MulSalt, ScatterHash.MulMix, ScatterHash.ShiftA, ScatterHash.ShiftB, ScatterHash.Mask),
+                },
                 Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
                 Trackside = [.. d.Trackside.Select(t => new TracksideInfo(t.Asset, t.PositionMeters, t.YawRad, t.Scale, t.Cell)
                 {
@@ -80,6 +83,9 @@ internal static class SessionInfoBuilder
                 Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road })],
                 ReplacedMaterials = [.. d.ReplacedMaterials],
                 SoilMaterials = [.. d.MaterialClasses.Soil], GrassMaterials = [.. d.MaterialClasses.Grass], FoliageMaterials = [.. d.MaterialClasses.Foliage],
+                MultilayerMaterials = [.. d.MaterialClasses.Multilayer.Select(m => new MultilayerMaterialInfo(m.Name, m.EntryJson))],
+                RoadMaterials = [.. d.MaterialClasses.Road.Select(m => new RoadMaterialInfo(m.Name, m.Kind))],
+                SpeciesFoliage = d.SpeciesFoliage,
                 Roles = Roles(d.Roles), Values = Values(d.Values),
             };
         }

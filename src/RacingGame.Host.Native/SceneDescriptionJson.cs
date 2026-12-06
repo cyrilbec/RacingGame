@@ -8,7 +8,19 @@ namespace RacingGame.Host.Native;
 /// <summary>Racine JSON d'une spéciale (contrat-natif-scene.md) ; positions en mètres ISO, vecteurs en tableaux [x, y, z].</summary>
 internal sealed record StageSceneJson(int Version, Dictionary<string, string> Families, LookJson Look, UnderpassJson[] Underpasses, GrassJson Grass,
     PlantJson[] Plants, TracksideJson[] Trackside, RibbonJson[] Ribbons, string[] ReplacedMaterials,
-    string[] SoilMaterials, string[] GrassMaterials, string[] FoliageMaterials, RolesJson Roles, ValuesJson Values);
+    string[] SoilMaterials, string[] GrassMaterials, string[] FoliageMaterials, RolesJson Roles, ValuesJson Values)
+{
+    /// <summary>Champs ajoutés (plan 72), version 1 inchangée : entrées de <c>materials.json</c> et de <c>road_materials.json</c>, feuillage par essence.</summary>
+    public MultilayerJson[] MultilayerMaterials { get; init; } = [];
+    public RoadMaterialJson[] RoadMaterials { get; init; } = [];
+    public Dictionary<string, string> SpeciesFoliage { get; init; } = [];
+}
+
+internal sealed record MultilayerJson(string Material, JsonElement Entry);
+
+internal sealed record RoadMaterialJson(string Material, string Kind);
+
+internal sealed record HashJson(int MulX, int MulZ, int MulSalt, uint MulMix, int ShiftA, int ShiftB, uint Mask);
 
 internal sealed record WaterJson(string Material, string Kind);
 
@@ -40,7 +52,7 @@ internal sealed record UnderpassJson(float Station, float[] Center, float[] Forw
 internal sealed record GrassJson(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
     float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
-    float CoverMarginMeters, float[][] CoverProbes);
+    float CoverMarginMeters, float[][] CoverProbes, HashJson Hash);
 
 internal sealed record PlantJson(string Species, int Variant, float[] Position, float YawRad, float Scale);
 
@@ -87,13 +99,19 @@ internal static class SceneDescriptionJson
         new GrassJson(s.Grass.ChunkMeters, s.Grass.RadiusMeters, s.Grass.MarginMeters, s.Grass.ShadowMeters, s.Grass.FullDensityMeters,
             s.Grass.SparseDensityMeters, s.Grass.FarDensity, s.Grass.EdgeStartMeters, s.Grass.EdgeEndMeters, s.Grass.EdgeDensity,
             s.Grass.PointsPerSide, s.Grass.BladesPerTuft, s.Grass.Step, s.Grass.MinUpNormal, s.Grass.MaxRoadEdgeMeters, s.Grass.CoverBelowMeters,
-            s.Grass.CoverAboveMeters, s.Grass.CoverMarginMeters, [.. s.Grass.CoverProbes.Select(p => new[] { p.X, p.Y })]),
+            s.Grass.CoverAboveMeters, s.Grass.CoverMarginMeters, [.. s.Grass.CoverProbes.Select(p => new[] { p.X, p.Y })],
+            new HashJson(s.Grass.Hash.MulX, s.Grass.Hash.MulZ, s.Grass.Hash.MulSalt, s.Grass.Hash.MulMix, s.Grass.Hash.ShiftA, s.Grass.Hash.ShiftB, s.Grass.Hash.Mask)),
         [.. s.Plants.Select(p => new PlantJson(p.Species, p.Variant, V(p.PositionMeters), p.YawRad, p.Scale))],
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
             r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })],
             r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneConstants.MinJointMeshMeters) : r.WidthMeters, SceneConstants.RibbonLiftMeters))],
-        [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials], Roles(s.Roles), Values(s.Values)),
+        [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials], Roles(s.Roles), Values(s.Values))
+        {
+            MultilayerMaterials = [.. s.MultilayerMaterials.Select(m => new MultilayerJson(m.Material, JsonDocument.Parse(m.EntryJson).RootElement.Clone()))],
+            RoadMaterials = [.. s.RoadMaterials.Select(m => new RoadMaterialJson(m.Material, m.Kind))],
+            SpeciesFoliage = s.SpeciesFoliage.ToDictionary(p => p.Key, p => p.Value),
+        },
         SceneJsonContext.Default.StageSceneJson);
 
     private static RolesJson Roles(StageRolesInfo r) => new([.. r.Opaque], [.. r.Road], [.. r.FullDetail], [.. r.SoilLook], [.. r.Matte],

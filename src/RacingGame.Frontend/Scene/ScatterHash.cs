@@ -3,15 +3,22 @@ namespace RacingGame.Frontend.Scene;
 /// <summary>Tirages stables du placement (Godot <c>GrassBlades.Hash</c>, <c>RoadScatter.Hash</c> et <c>HashChunk</c>).</summary>
 public static class ScatterHash
 {
+    /// <summary>
+    /// Paramètres du hachage, publiés dans la description de la spéciale (<c>grass.hash</c>) : <c>h = x*MulX + z*MulZ + salt*MulSalt</c> (32 bits),
+    /// <c>h = (h ^ (h >> ShiftA)) * MulMix</c>, <c>h ^= h >> ShiftB</c>, résultat <c>h &amp; Mask</c>.
+    /// </summary>
+    public const int MulX = 374761393, MulZ = 668265263, MulSalt = 1274126177, ShiftA = 13, ShiftB = 16;
+    public const uint MulMix = 1103515245u, Mask = 0xFFFFFF;
+
     /// <summary>24 bits bas du hachage d'une cellule : <c>Unit</c> vaut ce nombre divisé par 16 777 216.</summary>
     public static uint Hash(int x, int z, int salt)
     {
         unchecked
         {
-            uint h = (uint)(x * 374761393 + z * 668265263 + salt * 1274126177);
-            h = (h ^ (h >> 13)) * 1103515245u;
-            h ^= h >> 16;
-            return h & 0xFFFFFF;
+            uint h = (uint)(x * MulX + z * MulZ + salt * MulSalt);
+            h = (h ^ (h >> ShiftA)) * MulMix;
+            h ^= h >> ShiftB;
+            return h & Mask;
         }
     }
 

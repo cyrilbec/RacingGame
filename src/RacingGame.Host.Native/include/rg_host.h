@@ -118,16 +118,17 @@ typedef struct rg_session_info {
     int32_t opponent_count;
     const rg_vehicle_info* opponents;
     const char* last_replay_path;    /* API 18 : copie du dernier essai enregistre (last.rgreplay), ecrite a l'arret de l'hote ; NULL si absent ; lire seulement si struct_size le couvre */
+    const char* ffb_status_labels;   /* libelles UTF-8 de rg_ffb_sample.status, un par ligne (index = valeur de status) ; NULL si absent ; lire seulement si struct_size le couvre (ajout sans changement d'API) */
 } rg_session_info;
 
 /* Tailles relevees par le scenario « natif : informations de session » (miroirs C#, plateforme 64 bits). */
 #if INTPTR_MAX == INT64_MAX
 #  ifdef __cplusplus
 static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
-static_assert(sizeof(rg_session_info) == 208, "rg_session_info");
+static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #  else
 _Static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
-_Static_assert(sizeof(rg_session_info) == 208, "rg_session_info");
+_Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #  endif
 #endif
 

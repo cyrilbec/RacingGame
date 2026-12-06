@@ -589,15 +589,15 @@ namespace
 	constexpr float FfbWindowSeconds = 2.5f, FfbMaxSampleAgeSeconds = 0.25f;
 	const FLinearColor FfbClippingColor(1.f, 0.58f, 0.29f, 1.f);
 
-	/** Libellés de ForceFeedbackRuntime.Describe, dans l'ordre de ForceFeedbackStatus. */
-	FString FfbStatusLabel(uint8 Status)
+	/** Libellé de l'état du retour de force : la ligne `Status` de rg_session_info.ffb_status_labels, publiée par l'hôte (aucun texte écrit ici). */
+	FString FfbStatusLabel(const rg_session_info* Session, uint8 Status)
 	{
-		static const TCHAR* const Labels[] = {
-			TEXT("FFB désactivé"), TEXT("Sortie prête"), TEXT("DirectInput actif"), TEXT("Sortie simulée"), TEXT("Base non détectée"),
-			TEXT("Actionneur FFB indisponible"), TEXT("Acquisition perdue"), TEXT("Fenêtre hors focus"), TEXT("En attente d’un nouvel échantillon"),
-			TEXT("Flux physique périmé"), TEXT("Session arrêtée"), TEXT("Couple physique indisponible"), TEXT("Force globale à 0 %"), TEXT("Échec d’envoi") };
-		return Status < UE_ARRAY_COUNT(Labels) ? FString(Labels[Status]) : FString(TEXT("Sortie prête"));
+		if (!Session || Session->struct_size < sizeof(rg_session_info) || !Session->ffb_status_labels) return FString();
+		TArray<FString> Lines;
+		FString(UTF8_TO_TCHAR(Session->ffb_status_labels)).ParseIntoArray(Lines, TEXT("\n"), false);
+		return Lines.IsValidIndex(Status) ? Lines[Status] : FString();
 	}
+
 	const FLinearColor FfbPanelColor(0.045f, 0.065f, 0.085f, 0.96f), FfbPlotColor(0.023f, 0.037f, 0.055f, 1.f);
 	const FLinearColor FfbGridColor(0.20f, 0.28f, 0.36f, 1.f), FfbAxisColor(0.72f, 0.78f, 0.83f, 1.f);
 	const FLinearColor FfbRawColor(0.43f, 0.75f, 1.f, 1.f), FfbProcessedColor(0.45f, 0.94f, 0.71f, 1.f), FfbCommandColor(0.79f, 0.72f, 1.f, 1.f);
@@ -663,7 +663,7 @@ namespace
 	}
 
 	/** Panneau de télémétrie FFB, haut droite (FfbTelemetryHud.PresentHistory), sur les échantillons et le diagnostic publiés. */
-	void DrawFfbPanel(const FHudPainter& P, float W, const rg_frame_view& V, const rg_ffb_sample* Samples, int32 Count)
+	void DrawFfbPanel(const FHudPainter& P, float W, const rg_frame_view& V, const rg_session_info* Session, const rg_ffb_sample* Samples, int32 Count)
 	{
 		const float PanelW = P.Px(604.f), Left = W - P.Px(16.f) - PanelW, Top = P.Px(16.f);
 		const float Pad = P.Px(16.f), Inner = PanelW - 2.f * Pad;
@@ -688,7 +688,7 @@ namespace
 		const rg_ffb_sample* Last = Count > 0 ? &Samples[Count - 1] : nullptr;
 		const bool bOutdated = Last && Last->age_seconds > FfbMaxSampleAgeSeconds;
 		const FString Head = !Last ? FString(TEXT("En attente du premier échantillon"))
-			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Last->status);
+			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Session, Last->status);
 		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
 			+ (Last ? FString::Printf(TEXT("   ·   Pas FFB sautés %lld"), static_cast<long long>(Last->missed_samples)) : FString())
 			+ FString::Printf(TEXT("   ·   Peluche %.2f m/s"), FVector(V.keychain.velocity_mps.x, V.keychain.velocity_mps.y, V.keychain.velocity_mps.z).Size()));
@@ -837,7 +837,7 @@ void ARacingHud::DrawHUD()
 	{
 		if (FfbSamples.Num() != FfbSampleCapacity) FfbSamples.SetNumUninitialized(FfbSampleCapacity);
 		const int32 Count = FMath::Max(0, Host->CopyFfbTelemetry(FfbSamples.GetData(), FfbSamples.Num()));
-		DrawFfbPanel(P, W, V, FfbSamples.GetData(), Count);
+		DrawFfbPanel(P, W, V, Host->GetSessionInfo(), FfbSamples.GetData(), Count);
 	}
 
 	// Panneau de télémétrie, haut gauche (MinimalHud.Present, PresentWeather, PresentFuel).

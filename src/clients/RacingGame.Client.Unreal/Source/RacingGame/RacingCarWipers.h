@@ -24,7 +24,7 @@ public:
 		TFunctionRef<bool(const FString&, FTransform&)> NodeToModel, rg_wiper_geometry& Out);
 
 	/**
-	 * Balais de visual.wipers. Marqueur : frère du balai dans model.tscn ; broche : axe Y de son enfant « Axis », sinon du marqueur.
+	 * Balais de visual.wipers. Marqueur : frère du balai dans la scène du modèle ; broche : axe Y de son enfant « Axis », sinon du marqueur.
 	 * Aucun balai (journalisé) si l'un d'eux ne trouve pas son nœud ou son marqueur. Model : parent des nœuds racines du GLB.
 	 */
 	void Create(const rg_vehicle_visual_info* Visual, const RacingVehicleScene::FScene& Scene, const USceneComponent* Model,

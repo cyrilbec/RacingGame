@@ -16,6 +16,9 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 
     /// <summary>Chemin de la copie du dernier essai enregistré (<c>last.rgreplay</c>), écrite en tâche de fond à l'arrêt de l'hôte ; null hors partie enregistrée.</summary>
     public string? LastReplayPath { get; init; }
+
+    /// <summary>Libellés des états du retour de force (<c>rg_ffb_sample.status</c>), un par ligne dans l'ordre des états : un client n'écrit aucun libellé ; Godot passe par <see cref="IHostBuffers.DescribeFfbStatus"/>.</summary>
+    public string? FfbStatusLabels { get; init; }
 }
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>

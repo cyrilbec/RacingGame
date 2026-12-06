@@ -57,6 +57,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	void SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity);
 
+	/** Pavé, marge de libération, rayon d'ombre (m), points par côté à la densité 1, pente minimale et paramètres du hachage (7 entiers : grass de la description de scène, rien n'est écrit ici). */
+	UFUNCTION(BlueprintCallable, Category = "RacingGame")
+	void SetPlacement(float InChunkMeters, float InMarginMeters, float InShadowMeters, int32 InPointsPerSide, float InMinUpNormal, const TArray<int32>& InHashParameters);
+
 	/** Ajoute les triangles d'un matériau d'herbe (appelé à l'import) ; renvoie le nombre de triangles gardés. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	int32 AddSurface(UMaterialInterface* BladeMaterial, const TArray<FVector>& Corners, const TArray<FVector2D>& Uvs);
@@ -73,6 +77,9 @@ private:
 		int32 Surface = 0;
 	};
 
+	FIntPoint CellOf(float X, float Z) const;
+	float DistanceTo(const FIntPoint& Cell, const FVector2f& At) const;
+	float Hash(int32 X, int32 Z, int32 Salt) const;
 	void SetDensity(float Density);
 	void Release(const FVector2f& At);
 	void Build(const FVector2f& At);
@@ -92,6 +99,25 @@ private:
 
 	UPROPERTY()
 	float FarDensity = 0.25f;
+
+	/** Placement décrit par l'hôte (SetPlacement) ; 0 tant que l'import ne l'a pas posé. */
+	UPROPERTY()
+	float ChunkMeters = 0.f;
+
+	UPROPERTY()
+	float ReleaseMarginMeters = 0.f;
+
+	UPROPERTY()
+	float ShadowMeters = 0.f;
+
+	UPROPERTY()
+	int32 FullPointsPerSide = 0;
+
+	UPROPERTY()
+	float MinUpNormal = 0.f;
+
+	UPROPERTY()
+	TArray<int32> HashParameters;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> Tuft;

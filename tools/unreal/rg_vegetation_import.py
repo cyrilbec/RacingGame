@@ -1,4 +1,4 @@
-"""Arbres 3D d'une spéciale (contrat-sols.md, « Arbres ») : modèles importés en Nanite (LOD0 seul) et placés depuis vegetation.json.
+"""Arbres 3D d'une spéciale (contrat-sols.md, « Arbres ») : modèles importés en Nanite (LOD0 seul) et placés depuis la liste d'arbres de la description de scène.
 
 Placement et échelle (limite de couronne comprise) : description de scène de la DLL (rg_scene.describe_stage, clé plants),
 aucune règle recopiée ici. Journal : RG_IMPORT vegetation.
@@ -14,17 +14,15 @@ import rg_ground_import as ground
 import rg_scene
 
 MEL = unreal.MaterialEditingLibrary
-REGISTRE = "species.json"
 
 
 def log(message):
     unreal.log("RG_IMPORT " + message)
 
 
-def foliage_stems(library):
-    """{essence: nom de la texture de feuillage sans extension}, lu dans le registre commun species.json (comme VegetationField.cs)."""
-    with open(os.path.join(library, REGISTRE), encoding="utf-8") as f:
-        return {s["id"]: os.path.splitext(s.get("foliage", "leaves.png"))[0] for s in json.load(f)["species"]}
+def foliage_stems(scene):
+    """{essence: nom de la texture de feuillage sans extension}, publié par l'hôte dans la description de scène (speciesFoliage)."""
+    return rg_scene.species_foliage(scene)
 
 
 def read_glb(path):
@@ -146,9 +144,9 @@ def wind_layer(mesh, source):
     return (channels, best, "maillage") if best > 0.0 else (channels, glb_wind_max(source), "glb")
 
 
-def import_models(stage, plants, library, pipelines, importer):
+def import_models(stage, plants, library, pipelines, importer, scene):
     """Importe le LOD0 de chaque (essence, variante) utilisée ; renvoie {clé: (maillage, extras, écart de repère en cm)}."""
-    foliage = foliage_stems(library)
+    foliage = foliage_stems(scene)
     destination = f"/Game/Imported/Stages/{stage}/Vegetation"
     if unreal.EditorAssetLibrary.does_directory_exist(destination):
         unreal.EditorAssetLibrary.delete_directory(destination)

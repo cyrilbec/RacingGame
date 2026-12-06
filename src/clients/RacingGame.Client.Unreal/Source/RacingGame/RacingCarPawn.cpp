@@ -262,7 +262,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		return Component;
 	};
 	for (const FString& Name : Order) Create(Name);
-	// Pièces d'habitacle (visual.nodes.cabin) : chemins de model.tscn, nœuds de nodes.json nommés par le dernier segment.
+	// Pièces d'habitacle (visual.nodes.cabin) : chemins de la scène du modèle, nœuds de nodes.json nommés par le dernier segment.
 	const rg_vehicle_visual_info* VisualInfo = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr;
 	TSet<const USceneComponent*> CabinRoots;
 	int32 CabinMissing = 0;
@@ -304,7 +304,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
 	}
 	WaterFilm.Create(this);
-	SteeringWheelNode = nullptr;   // créé après la lecture de model.tscn
+	SteeringWheelNode = nullptr;   // créé après la lecture de la scène du modèle
 	SteeringWheelRest = FQuat::Identity;
 	if (VisualInfo)
 	{
@@ -345,7 +345,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		AllBox += Box;
 		if (!UnderWheel(Name)) BodyBoxModelCm += Box;
 	}
-	// Marqueurs de model.tscn : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
+	// Marqueurs de la scène du modèle : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
 	// point le plus bas au sol), ramené au repère du modèle importé : p = (-z, x, y) * 100 / facteur + (centre x, centre y, bas).
 	bHasEye = false;
 	RacingVehicleScene::FScene Tscn;
@@ -399,7 +399,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 				return Found == Nodes.end() ? nullptr : Found->second.Component;
 			});
 		}
-		// Contrôle du repère : pivots de roue de model.tscn contre les nœuds de roue importés.
+		// Contrôle du repère : pivots de roue de la scène du modèle contre les nœuds de roue importés.
 		static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
 		double WheelGapCm = -1.0;
 		for (int32 i = 0; i < 4; ++i)
@@ -448,12 +448,12 @@ void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingVeh
 		for (const USceneComponent* C = Component; C && C != Model; C = C->GetAttachParent()) Result = Result * C->GetRelativeTransform();
 		return Result;
 	};
-	// Pivot de model.tscn dans le repère du modèle : X = colonne (-Z Godot, vers l'avant), Z = Y Godot.
+	// Pivot de la scène du modèle dans le repère du modèle : X = colonne (-Z Godot, vers l'avant), Z = Y Godot.
 	auto Axis = [](const FVector& G) { return FVector(-G.Z, G.X, G.Y); };
 	const FQuat Rotation = FRotationMatrix::MakeFromXZ(-Axis(Pivot.Z), Axis(Pivot.Y)).ToQuat();
 
 	// VehicleModelNormalizer.gd (_attach_steering_wheel) : pivot recentré sur la boîte des maillages du groupe, perpendiculairement
-	// à la colonne ; sa position le long de la colonne reste celle de model.tscn.
+	// à la colonne ; sa position le long de la colonne reste celle de la scène du modèle.
 	TArray<USceneComponent*> Parts;
 	Group.GetChildrenComponents(true, Parts);
 	Parts.Add(&Group);

@@ -631,7 +631,7 @@ CAR_TEXTURE_SLOTS = {
 
 def cabin_only_materials(doc, visual, roles):
     """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de visual.nodes.cabin (dernier segment du chemin
-    de model.tscn = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
+    de la scène du modèle = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
     nodes = doc.get("nodes", [])
     paths = (visual.get("nodes") or {}).get("cabin") or []
     names = {p.rsplit("/", 1)[-1] for p in paths}
@@ -764,7 +764,7 @@ def main():
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
     trees = None
     if scene["plants"] or scene["replacedMaterials"]:
-        models = vegetation.import_models(args.stage, scene["plants"], os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)
+        models = vegetation.import_models(args.stage, scene["plants"], os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline, scene)
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)

@@ -73,8 +73,24 @@ def _describe(export, option, identifier):
 
 def describe_stage(stage_id):
     """Racine piste : version, families, look, underpasses, grass, plants, trackside, ribbons, replacedMaterials, soilMaterials, grassMaterials, foliageMaterials,
-    roles (listes de noms de matériaux et de nœuds du GLB) et values (réglages de contenu) : plan 74, jamais relus dans materials_look.json."""
+    roles (listes de noms de matériaux et de nœuds du GLB) et values (réglages de contenu) : plan 74, jamais relus dans les fichiers de contenu ;
+    multilayerMaterials, roadMaterials et speciesFoliage : plan 72, jamais relus non plus."""
     return _describe("rg_content_describe_stage", "--describe-stage", stage_id)
+
+
+def multilayer_entries(scene):
+    """{matériau : entrée multicouche} publiées par l'hôte (multilayerMaterials), objets du fichier de matériaux de la spéciale tels quels."""
+    return {m["material"]: m["entry"] for m in scene.get("multilayerMaterials", [])}
+
+
+def road_names(scene, kinds=("road", "kerb")):
+    """Noms des matériaux de route et de vibreur publiés par l'hôte (roadMaterials), des espèces demandées."""
+    return {m["material"] for m in scene.get("roadMaterials", []) if m["kind"] in kinds}
+
+
+def species_foliage(scene):
+    """{essence : nom de la texture de feuillage sans extension}, publié par l'hôte (speciesFoliage)."""
+    return {name: os.path.splitext(file)[0] for name, file in scene.get("speciesFoliage", {}).items()}
 
 
 def describe_vehicle(vehicle_id):
@@ -92,8 +108,8 @@ def _vehicle_block(description, key):
 def keychain(description):
     """Peluche publiée : (modèle relatif au dossier de la voiture, ex. props/capybara_plush.glb) ou None si absente ou désactivée.
 
-    Le pivot du marqueur « Keychain » de model.tscn est dans description["nodes"] (chemin « Keychain » ou « Asset/Keychain », origine et axes
-    locaux en repère Godot du parent, mètres) : ne jamais relire model.tscn."""
+    Le pivot du marqueur « Keychain » est dans description["nodes"] (chemin « Keychain » ou « Asset/Keychain », origine et axes
+    locaux en repère Godot du parent, mètres) : ne jamais relire le fichier de scène du modèle."""
     block = _vehicle_block(description, "keychain")
     return block["model"] if block["enabled"] and block["model"] else None
 

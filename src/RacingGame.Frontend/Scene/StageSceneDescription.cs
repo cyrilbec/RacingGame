@@ -16,6 +16,9 @@ public sealed class StageSceneDescription
     /// <summary>Matériaux de carte remplacés par les arbres 3D (<c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }
 
+    /// <summary>Texture de feuillage de chaque essence du registre commun <c>vegetation/species.json</c>.</summary>
+    public IReadOnlyDictionary<string, string> SpeciesFoliage { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Matériaux du GLB de la spéciale classés par nom en sol, herbe et feuillage (<see cref="MaterialClasses"/>).</summary>
     public MaterialClasses MaterialClasses { get; init; } = MaterialClasses.Empty;
 
@@ -65,6 +68,7 @@ public sealed class StageSceneDescription
             Ribbons = RibbonLayout.Read(store, stageId),
             ReplacedMaterials = VegetationLayout.ReadReplacedMaterials(store, stageId),
             MaterialClasses = classes,
+            SpeciesFoliage = VegetationLayout.ReadSpeciesFoliage(store),
             Roles = roles,
             Values = StageValues.Read(store, stageId),
         };

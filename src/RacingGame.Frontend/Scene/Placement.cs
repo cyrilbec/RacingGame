@@ -46,6 +46,25 @@ public static class VegetationLayout
         return [.. names.EnumerateArray().Select(e => e.GetString() ?? "")];
     }
 
+    /// <summary>Registre commun <c>vegetation/species.json</c> : texture de feuillage de chaque essence (<c>leaves.png</c> par défaut) ; vide si le registre manque.</summary>
+    public static IReadOnlyDictionary<string, string> ReadSpeciesFoliage(IContentStore store)
+    {
+        const string path = Library + "/species.json";
+        if (!store.FileExists(path)) return new Dictionary<string, string>();
+        try
+        {
+            using Stream stream = store.OpenRead(path);
+            using JsonDocument document = JsonDocument.Parse(stream);
+            Dictionary<string, string> result = [];
+            if (document.RootElement.TryGetProperty("species", out JsonElement species))
+                foreach (JsonElement s in species.EnumerateArray())
+                    if (s.TryGetProperty("id", out JsonElement id) && id.GetString() is { } name)
+                        result[name] = s.TryGetProperty("foliage", out JsonElement f) && f.GetString() is { } file ? file : "leaves.png";
+            return result;
+        }
+        catch (JsonException) { return new Dictionary<string, string>(); }
+    }
+
     private static (float, float)? LoadModel(IContentStore store, string species, int variant)
     {
         GlbInfo? glb = GlbInfo.Read(store, $"{Library}/{species}/{species}_v{variant}.glb");

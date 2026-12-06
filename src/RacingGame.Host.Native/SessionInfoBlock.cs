@@ -43,6 +43,7 @@ internal unsafe struct RgSessionInfo
     public int OpponentCount;
     public RgVehicleInfo* Opponents;
     public byte* LastReplayPath;     // API 18 : chemin de last.rgreplay, NULL si absent
+    public byte* FfbStatusLabels;    // plan 72 : libellés de rg_ffb_sample.status, un par ligne, NULL si absent
 }
 
 /// <summary>
@@ -142,6 +143,8 @@ internal sealed unsafe class SessionInfoBlock : IDisposable
         }
         byte* lastReplay = Str(info.LastReplayPath);
         if (s != null) s->LastReplayPath = lastReplay;
+        byte* ffbLabels = Str(info.FfbStatusLabels);
+        if (s != null) s->FfbStatusLabels = ffbLabels;
         Vehicle(info.Vehicle, s == null ? null : &s->Vehicle);
         for (int i = 0; i < count; i++) Vehicle(info.Opponents[i], opponents == null ? null : opponents + i);
 
