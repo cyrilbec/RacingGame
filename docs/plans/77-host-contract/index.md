@@ -47,6 +47,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Prompt 12 : Godot lot 3 : Vehicle et racine rebranchés sur les créations de IPresentationServices (keychain, driver, windowNet, windscreen, dashboard, wiper) ; conversions de repère par IPresentationServices ; Godot non lancé.
 - Prompt 13 : csproj Godot sur Contract seul (cible CopyHostComposition) ; ExpectedReferences, Graph et surface élargie retouchés ; RacingGame.Client.Probe créé ; scénario « 0 octet par Tick » écrit (non lancé). ReadElsewhere/ZeroAllowed NON vidées : entrées permanentes sans plan résorbant, scénario « aucune exception sans plan » reste rouge (décision utilisateur requise).
 - Prompt 14 : adaptateur natif sur le contrat seul : RacingGame.Composition.Native (module initializer, NativeAOT), IHostDescriptions, ToEngineDirection, publish-host renomme la DLL, smoke-host.py, scenario adaptateur natif (non lancés)
+- Prompt 15 : revue du diff (mode rapide, sans test) : deplacements sans champ modifie, versions et en-tetes natifs inchanges, aucune reflexion cachee ; non corrige : tables ReadElsewhere/ZeroAllowed non vidées (sans plan qui les résorbe), 33 exports et non 31
 
 ## Prompts
 
@@ -64,5 +65,5 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - [Prompt 12 — Godot, lot 3 : véhicule, tableau de bord, pare-brise](prompt-12.md) — Fait — dépend de 11 — essai en jeu
 - [Prompt 13 — Godot : référence unique au contrat, client factice](prompt-13.md) — Fait — dépend de 12 — essai en jeu
 - [Prompt 14 — Adaptateur natif : scission et racine NativeAOT](prompt-14.md) — Fait — dépend de 13 — essai en jeu
-- [Prompt 15 — Revue du diff de la branche](prompt-15.md) — À faire — dépend de 14
+- [Prompt 15 — Revue du diff de la branche](prompt-15.md) — Fait — dépend de 14
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15 — exclusif machine (banc)
