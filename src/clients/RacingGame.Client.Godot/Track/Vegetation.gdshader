@@ -11,6 +11,8 @@ uniform bool leaf = true;
 uniform bool fixed_card_normals = false;
 uniform bool use_hash = true;
 uniform bool wind = false;
+// Branches (UV2 = poids, phase) : coupées par WindBranches ; un modèle sans UV2 donne (0 ; 0), donc aucun mouvement.
+uniform bool wind_branches = true;
 uniform float height_m = 10.0;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.9;
 uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
@@ -47,6 +49,12 @@ void vertex() {
 			vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 			float dist = length(INV_VIEW_MATRIX[3].xyz - world);
 			move += normalize(mat3(MODEL_MATRIX) * NORMAL) * rgw_leaf(foot, world, dist, TIME);
+		}
+		if (wind_branches) {
+			vec3 bworld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			float bdist = length(INV_VIEW_MATRIX[3].xyz - bworld);
+			vec2 br = rgw_branch(foot, UV2, bdist, TIME);
+			move += vec3(rg_wind.x, 0.0, rg_wind.y) * br.x + vec3(0.0, br.y, 0.0);
 		}
 		VERTEX += inverse(mat3(MODEL_MATRIX)) * move;
 	}

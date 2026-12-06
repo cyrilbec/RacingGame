@@ -36,7 +36,41 @@ func check_library(trees: Array) -> String:
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".png.import") and FileAccess.get_file_as_string("%s/%s" % [folder, file]).contains("mipmaps/generate=false"):
 				return "%s/%s : mipmaps/generate=false (lancer build-vegetation.ps1 ou passer a true)." % [folder, file]
+		if used.has(id) and not ["scrub", "saw_palmetto"].has(id):
+			var wind_error := check_wind_layer(id, folder)
+			if wind_error != "":
+				return wind_error
 	return ""
+
+# Plan 63 : chaque LOD des essences HD garde UV2 (poids, phase de branche) apres l'import, avec un poids non nul quelque part.
+func check_wind_layer(id: String, folder: String) -> String:
+	var scene := load("%s/%s_v0.glb" % [folder, id]) as PackedScene
+	if scene == null:
+		return "%s_v0.glb illisible." % id
+	var root := scene.instantiate()
+	var error := ""
+	for level in ["LOD0", "LOD1", "LOD2"]:
+		var lod := root.find_child(level, true, false) as MeshInstance3D
+		if lod == null or lod.mesh == null:
+			continue
+		var weighted := false
+		for surface in lod.mesh.get_surface_count():
+			var arrays := lod.mesh.surface_get_arrays(surface)
+			var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+			if uv2.size() == 0:
+				error = "%s %s surface %d : UV2 absente apres import." % [id, level, surface]
+				break
+			for v in uv2:
+				if v.x > 0.001:
+					weighted = true
+					break
+		if error == "":
+			if not weighted:
+				error = "%s %s : UV2 nulle partout." % [id, level]
+		if error != "":
+			break
+	root.free()
+	return error
 
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()

@@ -51,3 +51,14 @@ float rgw_leaf(vec3 foot, vec3 world, float cam_distance, float time) {
 	float fade = 1.0 - smoothstep(40.0, 70.0, cam_distance);
 	return fade * q * (0.004 + 0.035 * r) * sin(TAU * 4.0 * time + dot(world, vec3(7.1, 5.3, 6.7)));
 }
+
+// Branches : x = le long du vent, y = vertical (mètres), poids bw = UV2.x, phase p = UV2.y ; fondu entre 120 et 180 m de la caméra.
+vec2 rgw_branch(vec3 foot, vec2 wind_uv, float cam_distance, float time) {
+	float q = clamp(rg_wind.z, 0.0, 1.0);
+	float r = rgw_r(foot);
+	float bw2 = wind_uv.x * wind_uv.x;
+	float fade = 1.0 - smoothstep(120.0, 180.0, cam_distance);
+	float ph = rgw_phase(foot);
+	float k = fade * r * q * bw2;
+	return vec2(0.18 * k * sin(TAU * 1.3 * time + TAU * wind_uv.y + ph), 0.08 * k * sin(TAU * 1.7 * time + 2.0 * TAU * wind_uv.y + ph));
+}
