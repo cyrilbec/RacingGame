@@ -33,6 +33,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - Prompt 04 : `WeatherView` publie `WindVelocity`, `WindMeanMps`, `WindScrollMeters` (nuls sans vent) ; `FrameView` version 10 ; défilement figé en pause. IA : `AiDriver` redémarre après 2 s à l'arrêt (commit 38d775de, partagé avec toutes les courses : banc et suite complète à lancer en finalisation). Exception `FrontiereClientScenarios` (trois champs lus par aucun client avant les prompts suivants) : à retirer quand les clients les lisent.
 - Prompt 05 : 22 interrupteurs `render.fx.*` (`HostRenderEffect`, actifs par défaut) ; `HostSettings.SetRenderEffect` / `IsRenderEffectEnabled` ; export natif `rg_host_render_effects` (27e) ; API version 13.
 - Prompt 06 : `RenderQualitySettings.Has` lit `HostSettings.RenderEffects` et `--fx-off` ; planchers Bas/Moyen en place ; `FoliageWind` remplacé par les cinq effets de vent. Validé : `verify_stage_materials.gd` Haut et Bas (après import Godot du worktree).
+- Prompt 07 : `WindField` écrit `rg_wind` et `rg_wind_scroll` à chaque image ; tronc, feuilles et imposteurs suivent le contrat-shader ; nuages dérivent dans le sens du vent (repli 45° sans vent) ; tout gardé par `if (wind)`. Validé : `verify_vegetation.gd` (Sebring) ; essai en jeu restant : Orage puis Calme, traînées, scintillement FSR2.
 
 ## Prompts
 
@@ -42,7 +43,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - [Prompt 04 — Publication du vent et tenue de l'IA](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Interrupteurs d'effets : hôte et API native](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Interrupteurs d'effets : client Godot](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Godot : arbres, imposteurs et nuages au vent](prompt-07.md) — À faire — dépend de 04, 06 — essai en jeu
+- [Prompt 07 — Godot : arbres, imposteurs et nuages au vent](prompt-07.md) — Fait — dépend de 04, 06 — essai en jeu
 - [Prompt 08 — Godot : cartes AC et herbe au vent](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Attributs de vent dans les modèles d'arbres](prompt-09.md) — À faire
 - [Prompt 10 — Godot : branches et feuilles](prompt-10.md) — À faire — dépend de 07, 09 — essai en jeu
