@@ -78,6 +78,8 @@ Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu char
 
 ## Sebring International Raceway
 
+Essences (contrôle `check_flore.py`) : chênes de Virginie, laurier et élancé, pin des marais, sabal, sabal nain (`saw_palmetto`), broussailles (`scrub`).
+
 Réimport : `./tools/content/assetto_corsa/import-ac-track.ps1 -Recipe sebring -ImportGodot` ([sebring.json](../../tools/content/assetto_corsa/recipes/sebring.json)).
 
 Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py), voir [Importer un circuit Assetto Corsa](#importer-un-circuit-assetto-corsa). La route fait 5 843 m. Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 2 197 m et 4 386 m et l’arrivée à 5 843 m ; la demi-largeur des portes est de 24 m. Le package contient `materials.json` et `materials/` (sols multicouches), `road_materials.json`, `materials_look.json`, `vegetation.json` (3 099 arbres 3D) et `far_height.bin`. Les droits de redistribution du mod restent à vérifier : [attribution.json](sebring/attribution.json) le rappelle.
@@ -85,6 +87,8 @@ Circuit fermé importé d’un mod Assetto Corsa (auteur : Reboot Team) par [imp
 Bord de piste : le lot [sebring.json](../../tools/content/trackside/lots/sebring.json) (stations 980 à 1220 m) ajoute `kerbs.json` (vibreurs) et `trackside.json` (pneus, glissières, poteaux) ; l'étape `bord` du réimport les refait, voir [trackside](../../tools/content/trackside/README.md).
 
 ## Daytona International Speedway
+
+Essences (contrôle `check_flore.py`) : chênes de Virginie, laurier et élancé, pin des marais, sabal, sabal nain (`saw_palmetto`), broussailles (`scrub`).
 
 Circuit fermé (layout `sportscar`, mode `loop`) importé d’un mod Assetto Corsa (auteur : Reboot Team, droits de redistribution à vérifier : [attribution.json](daytona/attribution.json)). La route fait 5 736 m (5 736,3 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 780 m et 3 823 m, l’arrivée à 5 736 m ; la demi-largeur des portes est de 39 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin`, `materials.json` (sols multicouches) et `vegetation.json` (711 arbres 3D). Le GLB visuel (≈ 500 Mio) et ses textures ne sont pas versionnés (ignorés par git).
 
@@ -102,6 +106,8 @@ Avertissements retenus : un seul, `heli_yellow_idling.kn5 : ROTATION=120,0,0 ign
 
 ## Long Beach
 
+Essences (contrôle `check_flore.py`) : palmiers washingtonia et des Canaries, ficus, jacaranda, eucalyptus, chêne de Virginie, broussailles (`scrub`). Aucune essence de Floride.
+
 Circuit en ville fermé (layout `long_beach_imsa`, mode `loop`) importé du mod `long_beach_2024` (auteur : turtle, droits de redistribution à vérifier : [attribution.json](long_beach/attribution.json)). La route fait 3 192 m (3 191,6 m mesurés). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 656 m et 2 737 m, l’arrivée à 3 192 m ; la demi-largeur des portes est de 16 m. `obstacles.json` compte 21 979 panneaux de mur (barrières en béton modélisées en détail). Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json`, `far_height.bin` et `materials.json` (sols multicouches). Le GLB visuel (≈ 950 Mio) et ses textures ne sont pas versionnés (ignorés par git).
 
 Commande (depuis la racine du dépôt ; options dans la recette [long_beach.json](../../tools/content/assetto_corsa/recipes/long_beach.json)) :
@@ -117,6 +123,8 @@ Exclusions : `audio.kn5` et les commissaires animés `official_talking`, `offici
 Avertissements retenus : aucun. Aucune clé de surface inconnue et aucun maillage abandonné.
 
 ## Road Atlanta
+
+Essences (contrôle `check_flore.py`) : pins à encens, chêne laurier, chêne élancé, tulipiers, liquidambars, caryers, broussailles (`scrub`).
 
 Circuit fermé (layout `full`, mode `loop`) importé du mod `jr_road_atlanta_2022` (auteur : JohnR, licence à vérifier : [attribution.json](road_atlanta/attribution.json)). La boucle fait 4 086 m (fiche du mod : 4 088 m). Le spawn est à 5 m, la porte de départ à 35 m, deux passages intermédiaires à 1 357 m et 3 272 m, l’arrivée à 4 086 m ; la demi-largeur des portes est de 21 m. Le package contient `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `rubber.bin`, `water.bin`, `road_materials.json` et `materials.json` (sols multicouches). Le GLB visuel et ses textures ne sont pas versionnés (ignorés par git).
 

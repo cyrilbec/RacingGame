@@ -9,6 +9,15 @@ Les GLB ne sont pas versionnés : ils sont rangés dans `<dépôt>-ressources/co
 
 Génération : [tools/content/blender/vegetation](../../tools/content/blender/vegetation/README.md). Rendu Godot : [Végétation 3D](../../src/clients/RacingGame.Client.Godot/Track/README.md#végétation-3d).
 
+## Essences du lieu réel
+
+Chaque circuit n'utilise que les essences de son lieu réel. Contrôle : `python -I tools/content/check_flore.py [--stage <id>]` (une ligne `OK` ou `ECHEC` par circuit ; essences autorisées par circuit dans la table `ALLOWED` du script). Pas d'essence d'une autre région en remplacement (palmiers de Floride en Californie, chênes de plaine côtière en Piémont). Essences ajoutées au plan 67 et leur lieu :
+
+- `canary_palm` (palmier des Canaries), `ficus`, `jacaranda`, `eucalyptus` : Long Beach ;
+- `loblolly_pine` (pin à encens), `tulip_poplar` (tulipier de Virginie), `sweetgum` (liquidambar), `hickory` (caryer) : Road Atlanta.
+
+Les chênes, `slash_pine`, `washingtonia` et `sabal` étaient déjà au registre ; Daytona et Sebring sont ramenés à leur flore (chênes, pin des marais, sabal, sabal nain, broussailles).
+
 ## Méthode d'ajout d'une essence
 
 Toute nouvelle essence, et toute refonte d'une essence existante, suit la méthode du chêne de Virginie (`live_oak`). Référence : `tools/content/blender/vegetation/hd_tree.py`, `hd_textures.py`, `species/live_oak.py` (feuillu) ; `hd_palm.py` et `species/sabal.py` pour un palmier.
