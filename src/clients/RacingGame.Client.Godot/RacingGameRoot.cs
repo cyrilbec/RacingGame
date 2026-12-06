@@ -428,7 +428,7 @@ public partial class RacingGameRoot : Node3D
         for (int i = 0; i < count; i++)
         {
             ref readonly OpponentView opponent = ref _view.Opponents[i];
-            _opponents[i]?.Present(in opponent);
+            _opponents[i]?.Present(in opponent, in _view.OpponentExtras[i]);
         }
     }
 

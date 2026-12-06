@@ -370,8 +370,7 @@ internal static class FrontiereClientScenarios
         ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
         ["Keychain.PositionMeters"] = TransitionReason, ["Keychain.VelocityMps"] = TransitionReason, ["Keychain.TwistRad"] = TransitionReason,
-        ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,
-        ["OpponentExtras.Top"] = TransitionReason, ["OpponentExtras.Wet"] = TransitionReason, ["OpponentExtras.Dust"] = TransitionReason,
+        ["Keychain.Squash"] = TransitionReason,
     };
 
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
@@ -381,6 +380,7 @@ internal static class FrontiereClientScenarios
         ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
         ["Hud.ReplayStatus"] = "libellés du rejeu : la session factice n'est pas un rejeu", ["Hud.ReplayWarning"] = "idem", ["Hud.ReplayHelp"] = "idem", ["Hud.ReplayEnded"] = "idem",
         ["Camera.ReplayShot"] = "plan de rejeu : nul hors rejeu et sans ReplayCameras (session factice)",
+        ["View.Mirrors.YawDegrees"] = TransitionReason, ["View.Mirrors.PitchDegrees"] = TransitionReason, ["View.Mirrors.Custom"] = TransitionReason,
         ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,
         ["OpponentExtras.Top"] = TransitionReason, ["OpponentExtras.Wet"] = TransitionReason, ["OpponentExtras.Dust"] = TransitionReason,
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",

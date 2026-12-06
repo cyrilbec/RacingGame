@@ -122,8 +122,8 @@ internal sealed partial class OpponentVehicleView : Node3D
     /// <summary>Rolling radius of a wheel in metres.</summary>
     internal float WheelRadius(int wheel) => _radius[wheel & 3];
 
-    /// <summary>Applies the published pose and wheels.</summary>
-    internal void Present(in OpponentView opponent)
+    /// <summary>Applies the published pose, wheels and surface (dirt, wetness, brake dust: <c>FrameView.OpponentExtras</c>, same index).</summary>
+    internal void Present(in OpponentView opponent, in OpponentExtraView extra)
     {
         System.Numerics.Vector3 position = opponent.Body.Position;
         System.Numerics.Quaternion rotation = opponent.Body.Rotation;
@@ -138,6 +138,7 @@ internal sealed partial class OpponentVehicleView : Node3D
             // The host integrates the spin with the sign of the wheel speed; the player's view subtracts it.
             _spin[i].Rotation = new Vector3(float.IsFinite(wheel.SpinRad) ? -wheel.SpinRad : 0f, 0f, 0f);
         }
+        _surfaces?.ApplySurfaceState(extra.Spray, extra.Front, extra.Top, extra.Wet, extra.Dust, Vector4.Zero, 0f, null);
         _surfaces?.Update();
     }
 }
