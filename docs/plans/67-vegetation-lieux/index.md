@@ -23,6 +23,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 
 ## Acquis
 
+- Prompt 12 : check_flore.py (--root, --stage ; essences autorisées par circuit en dur) et remap_species.py (remap_trees, seed 67) ; extract_card_trees.py applique remap_trees si la config a une clé remap. TYPE_HEIGHT_M ne couvre que 7 essences : à compléter (loblolly_pine, laurel_oak, tulip_poplar, sweetgum, hickory) avant le prompt 14. check_flore sur le dépôt réel échoue jusqu'aux prompts 13 et 14 (attendu).
 - Prompt 03 : canary_palm = données seules sur hd_palm (nfronds 36 à 44 ; au-delà de ~46 le LOD0 dépasse 10 000 triangles) ; palme pennée imitée par theta 34 et blade_r 2,3 à 2,9. Non commité : GLB et .import à collecter au prompt 17.
 - Prompt 16 : registre species.json à 16 entrées, rangs 8 à 15 figés (canary_palm, ficus, jacaranda, eucalyptus, loblolly_pine, tulip_poplar, sweetgum, hickory) ; verify_vegetation.gd ignore les essences sans dossier tant qu'aucun arbre ne les utilise.
 - Prompt 01 : références Commons (CC) dans RacingGame-ressources/references/arbres/{canary_palm,ficus,jacaranda,eucalyptus} avec SOURCES.md ; 10 à 13 photos par essence, certaines hors Californie (indiquées dans SOURCES.md).
@@ -34,7 +35,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - [Prompt 01 — Photos de référence, Californie](prompt-01.md) — Fait — vague 1, parallélisable
 - [Prompt 02 — Photos de référence, Géorgie](prompt-02.md) — À faire — vague 1, parallélisable
 - [Prompt 11 — Tests de la flore et du remplacement](prompt-11.md) — Fait — vague 1, parallélisable
-- [Prompt 12 — Outils : contrôle de la flore et remplacement](prompt-12.md) — À faire — dépend de 11, 16 — vague 2, parallélisable
+- [Prompt 12 — Outils : contrôle de la flore et remplacement](prompt-12.md) — Fait — dépend de 11, 16 — vague 2, parallélisable
 - [Prompt 03 — Palmier des Canaries](prompt-03.md) — Fait — dépend de 01, 16 — vague 2, parallélisable
 - [Prompt 04 — Ficus](prompt-04.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 05 — Jacaranda](prompt-05.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
