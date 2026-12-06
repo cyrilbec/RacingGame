@@ -42,6 +42,7 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 - Prompt 07 : Godot applique les rôles de la description (ensembles de noms ; nœuds testés aussi sous leur forme assainie) ; build du client vert, pas d'essai en jeu
 - Prompt 08 : Godot applique les valeurs de la description ; seule lecture restante de materials_look.json : vegetation.haut (RenduGodotPur) ; build vert, pas d'essai en jeu
 - Prompt 09 : Unreal : rôles soilLook, road et hiddenNodes appliqués (rg_ground_import.classify, import_content.build_map) ; les autres consignés et déclarés [moteur] (UnrealNotRead) ; py_compile vert, Unreal non lancé
+- Prompt 10 : Unreal : values.multilayer appliqué (surcharges_multicouche) ; autres valeurs consignées et déclarées [moteur] ; py_compile vert, Unreal non lancé
 
 ## Prompts
 
@@ -54,5 +55,5 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 - [Prompt 07 — Godot lit les rôles de la description (lots 03 et 04)](prompt-07.md) — Fait — dépend de 04 — vague 1, parallélisable avec 09 — essai en jeu
 - [Prompt 08 — Godot lit les valeurs de la description (lots 05 et 06)](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Unreal lit les rôles de la description (lots 03 et 04)](prompt-09.md) — Fait — dépend de 04 — vague 1, parallélisable avec 07 — essai en jeu
-- [Prompt 10 — Unreal lit les valeurs de la description (lots 05 et 06)](prompt-10.md) — À faire — dépend de 06, 09 — essai en jeu
+- [Prompt 10 — Unreal lit les valeurs de la description (lots 05 et 06)](prompt-10.md) — Fait — dépend de 06, 09 — essai en jeu
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 08, 10
