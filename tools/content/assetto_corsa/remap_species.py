@@ -56,7 +56,7 @@ def remap_trees(trees, rules, seed):
         rng = random.Random(seed * 1_000_003 + rank)
         species = draw_species(rule, rng)
         tree["species"] = species
-        tree.pop("variant", None)
+        tree["variant"] = rng.randrange(3)  # tire de nouveau, meme tirage : le client exige une variante
         if species not in KEEP_HEIGHT:
             if species not in TYPE_HEIGHT_M:
                 raise ValueError(f"hauteur type inconnue pour {species}")
