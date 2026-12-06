@@ -24,22 +24,11 @@ internal sealed partial class RainParticles : Node3D
         uniform mat4 car_from_world = mat4(1.0);
         uniform vec3 reject_center = vec3(0.0);
         uniform vec3 reject_half = vec3(0.0);
-        uniform int roof_count = 0;
-        uniform vec4 roof_axis[16];                       // centre X, centre Z, direction X, direction Z
-        uniform vec4 roof_size[16];                       // demi-longueur, demi-largeur, biais, hauteur de la sous-face
         varying float inside;
         void vertex() {
         	vec3 world_center = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         	vec3 car_center = (car_from_world * vec4(world_center, 1.0)).xyz - reject_center;
         	inside = all(lessThan(abs(car_center), reject_half)) ? 1.0 : 0.0;
-        	for (int i = 0; i < roof_count; i++) {
-        		vec2 offset = world_center.xz - roof_axis[i].xy;
-        		float side = dot(offset, vec2(roof_axis[i].w, -roof_axis[i].z));
-        		float along = dot(offset, roof_axis[i].zw) - roof_size[i].z * side;
-        		if (abs(along) < roof_size[i].x && abs(side) < roof_size[i].y && world_center.y < roof_size[i].w) {
-        			inside = 1.0;
-        		}
-        	}
         	vec3 center = (VIEW_MATRIX * vec4(world_center, 1.0)).xyz;
         	vec3 axis = normalize((VIEW_MATRIX * vec4(rain_direction, 0.0)).xyz);
         	vec3 side = cross(axis, normalize(center));
@@ -104,24 +93,6 @@ internal sealed partial class RainParticles : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         };
         AddChild(_particles);
-        ShelterUnderpasses();
-    }
-
-    /// <summary>Aucune goutte sous les ouvrages du circuit chargé (<see cref="WorldEnvironmentBuilder.Underpasses"/>).</summary>
-    private void ShelterUnderpasses()
-    {
-        var passes = WorldEnvironmentBuilder.Underpasses;
-        var axes = new Vector4[WorldEnvironmentBuilder.MaxUnderpasses];
-        var sizes = new Vector4[WorldEnvironmentBuilder.MaxUnderpasses];
-        for (int i = 0; i < passes.Count; i++)
-        {
-            var pass = passes[i];
-            axes[i] = new Vector4(pass.Center.X, pass.Center.Z, pass.Forward.X, pass.Forward.Z);
-            sizes[i] = new Vector4(0.5f * pass.Length, 0.5f * pass.Width, pass.Skew, pass.Center.Y + pass.Ceiling);
-        }
-        _material.SetShaderParameter("roof_count", passes.Count);
-        _material.SetShaderParameter("roof_axis", axes);
-        _material.SetShaderParameter("roof_size", sizes);
     }
 
     /// <summary>
@@ -130,7 +101,8 @@ internal sealed partial class RainParticles : Node3D
     /// <param name="fx">Weather of presentation published by the host: amount (0 hides everything and stops the emitter), lifetime, streak length and camera air velocity.</param>
     internal void Present(Vector3 cameraPosition, in RacingGame.Host.WeatherFxView fx, Transform3D carFromWorld, Vector3 rejectCenter, Vector3 rejectHalf)
     {
-        _intensity = fx.RainAmount01;
+        // Sous un passage couvert la caméra est abritée (publié par l'hôte) : plus aucune goutte.
+        _intensity = fx.RainAmount01 * (1f - Math.Clamp(fx.CameraSheltered01, 0f, 1f));
         bool raining = _intensity > 0.001f;
         if (_particles.Emitting != raining)
         {

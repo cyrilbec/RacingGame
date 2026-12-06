@@ -135,6 +135,7 @@ internal static class FrontiereClientScenarios
                 DriverOverride = new ScriptedDriver(Script()),
                 Opponents = ids,
                 OpponentDriverFactory = _ => new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1, Throttle = .6f }),
+                Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet"),
                 Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
             };
             using GameHost host = GameHost.Create(options);
@@ -150,10 +151,12 @@ internal static class FrontiereClientScenarios
 
             FrameView view = default;
             long tickBytes = 0;
-            for (int i = 0; i < 240; i++)
+            float surface = 0f;
+            for (int i = 0; i < 600; i++)
             {
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 host.Tick(Frame, ref view);
+                for (int k = 0; k < 3; k++) surface = MathF.Max(surface, view.OpponentExtras[k].Spray + view.OpponentExtras[k].Wet);
                 long after = GC.GetAllocatedBytesForCurrentThread();
                 client.Apply(in view, host.Buffers, host.Events);
                 if (i >= 30) tickBytes += after - before;
@@ -176,7 +179,8 @@ internal static class FrontiereClientScenarios
                     Require(Vector3.Distance(opponent.Body.Position, view.Opponents[j].Body.Position) > 1f, $"adversaires {i} et {j} confondus");
             }
             Require(client.MaxOpponentSpinRad > 0f && client.MaxOpponentSuspensionMeters > 0f, $"roues immobiles : rotation {client.MaxOpponentSpinRad}, débattement {client.MaxOpponentSuspensionMeters}");
-            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur 210 images avec adversaires (attendu 0)");
+            Require(surface > 0f, $"surface des adversaires après 10 s de pluie : {surface} (attendu non nulle)");
+            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur 570 images avec adversaires (attendu 0)");
             Console.WriteLine($"    adversaires : 3 sur la frontière, rotation de roue max {client.MaxOpponentSpinRad:F2} rad, débattement max {client.MaxOpponentSuspensionMeters * 1000:F1} mm, 0 octet par Tick");
         }
         finally
@@ -297,6 +301,10 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
+    // Exceptions transitoires (autorisées par l'utilisateur) : champs de la vue commune lus par Unreal seul, Godot n'y est pas encore
+    // rebranché. Le plan 73 les supprime toutes.
+    private const string TransitionReason = "transitoire : plan 73 (Godot à rebrancher sur la vue commune)";
+
     private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
@@ -357,6 +365,10 @@ internal static class FrontiereClientScenarios
         ["Tyres.Emissions.WaterSprayKg"] = "le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
         ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
+        ["View.Mirrors.YawDegrees"] = TransitionReason, ["View.Mirrors.PitchDegrees"] = TransitionReason, ["View.Mirrors.Custom"] = TransitionReason,
+        ["Keychain.PositionMeters"] = TransitionReason, ["Keychain.VelocityMps"] = TransitionReason, ["Keychain.TwistRad"] = TransitionReason,
+        ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,
+        ["OpponentExtras.Top"] = TransitionReason, ["OpponentExtras.Wet"] = TransitionReason, ["OpponentExtras.Dust"] = TransitionReason,
     };
 
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
@@ -366,6 +378,9 @@ internal static class FrontiereClientScenarios
         ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
         ["Hud.ReplayStatus"] = "libellés du rejeu : la session factice n'est pas un rejeu", ["Hud.ReplayWarning"] = "idem", ["Hud.ReplayHelp"] = "idem", ["Hud.ReplayEnded"] = "idem",
         ["Camera.ReplayShot"] = "plan de rejeu : nul hors rejeu et sans ReplayCameras (session factice)",
+        ["View.Mirrors.YawDegrees"] = TransitionReason, ["View.Mirrors.PitchDegrees"] = TransitionReason, ["View.Mirrors.Custom"] = TransitionReason,
+        ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,
+        ["OpponentExtras.Top"] = TransitionReason, ["OpponentExtras.Wet"] = TransitionReason, ["OpponentExtras.Dust"] = TransitionReason,
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",

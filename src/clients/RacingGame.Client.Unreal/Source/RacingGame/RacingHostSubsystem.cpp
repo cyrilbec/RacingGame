@@ -256,6 +256,11 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 		{
 			PendingPageSteps += Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT ? 1 : -1;
 		}
+		else if (Event.kind == RG_EVENT_ACTION && Event.action == 3)
+		{
+			// HostAction.ToggleTelemetryPanel (RacingGame.Host/HostOptions.cs) : le panneau FFB est tenu par le client, comme Godot.
+			bTelemetryPanelVisible = !bTelemetryPanelVisible;
+		}
 		else
 		{
 			UE_LOG(LogRacingHost, Log, TEXT("Evenement hote : kind=%d action=%d value=%f"), (int32)Event.kind, (int32)Event.action, (double)Event.value);
@@ -320,6 +325,31 @@ int32 URacingHostSubsystem::CopyRoadTexture(int32 Kind, TArray<uint8>& Out) cons
 	}
 	Out.SetNum(FMath::Min(Written, Size));
 	return Out.Num();
+}
+
+int32 URacingHostSubsystem::CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const
+{
+	if (!Host || !Api.CopyFfbTelemetry || !Out || Capacity <= 0) return 0;
+	int32 Count = 0;
+	const int32 Rc = Api.CopyFfbTelemetry(Host, Out, Capacity, &Count);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_copy_ffb_telemetry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return Rc;
+	}
+	return FMath::Clamp(Count, 0, Capacity);
+}
+
+bool URacingHostSubsystem::SetTireGeometry(int32 Wheel, float OuterRadiusM, float RimRadiusM, float HalfWidthM) const
+{
+	if (!Host || !Api.SetTireGeometry) return false;
+	const int32 Rc = Api.SetTireGeometry(Host, Wheel, OuterRadiusM, RimRadiusM, HalfWidthM);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_tire_geometry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return false;
+	}
+	return true;
 }
 
 bool URacingHostSubsystem::DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out)

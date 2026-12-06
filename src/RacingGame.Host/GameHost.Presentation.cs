@@ -58,6 +58,12 @@ public sealed partial class GameHost
         _buffers.CommitFfb(count);
     }
 
+    /// <summary>Horloge des horodatages de <see cref="HostFfbPoint.Timestamp"/> (celle du retour de force, Stopwatch) : instant courant.</summary>
+    public static long FfbTimestamp() => System.Diagnostics.Stopwatch.GetTimestamp();
+
+    /// <summary>Fréquence de <see cref="FfbTimestamp"/>, en ticks par seconde.</summary>
+    public static double FfbTimestampFrequency => System.Diagnostics.Stopwatch.Frequency;
+
     private static HostFfbPoint ToPoint(in ForceFeedbackTelemetry p) => new(p.Timestamp, p.Attempt, p.Tick,
         p.RawTorqueNm ?? float.NaN, p.FilteredTorqueNm ?? float.NaN, p.BeforeLimitNm ?? float.NaN, p.ProcessedTorqueNm ?? float.NaN,
         p.SentNormalized ?? float.NaN, p.GlobalGain, p.SampleAgeMs ?? float.NaN, p.MeasuredTorqueNm ?? float.NaN,
