@@ -3,29 +3,9 @@ using Godot;
 
 namespace RacingGame.Client.Godot.Track;
 
-// Réglages d'aspect et de coût des arbres propres à un circuit (clé vegetation de materials_look.json).
+// Réglages d'aspect et de coût des arbres propres à un circuit : alphaFloor vient de la description (Values), vegetation.haut reste lue ici (rendu Godot pur).
 internal sealed partial class VegetationField
 {
-    /// <summary>Clé <c>vegetation.alphaFloor</c> de <c>materials_look.json</c> (0 à 0,45) : alpha sous lequel feuillage et imposteurs
-    /// sont rejetés, contre le mouchetis tramé autour des couronnes. Absente : 0 (rien ne change).</summary>
-    private static float ReadAlphaFloor(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!global::Godot.FileAccess.FileExists(path)) return 0f;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
-            return document.RootElement.TryGetProperty("vegetation", out JsonElement vegetation) && vegetation.TryGetProperty("alphaFloor", out JsonElement floor)
-                ? Math.Clamp(floor.GetSingle(), 0f, 0.45f) : 0f;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: vegetation is unreadable: {ex.Message}");
-            return 0f;
-        }
-    }
-
     // Les matériaux des essences sont partagés entre circuits (MaterialCache) : la valeur est reposée à chaque chargement, 0 compris.
     private void SetAlphaFloor(float floor)
     {
@@ -44,7 +24,8 @@ internal sealed partial class VegetationField
     private void ReadHighTuning(string packageDirectory)
     {
         if (RenderQualitySettings.Current != RenderQuality.Haut) return;
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
+        // Lecture conservée (classe R de l'inventaire du plan 74) : niveaux de détail et ombres propres à Godot, sans équivalent Unreal.
+        string path = packageDirectory.PathJoin("materials_look.json");
         if (!global::Godot.FileAccess.FileExists(path)) return;
         try
         {

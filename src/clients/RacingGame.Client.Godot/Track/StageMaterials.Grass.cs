@@ -1,11 +1,9 @@
-using System.Text.Json;
 using Godot;
 using RacingGame.Host;
-using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Herbe, sol et clés de <c>materials_look.json</c> associées de <see cref="StageMaterials"/>.</summary>
+/// <summary>Herbe et sol (rôles et valeurs de la description) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials
 {
     private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
@@ -19,15 +17,15 @@ internal static partial class StageMaterials
     /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de <c>road_materials.json</c> écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials)
+    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, StageRolesInfo roles, StageValuesInfo values)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassMaterials = [.. grassMaterials];
-        int style = ReadGrassStyle(packageDirectory);
-        ApplySoilLook(visual, packageDirectory);
-        ApplyMatte(visual, packageDirectory);
-        float maxLuma = ReadGrassValue(packageDirectory, "maxLuma"), backlight = ReadGrassValue(packageDirectory, "backlight");
-        RenderingServer.GlobalShaderParameterSet("rg_ground_tint", ReadGrassTint(packageDirectory));
+        int style = values.Grass.Style;
+        ApplySoilLook(visual, roles.SoilLook, values.SoilOverrides);
+        ApplyMatte(visual, roles.Matte);
+        float maxLuma = values.Grass.MaxLuma, backlight = values.Grass.Backlight;
+        RenderingServer.GlobalShaderParameterSet("rg_ground_tint", values.Grass.Tint);
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
         List<ShaderMaterial> blades = [];
         List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
@@ -108,39 +106,16 @@ internal static partial class StageMaterials
         }
     }
 
-    /// <summary>Valeur numérique d'une clé de l'objet <c>grass</c> de <c>materials_look.json</c> (<c>maxLuma</c>, <c>backlight</c>). Absente : 0 (rien ne change).</summary>
-    private static float ReadGrassValue(string packageDirectory, string key) =>
-        ReadLookObject(packageDirectory, "grass") is { } grass && grass.TryGetProperty(key, out JsonElement value)
-            && value.ValueKind == JsonValueKind.Number ? value.GetSingle() : 0f;
-
-    private static JsonElement? ReadLookObject(string packageDirectory, string name)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Object ? value.Clone() : null;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: {name} is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
     /// <summary>
-    /// Clé facultative <c>soil</c> de <c>materials_look.json</c>, après <see cref="ApplySoil"/> : <c>match</c> (regex) passe à SoilGround.gdshader des
-    /// matériaux opaques que le nom n'a pas reconnus (terre <c>RATL_DIRT</c> de Road Atlanta, sans palette de projection) ;
-    /// <c>overrides</c> règle par nom de matériau <c>tile</c> (répétitions/m), <c>relief</c>, <c>pebble</c> (m) et <c>tintScale</c>
-    /// (multiplicateur de la teinte). Sans clé, rien ne change.
+    /// Rôle <c>SoilLook</c> de la description, après <see cref="ApplySoil"/> : ses matériaux opaques que le nom n'a pas reconnus passent à
+    /// SoilGround.gdshader (terre <c>RATL_DIRT</c> de Road Atlanta, sans palette de projection) ; les valeurs <c>SoilOverrides</c> règlent par nom de
+    /// matériau <c>tile</c> (répétitions/m), <c>relief</c>, <c>pebble</c> (m) et <c>tintScale</c> (multiplicateur de la teinte). Rien de publié : rien ne change.
     /// </summary>
-    private static void ApplySoilLook(Node3D visual, string packageDirectory)
+    private static void ApplySoilLook(Node3D visual, IReadOnlyList<string> soilRole, IReadOnlyList<SoilOverrideInfo> soilOverrides)
     {
-        if (ReadLookObject(packageDirectory, "soil") is not { } soil) return;
-        System.Text.RegularExpressions.Regex? match = soil.TryGetProperty("match", out JsonElement m) && m.GetString() is { Length: > 0 } pattern
-            ? new(pattern) : null;
+        if (soilRole.Count == 0 && soilOverrides.Count == 0) return;
+        HashSet<string> match = [.. soilRole];
+        Dictionary<string, SoilOverrideInfo> overrides = soilOverrides.ToDictionary(o => o.Material);
         Shader shader = GD.Load<Shader>(SoilShaderPath);
         Dictionary<Material, ShaderMaterial> converted = [];
         HashSet<ShaderMaterial> tuned = [];
@@ -151,31 +126,29 @@ internal static partial class StageMaterials
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 ShaderMaterial? ground = source as ShaderMaterial;
-                if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original && match?.IsMatch(original.ResourceName) == true)
+                if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original && match.Contains(original.ResourceName))
                 {
                     if (!converted.TryGetValue(original, out ground)) converted[original] = ground = Soil(shader, original, register: false);
                     instance.SetSurfaceOverrideMaterial(surface, ground);
                 }
                 if (ground?.Shader?.ResourcePath != SoilShaderPath || !tuned.Add(ground)) continue;
-                if (!soil.TryGetProperty("overrides", out JsonElement overrides) || !overrides.TryGetProperty(ground.ResourceName, out JsonElement values)) continue;
-                if (values.TryGetProperty("tile", out JsonElement tile)) ground.SetShaderParameter("texture_tile", Math.Clamp(tile.GetSingle(), 0.05f, 8f));
-                if (values.TryGetProperty("relief", out JsonElement relief)) ground.SetShaderParameter("relief", Math.Clamp(relief.GetSingle(), 0f, 0.15f));
-                if (values.TryGetProperty("pebble", out JsonElement pebble)) ground.SetShaderParameter("pebble_amp", Math.Clamp(pebble.GetSingle(), 0f, 0.08f));
-                if (values.TryGetProperty("tintScale", out JsonElement scale) && ground.GetShaderParameter("tint").AsVector3() is var tint)
-                    ground.SetShaderParameter("tint", tint * Math.Clamp(scale.GetSingle(), 0.2f, 2f));
+                if (!overrides.TryGetValue(ground.ResourceName, out SoilOverrideInfo values)) continue;
+                if (values.Tile is { } tile) ground.SetShaderParameter("texture_tile", tile);
+                if (values.Relief is { } relief) ground.SetShaderParameter("relief", relief);
+                if (values.Pebble is { } pebble) ground.SetShaderParameter("pebble_amp", pebble);
+                if (values.TintScale is { } scale && ground.GetShaderParameter("tint").AsVector3() is var tint) ground.SetShaderParameter("tint", tint * scale);
             }
         }
     }
 
     /// <summary>
-    /// Clé facultative <c>grass.matte</c> (regex) : matériaux standard opaques ou mélangés (photo satellite lointaine, décalques d'herbe abîmée) sans
-    /// reflet (rugosité 1, spéculaire 0), qui les délave à contre-jour. Sans clé, rien ne change.
+    /// Rôle <c>Matte</c> de la description : matériaux standard opaques ou mélangés (photo satellite lointaine, décalques d'herbe abîmée) sans
+    /// reflet (rugosité 1, spéculaire 0), qui les délave à contre-jour. Rôle vide : rien ne change.
     /// </summary>
-    private static void ApplyMatte(Node3D visual, string packageDirectory)
+    private static void ApplyMatte(Node3D visual, IReadOnlyList<string> matteRole)
     {
-        if (ReadLookObject(packageDirectory, "grass") is not { } grass || !grass.TryGetProperty("matte", out JsonElement m)
-            || m.GetString() is not { Length: > 0 } pattern) return;
-        System.Text.RegularExpressions.Regex match = new(pattern);
+        if (matteRole.Count == 0) return;
+        HashSet<string> match = [.. matteRole];
         HashSet<BaseMaterial3D> seen = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
@@ -183,48 +156,11 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 if ((instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface)) is not BaseMaterial3D material
-                    || !match.IsMatch(material.ResourceName) || !seen.Add(material)) continue;
+                    || !match.Contains(material.ResourceName) || !seen.Add(material)) continue;
                 material.Roughness = 1f;
                 material.MetallicSpecular = 0f;
                 material.Metallic = 0f;
             }
-        }
-    }
-
-    /// <summary>Clé <c>grass.tint</c> de <c>materials_look.json</c> : amplitude des plages de teinte du sol, 0 à 0,5. Absente : 0 (rien ne change).</summary>
-    private static float ReadGrassTint(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return 0f;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("grass", out JsonElement grass) && grass.TryGetProperty("tint", out JsonElement tint)
-                ? Math.Clamp(tint.GetSingle(), 0f, 0.5f) : 0f;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: grass tint is unreadable: {ex.Message}");
-            return 0f;
-        }
-    }
-
-    /// <summary>Clé <c>grass.style</c> de <c>materials_look.json</c> : 2 = nouvelle herbe et bordure de terre. Absente : 0 (rien ne change).</summary>
-    private static int ReadGrassStyle(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return 0;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("grass", out JsonElement grass) && grass.TryGetProperty("style", out JsonElement style) ? style.GetInt32() : 0;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: grass is unreadable: {ex.Message}");
-            return 0;
         }
     }
 

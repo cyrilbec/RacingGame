@@ -73,7 +73,7 @@ internal sealed partial class VegetationField : Node3D
         VegetationField field = new();
         field.ReadHighTuning(packageDirectory);
         field.Build(scene.Plants, Library);
-        field.SetAlphaFloor(ReadAlphaFloor(packageDirectory));
+        field.SetAlphaFloor(scene.Values.VegetationAlphaFloor ?? 0f);
         visual.AddChild(field);
         GD.Print($"VEGETATION {packageDirectory.TrimEnd('/').GetFile()} arbres={field.TreeCount} noeuds={field.MultiMeshCount}");
         return field;

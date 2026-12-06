@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
@@ -8,32 +9,14 @@ namespace RacingGame.Client.Godot.Track;
 internal static partial class StageMaterials
 {
     /// <summary>
-    /// Clé facultative <c>slabs</c> : <c>{"tint":0.07,"cells":{"ac_ml_7":[4,8],…}}</c>. <c>cells</c> donne, par matériau multicouche, le nombre de dalles
-    /// par tuile UV (u, v) ; la teinte, tirée par dalle, varie de ± <c>tint</c> en luminosité. Absente : rien ne change. Retourne le nombre de matériaux réglés.
+    /// Valeurs <c>Slabs</c> de la description : teinte et <c>Cells</c>, qui donne, par matériau multicouche, le nombre de dalles
+    /// par tuile UV (u, v) ; la teinte, tirée par dalle, varie de ± <c>tint</c> en luminosité. Absentes : rien ne change. Retourne le nombre de matériaux réglés.
     /// </summary>
-    internal static int ApplySlabLook(Node3D visual, string packageDirectory)
+    internal static int ApplySlabLook(Node3D visual, SlabValuesInfo? slabs)
     {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return 0;
-        float tint;
-        Dictionary<string, Vector2> cells = [];
-        using (FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read))
-        {
-            try
-            {
-                JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-                if (!root.TryGetProperty("slabs", out JsonElement slabs)) return 0;
-                tint = slabs.TryGetProperty("tint", out JsonElement t) ? t.GetSingle() : 0f;
-                if (slabs.TryGetProperty("cells", out JsonElement c))
-                    foreach (JsonProperty entry in c.EnumerateObject())
-                        cells[entry.Name] = new Vector2(entry.Value[0].GetSingle(), entry.Value[1].GetSingle());
-            }
-            catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException)
-            {
-                GD.PushWarning($"{path}: slabs is unreadable: {ex.Message}");
-                return 0;
-            }
-        }
+        if (slabs is null) return 0;
+        float tint = slabs.Tint;
+        Dictionary<string, Vector2> cells = slabs.Cells.ToDictionary(c => c.Key, c => new Vector2(c.Value[0], c.Value[1]));
         if (tint <= 0f || cells.Count == 0) return 0;
         HashSet<Material> done = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
@@ -48,7 +31,7 @@ internal static partial class StageMaterials
                 material.SetShaderParameter("slab_tint", tint);
             }
         }
-        GD.Print($"DALLES {packageDirectory.TrimEnd('/').GetFile()} materiaux={done.Count} teinte={tint}");
+        GD.Print($"DALLES materiaux={done.Count} teinte={tint}");
         return done.Count;
     }
 }

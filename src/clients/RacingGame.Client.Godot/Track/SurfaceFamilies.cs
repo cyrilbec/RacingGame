@@ -1,7 +1,4 @@
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using Godot;
-using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -9,13 +6,11 @@ namespace RacingGame.Client.Godot.Track;
 internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3, Tole = 4, Toile = 5, Crepi = 6, Vitrage = 7, Vehicule = 8, Coque = 9 }
 
 /// <summary>
-/// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et clés de rendu de <c>stages/&lt;id&gt;/materials_look.json</c>
-/// propres à Godot. Le classement des matériaux vient de la description du cœur.
+/// Définition des familles (textures CC0, échelle, force, rugosité, porosité) propres à Godot. Le classement des matériaux
+/// et les rôles de <c>materials_look.json</c> viennent de la description du cœur.
 /// </summary>
 internal static class SurfaceFamilies
 {
-    public const string FileName = "materials_look.json";
-
     internal sealed record Definition(
         SurfaceFamily Family, string Name, string? TextureDirectory, string? TextureId,
         float TileMeters, float Strength, float Porosity, Vector4 RoughnessCurve);
@@ -43,135 +38,19 @@ internal static class SurfaceFamilies
     internal static Definition Of(SurfaceFamily family) => All[(int)family];
 
     /// <summary>
-    /// Clé facultative <c>opaque</c> : expression des matériaux qu'AC dessine opaques mais que l'import a mis en transparence
-    /// mélangée (shader <c>ksPerPixelReflection</c> sans alpha blend : alpha 0,5). Absente ou invalide : null.
+    /// Noms de nœuds d'un rôle de la description (noms du GLB) avec leur forme après l'import de Godot, qui retire ou remplace
+    /// <c>. : / @ " %</c> : un nœud est retenu si son nom importé est l'une de ces formes.
     /// </summary>
-    internal static Regex? ReadOpaque(string packageDirectory)
+    internal static HashSet<string> NodeNames(IEnumerable<string> glbNames)
     {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
+        HashSet<string> names = [];
+        foreach (string name in glbNames)
         {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("opaque", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
-                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
+            names.Add(name);
+            names.Add(string.Concat(name.Select(c => ".:/@\"%".Contains(c) ? '_' : c)));
+            names.Add(string.Concat(name.Where(c => !".:/@\"%".Contains(c))));
         }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: opaque is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Clé facultative <c>road</c> : expression des matériaux en dur que la cuisson n'a pas classés en route (majorité de
-    /// leurs sommets hors de la route : béton partagé avec les stands) et qui doivent en recevoir l'état. Absente ou invalide : null.
-    /// </summary>
-    internal static Regex? ReadRoad(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("road", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
-                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: road is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Clé facultative <c>hiddenNodes</c> : expression des noms de nœuds du GLB à masquer (maillages visuels en double).
-    /// Absente ou invalide : null.
-    /// </summary>
-    internal static Regex? ReadHiddenNodes(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("hiddenNodes", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
-                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: hiddenNodes is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Clé facultative <c>flagNodes</c> : expression des noms de nœuds du GLB qui sont des drapeaux (tissu statique à l'import),
-    /// animés par <see cref="StageMaterials.ApplyFlags"/>. Absente ou invalide : null.
-    /// </summary>
-    internal static Regex? ReadFlagNodes(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("flagNodes", out JsonElement value) && value.GetString() is { Length: > 0 } pattern
-                ? new Regex(pattern, RegexOptions.CultureInvariant) : null;
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: flagNodes is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Clé facultative <c>familiesMinQuality</c> (<c>"Haut"</c>) : préréglage à partir duquel toutes les familles du circuit sont
-    /// actives (défaut : Ultra seul). Absente ou invalide : null.
-    /// </summary>
-    internal static string? ReadFamiliesMinQuality(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("familiesMinQuality", out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: familiesMinQuality is unreadable: {ex.Message}");
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// Clé facultative <c>streaks</c> (<c>{"strength":0.3,"match":"expression"}</c>) : coulures sur les matériaux de famille dont le nom
-    /// correspond. Absente ou invalide : null.
-    /// </summary>
-    internal static (Regex Match, float Strength)? ReadStreaks(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            if (!root.TryGetProperty("streaks", out JsonElement value) || !value.TryGetProperty("match", out JsonElement match)
-                || match.GetString() is not { Length: > 0 } pattern || !value.TryGetProperty("strength", out JsonElement strength)) return null;
-            return (new Regex(pattern, RegexOptions.CultureInvariant), strength.GetSingle());
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: streaks is unreadable: {ex.Message}");
-            return null;
-        }
+        return names;
     }
 
     /// <summary>Famille d'un matériau selon la description du cœur (<c>SessionInfo.StageScene.SurfaceFamilies</c>) ; null si aucune.</summary>
