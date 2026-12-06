@@ -336,7 +336,7 @@ internal static class FrontiereClientScenarios
     private const string DamageReason = "bloc Damage pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
 
     // Champs lus hors du client : chemin depuis le bloc, raison.
-    private static readonly Dictionary<string, string> ReadElsewhere = new()
+    internal static readonly Dictionary<string, string> ReadElsewhere = new()
     {
         ["Tyres.Emissions.RubberSmokeKg"] = "lu par l'hôte (EffectsPublisher, plan 68 prompt 07) : le client lit les nombres de particules de Effects.Spawns", ["Tyres.Emissions.SteamKg"] = "idem",
         ["Tyres.Emissions.SoilDustKg"] = "idem", ["Tyres.Emissions.SoilDebrisKg"] = "idem",
@@ -412,9 +412,9 @@ internal static class FrontiereClientScenarios
         ["Opponents.Wheels.SteerRad"] = OpponentZeroReason, ["Opponents.Wheels.SuspensionMeters"] = OpponentZeroReason,
     };
 
-    private readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
+    internal readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
 
-    private static IEnumerable<Leaf> Leaves(Type root)
+    internal static IEnumerable<Leaf> Leaves(Type root)
     {
         foreach (FieldInfo block in root.GetFields(BindingFlags.Public | BindingFlags.Instance))
             foreach (Leaf leaf in Expand(block.FieldType, [block.Name], [Element(block.FieldType)], Offset(root, block.Name), top: true))
@@ -450,7 +450,7 @@ internal static class FrontiereClientScenarios
     /// Lecture d'un champ par le code du client (variables et champs d'une classe partielle comptés sur l'ensemble des fichiers) : le chemin entier depuis le bloc (<c>view.Wheels[i].Hub</c>), ou, depuis un niveau du chemin,
     /// une variable de ce niveau (déclarée avec le type du niveau, ou initialisée par le chemin du niveau) suivie du reste du chemin. Jamais le nom seul.
     /// </summary>
-    private static bool IsRead(string text, Leaf leaf)
+    internal static bool IsRead(string text, Leaf leaf)
     {
         if (Regex.IsMatch(text, Pattern(leaf.Segments))) return true;
         for (int level = 0; level < leaf.Types.Length; level++)
