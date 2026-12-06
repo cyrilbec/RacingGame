@@ -4,7 +4,7 @@ Noms relevés le 2026-12-06 sur `main` (plans 61 et 62 fusionnés au lancement),
 
 | Besoin | Outil |
 |---|---|
-| Lot d'un circuit | `lots/<id>.json` (`stage`, `stationStart`, `stationEnd`, `pitchMeters`, `heightMeters`, `kerbs` : `material` (chaîne ou liste), `teethV`, `plainV`, `axis` ; `objects` : `stationStart`, `stationEnd`, `families` image -> famille) ; recette `tools/content/assetto_corsa/recipes/<id>.json`, clé `"trackside": "../trackside/lots/<id>.json"`. Modèles : lots `sebring`, `long_beach`, `road_atlanta` |
+| Lot d'un circuit | `lots/<id>.json` (`stage`, `stationStart`, `stationEnd`, `pitchMeters`, `heightMeters`, `kerbs` : `material` (chaîne ou liste), `teethV`, `plainV`, `axis` (facultatif, défaut `road`) ; `objects` : `stationStart`, `stationEnd`, `families` image -> famille) ; recette `tools/content/assetto_corsa/recipes/<id>.json`, clé `"trackside": "../trackside/lots/<id>.json"`. Modèles : lots `sebring`, `long_beach`, `road_atlanta` |
 | Chaîne réversible du GLB | `./tools/content/build-trackside.ps1 -Stage <id> [-SkipGodot] [-Restore]` ; jamais `-Store` depuis un worktree (réservé au prompt 15, dépôt principal) |
 | Repères de route | `artifacts/road-uv/daytona/road_frames.json` (créé au prompt 01), option `--frames` des générateurs |
 | Vibreurs, objets | `build_kerbs.py` (`kerbs.json`), `place_objects.py` (`trackside.json` ; familles `tyres`, `tyre_front`, `armco`, `fence`), `street_furniture.py` (`pole`) |
@@ -22,7 +22,28 @@ Noms relevés le 2026-12-06 sur `main` (plans 61 et 62 fusionnés au lancement),
 
 ## Repères du circuit
 
-À remplir par le prompt 01 : virages, chicanes, banking, voie des stands, tunnel de l'infield, tribunes (stations).
+Relevé du 2026-12-06 sur `content/stages/daytona/daytona.glb` (station et distance à l'axe de `road_frames.json` ; stations en mètres). Chicanes : aucun nœud nommé, aucun repère.
+
+| Repère | Nœuds | Station min / méd / max | Dist. méd. à l'axe | Note |
+|---|---|---|---|---|
+| Virages (flèches) | `obj_dayt_turn_arrow_001*` (10) | 276 / 3583 / 5622 | 10,1 m | Marquage au sol ; étendue large, par sous-ensemble |
+| Banking (éclairage) | `banklights_*` (9) | 2425 / 3169 / 5058 | 9,0 m | Y 14,8 à 21,7 m ; aucun nœud « banking » |
+| Vibreurs (bordures) | `1KERB_beton1`, `1KERB_beton2` (2) | 671 / 1787 / 1922 | 3,5 m | Autres : `1KERB_RUMBBLE_*` (5), `1KERB_0` |
+| Dégagement | `RUNOFFEDGE_1…4` (4) | 580 / 1402 / 4042 | 4,1 m | Y -7,3 à -6,4 m |
+| Commissaires | `marshalls_*` (7) | 35 / 2888 / 5736 | 38,2 m | Dont `marshalls_on_tower` |
+| Voie des stands | `1PITLANE-main-00`, `-01` (2) | 3 / 293 / 5731 | 56,9 m | Bornes brutes : repli près de 0 et 5736 à vérifier avant usage |
+| Tunnel de l'infield | `obj_dayt_tunnel_001_lightgeo_lod0tm` (1) | 4964 / 4971 / 4979 | 46,8 m | Boîte x -137…-124, z -686…-673 |
+| Tribunes (bâtiments) | `bldg_dayt_grandstand*` (10) | 172 / 1059 / 2097 | 42,0 m | Hors tribunes montantes |
+| Tribunes montantes | `bldg_dayt_rising_grandstand*` (40) | 0 / 2316 / 5736 | 50,9 m | Étendue complète ; à découper par nœud |
+
+## Défauts parqués des archives 61 et 62 touchant ces outils
+
+- `build_kerbs.py` : « un seul matériau par lot » (archive 62) : corrigé sur `main` (`kerbs.material` accepte une liste). Rien à faire.
+- `build_patches.py` : réglages par défaut sur Sebring (stations des stands en dur, `dressing/<id>_patches.json` pour surcharger) (archive 62) : Daytona doit fournir son fichier `dressing/daytona_patches.json`.
+- `place_undergrowth.py` : `saw_palmetto` et `scrub` en dur, mode hors ville (archive 62) : essences de Floride, acceptables pour Daytona ; ne pas reprendre pour un circuit de Géorgie.
+- Végétation Sebring : GLB absents du worktree (archive 61, prompt 21) : hors Daytona, rien à faire ici.
+- Outils du plan 61 absents de `main` (archive 62) : présents sur `main` au 2026-12-06 ; `inventory_glb.py`, `street_furniture.py`, `place_horizon.py` et les clés `walls`, `multilayer`, `underpasses` vérifiés par grep.
+- Non repris (archive 61, hors outils) : bannières sur grillage semi-transparentes, murs blancs surexposés, fontaine peu visible, ondes de pluie.
 
 ## Règles
 
