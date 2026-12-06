@@ -26,11 +26,12 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `WindModel`, `WindSettings`, `WindSample` et `WindMode` conformes au contrat ; scénario `vent : modèle` (moyennes, azimut, rafales bornées, calme, reproductibilité au bit, 0 allocation).
+- Architecture : `VehicleSimulator.Tires`, `VehiclePackageDefinition` et `GrassBlades` découpés en fichiers voisins (sans changement de code) pour repasser sous 500 lignes.
 
 ## Prompts
 
-- [Prompt 01 — Modèle de vent et ses scénarios](prompt-01.md) — À faire
+- [Prompt 01 — Modèle de vent et ses scénarios](prompt-01.md) — Fait
 - [Prompt 02 — Vent dans la physique, la session et le replay](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Options météo du vent](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Publication du vent et tenue de l'IA](prompt-04.md) — À faire — dépend de 03 — essai en jeu

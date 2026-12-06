@@ -1,4 +1,5 @@
 # Carte fichier -> fragments RG_ONLY. Motif<TAB>fragments ; premiere regle qui correspond gagne ; * = suite complete.
+**/*Wind*	vent :
 src/RacingGame.Physics/Simulation/**	*
 src/RacingGame.Physics.Headless/Program.cs	*
 src/Directory.Build.props	*
