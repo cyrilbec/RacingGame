@@ -581,10 +581,23 @@ namespace
 		}
 	}
 
-	// ---- Télémétrie FFB (FfbTelemetryHud.cs, ForceFeedbackGraph.cs) : échantillons publiés, sans horodatage ----
+	// ---- Télémétrie FFB (FfbTelemetryHud.cs, ForceFeedbackGraph.cs) : échantillons publiés (API 17 : âge, tentative, saturation, statut) ----
 
 	/** Capacité du tampon de l'hôte (HostBuffers.FfbTelemetryCapacity). */
 	constexpr int32 FfbSampleCapacity = 1200;
+	/** Fenêtre du graphe (ForceFeedbackGraph.WindowSeconds) et silence au-delà duquel le diagnostic est périmé (FfbTelemetryHud.MaxSampleAgeSeconds). */
+	constexpr float FfbWindowSeconds = 2.5f, FfbMaxSampleAgeSeconds = 0.25f;
+	const FLinearColor FfbClippingColor(1.f, 0.58f, 0.29f, 1.f);
+
+	/** Libellés de ForceFeedbackRuntime.Describe, dans l'ordre de ForceFeedbackStatus. */
+	FString FfbStatusLabel(uint8 Status)
+	{
+		static const TCHAR* const Labels[] = {
+			TEXT("FFB désactivé"), TEXT("Sortie prête"), TEXT("DirectInput actif"), TEXT("Sortie simulée"), TEXT("Base non détectée"),
+			TEXT("Actionneur FFB indisponible"), TEXT("Acquisition perdue"), TEXT("Fenêtre hors focus"), TEXT("En attente d’un nouvel échantillon"),
+			TEXT("Flux physique périmé"), TEXT("Session arrêtée"), TEXT("Couple physique indisponible"), TEXT("Force globale à 0 %"), TEXT("Échec d’envoi") };
+		return Status < UE_ARRAY_COUNT(Labels) ? FString(Labels[Status]) : FString(TEXT("Sortie prête"));
+	}
 	const FLinearColor FfbPanelColor(0.045f, 0.065f, 0.085f, 0.96f), FfbPlotColor(0.023f, 0.037f, 0.055f, 1.f);
 	const FLinearColor FfbGridColor(0.20f, 0.28f, 0.36f, 1.f), FfbAxisColor(0.72f, 0.78f, 0.83f, 1.f);
 	const FLinearColor FfbRawColor(0.43f, 0.75f, 1.f, 1.f), FfbProcessedColor(0.45f, 0.94f, 0.71f, 1.f), FfbCommandColor(0.79f, 0.72f, 1.f, 1.f);
@@ -596,7 +609,7 @@ namespace
 		FVector2D Prev;
 	};
 
-	/** Graphe : échantillons de gauche (anciens) à droite (récent), la valeur NaN coupe la courbe. Échelle lue du panneau. */
+	/** Graphe : abscisse = âge publié sur 2,5 s, seuls les échantillons de la tentative du dernier ; la valeur NaN coupe la courbe. Échelle lue du panneau. */
 	void DrawFfbGraph(const FHudPainter& P, const rg_ffb_sample* Samples, int32 Count, float X, float Y, float Width, float Height,
 		bool bCommand, float Scale)
 	{
@@ -612,8 +625,8 @@ namespace
 		P.Text(FString::Printf(TEXT("+%g%s"), Scale, *Unit), X + P.Px(5.f), PlotY + P.Px(2.f), 11.f, FfbAxisColor);
 		P.Text(TEXT("0"), X + P.Px(5.f), Center, 11.f, FfbAxisColor);
 		P.Text(FString::Printf(TEXT("-%g%s"), Scale, *Unit), X + P.Px(5.f), PlotY + PlotH - P.Px(12.f), 11.f, FfbAxisColor);
-		P.Text(TEXT("ancien"), PlotX, Y + Height - P.Px(16.f), 11.f, FfbAxisColor);
-		P.Text(TEXT("récent"), PlotX + PlotW - P.Px(40.f), Y + Height - P.Px(16.f), 11.f, FfbAxisColor);
+		P.Text(TEXT("-2,5 s"), PlotX, Y + Height - P.Px(16.f), 11.f, FfbAxisColor);
+		P.Text(TEXT("0 s"), PlotX + PlotW - P.Px(22.f), Y + Height - P.Px(16.f), 11.f, FfbAxisColor);
 
 		auto Draw = [&](FFfbSeries& Series, float Value, float Xp, const FLinearColor& Color)
 		{
@@ -634,7 +647,8 @@ namespace
 		for (int32 I = 0; I < Count; ++I)
 		{
 			const rg_ffb_sample& S = Samples[I];
-			const float Xp = PlotX + PlotW * (Count > 1 ? static_cast<float>(I) / (Count - 1) : 1.f);
+			if (S.attempt != Samples[Count - 1].attempt || S.age_seconds > FfbWindowSeconds || S.age_seconds < 0.f) continue;
+			const float Xp = PlotX + PlotW - (S.age_seconds / FfbWindowSeconds) * PlotW;
 			if (bCommand)
 			{
 				Draw(Command, S.sent_normalized * 100.f, Xp, FfbCommandColor);
@@ -644,7 +658,7 @@ namespace
 			Draw(Vertical, S.vertical_nm, Xp, FfbVerticalColor);
 			Draw(Longitudinal, S.longitudinal_nm, Xp, FfbLongitudinalColor);
 			Draw(Raw, S.raw_torque_nm, Xp, FfbRawColor);
-			Draw(Processed, S.processed_torque_nm, Xp, FfbProcessedColor);
+			Draw(Processed, S.processed_torque_nm, Xp, S.saturated ? FfbClippingColor : FfbProcessedColor);
 		}
 	}
 
@@ -671,30 +685,40 @@ namespace
 			Cadence = FString::Printf(TEXT("Sim arrêtée (%d Hz, FFB %d Hz)"), M.simulation_hz, M.feedback_hz);
 			break;
 		}
-		const FString Status = FrNumber(Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz));
+		const rg_ffb_sample* Last = Count > 0 ? &Samples[Count - 1] : nullptr;
+		const bool bOutdated = Last && Last->age_seconds > FfbMaxSampleAgeSeconds;
+		const FString Head = !Last ? FString(TEXT("En attente du premier échantillon"))
+			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Last->status);
+		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
+			+ (Last ? FString::Printf(TEXT("   ·   Pas FFB sautés %lld"), static_cast<long long>(Last->missed_samples)) : FString()));
 		const TArray<FString> StatusLines = P.Wrap(Status, 12.f, Inner);
 
 		float RawPeak = 0.f, ProcessedPeak = 0.f;
-		int32 Valid = 0;
+		int32 Valid = 0, Clipping = 0;
 		for (int32 I = 0; I < Count; ++I)
 		{
+			if (Samples[I].attempt != Last->attempt || Samples[I].age_seconds > FfbWindowSeconds) continue;
 			if (FMath::IsNaN(Samples[I].raw_torque_nm)) continue;
+			if (Samples[I].saturated) ++Clipping;
 			RawPeak = FMath::Max(RawPeak, FMath::Abs(Samples[I].raw_torque_nm));
 			const float Processed = Samples[I].processed_torque_nm;
 			ProcessedPeak = FMath::Max(ProcessedPeak, FMath::IsNaN(Processed) ? 0.f : FMath::Abs(Processed));
 			++Valid;
 		}
 		const FString Stats = Valid > 0
-			? FrNumber(FString::Printf(TEXT("Pics  %.2f brut / %.2f traité N·m"), RawPeak, ProcessedPeak))
-			: TEXT("Pics en attente d'un couple valide");
+			? FrNumber(FString::Printf(TEXT("Pics  %.2f brut / %.2f traité N·m   ·   Saturation  %.1f %%"), RawPeak, ProcessedPeak, 100.f * Clipping / Valid))
+			: TEXT("Pics et saturation en attente d’un couple valide");
 		const float TorqueScale = FMath::Max(1.f, FMath::CeilToFloat(FMath::Max(RawPeak, ProcessedPeak)));
 
-		const FString Command = Count > 0 && !FMath::IsNaN(Samples[Count - 1].sent_normalized)
-			? FrNumber(FString::Printf(TEXT("Consigne envoyée  %+.1f %%"), Samples[Count - 1].sent_normalized * 100.f))
-			: TEXT("Consigne envoyée  —");
+		const FString Command = Last && !bOutdated && !FMath::IsNaN(Last->sent_normalized)
+			? FrNumber(FString::Printf(TEXT("Consigne envoyée  %+.1f %%"), Last->sent_normalized * 100.f))
+			: FString(TEXT("Consigne envoyée  —  (indisponible ou périmée)"));
+		const FString Measured = Last && !bOutdated && !FMath::IsNaN(Last->measured_torque_nm)
+			? FrNumber(FString::Printf(TEXT("Couple mesuré à la base  %+.2f N·m"), Last->measured_torque_nm))
+			: FString(TEXT("Couple réel à la base indisponible avec cette sortie."));
 
 		const float TorqueH = P.Px(145.f), CommandH = P.Px(92.f);
-		const float Height = P.Px(12.f) + P.Px(32.f) + StatusLines.Num() * P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(6.f)
+		const float Height = P.Px(12.f) + P.Px(32.f) + StatusLines.Num() * P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(6.f)
 			+ TorqueH + P.Px(6.f) + P.Px(17.f) + P.Px(6.f) + CommandH + P.Px(12.f);
 		P.Rect(FfbPanelColor, Left, Top, PanelW, Height);
 
@@ -708,11 +732,12 @@ namespace
 		}
 		P.Text(Stats, Left + Pad, Y, 12.f, ColGrey);
 		Y += P.Px(17.f);
+		P.Text(Measured, Left + Pad, Y, 12.f, ColGrey);
+		Y += P.Px(17.f);
 		P.Text(TEXT("Couple (N·m)   ·   brut en bleu, traité en vert   ·   efforts latéraux en jaune, charge et route en vert clair, freinage et motricité en rose"),
 			Left + Pad, Y, 11.f, ColLegend);
 		Y += P.Px(23.f);
-		DrawFfbGraph(P, Samples, Count, Left + Pad, Y, Inner, TorqueH, false, TorqueScale);
-		Y += TorqueH + P.Px(6.f);
+		DrawFfbGraph(P, Samples, Count, Left + Pad, Y, Inner, TorqueH, false, TorqueScale);		Y += TorqueH + P.Px(6.f);
 		P.Text(Command, Left + Pad, Y, 12.f, ColGrey);
 		Y += P.Px(23.f);
 		DrawFfbGraph(P, Samples, Count, Left + Pad, Y, Inner, CommandH, true, 100.f);

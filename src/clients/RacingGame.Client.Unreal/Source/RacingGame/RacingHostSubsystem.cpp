@@ -340,6 +340,18 @@ int32 URacingHostSubsystem::CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity)
 	return FMath::Clamp(Count, 0, Capacity);
 }
 
+bool URacingHostSubsystem::SetTireGeometry(int32 Wheel, float OuterRadiusM, float RimRadiusM, float HalfWidthM) const
+{
+	if (!Host || !Api.SetTireGeometry) return false;
+	const int32 Rc = Api.SetTireGeometry(Host, Wheel, OuterRadiusM, RimRadiusM, HalfWidthM);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_tire_geometry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return false;
+	}
+	return true;
+}
+
 bool URacingHostSubsystem::DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out)
 {
 	if (const RacingVehicleScene::FScene* Cached = VehicleScenes.Find(VehicleId))

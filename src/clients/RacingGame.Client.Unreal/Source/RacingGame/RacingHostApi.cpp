@@ -74,6 +74,7 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(SetWindscreen, "rg_host_set_windscreen");
 	Resolve(WindscreenWater, "rg_host_windscreen_water");
 	Resolve(CopyFfbTelemetry, "rg_host_copy_ffb_telemetry");
+	Resolve(SetTireGeometry, "rg_host_set_tire_geometry");
 	Resolve(ContentDescribeVehicle, "rg_content_describe_vehicle");
 	Resolve(ContentFree, "rg_content_free");
 	if (bOk && (ApiVersion() != RG_API_VERSION || FrameViewSize() != static_cast<int32>(sizeof(rg_frame_view))))
@@ -104,7 +105,7 @@ void FRacingHostApi::Unload()
 	SessionResolve = nullptr; NotifyPointer = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
 	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetWiperGeometry = nullptr;
 	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentFree = nullptr;
-		CopyFfbTelemetry = nullptr;
+		CopyFfbTelemetry = nullptr; SetTireGeometry = nullptr;
 }
 
 bool FRacingHostApi::DescribeVehicle(const FString& ContentDir, const FString& VehicleId, FString& OutJson) const
