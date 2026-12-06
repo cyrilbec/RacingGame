@@ -24,7 +24,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 ## Décisions
 
 - Descriptions dans `RacingGame.Frontend/Scene/` : pas de nouveau projet, graphe des dépendances inchangé. `Host` les recopie dans ses propres types (`StageSceneInfo`, `VehicleSceneInfo`), car aucune signature publique de `Host` ne porte un type de `Frontend`.
-- Versions : v14 est réservée au plan 68 (FrameView v11), v15 à ce plan. Le plan 68 fusionne d'abord ; ce plan se rebase sur `main` avant son prompt 05.
+- Versions : v14 est réservée au plan 68 (FrameView v11), v15 à ce plan. Le plan 68 s'intègre d'abord dans la branche de campagne ; ce plan s'y rebase avant son prompt 05.
 - L'import Python lit la description par ctypes dans la DLL publiée (`rg_content_describe_*`, JSON UTF-8, sans hôte ni verrou du dossier utilisateur, donc compatible avec Godot et Unreal lancés en même temps). Si ctypes échoue dans l'éditeur, repli : `rg_bench --describe-stage` écrit le même JSON.
 - Constantes d'herbe : celles de Godot font foi. Unreal passe à 80 m et 40 m. Point ouvert : si l'essai en jeu Unreal montre un coût trop élevé, ajouter une borne par préréglage dans `RacingRenderQuality`, jamais une seconde constante de règle.
 - Repère : ISO 8855 dans la description, conversion à la frontière par `EngineCoordinates`.
