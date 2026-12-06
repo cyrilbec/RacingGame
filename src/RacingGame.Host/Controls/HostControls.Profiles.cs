@@ -45,6 +45,6 @@ public sealed partial class HostControls
     }
 
     private ControlProfile DefaultsForActive() => Active.LegacyKeyboardReverse
-        ? ControlDefaults.Keyboard("Clavier", HostKeys.DefaultKeyboard)
+        ? ControlDefaults.Keyboard("Clavier", HostKeyboard.Default)
         : ControlDefaults.Hardware(Active.Name);
 }

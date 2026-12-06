@@ -35,7 +35,7 @@ internal static unsafe partial class NativeHostScenarios
         using UserScope scope = new();
         using Utf8 s = new();
         string userData = scope.Sub("user");
-        ControlProfile profile = ControlDefaults.Keyboard("Clavier", HostKeys.DefaultKeyboard);
+        ControlProfile profile = ControlDefaults.Keyboard("Clavier", HostKeyboard.Default);
         profile.Bindings.Add(new ActionBindings(ControlActionKind.WiperModeCycle, Primary: new DigitalBinding(ControlDefaults.KeyboardDevice, WiperKey)));
         new ProfileStore(Path.Combine(userData, "controls")).Save(new ProfileLibrary { ActiveProfileId = profile.Id, Profiles = [profile] });
 

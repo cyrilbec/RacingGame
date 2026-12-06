@@ -9,7 +9,7 @@ public sealed class LauncherSettings
     public HostEngine Engine { get; set; } = HostEngine.Godot;
     public Dictionary<HostEngine, EngineLaunchSettings> Engines { get; set; } = [];
 
-    private static string FilePath => Path.Combine(HostPaths.UserDataRoot(), "launcher", "launcher-settings.json");
+    private static string FilePath => Path.Combine(LauncherHost.Services.UserDataRoot(), "launcher", "launcher-settings.json");
 
     public static LauncherSettings Load()
     {
@@ -24,7 +24,7 @@ public sealed class LauncherSettings
         {
             settings = new();
         }
-        string? root = EngineLaunch.FindRepositoryRoot(AppContext.BaseDirectory);
+        string? root = LauncherHost.Services.FindRepositoryRoot(AppContext.BaseDirectory);
         settings.Restore(HostEngine.Godot, DevelopmentGodot(root), root);
         settings.Restore(HostEngine.Unreal, DevelopmentUnreal(root), root);
         return settings;
@@ -40,7 +40,7 @@ public sealed class LauncherSettings
         Engines.TryGetValue(engine, out EngineLaunchSettings? s) ? s : new EngineLaunchSettings(engine, "", "", "");
 
     private void Restore(HostEngine engine, EngineLaunchSettings defaults, string? root) =>
-        Engines[engine] = Engines.TryGetValue(engine, out EngineLaunchSettings? stored) ? EngineLaunch.Reconcile(stored, defaults, root) : defaults;
+        Engines[engine] = Engines.TryGetValue(engine, out EngineLaunchSettings? stored) ? LauncherHost.Services.Reconcile(stored, defaults, root) : defaults;
 
     /// <summary>Défauts de développement ; racine introuvable : champs vides.</summary>
     private static EngineLaunchSettings DevelopmentGodot(string? root)
@@ -56,7 +56,7 @@ public sealed class LauncherSettings
     private static EngineLaunchSettings DevelopmentUnreal(string? root)
     {
         if (root is null) return new EngineLaunchSettings(HostEngine.Unreal, "", "", "");
-        return new EngineLaunchSettings(HostEngine.Unreal, EngineLaunch.FindUnrealEditor() ?? "",
+        return new EngineLaunchSettings(HostEngine.Unreal, LauncherHost.Services.FindUnrealEditor() ?? "",
             "\"" + Path.Combine(root, "src", "clients", "RacingGame.Client.Unreal", "RacingGame.uproject") + "\" -game -session={session} -link={link}",
             Path.Combine(root, "content"));
     }

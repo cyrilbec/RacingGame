@@ -7,13 +7,13 @@ namespace RacingGame.Launcher;
 /// <summary>Volet « Périphériques » : inventaire, valeurs en direct, problèmes d'association.</summary>
 internal sealed class ControlsDevices : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly Action<HostControlsResult> _report;
     private readonly StackPanel _body = new() { Spacing = 4, Margin = new Thickness(12) };
     private readonly List<(string Id, IReadOnlyList<ProgressBar> Bars)> _live = [];
     private long _revision = -1;
 
-    public ControlsDevices(HostControls controls, Action<HostControlsResult> report)
+    public ControlsDevices(IHostControls controls, Action<HostControlsResult> report)
     {
         _controls = controls;
         _report = report;

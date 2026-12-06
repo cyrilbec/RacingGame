@@ -11,6 +11,7 @@ public sealed class HostFactory : IHostFactory
     public IHostUserData UserData => _userData;
     public IPresentationServices Presentation => _presentation;
     public IHostDescriptions Descriptions { get; } = new HostDescriptions();
+    public ILauncherServices Launcher { get; } = new LauncherServices();
 
     /// <summary>Vérification : retouche des options de chaque partie créée par les services ouverts ; nulle en jeu.</summary>
     internal Func<HostOptions, HostOptions>? Configure { get; init; }

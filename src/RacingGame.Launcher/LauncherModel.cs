@@ -10,8 +10,8 @@ public sealed class LauncherModel : IDisposable
     private nint _window;
 
     public HostEngine Engine => _settings.Engine;
-    public HostUserData? Data { get; private set; }
-    public EngineSession? Session { get; private set; }
+    public ILauncherUserData? Data { get; private set; }
+    public ILauncherSession? Session { get; private set; }
     public string? OpenError { get; private set; }
 
     public string ExecutablePath => _settings.For(Engine).ExecutablePath;
@@ -31,7 +31,8 @@ public sealed class LauncherModel : IDisposable
         _settings.Engine = engine;
         _settings.Save();
         EngineLaunchSettings launch = _settings.For(engine);
-        string? content = string.IsNullOrEmpty(launch.ContentDirectory) ? HostPaths.ResolveContentRoot(null) : launch.ContentDirectory;
+        ILauncherServices services = LauncherHost.Services;
+        string? content = string.IsNullOrEmpty(launch.ContentDirectory) ? services.ResolveContentRoot(null) : launch.ContentDirectory;
         if (content is null || !Directory.Exists(content))
         {
             OpenError = "Contenu du jeu introuvable.";
@@ -39,8 +40,8 @@ public sealed class LauncherModel : IDisposable
         }
         try
         {
-            Data = HostUserData.Open(new DirectoryHostContent(content, HostPaths.UserDataDirectory(engine), engine), _window, IsKeyDown);
-            Session = new EngineSession(Data, launch);
+            Data = services.OpenUserData(engine, content, _window, IsKeyDown);
+            Session = services.CreateSession(Data, launch);
             OpenError = null;
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException)
@@ -59,7 +60,7 @@ public sealed class LauncherModel : IDisposable
         _settings.Engines[Engine] = current with { ExecutablePath = path };
         _settings.Save();
         Session.Dispose();
-        Session = new EngineSession(Data!, _settings.For(Engine));
+        Session = LauncherHost.Services.CreateSession(Data!, _settings.For(Engine));
     }
 
     public void KeyDown(int code)
@@ -75,7 +76,7 @@ public sealed class LauncherModel : IDisposable
         Data?.Controls.SetFocused(focused);
     }
 
-    /// <summary>Minuterie d'interface : <c>HostUserData.Update</c> puis <c>EngineSession.Update</c>.</summary>
+    /// <summary>Minuterie d'interface : <c>ILauncherUserData.Update</c> puis <c>ILauncherSession.Update</c>.</summary>
     public void Update(double deltaSeconds)
     {
         Data?.Update(deltaSeconds);

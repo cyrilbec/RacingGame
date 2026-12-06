@@ -2,8 +2,6 @@ using System.Diagnostics;
 
 namespace RacingGame.Host;
 
-public sealed record EngineLaunchSettings(HostEngine Engine, string ExecutablePath, string Arguments, string ContentDirectory);
-
 public static class EngineLaunch
 {
     public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath)
@@ -81,8 +79,6 @@ public static class EngineLaunch
     }
 }
 
-public enum EngineSessionState : byte { Ready = 0, Running = 1, Paused = 2 }
-
 /// <summary>Processus d'un moteur lancé ; remplaçable dans les scénarios.</summary>
 internal interface IEngineProcess : IDisposable
 {
@@ -95,7 +91,7 @@ internal sealed class SystemEngineProcess(Process process) : IEngineProcess
     public void Dispose() => process.Dispose();
 }
 
-public sealed partial class EngineSession : IDisposable
+public sealed partial class EngineSession : ILauncherSession
 {
     private readonly HostUserData _data;
     private readonly EngineLaunchSettings _settings;

@@ -2,32 +2,13 @@ using RacingGame.Controls;
 
 namespace RacingGame.Host;
 
-public enum HostControlsResult : byte { Applied = 0, Rejected = 1, Conflict = 2, ReadOnly = 3 }
-public enum HostBindingSlot : byte { Axis = 0, Primary = 1, Secondary = 2 }
-public sealed record HostDevice(string Id, string Name, bool IsAvailable, bool HasForceFeedback, IReadOnlyList<HostInputInfo> Inputs);
-public sealed record HostInputInfo(int Index, string Name, bool IsAxis);
-public readonly record struct HostDeviceSample(ReadOnlyMemory<float> Values);
-public sealed record HostDeviceIssue(string ProfileDeviceName, string Message, IReadOnlyList<string> CandidateDeviceIds);
-public sealed record HostProfileInfo(string Id, string Name);
-public sealed record HostActionInfo(string Id, string Label, string Group, bool IsAxis, bool CanHold);
-public sealed record HostBindingView(string DeviceId, string Label, bool Held);
-public sealed record HostActionBindings(HostBindingView? Axis, HostBindingView? Primary, HostBindingView? Secondary,
-    float StartDeadzone, float EndDeadzone, bool Inverted, bool IsSteering);
-public enum HostCapturePhase : byte { Idle = 0, Baseline = 1, Listen = 2, Choose = 3, Measure = 4, Conflict = 5 }
-public sealed record HostCaptureCandidate(string Label, float Level, bool CanHold);
-public readonly record struct HostCaptureState(HostCapturePhase Phase, string? ActionId, string Prompt,
-    IReadOnlyList<HostCaptureCandidate> Candidates, int MeasureStep, int MeasureSteps, string? ConflictActionId);
-public sealed record HostFfbOutput(string DeviceId, int ActuatorCode, string Label, bool Selected);
-public readonly record struct HostDrivingPreview(float Steering, float Throttle, float Brake, float Clutch, float Handbrake,
-    int? HPatternPosition, int? RequestedGear, int? EngagedGear, string? GearDiagnostic, bool GearConfirmationRequired);
-
 /// <summary>
 /// Commandes côté hôte, hors partie : périphériques, profils, liaisons, aperçu. Partage le
 /// <see cref="ControlsService"/> de <see cref="HostUserData"/>. Édition immédiate : chaque écriture clone le profil actif, le valide,
 /// puis l'écrit par <see cref="ControlsService.Apply"/> ; refus → <see cref="HostControlsResult.Rejected"/>, rien n'est écrit.
 /// Capture, calibration et assistant : HostControls.Capture.cs.
 /// </summary>
-public sealed partial class HostControls
+public sealed partial class HostControls : IHostControls
 {
     private readonly ControlsService _service;
     private readonly Func<bool> _readOnly;

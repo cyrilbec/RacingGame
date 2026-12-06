@@ -72,7 +72,7 @@ internal static class FrontiereScenarios
 
     public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
 
-    // Launcher boundary: no project token, no native call, no process start; Host is the only reference.
+    // Launcher boundary: no project token, no native call, no process start; the host contract is the only reference.
     private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
 
     private static void VerifyLauncher(string src)
@@ -92,7 +92,7 @@ internal static class FrontiereScenarios
         XDocument project = XDocument.Load(Path.Combine(launcher, "RacingGame.Launcher.csproj"));
         string[] references = project.Descendants("ProjectReference")
             .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).ToArray();
-        Require(references.SequenceEqual(["RacingGame.Host"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host]");
+        Require(references.SequenceEqual(["RacingGame.Host.Contract"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host.Contract]");
     }
 
     // Client image only: keys and mouse are read only by Controls/ControlsHost.cs; settings,

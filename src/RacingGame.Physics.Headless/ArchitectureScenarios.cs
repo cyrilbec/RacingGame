@@ -29,10 +29,18 @@ internal static class ArchitectureScenarios
         ["RacingGame.Composition"] = ["RacingGame.Host", "RacingGame.Host.Contract"],
         ["RacingGame.Host.Native"] = ["RacingGame.Host.Contract"],
         ["RacingGame.Composition.Native"] = ["RacingGame.Host", "RacingGame.Host.Contract", "RacingGame.Host.Native"],
-        ["RacingGame.Launcher"] = ["RacingGame.Host"],
+        ["RacingGame.Launcher"] = ["RacingGame.Host.Contract"],
         ["RacingGame.Client.Godot"] = ["RacingGame.Host.Contract"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
             "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host", "RacingGame.Host.Contract", "RacingGame.Composition", "RacingGame.Client.Probe", "RacingGame.Host.Native"],
+    };
+
+    // Projets construits par une tâche MSBuild (jamais par ProjectReference) : seuls les clients qui chargent la racine de composition par nom
+    // y ont droit, et seulement pour elle. Un projet absent de la table n'a aucune tâche MSBuild.
+    private static readonly Dictionary<string, string[]> BuildTasks = new()
+    {
+        ["RacingGame.Client.Godot"] = ["RacingGame.Composition"],
+        ["RacingGame.Launcher"] = ["RacingGame.Composition"],
     };
 
     // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.
@@ -117,6 +125,12 @@ internal static class ArchitectureScenarios
                 .Select(r => Path.GetFileNameWithoutExtension((string)r.Attribute("Include")!.Value.Replace('\\', '/'))).Order().ToArray();
             Require(references.SequenceEqual(Graph[name].Order()),
                 $"{name} référence [{string.Join(", ", references)}], attendu [{string.Join(", ", Graph[name])}]");
+            string[] built = project.Descendants("MSBuild").Where(t => t.Attribute("Projects") is not null)
+                .Select(t => Path.GetFileNameWithoutExtension(((string)t.Attribute("Projects")!).Replace('\\', '/'))).Order().ToArray();
+            string[] allowedBuilt = BuildTasks.TryGetValue(name, out string[]? tasks) ? tasks : [];
+            Require(built.SequenceEqual(allowedBuilt.Order()),
+                $"{name} construit par tâche MSBuild [{string.Join(", ", built)}], attendu [{string.Join(", ", allowedBuilt)}] (hors ProjectReference : le graphe ne les voit pas sans ce contrôle)");
+            Require(!built.Any(b => references.Contains(b)), $"{name} référence aussi par ProjectReference un projet construit par tâche MSBuild");
             string sdk = (string?)project.Root!.Attribute("Sdk") ?? "";
             Require(name == "RacingGame.Client.Godot" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
                 $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client.Godot, Microsoft.NET.Sdk ailleurs");

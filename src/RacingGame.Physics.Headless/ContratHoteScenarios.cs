@@ -19,13 +19,14 @@ internal static class ContratHoteScenarios
         ("RacingGame.Client.Godot", "clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj", [ContractName]),
         ("RacingGame.Client.Probe", "clients/RacingGame.Client.Probe/RacingGame.Client.Probe.csproj", [ContractName]),
         ("RacingGame.Host.Native", "RacingGame.Host.Native/RacingGame.Host.Native.csproj", [ContractName]),
+        ("RacingGame.Launcher", "RacingGame.Launcher/RacingGame.Launcher.csproj", [ContractName]),
         ("RacingGame.Composition", "RacingGame.Composition/RacingGame.Composition.csproj", [ContractName, "RacingGame.Host"]),
         ("RacingGame.Composition.Native", "RacingGame.Composition.Native/RacingGame.Composition.Native.csproj", [ContractName, "RacingGame.Host", "RacingGame.Host.Native"]),
     ];
 
     private static readonly string[] ClientProjects =
     [
-        "RacingGame.Client.Godot", "RacingGame.Client.Probe", "RacingGame.Host.Native",
+        "RacingGame.Client.Godot", "RacingGame.Client.Probe", "RacingGame.Host.Native", "RacingGame.Launcher",
     ];
 
     // Conversions de représentation sans règle tolérées dans les types de données du contrat (contrat-inventaire.md).
@@ -124,7 +125,7 @@ internal static class ContratHoteScenarios
         string[] folders =
         [
             "RacingGame.Host.Contract", Path.Combine("clients", "RacingGame.Client.Godot"),
-            Path.Combine("clients", "RacingGame.Client.Probe"), "RacingGame.Host.Native",
+            Path.Combine("clients", "RacingGame.Client.Probe"), "RacingGame.Host.Native", "RacingGame.Launcher",
         ];
         List<string> hits = [];
         foreach (string folder in folders)

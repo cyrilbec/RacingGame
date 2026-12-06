@@ -81,7 +81,7 @@ public sealed partial class MainWindow : Window
 
     private void BuildPages()
     {
-        HostUserData? data = _model.Data;
+        ILauncherUserData? data = _model.Data;
         _controlsPage = data is null ? null : new ControlsPage(data.Controls, data.Options);
         BindOptions();
     }
@@ -89,7 +89,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Pages Partie et Retour de force liées au catalogue de la session ; reprises quand il change (état, lien, descripteurs reçus).</summary>
     private void BindOptions()
     {
-        HostUserData? data = _model.Data;
+        ILauncherUserData? data = _model.Data;
         IOptionCatalog? catalog = _model.Session?.Options ?? data?.Options;
         _bound = catalog;
         _boundCount = catalog?.Descriptors.Count ?? -1;
@@ -104,7 +104,7 @@ public sealed partial class MainWindow : Window
         int index = PageList.SelectedIndex;
         if (_shown == 2 && index != 2) _feedbackPage?.Leave();
         _shown = index;
-        EngineSession? session = _model.Session;
+        ILauncherSession? session = _model.Session;
         bool paused = session?.State == EngineSessionState.Paused;
         if (paused) index = session!.PausedPage == "ffb" ? 2 : 0;
         Control? page = index switch { 1 => _controlsPage, 2 => _feedbackPage, _ => _gamePage };
@@ -117,7 +117,7 @@ public sealed partial class MainWindow : Window
         double now = _clock.Elapsed.TotalSeconds;
         _model.Update(now - _last);
         _last = now;
-        EngineSession? session = _model.Session;
+        ILauncherSession? session = _model.Session;
         EngineSessionState state = session?.State ?? EngineSessionState.Ready;
         bool ready = state == EngineSessionState.Ready;
         bool paused = state == EngineSessionState.Paused;

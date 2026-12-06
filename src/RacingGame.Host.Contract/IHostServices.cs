@@ -28,6 +28,8 @@ public interface IHostFactory
     IPresentationServices Presentation { get; }
     /// <summary>Descriptions statiques et diagnostics, sans partie.</summary>
     IHostDescriptions Descriptions { get; }
+    /// <summary>Services du launcher (chemins, ouverture d'un moteur, lancement) : sans partie.</summary>
+    ILauncherServices Launcher { get; }
 }
 
 /// <summary>Description statique d'une spéciale ou d'un véhicule lue sans partie, et empreinte du solveur (exports de description, outils).</summary>
