@@ -288,7 +288,6 @@ internal static class FrontiereClientScenarios
         HashSet<string> seen = [];
         foreach (Leaf leaf in Leaves(typeof(FrameView)))
         {
-            if (PendingPlan71.Any(prefix => leaf.Path.StartsWith(prefix, StringComparison.Ordinal))) continue;
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
             if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
@@ -302,9 +301,9 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
-    // Champs ajoutés par le plan 71 (prompt 01), vides jusqu'au prompt 02 (écriture et lecture par Godot) puis lus par Unreal.
-    // Table temporaire : le prompt 02 la vide ou la restreint aux champs que Godot ne lit pas.
-    private static readonly string[] PendingPlan71 = ["Driver.", "View.", "Keychain.", "OpponentExtras.", "WeatherFx.CameraSheltered01"];
+    // Exceptions transitoires (autorisées par l'utilisateur) : champs de la vue commune lus par Unreal seul, Godot n'y est pas encore
+    // rebranché. Le plan 73 les supprime toutes.
+    private const string TransitionReason = "transitoire : plan 73 (Godot à rebrancher sur la vue commune)";
 
     private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
@@ -366,6 +365,10 @@ internal static class FrontiereClientScenarios
         ["Tyres.Emissions.WaterSprayKg"] = "le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
         ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
         ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
+        ["View.Mirrors.YawDegrees"] = TransitionReason, ["View.Mirrors.PitchDegrees"] = TransitionReason, ["View.Mirrors.Custom"] = TransitionReason,
+        ["Keychain.PositionMeters"] = TransitionReason, ["Keychain.VelocityMps"] = TransitionReason, ["Keychain.TwistRad"] = TransitionReason,
+        ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,
+        ["OpponentExtras.Top"] = TransitionReason, ["OpponentExtras.Wet"] = TransitionReason, ["OpponentExtras.Dust"] = TransitionReason,
     };
 
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
@@ -375,6 +378,9 @@ internal static class FrontiereClientScenarios
         ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
         ["Hud.ReplayStatus"] = "libellés du rejeu : la session factice n'est pas un rejeu", ["Hud.ReplayWarning"] = "idem", ["Hud.ReplayHelp"] = "idem", ["Hud.ReplayEnded"] = "idem",
         ["Camera.ReplayShot"] = "plan de rejeu : nul hors rejeu et sans ReplayCameras (session factice)",
+        ["View.Mirrors.YawDegrees"] = TransitionReason, ["View.Mirrors.PitchDegrees"] = TransitionReason, ["View.Mirrors.Custom"] = TransitionReason,
+        ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,
+        ["OpponentExtras.Top"] = TransitionReason, ["OpponentExtras.Wet"] = TransitionReason, ["OpponentExtras.Dust"] = TransitionReason,
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
