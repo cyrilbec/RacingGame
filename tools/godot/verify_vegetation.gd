@@ -123,6 +123,10 @@ func verify() -> void:
 	if wind_error != "":
 		fail(wind_error)
 		return
+	var foliage_error := check_foliage(game, stage_id)
+	if foliage_error != "":
+		fail(foliage_error)
+		return
 	print("PASS  Arbres 3D : %d arbres, %d noeuds MultiMesh, couloir dégagé." % [expected, stats["noeuds"]])
 	quit(0)
 
@@ -148,6 +152,57 @@ func check_wind(field: Node) -> String:
 		var body := code.substr(code.find("void vertex()"))
 		if body.find("rgw_trunk") < body.find("if (wind)"):
 			return "%s : le mouvement n'est pas sous la garde `if (wind)`." % path
+	return ""
+
+# Cartes AC (plan 63) : une surface de feuillage convertie (Foliage*.gdshader) porte l'ancrage (hauteur au-dessus du pied,
+# hauteur de la composante) en UV2 ou CUSTOM0 : hauteurs non nulles, pied a 0. Circuit sans feuillage converti : ignore.
+func check_foliage(game: Node, stage_id: String) -> String:
+	for path in ["res://Track/Foliage.gdshaderinc"]:
+		var code := FileAccess.get_file_as_string(path)
+		if not code.contains("Wind.gdshaderinc") or code.contains("anchor_mode"):
+			return "%s : include Wind.gdshaderinc absent ou anchor_mode encore present." % path
+	var grass := FileAccess.get_file_as_string("res://Track/GrassBlades.gdshader")
+	if not grass.contains("Wind.gdshaderinc") or not grass.contains("if (wind_on)"):
+		return "GrassBlades.gdshader : include Wind.gdshaderinc ou garde `if (wind_on)` absents."
+	var converted := 0
+	var tall := 0
+	for node in game.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		if instance.mesh == null:
+			continue
+		for surface in instance.mesh.get_surface_count():
+			var material := instance.get_surface_override_material(surface) as ShaderMaterial
+			if material == null or material.shader == null or not material.shader.resource_path.contains("Foliage"):
+				continue
+			converted += 1
+			var arrays := instance.mesh.surface_get_arrays(surface)
+			var slot: int = material.get_shader_parameter("anchor_slot")
+			var heights := Vector2(0, 0)
+			var foot := 1e9
+			var count := 0
+			if slot == 0:
+				var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+				count = uv2.size()
+				for v in uv2:
+					foot = minf(foot, v.x)
+					heights.x = maxf(heights.x, v.x)
+					heights.y = maxf(heights.y, v.y)
+			else:
+				var custom: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+				count = custom.size() / 2
+				for i in count:
+					foot = minf(foot, custom[2 * i])
+					heights.x = maxf(heights.x, custom[2 * i])
+					heights.y = maxf(heights.y, custom[2 * i + 1])
+			if count == 0:
+				return "Surface de feuillage %s sans ancrage (slot %d)." % [instance.name, slot]
+			if absf(foot) > 0.001:
+				return "Surface %s : pied a %.3f m au lieu de 0." % [instance.name, foot]
+			if heights.y > 0.0 and heights.x <= heights.y + 0.001:
+				tall += 1
+	print("INFO  feuillage %s : surfaces converties=%d avec hauteurs non nulles=%d" % [stage_id, converted, tall])
+	if converted > 0 and tall == 0:
+		return "Aucune surface de feuillage convertie n'a de hauteur non nulle."
 	return ""
 
 func fail(message: String) -> void:

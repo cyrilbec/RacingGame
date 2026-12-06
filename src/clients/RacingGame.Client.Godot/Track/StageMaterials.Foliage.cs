@@ -13,13 +13,6 @@ internal static partial class StageMaterials
     // Grillages et clôtures reconnus par erreur par FoliageName : à compléter au besoin (aucun à ce jour).
     private static readonly Regex FoliageExcluded = new("fence|wire|grill|mesh|barrier", RegexOptions.IgnoreCase);
 
-    /// <summary>
-    /// Ancrage du balancement : l'examen des textures de feuillage (atlas Imola trees_new2 / it_pines, Sebring TREES_SEBRING_1 /
-    /// TREEWALLS_56) montre que le bas de la texture n'est pas le pied de l'arbre (plusieurs arbres par atlas, bandes de forêt).
-    /// Choix : pas d'ancrage par UV, frémissement seul (<c>anchor_mode</c> 0). Passer à 1 pour pondérer par 1 - UV.y.
-    /// </summary>
-    private const int FoliageAnchorMode = 0;
-
     private static readonly BaseMaterial3D.TransparencyEnum[] FoliageTransparencies =
     [
         BaseMaterial3D.TransparencyEnum.AlphaHash, BaseMaterial3D.TransparencyEnum.AlphaScissor,
@@ -37,29 +30,44 @@ internal static partial class StageMaterials
     {
         if (!RenderQualitySettings.Has(RenderFeature.WindTrees)) return 0;
         Shader oneSided = GD.Load<Shader>(FoliageShaderPath), twoSided = GD.Load<Shader>(FoliageTwoSidedShaderPath);
-        Dictionary<BaseMaterial3D, ShaderMaterial> converted = [];
+        Dictionary<(BaseMaterial3D, int), ShaderMaterial> converted = [];
+        Dictionary<string, ArrayMesh> anchored = [];
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         int surfaces = 0;
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
             if (instance.Mesh is not { } mesh) continue;
+            Dictionary<int, BaseMaterial3D> selected = [];
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is not BaseMaterial3D material || Array.IndexOf(FoliageTransparencies, material.Transparency) < 0
                     || material.AlbedoTexture is null
                     || !FoliageName.IsMatch(material.ResourceName) || FoliageExcluded.IsMatch(material.ResourceName)) continue;
-                if (!converted.TryGetValue(material, out ShaderMaterial? foliage))
-                    converted[material] = foliage = FoliageSurface(material.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, material);
+                selected[surface] = material;
+            }
+            if (selected.Count == 0) continue;
+            string key = $"{mesh.GetInstanceId()}:{string.Join(',', selected.Keys)}";
+            if (!anchored.TryGetValue(key, out ArrayMesh? rebuilt))
+                anchored[key] = rebuilt = AnchoredMesh(mesh, selected.Keys);
+            instance.Mesh = rebuilt;
+            foreach ((int surface, BaseMaterial3D material) in selected)
+            {
+                int slot = FoliageSlots[rebuilt][surface];
+                if (!converted.TryGetValue((material, slot), out ShaderMaterial? foliage))
+                    converted[(material, slot)] = foliage = FoliageSurface(material.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, material, slot);
                 instance.SetSurfaceOverrideMaterial(surface, foliage);
                 surfaces++;
             }
         }
+        FoliageSlots.Clear();
+        double ms = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"FEUILLAGE {stage} surfaces={surfaces} materiaux={string.Join(',', converted.Keys.Select(m => m.ResourceName))}");
+        GD.Print($"FEUILLAGE {stage} surfaces={surfaces} materiaux={string.Join(',', converted.Keys.Select(m => m.Item1.ResourceName).Distinct())} ancrage_ms={ms:F1}");
         return surfaces;
     }
 
-    private static ShaderMaterial FoliageSurface(Shader shader, BaseMaterial3D original)
+    private static ShaderMaterial FoliageSurface(Shader shader, BaseMaterial3D original, int slot)
     {
         ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
         material.SetShaderParameter("albedo_tex", original.AlbedoTexture);
@@ -77,8 +85,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("roughness_value", original.Roughness);
         material.SetShaderParameter("metallic_value", original.Metallic);
         material.SetShaderParameter("specular_value", original.MetallicSpecular);
-        material.SetShaderParameter("wind_dir", CloudField.WindDirection);
-        material.SetShaderParameter("anchor_mode", FoliageAnchorMode);
+        material.SetShaderParameter("anchor_slot", slot);
         return material;
     }
 }
