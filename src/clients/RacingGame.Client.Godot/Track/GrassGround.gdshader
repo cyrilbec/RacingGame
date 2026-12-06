@@ -3,7 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 
 // Sol d'herbe des circuits importés : texture d'origine aux UV du maillage (teinte conservée), zones sèches ou vertes et
 // touffes, normales fibreuses légèrement anisotropes en coordonnées monde (le maillage AC n'a pas de tangentes), herbe
-// couchée et terre à nu lues dans le champ global rg_grass_damage (GrassDamageField).
+// couchée et terre à nu lues dans le champ global rg_grass_damage (GroundFieldTextures).
 
 #include "res://Track/GrassCommon.gdshaderinc"
 #include "res://Track/Verge.gdshaderinc"

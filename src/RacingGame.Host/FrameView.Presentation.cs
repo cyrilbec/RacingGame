@@ -154,11 +154,11 @@ public struct WeatherFxView
     public Vector3 CameraAirVelocity;
 }
 
-/// <summary>Nombres d'émissions de l'image par roue.</summary>
+/// <summary>Nombres d'émissions de l'image par roue : Debris = grains, Sheets = nappes, Clods = mottes, Grass = brins d'herbe.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct EmissionSpawnView
 {
-    public ushort Smoke, Steam, Dust, Debris, Grass;
+    public ushort Smoke, Steam, Dust, Debris, Grass, Sheets, Clods;
 }
 
 [InlineArray(4)]
@@ -167,6 +167,7 @@ public struct EmissionSpawns4
     private EmissionSpawnView _element0;
 }
 
+/// <summary>Style du sol sous une roue : GrainKg = masse par grain, SizeMeters = échelle des mottes (sans unité), GrassGrainKg = masse par brin d'herbe (0 hors herbe) ; Drag, Speed et Spread sans emploi dans le client Godot, toujours 0.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct SoilStyleView
 {
@@ -187,5 +188,14 @@ public struct EffectsView
     public SoilStyle4 Styles;
     public ushort SprayPuffSpawn;
     public uint GrassDamageRevision, SoilRutRevision;
+    /// <summary>Origine commune (mètres, plan du sol) des fenêtres <c>HostBuffers.GrassDamage</c> et <c>SoilRuts</c>, 40,96 m de côté.</summary>
     public Vector2 GroundFieldOriginMeters;
+    /// <summary>Particules de proue et de jet à émettre par roue (index voiture × 4 + roue).</summary>
+    public SpraySpawns SprayBowSpawns, SprayJetSpawns;
+}
+
+[InlineArray(FrameView.MaxSprayCars * 4)]
+public struct SpraySpawns
+{
+    private ushort _element0;
 }

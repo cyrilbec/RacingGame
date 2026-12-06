@@ -467,6 +467,8 @@ typedef struct rg_emission_spawn_view {
     uint16_t dust;
     uint16_t debris;
     uint16_t grass;
+    uint16_t sheets;
+    uint16_t clods;
 } rg_emission_spawn_view;
 
 typedef struct rg_emission_spawns4 {
@@ -486,6 +488,10 @@ typedef struct rg_soil_style4 {
     rg_soil_style_view items[4];
 } rg_soil_style4;
 
+typedef struct rg_spray_spawns {
+    uint16_t items[128];
+} rg_spray_spawns;
+
 typedef struct rg_effects_view {
     rg_emission_spawns4 spawns;
     rg_soil_style4 styles;
@@ -493,6 +499,8 @@ typedef struct rg_effects_view {
     uint32_t grass_damage_revision;
     uint32_t soil_rut_revision;
     rg_vec2 ground_field_origin_meters;
+    rg_spray_spawns spray_bow_spawns;
+    rg_spray_spawns spray_jet_spawns;
 } rg_effects_view;
 
 typedef struct rg_frame_view {
@@ -875,13 +883,15 @@ RG_STATIC_ASSERT(offsetof(rg_weather_fx_view, rain_amount01) == 16, "rg_weather_
 RG_STATIC_ASSERT(offsetof(rg_weather_fx_view, rain_lifetime_seconds) == 20, "rg_weather_fx_view.rain_lifetime_seconds");
 RG_STATIC_ASSERT(offsetof(rg_weather_fx_view, rain_streak_meters) == 24, "rg_weather_fx_view.rain_streak_meters");
 RG_STATIC_ASSERT(offsetof(rg_weather_fx_view, camera_air_velocity) == 28, "rg_weather_fx_view.camera_air_velocity");
-RG_STATIC_ASSERT(sizeof(rg_emission_spawn_view) == 10, "rg_emission_spawn_view");
+RG_STATIC_ASSERT(sizeof(rg_emission_spawn_view) == 14, "rg_emission_spawn_view");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, smoke) == 0, "rg_emission_spawn_view.smoke");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, steam) == 2, "rg_emission_spawn_view.steam");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, dust) == 4, "rg_emission_spawn_view.dust");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, debris) == 6, "rg_emission_spawn_view.debris");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, grass) == 8, "rg_emission_spawn_view.grass");
-RG_STATIC_ASSERT(sizeof(rg_emission_spawns4) == 40, "rg_emission_spawns4");
+RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, sheets) == 10, "rg_emission_spawn_view.sheets");
+RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, clods) == 12, "rg_emission_spawn_view.clods");
+RG_STATIC_ASSERT(sizeof(rg_emission_spawns4) == 56, "rg_emission_spawns4");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawns4, items) == 0, "rg_emission_spawns4.items");
 RG_STATIC_ASSERT(sizeof(rg_soil_style_view) == 24, "rg_soil_style_view");
 RG_STATIC_ASSERT(offsetof(rg_soil_style_view, grain_kg) == 0, "rg_soil_style_view.grain_kg");
@@ -892,14 +902,18 @@ RG_STATIC_ASSERT(offsetof(rg_soil_style_view, spread) == 16, "rg_soil_style_view
 RG_STATIC_ASSERT(offsetof(rg_soil_style_view, grass_grain_kg) == 20, "rg_soil_style_view.grass_grain_kg");
 RG_STATIC_ASSERT(sizeof(rg_soil_style4) == 96, "rg_soil_style4");
 RG_STATIC_ASSERT(offsetof(rg_soil_style4, items) == 0, "rg_soil_style4.items");
-RG_STATIC_ASSERT(sizeof(rg_effects_view) == 156, "rg_effects_view");
+RG_STATIC_ASSERT(sizeof(rg_spray_spawns) == 256, "rg_spray_spawns");
+RG_STATIC_ASSERT(offsetof(rg_spray_spawns, items) == 0, "rg_spray_spawns.items");
+RG_STATIC_ASSERT(sizeof(rg_effects_view) == 684, "rg_effects_view");
 RG_STATIC_ASSERT(offsetof(rg_effects_view, spawns) == 0, "rg_effects_view.spawns");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, styles) == 40, "rg_effects_view.styles");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_puff_spawn) == 136, "rg_effects_view.spray_puff_spawn");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, grass_damage_revision) == 140, "rg_effects_view.grass_damage_revision");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, soil_rut_revision) == 144, "rg_effects_view.soil_rut_revision");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, ground_field_origin_meters) == 148, "rg_effects_view.ground_field_origin_meters");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 21844, "rg_frame_view");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, styles) == 56, "rg_effects_view.styles");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_puff_spawn) == 152, "rg_effects_view.spray_puff_spawn");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, grass_damage_revision) == 156, "rg_effects_view.grass_damage_revision");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, soil_rut_revision) == 160, "rg_effects_view.soil_rut_revision");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, ground_field_origin_meters) == 164, "rg_effects_view.ground_field_origin_meters");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_bow_spawns) == 172, "rg_effects_view.spray_bow_spawns");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_jet_spawns) == 428, "rg_effects_view.spray_jet_spawns");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 22372, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");

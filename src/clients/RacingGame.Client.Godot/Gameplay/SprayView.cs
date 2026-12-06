@@ -6,19 +6,17 @@ namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Water thrown by every car in the rain: a bow wave and a jet of GPU particles shared by all cars, and the
-/// trailing mist as a billboard <see cref="MultiMeshInstance3D"/>. It applies <see cref="FrameView.SprayCars"/> (mass flow per wheel, velocity)
+/// trailing mist as a billboard <see cref="MultiMeshInstance3D"/>. It applies <see cref="FrameView.SprayCars"/> (velocity), <see cref="EffectsView.SprayBowSpawns"/> and <see cref="EffectsView.SprayJetSpawns"/> (particles per wheel)
 /// and <see cref="FrameView.SprayPuffs"/> as the host publishes them; no mass or physics is computed here, nothing is allocated per frame.
 /// </summary>
 internal sealed partial class SprayView : Node3D
 {
-    internal const float BowParticleKg = 0.5f, JetParticleKg = 0.3f, EmissionRangeMeters = 80f, MistFadeStartMeters = 100f, MistFadeEndMeters = 150f;
-    internal const int MaxEmitPerFrame = 64;
+    internal const float EmissionRangeMeters = 80f, MistFadeStartMeters = 100f, MistFadeEndMeters = 150f;
     private const uint EmitFlags = (uint)(GpuParticles3D.EmitFlags.Position | GpuParticles3D.EmitFlags.Velocity | GpuParticles3D.EmitFlags.Color);
 
     private readonly GpuParticles3D _bow, _jet;
     private readonly MultiMeshInstance3D _mist;
     private readonly MultiMesh _mistMesh;
-    private readonly float[] _bowMass = new float[FrameView.MaxSprayCars * 4], _jetMass = new float[FrameView.MaxSprayCars * 4];
     private readonly Random _random = new(40);
     private VehicleView? _player;
     private OpponentVehicleView?[] _opponents = [];
@@ -128,34 +126,27 @@ internal sealed partial class SprayView : Node3D
         _opponents = opponents;
     }
 
-    /// <summary>Verification API: forgets the accumulated masses and hides the mist.</summary>
+    /// <summary>Verification API: hides the mist.</summary>
     internal void Reset()
     {
-        Array.Clear(_bowMass);
-        Array.Clear(_jetMass);
         _mistMesh.VisibleInstanceCount = 0;
         _visiblePuffs = 0;
     }
 
     internal void Present(in FrameView view, Vector3 cameraPosition, double delta)
     {
-        float dt = double.IsFinite(delta) ? (float)Math.Clamp(delta, 0.0, 0.25) : 0f;
         int cars = Math.Min(1 + view.OpponentCount, FrameView.MaxSprayCars);
-        for (int car = 0; car < cars; car++)
-            EmitCar(car, in view.SprayCars[car], cameraPosition, dt);
-        for (int slot = cars * 4; slot < _bowMass.Length; slot++) _bowMass[slot] = _jetMass[slot] = 0f;
+        if (view.Effects.SprayPuffSpawn > 0)
+            for (int car = 0; car < cars; car++)
+                EmitCar(car, in view.SprayCars[car], in view.Effects, cameraPosition);
         PresentMist(in view, cameraPosition);
     }
 
-    private void EmitCar(int car, in SprayCarView spray, Vector3 camera, float dt)
+    private void EmitCar(int car, in SprayCarView spray, in EffectsView effects, Vector3 camera)
     {
         Node3D? body = car == 0 ? _player : (car - 1 < _opponents.Length ? _opponents[car - 1] : null);
         if (body is null || body.GlobalPosition.DistanceSquaredTo(camera) > EmissionRangeMeters * EmissionRangeMeters)
-        {
-            Array.Clear(_bowMass, car * 4, 4);
-            Array.Clear(_jetMass, car * 4, 4);
             return;
-        }
         Basis basis = body.GlobalBasis.Orthonormalized();
         Vector3 forward = -basis.Z, up = basis.Y, right = basis.X;
         Vector3 velocity = new(spray.Velocity.X, spray.Velocity.Y, spray.Velocity.Z);
@@ -163,13 +154,8 @@ internal sealed partial class SprayView : Node3D
         float speed = velocity.Length();
         for (int wheel = 0; wheel < 4; wheel++)
         {
-            ref readonly SprayWheelView flow = ref spray.Wheels[wheel];
             int slot = car * 4 + wheel;
-            float bowRate = float.IsFinite(flow.BowKgPerS) && flow.BowKgPerS > 0f ? flow.BowKgPerS : 0f;
-            float jetRate = float.IsFinite(flow.JetKgPerS) && flow.JetKgPerS > 0f ? flow.JetKgPerS : 0f;
-            _bowMass[slot] += bowRate * dt;
-            _jetMass[slot] += jetRate * dt;
-            int bows = Take(ref _bowMass[slot], BowParticleKg), jets = Take(ref _jetMass[slot], JetParticleKg);
+            int bows = effects.SprayBowSpawns[slot], jets = effects.SprayJetSpawns[slot];
             if (bows + jets == 0) continue;
             Vector3 contact = car == 0 ? _player!.WheelContactPosition(wheel) : _opponents[car - 1]!.WheelContactPosition(wheel);
             float radius = car == 0 ? _player!.WheelRadius(wheel) : _opponents[car - 1]!.WheelRadius(wheel);
@@ -182,15 +168,6 @@ internal sealed partial class SprayView : Node3D
             for (int i = 0; i < jets; i++) Emit(_jet, jetOrigin, jetVelocity);
             _emitted += bows + jets;
         }
-    }
-
-    /// <summary>Whole particles of a mass accumulator (the excess beyond the per-frame cap is lost).</summary>
-    private static int Take(ref float accumulated, float particleKg)
-    {
-        int count = (int)MathF.Floor(accumulated / particleKg);
-        if (count <= 0) return 0;
-        accumulated -= count * particleKg;
-        return Math.Min(count, MaxEmitPerFrame);
     }
 
     private void Emit(GpuParticles3D emitter, Vector3 origin, Vector3 velocity)

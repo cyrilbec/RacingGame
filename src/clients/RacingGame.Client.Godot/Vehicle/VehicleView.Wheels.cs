@@ -86,17 +86,19 @@ public partial class VehicleView
     /// <summary>Verification API: particles emitted by this wheel since the last reset.</summary>
     public int TireEmissionParticles(int wheel) => _tireEmissions?.EmittedCount(wheel) ?? 0;
 
-    /// <summary>Verification API: presents cumulative counters as one frame would (rubber smoke and dust per wheel, kg; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
-    public void PresentTireEmissions(Vector4 rubberSmokeKg, Vector4 soilDustKg, int surface)
+    /// <summary>Verification API: presents one frame as the host publishes it (rubber smoke and soil dust particles to emit per wheel; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
+    public void PresentTireEmissions(Vector4 smokeParticles, Vector4 dustParticles, int surface)
     {
         TyresView tyres = default;
+        EffectsView effects = default;
         tyres.Presence = 1 << 7;
         for (int wheel = 0; wheel < 4; wheel++)
-            tyres.Emissions[wheel] = new TireEmissionView
-            {
-                RubberSmokeKg = rubberSmokeKg[wheel], SoilDustKg = soilDustKg[wheel], EjectionVelocity = new NVector3(0f, 2f, 0f), Surface = surface
-            };
-        _tireEmissions?.Advance(in tyres);
+        {
+            tyres.Emissions[wheel] = new TireEmissionView { EjectionVelocity = new NVector3(0f, 2f, 0f), Surface = surface };
+            effects.Spawns[wheel].Smoke = (ushort)smokeParticles[wheel];
+            effects.Spawns[wheel].Dust = (ushort)dustParticles[wheel];
+        }
+        _tireEmissions?.Advance(in tyres, in effects);
     }
 
     /// <summary>Verification API: the reset of a new attempt.</summary>

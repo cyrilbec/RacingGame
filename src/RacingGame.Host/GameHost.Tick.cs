@@ -156,6 +156,7 @@ public sealed partial class GameHost
         _dashboardPublisher.Publish(in context, ref view);
         _weatherFxPublisher.Publish(in context, ref view);
         _effectsPublisher.Publish(in context, ref view);
+        _effectsPublisher.CopyTextures(_buffers);
         _cameraDirector.Publish(in context, ref view);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);

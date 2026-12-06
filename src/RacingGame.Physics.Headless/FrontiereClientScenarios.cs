@@ -301,7 +301,7 @@ internal static class FrontiereClientScenarios
     /// Champs ajoutés par le plan 68 (version 11) et pas encore écrits par l'hôte ni lus par le client : chaque prompt retire les siens,
     /// le prompt 09 vérifie que la table est vide et la supprime. Même effet que <see cref="ZeroAllowed"/>, sans contrôle d'exception périmée.
     /// </summary>
-    private static readonly string[] PendingPlan68 = ["Effects.", "Camera.ReplayShot"];
+    private static readonly string[] PendingPlan68 = ["Camera.ReplayShot"];
 
     private static bool IsPendingPlan68(string path) => PendingPlan68.Any(p => path.StartsWith(p, StringComparison.Ordinal));
 
@@ -338,6 +338,11 @@ internal static class FrontiereClientScenarios
     // Champs lus hors du client : chemin depuis le bloc, raison.
     private static readonly Dictionary<string, string> ReadElsewhere = new()
     {
+        ["Tyres.Emissions.RubberSmokeKg"] = "lu par l'hôte (EffectsPublisher, plan 68 prompt 07) : le client lit les nombres de particules de Effects.Spawns", ["Tyres.Emissions.SteamKg"] = "idem",
+        ["Tyres.Emissions.SoilDustKg"] = "idem", ["Tyres.Emissions.SoilDebrisKg"] = "idem",
+        ["SprayCars.Wheels.BowKgPerS"] = "lu par l'hôte (EffectsPublisher) : le client lit Effects.SprayBowSpawns", ["SprayCars.Wheels.JetKgPerS"] = "idem : Effects.SprayJetSpawns",
+        ["Effects.Styles.GrainKg"] = "style de sol publié pour les clients natifs : le client Godot lit les nombres de particules de Effects.Spawns", ["Effects.Styles.Drag"] = "sans emploi dans le client Godot (toujours 0)",
+        ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
         ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
         ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
         ["Weather.AirTemperatureC"] = "température de l'air : le mirage est calculé par l'hôte (WeatherFxPublisher), le client lit WeatherFx.HeatHaze01",
@@ -371,6 +376,9 @@ internal static class FrontiereClientScenarios
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
+        ["Effects.Spawns.Smoke"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie (formule couverte par « équivalence émissions »)",
+        ["Effects.Spawns.Steam"] = "vapeur : surface mouillée très chaude, absente de la session factice", ["Effects.Spawns.Dust"] = "poussière de sol : roues hors du bitume, absente de la session factice",
+        ["Effects.Styles.Drag"] = "sans emploi dans le client Godot : toujours 0", ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
         ["WeatherFx.HeatHaze01"] = "mirage : nul sous la pluie de la session factice (formule couverte par « équivalence météo de présentation »)",
         ["DashScreen.DeltaSeconds"] = "écart de l'écran de bord : demande un tour, plus de 10 s", ["DashScreen.DeltaPresent"] = "idem",

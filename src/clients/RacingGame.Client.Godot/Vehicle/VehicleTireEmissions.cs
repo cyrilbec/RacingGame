@@ -5,37 +5,20 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Draws the tire emissions of each wheel from the published cumulative masses only: the solver decides what is emitted
-/// and where, this class turns the mass difference between two images into particles (<see cref="EmissionParticleBudget"/>).
+/// Draws the tire emissions of each wheel from the particle counts the host publishes (<see cref="EffectsView.Spawns"/>): the host turns
+/// the cumulative masses into whole particles per wheel and type, this class only places and throws them.
 /// Rubber smoke and steam are puffs (water spray: SprayView). Soil (sand, gravel, dirt, grass) is thrown as a veil of fine grains,
 /// dense sheets near the tire, a few clods and a lit dust cloud; grains land on the ground (height field that follows the
-/// car, track layer only) and lift small puffs. On soft soils the wheels dig ruts in <see cref="SoilRutField"/>; grass has
-/// its own debris and damage (VehicleTireEmissions.Grass.cs).
+/// car, track layer only) and lift small puffs. The ruts and the crushed grass are textures of the host (<see cref="GroundFieldTextures"/>);
+/// grass has its own debris (VehicleTireEmissions.Grass.cs).
 /// The colour of a ParticleProcessMaterial overrides the one given to EmitParticle: the soil tint is therefore set on each
 /// wheel's process materials, from the measured track textures (<see cref="SoilPalette"/>).
 /// </summary>
 internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
 {
-    // Mass per particle (kg) of the rubber and water emitters.
-    private const double RubberSmokeParticleKg = 0.00015, SteamParticleKg = 0.002, SoilDustParticleKg = 0.002;
     private const uint EmitFlags = (uint)(GpuParticles3D.EmitFlags.Position | GpuParticles3D.EmitFlags.Velocity | GpuParticles3D.EmitFlags.Color);
     private const uint ClodFlags = EmitFlags | (uint)GpuParticles3D.EmitFlags.RotationScale;
-    private const float TreadHalfWidth = 0.13f, RutHalfWidth = 0.16f, VerificationStep = 1f / 60f;
-
-    /// <summary>How a soil breaks up: debris mass per grain, sheet and clod, clod size, rut depth (m, 0 = no rut) and mass per
-    /// grass shred (0 = none).</summary>
-    private readonly record struct SoilStyle(double GrainKg, double SheetKg, double ClodKg, float ClodScale, float RutDepth,
-        double ShredKg = 0.0);
-
-    private static SoilStyle StyleOf(HostSurfaceKind surface) => surface switch
-    {
-        HostSurfaceKind.Sand => new(0.0012, 0.03, 0.12, 1f, 0.035f),
-        HostSurfaceKind.Gravel => new(0.006, 0.08, 0.03, 2.4f, 0.02f),
-        HostSurfaceKind.Dirt => new(0.0015, 0.04, 0.08, 1.3f, 0.03f),
-        // Grass: few earth crumbs, mud sheets (wet only), turf clods and many blade shreds.
-        HostSurfaceKind.Grass => new(0.008, 0.035, 0.025, 1f, 0f, 0.0012),
-        _ => new(0.004, 0.06, 0.06, 1.6f, 0f)
-    };
+    private const float TreadHalfWidth = 0.13f;
 
     private static bool IsSoil(HostSurfaceKind surface) =>
         surface is HostSurfaceKind.Sand or HostSurfaceKind.Gravel or HostSurfaceKind.Dirt or HostSurfaceKind.Grass;
@@ -45,14 +28,8 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         public Node3D? Hub;
         public GpuParticles3D? Smoke, Steam, Dust, Grains, Sheets, Clods, Impacts, Turf, Shreds;
         public ParticleProcessMaterial? DustProcess, GrainProcess, SheetProcess, ClodProcess, ImpactProcess, TurfProcess, ShredProcess;
-        public readonly EmissionParticleBudget SmokeBudget = new(), SteamBudget = new(), DustBudget = new(),
-            GrainBudget = new(), SheetBudget = new(), ClodBudget = new(), ShredBudget = new();
         public int Surface = -1;
         public bool Muddy;
-        public float GrassSlip;
-        public double LastDebrisKg = double.NaN;
-        public Vector3 LastContact;
-        public bool HasLastContact;
         public int Emitted;
     }
 
@@ -165,29 +142,14 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
     {
         foreach (Wheel wheel in _wheels)
         {
-            wheel.SmokeBudget.Reset();
-            wheel.SteamBudget.Reset();
-            wheel.DustBudget.Reset();
-            wheel.GrainBudget.Reset();
-            wheel.SheetBudget.Reset();
-            wheel.ClodBudget.Reset();
-            wheel.ShredBudget.Reset();
-            wheel.LastDebrisKg = double.NaN;
-            wheel.HasLastContact = false;
-            wheel.GrassSlip = 0f;
             wheel.Emitted = 0;
         }
-        SoilRutField.Instance.Clear();
-        GrassDamageField.Instance.Clear();
     }
 
-    public void Present(in VehiclePresentContext context) => Advance(in context.View.Tyres, context.DeltaSeconds);
+    public void Present(in VehiclePresentContext context) => Advance(in context.View.Tyres, in context.View.Effects);
 
-    /// <summary>One presented frame (verification: a 60 Hz step).</summary>
-    internal void Advance(in TyresView tyres) => Advance(in tyres, VerificationStep);
-
-    /// <summary>One presented frame: emits the difference of the counters since the previous one. Nothing when the host publishes no emissions.</summary>
-    private void Advance(in TyresView tyres, float deltaSeconds)
+    /// <summary>One presented frame: emits the particles the host counted for it. Nothing when the host publishes no emissions.</summary>
+    internal void Advance(in TyresView tyres, in EffectsView effects)
     {
         if ((tyres.Presence & (1 << 7)) == 0) return;
         Vector3 center = Vector3.Zero;
@@ -201,33 +163,17 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         if (hubs == 0) return;
         center /= hubs;
         if (_landing is not null) _landing.GlobalPosition = center + Vector3.Up * 2f;
-        SoilRutField ruts = SoilRutField.Instance;
-        ruts.Recentre(center);
-        GrassDamageField grass = GrassDamageField.Instance;
-        grass.Recentre(center);
         for (int wheel = 0; wheel < _wheels.Length; wheel++)
-            Emit(_wheels[wheel], wheel < 2 ? _frontWheelRadius : _rearWheelRadius, in tyres.Emissions[wheel], deltaSeconds, ruts, grass);
-        ruts.Flush();
-        grass.Flush();
+            Emit(_wheels[wheel], wheel < 2 ? _frontWheelRadius : _rearWheelRadius, in tyres.Emissions[wheel], in effects.Spawns[wheel], in effects.Styles[wheel]);
     }
 
-    private void Emit(Wheel wheel, float wheelRadius, in TireEmissionView emission, float deltaSeconds, SoilRutField ruts, GrassDamageField grass)
+    private void Emit(Wheel wheel, float wheelRadius, in TireEmissionView emission, in EmissionSpawnView spawn, in SoilStyleView style)
     {
         if (wheel.Hub is null) return;
         HostSurfaceKind surface = (HostSurfaceKind)emission.Surface;
-        SoilStyle style = StyleOf(surface);
-        bool grassy = surface == HostSurfaceKind.Grass;
+        bool grassy = style.GrassGrainKg > 0f;
         bool muddy = grassy && WeatherLook.OffRoadWetness > MuddyWetness;
-        // Budgets are always read, contact or not, so a counter never accumulates a hidden difference (a zero particle mass drops it).
-        int smoke = wheel.SmokeBudget.Take(emission.RubberSmokeKg, RubberSmokeParticleKg);
-        int steam = wheel.SteamBudget.Take(emission.SteamKg, SteamParticleKg);
-        int dust = wheel.DustBudget.Take(emission.SoilDustKg, !grassy ? SoilDustParticleKg : muddy ? 0.0 : GrassDustParticleKg);
-        int grains = wheel.GrainBudget.Take(emission.SoilDebrisKg, style.GrainKg, 160);
-        int sheets = wheel.SheetBudget.Take(emission.SoilDebrisKg, grassy && !muddy ? 0.0 : style.SheetKg, 24);
-        int clods = wheel.ClodBudget.Take(emission.SoilDebrisKg, style.ClodKg, 24);
-        int shreds = wheel.ShredBudget.Take(emission.SoilDebrisKg, style.ShredKg, 60);
-        bool digging = IsSoil(surface) && double.IsFinite(wheel.LastDebrisKg) && emission.SoilDebrisKg > wheel.LastDebrisKg;
-        wheel.LastDebrisKg = emission.SoilDebrisKg;
+        int smoke = spawn.Smoke, steam = spawn.Steam, dust = spawn.Dust, grains = spawn.Debris, sheets = spawn.Sheets, clods = spawn.Clods, shreds = spawn.Grass;
 
         Vector3 contact = wheel.Hub.GlobalPosition + Vector3.Down * wheelRadius;
         Vector3 velocity = new(emission.EjectionVelocity.X, emission.EjectionVelocity.Y, emission.EjectionVelocity.Z);
@@ -237,18 +183,6 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         Vector3 backward = wheel.Hub.GlobalBasis.Z with { Y = 0f };
         Vector3 dir = slip > 0.3f ? horizontal / slip : backward.LengthSquared() > 1e-6f ? backward.Normalized() : Vector3.Back;
         Vector3 side = Vector3.Up.Cross(dir).Normalized();
-
-        if (digging && (style.RutDepth > 0f || grassy))
-        {
-            Vector3 from = wheel.HasLastContact && wheel.LastContact.DistanceTo(contact) < 2f ? wheel.LastContact : contact;
-            if (grassy) DamageGrass(grass, wheel, from, contact, slip, deltaSeconds);
-            else
-                ruts.Stamp(from, contact, -dir, RutHalfWidth, style.RutDepth + 0.025f * Math.Clamp(slip / 10f, 0f, 1f),
-                    slip * deltaSeconds * 0.004f, 1f - Math.Clamp(slip / 3f, 0f, 1f));
-            wheel.LastContact = contact;
-            wheel.HasLastContact = true;
-        }
-        else if (!IsSoil(surface)) wheel.HasLastContact = false;
 
         if (smoke + steam + dust + grains + sheets + clods + shreds == 0) return;
         if (IsSoil(surface) && (wheel.Surface != emission.Surface || wheel.Muddy != muddy))
@@ -281,7 +215,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
             Vector3 origin = contact + dir * 0.18f + side * Range(-TreadHalfWidth, TreadHalfWidth) + Vector3.Up * 0.03f;
             Vector3 axis = new Vector3(Range(-1f, 1f), Range(-1f, 1f), Range(-1f, 1f));
             axis = axis.LengthSquared() > 1e-4f ? axis.Normalized() : Vector3.Up;
-            Basis spin = new Basis(axis, Range(0f, Mathf.Tau)).Scaled(Vector3.One * style.ClodScale * Range(0.6f, 2.2f));
+            Basis spin = new Basis(axis, Range(0f, Mathf.Tau)).Scaled(Vector3.One * style.SizeMeters * Range(0.6f, 2.2f));
             (grassy ? wheel.Turf : wheel.Clods)!.EmitParticle(new Transform3D(spin, origin),
                 Throw(dir, speed, 0.3f, 0.8f, 15f, grassy ? 58f : 45f), Colors.White, Colors.White, ClodFlags);
         }
