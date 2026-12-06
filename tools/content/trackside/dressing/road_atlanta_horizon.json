@@ -5,9 +5,9 @@
     "under": [["scrub", 1.0, [1.7, 2.6], 3.0]],
     "treeRange": [12, 320], "treeProb": 0.34, "each": [2, 5], "radius": [1.2, 5.5],
     "fenceProb": 0.12, "fenceBehind": [1.5, 4.0], "fenceLateral": 3.0,
-    "pines": [["slash_pine", 0.5, [22, 28], 6.0], ["laurel_oak", 0.3, [12, 17], 12.0], ["slender_oak", 0.2, [11, 16], 10.0]],
+    "pines": [["loblolly_pine", 0.5, [22, 28], 6.0], ["laurel_oak", 0.3, [12, 17], 12.0], ["slender_oak", 0.2, [11, 16], 10.0]],
     "pineTreeRange": [40, 480], "pineProb": 0.45, "pineBehind": [3.0, 10.0], "pineMaxNeighbours": 18, "pineNeighbourRadius": 12,
-    "ring": [["slash_pine", 0.4, [22, 28], 8.0], ["laurel_oak", 0.35, [12, 17], 14.0], ["slender_oak", 0.25, [11, 16], 10.0]],
+    "ring": [["loblolly_pine", 0.4, [22, 28], 8.0], ["laurel_oak", 0.35, [12, 17], 14.0], ["slender_oak", 0.25, [11, 16], 10.0]],
     "ringRange": [600, 1500], "ringSpacing": 22, "ringMass": [0.34, 1.0], "ringStartPercentile": 0.97, "ringRelief": true,
     "maxBushes": 1200, "maxRing": 2500
   }

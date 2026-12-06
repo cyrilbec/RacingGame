@@ -16,7 +16,9 @@ REMAP_SEED = 67
 HEIGHT_LOW, HEIGHT_HIGH = 0.6, 1.25
 # Hauteurs types (m) des essences cibles (contrat-essences.md). `scrub` : hauteur inchangee.
 TYPE_HEIGHT_M = {"live_oak": 14.6, "washingtonia": 17.0, "sabal": 8.7, "canary_palm": 13.0,
-                 "ficus": 14.0, "jacaranda": 12.0, "eucalyptus": 22.0}
+                 "ficus": 14.0, "jacaranda": 12.0, "eucalyptus": 22.0,
+                 "loblolly_pine": 26.0, "laurel_oak": 18.0, "slender_oak": 15.0, "tulip_poplar": 28.0,
+                 "sweetgum": 22.0, "hickory": 24.0, "slash_pine": 24.0}
 KEEP_HEIGHT = {"scrub"}
 
 
