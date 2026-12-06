@@ -32,11 +32,12 @@ Objectif : le client Unreal applique les vues publiées par l'hôte depuis le pl
 
 - Prompt 01 : RacingHud et les écrans gt3 et lapTimer d'Unreal lisent view.hud et view.dash_screen ; StepPage retiré (la page est portée par l'hôte) ; moyennes, usure, fenêtre optimale et aéro des pneus restent côté client Unreal (non publiés).
 - Prompt 02 : RacingCarSurface, RacingCarWaterFilm, ARacingEnvironment et ARacingRain lisent view.surface et view.weather_fx ; règles supprimées (Step, DiscGlow, RacingWeather::Step, dérive des nuages) ; tests Unreal 20/20 ; écarts : forçage DiscTempC sans effet, rain_gain/flow_gain/merge_gain fixés dans le matériau, vent des nuages lu en (X, Z) par l'hôte (à vérifier dans le repère Unreal).
+- Prompt 03 : ARacingTireEmissions et ARacingSpray n'émettent que les nombres publiés (view.effects.spawns, spray_bow_spawns, spray_jet_spawns) ; budgets, masses, styles par surface et forçages de planche supprimés ; herbe, nappes, mottes et styles non lus côté Unreal (plan 71) ; spray_puff_spawn total inutilisé ; tests Unreal 20/20.
 
 ## Prompts
 
 - [Prompt 01 — HUD et écrans de bord sur les vues](prompt-01.md) — Fait — essai en jeu
 - [Prompt 02 — Surface, film d'eau, météo et pluie sur les vues](prompt-02.md) — Fait — dépend de 01 — essai en jeu
-- [Prompt 03 — Émissions et gerbes sur les vues](prompt-03.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 03 — Émissions et gerbes sur les vues](prompt-03.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 04 — Caméras de rejeu, capot et arrière par l'hôte](prompt-04.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 02, 03, 04
