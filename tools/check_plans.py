@@ -268,7 +268,7 @@ def check_file(path, archived, numbers):
 
 def main():
     numbers = {}
-    active_dirs = sorted(p for p in PLANS.iterdir() if p.is_dir() and p.name not in ("archives", "_modele"))
+    active_dirs = sorted(p for p in PLANS.iterdir() if p.is_dir() and p.name not in ("archives", "_modele", "etudes"))
     active_files = sorted(PLANS.glob("[0-9]*.md"))
     for p in active_dirs:
         check_dir(p, archived=False, numbers=numbers)
