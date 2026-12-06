@@ -24,11 +24,12 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : base `main`, inventaire `inventaire.tsv` (585 matériaux), repères du circuit remplis dans le contrat, road frames des 4 circuits générés.
+- Contrôles 01 : check_plans OK, 72 tests trackside OK, aucun échec préexistant.
 
 ## Prompts
 
-- [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — À faire
+- [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable
