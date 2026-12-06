@@ -108,8 +108,9 @@ def scaled_rect(box, scale):
 
 # ---------------------------------------------------------------- familles
 
-def tyre_instances(verts, boxes, tint):
-    """Pile ou grappe de pneus : une grille de cellules, un `tyre` par tranche de TYRE_SLICE de hauteur. None si la forme ne convient pas."""
+def tyre_instances(verts, boxes, tint, max_cell=TYRE_MAX_CELL):
+    """Pile ou grappe de pneus : une grille de cellules, un `tyre` par tranche de TYRE_SLICE de hauteur. None si la forme ne convient pas.
+    `max_cell` : bornes de la cellule (clé `objects.tyreMaxCell` du lot ; défaut TYRE_MAX_CELL)."""
     plan = verts[:, [0, 2]]
     u, v, ur, vr = oriented_box(plan)
     ex, ez = ur[1] - ur[0], vr[1] - vr[0]
@@ -118,7 +119,7 @@ def tyre_instances(verts, boxes, tint):
         return None
     nx, nz = max(1, round(ex / TYRE_CELL)), max(1, round(ez / TYRE_CELL))
     cell_x, cell_z = ex / nx, ez / nz
-    if not (TYRE_MAX_CELL[0] <= cell_x <= TYRE_MAX_CELL[1] and TYRE_MAX_CELL[0] <= cell_z <= TYRE_MAX_CELL[1]):
+    if not (max_cell[0] <= cell_x <= max_cell[1] and max_cell[0] <= cell_z <= max_cell[1]):
         return None
     levels = max(1, round(height / TYRE_SLICE))
     lo, hi = boxes["tyre"]
@@ -223,10 +224,10 @@ def footprint_gap(points, instances):
     return float(best.max())
 
 
-def classify(family, image_material, verts, boxes, tint, road):
+def classify(family, image_material, verts, boxes, tint, road, max_cell=TYRE_MAX_CELL):
     """(actif, instances, points de mesure d'écart) ; instances None : la composante reste d'origine."""
     if family == "tyres":
-        found = tyre_instances(verts, boxes, tint)
+        found = tyre_instances(verts, boxes, tint, max_cell)
         return "tyre", found, verts[:, [0, 2]]
     if family == "fence":
         found = fence_instance(verts, boxes, tint)
@@ -420,6 +421,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
         return None
     boxes = asset_boxes(library_dir)
     road = road_function(frames)
+    max_cell = tuple(lot.get("objects", {}).get("tyreMaxCell", TYRE_MAX_CELL))
 
     def generate(original, edits):
         tints = Tints(stage_dir, library_dir, boxes)
@@ -433,7 +435,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
                 entry["kept"] += 1
                 continue
             tint = tints.tint(image, uv, asset)
-            _, found, points = classify(family, image, verts, boxes, tint, road)
+            _, found, points = classify(family, image, verts, boxes, tint, road, max_cell)
             if not found:
                 entry["kept"] += 1
                 continue

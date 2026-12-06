@@ -64,6 +64,13 @@ class PlaceObjectsTest(unittest.TestCase):
         self.assertEqual(len(found), 4)  # 2 cellules x 2 tranches
         self.assertLess(po.footprint_gap(cluster[:, [0, 2]], found), 0.15)
 
+    def test_wide_cell_needs_max_cell(self):
+        wide = cylinder(0.0, 0.0, 0.44, 0.0, 0.88)  # pile de 0,88 m de diamètre (Road Atlanta)
+        self.assertIsNone(po.tyre_instances(wide, BOXES, TINT))
+        found = po.tyre_instances(wide, BOXES, TINT, (0.30, 0.95))
+        self.assertEqual(len(found), 4)
+        self.assertLess(po.footprint_gap(wide[:, [0, 2]], found), 0.15)
+
     def test_wall_is_not_tyres(self):
         wall = np.array([[0, 0, 0], [50, 0, 0], [50, 1.5, 3], [0, 1.5, 3]], dtype=float)
         self.assertIsNone(po.tyre_instances(wall, BOXES, TINT))
