@@ -221,6 +221,7 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 - Focus : l'activation de l'application (OnApplicationActivationStateChanged) appelle `rg_host_set_focused`.
 - Souris : déplacement, molette et boutons secondaire et milieu, en valeurs brutes, par `rg_host_notify_pointer` ; le sens est décidé par l'hôte.
 - HUD : `ARacingHud` (AHUD sur canvas) redessine celui de Godot à partir de l'image ; le motif d'un refus de rapport y arrive entier (`gear_diagnostic`, 128 octets).
+- Vues publiées par l'hôte (plan 70) : HUD, écrans de bord, surface, film d'eau, météo, émissions, gerbes, caméras de rejeu, capot et arrière. Le client applique ces champs sans les recalculer ; une donnée manquante s'ajoute au contrat, pas au client.
 - Adversaires et dégâts : redessinés par le client (`ARacingOpponentPawn` d'après `rg_frame_view.opponents`, `URacingCarDamage` d'après le bloc de dégâts du joueur) ; les dégâts des adversaires ne sont pas publiés.
 - Pause : décidée par l'hôte. Le client affiche le bandeau d'après `pause_state` et `resume_countdown` de l'image et quitte sur `RG_EVENT_QUIT_REQUESTED`. Les réglages passent par le launcher.
 - Affichage : `rg_host_display_mode` et `rg_host_render_quality` pilotent UGameUserSettings (plein écran fenêtré, jamais exclusif ; échelle de qualité).
