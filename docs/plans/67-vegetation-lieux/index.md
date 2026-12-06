@@ -23,12 +23,13 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 
 ## Acquis
 
+- Prompt 01 : références Commons (CC) dans RacingGame-ressources/references/arbres/{canary_palm,ficus,jacaranda,eucalyptus} avec SOURCES.md ; 10 à 13 photos par essence, certaines hors Californie (indiquées dans SOURCES.md).
 - Prompt 11 : `check_flore.py` accepte `--root <racine>` en plus de `--stage <id>` ; `remap_species.py` expose `remap_trees(trees, rules, seed)` (seed 67) avec les hauteurs types et l'idempotence attendues.
 
 ## Prompts
 
 - [Prompt 16 — Registre des rangs](prompt-16.md) — À faire — vague 1, parallélisable
-- [Prompt 01 — Photos de référence, Californie](prompt-01.md) — À faire — vague 1, parallélisable
+- [Prompt 01 — Photos de référence, Californie](prompt-01.md) — Fait — vague 1, parallélisable
 - [Prompt 02 — Photos de référence, Géorgie](prompt-02.md) — À faire — vague 1, parallélisable
 - [Prompt 11 — Tests de la flore et du remplacement](prompt-11.md) — Fait — vague 1, parallélisable
 - [Prompt 12 — Outils : contrôle de la flore et remplacement](prompt-12.md) — À faire — dépend de 11, 16 — vague 2, parallélisable
