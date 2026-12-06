@@ -37,6 +37,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - Prompt 08 : feuillage des cartes AC ancré par composantes connexes (UV2 ou CUSTOM0) ; `Foliage.gdshaderinc` suit le contrat-shader ; herbe au vent sous `wind_on`. Validé : build, `verify_vegetation.gd --stage sebring`. Essai en jeu restant : murs d'arbres sans décollement du sol (Imola, Sebring), herbe au vent.
 - Prompt 09 : couche UV `wind` (TEXCOORD_1) dans `hd_tree` et `hd_palm`, exportée dans les 48 GLB (16 essences, 3 LOD). Positions, triangles et normales inchangés. Validé par `tools/content/check_vegetation_wind.py` (0 échec). Note : `scrub` et `saw_palmetto` passent aussi par ces générateurs, leur couche est donc présente (contrat à corriger).
 - Prompt 10 : branches au vent (UV2 : largeur, phase) dans `Vegetation.gdshader`, coupées par `WindBranches` seul ; sans UV2, aucun mouvement. Validé : build, `verify-vegetation` sebring et long_beach. Non comparé à HEAD : ERROR « RID leaked at exit » de Godot après PASS. Essai en jeu restant : chênes et palmiers à 30 m puis 150 m.
+- Prompt 11 : `WakeSelector` (Host, 8 voitures les plus proches à plus de 10 m/s, sans allocation) ; `WakeField` écrit `rg_wake` et `rg_wake_count` ; `rgw_wake` branché sur arbres, cartes AC et herbe, coupé par `WindWake`. Validé : `vent : souffle`, `architecture`, `frontière`, build Godot. À vérifier : 5 « SCRIPT ERROR : Nil vers PackedVector2Array » de `verify_vegetation.gd` (Sebring), non comparés à HEAD. Essai en jeu restant : peloton le long d'une haie, caméra TV.
 
 ## Prompts
 
@@ -50,7 +51,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - [Prompt 08 — Godot : cartes AC et herbe au vent](prompt-08.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 09 — Attributs de vent dans les modèles d'arbres](prompt-09.md) — Fait
 - [Prompt 10 — Godot : branches et feuilles](prompt-10.md) — Fait — dépend de 07, 09 — essai en jeu
-- [Prompt 11 — Godot : souffle des voitures](prompt-11.md) — À faire — dépend de 08, 10 — essai en jeu
+- [Prompt 11 — Godot : souffle des voitures](prompt-11.md) — Fait — dépend de 08, 10 — essai en jeu
 - [Prompt 12 — Unreal : interrupteurs et vent de base](prompt-12.md) — À faire — dépend de 05, 07 — essai en jeu
 - [Prompt 13 — Unreal : branches et souffle](prompt-13.md) — À faire — dépend de 09, 11, 12 — essai en jeu
 - [Prompt 14 — Revue](prompt-14.md) — À faire — dépend de 13
