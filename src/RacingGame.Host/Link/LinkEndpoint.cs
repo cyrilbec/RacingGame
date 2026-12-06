@@ -16,7 +16,7 @@ internal abstract class LinkEndpoint : IDisposable
     private readonly Action<HostLogLevel, string>? _log;
     private readonly ConcurrentQueue<ILinkMessage> _incoming = new();
     private readonly Queue<ILinkMessage> _ready = new();
-    private readonly object _writeLock = new();
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
     private readonly CancellationTokenSource _cancel = new();
     private Task _reader = Task.CompletedTask;
     private volatile bool _connected;
@@ -94,7 +94,9 @@ internal abstract class LinkEndpoint : IDisposable
         byte[] bytes = Utf8.GetBytes(LinkProtocol.Serialize(message) + "\n");
         try
         {
-            lock (_writeLock) _stream.Write(bytes, 0, bytes.Length);
+            _writeGate.Wait();
+            try { _stream.Write(bytes, 0, bytes.Length); }
+            finally { _writeGate.Release(); }
         }
         catch (Exception)
         {
