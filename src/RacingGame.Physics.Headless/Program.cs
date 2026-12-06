@@ -399,6 +399,7 @@ Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, 
 Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
 Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
 Run("vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)", WindScenarios.VerifyModel);
+Run("vent : physique (empreinte sans vent, traînée relative, dérive Storm, adversaire, ActsOnCar, rejeu au bit, clés absentes, 0 allocation)", () => WindScenarios.VerifyPhysics(porscheConfigPath));
 Run("frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)", FrontiereMeteoScenarios.VerifyPublished);
 Run("frontière : équivalence caméra et rejeu (vues, siège, regard arrière, caméra libre en orbite et en vol, statut du rejeu)", FrontiereCameraScenarios.Verify);
 Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)", () => FrontiereEntreesScenarios.Verify());

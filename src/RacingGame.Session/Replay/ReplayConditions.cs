@@ -7,13 +7,13 @@ namespace RacingGame.Session.Replay;
 
 /// <summary>Conditions d'une session enregistrées dans l'en-tête : météo, état initial de l'eau et composé de pneus.</summary>
 /// <param name="TireCompound">Nom du composé ; null = celui par défaut du véhicule.</param>
-public readonly record struct ReplayConditions(WeatherTimeline Weather, InitialTrackWater InitialWater, string? TireCompound)
+public readonly record struct ReplayConditions(WeatherTimeline Weather, InitialTrackWater InitialWater, string? TireCompound, WindSettings? Wind = null)
 {
     /// <summary>Un rejeu sans ces champs : météo sèche, piste sèche, composé par défaut.</summary>
     public static ReplayConditions Dry { get; } = new(WeatherTimeline.Dry, InitialTrackWater.FromWeather, null);
 
     public bool IsDefault => Weather.IsDry && Weather.Keys.Count == 1 && InitialWater == InitialTrackWater.FromWeather && TireCompound is null
-        && Weather.Keys[0] == WeatherTimeline.Dry.Keys[0] && Weather.TimeScale == 1;
+        && Weather.Keys[0] == WeatherTimeline.Dry.Keys[0] && Weather.TimeScale == 1 && Wind is null;
 
     public static ReplayConditions Of(StageSetup stage) => new(stage.Weather, stage.InitialWater, stage.TireCompound);
 }
@@ -29,6 +29,10 @@ public static class ReplayConditionsCodec
     public const string KeyPrefix = "weather.key.";
     public const string WaterKey = "water.initial";
     public const string CompoundKey = "tire.compound";
+    public const string WindModeKey = "wind.mode";
+    public const string WindAzimuthKey = "wind.azimuth";
+    public const string WindSeedKey = "wind.seed";
+    public const string WindCarKey = "wind.car";
     private const int MaxKeys = 200;
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -42,7 +46,7 @@ public static class ReplayConditionsCodec
             throw new ArgumentException($"Plus de {MaxKeys} clés météo ne tiennent pas dans l'en-tête d'un replay.", nameof(conditions));
         SortedDictionary<string, string> parameters = new(StringComparer.Ordinal);
         foreach (var parameter in header.DriverParameters)
-            if (!parameter.Key.StartsWith(KeyPrefix, StringComparison.Ordinal) && parameter.Key is not (ScaleKey or WaterKey or CompoundKey))
+            if (!parameter.Key.StartsWith(KeyPrefix, StringComparison.Ordinal) && parameter.Key is not (ScaleKey or WaterKey or CompoundKey or WindModeKey or WindAzimuthKey or WindSeedKey or WindCarKey))
                 parameters.Add(parameter.Key, parameter.Value);
         parameters[ScaleKey] = conditions.Weather.TimeScale.ToString("R", Invariant);
         for (int i = 0; i < conditions.Weather.Keys.Count; i++)
@@ -54,6 +58,13 @@ public static class ReplayConditionsCodec
         }
         parameters[WaterKey] = conditions.InitialWater.ToString();
         if (conditions.TireCompound is { } compound) parameters[CompoundKey] = compound;
+        if (conditions.Wind is { } wind)
+        {
+            parameters[WindModeKey] = wind.Mode.ToString();
+            parameters[WindAzimuthKey] = wind.AzimuthDegrees.ToString("R", Invariant);
+            parameters[WindSeedKey] = wind.Seed.ToString(Invariant);
+            parameters[WindCarKey] = wind.ActsOnCar ? "1" : "0";
+        }
         return header with { DriverParameters = parameters };
     }
 
@@ -71,7 +82,8 @@ public static class ReplayConditionsCodec
                 throw new InvalidDataException($"Replay incohérent : état initial de la piste « {waterText} » inconnu.");
         }
         string? compound = p.TryGetValue(CompoundKey, out string? name) && name.Length > 0 ? name : null;
-        if (keyNames.Count == 0) return new(WeatherTimeline.Dry, water, compound);
+        WindSettings? windSettings = ReadWind(p);
+        if (keyNames.Count == 0) return new(WeatherTimeline.Dry, water, compound, windSettings);
 
         double scale = 1;
         if (p.TryGetValue(ScaleKey, out string? scaleText) &&
@@ -88,8 +100,19 @@ public static class ReplayConditionsCodec
                 throw new InvalidDataException($"Replay incohérent : clé météo « {keyName} » illisible.");
             keys.Add(new WeatherKey(t, intensity, clouds, air));
         }
-        try { return new(new WeatherTimeline(keys, scale), water, compound); }
+        try { return new(new WeatherTimeline(keys, scale), water, compound, windSettings); }
         catch (ArgumentException ex) { throw new InvalidDataException("Replay incohérent : chronologie météo invalide (" + ex.Message + ").", ex); }
+    }
+
+    private static WindSettings? ReadWind(IReadOnlyDictionary<string, string> p)
+    {
+        if (!p.TryGetValue(WindModeKey, out string? modeText)) return null;
+        if (!Enum.TryParse(modeText, false, out WindMode mode) || !Enum.IsDefined(mode)
+            || !p.TryGetValue(WindAzimuthKey, out string? azimuthText) || !float.TryParse(azimuthText, NumberStyles.Float, Invariant, out float azimuth) || !float.IsFinite(azimuth)
+            || !p.TryGetValue(WindSeedKey, out string? seedText) || !uint.TryParse(seedText, NumberStyles.None, Invariant, out uint seed)
+            || !p.TryGetValue(WindCarKey, out string? carText) || carText is not ("0" or "1"))
+            throw new InvalidDataException("Replay incohérent : paramètres de vent illisibles.");
+        return new WindSettings(mode, azimuth, seed, carText == "1");
     }
 
     /// <summary>Composé demandé, validé contre le véhicule ; null reste « celui par défaut ».</summary>

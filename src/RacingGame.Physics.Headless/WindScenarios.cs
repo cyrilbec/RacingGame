@@ -4,7 +4,7 @@ using RacingGame.Physics.Weather;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>Modèle de vent : moyennes du contrat, direction, bornes des rafales, calme, reproductibilité au bit, 0 allocation.</summary>
-internal static class WindScenarios
+internal static partial class WindScenarios
 {
     public static void VerifyModel()
     {
