@@ -1,0 +1,11 @@
+# Prompt 07 — Godot lit les rôles de la description (lots 03 et 04)
+
+Modèle : Sonnet, thinking low
+
+Contrats à lire : [contrat-description.md](contrat-description.md), [contrat-inventaire.md](contrat-inventaire.md) (lots 03 et 04).
+
+- Objectif : le client Godot applique les rôles publiés (`view.StageScene.Roles`, passés par `StageCatalog.LoadVisual`) au lieu de relire `materials_look.json` : un test d'appartenance (`HashSet<string>.Contains` sur `ResourceName` ou `Node.Name`) remplace chaque `Regex.IsMatch`. Les conditions de rendu (matériau opaque, déjà converti, qualité atteinte, drapeau animable) restent telles quelles. Les fonctions de lecture devenues inutiles sont supprimées (`ReadOpaque`, `ReadRoad`, `ReadHiddenNodes`, `ReadFlagNodes`, `ReadStreaks`, `ReadFullDetail`, `ReadWalls` pour les noms, `ReadWater` pour les noms, regex de `ApplySoilLook`, `ApplyMatte`, `underpassCasters`).
+- Fichiers de départ : `src/clients/RacingGame.Client.Godot/Track/StageCatalog.cs` (`LoadVisual` ~20-50 : signatures `Apply*` à étendre), `Track/StageMaterials.Families.cs` (`ApplyHiddenNodes` ~28, `ApplyFlags` ~47, `ApplyOpaque` ~70, `ApplyFamilies` ~110-150), `StageMaterials.Detail.cs` (~22-50), `StageMaterials.Walls.cs`, `StageMaterials.Water.cs` (~31-60), `StageMaterials.Road.cs` (~55-70), `StageMaterials.Grass.cs` (~139-190), `SurfaceFamilies.cs` (~44-170), `Assembly/WorldEnvironmentBuilder.cs` (~134-175, `AddUnderpasses`).
+- Valeurs numériques (`grass.*`, `walls` réglages, `soil.overrides`, `roadLook`…) : laisser telles quelles, c'est le prompt 08. Aucun test Godot : build du client seulement. Ne pas toucher à `FrontiereMateriauxScenarios.cs` ni aux scénarios.
+- Scénarios d'itération : `RG_ONLY=Godot ne lit pas materials_look|client factice|frontière|architecture` (A reste rouge : il liste ce que 08 supprime) ; build `dotnet build src/clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj -c Debug --nologo -v q`.
+- Critère de sortie : plus aucune expression de nom lue dans un fichier de contenu par Godot ; build vert ; A ne liste plus les lectures de rôles. Essai en jeu à lister : Godot, Road Atlanta (sol de terre, arbres masqués), Long Beach (eau), Sebring (drapeaux, traînées).
