@@ -21,7 +21,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Ordre : 68 et 69 en parallèle, 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74 et 75 après 73 ; 76 après 71 et 73 (idéalement 74 et 75) ; 77 après 71, 73, 74, 75 et 76 ; 72 en dernier (il contrôle aussi le contrat et le client de référence).
 - Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; les plans 70, 72, 73, 75 et 77 n'en changent pas ; le plan 76 prend la suivante libre (v17 attendue) une seule fois. Le plan 77 n'en réserve aucune.
 - « Branche de campagne » : la branche d'intégration où les plans de la campagne s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version se vérifie sur elle.
-- Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot, launcher Avalonia (reste sur `Host`).
+- Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot, launcher : passé au contrat après la recette.
 - Les mentions « essai en jeu » se listent dans `artifacts/campagne/<campagne>/essai-final.md` (dossier hors Git du dépôt principal) ; on ne les attend jamais.
 
 ## Contrats figés

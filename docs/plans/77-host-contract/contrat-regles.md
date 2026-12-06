@@ -28,7 +28,7 @@ Lu par tous les prompts. Un prompt peut ajouter une règle par décision écrite
 | `RacingGame.Composition` (racine Godot) | Contract, Host |
 | `RacingGame.Composition.Native` (racine NativeAOT) | Contract, Host, Host.Native |
 | `RacingGame.Host` | Contract et projets actuels du cœur |
-| `RacingGame.Launcher` | Host (gelé, hors périmètre) |
+| `RacingGame.Launcher` | Host.Contract seul (interfaces `ILauncherServices`, `ILauncherUserData`, `IHostControls`, `ILauncherSession` ; `Composition` chargée par nom, tâche MSBuild vue par `Graph`) |
 | `RacingGame.Physics.Headless` | tous |
 
 Dans le csproj d'un client, du client factice ou de l'adaptateur, sont interdits : `Compile Include` ou `Link` hors du dossier du projet, `Reference`, `HintPath`, `Import` hors de `Directory.Build.props`, `InternalsVisibleTo` depuis Contract ou Host vers eux. `Directory.Build.props` n'ajoute aucune référence.

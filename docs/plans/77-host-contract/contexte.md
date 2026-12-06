@@ -19,7 +19,7 @@ Règle de l'utilisateur, gravée : Godot et Unreal passent par la même interfac
 - Symptôme : la frontière client est une convention vérifiée par des scénarios ; un client peut compiler contre `Physics` ou `Session` tant qu'un jeton échappe aux regex. Mesuré : le client Godot référence 142 des 244 types publics de `RacingGame.Host`, dont une vingtaine de classes de logique (dynamiques de présentation, `SceneRules`, `HostSettings` statique) ; l'adaptateur natif en référence 37.
 - Réussi si : les csproj du client Godot, du client factice et de l'adaptateur natif ne référencent que le contrat, y compris par fermeture ; le contrat ne référence que la BCL et ne contient que données et interfaces ; chaque interface a une seule implémentation dans l'hôte ; ABI C, `FrameView` et empreintes inchangés ; 0 octet par `Tick`. Essai en jeu : Godot et Unreal comme avant.
 - Priorité : impossibilité de compiler l'entorse, puis comportement identique, puis coût CPU, puis durée.
-- Hors périmètre : launcher Avalonia (reste sur `Host`, gelé par un scénario), audio FMOD, volant, rendu, toute version d'API.
+- Hors périmètre : audio FMOD, volant, rendu, toute version d'API.
 
 ## Options étudiées
 
@@ -35,17 +35,17 @@ Règle de l'utilisateur, gravée : Godot et Unreal passent par la même interfac
 - Le contrat devient un miroir de 244 types : l'inventaire classe chaque type (donnée, interface, reste dans l'hôte) ; une classe de logique appelée par Godot devient un service de présentation derrière une interface, ou une donnée publiée par la vue.
 - Une fuite transitive (un champ de vue typé par un type de Physics) : scénario par réflexion sur les références compilées du contrat, et sur la fermeture des csproj.
 - Identité de type sous Godot (contexte de chargement distinct pour le contrat et la racine de composition) : impossible à essayer sans Godot ; scénario par contexte de chargement collectible dans le harnais, puis « Essai final ».
-- DLL native : les 31 exports doivent rester exportés depuis une bibliothèque référencée, et l'initialiseur de module de la racine doit s'exécuter ; prompt 14 le prouve par publication et fumée Python avant tout reste.
+- DLL native : les 34 exports doivent rester exportés depuis une bibliothèque référencée, et l'initialiseur de module de la racine doit s'exécuter ; prompt 14 le prouve par publication et fumée Python avant tout reste.
 - Coût : appels d'interface une fois par image, jamais par élément ; 0 octet par `Tick` contre un client qui ne connaît que le contrat ; banc en fin de plan.
 - Régression d'ABI par déplacement de type : « host : frameview » et « natif : en-tête » restent verts à chaque prompt.
 
 ## Faits établis (6 décembre 2026)
 
 - Base : `campagne/clients-68-72` (HEAD 689d13da au moment de l'écriture). Plans 73 à 76 écrits sur des branches séparées, non intégrés.
-- `RacingGame.Client.Godot.csproj` : `ProjectReference` vers Host seul ; `RacingGame.Host.Native.csproj` : Host seul (`PublishAot`, `NativeLib` Shared, `InternalsVisibleTo` Headless) ; `RacingGame.Launcher` : Host seul ; `RacingGame.Physics.Headless` référence tout.
+- `RacingGame.Client.Godot.csproj` : `ProjectReference` vers Host seul ; `RacingGame.Host.Native.csproj` : Host seul (`PublishAot`, `NativeLib` Shared, `InternalsVisibleTo` Headless) ; `RacingGame.Launcher` : Host seul à l'origine, ramené au contrat après la recette ; `RacingGame.Physics.Headless` référence tout.
 - `GameHost.Tick(double, ref FrameView)` (`GameHost.Tick.cs` ~70) ; `HostBuffers`, `HostCommands`, `HostEvents` sont des classes scellées de l'hôte ; `GameHost.Create(HostOptions)` est appelé par `RacingGameRoot` (~110) et `NativeHost.Create` (~45) : les deux composent.
 - `HostBuffers.DescribeFfbStatus` référence `RacingGame.Controls` et `RacingGame.ForceFeedback` ; `FrameView.cs` importe `RacingGame.Physics.Contracts` : fuites à mesurer au prompt 01.
-- `tools/native/publish-host.ps1` publie `src/RacingGame.Host.Native` vers `artifacts/native/bin/RacingGame.Host.Native.dll` et contrôle 31 exports ; Unreal et plan 76 consomment ce nom et ce chemin.
+- `tools/native/publish-host.ps1` publie `src/RacingGame.Host.Native` vers `artifacts/native/bin/RacingGame.Host.Native.dll` et contrôle 34 exports ; Unreal et plan 76 consomment ce nom et ce chemin.
 - `ArchitectureScenarios.Graph` (~15) liste les références autorisées par projet ; « frontière : références du client » compare le csproj Godot à `ExpectedReferences`.
 
 ## Décisions
@@ -56,11 +56,11 @@ Règle de l'utilisateur, gravée : Godot et Unreal passent par la même interfac
 - Mécanisme de remise à Godot : le projet de jeu Godot est l'assembly chargé par le moteur et ne peut référencer l'hôte ; il charge `RacingGame.Composition.dll` par nom au démarrage, dans le même contexte de chargement que le contrat, et y cherche l'implémentation de `IHostFactory`. Alternative écartée : faire du projet Godot la racine (il référencerait l'hôte). Le chargeur est du câblage du client (une quinzaine de lignes), pas une règle.
 - Adaptateur natif : exports `rg_*` et blocs de marshalling dans `RacingGame.Host.Native` (contrat seul) ; `RacingGame.Composition.Native` (hôte + adaptateur + contrat) installe la fabrique par un initialiseur de module ; la DLL garde son nom et son chemin (copie renommée par `publish-host.ps1`). Aucun export nouveau.
 - Exceptions : une entrée de `ReadElsewhere` ou `ZeroAllowed` doit commencer par `[plan NN-slug]` d'un plan existant ; sinon le scénario échoue.
-- Le launcher est un client de plus mais reste hors périmètre (question ouverte Q1) ; un scénario fige sa référence à `Host`.
+- Le launcher est un client de plus : après la recette il ne référence que le contrat (Q1 close, `ILauncherServices`).
 
 ## Questions ouvertes (pour l'utilisateur, aucune bloquante)
 
-- Q1 : faire passer le launcher par le contrat (réglages, profils, lien) dans un plan suivant ?
+- Q1 (close) : le launcher passe par le contrat (réglages, profils, lien, lancement) depuis la recette.
 - Q2 : si le chargement par nom échoue sous Godot à l'essai final, autre mécanisme à choisir (`[ModuleInitializer]` ou bibliothèque native).
 - Q3 : si un déplacement de type change une disposition de `FrameView` ou de `rg_frame_view.h`, décision avant tout ; aucune version d'API n'est réservée ici (v14 à v16 prises, v17 attendue par le plan 76).
 

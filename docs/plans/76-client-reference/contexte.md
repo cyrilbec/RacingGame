@@ -36,7 +36,7 @@ Les en-têtes sont la seule description du contrat que lit le client : s'ils son
 ## Faits établis (6 décembre 2026)
 
 - Base : `campagne/clients-68-72` ; `RG_API_VERSION` 15 et `FrameView.CurrentVersion` 11 sur cette branche au moment de l'écriture ; v14 (plan 68), v15 (plan 69), v16 (plan 71) sont prises. Les plans 73, 74 et 75 sont écrits sur d'autres branches.
-- 31 exports `rg_*` (`src/RacingGame.Host.Native/Exports.cs`, `Exports.Content.cs`), en-têtes `rg_host.h`, `rg_frame_view.h` (généré par `--write-native-header`), `rg_keys.h`. `rg_frame_view` porte ~35 blocs (voir `rg_frame_view.h`, « rg_frame_view »).
+- 34 exports `rg_*` (`src/RacingGame.Host.Native/Exports.cs`, `Exports.Content.cs`), en-têtes `rg_host.h`, `rg_frame_view.h` (généré par `--write-native-header`), `rg_keys.h`. `rg_frame_view` porte ~35 blocs (voir `rg_frame_view.h`, « rg_frame_view »).
 - `tools/native/bench/rg_bench.cpp` est un client C existant (fenêtre, vitesse) : il ne lit pas la vue complète.
 - `NativeHostScenarios` appelle les exports en processus, horloge virtuelle (`NativePace`). Un client Python extérieur ne peut pas recevoir cette horloge : le verdict dépend d'un état de la simulation, pas de sa durée (règle « Scénarios et seuils » de `docs/regles-agents.md`).
 - Session choisie par `session_path` (`SessionRequest`, `HostConditions` : météo, adversaires) ou par `vehicle_id` et `stage_id` ; rejeu par `replay_path`, pas fixe par `offline_step`, caméras par `replay_cameras`.
