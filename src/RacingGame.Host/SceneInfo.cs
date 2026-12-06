@@ -49,9 +49,18 @@ public sealed record StageSceneInfo
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }
 }
 
+/// <summary>Nœud de <c>model.tscn</c> (copie de <c>VehicleNode</c>) : transformation locale telle qu'écrite dans le fichier, repère Godot du parent, mètres.</summary>
+public sealed record VehicleNodeInfo(string Path, bool Placed, Vector3 AxisX, Vector3 AxisY, Vector3 AxisZ, Vector3 Origin);
+
 /// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>
 public sealed record VehicleSceneInfo
 {
+    /// <summary>Largeur, hauteur, longueur cibles de <c>model.tscn</c>, mètres ; nul si absentes.</summary>
+    public required Vector3 TargetDimensionsMeters { get; init; }
+    /// <summary>Chemin du groupe de volant sous la racine du modèle ; vide si absent.</summary>
+    public required string SteeringWheelGroupPath { get; init; }
+    /// <summary>Nœuds de <c>model.tscn</c> hors racine, dans l'ordre du fichier.</summary>
+    public required IReadOnlyList<VehicleNodeInfo> Nodes { get; init; }
     public required Vector3 DriverEyeMeters { get; init; }
     public required Vector3 SteeringPivotMeters { get; init; }
     public required IReadOnlyList<string> WheelNodes { get; init; }

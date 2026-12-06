@@ -89,6 +89,14 @@ public sealed class TscnReader
     }
 }
 
+/// <summary>
+/// Nœud de <c>model.tscn</c> sous la racine, par chemin (« DriverEye », « Asset/Body/WiperPivot »). Transformation locale <b>telle qu'écrite
+/// dans le fichier</b> : repère Godot du parent, donc repère glTF du GLB sous « Asset », mètres, sans changement de repère. Les trois axes sont
+/// les images de X, Y, Z (colonnes de <c>Transform3D</c>) ; un nœud à <c>position</c> seule a les axes identité. <c>Placed</c> : une ligne
+/// <c>position</c> ou <c>transform</c> a été lue.
+/// </summary>
+public readonly record struct VehicleNode(string Path, bool Placed, Vector3 AxisX, Vector3 AxisY, Vector3 AxisZ, Vector3 Origin);
+
 /// <summary>Réglages de la peinture (<c>visual.paint</c>).</summary>
 public readonly record struct VehiclePaintLook(float FlakeAmount, Vector3 FlipColor, float FlipAmount, float Clearcoat);
 
@@ -99,6 +107,12 @@ public sealed class VehicleSceneDescription
 
     public required Vector3 DriverEyeMeters { get; init; }
     public required Vector3 SteeringPivotMeters { get; init; }
+    /// <summary>Clé <c>target_dimensions_meters</c> de la racine de <c>model.tscn</c> : largeur, hauteur, longueur (mètres, repère du fichier) ; nul si absente.</summary>
+    public required Vector3 TargetDimensionsMeters { get; init; }
+    /// <summary>Clé <c>steering_wheel_group_path</c> de la racine (chemin sous la racine) ; vide si absente.</summary>
+    public required string SteeringWheelGroupPath { get; init; }
+    /// <summary>Tous les nœuds de <c>model.tscn</c> hors racine, dans l'ordre du fichier.</summary>
+    public required IReadOnlyList<VehicleNode> Nodes { get; init; }
     /// <summary>Noms des quatre nœuds de roue : avant gauche, avant droite, arrière gauche, arrière droite.</summary>
     public required IReadOnlyList<string> WheelNodes { get; init; }
     public required IReadOnlyList<string> Groups { get; init; }
@@ -139,6 +153,11 @@ public sealed class VehicleSceneDescription
 
         return new VehicleSceneDescription
         {
+            TargetDimensionsMeters = RootVector(scene, "target_dimensions_meters"),
+            SteeringWheelGroupPath = RootNodePath(scene, "steering_wheel_group_path"),
+            Nodes = [.. scene.Nodes.Select(n => new VehicleNode(n.Path, n.Placed,
+                new Vector3(n.Local.M11, n.Local.M12, n.Local.M13), new Vector3(n.Local.M21, n.Local.M22, n.Local.M23),
+                new Vector3(n.Local.M31, n.Local.M32, n.Local.M33), n.Local.Translation))],
             DriverEyeMeters = Position("DriverEye"),
             SteeringPivotMeters = Position("SteeringWheel"),
             WheelNodes = WheelNames,
@@ -146,5 +165,27 @@ public sealed class VehicleSceneDescription
             PaintRoles = roles,
             SurfaceSettings = paint,
         };
+    }
+
+    /// <summary>Clé <c>Vector3(x, y, z)</c> de la racine ; nul si absente ou incomplète.</summary>
+    private static Vector3 RootVector(TscnScene scene, string key)
+    {
+        if (!scene.RootAttributes.TryGetValue(key, out string? value)) return Vector3.Zero;
+        int open = value.IndexOf('('), close = value.LastIndexOf(')');
+        if (open < 0 || close <= open) return Vector3.Zero;
+        string[] parts = value[(open + 1)..close].Split(',');
+        return parts.Length == 3 && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float x)
+            && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float y)
+            && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float z)
+            ? new Vector3(x, y, z) : Vector3.Zero;
+    }
+
+    /// <summary>Clé <c>NodePath("chemin")</c> de la racine ; vide si absente.</summary>
+    private static string RootNodePath(TscnScene scene, string key)
+    {
+        if (!scene.RootAttributes.TryGetValue(key, out string? value)) return "";
+        int open = value.IndexOf('"');
+        int close = open < 0 ? -1 : value.IndexOf('"', open + 1);
+        return close < 0 ? "" : value[(open + 1)..close];
     }
 }

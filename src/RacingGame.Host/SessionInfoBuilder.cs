@@ -41,6 +41,8 @@ internal static class SessionInfoBuilder
             VehicleSceneDescription d = VehicleSceneDescription.Describe(store, vehicleId);
             return new VehicleSceneInfo
             {
+                TargetDimensionsMeters = d.TargetDimensionsMeters, SteeringWheelGroupPath = d.SteeringWheelGroupPath,
+                Nodes = [.. d.Nodes.Select(n => new VehicleNodeInfo(n.Path, n.Placed, n.AxisX, n.AxisY, n.AxisZ, n.Origin))],
                 DriverEyeMeters = d.DriverEyeMeters, SteeringPivotMeters = d.SteeringPivotMeters, WheelNodes = [.. d.WheelNodes],
                 Groups = [.. d.Groups], PaintRoles = d.PaintRoles, FlakeAmount = d.SurfaceSettings.FlakeAmount,
                 FlipColor = d.SurfaceSettings.FlipColor, FlipAmount = d.SurfaceSettings.FlipAmount, Clearcoat = d.SurfaceSettings.Clearcoat,

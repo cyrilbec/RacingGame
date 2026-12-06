@@ -24,9 +24,15 @@ internal sealed record TracksideJson(string Asset, float[] Position, float YawRa
 
 internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float Opacity, float[][]? Road);
 
-/// <summary>Racine JSON d'un véhicule.</summary>
+/// <summary>
+/// Racine JSON d'un véhicule. <c>driverEye</c> et <c>steeringPivot</c> : mètres ISO. <c>targetDimensions</c> (largeur, hauteur, longueur) et
+/// <c>nodes</c> : valeurs de <c>model.tscn</c> sans changement de repère (repère Godot du parent, mètres, axes = images de X, Y, Z).
+/// </summary>
 internal sealed record VehicleSceneJson(int Version, float[] DriverEye, float[] SteeringPivot, string[] WheelNodes, string[] Groups,
-    Dictionary<string, string[]> PaintRoles, float FlakeAmount, float[] FlipColor, float FlipAmount, float Clearcoat);
+    Dictionary<string, string[]> PaintRoles, float FlakeAmount, float[] FlipColor, float FlipAmount, float Clearcoat,
+    float[] TargetDimensions, string SteeringWheelGroup, VehicleNodeJson[] Nodes);
+
+internal sealed record VehicleNodeJson(string Path, bool Placed, float[] X, float[] Y, float[] Z, float[] Origin);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, WriteIndented = false)]
 [JsonSerializable(typeof(StageSceneJson))]
@@ -57,5 +63,7 @@ internal static class SceneDescriptionJson
 
     public static byte[] Vehicle(VehicleSceneInfo v) => JsonSerializer.SerializeToUtf8Bytes(new VehicleSceneJson(Version, V(v.DriverEyeMeters),
         V(v.SteeringPivotMeters), [.. v.WheelNodes], [.. v.Groups], v.PaintRoles.ToDictionary(p => p.Key, p => p.Value), v.FlakeAmount,
-        V(v.FlipColor), v.FlipAmount, v.Clearcoat), SceneJsonContext.Default.VehicleSceneJson);
+        V(v.FlipColor), v.FlipAmount, v.Clearcoat, V(v.TargetDimensionsMeters), v.SteeringWheelGroupPath,
+        [.. v.Nodes.Select(n => new VehicleNodeJson(n.Path, n.Placed, V(n.AxisX), V(n.AxisY), V(n.AxisZ), V(n.Origin)))]),
+        SceneJsonContext.Default.VehicleSceneJson);
 }

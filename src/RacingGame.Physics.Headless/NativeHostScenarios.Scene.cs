@@ -112,6 +112,21 @@ internal static unsafe partial class NativeHostScenarios
             Require(roles.EnumerateObject().Count() == vehicle.PaintRoles.Count, "rôles de matériaux");
             foreach ((string role, string[] names) in vehicle.PaintRoles)
                 Require(roles.GetProperty(role).EnumerateArray().Select(e => e.GetString()).SequenceEqual(names), $"rôle {role}");
+            // Ajouts du prompt 07 : dimensions cibles, groupe de volant, nœuds de model.tscn sans changement de repère.
+            RequireVec(r.GetProperty("targetDimensions"), vehicle.TargetDimensionsMeters, "targetDimensions");
+            Require(r.GetProperty("steeringWheelGroup").GetString() == vehicle.SteeringWheelGroupPath, "groupe de volant");
+            JsonElement nodes = r.GetProperty("nodes");
+            Require(nodes.GetArrayLength() == vehicle.Nodes.Count && vehicle.Nodes.Count > 0, "nombre de nœuds");
+            for (int i = 0; i < vehicle.Nodes.Count; i++)
+            {
+                JsonElement n = nodes[i];
+                RacingGame.Frontend.Scene.VehicleNode want = vehicle.Nodes[i];
+                Require(n.GetProperty("path").GetString() == want.Path && n.GetProperty("placed").GetBoolean() == want.Placed, $"nœud {i} {want.Path}");
+                RequireVec(n.GetProperty("x"), want.AxisX, $"nœud {want.Path} x");
+                RequireVec(n.GetProperty("y"), want.AxisY, $"nœud {want.Path} y");
+                RequireVec(n.GetProperty("z"), want.AxisZ, $"nœud {want.Path} z");
+                RequireVec(n.GetProperty("origin"), want.Origin, $"nœud {want.Path} origin");
+            }
             Console.WriteLine($"    véhicule {VehicleId} : {raw.Length} octets, {vehicle.PaintRoles.Count} rôles de matériaux");
         }
 

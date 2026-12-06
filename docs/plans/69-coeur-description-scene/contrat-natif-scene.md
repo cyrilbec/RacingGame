@@ -13,3 +13,21 @@ Lu par les prompts 05 et 07.
 - `rg_vehicle_visual_info` (bloc `VehicleVisualBlock`) gagne `driver_eye[3]` et `steering_pivot[3]` en fin de structure, en mètres et dans le repère Unreal (conversion par `EngineCoordinates`, comme les autres champs du bloc).
 - Scénario : « natif : description de scène » (JSON de Sebring et de la Porsche 992 Cup relus et comparés à `StageSceneDescription` et `VehicleSceneDescription`, libération sans fuite).
 - Python : `tools/unreal/rg_scene.py`, fonctions `describe_stage(stage_id)` et `describe_vehicle(vehicle_id)` ; DLL cherchée dans `artifacts/native/bin` (sortie de `tools/native/publish-host.ps1`). Repli si ctypes échoue dans l'éditeur : `rg_bench --describe-stage <id> <fichier>` et `--describe-vehicle`, même JSON.
+
+## Ajouts du prompt 07 (JSON véhicule étendu)
+
+- Racine véhicule, champs ajoutés (version du JSON inchangée à 1 : ajouts seuls, aucun champ modifié) : `"targetDimensions": [largeur, hauteur, longueur]`, `"steeringWheelGroup": "<chemin>"`, `"nodes": [{ "path", "placed", "x": [x,y,z], "y": [x,y,z], "z": [x,y,z], "origin": [x,y,z] }]`.
+- Repère : `driverEye` et `steeringPivot` restent en mètres ISO. `targetDimensions` et `nodes` sont en mètres **sans changement de repère** : valeurs de `model.tscn`, repère Godot du parent du nœud (repère glTF sous `Asset`), `x`, `y`, `z` = images des axes (colonnes de `Transform3D`), `origin` = position locale. Le client Unreal applique ses propres conversions (ToModel, Axes de RacingCarPawn et RacingCarWipers), qui ne changent pas.
+- `rg_host.h` et `rg_vehicle_visual_info` inchangés (432 octets) ; API C toujours 15 ; en-tête régénéré inchangé. Le JSON n'est lu qu'à la demande (`rg_content_describe_vehicle`).
+- Scénario « natif : description de scène » : compare aussi `targetDimensions`, `steeringWheelGroup` et chaque nœud (bits) à `VehicleSceneDescription`.
+- Lecture côté Unreal (prompt 07) : le C++ ne lit plus aucun .tscn ; il lit ce JSON (à ajouter au chargeur de RacingHostApi, `rg_content_free` après lecture, parseur JSON d'Unreal) et remplit les structures qui remplacent FScene et FXform (axes X, Y, Z, origine, bPlaced). Correspondance :
+
+| RacingTscn | JSON |
+|---|---|
+| FScene::Dimensions (Z = longueur, facteur Dimensions.Z * 100 / AllBox.X) | `targetDimensions` (largeur, hauteur, longueur) |
+| FScene::SteeringWheelGroup | `steeringWheelGroup` |
+| FScene::Nodes[chemin] (FXform : X, Y, Z, O, bPlaced) | `nodes[]` : `path`, `x`, `y`, `z`, `origin`, `placed` ; mêmes chemins (« DriverEye », « Asset/Body/WiperPivot », « …/WiperPivot/Axis ») |
+| Position(Path) (nœud absent ou sans position : nul) | `nodes` où `placed` est vrai |
+| œil `DriverEye` | `driverEye` (ISO) ou le nœud `DriverEye` ; au choix, un seul chemin |
+
+Lecteurs à adapter : RacingCarPawn.cpp (ReadNormalizedScene ~58, BuildCar ~360-410 : facteur, volant, œil, pivots de roue ; AttachSteeringWheel ~439 : axes du pivot `SteeringWheel`), RacingCarWipers.cpp (ReadGeometry ~47 : pivots de roue, marqueurs et enfants `Axis`, moteur cherché par nom de feuille sur tous les nœuds ; Create ~144 : `Marker->Linear(Axis->X)`). Le repère des nœuds est celui du fichier (Godot, parent) : les conversions existantes ne changent pas. Cette lecture se fait une fois par véhicule, pas à l'image. Remplace aussi le chemin `model.tscn` (ModelScenePath) : plus utilisé si le véhicule n'est plus lu par fichier.
