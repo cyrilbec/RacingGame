@@ -1,5 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Frontend.Content;
+using RacingGame.Frontend.Scene;
 using RacingGame.Frontend.Track;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -14,20 +16,64 @@ internal static class SessionInfoBuilder
 {
     public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
         float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, string stageId, StageSetup stage,
-        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions) =>
-        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates),
-            Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions));
+        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions, IContentStore store) =>
+        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates, store),
+            Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions))
+        { StageScene = StageScene(store, stageId) };
 
     /// <summary>Véhicule du joueur ou d'un adversaire : identité, dynamique, pose de départ, zones de dégâts, section visuelle.</summary>
     public static VehicleInfo Vehicle(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
-        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates) =>
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, IContentStore store) =>
         new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
             new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
             DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
             {
                 DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
                 LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay)
-            });
+            })
+        { Scene = VehicleScene(store, definition.Id) };
+
+    /// <summary>Copie en types de l'hôte de la description du cœur ; absente si le contenu est illisible.</summary>
+    private static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId)
+    {
+        try
+        {
+            VehicleSceneDescription d = VehicleSceneDescription.Describe(store, vehicleId);
+            return new VehicleSceneInfo
+            {
+                DriverEyeMeters = d.DriverEyeMeters, SteeringPivotMeters = d.SteeringPivotMeters, WheelNodes = [.. d.WheelNodes],
+                Groups = [.. d.Groups], PaintRoles = d.PaintRoles, FlakeAmount = d.SurfaceSettings.FlakeAmount,
+                FlipColor = d.SurfaceSettings.FlipColor, FlipAmount = d.SurfaceSettings.FlipAmount, Clearcoat = d.SurfaceSettings.Clearcoat,
+            };
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static StageSceneInfo? StageScene(IContentStore store, string stageId)
+    {
+        try
+        {
+            StageSceneDescription d = StageSceneDescription.Describe(store, stageId);
+            return new StageSceneInfo
+            {
+                SurfaceFamilies = d.Families.ToDictionary(pair => pair.Key, pair => (int)pair.Value),
+                Exposure = d.Look.Exposure, SsaoIntensity = d.Look.SsaoIntensity, ContactShadows = d.Look.ContactShadows,
+                ShadowAtlasHaut = d.Look.ShadowAtlasHaut,
+                Underpasses = [.. d.Underpasses.Select(u => new UnderpassInfo(u.Station, u.CenterMeters, u.Forward, u.LengthMeters, u.WidthMeters,
+                    u.CeilingMeters, u.SkewMeters, u.Ambient))],
+                Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
+                Trackside = [.. d.Trackside.Select(t => new TracksideInfo(t.Asset, t.PositionMeters, t.YawRad, t.Scale, t.Cell))],
+                Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity))],
+            };
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
     {

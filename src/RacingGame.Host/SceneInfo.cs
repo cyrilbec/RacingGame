@@ -33,4 +33,10 @@ public sealed record VehicleSceneInfo
     public required Vector3 SteeringPivotMeters { get; init; }
     public required IReadOnlyList<string> WheelNodes { get; init; }
     public required IReadOnlyList<string> Groups { get; init; }
+    /// <summary>Rôle de matériau (paint, carbon, metal, trim...) vers noms exacts des matériaux.</summary>
+    public required IReadOnlyDictionary<string, string[]> PaintRoles { get; init; }
+    public required float FlakeAmount { get; init; }
+    public required Vector3 FlipColor { get; init; }
+    public required float FlipAmount { get; init; }
+    public required float Clearcoat { get; init; }
 }
