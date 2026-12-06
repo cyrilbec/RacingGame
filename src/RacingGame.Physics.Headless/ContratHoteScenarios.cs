@@ -1,0 +1,228 @@
+using RacingGame.Physics.Headless;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+/// <summary>
+/// Plan 77 : le contrat d'hôte (RacingGame.Host.Contract) est le seul assemblage vu des clients et de l'adaptateur natif.
+/// Analyse de fichiers et de réflexion seulement : aucune horloge, aucune durée.
+/// </summary>
+internal static class ContratHoteScenarios
+{
+    private const string ContractName = "RacingGame.Host.Contract";
+
+    // Références de projet attendues (fermeture comprise exclue : voir Closure) par projet, d'après contrat-regles.md.
+    private static readonly (string Project, string Path, string[] Closure)[] Table =
+    [
+        (ContractName, "RacingGame.Host.Contract/RacingGame.Host.Contract.csproj", []),
+        ("RacingGame.Client.Godot", "clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj", [ContractName]),
+        ("RacingGame.Client.Probe", "clients/RacingGame.Client.Probe/RacingGame.Client.Probe.csproj", [ContractName]),
+        ("RacingGame.Host.Native", "RacingGame.Host.Native/RacingGame.Host.Native.csproj", [ContractName]),
+        ("RacingGame.Composition", "RacingGame.Composition/RacingGame.Composition.csproj", [ContractName, "RacingGame.Host"]),
+        ("RacingGame.Composition.Native", "RacingGame.Composition.Native/RacingGame.Composition.Native.csproj", [ContractName, "RacingGame.Host", "RacingGame.Host.Native"]),
+    ];
+
+    private static readonly string[] ClientProjects =
+    [
+        "RacingGame.Client.Godot", "RacingGame.Client.Probe", "RacingGame.Host.Native",
+    ];
+
+    // Conversions de représentation sans règle tolérées dans les types de données du contrat (contrat-inventaire.md).
+    private static readonly HashSet<string> TolerableMethods = new(StringComparer.Ordinal)
+    {
+        "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text",
+    };
+
+    private static readonly Regex ForbiddenToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio|AI)\b");
+    private static readonly Regex PlanTag = new(@"^\[plan (\d+-[a-z0-9-]+)\]");
+
+    public static void VerifyAssembly()
+    {
+        string src = SourceRoot();
+        string csproj = Path.Combine(src, Table[0].Path);
+        Require(File.Exists(csproj), "projet absent : " + Table[0].Path);
+        XDocument project = XDocument.Load(csproj);
+        string[] banned = ["ProjectReference", "PackageReference", "Reference", "Import"];
+        foreach (string name in banned)
+            Require(!project.Descendants(name).Any(), $"le csproj du contrat contient un élément {name}");
+
+        Assembly contract = LoadContract();
+        foreach (AssemblyName referenced in contract.GetReferencedAssemblies())
+        {
+            string n = referenced.Name ?? "";
+            Require(n.StartsWith("System.", StringComparison.Ordinal) || n is "System" or "netstandard" or "mscorlib",
+                $"référence compilée hors BCL : {n}");
+        }
+        List<string> violations = [];
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        foreach (Type type in contract.GetTypes())
+        {
+            if (type.IsDefined(typeof(CompilerGeneratedAttribute), false) || type.Name.StartsWith('<')) continue;
+            bool data = type.IsValueType || type.IsEnum || type.IsInterface || typeof(Delegate).IsAssignableFrom(type) || IsRecordClass(type);
+            bool constants = type.IsAbstract && type.IsSealed
+                && type.GetFields(all).All(f => f.IsLiteral || (f.IsInitOnly && f.IsStatic && f.FieldType.IsValueType))
+                && type.GetMethods(all).All(m => m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false));
+            if (!data && !constants) { violations.Add($"{type.FullName} : classe avec état ou logique"); continue; }
+            if (type.IsInterface || type.IsEnum || typeof(Delegate).IsAssignableFrom(type)) continue;
+            foreach (MethodInfo m in type.GetMethods(all))
+            {
+                if (m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false) || type.IsAbstract && type.IsSealed) continue;
+                if (IsRecordSynthesised(m.Name)) continue;
+                if (!TolerableMethods.Contains($"{type.Name}.{m.Name}")) violations.Add($"{type.FullName}.{m.Name} : méthode hors liste tolérée");
+            }
+        }
+        Require(violations.Count == 0, $"{violations.Count} violation(s) : {string.Join(" ; ", violations.Take(20))}");
+    }
+
+    public static void VerifyReferences()
+    {
+        string src = SourceRoot();
+        Dictionary<string, string> paths = Table.ToDictionary(t => t.Project, t => Path.Combine(src, t.Path));
+        paths["RacingGame.Host"] = Path.Combine(src, "RacingGame.Host", "RacingGame.Host.csproj");
+        paths["RacingGame.Host.Native"] = Path.Combine(src, "RacingGame.Host.Native", "RacingGame.Host.Native.csproj");
+        List<string> failures = [];
+        foreach ((string project, string path, string[] expected) in Table)
+        {
+            string full = paths[project];
+            if (!File.Exists(full)) { failures.Add($"{project} : projet absent"); continue; }
+            string[] closure = Closure(project, paths).Where(p => p != project).Order(StringComparer.Ordinal).ToArray();
+            string[] want = expected.Order(StringComparer.Ordinal).ToArray();
+            // Les références directes de l'adaptateur et des racines sont comparées à la ligne du tableau : elles ne
+            // doivent pas amener un autre projet que ceux de la ligne (la fermeture est celle de leurs dépendances directes).
+            string[] direct = DirectReferences(full).Order(StringComparer.Ordinal).ToArray();
+            if (!direct.All(d => want.Contains(d))) failures.Add($"{project} : références {string.Join(",", direct)}, attendu dans {string.Join(",", want)}");
+            if (project is ContractName && closure.Length > 0) failures.Add($"{project} : références inattendues {string.Join(",", closure)}");
+            if (ClientProjects.Contains(project) && closure.Any(c => !IsAllowedClosure(project, c, want)))
+                failures.Add($"{project} : fermeture {string.Join(",", closure)}");
+            XDocument doc = XDocument.Load(full);
+            foreach (XElement e in doc.Descendants())
+            {
+                string name = e.Name.LocalName;
+                string include = ((string?)e.Attribute("Include") ?? (string?)e.Attribute("Update") ?? "").Replace('\\', '/');
+                if (name == "Reference" || name == "HintPath") failures.Add($"{project} : élément {name}");
+                if (name == "Import" && !include.EndsWith("Directory.Build.props", StringComparison.Ordinal) && e.Attribute("Project") is { } imp
+                    && !imp.Value.EndsWith("Directory.Build.props", StringComparison.Ordinal)) failures.Add($"{project} : Import {imp.Value}");
+                if (name is "Compile" or "Link" && include.StartsWith("..", StringComparison.Ordinal)) failures.Add($"{project} : {name} hors du dossier ({include})");
+            }
+        }
+        foreach (string project in new[] { "RacingGame.Host", ContractName })
+            if (File.Exists(paths[project]))
+                foreach (XElement e in XDocument.Load(paths[project]).Descendants("InternalsVisibleTo"))
+                    if (((string?)e.Attribute("Include") ?? "") is { } to && (to.Contains("Client") || to.Contains("Native") || to.Contains("Composition")))
+                        failures.Add($"{project} : InternalsVisibleTo {to}");
+        Require(failures.Count == 0, string.Join(" ; ", failures));
+    }
+
+    public static void VerifyTokens()
+    {
+        string src = SourceRoot();
+        string[] folders =
+        [
+            "RacingGame.Host.Contract", Path.Combine("clients", "RacingGame.Client.Godot"),
+            Path.Combine("clients", "RacingGame.Client.Probe"), "RacingGame.Host.Native",
+        ];
+        List<string> hits = [];
+        foreach (string folder in folders)
+        {
+            string dir = Path.Combine(src, folder);
+            if (!Directory.Exists(dir)) { hits.Add($"{folder} : dossier absent"); continue; }
+            foreach (string path in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
+            {
+                string n = path.Replace('\\', '/');
+                if (n.Contains("/obj/") || n.Contains("/bin/") || n.Contains("/.godot/") || n.Contains("/vehicles/") || n.Contains("/stages/")) continue;
+                foreach (Match m in ForbiddenToken.Matches(File.ReadAllText(path)))
+                    hits.Add($"{Path.GetRelativePath(src, path).Replace('\\', '/')}|{m.Value}");
+            }
+        }
+        string[] distinct = hits.Distinct().ToArray();
+        Require(distinct.Length == 0, $"{distinct.Length} jeton(s) interdit(s) : {string.Join(", ", distinct.Take(25))}");
+    }
+
+    public static void VerifyInterfaces()
+    {
+        Assembly contract = LoadContract();
+        Assembly host = typeof(RacingGame.Host.GameHost).Assembly;
+        Type[] interfaces = contract.GetTypes().Where(t => t.IsInterface && t.IsPublic).ToArray();
+        Require(interfaces.Length > 0, "aucune interface publique dans le contrat");
+        List<string> failures = [];
+        foreach (Type i in interfaces)
+        {
+            Type[] impls = AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic)
+                .SelectMany(SafeTypes).Where(t => t.IsClass && !t.IsAbstract && i.IsAssignableFrom(t)).ToArray();
+            Type[] inHost = impls.Where(t => t.Assembly == host).ToArray();
+            if (impls.Length != 1 || inHost.Length != 1) failures.Add($"{i.Name} : {impls.Length} implémentation(s) ({string.Join(",", impls.Select(t => t.Assembly.GetName().Name + ":" + t.Name))})");
+            else if (!inHost[0].IsSealed) failures.Add($"{i.Name} : {inHost[0].Name} non sealed");
+        }
+        Require(failures.Count == 0, string.Join(" ; ", failures));
+    }
+
+    public static void VerifyNoException()
+    {
+        string src = SourceRoot();
+        string plans = Path.Combine(Path.GetDirectoryName(src)!, "docs", "plans");
+        HashSet<string> existing = Directory.GetDirectories(plans).Select(Path.GetFileName).Where(n => n is not null && n != "archives").ToHashSet()!;
+        List<string> failures = [];
+        foreach ((string table, IReadOnlyDictionary<string, string> entries) in FrontiereClientScenarios.ExceptionTables())
+            foreach ((string key, string reason) in entries)
+            {
+                Match m = PlanTag.Match(reason);
+                if (!m.Success || !existing.Contains(m.Groups[1].Value)) failures.Add($"{table}[{key}]");
+            }
+        Require(failures.Count == 0, $"{failures.Count} exception(s) sans plan : {string.Join(", ", failures.Take(20))}");
+    }
+
+    private static Assembly LoadContract()
+    {
+        Assembly? found = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == ContractName);
+        if (found is not null) return found;
+        foreach (AssemblyName n in typeof(RacingGame.Host.GameHost).Assembly.GetReferencedAssemblies())
+            if (n.Name == ContractName) return Assembly.Load(n);
+        throw new InvalidOperationException("projet absent : " + ContractName + " (assemblage non référencé par l'hôte)");
+    }
+
+    private static IEnumerable<Type> SafeTypes(Assembly a)
+    {
+        try { return a.GetTypes(); } catch (ReflectionTypeLoadException e) { return e.Types.Where(t => t is not null)!; }
+    }
+
+    private static bool IsRecordClass(Type t) => t.IsClass && t.GetMethod("<Clone>$", BindingFlags.Public | BindingFlags.Instance) is not null;
+
+    private static bool IsRecordSynthesised(string name) =>
+        name is "Equals" or "GetHashCode" or "ToString" or "PrintMembers" or "Deconstruct" or "<Clone>$" or "GetEqualityContract";
+
+    private static bool IsAllowedClosure(string project, string reference, string[] want) =>
+        want.Contains(reference) || reference == ContractName;
+
+    private static string[] DirectReferences(string csproj) =>
+        XDocument.Load(csproj).Descendants("ProjectReference")
+            .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).ToArray();
+
+    private static HashSet<string> Closure(string project, Dictionary<string, string> paths)
+    {
+        HashSet<string> seen = [];
+        Stack<string> todo = new([project]);
+        while (todo.Count > 0)
+        {
+            string p = todo.Pop();
+            if (!seen.Add(p) || !paths.TryGetValue(p, out string? file) || !File.Exists(file)) continue;
+            foreach (string d in DirectReferences(file)) todo.Push(d);
+        }
+        return seen;
+    }
+
+    private static string SourceRoot([CallerFilePath] string source = "")
+    {
+        string beside = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source) ?? "", ".."));
+        if (File.Exists(Path.Combine(beside, "RacingGame.Physics", "RacingGame.Physics.csproj"))) return beside;
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "src", "RacingGame.Physics", "RacingGame.Physics.csproj")))
+                return Path.Combine(dir.FullName, "src");
+        throw new InvalidOperationException("sources introuvables : le contrôle du contrat lit src/");
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

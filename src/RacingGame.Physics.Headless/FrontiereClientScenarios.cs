@@ -335,6 +335,10 @@ internal static class FrontiereClientScenarios
 
     private const string DamageReason = "bloc Damage pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
 
+    /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
+    internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
+        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(ZeroAllowed), ZeroAllowed)];
+
     // Champs lus hors du client : chemin depuis le bloc, raison.
     private static readonly Dictionary<string, string> ReadElsewhere = new()
     {
