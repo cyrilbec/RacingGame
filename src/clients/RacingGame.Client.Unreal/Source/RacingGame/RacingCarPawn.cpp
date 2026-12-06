@@ -818,7 +818,6 @@ void ARacingCarPawn::PresentDashboard(const rg_frame_view& View)
 	TArray<FString> Messages;
 	int32 PageSteps = 0;
 	if (HostSubsystem) HostSubsystem->TakeDashboardEvents(Messages, PageSteps);
-	if (PageSteps != 0) Dashboard->StepPage(PageSteps);
 	if (Messages.Num() > 0) Dashboard->Notify(Messages.Last());
 	// Comme Godot (ShowsInterior) : les écrans ne sont redessinés qu'en vue intérieure.
 	Dashboard->Present(View, View.camera.view_index == 2 && View.camera.free_active == 0);

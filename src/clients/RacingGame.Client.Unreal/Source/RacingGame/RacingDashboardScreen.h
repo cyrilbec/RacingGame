@@ -14,19 +14,25 @@ enum class ERacingSignal : int32
 	ThrottleShape = 23, EngineMap = 24, LapDeltaSeconds = 25, StageState = 26, EngineDamage01 = 27, DamageWarning = 28
 };
 
-/** Données d'une image dessinées par les écrans (DashboardScreenData de Godot), copiées de rg_frame_view. */
+/** Jumelle de DashSlot (FrameView.Presentation.cs) : indices de rg_dashboard_screen_view.slots. */
+enum class EDashSlot : int32
+{
+	Speed = 0, Gear, Rpm, FuelLiters, FuelUsed, LitersPerMinute, WaterTemperature, OilTemperature, BrakeBias, Abs, TractionControl,
+	EngineMap, Limiter, LapTime, BestLap, Delta, Predicted, Pit,
+	FuelPerLap, FuelMass, FuelRange, Throttle, Redline, TimerTime, TimerDelta, StageState, Checkpoints, EngineOff
+};
+
+/** Données d'une image dessinées par les écrans, copiées de rg_frame_view : signaux bruts et écran publié par l'hôte (view.dash_screen). */
 struct FRacingDashData
 {
 	rg_dashboard_view Signals = {};
 	rg_stage_view Stage = {};
-	rg_tyres_view Tyres = {};
+	rg_dashboard_screen_view Screen = {};
 };
 
 /** Constantes du véhicule lues par les mises en page (DashboardScreenLimits de Godot), tirées de rg_vehicle_visual_info. */
 struct FRacingDashLimits
 {
-	float FuelDensityKgPerLiter = 0.f;
-	float PitLimitKph = 0.f;
 };
 
 /**
@@ -71,10 +77,10 @@ public:
 	static TUniquePtr<FRacingDashLayout> CreateChecker();
 
 	void Present(const FRacingDashData& InData, double InClock);
-	void StepPage(int32 Delta);
 	void Notify(const FString& Text, double InClock);
 	void Draw(FRacingDashPainter& Painter);
-	FString CurrentPage() const { return Pages.IsValidIndex(Page) ? Pages[Page] : FString(); }
+	/** Nom de la page courante : l'hôte publie l'indice (view.dash_screen.page), le manifeste donne les noms. */
+	FString CurrentPage() const { return Pages.IsValidIndex(Data.Screen.page) ? Pages[Data.Screen.page] : FString(); }
 
 protected:
 	virtual void DrawLayout(FRacingDashPainter& Painter) = 0;
@@ -86,13 +92,11 @@ protected:
 	float SignalOr0(ERacingSignal Id) const { return Signal(Id).Get(0.f); }
 	bool Active(ERacingSignal Id) const { return SignalOr0(Id) > 0.5f; }
 	bool Blink(float Hertz) const { return static_cast<int64>(Clock * Hertz * 2.0) % 2 == 0; }
-	bool StageRunning() const { return Data.Stage.state == 1; }
-	bool StageFinished() const { return Data.Stage.state == 2; }
-	TOptional<double> StageDelta() const { return (Data.Stage.flags & 1) ? TOptional<double>(Data.Stage.delta_seconds) : TOptional<double>(); }
-	TOptional<double> StageBest() const { return (Data.Stage.flags & 2) ? TOptional<double>(Data.Stage.best_seconds) : TOptional<double>(); }
-	static FString FormatTime(double Seconds);
-	/** Format « +0.00;-0.00;0.00 » de .NET. */
-	static FString FormatSplit(double Seconds);
+	const rg_dash_slot_view& SlotOf(EDashSlot Slot) const { return Data.Screen.slots.items[static_cast<int32>(Slot)]; }
+	bool SlotPresent(EDashSlot Slot) const { return SlotOf(Slot).present != 0; }
+	float SlotValue(EDashSlot Slot) const { return SlotOf(Slot).value; }
+	FString SlotText(EDashSlot Slot) const;
+	FLinearColor SlotColor(EDashSlot Slot) const;
 
 	FRacingDashData Data;
 	FRacingDashLimits Limits;
@@ -102,5 +106,4 @@ protected:
 
 private:
 	TArray<FString> Pages;
-	int32 Page = 0;
 };
