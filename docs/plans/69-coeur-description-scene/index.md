@@ -32,11 +32,12 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 ## Acquis
 
 - Prompt 01 : types vides de Frontend/Scene et de Host (SceneInfo, SessionInfo.StageScene, VehicleInfo.Scene) ; 3 scénarios « frontière : équivalence scène » en échec par NotImplementedException ; Classify renvoie SurfaceFamily?, Hash uint + Unit, HashChunk avec bornes.
+- Prompt 02 : SurfaceFamilyRules, StageLookSettings, Underpass (Max 16), RibbonLayout et VergeMap.Build(ReadOnlySpan<float>, Vector2) implémentés ; SceneJson (internal) lit le JSON via IContentStore (stages/<id>/<fichier>) et convertit en ISO ; VergeMap sans scénario d'équivalence.
 
 ## Prompts
 
 - [Prompt 01 — Types vides et scénarios d'équivalence](prompt-01.md) — Fait
-- [Prompt 02 — Matériaux, aspect, passages couverts, rubans](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Matériaux, aspect, passages couverts, rubans](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Placement : hachage, herbe, végétation, bord de piste](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Description du véhicule et copie dans l'hôte](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Exports de description (API C version 15)](prompt-05.md) — À faire — dépend de 04
