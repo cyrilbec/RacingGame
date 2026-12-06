@@ -26,13 +26,15 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 
 - Prompt 01 : base `main`, inventaire `inventaire.tsv` (585 matériaux), repères du circuit remplis dans le contrat, road frames des 4 circuits générés.
 - Contrôles 01 : check_plans OK, 72 tests trackside OK, aucun échec préexistant.
+- Prompt 04 : `walls` = jointSpacing 3.0, top 1.05 (jersey 1,08 m, blocs 1,0 m), wear 1.0, albedoMax 0.46 (cement_001 et impact_001 ont une texture 4x4 blanche) ; `look.exposure` 0.95 dans le fragment (le 10 ne doit pas l'écraser à la fusion).
+- Prompt 04 : `barr_twall_new_001_diff` et `co_twall_belt_001_diff` sont des murs de pneus : exclus de `walls` ; `top` unique pour tout le jeu de matériaux (lakewall 3,65 m et cement_002 3,04 m inclus).
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 04 — Murs béton et affiches](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, sable et sols](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
