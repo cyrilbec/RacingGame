@@ -339,7 +339,6 @@ internal static class FrontiereClientScenarios
         ["Stage.DeltaSeconds"] = ["Stage.Delta"], ["Stage.BestSeconds"] = ["Stage.Best"],
     };
 
-    private const string DamageReason = "bloc Damage pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
 
     // Champs lus hors du client : chemin depuis le bloc, raison.
     internal static readonly Dictionary<string, string> ReadElsewhere = new()
@@ -360,11 +359,8 @@ internal static class FrontiereClientScenarios
         ["Camera.FreeDistanceMeters"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
         ["Camera.FreePivot"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
         ["Replay.Active"] = "[hôte] CameraDirector.cs : le client sait déjà s'il rejoue ; le client factice le lit",
-        ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
-        ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Tyres.Emissions.WaterSprayKg"] = "le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
         ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
-        ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
     };
 
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
@@ -403,9 +399,9 @@ internal static class FrontiereClientScenarios
         ["GearDiagnostic"] = "aucun rapport refusé : le pilote scripté court-circuite la boîte ; refus provoqué par « frontière : refus de rapport »",
     };
 
-    private readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
+    internal readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
 
-    private static IEnumerable<Leaf> Leaves(Type root)
+    internal static IEnumerable<Leaf> Leaves(Type root)
     {
         foreach (FieldInfo block in root.GetFields(BindingFlags.Public | BindingFlags.Instance))
             foreach (Leaf leaf in Expand(block.FieldType, [block.Name], [Element(block.FieldType)], Offset(root, block.Name), top: true))
@@ -441,7 +437,7 @@ internal static class FrontiereClientScenarios
     /// Lecture d'un champ par le code du client (variables et champs d'une classe partielle comptés sur l'ensemble des fichiers) : le chemin entier depuis le bloc (<c>view.Wheels[i].Hub</c>), ou, depuis un niveau du chemin,
     /// une variable de ce niveau (déclarée avec le type du niveau, ou initialisée par le chemin du niveau) suivie du reste du chemin. Jamais le nom seul.
     /// </summary>
-    private static bool IsRead(string text, Leaf leaf)
+    internal static bool IsRead(string text, Leaf leaf)
     {
         if (Regex.IsMatch(text, Pattern(leaf.Segments))) return true;
         for (int level = 0; level < leaf.Types.Length; level++)
