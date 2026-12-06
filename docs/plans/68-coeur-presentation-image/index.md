@@ -38,6 +38,7 @@ Objectif : l'hôte calcule et publie à chaque image l'état de présentation qu
 - Prompt 04 : HudPublisher transcrit MinimalHud et ReplayController (0 octet par Tick) ; HudView.Stage et Weather en Utf8Text64 (HudView 588 octets, FrameView 21572, version 11) ; HostOptions.ReplayVerdictMessage ; "Hud." retiré de PendingPlan68 ; 4 exceptions ZeroAllowed (Hud.Replay*) et 6 ReadElsewhere (Dynamics.Gear, Tyres.Cells, Weather.Hud*, TireCompound) ajoutées ; températures moyennes, usure, plat, fenêtre optimale et aéro restent côté client.
 - Prompt 05 : DashboardPublisher remplit DashScreen (Page/PageCount, 28 DashSlot, Delta, Wheels) ; Godot ne fait plus que dessiner ; FrameView 21844, version 11 ; page = état de l'hôte (DashboardPageNext/Previous) ; 3 ZeroAllowed (DashScreen.DeltaSeconds, DeltaPresent, Wheels.FlatSpot) et 10 ReadElsewhere ajoutés ; textes limités à 15 octets (libellé « Points de passage » reste client) ; voyants booléens lus encore côté client.
 - Prompt 06 : WeatherFxPublisher transcrit CloudField, HeatHaze01, RainParticles et vitesse de caméra ; Godot applique WeatherFx ; ZeroAllowed WeatherFx.HeatHaze01 et ReadElsewhere Weather.AirTemperatureC ajoutés ; vitesse caméra utilise DeltaSeconds borné à 1/30 s (le client utilisait le delta brut) ; direction de la pluie reste calculée côté client.
+- Prompt 07 : EffectsPublisher transcrit émissions de pneus, herbe écrasée, ornières et gerbes ; Godot lit EffectsView et GroundFieldTextures ; écarts au contrat : GrassDamage RGBA8 512², SoilRuts R8 1024² à 0,04 m, EffectsView 684 octets (Sheets, Clods, SprayBowSpawns, SprayJetSpawns), FrameView 22372, pool fixe de 192 tuiles par champ (la plus ancienne recyclée), pas borné à 1/30 s, filtre des gerbes à 80 m encore côté client ; 9 ReadElsewhere et 6 ZeroAllowed ajoutés ; tamponnage herbe/ornières sans scénario headless.
 
 ## Prompts
 
@@ -47,6 +48,6 @@ Objectif : l'hôte calcule et publie à chaque image l'état de présentation qu
 - [Prompt 04 — HUD et libellés du rejeu](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Écrans de bord](prompt-05.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 06 — Météo de présentation](prompt-06.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 07 — Émissions, gerbes, herbe écrasée et ornières](prompt-07.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 07 — Émissions, gerbes, herbe écrasée et ornières](prompt-07.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 08 — CameraDirector : capot, arrière et caméras de rejeu](prompt-08.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 03, 04, 05, 06, 07, 08
