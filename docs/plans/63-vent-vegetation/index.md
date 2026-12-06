@@ -34,6 +34,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - Prompt 05 : 22 interrupteurs `render.fx.*` (`HostRenderEffect`, actifs par défaut) ; `HostSettings.SetRenderEffect` / `IsRenderEffectEnabled` ; export natif `rg_host_render_effects` (27e) ; API version 13.
 - Prompt 06 : `RenderQualitySettings.Has` lit `HostSettings.RenderEffects` et `--fx-off` ; planchers Bas/Moyen en place ; `FoliageWind` remplacé par les cinq effets de vent. Validé : `verify_stage_materials.gd` Haut et Bas (après import Godot du worktree).
 - Prompt 07 : `WindField` écrit `rg_wind` et `rg_wind_scroll` à chaque image ; tronc, feuilles et imposteurs suivent le contrat-shader ; nuages dérivent dans le sens du vent (repli 45° sans vent) ; tout gardé par `if (wind)`. Validé : `verify_vegetation.gd` (Sebring) ; essai en jeu restant : Orage puis Calme, traînées, scintillement FSR2.
+- Prompt 08 : feuillage des cartes AC ancré par composantes connexes (UV2 ou CUSTOM0) ; `Foliage.gdshaderinc` suit le contrat-shader ; herbe au vent sous `wind_on`. Validé : build, `verify_vegetation.gd --stage sebring`. Essai en jeu restant : murs d'arbres sans décollement du sol (Imola, Sebring), herbe au vent.
 
 ## Prompts
 
@@ -44,7 +45,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - [Prompt 05 — Interrupteurs d'effets : hôte et API native](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Interrupteurs d'effets : client Godot](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Godot : arbres, imposteurs et nuages au vent](prompt-07.md) — Fait — dépend de 04, 06 — essai en jeu
-- [Prompt 08 — Godot : cartes AC et herbe au vent](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 08 — Godot : cartes AC et herbe au vent](prompt-08.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 09 — Attributs de vent dans les modèles d'arbres](prompt-09.md) — À faire
 - [Prompt 10 — Godot : branches et feuilles](prompt-10.md) — À faire — dépend de 07, 09 — essai en jeu
 - [Prompt 11 — Godot : souffle des voitures](prompt-11.md) — À faire — dépend de 08, 10 — essai en jeu
