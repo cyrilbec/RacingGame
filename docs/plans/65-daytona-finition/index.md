@@ -33,11 +33,13 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 07 : `ribbons.json` de Daytona = 99 `patch` + 70 `stain` (graine fixe, matériau stands `road_dayt_concrete_001_diff`, stations 0-700 et 5400-5740) ; `dressing/daytona_patches.json` (ac_ml_2/ac_ml_3, patchEvery 40).
 - Prompt 07 : `roadLook` albedo 0,78/0,72, rugosité 0,88/0,9 ; `multilayer` ac_ml_2/3 detailStrength 1,4. `concrete_001` et `rumbconcrete_001` ne sont pas dans `road_materials.json` : à vérifier en Godot au prompt 12.
 - Prompt 06 : fragment = `hiddenNodes` `^(SKIDS|BBgrass)-` (chaîne unique, à fusionner au prompt 12), `grass` (style 2, tint 0,3), `soil` (3 matériaux), `multilayer` ac_ml_0/1/4 (detailStrength 1,2, rugosité 0,9). `drymud_002` passe en sol sans code (`soil.match`). GRASS_FIELD_01 : 477 402 cartes masquées (-954 k tris). `grass.maxLuma` et `backlight` ne touchent aucun matériau de Daytona : à juger en jeu.
+- Prompt 02 : fragment `p02.lot.json` (objects.tyreMaxCell [0.3,0.95], familles BARR_TWALL_NEW_001_DIFF et CO_TIRE_002_DIFF en `tyres`) à fusionner dans `lots/daytona.json` au prompt 12 : 3824 instances `tyre`, 403 203 triangles retirés (88,6 %), p95 0,000 m.
+- Prompt 02 : sangles `co_twall_belt_001_diff` (~44 k triangles) et 44 rondelles/fragments laissés d'origine, voulu.
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
-- [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
