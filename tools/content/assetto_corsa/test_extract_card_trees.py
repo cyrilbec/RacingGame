@@ -393,6 +393,29 @@ class TestExtractCardTrees(unittest.TestCase):
         self.assertAlmostEqual(data["trees"][2]["x"], -30.0, places=1)
         self.assertAlmostEqual(data["trees"][2]["heightM"], 2.5, places=2)
 
+    def test_late_cards_keep_existing_ranks(self):
+        stage = build_stage(self.tmp / "late")
+        glb = GlbBuilder()
+        glb.image()
+        card = glb.material("card", textured=True)
+        late = glb.material("late", textured=True)
+        asphalt = glb.material("ac_ml_27")
+        glb.mesh(card, *crossed_cards(30.0, -50.0, 0.0, 8.0, 3.0, RECTS["live_oak"]))
+        glb.mesh(card, *crossed_cards(60.0, -50.0, 0.0, 8.0, 3.0, RECTS["live_oak"]))
+        glb.mesh(late, *crossed_cards(-30.0, -50.0, 0.0, 8.0, 3.0, RECTS["live_oak"]))  # avant les autres par la position
+        glb.mesh(asphalt, [(-5, 0, 0), (5, 0, 0), (5, 0, -200), (-5, 0, -200)], [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)])
+        glb.save(stage / "stage.glb")
+        with open(CONFIG, encoding="utf-8") as f:
+            thresholds = json.load(f)["thresholds"]
+        config = {"cards": ["card"], "cardSpecies": {"card": "live_oak"}, "minHeightM": 4.0,
+                  "roadCheck": "ac_ml_27", "thresholds": thresholds}
+        before = self.run_config(stage, config)["trees"]
+        data = self.run_config(stage, dict(config, cards=["card", "late"], cardSpecies={"card": "live_oak", "late": "laurel_oak"},
+                                           lateCards=["late"]))
+        self.assertEqual(data["trees"][:2], before)
+        self.assertEqual([t["species"] for t in data["trees"]], ["live_oak", "live_oak", "laurel_oak"])
+        self.assertAlmostEqual(data["trees"][2]["x"], -30.0, places=1)
+
     def test_clearance_override(self):
         stage = build_stage(self.tmp / "clear")
         with open(CONFIG, encoding="utf-8") as f:

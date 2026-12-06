@@ -5,7 +5,15 @@
     "veg_x_tree_palm_h_leaves_001_diff",
     "veg_nurb_x_tree_oak_c_large_003_diff_packmask",
     "veg_nurb_x_tree_common_a_medium_001_diff_packmask",
-    "veg_nurb_x_tree_common_c_medium_002_diff_packmask"
+    "veg_nurb_x_tree_common_c_medium_002_diff_packmask",
+    "prototype_veg_x_tree_a_001_diff_packmask",
+    "veg_nurb_x_tree_trimmed_a_small_background_001_diff_packmask",
+    "veg_nurb_x_bush_common_b_medium__001_diff_packmask"
+  ],
+  "lateCards": [
+    "prototype_veg_x_tree_a_001_diff_packmask",
+    "veg_nurb_x_tree_trimmed_a_small_background_001_diff_packmask",
+    "veg_nurb_x_bush_common_b_medium__001_diff_packmask"
   ],
   "cardSpecies": {
     "veg_x_tree_palm_b_004_diff": "washingtonia",
@@ -13,8 +21,12 @@
     "veg_x_tree_palm_h_leaves_001_diff": "washingtonia",
     "veg_nurb_x_tree_oak_c_large_003_diff_packmask": "live_oak",
     "veg_nurb_x_tree_common_a_medium_001_diff_packmask": "laurel_oak",
-    "veg_nurb_x_tree_common_c_medium_002_diff_packmask": "laurel_oak"
+    "veg_nurb_x_tree_common_c_medium_002_diff_packmask": "laurel_oak",
+    "prototype_veg_x_tree_a_001_diff_packmask": "laurel_oak",
+    "veg_nurb_x_tree_trimmed_a_small_background_001_diff_packmask": "laurel_oak",
+    "veg_nurb_x_bush_common_b_medium__001_diff_packmask": "scrub"
   },
+  "minHeightByMaterialM": { "veg_nurb_x_bush_common_b_medium__001_diff_packmask": 3.0 },
   "minHeightM": 4.0,
   "roadCheck": "ac_ml_3"
 }
