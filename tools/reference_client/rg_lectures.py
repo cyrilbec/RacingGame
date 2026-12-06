@@ -159,7 +159,7 @@ class Collecteur:
                     if self.appels.get("rg_host_next_event", 0) == 0:
                         mauvais.append("file d'evenements jamais videe")
                     break
-            st = self.stats[b["id"]].get(lec)
+            st = self.stats[b["id"]].get(normaliser_visuel(lec) if b["source"] == "vehicle_visual" else lec)
             if st is None or st.lu == 0:
                 mauvais.append("%s : jamais lu" % lec)
             elif ctrl == "fini" and not st.fini:

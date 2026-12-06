@@ -104,13 +104,29 @@ class Partie:
         self.adversaire = adversaire
         self.h = ctypes.POINTER(b.struct["rg_host"])()
         self.view = b.struct["rg_frame_view"]()
-        self.touches = {b.const["RG_KEY_UP"]}
+        self.touches = set()        # relachees au depart : l'hote n'ecoute une touche qu'apres l'avoir vue relachee
         self.journal = []
+
+    # Conduite scriptee au clavier, selon le temps simule (jamais l'horloge) : (debut s, touches tenues).
+    PLAN_CONDUITE = ((0.4, ("RG_KEY_UP",)), (1.0, ("RG_KEY_UP", "RG_KEY_I")), (1.3, ("RG_KEY_UP",)), (4.0,("RG_KEY_UP", "RG_KEY_LEFT")), (5.5, ("RG_KEY_UP", "RG_KEY_RIGHT")),
+                     (6.5, ("RG_KEY_DOWN", "RG_KEY_SPACE", "RG_KEY_RIGHT")), (8.0, ("RG_KEY_UP",)))
+
+    def piloter(self):
+        """Touches tenues a ce temps simule (rejeu : aucune, les commandes viennent du fichier)."""
+        if self.rejeu_path:
+            return
+        t = self.view.simulated_seconds
+        tenues = ()
+        for debut, noms in self.PLAN_CONDUITE:
+            if t >= debut:
+                tenues = noms
+        self.touches.clear()
+        self.touches.update(self.b.const[n] for n in tenues)
 
     def requete(self, pluie):
         conditions = {"preset": 1 if pluie else 0, "intensity": 1.0, "seed": 1, "timeScale": 1.0,
-                      "initialWater": 2 if pluie else 4, "tireCompound": None,
-                      "wind": {"mode": 1, "azimuthDegrees": 0.0, "seed": 1, "actsOnCar": True}}
+                      "initialWater": 2 if pluie else 4, "tireCompound": "wet" if pluie else None,
+                      "wind": {"mode": 2 if pluie else 1, "azimuthDegrees": 0.0, "seed": 1, "actsOnCar": True}}
         requete = {"version": 1, "vehicleId": VEHICULE, "stageId": SPECIALE, "rubberLevel": 0.0,
                    "opponents": [self.adversaire or VEHICULE] * 3 if pluie else [], "conditions": conditions}
         chemin = os.path.join(self.dossier, "session-request.json")
@@ -222,6 +238,7 @@ def jouer(b, collecteur, partie, secondes, observer=None, hors_ligne=False):
         maintenant = time.perf_counter()
         dt = 1.0 / 60.0 if hors_ligne else max(1e-4, min(0.1, maintenant - dernier))
         dernier = maintenant
+        partie.piloter()
         partie.tick(dt)
         images += 1
         if observer:
@@ -241,8 +258,12 @@ def jouer(b, collecteur, partie, secondes, observer=None, hors_ligne=False):
 # ---------------------------------------------------------------------------------------------------------------
 def observateur(col):
     """Rappel par image : lit la vue (une image sur cinq, et la derniere) ; la lecture ne calcule rien."""
+    initial = {"fait": False}
+
     def appeler(partie, image):
-        if image == 1:
+        # Les premiers ticks peuvent preceder la premiere publication de la simulation : la vue n'est alors pas remplie (version 0).
+        if not initial["fait"] and partie.view.version != 0:
+            initial["fait"] = True
             partie.reglages()
             partie.verifier_versions()
             rg_tampons.lire_repere(partie)
@@ -353,6 +374,7 @@ def main():
                     chemin_rejeu = partie.chemin_rejeu()
             finally:
                 partie.fermer()
+                col.appels.update(b.appeles)      # rg_host_destroy est appele par fermer()
             jouees.append(nom)
             extras["parties_detail"][nom] = {"images": images, "duree_s": round(duree, 1)}
         if "rejeu" in parties:

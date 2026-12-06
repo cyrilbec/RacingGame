@@ -11,7 +11,7 @@ $perimee = -not (Test-Path -LiteralPath $dll)
 if (-not $perimee) {
     $ref = (Get-Item -LiteralPath $dll).LastWriteTimeUtc
     $recent = Get-ChildItem -Path (Join-Path $root 'src') -Recurse -File -Include '*.cs', '*.h' |
-        Where-Object { $_.FullName -notmatch '\(RacingGame\.Physics\.Headless|clients|obj|bin)\' -and $_.LastWriteTimeUtc -gt $ref } |
+        Where-Object { $_.FullName -notmatch '\\(RacingGame\.Physics\.Headless|clients|obj|bin)\\' -and $_.LastWriteTimeUtc -gt $ref } |
         Select-Object -First 1
     $perimee = $null -ne $recent
 }

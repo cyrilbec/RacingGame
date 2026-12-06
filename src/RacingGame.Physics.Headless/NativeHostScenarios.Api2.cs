@@ -263,7 +263,7 @@ internal static unsafe partial class NativeHostScenarios
             RgRoadOverlayInfo wrong = new() { StructSize = 100 };
             Require(roadOverlay(handle, &wrong) == -1, "struct_size 100 : -1 attendu");
             Require(roadOverlay(handle, null) == -1, "out NULL : -1 attendu");
-            Require(copyTexture(handle, 4, null, 0) == -1, "kind 4 : -1 attendu");
+            Require(copyTexture(handle, 7, null, 0) == -1, "kind 7 : -1 attendu");
             fixed (byte* p = waterBytes)
             {
                 Require(copyTexture(handle, 1, p, waterBytes.Length - 1) == -1, "capacité trop petite : -1 attendu");

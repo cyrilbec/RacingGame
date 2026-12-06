@@ -12,7 +12,11 @@
     <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
     <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
-    <!-- Les exports rg_* vivent dans l'adaptateur : l'élagage ne doit pas les retirer. -->
+    <!-- Les exports rg_* vivent dans l'adaptateur : l'élagage ne doit pas les retirer, et NativeAOT ne les exporte hors de
+         l'assembly compilée que si elle est déclarée assembly d'entrées non gérées (option generateunmanagedentrypoints d'ILC). -->
     <TrimmerRootAssembly Include="RacingGame.Host.Native" />
+    <UnmanagedEntryPointsAssembly Include="RacingGame.Host.Native" />
+    <!-- Initialiseur de module de la racine : installe la fabrique de l'hôte au chargement de la DLL ; sans racine, il est élagué. -->
+    <TrimmerRootAssembly Include="RacingGame.Composition.Native" />
   </ItemGroup>
 </Project>
