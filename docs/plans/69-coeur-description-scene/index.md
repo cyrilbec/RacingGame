@@ -36,6 +36,7 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - Prompt 03 : ScatterHash, GrassLayout.Default, VegetationLayout.Read (6606 plantes Sebring), TracksideLayout.Read (57423), StageSceneDescription.Describe ; GlbInfo (internal) lit le JSON des GLB ; TracksideInstance.Cell = (cellX<<16)|(cellZ&0xFFFF), gagne ScaleXyz et Tint ; lodMeters par objet non repris (constantes 30 et 90 m seules).
 - Prompt 04 : TscnReader et VehicleSceneDescription (œil, pivot, rôles de matériaux, peinture) ; SessionInfo.StageScene et VehicleInfo.Scene remplis par SessionInfoBuilder (adversaires compris, null si contenu illisible).
 - Arbitrage prompt 06 : GrassLayout gagne EdgeStart/End/Density, Cover* et CoverProbes ; Host : GrassInfo, StageSceneInfo.Grass, SceneRules (Unit, HashChunk, BuildVergeMap, constantes rubans/bord de piste/bas-côtés, MaxUnderpasses) ; opaque, road, hiddenNodes, flagNodes, familiesMinQuality, streaks, casters, lights, lodMeters restent dans Godot (rendu).
+- Prompt 06 : Godot lit familles, herbe (hachage, carte des bas-côtés), plantes, bord de piste, rubans, passages couverts, look et œil dans SessionInfo ; comparaison à l'ancienne lecture JSON : 0 écart sur Imola et Sebring ; StageSceneDescription suit le visuel de stage.json (Imola avait 0 famille) ; pivot du volant non lu (Godot n'utilise que la rotation du nœud) ; œil non vérifié en jeu.
 
 ## Prompts
 
@@ -44,6 +45,6 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - [Prompt 03 — Placement : hachage, herbe, végétation, bord de piste](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Description du véhicule et copie dans l'hôte](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Exports de description (API C version 15)](prompt-05.md) — À faire — dépend de 04
-- [Prompt 06 — Godot lit la description](prompt-06.md) — À faire — dépend de 04
+- [Prompt 06 — Godot lit la description](prompt-06.md) — Fait — dépend de 04
 - [Prompt 07 — Import Unreal par la DLL, fin de RacingTscn](prompt-07.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 06, 07
