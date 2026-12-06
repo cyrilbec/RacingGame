@@ -44,6 +44,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 10 : aucun ouvrage ne couvre la piste de Daytona (`survey_overpasses.py`, relevé en moins de 5 s) ; tunnel à 47 m de l'axe, `fandeck` à 85-166 m : pas de clés `underpasses`, `lights`, `underpassCasters`. Fragment `p10.materials_look.json` (règle `metal`, `fandeckstairs_002`) à concaténer au prompt 12.
 - Prompt 12 : `trackside.json` 6 266 instances, 494 620 triangles retirés ; dents +486 046 triangles (23 bandes) ; `vegetation.json` +3 349 (sous-bois 539, non 1 200). Fragments fusionnés et supprimés. Échec `architecture` (taille des fichiers : `VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs`, `GrassBlades.cs`, non touchés) annoncé préexistant, à vérifier. À surveiller au 14 : dalles `road_dayt_concrete_001` et `rumbconcrete_001` absentes de `road_materials.json`.
 - Prompt 14 : 19 vues Daytona mesurées à 3440×1440 Haut, toutes ≤ 16,7 ms (maximum tour11 16,1 ms, marge 0,6 ms ; tour04 14,4 ms ; le reste 9,9 à 12,9 ms) : ni ablation ni correction. Revue sans défaut. Échec `architecture` préexistant (fichiers absents du diff). Stations `virage1`, `stands`, `tribunes` à recaler si le cadrage déçoit.
+- Prompt 15 : validations (`dents`, `frontière`, unittest trackside, check_plans) : `architecture` et `check_docs` en échec, tous deux hors plan (voir compte rendu). Essai en jeu validé par l'utilisateur. Suite complète et `verify-quick` non lancés (consigne utilisateur).
 
 ## Prompts
 
@@ -61,4 +62,4 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - [Prompt 13 — Lisières, sous-bois et horizon](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 12 — Intégration de la vague 1](prompt-12.md) — Fait — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
 - [Prompt 14 — Preuves, performance et revue](prompt-14.md) — Fait — dépend de 12
-- [Prompt 15 — Finalisation, essai en jeu et rangement](prompt-15.md) — À faire — dépend de 14 — essai en jeu
+- [Prompt 15 — Finalisation, essai en jeu et rangement](prompt-15.md) — Fait — dépend de 14 — essai en jeu
