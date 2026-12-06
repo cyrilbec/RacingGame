@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text;
+using RacingGame.Frontend;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
@@ -47,8 +48,10 @@ internal sealed class WeatherPublisher
 
     /// <summary>Remplit <paramref name="target"/> ; la position de la voiture (plan de la piste, repère ISO) donne l'état de la piste. Sans allocation.</summary>
     public void Fill(ref WeatherView target, WeatherTimeline? timeline, bool hasWater, WaterSnapshot? snapshot, RoadAlignment? road,
-        float wetnessReferenceMeters, Vector2 carPosition, double simulatedSeconds, string? tireCompound)
+        float wetnessReferenceMeters, Vector2 carPosition, double simulatedSeconds, string? tireCompound,
+        WindSettings? wind = null, EngineCoordinates coordinates = default)
     {
+        FillWind(ref target, timeline, wind, coordinates, simulatedSeconds);
         float rain = _rainOverride >= 0f ? _rainOverride : _weather.Rain;
         target.Rain01 = rain;
         target.RainRateMmPerHour = RainIntensity.ToMillimetersPerHour(rain * 100f);
@@ -61,6 +64,50 @@ internal sealed class WeatherPublisher
         target.HudTrend = timeline is null ? (int)RainTrend.Steady : (int)RainHudStatus.Trend(timeline, simulatedSeconds);
         target.HudWaterLevel = (int)WaterLevel(snapshot, road, wetnessReferenceMeters, carPosition);
         WriteText(tireCompound, target.TireCompound);
+    }
+
+    private WindModel? _windModel;
+    private WindSettings _windSettings;
+    private WeatherTimeline? _windTimeline;
+    private Vector3 _scrollIso;
+    private double _scrollTime, _lastWindTime;
+    private const double ScrollStepSeconds = 0.05;
+    private const int ScrollMaxSteps = 2000;
+
+    /// <summary>Vent publié et défilement des rafales (intégrale en temps simulé, figée en pause). Sans allocation hors création du modèle.</summary>
+    private void FillWind(ref WeatherView target, WeatherTimeline? timeline, WindSettings? wind, EngineCoordinates coordinates, double t)
+    {
+        if (timeline is null || wind is not { } settings || settings.Mode == WindMode.Calm)
+        {
+            target.WindVelocity = default;
+            target.WindMeanMps = 0f;
+            target.WindScrollMeters = default;
+            _windModel = null;
+            return;
+        }
+        if (_windModel is null || !ReferenceEquals(_windTimeline, timeline) || _windSettings != settings)
+        {
+            _windModel = new WindModel(timeline, settings);
+            _windTimeline = timeline;
+            _windSettings = settings;
+            _scrollIso = default;
+            _scrollTime = 0d;
+        }
+        if (t < _lastWindTime) { _scrollIso = default; _scrollTime = 0d; }
+        _lastWindTime = t;
+        // Intégrale à pas fixe sur le temps simulé : indépendante de la cadence d'affichage.
+        int steps = 0;
+        while (_scrollTime + ScrollStepSeconds <= t && steps++ < ScrollMaxSteps)
+        {
+            _scrollIso += _windModel.Evaluate(_scrollTime + ScrollStepSeconds * 0.5).VelocityMps * (float)ScrollStepSeconds;
+            _scrollTime += ScrollStepSeconds;
+        }
+        if (steps >= ScrollMaxSteps) _scrollTime = t;
+        WindSample sample = _windModel.Evaluate(t);
+        Vector3 scroll = _scrollIso + sample.VelocityMps * (float)(t - _scrollTime);
+        target.WindVelocity = coordinates.Direction(sample.VelocityMps);
+        target.WindMeanMps = sample.MeanMps;
+        target.WindScrollMeters = coordinates.Direction(scroll);
     }
 
     private static TrackWaterLevel WaterLevel(WaterSnapshot? snapshot, RoadAlignment? road, float wetnessReferenceMeters, Vector2 position)

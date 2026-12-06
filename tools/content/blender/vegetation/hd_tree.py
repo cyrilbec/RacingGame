@@ -38,6 +38,14 @@ class Limb:
     def __init__(self, pts, level, parent=None, at=0):
         self.pts, self.level, self.parent, self.at = pts, level, parent, at
         self.rads = [0.0] * len(pts)
+        self.p = 0.0  # phase de branche (couche `wind`) : celle de la charpentière racine
+        self.fixed = None  # (bw, p) imposé (racines, rameaux), sinon bw suit l'abscisse
+
+    def wind_at(self, ls, i):
+        """(poids, phase) du point i ; `ls` = self.lengths()."""
+        if self.fixed is not None:
+            return self.fixed
+        return (ls[i] / ls[-1] if ls[-1] > 1e-9 else 0.0, self.p)
 
     def lengths(self):
         out = [0.0]
@@ -334,9 +342,11 @@ def sides_for(r):
 
 class Geo:
     def __init__(self):
-        self.v, self.f, self.uv, self.col, self.n = [], [], [], [], []
+        self.v, self.f, self.uv, self.col, self.n, self.w = [], [], [], [], [], []
 
-    def vert(self, p, n=UP, col=(1, 1, 1)):
+    def vert(self, p, n=UP, col=(1, 1, 1), w=(0.0, 0.0)):
+        """`w` = (poids de branche bw, phase p) de la couche `wind`."""
+        self.w.append(w)
         self.v.append(Vector(p))
         self.n.append(Vector(n))
         self.col.append(col)
@@ -381,6 +391,7 @@ def tube(geo, rnd, limb, keep, shade, pointed=True, side_scale=1.0):
     pts = [limb.pts[i] for i in keep]
     rads = [limb.rads[i] for i in keep]
     m = len(pts)
+    ls = limb.lengths()
     tang = [(pts[min(i + 1, m - 1)] - pts[max(i - 1, 0)]).normalized() for i in range(m)]
     nrm = perp(tang[0])
     first_v, first_f = len(geo.v), len(geo.f)
@@ -408,7 +419,7 @@ def tube(geo, rnd, limb, keep, shade, pointed=True, side_scale=1.0):
             out = nrm * math.cos(a) + bi * math.sin(a)
             lump = 1 + 0.20 * noise.noise(out * 1.6 + pts[i] * 1.3 + Vector((seed, 0, 0))) if rads[i] > 0.1 else 1.0
             p = pts[i] + out * rads[i] * lump
-            ring.append(geo.vert(p, out, shade(p, out, rads[i])))
+            ring.append(geo.vert(p, out, shade(p, out, rads[i]), limb.wind_at(ls, keep[i])))
             us.append(u0 + k / n * rep)
         if prev is not None:
             stitch(geo, prev[0], prev[1], prev[2], ring, us, v)
@@ -416,7 +427,7 @@ def tube(geo, rnd, limb, keep, shade, pointed=True, side_scale=1.0):
     if pointed:
         end = pts[-1]
         vv = prev[2] + (end - pts[-2]).length / BARK_V
-        tip = geo.vert(end, tang[-1], shade(end, tang[-1], rads[-1]))
+        tip = geo.vert(end, tang[-1], shade(end, tang[-1], rads[-1]), limb.wind_at(ls, keep[-1]))
         ring, us = prev[0], prev[1]
         for k in range(len(ring) - 1):
             geo.tri((ring[k], ring[k + 1], tip), ((us[k], prev[2]), (us[k + 1], prev[2]), ((us[k] + us[k + 1]) / 2, vv)))
@@ -507,6 +518,7 @@ def trunk(geo, rnd, shade, shape, lod=0, params=None):
                out * 3.4 - UP * 0.18 + side * 1.3]
         root = Limb(pts, 0)
         root.rads = list(roots["rads"])
+        root.fixed = (0.0, 0.0)
         tube(geo, rnd, root, [0, 1, 2, 3] if lod == 0 else [0, 2, 3], shade, side_scale=0.72 if lod == 0 else 0.45)
 
 
@@ -598,7 +610,7 @@ def emit_card(geo, crown, polys, spec, scale=1.0, quad=False):
         low = Vector((ln.x, ln.y, ln.z)).dot((cn + UP).normalized())
         ao = cl.ao * (0.62 + 0.38 * smooth(-0.8, 0.7, low)) * (0.55 + 0.45 * smooth(0.45, 1.0, depth))
         ao = min(max(ao * tint, 0.0), 1.0)
-        ids.append(geo.vert(p, n, tuple(min(ao * t, 1.0) for t in cl.tint)))
+        ids.append(geo.vert(p, n, tuple(min(ao * t, 1.0) for t in cl.tint), cl.wind))
         uvs.append((cu + u * 0.5, cv + v * 0.5))
     # ordre : base 0, gauche bas 1, gauche haut 2, pointe 3, droite haut 4, droite bas 5
     # face avant (sens des triangles) vers un observateur au sol, hors de la couronne : un moteur glTF
@@ -661,6 +673,7 @@ def clump_twigs(geo, rnd, clumps, shade):
             d = (rand_unit(rnd) + UP * 0.2 + (start - br.pts[max(i - 3, 0)]).normalized() * 0.7).normalized()
             tw = Limb([start.copy(), start + d * cl.r * 0.75], 4)
             tw.rads = [min(br.rads[i], 0.040), 0.008]
+            tw.fixed = cl.wind
             tube(geo, rnd, tw, [0, 1], shade)
 
 
@@ -674,13 +687,13 @@ def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts, band=(2.1
         ls = limb.lengths()
         for i in range(2, len(limb.pts) - 1, 3):
             if limb.pts[i].z > z_limb and ls[i] > 0.5:
-                cand.append((limb.pts[i] - UP * limb.rads[i] * 0.75, 1.35))
+                cand.append((limb.pts[i] - UP * limb.rads[i] * 0.75, 1.35, limb.wind_at(ls, i)))
     for cl in clumps:
         if cl.c.z < z_clump:
             for _ in range(2):
-                cand.append((cl.c + Vector((rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), -cl.r * 0.38)), 0.75))
+                cand.append((cl.c + Vector((rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), -cl.r * 0.38)), 0.75, cl.wind))
     w = []
-    for p, bias in cand:
+    for p, bias, _ in cand:
         field = smooth(-0.10, 0.40, noise.noise(p * 0.17 + seed))  # inégal : paquets et zones nues
         front = 1.0 + 0.5 * smooth(3.0, -6.0, p.y)
         w.append(bias * front * (0.018 + field ** 2.1) * (1.45 - 0.9 * smooth(fade0, fade1, p.z)))
@@ -691,10 +704,10 @@ def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts, band=(2.1
             break
         p = cand[i][0]
         if all((p - q[0]).length > 0.85 for q in chosen):
-            chosen.append((p, w[i]))
+            chosen.append((p, w[i], cand[i][2]))
     vis = vis_fn([c[0] for c in chosen])
     ribbons = []
-    for (p, wt), vs in zip(chosen, vis):
+    for (p, wt, wind), vs in zip(chosen, vis):
         field = min(wt, 1.0)
         for k in range(rnd.randint(3, 4)):
             top = p + Vector((rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), rnd.uniform(-0.04, 0.08)))
@@ -715,13 +728,13 @@ def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts, band=(2.1
                 c = top - UP * (length * (1 - v)) + sway * (1 - v) ** 1.5 * length
                 sh = min(bright * (0.80 + 0.20 * (1 - v)), 1.0)
                 rows.append((c, right, hw, v, sh))
-            ribbons.append((strip, width, rows))
+            ribbons.append((strip, width, rows, wind))
     return ribbons
 
 
 def emit_ribbon(geo, ribbon, lod=0):
     """Mèche vrillée en deux tronçons (4 triangles) ; au LOD1, un seul tronçon élargi (2 triangles)."""
-    strip, width, rows = ribbon
+    strip, width, rows, wind = ribbon
     if lod:
         mid = rows[1][2] * 0.8
         rows = [(c, right, mid, v, sh) for c, right, _, v, sh in (rows[0], rows[2])]
@@ -733,7 +746,7 @@ def emit_ribbon(geo, ribbon, lod=0):
             q = c + right * (sgn * hw * width)
             out = Vector((q.x, q.y, 0)).normalized()
             n = (out * 0.55 + right * sgn * 0.35 + UP * 0.45).normalized()
-            row.append((geo.vert(q, n, (sh * 0.76, sh * 0.78, sh * 0.70)), ((strip + 0.5 + sgn * hw) / 4, v * 0.998 + 0.001)))
+            row.append((geo.vert(q, n, (sh * 0.76, sh * 0.78, sh * 0.70), wind), ((strip + 0.5 + sgn * hw) / 4, v * 0.998 + 0.001)))
         made.append(row)
     for j in range(len(made) - 1):
         (a0, ua0), (a1, ua1) = made[j + 1]
@@ -849,19 +862,21 @@ def make_materials(out_dir, params):
 
 
 def make_mesh(name, parts):
-    verts, faces, uvs, cols, nrms, slots = [], [], [], [], [], []
+    verts, faces, uvs, wind, cols, nrms, slots = [], [], [], [], [], [], []
     me = bpy.data.meshes.new(name)
     for slot, (geo, mat) in enumerate(parts):
         off = len(verts)
         verts += [v[:] for v in geo.v]
         faces += [tuple(i + off for i in f) for f in geo.f]
         uvs += [c for f in geo.uv for p in f for c in p]
+        wind += [c for f in geo.f for i in f for c in (geo.w[i][0], 1.0 - geo.w[i][1])]  # glTF inverse v : phase en 1 - p
         cols += [c for col in geo.col for c in (col[0], col[1], col[2], 1.0)]
         nrms += [n[:] for n in geo.n]
         slots += [slot] * len(geo.f)
         me.materials.append(mat)
     me.from_pydata(verts, [], faces)
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", uvs)
+    me.uv_layers.new(name="wind").data.foreach_set("uv", wind)  # TEXCOORD_1 : u = poids de branche, v = phase
     col = me.color_attributes.new("ao", "FLOAT_COLOR", "POINT")
     col.data.foreach_set("color", cols)
     me.color_attributes.active_color = me.color_attributes["ao"]
@@ -882,6 +897,13 @@ def build_variant(params, variant, materials):
     clumps = build_clumps(sub(2), wood, params["holes"], shape, params["clumps"], {**DOME, **params.get("dome", {})})
     branches = connect_clumps(sub(3), wood, clumps)
     branch_radii(sub(4), branches, clumps)
+    # couche `wind` : phase par charpentière (flux dédié, aucun autre tirage ne bouge), héritée par filles et cartes
+    for k, limb in enumerate(wood):
+        limb.p = random.Random(seed * 7919 + k).random() if limb.level == 1 else limb.parent.p
+    for br in branches:
+        br.p = br.parent.p
+    for cl in clumps:
+        cl.wind = cl.limb.wind_at(cl.limb.lengths(), cl.node)
 
     rv = sub(5)
     vis = sky_visibility(rv, [c.c for c in clumps], clumps, 0.42)

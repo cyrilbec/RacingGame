@@ -200,7 +200,7 @@ float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
 return col * min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));"""
 
 # Déplacement d'un sommet (cm) : éclaircissement avec la distance, élargissement des survivantes, vent.
-DEPLACEMENT_HLSL = BRUIT_HLSL + """float3 root = float3(RootX, RootY, RootZ);
+DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
 float3 offset = P - root;
 float2 at = float2(RootY, -RootX) * 0.01;
 float d = distance(root.xy, Eye.xy) * 0.01;
@@ -212,12 +212,31 @@ offset.xy += lateral * (1.0 / sqrt(density) - 1.0);
 offset.z *= 0.65 + 0.7 * rg.Noise(at * 0.9 + 3.0);
 float size = keep * fade;
 offset *= size;
-float2 wind = float2(0.83, 0.55);
-float gust = rg.Noise(at * 0.13 - wind * Time * 0.8);
-float flutter = sin(Time * (2.6 + Seed * 1.7) + Seed * 40.0 + dot(at, wind) * 1.3);
-float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - 0.6 * Wet) * size;
-offset.xy += float2(-push.y, push.x) * 100.0;
-return root + offset - P;"""
+if (WindOn > 0.5)
+{
+    // Contrat-shader.md : (y/h)^2 q (0,02 + 0,10 r) (0,6 + 0,4 sin(2 pi 1,8 t + phi)) le long du vent publié.
+    float2 foot = root.xy * 0.01;
+    float r = rgw.R(foot, float2(SX, SY) * 0.01, U);
+    float sway = saturate(U) * (0.02 + 0.10 * r) * (0.6 + 0.4 * sin(6.2831853 * 1.8 * Time + rgw.Phase(foot)));
+    offset.xy += float2(DX, DY) * sway * Along * Along * size * 100.0;
+}
+else
+{
+    float2 wind = float2(0.83, 0.55);
+    float gust = rg.Noise(at * 0.13 - wind * Time * 0.8);
+    float flutter = sin(Time * (2.6 + Seed * 1.7) + Seed * 40.0 + dot(at, wind) * 1.3);
+    float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - 0.6 * Wet) * size;
+    offset.xy += float2(-push.y, push.x) * 100.0;
+}
+if (WakeOn > 0.5 && WakeCount > 0.5 && size > 0.0 && d < 60.0)
+{
+    // Contrat-souffle.md : poids (y/h)^2 ; pied de la touffe.
+    float ww = Along * Along;
+    float2 foot2 = root.xy * 0.01;
+"""
++ maitres.WAKE_CORE_HLSL + """    offset.xy += total * size * 100.0;
+}
+return root + offset - P;""")
 
 
 def build_blade(m):
@@ -265,7 +284,11 @@ def build_blade(m):
                         ("FullDensity", maitres.scalar(m, "FullDensity", 9.0, 1300), ""),
                         ("ThinDensity", maitres.scalar(m, "ThinDensity", 40.0, 1400), ""),
                         ("FarDensity", maitres.scalar(m, "FarDensity", 0.25, 1500), ""), ("Wet", wetness, ""),
-                        ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 1600), "")], x=-900, y=900)
+                        ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 1600), ""),
+                        ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
+                        ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
+                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), "")]
+                       + maitres.wake_inputs(m, 2300), x=-900, y=900)
 
     rg.connect_property(wet, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)

@@ -46,6 +46,8 @@ internal static class FrontiereReglagesScenarios
         Twin(typeof(SimulationSettings), typeof(SimulationSettingsView), []);
         Twin(typeof(MirrorAdjustment), typeof(MirrorView), ["IsZero"]);
         Twin(typeof(SeatAdjustment), typeof(SeatView), ["IsZero"]);
+        Twin(typeof(WindSettings), typeof(HostWind), []);
+        EnumTwin(typeof(WindMode), typeof(HostWindMode));
         EnumTwin(typeof(WeatherPreset), typeof(HostWeatherPreset));
         EnumTwin(typeof(InitialTrackWater), typeof(HostInitialWater));
         EnumTwin(typeof(DamageMode), typeof(HostDamageMode));
@@ -57,6 +59,8 @@ internal static class FrontiereReglagesScenarios
         : type == typeof(DamageMode) ? typeof(HostDamageMode)
         : type == typeof(MirrorAdjustment) ? typeof(MirrorView)
         : type == typeof(SeatAdjustment) ? typeof(SeatView)
+        : type == typeof(WindSettings) ? typeof(HostWind)
+        : type == typeof(WindMode) ? typeof(HostWindMode)
         : type;
 
     private static void Twin(Type original, Type twin, string[] skipped, params string[] extras)
@@ -254,7 +258,8 @@ internal static class FrontiereReglagesScenarios
         StageId = StageId,
     });
 
-    private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound);
+    private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
+        s.Wind, s.WindDirection, s.WindCar);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) => new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);
 

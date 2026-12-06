@@ -322,7 +322,7 @@ def add_petiole(geo, fr, shade, lod, p):
             out = nrm * math.cos(a) + bi * math.sin(a)
             q = pt + out * r
             col, n = shade(q, fr.dry, 0.5)
-            ring.append(geo.vert(q, n, tuple(min(x * 1.1, 1.0) for x in col)))
+            ring.append(geo.vert(q, n, tuple(min(x * 1.1, 1.0) for x in col), (fr.L / (fr.L + fr.R) * t, fr.p)))
         rings.append(ring)
     u0, v0 = (PETIOLE_CELL % 2) * 0.5, (PETIOLE_CELL // 2) * 0.5
     for k in range(seg):
@@ -357,7 +357,8 @@ def add_blade(geo, rnd, fr, shade, lod, c, scale):
         x, y = rr * math.sin(phi), rr * math.cos(phi)
         uv = (cu + (0.5 + x / 2) * 0.5, cv + ((y + 0.1) / V_SPAN) * 0.5)
         col, nn = shade(pt, fr.dry, rr)
-        return geo.vert(pt, nn, tuple(min(x_ * k, 1.0) for x_, k in zip(col, fr.tint))), uv
+        bw = min((fr.L + rr * fr.R) / (fr.L + fr.R), 1.0)
+        return geo.vert(pt, nn, tuple(min(x_ * k, 1.0) for x_, k in zip(col, fr.tint)), (bw, fr.p)), uv
 
     ap_v, ap_uv = vertex(0.0, 0)
     ap_ids = []
@@ -431,6 +432,8 @@ def build_variant(params, variant, materials):
         bark, leaves = H.Geo(), H.Geo()
         build_trunk(bark, sub(2), axis, radius, h, lod, tint)
         fronds = make_fronds(sub(3), params, c, top, v)
+        for k, fr in enumerate(fronds):  # phase par palme (flux dédié), identique à chaque LOD
+            fr.p = random.Random(seed * 7919 + k).random()
         live = [f for f in fronds if not f.dry]
         dry = [f for f in fronds if f.dry]
         keep = live[::plan["stride"]] + dry[::plan["stride"]]

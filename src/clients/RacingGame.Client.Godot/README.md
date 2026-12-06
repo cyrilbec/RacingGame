@@ -11,6 +11,7 @@ Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) 
 - `--replay <fichier>` : lance un rejeu ; prioritaire sur la requête.
 - `--opponents id1,id2,…` (ou `--opponents=…`) : véhicules adverses, 31 au plus ; prioritaire sur la requête.
 - `--quality <Bas|Moyen|Haut|Ultra>` : préréglage de rendu, à la place de celui des réglages.
+- `--fx-off nom1,nom2` : coupe des effets pour un lancement (noms de `HostRenderEffect`, ex. `Ssr,Sdfgi`). Un effet est actif si son option `render.fx.*` l'est, quel que soit le préréglage, qui ne règle que l'intensité (planchers Bas/Moyen dans `RenderQualitySettings`). Sdfgi et les familles de surfaces sont désormais actifs dès Haut.
 
 ## Bandeau de pause
 

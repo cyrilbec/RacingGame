@@ -21,6 +21,8 @@ public sealed class AiDriver : IDriverCommandSource
     private int _index, _gear = 1;
     private float _shiftCooldown, _filteredLateralG, _throttle, _brake, _wheel, _filteredYawError;
     private bool _hasWheel;
+    private float _stuckSeconds, _recoverySeconds;
+    private bool _recovering;
     private readonly WetGripField? _wetGrip;
     private float _wetClock = WetGripField.RefreshSeconds;
 
@@ -67,6 +69,8 @@ public sealed class AiDriver : IDriverCommandSource
     public float YawErrorRadPerSec { get; private set; }
     /// <summary>Target speed read ahead of the vehicle at the last command, in m/s.</summary>
     public float TargetSpeedMps { get; private set; }
+    /// <summary>True while the driver restarts a stalled engine or backs out of a spot it cannot leave forward.</summary>
+    public bool IsRecovering => _recovering;
     public IReadOnlyList<float> TargetSpeeds => _target;
     /// <summary>Node of the line the vehicle is currently closest to.</summary>
     public int NodeIndex => _index;
@@ -84,6 +88,8 @@ public sealed class AiDriver : IDriverCommandSource
         _gear = 1;
         _shiftCooldown = _filteredLateralG = _throttle = _brake = _wheel = _filteredYawError = 0;
         _hasWheel = false;
+        _stuckSeconds = _recoverySeconds = 0;
+        _recovering = false;
         LoopsCompleted = 0;
         _wetClock = WetGripField.RefreshSeconds;
         OffLineMeters = HeadingErrorRad = YawErrorRadPerSec = TargetSpeedMps = 0;
@@ -148,6 +154,11 @@ public sealed class AiDriver : IDriverCommandSource
 
         float preview = s + 1f + speed * .1f / corridor.SpacingMeters;
         float targetSpeed = Interpolate(_target, preview), nextSpeed = Interpolate(_target, preview + 1f);
+        if (UpdateRecovery(dt, observation.ForwardSpeedMps, speed, targetSpeed, headingError, observation.EngineRpm, out DriverInputs recovery))
+        {
+            TargetSpeedMps = targetSpeed;
+            return recovery;
+        }
         float required = (nextSpeed * nextSpeed - targetSpeed * targetSpeed) / (2 * corridor.SpacingMeters);
         float error = targetSpeed - speed;
         TargetSpeedMps = targetSpeed;
@@ -195,6 +206,56 @@ public sealed class AiDriver : IDriverCommandSource
             Brake = _brake,
         };
     }
+
+    /// <summary>
+    /// A spin or a hit can leave the car nose-in against a wall, engine stalled: the line controller then holds the throttle
+    /// forever. After <see cref="StuckSeconds"/> at a standstill with a target speed to reach, the driver restarts the
+    /// engine (neutral, starter) and backs out while turning the nose back toward the line, then resumes the line.
+    /// </summary>
+    private bool UpdateRecovery(float dt, float forwardSpeed, float speed, float targetSpeed, float headingError, float engineRpm, out DriverInputs inputs)
+    {
+        inputs = default;
+        if (!_recovering)
+        {
+            _stuckSeconds = speed < 1f && targetSpeed > 8f ? _stuckSeconds + dt : 0f;
+            if (_stuckSeconds < StuckSeconds) return false;
+            _recovering = true;
+            _recoverySeconds = 0f;
+        }
+        _recoverySeconds += dt;
+        bool running = engineRpm > _specs.EngineIdleRpm * .6f;
+        bool aligned = running && _recoverySeconds > 1f && (MathF.Abs(headingError) < .5f || _recoverySeconds > MaxRecoverySeconds);
+        if (aligned && MathF.Abs(forwardSpeed) > .5f)
+        {
+            // The gearbox refuses a forward gear while the car still rolls backwards: stop first.
+            _wheel = Approach(_wheel, 0f, MaxWheelRateRadPerSec * dt);
+            inputs = new DriverInputs { RequestedGear = -1, SteeringWheelAngleRad = _wheel, Brake = 1f };
+            return true;
+        }
+        if (aligned)
+        {
+            _recovering = false;
+            _stuckSeconds = 0f;
+            _gear = 1;
+            _throttle = _brake = 0f;
+            _shiftCooldown = .22f;
+            return false;
+        }
+        // Reversing swaps the sense of the steering: the nose turns toward the line when the wheel turns away from the error.
+        float steer = Math.Clamp(-1.5f * headingError, -.5f, .5f);
+        float wheel = steer * _specs.SteeringRatio;
+        if (MaxWheelRateRadPerSec > 0f && _hasWheel) wheel = Approach(_wheel, wheel, MaxWheelRateRadPerSec * dt);
+        _wheel = wheel;
+        inputs = running
+            ? new DriverInputs { RequestedGear = -1, SteeringWheelAngleRad = wheel, Throttle = .4f }
+            : new DriverInputs { RequestedGear = 0, SteeringWheelAngleRad = wheel, RestartEngine = true };
+        return true;
+    }
+
+    /// <summary>Time at a standstill before the driver considers itself stuck, in seconds.</summary>
+    public float StuckSeconds { get; init; } = 2f;
+    /// <summary>Longest back-out before the driver tries the line forward again, in seconds.</summary>
+    public float MaxRecoverySeconds { get; init; } = 4f;
 
     /// <summary>Re-reads the water under the line every few simulated seconds and rebuilds the speed profile in place.</summary>
     private void RefreshWetProfile(float dt)

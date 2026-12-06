@@ -50,6 +50,8 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	/** Ecrit WakeP0-7, WakeD0-7, WakeCount et WindWake de MPC_RgWind (contrat-souffle.md). */
+	void WriteWake(class UMaterialParameterCollectionInstance& Instance) const;
 	float OverrideCover = NAN;
 	float OverrideRain = NAN;
 	float OverrideHeat = NAN;
@@ -58,6 +60,10 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> HazeMaterial;
 	/** MPC_RgWeather : scalaire OffRoadWetness, écrit à chaque image (contrat-sols.md, « Humidité globale »). */
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> WeatherCollection;
+	/** MPC_RgWind (contrat-shader.md) : direction (x, y), U, Um, défilement (cm), interrupteurs ; écrite à chaque image. */
+	UPROPERTY() TObjectPtr<UMaterialParameterCollection> WindCollection;
+	/** Dernière direction horizontale unitaire du vent (plan x, y) ; repli 45° (celle des nuages) sans vent. */
+	FVector2D WindDirection = FVector2D(0.70710678, 0.70710678);
 	float LoggedWetness = -1.f;
 	FVector2D CloudOffset = FVector2D::ZeroVector;
 	FRacingWeatherState Weather;

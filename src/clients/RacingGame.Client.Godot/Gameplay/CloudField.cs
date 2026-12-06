@@ -19,7 +19,8 @@ internal sealed class CloudField
     internal const float ThicknessMeters = 1000f;
     internal const float Density = 0.04f;
     internal const int Seed = 37;
-    internal const float WindSpeed = 6f;
+    internal const float MinimumWindSpeed = 3f;
+    internal const float WindSpeedFactor = 1.5f;
     internal const float WindAzimuthDegrees = 45f;
     private const float SmoothingSeconds = 10f;
 
@@ -27,7 +28,6 @@ internal sealed class CloudField
     internal static Vector2 WindDirection { get; } = new(Mathf.Sin(Mathf.DegToRad(WindAzimuthDegrees)), -Mathf.Cos(Mathf.DegToRad(WindAzimuthDegrees)));
 
     private readonly DirectionalLight3D _sun;
-    private readonly Vector2 _wind;
     private Vector2 _offset;
     private float _coverage = 0.2f;
     private bool _coverageKnown;
@@ -36,9 +36,6 @@ internal sealed class CloudField
     internal CloudField(DirectionalLight3D sun)
     {
         _sun = sun;
-        // Azimut mesuré depuis le nord (-Z) vers l'est (+X), comme le soleil du panorama ; le décalage de lecture est opposé au sens du vent.
-        float azimuth = Mathf.DegToRad(WindAzimuthDegrees);
-        _wind = new Vector2(-Mathf.Sin(azimuth), Mathf.Cos(azimuth)) * WindSpeed;
         CoverageTexture = CreateTexture();
         RenderingServer.GlobalShaderParameterSet(CoverageParameter, CoverageTexture);
         Publish();
@@ -56,11 +53,14 @@ internal sealed class CloudField
     /// <summary>Décalage de dérive actuel (m) : x, z.</summary>
     internal Vector2 Offset => _offset;
 
-    /// <summary>À appeler à chaque image présentée ; <paramref name="cloudCover01"/> vient de la vue de l'hôte (NaN : inchangée).</summary>
-    internal void Present(float cloudCover01, double delta)
+    /// <summary>
+    /// À appeler à chaque image présentée ; <paramref name="cloudCover01"/> vient de la vue de l'hôte (NaN : inchangée). Les nuages dérivent
+    /// dans la direction du vent publié, à max(3 ; 1,5 Um) m/s ; le décalage de lecture est opposé au sens du vent.
+    /// </summary>
+    internal void Present(float cloudCover01, double delta, Vector2 windDirection, float windMeanMps)
     {
         float step = (float)delta;
-        _offset += _wind * step;
+        _offset -= windDirection * Mathf.Max(MinimumWindSpeed, WindSpeedFactor * windMeanMps) * step;
         // Le décalage reste borné (précision flottante) : la texture est périodique.
         _offset = new Vector2(Mathf.PosMod(_offset.X, PeriodMeters), Mathf.PosMod(_offset.Y, PeriodMeters));
         if (!float.IsNaN(cloudCover01))

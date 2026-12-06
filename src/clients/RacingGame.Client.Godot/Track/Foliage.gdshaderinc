@@ -1,7 +1,9 @@
 // Corps commun de Foliage.gdshader (une face) et FoliageTwoSided.gdshader (double face, comme les plans d'arbres des GLB).
 // Arbres en plans d'AC : reprend le BaseMaterial3D du GLB (albedo, couleur, UV, normale, rugosité),
-// alpha haché, lumière traversante (BACKLIGHT) et mouvement au vent : frémissement le long de la normale, balancement
-// dans la direction du vent (celui des nuages), pondéré par l'ancrage.
+// alpha haché, lumière traversante (BACKLIGHT) et mouvement au vent publié (contrat-shader.md, Wind.gdshaderinc) :
+// tronc piloté par (hauteur au-dessus du pied, hauteur de la composante connexe) écrites au chargement, frémissement des feuilles.
+
+#include "res://Track/Wind.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 albedo_color : source_color = vec4(1.0);
@@ -15,38 +17,31 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 1.0;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.0;
 uniform float specular_value : hint_range(0.0, 1.0) = 0.5;
 uniform float backlight_scale = 0.45;
-uniform vec2 wind_dir = vec2(0.707, -0.707);
-uniform float shiver_amp = 0.02;
-uniform float sway_amp = 0.08;
-// 0 : frémissement seul ; 1 : balancement pondéré par 1 - UV.y (bas de la texture = pied de l'arbre).
-uniform int anchor_mode = 0;
-
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-// Bruit de valeur lissé, dans [-1, 1].
-float value_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float v = mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
-	return v * 2.0 - 1.0;
-}
+// Ancrage écrit par StageMaterials.ApplyFoliage : (hauteur au-dessus du pied, hauteur de la composante) en UV2 (0) ou CUSTOM0 (1).
+uniform int anchor_slot = 0;
+// Souffle des voitures (WindWake).
+uniform bool wake_on = false;
 
 void vertex() {
+	vec2 anchor = anchor_slot == 1 ? CUSTOM0.xy : UV2;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Frémissement : 0,02 m le long de la normale (repère objet).
-	VERTEX += NORMAL * shiver_amp * value_noise(world.xz * 0.7 + vec2(TIME * 2.3));
-	// Balancement : 0,08 m vers le vent, phase commune à une maille de 6 m.
-	float anchor = anchor_mode == 1 ? 1.0 - UV.y : 0.0;
-	if (anchor > 0.0) {
-		float phase = hash12(floor(world.xz / 6.0)) * TAU;
-		vec3 sway = vec3(wind_dir.x, 0.0, wind_dir.y) * sway_amp * anchor * sin(TIME * 1.1 + phase);
-		VERTEX += inverse(mat3(MODEL_MATRIX)) * sway;
+	float sc = length(MODEL_MATRIX[1].xyz);
+	float y = anchor.x * sc;
+	float h = anchor.y * sc;
+	vec3 foot = vec3(world.x, world.y - y, world.z);
+	float dist = length(INV_VIEW_MATRIX[3].xyz - world);
+	// Feuilles : frémissement le long de la normale.
+	vec3 move = normalize(mat3(MODEL_MATRIX) * NORMAL) * rgw_leaf(foot, world, dist, TIME);
+	// Tronc : composante de moins de 0,5 m = frémissement seul.
+	if (h >= 0.5) {
+		float d = rgw_trunk(foot, y, h, TIME);
+		move += vec3(rg_wind.x, 0.0, rg_wind.y) * d;
+		move.y -= d * d / (2.0 * max(y, 1.0));
 	}
+	// Souffle des voitures (contrat-souffle.md) : pieds à moins de 60 m de la caméra.
+	if (wake_on && rg_wake_count > 0 && length(INV_VIEW_MATRIX[3].xyz - foot) < 60.0)
+		move += rgw_wake(foot, rgw_wake_weight(y), TIME);
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * move;
 }
 
 void fragment() {

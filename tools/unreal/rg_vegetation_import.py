@@ -87,7 +87,7 @@ class Textures:
         return self.done[key]
 
 
-def dress(instance, species, foliage, name, textures, masters, missing):
+def dress(instance, species, foliage, name, textures, masters, missing, height_m=10.0):
     """Instance d'une surface d'arbre : Bark opaque (M_RgBark), Leaves et Moss masqués (M_RgFoliage)."""
     bark = name == "Bark"
     stem = "bark" if bark else "moss" if name == "Moss" else foliage
@@ -107,6 +107,7 @@ def dress(instance, species, foliage, name, textures, masters, missing):
     for param, texture in wanted.items():
         ground.set_texture(instance, param, texture)
     ground.set_scalar(instance, "VertexAO", 1.0)
+    ground.set_scalar(instance, "TreeHeight", height_m)  # hauteur du modèle (m, échelle 1) : amplitude du vent (contrat-shader.md)
     ground.set_scalar(instance, "RoughnessFactor", 0.85 if name == "Moss" else 0.9)
     ground.set_scalar(instance, "Specular", 0.08)  # SPECULAR 0,2 de Godot : F0 = 0,16 s²
     MEL.update_material_instance(instance)
@@ -122,6 +123,38 @@ def configure_mesh(mesh):
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
 
 
+def glb_wind_max(source):
+    """bw maximal (u maximal de TEXCOORD_1) lu dans le GLB source, tous maillages."""
+    doc, chunk = read_glb(source)
+    binary = chunk[8:]  # en-tête du bloc BIN (longueur, type) écarté
+    best = 0.0
+    for mesh in doc["meshes"]:
+        for primitive in mesh["primitives"]:
+            index = primitive["attributes"].get("TEXCOORD_1")
+            if index is None:
+                continue
+            accessor = doc["accessors"][index]
+            view = doc["bufferViews"][accessor["bufferView"]]
+            start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            stride = view.get("byteStride", 8)
+            for i in range(accessor["count"]):
+                best = max(best, struct.unpack_from("<f", binary, start + i * stride)[0])
+    return best
+
+
+def wind_layer(mesh, source):
+    """(canaux UV du maillage importé, bw maximal) : bw = u de la couche `wind` (TEXCOORD_1, contrat-modele.md).
+    bw lu sur le maillage importé (description de maillage) si l'API le donne, sinon dans le GLB source. Couche perdue : canaux < 2."""
+    channels = unreal.StaticMeshEditorSubsystem().get_num_uv_channels(mesh, 0)
+    best = 0.0
+    try:
+        for uv in mesh.get_static_mesh_description(0).get_vertex_instance_uvs(1):
+            best = max(best, uv.x)
+    except Exception:
+        best = 0.0
+    return (channels, best, "maillage") if best > 0.0 else (channels, glb_wind_max(source), "glb")
+
+
 def import_models(stage, data, library, pipelines, importer):
     """Importe le LOD0 de chaque (essence, variante) utilisée ; renvoie {clé: (maillage, extras, écart de repère en cm)}."""
     foliage = foliage_stems(library)
@@ -132,7 +165,7 @@ def import_models(stage, data, library, pipelines, importer):
     textures = Textures(library, destination)
     masters = {bark: unreal.EditorAssetLibrary.load_asset(f"{ground.MAITRES}/{name}")
                for bark, name in ((True, "M_RgBark"), (False, "M_RgFoliage"))}
-    models, missing = {}, []
+    models, missing, wind_log = {}, [], {}
     for species, variant in sorted({(t["species"], t["variant"]) for t in data["trees"]}):
         stem = f"{species}_v{variant}"
         source = os.path.join(library, species, stem + ".glb")
@@ -155,8 +188,11 @@ def import_models(stage, data, library, pipelines, importer):
             if name is None:
                 missing.append(f"instance:{stem}:{slot.material_slot_name}")
                 continue
-            dress(instance, species, foliage.get(species, "leaves"), name, textures, masters, missing)
+            dress(instance, species, foliage.get(species, "leaves"), name, textures, masters, missing, float(node["extras"].get("heightM", 10.0)))
         configure_mesh(mesh)
+        channels, bw, origin = wind_layer(mesh, source)
+        old = wind_log.get(species, (99, 0.0, origin))
+        wind_log[species] = (min(old[0], channels), max(old[1], bw), origin)
         # Repère attendu d'un maillage importé non cuit : point glTF (x, y, z) m -> (x, z, y) cm.
         acc = [doc["accessors"][p["attributes"]["POSITION"]] for p in doc["meshes"][0]["primitives"]]
         lo = [min(a["min"][i] for a in acc) for i in range(3)]
@@ -164,6 +200,8 @@ def import_models(stage, data, library, pipelines, importer):
         box = mesh.get_bounding_box()
         gap = max(abs(a - 100 * b) for a, b in zip((box.min.x, box.min.z, box.min.y, box.max.x, box.max.z, box.max.y), lo + hi))
         models[(species, variant)] = (mesh, node["extras"], gap)
+    for species, (channels, bw, origin) in sorted(wind_log.items()):
+        log(f"vegetation vent essence={species} canaux_uv={channels} bw_max={bw:.3f} source_bw={origin}")
     log(f"vegetation modeles={len(models)} ecart_repere_cm={max((m[2] for m in models.values()), default=-1):.3f} "
         f"manquants={','.join(missing) or 'aucun'}")
     return models

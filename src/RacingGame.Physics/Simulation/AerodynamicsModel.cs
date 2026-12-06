@@ -67,6 +67,9 @@ internal sealed class AerodynamicsModel
 
     public void SetAtmosphere(AtmosphereSpecs atmosphere) => _atmosphere = atmosphere;
 
+    /// <summary>Replaces the wind of the atmosphere; the density stays.</summary>
+    public void SetWind(Vector3 velocityMps) => _atmosphere = _atmosphere with { WindVelocityMps = velocityMps };
+
     /// <summary>Records the lateral acceleration of the step, read by the active-aero activation of the next one.</summary>
     public void RecordLateralAcceleration(float lateralAcceleration)
     {

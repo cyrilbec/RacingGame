@@ -1,3 +1,5 @@
+using RacingGame.Physics.Weather;
+
 namespace RacingGame.Host;
 
 // Groupe « weather » : préréglage, intensité, graine, accélération, eau initiale (magasin HostSettings.Weather).
@@ -11,6 +13,11 @@ public sealed partial class OptionCatalog
 
     private static readonly IReadOnlyList<OptionChoice> ScaleChoices =
         [.. HostSettings.WeatherScales.Select((s, i) => new OptionChoice(Invariant(i), string.Create(System.Globalization.CultureInfo.InvariantCulture, $"×{s:F0}")))];
+
+    private static readonly string[] WindLabels = ["D'après la météo", "Calme", "Léger", "Fort", "Tempête"];
+
+    private static readonly IReadOnlyList<OptionChoice> WindChoices =
+        [.. Enum.GetValues<WindMode>().Select(m => new OptionChoice(m.ToString(), WindLabels[(int)m]))];
 
     private static readonly IReadOnlyList<OptionChoice> WaterChoices =
         [.. Enumerable.Range(0, HostSettings.InitialWaterCount).Select(i => new OptionChoice(Invariant(i), WaterLabels[i]))];
@@ -41,5 +48,15 @@ public sealed partial class OptionCatalog
             () => OptionValue.Of(Invariant(_settings.Weather.InitialIndex)),
             v => WriteWeather(w => w with { InitialIndex = int.Parse(v.Choice!, System.Globalization.CultureInfo.InvariantCulture) }))
         { Choices = () => WaterChoices, InRequest = true });
+        Add(new(new("weather.wind", "weather", "Vent", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(((WindMode)_settings.Weather.Wind).ToString()),
+            v => WriteWeather(w => w with { Wind = (int)Enum.Parse<WindMode>(v.Choice!) }))
+        { Choices = () => WindChoices, InRequest = true });
+        Add(new(new("weather.winddirection", "weather", "Direction du vent", OptionKind.Integer, OptionApply.NextStart, 0, 355, 5, "°"),
+            () => OptionValue.Of(_settings.Weather.WindDirection), v => WriteWeather(w => w with { WindDirection = (int)v.Number }))
+        { InRequest = true });
+        Add(new(new("weather.windcar", "weather", "Vent sur la voiture", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_settings.Weather.WindCar), v => WriteWeather(w => w with { WindCar = v.AsBool }))
+        { InRequest = true });
     }
 }

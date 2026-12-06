@@ -7,6 +7,8 @@
 #include "Components/PostProcessComponent.h"
 #include "Engine/Scene.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 
 namespace RacingRender
 {
@@ -42,9 +44,14 @@ namespace RacingRender
 		};
 	}
 
+	namespace { int32 GEffects = 0x3fffff; }
+	void SetEffects(int32 Mask) { GEffects = Mask; }
+	int32 EffectMask() { return GEffects; }
+	bool EffectActive(int32 Bit) { return (GEffects >> Bit) & 1; }
+
 	int32 CurrentQuality() { return GQuality; }
-	bool MirageAllowed() { return GQuality >= 2; }
-	float GrassDensity() { return Rows[GQuality].GrassDensity; }
+	bool MirageAllowed() { return GQuality >= 2 && EffectActive(FxHeatHaze); }
+	float GrassDensity() { return EffectActive(FxScatter) ? Rows[GQuality].GrassDensity : 0.f; }
 	int32 RippleQuality() { return Rows[GQuality].RippleQuality; }
 	int32 RoadEffects() { return Rows[GQuality].RoadEffects; }
 	int32 MaxRainDrops() { return Rows[GQuality].RainDrops; }
@@ -73,9 +80,12 @@ namespace RacingRender
 		SetCVarOptional(TEXT("t.Streamline.Reflex.Enable"), bFrameGen ? 1.f : 0.f);
 		if (Env && Env->Clouds)
 		{
+			Env->Clouds->SetVisibility(EffectActive(FxVolumetricClouds));
 			Env->Clouds->SetViewSampleCountScale(R.CloudView);
 			Env->Clouds->SetShadowViewSampleCountScale(R.CloudShadow);
 		}
+		if (Env && Env->Sun) Env->Sun->bCastCloudShadows = EffectActive(FxCloudShadows);
+		if (Env && Env->Fog) Env->Fog->SetVolumetricFog(EffectActive(FxVolumetricFog));
 		if (Env && Env->Post)
 		{
 			FPostProcessSettings& S = Env->Post->Settings;
@@ -92,13 +102,25 @@ namespace RacingRender
 			// Bas : sans reflets Lumen, les réflexions d'écran ne sortent que si la méthode les désigne.
 			S.ReflectionMethod = GQuality == 0 ? EReflectionMethod::ScreenSpace : EReflectionMethod::Lumen;
 			S.bOverride_MotionBlurAmount = true;
-			S.MotionBlurAmount = R.MotionBlur;
+			S.MotionBlurAmount = EffectActive(FxMotionBlur) ? R.MotionBlur : 0.f;
 			S.bOverride_VignetteIntensity = true;
-			S.VignetteIntensity = R.Vignette;
+			S.VignetteIntensity = EffectActive(FxFilmFinish) ? R.Vignette : 0.f;
 			S.bOverride_FilmGrainIntensity = true;
-			S.FilmGrainIntensity = R.Grain;
+			S.FilmGrainIntensity = EffectActive(FxFilmFinish) ? R.Grain : 0.f;
+			// Exposition automatique coupée : bornes confondues (exposition fixe).
+			S.AutoExposureMinBrightness = EffectActive(FxAutoExposure) ? 10.f : 12.75f;
+			S.AutoExposureMaxBrightness = EffectActive(FxAutoExposure) ? 15.5f : 12.75f;
+			// Étalonnage coupé : contraste et gains neutres (la saturation météo est neutralisée par Tick).
+			const bool bGrade = EffectActive(FxColorGrade);
+			S.ColorContrast = bGrade ? FVector4(1.06f, 1.06f, 1.06f, 1.f) : FVector4(1.f, 1.f, 1.f, 1.f);
+			S.ColorGainShadows = bGrade ? FVector4(0.98f, 1.00f, 1.03f, 1.f) : FVector4(1.f, 1.f, 1.f, 1.f);
+			S.ColorGainHighlights = bGrade ? FVector4(1.03f, 1.00f, 0.97f, 1.f) : FVector4(1.f, 1.f, 1.f, 1.f);
+			S.bOverride_AmbientOcclusionIntensity = true;
+			S.AmbientOcclusionIntensity = EffectActive(FxSsao) ? 0.5f : 0.f;
+			S.bOverride_ScreenSpaceReflectionIntensity = true;
+			S.ScreenSpaceReflectionIntensity = EffectActive(FxSsr) ? 100.f : 0.f;
 		}
-		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d ondulations=%d effets_route=%d"), GQuality, R.TargetFps, R.RippleQuality, R.RoadEffects);
+		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d ondulations=%d effets_route=%d effets=0x%x"), GQuality, R.TargetFps, R.RippleQuality, R.RoadEffects, GEffects);
 		LogState();
 	}
 }

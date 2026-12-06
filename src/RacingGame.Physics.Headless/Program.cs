@@ -400,6 +400,9 @@ Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, 
 Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
 Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
 Run("vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)", WindScenarios.VerifyModel);
+Run("vent : physique (empreinte sans vent, traînée relative, dérive Storm, adversaire, ActsOnCar, rejeu au bit, clés absentes, 0 allocation)", () => WindScenarios.VerifyPhysics(porscheConfigPath));
+Run("vent : souffle (8 voitures rapides les plus proches lues dans FrameView, compte nul à l'arrêt, ordre, 0 allocation)", WindScenarios.VerifyWake);
+Run("vent : publié (axes Godot et Unreal pour 45°, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause, 0 allocation)", WindScenarios.VerifyPublished);
 Run("frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)", FrontiereMeteoScenarios.VerifyPublished);
 Run("frontière : équivalence caméra et rejeu (vues, siège, regard arrière, caméra libre en orbite et en vol, statut du rejeu)", FrontiereCameraScenarios.Verify);
 Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)", () => FrontiereEntreesScenarios.Verify());
@@ -857,6 +860,9 @@ void RegisterStage(string stageId)
         Console.WriteLine($"  {stageId} : {setup.Course.Road.Length:F1} m, {setup.Terrain.Triangles.Count} triangles");
         StageReplayScenarios.Verify(setup.Course);
     });
+    if (stageId == "sebring")
+        Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
+            () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
     if (stageId != "imola_2024") return;
     Run("gomme Imola : carte de référence et distribution", () => RubberBaselineTool.VerifyImolaMap(Imola(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
     RunTuned("Imola : chemins, vibreurs, stands et tour à 400 Hz",

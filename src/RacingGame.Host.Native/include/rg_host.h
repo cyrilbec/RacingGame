@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 12
+#define RG_API_VERSION 13
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -362,6 +362,7 @@ RG_API int32_t rg_session_resolve(const rg_host_options* o, char* vehicle_id, in
                                   char* stage_id, int32_t stage_capacity);   /* sans hote, sans verrou, sans thread */
 RG_API int32_t rg_host_notify_pointer(rg_host* h, int32_t kind, float x, float y);   /* kind = RG_POINTER_* */
 RG_API int32_t rg_host_render_quality(rg_host* h);   /* RG_QUALITY_*, 0 a 3 ; negatif = erreur */
+RG_API int32_t rg_host_render_effects(rg_host* h);   /* masque des effets actifs, bit = rang de HostRenderEffect (0 a 21) ; negatif = erreur */
 RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif = erreur */
 /* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
    forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */

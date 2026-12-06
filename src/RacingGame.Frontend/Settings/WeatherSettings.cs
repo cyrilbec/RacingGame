@@ -20,6 +20,11 @@ public sealed record WeatherSettings
     public int ScaleIndex { get; init; } = 0;
     public int InitialIndex { get; init; } = 0;
     public string Compound { get; init; } = "slick";
+    /// <summary>Choix du vent (<c>WindMode</c> : 0 = d'après la météo, 1 Calme, 2 Léger, 3 Fort, 4 Tempête).</summary>
+    public int Wind { get; init; } = 0;
+    /// <summary>Direction vers laquelle souffle le vent, en degrés (multiples de 5, depuis le nord vers l'est).</summary>
+    public int WindDirection { get; init; } = 45;
+    public bool WindCar { get; init; } = true;
 
     /// <summary>Valeurs ramenées dans les bornes du menu.</summary>
     public WeatherSettings Normalized() => this with
@@ -30,6 +35,8 @@ public sealed record WeatherSettings
         ScaleIndex = Math.Clamp(ScaleIndex, 0, Scales.Length - 1),
         InitialIndex = Math.Clamp(InitialIndex, 0, InitialWaters.Length - 1),
         Compound = Compound ?? "slick",
+        Wind = Math.Clamp(Wind, 0, 4),
+        WindDirection = Math.Clamp((int)(Math.Round(WindDirection / 5.0) * 5), 0, 355),
     };
 
     public static WeatherSettings Load(string directory) =>

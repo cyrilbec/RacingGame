@@ -78,6 +78,8 @@ internal sealed partial class GrassBlades : Node3D
         foreach (ShaderMaterial material in _materials)
         {
             material.SetShaderParameter("radius", RadiusMeters);
+            material.SetShaderParameter("wind_on", RenderQualitySettings.Has(RenderFeature.WindGrass));
+            material.SetShaderParameter("wake_on", RenderQualitySettings.Has(RenderFeature.WindWake));
             material.SetShaderParameter("thinning", new Vector3(FullDensityMeters, ThinDensityMeters, FarDensity));
             material.SetShaderParameter("edge_thinning", new Vector3(EdgeStartMeters, EdgeEndMeters, EdgeDensity / FarDensity));
         }

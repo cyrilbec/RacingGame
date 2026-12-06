@@ -13,6 +13,9 @@ internal sealed record RenderSettingsFile
     public int Quality { get; init; } = (int)HostSettings.DefaultRenderQuality;
     public int Display { get; init; } = (int)HostSettings.DefaultDisplayMode;
 
+    /// <summary>Masque des effets coupés (bits inconnus conservés) ; 0 = tous actifs.</summary>
+    public int DisabledEffects { get; init; }
+
     public HostRenderQuality QualityValue => Enum.IsDefined((HostRenderQuality)Quality) ? (HostRenderQuality)Quality : HostSettings.DefaultRenderQuality;
 
     public HostDisplayMode DisplayValue => Enum.IsDefined((HostDisplayMode)Display) ? (HostDisplayMode)Display : HostSettings.DefaultDisplayMode;

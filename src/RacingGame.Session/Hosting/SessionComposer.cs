@@ -2,6 +2,7 @@ using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
 using RacingGame.Session.Driving;
 using RacingGame.Session.Replay;
 
@@ -13,7 +14,7 @@ public sealed record SessionCompositionRequest(
     Func<SimulationSetup, IVehicleSimulation>? SimulationFactory = null, float? CabinVibrationHighPassHz = null,
     float RubberLevel = 0f, DamageMode Damage = DamageMode.Off, bool RecordPlayer = false,
     IReadOnlyList<OpponentRequest>? Opponents = null,
-    Func<int, IDriverCommandSource>? OpponentDriverFactory = null);
+    Func<int, IDriverCommandSource>? OpponentDriverFactory = null, WindSettings? Wind = null);
 
 /// <summary>An opponent car of the session. A null <c>Driver</c> asks <see cref="SessionCompositionRequest.OpponentDriverFactory"/>
 /// (given by the caller, which references the AI module) for the virtual driver.</summary>
@@ -30,6 +31,7 @@ public static class SessionComposer
     {
         VehicleSpecs specs = request.Specs;
         StageSetup stage = request.Stage;
+        WindSettings? wind = request.Wind;
         if (request.Replay is { } recorded)
         {
             // Le rejeu fait foi : météo, état initial de la piste et composé viennent de l'en-tête (sec s'il n'en a pas).
@@ -37,6 +39,7 @@ public static class SessionComposer
             if (conditions.TireCompound is { } wanted && specs.TireCompoundName is not null && !string.Equals(wanted, specs.TireCompoundName, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException($"Rejeu impossible : le replay demande le composé « {wanted} », le véhicule est équipé de « {specs.TireCompoundName} ».");
             stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
+            wind = conditions.Wind;
         }
         VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
         if (request.Replay is { } replay) spawn = replay.Spawn;
@@ -77,6 +80,7 @@ public static class SessionComposer
             session.AddOpponent(opponentSolver, opponentDriver, in opponentSpawn);
         }
         session.ConfigureOpponentWorkers(PhysicsSession.DefaultOpponentWorkers(opponentIndex));
+        if (wind is { ActsOnCar: true } windSettings) session.ConfigureWind(new WindModel(stage.Weather, windSettings));
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
     }
 }

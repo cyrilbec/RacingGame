@@ -6,7 +6,7 @@ using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
 
-public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepSource
+public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepSource, IWindReceiver
 {
     private ITrackCollisionQuery? _barriers;
     private TrackRubberState? _rubber;
@@ -18,6 +18,9 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         _surfaceCatalog = surfaceCatalog ?? SurfaceCatalog.Default;
         _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
     }
+
+    /// <inheritdoc />
+    public void SetWind(Vector3 velocityMps) => _aerodynamics.SetWind(velocityMps);
 
     public VehicleSimulator(SimulationSetup setup) : this()
     {

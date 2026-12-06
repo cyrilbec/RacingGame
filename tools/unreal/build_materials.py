@@ -212,6 +212,50 @@ def verify_weather():
     return "OffRoadWetness" in noms
 
 
+VENT_PARAMETRES = (("WindDirX", 0.0), ("WindDirY", 0.0), ("WindU", 0.0), ("WindUm", 0.0), ("WindScrollX", 0.0), ("WindScrollY", 0.0),
+                   ("WindTrees", 1.0), ("WindGrass", 1.0), ("WindBranches", 1.0), ("WindWake", 1.0), ("WakeCount", 0.0))
+# Souffle des voitures (contrat-souffle.md) : 8 voitures ; WakeP = position (cm), WakeD = (direction x, direction y, V en m/s).
+SOUFFLE_VECTEURS = tuple(f"Wake{k}{i}" for k in "PD" for i in range(8))
+
+
+def build_wind():
+    """MPC_RgWind (contrat-shader.md) : direction horizontale unitaire (x, y), U (m/s, rafales), Um, défilement des rafales (cm),
+    interrupteurs WindTrees et WindGrass ; écrite à chaque image par ARacingEnvironment::Tick."""
+    chemin = f"{rg.DOSSIER}/MPC_RgWind"
+    if unreal.EditorAssetLibrary.does_asset_exist(chemin):
+        collection = unreal.EditorAssetLibrary.load_asset(chemin)
+    else:
+        collection = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            "MPC_RgWind", rg.DOSSIER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    liste = []
+    for nom, defaut in VENT_PARAMETRES:
+        p = unreal.CollectionScalarParameter()
+        p.set_editor_property("parameter_name", nom)
+        p.set_editor_property("default_value", defaut)
+        liste.append(p)
+    collection.set_editor_property("scalar_parameters", liste)
+    vecteurs = []
+    for nom in SOUFFLE_VECTEURS:
+        v = unreal.CollectionVectorParameter()
+        v.set_editor_property("parameter_name", nom)
+        v.set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
+        vecteurs.append(v)
+    collection.set_editor_property("vector_parameters", vecteurs)
+    unreal.EditorAssetLibrary.save_loaded_asset(collection)
+    return True
+
+
+def verify_wind():
+    collection = unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MPC_RgWind")
+    if collection is None:
+        rg.log("MPC_RgWind erreur : introuvable au rechargement")
+        return False
+    noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
+    vecteurs = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("vector_parameters")]
+    rg.log("MPC_RgWind parametres=" + ",".join(noms) + " vecteurs=" + str(len(vecteurs)))
+    return all(n in noms for n, _ in VENT_PARAMETRES) and all(n in vecteurs for n in SOUFFLE_VECTEURS)
+
+
 def type_entree(nom):
     """Type d'entrée de fonction (unreal.FunctionInputType) : le nom exact des valeurs varie selon la version du moteur."""
     for candidat in (nom, nom.replace("FUNCTION_INPUT", "FUNCTIONINPUT")):
@@ -372,7 +416,7 @@ def verify_road():
     return ok
 
 
-ok = (build_weather() and verify_weather() and build_wet_ground() and verify_wet_ground()
+ok = (build_weather() and verify_weather() and build_wind() and verify_wind() and build_wet_ground() and verify_wet_ground()
       and build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
       and build_road_debug() and verify_road_debug()
       and build_road_color() and build_road_surface() and build_road_normal() and verify_road()

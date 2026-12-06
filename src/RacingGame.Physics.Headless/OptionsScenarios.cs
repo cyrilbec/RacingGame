@@ -14,6 +14,9 @@ internal static class OptionsScenarios
     private const string ReferenceCompound = "slick";
     private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
 
+    // Partie lancée par l'hôte avec les défauts du catalogue : vent d'après la météo, 45°, graine 1, sur la voiture.
+    private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
+
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
     private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
 
@@ -21,7 +24,7 @@ internal static class OptionsScenarios
     [
         "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
         "session.opponents", "session.opponentVehicle",
-        "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water",
+        "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage",
         "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
@@ -31,7 +34,9 @@ internal static class OptionsScenarios
         "view.mirror.left.yaw", "view.mirror.left.pitch", "view.mirror.right.yaw", "view.mirror.right.pitch",
         "view.mirror.center.yaw", "view.mirror.center.pitch", "view.mirror.left.custom", "view.mirror.right.custom",
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
-        "render.quality", "render.display", "simulation.rate",
+        "render.quality", "render.display",
+        .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
+        "simulation.rate",
     ];
 
     // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.
@@ -120,7 +125,7 @@ internal static class OptionsScenarios
         Require(defaults.VehicleId == Path.GetFileName(Path.GetDirectoryName(firstVehicle.ManifestPath)) && defaults.StageId == HostSettings.Stages(content)[0].Id
             && (firstVehicle.FuelSimulated ? defaults.FuelLoadKg is { } fuel && MathF.Abs(fuel - defaultFuelKg) < 0.01f : defaults.FuelLoadKg is null)
             && defaults.DriverMassKg == firstVehicle.DefaultDriverKg
-            && defaults.RubberLevel == 0f && defaults.Opponents.Count == 0 && defaults.Conditions == ReferenceConditions,
+            && defaults.RubberLevel == 0f && defaults.Opponents.Count == 0 && defaults.Conditions == DefaultHostConditions,
             "LoadLast sans fichier = défauts du catalogue (premier véhicule et première spéciale, carburant et masse du véhicule)");
         HostOptions applied = request.ApplyTo(new HostOptions { Content = content, VehicleId = "x", StageId = "y" });
         Require(applied.VehicleId == ReferenceVehicle && applied.StageId == ReferenceStage && applied.FuelLoadKg == 55.5f && applied.DriverMassKg == 82f
@@ -283,6 +288,8 @@ internal static class OptionsScenarios
         string[] ids = [.. catalog.Descriptors.Select(d => d.Id)];
         Require(ids.Distinct().Count() == ids.Length, "identifiants uniques");
         Require(ids.SequenceEqual(ExpectedIds), "identifiants dans l'ordre attendu : " + string.Join(", ", ExpectedIds.Except(ids).Concat(ids.Except(ExpectedIds))));
+        Require(catalog.GetState("weather.wind").Value.Choice == "FromWeather" && catalog.GetState("weather.winddirection").Value.Number == 45
+            && catalog.GetState("weather.windcar").Value.AsBool, "défauts du vent : d'après la météo, 45°, sur la voiture");
         foreach (OptionDescriptor d in catalog.Descriptors)
         {
             Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");
@@ -330,6 +337,36 @@ internal static class OptionsScenarios
             && reopened.GetState("render.display").Value.Choice == nameof(HostDisplayMode.Windowed)
             && reopened.GetState("simulation.rate").Value.Choice == "2000", "réouverture = même valeur (session, weather, render, simulation)");
         Require(reopened.Revision >= 0 && catalog.Revision > 0, "Revision incrémentée par les Set acceptés");
+        EffetsRendu();
+    }
+
+    /// <summary>Interrupteurs d'effets : défauts actifs, coupure d'un bit relue, bit inconnu conservé.</summary>
+    private static void EffetsRendu()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        const int All = (1 << 22) - 1;
+        Require(Enum.GetValues<HostRenderEffect>().Length == 22, "22 effets");
+        foreach (HostRenderEffect e in Enum.GetValues<HostRenderEffect>())
+        {
+            string id = "render.fx." + e.ToString().ToLowerInvariant();
+            OptionDescriptor d = catalog.Descriptors.Single(x => x.Id == id);
+            Require(d.Kind == OptionKind.Toggle && d.Group == "render" && d.Apply == OptionApply.NextStart
+                && catalog.GetState(id).Value.AsBool, $"{id} : Toggle render NextStart actif par défaut");
+        }
+        Require(HostSettings.Open(content.UserDataDirectory).RenderEffects == All, "RenderEffects : tous actifs par défaut");
+        Require(catalog.Set("render.fx.ssr", OptionValue.Of(false)).Status != OptionSetStatus.Rejected, "render.fx.ssr coupé");
+        catalog.Flush();
+        OptionCatalog reopened = OptionCatalog.Open(content);
+        Require(!reopened.GetState("render.fx.ssr").Value.AsBool && reopened.GetState("render.fx.ssao").Value.AsBool, "coupure d'un bit relue, les autres intacts");
+        string dir = scope.Sub("unknown");
+        Require((RenderSettingsFile.Load(dir) with { DisabledEffects = (1 << 30) | (1 << (int)HostRenderEffect.Ssao) }).Save(dir), "écriture du masque");
+        HostSettings settings = HostSettings.Open(dir);
+        Require(settings.SetRenderEffect(HostRenderEffect.Ssr, false) && settings.SetRenderEffect(HostRenderEffect.Ssao, true), "SetRenderEffect");
+        int disabled = RenderSettingsFile.Load(dir).DisabledEffects;
+        Require(disabled == ((1 << 30) | (1 << (int)HostRenderEffect.Ssr)), $"bit inconnu conservé, bit ssao rétabli : {disabled:X}");
+        Require(settings.RenderEffects == (All & ~(1 << (int)HostRenderEffect.Ssr)), "RenderEffects exclut les bits inconnus");
     }
 
     public static void EcritureProfil()

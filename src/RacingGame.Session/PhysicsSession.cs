@@ -128,6 +128,20 @@ public sealed partial class PhysicsSession(
     /// <summary>Registers the water of the stage (stepped by the solver) so that the session snapshot covers it.</summary>
     public void ConfigureTrackWater(TrackWaterState water) { _trackWater = water; RefreshClusterGeometry(); }
 
+    private RacingGame.Physics.Weather.WindModel? _wind;
+
+    /// <summary>Applies the wind of the model to the player and the opponents before each step, on the simulated clock of the published sky.</summary>
+    public void ConfigureWind(RacingGame.Physics.Weather.WindModel wind) => _wind = wind ?? throw new ArgumentNullException(nameof(wind));
+
+    private void ApplyWind(long tick)
+    {
+        if (_wind is not { } wind) return;
+        System.Numerics.Vector3 velocity = wind.Evaluate(tick / (double)Rate.FrequencyHz).VelocityMps;
+        if (solver is IWindReceiver player) player.SetWind(velocity);
+        for (int i = 0; i < _opponentCount; i++)
+            if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(velocity);
+    }
+
     private int StoreCount => 4 + _opponentCount;
 
     private ISimulationStateStore? StoreAt(int index)
@@ -356,6 +370,7 @@ public sealed partial class PhysicsSession(
             throw new InvalidOperationException("Reset the session before its first step.");
 
         long nextTick = checked(_tick + 1);
+        ApplyWind(nextTick);
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
         VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(

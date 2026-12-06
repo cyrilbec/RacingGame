@@ -296,7 +296,7 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 26, $"{names.Length} exports (attendu 26)");
+        Require(names.Length == 27, $"{names.Length} exports (attendu 27)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
@@ -306,7 +306,7 @@ internal static unsafe partial class NativeHostScenarios
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 26, $"rg_host.h déclare {declared} fonctions (attendu 26)");
+        Require(declared == 27, $"rg_host.h déclare {declared} fonctions (attendu 27)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -504,11 +504,13 @@ internal static unsafe partial class NativeHostScenarios
         var notifyPointer = (delegate* unmanaged[Cdecl]<nint, int, float, float, int>)&Exports.NotifyPointer;
         var renderQuality = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderQuality;
         var displayMode = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.DisplayMode;
+        var renderEffects = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderEffects;
         string clientRoot = GameHostScenarios.FindClientRoot();
         using UserScope scope = new();
         using Utf8 s = new();
         string userData = scope.Sub("user");
-        Require(RenderSettingsFile.Load(userData).With(quality: HostRenderQuality.Medium, display: HostDisplayMode.Windowed).Save(userData),
+        Require((RenderSettingsFile.Load(userData) with { DisabledEffects = 1 << (int)HostRenderEffect.Ssr })
+            .With(quality: HostRenderQuality.Medium, display: HostDisplayMode.Windowed).Save(userData),
             "réglages de rendu non écrits");
         RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId);
         using NativePace pace = new(), referencePace = new();
@@ -531,6 +533,9 @@ internal static unsafe partial class NativeHostScenarios
             Require(renderQuality(0) < 0 && displayMode(0) < 0, "poignée nulle : valeur négative attendue");
             Require(renderQuality(handle) == (int)HostRenderQuality.Medium, $"rg_host_render_quality : {renderQuality(handle)} (attendu 1)");
             Require(displayMode(handle) == (int)HostDisplayMode.Windowed, $"rg_host_display_mode : {displayMode(handle)} (attendu 0)");
+            Require(renderEffects(0) < 0, "rg_host_render_effects : poignée nulle, valeur négative attendue");
+            int expectedEffects = ((1 << 22) - 1) & ~(1 << (int)HostRenderEffect.Ssr);
+            Require(renderEffects(handle) == expectedEffects, $"rg_host_render_effects : {renderEffects(handle)} (attendu {expectedEffects})");
 
             void Frames(int count)
             {
@@ -580,7 +585,7 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 12),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 13),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_TEXTURE_R8", (int)HostTextureFormat.R8), ("RG_TEXTURE_RGB8", (int)HostTextureFormat.Rgb8),
