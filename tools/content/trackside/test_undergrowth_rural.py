@@ -36,7 +36,7 @@ class RuralTest(unittest.TestCase):
         self.assertLessEqual(p["maxBushes"], 1200)
         self.assertLessEqual(p["maxRing"], 2500)
         species = {row[0] for key in ("under", "pines", "ring") for row in p[key]}
-        self.assertEqual(species, {"scrub", "slash_pine", "laurel_oak", "slender_oak"})
+        self.assertEqual(species, {"scrub", "loblolly_pine", "laurel_oak", "slender_oak"})
         self.assertFalse(species & PALMS)
 
     def test_unknown_key(self):
@@ -77,7 +77,7 @@ class DaytonaTest(unittest.TestCase):
         self.assertLessEqual(p["maxBushes"], 1200)
         self.assertLessEqual(p["maxRing"], 2500)
         self.assertEqual({r[0] for r in p["under"]}, {"scrub", "saw_palmetto"})
-        self.assertEqual({r[0] for key in ("pines", "ring") for r in p[key]}, {"slash_pine", "washingtonia", "sabal"})
+        self.assertEqual({r[0] for key in ("pines", "ring") for r in p[key]}, {"slash_pine", "sabal"})
         self.assertTrue(p["ringRelief"])
         re_blocked = re.compile(p["blockedGround"])
         self.assertTrue(re_blocked.search("road_dayt_asphalt_002_diff"))
