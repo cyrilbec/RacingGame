@@ -33,11 +33,12 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 ## Acquis
 
 - Prompt 01 : inventaire écrit (21 entrées T « transitoire » : miroirs 3, porte-clés 4, adversaires 5 + 9 en ZeroAllowed ; 2 T sans le mot : `Ground.SkidPointCount`, `Wheels.Hub` ; 5 exceptions périmées ou à vérifier : vent, `Dashboard.*`). Mesure par grep, aucun test (mode rapide).
+- Prompt 02 : scénarios A, B, C écrits (`FrontiereVueCommuneScenarios.cs`, enregistrés dans `Program.cs`), tables `internal`, raisons H et C préfixées `[hôte]`/`[contrat]` ; build vert, scénarios non lancés (mode rapide : « rouge avant vert » non vérifié).
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré des exceptions](prompt-01.md) — Fait
-- [Prompt 02 — Scénarios « aucune exception transitoire » (en échec)](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Scénarios « aucune exception transitoire » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Rétroviseurs et mouvements de vue](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Porte-clés](prompt-04.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 05 — Extras des adversaires](prompt-05.md) — À faire — dépend de 02 — essai en jeu
