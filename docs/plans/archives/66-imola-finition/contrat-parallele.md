@@ -24,7 +24,7 @@ Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README par
 
 ## Fichiers partagés : fragments
 
-Ne pas éditer `materials_look.json` ni le lot (sauf son propriétaire) : écrire `docs/plans/66-imola-finition/fragments/pNN.materials_look.json` ou `pNN.lot.json`, dans la structure du fichier cible, avec les seules clés à ajouter ou changer. `families` d'un fragment : **seulement les règles à ajouter** (le prompt 12 les concatène), jamais la liste complète. `multilayer` : par matériau, un matériau dans un seul fragment (sols au 06, chaussée au 07). `familiesMinQuality: "Haut"` : fragment du 09.
+Ne pas éditer `materials_look.json` ni le lot (sauf son propriétaire) : écrire `docs/plans/archives/66-imola-finition/fragments/pNN.materials_look.json` ou `pNN.lot.json`, dans la structure du fichier cible, avec les seules clés à ajouter ou changer. `families` d'un fragment : **seulement les règles à ajouter** (le prompt 12 les concatène), jamais la liste complète. `multilayer` : par matériau, un matériau dans un seul fragment (sols au 06, chaussée au 07). `familiesMinQuality: "Haut"` : fragment du 09.
 
 Changement voulu chez un autre propriétaire : le décrire dans `fragments/pNN.demande.md`. Autre source commune : retouche ciblée (`Edit`, jamais `Write`), non commitée (prompt 12), signalée dans `pNN.demande.md`.
 
