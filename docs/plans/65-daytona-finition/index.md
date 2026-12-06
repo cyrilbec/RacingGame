@@ -35,12 +35,14 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 06 : fragment = `hiddenNodes` `^(SKIDS|BBgrass)-` (chaîne unique, à fusionner au prompt 12), `grass` (style 2, tint 0,3), `soil` (3 matériaux), `multilayer` ac_ml_0/1/4 (detailStrength 1,2, rugosité 0,9). `drymud_002` passe en sol sans code (`soil.match`). GRASS_FIELD_01 : 477 402 cartes masquées (-954 k tris). `grass.maxLuma` et `backlight` ne touchent aucun matériau de Daytona : à juger en jeu.
 - Prompt 02 : fragment `p02.lot.json` (objects.tyreMaxCell [0.3,0.95], familles BARR_TWALL_NEW_001_DIFF et CO_TIRE_002_DIFF en `tyres`) à fusionner dans `lots/daytona.json` au prompt 12 : 3824 instances `tyre`, 403 203 triangles retirés (88,6 %), p95 0,000 m.
 - Prompt 02 : sangles `co_twall_belt_001_diff` (~44 k triangles) et 44 rondelles/fragments laissés d'origine, voulu.
+- Prompt 03 : `barr_dayt_poles_diff` = poteaux de catchfence (4338) + 28 860 boulons ou colliers (72 % des triangles) ; seuls 1675 poteaux (limite 80 m) remplacés, -53 509 triangles. Famille grillage sur 14 matériaux.
+- Prompt 03 : armco applicable seulement à `GUARDRAIL_001_WHITE_DIFF` (-37 908 triangles) ; images « NULL » non clé-ables, glissières bluewhite (224 k triangles) non traitées. Option écrite dans `p03.demande.md` pour le prompt 02 (petites pièces près des poteaux, flèches de virage).
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, sable et sols](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
