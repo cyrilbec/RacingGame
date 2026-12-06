@@ -301,7 +301,7 @@ internal static class FrontiereClientScenarios
     /// Champs ajoutés par le plan 68 (version 11) et pas encore écrits par l'hôte ni lus par le client : chaque prompt retire les siens,
     /// le prompt 09 vérifie que la table est vide et la supprime. Même effet que <see cref="ZeroAllowed"/>, sans contrôle d'exception périmée.
     /// </summary>
-    private static readonly string[] PendingPlan68 = ["Surface.", "Hud.", "DashScreen.", "WeatherFx.", "Effects.", "Camera.ReplayShot"];
+    private static readonly string[] PendingPlan68 = ["Hud.", "DashScreen.", "WeatherFx.", "Effects.", "Camera.ReplayShot"];
 
     private static bool IsPendingPlan68(string path) => PendingPlan68.Any(p => path.StartsWith(p, StringComparison.Ordinal));
 
@@ -359,6 +359,8 @@ internal static class FrontiereClientScenarios
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
     private static readonly Dictionary<string, string> ZeroAllowed = new()
     {
+        ["Surface.DiscGlow.R"] = "disques sous 450 °C en 10 s de roulage sous la pluie", ["Surface.DiscGlow.G"] = "idem", ["Surface.DiscGlow.B"] = "idem", ["Surface.DiscGlow.Energy"] = "idem",
+        ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
