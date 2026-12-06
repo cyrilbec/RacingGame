@@ -16,6 +16,18 @@ Trois surfaces, toutes dans `RacingGame.Host` ; la règle complète est dans [do
 
 Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sans exception (scénario « frontière : surface de l'hôte »).
 
+## Historique des versions d'API C et de FrameView
+
+| API C | `FrameView` | Plan | Apport |
+|---|---|---|---|
+| 14 | 11 | 68 | publieurs de présentation sous `IFramePublisher` (surface, HUD, tableau de bord, météo de présentation, effets, caméra) |
+| 15 | 11 | 69 | `rg_content_describe_stage`, `rg_content_describe_vehicle`, `rg_content_free` (description de scène en JSON) |
+| 16 | 12 | 71 | sous-vues de parité Unreal, textures d'herbe écrasée et d'ornières de `rg_host_copy_road_texture` |
+| 17 | 13 | 71 | complément de contrat natif (prompt 11) |
+| 18 | 14 | 71 et 76 | `rg_session_info.last_replay_path`, `rg_host_set_keychain_contacts`, dégâts des adversaires, bloc `scatter` (kind 6) |
+
+Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.hash`, `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
+
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).

@@ -234,6 +234,17 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 - Maillages invisibles : une primitive glTF `MASK` dont l'alpha de `baseColorFactor` est sous `alphaCutoff` est invisible (repères `PHISICS_DASH*`) ; l'import Unreal ne pose pas ces maillages, un autre moteur doit faire de même.
 - `Weather.Look` : dans l'hôte natif, les champs sont nuls, sauf `fog_density`, `off_road_wetness` et `adjustment_saturation`, seuls lus.
 
+## Contrat d'adaptateur
+
+Ce qu'un troisième moteur applique et instancie ; ce qu'il ne fait jamais : calculer une règle de présentation ou ouvrir un fichier de contenu (contrôles « frontière : client Unreal sans règle » et « champs consommés (Unreal) » : mêmes jetons interdits). API C, version 18 ; `FrameView` 14 ; contrat complet dans [contrat-client.md](contrat-client.md).
+
+- **Vues à appliquer** (par image, `rg_host_tick` puis lecture) : caisse et roues (`body`, `wheels`), pneus (`tyres` : températures, formes, émissions), tableau de bord (`dashboard`, `dash_screen`), dégâts et balais (`damage`, `wipers`), caméra (`camera`, `view`), météo (`weather`, `weather_fx`, aspect du ciel), surface et film d'eau (`surface`), effets (`effects` : apparitions, styles de sol), HUD et rejeu (`hud`, `replay`), adversaires (`opponents`, `opponent_extras`, `spray_cars`), billes et débris (`scatter`). Chaque champ feuille est lu par chemin ; un champ sans emploi visuel est relevé (`rg.ViewReadout` côté Unreal).
+- **Descriptions à instancier** (une fois, sans hôte) : spéciale par `rg_content_describe_stage` (familles, sol, herbe et son placement et son hachage, plantes, bord de piste, rubans, passages couverts, rôles et valeurs, multicouches, matériaux de route, feuillage par essence) ; véhicule par `rg_content_describe_vehicle` (œil, volant, roues, rôles de peinture, nœuds placés, peluche, pneus déformés) ; `rg_session_info` et `rg_vehicle_visual_info` après le démarrage (dont `ffb_status_labels`).
+- **Textures de `HostBuffers`** (`rg_host_copy_road_texture`) : gomme (0), eau (1), herbe écrasée (2), ornières (3), carte des bas-côtés (4 et 5), billes et débris (6) ; traces de pneus (`rg_host_skid_points`), superposition de route (`rg_host_road_overlay`), eau du pare-brise.
+- **Shaders à porter** : ceux du chapitre 2 (multicouche, gomme, traces, sol, déformation des pneus, vitre) ; l'herbe et le sol d'Unreal sont ceux de `GrassGround` et `SoilGround`.
+- **Interrupteurs d'effets** : `rg_host_render_effects` (un bit par effet coûteux, actif par défaut), `rg_host_render_quality`, `rg_host_display_mode`.
+- **Liste de contrôle** : 1. comparer `rg_api_version` et `rg_frame_view_size` à l'en-tête ; 2. créer l'hôte, déclarer géométrie des pneus, balais, pare-brise, ancrages, volumes de la peluche, avant `rg_host_start` ; 3. instancier les deux descriptions ; 4. appliquer les vues par image, vider la file d'événements ; 5. relire les tampons dont la révision change ; 6. ne rien calculer qu'une vue publie déjà ; 7. passer les deux contrôles de frontière et le client de référence (`tools/reference_client/run.ps1`).
+
 ## 4. Unity
 
 Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 18 et mêmes options que pour Unreal (section 3).
