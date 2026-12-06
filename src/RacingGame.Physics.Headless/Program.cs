@@ -299,6 +299,7 @@ Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)
 Run("dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.LongBeach(stagesDirectory));
 Run("dents : road atlanta (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.RoadAtlanta(stagesDirectory));
 Run("dents : daytona (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.Daytona(stagesDirectory));
+Run("dents : imola (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.Imola(stagesDirectory));
 Run("dalles : profil (valeurs de référence du contrat)", SlabJointScenarios.Profil);
 Run("dalles : lecture (bornes refusées)", SlabJointScenarios.Lecture);
 Run("dalles : allocation (0 octet sur 10 000 requêtes)", SlabJointScenarios.Allocation);

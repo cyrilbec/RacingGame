@@ -1,0 +1,8 @@
+{
+  "roadMaterials": ["asphalt.001", "asphalt_dark.001", "asph_old.001", "groove.001"],
+  "pitMaterial": "pit_conc.001",
+  "pitStations": [[0.0, 300.0], [4700.0, 4940.4]],
+  "patchEvery": 30.0,
+  "stainCount": 80,
+  "maxFlatness": 0.05
+}

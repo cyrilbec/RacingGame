@@ -98,6 +98,14 @@ class PlaceObjectsTest(unittest.TestCase):
         self.assertGreater(abs(yaws[-1] - yaws[0]), 10.0)  # la courbe se suit
         self.assertLess(po.footprint_gap(verts[:, [0, 2]], found), 0.15)
 
+    def test_armco_rails_disabled(self):
+        verts = arc_strip(30.0, 12.0, 4.0, 0.1, 0.5)
+        active, found, _ = po.classify("armco", "x", verts, BOXES, TINT, road_along_x, armco_rails=False)
+        self.assertEqual((active, found), ("armco_rail", None))  # lisse d'origine conservée
+        self.assertEqual(len(po.classify("armco", "x", verts, BOXES, TINT, road_along_x)[1]), 6)
+        post = cylinder(3.0, 2.0, 0.05, 0.0, 1.19, sides=8)
+        self.assertEqual(len(po.classify("armco", "x", post, BOXES, TINT, road_along_x, armco_rails=False)[1]), 1)
+
     def test_post_and_fence(self):
         post = cylinder(3.0, 2.0, 0.05, 0.0, 1.19, sides=8)
         found = po.post_instance(post, BOXES, TINT, road_along_x, "armco_post")
@@ -118,6 +126,13 @@ class PlaceObjectsTest(unittest.TestCase):
             np.testing.assert_allclose(x_axis, direction, atol=1e-9)
             _, z_axis = po.local_axes(po.yaw_from_z(np.array(direction)))
             np.testing.assert_allclose(z_axis, direction, atol=1e-9)
+
+    def test_embedded_image_name(self):
+        gltf = {"textures": [{"source": 0}, {"source": 1}], "images": [{"bufferView": 3, "mimeType": "image/png"}, {"uri": "a_tyre.png"}]}
+        material = lambda index: {"pbrMetallicRoughness": {"baseColorTexture": {"index": index}}}  # noqa: E731
+        self.assertEqual(po.image_name(gltf, material(0)), "IMAGE0")
+        self.assertEqual(po.image_name(gltf, material(1)), "A_TYRE")
+        self.assertEqual(po.image_name(gltf, {}), "")
 
     def test_components(self):
         faces = np.array([[0, 1, 2], [2, 3, 4], [5, 6, 7]])

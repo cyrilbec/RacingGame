@@ -5,7 +5,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 ## Lanceur
 
 ```powershell
-./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|slash_pine|canary_palm|ficus|jacaranda|eucalyptus|loblolly_pine|tulip_poplar|sweetgum|hickory|tous [-Variants 3] [-NoPreview] [-NoImpostor]
+./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|slash_pine|canary_palm|ficus|jacaranda|eucalyptus|loblolly_pine|tulip_poplar|sweetgum|hickory|plane_tree|lombardy_poplar|italian_cypress|tous [-Variants 3] [-NoPreview] [-NoImpostor]
 ```
 
 - `-Species` vaut `tous` par défaut (toutes les essences qui ont un module `species/<id>.py`) ; `-Variants` vaut 3 ; `-NoPreview` n'écrit pas les planches ; `-NoImpostor` ne construit pas les imposteurs.
@@ -31,6 +31,9 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 | `tulip_poplar` | `species/tulip_poplar.py` | tulipier de Virginie (Liriodendron tulipifera ; HD : `hd_tree.py` : fût très droit dégagé, couronne ovale haute et étroite, feuilles à quatre lobes) |
 | `sweetgum` | `species/sweetgum.py` | liquidambar (Liquidambar styraciflua ; HD : `hd_tree.py`, socle feuillu sans ajout : couronne conique à ovale dense, feuilles étoilées à cinq lobes) |
 | `hickory` | `species/hickory.py` | caryer (Carya, type shagbark ; HD : `hd_tree.py` : couronne ovale ouverte sur fût dégagé à 8-9 m, écorce en longues écailles) |
+| `plane_tree` | `species/plane_tree.py` | platane commun (Platanus x hispanica ; HD : `hd_tree.py` : port large et ovale sur tronc court et épais, grosses charpentières ascendantes, écorce en plaques camouflage, feuille palmée ; 5 variantes : `-Variants 5`) |
+| `lombardy_poplar` | `species/lombardy_poplar.py` | peuplier d'Italie (Populus nigra 'Italica' ; HD : `hd_tree.py` : fuseau étroit et dressé de 26 m, branches courtes plaquées contre l'axe, écorce grise sillonnée, feuille triangulaire à losangique ; 5 variantes : `-Variants 5`) |
+| `italian_cypress` | `species/italian_cypress.py` | cyprès d'Italie (Cupressus sempervirens 'Stricta' ; HD : `hd_tree.py`, modèle `slash_pine` : flèche étroite de 20 m, écailles en cartes denses vert très foncé, écorce brune fibreuse ; 5 variantes : `-Variants 5`) |
 
 ## Budgets
 

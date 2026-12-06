@@ -1,0 +1,26 @@
+{
+  "stage": "imola_2024",
+  "stationStart": 0,
+  "stationEnd": 4940,
+  "pitchMeters": 0.3,
+  "heightMeters": 0.006,
+  "kerbs": {
+    "material": [
+      "curbs.001",
+      "curb_green.001"
+    ],
+    "teethV": null,
+    "axis": "component",
+    "plainV": 0.5
+  },
+  "objects": {
+    "stationStart": 0,
+    "stationEnd": 4940,
+    "families": {
+      "IMAGE24": "fence",
+      "IMAGE69": "fence",
+      "IMAGE71": "armco"
+    },
+    "armcoRails": false
+  }
+}

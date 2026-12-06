@@ -88,6 +88,11 @@ class BuildKerbsTest(unittest.TestCase):
         tris = ribbon(center, np.tile([0.0, 1.0], (len(xs), 1)), 0.0, 0.3)
         self.assertEqual(bk.strips_from_component(tris, frames_from([[0, 0], [10, 0]]), 0), [])
 
+    def test_own_axis_single_point_component(self):
+        # composante réduite à un point (Imola) : aucune bande, pas de NaN
+        tri = np.array([[[5.0, 1.0, 0.0], [5.06, 1.0, 0.0], [5.0, 1.06, 0.0]]])
+        self.assertEqual(bk.own_axis_strips(tri, frames_from([[0, 0], [10, 0]])), [])
+
     def test_components_split(self):
         a = ribbon(np.array([[0, 0], [1, 0], [2, 0.0]]), np.tile([0.0, 1.0], (3, 1)), 0, 0.3)
         b = a + [10.0, 0, 0]

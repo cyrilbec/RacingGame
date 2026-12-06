@@ -72,6 +72,14 @@ class TestRemapSpecies(unittest.TestCase):
         tree = {"species": "scrub", "variant": 0, "x": 1.0, "y": 0.0, "z": 2.0, "yawDeg": 0.0, "heightM": 3.0, "rMaxM": 1.0}
         self.assertEqual(remap_species.remap_trees([copy.deepcopy(tree)], LONG_BEACH, SEED), [tree])
 
+    def test_five_variants_for_emilia_species(self):
+        trees = [{"species": "live_oak", "variant": 0, "x": float(i), "y": 0.0, "z": 0.0, "yawDeg": 0.0,
+                  "heightM": 15.0, "rMaxM": 3.0} for i in range(400)]
+        rules = [{"from": ["live_oak"], "to": [["plane_tree", 1]]}]
+        out = remap_species.remap_trees(trees, rules, SEED)
+        self.assertEqual({t["variant"] for t in out}, {0, 1, 2, 3, 4})
+        self.assertEqual({t["species"] for t in out}, {"plane_tree"})
+
 
 if __name__ == "__main__":
     unittest.main()

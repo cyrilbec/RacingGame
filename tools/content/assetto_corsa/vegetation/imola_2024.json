@@ -1,0 +1,23 @@
+{
+  "cards": ["trees_new2.001", "trees_new2.003", "it_pines.001"],
+  "cardSpecies": {
+    "trees_new2.001": "plane_tree",
+    "trees_new2.003": "scrub",
+    "it_pines.001": "plane_tree"
+  },
+  "cardRegions": [
+    {"material": "trees_new2.001", "species": "slender_oak", "box": [0.0, 0.0, 0.37, 0.25]},
+    {"material": "trees_new2.001", "species": "slender_oak", "box": [0.0, 0.25, 0.2, 0.5]},
+    {"material": "trees_new2.001", "species": "scrub", "box": [0.2, 0.25, 0.37, 0.5]},
+    {"material": "trees_new2.001", "species": "italian_cypress", "box": [0.37, 0.0, 0.5, 0.5]},
+    {"material": "it_pines.001", "species": "lombardy_poplar", "box": [0.0, 0.0, 0.25, 1.0]},
+    {"material": "it_pines.001", "species": "italian_cypress", "box": [0.25, 0.0, 0.5, 1.0]}
+  ],
+  "minHeightByMaterialM": { "trees_new2.001": 1.0, "trees_new2.003": 1.0 },
+  "minHeightM": 4.0,
+  "roadCheck": "asphalt.001",
+  "remap": [
+    {"from": ["live_oak", "laurel_oak"], "to": [["plane_tree", 1]]},
+    {"from": ["washingtonia", "sabal", "canary_palm", "saw_palmetto", "slash_pine", "loblolly_pine"], "to": [["italian_cypress", 1]]}
+  ]
+}

@@ -1,8 +1,205 @@
 {
   "version": 1,
   "families": [
-    { "family": "pneus", "match": "(?i)^tyrewall[.]" },
-    { "family": "metal", "match": "(?i)^(galvanized|grail|railing)[.]" },
-    { "family": "beton", "match": "(?i)^(walls|box_wall|pit_conc|whiteconc)[.]" }
+    {
+      "family": "pneus",
+      "match": "(?i)^tyrewall[.]"
+    },
+    {
+      "family": "metal",
+      "match": "(?i)^(galvanized|grail|railing)[.]"
+    },
+    {
+      "family": "beton",
+      "match": "(?i)^(walls|box_wall|pit_conc|whiteconc)[.]"
+    },
+    {
+      "family": "grillage",
+      "match": "(?i)^(fences|box_fence|grilles|barbed)[.]"
+    },
+    {
+      "family": "vitrage",
+      "match": "(?i)^windows[.]"
+    },
+    {
+      "family": "crepi",
+      "match": "(?i)^(buildings[.]00[13]|garages[.]|paddock[.]|houses_add[.]|b5[.]|tower_wall[.])"
+    },
+    {
+      "family": "tole",
+      "match": "(?i)^Mobile_Shops[.]"
+    },
+    {
+      "family": "vehicule",
+      "match": "(?i)^(Vehicles|f40|GENERIC_Truck_Block)[.]"
+    },
+    {
+      "family": "toile",
+      "match": "(?i)^(Gazebo_Tent|GENERIC_tent|Parasol)[.]"
+    },
+    {
+      "family": "metal",
+      "match": "(?i)^(Digiflag_pole|scaffold|StartBridgeStructure|metals)[.]"
+    },
+    {
+      "family": "beton",
+      "match": "(?i)^track_bridges[.]"
+    }
+  ],
+  "fullDetail": "(?i)^(fences|box_fence|grilles|barbed)[.]",
+  "walls": {
+    "match": "^(walls|whiteconc|pit_conc|box_wall)[.]001$",
+    "posters": "^(brd|imola_paint)[.]001$",
+    "albedoMax": 0.46,
+    "jointSpacing": 3.0,
+    "top": 0.85,
+    "wear": 1.0
+  },
+  "look": {
+    "exposure": 0.95
+  },
+  "grass": {
+    "style": 2,
+    "tint": 0.3,
+    "maxLuma": 0.16,
+    "backlight": 0.7,
+    "matte": "^(top_ext|imola_a|imola_c)[.]001$",
+    "names": "^green[.]001$"
+  },
+  "soil": {
+    "overrides": {
+      "sand.001": {
+        "tile": 0.6,
+        "relief": 0.03,
+        "pebble": 0.012,
+        "tintScale": 0.95
+      }
+    }
+  },
+  "roadLook": {
+    "asphalt.001": {
+      "albedo": 0.92,
+      "roughness": 0.86
+    },
+    "asphalt_dark.001": {
+      "albedo": 0.95,
+      "roughness": 0.88
+    },
+    "asph_old.001": {
+      "albedo": 0.9,
+      "roughness": 0.9
+    }
+  },
+  "vegetation": {
+    "alphaFloor": 0.25
+  },
+  "familiesMinQuality": "Haut",
+  "underpassCasters": "(?i)^(track_bridges|bridges_sponsor|StartBridge(Structure|FrontPanel)|Main_board)[.]",
+  "underpasses": [
+    {
+      "station": 51.7,
+      "center": [
+        205.79,
+        -14.25,
+        -383.92
+      ],
+      "forward": [
+        -0.9978,
+        0.0668
+      ],
+      "length": 2.5,
+      "width": 26,
+      "ceiling": 4.0
+    },
+    {
+      "station": 330.0,
+      "center": [
+        -68.68,
+        -12.46,
+        -426.76
+      ],
+      "forward": [
+        -0.9946,
+        -0.1037
+      ],
+      "length": 3.5,
+      "width": 26,
+      "ceiling": 3.4
+    },
+    {
+      "station": 2177.8,
+      "center": [
+        -531.25,
+        16.93,
+        437.0
+      ],
+      "forward": [
+        1.0,
+        -0.0
+      ],
+      "length": 5,
+      "width": 26,
+      "ceiling": 3.6
+    },
+    {
+      "station": 3047.8,
+      "center": [
+        -106.77,
+        7.94,
+        -7.0
+      ],
+      "forward": [
+        1.0,
+        -0.0095
+      ],
+      "length": 4.5,
+      "width": 26,
+      "ceiling": 4.8
+    },
+    {
+      "station": 3366.9,
+      "center": [
+        211.49,
+        15.12,
+        -19.04
+      ],
+      "forward": [
+        0.9994,
+        -0.0344
+      ],
+      "length": 2.5,
+      "width": 26,
+      "ceiling": 4.2
+    },
+    {
+      "station": 3985.3,
+      "center": [
+        704.3,
+        0.5,
+        -306.4
+      ],
+      "forward": [
+        0.763,
+        -0.6464
+      ],
+      "length": 8.5,
+      "width": 26,
+      "ceiling": 4.0
+    },
+    {
+      "station": 4468.6,
+      "center": [
+        678.77,
+        -15.91,
+        -467.59
+      ],
+      "forward": [
+        -0.9487,
+        0.3163
+      ],
+      "length": 4,
+      "width": 26,
+      "ceiling": 4.3
+    }
   ]
 }

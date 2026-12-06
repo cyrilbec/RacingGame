@@ -73,6 +73,168 @@
       "pitchDeg": 0,
       "speed": 55,
       "frames": 30
+    },
+    {
+      "name": "tour01",
+      "station": 150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour02",
+      "station": 550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour03",
+      "station": 950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour04",
+      "station": 1350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour05",
+      "station": 1750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour06",
+      "station": 2150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour07",
+      "station": 2550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour08",
+      "station": 2950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour09",
+      "station": 3350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour10",
+      "station": 3750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour11",
+      "station": 4150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour12",
+      "station": 4550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tamburello",
+      "station": 700,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tosa",
+      "station": 1700,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "rivazza",
+      "station": 3340,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "stands",
+      "station": 4750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tribunes",
+      "station": 1808,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "paddock",
+      "station": 4440,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
     }
   ],
   "sebring": [

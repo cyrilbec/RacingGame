@@ -166,6 +166,8 @@ def component_frames(tris, road):
         axis = axis[::-1]
     head = (axis[0] - axis[min(2, len(axis) - 1)])
     tail = (axis[-1] - axis[max(-3, -len(axis))])
+    if np.linalg.norm(head) < 1e-9 or np.linalg.norm(tail) < 1e-9:  # composante réduite à un point : pas d'axe
+        return None
     axis = np.vstack([axis[0] + 3 * head / np.linalg.norm(head), axis, axis[-1] + 3 * tail / np.linalg.norm(tail)])
     arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(axis, axis=0), axis=1))])
     fine = np.linspace(0.0, arc[-1], int(np.ceil(arc[-1] / 0.25)) + 1)
@@ -199,6 +201,8 @@ def fit_curve(s, xy, trust, grid, window):
 def own_axis_strips(tris, road):
     """Bande d'une composante découpée selon son propre axe. Retourne [(points, demi-largeur, longueur)] ou []."""
     frames = component_frames(tris, road)
+    if frames is None:
+        return []
     cells = (raster_cells(tris) + 0.5) * CELL
     station, offset, _ = project(np.column_stack([cells, np.zeros(len(cells))]), frames)
     lo, hi = station.min(), station.max()

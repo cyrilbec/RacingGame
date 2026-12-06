@@ -62,6 +62,25 @@ class TestCheckFlore(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("long_beach : banyan : 1", output)
 
+    def test_imola_forbidden_and_allowed(self):
+        write_json(self.root / "content/vegetation/species.json",
+                   {"schemaVersion": 1, "species": [{"id": s, "kind": "broadleaf"} for s in KNOWN + ["plane_tree", "lombardy_poplar", "italian_cypress"]]})
+
+        def run(species):
+            trees = [{"species": s, "variant": 0, "x": float(i), "y": 0.0, "z": 0.0, "yawDeg": 0.0, "heightM": 8.0, "rMaxM": 1.0}
+                     for i, s in enumerate(species)]
+            write_json(self.root / "content/stages/imola_2024/vegetation.json", {"schemaVersion": 1, "trees": trees})
+            result = subprocess.run([sys.executable, "-I", TOOL, "--root", str(self.root), "--stage", "imola_2024"],
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace")
+            return result.returncode, result.stdout + result.stderr
+
+        code, output = run(["plane_tree", "italian_cypress", "scrub"])
+        self.assertEqual(code, 0, output)
+        self.assertIn("OK imola_2024 3 arbres", output)
+        code, output = run(["plane_tree", "washingtonia", "washingtonia"])  # palmier connu mais interdit a Imola
+        self.assertEqual(code, 1, output)
+        self.assertIn("imola_2024 : washingtonia : 2", output)
+
 
 if __name__ == "__main__":
     unittest.main()
