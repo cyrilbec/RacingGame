@@ -39,6 +39,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - Prompt 04 : mises en page amg et generic de l'écran de bord tracées par Unreal depuis view.dash_screen ; écart : largeur maximale du texte Godot non appliquée.
 - Prompt 11 : complément de contrat natif (API 17, FrameView 13, 33 exports) : rg_host_set_tire_geometry, rim_radius_meters, length_meters du porte-clés, rg_ffb_sample 56 octets ; scénarios FrontiereContratNatifScenarios.cs ; Godot lit le rayon de jante ; aucune exception ajoutée ; NativeHostScenarios rg_api_version 15 corrigé en 17.
 - Prompt 12 : liaison Unreal de rg_host_set_tire_geometry et HUD FFB (axe temps par age_seconds, saturation orange, statut, pas sautés, couple mesuré) ; écart : libellés de statut recopiés en constantes côté Unreal (à publier par l'hôte, plan 72/73).
+- Prompt 13 : import de la peluche sous Unreal (import_keychain, 9 objets par voiture) ; écart : lit visual.keychain dans vehicle.json, pas dans la description publiée (à ajouter à rg_content_describe_vehicle : plan 72/76).
 
 ## Prompts
 
@@ -48,7 +49,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - [Prompt 04 — Écrans amg et generic](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 11 — Complément de contrat natif (API v17)](prompt-11.md) — Fait — dépend de 02
 - [Prompt 12 — Liaison Unreal et HUD FFB du complément v17](prompt-12.md) — Fait — dépend de 11, 03 — essai en jeu
-- [Prompt 13 — Import de la peluche sous Unreal](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Import de la peluche sous Unreal](prompt-13.md) — Fait — dépend de 12
 - [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02, 13 — essai en jeu
 - [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Bord de piste, débris, rubans, abri de pluie](prompt-07.md) — À faire — dépend de 02 — essai en jeu
