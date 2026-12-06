@@ -35,7 +35,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 
 ## Prompts
 
-- [Prompt 01 — Vues vides, versions et scénarios (en échec)](prompt-01.md) — À faire
+- [Prompt 01 — Vues vides, versions et scénarios (en échec)](prompt-01.md) — Fait
 - [Prompt 02 — L'hôte publie, Godot lit](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — HUD Unreal : télémétrie FFB, suspensions, rejeu](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Écrans amg et generic](prompt-04.md) — À faire — dépend de 02 — essai en jeu
