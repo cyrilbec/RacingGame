@@ -85,6 +85,7 @@ public sealed partial class GameHost
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions);
+        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates);
         if (_opponentVehicles.Count > 0)
         {
             VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);

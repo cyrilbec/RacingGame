@@ -23,6 +23,7 @@ public sealed partial class GameHost
     private readonly WeatherFxPublisher _weatherFxPublisher = new();
     private readonly EffectsPublisher _effectsPublisher = new();
     private readonly CameraDirector _cameraDirector = new();
+    private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
     private bool _hasViewerPose;
     private ViewerPose _viewerPose;
     private Vector3 _lastListenerPosition;
@@ -171,6 +172,13 @@ public sealed partial class GameHost
         _camera.HoodMountRollRad = hoodMount.Y;
         _camera.HoodMountHeaveMeters = hoodMount.Z;
         CameraAnchors anchors = Anchors;
+        if (_bodyAnchors is { } body)
+        {
+            // Le centre de masse bouge avec le carburant : le modèle, et donc capot et arrière, le suivent (VehicleView.ApplyCenterOfMass).
+            Vector3 com = latestStep.Vehicle.Presentation.CenterOfMassFromAxleMidpointMeters;
+            Vector3 shift = com == default ? Vector3.Zero : _specs.CenterOfMassFromAxleMidpointMeters - com;
+            anchors = new CameraAnchors(body.Hood + shift, anchors.Interior, body.Rear + shift);
+        }
         CameraFrame cameraFrame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps, anchors.Hood, anchors.Interior, anchors.Rear);
         CameraPose pose = _camera.Update(in cameraFrame, in _freeInput, delta);
         _lastCameraPose = pose;

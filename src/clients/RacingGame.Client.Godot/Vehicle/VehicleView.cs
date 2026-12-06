@@ -242,8 +242,8 @@ public partial class VehicleView : Node3D
             BuildWheel(2, false, -1f),
             BuildWheel(3, false, 1f)
         ];
-        HoodCameraPosition = CalculateHoodCameraPosition();
-        RearCameraPosition = CalculateRearCameraPosition();
+        BodyBounds = MeasureBodyBounds();
+        (HoodCameraPosition, RearCameraPosition) = CalculateCameraPositions();
         _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera, _visualNodes?.RearCameraScreen);
         if (_mirrors is not null)
         {
@@ -297,40 +297,33 @@ public partial class VehicleView : Node3D
         }
     }
 
-    private Vector3 CalculateHoodCameraPosition()
+    /// <summary>Boîte englobante des maillages visibles dans le repère de la voiture, ISO en mètres ; sans maillage : hauteur négative, l'hôte retient le plancher.</summary>
+    internal (NVector3 Min, NVector3 Max) BodyBounds { get; private set; }
+
+    private (NVector3 Min, NVector3 Max) MeasureBodyBounds()
     {
-        // Place the camera just behind the front axle. Use the fitted body height so
-        // low sports cars and tall SUVs can share the same framing.
-        float height = _model.Position.Y + 2.75f * _specs.WheelRadiusMeters;
+        NVector3 min = new(float.MaxValue), max = new(float.MinValue);
         Transform3D worldToCar = GlobalTransform.AffineInverse();
         foreach (Node node in _model.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(_model))
         {
-            if (node is MeshInstance3D { Mesh: not null } mesh && mesh.IsVisibleInTree())
+            if (node is not MeshInstance3D { Mesh: not null } mesh || !mesh.IsVisibleInTree()) continue;
+            Aabb bounds = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
+            for (int corner = 0; corner < 8; corner++)
             {
-                Aabb bounds = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
-                height = MathF.Max(height, bounds.End.Y - 0.10f);
+                NVector3 iso = CoordinateConverter.ToIsoPosition(bounds.GetEndpoint(corner));
+                min = NVector3.Min(min, iso);
+                max = NVector3.Max(max, iso);
             }
         }
-
-        return new Vector3(_specs.CenterOfMassLateralOffsetMeters, height,
-            -_specs.FrontAxleOffsetMeters + 0.12f * _specs.WheelbaseMeters);
+        return min.X > max.X ? (NVector3.Zero, new NVector3(0f, 0f, -1000f)) : (min, max);
     }
 
-    private Vector3 CalculateRearCameraPosition()
+    /// <summary>Capot et arrière dans le repère de la voiture (Godot), par les règles de l'hôte appliquées à <see cref="BodyBounds"/>.</summary>
+    private (Vector3 Hood, Vector3 Rear) CalculateCameraPositions()
     {
-        // Just behind the rearmost point of the body (wing included), at roof height.
-        float top = _model.Position.Y + 2.75f * _specs.WheelRadiusMeters, rear = 0f;
-        Transform3D worldToCar = GlobalTransform.AffineInverse();
-        foreach (Node node in _model.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(_model))
-        {
-            if (node is MeshInstance3D { Mesh: not null } mesh && mesh.IsVisibleInTree())
-            {
-                Aabb bounds = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
-                top = MathF.Max(top, bounds.End.Y);
-                rear = MathF.Max(rear, bounds.End.Z);
-            }
-        }
-        return new Vector3(_specs.CenterOfMassLateralOffsetMeters, top - 0.15f, rear + 0.05f);
+        (NVector3 hood, NVector3 rear) = CameraAnchorRules.Compute(_specs.FrontAxleOffsetMeters, _specs.WheelbaseMeters, _specs.WheelRadiusMeters,
+            _specs.CenterOfMassHeightMeters, _staticSagMeters, _specs.CenterOfMassLateralOffsetMeters, BodyBounds.Min, BodyBounds.Max);
+        return (CoordinateConverter.ToGodotPosition(hood), CoordinateConverter.ToGodotPosition(rear));
     }
 
     /// <summary>

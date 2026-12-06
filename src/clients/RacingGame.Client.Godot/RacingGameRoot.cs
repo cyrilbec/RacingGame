@@ -93,6 +93,7 @@ public partial class RacingGameRoot : Node3D
             Audio = HostAudio.Fmod,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
             ReplayVerdictMessage = Replay?.Info.VerdictMessage ?? "",
+            ReplayCameras = OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
             FuelLoadKg = FuelLoad,
             DriverMassKg = DriverMass,
             RubberLevel = RubberLevel,
@@ -225,6 +226,7 @@ public partial class RacingGameRoot : Node3D
         host.Settings.VehicleChanged += ApplyCameraSettings;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
+        host.Commands.SetBodyBounds(_car!.BodyBounds.Min, _car.BodyBounds.Max);
         host.Commands.SetAnchors(ReadAnchors());
         host.Start();
         ApplyCameraSettings();
@@ -448,9 +450,10 @@ public partial class RacingGameRoot : Node3D
         VehicleView car = _car!;
         (Vector3 Left, Vector3 Right)? mirrors = car.SideMirrorCenters;
         Vector3 angles = car.HeadAngles;
-        return new AnchorsCommand(CoordinateConverter.ToIsoPosition(car.HoodCameraPosition),
+        // Capot et arrière : l'hôte les déduit de SetBodyBounds (envoyée au démarrage) ; les valeurs ci-dessous ne servent pas.
+        return new AnchorsCommand(CameraAnchors.Default.Hood,
             car.InteriorCameraPosition is { } seat ? CoordinateConverter.ToIsoPosition(seat) : null,
-            CoordinateConverter.ToIsoPosition(car.RearCameraPosition),
+            CameraAnchors.Default.Rear,
             mirrors is { } m ? CoordinateConverter.ToIsoPosition(m.Left) : null,
             mirrors is { } n ? CoordinateConverter.ToIsoPosition(n.Right) : null,
             CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z);

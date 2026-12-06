@@ -18,7 +18,8 @@ public partial class ChaseCamera
     public bool FreeCameraDragging => _commands.FreeCameraDragging;
 
     /// <summary>Vue intérieure réellement affichée (jamais en caméra libre) : écouteur audio, écran du tableau de bord, rétroviseurs.</summary>
-    public bool ShowsInterior => _published.FreeActive == 0 && _published.ViewIndex == 2;
+    /// <remarks>Les plans de rejeu à l'extérieur (télévision, poursuite : <c>ReplayShot</c> 1 et 2) l'excluent même si la vue de l'hôte est intérieure.</remarks>
+    public bool ShowsInterior => _published.FreeActive == 0 && _published.ViewIndex == 2 && _published.ReplayShot is 0 or 3;
 
     public float FreeCameraDistance => _published.FreeDistanceMeters;
     public float FreeCameraElevationDegrees => _published.FreeElevationDegrees;

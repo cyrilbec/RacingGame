@@ -85,6 +85,8 @@ public sealed partial class GameHost : IDisposable
             [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]));
         _hudPublisher.ReplayDurationSeconds = replayFile?.DurationSeconds ?? 0d;
         _hudPublisher.ReplayVerdictMessage = options.ReplayVerdictMessage;
+        _cameraDirector.Enabled = options.ReplayCameras;
+        _cameraDirector.CycleView = _camera.ToggleView;
         _conditions = conditions;
         _vehicleId = vehicleId;
         _stageId = stageId;
