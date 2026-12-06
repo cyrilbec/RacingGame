@@ -103,7 +103,7 @@ public sealed partial class GameHost
             ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
                 tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
             : null;
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen };
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen, Verge = _vergePublisher };
     }
 
     /// <summary>
@@ -212,11 +212,16 @@ public sealed partial class GameHost
         return new NullAudioBackend();
     }
 
+    private RacingGame.Controls.VehicleUserSettings? _userSettings;
+
     private void ApplyCameraSettings()
     {
         if (_controls is null) return;
-        _camera.ApplySettings(_controls.Cockpit.Current);
-        _camera.HoodFovDegrees = _controls.Cockpit.Current.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
+        // Lecture unique : Current copie les réglages (allocation), le Tick lit la copie.
+        RacingGame.Controls.VehicleUserSettings user = _controls.Cockpit.Current;
+        _userSettings = user;
+        _camera.ApplySettings(user);
+        _camera.HoodFovDegrees = user.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
     }
 
     private FfbTuner? _ffbTunerValue;

@@ -49,6 +49,7 @@ public sealed partial class GameHost : IDisposable
     private VehiclePresentationInterpolator _interpolator = new();
     private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
     private readonly OpponentPublisher _opponentPublisher = new();
+    private readonly DriverPublisher _driverPublisher;
     private readonly SprayPublisher _sprayPublisher;
     private WindscreenBuffer? _windscreen;
     private ReplayDirector? _replayDirector;
@@ -71,6 +72,7 @@ public sealed partial class GameHost : IDisposable
         _options = options;
         _commands = new HostCommands(this);
         _definition = definition;
+        _driverPublisher = new DriverPublisher(definition.Visual.Keychain);
         _specs = specs;
         _damageMaxCrush = SessionInfoBuilder.DamageZones(specs.Damage);
         _stage = stage;
@@ -95,6 +97,8 @@ public sealed partial class GameHost : IDisposable
         _store = options.Content.AsContentStore();
         Anchors = CameraAnchors.Default;
         Terrain = stage.Terrain;
+        // Bas-côtés : seulement pour les circuits de style d'herbe 2 (comme le client Godot).
+        _vergePublisher.Configure(RacingGame.Frontend.Scene.GrassLayout.ReadStyle(_store, stageId) == 2 ? stage.Terrain.Triangles : null, _coordinates);
         _camera.GroundHeightIso = GroundHeightIsoAt;
     }
 

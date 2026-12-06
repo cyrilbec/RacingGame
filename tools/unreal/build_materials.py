@@ -10,6 +10,7 @@ import rg_grass as grass  # noqa: E402
 import rg_ground_materials as ground  # noqa: E402
 import rg_materials as rg  # noqa: E402
 import rg_particles as particles  # noqa: E402
+import rg_ribbon_materials as ribbons  # noqa: E402
 
 NOISE = "/Engine/EngineSky/VolumetricClouds/T_NoiseShape64"
 
@@ -424,6 +425,7 @@ ok = (build_weather() and verify_weather() and build_wind() and verify_wind() an
       and car.build_all()
       and ground.build_all()
       and grass.build_all()
-      and particles.build_all())
+      and particles.build_all()
+      and ribbons.build_all())
 if not ok:
     raise SystemExit(1)

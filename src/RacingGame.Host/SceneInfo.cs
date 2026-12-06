@@ -56,6 +56,12 @@ public sealed record StageSceneInfo
 /// <summary>Nœud de <c>model.tscn</c> (copie de <c>VehicleNode</c>) : transformation locale telle qu'écrite dans le fichier, repère Godot du parent, mètres.</summary>
 public sealed record VehicleNodeInfo(string Path, bool Placed, Vector3 AxisX, Vector3 AxisY, Vector3 AxisZ, Vector3 Origin);
 
+/// <summary>Peluche (<c>visual.keychain</c>) : activée et modèle relatif au dossier de la voiture ; sans peluche, <c>Enabled</c> faux et modèle nul. Le marqueur « Keychain » de <c>model.tscn</c> est dans <see cref="VehicleSceneInfo.Nodes"/>.</summary>
+public readonly record struct KeychainSceneInfo(bool Enabled, string? Model);
+
+/// <summary>Déformation des pneus (<c>visual.tireDeformation</c>) : activée et nœud de chaque pneu (avant gauche, avant droit, arrière gauche, arrière droit), relatif au groupe de roue ; gains et seuils restent côté hôte.</summary>
+public readonly record struct TireDeformationSceneInfo(bool Enabled, IReadOnlyList<string?>? TireMeshes);
+
 /// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>
 public sealed record VehicleSceneInfo
 {
@@ -75,4 +81,7 @@ public sealed record VehicleSceneInfo
     public required Vector3 FlipColor { get; init; }
     public required float FlipAmount { get; init; }
     public required float Clearcoat { get; init; }
+    /// <summary>Complément du plan 71 (prompt 14), champs ajoutés : désactivés si le manifeste ne les porte pas.</summary>
+    public KeychainSceneInfo Keychain { get; init; } = new(false, null);
+    public TireDeformationSceneInfo TireDeformation { get; init; } = new(false, null);
 }

@@ -21,6 +21,22 @@ bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
 	Out = FScene();
 	ReadVector(Root, TEXT("targetDimensions"), Out.Dimensions);
 	Root->TryGetStringField(TEXT("steeringWheelGroup"), Out.SteeringWheelGroup);
+	const TSharedPtr<FJsonObject>* Block = nullptr;
+	if (Root->TryGetObjectField(TEXT("keychain"), Block))
+	{
+		(*Block)->TryGetBoolField(TEXT("enabled"), Out.bKeychain);
+		(*Block)->TryGetStringField(TEXT("model"), Out.KeychainModel);
+	}
+	if (Root->TryGetObjectField(TEXT("tireDeformation"), Block))
+	{
+		(*Block)->TryGetBoolField(TEXT("enabled"), Out.bTireDeformation);
+		const TSharedPtr<FJsonObject>* Tires = nullptr;
+		if ((*Block)->TryGetObjectField(TEXT("tireMeshes"), Tires))
+		{
+			static const TCHAR* Fields[4] = { TEXT("frontLeft"), TEXT("frontRight"), TEXT("rearLeft"), TEXT("rearRight") };
+			for (int32 i = 0; i < 4; ++i) (*Tires)->TryGetStringField(Fields[i], Out.TireMeshes[i]);
+		}
+	}
 	const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
 	if (Root->TryGetArrayField(TEXT("nodes"), Nodes))
 	{

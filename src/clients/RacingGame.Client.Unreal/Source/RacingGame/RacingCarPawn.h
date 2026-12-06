@@ -4,6 +4,7 @@
 #include "GameFramework/Pawn.h"
 #include "RacingCarSoftParts.h"
 #include "RacingCarSurface.h"
+#include "RacingCarTires.h"
 #include "RacingCarWaterFilm.h"
 #include "RacingCarWipers.h"
 #include "RacingHostApi.h"
@@ -93,6 +94,9 @@ public:
 	FTransform GetWiperPose(int32 Index) const { return Wipers.Pose(Index); }
 	/** Harnais et filet déformables. */
 	const FRacingCarSoftParts& GetSoftParts() const { return SoftParts; }
+	/** Pneus déformés et peluche du rétroviseur (essais). */
+	const FRacingCarTires& GetTires() const { return Tires; }
+	const FRacingCarKeychain& GetKeychain() const { return Keychain; }
 	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
 	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
@@ -115,11 +119,15 @@ private:
 	void CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual);
 	void PushSurfaceState();
 	/** Rétroviseurs : actifs en vue intérieure de l'hôte, sans caméra libre, regard arrière ni pose forcée. */
+	void PushHeadMotion(const rg_driver_motion_view& Driver);
 	void PresentMirrors(const rg_frame_view& View);
 	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
 	void PresentDashboard(const rg_frame_view& View);
 	/** Harnais (visual.nodes.harness) et filet (visual.nodes.windowNet). */
 	void CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode);
+	/** Pneus déformés (tireDeformation) et peluche (keychain) de la description du véhicule ; Origin : origine du modèle normalisé (cm). */
+	void CreateTiresAndKeychain(const RacingVehicleScene::FScene& Scene, const FString& VehicleId, double Factor, const FVector& Origin,
+		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
 	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
@@ -163,6 +171,10 @@ private:
 	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
 	FRacingCarWipers Wipers;
 	FRacingCarSoftParts SoftParts;
+	FRacingCarKeychain Keychain;
+	FRacingCarTires Tires;
+	/** Géométrie des pneus envoyée à l'hôte (une fois, à la première image après la mise en place). */
+	bool bTireGeometrySent = false;
 	UPROPERTY() FRacingWindscreen Windscreen;
 
 	bool bCameraOverride = false;

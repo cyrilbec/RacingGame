@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "RacingGrass.generated.h"
 
+class ARacingRoadSurface;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
@@ -100,6 +101,8 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+	/** Calque de route : porte les champs d'herbe écrasée de l'hôte. */
+	TWeakObjectPtr<ARacingRoadSurface> RoadSurface;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Pool;

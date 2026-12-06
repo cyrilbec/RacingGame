@@ -55,6 +55,15 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     internal Span<byte> GrassDamageWriteArea => _grassDamage;
     internal Span<byte> SoilRutsWriteArea => _soilRuts;
 
+    /// <summary>Carte des bas-côtés (plan 71, prompt 06) : publieur possédé par l'hôte.</summary>
+    internal VergePublisher? Verge { get; init; }
+    /// <summary>Distance au bitume et aux vibreurs (R8, <see cref="RacingGame.Frontend.Scene.VergeMap.Texels"/>², 5 m sur 255), valable depuis <see cref="VergeRevision"/> ; vide sans carte.</summary>
+    public ReadOnlySpan<byte> VergeMap => Verge is { Revision: > 0 } v ? v.Map : default;
+    /// <summary>Origine de la fenêtre des bas-côtés dans le plan du sol du moteur (m) ; fenêtre de <see cref="RacingGame.Frontend.Scene.VergeMap.WindowMeters"/> m.</summary>
+    public System.Numerics.Vector2 VergeOriginMeters => Verge?.Origin ?? default;
+    /// <summary>0 sans carte ; croît à chaque nouvelle fenêtre.</summary>
+    public uint VergeRevision => Verge?.Revision ?? 0u;
+
     public int SkidCapacity => _skid.Length;
 
     /// <summary>Eau du pare-brise ; null tant que le client n'a pas décrit sa vitre (<see cref="HostCommands.SetWindscreen"/>).</summary>

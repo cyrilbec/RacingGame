@@ -46,6 +46,8 @@ internal static class SessionInfoBuilder
                 DriverEyeMeters = d.DriverEyeMeters, SteeringPivotMeters = d.SteeringPivotMeters, WheelNodes = [.. d.WheelNodes],
                 Groups = [.. d.Groups], PaintRoles = d.PaintRoles, FlakeAmount = d.SurfaceSettings.FlakeAmount,
                 FlipColor = d.SurfaceSettings.FlipColor, FlipAmount = d.SurfaceSettings.FlipAmount, Clearcoat = d.SurfaceSettings.Clearcoat,
+                Keychain = new KeychainSceneInfo(d.Keychain.Enabled, d.Keychain.Model),
+                TireDeformation = new TireDeformationSceneInfo(d.TireDeformation.Enabled, d.TireDeformation.TireMeshes),
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)

@@ -81,6 +81,7 @@ public:
 	void Draw(FRacingDashPainter& Painter);
 	/** Nom de la page courante : l'hôte publie l'indice (view.dash_screen.page), le manifeste donne les noms. */
 	FString CurrentPage() const { return Pages.IsValidIndex(Data.Screen.page) ? Pages[Data.Screen.page] : FString(); }
+	int32 PageCount() const { return Pages.Num(); }
 
 protected:
 	virtual void DrawLayout(FRacingDashPainter& Painter) = 0;

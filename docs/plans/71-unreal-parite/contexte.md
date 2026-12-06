@@ -25,6 +25,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Versions : `FrameView` 12, `RG_API_VERSION` 16 (14 : plan 68, 15 : plan 69).
 - Toute nouvelle donnée est calculée par l'hôte et lue par les deux clients ; Godot perd son calcul local (torse et tête, abri de pluie) dans le même prompt.
 - Dégâts des adversaires : publiés seulement si la session en calcule déjà (prompt 01 le constate) ; sinon la ligne passe « sans objet » avec la raison, et un chantier physique séparé est proposé.
+- Complément de contrat natif (prompts 11 à 13, ajouté le 6 décembre 2026) : le prompt 05 était `Bloqué (contrat)` (aucun export `rg_host_set_tire_geometry`, donc `tyres.shapes[i].enabled` à 0 sous Unreal ; rayon de jante et `LengthMeters` du porte-clés non publiés ; peluche non importée) et le prompt 03 avait relevé `rg_ffb_sample` sans horodatage, tentative, saturation, statut, pas sautés ni couple mesuré. Un seul complément additif : API 17, FrameView 13 (v17 prise par ce plan, plan 76 en v18). Découpe : hôte et API C (Sonnet), liaison Unreal et HUD FFB (Sonnet), import de la peluche (Haiku).
 - Effets coûteux ajoutés à Unreal (déformation des pneus, ornières et herbe écrasée, débris, bord de piste) : interrupteur `HostRenderEffect` du même nom que sous Godot quand il existe, sinon nouvel interrupteur, actif par défaut.
 
 ## Points ouverts
