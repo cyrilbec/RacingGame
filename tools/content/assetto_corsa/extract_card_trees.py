@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 from glb_geometry import local_transform  # noqa: E402
-from remap_species import REMAP_SEED, remap_trees  # noqa: E402
+from remap_species import REMAP_SEED, VARIANTS, remap_trees  # noqa: E402
 
 FOOT_DROP_M = 0.2
 MERGE_M = 1.0
@@ -34,6 +34,7 @@ ROAD_SAMPLES = 20000
 # Registre unique des essences, partagé avec les outils Blender et le client.
 with open(os.path.join(HERE, "..", "..", "..", "content", "vegetation", "species.json"), encoding="utf-8") as _f:
     SPECIES = tuple(e["id"] for e in json.load(_f)["species"])
+SPECIES += tuple(s for s in VARIANTS if s not in SPECIES)  # essences d'Imola (plan 66), acceptees avant leur entree au registre
 TREE_MATERIAL = re.compile(r"(?i)palm|(?<!s)tree|leaf|leaves|frond|trunk|bark|foliage")  # (?<!s) : pas « street »
 CSP_LINE = re.compile(r"^\s*tree:\s*([A-Za-z0-9_]+)\.bin\s*;\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*;.*?size=\s*([\d.]+)")
 CSP_MATCH_M = 3.0
@@ -366,7 +367,7 @@ def extract(stage, config):
     for i, t in enumerate(kept):
         rnd = random.Random(39 * 1_000_003 + i)
         out.append({
-            "species": t["species"], "variant": rnd.randrange(3),
+            "species": t["species"], "variant": rnd.randrange(VARIANTS.get(t["species"], 3)),
             "x": round(float(t["x"]), 2), "y": round(float(t["y"]), 2), "z": round(float(t["z"]), 2),
             "yawDeg": round(rnd.uniform(0, 360), 1),
             "heightM": round(float(t["heightM"]), 2), "rMaxM": round(float(t["rMaxM"]), 2),
@@ -380,7 +381,7 @@ def extract(stage, config):
         "trees": out,
     }
     heights = np.array([t["heightM"] for t in out]) if out else np.zeros(1)
-    by_species = {s: {"count": 0, "variants": [0, 0, 0]} for s in SPECIES}
+    by_species = {s: {"count": 0, "variants": [0] * VARIANTS.get(s, 3)} for s in SPECIES}
     for t in out:
         by_species[t["species"]]["count"] += 1
         if "variant" in t:  # retiré par le remplacement (remap) : pas de variante

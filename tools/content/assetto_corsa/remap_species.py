@@ -18,7 +18,10 @@ HEIGHT_LOW, HEIGHT_HIGH = 0.6, 1.25
 TYPE_HEIGHT_M = {"live_oak": 14.6, "washingtonia": 17.0, "sabal": 8.7, "canary_palm": 13.0,
                  "ficus": 14.0, "jacaranda": 12.0, "eucalyptus": 22.0,
                  "loblolly_pine": 26.0, "laurel_oak": 18.0, "slender_oak": 15.0, "tulip_poplar": 28.0,
-                 "sweetgum": 22.0, "hickory": 24.0, "slash_pine": 24.0}
+                 "sweetgum": 22.0, "hickory": 24.0, "slash_pine": 24.0,
+                 "plane_tree": 28.0, "lombardy_poplar": 26.0, "italian_cypress": 20.0}
+# Variantes par essence (registre : cle `variants`, absente = 3) ; les trois essences d'Emilie-Romagne en ont 5.
+VARIANTS = {"plane_tree": 5, "lombardy_poplar": 5, "italian_cypress": 5}
 KEEP_HEIGHT = {"scrub"}
 
 
@@ -56,7 +59,7 @@ def remap_trees(trees, rules, seed):
         rng = random.Random(seed * 1_000_003 + rank)
         species = draw_species(rule, rng)
         tree["species"] = species
-        tree["variant"] = rng.randrange(3)  # tire de nouveau, meme tirage : le client exige une variante
+        tree["variant"] = rng.randrange(VARIANTS.get(species, 3))  # tire de nouveau, meme tirage : le client exige une variante
         if species not in KEEP_HEIGHT:
             if species not in TYPE_HEIGHT_M:
                 raise ValueError(f"hauteur type inconnue pour {species}")
