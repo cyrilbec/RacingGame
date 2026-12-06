@@ -1,0 +1,8 @@
+{
+  "roadMaterials": ["ac_ml_2", "ac_ml_3"],
+  "pitMaterial": "road_dayt_concrete_001_diff",
+  "pitStations": [[0.0, 700.0], [5400.0, 5740.0]],
+  "patchEvery": 40.0,
+  "stainCount": 70,
+  "maxFlatness": 0.05
+}

@@ -17,6 +17,11 @@ class PatchConfigTests(unittest.TestCase):
         self.assertIn("ac_ml_4", config["roadMaterials"])
         self.assertTrue(all(len(s) == 2 and s[0] < s[1] for s in config["pitStations"]))
 
+    def test_daytona_config(self):
+        config = bp.load_config("daytona")
+        self.assertEqual(config["pitMaterial"], "road_dayt_concrete_001_diff")
+        self.assertTrue(all(len(s) == 2 and s[0] < s[1] for s in config["pitStations"]))
+
     def test_defaults_unchanged(self):
         self.assertEqual((bp.PIT_MATERIAL, bp.PIT_STATIONS, bp.PATCH_EVERY, bp.STAIN_COUNT, bp.MAX_FLATNESS),
                          ("ac_ml_28", ((0.0, 650.0), (5450.0, 5850.0)), 22.0, 90, 0.02))
