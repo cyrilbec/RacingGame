@@ -30,6 +30,8 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 04 : `barr_twall_new_001_diff` et `co_twall_belt_001_diff` sont des murs de pneus : exclus de `walls` ; `top` unique pour tout le jeu de matériaux (lakewall 3,65 m et cement_002 3,04 m inclus).
 - Prompt 09 : fragment à 6 familles (vitrage 4, tole 9, crepi 44, toile 11, metal 22, vehicule 28 matériaux), `familiesMinQuality` « Haut ». Pas de `pole` ni `light_tower` instanciés.
 - Prompt 09 : laissés tels quels : `Material #nnn`, `rgba…`, atlas peints `bldg_*`, `veh_*_tires`, `veh_rv_awning_*`, `orange_light`.
+- Prompt 07 : `ribbons.json` de Daytona = 99 `patch` + 70 `stain` (graine fixe, matériau stands `road_dayt_concrete_001_diff`, stations 0-700 et 5400-5740) ; `dressing/daytona_patches.json` (ac_ml_2/ac_ml_3, patchEvery 40).
+- Prompt 07 : `roadLook` albedo 0,78/0,72, rugosité 0,88/0,9 ; `multilayer` ac_ml_2/3 detailStrength 1,4. `concrete_001` et `rumbconcrete_001` ne sont pas dans `road_materials.json` : à vérifier en Godot au prompt 12.
 
 ## Prompts
 
@@ -39,7 +41,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, sable et sols](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Arbres, buissons et palmiers](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Tunnel, passerelles et ouvrages](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
