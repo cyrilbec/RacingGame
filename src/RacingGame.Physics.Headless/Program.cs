@@ -398,7 +398,8 @@ Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet
 Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)", () => FrontiereConfigurationScenarios.Verify(porscheConfigPath, VehicleManifest(SecondVehicle)));
 Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
 Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
-Run("frontière : meteo publiee (nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)", FrontiereMeteoScenarios.VerifyPublished);
+Run("vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)", WindScenarios.VerifyModel);
+Run("frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)", FrontiereMeteoScenarios.VerifyPublished);
 Run("frontière : équivalence caméra et rejeu (vues, siège, regard arrière, caméra libre en orbite et en vol, statut du rejeu)", FrontiereCameraScenarios.Verify);
 Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)", () => FrontiereEntreesScenarios.Verify());
 Run("frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)", FrontiereReglagesScenarios.Verify);
